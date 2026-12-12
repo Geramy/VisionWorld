@@ -30,13 +30,14 @@ void serve(const WorldServerOptions& options) {
     if (!client) {
         return;
     }
-    auto transport = NexusTransport::listen(client, WorldDoor::kWorldPort, options.max_players);
+    auto transport = NexusTransport::listen(client, WorldDoor::kWorldPort,
+                                            options.rules.max_connections());
     GroupDesk desk{client, identity,
                    {options.desk_address, options.desk_port, options.data / "bans.txt", {}}};
     const Housekeeping housekeeping{session, desk};
     std::printf("Listening in the tunnel, and for new players on port %u\n", desk.port());
     std::fflush(stdout);
-    vw::server::ServeLoop::run(transport, {});
+    vw::server::ServeLoop::run(transport, options.rules);
 }
 
 }  // namespace
@@ -48,7 +49,8 @@ int main(int argc, char** argv) {
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         serve(WorldServerOptions::from(
             {arguments,
-             {"data", "name", "max-players", "tunnel-port", "desk-listen", "desk-port",
+             {"data", "name", "max-players", "connections-per-device", "tunnel-port",
+              "desk-listen", "desk-port",
               "nexus-domain", "nexus-region", "nexus-server", "nexus-port", "nexus-key",
               "nexus-ca"}}));
         return 0;

@@ -58,7 +58,8 @@ def check(root, network_program, server_program, bot_program):
         server_data = directory(root, "server")
         server = Program(
             [server_program, "--data", server_data, "--tunnel-port", "0", "--desk-port", "0",
-             "--desk-listen", "127.0.0.1", *network_options], "Listening")
+             "--desk-listen", "127.0.0.1", "--connections-per-device", "24",
+             *network_options], "Listening")
         with server:
             port = re.search(r"port (\d+)", server.output).group(1)
             key = re.search(r"Public key: (\S+)", server.output).group(1)

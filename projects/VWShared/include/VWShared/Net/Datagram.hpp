@@ -14,6 +14,9 @@ struct Datagram {
 
     [[nodiscard]] ByteBuffer to_bytes() const;
 
+    /// True when it only shows that the other side is still there.
+    [[nodiscard]] bool is_keep_alive() const;
+
     UdpTicket ticket;
     ByteView frame;
 };

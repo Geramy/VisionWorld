@@ -25,6 +25,7 @@ class NexusDatagrams {
 public:
     /// What waits for receive() at most. The rest is lost, as with a socket.
     static constexpr std::size_t kMaxWaiting = 4096;
+    static constexpr bool kKnowsDevices = true;
 
     /// Throws std::runtime_error when the tunnel is closed.
     NexusDatagrams(NexusClient client, std::uint16_t port);

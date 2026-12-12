@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWShared/Core/Bytes.hpp>
+#include <VWShared/Core/DeviceKey.hpp>
 #include <VWShared/Core/Ids.hpp>
 #include <VWShared/Packets/Core/Channel.hpp>
 #include <VWShared/Packets/Core/FrameLimits.hpp>
@@ -9,6 +10,7 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -24,6 +26,7 @@ namespace vw::net {
 ///   std::size_t do_unsent_bytes(PeerId to);
 ///   void do_drop(PeerId peer);
 ///   std::string do_origin_of(PeerId peer);
+///   std::optional<DeviceKey> do_device_of(PeerId peer);
 template <typename Derived>
 class ITransport {
 public:
@@ -64,6 +67,12 @@ public:
     /// The address of the machine a peer is on, the same however often it connects. Empty
     /// when that is unknown.
     [[nodiscard]] std::string origin_of(PeerId peer) { return self().do_origin_of(peer); }
+
+    /// The device a peer is on, as the network has proven it and not as the peer says.
+    /// The same for as long as the peer is connected. Empty without such a network.
+    [[nodiscard]] std::optional<DeviceKey> device_of(PeerId peer) {
+        return self().do_device_of(peer);
+    }
 
     /// The peers that connected since the last call, whether or not they said anything.
     [[nodiscard]] std::vector<PeerId> take_arrived() { return self().do_take_arrived(); }

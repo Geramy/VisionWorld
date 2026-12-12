@@ -14,6 +14,7 @@
 #include <fstream>
 #include <list>
 #include <thread>
+#include <vector>
 
 namespace vw::nexus {
 namespace {
@@ -86,9 +87,13 @@ TEST_F(WorldGroupTest, ANewPlayerFindsTheWorldAndConnects) {
     const auto servers = enter(player);
     ASSERT_EQ(servers.size(), 1U);
 
+    std::vector<std::optional<DeviceKey>> arrived;
     std::jthread serving{[&](const std::stop_token& stop) {
         while (!stop.stop_requested()) {
             server.poll([](auto&&...) {});
+            for (const auto peer : server.take_arrived()) {
+                arrived.push_back(server.device_of(peer));
+            }
             server.flush();
             std::this_thread::sleep_for(std::chrono::milliseconds{5});
         }
@@ -96,6 +101,9 @@ TEST_F(WorldGroupTest, ANewPlayerFindsTheWorldAndConnects) {
     const auto transport =
         NexusTransport::connect(player.session.join(), servers.front(), kWorldPort, kTimeout);
     EXPECT_EQ(transport.peer_count(), 1U);
+    serving.request_stop();
+    serving.join();
+    EXPECT_EQ(arrived, std::vector{std::optional{player.key().bytes()}});
 }
 
 TEST_F(WorldGroupTest, TheServerKnowsWhichDeviceAPlayerIsOn) {
@@ -119,7 +127,8 @@ TEST_F(WorldGroupTest, TheServerKnowsWhichDeviceAPlayerIsOn) {
         std::optional<std::pair<net::Socket, net::SocketAddress>> accepted;
         ASSERT_TRUE(eventually([&] { return (accepted = listener.accept_socket()).has_value(); }));
         std::string host;
-        ASSERT_TRUE(eventually([&] { return !(host = datagrams.host_of(accepted->second)).empty(); }));
+        ASSERT_TRUE(
+            eventually([&] { return !(host = datagrams.host_of(accepted->second)).empty(); }));
         const auto arrived_at = Clock::now();
         std::optional<DeviceKey> device;
         ASSERT_TRUE(eventually([&] {

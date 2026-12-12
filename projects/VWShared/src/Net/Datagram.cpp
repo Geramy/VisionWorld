@@ -1,7 +1,9 @@
 #include <VWShared/Net/Datagram.hpp>
 
 #include <VWShared/Packets/Core/FrameLimits.hpp>
+#include <VWShared/Packets/Core/PacketDispatcher.hpp>
 #include <VWShared/Packets/Core/StructPayload.hpp>
+#include <VWShared/Packets/Transport/VWKeepAlivePacket.hpp>
 
 namespace vw::net {
 
@@ -15,6 +17,12 @@ std::optional<Datagram> Datagram::parse(ByteView bytes) {
         return std::nullopt;
     }
     return Datagram{UdpTicket{*ticket}, bytes.subspan(sizeof(*ticket))};
+}
+
+bool Datagram::is_keep_alive() const {
+    using Dispatcher = packets::PacketDispatcher<packets::VWKeepAlivePacket>;
+    return Dispatcher::dispatch(packets::Channel::Unreliable, frame, [](const auto&) {}) ==
+           packets::DispatchResult::Handled;
 }
 
 ByteBuffer Datagram::to_bytes() const {

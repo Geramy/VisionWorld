@@ -6,7 +6,6 @@
 #include <VWShared/Net/LinkTimes.hpp>
 #include <VWShared/Net/Message.hpp>
 #include <VWShared/Net/TcpListener.hpp>
-#include <VWShared/Packets/Core/PacketDispatcher.hpp>
 #include <VWShared/Packets/Transport/VWKeepAlivePacket.hpp>
 #include <VWShared/Packets/Transport/VWUdpTicketPacket.hpp>
 
@@ -29,6 +28,7 @@ namespace vw::net {
 ///   void send(const SocketAddress& to, ByteView datagram);
 ///   void receive(handler);    // calls handler(const SocketAddress&, ByteView)
 ///   void wait(std::chrono::milliseconds timeout) const;
+///   static constexpr bool kKnowsDevices;    // if so, also device_of() as in NexusDatagrams
 template <typename Derived, typename Datagrams>
 class LinkTransport : public ITransport<Derived> {
 public:
@@ -133,6 +133,11 @@ private:
         return address ? address->host() : std::string{};
     }
 
+    [[nodiscard]] std::optional<DeviceKey> do_device_of(PeerId peer) {
+        const auto* link = links_.find(peer);
+        return link == nullptr ? std::nullopt : link->device();
+    }
+
     [[nodiscard]] std::vector<PeerId> do_take_arrived() { return links_.take_arrived(); }
     [[nodiscard]] std::vector<PeerId> do_take_departed() { return links_.take_departed(); }
 
@@ -199,20 +204,18 @@ private:
             links_.drop(*peer);
             return;
         }
+        // Nobody is let in before it is known who they are. They knock again.
+        if (is_server() && !link.is_ready() && !link.learn_device(datagrams_, from)) {
+            return;
+        }
         links_.heard_from(*peer, from, now);
 
-        if (!is_keep_alive(datagram->frame)) {
+        if (!datagram->is_keep_alive()) {
             inbox_.push_back({*peer, packets::Channel::Unreliable,
                               {datagram->frame.begin(), datagram->frame.end()}});
         } else if (is_server()) {
             send_datagram(link, datagram->frame);
         }
-    }
-
-    [[nodiscard]] static bool is_keep_alive(ByteView frame) {
-        using Dispatcher = packets::PacketDispatcher<packets::VWKeepAlivePacket>;
-        return Dispatcher::dispatch(packets::Channel::Unreliable, frame, [](const auto&) {}) ==
-               packets::DispatchResult::Handled;
     }
 
     /// A client shows now and then that it is still there.

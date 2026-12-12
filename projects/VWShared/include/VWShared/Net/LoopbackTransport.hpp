@@ -52,6 +52,7 @@ private:
     void do_drop(PeerId peer);
     [[nodiscard]] bool has_refused(PeerId peer) const;
     [[nodiscard]] std::string do_origin_of(PeerId peer) const;
+    [[nodiscard]] static std::optional<DeviceKey> do_device_of(PeerId) { return std::nullopt; }
 
     /// Nobody connects in one process, so whoever speaks has just arrived.
     [[nodiscard]] static std::vector<PeerId> do_take_arrived() { return {}; }

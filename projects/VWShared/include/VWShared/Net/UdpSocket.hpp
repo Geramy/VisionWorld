@@ -21,6 +21,9 @@ public:
     /// stop the world.
     static constexpr std::size_t kMaxReceivedAtOnce = 4096;
 
+    /// A bare socket cannot tell who is at the other end.
+    static constexpr bool kKnowsDevices = false;
+
     /// On a free port, for talking to `server`. Throws std::system_error.
     [[nodiscard]] static UdpSocket towards(const SocketAddress& server);
 

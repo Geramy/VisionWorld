@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWShared/Core/DeviceKey.hpp>
 #include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Net/LinkTimes.hpp>
 #include <VWShared/Net/SocketAddress.hpp>
@@ -15,7 +16,7 @@ namespace vw::net {
 class PeerLink {
 public:
     PeerLink(TcpConnection tcp, const UdpTicket& ticket, TimePoint now)
-        : tcp_(std::move(tcp)), ticket_(ticket), heard_at_(now) {}
+        : tcp_(std::move(tcp)), ticket_(ticket), connected_at_(now), heard_at_(now) {}
 
     [[nodiscard]] TcpConnection& tcp() { return tcp_; }
     [[nodiscard]] const UdpTicket& ticket() const { return ticket_; }
@@ -26,6 +27,20 @@ public:
 
     /// True once a datagram with the right ticket has come through.
     [[nodiscard]] bool is_ready() const { return is_ready_; }
+
+    /// The device the peer is on, where the network can tell.
+    [[nodiscard]] const std::optional<DeviceKey>& device() const { return device_; }
+
+    /// Finds out which device sends from `from`. False while the network can tell, but
+    /// has not done so yet.
+    template <typename Datagrams>
+    [[nodiscard]] bool learn_device(Datagrams& network, const SocketAddress& from) {
+        if constexpr (Datagrams::kKnowsDevices) {
+            device_ = network.device_of(from, connected_at_);
+            return device_.has_value();
+        }
+        return true;
+    }
 
     /// False for a datagram from another machine than before. The ticket is right, but
     /// nobody may lend theirs to a machine that has reached its limits.
@@ -48,6 +63,8 @@ private:
     TcpConnection tcp_;
     UdpTicket ticket_;
     std::optional<SocketAddress> udp_address_;
+    std::optional<DeviceKey> device_;
+    TimePoint connected_at_;
     TimePoint heard_at_;
     bool is_ready_ = false;
 };
