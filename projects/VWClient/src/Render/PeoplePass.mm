@@ -160,6 +160,7 @@ void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder) const {
     [encoder setVertexBuffer:bones_ offset:slot_ * kBoneBytes atIndex:VWPeopleBufferBones];
     [encoder setVertexBuffer:faces_ offset:slot_ * kFaceBytes atIndex:VWPeopleBufferFaces];
     sunlight_.bind(encoder);
+    shelf_.bind_pictures(encoder);
 
     // Their triangles run the other way round than those of the world.
     [encoder setFrontFacingWinding:MTLWindingCounterClockwise];

@@ -68,6 +68,7 @@ add_library(VWClient STATIC
     src/Render/PeopleShelf.mm
     src/Render/PeopleSunlight.mm
     src/Render/PersonModel.mm
+    src/Render/PictureLibrary.mm
     src/Render/PipelineFactory.mm
     src/Render/SceneUniformRing.mm
     src/Render/SkyPass.mm

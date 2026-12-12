@@ -22,7 +22,7 @@ struct PersonFragment {
 };
 
 struct PersonTextures {
-    array<texture2d<float>, VWPeopleTextures> pictures [[texture(VWTextureIndexPeople)]];
+    array<texture2d_array<float>, VWPeoplePictureShelves> shelves [[texture(VWTextureIndexPeople)]];
 };
 
 /// The other way round of folded() in tools/avatar/packing/person_file.py.
@@ -118,8 +118,8 @@ static float3 with_folds(float3 normal, float3 world, float2 uv, float2 slope) {
 
 static float4 color_of(PersonFragment in, constant VWPersonSurface& surface, PersonTextures textures) {
     float4 color = float4(in.tint, 1.0);
-    if (surface.color < VWPeopleTextures) {
-        color *= textures.pictures[surface.color].sample(kPicture, in.uv);
+    if (surface.color.shelf != VWPeopleNoPicture) {
+        color *= textures.shelves[surface.color.shelf].sample(kPicture, in.uv, surface.color.layer);
     }
     return color;
 }
@@ -128,8 +128,9 @@ static float3 lit(PersonFragment in, float3 color, constant VWPersonSurface& sur
                   PersonTextures textures, constant VWSceneUniforms& scene) {
     const float3 from_eye = in.world - scene.views[in.view].eye_position;
     float3 normal = normalize(in.normal) * (is_front ? 1.0 : -1.0);
-    if (surface.slope < VWPeopleTextures) {
-        const float2 slope = textures.pictures[surface.slope].sample(kPicture, in.uv).ra * 2.0 - 1.0;
+    if (surface.slope.shelf != VWPeopleNoPicture) {
+        const float4 picture = textures.shelves[surface.slope.shelf].sample(kPicture, in.uv, surface.slope.layer);
+        const float2 slope = picture.ra * 2.0 - 1.0;
         normal = with_folds(normal, in.world, in.uv, slope);
     }
     const PersonLight light = {normal, -normalize(from_eye), scene.sun_direction, in.sunlight, in.shade,
@@ -160,9 +161,9 @@ fragment float4 person_cut_fragment(PersonFragment in [[stage_in]], bool is_fron
                                     constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     constant auto& surface = surfaces[in.surface];
     float4 color = color_of(in, surface, textures);
-    if (surface.color < VWPeopleTextures) {
+    if (surface.color.shelf != VWPeopleNoPicture) {
         // Smaller pictures blur thin strands away, so further off less is enough.
-        const float blur = textures.pictures[surface.color].calculate_clamped_lod(kPicture, in.uv);
+        const float blur = textures.shelves[surface.color.shelf].calculate_clamped_lod(kPicture, in.uv);
         color.a *= 1.0 + 0.25 * blur;
     }
     if (color.a < 0.45 || is_left_out(in.position.xy, in.presence)) {

@@ -2,8 +2,6 @@
 
 #include <VWClient/Debug/StartupLog.hpp>
 
-#import <MetalKit/MetalKit.h>
-
 #include <string>
 
 namespace vw::client {
@@ -28,7 +26,8 @@ std::span<const std::byte> bytes_of(NSData* data) {
 
 }  // namespace
 
-PeopleShelf::PeopleShelf(id<MTLDevice> device, NSURL* folder) {
+PeopleShelf::PeopleShelf(id<MTLDevice> device, NSURL* folder)
+    : shared_(std::make_shared<Shared>(device, folder)) {
     const auto shared = shared_;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
       load(*shared, device, folder);
@@ -36,25 +35,11 @@ PeopleShelf::PeopleShelf(id<MTLDevice> device, NSURL* folder) {
 }
 
 void PeopleShelf::load(Shared& shared, id<MTLDevice> device, NSURL* folder) {
-    MTKTextureLoader* loader = [[MTKTextureLoader alloc] initWithDevice:device];
-    NSMutableDictionary<NSString*, id<MTLTexture>>* known = [NSMutableDictionary new];
-    const auto find = ^id<MTLTexture>(NSString* name) {
-      if (known[name] == nil) {
-          NSURL* file = [folder URLByAppendingPathComponent:[name stringByAppendingPathExtension:@"ktx"]];
-          known[name] = [loader newTextureWithContentsOfURL:file
-                                                    options:@{
-                                                        MTKTextureLoaderOptionTextureStorageMode :
-                                                            @(MTLStorageModePrivate)
-                                                    }
-                                                      error:nil];
-      }
-      return known[name];
-    };
     for (NSURL* url in person_files(folder)) {
         NSData* data = [NSData dataWithContentsOfURL:url];
         const auto file = PersonFile::read(bytes_of(data));
         if (file) {
-            PersonModel model{device, *file, find};
+            PersonModel model{device, *file, shared.library};
             if (model.is_whole()) {
                 shared.models.push_back(std::move(model));
                 shared.cast.add(url.lastPathComponent.stringByDeletingPathExtension.UTF8String);
@@ -65,6 +50,7 @@ void PeopleShelf::load(Shared& shared, id<MTLDevice> device, NSURL* folder) {
         StartupLog::write(std::string{"This person cannot be drawn: "} + url.lastPathComponent.UTF8String +
                           (version == PersonFile::kVersion ? "" : wrong_format(version)));
     }
+    shared.library.close();
     StartupLog::write(shared.models.empty()
                           ? "No people in this app, so the others are simple figures. See VW_PEOPLE_DIR"
                           : "People to draw: " + std::to_string(shared.models.size()));

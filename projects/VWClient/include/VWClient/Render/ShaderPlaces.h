@@ -9,8 +9,8 @@
 #define VW_PLACES_ALLOWED 31
 
 enum VWTextureCounts {
-    /// Pictures of one person.
-    VWPeopleTextures = 19,
+    /// They hold the pictures of all people; see PictureLibrary.
+    VWPeoplePictureShelves = 8,
     /// Noises that decide where grass and soil lie; see VWGroundNoise.
     VWGroundNoises = 7,
     /// Low and high clouds.
@@ -26,7 +26,7 @@ enum VWTextureIndex {
     VW_TEXTURES(Clouds, VWCloudLayers),
     /// What a flat thing shows: a sign, a name, a button, a map or options. Each binds its own.
     VW_TEXTURES(Picture, 1),
-    VW_TEXTURES(People, VWPeopleTextures),
+    VW_TEXTURES(People, VWPeoplePictureShelves),
     VWTexturePlaces,
 };
 

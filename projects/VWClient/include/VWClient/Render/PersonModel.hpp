@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Render/PeopleShaderTypes.h>
+#include <VWClient/Render/PictureLibrary.hpp>
 #include <VWClientCore/Body/Outfit.hpp>
 #include <VWClientCore/Body/PersonFile.hpp>
 
@@ -14,12 +15,10 @@ namespace vw::client {
 /// One look that many people may have, ready for the graphics chip.
 class PersonModel {
 public:
-    /// Finds a texture by its name. Nil when there is none.
-    using FindTexture = id<MTLTexture> (^)(NSString* name);
+    /// Adds its pictures to the library.
+    PersonModel(id<MTLDevice> device, const PersonFile& file, PictureLibrary& library);
 
-    PersonModel(id<MTLDevice> device, const PersonFile& file, FindTexture find);
-
-    /// Says whether all textures were there.
+    /// Says whether all pictures were there.
     [[nodiscard]] bool is_whole() const { return is_whole_; }
     [[nodiscard]] const BodyShape& shape() const { return shape_; }
     [[nodiscard]] std::size_t level_count() const { return levels_.size(); }
@@ -39,7 +38,7 @@ public:
               NSUInteger person_count) const;
 
 private:
-    [[nodiscard]] unsigned int texture(const std::string& name, FindTexture find);
+    [[nodiscard]] VWPersonPicture picture(const std::string& name, PictureLibrary& library);
 
     BodyShape shape_;
     std::vector<PersonFile::Level> levels_;
@@ -52,7 +51,6 @@ private:
     id<MTLBuffer> indices_;
     std::vector<VWPersonSurface> surfaces_;
     std::vector<PersonFile::Piece> pieces_;
-    std::vector<id<MTLTexture>> textures_;
     bool is_whole_ = true;
 };
 

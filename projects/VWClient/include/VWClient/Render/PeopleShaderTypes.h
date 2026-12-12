@@ -10,7 +10,7 @@
 enum VWPeopleLimits {
     VWPeopleBones = 65,
     VWPeopleFaceShapes = 52,
-    VWPeopleNoTexture = 255,
+    VWPeopleNoPicture = 255,
     /// Pieces of clothing with a color of their own. Number 0 is for all that has none.
     VWPeoplePieces = 9,
 };
@@ -58,10 +58,17 @@ struct VWPersonBody {
     unsigned int moved_count;
 };
 
+/// Where PictureLibrary put a picture.
+struct VWPersonPicture {
+    /// From 0 on, or VWPeopleNoPicture.
+    unsigned short shelf;
+    unsigned short layer;
+};
+
 struct VWPersonSurface {
     unsigned int kind;
-    unsigned int color;
-    unsigned int slope;
+    VWPersonPicture color;
+    VWPersonPicture slope;
     float roughness;
     unsigned int piece;
 };

@@ -9,7 +9,8 @@ from texture_file import write_texture
 # Finer pixels than this cannot be told apart from 1 m away. A proposal: it follows from
 # about 30 pixels for each degree of view.
 FINEST_AT_1_METRE = 0.0006
-LARGEST, SMALLEST = 1024, 32
+# PictureLibrary has a shelf for each size from the one to the other.
+LARGEST, SMALLEST = 1024, 128
 # Cuts lie on this grid, so that color and slopes of one part are cut alike.
 STEPS = 256
 

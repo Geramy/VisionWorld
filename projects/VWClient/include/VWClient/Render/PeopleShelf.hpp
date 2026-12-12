@@ -27,15 +27,21 @@ public:
     [[nodiscard]] const PersonModel& model_of(PlayerId player) const;
     [[nodiscard]] Outfit outfit_of(PlayerId player) const { return shared_->cast.outfit(player); }
 
+    /// For all people that are drawn after it.
+    void bind_pictures(id<MTLRenderCommandEncoder> encoder) const { shared_->library.bind(encoder); }
+
 private:
     struct Shared {
+        Shared(id<MTLDevice> device, NSURL* folder) : library(device, folder) {}
+
+        PictureLibrary library;
         std::vector<PersonModel> models;
         Cast cast;
         std::atomic<bool> is_ready{false};
     };
     static void load(Shared& shared, id<MTLDevice> device, NSURL* folder);
 
-    std::shared_ptr<Shared> shared_ = std::make_shared<Shared>();
+    std::shared_ptr<Shared> shared_;
 };
 
 }  // namespace vw::client

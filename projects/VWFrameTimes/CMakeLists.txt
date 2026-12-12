@@ -40,6 +40,7 @@ add_executable(vw_frame_times src/main.mm src/Debug/StartupLog.mm src/Race/Shade
     "${client}/src/Render/PeopleShelf.mm"
     "${client}/src/Render/PeopleSunlight.mm"
     "${client}/src/Render/PersonModel.mm"
+    "${client}/src/Render/PictureLibrary.mm"
     "${client}/src/Render/PipelineFactory.mm"
     "${client}/src/Render/SkyPass.mm"
     "${client}/src/Render/TerrainPass.mm"

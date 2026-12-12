@@ -2,8 +2,6 @@
 
 #include <VWClient/Render/Upload.hpp>
 
-#include <algorithm>
-
 namespace vw::client {
 namespace {
 
@@ -17,7 +15,7 @@ simd_float3 simd_of(const avatar::Vector3& v) {
 
 }  // namespace
 
-PersonModel::PersonModel(id<MTLDevice> device, const PersonFile& file, FindTexture find)
+PersonModel::PersonModel(id<MTLDevice> device, const PersonFile& file, PictureLibrary& library)
     : shape_(file.shape()),
       levels_(file.levels()),
       low_(simd_of(file.low())),
@@ -31,29 +29,20 @@ PersonModel::PersonModel(id<MTLDevice> device, const PersonFile& file, FindTextu
       pieces_(file.pieces()) {
     for (const auto& surface : file.surfaces()) {
         surfaces_.push_back({.kind = surface.kind,
-                             .color = texture(surface.color, find),
-                             .slope = texture(surface.slope, find),
+                             .color = picture(surface.color, library),
+                             .slope = picture(surface.slope, library),
                              .roughness = surface.roughness,
                              .piece = surface.piece});
     }
 }
 
-unsigned int PersonModel::texture(const std::string& name, FindTexture find) {
+VWPersonPicture PersonModel::picture(const std::string& name, PictureLibrary& library) {
     if (name.empty()) {
-        return VWPeopleNoTexture;
+        return {VWPeopleNoPicture, 0};
     }
-    id<MTLTexture> found = find(@(name.c_str()));
-    // Pieces of clothing may share one.
-    const auto known = std::ranges::find(textures_, found);
-    if (found != nil && known != textures_.end()) {
-        return static_cast<unsigned int>(known - textures_.begin());
-    }
-    if (found == nil || textures_.size() == VWPeopleTextures) {
-        is_whole_ = false;
-        return VWPeopleNoTexture;
-    }
-    textures_.push_back(found);
-    return static_cast<unsigned int>(textures_.size() - 1);
+    const auto found = library.add(name);
+    is_whole_ = is_whole_ && found.shelf != VWPeopleNoPicture;
+    return found;
 }
 
 float PersonModel::scale() const {
@@ -77,10 +66,6 @@ void PersonModel::bind(id<MTLRenderCommandEncoder> encoder) const {
     [encoder setFragmentBytes:surfaces_.data()
                        length:surfaces_.size() * sizeof(VWPersonSurface)
                       atIndex:VWPeopleBufferSurfaces];
-    if (!textures_.empty()) {
-        [encoder setFragmentTextures:textures_.data()
-                           withRange:NSMakeRange(VWTextureIndexPeople, textures_.size())];
-    }
 }
 
 void PersonModel::bind_level(id<MTLRenderCommandEncoder> encoder, std::size_t level, bool with_face) const {

@@ -10,8 +10,6 @@ POINT = np.dtype([("place", "<u2", 3), ("material", "<u2"), ("normal", "<i2", 2)
 MOVE = np.dtype([("offset", "<i2", 3), ("shape", "<u2")])
 SMALLEST_MOVE = 0.0001
 MOST_PIECES = MOST_DYES = 8
-# So many places for pictures the app has for one person.
-MOST_PICTURES = 19
 
 
 def whole_weights(weights):
@@ -34,9 +32,6 @@ class PersonFile:
     def __init__(self, places, materials, pieces, meshes):
         if len(pieces) > MOST_PIECES or any(len(dyes) > MOST_DYES for dyes in pieces):
             raise ValueError("Too many pieces of clothing with colors, or too many colors")
-        pictures = {name for material in materials for name in (material.color, material.slope) if name}
-        if len(pictures) > MOST_PICTURES:
-            raise ValueError(f"{len(pictures)} pictures, but at most {MOST_PICTURES} fit")
         self.places, self.materials, self.pieces = places, materials, pieces
         every = np.vstack([mesh.points for mesh in meshes])
         self.low, self.size = every.min(axis=0), np.ptp(every, axis=0)
