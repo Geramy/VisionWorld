@@ -1,5 +1,17 @@
 add_library(VWClientCore
+    src/Body/Blinking.cpp
+    src/Body/BodyMotion.cpp
+    src/Body/BoneFrames.cpp
+    src/Body/Cast.cpp
+    src/Body/Crowd.cpp
+    src/Body/DetailLevel.cpp
+    src/Body/FootStep.cpp
+    src/Body/Footwork.cpp
+    src/Body/Gait.cpp
+    src/Body/Gaze.cpp
+    src/Body/LegReach.cpp
     src/Body/PersonFile.cpp
+    src/Body/Trunk.cpp
     src/Menu/HoldToOpen.cpp
     src/Menu/MenuState.cpp
     src/Menu/WindowKeeper.cpp
@@ -45,6 +57,14 @@ target_link_libraries(VWClientCore PUBLIC VW::Shared PRIVATE VW::CompilerOptions
 
 if(VW_BUILD_TESTS)
     add_executable(VWClientCoreTests
+        tests/Body/BlinkingTest.cpp
+        tests/Body/BodyMotionTest.cpp
+        tests/Body/BoneFramesTest.cpp
+        tests/Body/CastTest.cpp
+        tests/Body/CrowdTest.cpp
+        tests/Body/DetailLevelTest.cpp
+        tests/Body/GazeTest.cpp
+        tests/Body/LegReachTest.cpp
         tests/Body/PersonFileTest.cpp
         tests/Menu/HoldToOpenTest.cpp
         tests/Menu/MenuStateTest.cpp

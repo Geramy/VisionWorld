@@ -1,0 +1,55 @@
+#include <VWClientCore/Body/BoneFrames.hpp>
+
+#include <gtest/gtest.h>
+
+namespace vw::client {
+namespace {
+
+using avatar::Bone;
+using avatar::Vector3;
+
+class BoneFramesTest : public testing::Test {
+protected:
+    /// Where a point that belongs to one bone ends up in the world.
+    [[nodiscard]] Vector3 moved(Bone bone, const Vector3& point, const BodyPlace& place = {}) {
+        BoneFrames::write(pose_, shape_, place, true, frames_);
+        const auto& rows = frames_[static_cast<std::size_t>(bone)].rows;
+        const auto row = [&](std::size_t i) {
+            return rows[i] * point.x + rows[i + 1] * point.y + rows[i + 2] * point.z + rows[i + 3];
+        };
+        return {row(0), row(4), row(8)};
+    }
+    static void expect_near(const Vector3& a, const Vector3& b) {
+        EXPECT_LT(body::length(a - b), 0.0005F) << a.x << ' ' << a.y << ' ' << a.z;
+    }
+
+    avatar::BodyPose pose_;
+    BodyShape shape_;
+    std::array<BoneFrames::Frame, BoneFrames::kCount> frames_{};
+};
+
+TEST_F(BoneFramesTest, RestPoseOnlyPutsTheBodyInItsPlace) {
+    const BodyPlace place{.feet = {10.0F, 2.0F, -5.0F}, .yaw = 0.0F, .scale = 2.0F};
+    // At yaw 0 people look along -z, so their left is towards -x.
+    expect_near(moved(Bone::LeftHand, {0.5F, 1.0F, 0.1F}, place), {9.0F, 4.0F, -5.2F});
+}
+
+TEST_F(BoneFramesTest, BonesTakeAlongWhatHangsOnThem) {
+    pose_.turn(Bone::LeftUpperArm, body::about_z(-body::kPi / 2));
+    const auto shoulder = shape_.place(Bone::LeftUpperArm);
+    const auto hand = shape_.place(Bone::LeftHand);
+    expect_near(moved(Bone::LeftHand, hand),
+                shoulder.x > 0 ? Vector3{-(shoulder.x + hand.y - shoulder.y), shoulder.y - hand.x + shoulder.x, -hand.z}
+                               : Vector3{});
+    expect_near(BoneFrames::place_of(Bone::RightHand, pose_, shape_), shape_.place(Bone::RightHand));
+}
+
+TEST_F(BoneFramesTest, FaceShapesMoveTheJawAndTheEyes) {
+    const auto chin = shape_.place(Bone::Jaw) + Vector3{0.0F, -0.05F, 0.08F};
+    const auto shut = moved(Bone::Jaw, chin);
+    pose_.set_face(avatar::FaceShape::JawOpen, 1.0F);
+    EXPECT_LT(moved(Bone::Jaw, chin).y, shut.y - 0.005F);
+}
+
+}  // namespace
+}  // namespace vw::client

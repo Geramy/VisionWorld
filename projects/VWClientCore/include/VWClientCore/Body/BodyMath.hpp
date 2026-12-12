@@ -71,12 +71,16 @@ inline Rotation turn_between(const Vector3& from, const Vector3& to) {
     return unit(Rotation{axis.x, axis.y, axis.z, 1.0F + cosine});
 }
 
-/// A number from 0 to 1 that belongs to a person and never changes.
-constexpr float trait(std::uint64_t person, std::uint32_t number) {
+/// Bits that belong to a person and never change. `number` picks one of many.
+constexpr std::uint64_t trait_bits(std::uint64_t person, std::uint32_t number) {
     auto bits = (person + 0x9E37'79B9'7F4A'7C15ULL * (number + 1ULL));
     bits = (bits ^ (bits >> 30)) * 0xBF58'476D'1CE4'E5B9ULL;
     bits = (bits ^ (bits >> 27)) * 0x94D0'49BB'1331'11EBULL;
-    return static_cast<float>((bits ^ (bits >> 31)) >> 40) / static_cast<float>(1U << 24U);
+    return bits ^ (bits >> 31);
+}
+/// The same as a number from 0 to 1.
+constexpr float trait(std::uint64_t person, std::uint32_t number) {
+    return static_cast<float>(trait_bits(person, number) >> 40) / static_cast<float>(1U << 24U);
 }
 
 }  // namespace vw::client::body
