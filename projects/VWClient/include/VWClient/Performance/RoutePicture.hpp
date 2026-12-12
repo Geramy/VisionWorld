@@ -2,6 +2,7 @@
 
 #include <VWClient/Performance/RouteStop.hpp>
 #include <VWClient/Render/AvatarPass.hpp>
+#include <VWClient/Render/CloudPictures.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
 #include <VWClient/Render/FrameParts.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
@@ -40,6 +41,7 @@ private:
     PipelineFactory pipelines_;
     GroundTextures ground_textures_;
     GroundTextures even_ground_;
+    CloudPictures clouds_;
     TerrainPass terrain_;
     AvatarPass avatars_;
     SkyPass sky_;

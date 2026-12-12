@@ -9,6 +9,7 @@
 #include <VWClient/Map/MapPass.hpp>
 #include <VWClient/Menu/MenuButtonPass.hpp>
 #include <VWClient/Render/AvatarPass.hpp>
+#include <VWClient/Render/CloudPictures.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
 #include <VWClient/Render/LandPass.hpp>
@@ -54,6 +55,7 @@ private:
     PipelineFactory pipelines_;
     SceneUniformRing uniforms_;
     GroundTextures ground_textures_;
+    CloudPictures clouds_;
     TerrainPass terrain_;
     LandPass land_;
     AvatarPass avatars_;

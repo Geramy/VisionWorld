@@ -19,6 +19,8 @@ enum VWTextureIndex {
     VWTextureIndexGroundColor = 0,
     VWTextureIndexGroundSlope = 1,
     VWTextureIndexSign = 8,
+    /// The first of VWCloudPictures.
+    VWTextureIndexClouds = 16,
 };
 
 /// The layers of the ground's textures, in the order of tools/ground/make_textures.py.
@@ -124,6 +126,25 @@ struct VWViewUniforms {
 enum VWCloudPeriod {
     VWCloudPeriodMetres = 65536,
     VWCloudChangePeriod = 64,
+};
+
+/// Both layers of clouds are sums of noise in finer and finer steps. At the first step this
+/// many cells fill the period; each further step has twice as many.
+enum VWCloudCells {
+    VWLowCloudCellsX = 64,
+    VWLowCloudCellsZ = 64,
+    VWLowCloudSteps = 6,
+    VWHighCloudCellsX = 14,
+    VWHighCloudCellsZ = 30,
+    VWHighCloudSteps = 5,
+    VWCloudPictures = VWLowCloudSteps + VWHighCloudSteps,
+};
+
+/// For the numbers of one step: which, and at which moments of change.
+struct VWCloudNoise {
+    unsigned int seed;
+    unsigned int now;
+    unsigned int next;
 };
 
 /// The state of the clouds, made by CloudView.

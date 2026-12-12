@@ -34,6 +34,7 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
       pipelines_(layer, device),
       uniforms_(device),
       ground_textures_(device),
+      clouds_(device, pipelines_.library()),
       terrain_(pipelines_, device, PreviewTerrain{}),
       land_(pipelines_, device),
       avatars_(pipelines_, device),
@@ -60,6 +61,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     const auto world_from_head = simd_mul(world_from_room, room_from_head);
     const auto uniforms = make_uniforms(drawable, world_from_head, moment);
     uniforms_.write(uniforms);
+    clouds_.update(commands, uniforms.clouds);
     hud_.begin_frame(room_from_head, world_from_room, shown_at(drawable));
     clock_.update();
     const MapMoment map_moment{moment, world_from_room, room_from_head, uniforms.ground_offset};
@@ -72,6 +74,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     set_views(encoder, drawable);
     uniforms_.bind(encoder);
     ground_textures_.bind(encoder);
+    clouds_.bind(encoder);
     const auto eye = world_from_head.columns[3].xyz;
     if (const auto* land = moment.ground.server_land()) {
         land_.encode(encoder, *land, eye, ViewBounds{{uniforms.views, view_count(drawable)}});

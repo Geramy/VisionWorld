@@ -28,6 +28,7 @@ public:
 
     [[nodiscard]] id<MTLRenderPipelineState> make_pipeline(NSString* vertex, NSString* fragment,
                                                            Blending blending) const;
+    [[nodiscard]] id<MTLLibrary> library() const { return library_; }
     [[nodiscard]] id<MTLDepthStencilState> make_depth_state(DepthUse use) const;
 
 private:

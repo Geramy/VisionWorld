@@ -36,7 +36,7 @@ static float3 wave_normal(float2 point, float time, float distance) {
     return normalize(float3(-slope.x, 1.0, -slope.y));
 }
 
-fragment float4 water_fragment(WaterFragment in [[stage_in]],
+fragment float4 water_fragment(WaterFragment in [[stage_in]], CloudPictures pictures,
                                constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const float3 from_eye = in.world - scene.views[in.view].eye_position;
     const float distance = length(from_eye);
@@ -46,6 +46,6 @@ fragment float4 water_fragment(WaterFragment in [[stage_in]],
     float3 bounced = reflect(direction, normal);
     bounced.y = abs(bounced.y);
     const float fresnel = 0.02 + 0.98 * pow(1.0 - saturate(dot(-direction, normal)), 5.0);
-    const float3 color = mix(float3(0.01, 0.10, 0.13), cloudy_sky(in.world, bounced, scene.sun_direction, scene.clouds), fresnel);
+    const float3 color = mix(float3(0.01, 0.10, 0.13), cloudy_sky(in.world, bounced, scene.sun_direction, scene.clouds, pictures), fresnel);
     return float4(through_air(color, from_eye, scene.sun_direction), mix(0.78, 1.0, fresnel));
 }

@@ -43,6 +43,7 @@ add_library(VWClient STATIC
     src/Net/ConnectionReport.cpp
     src/Net/WorldConnection.cpp
     src/Render/AvatarPass.mm
+    src/Render/CloudPictures.mm
     src/Render/EdgeShadePass.mm
     src/Render/FrameLoop.mm
     src/Render/GroundTextures.mm

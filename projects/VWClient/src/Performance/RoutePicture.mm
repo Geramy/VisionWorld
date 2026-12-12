@@ -53,6 +53,7 @@ RoutePicture::RoutePicture(id<MTLDevice> device, id<MTLLibrary> library, NSURL* 
       pipelines_(device, library, {.color = kColor, .depth = kDepth, .view_count = kEyes}),
       ground_textures_(device, resources),
       even_ground_(GroundTextures::even(device)),
+      clouds_(device, library),
       terrain_(pipelines_, device, PreviewTerrain{}),
       avatars_(pipelines_, device),
       sky_(pipelines_),
@@ -64,6 +65,7 @@ RoutePicture::RoutePicture(id<MTLDevice> device, id<MTLLibrary> library, NSURL* 
 void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, FrameParts parts) {
     const auto uniforms = make_uniforms(stop, parts);
     const auto people = people_at(stop);
+    clouds_.update(commands, uniforms.clouds);
     id<MTLRenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:make_pass()];
     const MTLViewport whole{0, 0, static_cast<double>(size_.width), static_cast<double>(size_.height), 0, 1};
     const std::array viewports{whole, whole};
@@ -73,6 +75,7 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
     [encoder setVertexBytes:&uniforms length:sizeof(uniforms) atIndex:VWBufferIndexScene];
     [encoder setFragmentBytes:&uniforms length:sizeof(uniforms) atIndex:VWBufferIndexScene];
     (parts.has(FramePart::GroundPictures) ? ground_textures_ : even_ground_).bind(encoder);
+    clouds_.bind(encoder);
 
     if (parts.has(FramePart::Land)) {
         terrain_.encode(encoder);
