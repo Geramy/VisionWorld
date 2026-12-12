@@ -7,7 +7,7 @@ add_library(VWBot
 )
 add_library(VW::Bot ALIAS VWBot)
 target_include_directories(VWBot PUBLIC include)
-target_link_libraries(VWBot PUBLIC VW::ClientCore VW::LocalNet PRIVATE VW::CompilerOptions)
+target_link_libraries(VWBot PUBLIC VW::ClientCore PRIVATE VW::CompilerOptions)
 
 add_executable(vw_bot src/main.cpp)
 target_link_libraries(vw_bot PRIVATE VW::Bot VW::CompilerOptions)

@@ -1,0 +1,58 @@
+#include <VWShared/Net/SocketAddress.hpp>
+
+#include <netdb.h>
+#include <netinet/in.h>
+
+#include <cstddef>
+#include <cstring>
+#include <memory>
+#include <stdexcept>
+
+namespace vw::net {
+namespace {
+
+/// The port sits in the same place for both families.
+std::uint16_t& port_of(sockaddr_storage& storage) {
+    static_assert(offsetof(sockaddr_in, sin_port) == offsetof(sockaddr_in6, sin6_port));
+    return reinterpret_cast<sockaddr_in*>(&storage)->sin_port;
+}
+
+}  // namespace
+
+std::vector<SocketAddress> SocketAddress::resolve(const std::string& name, std::uint16_t port) {
+    addrinfo wanted{};
+    wanted.ai_family = AF_UNSPEC;
+    wanted.ai_socktype = SOCK_STREAM;
+    addrinfo* found = nullptr;
+    if (const auto error = getaddrinfo(name.c_str(), nullptr, &wanted, &found); error != 0) {
+        throw std::runtime_error("cannot find '" + name + "': " + gai_strerror(error));
+    }
+    const std::unique_ptr<addrinfo, decltype(&freeaddrinfo)> owned{found, &freeaddrinfo};
+
+    std::vector<SocketAddress> addresses;
+    for (const auto* entry = found; entry != nullptr; entry = entry->ai_next) {
+        if (entry->ai_family == AF_INET || entry->ai_family == AF_INET6) {
+            SocketAddress address;
+            std::memcpy(&address.storage_, entry->ai_addr, entry->ai_addrlen);
+            address.size_ = entry->ai_addrlen;
+            addresses.push_back(address.with_port(port));
+        }
+    }
+    if (addresses.empty()) {
+        throw std::runtime_error("cannot find '" + name + "'");
+    }
+    return addresses;
+}
+
+std::uint16_t SocketAddress::port() const {
+    auto copy = storage_;
+    return ntohs(port_of(copy));
+}
+
+SocketAddress SocketAddress::with_port(std::uint16_t port) const {
+    auto changed = *this;
+    port_of(changed.storage_) = htons(port);
+    return changed;
+}
+
+}  // namespace vw::net

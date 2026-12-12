@@ -22,9 +22,9 @@ Crowd::Crowd(const BotOptions& options) : options_(options) {
     for (std::uint32_t number = 0; number < options_.count; ++number) {
         auto behaviour = AnyBehaviour::named(options_.behaviour, number);
         bots_.emplace_back(
-            net::EnetTransport::connect(options_.host, options_.port, kConnectTimeout),
-            net::EnetTransport::kServer, "Bot " + std::to_string(number + 1), std::move(behaviour),
-            Clock::now());
+            net::SocketTransport::connect(options_.host, options_.port, kConnectTimeout),
+            net::SocketTransport::kServer, "Bot " + std::to_string(number + 1),
+            std::move(behaviour), Clock::now());
         // Those already connected keep playing while the rest arrive.
         step(Clock::now());
     }

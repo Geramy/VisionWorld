@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWShared/Net/ITransport.hpp>
+#include <VWShared/Net/Message.hpp>
 
 #include <cstddef>
 #include <deque>
@@ -21,11 +22,6 @@ private:
     friend class ITransport<LoopbackTransport>;
     friend class LoopbackNetwork;
 
-    struct Message {
-        PeerId from;
-        packets::Channel channel;
-        ByteBuffer frame;
-    };
     using Queue = std::deque<Message>;
     using Directory = std::map<PeerId, std::weak_ptr<Queue>>;
 

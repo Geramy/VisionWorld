@@ -1,5 +1,6 @@
 #include <VWBot/App/BotOptions.hpp>
 #include <VWBot/Crowd/Crowd.hpp>
+#include <VWShared/Core/OpenFileLimit.hpp>
 #include <VWShared/Core/StopSignal.hpp>
 
 #include <cstdio>
@@ -11,6 +12,7 @@
 int main(int argc, char** argv) {
     try {
         vw::StopSignal::listen();
+        vw::OpenFileLimit::raise();
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         const auto options = vw::bot::BotOptions::from(
             {arguments, {"host", "port", "count", "seconds", "behaviour"}});

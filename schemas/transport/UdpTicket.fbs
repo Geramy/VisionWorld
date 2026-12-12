@@ -1,0 +1,7 @@
+namespace vw.wire;
+
+/// 128 random bits. Also goes in front of the frame in every datagram.
+struct UdpTicket {
+  high:uint64;
+  low:uint64;
+}

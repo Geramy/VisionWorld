@@ -30,5 +30,18 @@ packet.
 | `Objects` | `0x80`-`0x9F` | Placing, editing, sizing, object rights | |
 | `World` | `0xA0`-`0xAF` | Terrain chunks, water, weather, time | |
 | `Market` | `0xB0`-`0xBF` | Inventory, listings, purchases | |
+| `Transport` | `0xC0`-`0xCF` | Keeping a connection working; `SocketTransport` handles them itself | yes |
 
-Ids `0xC0` and above are free.
+Ids `0xD0` and above are free.
+
+## On the wire
+
+A player has one TCP connection and one UDP path, both to the same server port.
+
+- TCP carries each frame after its length, a little-endian 32-bit number.
+- The server's first frame is `VWUdpTicketPacket`, 128 random bits.
+- Every datagram, in both directions, is that ticket followed by one frame. The
+  receiver ignores datagrams with an unknown ticket.
+- The player is connected once the server has seen the ticket in a datagram. The
+  client then sends `VWKeepAlivePacket` every second and the server answers it.
+  Whoever hears no datagram for 10 seconds gives up.

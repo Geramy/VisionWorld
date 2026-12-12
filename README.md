@@ -25,8 +25,10 @@ server must refuse) or `mixed`. `vw_bot` fails when a bot cannot join, misses
 updates, is moved back without cheating, or cheats and gets away with it. The
 test suite runs the same check as `Headless.ServerAndBots`.
 
-This connection is for development: it has no encryption or sign-in. The server
-listens only to its own machine unless you pass `--listen`.
+Clients connect over TCP and UDP on the same port, 7777 unless you pass `--port`.
+These plain sockets have no encryption or sign-in: that comes from the WireGuard
+tunnel they run through. The server listens only to its own machine unless you
+pass `--listen` with the tunnel's address.
 
 ## Run on Apple Vision Pro
 

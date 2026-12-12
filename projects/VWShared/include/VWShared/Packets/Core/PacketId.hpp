@@ -17,6 +17,10 @@ enum class PacketId : std::uint8_t {
     // Movement
     Move = 0x10,
     Avatars = 0x11,
+
+    // Transport
+    UdpTicket = 0xC0,
+    KeepAlive = 0xC1,
 };
 
 }  // namespace vw::packets

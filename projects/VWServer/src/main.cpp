@@ -1,8 +1,9 @@
-#include <VWLocalNet/Net/EnetTransport.hpp>
 #include <VWServer/App/ServerOptions.hpp>
 #include <VWServer/World/WorldServer.hpp>
+#include <VWShared/Core/OpenFileLimit.hpp>
 #include <VWShared/Core/StopSignal.hpp>
 #include <VWShared/Core/TickClock.hpp>
+#include <VWShared/Net/SocketTransport.hpp>
 
 #include <cstdio>
 #include <exception>
@@ -12,8 +13,8 @@
 namespace {
 
 void serve(const vw::server::ServerOptions& options) {
-    auto transport = vw::net::EnetTransport::listen(options.listen_address, options.port,
-                                                    options.max_players);
+    auto transport = vw::net::SocketTransport::listen(options.listen_address, options.port,
+                                                      options.max_players);
     const vw::server::WorldRules rules;
     vw::server::WorldServer world{transport, rules};
     std::printf("Listening on %s:%u\n", options.listen_address.c_str(), transport.port());
@@ -43,6 +44,7 @@ void serve(const vw::server::ServerOptions& options) {
 int main(int argc, char** argv) {
     try {
         vw::StopSignal::listen();
+        vw::OpenFileLimit::raise();
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         serve(vw::server::ServerOptions::from({arguments, {"listen", "port", "max-players"}}));
         return 0;

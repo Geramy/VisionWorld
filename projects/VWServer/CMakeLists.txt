@@ -9,7 +9,7 @@ target_include_directories(VWServer PUBLIC include)
 target_link_libraries(VWServer PUBLIC VW::Shared PRIVATE VW::CompilerOptions)
 
 add_executable(vw_server src/main.cpp)
-target_link_libraries(vw_server PRIVATE VW::Server VW::LocalNet VW::CompilerOptions)
+target_link_libraries(vw_server PRIVATE VW::Server VW::CompilerOptions)
 
 if(VW_BUILD_TESTS)
     add_executable(VWServerTests

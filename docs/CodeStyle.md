@@ -12,7 +12,6 @@ projects/<Project>/tests/<Subject>/<Name>Test.cpp
 | Project | Holds |
 |---|---|
 | `VWShared` | Everything the client and server must agree on: ids, packets, transport, world rules |
-| `VWLocalNet` | An unprotected UDP transport for development. Released apps must not link it |
 | `VWClientCore` | A player's side of the game without graphics, used by the app and the bots |
 | `VWServer` | The Linux application server |
 | `VWBot` | Players without a headset, for tests |
@@ -48,8 +47,8 @@ Do not raise the limit.
 Packets are sorted by category; see [Packets.md](Packets.md).
 
 - Derive from `IVWUdpPacket` when only the latest matters, and from
-  `IVWTcpPacket` when it must arrive in order. The names describe behaviour; the
-  transport picks the sockets.
+  `IVWTcpPacket` when it must arrive in order. `SocketTransport` sends the first
+  kind over UDP and the second over TCP.
 - Packets sent many times a second use a FlatBuffers `struct`. Others use a `table`.
 - `do_parse` gets untrusted bytes. Check the shape, then check every value.
 - Never renumber a `PacketId`, and never change a `struct` that has shipped.

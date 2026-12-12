@@ -2,7 +2,7 @@
 
 #include <VWBot/App/BotOptions.hpp>
 #include <VWBot/Crowd/Bot.hpp>
-#include <VWLocalNet/Net/EnetTransport.hpp>
+#include <VWShared/Net/SocketTransport.hpp>
 
 #include <list>
 
@@ -24,7 +24,7 @@ private:
     void step(TimePoint now);
 
     BotOptions options_;
-    std::list<Bot<net::EnetTransport>> bots_;
+    std::list<Bot<net::SocketTransport>> bots_;
 };
 
 }  // namespace vw::bot
