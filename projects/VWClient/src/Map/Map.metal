@@ -88,7 +88,8 @@ vertex MapMarkFragment map_mark_vertex(uint id [[vertex_id]], uint instance [[in
     constant auto& mark = marks[instance];
     const float2 place = corner_of(id) * 1.1;
     const float2 up = mark.kind == VWMapMarkSelf ? disc.self_up : float2(0.0, 1.0);
-    const float2 on_map = mark.place + (place.x * float2(up.y, -up.x) + place.y * up) * mark.size;
+    const float2 from_middle = mark.kind == VWMapMarkMarked ? place + float2(0.0, 0.9) : place;
+    const float2 on_map = mark.place + (from_middle.x * float2(up.y, -up.x) + from_middle.y * up) * mark.size;
     // Just in front of the map, and later marks in front of earlier ones.
     const float3 to_viewer = normalize(cross(disc.right, disc.up)) * (0.002 + 0.00001 * float(instance));
     return {on_screen(disc.centre + to_viewer + disc.right * on_map.x + disc.up * on_map.y, view, disc,
@@ -128,10 +129,20 @@ static float distance_to_cross(float2 place) {
     return distance_to_line(place, float2(0.0), float2(0.42)) - 0.1;
 }
 
+/// A pin with its point at the bottom, which stands on the place.
+static float distance_to_pin(float2 place) {
+    constexpr float2 point = float2(0.0, -0.88);
+    constexpr float2 middle = float2(0.0, 0.28);
+    const float along = saturate((place.y - point.y) / (middle.y - point.y));
+    const float2 nearest = mix(point, middle, along);
+    return length(place - nearest) - mix(0.02, 0.52, along);
+}
+
 fragment float4 map_mark_fragment(MapMarkFragment in [[stage_in]]) {
     constexpr float3 kDark = float3(0.012, 0.015, 0.02);
     constexpr float3 kLight = float3(0.95);
     constexpr float3 kPerson = float3(1.0, 0.50, 0.04);
+    constexpr float3 kMarked = float3(0.92, 0.05, 0.11);
     // How far outside the filled shape, how wide the dark line around it is.
     float outside = 0.0;
     float line = 0.0;
@@ -149,6 +160,11 @@ fragment float4 map_mark_fragment(MapMarkFragment in [[stage_in]]) {
         case VWMapMarkClose:
             outside = distance_to_cross(in.place);
             line = 2.0;
+            break;
+        case VWMapMarkMarked:
+            outside = max(distance_to_pin(in.place), 0.2 - length(in.place - float2(0.0, 0.28)));
+            line = 0.14;
+            color = kMarked;
             break;
         default:
             outside = distance_to_arrow(in.place);

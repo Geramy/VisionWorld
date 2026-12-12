@@ -62,6 +62,7 @@ enum VWMapMarkKind {
     VWMapMarkNorth = 1,
     VWMapMarkSelf = 2,
     VWMapMarkClose = 3,
+    VWMapMarkMarked = 4,
 };
 
 struct VWMapMark {

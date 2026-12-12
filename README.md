@@ -106,7 +106,8 @@ The same is in the settings.
 
 Pinch the small map and hold to open a large one in front of you. Pull the land with one
 hand, and spread or squeeze it with two, from 300 m to 16 km around the middle. Pinch the
-cross, or beside the map, to close it.
+cross, or beside the map, to close it. Hold on a place there to mark it on both maps, and
+on the mark to take it away.
 
 `startup.log` in the app's Documents folder says how each launch went: when the window
 became active, whether the world opened, when it first drew and how connecting went.

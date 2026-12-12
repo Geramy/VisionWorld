@@ -88,7 +88,8 @@ void LargeMapPass::hang(const MapMoment& moment) {
     const auto yaw = Heading::of({forward.x, forward.y, forward.z}, {up.x, up.y, up.z});
     disc_.self_up = {-std::sin(yaw), std::cos(yaw)};
     placed_ = marks_.place(view.lens(moment.world.origin),
-                           {from_head.columns[3].x, from_head.columns[3].z}, moment.world.others);
+                           {from_head.columns[3].x, from_head.columns[3].z}, moment.world.others,
+                           moment.marked());
 }
 
 void LargeMapPass::encode(id<MTLRenderCommandEncoder> encoder) const {

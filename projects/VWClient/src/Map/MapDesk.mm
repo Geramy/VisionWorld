@@ -7,25 +7,53 @@
 
 namespace vw::client {
 
+MapDesk::MapDesk(HandReader& hands, WorldConnection& connection)
+    : hands_(hands), connection_(connection), script_(hands), mark_(MapSettings::mark()) {}
+
 void MapDesk::update(const std::optional<RoundTarget>& small,
-                     const std::optional<RoundTarget>& menu, const HeadPose& head,
-                     const wire::WorldPosition& here, float seconds) {
+                     const std::optional<RoundTarget>& menu, const Player& player, float seconds) {
+    player_ = player;
+    held_.reset();
+    script_.advance(seconds, small, map_, player.head);
+    update_small(small, menu, seconds);
+    map_.update(hands_.claims(), seconds);
+    if (const auto spot = map_.take_held_spot()) {
+        held_ = HeldPlace::on_large(map_.target(), *spot, *map_.view(), mark_);
+    }
+    if (std::exchange(was_open_, map_.is_open()) || map_.is_open()) {
+        connection_.show_map(map_.view());
+    }
+}
+
+void MapDesk::update_small(const std::optional<RoundTarget>& small,
+                           const std::optional<RoundTarget>& menu, float seconds) {
     const auto neighbours = menu ? std::span{&*menu, 1} : std::span<const RoundTarget>{};
-    script_.advance(seconds, small, map_, head);
     switch (button_.update(hands_.claims(), small, seconds, neighbours)) {
         case RoundButton::Press::Quick:
             MapSettings::set_folded(!MapSettings::is_folded());
             break;
         case RoundButton::Press::Long:
-            map_.open(head, here);
+            held_ = pressed_;
             break;
         case RoundButton::Press::None:
             break;
     }
-    map_.update(hands_.claims(), seconds);
-    if (std::exchange(was_open_, map_.is_open()) || map_.is_open()) {
-        connection_.show_map(map_.view());
+    if (!button_.is_pressed()) {
+        pressed_.reset();
+    } else if (const auto ray = button_.ray(); ray && small && !pressed_) {
+        // Now, as the map turns with the head.
+        pressed_ = HeldPlace::on_small(*small, *ray, MapSettings::is_folded(), player_.here,
+                                       player_.yaw, mark_);
     }
+}
+
+std::optional<HeldPlace> MapDesk::take_held() {
+    return std::exchange(held_, std::nullopt);
+}
+
+void MapDesk::set_mark(const std::optional<wire::WorldPosition>& place) {
+    mark_ = place;
+    MapSettings::set_mark(place);
 }
 
 HoldRing MapDesk::ring() const {

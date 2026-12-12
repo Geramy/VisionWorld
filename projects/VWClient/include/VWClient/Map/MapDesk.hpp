@@ -6,43 +6,62 @@
 #include <VWClient/Menu/HoldRing.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClientCore/Hud/RoundButton.hpp>
+#include <VWClientCore/Map/HeldPlace.hpp>
 #include <VWClientCore/Map/LargeMap.hpp>
 
 #include <optional>
 
 namespace vw::client {
 
-/// Does what the player's pinches ask of both maps, and has the server tell how the land
-/// on the large one looks.
+/// Does what the player's pinches ask of both maps, keeps the place that they marked, and
+/// has the server tell how the land on the large map looks.
 class MapDesk {
 public:
+    struct Player {
+        /// In their room.
+        HeadPose head;
+        /// In the world, as is the direction they face.
+        wire::WorldPosition here;
+        float yaw;
+    };
+
     /// Both must outlive this.
-    MapDesk(HandReader& hands, WorldConnection& connection)
-        : hands_(hands), connection_(connection), script_(hands) {}
+    MapDesk(HandReader& hands, WorldConnection& connection);
 
     /// Call once a frame, before anyone else reads the pinches. `small` is the small map or
-    /// its button while there is one, and `menu` the menu's button next to it. `here` is
-    /// where the player is in the world.
+    /// its button while there is one, and `menu` the menu's button next to it.
     void update(const std::optional<RoundTarget>& small, const std::optional<RoundTarget>& menu,
-                const HeadPose& head, const wire::WorldPosition& here, float seconds);
+                const Player& player, float seconds);
 
     /// For one frame. Takes the land that arrived since the last call.
-    [[nodiscard]] LargeMapMoment moment() { return {map_, connection_.take_overview()}; }
+    [[nodiscard]] LargeMapMoment moment() { return {map_, connection_.take_overview(), mark_}; }
 
     /// Fills while a pinch on one of the maps becomes a long one.
     [[nodiscard]] HoldRing ring() const;
 
-    /// The place that the player pinched for long, once.
-    [[nodiscard]] std::optional<wire::WorldPosition> take_asked_place() {
-        return map_.take_asked_place();
-    }
+    /// The place on a map that the player held, once.
+    [[nodiscard]] std::optional<HeldPlace> take_held();
+
+    /// In front of where the player was at the last update().
+    void open_large_map() { map_.open(player_.head, player_.here); }
+
+    /// Both maps show it, also after the next launch. Empty takes it away.
+    void set_mark(const std::optional<wire::WorldPosition>& place);
 
 private:
+    void update_small(const std::optional<RoundTarget>& small,
+                      const std::optional<RoundTarget>& menu, float seconds);
+
     HandReader& hands_;
     WorldConnection& connection_;
     RoundButton button_;
     LargeMap map_;
     ScriptedMap script_;
+    Player player_{};
+    std::optional<wire::WorldPosition> mark_;
+    /// What the pinch on the small map began on.
+    std::optional<HeldPlace> pressed_;
+    std::optional<HeldPlace> held_;
     bool was_open_ = false;
 };
 

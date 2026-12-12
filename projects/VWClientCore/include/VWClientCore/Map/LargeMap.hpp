@@ -35,8 +35,8 @@ public:
     /// Where it hangs in the player's room.
     [[nodiscard]] const RoundTarget& target() const { return target_; }
 
-    /// The place in the world that the player pinched for long, once.
-    [[nodiscard]] std::optional<wire::WorldPosition> take_asked_place();
+    /// Where on it the player held a pinch still, once.
+    [[nodiscard]] std::optional<MapPoint> take_held_spot();
 
     /// The hand that may become a long pinch.
     [[nodiscard]] MapGrip::Hold hold() const { return view_ ? grip_.hold() : MapGrip::Hold{}; }
@@ -59,7 +59,7 @@ private:
     RoundTarget target_;
     MapGrip grip_;
     std::optional<Beside> beside_;
-    std::optional<wire::WorldPosition> asked_;
+    std::optional<MapPoint> held_spot_;
     /// The highest pinch number seen, as they count up.
     std::uint32_t newest_ = 0;
 };

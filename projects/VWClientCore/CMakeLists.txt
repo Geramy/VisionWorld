@@ -17,6 +17,7 @@ add_library(VWClientCore
     src/Menu/WindowKeeper.cpp
     src/Hud/RoundButton.cpp
     src/Hud/HudBoard.cpp
+    src/Map/HeldPlace.cpp
     src/Map/LandSurvey.cpp
     src/Map/LargeMap.cpp
     src/Map/MapGrip.cpp
@@ -73,6 +74,7 @@ if(VW_BUILD_TESTS)
         tests/Menu/WindowKeeperTest.cpp
         tests/Hud/RoundButtonTest.cpp
         tests/Hud/HudBoardTest.cpp
+        tests/Map/HeldPlaceTest.cpp
         tests/Map/LandSurveyTest.cpp
         tests/Map/LargeMapTest.cpp
         tests/Map/MapLensTest.cpp

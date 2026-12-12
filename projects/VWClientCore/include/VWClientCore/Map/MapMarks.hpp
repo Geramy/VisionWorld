@@ -13,14 +13,14 @@ namespace vw::client {
 
 /// Something small on top of the land. Sizes are shares of the map's radius.
 struct MapMark {
-    enum class Kind : std::uint32_t { Person, North, Self, Close };
+    enum class Kind : std::uint32_t { Person, North, Self, Close, Marked };
 
     MapPoint place;
     float size = 0.0F;
     Kind kind = Kind::Person;
 };
 
-/// The marks on a map: other people, north and the player.
+/// The marks on a map: other people, north, a place that the player marked, and the player.
 class MapMarks {
 public:
     struct Settings {
@@ -40,13 +40,16 @@ public:
     static constexpr float kDistantSize = 0.03F;
     static constexpr float kNorthSize = 0.1F;
     static constexpr float kSelfSize = 0.12F;
+    static constexpr float kMarkedSize = 0.11F;
 
     MapMarks() = default;
     explicit MapMarks(const Settings& settings) : settings_(settings) {}
 
-    /// In the order to draw them, the player on top. `self` is where the player stands.
+    /// In the order to draw them, the player on top. `self` is where the player stands, and
+    /// `marked` the place that they marked.
     [[nodiscard]] std::span<const MapMark> place(const MapLens& lens, const MapLens::Place& self,
-                                                 std::span<const AvatarPose> people);
+                                                 std::span<const AvatarPose> people,
+                                                 const std::optional<MapLens::Place>& marked = {});
 
 private:
     Settings settings_;

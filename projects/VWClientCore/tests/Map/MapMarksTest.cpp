@@ -48,10 +48,19 @@ TEST(MapMarksTest, SomeoneCrossingTheRimMovesAndShrinksWithoutAJump) {
 TEST(MapMarksTest, ACrowdIsCutOffButThePlayerStaysOnTop) {
     MapMarks marks;
     const std::vector people(500, person_at(1, 1));
-    const auto placed = marks.place(MapLens{{0, 0}, 0, 100}, {}, people);
-    EXPECT_EQ(placed.size(), MapMarks::kMaxPeople + 2);
+    const auto placed = marks.place(MapLens{{0, 0}, 0, 100}, {}, people, MapLens::Place{});
+    EXPECT_EQ(placed.size(), MapMarks::kMaxPeople + 3);
     EXPECT_LE(placed.size_bytes(), 4096U);
     EXPECT_EQ(placed.back().kind, MapMark::Kind::Self);
+}
+
+TEST(MapMarksTest, TheRimShowsTheWayToAMarkedPlace) {
+    MapMarks marks;
+    const auto placed = marks.place(MapLens{{0, 0}, 0, 100}, {}, {}, MapLens::Place{0, 5'000});
+    ASSERT_EQ(placed.size(), 3U);
+    EXPECT_EQ(placed[1].kind, MapMark::Kind::Marked);
+    EXPECT_NEAR(placed[1].place.up, -MapMarks::kRim, 1e-5F);
+    EXPECT_FLOAT_EQ(placed[1].size, MapMarks::kMarkedSize) << "as large as nearby";
 }
 
 TEST(MapMarksTest, ALargeMapHasSmallMarksAndAWayToCloseIt) {

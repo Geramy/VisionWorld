@@ -21,7 +21,8 @@ MapMark mark_at(MapPoint place, float size, float distant_size, MapMark::Kind ki
 }  // namespace
 
 std::span<const MapMark> MapMarks::place(const MapLens& lens, const MapLens::Place& self,
-                                         std::span<const AvatarPose> people) {
+                                         std::span<const AvatarPose> people,
+                                         const std::optional<MapLens::Place>& marked) {
     const auto size = settings_.size;
     marks_.clear();
     for (const auto& person : people.first(std::min(people.size(), kMaxPeople))) {
@@ -31,6 +32,10 @@ std::span<const MapMark> MapMarks::place(const MapLens& lens, const MapLens::Pla
     marks_.push_back({lens.north(), kNorthSize * size, MapMark::Kind::North});
     if (settings_.closing_mark) {
         marks_.push_back(*settings_.closing_mark);
+    }
+    if (marked) {
+        marks_.push_back(mark_at(lens.to_map(*marked), kMarkedSize * size, kMarkedSize * size,
+                                 MapMark::Kind::Marked));
     }
     marks_.push_back(
         mark_at(lens.to_map(self), kSelfSize * size, kSelfSize * size, MapMark::Kind::Self));

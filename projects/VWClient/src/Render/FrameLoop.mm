@@ -171,8 +171,20 @@ void FrameLoop::change_land() {
 void FrameLoop::update_maps(float seconds) {
     if (const auto& in_room = head_.stance()) {
         const auto place = walker_.room().to_world(*in_room);
-        maps_.update(renderer_.small_map(), renderer_.menu_button(), renderer_.head(),
-                     moved_by(origin_, {place.x, 0, place.z}), seconds);
+        maps_.update(renderer_.small_map(), renderer_.menu_button(),
+                     {.head = renderer_.head(),
+                      .here = moved_by(origin_, {place.x, 0, place.z}),
+                      .yaw = place.yaw},
+                     seconds);
+    }
+    const auto held = maps_.take_held();
+    if (!held) {
+        return;
+    }
+    if (!held->is_on_large_map) {
+        maps_.open_large_map();
+    } else {
+        maps_.set_mark(held->is_on_mark ? std::nullopt : std::optional{held->place});
     }
 }
 

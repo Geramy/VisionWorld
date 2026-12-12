@@ -98,7 +98,7 @@ TEST_F(LargeMapTest, TheLandFollowsTheHand) {
     EXPECT_LT(moved.x(), -0.9F * expected) << "what lies in the west comes into view";
     EXPECT_GT(moved.x(), -1.05F * expected);
     EXPECT_NEAR(moved.z(), 0.0F, 1.0F);
-    EXPECT_FALSE(map_.take_asked_place());
+    EXPECT_FALSE(map_.take_held_spot());
 }
 
 TEST_F(LargeMapTest, TwoHandsZoom) {
@@ -117,28 +117,28 @@ TEST_F(LargeMapTest, TwoHandsZoom) {
     EXPECT_NEAR(map_.view()->reach(), before / 2, before * 0.01F);
     held_.other.reset();
     run(1.0F);
-    EXPECT_FALSE(map_.take_asked_place()) << "the hand that stays asks nothing";
+    EXPECT_FALSE(map_.take_held_spot()) << "the hand that stays asks nothing";
 }
 
 TEST_F(LargeMapTest, ALongPinchAsksAboutThePlaceUnderIt) {
     open();
     held_.walking = pinch(look_at(map_.target(), {0.5F, 0.25F}));
     run(MapGrip::kLongSeconds - 0.05F);
-    EXPECT_FALSE(map_.take_asked_place());
+    EXPECT_FALSE(map_.take_held_spot());
     EXPECT_GT(map_.hold().seconds, 0.4F);
-    std::optional<wire::WorldPosition> asked;
-    for (auto i = 0; i < 20 && !asked; ++i) {
+    std::optional<MapPoint> held;
+    for (auto i = 0; i < 20 && !held; ++i) {
         frame();
-        asked = map_.take_asked_place();
+        held = map_.take_held_spot();
     }
-    ASSERT_TRUE(asked);
+    ASSERT_TRUE(held);
     EXPECT_EQ(map_.hold().seconds, 0.0F);
-    const auto offset = offset_between(kHere, *asked);
+    const auto offset = offset_between(kHere, map_.view()->place_at(*held));
     EXPECT_NEAR(offset.x(), 0.5F * MapView::kFirstMetres, 2.0F);
     EXPECT_NEAR(offset.z(), -0.25F * MapView::kFirstMetres, 2.0F);
     for (auto i = 0; i < 100; ++i) {
         frame();
-        EXPECT_FALSE(map_.take_asked_place()) << "only once";
+        EXPECT_FALSE(map_.take_held_spot()) << "only once";
     }
 }
 

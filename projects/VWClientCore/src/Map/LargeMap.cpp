@@ -33,7 +33,7 @@ bool is_on_closing_mark(const RoundTarget::Spot& spot) {
 }  // namespace
 
 void LargeMap::update(PinchClaims& pinches, float seconds) {
-    asked_.reset();
+    held_spot_.reset();
     watch_beside(pinches.unclaimed(), seconds);
     auto newest = newest_;
     const auto held = pinches.unclaimed();
@@ -50,13 +50,11 @@ void LargeMap::update(PinchClaims& pinches, float seconds) {
     const auto change = grip_.update(pinches.claimed(), target_, seconds);
     view_->pull(change.pull);
     view_->zoom(change.zoom);
-    if (change.long_pinch) {
-        asked_ = view_->place_at(*change.long_pinch);
-    }
+    held_spot_ = change.long_pinch;
 }
 
-std::optional<wire::WorldPosition> LargeMap::take_asked_place() {
-    return std::exchange(asked_, std::nullopt);
+std::optional<MapPoint> LargeMap::take_held_spot() {
+    return std::exchange(held_spot_, std::nullopt);
 }
 
 void LargeMap::open(const HeadPose& head, const wire::WorldPosition& here) {

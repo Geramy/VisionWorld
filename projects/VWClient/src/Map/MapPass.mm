@@ -59,7 +59,7 @@ void MapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
     }
     lay_sheet(lens);
     placed_ = folded_ > 0.5F ? std::span{&kOnButton, 1}
-                             : marks_.place(lens, head, moment.world.others);
+                             : marks_.place(lens, head, moment.world.others, moment.marked());
 }
 
 void MapPass::fold(float seconds) {
