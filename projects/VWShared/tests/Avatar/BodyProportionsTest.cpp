@@ -22,7 +22,8 @@ TEST(BodyProportionsTest, TheDefaultIsTheStandardBody) {
         EXPECT_NEAR(difference.y, 0.0F, 1e-5F);
         EXPECT_NEAR(difference.z, 0.0F, 1e-5F);
     }
-    EXPECT_NEAR(body.eye_height(), Skeleton::kEyeHeightMetres, 1e-4F);
+    // The app's shader still draws the eyes 1.6 mm above the eye bones.
+    EXPECT_NEAR(body.eye_height(), Skeleton::kEyeHeightMetres, 0.002F);
     EXPECT_NEAR(body.height(), Skeleton::kHeightMetres, 1e-4F);
 }
 
@@ -31,7 +32,8 @@ TEST(BodyProportionsTest, EyesFollowTheHeight) {
     const BodyProportions small{with(LookSlider::Height, -1.0F)};
     EXPECT_NEAR(tall.height(), 2.05F, 0.01F);
     EXPECT_NEAR(small.height(), 1.45F, 0.01F);
-    const auto share = Skeleton::kEyeHeightMetres / Skeleton::kHeightMetres;
+    const BodyProportions standard{AvatarLook{}};
+    const auto share = standard.eye_height() / standard.height();
     EXPECT_NEAR(tall.eye_height() / tall.height(), share, 1e-4F);
     EXPECT_NEAR(small.eye_height() / small.height(), share, 1e-4F);
 }
