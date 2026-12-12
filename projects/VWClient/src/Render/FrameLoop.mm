@@ -106,7 +106,7 @@ void FrameLoop::run_frame() {
     if (const auto& stance = head_.stance()) {
         auto in_world = walker_.room().to_world(*stance);
         in_world.metres_up = walker_.metres_up();
-        connection_.player_stands(in_world);
+        connection_.player_stands(whereabouts_.visit(), in_world);
     }
 }
 
@@ -114,7 +114,8 @@ bool FrameLoop::draw(cp_frame_t frame) {
     auto room = walker_.room();
     room.set_height(walker_.view_height() + eye_level_.lift());
     WorldMoment moment{room, edges_.amount(), others_.poses(), ground_,
-                       CloudView::of(sky_, origin_), origin_, maps_.moment(), maps_.ring(),
+                       CloudView::of(sky_, whereabouts_.origin()), whereabouts_.origin(),
+                       whereabouts_.journey().darkness(), maps_.moment(), maps_.ring(),
                        menu_button_.pressed()};
     if (!meter_.shows_people()) {
         moment.others = {};
@@ -147,6 +148,7 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     menu_button_.update(renderer_.menu_button(), renderer_.small_map(), seconds);
     controls_.set_paused(menu_.is_open);
     change_land();
+    travel(seconds);
     move_player(seconds);
     level_eyes(seconds);
     move_others(seconds);
@@ -171,12 +173,24 @@ void FrameLoop::change_land() {
     }
 }
 
+void FrameLoop::travel(float seconds) {
+    if (const auto* news = connection_.take_avatars()) {
+        whereabouts_.hear(*news);
+    }
+    const auto& in_room = head_.stance();
+    const bool has_land = ground_.server_land() != nullptr;
+    if (in_room && whereabouts_.advance(connection_.is_asking_to_travel(), has_land, seconds)) {
+        ground_.leave_for(whereabouts_.visit());
+        walker_.put_at(*in_room, 0.0F, 0.0F);
+    }
+}
+
 void FrameLoop::update_maps(float seconds) {
     if (const auto& in_room = head_.stance()) {
         const auto place = walker_.room().to_world(*in_room);
         maps_.update(renderer_.small_map(), renderer_.menu_button(),
                      {.head = renderer_.head(),
-                      .here = moved_by(origin_, {place.x, 0, place.z}),
+                      .here = moved_by(whereabouts_.origin(), {place.x, 0, place.z}),
                       .yaw = place.yaw},
                      seconds);
     }
@@ -196,12 +210,16 @@ void FrameLoop::move_player(float seconds) {
     if (!in_room) {
         return;
     }
-    if (const auto* place = connection_.take_correction()) {
+    if (const auto* place = connection_.take_correction();
+        place != nullptr && !whereabouts_.journey().is_under_way()) {
         NSLog(@"The server moved the player back to %.1f, %.1f", place->x(), place->z());
         walker_.put_at(*in_room, place->x(), place->z());
     }
     walker_.set_pace(ComfortSettings::pace());
-    const auto input = controls_.read(*in_room, seconds);
+    auto input = controls_.read(*in_room, seconds);
+    if (whereabouts_.journey().is_under_way()) {
+        input = {};
+    }
     walker_.step(input, *in_room, seconds);
     edges_.follow(walker_.metres_per_second(), seconds);
     motion_.write(shown_at_, seconds, *in_room, controls_.body(), input, walker_.room(),
@@ -222,12 +240,8 @@ void FrameLoop::level_eyes(float seconds) {
 }
 
 void FrameLoop::move_others(float seconds) {
-    if (const auto* snapshot = connection_.take_avatars()) {
-        others_.add(*snapshot);
-        const bool is_from_server = snapshot->tick_rate_hz > 0;
-        if (is_from_server) {
-            origin_ = snapshot->origin;
-        }
+    if (const auto news = whereabouts_.take_news()) {
+        others_.add(*news);
     }
     others_.advance(seconds);
 }

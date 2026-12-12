@@ -5,6 +5,7 @@
 #include <VWClientCore/Movement/Footing.hpp>
 #include <VWClientCore/World/AvatarSnapshot.hpp>
 #include <VWClientCore/World/PlayerStance.hpp>
+#include <VWClientCore/World/TravelLink.hpp>
 #include <VWClientCore/World/WorldClient.hpp>
 #include <VWShared/Core/Protocol.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
@@ -13,18 +14,20 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <variant>
 
 namespace vw::client {
 
-/// One stay on a server by someone in a headset. Places are metres from the spot
-/// where the server let them in.
+/// One stay on a server by someone in a headset. Places are metres from the spot where
+/// the server let them in, or from where they last travelled to.
 template <typename Transport>
 class WorldVisit {
 public:
-    /// `number` must differ between visits.
-    WorldVisit(Transport& transport, PeerId server, std::uint32_t number,
+    /// `visits` counts them all, as places and times of different ones do not compare.
+    /// To travel begins a new one. It must outlive this.
+    WorldVisit(Transport& transport, PeerId server, std::uint32_t& visits,
                const std::string& display_name)
-        : client_(transport, server), number_(number) {
+        : client_(transport, server), visits_(visits), number_(++visits) {
         client_.join(display_name);
     }
 
@@ -35,6 +38,7 @@ public:
         if (client_.is_joined() && !start_) {
             start_ = client_.own()->position();
         }
+        take_in_answer();
         take_in_land();
         survey_land();
         if (client_.update_count() == known) {
@@ -47,6 +51,19 @@ public:
         }
         return snapshot;
     }
+
+    /// See WorldClient::travel_to(). Once the server agrees, number() changes.
+    void travel_to(const TravelLink::Destination& destination) {
+        std::visit([this](const auto& where) { client_.travel_to(where); }, destination);
+    }
+    [[nodiscard]] bool is_travelling() const { return client_.is_travelling(); }
+    /// The server's answer, once.
+    [[nodiscard]] std::optional<packets::TravelResult> take_travel_answer() {
+        return std::exchange(travel_answer_, std::nullopt);
+    }
+
+    /// Which visit the places now belong to.
+    [[nodiscard]] std::uint32_t number() const { return number_; }
 
     /// Tells the server where the player is now. `seconds` is the time since the
     /// last call. The feet are on the server's land, or as high as they were where
@@ -106,6 +123,22 @@ public:
     [[nodiscard]] std::size_t others_in_view() const { return client_.others().in_view().size(); }
 
 private:
+    void take_in_answer() {
+        const auto answer = client_.take_travel_answer();
+        if (!answer) {
+            return;
+        }
+        travel_answer_ = answer->result();
+        if (answer->result() == packets::TravelResult::Granted) {
+            start_ = client_.own()->position();
+            number_ = ++visits_;
+            corrections_taken_ = client_.correction_count();
+            height_ = 0.0F;
+            ground_ = LandGround{{number_, *start_, client_.land()}};
+            has_new_land_ = true;
+        }
+    }
+
     void take_in_land() {
         if (start_ && client_.land_change_count() != land_changes_) {
             land_changes_ = client_.land_change_count();
@@ -127,9 +160,11 @@ private:
     }
 
     WorldClient<Transport> client_;
+    std::uint32_t& visits_;
     std::uint32_t number_;
     std::optional<wire::WorldPosition> start_;
     std::uint32_t corrections_taken_ = 0;
+    std::optional<packets::TravelResult> travel_answer_;
     LandGround ground_;
     LandSurvey survey_;
     std::uint64_t overviews_taken_ = 0;

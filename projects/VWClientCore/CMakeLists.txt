@@ -50,6 +50,7 @@ add_library(VWClientCore
     src/Timing/FrameTally.cpp
     src/View/EdgeFade.cpp
     src/View/EyeLevel.cpp
+    src/View/Journey.cpp
     src/View/RoundTarget.cpp
     src/Weather/SharedSky.cpp
     src/Timing/ServerClock.cpp
@@ -114,6 +115,7 @@ if(VW_BUILD_TESTS)
         tests/View/EdgeFadeTest.cpp
         tests/View/EyeLevelTest.cpp
         tests/View/RoundTargetTest.cpp
+        tests/View/JourneyTest.cpp
         tests/Weather/SharedSkyTest.cpp
         tests/Timing/ServerClockTest.cpp
         tests/Weather/ReceivedWeatherTest.cpp
@@ -121,6 +123,7 @@ if(VW_BUILD_TESTS)
         tests/World/OtherPlayersTest.cpp
         tests/World/OwnMovementTest.cpp
         tests/World/WorldClientTest.cpp
+        tests/World/WhereaboutsTest.cpp
         tests/World/WorldVisitTest.cpp
     )
     target_link_libraries(VWClientCoreTests

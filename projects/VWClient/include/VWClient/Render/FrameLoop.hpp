@@ -18,6 +18,7 @@
 #include <VWClientCore/View/EdgeFade.hpp>
 #include <VWClientCore/View/EyeLevel.hpp>
 #include <VWClientCore/World/AvatarMotion.hpp>
+#include <VWClientCore/World/Whereabouts.hpp>
 
 #include <optional>
 
@@ -42,6 +43,7 @@ private:
     /// Moves everything on to the moment when the frame is seen.
     void move_world(cp_frame_timing_t timing);
     void change_land();
+    void travel(float seconds);
     void update_maps(float seconds);
     void move_player(float seconds);
     void level_eyes(float seconds);
@@ -70,9 +72,8 @@ private:
     LandLoader land_;
     AvatarMotion others_;
     SharedSky sky_{CloudView::weather_now()};
-    /// The place in the world that is drawn at the centre. Until a server says
-    /// otherwise, where players usually start.
-    wire::WorldPosition origin_{0, 0, wire::Vec3{512.0F, 0.0F, 512.0F}};
+    /// Until a server says otherwise, where players usually start.
+    Whereabouts whereabouts_{wire::WorldPosition{0, 0, wire::Vec3{512.0F, 0.0F, 512.0F}}};
     /// When the last frame reached the player's eyes, in seconds.
     CFTimeInterval shown_at_ = 0;
 };

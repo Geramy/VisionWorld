@@ -101,6 +101,8 @@ struct VWEdgeShade {
     /// the second.
     float clear;
     float darkest;
+    /// The same for the whole view.
+    float darkness;
 };
 
 /// A flat picture in the world, from its centre to its edges.

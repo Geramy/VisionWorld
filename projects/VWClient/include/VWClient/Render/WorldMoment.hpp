@@ -23,6 +23,8 @@ struct WorldMoment {
     VWClouds clouds;
     /// Where the point is that all places are measured from.
     wire::WorldPosition origin;
+    /// 1 when the player must see nothing.
+    float darkness;
     LargeMapMoment large_map;
     HoldRing hold{};
     /// From 0 to 1, while a pinch is on the menu's button.

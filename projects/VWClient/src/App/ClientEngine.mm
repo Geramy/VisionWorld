@@ -43,6 +43,7 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     std::shared_ptr<vw::client::HandReader> _hands;
     std::shared_ptr<vw::client::EyeLevel> _eye_level;
     std::shared_ptr<vw::client::SignNews> _sign_news;
+    std::shared_ptr<vw::client::TravelLink> _travels;
     std::shared_ptr<const vw::client::SignPicture> _sign;
     vw::client::TroubleWatch _trouble;
     vw::client::MenuLink _menu;
@@ -56,6 +57,7 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
         _eye_level = std::make_shared<vw::client::EyeLevel>(
             vw::avatar::Skeleton::kEyeHeightMetres);
         _sign_news = std::make_shared<vw::client::SignNews>();
+        _travels = std::make_shared<vw::client::TravelLink>();
     }
     return self;
 }
@@ -66,16 +68,18 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     const auto eye_level = std::make_shared<vw::client::EyeLevel>(
             vw::avatar::Skeleton::kEyeHeightMetres);
     const auto sign_news = std::make_shared<vw::client::SignNews>();
+    const auto travels = std::make_shared<vw::client::TravelLink>();
     @synchronized(self) {
         _report = report;
         _hands = hands;
         _eye_level = eye_level;
         _sign_news = sign_news;
+        _travels = travels;
         _sign_news->publish(_sign);
     }
     NSString* typed = [NSUserDefaults.standardUserDefaults stringForKey:@"DisplayName"];
     const auto name = vw::client::DisplayName::from(typed != nil ? typed.UTF8String : "");
-    vw::client::WorldConnection connection{_door, name, report};
+    vw::client::WorldConnection connection{_door, name, report, travels};
     return vw::client::FrameLoop{layer, *hands, *eye_level, connection, *sign_news, _menu}.run();
 }
 

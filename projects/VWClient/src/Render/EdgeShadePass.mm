@@ -7,8 +7,8 @@ namespace vw::client {
 namespace {
 
 /// 34 and 54 degrees, and 22 and 48.
-constexpr VWEdgeShade kNormal{{}, 0.45F, 0.829F, 0.588F};
-constexpr VWEdgeShade kStrong{{}, 0.72F, 0.927F, 0.669F};
+constexpr VWEdgeShade kNormal{{}, 0.45F, 0.829F, 0.588F, 0.0F};
+constexpr VWEdgeShade kStrong{{}, 0.72F, 0.927F, 0.669F, 0.0F};
 
 }  // namespace
 
@@ -18,14 +18,18 @@ EdgeShadePass::EdgeShadePass(const PipelineFactory& factory)
       depth_(factory.make_depth_state(DepthUse::TestOnly)) {}
 
 void EdgeShadePass::encode(id<MTLRenderCommandEncoder> encoder, simd_float3 forward,
-                           float darkened) const {
+                           float darkened, float darkness) const {
     const auto setting = ComfortSettings::dark_edges();
-    if (darkened <= 0.0F || setting == DarkEdges::Off) {
+    if (setting == DarkEdges::Off) {
+        darkened = 0.0F;
+    }
+    if (darkened <= 0.0F && darkness <= 0.0F) {
         return;
     }
     auto shade = setting == DarkEdges::Strong ? kStrong : kNormal;
     shade.forward = forward;
     shade.strength *= darkened;
+    shade.darkness = darkness;
     [encoder setRenderPipelineState:pipeline_];
     [encoder setDepthStencilState:depth_];
     [encoder setFragmentBytes:&shade length:sizeof(shade) atIndex:VWBufferIndexEdgeShade];

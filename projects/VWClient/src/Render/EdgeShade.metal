@@ -26,5 +26,5 @@ fragment float4 edge_shade_fragment(EdgeShadeFragment in [[stage_in]],
     const float4 world = view.world_from_clip * float4(in.clip, 0.5, 1.0);
     const float3 direction = normalize(world.xyz / world.w - view.eye_position);
     const float outwards = smoothstep(shade.clear, shade.darkest, dot(direction, shade.forward));
-    return float4(0.0, 0.0, 0.0, outwards * shade.strength);
+    return float4(0.0, 0.0, 0.0, mix(outwards * shade.strength, 1.0, shade.darkness));
 }

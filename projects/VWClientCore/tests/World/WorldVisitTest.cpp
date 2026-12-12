@@ -32,7 +32,8 @@ protected:
     net::LoopbackNetwork network_;
     net::LoopbackTransport server_ = network_.attach(kServer);
     net::LoopbackTransport client_ = network_.attach(kVisitor);
-    WorldVisit<net::LoopbackTransport> visit_{client_, kServer, 7, "Ada"};
+    std::uint32_t visits_ = 6;
+    WorldVisit<net::LoopbackTransport> visit_{client_, kServer, visits_, "Ada"};
 };
 
 TEST_F(WorldVisitTest, PutsTheRoomWhereTheServerLetThePlayerIn) {
@@ -168,6 +169,29 @@ TEST_F(WorldVisitTest, TellsOnceWhereTheServerPutThePlayer) {
     EXPECT_FLOAT_EQ(correction->x(), 4.0F);
     EXPECT_FLOAT_EQ(correction->z(), -2.0F);
     EXPECT_FALSE(visit_.take_correction());
+}
+
+TEST_F(WorldVisitTest, BeginsAnewWhereTheyTravelTo) {
+    const wire::WorldPosition far{40, -3, wire::Vec3{100, 5, 200}};
+    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
+    static_cast<void>(visit_.receive());
+
+    visit_.travel_to(far);
+    EXPECT_TRUE(visit_.is_travelling());
+    server_.send(kVisitor, packets::VWTravelAnswerPacket{1, packets::TravelResult::Granted, far});
+    server_.send(kVisitor, packets::VWAvatarsPacket{5, {{1, 0, far, {}, 0, 1}}});
+    const auto snapshot = visit_.receive();
+    EXPECT_FALSE(visit_.is_travelling());
+    EXPECT_EQ(visit_.take_travel_answer(), packets::TravelResult::Granted);
+    EXPECT_FALSE(visit_.take_travel_answer());
+    EXPECT_EQ(visit_.number(), 8U);
+    ASSERT_TRUE(snapshot);
+    EXPECT_EQ(snapshot->visit, 8U);
+    EXPECT_EQ(snapshot->origin.sector_x(), 40);
+    EXPECT_EQ(visit_.take_land()->visit, 8U);
+
+    visit_.stand({2, 0, 0}, 0.1F, 10);
+    EXPECT_FLOAT_EQ(last_move()->position().local().x(), 102.0F);
 }
 
 TEST_F(WorldVisitTest, HasTheServersSky) {

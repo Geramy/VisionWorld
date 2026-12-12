@@ -87,7 +87,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     water_.encode(encoder);
     names_.encode(encoder, avatars_.placed(), world_from_head, uniforms_.slot());
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
-                       moment.edges_darkened);
+                       moment.edges_darkened, moment.darkness);
     map_.encode(encoder);
     large_map_.encode(encoder);
     menu_button_.encode(encoder, hud_, moment.menu_button_pressed);

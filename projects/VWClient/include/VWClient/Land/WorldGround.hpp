@@ -3,6 +3,7 @@
 #include <VWClient/Land/DrawnLand.hpp>
 #include <VWClient/Terrain/PreviewGround.hpp>
 
+#include <cstdint>
 #include <memory>
 
 namespace vw::client {
@@ -16,6 +17,12 @@ public:
 
     /// Hands over newer land. It is shown as soon as it reaches all around (x, z).
     void offer(std::shared_ptr<const DrawnLand> land) { waiting_ = std::move(land); }
+
+    /// Goes to the place of another visit. Its land is shown once it has arrived.
+    void leave_for(std::uint32_t visit) {
+        visit_ = visit;
+        shown_ = nullptr;
+    }
 
     /// Call once a frame with the player's place. True when the player now stands on
     /// other land than before.
@@ -34,6 +41,7 @@ private:
         return shown_ ? shown_->ground.sea_level() : built_in_.sea_level();
     }
 
+    std::uint32_t visit_ = 0;
     PreviewGround built_in_;
     std::shared_ptr<const DrawnLand> shown_;
     std::shared_ptr<const DrawnLand> waiting_;

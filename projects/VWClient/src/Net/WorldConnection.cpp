@@ -31,8 +31,10 @@ std::uint32_t milliseconds_between(TimePoint from, TimePoint to) {
 }  // namespace
 
 WorldConnection::WorldConnection(const ServerSetting::Door& door, std::string display_name,
-                                 SharedReport report)
-    : display_name_(std::move(display_name)), report_(std::move(report)) {
+                                 SharedReport report, std::shared_ptr<TravelLink> travels)
+    : display_name_(std::move(display_name)),
+      report_(std::move(report)),
+      travels_(std::move(travels)) {
     if (!door.door) {
         this->report(door.reason_if_alone);
         return;
@@ -68,10 +70,12 @@ void WorldConnection::run(const std::stop_token& stop, AppDoor& door) {
 
 void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport transport) {
     constexpr auto kServer = AppDoor::Transport::kServer;
-    WorldVisit visit{transport, kServer, ++visit_number_, display_name_};
+    WorldVisit visit{transport, kServer, visit_number_, display_name_};
     const auto started_at = Clock::now();
     auto moved_at = started_at;
     std::uint32_t polls = 0;
+    // A wish from before the connection was there is too old.
+    static_cast<void>(travels_->take_wish());
 
     for (TickClock clock{kPollsPerSecond, started_at}; !stop.stop_requested();) {
         std::this_thread::sleep_until(clock.next_step_at());
@@ -83,6 +87,13 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
             report(ConnectionState::Connected, snapshot->avatars.size());
             avatars_.publish(*std::move(snapshot));
         }
+        if (const auto* destination = travels_->take_wish()) {
+            visit.travel_to(*destination);
+        }
+        if (const auto answer = visit.take_travel_answer()) {
+            travels_->answer(*answer);
+        }
+        travels_->set_asking(visit.is_travelling());
         if (auto land = visit.take_land()) {
             lands_.publish(*std::move(land));
         }
@@ -118,8 +129,8 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
         if (const auto* stance = stances_.take()) {
             stance_ = *stance;
         }
-        if (stance_ && polls % kPollsPerMove == 0) {
-            visit.stand(*stance_, std::chrono::duration<float>(now - moved_at).count(),
+        if (stance_ && stance_->visit == visit.number() && polls % kPollsPerMove == 0) {
+            visit.stand(stance_->stance, std::chrono::duration<float>(now - moved_at).count(),
                         milliseconds_between(started_at, now));
             moved_at = now;
         }
@@ -133,6 +144,7 @@ void WorldConnection::show_nobody() {
     AvatarSnapshot nobody;
     nobody.visit = ++visit_number_;
     avatars_.publish(std::move(nobody));
+    travels_->set_asking(false);
 }
 
 void WorldConnection::report(ConnectionState state, std::size_t others_in_view) {

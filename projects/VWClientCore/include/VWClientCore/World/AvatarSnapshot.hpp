@@ -16,7 +16,7 @@ struct AvatarSnapshot {
     std::uint16_t tick_rate_hz = 0;
     /// The place drawn at the centre, which keeps coordinates small.
     wire::WorldPosition origin{};
-    std::vector<wire::AvatarState> avatars;
+    std::vector<wire::AvatarState> avatars{};
     /// What each of them is called, in the same order.
     std::vector<std::string> names{};
 };
