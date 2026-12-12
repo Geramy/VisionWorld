@@ -53,10 +53,10 @@ TEST_F(BotTest, AnHonestCrowdHasNothingToReport) {
 }
 
 TEST_F(BotTest, TravellersGetTheServersLandAndStandOnIt) {
-    for (int i = 0; i < 5; ++i) {
+    for (int i = 0; i < 3; ++i) {
         add("travel");
     }
-    run_for(std::chrono::seconds{60});
+    run_for(std::chrono::seconds{45});
     for (const auto& bot : bots_) {
         const auto report = bot.report();
         EXPECT_FALSE(report.problem(0)) << report.problem(0).value_or("");

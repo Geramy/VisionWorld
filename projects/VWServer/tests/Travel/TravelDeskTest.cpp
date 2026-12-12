@@ -5,7 +5,6 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <limits>
 
 namespace vw::server {
@@ -46,10 +45,8 @@ protected:
         for (float x = -3000; x < 3000; x += 50) {
             for (float z = -3000; z < 3000; z += 50) {
                 const auto place = from_spawn(x, z);
-                const auto height = generator_.generate(TerrainChunkId::containing(place));
-                const auto inside = offset_between(height.id().corner(), place);
-                const auto here = height.height_at(inside.x(), inside.z());
-                const auto there = height.height_at(std::min(inside.x() + 0.5F, 128.0F), inside.z());
+                const auto here = land_.height_at(place);
+                const auto there = land_.height_at(moved_by(place, {0.5F, 0.0F, 0.0F}));
                 if (is_wanted(here, std::abs(there - here) / 0.5F)) {
                     return place;
                 }
@@ -94,6 +91,7 @@ TEST_F(TravelDeskTest, RefusesTheSeaAndStaysWhereThePlayerWas) {
     const auto answer = ask_for(sea);
     EXPECT_EQ(answer.result(), TravelResult::NowhereToStand);
     EXPECT_EQ(flat_distance(ada_.avatar().position(), rules_.spawn), 0.0F);
+    EXPECT_FALSE(land_.has_ready(TerrainChunkId::containing(sea))) << "making land takes long";
 }
 
 TEST_F(TravelDeskTest, HasAWaitBetweenTravelsAndAShortOneAfterANo) {

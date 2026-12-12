@@ -56,6 +56,17 @@ std::vector<std::int32_t> LandGenerator::sample(const wire::WorldPosition& corne
     return heights;
 }
 
+float LandGenerator::ground_at(const TerrainChunkId& id, float x, float z) const {
+    const auto corner = id.corner();
+    const auto corner_x = metres_from_origin(corner.sector_x(), corner.local().x()) - start_x_;
+    const auto corner_z = metres_from_origin(corner.sector_z(), corner.local().z()) - start_z_;
+    return TerrainChunk::height_between(x, z, [&](std::size_t column, std::size_t row) {
+        const auto metres = height_at(corner_x + static_cast<double>(column),
+                                      corner_z + static_cast<double>(row));
+        return static_cast<float>(std::lround(metres * 100.0)) / 100.0F;
+    });
+}
+
 double LandGenerator::height_at(double x, double z) const {
     constexpr auto kDropFromTheStartingHill = -9.0;
     const auto landscape =

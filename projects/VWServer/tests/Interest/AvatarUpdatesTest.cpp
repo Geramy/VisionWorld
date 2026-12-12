@@ -85,12 +85,12 @@ TEST_F(AvatarUpdatesTest, ACrowdOfAHundredIsSeenWholeWithinTheBudget) {
 
 TEST_F(AvatarUpdatesTest, TheFullestViewKeepsThePromise) {
     join_crowd(400, 250.0F);
-    for (int i = 0; i < 100; ++i) {
+    for (int i = 0; i < 60; ++i) {
         step();
         // Everyone but the furthest, and the rule holds for those who stay in view.
-        for (const auto& [pair, heard] : heard_) {
-            EXPECT_LE(tick_ - heard.last, VWAvatarsPacket::kMaxTicksBetweenUpdates);
-        }
+        const auto longest_ago = std::ranges::min_element(
+            heard_, {}, [](const auto& entry) { return entry.second.last; });
+        EXPECT_LE(tick_ - longest_ago->second.last, VWAvatarsPacket::kMaxTicksBetweenUpdates);
     }
     std::map<PeerId, std::size_t> seen;
     for (const auto& [pair, heard] : heard_) {

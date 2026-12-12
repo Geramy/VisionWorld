@@ -28,10 +28,13 @@ const packets::VWTerrainChunkPacket& LandStore::get(const TerrainChunkId& id) {
     return lands_.emplace(id, Land{std::move(packet), untouched_.begin()}).first->second.packet;
 }
 
-float LandStore::height_at(const wire::WorldPosition& position) {
-    const auto& chunk = *get(TerrainChunkId::containing(position)).chunk();
-    const auto inside = offset_between(chunk.id().corner(), position);
-    return chunk.height_at(inside.x(), inside.z());
+float LandStore::height_at(const wire::WorldPosition& position) const {
+    const auto id = TerrainChunkId::containing(position);
+    const auto inside = offset_between(id.corner(), position);
+    const auto found = lands_.find(id);
+    return found == lands_.end()
+               ? generator_.ground_at(id, inside.x(), inside.z())
+               : found->second.packet.chunk()->height_at(inside.x(), inside.z());
 }
 
 void LandStore::reshape(const TerrainChunkId& id, std::vector<std::int32_t> heights) {

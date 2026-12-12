@@ -2,6 +2,8 @@
 
 #include <VWShared/Terrain/TerrainChunkId.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -41,7 +43,31 @@ public:
     /// The height anywhere in the chunk, in metres from its corner. Each square
     /// metre is two flat triangles that meet on the line from its corner at the
     /// highest z to its corner at the highest x. Draw the same two.
-    [[nodiscard]] float height_at(float x, float z) const;
+    [[nodiscard]] float height_at(float x, float z) const {
+        return height_between(x, z, [this](auto column, auto row) { return sample(column, row); });
+    }
+
+    /// The same from `sample(x, z)` alone, which is asked for three corners only.
+    template <typename Sample>
+    [[nodiscard]] static float height_between(float x, float z, const Sample& sample) {
+        constexpr auto kLastCell = static_cast<float>(kSamplesPerSide - 2);
+        const auto left = std::clamp(std::floor(x), 0.0F, kLastCell);
+        const auto near = std::clamp(std::floor(z), 0.0F, kLastCell);
+        const auto across = std::clamp(x - left, 0.0F, 1.0F);
+        const auto along = std::clamp(z - near, 0.0F, 1.0F);
+        const auto column = static_cast<std::size_t>(left);
+        const auto row = static_cast<std::size_t>(near);
+
+        const float near_right = sample(column + 1, row);
+        const float far_left = sample(column, row + 1);
+        if (across + along < 1.0F) {
+            const float corner = sample(column, row);
+            return corner + (near_right - corner) * across + (far_left - corner) * along;
+        }
+        const float corner = sample(column + 1, row + 1);
+        return corner + (far_left - corner) * (1.0F - across) +
+               (near_right - corner) * (1.0F - along);
+    }
 
 private:
     TerrainChunkId id_;

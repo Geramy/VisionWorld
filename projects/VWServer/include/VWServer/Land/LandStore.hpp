@@ -32,8 +32,8 @@ public:
     /// The reference stays valid until the next call.
     [[nodiscard]] const packets::VWTerrainChunkPacket& get(const TerrainChunkId& id);
 
-    /// The height of the ground in metres.
-    [[nodiscard]] float height_at(const wire::WorldPosition& position);
+    /// The height of the ground in metres. Makes no land, so anyone may ask anywhere.
+    [[nodiscard]] float height_at(const wire::WorldPosition& position) const;
 
     /// Gives a chunk new heights, in centimetres, under a new version. Whoever
     /// changes an edge must change the neighbour that shares it.

@@ -23,6 +23,9 @@ public:
     /// The same land seen from far above. Takes about as long as a chunk.
     [[nodiscard]] OverviewTile generate(const OverviewTileId& id) const;
 
+    /// The height that generate(id) has at (x, z), without making it all.
+    [[nodiscard]] float ground_at(const TerrainChunkId& id, float x, float z) const;
+
 private:
     /// `steps_per_metre` is how finely heights are kept.
     [[nodiscard]] std::vector<std::int32_t> sample(const wire::WorldPosition& corner,

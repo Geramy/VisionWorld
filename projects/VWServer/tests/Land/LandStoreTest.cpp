@@ -36,6 +36,22 @@ TEST_F(LandStoreTest, DropsUntouchedLandAndMakesItAgain) {
     EXPECT_TRUE(std::ranges::equal(store_.get({0, 0}).chunk()->heights(), first->heights()));
 }
 
+TEST_F(LandStoreTest, KnowsTheSameHeightsWithoutMakingTheLand) {
+    for (const auto& place : {wire::Vec3{3.25F, 0, 7.5F}, wire::Vec3{3.75F, 0, 7.5F},
+                              wire::Vec3{127.9F, 0, 127.9F}, wire::Vec3{640, 0, 0},
+                              wire::Vec3{1023.9F, 0, 100.1F}}) {
+        for (const auto sector : {-3, 0, 2}) {
+            const wire::WorldPosition position{0, sector, place};
+            const auto id = TerrainChunkId::containing(position);
+            LandStore store{generator_};
+            const auto before = store.height_at(position);
+            EXPECT_FALSE(store.has_ready(id));
+            static_cast<void>(store.get(id));
+            EXPECT_EQ(store.height_at(position), before) << place.x() << ", sector " << sector;
+        }
+    }
+}
+
 TEST_F(LandStoreTest, KeepsChangedLandUnderANewVersion) {
     EXPECT_EQ(store_.version_of({5, 5}), LandGenerator::kFirstVersion);
     store_.reshape({5, 5}, flat(250));
