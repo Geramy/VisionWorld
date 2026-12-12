@@ -23,6 +23,7 @@ add_library(VWShared
     src/Packets/Session/VWPlayerLeftPacket.cpp
     src/Packets/Session/VWWelcomePacket.cpp
     src/Packets/Transport/VWUdpTicketPacket.cpp
+    src/Weather/CloudWeather.cpp
 )
 add_library(VW::Shared ALIAS VWShared)
 target_include_directories(VWShared PUBLIC include)
@@ -46,6 +47,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Session/VWPlayerPresencePacketsTest.cpp
         tests/Packets/Session/VWWelcomePacketTest.cpp
         tests/Packets/Transport/TransportPacketsTest.cpp
+        tests/Weather/CloudWeatherTest.cpp
     )
     target_link_libraries(VWSharedTests PRIVATE VW::Shared VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWSharedTests)
