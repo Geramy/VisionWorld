@@ -8,8 +8,10 @@
 
 #include <LemonadeNexusSDK/Identity.hpp>
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <string>
 
 namespace vw::nexus {
@@ -25,13 +27,18 @@ public:
         std::filesystem::path memory;
         /// Of the tunnel, outside. 0 takes a free one.
         std::uint16_t udp_port = 0;
+        /// Gives the invite that places this device in the group of somebody else.
+        /// Nexus decides that the first time a device joins and never again. May
+        /// throw std::runtime_error. Without this the device gets its own group.
+        std::function<std::string()> invite{};
     };
 
     NexusSession(const NetworkSettings& settings, const Device& device);
 
     /// Joins the network, or joins it again when its servers have let go of this
     /// device. Takes seconds then, and nothing otherwise. Throws std::runtime_error
-    /// with the reason; try again later, see Backoff.
+    /// with the reason; try again later, see Backoff. A server calls it every few
+    /// seconds, and so also finds who came while its tunnel opened.
     const NexusClient& join();
 
     [[nodiscard]] const DeviceKey& device_key() const { return device_.identity.public_key(); }
@@ -42,8 +49,10 @@ public:
 private:
     [[nodiscard]] NexusClient find_network();
     void recognise_network();
+    void use_invite();
     void remember_servers();
     void remember(NetworkMemory memory);
+    void look_for_early_arrivals();
 
     NetworkSettings settings_;
     Device device_;
@@ -51,6 +60,8 @@ private:
     /// Null until a server of the network is known.
     NexusClient client_;
     bool is_recognised_ = false;
+    std::chrono::steady_clock::time_point opened_at_;
+    bool has_looked_again_ = false;
 };
 
 }  // namespace vw::nexus

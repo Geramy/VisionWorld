@@ -17,6 +17,9 @@ void require(const Result& result, const char* what) {
     }
 }
 
+/// By then the SDK has had its first answers from the network.
+constexpr std::chrono::seconds kSettled{4};
+
 }  // namespace
 
 NexusSession::NexusSession(const NetworkSettings& settings, const Device& device)
@@ -33,19 +36,26 @@ const NexusClient& NexusSession::join() {
     }
     if (client_->is_mesh_active() && !client_->mesh_status().needs_rejoin) {
         remember_servers();
+        look_for_early_arrivals();
         return client_;
     }
     client_->disable_mesh();
     client_->set_session_token("");
     recognise_network();
     require(client_->authenticate_ed25519(), "the Nexus network does not know this device");
+    use_invite();
     require(client_->join_network(device_.name, ""), "cannot join the Nexus network");
+    auto memory = memory_;
+    memory.has_joined = true;
+    remember(std::move(memory));
     lnsdk::MeshConfig mesh;
     mesh.listen_port = device_.udp_port;
     client_->enable_mesh(mesh);
     if (!client_->is_mesh_active()) {
         throw std::runtime_error("the tunnel does not open");
     }
+    opened_at_ = std::chrono::steady_clock::now();
+    has_looked_again_ = false;
     remember_servers();
     return client_;
 }
@@ -84,7 +94,7 @@ void NexusSession::recognise_network() {
     } else {
         require(client_->set_genesis_key(key), "the key of the Nexus network is wrong");
         if (key != memory_.genesis_key) {
-            memory = {memory_.server, key, 0, {}};
+            memory = {memory_.server, key, 0, {}, false};
         } else if (memory_.epoch != 0) {
             require(client_->set_epoch_floor(memory_.chain, memory_.epoch),
                     "what is remembered of the Nexus network is wrong");
@@ -92,6 +102,20 @@ void NexusSession::recognise_network() {
     }
     remember(std::move(memory));
     is_recognised_ = true;
+}
+
+// An empty invite would let the device join into a group of its own, for good.
+void NexusSession::use_invite() {
+    auto invite = std::string{};
+    if (device_.invite && !memory_.has_joined) {
+        invite = device_.invite();
+        if (invite.empty()) {
+            throw std::runtime_error("there is no invite");
+        }
+    }
+    if (!client_->set_link_token(invite)) {
+        throw std::runtime_error("the invite is none");
+    }
 }
 
 void NexusSession::remember_servers() {
@@ -102,6 +126,15 @@ void NexusSession::remember_servers() {
         memory.epoch = membership.epoch;
         memory.chain = membership.chain;
         remember(std::move(memory));
+    }
+}
+
+// The SDK reads the list of devices when the tunnel opens, and then follows what
+// changes from its first heartbeat on. It would miss who came in between for 30 s.
+void NexusSession::look_for_early_arrivals() {
+    if (!has_looked_again_ && std::chrono::steady_clock::now() - opened_at_ >= kSettled) {
+        has_looked_again_ = true;
+        client_->refresh_mesh_peers();
     }
 }
 

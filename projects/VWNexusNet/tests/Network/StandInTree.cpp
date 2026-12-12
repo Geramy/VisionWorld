@@ -4,18 +4,29 @@
 
 namespace vw::nexus::test {
 
-StandInTree::Device& StandInTree::join(const std::string& key, const std::string& tunnel_key,
-                                       const std::string& name) {
+StandInTree::Device* StandInTree::join(const std::string& key, const std::string& tunnel_key,
+                                       const std::string& name, const std::string& invite) {
     for (auto& device : devices_) {
         if (device.key == key) {
             device.tunnel_key = tunnel_key;
-            return device;
+            return &device;
         }
     }
-    const auto number = std::to_string(devices_.size() + 2);
-    groups_["group-" + number] = {key, {{key, {"read", "admin"}}}};
-    return devices_.emplace_back(Device{"device-" + number, key, tunnel_key, "10.64.0." + number,
-                                        "group-" + number, name, "", Json::array()});
+    const auto number = std::to_string(next_device_++);
+    auto group = "group-" + number;
+    if (invite.empty()) {
+        groups_[group] = {key, {{key, {"read", "admin"}}}};
+    } else {
+        const auto found = invites_.extract(invite);
+        if (found.empty()) {
+            return nullptr;
+        }
+        group = found.mapped().group;
+        auto& permissions = groups_.at(group).members[key] = found.mapped().permissions;
+        permissions.emplace_back("read");
+    }
+    return &devices_.emplace_back(Device{"device-" + number, key, tunnel_key, "10.64.0." + number,
+                                         group, name, "", Json::array()});
 }
 
 StandInTree::Device* StandInTree::find(const std::string& id) {
@@ -56,6 +67,16 @@ bool StandInTree::assign(const Device& by, const std::string& group, const std::
     return true;
 }
 
+bool StandInTree::remove(const Device& by, const std::string& id) {
+    const auto found = std::ranges::find(devices_, id, &Device::id);
+    if (found == devices_.end() || (by.id != id && !holds(by.key, found->group, "admin"))) {
+        return false;
+    }
+    groups_.at(found->group).members.erase(found->key);
+    devices_.erase(found);
+    return true;
+}
+
 StandInTree::Json StandInTree::memberships_of(const Device& device) const {
     auto list = Json::array();
     for (const auto& [id, group] : groups_) {
@@ -76,8 +97,6 @@ StandInTree::Json StandInTree::devices_in(const std::string& group, const Device
         if (!holds(asking.key, group, "read") || (is_member && !holds(device.key, group, "read"))) {
             continue;
         }
-        const auto is_self = device.id == asking.id;
-        const auto may_connect = holds(asking.key, device.group, "connect_private");
         list.push_back({{"node_id", device.id},
                         {"device_name", device.name},
                         {"tunnel_ip", device.tunnel_ip + "/32"},
@@ -85,8 +104,8 @@ StandInTree::Json StandInTree::devices_in(const std::string& group, const Device
                         {"parent_id", device.group},
                         {"group_id", group},
                         {"member", is_member},
-                        {"is_self", is_self},
-                        {"can_connect", !is_self && may_connect}});
+                        {"is_self", device.id == asking.id},
+                        {"can_connect", reaches(asking, device)}});
     }
     return {{"group_id", group}, {"devices", list}};
 }
@@ -94,9 +113,7 @@ StandInTree::Json StandInTree::devices_in(const std::string& group, const Device
 StandInTree::Json StandInTree::peers_of(const Device& device) const {
     auto list = Json::array();
     for (const auto& other : devices_) {
-        const auto is_linked = holds(device.key, other.group, "connect_private") ||
-                               holds(other.key, device.group, "connect_private");
-        if (other.id != device.id && is_linked) {
+        if (reaches(device, other) || reaches(other, device)) {
             list.push_back({{"node_id", other.id},
                             {"mesh_pubkey", other.tunnel_key},
                             {"tunnel_ip", other.tunnel_ip + "/32"},
@@ -116,6 +133,11 @@ StandInTree::Json StandInTree::members_of(const std::string& group) const {
         list.push_back({{"management_pubkey", key}, {"permissions", permissions}});
     }
     return {{"id", group}, {"type", "customer"}, {"assignments", list}};
+}
+
+bool StandInTree::reaches(const Device& device, const Device& other) const {
+    return device.id != other.id && (device.group == other.group ||
+                                     holds(device.key, other.group, "connect_private"));
 }
 
 bool StandInTree::holds(const std::string& key, const std::string& group,

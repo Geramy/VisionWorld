@@ -22,6 +22,8 @@ struct NetworkMemory {
     /// The list of servers that was verified last, and which chain it is in.
     std::uint64_t epoch = 0;
     std::string chain;
+    /// Whether the network knows this device.
+    bool has_joined = false;
 };
 
 }  // namespace vw::nexus

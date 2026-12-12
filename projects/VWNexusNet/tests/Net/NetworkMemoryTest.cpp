@@ -13,7 +13,7 @@ protected:
 };
 
 TEST_F(NetworkMemoryTest, ReadsWhatItWrites) {
-    const NetworkMemory memory{"one.example", "key", 12, "chain"};
+    const NetworkMemory memory{"one.example", "key", 12, "chain", true};
     memory.write(file_);
     EXPECT_EQ(NetworkMemory::read(file_), memory);
 }
