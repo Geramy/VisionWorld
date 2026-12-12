@@ -16,9 +16,11 @@ public:
         ConnectionState reason_if_alone = ConnectionState::NoServer;
     };
 
-    /// From VW_SERVER_ADDRESS in CMake; see ServerAddress::parse_list(). The launch
-    /// argument "-ServerAddress 192.168.1.20" replaces it in development builds, and
-    /// an empty one means no server.
+    /// From VW_SERVER_ADDRESS in CMake, see ServerAddress::parse_list(), or from
+    /// VW_DESK and VW_DESK_KEY in a build with Nexus. Launch arguments replace them,
+    /// see LaunchSetting: ServerAddress, or Desk, DeskKey, NexusServer, NexusPort,
+    /// NexusKey, NexusDomain, NexusRegion and NexusCa. An empty address means no
+    /// server.
     [[nodiscard]] static Door door();
 };
 
