@@ -37,8 +37,11 @@ public:
     [[nodiscard]] std::size_t size() const { return links_.size(); }
     [[nodiscard]] std::size_t ready_count() const { return ready_count_; }
 
-    /// Like PeerLink::heard_from, and keeps count of who is ready.
-    void heard_from(PeerLink& link, const SocketAddress& from, TimePoint now);
+    /// Like PeerLink::heard_from, and keeps count of who is ready. The peer must exist.
+    void heard_from(PeerId peer, const SocketAddress& from, TimePoint now);
+
+    /// The peers that became ready since the last call.
+    [[nodiscard]] std::vector<PeerId> take_arrived() { return std::exchange(arrived_, {}); }
 
     /// The peers dropped since the last call. Links that were never ready are
     /// left out, as nobody has heard of them.
@@ -47,6 +50,7 @@ public:
 private:
     std::map<PeerId, PeerLink> links_;
     std::map<UdpTicket, PeerId> owners_;
+    std::vector<PeerId> arrived_;
     std::vector<PeerId> departed_;
     std::size_t ready_count_ = 0;
 };

@@ -68,7 +68,13 @@ protected:
     void join_both() {
         ada_.send(packets::VWHelloPacket{kProtocolVersion, "Ada"});
         grace_.send(packets::VWHelloPacket{kProtocolVersion, "Grace"});
-        step();
+        wait_for_news();
+    }
+
+    void wait_for_news() {
+        for (auto i = 0U; i < PresenceNews::kTicksBetweenTurns; ++i) {
+            step();
+        }
     }
 
     packets::VWMovePacket move(std::uint32_t sequence, float metres) {
@@ -130,7 +136,7 @@ TEST_F(WorldServerTest, NobodySeesAnImpossibleMove) {
 TEST_F(WorldServerTest, OthersAreToldWhenAPlayerLeaves) {
     join_both();
     ada_.send(packets::VWLeavePacket{});
-    step();
+    wait_for_news();
     EXPECT_EQ(world_.player_count(), 1U);
     EXPECT_TRUE(grace_.names.empty());
     EXPECT_FALSE(grace_.avatars.contains(ada_.player));

@@ -14,12 +14,15 @@ int main(int argc, char** argv) {
         vw::OpenFileLimit::raise();
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         const auto options = vw::server::ServerOptions::from(
-            {arguments, {"listen", "port", "max-players"}});
+            {arguments, {"listen", "port", "max-players", "connections-per-device"}});
+        const vw::server::WorldRules rules{
+            .max_players = options.max_players,
+            .connections_per_device = options.connections_per_device};
         auto transport = vw::net::SocketTransport::listen(options.listen_address, options.port,
-                                                          options.max_players);
+                                                          rules.max_connections());
         std::printf("Listening on %s:%u\n", options.listen_address.c_str(), transport.port());
         std::fflush(stdout);
-        vw::server::ServeLoop::run(transport, {});
+        vw::server::ServeLoop::run(transport, rules);
         return 0;
     } catch (const std::exception& error) {
         std::fprintf(stderr, "%s\nUsage: %s\n", error.what(), vw::server::ServerOptions::kUsage);

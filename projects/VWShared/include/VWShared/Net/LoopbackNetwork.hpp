@@ -3,6 +3,8 @@
 #include <VWShared/Net/LoopbackTransport.hpp>
 
 #include <memory>
+#include <string>
+#include <utility>
 
 namespace vw::net {
 
@@ -11,7 +13,8 @@ namespace vw::net {
 class LoopbackNetwork {
 public:
     /// A peer that others reach as `id`. It leaves the network when destroyed.
-    [[nodiscard]] LoopbackTransport attach(PeerId id);
+    /// `origin` is what others are told by origin_of().
+    [[nodiscard]] LoopbackTransport attach(PeerId id, std::string origin = {});
 
 private:
     std::shared_ptr<LoopbackTransport::Directory> directory_ =

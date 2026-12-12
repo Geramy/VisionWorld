@@ -2,9 +2,9 @@
 
 namespace vw::net {
 
-LoopbackTransport LoopbackNetwork::attach(PeerId id) {
+LoopbackTransport LoopbackNetwork::attach(PeerId id, std::string origin) {
     auto inbox = std::make_shared<LoopbackTransport::Queue>();
-    directory_->insert_or_assign(id, inbox);
+    directory_->insert_or_assign(id, LoopbackTransport::Member{inbox, std::move(origin), {}});
     return LoopbackTransport{id, std::move(inbox), directory_};
 }
 

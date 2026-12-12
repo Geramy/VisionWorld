@@ -17,6 +17,12 @@ std::uint16_t& port_of(sockaddr_storage& storage) {
     return reinterpret_cast<sockaddr_in*>(&storage)->sin_port;
 }
 
+in6_addr ipv6_of(const sockaddr_storage& storage) {
+    sockaddr_in6 address{};
+    std::memcpy(&address, &storage, sizeof(address));
+    return address.sin6_addr;
+}
+
 }  // namespace
 
 std::vector<SocketAddress> SocketAddress::resolve(const std::string& name, std::uint16_t port) {
@@ -65,6 +71,32 @@ std::optional<std::uint32_t> SocketAddress::ipv4() const {
     sockaddr_in address{};
     std::memcpy(&address, &storage_, sizeof(address));
     return ntohl(address.sin_addr.s_addr);
+}
+
+std::string SocketAddress::host() const {
+    char text[NI_MAXHOST] = {};
+    const auto error = getnameinfo(data(), size_, text, sizeof(text), nullptr, 0, NI_NUMERICHOST);
+    return error == 0 ? std::string{text} : std::string{};
+}
+
+bool SocketAddress::is_same_host(const SocketAddress& other) const {
+    if (family() != other.family()) {
+        return false;
+    }
+    if (family() == AF_INET) {
+        return ipv4() == other.ipv4();
+    }
+    const auto mine = ipv6_of(storage_);
+    const auto theirs = ipv6_of(other.storage_);
+    return IN6_ARE_ADDR_EQUAL(&mine, &theirs);
+}
+
+bool SocketAddress::is_loopback() const {
+    if (const auto address = ipv4()) {
+        return *address >> 24U == 127;
+    }
+    const auto address = ipv6_of(storage_);
+    return family() == AF_INET6 && IN6_IS_ADDR_LOOPBACK(&address);
 }
 
 std::uint16_t SocketAddress::port() const {

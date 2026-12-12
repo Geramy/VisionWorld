@@ -40,6 +40,9 @@ public:
         }
     }
 
+    /// Holds the sessions of the last send_all().
+    [[nodiscard]] const InterestGrid& grid() const { return grid_; }
+
     /// How many avatars fit in datagrams of `bytes` together. At least 1, because
     /// players must always hear about themselves.
     [[nodiscard]] static std::size_t avatars_within(std::size_t bytes);

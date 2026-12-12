@@ -3,6 +3,8 @@
 #include <VWServer/Interest/AvatarUpdates.hpp>
 #include <VWServer/Land/LandStore.hpp>
 #include <VWServer/Land/LandStreamer.hpp>
+#include <VWServer/Presence/Doorkeeper.hpp>
+#include <VWServer/Presence/PresenceNews.hpp>
 #include <VWServer/Weather/WeatherStation.hpp>
 #include <VWServer/World/MoveValidator.hpp>
 #include <VWServer/World/SessionTable.hpp>
@@ -27,7 +29,9 @@ public:
         : transport_(transport),
           rules_(rules),
           move_validator_(rules),
+          doorkeeper_(rules),
           avatar_updates_(rules),
+          presence_news_(rules),
           land_(LandGenerator{rules.land_seed, rules.spawn}),
           land_streamer_(rules, land_),
           weather_(rules.weather, rules.tick_rate_hz) {
@@ -44,16 +48,19 @@ public:
     void step(TimePoint now) {
         receive(now);
         for (const auto peer : transport_.take_departed()) {
-            remove(peer);
+            forget(peer);
         }
-        remove_silent_players(now);
+        remove_silent(now);
         ++tick_;
         avatar_updates_.send_all(sessions_, tick_, [this](PeerId peer, const auto& packet) {
             transport_.send(peer, packet);
         });
+        presence_news_.tell(transport_, avatar_updates_.grid(), sessions_, tick_);
         land_streamer_.stream(transport_, sessions_);
         if (const auto change = weather_.step(tick_)) {
-            send_to_all(*change);
+            for (const auto& [peer, unused] : sessions_) {
+                transport_.send(peer, *change);
+            }
         }
     }
 
@@ -69,10 +76,32 @@ private:
             packets::ServerDispatcher::dispatch(
                 channel, frame, [&](const auto& packet) { handle(from, packet, now); });
         });
+        meet_arrivals(now);
+    }
+
+    void meet_arrivals(TimePoint now) {
+        for (const auto peer : transport_.take_arrived()) {
+            meet(peer, now);
+        }
+    }
+
+    void meet(PeerId peer, TimePoint now) {
+        for (const auto unwanted : doorkeeper_.arrived(peer, transport_.origin_of(peer), now)) {
+            end_visit(unwanted);
+        }
     }
 
     void handle(PeerId from, const packets::VWHelloPacket& hello, TimePoint now) {
         if (hello.protocol_version() != kProtocolVersion || sessions_.find(from) != nullptr) {
+            return;
+        }
+        meet_arrivals(now);
+        meet(from, now);
+        if (!doorkeeper_.knows(from)) {
+            return;
+        }
+        if (!doorkeeper_.admits(from, now)) {
+            end_visit(from);
             return;
         }
         const auto& joined = sessions_.join(from, hello.display_name(), rules_.spawn, now);
@@ -81,10 +110,11 @@ private:
         for (const auto& sky : weather_.forecast()) {
             transport_.send(from, sky);
         }
-        introduce(joined);
     }
 
-    void handle(PeerId from, const packets::VWLeavePacket&, TimePoint) { remove(from); }
+    void handle(PeerId from, const packets::VWLeavePacket&, TimePoint) {
+        end_visit(from);
+    }
 
     void handle(PeerId from, const packets::VWMovePacket& packet, TimePoint now) {
         auto* session = sessions_.find(from);
@@ -97,45 +127,32 @@ private:
         }
     }
 
-    void introduce(const PlayerSession& joined) {
-        const packets::VWPlayerJoinedPacket newcomer{joined.player(), joined.display_name()};
-        for (const auto& [peer, session] : sessions_) {
-            if (peer == joined.peer()) {
-                continue;
-            }
-            transport_.send(peer, newcomer);
-            transport_.send(joined.peer(), packets::VWPlayerJoinedPacket{session.player(),
-                                                                         session.display_name()});
-        }
+    /// A connection is good for one visit, so whoever comes back has to connect again.
+    void end_visit(PeerId peer) {
+        forget(peer);
+        transport_.drop(peer);
     }
 
-    void remove(PeerId peer) {
-        const auto* session = sessions_.find(peer);
-        if (session == nullptr) {
-            return;
-        }
-        const packets::VWPlayerLeftPacket left{session->player()};
+    void forget(PeerId peer) {
         sessions_.leave(peer);
-        send_to_all(left);
+        doorkeeper_.left(peer);
     }
 
-    template <packets::PacketType Packet>
-    void send_to_all(const Packet& packet) {
-        for (const auto& [peer, unused] : sessions_) {
-            transport_.send(peer, packet);
+    void remove_silent(TimePoint now) {
+        for (const auto peer : doorkeeper_.late_guests(now)) {
+            end_visit(peer);
         }
-    }
-
-    void remove_silent_players(TimePoint now) {
         for (const auto peer : sessions_.peers_silent_since(now - rules_.idle_timeout)) {
-            remove(peer);
+            end_visit(peer);
         }
     }
 
     Transport& transport_;
     WorldRules rules_;
     MoveValidator move_validator_;
+    Doorkeeper doorkeeper_;
     AvatarUpdates avatar_updates_;
+    PresenceNews presence_news_;
     LandStore land_;
     LandStreamer land_streamer_;
     WeatherStation weather_;

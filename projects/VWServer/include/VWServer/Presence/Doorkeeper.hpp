@@ -1,0 +1,65 @@
+#pragma once
+
+#include <VWServer/Presence/ArrivalLimit.hpp>
+#include <VWServer/World/WorldRules.hpp>
+#include <VWShared/Core/Ids.hpp>
+#include <VWShared/Core/TickClock.hpp>
+
+#include <cstddef>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace vw::server {
+
+/// Decides who may connect, who may enter the world, and who has to go, so that nobody
+/// can take the places of others.
+class Doorkeeper {
+public:
+    explicit Doorkeeper(const WorldRules& rules)
+        : max_guests_(rules.max_guests),
+          max_players_(rules.max_players),
+          max_per_device_(rules.connections_per_device),
+          hello_timeout_(rules.hello_timeout),
+          arrival_limit_(rules) {}
+
+    /// Someone connected from the device at `origin`, which is empty when unknown.
+    /// Returns who has to go because of it: nobody, the newcomer or another guest. Does
+    /// nothing when they are known already.
+    [[nodiscard]] std::vector<PeerId> arrived(PeerId peer, const std::string& origin,
+                                              TimePoint now);
+
+    [[nodiscard]] bool knows(PeerId peer) const { return visitors_.contains(peer); }
+
+    /// A guest says hello. False when they cannot enter. Then they have to go.
+    [[nodiscard]] bool admits(PeerId guest, TimePoint now);
+
+    /// Safe for those who are unknown here.
+    void left(PeerId peer);
+
+    /// Guests who have not said hello in time.
+    [[nodiscard]] std::vector<PeerId> late_guests(TimePoint now) const;
+
+private:
+    struct Visitor {
+        std::string origin;
+        TimePoint arrived_at;
+        bool is_player = false;
+    };
+
+    [[nodiscard]] bool is_limited(const std::string& origin) const {
+        return max_per_device_ > 0 && !origin.empty();
+    }
+
+    std::size_t max_guests_;
+    std::size_t max_players_;
+    std::size_t max_per_device_;
+    Duration hello_timeout_;
+    ArrivalLimit arrival_limit_;
+    /// Peer ids grow, so the guest who has waited longest comes first.
+    std::map<PeerId, Visitor> visitors_;
+    std::map<std::string, std::size_t> connections_by_origin_;
+    std::size_t player_count_ = 0;
+};
+
+}  // namespace vw::server

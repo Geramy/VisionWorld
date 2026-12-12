@@ -7,6 +7,8 @@
 #include <deque>
 #include <map>
 #include <memory>
+#include <set>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -23,10 +25,16 @@ private:
     friend class LoopbackNetwork;
 
     using Queue = std::deque<Message>;
-    using Directory = std::map<PeerId, std::weak_ptr<Queue>>;
+    struct Member {
+        std::weak_ptr<Queue> inbox;
+        std::string origin;
+        /// Those who want to hear nothing more from this peer.
+        std::set<PeerId> refused_by;
+    };
+    using Directory = std::map<PeerId, Member>;
 
     LoopbackTransport(PeerId self, std::shared_ptr<Queue> inbox,
-                      std::shared_ptr<const Directory> directory);
+                      std::shared_ptr<Directory> directory);
 
     bool do_send(PeerId to, packets::Channel channel, ByteBuffer frame);
 
@@ -34,10 +42,19 @@ private:
     std::size_t do_poll(Handler& handler) {
         const Queue received = std::exchange(*inbox_, {});
         for (const auto& message : received) {
-            handler(message.from, message.channel, ByteView{message.frame});
+            if (!has_refused(message.from)) {
+                handler(message.from, message.channel, ByteView{message.frame});
+            }
         }
         return received.size();
     }
+
+    void do_drop(PeerId peer);
+    [[nodiscard]] bool has_refused(PeerId peer) const;
+    [[nodiscard]] std::string do_origin_of(PeerId peer) const;
+
+    /// Nobody connects in one process, so whoever speaks has just arrived.
+    [[nodiscard]] static std::vector<PeerId> do_take_arrived() { return {}; }
 
     /// Peers in one process do not vanish.
     [[nodiscard]] static std::vector<PeerId> do_take_departed() { return {}; }
@@ -47,7 +64,7 @@ private:
 
     PeerId self_;
     std::shared_ptr<Queue> inbox_;
-    std::shared_ptr<const Directory> directory_;
+    std::shared_ptr<Directory> directory_;
 };
 
 }  // namespace vw::net

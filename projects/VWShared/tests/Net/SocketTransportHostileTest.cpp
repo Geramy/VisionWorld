@@ -116,6 +116,25 @@ TEST_F(SocketTransportHostileTest, IgnoresADatagramThatIsTooLong) {
     EXPECT_EQ(at_server_[0].frame, frame_);
 }
 
+TEST_F(SocketTransportHostileTest, HearsNothingMoreFromAPeerItDropped) {
+    RawClient client{server_.port()};
+    let_in(client);
+    for (int i = 0; i < 100; ++i) {
+        client.send_frame(frame_);
+    }
+    auto heard = 0;
+    for (const auto ends_at = std::chrono::steady_clock::now() + 200ms;
+         std::chrono::steady_clock::now() < ends_at;) {
+        server_.poll([&](PeerId from, packets::Channel, ByteView) {
+            ++heard;
+            server_.drop(from);
+        });
+    }
+    EXPECT_EQ(heard, 1);
+    EXPECT_EQ(server_.peer_count(), 0U);
+    expect_turned_away(client);
+}
+
 TEST_F(SocketTransportHostileTest, TurnsAwayWhoSpeaksBeforeShowingTheTicket) {
     RawClient client{server_.port()};
     ticket_for(client);

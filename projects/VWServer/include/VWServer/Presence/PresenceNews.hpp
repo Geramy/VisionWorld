@@ -1,0 +1,70 @@
+#pragma once
+
+#include <VWServer/Interest/InterestGrid.hpp>
+#include <VWServer/Presence/PresenceView.hpp>
+#include <VWServer/World/SessionTable.hpp>
+#include <VWServer/World/WorldRules.hpp>
+#include <VWShared/Net/ITransport.hpp>
+#include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
+#include <VWShared/Packets/Session/VWPlayerJoinedPacket.hpp>
+#include <VWShared/Packets/Session/VWPlayerLeftPacket.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+namespace vw::server {
+
+/// Tells players who is near them. It compares who is there with what each was told,
+/// so however often others come and go, nobody gets more than they can take.
+class PresenceNews {
+public:
+    /// Each player's turn comes once in this many ticks.
+    static constexpr std::uint32_t kTicksBetweenTurns = 4;
+    static constexpr std::size_t kMaxChangesPerTurn = 16;
+    /// Nothing is added while this much waits for a player. Far below what makes the
+    /// transport drop them, and above what land leaves waiting.
+    static constexpr std::size_t kMaxWaitingBytes = std::size_t{64} * 1024;
+
+    explicit PresenceNews(const WorldRules& rules) : view_distance_(rules.view_distance_metres) {}
+
+    /// One tick. The grid must hold the same sessions.
+    template <typename Transport>
+    void tell(net::ITransport<Transport>& transport, const InterestGrid& grid,
+              const SessionTable& sessions, std::uint32_t tick) {
+        sort_by_slot(sessions);
+        for (const auto& group : grid.groups()) {
+            const auto around = grid.around(group.cell, packets::VWAvatarsPacket::kMaxInView + 1);
+            for (const auto* viewer : group.members) {
+                if ((viewer->slot() + tick) % kTicksBetweenTurns == 0 &&
+                    transport.unsent_bytes(viewer->peer()) < kMaxWaitingBytes) {
+                    tell_one(transport, *viewer, around);
+                }
+            }
+        }
+    }
+
+private:
+    template <typename Transport>
+    void tell_one(net::ITransport<Transport>& transport, const PlayerSession& viewer,
+                  std::span<const PlayerSession* const> around) {
+        for (const auto& change :
+             views_[viewer.slot()].update(viewer, around, by_slot_, kMaxChangesPerTurn)) {
+            if (change.arrived == nullptr) {
+                transport.send(viewer.peer(), packets::VWPlayerLeftPacket{change.player});
+            } else {
+                transport.send(viewer.peer(), packets::VWPlayerJoinedPacket{
+                                                  change.player, change.arrived->display_name()});
+            }
+        }
+    }
+
+    void sort_by_slot(const SessionTable& sessions);
+
+    float view_distance_;
+    std::vector<const PlayerSession*> by_slot_;
+    /// By the slot of the viewer.
+    std::vector<PresenceView> views_;
+};
+
+}  // namespace vw::server

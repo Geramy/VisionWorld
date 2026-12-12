@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -113,11 +114,26 @@ private:
         receive();
         const auto messages = std::exchange(inbox_, {});
         for (const auto& message : messages) {
-            handler(message.from, message.channel, ByteView{message.frame});
+            if (!refused_.contains(message.from)) {
+                handler(message.from, message.channel, ByteView{message.frame});
+            }
         }
+        refused_.clear();
         return messages.size();
     }
 
+    void do_drop(PeerId peer) {
+        links_.drop(peer);
+        refused_.insert(peer);
+    }
+
+    /// From the last datagram, as a tunnel hides where a TCP connection comes from.
+    [[nodiscard]] std::string do_origin_of(PeerId peer) {
+        const auto address = address_of(peer);
+        return address ? address->host() : std::string{};
+    }
+
+    [[nodiscard]] std::vector<PeerId> do_take_arrived() { return links_.take_arrived(); }
     [[nodiscard]] std::vector<PeerId> do_take_departed() { return links_.take_departed(); }
 
     [[nodiscard]] std::size_t do_unsent_bytes(PeerId to) {
@@ -176,11 +192,14 @@ private:
             return;
         }
         auto& link = *links_.find(*peer);
+        if (!link.may_come_from(from)) {
+            return;
+        }
         if (!link.is_ready() && links_.ready_count() >= max_clients_) {
             links_.drop(*peer);
             return;
         }
-        links_.heard_from(link, from, now);
+        links_.heard_from(*peer, from, now);
 
         if (!is_keep_alive(datagram->frame)) {
             inbox_.push_back({*peer, packets::Channel::Unreliable,
@@ -218,6 +237,8 @@ private:
     LinkTimes times_;
     LinkTable links_;
     std::vector<Message> inbox_;
+    /// Dropped from outside since the last poll(), which may still hold their frames.
+    std::set<PeerId> refused_;
     /// Never reused, so a newcomer cannot be taken for someone who left.
     std::uint64_t next_client_ = 1;
     TimePoint next_keep_alive_{};

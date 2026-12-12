@@ -29,6 +29,7 @@ wire::AvatarState moved_on(const wire::AvatarState& avatar, float seconds) {
 
 void OtherPlayers::joined(PlayerId player, std::string display_name) {
     names_.insert_or_assign(player, std::move(display_name));
+    left_.erase(player);
 }
 
 void OtherPlayers::left(PlayerId player) {

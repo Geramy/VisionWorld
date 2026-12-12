@@ -37,6 +37,12 @@ public:
     [[nodiscard]] std::uint16_t port() const;
     /// In host byte order. Nothing for an IPv6 address.
     [[nodiscard]] std::optional<std::uint32_t> ipv4() const;
+    /// The numeric address without the port.
+    [[nodiscard]] std::string host() const;
+    /// Faster than comparing host(). The ports may differ.
+    [[nodiscard]] bool is_same_host(const SocketAddress& other) const;
+    /// True for this machine itself.
+    [[nodiscard]] bool is_loopback() const;
     [[nodiscard]] SocketAddress with_port(std::uint16_t port) const;
 
 private:

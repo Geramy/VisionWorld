@@ -30,8 +30,12 @@ void LinkTable::drop(PeerId peer) {
     links_.erase(found);
 }
 
-void LinkTable::heard_from(PeerLink& link, const SocketAddress& from, TimePoint now) {
-    ready_count_ += link.is_ready() ? 0 : 1;
+void LinkTable::heard_from(PeerId peer, const SocketAddress& from, TimePoint now) {
+    auto& link = links_.at(peer);
+    if (!link.is_ready()) {
+        ++ready_count_;
+        arrived_.push_back(peer);
+    }
     link.heard_from(from, now);
 }
 

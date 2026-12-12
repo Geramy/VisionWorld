@@ -8,6 +8,10 @@ add_library(VWServer
     src/Land/LandStore.cpp
     src/Land/LandStreamer.cpp
     src/Land/LandView.cpp
+    src/Presence/ArrivalLimit.cpp
+    src/Presence/Doorkeeper.cpp
+    src/Presence/PresenceNews.cpp
+    src/Presence/PresenceView.cpp
     src/Weather/WeatherStation.cpp
     src/World/MoveValidator.cpp
     src/World/PlayerSession.cpp
@@ -27,6 +31,11 @@ if(VW_BUILD_TESTS)
         tests/Land/LandGeneratorTest.cpp
         tests/Land/LandStoreTest.cpp
         tests/Land/LandStreamerTest.cpp
+        tests/Presence/ArrivalLimitTest.cpp
+        tests/Presence/ChurnTest.cpp
+        tests/Presence/DoorkeeperTest.cpp
+        tests/Presence/HostileCrowdTest.cpp
+        tests/Presence/PresenceViewTest.cpp
         tests/Weather/WeatherStationTest.cpp
         tests/World/MoveValidatorTest.cpp
         tests/World/WorldServerTest.cpp

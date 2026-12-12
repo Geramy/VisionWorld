@@ -27,8 +27,13 @@ public:
     /// True once a datagram with the right ticket has come through.
     [[nodiscard]] bool is_ready() const { return is_ready_; }
 
-    /// A datagram with the right ticket came from `from`. The ticket says who the
-    /// peer is, so its address may change.
+    /// False for a datagram from another machine than before. The ticket is right, but
+    /// nobody may lend theirs to a machine that has reached its limits.
+    [[nodiscard]] bool may_come_from(const SocketAddress& from) const {
+        return !is_ready_ || udp_address_->is_same_host(from);
+    }
+
+    /// A datagram with the right ticket came from `from`. Its port may change.
     void heard_from(const SocketAddress& from, TimePoint now) {
         udp_address_ = from;
         heard_at_ = now;

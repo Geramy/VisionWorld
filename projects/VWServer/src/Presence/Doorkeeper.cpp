@@ -1,0 +1,58 @@
+#include <VWServer/Presence/Doorkeeper.hpp>
+
+#include <algorithm>
+
+namespace vw::server {
+
+std::vector<PeerId> Doorkeeper::arrived(PeerId peer, const std::string& origin, TimePoint now) {
+    if (knows(peer)) {
+        return {};
+    }
+    if (is_limited(origin) && connections_by_origin_[origin] >= max_per_device_) {
+        return {peer};
+    }
+    visitors_.emplace(peer, Visitor{origin, now});
+    ++connections_by_origin_[origin];
+    if (visitors_.size() - player_count_ <= max_guests_) {
+        return {};
+    }
+    const auto oldest = std::ranges::find_if(
+        visitors_, [](const auto& entry) { return !entry.second.is_player; });
+    return {oldest->first};
+}
+
+bool Doorkeeper::admits(PeerId guest, TimePoint now) {
+    auto& visitor = visitors_.at(guest);
+    if (player_count_ >= max_players_ ||
+        (is_limited(visitor.origin) && !arrival_limit_.allows(visitor.origin, now))) {
+        return false;
+    }
+    visitor.is_player = true;
+    ++player_count_;
+    return true;
+}
+
+void Doorkeeper::left(PeerId peer) {
+    const auto found = visitors_.find(peer);
+    if (found == visitors_.end()) {
+        return;
+    }
+    player_count_ -= found->second.is_player ? 1 : 0;
+    const auto connections = connections_by_origin_.find(found->second.origin);
+    if (--connections->second == 0) {
+        connections_by_origin_.erase(connections);
+    }
+    visitors_.erase(found);
+}
+
+std::vector<PeerId> Doorkeeper::late_guests(TimePoint now) const {
+    std::vector<PeerId> late;
+    for (const auto& [peer, visitor] : visitors_) {
+        if (!visitor.is_player && now - visitor.arrived_at > hello_timeout_) {
+            late.push_back(peer);
+        }
+    }
+    return late;
+}
+
+}  // namespace vw::server

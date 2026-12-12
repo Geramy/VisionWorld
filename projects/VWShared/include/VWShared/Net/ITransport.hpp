@@ -9,6 +9,7 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -18,8 +19,11 @@ namespace vw::net {
 /// Derived provides:
 ///   bool do_send(PeerId to, packets::Channel channel, ByteBuffer frame);
 ///   std::size_t do_poll(handler);
+///   std::vector<PeerId> do_take_arrived();
 ///   std::vector<PeerId> do_take_departed();
 ///   std::size_t do_unsent_bytes(PeerId to);
+///   void do_drop(PeerId peer);
+///   std::string do_origin_of(PeerId peer);
 template <typename Derived>
 class ITransport {
 public:
@@ -52,6 +56,17 @@ public:
     /// How much of what was sent reliably still waits here, because the peer takes
     /// it slowly. A peer that lets too much wait is dropped.
     [[nodiscard]] std::size_t unsent_bytes(PeerId to) { return self().do_unsent_bytes(to); }
+
+    /// Ends the connection to a peer. Nothing more comes from it, not even what it had
+    /// already sent.
+    void drop(PeerId peer) { self().do_drop(peer); }
+
+    /// The address of the machine a peer is on, the same however often it connects. Empty
+    /// when that is unknown.
+    [[nodiscard]] std::string origin_of(PeerId peer) { return self().do_origin_of(peer); }
+
+    /// The peers that connected since the last call, whether or not they said anything.
+    [[nodiscard]] std::vector<PeerId> take_arrived() { return self().do_take_arrived(); }
 
     /// The peers found to be gone since the last call, whether they closed the
     /// connection or fell silent. Nothing more will come from them.
