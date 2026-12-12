@@ -14,6 +14,7 @@ projects/<Project>/tests/<Subject>/<Name>Test.cpp
 | `VWShared` | Everything the client and server must agree on: ids, packets, transport, world rules |
 | `VWClientCore` | A player's side of the game without graphics, used by the app and the bots |
 | `VWNexusNet` | Joining the Nexus network, the transport through its tunnel and the server's desk for new players |
+| `VWLand` | Who owns which land and who may do what there: rules only, without networking or a database |
 | `VWServer` | The Linux application server |
 | `VWBot` | Players without a headset, for tests |
 | `VWClient` | The Apple Vision Pro app |

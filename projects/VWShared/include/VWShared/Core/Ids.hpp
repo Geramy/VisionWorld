@@ -8,4 +8,11 @@ namespace vw {
 enum class PlayerId : std::uint64_t {};
 enum class PeerId : std::uint64_t {};
 
+/// Someone with an account. Unlike a PlayerId, which lasts one visit, it stays the
+/// same for good, so it can own land.
+enum class PersonId : std::uint64_t {};
+enum class GroupId : std::uint64_t {};
+/// A parcel, city, state or country.
+enum class AreaId : std::uint64_t {};
+
 }  // namespace vw
