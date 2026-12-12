@@ -17,12 +17,21 @@ id<MTLTexture> make_texture(id<MTLDevice> device, std::uint32_t layer, std::uint
     return [device newTextureWithDescriptor:descriptor];
 }
 
+/// Whole groups only, as the simulator knows no others. Some threads fall outside.
+void fill(id<MTLComputeCommandEncoder> encoder, id<MTLTexture> picture) {
+    constexpr NSUInteger kGroup = 8;
+    const auto groups = [](NSUInteger pixels) { return (pixels + kGroup - 1) / kGroup; };
+    [encoder dispatchThreadgroups:MTLSizeMake(groups(picture.width), groups(picture.height), 1)
+            threadsPerThreadgroup:MTLSizeMake(kGroup, kGroup, 1)];
+}
+
 }  // namespace
 
-CloudPictures::CloudPictures(id<MTLDevice> device, id<MTLLibrary> library)
-    : pipeline_([device newComputePipelineStateWithFunction:[library newFunctionWithName:@"cloud_noise"]
-                                                      error:nil]) {
-    NSCAssert(pipeline_ != nil, @"There is no pipeline for clouds");
+CloudPictures::CloudPictures(id<MTLDevice> device, id<MTLLibrary> library) {
+    NSError* error = nil;
+    pipeline_ = [device newComputePipelineStateWithFunction:[library newFunctionWithName:@"cloud_noise"]
+                                                      error:&error];
+    NSCAssert(pipeline_ != nil, @"There is no pipeline for clouds: %@", error);
     for (std::uint32_t i = 0; i < pictures_.size(); ++i) {
         const auto layer = i < VWLowCloudSteps ? 0U : 1U;
         const auto step = layer == 0 ? i : i - VWLowCloudSteps;
@@ -52,8 +61,7 @@ void CloudPictures::update(id<MTLCommandBuffer> commands, const VWClouds& clouds
         const VWCloudNoise noise{moment.seed, now, (now + 1) % period};
         [encoder setBytes:&noise length:sizeof(noise) atIndex:0];
         [encoder setTexture:picture.numbers atIndex:0];
-        [encoder dispatchThreads:MTLSizeMake(picture.numbers.width, picture.numbers.height, 1)
-            threadsPerThreadgroup:MTLSizeMake(pipeline_.threadExecutionWidth, 8, 1)];
+        fill(encoder, picture.numbers);
     }
     [encoder endEncoding];
 }

@@ -147,6 +147,9 @@ A new page for the menu is one file in `projects/VWClient/src/Pages` and one lin
 minute and a half, with and without clouds and people, and prints the result. It needs
 `cmake --build --preset release` first. `--simulator <id>` works too.
 
+After a change to drawing code, `tools/headset/check_drawing.py <simulator> <app>` runs
+the app with Metal's own checks on and fails when they complain.
+
 To see what the app draws, launch it with `-EnterOnLaunch YES -SaveFrames 3`. It
 saves the colour and depth of three frames for each eye in its Documents folder,
 and logs how much of the picture is empty. Fetch them with `xcrun devicectl device
