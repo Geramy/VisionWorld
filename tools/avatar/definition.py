@@ -30,3 +30,11 @@ class Definition:
 
     def drives(self, shape):
         return [drive for drive in self.data["drives"] if drive["shape"] == shape]
+
+    def levels(self):
+        """The versions for each distance, with the names of the bones and shapes they use."""
+        for level in self.data["budgets"]["levels"]:
+            every_bone = level["bones"] == len(self.bones)
+            every_shape = level["shapes"] == len(self.shapes)
+            yield {**level, "boneNames": list(self.bones) if every_bone else level["boneNames"],
+                   "shapeNames": list(self.shapes) if every_shape else level["shapeNames"]}
