@@ -16,3 +16,6 @@ xcuserdata/
 
 # Issue tracker export (machine-specific link)
 /.beads/
+
+# Python
+__pycache__/

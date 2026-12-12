@@ -1,0 +1,11 @@
+include "common/Space.fbs";
+
+namespace vw.wire;
+
+table Welcome {
+  player_id:uint64;
+  tick_rate_hz:uint16;
+  spawn:WorldPosition (required);
+}
+
+root_type Welcome;

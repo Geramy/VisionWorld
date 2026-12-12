@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+import tempfile
+import unittest
+from pathlib import Path
+
+from structure_check import MAX_LINES, StructureCheck
+
+
+class StructureCheckTest(unittest.TestCase):
+    def check(self, path, text):
+        with tempfile.TemporaryDirectory() as root:
+            file = Path(root) / "projects" / "Demo" / path
+            file.parent.mkdir(parents=True)
+            file.write_text(text, encoding="utf-8")
+            return StructureCheck(root).run()
+
+    def test_accepts_one_class_in_its_own_header(self):
+        self.assertEqual(self.check("include/Demo/Land/Parcel.hpp", "class Other;\nclass Parcel {\n};\n"), [])
+
+    def test_rejects_a_giant_file(self):
+        self.assertIn("limit", self.check("src/Land/Parcel.cpp", "//\n" * (MAX_LINES + 1))[0])
+
+    def test_rejects_two_classes_in_one_header(self):
+        self.assertIn("several", self.check("include/Demo/Land/A.hpp", "class A {\n};\nclass B\n{\n};\n")[0])
+
+    def test_rejects_a_header_named_differently(self):
+        self.assertIn("named after", self.check("include/Demo/Land/Misc.hpp", "class Parcel {\n};\n")[0])
+
+    def test_rejects_files_without_a_subject_folder(self):
+        self.assertIn("<Subject>", self.check("include/Demo/Parcel.hpp", "")[0])
+        self.assertIn("<Subject>", self.check("src/Parcel.cpp", "")[0])
+
+    def test_requires_a_category_folder_for_packets(self):
+        header = "class VWSayPacket {\n};\n"
+        self.assertEqual(self.check("include/Demo/Packets/Chat/VWSayPacket.hpp", header), [])
+        self.assertIn("Category", self.check("include/Demo/Packets/VWSayPacket.hpp", header)[0])
+        self.assertIn("Category", self.check("include/Demo/Packets/Core/VWSayPacket.hpp", header)[0])
+
+    def test_rejects_names_with_spaces(self):
+        self.assertIn("plain", self.check("include/Demo/Land/Par cel.hpp", "")[0])
+
+    def test_rejects_files_outside_the_layout(self):
+        self.assertIn("belongs", self.check("stuff/Parcel.cpp", "")[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

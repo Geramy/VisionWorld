@@ -1,0 +1,8 @@
+namespace vw.wire;
+
+table Hello {
+  protocol_version:uint32;
+  display_name:string (required);
+}
+
+root_type Hello;

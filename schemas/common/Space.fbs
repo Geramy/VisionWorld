@@ -1,0 +1,15 @@
+namespace vw.wire;
+
+struct Vec3 {
+  x:float32;
+  y:float32;
+  z:float32;
+}
+
+/// A place in a world: a 1024 m sector plus metres inside it, so precision does
+/// not fall with distance from the origin.
+struct WorldPosition {
+  sector_x:int32;
+  sector_z:int32;
+  local:Vec3;
+}

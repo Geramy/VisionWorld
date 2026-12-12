@@ -1,0 +1,57 @@
+# Code style
+
+## Where things go
+
+```
+schemas/<subject>/<Name>.fbs
+projects/<Project>/include/<Project>/<Subject>/<Name>.hpp
+projects/<Project>/src/<Subject>/<Name>.cpp
+projects/<Project>/tests/<Subject>/<Name>Test.cpp
+```
+
+| Project | Holds |
+|---|---|
+| `VWShared` | Everything the client and server must agree on: ids, packets, transport, world rules |
+| `VWServer` | The Linux application server |
+| `VWClient` | The Apple Vision Pro app |
+
+## Files stay small
+
+`tools/structure/structure_check.py` runs with the tests and fails when:
+
+- a file is longer than 250 lines;
+- a header defines more than one class, or is not named after its class;
+- a packet is not in a `Packets/<Category>/` folder;
+- a file sits outside a subject folder, or has a name that is not a plain identifier.
+
+When a class outgrows its file, split its responsibilities into smaller classes.
+Do not raise the limit.
+
+## Classes
+
+- One class has one job. Keep data private and give it the functions that use it.
+- Use a CRTP base (`IName<Derived>`) when the type is known at compile time. The
+  public function forwards to `do_name()`, which the derived class keeps private.
+- Avoid virtual functions on paths that run every tick or frame.
+- Prefer passing in what a class needs over reaching for globals or singletons.
+
+## Names
+
+`PascalCase` types, `snake_case` functions, `member_` with a trailing underscore,
+`kConstant`. Packets are `VW<Name>Packet`.
+
+## Packets
+
+Packets are sorted by category; see [Packets.md](Packets.md).
+
+- Derive from `IVWUdpPacket` when only the latest matters, and from
+  `IVWTcpPacket` when it must arrive in order. The names describe behaviour; the
+  transport picks the sockets.
+- Packets sent many times a second use a FlatBuffers `struct`. Others use a `table`.
+- `do_parse` gets untrusted bytes. Check the shape, then check every value.
+- Never renumber a `PacketId`, and never change a `struct` that has shipped.
+- Add the packet only to the dispatcher of the side that accepts it.
+
+## Comments
+
+Say what a reader cannot see from the code, such as a unit, a limit or a reason.

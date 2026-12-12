@@ -1,0 +1,13 @@
+include "common/Space.fbs";
+
+namespace vw.wire;
+
+/// A struct has a fixed layout and cannot gain fields. A new layout needs a new
+/// packet id.
+struct Move {
+  sequence:uint32;
+  client_time_ms:uint32;
+  position:WorldPosition;
+  velocity:Vec3;
+  yaw:float32;
+}

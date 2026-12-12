@@ -1,0 +1,50 @@
+#include <VWShared/Packets/Core/PacketSets.hpp>
+
+#include <gtest/gtest.h>
+
+#include <string>
+
+namespace vw::packets {
+namespace {
+
+class RecordingHandler {
+public:
+    void operator()(const VWHelloPacket& packet) { seen = "hello " + packet.display_name(); }
+    void operator()(const VWMovePacket& packet) { seen = "move " + std::to_string(packet.move().sequence()); }
+
+    std::string seen;
+};
+
+class PacketDispatcherTest : public testing::Test {
+protected:
+    DispatchResult dispatch(Channel channel, const ByteBuffer& frame) {
+        return ServerDispatcher::dispatch(channel, frame, handler_);
+    }
+
+    RecordingHandler handler_;
+    const ByteBuffer hello_ = VWHelloPacket{1, "Ada"}.to_frame();
+    const ByteBuffer move_ = VWMovePacket{wire::Move{9, 0, {}, {}, 0}}.to_frame();
+};
+
+TEST_F(PacketDispatcherTest, CallsTheHandlerForTheRightPacket) {
+    EXPECT_EQ(dispatch(Channel::Reliable, hello_), DispatchResult::Handled);
+    EXPECT_EQ(handler_.seen, "hello Ada");
+    EXPECT_EQ(dispatch(Channel::Unreliable, move_), DispatchResult::Handled);
+    EXPECT_EQ(handler_.seen, "move 9");
+}
+
+TEST_F(PacketDispatcherTest, RejectsWithoutCallingTheHandler) {
+    auto malformed = move_;
+    malformed.pop_back();
+    const auto welcome = VWWelcomePacket{PlayerId{1}, 30, {}}.to_frame();
+
+    EXPECT_EQ(dispatch(Channel::Unreliable, {}), DispatchResult::Empty);
+    EXPECT_EQ(dispatch(Channel::Reliable, {std::byte{200}}), DispatchResult::Unknown);
+    EXPECT_EQ(dispatch(Channel::Reliable, welcome), DispatchResult::Unknown);
+    EXPECT_EQ(dispatch(Channel::Reliable, move_), DispatchResult::WrongChannel);
+    EXPECT_EQ(dispatch(Channel::Unreliable, malformed), DispatchResult::Malformed);
+    EXPECT_EQ(handler_.seen, "");
+}
+
+}  // namespace
+}  // namespace vw::packets
