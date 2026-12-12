@@ -91,9 +91,10 @@ TEST_F(LoopbackTransportTest, RefusesUnknownPeersAndOversizedFrames) {
 }
 
 TEST_F(LoopbackTransportTest, RefusesToSendToAPeerThatLeft) {
-    std::optional guest{network_.attach(PeerId{3})};
-    EXPECT_TRUE(headset_.send(PeerId{3}, move(1)));
-    guest.reset();
+    {
+        const auto guest = network_.attach(PeerId{3});
+        EXPECT_TRUE(headset_.send(PeerId{3}, move(1)));
+    }
     EXPECT_FALSE(headset_.send(PeerId{3}, move(2)));
 }
 

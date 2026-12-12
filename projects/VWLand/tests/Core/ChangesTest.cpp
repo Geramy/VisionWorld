@@ -17,7 +17,7 @@ struct Thing {
 };
 
 TEST(ChangesTest, TheLaterOneWins) {
-    Changes<Thing> changes{.put = {{Id{1}, 10}, {Id{2}, 20}}, .gone = {Id{3}}};
+    Changes<Thing> changes{.put = {{Id{1}, 10}, {Id{2}, 20}}, .gone = {Id{3}, Id{4}}};
     changes.append({.put = {{Id{3}, 33}, {Id{1}, 11}}, .gone = {Id{2}}});
 
     Shelf<Thing> shelf;
