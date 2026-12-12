@@ -72,6 +72,11 @@ private:
 
     [[nodiscard]] std::vector<PeerId> do_take_departed() { return links_.take_departed(); }
 
+    [[nodiscard]] std::size_t do_unsent_bytes(PeerId to) {
+        auto* link = links_.find(to);
+        return link == nullptr ? 0 : link->tcp().unsent_bytes();
+    }
+
     [[nodiscard]] bool is_server() const { return listener_.has_value(); }
 
     /// Moves everything that has arrived into the inbox, and finds out who is gone.

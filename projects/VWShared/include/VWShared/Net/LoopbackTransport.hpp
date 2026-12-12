@@ -42,6 +42,9 @@ private:
     /// Peers in one process do not vanish.
     [[nodiscard]] static std::vector<PeerId> do_take_departed() { return {}; }
 
+    /// Everything arrives at once.
+    [[nodiscard]] static std::size_t do_unsent_bytes(PeerId) { return 0; }
+
     PeerId self_;
     std::shared_ptr<Queue> inbox_;
     std::shared_ptr<const Directory> directory_;

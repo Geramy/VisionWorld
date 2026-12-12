@@ -94,11 +94,15 @@ TEST_F(SocketTransportTest, CarriesTheLargestFrames) {
     EXPECT_FALSE(
         client.send(SocketTransport::kServer, UdpBlob{packets::kMaxUnreliableFrameBytes + 1}));
 
+    EXPECT_GE(client.unsent_bytes(SocketTransport::kServer), packets::kMaxReliableFrameBytes);
+    EXPECT_EQ(client.unsent_bytes(PeerId{99}), 0U);
+
     // The system takes a frame this long in several parts.
     ASSERT_TRUE(serve_until([&] {
         client.flush();
         return at_server_.size() == 2;
     }));
+    EXPECT_EQ(client.unsent_bytes(SocketTransport::kServer), 0U);
     for (const auto& message : at_server_) {
         EXPECT_EQ(message.frame, message.channel == packets::Channel::Reliable
                                      ? reliable.to_frame()

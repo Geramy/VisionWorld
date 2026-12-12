@@ -19,6 +19,7 @@ namespace vw::net {
 ///   bool do_send(PeerId to, packets::Channel channel, ByteBuffer frame);
 ///   std::size_t do_poll(handler);
 ///   std::vector<PeerId> do_take_departed();
+///   std::size_t do_unsent_bytes(PeerId to);
 template <typename Derived>
 class ITransport {
 public:
@@ -47,6 +48,10 @@ public:
 
     /// The size of every frame received so far, without what carries them.
     [[nodiscard]] std::uint64_t received_bytes() const { return received_bytes_; }
+
+    /// How much of what was sent reliably still waits here, because the peer takes
+    /// it slowly. A peer that lets too much wait is dropped.
+    [[nodiscard]] std::size_t unsent_bytes(PeerId to) { return self().do_unsent_bytes(to); }
 
     /// The peers found to be gone since the last call, whether they closed the
     /// connection or fell silent. Nothing more will come from them.

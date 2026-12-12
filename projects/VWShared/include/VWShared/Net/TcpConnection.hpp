@@ -35,6 +35,8 @@ public:
     /// connection is gone.
     [[nodiscard]] bool flush();
 
+    [[nodiscard]] std::size_t unsent_bytes() const { return unsent_.size(); }
+
     /// Calls `handler(ByteBuffer frame)` for each frame that has arrived. False
     /// when the peer closed the connection or broke the rules.
     template <typename Handler>
