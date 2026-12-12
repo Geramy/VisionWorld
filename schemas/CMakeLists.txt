@@ -2,6 +2,7 @@ vw_add_schemas(VWSchemas
     common/Space.fbs
     movement/Avatars.fbs
     movement/Move.fbs
+    nexus/WorldCode.fbs
     session/Hello.fbs
     session/PlayerJoined.fbs
     session/PlayerLeft.fbs

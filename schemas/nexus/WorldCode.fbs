@@ -1,0 +1,9 @@
+namespace vw.wire;
+
+/// The answer to POST /v1/code: a Nexus invite to the group of the world, good
+/// for one use.
+table WorldCode {
+  invite:string (required);
+}
+
+root_type WorldCode;

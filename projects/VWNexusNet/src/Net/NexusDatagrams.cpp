@@ -1,0 +1,61 @@
+#include <VWNexusNet/Net/NexusDatagrams.hpp>
+
+#include <VWShared/Packets/Core/FrameLimits.hpp>
+
+#include <atomic>
+#include <stdexcept>
+
+namespace vw::nexus {
+
+NexusDatagrams::NexusDatagrams(NexusClient client, std::uint16_t port)
+    : client_(std::move(client)), port_(port), inbox_(std::make_shared<Inbox>()) {
+    const auto is_bound = client_->udp_bind(
+        port, [inbox = inbox_](std::uint32_t address, std::uint16_t from_port,
+                               std::span<const std::uint8_t> payload) {
+            if (payload.size() > packets::kMaxDatagramBytes) {
+                return;
+            }
+            const auto bytes = std::as_bytes(payload);
+            const std::scoped_lock lock{inbox->mutex};
+            if (inbox->waiting.size() < kMaxWaiting) {
+                inbox->waiting.emplace_back(net::SocketAddress::from_ipv4(address, from_port),
+                                            ByteBuffer{bytes.begin(), bytes.end()});
+                inbox->has_some.notify_one();
+            }
+        });
+    if (!is_bound) {
+        throw std::runtime_error("the tunnel is closed");
+    }
+}
+
+NexusDatagrams NexusDatagrams::at_free_port(NexusClient client) {
+    constexpr std::uint16_t kFirst = 49'152;
+    constexpr std::uint16_t kCount = 16'384;
+    static std::atomic<std::uint16_t> next = 0;
+    return {std::move(client), static_cast<std::uint16_t>(kFirst + next++ % kCount)};
+}
+
+NexusDatagrams::~NexusDatagrams() {
+    if (client_) {
+        client_->udp_bind(port_, {});
+    }
+}
+
+void NexusDatagrams::send(const net::SocketAddress& to, ByteView datagram) {
+    if (const auto address = to.ipv4()) {
+        client_->udp_send(port_, *address, to.port(),
+                          {reinterpret_cast<const std::uint8_t*>(datagram.data()), datagram.size()});
+    }
+}
+
+void NexusDatagrams::wait(std::chrono::milliseconds timeout) const {
+    std::unique_lock lock{inbox_->mutex};
+    inbox_->has_some.wait_for(lock, timeout, [this] { return !inbox_->waiting.empty(); });
+}
+
+std::vector<NexusDatagrams::Arrived> NexusDatagrams::Inbox::take() {
+    const std::scoped_lock lock{mutex};
+    return std::exchange(waiting, {});
+}
+
+}  // namespace vw::nexus
