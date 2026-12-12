@@ -84,22 +84,26 @@ TEST_F(LandSplittingTest, ParcelsStayInsideOneCity) {
 
 TEST_F(LandSplittingTest, ManyRandomCutsNeverLoseLand) {
     std::mt19937 random{7};
-    const auto pick = [&](std::int32_t low, std::int32_t high) {
-        return std::uniform_int_distribution{low, high}(random);
-    };
+    // The library's distributions, and the order of arguments, differ between
+    // compilers. The engine itself does not.
+    const auto below = [&](std::size_t end) { return random() % end; };
+    const auto even = [&](std::size_t pairs) { return static_cast<std::int32_t>(below(pairs) * 2); };
     claim(kAnn);
     int done = 0;
     for (int i = 0; i < 400; ++i) {
         const auto& areas = map_.ground_at({})->areas();
-        const auto& one = *areas[static_cast<std::size_t>(pick(0, 1 << 16)) % areas.size()];
-        const auto& other = *areas[static_cast<std::size_t>(pick(0, 1 << 16)) % areas.size()];
-        const auto piece = TileSet::rectangle({.x = pick(0, 31) * 2, .z = pick(0, 31) * 2},
-                                              pick(1, 8) * 2, pick(1, 8) * 2);
-        const auto refused = pick(0, 3) == 0
+        const auto& one = *areas[below(areas.size())];
+        const auto& other = *areas[below(areas.size())];
+        const Tile corner{.x = even(32), .z = even(32)};
+        const auto width = even(8) + 2;
+        const auto depth = even(8) + 2;
+        const auto piece = TileSet::rectangle(corner, width, depth);
+        const auto refused = below(4) == 0
                                  ? run(rules_.merge(kAnn, one.id, other.id))
                                  : run(rules_.split(kAnn, one.id, piece & one.tiles));
         done += refused ? 0 : 1;
     }
+    RecordProperty("cuts_and_merges", done);
     EXPECT_GT(done, 50);
 }
 

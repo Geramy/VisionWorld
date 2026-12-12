@@ -55,13 +55,19 @@ AccessList long_list(AreaId area) {
 /// Spread over a little more than the claimed land, so the processor cannot guess.
 std::vector<wire::WorldPosition> random_positions() {
     std::mt19937 random{1};
-    std::uniform_int_distribution sector{-kCitiesPerSide / 2 - 1, kCitiesPerSide / 2};
-    std::uniform_real_distribution metres{0.0F, 1023.9F};
+    // Straight from the engine, as the library's distributions differ between systems.
+    const auto sector = [&] {
+        return static_cast<std::int32_t>(random() % (kCitiesPerSide + 2)) - kCitiesPerSide / 2 - 1;
+    };
+    const auto metres = [&] { return static_cast<float>(random() % 16'384) / 16.0F; };
     std::vector<wire::WorldPosition> positions;
     positions.reserve(kQuestions);
     for (std::size_t i = 0; i < kQuestions; ++i) {
-        positions.emplace_back(sector(random), sector(random),
-                               wire::Vec3{metres(random), 0.0F, metres(random)});
+        const auto sector_x = sector();
+        const auto sector_z = sector();
+        const auto x = metres();
+        const auto z = metres();
+        positions.emplace_back(sector_x, sector_z, wire::Vec3{x, 0.0F, z});
     }
     return positions;
 }
