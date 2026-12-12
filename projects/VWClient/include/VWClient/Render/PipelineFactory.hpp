@@ -1,0 +1,28 @@
+#pragma once
+
+#import <CompositorServices/CompositorServices.h>
+#import <Metal/Metal.h>
+
+namespace vw::client {
+
+enum class Blending { Opaque, Transparent };
+enum class DepthUse { TestAndWrite, TestOnly };
+
+/// Builds the GPU pipelines, all matching the formats of one layer.
+class PipelineFactory {
+public:
+    PipelineFactory(cp_layer_renderer_t layer, id<MTLDevice> device);
+
+    [[nodiscard]] id<MTLRenderPipelineState> make_pipeline(NSString* vertex, NSString* fragment,
+                                                           Blending blending) const;
+    [[nodiscard]] id<MTLDepthStencilState> make_depth_state(DepthUse use) const;
+
+private:
+    id<MTLDevice> device_;
+    id<MTLLibrary> library_;
+    MTLPixelFormat color_format_;
+    MTLPixelFormat depth_format_;
+    NSUInteger view_count_;
+};
+
+}  // namespace vw::client

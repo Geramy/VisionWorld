@@ -1,0 +1,21 @@
+#pragma once
+
+#include <metal_stdlib>
+
+// The colour of the air. Land and sea fade into it with distance.
+
+inline float3 sky_color(float3 direction, float3 sun) {
+    const float height = metal::saturate(direction.y);
+    const float3 color = metal::mix(float3(0.62, 0.74, 0.84), float3(0.10, 0.27, 0.58),
+                                    metal::pow(height, 0.55));
+    const float facing = metal::saturate(metal::dot(direction, sun));
+    return color + float3(1.0, 0.85, 0.6) * (metal::pow(facing, 12.0) * 0.12 +
+                                             metal::smoothstep(0.9994, 0.9998, facing) * 4.0);
+}
+
+inline float3 through_air(float3 color, float3 from_eye, float3 sun) {
+    const float distance = metal::length(from_eye);
+    const float3 direction = from_eye / distance;
+    const float3 level = metal::normalize(float3(direction.x, 0.02, direction.z));
+    return metal::mix(sky_color(level, sun), color, metal::exp(-distance * 0.0016));
+}

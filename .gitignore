@@ -19,3 +19,9 @@ xcuserdata/
 
 # Python
 __pycache__/
+
+# Local settings, such as the signing team
+/CMakeUserPresets.json
+
+# Local tool state
+/.claude/

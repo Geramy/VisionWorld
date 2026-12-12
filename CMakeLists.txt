@@ -23,7 +23,9 @@ endif()
 add_subdirectory(schemas)
 add_subdirectory(projects/VWShared)
 
-# The server runs on Linux and macOS, never on a headset.
-if(NOT CMAKE_SYSTEM_NAME STREQUAL "visionOS")
+# The server runs on Linux and macOS, the client only on Apple Vision Pro.
+if(CMAKE_SYSTEM_NAME STREQUAL "visionOS")
+    add_subdirectory(projects/VWClient)
+else()
     add_subdirectory(projects/VWServer)
 endif()

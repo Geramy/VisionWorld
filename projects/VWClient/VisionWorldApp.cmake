@@ -1,0 +1,31 @@
+enable_language(Swift)
+
+set(VW_BUNDLE_ID "com.visionworld.client" CACHE STRING "Bundle identifier of the app")
+set(VW_APPLE_TEAM "" CACHE STRING "Apple developer team that signs the app")
+
+file(GLOB app_sources CONFIGURE_DEPENDS src/App/*.swift)
+file(GLOB app_shaders CONFIGURE_DEPENDS src/Render/*.metal)
+
+add_executable(VisionWorld MACOSX_BUNDLE ${app_sources} ${app_shaders} resources/Info.plist)
+# Without this, CMake lists the shaders in the project but never compiles them.
+set_source_files_properties(${app_shaders} PROPERTIES LANGUAGE METAL)
+source_group("App" FILES ${app_sources})
+source_group("Shaders" FILES ${app_shaders})
+target_link_libraries(VisionWorld PRIVATE VWClient "-framework SwiftUI")
+
+set_target_properties(VisionWorld PROPERTIES
+    MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/resources/Info.plist"
+    XCODE_GENERATE_SCHEME ON
+    XCODE_ATTRIBUTE_CODE_SIGN_STYLE Automatic
+    XCODE_ATTRIBUTE_CURRENT_PROJECT_VERSION 1
+    XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "${VW_APPLE_TEAM}"
+    XCODE_ATTRIBUTE_INFOPLIST_FILE "${CMAKE_CURRENT_SOURCE_DIR}/resources/Info.plist"
+    XCODE_ATTRIBUTE_MARKETING_VERSION "${PROJECT_VERSION}"
+    XCODE_ATTRIBUTE_MTL_HEADER_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${VW_BUNDLE_ID}"
+    XCODE_ATTRIBUTE_SUPPORTED_PLATFORMS "xros xrsimulator"
+    XCODE_ATTRIBUTE_SWIFT_OBJC_BRIDGING_HEADER
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/VWClient/App/SwiftBridge.h"
+    XCODE_ATTRIBUTE_SWIFT_VERSION 5.0
+    XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY 7
+)

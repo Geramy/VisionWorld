@@ -12,7 +12,17 @@ cmake --build --preset debug
 ctest --preset debug
 ```
 
-For Apple Vision Pro, use the `visionos` or `visionos-simulator` preset. These
-also need Xcode and `flatc` 25.12.19 on the `PATH`.
+## Run on Apple Vision Pro
+
+Needs Xcode and `flatc` 25.12.19 on the `PATH`.
+
+```sh
+cmake --preset xcode -DVW_APPLE_TEAM=<your team id>
+open build/xcode/VisionWorld.xcodeproj
+```
+
+Choose the `VisionWorld` scheme and your headset, then press Run. The project is
+generated: change `projects/VWClient/VisionWorldApp.cmake`, not the project in
+Xcode, and run the first command again after adding a file.
 
 See [docs/CodeStyle.md](docs/CodeStyle.md) before adding code.

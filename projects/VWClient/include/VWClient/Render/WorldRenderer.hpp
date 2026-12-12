@@ -1,0 +1,36 @@
+#pragma once
+
+#include <VWClient/Input/HeadTracker.hpp>
+#include <VWClient/Render/PipelineFactory.hpp>
+#include <VWClient/Render/SceneUniformRing.hpp>
+#include <VWClient/Render/SkyPass.hpp>
+#include <VWClient/Render/TerrainPass.hpp>
+#include <VWClient/Render/WaterPass.hpp>
+
+#include <chrono>
+
+namespace vw::client {
+
+/// Draws one picture of the world, for both eyes at once.
+class WorldRenderer {
+public:
+    WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device);
+
+    void draw(cp_drawable_t drawable, HeadTracker& head);
+
+private:
+    [[nodiscard]] VWSceneUniforms make_uniforms(cp_drawable_t drawable,
+                                                const simd_float4x4& world_from_head) const;
+    [[nodiscard]] static MTLRenderPassDescriptor* make_pass(cp_drawable_t drawable);
+    static void set_views(id<MTLRenderCommandEncoder> encoder, cp_drawable_t drawable);
+
+    id<MTLCommandQueue> queue_;
+    PipelineFactory pipelines_;
+    SceneUniformRing uniforms_;
+    TerrainPass terrain_;
+    SkyPass sky_;
+    WaterPass water_;
+    std::chrono::steady_clock::time_point started_at_ = std::chrono::steady_clock::now();
+};
+
+}  // namespace vw::client

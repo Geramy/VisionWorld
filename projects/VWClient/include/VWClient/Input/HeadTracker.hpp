@@ -1,0 +1,27 @@
+#pragma once
+
+#include <ARKit/ARKit.h>
+#include <CompositorServices/CompositorServices.h>
+
+namespace vw::client {
+
+/// Knows where the player's head is, and predicts where it will be when a frame
+/// reaches their eyes.
+class HeadTracker {
+public:
+    HeadTracker();
+    ~HeadTracker();
+
+    HeadTracker(const HeadTracker&) = delete;
+    HeadTracker& operator=(const HeadTracker&) = delete;
+
+    /// Gives the drawable the predicted head position, which the system needs to
+    /// keep the picture steady, and returns it. Identity before tracking starts.
+    simd_float4x4 place(cp_drawable_t drawable);
+
+private:
+    ar_session_t session_;
+    ar_world_tracking_provider_t provider_;
+};
+
+}  // namespace vw::client

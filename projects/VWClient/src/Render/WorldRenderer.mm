@@ -1,0 +1,108 @@
+#include <VWClient/Render/WorldRenderer.hpp>
+
+#include <algorithm>
+#include <array>
+
+namespace vw::client {
+namespace {
+
+constexpr std::size_t kMaxViews = 2;
+
+/// Far is infinite. Nothing nearer than 10 cm is drawn.
+constexpr simd_float2 kDepthRange{INFINITY, 0.1F};
+
+std::size_t view_count(cp_drawable_t drawable) {
+    return std::min(cp_drawable_get_view_count(drawable), kMaxViews);
+}
+
+}  // namespace
+
+WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device)
+    : queue_([device newCommandQueue]),
+      pipelines_(layer, device),
+      uniforms_(device),
+      terrain_(pipelines_, device, PreviewTerrain{}),
+      sky_(pipelines_),
+      water_(pipelines_) {}
+
+void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head) {
+    id<MTLCommandBuffer> commands = [queue_ commandBuffer];
+    uniforms_.begin_frame(commands);
+
+    cp_drawable_set_depth_range(drawable, kDepthRange);
+    uniforms_.write(make_uniforms(drawable, head.place(drawable)));
+
+    id<MTLRenderCommandEncoder> encoder =
+        [commands renderCommandEncoderWithDescriptor:make_pass(drawable)];
+    set_views(encoder, drawable);
+    uniforms_.bind(encoder);
+    terrain_.encode(encoder);
+    sky_.encode(encoder);
+    water_.encode(encoder);
+    [encoder endEncoding];
+
+    cp_drawable_encode_present(drawable, commands);
+    [commands commit];
+}
+
+VWSceneUniforms WorldRenderer::make_uniforms(cp_drawable_t drawable,
+                                             const simd_float4x4& world_from_head) const {
+    const std::chrono::duration<float> running = std::chrono::steady_clock::now() - started_at_;
+
+    VWSceneUniforms uniforms{};
+    uniforms.sun_direction = simd_normalize(simd_float3{0.45F, 0.55F, -0.35F});
+    uniforms.sea_level = PreviewTerrain::kSeaLevel;
+    uniforms.time_seconds = running.count();
+
+    for (std::size_t i = 0; i < view_count(drawable); ++i) {
+        const auto world_from_eye =
+            simd_mul(world_from_head, cp_view_get_transform(cp_drawable_get_view(drawable, i)));
+        const auto projection =
+            cp_drawable_compute_projection(drawable, cp_axis_direction_convention_right_up_back, i);
+        auto& view = uniforms.views[i];
+        view.projection_from_world = simd_mul(projection, simd_inverse(world_from_eye));
+        view.world_from_clip = simd_inverse(view.projection_from_world);
+        view.eye_position = world_from_eye.columns[3].xyz;
+    }
+    return uniforms;
+}
+
+MTLRenderPassDescriptor* WorldRenderer::make_pass(cp_drawable_t drawable) {
+    MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    id<MTLTexture> color = cp_drawable_get_color_texture(drawable, 0);
+    pass.colorAttachments[0].texture = color;
+    pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    pass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+    pass.depthAttachment.texture = cp_drawable_get_depth_texture(drawable, 0);
+    pass.depthAttachment.loadAction = MTLLoadActionClear;
+    pass.depthAttachment.storeAction = MTLStoreActionStore;
+    pass.depthAttachment.clearDepth = 0;
+
+    if (cp_drawable_get_rasterization_rate_map_count(drawable) > 0) {
+        pass.rasterizationRateMap = cp_drawable_get_rasterization_rate_map(drawable, 0);
+    }
+    if (color.textureType == MTLTextureType2DArray) {
+        pass.renderTargetArrayLength = view_count(drawable);
+    }
+    return pass;
+}
+
+void WorldRenderer::set_views(id<MTLRenderCommandEncoder> encoder, cp_drawable_t drawable) {
+    std::array<MTLViewport, kMaxViews> viewports{};
+    std::array<MTLVertexAmplificationViewMapping, kMaxViews> mappings{};
+    const auto count = view_count(drawable);
+
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto map = cp_view_get_view_texture_map(cp_drawable_get_view(drawable, i));
+        viewports[i] = cp_view_texture_map_get_viewport(map);
+        mappings[i] = {.viewportArrayIndexOffset = static_cast<std::uint32_t>(i),
+                       .renderTargetArrayIndexOffset = static_cast<std::uint32_t>(i)};
+    }
+    [encoder setViewports:viewports.data() count:count];
+    if (count > 1) {
+        [encoder setVertexAmplificationCount:count viewMappings:mappings.data()];
+    }
+}
+
+}  // namespace vw::client
