@@ -10,6 +10,7 @@ enum VWBufferIndex {
     VWBufferIndexAvatars = 2,
     VWBufferIndexEdgeShade = 3,
     VWBufferIndexSign = 8,
+    VWBufferIndexHoldRing = 9,
 };
 
 enum VWTextureIndex {
@@ -75,6 +76,14 @@ struct VWSign {
     simd_float3 right;
     simd_float3 up;
     float opacity;
+};
+
+/// The ring that fills while the player pinches and holds, from its centre to its edges.
+struct VWHoldRing {
+    simd_float3 centre;
+    simd_float3 right;
+    simd_float3 up;
+    float progress;
 };
 
 struct VWViewUniforms {

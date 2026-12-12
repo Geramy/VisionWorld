@@ -32,6 +32,9 @@ public:
 
     const HeldPinches& update(const PinchUpdate& update);
 
+    /// Changes the hand that walks. Both hands must pinch anew to count.
+    const HeldPinches& walk_with(Hand hand);
+
 private:
     struct Source {
         std::int64_t id = 0;

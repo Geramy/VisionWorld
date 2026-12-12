@@ -45,15 +45,16 @@ final class WindowCare {
         }
     }
 
-    func window(_ id: UUID, isShown: Bool) {
+    /// Returns whether this is news.
+    @discardableResult
+    func window(_ id: UUID, isShown: Bool) -> Bool {
         if isShown {
-            shown.insert(id)
-        } else {
-            shown.remove(id)
-            if current == id {
-                current = nil
-            }
+            return shown.insert(id).inserted
         }
+        if current == id {
+            current = nil
+        }
+        return shown.remove(id) != nil
     }
 
     func use(_ window: UUID) {

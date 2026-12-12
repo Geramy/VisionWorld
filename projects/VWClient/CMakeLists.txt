@@ -12,12 +12,15 @@ add_library(VWClient STATIC
     src/Debug/FrameMeter.mm
     src/Debug/FramePicture.mm
     src/Debug/MotionLog.mm
+    src/Debug/ScriptedHold.mm
     src/Debug/ScriptedWalk.mm
     src/Debug/StartupLog.mm
     src/Input/HandReader.mm
     src/Input/HeadTracker.mm
     src/Input/PlayerControls.mm
     src/Input/StickReader.mm
+    src/Menu/HoldGesture.mm
+    src/Menu/MenuTrail.mm
     src/Menu/WindowKeeping.mm
     src/Map/MapPass.mm
     src/Map/MapSheetPass.mm
@@ -27,6 +30,7 @@ add_library(VWClient STATIC
     src/Render/EdgeShadePass.mm
     src/Render/FrameLoop.mm
     src/Render/GroundTextures.mm
+    src/Render/HoldRingPass.mm
     src/Render/PipelineFactory.mm
     src/Render/SceneUniformRing.mm
     src/Render/SignPass.mm

@@ -37,6 +37,21 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 /// How the latest visit is going, in a sentence for the player. Any thread may ask.
 @property(readonly) NSString* connectionText;
 
+/// Whether a server has let the player in, and how many others they can see.
+@property(readonly) BOOL isConnected;
+@property(readonly) NSInteger othersNearby;
+
+/// Calls `action`, on any thread, when the player pinched with the hand that does not
+/// walk and held it. Set it before the world opens.
+- (void)onHold:(void (^)(void))action NS_SWIFT_NAME(onHold(_:));
+
+/// While the menu is open the player does not walk.
+@property BOOL isMenuOpen;
+
+/// Changes the hand that walks at once. Visits begin with the one in the settings.
+/// Main thread only.
+- (void)walkWithRightHand:(BOOL)isRight NS_SWIFT_NAME(walk(withRightHand:));
+
 /// What is wrong with the connection, once it is worth telling the player. Ask a few
 /// times a second, also outside the world, on the main thread only.
 - (nullable NSString*)troubleInWorld:(BOOL)isInWorld NS_SWIFT_NAME(trouble(isInWorld:));

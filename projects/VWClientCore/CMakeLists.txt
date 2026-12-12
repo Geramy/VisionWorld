@@ -1,4 +1,6 @@
 add_library(VWClientCore
+    src/Menu/HoldToOpen.cpp
+    src/Menu/MenuState.cpp
     src/Menu/WindowKeeper.cpp
     src/Map/MapLens.cpp
     src/Map/MapMarks.cpp
@@ -26,6 +28,8 @@ target_link_libraries(VWClientCore PUBLIC VW::Shared PRIVATE VW::CompilerOptions
 
 if(VW_BUILD_TESTS)
     add_executable(VWClientCoreTests
+        tests/Menu/HoldToOpenTest.cpp
+        tests/Menu/MenuStateTest.cpp
         tests/Menu/WindowKeeperTest.cpp
         tests/Map/MapLensTest.cpp
         tests/Map/MapMarksTest.cpp

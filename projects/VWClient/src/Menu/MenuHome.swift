@@ -1,0 +1,36 @@
+import SwiftUI
+
+/// The first page of the menu.
+struct MenuHome: View {
+    let entrance: Entrance
+    @Environment(\.dismissImmersiveSpace) private var dismissImmersiveSpace
+
+    var body: some View {
+        List {
+            if let trouble = entrance.trouble {
+                Label(LocalizedStringKey(trouble), systemImage: "wifi.exclamationmark")
+                    .listRowBackground(Color.clear)
+            }
+            Section {
+                Button {
+                    entrance.closeMenu()
+                } label: {
+                    MenuRow(title: "Back to the world", symbol: "mountain.2")
+                }
+                ForEach(MenuPages.all) { page in
+                    NavigationLink(value: page.id) {
+                        MenuRow(title: page.title, symbol: page.symbol)
+                    }
+                }
+            }
+            Section {
+                Button {
+                    Task { await entrance.leave(dismissImmersiveSpace) }
+                } label: {
+                    MenuRow(title: "Leave", symbol: "rectangle.portrait.and.arrow.right")
+                }
+            }
+        }
+        .navigationTitle("Vision World")
+    }
+}

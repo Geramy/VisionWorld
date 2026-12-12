@@ -42,7 +42,7 @@ private struct TroubleSignView: View {
     let text: String
 
     var body: some View {
-        Label(text, systemImage: "wifi.exclamationmark")
+        Label(LocalizedStringKey(text), systemImage: "wifi.exclamationmark")
             .font(.headline)
             .foregroundStyle(.white)
             .multilineTextAlignment(.leading)

@@ -9,6 +9,9 @@ final class VisitDrill {
     private let seconds = max(UserDefaults.standard.double(forKey: "DrillSeconds"), 2)
     private let isEndedBySystem = UserDefaults.standard.string(forKey: "DrillEnding") == "system"
 
+    /// "-DrillMenu settings" also opens the menu at that page, or at "home".
+    private let page = UserDefaults.standard.string(forKey: "DrillMenu")
+
     func run(_ entrance: Entrance, leave: DismissImmersiveSpaceAction) async {
         for visit in stride(from: 1, through: visits, by: 1) {
             await wait { entrance.stage == .outside && entrance.windows.hasWindow }
@@ -16,6 +19,9 @@ final class VisitDrill {
             entrance.enterByItself()
             await wait { entrance.stage == .inside && !entrance.windows.hasWindow }
             try? await Task.sleep(for: .seconds(seconds))
+            if let page {
+                await openMenu(entrance, at: page)
+            }
             if isEndedBySystem {
                 closeWorldAsTheSystemDoes()
             } else {
@@ -26,6 +32,13 @@ final class VisitDrill {
             await wait { entrance.stage == .outside && entrance.windows.hasWindow }
             VWClientEngine.log("Drill: done, the window is back")
         }
+    }
+
+    private func openMenu(_ entrance: Entrance, at page: String) async {
+        entrance.toggleMenu()
+        await wait { entrance.windows.hasWindow }
+        entrance.menu.pages = [page]
+        try? await Task.sleep(for: .seconds(seconds))
     }
 
     private func wait(until isTrue: () -> Bool) async {

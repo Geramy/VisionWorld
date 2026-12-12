@@ -24,11 +24,14 @@ const char* name_of(cp_layer_renderer_state state) {
 }  // namespace
 
 FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye_level,
-                     WorldConnection& connection, SignNews& sign)
+                     WorldConnection& connection, SignNews& sign, const MenuLink& menu)
     : layer_(layer),
       renderer_(layer, cp_layer_renderer_get_device(layer), sign),
       controls_(hands),
       eye_level_(eye_level),
+      menu_(menu),
+      hold_(hands, menu),
+      scripted_hold_(hands),
       script_(hands, head_),
       motion_(hands),
       connection_(connection) {}
@@ -103,7 +106,7 @@ bool FrameLoop::draw(cp_frame_t frame) {
     auto room = walker_.room();
     room.set_height(room.height() + eye_level_.lift());
     WorldMoment moment{room, walker_.metres_per_second(), others_.poses(),
-                       CloudView::of(sky_, origin_), origin_};
+                       CloudView::of(sky_, origin_), origin_, hold_.ring()};
     if (!meter_.shows_people()) {
         moment.others = {};
     }
@@ -130,6 +133,9 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
         shown_at_ > 0.0 ? static_cast<float>(std::max(shown_at - shown_at_, 0.0)) : 0.0F;
     shown_at_ = shown_at;
     script_.advance(seconds);
+    scripted_hold_.advance(seconds);
+    hold_.advance(seconds);
+    controls_.set_paused(menu_.is_open);
     move_player(seconds);
     level_eyes(seconds);
     move_others(seconds);

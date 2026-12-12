@@ -26,6 +26,12 @@ const HeldPinches& PinchTracker::update(const PinchUpdate& update) {
     return held_;
 }
 
+const HeldPinches& PinchTracker::walk_with(Hand hand) {
+    walking_hand_ = hand;
+    held_ = {};
+    return held_;
+}
+
 bool PinchTracker::walks(const PinchUpdate& update) const {
     if (held_.walking && walking_.id == update.id) {
         return true;

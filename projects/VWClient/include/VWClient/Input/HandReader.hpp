@@ -14,6 +14,9 @@ public:
 
     void pinch(const PinchUpdate& update) { news_.publish(tracker_.update(update)); }
 
+    /// For the main thread. Changes the hand that walks.
+    void walk_with(Hand hand) { news_.publish(tracker_.walk_with(hand)); }
+
     /// For the drawing thread.
     [[nodiscard]] const HeldPinches& held() {
         if (const auto* news = news_.take()) {

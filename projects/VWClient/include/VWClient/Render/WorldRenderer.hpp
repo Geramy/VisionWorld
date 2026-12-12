@@ -7,6 +7,7 @@
 #include <VWClient/Render/AvatarPass.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
+#include <VWClient/Render/HoldRingPass.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/SceneUniformRing.hpp>
 #include <VWClient/Render/SignPass.hpp>
@@ -46,6 +47,7 @@ private:
     EdgeShadePass edge_shade_;
     MapPass map_;
     SignPass sign_;
+    HoldRingPass hold_ring_;
     FrameCapture capture_;
     std::chrono::steady_clock::time_point started_at_ = std::chrono::steady_clock::now();
 };

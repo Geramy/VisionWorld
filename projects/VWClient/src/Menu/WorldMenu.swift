@@ -1,0 +1,35 @@
+import Observation
+
+/// The menu that the player opens in the world, and the pages it shows there and at
+/// the entrance.
+@MainActor @Observable
+final class WorldMenu {
+    @ObservationIgnored private let trail = VWMenuTrail(pages: MenuPages.all.map(\.id))
+
+    private(set) var isOpen = false
+    /// The pages that are open, without the first.
+    var pages: [String] = [] {
+        didSet {
+            guard pages != oldValue else { return }
+            trail.show(pages)
+            take()
+        }
+    }
+
+    func enterWorld() { change { $0.enterWorld() } }
+    func leaveWorld() { change { $0.leaveWorld() } }
+    func toggle() { change { $0.toggle() } }
+    func close() { change { $0.close() } }
+
+    private func change(_ step: (VWMenuTrail) -> Void) {
+        step(trail)
+        take()
+    }
+
+    private func take() {
+        isOpen = trail.isOpen
+        if pages != trail.pages {
+            pages = trail.pages
+        }
+    }
+}

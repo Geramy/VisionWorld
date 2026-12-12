@@ -82,7 +82,9 @@ commas between several to try them in order. Until there is a real server it is
 
 In the world, pinch with the left hand and push it forward to walk where you look;
 further is faster. Pull back or push clearly sideways to walk backwards or sideways.
-The entrance window swaps the hands and switches off the darker edges. On a game
+Pinch with the other hand and hold it still for half a second to open the menu, and
+again to close it. Its settings swap the hands, switch off the darker edges and hide
+the map. On a game
 controller the left stick walks and the right one turns. The simulator has no hands to
 pinch with, so `-ScriptedWalk YES` plays a walk from the hill to the beach.
 
@@ -96,6 +98,12 @@ went. With `-EnterOnLaunch YES` the app keeps trying to enter until it works.
 The entrance window closes in the world and comes back afterwards. `-DrillVisits 10
 -DrillSeconds 3` enters and leaves ten times by itself, and with `-DrillEnding system`
 the system closes the world each time. `startup.log` then ends with "Drill: done".
+`-DrillMenu settings` also opens the menu at that page each time; `home` is the first
+page. `-ScriptedHold 6` pinches and holds every six seconds, and in between makes two
+holds that must not open the menu.
+
+A new page for the menu is one file in `projects/VWClient/src/Pages` and one line in
+`MenuPages.swift`.
 
 `tools/headset/frame_times.py --device <id>` measures the installed app for about a
 minute and a half, with and without clouds and people, and prints the result. It needs

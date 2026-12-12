@@ -46,6 +46,20 @@ TEST(PinchTrackerTest, RemembersWhereThePlayerLookedAtFirst) {
     EXPECT_FALSE(next.other->ray);
 }
 
+TEST(PinchTrackerTest, ChangesTheWalkingHandOnlyForNewPinches) {
+    PinchTracker tracker{Hand::Left};
+    const auto before = tracker.update({.id = 1, .hand = Hand::Left, .is_held = true});
+    const auto changed = tracker.walk_with(Hand::Right);
+    EXPECT_FALSE(changed.walking || changed.other);
+
+    const auto left = tracker.update({.id = 2, .hand = Hand::Left, .is_held = true});
+    EXPECT_FALSE(left.walking);
+    const auto both = tracker.update({.id = 3, .hand = Hand::Right, .is_held = true});
+    ASSERT_TRUE(before.walking && both.walking && both.other);
+    EXPECT_NE(both.other->number, before.walking->number);
+    EXPECT_NE(both.walking->number, before.walking->number);
+}
+
 TEST(PinchTrackerTest, AHandThatFallsSilentHasLetGo) {
     PinchTracker tracker{Hand::Left};
     tracker.update({.id = 1, .hand = Hand::Left, .is_held = true, .seconds = 10});

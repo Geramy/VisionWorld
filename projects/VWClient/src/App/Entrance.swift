@@ -11,18 +11,32 @@ final class Entrance {
 
     let engine = VWClientEngine()
     let windows = WindowCare()
+    let menu = WorldMenu()
     private let sign: TroubleSign
+    private var controller: ControllerMenuButton?
+    private var drill: Task<Void, Never>?
     /// Tells the world that is opening from one that is still closing.
     private(set) var visit = 0
-    private var drill: Task<Void, Never>?
-    private(set) var stage = Stage.outside
+    private var enteredAt: ContinuousClock.Instant?
+    private(set) var stage = Stage.outside {
+        didSet { stage == .inside ? menu.enterWorld() : menu.leaveWorld() }
+    }
+    /// Whether the window is the menu and not the entrance. It changes only while
+    /// nobody sees the window.
+    private(set) var showsMenu = false
     /// Why the world is not open, for the player.
-    private(set) var problem: String?
+    private(set) var problem: LocalizedStringResource?
+    /// What is wrong in the world now, for the player. The window hides the sign there.
+    private(set) var trouble: String?
     /// Launch with "-EnterOnLaunch YES" to enter without a tap.
     private(set) var entersByItself = UserDefaults.standard.bool(forKey: "EnterOnLaunch")
 
     init() {
         sign = TroubleSign(engine: engine)
+        controller = ControllerMenuButton { [weak self] in self?.toggleMenu() }
+        engine.onHold { [weak self] in
+            Task { @MainActor in self?.toggleMenu() }
+        }
         Task {
             while true {
                 lookAfterThePlayer()
@@ -33,8 +47,44 @@ final class Entrance {
 
     private func lookAfterThePlayer() {
         let isInside = stage == .inside
-        windows.tend(isInWorld: isInside, isMenuOpen: false)
-        sign.show(engine.trouble(isInWorld: isInside))
+        windows.tend(isInWorld: isInside, isMenuOpen: menu.isOpen)
+        engine.isMenuOpen = menu.isOpen
+        let trouble = engine.trouble(isInWorld: isInside)
+        sign.show(trouble)
+        if self.trouble != trouble {
+            self.trouble = trouble
+        }
+    }
+
+    func toggleMenu() {
+        menu.toggle()
+        menuChanged()
+    }
+
+    func closeMenu() {
+        menu.close()
+        menuChanged()
+    }
+
+    private func menuChanged() {
+        VWClientEngine.log(menu.isOpen ? "The menu opens" : "The menu closes")
+        showsMenu = showsMenu || menu.isOpen
+        lookAfterThePlayer()
+    }
+
+    /// The player can close the window with the system's own button, and ask for one by
+    /// opening the app again while they are in the world.
+    func window(_ id: UUID, isShown: Bool) {
+        guard windows.window(id, isShown: isShown) else { return }
+        if menu.isOpen ? !windows.hasWindow : isShown && isSettled {
+            toggleMenu()
+        }
+    }
+
+    /// Right after entering, windows can also appear that the system kept from before.
+    private var isSettled: Bool {
+        guard stage == .inside, let enteredAt else { return false }
+        return ContinuousClock.now - enteredAt > .seconds(3)
     }
 
     func startDrill(leave: DismissImmersiveSpaceAction) {
@@ -56,6 +106,7 @@ final class Entrance {
         case .opened:
             VWClientEngine.log("The world is open")
             stage = .inside
+            enteredAt = .now
             problem = nil
             entersByItself = false
         case .userCancelled:
@@ -71,6 +122,7 @@ final class Entrance {
     func leave(_ dismiss: DismissImmersiveSpaceAction) async {
         guard stage == .inside else { return }
         stage = .leaving
+        showsMenu = false
         VWClientEngine.log("The player leaves")
         // Without a window the system would put the whole app away with the world.
         await windows.waitForOne()
@@ -83,6 +135,7 @@ final class Entrance {
         VWClientEngine.log("The world closed, \(hasDrawn ? "after" : "before") it drew anything")
         guard visit == self.visit else { return }
         stage = .outside
+        showsMenu = false
         windows.stayAwakeForOne()
         lookAfterThePlayer()
         if !hasDrawn {
@@ -91,7 +144,7 @@ final class Entrance {
         }
     }
 
-    private func failed(reason: String, _ words: String) {
+    private func failed(reason: String, _ words: LocalizedStringResource) {
         VWClientEngine.log("The world did not open: \(reason)")
         stage = .outside
         problem = words

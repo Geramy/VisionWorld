@@ -8,7 +8,7 @@ namespace vw::client {
 
 /// Darkens the edges of the view while the player moves without their feet, which
 /// keeps many people from feeling sick. Launch with "-DarkenEdges NO", or use the
-/// entrance window, to switch it off.
+/// menu, to switch it off.
 class EdgeShadePass {
 public:
     explicit EdgeShadePass(const PipelineFactory& factory);

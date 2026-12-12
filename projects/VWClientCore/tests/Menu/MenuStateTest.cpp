@@ -1,0 +1,100 @@
+#include <VWClientCore/Menu/MenuState.hpp>
+
+#include <gtest/gtest.h>
+
+namespace vw::client {
+namespace {
+
+using Trail = std::vector<std::string>;
+
+MenuState in_world() {
+    MenuState menu{{"people", "settings", "moving"}};
+    menu.enter_world();
+    return menu;
+}
+
+TEST(MenuStateTest, OpensAndClosesWithTheSameAction) {
+    auto menu = in_world();
+    EXPECT_FALSE(menu.is_open());
+    menu.toggle();
+    EXPECT_TRUE(menu.is_open());
+    menu.toggle();
+    EXPECT_FALSE(menu.is_open());
+}
+
+TEST(MenuStateTest, DoesNotOpenOutsideTheWorld) {
+    MenuState menu{{"settings"}};
+    menu.toggle();
+    EXPECT_FALSE(menu.is_open());
+}
+
+TEST(MenuStateTest, ShowsPagesOutsideTheWorldToo) {
+    MenuState menu{{"settings"}};
+    menu.show({"settings"});
+    EXPECT_EQ(menu.trail(), Trail{"settings"});
+}
+
+TEST(MenuStateTest, GoesIntoPagesAndBack) {
+    auto menu = in_world();
+    menu.toggle();
+    menu.show({"settings"});
+    menu.show({"settings", "moving"});
+    EXPECT_EQ(menu.trail(), (Trail{"settings", "moving"}));
+    menu.show({"settings"});
+    menu.show({});
+    EXPECT_TRUE(menu.trail().empty());
+    EXPECT_TRUE(menu.is_open()) << "back on the first page it stays open";
+}
+
+TEST(MenuStateTest, NeverGoesRoundInCircles) {
+    auto menu = in_world();
+    menu.show({"settings", "moving", "settings"});
+    EXPECT_EQ(menu.trail(), Trail{"settings"});
+}
+
+TEST(MenuStateTest, LeavesOutPagesThatDoNotExist) {
+    auto menu = in_world();
+    menu.show({"shop", "people"});
+    EXPECT_EQ(menu.trail(), Trail{"people"});
+}
+
+TEST(MenuStateTest, OpensAtTheFirstPageEachTime) {
+    auto menu = in_world();
+    menu.toggle();
+    menu.show({"settings"});
+    menu.close();
+    menu.toggle();
+    EXPECT_TRUE(menu.trail().empty());
+}
+
+TEST(MenuStateTest, ClosesWithTheWorld) {
+    auto menu = in_world();
+    menu.toggle();
+    menu.show({"people"});
+    menu.leave_world();
+    EXPECT_FALSE(menu.is_open());
+    EXPECT_TRUE(menu.trail().empty());
+    menu.enter_world();
+    EXPECT_FALSE(menu.is_open());
+}
+
+TEST(MenuStateTest, KeepsItsPageWhileTheWorldIsOnlyMentionedAgain) {
+    auto menu = in_world();
+    menu.toggle();
+    menu.show({"settings"});
+    menu.enter_world();
+    EXPECT_TRUE(menu.is_open());
+    EXPECT_EQ(menu.trail(), Trail{"settings"});
+}
+
+TEST(MenuStateTest, KeepsAnEntrancePageUntilThePlayerEnters) {
+    MenuState menu{{"settings"}};
+    menu.show({"settings"});
+    menu.leave_world();
+    EXPECT_EQ(menu.trail(), Trail{"settings"});
+    menu.enter_world();
+    EXPECT_TRUE(menu.trail().empty());
+}
+
+}  // namespace
+}  // namespace vw::client

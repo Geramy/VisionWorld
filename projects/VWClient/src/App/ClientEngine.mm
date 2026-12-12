@@ -3,6 +3,7 @@
 #include <VWClient/App/ServerSetting.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClient/Input/HandReader.hpp>
+#include <VWClient/Menu/MenuLink.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Render/FrameLoop.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
@@ -43,6 +44,7 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     std::shared_ptr<vw::client::SignNews> _sign_news;
     std::shared_ptr<const vw::client::SignPicture> _sign;
     vw::client::TroubleWatch _trouble;
+    vw::client::MenuLink _menu;
 }
 
 - (instancetype)init {
@@ -71,7 +73,7 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
         _sign_news->publish(_sign);
     }
     vw::client::WorldConnection connection{_door, report};
-    return vw::client::FrameLoop{layer, *hands, *eye_level, connection, *sign_news}.run();
+    return vw::client::FrameLoop{layer, *hands, *eye_level, connection, *sign_news, _menu}.run();
 }
 
 - (void)setMyHeight {
@@ -110,15 +112,38 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     }
 }
 
+- (BOOL)isConnected {
+    return [self report].state == vw::client::ConnectionState::Connected;
+}
+
+- (NSInteger)othersNearby {
+    return [self report].others_in_view;
+}
+
+- (void)onHold:(void (^)(void))action {
+    _menu.on_hold = action;
+}
+
+- (void)walkWithRightHand:(BOOL)isRight {
+    @synchronized(self) {
+        _hands->walk_with(isRight ? vw::client::Hand::Right : vw::client::Hand::Left);
+    }
+}
+
+- (void)setIsMenuOpen:(BOOL)isMenuOpen {
+    _menu.is_open = isMenuOpen;
+}
+
+- (BOOL)isMenuOpen {
+    return _menu.is_open;
+}
+
 - (nullable NSString*)troubleInWorld:(BOOL)isInWorld {
     if (!isInWorld) {
         _trouble = {};
         return nil;
     }
-    vw::client::ConnectionReport report;
-    @synchronized(self) {
-        report = _report->load();
-    }
+    const auto report = [self report];
     const auto now = NSProcessInfo.processInfo.systemUptime;
     const bool is_worth_telling = _trouble.is_worth_telling(health_of(report.state), now);
     return is_worth_telling ? @(report.in_words().c_str()) : nil;
@@ -133,8 +158,12 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
 }
 
 - (NSString*)connectionText {
+    return @([self report].in_words().c_str());
+}
+
+- (vw::client::ConnectionReport)report {
     @synchronized(self) {
-        return @(_report->load().in_words().c_str());
+        return _report->load();
     }
 }
 

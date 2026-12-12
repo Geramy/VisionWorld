@@ -9,7 +9,7 @@ struct VisionWorldApp: App {
         // The system may connect windows from earlier launches at any time. A Window
         // would crash on the second one, so the entrance closes spare ones itself.
         WindowGroup(id: WindowCare.group) {
-            EntranceView(entrance: entrance)
+            AppWindow(entrance: entrance)
         }
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)
@@ -27,6 +27,11 @@ struct VisionWorldApp: App {
                 thread.name = "World"
                 thread.qualityOfService = .userInteractive
                 thread.start()
+            }
+            .onWorldRecenter { phase in
+                if phase == .ended {
+                    entrance.engine.setMyHeight()
+                }
             }
         }
         .immersionStyle(selection: .constant(.full), in: .full)

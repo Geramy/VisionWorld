@@ -41,6 +41,7 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
       edge_shade_(pipelines_),
       map_(pipelines_, device),
       sign_(pipelines_, device, sign),
+      hold_ring_(pipelines_),
       capture_(device) {}
 
 void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment,
@@ -76,6 +77,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
                        moment.metres_per_second);
     map_.encode(encoder);
     sign_.encode(encoder, room_from_head, world_from_room);
+    hold_ring_.encode(encoder, moment.hold, room_from_head, world_from_room);
     [encoder endEncoding];
     capture_.encode(commands, drawable);
 

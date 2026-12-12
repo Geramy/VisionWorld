@@ -2,9 +2,11 @@
 
 #include <VWClient/Debug/FrameMeter.hpp>
 #include <VWClient/Debug/MotionLog.hpp>
+#include <VWClient/Debug/ScriptedHold.hpp>
 #include <VWClient/Debug/ScriptedWalk.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Input/PlayerControls.hpp>
+#include <VWClient/Menu/HoldGesture.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Render/WorldRenderer.hpp>
 #include <VWClient/Terrain/PreviewGround.hpp>
@@ -22,7 +24,7 @@ class FrameLoop {
 public:
     /// All of them must outlive the loop.
     FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye_level,
-              WorldConnection& connection, SignNews& sign);
+              WorldConnection& connection, SignNews& sign, const MenuLink& menu);
 
     /// Returns when the immersive space has closed. False when that was before
     /// anything was drawn.
@@ -48,6 +50,9 @@ private:
     FrameMeter meter_;
     PlayerControls controls_;
     EyeLevel& eye_level_;
+    const MenuLink& menu_;
+    HoldGesture hold_;
+    ScriptedHold scripted_hold_;
     ScriptedWalk script_;
     MotionLog motion_;
     PreviewGround ground_;
