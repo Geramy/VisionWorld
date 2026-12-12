@@ -1,8 +1,8 @@
 #include <VWBot/App/BotOptions.hpp>
 #include <VWBot/Crowd/Crowd.hpp>
+#include <VWClientCore/Net/SocketVisitor.hpp>
 #include <VWShared/Core/OpenFileLimit.hpp>
 #include <VWShared/Core/StopSignal.hpp>
-#include <VWShared/Net/SocketTransport.hpp>
 
 #include <chrono>
 #include <cstdio>
@@ -23,12 +23,15 @@ int main(int argc, char** argv) {
         vw::OpenFileLimit::raise();
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         const auto options = vw::bot::BotOptions::from(
-            {arguments, {"host", "port", "count", "seconds", "behaviour"}});
+            {arguments, {"host", "port", "count", "seconds", "behaviour", "people",
+                                         "agree-after"}});
         if (options.count == 0) {
             throw std::invalid_argument("--count must be at least 1");
         }
-        vw::bot::Crowd<vw::net::SocketTransport> crowd{options, [&options] {
-            return vw::net::SocketTransport::connect(options.host, options.port, kConnectTimeout);
+        vw::bot::Crowd<vw::client::SocketVisitor> crowd{options, [&options, bot = 0U]() mutable {
+            return vw::client::SocketVisitor{
+                vw::net::SocketTransport::connect(options.host, options.port, kConnectTimeout),
+                options.person_of(bot++)};
         }};
         crowd.run();
         return crowd.report() ? 0 : 1;

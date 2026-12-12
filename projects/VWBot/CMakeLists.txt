@@ -18,10 +18,12 @@ target_link_libraries(vw_bot PRIVATE VW::Bot VW::CompilerOptions)
 
 if(VW_BUILD_TESTS)
     add_executable(VWBotTests
+        tests/App/BotOptionsTest.cpp
         tests/Behaviours/AnyBehaviourTest.cpp
         tests/Crowd/BotReportTest.cpp
         tests/Crowd/BotTest.cpp
         tests/Crowd/ElbowRoomTest.cpp
+        tests/Friends/FriendMakerTest.cpp
         tests/Friends/FriendStoryTest.cpp
         tests/Land/LandCheckTest.cpp
         tests/Ownership/LandStoryTest.cpp

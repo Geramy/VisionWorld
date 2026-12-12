@@ -2,8 +2,12 @@
 
 #include <VWShared/Core/CommandLine.hpp>
 
+#include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <sstream>
 #include <string>
+#include <vector>
 
 namespace vw::bot {
 
@@ -11,12 +15,29 @@ namespace vw::bot {
 struct BotOptions {
     static constexpr const char* kUsage =
         "vw_bot [--host 127.0.0.1] [--port 7777] [--count 5] [--seconds 10, or 0 until Ctrl-C]\n"
-        "       [--behaviour mixed|stand|wander|circle|jump|travel|teleport]";
+        "       [--behaviour mixed|stand|wander|circle|jump|travel|teleport]\n"
+        "       [--people Grace,Alan: who they are, which only vw_trusting_server believes]\n"
+        "       [--agree-after 0, or seconds until they agree to be friends]";
 
     [[nodiscard]] static BotOptions from(const CommandLine& line) {
-        return {line.text("host", "127.0.0.1"), line.number<std::uint16_t>("port", 7777),
-                line.number<std::uint16_t>("count", 5), line.number<std::uint32_t>("seconds", 10),
-                line.text("behaviour", "mixed")};
+        const auto people = names_in(line.text("people", ""));
+        const auto count = static_cast<std::uint16_t>(people.empty() ? 5 : people.size());
+        return {line.text("host", "127.0.0.1"),
+                line.number<std::uint16_t>("port", 7777),
+                line.number<std::uint16_t>("count", count),
+                line.number<std::uint32_t>("seconds", 10),
+                line.text("behaviour", "mixed"),
+                people,
+                std::chrono::seconds{line.number<std::uint32_t>("agree-after", 0)}};
+    }
+
+    /// Bots count from 0.
+    [[nodiscard]] std::string name_of(std::size_t bot) const {
+        return bot < people.size() ? people[bot] : "Bot " + std::to_string(bot + 1);
+    }
+    /// Empty for a guest.
+    [[nodiscard]] std::string person_of(std::size_t bot) const {
+        return bot < people.size() ? people[bot] : "";
     }
 
     std::string host;
@@ -24,6 +45,20 @@ struct BotOptions {
     std::uint16_t count;
     std::uint32_t seconds;
     std::string behaviour;
+    std::vector<std::string> people;
+    std::chrono::seconds agree_after;
+
+private:
+    [[nodiscard]] static std::vector<std::string> names_in(const std::string& list) {
+        std::vector<std::string> names;
+        std::istringstream rest{list};
+        for (std::string name; std::getline(rest, name, ',');) {
+            if (!name.empty()) {
+                names.push_back(name);
+            }
+        }
+        return names;
+    }
 };
 
 }  // namespace vw::bot

@@ -102,11 +102,17 @@ commas between several to try them in order. Until there is a real server it is
 `127.0.0.1`, which in the simulator is the Mac. Development builds, so all but
 `Release`, also take `-ServerAddress 192.168.1.20` as a launch argument.
 
-Over plain sockets everyone is a guest and owns no land. To try owning land, start
-`build/debug/projects/VWBot/vw_trusting_server` instead of `vw_server`, with the same
-options, and the app with `-TestPerson Ada`. That server believes every name, so it
-listens only on this machine or in a home network, where it forgets the land when it
-stops. Any other server turns such an app away.
+Over plain sockets everyone is a guest, who owns no land and has no friends. To try both,
+start `build/debug/projects/VWBot/vw_trusting_server` instead of `vw_server`, with the same
+options, and the app with `-TestPerson Ada`. To be Ada without a launch argument, as when
+you tap the app's icon, configure it with `-DVW_TEST_PERSON=Ada`; `Release` builds ignore
+both. That server believes every name, so it listens only on this machine or in a home
+network, where it forgets land and friends when it stops. Any other server turns such an
+app away.
+
+`vw_bot --people Grace,Alan,Katherine --agree-after 2` brings people with these names to
+that server. They agree two seconds after you ask them to be friends, and let you come to
+them. Do not give one of them your own name, as the same name is the same person.
 
 In the world, pinch with either hand and move it a little, as if you scrolled: up or
 away to walk where you look, down or towards you to walk backwards, clearly sideways to

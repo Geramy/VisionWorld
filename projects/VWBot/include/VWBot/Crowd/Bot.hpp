@@ -3,6 +3,7 @@
 #include <VWBot/Behaviours/AnyBehaviour.hpp>
 #include <VWBot/Crowd/BotReport.hpp>
 #include <VWBot/Crowd/ElbowRoom.hpp>
+#include <VWBot/Friends/FriendMaker.hpp>
 #include <VWBot/Land/LandCheck.hpp>
 #include <VWClientCore/World/WorldClient.hpp>
 #include <VWShared/Core/TickClock.hpp>
@@ -25,11 +26,13 @@ namespace vw::bot {
 template <typename Transport>
 class Bot {
 public:
-    Bot(Transport transport, PeerId server, std::string name, AnyBehaviour behaviour, TimePoint now)
+    Bot(Transport transport, PeerId server, std::string name, AnyBehaviour behaviour, TimePoint now,
+        FriendMaker friends = FriendMaker{})
         : transport_(std::move(transport)),
           client_(transport_, server),
           name_(std::move(name)),
           behaviour_(std::move(behaviour)),
+          friends_(std::move(friends)),
           started_at_(now),
           last_step_at_(now) {
         client_.join(name_);
@@ -55,6 +58,7 @@ public:
         if (!was_joined) {
             joined_at_ = now;
         }
+        friends_.run(client_, now);
         most_others_seen_ = std::max(most_others_seen_, client_.others().in_view().size());
         total_age_ticks_ += client_.others().average_age_ticks();
         ++steps_in_world_;
@@ -139,6 +143,7 @@ private:
     client::WorldClient<Transport> client_;
     std::string name_;
     AnyBehaviour behaviour_;
+    FriendMaker friends_;
     std::vector<wire::Vec3> near_;
     TimePoint started_at_;
     TimePoint last_step_at_;

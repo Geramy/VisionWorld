@@ -9,7 +9,6 @@
 #include <algorithm>
 #include <chrono>
 #include <list>
-#include <string>
 #include <thread>
 #include <vector>
 
@@ -25,8 +24,9 @@ public:
     Crowd(const BotOptions& options, Connect&& connect) : options_(options) {
         for (std::uint32_t number = 0; number < options_.count; ++number) {
             auto behaviour = AnyBehaviour::named(options_.behaviour, number);
-            bots_.emplace_back(connect(), Transport::kServer, "Bot " + std::to_string(number + 1),
-                               std::move(behaviour), Clock::now());
+            bots_.emplace_back(connect(), Transport::kServer, options_.name_of(number),
+                               std::move(behaviour), Clock::now(),
+                               FriendMaker{options_.agree_after});
             // Those already connected keep playing while the rest arrive.
             step();
         }

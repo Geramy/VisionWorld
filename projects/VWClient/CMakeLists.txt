@@ -2,6 +2,8 @@ enable_language(OBJCXX)
 
 set(VW_SERVER_ADDRESS "127.0.0.1" CACHE STRING
     "Server that the app joins, as host or host:port. Several, with commas between them, are tried in order")
+set(VW_TEST_PERSON "" CACHE STRING
+    "Who the player is on vw_trusting_server. Every other server sends such an app away, and Release builds ignore it")
 
 add_library(VWClient STATIC
     src/App/ClientEngine.mm
@@ -83,7 +85,8 @@ add_library(VWClient STATIC
 target_include_directories(VWClient PUBLIC include)
 # Release builds are for players, who never choose a server.
 target_compile_definitions(VWClient PRIVATE
-    VW_SERVER_ADDRESS="${VW_SERVER_ADDRESS}" $<$<NOT:$<CONFIG:Release>>:VW_DEVELOPMENT>)
+    VW_SERVER_ADDRESS="${VW_SERVER_ADDRESS}" $<$<NOT:$<CONFIG:Release>>:VW_DEVELOPMENT>
+    VW_TEST_PERSON="$<$<NOT:$<CONFIG:Release>>:${VW_TEST_PERSON}>")
 target_compile_options(VWClient PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
 # The Xcode generator ignores options for one language.
 set_target_properties(VWClient PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
