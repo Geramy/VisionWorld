@@ -16,6 +16,7 @@ struct VisionWorldApp: App {
 
         ImmersiveSpace(id: Self.worldSpace) {
             CompositorLayer(configuration: WorldLayerConfiguration()) { layerRenderer in
+                layerRenderer.onSpatialEvent = engine.take
                 let address = UserDefaults.standard.string(forKey: Self.serverAddressKey) ?? ""
                 let thread = Thread { engine.run(in: layerRenderer, serverAddress: address) }
                 thread.name = "World"

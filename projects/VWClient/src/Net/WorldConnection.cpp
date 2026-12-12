@@ -70,6 +70,9 @@ void WorldConnection::visit(const std::stop_token& stop, net::SocketTransport tr
             report(ConnectionState::Connected, snapshot->avatars.size());
             avatars_.publish(*std::move(snapshot));
         }
+        if (const auto place = visit.take_correction()) {
+            corrections_.publish(*place);
+        }
         if (!transport.take_departed().empty()) {
             report(ConnectionState::Lost);
             return;

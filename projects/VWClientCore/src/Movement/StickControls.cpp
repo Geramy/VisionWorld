@@ -1,0 +1,26 @@
+#include <VWClientCore/Movement/StickControls.hpp>
+
+#include <algorithm>
+#include <cmath>
+
+namespace vw::client {
+
+WalkInput StickControls::read(const Sticks& sticks) {
+    WalkInput input;
+    const auto push = std::hypot(sticks.left_x, sticks.left_y);
+    if (push > kStill) {
+        const auto share = std::min((push - kStill) / (1.0F - kStill), 1.0F);
+        input.right = sticks.left_x / push * share;
+        input.forward = sticks.left_y / push * share;
+    }
+    const auto aside = std::abs(sticks.right_x);
+    if (is_ready_ && aside > kTurnAt) {
+        input.turns_right = sticks.right_x > 0.0F ? 1 : -1;
+        is_ready_ = false;
+    } else if (aside < kReadyAt) {
+        is_ready_ = true;
+    }
+    return input;
+}
+
+}  // namespace vw::client

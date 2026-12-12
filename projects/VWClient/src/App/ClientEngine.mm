@@ -1,5 +1,6 @@
 #import <VWClient/App/ClientEngine.h>
 
+#include <VWClient/Input/HandReader.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Render/FrameLoop.hpp>
 
@@ -8,24 +9,45 @@
 using Report = std::atomic<vw::client::ConnectionReport>;
 
 @implementation VWClientEngine {
-    /// Each visit gets its own, so one that is still ending cannot speak for the next.
+    /// Each visit gets its own, so one that is still ending does not mix with the next.
     std::shared_ptr<Report> _report;
+    std::shared_ptr<vw::client::HandReader> _hands;
 }
 
 - (instancetype)init {
     if (self = [super init]) {
         _report = std::make_shared<Report>();
+        _hands = std::make_shared<vw::client::HandReader>();
     }
     return self;
 }
 
 - (void)runInLayer:(cp_layer_renderer_t)layer serverAddress:(NSString*)address {
     const auto report = std::make_shared<Report>();
+    const auto hands = std::make_shared<vw::client::HandReader>();
     @synchronized(self) {
         _report = report;
+        _hands = hands;
     }
     vw::client::WorldConnection connection{address.UTF8String, report};
-    vw::client::FrameLoop{layer, connection}.run();
+    vw::client::FrameLoop{layer, *hands, connection}.run();
+}
+
+- (void)pinch:(int64_t)pinch
+         hand:(VWHand)hand
+       isHeld:(BOOL)isHeld
+           at:(simd_float3)position
+      seconds:(NSTimeInterval)seconds {
+    static_assert(static_cast<int>(vw::client::Hand::Left) == VWHandLeft &&
+                  static_cast<int>(vw::client::Hand::Right) == VWHandRight);
+    @synchronized(self) {
+        _hands->pinch({.id = pinch,
+                       .hand = static_cast<vw::client::Hand>(hand),
+                       .is_held = static_cast<bool>(isHeld),
+                       .seconds = seconds,
+                       .x = position.x,
+                       .z = position.z});
+    }
 }
 
 - (NSString*)connectionText {

@@ -11,8 +11,8 @@
 
 namespace vw::client {
 
-/// One stay on a server by someone who walks with their own feet. Their starting
-/// place in the room lies on the spot where the server let them in.
+/// One stay on a server by someone in a headset. Places are metres from the spot
+/// where the server let them in.
 template <typename Transport>
 class WorldVisit {
 public:
@@ -50,6 +50,16 @@ public:
         }
     }
 
+    /// Where the server put the player, when it did not believe their moves. Empty
+    /// when it has not since the last call.
+    [[nodiscard]] std::optional<wire::Vec3> take_correction() {
+        if (client_.correction_count() == corrections_taken_) {
+            return std::nullopt;
+        }
+        corrections_taken_ = client_.correction_count();
+        return offset_between(*start_, client_.own()->position());
+    }
+
     void leave() { client_.leave(); }
 
     [[nodiscard]] bool is_joined() const { return client_.is_joined(); }
@@ -59,6 +69,7 @@ private:
     WorldClient<Transport> client_;
     std::uint32_t number_;
     std::optional<wire::WorldPosition> start_;
+    std::uint32_t corrections_taken_ = 0;
 };
 
 }  // namespace vw::client

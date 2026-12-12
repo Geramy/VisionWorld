@@ -20,11 +20,12 @@ public:
     HeadTracker& operator=(const HeadTracker&) = delete;
 
     /// Gives the drawable the predicted head position, which the system needs to
-    /// keep the picture steady, and returns it. Identity before tracking starts.
+    /// keep the picture steady, and returns it as room_from_head. Identity before
+    /// tracking starts.
     simd_float4x4 place(cp_drawable_t drawable);
 
-    /// Where the last predicted head position puts the player. Empty before
-    /// tracking starts.
+    /// Where the last predicted head position puts the player in their room. Empty
+    /// before tracking starts.
     [[nodiscard]] const std::optional<PlayerStance>& stance() const { return stance_; }
 
 private:

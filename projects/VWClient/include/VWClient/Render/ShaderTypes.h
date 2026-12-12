@@ -8,6 +8,7 @@ enum VWBufferIndex {
     VWBufferIndexVertices = 0,
     VWBufferIndexScene = 1,
     VWBufferIndexAvatars = 2,
+    VWBufferIndexEdgeShade = 3,
 };
 
 struct VWTerrainVertex {
@@ -36,6 +37,12 @@ struct VWAvatar {
     float speed;
     /// Picks the clothes, skin and hair.
     unsigned int look;
+};
+
+/// How dark the edges of the view are, from 0 to 1, around where the head faces.
+struct VWEdgeShade {
+    simd_float3 forward;
+    float strength;
 };
 
 struct VWViewUniforms {

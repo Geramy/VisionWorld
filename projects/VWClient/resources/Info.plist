@@ -16,6 +16,15 @@
     <string>$(MARKETING_VERSION)</string>
     <key>CFBundleVersion</key>
     <string>$(CURRENT_PROJECT_VERSION)</string>
+    <key>GCSupportedGameControllers</key>
+    <array>
+        <dict>
+            <key>ProfileName</key>
+            <string>ExtendedGamepad</string>
+        </dict>
+    </array>
+    <key>GCSupportsControllerUserInteraction</key>
+    <true/>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Vision World connects to the server whose address you type, so you can meet the people there.</string>
     <key>UIApplicationSceneManifest</key>

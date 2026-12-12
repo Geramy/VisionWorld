@@ -4,9 +4,10 @@
 
 namespace vw::client {
 
-FrameLoop::FrameLoop(cp_layer_renderer_t layer, WorldConnection& connection)
+FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, WorldConnection& connection)
     : layer_(layer),
       renderer_(layer, cp_layer_renderer_get_device(layer)),
+      controls_(hands),
       connection_(connection) {}
 
 void FrameLoop::run() {
@@ -37,7 +38,7 @@ void FrameLoop::run_frame() {
     }
 
     cp_frame_start_update(frame);
-    move_others(timing);
+    move_world(timing);
     cp_frame_end_update(frame);
 
     // Waiting here means the head position is read as late as possible.
@@ -46,22 +47,42 @@ void FrameLoop::run_frame() {
     cp_frame_start_submission(frame);
     const auto drawables = cp_frame_query_drawables(frame);
     for (std::size_t i = 0; i < cp_drawable_array_get_count(drawables); ++i) {
-        renderer_.draw(cp_drawable_array_get_drawable(drawables, i), head_, others_.poses());
+        renderer_.draw(cp_drawable_array_get_drawable(drawables, i), head_, walker_.room(),
+                       walker_.metres_per_second(), others_.poses());
     }
     cp_frame_end_submission(frame);
 
     if (const auto& stance = head_.stance()) {
-        connection_.player_stands(*stance);
+        connection_.player_stands(walker_.room().to_world(*stance));
     }
 }
 
-void FrameLoop::move_others(cp_frame_timing_t timing) {
+void FrameLoop::move_world(cp_frame_timing_t timing) {
+    const auto shown_at = cp_time_to_cf_time_interval(cp_frame_timing_get_presentation_time(timing));
+    const auto seconds =
+        shown_at_ > 0.0 ? static_cast<float>(std::max(shown_at - shown_at_, 0.0)) : 0.0F;
+    shown_at_ = shown_at;
+    move_player(seconds);
+    move_others(seconds);
+}
+
+void FrameLoop::move_player(float seconds) {
+    const auto& in_room = head_.stance();
+    if (!in_room) {
+        return;
+    }
+    if (const auto* place = connection_.take_correction()) {
+        NSLog(@"The server moved the player back to %.1f, %.1f", place->x(), place->z());
+        walker_.put_at(*in_room, place->x(), place->z());
+    }
+    walker_.step(controls_.read(in_room->yaw, seconds), *in_room, seconds);
+}
+
+void FrameLoop::move_others(float seconds) {
     if (const auto* snapshot = connection_.take_avatars()) {
         others_.add(*snapshot);
     }
-    const auto shown_at = cp_time_to_cf_time_interval(cp_frame_timing_get_presentation_time(timing));
-    others_.advance(static_cast<float>(std::max(shown_at - shown_at_, 0.0)));
-    shown_at_ = shown_at;
+    others_.advance(seconds);
 }
 
 }  // namespace vw::client

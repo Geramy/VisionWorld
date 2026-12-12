@@ -1,0 +1,27 @@
+#pragma once
+
+#include <VWClientCore/Movement/WalkInput.hpp>
+
+namespace vw::client {
+
+/// A game controller's thumbsticks, from -1 to 1. Up and right are positive.
+struct Sticks {
+    float left_x = 0.0F;
+    float left_y = 0.0F;
+    float right_x = 0.0F;
+};
+
+/// The left stick walks. Each push of the right stick to a side is one turn.
+class StickControls {
+public:
+    static constexpr float kStill = 0.15F;
+    static constexpr float kTurnAt = 0.7F;
+    static constexpr float kReadyAt = 0.3F;
+
+    [[nodiscard]] WalkInput read(const Sticks& sticks);
+
+private:
+    bool is_ready_ = true;
+};
+
+}  // namespace vw::client

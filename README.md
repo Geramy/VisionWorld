@@ -48,6 +48,12 @@ To meet others, type the server's address in the entrance window, or launch with
 `-ServerAddress 192.168.1.20`. Add `:port` when it is not 7777. In the simulator,
 `127.0.0.1` is the Mac.
 
+In the world, pinch with the left hand and move it to walk that way; further is
+faster. Pinch with the right hand and drag sideways to turn. The entrance window
+swaps the hands and switches off the darker edges. On a game controller the left
+stick walks and the right one turns. The simulator has no hands to pinch with, so
+`-ScriptedWalk YES` plays a walk from the hill to the beach.
+
 To see what the app draws, launch it with `-EnterOnLaunch YES -SaveFrames 3`. It
 saves the colour and depth of three frames for each eye in its Documents folder,
 and logs how much of the picture is empty. Fetch them with `xcrun devicectl device

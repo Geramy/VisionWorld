@@ -11,6 +11,13 @@ constexpr std::size_t kMaxViews = 2;
 /// Far is infinite. Nothing nearer than 10 cm is drawn.
 constexpr simd_float2 kDepthRange{INFINITY, 0.1F};
 
+/// Takes a point in the player's room to its place in the world.
+simd_float4x4 world_from(const RoomPlacement& room) {
+    auto world_from_room = simd_matrix4x4(simd_quaternion(room.yaw(), simd_float3{0, 1, 0}));
+    world_from_room.columns[3] = {room.x(), room.height(), room.z(), 1.0F};
+    return world_from_room;
+}
+
 std::size_t view_count(cp_drawable_t drawable) {
     return std::min(cp_drawable_get_view_count(drawable), kMaxViews);
 }
@@ -25,15 +32,17 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device)
       avatars_(pipelines_, device),
       sky_(pipelines_),
       water_(pipelines_),
+      edge_shade_(pipelines_),
       capture_(device) {}
 
-void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head,
-                         std::span<const AvatarPose> others) {
+void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const RoomPlacement& room,
+                         float metres_per_second, std::span<const AvatarPose> others) {
     id<MTLCommandBuffer> commands = [queue_ commandBuffer];
     uniforms_.begin_frame(commands);
 
     cp_drawable_set_depth_range(drawable, kDepthRange);
-    uniforms_.write(make_uniforms(drawable, head.place(drawable)));
+    const auto world_from_head = simd_mul(world_from(room), head.place(drawable));
+    uniforms_.write(make_uniforms(drawable, world_from_head));
 
     id<MTLRenderCommandEncoder> encoder =
         [commands renderCommandEncoderWithDescriptor:make_pass(drawable)];
@@ -43,6 +52,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head,
     avatars_.encode(encoder, others);
     sky_.encode(encoder);
     water_.encode(encoder);
+    edge_shade_.encode(encoder, -world_from_head.columns[2].xyz, metres_per_second);
     [encoder endEncoding];
     capture_.encode(commands, drawable);
 

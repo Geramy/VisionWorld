@@ -27,12 +27,12 @@ simd_float4x4 look_direction() {
     return simd_matrix4x4(simd_mul(yaw, pitch));
 }
 
-PlayerStance stance_of(const simd_float4x4& world_from_head) {
-    const auto up = world_from_head.columns[1];
-    const auto forward = -world_from_head.columns[2];
+PlayerStance stance_of(const simd_float4x4& room_from_head) {
+    const auto up = room_from_head.columns[1];
+    const auto forward = -room_from_head.columns[2];
     // Someone who looks at their feet still faces where the top of the head points.
     const auto facing = forward - up * forward.y;
-    return {world_from_head.columns[3].x, world_from_head.columns[3].z,
+    return {room_from_head.columns[3].x, room_from_head.columns[3].z,
             std::atan2(-facing.x, -facing.z)};
 }
 
@@ -60,11 +60,11 @@ simd_float4x4 HeadTracker::place(cp_drawable_t drawable) {
         return matrix_identity_float4x4;
     }
     cp_drawable_set_device_anchor(drawable, anchor);
-    auto world_from_head = ar_anchor_get_origin_from_anchor_transform(anchor);
-    world_from_head.columns[3].y += kMissingEyeHeight;
-    world_from_head = simd_mul(world_from_head, look_direction_);
-    stance_ = stance_of(world_from_head);
-    return world_from_head;
+    auto room_from_head = ar_anchor_get_origin_from_anchor_transform(anchor);
+    room_from_head.columns[3].y += kMissingEyeHeight;
+    room_from_head = simd_mul(room_from_head, look_direction_);
+    stance_ = stance_of(room_from_head);
+    return room_from_head;
 }
 
 }  // namespace vw::client

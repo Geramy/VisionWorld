@@ -1,4 +1,8 @@
 add_library(VWClientCore
+    src/Movement/PinchControls.cpp
+    src/Movement/PinchTracker.cpp
+    src/Movement/RoomPlacement.cpp
+    src/Movement/StickControls.cpp
     src/Net/ServerAddress.cpp
     src/World/AvatarMotion.cpp
     src/World/OtherPlayers.cpp
@@ -10,6 +14,11 @@ target_link_libraries(VWClientCore PUBLIC VW::Shared PRIVATE VW::CompilerOptions
 
 if(VW_BUILD_TESTS)
     add_executable(VWClientCoreTests
+        tests/Movement/PinchControlsTest.cpp
+        tests/Movement/PinchTrackerTest.cpp
+        tests/Movement/RoomPlacementTest.cpp
+        tests/Movement/StickControlsTest.cpp
+        tests/Movement/WalkerTest.cpp
         tests/Net/ServerAddressTest.cpp
         tests/Threads/LatestValueTest.cpp
         tests/World/AvatarMotionTest.cpp

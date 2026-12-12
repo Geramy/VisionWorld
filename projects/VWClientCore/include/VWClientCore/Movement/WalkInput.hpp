@@ -1,0 +1,15 @@
+#pragma once
+
+namespace vw::client {
+
+/// What the player asks for in one frame, whichever device they use.
+struct WalkInput {
+    /// How far they push to the right and forwards of where their head faces. Both
+    /// together are at most 1 long, which means a run.
+    float right = 0.0F;
+    float forward = 0.0F;
+    /// Steps to turn to the right. Negative turns left.
+    int turns_right = 0;
+};
+
+}  // namespace vw::client

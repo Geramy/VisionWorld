@@ -28,6 +28,9 @@ public:
 
     /// For the drawing thread. Null when there is nothing new.
     [[nodiscard]] const AvatarSnapshot* take_avatars() { return avatars_.take(); }
+    /// Where the server put the player. Null when it has not since the last call.
+    [[nodiscard]] const wire::Vec3* take_correction() { return corrections_.take(); }
+    /// `stance` is in the world.
     void player_stands(const PlayerStance& stance) { stances_.publish(stance); }
 
 private:
@@ -40,6 +43,7 @@ private:
 
     SharedReport report_;
     LatestValue<AvatarSnapshot> avatars_;
+    LatestValue<wire::Vec3> corrections_;
     LatestValue<PlayerStance> stances_;
     /// Only the network thread uses these.
     std::optional<PlayerStance> stance_;

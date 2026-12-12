@@ -65,5 +65,23 @@ TEST_F(WorldVisitTest, ReportsTheOthersWithoutThePlayer) {
     EXPECT_FALSE(visit_.receive());
 }
 
+TEST_F(WorldVisitTest, TellsOnceWhereTheServerPutThePlayer) {
+    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
+    static_cast<void>(visit_.receive());
+    for (std::uint32_t i = 0; i <= OwnMovement::kMaxUnconfirmedMoves; ++i) {
+        visit_.stand({500, 0, 0}, 0.03F, i);
+    }
+    EXPECT_FALSE(visit_.take_correction());
+
+    const auto allowed = moved_by(kSpawn, {4, 0, -2});
+    server_.send(kVisitor, packets::VWAvatarsPacket{5, {{1, 0, allowed, {}, 0, 1}}});
+    static_cast<void>(visit_.receive());
+    const auto correction = visit_.take_correction();
+    ASSERT_TRUE(correction);
+    EXPECT_FLOAT_EQ(correction->x(), 4.0F);
+    EXPECT_FLOAT_EQ(correction->z(), -2.0F);
+    EXPECT_FALSE(visit_.take_correction());
+}
+
 }  // namespace
 }  // namespace vw::client
