@@ -1,0 +1,125 @@
+"""The simpler versions of a person that are drawn further away. Runs inside Blender."""
+import numpy as np
+
+from .assets import Material
+from .covering import cover
+from .parts import Part
+from .thinning import count, shared_out, thin
+
+# Inside the mouth and the eyes nobody looks closely, even from near by.
+NEAR_AT_MOST = {"Eyes": 1100, "Teeth": 2600, "Tongue": 240}
+WORTH = {"middle": {"Head": 2.2, "Body": 1.2, "Eyes": 0.12, "Teeth": 0.12, "Brows": 0.1, "Beard": 0.4},
+         "far": {"Head": 1.8, "Body": 1.0, "Eyes": 0.1, "Brows": 0.06, "Beard": 0.3},
+         "horizon": {"Head": 0.8, "Body": 0.8}}
+COARSE = ("far", "horizon")
+# Pixels of each part in a picture of 1024, and where they lie.
+TILES = {"Head": (0, 0, 512), "Body": (512, 0, 512), "Clothes0": (0, 512, 512), "Clothes1": (512, 512, 256),
+         "Clothes2": (768, 512, 256), "Hair": (512, 768, 256), "Hat": (512, 768, 256), "Beard": (768, 768, 128),
+         "Teeth": (896, 768, 64), "Eyes": (768, 896, 128), "Brows": (896, 896, 128)}
+
+
+def near(parts, wanted, seam):
+    parts = [thin(part, NEAR_AT_MOST.get(part.name, count(part))) for part in parts]
+    free = [part for part in parts if part.name == "Body" or part.name.startswith(("Clothes", "Hair", "Hat"))]
+    allowed = shared_out(free, wanted - sum(count(part) for part in parts if part not in free), {"Body": 2})
+    return [thin(part, allowed[part.name], seam if part.name == "Body" else ()) if part in free else part
+            for part in parts]
+
+
+def further(parts, level, definition, pictures):
+    """One mesh with one picture."""
+    worth = WORTH[level["name"]]
+    used = [part for part in parts
+            if part.name in worth or part.name.startswith(("Clothes", "Hair", "Hat"))]
+    if level["name"] in COARSE:
+        # Few triangles lie loosely on each other, so the skin goes deeper under the clothes.
+        clothes = [part for part in used if part.name.startswith("Clothes")]
+        used = [cover(part, clothes, 0.12, below=0.015, margin=0) if part.name == "Body" else part for part in used]
+    allowed = shared_out(used, level["triangles"] * 0.97, worth)
+    thinned = [thin(part, max(allowed[part.name], 12)) for part in used]
+    size = level["texture"]
+    look = np.zeros((1024, 1024, 4), np.float32)
+    for part in used:
+        paint_tile(look, part, pictures.get(part.name))
+    merged = merge(thinned, "Person" + level["suffix"], used, level["shapeNames"])
+    merged.weights = onto(merged.weights, definition, level["boneNames"])
+    if not size:
+        merged.colors = colors_at(look, merged)
+        head = next(part for part in thinned if part.name == "Head")
+        start = sum(len(part.points) for part in thinned[:thinned.index(head)])
+        mine = slice(start, start + len(head.points))
+        merged.colors[mine] = merged.colors[mine] * 0.25 + np.median(merged.colors[mine], axis=0) * 0.75
+    return merged, smaller(look, size) if size else None
+
+
+def edges(part):
+    uvs = np.array([part.uvs[uv] for face in part.faces for _, uv in face])
+    return uvs.min(axis=0), np.maximum(uvs.max(axis=0) - uvs.min(axis=0), 1e-6)
+
+
+def paint_tile(look, part, picture):
+    left, bottom, size = TILES[part.name]
+    low, span = edges(part)
+    steps = 3
+    at = (np.arange(size * steps) + 0.5) / (size * steps)
+    at = (at * size - 2) / (size - 4)  # Two pixels around the edge, against bleeding.
+    if picture is None:
+        look[bottom:bottom + size, left:left + size] = (*part.material.color, 1)
+        return
+    high, wide = picture.shape[:2]
+    columns = np.floor((low[0] + at * span[0]) * wide).astype(int) % wide
+    rows = np.floor((low[1] + at * span[1]) * high).astype(int) % high
+    tile = picture[rows][:, columns].reshape(size, steps, size, steps, 4)
+    solid = tile[..., 3:]
+    color = (tile[..., :3] * solid).sum(axis=(1, 3)) / np.maximum(solid.sum(axis=(1, 3)), 1e-4)
+    alpha = solid.mean(axis=(1, 3)) if part.material.see_through else np.ones((size, size, 1), np.float32)
+    usual = (tile[..., :3] * solid).sum(axis=(0, 1, 2, 3)) / max(solid.sum(), 1e-4)
+    color = np.where(solid.sum(axis=(1, 3)) > 0.01, color, usual)
+    look[bottom:bottom + size, left:left + size] = np.concatenate([color, alpha], axis=2)
+
+
+def merge(parts, name, full, shapes):
+    points, normals, faces, uvs, weights, first, first_uv = [], [], [], [], [], 0, 0
+    moved = {shape: [] for shape in shapes}
+    for part, whole in zip(parts, full):
+        left, bottom, size = TILES[part.name]
+        low, span = edges(whole)
+        uvs.append((np.array([left, bottom]) + 2 + (part.uvs - low) / span * (size - 4)) / 1024)
+        faces += [[(point + first, uv + first_uv) for point, uv in face] for face in part.faces]
+        points.append(part.points)
+        normals.append(part.normals)
+        weights.append(part.weights)
+        for shape in shapes:
+            moved[shape].append(part.shapes.get(shape, np.zeros_like(part.points)))
+        first, first_uv = first + len(part.points), first_uv + len(part.uvs)
+    return Part(name, np.vstack(points), np.vstack(normals), faces, np.vstack(uvs), np.vstack(weights),
+                Material(see_through=True), {shape: np.vstack(offsets) for shape, offsets in moved.items()})
+
+
+def onto(weights, definition, bones):
+    """Gives the share of every other bone to the next bone above it that is used."""
+    names = list(definition.bones)
+    kept = np.zeros_like(weights)
+    for column, name in enumerate(names):
+        target = next(bone for bone in [name, *definition.ancestors(name)] if bone in bones)
+        kept[:, names.index(target)] += weights[:, column]
+    return kept
+
+
+def smaller(look, size):
+    step = 1024 // size
+    return look.reshape(size, step, size, step, 4).mean(axis=(1, 3))
+
+
+def colors_at(look, part):
+    """The usual color around each point."""
+    soft = smaller(look, 64)
+    sums, counts = np.zeros((len(part.points), 3)), np.zeros((len(part.points), 1))
+    for face in part.faces:
+        middle = np.mean([part.uvs[uv] for _, uv in face], axis=0)
+        for point, uv in face:
+            u, v = np.clip((part.uvs[uv] * 0.6 + middle * 0.4) * 64, 0, 63).astype(int)
+            sums[point] += soft[v, u, :3]
+            counts[point] += 1
+    return sums / np.maximum(counts, 1)
+

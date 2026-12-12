@@ -1,0 +1,113 @@
+"""Clothes, hair, eyes and skins of MakeHuman, fitted to a figure."""
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from .sources import read_obj
+
+
+@dataclass
+class Material:
+    color: tuple = (1.0, 1.0, 1.0)
+    color_file: Path = None
+    normal_file: Path = None
+    see_through: bool = False
+    paint: tuple = None  # Replaces the color and keeps light and dark.
+    iris: tuple = None  # Darkens the colored part of an eye.
+
+
+@dataclass
+class Fitted:
+    """A mesh whose points hang on points of the base mesh."""
+    faces: list
+    uvs: np.ndarray
+    references: np.ndarray  # For each point three points of the base mesh,
+    shares: np.ndarray  # how much of each,
+    offsets: np.ndarray  # and how far from there, before scaling.
+    scales: list  # For x, y and z: two points of the base mesh and their usual distance.
+    hidden: np.ndarray = field(default_factory=lambda: np.zeros(0, int))
+
+    def place(self, points):
+        factors = np.array([abs(points[a, axis] - points[b, axis]) / usual if usual else 1.0
+                            for axis, (a, b, usual) in enumerate(self.scales)])
+        return np.einsum("ij,ijk->ik", self.shares, points[self.references]) + self.offsets * factors
+
+    def weights(self, weights):
+        mixed = np.clip(np.einsum("ij,ijk->ik", self.shares, weights[self.references]), 0, None)
+        return mixed / mixed.sum(axis=1, keepdims=True)
+
+
+def check_licence(folder):
+    """Only what its maker gave away for any use."""
+    for file in (folder.parents[1] / "packs").glob("*.json"):
+        for entry in json.loads(file.read_text(encoding="utf-8")).items():
+            if folder.name in entry[0] and entry[1].get("license") != "CC0":
+                raise ValueError(f"{folder.name} is not CC0")
+
+
+def load_fitted(folder):
+    check_licence(folder)
+    file = next(folder.glob("*.mhclo"))
+    lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
+    scales, rows, hidden, part, mesh = {}, [], [], "head", None
+    for line in lines:
+        words = line.split()
+        if not words or words[0].startswith("#"):
+            continue
+        if words[0] == "verts":
+            part = "points"
+        elif words[0] == "delete_verts":
+            part = "hidden"
+        elif words[0] in ("weights", "material", "obj_file") or words[0][0].isalpha():
+            if words[0] == "obj_file":
+                mesh = folder / words[1]
+            if words[0] in ("x_scale", "y_scale", "z_scale"):
+                scales[words[0][0]] = (int(words[1]), int(words[2]), float(words[3]))
+            if words[0] == "weights":
+                part = "head"
+        elif part == "points":
+            rows.append([float(word) for word in words])
+        elif part == "hidden":
+            hidden += words
+    references = np.array([[int(v) for v in (row[:3] if len(row) > 3 else [row[0]] * 3)] for row in rows])
+    shares = np.array([row[3:6] if len(row) > 3 else [1, 0, 0] for row in rows], float)
+    offsets = np.array([row[6:9] if len(row) > 8 else [0, 0, 0] for row in rows], float)
+    points, groups, uvs = read_obj(mesh or next(folder.glob("*.obj")))
+    assert len(points) == len(rows), folder
+    faces = [face for group in groups.values() for face in group]
+    return Fitted(faces, uvs, references, shares, offsets,
+                  [scales.get(axis, (0, 0, 0)) for axis in "xyz"], numbers(hidden))
+
+
+def numbers(words):
+    """Reads lists such as 3 4 10 - 20."""
+    found, index = [], 0
+    while index < len(words):
+        first = int(words[index])
+        if index + 2 < len(words) and words[index + 1] == "-":
+            found += range(first, int(words[index + 2]) + 1)
+            index += 3
+        else:
+            found.append(first)
+            index += 1
+    return np.array(found, int)
+
+
+def load_material(path):
+    material = Material()
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        words = line.split()
+        if len(words) < 2:
+            continue
+        name, rest = words[0].lower(), line.split(None, 1)[1].strip()
+        if name in ("diffusetexture", "normalmaptexture") and (path.parent / rest).exists():
+            setattr(material, "color_file" if name[0] == "d" else "normal_file", path.parent / rest)
+        elif name == "transparent":
+            material.see_through = rest.lower() == "true"
+        elif name == "diffusecolor":
+            material.color = tuple(float(word) for word in words[1:4])
+    if material.color_file:
+        material.color = (1.0, 1.0, 1.0)
+    return material

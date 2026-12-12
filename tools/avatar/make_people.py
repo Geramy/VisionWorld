@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Makes the clothed people of people/cast.json from MakeHuman's free files:
+  Blender --background --python tools/avatar/make_people.py -- <sources> <output> [names]
+docs/avatar/Sources.md says what to put into <sources>.
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+from definition import Definition  # noqa: E402
+from people.covering import hair_over, layer  # noqa: E402
+from people.levels import further, near  # noqa: E402
+from people.person import Maker  # noqa: E402
+from people.pictures import Pictures, average, pixels_of  # noqa: E402
+from people.places import Places  # noqa: E402
+from people.scene import Scene, add_material, clear, save_glb  # noqa: E402
+from people.sources import Sources  # noqa: E402
+from people.thinning import count  # noqa: E402
+
+CAST = Path(__file__).parent / "people/cast.json"
+ROUGH = {"Head": 0.5, "Body": 0.5, "Eyes": 0.1, "Teeth": 0.3, "Tongue": 0.4, "Hair": 0.75, "Brows": 0.8,
+         "Lashes": 0.8, "Beard": 0.8}
+# Fine hairs blend with the skin behind them. Thick hair is cut out, so that its layers
+# need no sorting.
+CUTOFF = {"Brows": 0, "Lashes": 0}
+
+
+def make(maker, places, wishes, folder):
+    clear()
+    definition = maker.definition
+    person = maker.make(wishes)
+    scene = Scene(definition, person.bones)
+    scene.add_points(places.on(person))
+    pictures = Pictures(folder / "pictures" / wishes["name"])
+    parts = layer(person.parts, maker.ring, [number for number, name in enumerate(maker.names)
+                                            if name.endswith(("UpperLeg", "LowerLeg"))])
+    materials, made_from = {}, {}
+    for part in parts:
+        look = part.material
+        key = (str(look.color_file), look.color, str(look.paint), look.see_through)
+        if key not in materials:
+            materials[key] = add_material(
+                part.name, look.color, pictures.color(part), pictures.normal(part),
+                CUTOFF.get(part.name, 0.4) if look.see_through else None, ROUGH.get(part.name, 0.8),
+                thin=part.name.startswith("Clothes"))
+        else:
+            pictures.made[part.name] = pictures.made[next(name for name, m in made_from.items() if m == key)]
+        made_from[part.name] = key
+    shade_scalp(parts, pictures, definition)
+    pixels = {name: pixels_of(picture) for name, picture in pictures.made.items() if picture}
+    ring = [part.points[np.isin(part.numbers, maker.ring)] for part in parts if part.name == "Head"][0]
+    levels = list(definition.levels())
+    detailed = near(parts, levels[0]["triangles"], ring)
+    for part in detailed:
+        scene.add_part(part, materials[made_from[part.name]])
+    sizes = [sum(count(part) for part in detailed)]
+    for level in levels[1:]:
+        simple, look = further(parts, level, definition, pixels)
+        picture = pictures.keep(simple.name, look) if look is not None else None
+        scene.add_part(simple, add_material(simple.name, color_image=picture, cutoff=0.5 if picture else None,
+                                            rough=0.7, thin=True))
+        sizes.append(count(simple))
+    save_glb(folder / f"{wishes['name']}.glb")
+    print(wishes["name"], "triangles:", *sizes)
+
+
+def shade_scalp(parts, pictures, definition):
+    """Darkens the skin under the hair, so that it begins softly and not like a wig."""
+    parts = {part.name: part for part in parts}
+    if "Hair" in parts:
+        hair = pixels_of(pictures.made["Hair"])
+        high, wide = hair.shape[:2]
+
+        head = parts["Head"]
+        at = {name: head.points[head.numbers == definition.landmarks[name]["point"]][0]
+              for name in ("left_eye_outer", "left_ear")}
+        cheeks = (head.points[:, 1] < at["left_eye_outer"][1]) & (head.points[:, 2] > at["left_ear"][2] + 0.012)
+
+        def solid(uv):
+            return hair[int(uv[1] * high) % high, int(uv[0] * wide) % wide, 3] > 0.5
+
+        pictures.shade(pictures.made["Head"], parts["Head"], hair_over(head, parts["Hair"], solid, cheeks),
+                       average(pictures.made["Hair"]))
+
+
+def main():
+    sources, folder, *names = sys.argv[sys.argv.index("--") + 1:]
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    maker = Maker(Sources(sources), Definition())
+    places = Places(maker.definition, maker.standard())
+    for wishes in json.loads(CAST.read_text(encoding="utf-8")):
+        if not names or wishes["name"] in names:
+            make(maker, places, wishes, folder)
+
+
+if __name__ == "__main__":
+    main()

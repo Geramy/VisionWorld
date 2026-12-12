@@ -26,7 +26,10 @@ def _to_srgb(linear):
 
 def _picture(pixels, use):
     if use == "color":
-        return Image.fromarray((_to_srgb(pixels) * 255 + 0.5).astype(np.uint8), "RGB")
+        shown = (_to_srgb(pixels[..., :3]) * 255 + 0.5).astype(np.uint8)
+        if pixels.shape[2] == 4:
+            return Image.fromarray(np.dstack([shown, (pixels[..., 3] * 255 + 0.5).astype(np.uint8)]), "RGBA")
+        return Image.fromarray(shown, "RGB")
     # The compressor keeps two separate values best as three equal ones and alpha.
     x, y = ((pixels * 0.5 + 0.5).clip(0, 1) * 255 + 0.5).astype(np.uint8).transpose(2, 0, 1)
     return Image.fromarray(np.stack([x, x, x, y], axis=2), "RGBA")
@@ -52,7 +55,7 @@ def _compress(picture, folder, name, use):
 
 
 def write_texture(path, layers, use, pictures=None):
-    """`use` is "color" for linear colours, or "slope" for two values from -1 to 1."""
+    """`use` is "color" for linear colours with or without alpha, or "slope" for two values from -1 to 1."""
     side = layers[0].shape[0]
     levels = side.bit_length()
     with tempfile.TemporaryDirectory() as temporary, ThreadPoolExecutor() as pool:

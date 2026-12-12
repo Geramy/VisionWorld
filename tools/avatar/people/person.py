@@ -1,0 +1,164 @@
+"""Puts one person together: form, rest pose, clothes, hair and face shapes."""
+import re
+
+import numpy as np
+
+from .assets import Material, load_fitted, load_material
+from .figure import BODY_POINTS, Figures
+from .parts import Part, normals_of, split_at, stiff
+from .rest_pose import RestPose
+from .skinning import limited, load_weights
+
+LOWER_MOUTH = ((13380, 13606), (14992, 15060))  # The tongue and the lower teeth.
+# Friendlier than MakeHuman's own rest, which looks stern.
+RELAXED = {"mouth/mouth-angles-up": 0.5, "faceunits/mouthSmileLeft": 0.16, "faceunits/mouthSmileRight": 0.16,
+           "eyebrows/eyebrows-trans-up": 0.3, "eyebrows/eyebrows-angle-up": 0.2}
+LEFT_BEHIND = 0.8  # How much of the longest hair stays with the shoulders.
+# Some face units are so strong that they crease, others hardly show. Judged by eye.
+STRENGTHS = {"mouthSmile": 0.7, "browDown": 1.4, "noseSneer": 1.6, "cheekSquint": 1.5, "mouthStretch": 1.3,
+             "mouthDimple": 1.4}
+SMALLEST_MOVE = 0.00005  # Metres; smaller ones cannot be seen.
+SKIN = Material(color=(0.8, 0.6, 0.5))
+
+
+class Maker:
+    def __init__(self, sources, definition):
+        self.sources, self.definition = sources, definition
+        self.figures = Figures(sources)
+        self.names = list(definition.bones)
+        self.weights = load_weights(sources, self.names, len(self.figures.base))
+        self.rest = RestPose(sources, definition["bones"])
+        self.ring = [point["point"] for point in definition["neckSeam"]["points"]]
+        for point in definition["neckSeam"]["points"]:
+            row = np.zeros(len(self.names))
+            for bone, share in point["weights"].items():
+                row[self.names.index(bone)] = share
+            self.weights[point["point"]] = row
+
+    def make(self, person):
+        return Person(self, person)
+
+    def standard(self, **more):
+        """The body that the positions in skeleton.json were measured on."""
+        return Person(self, {"plain": True, "height": self.definition["height"], "eyes": "brownlight",
+                             "iris": (0.5, 0.36, 0.25), **more})
+
+
+class Person:
+    def __init__(self, maker, wishes):
+        self.maker, self.wishes = maker, wishes
+        rest = {} if wishes.get("plain") else RELAXED
+        self.figure = maker.figures.points(wishes.get("macro"), {**rest, **wishes.get("targets", {})})
+        skin = slice(0, BODY_POINTS)
+        self.posing = maker.rest.of(self.figure)
+        self.posing.stand(self.figure[skin], maker.weights[skin], 1.0)
+        top = self.posing.move(self.figure[skin], maker.weights[skin])[:, 1].max()
+        self.posing.scale = wishes["height"] / top
+        self.bones = self.posing.bones()
+        self.shaped = {name: self._shaped(name) for name in maker.definition.shapes}
+        self.parts = []
+        hidden = self._add_worn()
+        hidden[maker.ring] = False  # Head and body always meet.
+        self._add_skin(hidden)
+
+    def skin(self):
+        """All points of the skin in the rest pose."""
+        return self.posing.move(self.figure[:BODY_POINTS], self.maker.weights[:BODY_POINTS])
+
+    def _shaped(self, name):
+        points = self.figure.copy()
+        indices, offsets = self.maker.sources.target(f"faceunits/{name}")
+        points[indices] += offsets * STRENGTHS.get(re.sub("(Left|Right)$", "", name), 1.0)
+        return points
+
+    def _add_skin(self, hidden):
+        maker, name = self.maker, self.wishes.get("skin")
+        points = self.posing.move(self.figure, maker.weights)[:BODY_POINTS]
+        faces = maker.figures.groups["body"]
+        normals = normals_of(points, faces)
+        head, body = split_at(faces, maker.ring, maker.definition.landmarks["head_top"]["point"])
+        material = load_material(next(maker.sources.asset("skins", name).glob("*.mhmat"))) if name else SKIN
+        shapes = {}
+        for shape, shaped in self.shaped.items():
+            shapes[shape] = self.posing.move(shaped, maker.weights)[:BODY_POINTS] - points
+            shapes[shape][maker.ring] = 0.0
+            shapes[shape][np.abs(shapes[shape]).max(axis=1) < SMALLEST_MOVE] = 0.0
+        body = [face for face in body if not all(hidden[point] for point, _ in face)]
+        numbers = np.arange(BODY_POINTS)
+        for title, part, part_shapes in (("Head", head, shapes), ("Body", body, {})):
+            if part:
+                self.parts.append(Part(title, points, normals, part, maker.figures.uvs, maker.weights[:BODY_POINTS],
+                                       material, part_shapes, numbers).without_unused())
+
+    def _add_worn(self):
+        hidden = np.zeros(BODY_POINTS, bool)
+        wishes = self.wishes
+        self._add("Eyes", "eyes", "high-poly", wishes["eyes"])
+        self.parts[-1].material.iris = wishes.get("iris")
+        self._add("Teeth", "teeth", wishes.get("teeth", "teeth_base"))
+        self._add("Tongue", "tongue", "tongue01")
+        self._add("Brows", "eyebrows", wishes.get("eyebrows"), shapes=True)
+        self._add("Lashes", "eyelashes", wishes.get("eyelashes"), shapes=True)
+        self._add("Hair", "hair", wishes.get("hair"))
+        self._add("Hat", "clothes", wishes.get("hat"))
+        self._add("Beard", "clothes", wishes.get("beard"), shapes=True)
+        for number, piece in enumerate(wishes.get("clothes", [])):
+            fitted = self._add(f"Clothes{number}", "clothes", piece)
+            hidden[fitted.hidden[fitted.hidden < BODY_POINTS]] = True
+        return hidden
+
+    def _add(self, title, kind, name, material=None, shapes=False):
+        if not name:
+            return None
+        name, _, variant = name.partition(":")
+        folder = self.maker.sources.asset(kind, name)
+        fitted = load_fitted(folder)
+        weights = limited(self._weights(title, fitted))
+        if title == "Teeth":
+            weights = stiff(weights, fitted.faces)
+        if title == "Hair":
+            weights = self._hanging(fitted, weights)
+        points = self.posing.move(fitted.place(self.figure), weights)
+        if material:
+            look = load_material(self.maker.sources.asset(kind, "materials") / f"{material}.mhmat")
+        else:
+            look = load_material(self._material_file(folder, kind, name, variant))
+        if title in ("Hair", "Beard", "Brows", "Lashes"):
+            look.see_through = True
+        look.paint = self.wishes.get("paints", {}).get(title)
+        moved = {}
+        for shape, shaped in self.shaped.items():
+            if shapes or (title == "Tongue" and shape == "tongueOut"):
+                moved[shape] = self.posing.move(fitted.place(shaped), weights) - points
+        self.parts.append(Part(title, points, normals_of(points, fitted.faces), fitted.faces, fitted.uvs,
+                               weights, look, moved))
+        return fitted
+
+    def _hanging(self, fitted, weights):
+        """Hair below the chin lies on the shoulders and follows the head only in part."""
+        marks = self.maker.definition.landmarks
+        chin = self.skin()[marks["chin"]["point"], 1]
+        shoulders = self.bones["leftUpperArm"][1]
+        points = self.posing.move(fitted.place(self.figure), weights)
+        share = np.clip((chin - points[:, 1]) / (chin - shoulders), 0, 1)[:, None] * LEFT_BEHIND
+        still = np.zeros_like(weights)
+        still[:, self.maker.names.index("neck")] = 0.5
+        still[:, self.maker.names.index("upperChest")] = 0.5
+        return weights * (1 - share) + still * share
+
+    def _material_file(self, folder, kind, name, variant):
+        if variant:
+            return sorted(self.maker.sources.packs.glob(f"*/files/{kind}/{name}/{variant}/*.mhmat"))[0]
+        return sorted(folder.glob("*.mhmat"))[0]
+
+    def _weights(self, title, fitted):
+        names = self.maker.names
+        if title == "Eyes":
+            left = fitted.place(self.figure)[:, 0] > 0
+            return np.array([[side == name for name in names] for side in
+                             np.where(left, "leftEye", "rightEye")], float)
+        if title in ("Teeth", "Tongue"):
+            first = fitted.references[:, 0]
+            lower = np.any([(first >= low) & (first < high) for low, high in LOWER_MOUTH], axis=0)
+            return np.array([[bone == name for name in names] for bone in np.where(lower, "jaw", "head")], float)
+        return fitted.weights(self.maker.weights)
