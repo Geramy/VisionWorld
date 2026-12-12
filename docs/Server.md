@@ -5,7 +5,7 @@ that strangers can reach, they get that program and not the group of all players
 
 | Program | User | Can be reached by | Holds |
 |---|---|---|---|
-| `vw_keeper` | `vision-world-keeper` | the other two, through a Unix socket | the key that owns the group |
+| `vw_keeper` | `vision-world-keeper` | the other two, through a Unix socket; it offers nothing in the tunnel | the key that owns the group |
 | `vw_desk` | `vision-world-desk` | everyone, on 8443/tcp | a key that the keeper has signed |
 | `vw_server_nexus` | `vision-world` | players, inside the tunnel | an identity that owns nothing |
 

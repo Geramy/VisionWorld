@@ -1,4 +1,5 @@
 add_library(VWNexusNet
+    src/App/CoreFile.cpp
     src/App/Housekeeping.cpp
     src/Desk/CodeClerk.cpp
     src/Desk/CodeDesk.cpp

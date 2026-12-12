@@ -1,3 +1,4 @@
+#include <VWNexusNet/App/CoreFile.hpp>
 #include <VWNexusNet/App/Housekeeping.hpp>
 #include <VWNexusNet/App/KeeperOptions.hpp>
 #include <VWNexusNet/Identity/FileIdentity.hpp>
@@ -104,6 +105,7 @@ void keep(const KeeperOptions& options) {
 
 int main(int argc, char** argv) {
     try {
+        CoreFile::forbid();
         vw::StopSignal::listen();
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         keep(KeeperOptions::from(

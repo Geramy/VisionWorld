@@ -97,6 +97,7 @@ ExecStart=/usr/local/bin/$4
 Restart=always
 RestartSec=5
 LimitNOFILE=65536
+LimitCORE=0
 StateDirectory=$1
 StateDirectoryMode=0700
 UMask=0077

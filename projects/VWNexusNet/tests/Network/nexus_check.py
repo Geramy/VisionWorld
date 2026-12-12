@@ -58,6 +58,15 @@ def secrets_in(root, output):
     return found
 
 
+def can_read_memory(program):
+    """Whether another program of the same user can, which counts on Linux only."""
+    try:
+        with open(f"/proc/{program.process.pid}/mem", "rb"):
+            return True
+    except (FileNotFoundError, PermissionError):
+        return False
+
+
 def check(root, network_program, keeper_program, desk_program, server_program, bot_program):
     problems = []
 
@@ -92,6 +101,8 @@ def check(root, network_program, keeper_program, desk_program, server_program, b
                           *network_options], "Listening")
         # The server gets its place once the keeper is there, whoever starts first.
         with keeper, server, desk:
+            if can_read_memory(keeper):
+                problems.append("the key of the keeper can be read from its memory")
             play(desk.output, re.search(r"Public key: (\S+)", keeper.output).group(1))
 
         programs = {"the keeper": keeper, "the desk": desk, "the server": server}
