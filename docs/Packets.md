@@ -26,9 +26,10 @@ packet.
 | `Friends` | `0x40`-`0x4F` | Requests, presence, blocking | |
 | `Groups` | `0x50`-`0x5F` | Groups, roles, states, countries | |
 | `Meetings` | `0x60`-`0x6F` | Rooms, seats, invites, leader controls | |
-| `Land` | `0x70`-`0x7F` | Cities, parcels, terraforming, land rights | |
+| `Land` | `0x70`-`0x7F` | Cities, parcels, requests to terraform, land rights | |
 | `Objects` | `0x80`-`0x9F` | Placing, editing, sizing, object rights | |
-| `World` | `0xA0`-`0xAF` | Terrain chunks, water, weather, time | |
+| `Terrain` | `0xA0`-`0xA7` | The shape of the land and water | yes |
+| `Weather` | `0xA8`-`0xAF` | Clouds, wind, the time in the world | |
 | `Market` | `0xB0`-`0xBF` | Inventory, listings, purchases | |
 | `Transport` | `0xC0`-`0xCF` | Keeping a connection working; `SocketTransport` handles them itself | yes |
 

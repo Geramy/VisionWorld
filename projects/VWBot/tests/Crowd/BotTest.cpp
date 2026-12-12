@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <list>
 
 namespace vw::bot {
@@ -47,6 +48,26 @@ TEST_F(BotTest, AnHonestCrowdHasNothingToReport) {
     for (const auto& bot : bots_) {
         const auto problem = bot.report().problem(2);
         EXPECT_FALSE(problem) << bot.report().name << " " << problem.value_or("");
+    }
+}
+
+TEST_F(BotTest, TravellersGetTheServersLandAndStandOnIt) {
+    for (int i = 0; i < 5; ++i) {
+        add("travel");
+    }
+    run_for(std::chrono::seconds{60});
+    for (const auto& bot : bots_) {
+        const auto report = bot.report();
+        EXPECT_FALSE(report.problem(0)) << report.problem(0).value_or("");
+        EXPECT_GT(length(vw::offset_between(server::WorldRules{}.spawn, bot.client().own()->position())),
+                  600.0F)
+            << "it must leave all the land it got at first";
+
+        const auto& place = bot.client().own()->position();
+        EXPECT_NEAR(place.local().y(), world_.land().height_at(place), 0.02F);
+        for (const auto& [id, chunk] : bot.client().land()) {
+            EXPECT_TRUE(std::ranges::equal(chunk->heights(), world_.land().get(id).chunk()->heights()));
+        }
     }
 }
 

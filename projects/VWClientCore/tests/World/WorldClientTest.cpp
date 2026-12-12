@@ -44,5 +44,27 @@ TEST_F(WorldClientTest, IgnoresWhatIsFarTooLate) {
     EXPECT_EQ(client_.others().in_view().size(), 1U);
 }
 
+TEST_F(WorldClientTest, KeepsLandUntilTheServerTakesItBack) {
+    const auto tell_height = [&](std::uint32_t version, std::int32_t centimetres) {
+        server_.send(kVisitor, packets::VWTerrainChunkPacket{std::make_shared<const TerrainChunk>(
+                                   TerrainChunkId::containing(kSpawn), version,
+                                   std::vector<std::int32_t>(TerrainChunk::kSampleCount, centimetres))});
+        client_.receive();
+    };
+    EXPECT_FALSE(client_.land().height_at(kSpawn));
+    tell_height(1, 150);
+    EXPECT_EQ(client_.land().height_at(kSpawn), 1.5F);
+    tell_height(2, 200);
+    EXPECT_EQ(client_.land().height_at(kSpawn), 2.0F);
+    EXPECT_EQ(client_.repeated_land_count(), 0U);
+    tell_height(2, 200);
+    EXPECT_EQ(client_.repeated_land_count(), 1U);
+
+    server_.send(kVisitor, packets::VWTerrainGonePacket{TerrainChunkId::containing(kSpawn)});
+    client_.receive();
+    EXPECT_FALSE(client_.land().height_at(kSpawn));
+    EXPECT_EQ(client_.land_change_count(), 4U);
+}
+
 }  // namespace
 }  // namespace vw::client

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <VWServer/Interest/AvatarUpdates.hpp>
+#include <VWServer/Land/LandStore.hpp>
+#include <VWServer/Land/LandStreamer.hpp>
 #include <VWServer/World/MoveValidator.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWServer/World/WorldRules.hpp>
@@ -24,7 +26,17 @@ public:
         : transport_(transport),
           rules_(rules),
           move_validator_(rules),
-          avatar_updates_(rules) {}
+          avatar_updates_(rules),
+          land_(LandGenerator{rules.land_seed, rules.spawn}),
+          land_streamer_(rules, land_) {
+        const auto& spot = rules.spawn.local();
+        rules_.spawn = {rules.spawn.sector_x(), rules.spawn.sector_z(),
+                        wire::Vec3{spot.x(), land_.height_at(rules.spawn), spot.z()}};
+    }
+
+    // The streamer holds on to the land.
+    WorldServer(const WorldServer&) = delete;
+    WorldServer& operator=(const WorldServer&) = delete;
 
     /// One fixed step of the world.
     void step(TimePoint now) {
@@ -37,9 +49,11 @@ public:
         avatar_updates_.send_all(sessions_, tick_, [this](PeerId peer, const auto& packet) {
             transport_.send(peer, packet);
         });
+        land_streamer_.stream(transport_, sessions_);
     }
 
     [[nodiscard]] std::size_t player_count() const { return sessions_.size(); }
+    [[nodiscard]] LandStore& land() { return land_; }
 
 private:
     void receive(TimePoint now) {
@@ -106,6 +120,8 @@ private:
     WorldRules rules_;
     MoveValidator move_validator_;
     AvatarUpdates avatar_updates_;
+    LandStore land_;
+    LandStreamer land_streamer_;
     SessionTable sessions_;
     std::uint32_t tick_ = 0;
 };

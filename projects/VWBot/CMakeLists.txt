@@ -4,6 +4,8 @@ add_library(VWBot
     src/Behaviours/WanderBehaviour.cpp
     src/Crowd/BotReport.cpp
     src/Crowd/Crowd.cpp
+    src/Land/LandCheck.cpp
+    src/Land/LandReport.cpp
 )
 add_library(VW::Bot ALIAS VWBot)
 target_include_directories(VWBot PUBLIC include)
@@ -17,6 +19,7 @@ if(VW_BUILD_TESTS)
         tests/Behaviours/AnyBehaviourTest.cpp
         tests/Crowd/BotReportTest.cpp
         tests/Crowd/BotTest.cpp
+        tests/Land/LandCheckTest.cpp
     )
     target_link_libraries(VWBotTests
         PRIVATE VW::Bot VW::Server VW::CompilerOptions GTest::gtest_main)

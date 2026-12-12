@@ -3,6 +3,11 @@ add_library(VWServer
     src/Interest/AvatarUpdates.cpp
     src/Interest/InterestCell.cpp
     src/Interest/InterestGrid.cpp
+    src/Land/LandGenerator.cpp
+    src/Land/LandNoise.cpp
+    src/Land/LandStore.cpp
+    src/Land/LandStreamer.cpp
+    src/Land/LandView.cpp
     src/World/MoveValidator.cpp
     src/World/PlayerSession.cpp
     src/World/SessionTable.cpp
@@ -18,6 +23,9 @@ if(VW_BUILD_TESTS)
     add_executable(VWServerTests
         tests/Interest/AvatarUpdatesTest.cpp
         tests/Interest/InterestGridTest.cpp
+        tests/Land/LandGeneratorTest.cpp
+        tests/Land/LandStoreTest.cpp
+        tests/Land/LandStreamerTest.cpp
         tests/World/MoveValidatorTest.cpp
         tests/World/WorldServerTest.cpp
     )

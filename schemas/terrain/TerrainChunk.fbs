@@ -1,0 +1,16 @@
+namespace vw.wire;
+
+/// Chunks count 128 m squares from the world's origin.
+struct TerrainChunkId {
+  x:int64;
+  z:int64;
+}
+
+table TerrainChunk {
+  id:TerrainChunkId (required);
+  version:uint32;
+  /// 129 by 129 heights, as vw::HeightCodec writes them.
+  heights:[uint8] (required);
+}
+
+root_type TerrainChunk;

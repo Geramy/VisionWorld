@@ -1,5 +1,7 @@
 #pragma once
 
+#include <VWBot/Land/LandReport.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -26,6 +28,7 @@ struct BotReport {
     std::size_t most_others_seen = 0;
     double average_age_ticks = 0.0;
     std::uint64_t received_bytes = 0;
+    LandReport land{};
 };
 
 }  // namespace vw::bot

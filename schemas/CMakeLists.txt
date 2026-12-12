@@ -6,6 +6,7 @@ vw_add_schemas(VWSchemas
     session/PlayerJoined.fbs
     session/PlayerLeft.fbs
     session/Welcome.fbs
+    terrain/TerrainChunk.fbs
     transport/UdpTicket.fbs
 )
 add_library(VW::Schemas ALIAS VWSchemas)

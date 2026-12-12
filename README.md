@@ -23,8 +23,8 @@ Bots are players without a headset. They use the same client code as the app.
 `--behaviour` picks `stand`, `wander`, `circle`, `travel` (away from everyone),
 `teleport` (a cheater that the server must refuse) or `mixed`. `vw_bot` fails
 when a bot cannot join, misses updates, does not see the others, is moved back
-without cheating, or cheats and gets away with it. The test suite runs the same
-check as `Headless.ServerAndBots`.
+without cheating, cheats and gets away with it, or gets no land to stand on. The
+test suite runs the same check as `Headless.ServerAndBots`.
 
 Clients connect over TCP and UDP on the same port, 7777 unless you pass `--port`.
 These plain sockets have no encryption or sign-in: that comes from the WireGuard

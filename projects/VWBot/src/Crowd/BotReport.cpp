@@ -21,7 +21,8 @@ std::optional<std::string> BotReport::problem(std::size_t others_expected) const
     if (!breaks_rules && corrections > 0) {
         return "was moved back " + std::to_string(corrections) + " times without cheating";
     }
-    return std::nullopt;
+    // A cheater stands where it never was, so land need not be there.
+    return breaks_rules ? std::nullopt : land.problem();
 }
 
 }  // namespace vw::bot

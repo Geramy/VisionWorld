@@ -23,7 +23,13 @@ add_library(VWShared
     src/Packets/Session/VWPlayerJoinedPacket.cpp
     src/Packets/Session/VWPlayerLeftPacket.cpp
     src/Packets/Session/VWWelcomePacket.cpp
+    src/Packets/Terrain/VWTerrainChunkPacket.cpp
+    src/Packets/Terrain/VWTerrainGonePacket.cpp
     src/Packets/Transport/VWUdpTicketPacket.cpp
+    src/Terrain/HeightCodec.cpp
+    src/Terrain/TerrainChunk.cpp
+    src/Terrain/TerrainChunkId.cpp
+    src/Terrain/TerrainMap.cpp
     src/Weather/CloudWeather.cpp
 )
 add_library(VW::Shared ALIAS VWShared)
@@ -48,7 +54,11 @@ if(VW_BUILD_TESTS)
         tests/Packets/Movement/VWMovePacketTest.cpp
         tests/Packets/Session/VWPlayerPresencePacketsTest.cpp
         tests/Packets/Session/VWWelcomePacketTest.cpp
+        tests/Packets/Terrain/VWTerrainChunkPacketTest.cpp
         tests/Packets/Transport/TransportPacketsTest.cpp
+        tests/Terrain/HeightCodecTest.cpp
+        tests/Terrain/TerrainChunkIdTest.cpp
+        tests/Terrain/TerrainMapTest.cpp
         tests/Weather/CloudWeatherTest.cpp
     )
     target_link_libraries(VWSharedTests PRIVATE VW::Shared VW::CompilerOptions GTest::gtest_main)

@@ -2,12 +2,16 @@
 
 #include <VWBot/Behaviours/AnyBehaviour.hpp>
 #include <VWBot/Crowd/BotReport.hpp>
+#include <VWBot/Land/LandCheck.hpp>
 #include <VWClientCore/World/WorldClient.hpp>
 #include <VWShared/Core/TickClock.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -46,7 +50,7 @@ public:
         total_age_ticks_ += client_.others().average_age_ticks();
         ++steps_in_world_;
         const auto running = std::chrono::duration_cast<std::chrono::milliseconds>(now - started_at_);
-        client_.move_by(behaviour_.step(seconds), seconds,
+        client_.move_by(along_the_ground(behaviour_.step(seconds), seconds), seconds,
                         static_cast<std::uint32_t>(running.count()));
     }
 
@@ -67,10 +71,46 @@ public:
                 client_.correction_count(),
                 most_others_seen_,
                 steps_in_world_ > 0 ? total_age_ticks_ / steps_in_world_ : 0.0,
-                transport_.received_bytes()};
+                transport_.received_bytes(),
+                joined ? land_report() : LandReport{}};
     }
 
 private:
+    /// The first land takes a moment to arrive.
+    static constexpr std::chrono::seconds kSettlingTime{1};
+    /// Cliffs are so steep that climbing one at full speed looks like cheating.
+    static constexpr float kClimbMetresPerSecond = 20.0F;
+
+    /// How far the ground lies above the bot after a step. Empty without land.
+    [[nodiscard]] std::optional<float> climb_after(const wire::Vec3& offset) const {
+        const auto place = moved_by(client_.own()->position(), offset);
+        const auto ground = client_.land().height_at(place);
+        return ground ? std::optional{*ground - place.local().y()} : std::nullopt;
+    }
+
+    /// The step that stays on the ground. Honest bots take shorter ones where it is
+    /// steep.
+    [[nodiscard]] wire::Vec3 along_the_ground(wire::Vec3 offset, float seconds) {
+        auto climb = climb_after(offset);
+        const auto highest = kClimbMetresPerSecond * seconds;
+        if (climb && std::abs(*climb) > highest && !behaviour_.breaks_rules()) {
+            const auto share = highest / std::abs(*climb);
+            offset = {offset.x() * share, 0.0F, offset.z() * share};
+            climb = climb_after(offset);
+        }
+        if (!climb && last_step_at_ - joined_at_ > kSettlingTime) {
+            ++steps_without_ground_;
+        }
+        return {offset.x(), climb.value_or(0.0F), offset.z()};
+    }
+
+    [[nodiscard]] LandReport land_report() const {
+        const auto& land = client_.land();
+        return {land.size(), steps_without_ground_, LandCheck::count_gaps(land),
+                client_.repeated_land_count(),
+                LandCheck::surrounds(land, client_.own()->position()), 0};
+    }
+
     Transport transport_;
     client::WorldClient<Transport> client_;
     std::string name_;
@@ -81,6 +121,7 @@ private:
     std::size_t most_others_seen_ = 0;
     double total_age_ticks_ = 0.0;
     std::uint32_t steps_in_world_ = 0;
+    std::uint32_t steps_without_ground_ = 0;
 };
 
 }  // namespace vw::bot

@@ -12,6 +12,7 @@ namespace vw::server {
 /// The settings of one world.
 struct WorldRules {
     std::uint16_t tick_rate_hz = 30;
+    /// Players start on the ground here, whatever height this says.
     wire::WorldPosition spawn{0, 0, wire::Vec3{512.0F, 0.0F, 512.0F}};
 
     /// For a life-size avatar. A giant is faster by its scale.
@@ -26,6 +27,15 @@ struct WorldRules {
     /// this is 67 kB/s.
     std::size_t avatar_bytes_per_tick = 2 * packets::kMaxDatagramBytes;
     std::chrono::seconds idle_timeout{15};
+
+    std::uint64_t land_seed = 1;
+
+    /// How fast each player may receive land.
+    std::size_t land_bytes_per_second = 256 * 1024;
+
+    /// How many chunks of land the server makes in one tick, so that making them
+    /// cannot hold up the world.
+    std::size_t new_land_per_tick = 2;
 };
 
 }  // namespace vw::server

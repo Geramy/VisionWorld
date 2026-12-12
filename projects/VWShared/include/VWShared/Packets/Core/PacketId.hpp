@@ -18,6 +18,10 @@ enum class PacketId : std::uint8_t {
     Move = 0x10,
     Avatars = 0x11,
 
+    // Terrain
+    TerrainChunk = 0xA0,
+    TerrainGone = 0xA1,
+
     // Transport
     UdpTicket = 0xC0,
     KeepAlive = 0xC1,

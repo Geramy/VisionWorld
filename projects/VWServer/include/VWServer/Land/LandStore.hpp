@@ -1,0 +1,61 @@
+#pragma once
+
+#include <VWServer/Land/LandGenerator.hpp>
+#include <VWShared/Packets/Terrain/VWTerrainChunkPacket.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <list>
+#include <map>
+#include <optional>
+#include <vector>
+
+namespace vw::server {
+
+/// The land as it is now, packed and ready to send. Land that nobody changed is
+/// made when someone needs it, and dropped again when memory runs short.
+class LandStore {
+public:
+    /// One untouched chunk takes about 75 kB.
+    static constexpr std::size_t kMaxUntouchedChunks = 2'048;
+
+    explicit LandStore(const LandGenerator& generator,
+                       std::size_t max_untouched = kMaxUntouchedChunks)
+        : generator_(generator), max_untouched_(max_untouched) {}
+
+    [[nodiscard]] bool has_ready(const TerrainChunkId& id) const { return lands_.contains(id); }
+
+    /// Makes nothing, because land that is not at hand was never changed.
+    [[nodiscard]] std::uint32_t version_of(const TerrainChunkId& id) const;
+
+    /// The reference stays valid until the next call.
+    [[nodiscard]] const packets::VWTerrainChunkPacket& get(const TerrainChunkId& id);
+
+    /// The height of the ground in metres.
+    [[nodiscard]] float height_at(const wire::WorldPosition& position);
+
+    /// Gives a chunk new heights, in centimetres, under a new version. Whoever
+    /// changes an edge must change the neighbour that shares it.
+    void reshape(const TerrainChunkId& id, std::vector<std::int32_t> heights);
+
+    /// Grows with every change to any land.
+    [[nodiscard]] std::uint64_t change_count() const { return change_count_; }
+
+private:
+    struct Land {
+        packets::VWTerrainChunkPacket packet;
+        /// Where the chunk stands in `untouched_`. Empty once someone changed it.
+        std::optional<std::list<TerrainChunkId>::iterator> untouched;
+    };
+
+    void drop_longest_unused();
+
+    LandGenerator generator_;
+    std::size_t max_untouched_;
+    std::map<TerrainChunkId, Land> lands_;
+    /// The most recently used first.
+    std::list<TerrainChunkId> untouched_;
+    std::uint64_t change_count_ = 0;
+};
+
+}  // namespace vw::server

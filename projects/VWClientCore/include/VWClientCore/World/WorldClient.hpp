@@ -5,6 +5,7 @@
 #include <VWShared/Core/Protocol.hpp>
 #include <VWShared/Net/ITransport.hpp>
 #include <VWShared/Packets/Core/PacketSets.hpp>
+#include <VWShared/Terrain/TerrainMap.hpp>
 
 #include <algorithm>
 #include <concepts>
@@ -55,6 +56,13 @@ public:
     [[nodiscard]] const std::optional<OwnMovement>& own() const { return own_; }
     [[nodiscard]] const OtherPlayers& others() const { return others_; }
 
+    /// The land around the player, as far as it has arrived.
+    [[nodiscard]] const TerrainMap& land() const { return land_; }
+    /// Grows with every change to land().
+    [[nodiscard]] std::uint64_t land_change_count() const { return land_change_count_; }
+    /// Chunks sent again although nothing about them had changed.
+    [[nodiscard]] std::uint32_t repeated_land_count() const { return repeated_land_count_; }
+
     /// The server's time of the newest picture of the world.
     [[nodiscard]] std::uint32_t newest_tick() const { return newest_tick_; }
     /// Ticks of the world heard about, and how often the server moved the player back.
@@ -73,6 +81,20 @@ private:
     }
 
     void handle(const packets::VWPlayerLeftPacket& packet) { others_.left(packet.player()); }
+
+    void handle(const packets::VWTerrainChunkPacket& packet) {
+        const auto known = land_.find(packet.chunk()->id());
+        if (known && known->version() == packet.chunk()->version()) {
+            ++repeated_land_count_;
+        }
+        land_.put(packet.chunk());
+        ++land_change_count_;
+    }
+
+    void handle(const packets::VWTerrainGonePacket& packet) {
+        land_.remove(packet.chunk());
+        ++land_change_count_;
+    }
 
     void handle(const packets::VWAvatarsPacket& packet) {
         // The difference stays correct when the counter wraps around.
@@ -104,6 +126,9 @@ private:
     std::uint16_t tick_rate_hz_ = 0;
     std::optional<OwnMovement> own_;
     OtherPlayers others_;
+    TerrainMap land_;
+    std::uint64_t land_change_count_ = 0;
+    std::uint32_t repeated_land_count_ = 0;
     std::uint32_t newest_tick_ = 0;
     std::uint64_t update_count_ = 0;
     std::uint32_t correction_count_ = 0;

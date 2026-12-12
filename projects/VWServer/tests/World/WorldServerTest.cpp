@@ -2,6 +2,7 @@
 
 #include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Net/LoopbackNetwork.hpp>
+#include <VWShared/Terrain/TerrainMap.hpp>
 
 #include <gtest/gtest.h>
 
@@ -40,9 +41,13 @@ public:
         }
     }
 
+    void operator()(const packets::VWTerrainChunkPacket& packet) { land.put(packet.chunk()); }
+    void operator()(const packets::VWTerrainGonePacket& packet) { land.remove(packet.chunk()); }
+
     PlayerId player{};
     std::map<PlayerId, std::string> names;
     std::map<PlayerId, wire::AvatarState> avatars;
+    TerrainMap land;
 
 private:
     net::LoopbackTransport transport_;
@@ -87,6 +92,14 @@ TEST_F(WorldServerTest, PlayersSeeEachOtherJoinAndMove) {
     const auto& seen = grace_.avatars.at(ada_.player);
     EXPECT_FLOAT_EQ(offset_between(rules_.spawn, seen.position()).x(), 1.5F);
     EXPECT_EQ(seen.sequence(), 1U);
+}
+
+TEST_F(WorldServerTest, PlayersStartOnTheGroundAndCanAskWhereItIs) {
+    join_both();
+    const auto& start = ada_.avatars.at(ada_.player).position();
+    ASSERT_TRUE(ada_.land.height_at(start));
+    EXPECT_EQ(start.local().y(), *ada_.land.height_at(start));
+    EXPECT_EQ(start.local().y(), world_.land().height_at(start));
 }
 
 TEST_F(WorldServerTest, NobodySeesAnImpossibleMove) {
