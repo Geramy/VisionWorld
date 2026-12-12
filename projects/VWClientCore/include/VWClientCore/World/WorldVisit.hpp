@@ -44,7 +44,7 @@ public:
     /// last call. Does nothing before the server has let the player in.
     void stand(const PlayerStance& stance, float seconds, std::uint32_t client_time_ms) {
         if (start_) {
-            const auto place = moved_by(*start_, {stance.x, 0.0F, stance.z});
+            const auto place = moved_by(*start_, {stance.x, stance.metres_up, stance.z});
             client_.move_by(offset_between(client_.own()->position(), place), seconds,
                             client_time_ms, stance.yaw);
         }

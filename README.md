@@ -84,12 +84,14 @@ In the world, pinch with the left hand and push it forward to walk where you loo
 further is faster, up to a normal walk. Pull back or push clearly sideways to walk
 backwards or sideways. `-WalkingSpeed slow` or `fast` changes the speed, and with
 `-Running YES` a much longer push runs; `-DarkEdges off` or `strong` changes how the
-edges of the view darken on the move.
-Pinch with the other hand and hold it still for half a second to open the menu, and
-again to close it. Its settings swap the hands, switch off the darker edges and hide
-the map. On a game
-controller the left stick walks and the right one turns. The simulator has no hands to
-pinch with, so `-ScriptedWalk YES` plays a walk down the hill.
+edges of the view darken on the move. To jump, hop, or swing both hands up quickly
+while neither pinches; the second needs the permission to track hands, which the
+headset asks for. Pinch with the other hand and hold it still for half a second to open
+the menu, and again to close it. Its settings swap the hands, switch off the darker
+edges and hide the map. On a game controller the left stick walks and the right one
+turns. The simulator has no hands to pinch with, so `-ScriptedWalk YES` plays a walk
+down the hill. With `-LogMotion YES` the app writes to `motion.csv` in its Documents
+folder, for each frame, where hand and head were and how far the player moved.
 
 A small round map stays in the upper right of the view. It shows 160 m of land around
 the player with the direction of their head up, and the people nearby. `-ShowMap NO` hides it.

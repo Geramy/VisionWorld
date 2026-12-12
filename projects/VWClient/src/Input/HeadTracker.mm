@@ -64,6 +64,12 @@ void HeadTracker::pretend_to_turn(float angle) {
     }
 }
 
+void HeadTracker::pretend_to_rise(float metres) {
+    if (TARGET_OS_SIMULATOR) {
+        pretended_rise_ = metres;
+    }
+}
+
 simd_float4x4 HeadTracker::place(cp_drawable_t drawable) {
     const auto timing = cp_drawable_get_frame_timing(drawable);
     const auto shown_at = cp_time_to_cf_time_interval(cp_frame_timing_get_presentation_time(timing));
@@ -76,11 +82,12 @@ simd_float4x4 HeadTracker::place(cp_drawable_t drawable) {
     }
     cp_drawable_set_device_anchor(drawable, anchor);
     auto room_from_head = ar_anchor_get_origin_from_anchor_transform(anchor);
-    room_from_head.columns[3].y += kMissingEyeHeight;
+    room_from_head.columns[3].y += kMissingEyeHeight + pretended_rise_;
     room_from_head = simd_mul(room_from_head, look_direction_);
     stance_ = stance_of(room_from_head);
     neck_height_ = NeckHeight::of(room_from_head.columns[3].y, forward_of(room_from_head),
                                   up_of(room_from_head));
+    seen_at_ = shown_at;
     return room_from_head;
 }
 

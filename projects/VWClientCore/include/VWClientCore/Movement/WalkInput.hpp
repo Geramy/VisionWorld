@@ -1,5 +1,7 @@
 #pragma once
 
+#include <VWClientCore/Jump/JumpInput.hpp>
+
 namespace vw::client {
 
 /// What the player asks for in one frame, whichever device they use.
@@ -12,6 +14,7 @@ struct WalkInput {
     float run = 0.0F;
     /// Steps to turn to the right. Negative turns left.
     int turns_right = 0;
+    JumpInput jump{};
 };
 
 }  // namespace vw::client

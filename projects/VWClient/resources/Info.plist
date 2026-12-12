@@ -25,6 +25,8 @@
     </array>
     <key>GCSupportsControllerUserInteraction</key>
     <true/>
+    <key>NSHandsTrackingUsageDescription</key>
+    <string>Vision World sees when you swing both hands up, and lets you jump.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Vision World connects to its server, so you can meet the people there.</string>
     <key>UIApplicationSceneManifest</key>

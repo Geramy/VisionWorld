@@ -28,7 +28,7 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
                      WorldConnection& connection, SignNews& sign, const MenuLink& menu)
     : layer_(layer),
       renderer_(layer, cp_layer_renderer_get_device(layer), sign),
-      controls_(hands),
+      controls_(hands, head_),
       eye_level_(eye_level),
       menu_(menu),
       hold_(hands, menu),
@@ -102,7 +102,9 @@ void FrameLoop::run_frame() {
     }
 
     if (const auto& stance = head_.stance()) {
-        connection_.player_stands(walker_.room().to_world(*stance));
+        auto in_world = walker_.room().to_world(*stance);
+        in_world.metres_up = walker_.metres_up();
+        connection_.player_stands(in_world);
     }
 }
 
@@ -158,7 +160,7 @@ void FrameLoop::move_player(float seconds) {
     walker_.set_pace(ComfortSettings::pace());
     const auto input = controls_.read(*in_room, seconds);
     walker_.step(input, *in_room, seconds);
-    motion_.write(shown_at_, seconds, *in_room, input, walker_.room());
+    motion_.write(shown_at_, seconds, *in_room, controls_.body(), input, walker_.room());
 }
 
 void FrameLoop::level_eyes(float seconds) {
@@ -166,7 +168,7 @@ void FrameLoop::level_eyes(float seconds) {
     if (!neck) {
         return;
     }
-    const bool is_moving = walker_.metres_per_second() > 0.0F;
+    const bool is_moving = walker_.metres_per_second() > 0.0F || walker_.metres_up() > 0.0F;
     eye_level_.follow(NeckHeight::eyes_over(*neck), is_moving, seconds);
     if (const auto eyes = eye_level_.take_measured()) {
         StartupLog::write(std::format("The player's eyes are at {:.2f} m and the avatar's at {:.2f} m",

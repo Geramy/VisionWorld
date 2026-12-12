@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Input/HandReader.hpp>
+#include <VWClientCore/Jump/JumpControls.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/Movement/WalkInput.hpp>
 #include <VWClientCore/World/PlayerStance.hpp>
@@ -19,8 +20,8 @@ public:
 
     /// `shown_at` is when the frame reaches the player's eyes, `seconds` after the
     /// one before.
-    void write(double shown_at, float seconds, const PlayerStance& head, const WalkInput& input,
-               const RoomPlacement& room);
+    void write(double shown_at, float seconds, const PlayerStance& head, const BodyHeights& body,
+               const WalkInput& input, const RoomPlacement& room);
 
 private:
     struct Close {

@@ -18,6 +18,7 @@ add_library(VWClient STATIC
     src/Debug/SmoothnessLog.mm
     src/Debug/StartupLog.mm
     src/Input/HandReader.mm
+    src/Input/HandTracker.mm
     src/Input/HeadTracker.mm
     src/Input/PlayerControls.mm
     src/Input/StickReader.mm

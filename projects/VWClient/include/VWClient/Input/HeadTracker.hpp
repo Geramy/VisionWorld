@@ -28,18 +28,23 @@ public:
     /// before tracking starts.
     [[nodiscard]] const std::optional<PlayerStance>& stance() const { return stance_; }
 
-    /// How high the neck is over the floor. Empty before tracking starts.
+    /// How high the neck is over the floor, and when. Empty before tracking starts.
     [[nodiscard]] const std::optional<float>& neck_height() const { return neck_height_; }
+    [[nodiscard]] double seen_at() const { return seen_at_; }
 
-    /// For the simulator, where no head turns by itself. Radians to the left.
+    /// For the simulator, where no head moves by itself. Radians to the left, and
+    /// metres above where the simulator has the head.
     void pretend_to_turn(float angle);
+    void pretend_to_rise(float metres);
 
 private:
     ar_session_t session_;
     ar_world_tracking_provider_t provider_;
     simd_float4x4 look_direction_;
+    float pretended_rise_ = 0.0F;
     std::optional<PlayerStance> stance_;
     std::optional<float> neck_height_;
+    double seen_at_ = 0.0;
 };
 
 }  // namespace vw::client

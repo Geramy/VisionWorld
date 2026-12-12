@@ -5,11 +5,13 @@
 #include <VWClientCore/Movement/Pace.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/Movement/WalkInput.hpp>
+#include <VWShared/Movement/JumpArc.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <concepts>
 #include <numbers>
+#include <optional>
 
 namespace vw::client {
 
@@ -31,19 +33,30 @@ public:
         constexpr float kLongestFrame = 0.1F;
         seconds = std::min(seconds, kLongestFrame);
         turn(input.turns_right, in_room);
-        // They keep going where they look, at the same speed.
-        turn_velocity(in_room.yaw - yaw_in_room_);
+        if (input.jump.jumps && !takeoff_) {
+            takeoff_ = Takeoff{room_.height()};
+        }
+        if (!takeoff_) {
+            // They keep going where they look, at the same speed.
+            turn_velocity(in_room.yaw - yaw_in_room_);
+        }
         yaw_in_room_ = in_room.yaw;
         if (seconds > 0.0F) {
             const auto place = room_.to_world(in_room);
-            change_speed(input, place.yaw, seconds);
+            if (!takeoff_) {
+                change_speed(input, place.yaw, seconds);
+            }
             walk(place, seconds);
         }
-        follow_ground(in_room, seconds);
+        if (takeoff_) {
+            fly(in_room, input.jump.own_metres_up, seconds);
+        } else {
+            follow_ground(in_room, seconds);
+        }
     }
 
     void set_pace(const Pace& pace) { pace_ = pace; }
-    /// 1 is life size. Bigger people take longer steps.
+    /// 1 is life size. Bigger people take longer steps and jump higher.
     void set_scale(float scale) { scale_ = scale; }
 
     /// For when the server says that the player is somewhere else.
@@ -51,13 +64,22 @@ public:
         room_.put(in_room, x, z);
         velocity_ = {};
         is_on_ground_ = false;
+        takeoff_.reset();
+        metres_up_ = 0.0F;
     }
 
     [[nodiscard]] const RoomPlacement& room() const { return room_; }
+    /// How far a jump has the feet above the ground.
+    [[nodiscard]] float metres_up() const { return metres_up_; }
     [[nodiscard]] float metres_per_second() const { return std::hypot(velocity_.x, velocity_.z); }
 
 private:
     using Vector = typename Footing<Ground>::Step;
+
+    struct Takeoff {
+        float height;
+        float seconds = 0.0F;
+    };
 
     void turn(int turns_right, const PlayerStance& in_room) {
         if (turns_right == 0) {
@@ -104,11 +126,26 @@ private:
         const auto ground = ground_.at(place.x, place.z);
         const auto slope =
             (ground.rise_x * velocity_.x + ground.rise_z * velocity_.z) / speed;
-        const auto scale = seconds / std::hypot(1.0F, slope);
+        const auto scale = takeoff_ ? seconds : seconds / std::hypot(1.0F, slope);
         const auto step = footing_.allowed(place.x, place.z,
                                            {velocity_.x * scale, velocity_.z * scale});
         room_.move_by(step.x, step.z);
         velocity_ = {step.x / scale, step.z / scale};
+    }
+
+    /// Along the arc until it meets the ground. The player's own hop already lifts
+    /// their eyes, so the room rises by that much less.
+    void fly(const PlayerStance& in_room, float own_metres_up, float seconds) {
+        takeoff_->seconds += seconds;
+        const auto place = room_.to_world(in_room);
+        const auto ground = footing_.height_at(place.x, place.z);
+        const auto feet = takeoff_->height + JumpArc::height_at(takeoff_->seconds, scale_);
+        const bool has_landed = feet <= ground && takeoff_->seconds > JumpArc::seconds(scale_) / 2;
+        metres_up_ = has_landed ? 0.0F : std::max(feet - ground, 0.0F);
+        room_.set_height(ground + metres_up_ - own_metres_up);
+        if (has_landed) {
+            takeoff_.reset();
+        }
     }
 
     /// Bumps in the ground are felt gently.
@@ -125,8 +162,10 @@ private:
     Footing<Ground> footing_;
     RoomPlacement room_;
     Pace pace_;
-    float scale_ = 1.0F;
     Vector velocity_;
+    std::optional<Takeoff> takeoff_;
+    float metres_up_ = 0.0F;
+    float scale_ = 1.0F;
     float yaw_in_room_ = 0.0F;
     bool is_on_ground_ = false;
 };

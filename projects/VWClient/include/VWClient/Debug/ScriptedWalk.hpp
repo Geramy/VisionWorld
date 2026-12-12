@@ -6,8 +6,9 @@
 namespace vw::client {
 
 /// Pretends to be the player, because the simulator has no hands and a head that
-/// does not turn. Launch with "-ScriptedWalk YES" to turn to the east, run from the
-/// hill to the beach while looking around, try to walk into the sea and look back.
+/// does not move. Launch with "-ScriptedWalk YES" to hop, turn to the east, run from
+/// the hill to the beach while hopping and looking around, try to walk into the sea
+/// and look back.
 class ScriptedWalk {
 public:
     /// `hands` and `head` must outlive the walk.

@@ -2,21 +2,44 @@
 
 #include <VWClient/Input/StickReader.hpp>
 
+#import <Foundation/Foundation.h>
+
 #include <cmath>
 
 namespace vw::client {
+namespace {
 
-WalkInput PlayerControls::read(const PlayerStance& head, float seconds) {
+NSString* const kByHopping = @"JumpByHopping";
+NSString* const kBySwinging = @"JumpBySwinging";
+
+bool is_on(NSString* setting) {
+    [NSUserDefaults.standardUserDefaults
+        registerDefaults:@{kByHopping : @YES, kBySwinging : @YES}];
+    return [NSUserDefaults.standardUserDefaults boolForKey:setting];
+}
+
+}  // namespace
+
+PlayerControls::PlayerControls(HandReader& hands, const HeadTracker& head)
+    : hands_(hands), head_(head), jumps_(is_on(kByHopping), is_on(kBySwinging)) {
+    if (is_on(kBySwinging)) {
+        hand_tracker_.start();
+    }
+}
+
+WalkInput PlayerControls::read(const PlayerStance& stance, float seconds) {
     const auto& held = hands_.held();
     const auto& pinch = held.walking;
     const auto sticks_now = StickReader::read();
+    const auto jump = read_jump(held.walking || held.other);
     if (is_paused_) {
         ignored_pinch_ = pinch ? pinch->number : ignored_pinch_;
         static_cast<void>(sticks_.read(sticks_now));
         return {};
     }
     const bool counts = pinch && pinch->number != ignored_pinch_;
-    auto input = pinches_.read(counts ? pinch : std::nullopt, head, seconds);
+    auto input = pinches_.read(counts ? pinch : std::nullopt, stance, seconds);
+    input.jump = jump;
     const auto sticks = sticks_.read(sticks_now);
     if (std::hypot(sticks.right, sticks.forward) > std::hypot(input.right, input.forward)) {
         input.right = sticks.right;
@@ -24,6 +47,12 @@ WalkInput PlayerControls::read(const PlayerStance& head, float seconds) {
     }
     input.turns_right += sticks.turns_right;
     return input;
+}
+
+JumpInput PlayerControls::read_jump(bool is_pinching) {
+    body_ = {.neck_seconds = head_.seen_at(), .neck = head_.neck_height()};
+    hand_tracker_.read(body_);
+    return jumps_.read(body_, is_pinching);
 }
 
 void PlayerControls::set_paused(bool is_paused) {

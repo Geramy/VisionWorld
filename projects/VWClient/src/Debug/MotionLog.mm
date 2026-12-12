@@ -16,22 +16,24 @@ MotionLog::MotionLog(HandReader& hands) : hands_(hands) {
                            "w"));
     if (file_) {
         std::fputs("started_at,shown_at,seconds,head_x,head_z,head_yaw,hand,hand_x,hand_z,"
-                   "right,forward,room_x,room_height,room_z,room_yaw\n",
+                   "right,forward,room_x,room_height,room_z,room_yaw,neck,left_hand,right_hand,hands_seen_at,jumps,own_metres_up\n",
                    file_.get());
     }
 }
 
 void MotionLog::write(double shown_at, float seconds, const PlayerStance& head,
-                      const WalkInput& input, const RoomPlacement& room) {
+                      const BodyHeights& body, const WalkInput& input, const RoomPlacement& room) {
     if (!file_) {
         return;
     }
     const auto hand = hands_.held().walking.value_or(Pinch{});
     std::fprintf(file_.get(),
-                 "%.5f,%.5f,%.5f,%.4f,%.4f,%.4f,%u,%.4f,%.4f,%.4f,%.4f,%.5f,%.5f,%.5f,%.4f\n",
+                 "%.5f,%.5f,%.5f,%.4f,%.4f,%.4f,%u,%.4f,%.4f,%.4f,%.4f,%.5f,%.5f,%.5f,%.4f,%.4f,%.4f,%.4f,%.5f,%d,%.4f\n",
                  CACurrentMediaTime(), shown_at, seconds, head.x, head.z, head.yaw, hand.number,
                  hand.x, hand.z, input.right, input.forward, room.x(), room.height(), room.z(),
-                 room.yaw());
+                 room.yaw(), body.neck.value_or(0.0F), body.left_hand.value_or(0.0F),
+                 body.right_hand.value_or(0.0F), body.hand_seconds, input.jump.jumps ? 1 : 0,
+                 input.jump.own_metres_up);
 }
 
 }  // namespace vw::client

@@ -40,11 +40,12 @@ TEST_F(WorldVisitTest, PutsTheRoomWhereTheServerLetThePlayerIn) {
     EXPECT_TRUE(visit_.is_joined());
 
     visit_.stand({1, 2, 0.5F}, 0.1F, 10);
-    visit_.stand({-3, 2, 0.5F}, 0.1F, 20);
+    visit_.stand({-3, 2, 0.5F, 0.4F}, 0.1F, 20);
     const auto move = last_move();
     ASSERT_TRUE(move);
     const auto walked = offset_between(kSpawn, move->position());
     EXPECT_FLOAT_EQ(walked.x(), -3.0F);
+    EXPECT_FLOAT_EQ(walked.y(), 0.4F) << "in a jump";
     EXPECT_FLOAT_EQ(walked.z(), 2.0F);
     EXPECT_FLOAT_EQ(move->velocity().x(), -40.0F);
     EXPECT_FLOAT_EQ(move->yaw(), 0.5F);

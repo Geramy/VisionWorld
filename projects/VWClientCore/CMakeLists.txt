@@ -6,6 +6,9 @@ add_library(VWClientCore
     src/Map/MapLens.cpp
     src/Map/MapMarks.cpp
     src/Map/MapSheet.cpp
+    src/Jump/HeightTrack.cpp
+    src/Jump/HopDetector.cpp
+    src/Jump/SwingDetector.cpp
     src/Movement/Heading.cpp
     src/Movement/PinchClaims.cpp
     src/Movement/PinchControls.cpp
@@ -38,6 +41,9 @@ if(VW_BUILD_TESTS)
         tests/Map/MapLensTest.cpp
         tests/Map/MapMarksTest.cpp
         tests/Map/MapSheetTest.cpp
+        tests/Jump/HopDetectorTest.cpp
+        tests/Jump/JumpTest.cpp
+        tests/Jump/SwingDetectorTest.cpp
         tests/Movement/EvenWalkTest.cpp
         tests/Movement/HeadingTest.cpp
         tests/Movement/PinchClaimsTest.cpp
