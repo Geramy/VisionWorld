@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace vw::client {
 
@@ -29,6 +30,9 @@ struct Option {
     /// Whether it can be done now. An option that cannot is not shown.
     std::function<bool(const Target&)> applies{};
     std::function<void(const Target&)> act{};
+    /// What is to be chosen next, such as how large a piece. It takes the place of the
+    /// first list, and only `act` of the one chosen there is called.
+    std::function<std::vector<Option>(const Target&)> steps{};
 };
 
 }  // namespace vw::client

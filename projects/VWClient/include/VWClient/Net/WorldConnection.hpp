@@ -6,6 +6,7 @@
 #include <VWClientCore/Friends/FriendsLink.hpp>
 #include <VWClientCore/Land/LandSnapshot.hpp>
 #include <VWClientCore/Map/LandSurvey.hpp>
+#include <VWClientCore/Ownership/LandLink.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
 #include <VWClientCore/World/AvatarSnapshot.hpp>
 #include <VWClientCore/World/PlayerStance.hpp>
@@ -50,6 +51,8 @@ public:
     [[nodiscard]] const CloudWeather* take_weather() { return weathers_.take(); }
     /// Where the server put the player. Null when it has not since the last call.
     [[nodiscard]] const wire::Vec3* take_correction() { return corrections_.take(); }
+    /// The drawing thread asks, and takes the answers.
+    [[nodiscard]] LandLink& land_link() { return land_link_; }
     /// `stance` is in the world, as `visit` counts its places; see AvatarSnapshot.
     void player_stands(std::uint32_t visit, const PlayerStance& stance) {
         stances_.publish({visit, stance});
@@ -72,6 +75,7 @@ private:
     SharedReport report_;
     std::shared_ptr<TravelLink> travels_;
     std::shared_ptr<FriendsLink> friends_;
+    LandLink land_link_;
     LatestValue<AvatarSnapshot> avatars_;
     LatestValue<LandSnapshot> lands_;
     LatestValue<std::optional<MapView>> map_views_;

@@ -11,12 +11,15 @@
 #include <VWClientCore/Options/OptionPress.hpp>
 #include <VWClientCore/Options/OptionSheet.hpp>
 #include <VWClientCore/Options/Target.hpp>
+#include <VWClientCore/Ownership/LandBorders.hpp>
+#include <VWClientCore/Ownership/LandDesk.hpp>
 #include <VWClientCore/View/HeadPose.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace vw::client {
@@ -34,8 +37,8 @@ public:
         wire::WorldPosition origin;
     };
 
-    /// Both must outlive this.
-    OptionsDesk(HandReader& hands, OptionsLink& link) : hands_(hands), link_(link) {}
+    /// All must outlive this.
+    OptionsDesk(HandReader& hands, OptionsLink& link, LandLink& land);
 
     /// Reads pinches on the rows. Call it once a frame, before anyone walks with them.
     void press();
@@ -63,6 +66,8 @@ private:
         float metres = 0.0F;
         Target target;
         std::vector<Option> options;
+        /// The option whose steps these are. Empty for the first list.
+        std::string step;
     };
 
     struct Open {
@@ -73,18 +78,29 @@ private:
         OptionSheet sheet{offer.options};
         OptionBoard board;
         std::uint32_t number = 0;
+        LandBorders::Steps borders;
     };
 
+    /// Takes in what the server says about the land there.
+    void hear_of_land(const Scene& scene);
+    void ask_about_land(const Target& target);
+    [[nodiscard]] static bool is_worth_showing(const Offer& offer) {
+        return !offer.options.empty() || offer.target.land;
+    }
     [[nodiscard]] Offer offer(const Pinch& pinch, const Scene& scene) const;
-    void open(Offer offer, const HeadPose& head);
+    void open(Offer offer, const Scene& scene);
     void show_page();
     void choose(std::size_t row);
+    void show_steps(const Option& option);
 
     HandReader& hands_;
     OptionsLink& link_;
+    LandDesk land_;
     HoldStill hold_;
     OptionPress press_;
     Offer offer_;
+    /// Held long enough, and nothing to show yet.
+    bool is_waiting_ = false;
     std::optional<Open> open_;
     std::uint32_t pages_ = 0;
 };

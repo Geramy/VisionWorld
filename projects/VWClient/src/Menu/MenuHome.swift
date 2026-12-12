@@ -17,7 +17,7 @@ struct MenuHome: View {
                 } label: {
                     MenuRow(title: "Back to the world", symbol: "mountain.2")
                 }
-                ForEach(MenuPages.all) { page in
+                ForEach(MenuPages.listed) { page in
                     NavigationLink(value: page.id) {
                         MenuRow(title: page.title, symbol: page.symbol)
                     }

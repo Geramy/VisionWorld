@@ -138,7 +138,13 @@ Pinch and hold still for half a second to see what you can do with the thing tha
 at: the ground, a person, or a place on a map. Pinch one of the rows that appear beside it,
 or anything else to put them away. Only what you can do at that moment is there. A hand that
 moves walks instead. `-ScriptedHold 8` does this every eight seconds and chooses the first
-row; `-ScriptedHoldDown 7` looks that many degrees down, and `-ScriptedHoldPerson YES` at someone.
+row, or `-ScriptedHoldRow 2`; `-ScriptedHoldDown 7` and `-ScriptedHoldLeft 10` look that many
+degrees down or aside, and `-ScriptedHoldPerson YES` at someone.
+
+The land that you look at lights up at its borders, and the rows say whose it is. Claim free
+land by giving it a name: a city is one kilometre long and wide. On your own land, split off
+pieces of 32 to 256 m, join pieces that lie side by side, or make one a road, which everyone
+may walk. The server decides what you may do, and the app only shows that.
 
 Hold on the small map and choose "Big map" to open a large one in front of you. Pull the
 land with one hand, and spread or squeeze it with two, from 300 m to 16 km around the

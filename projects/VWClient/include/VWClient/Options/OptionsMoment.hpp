@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Options/OptionBoard.hpp>
+#include <VWClientCore/Ownership/LandBorders.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -16,6 +17,8 @@ struct OptionsMoment {
     std::uint32_t number = 0;
     /// The row that a pinch is on.
     std::optional<std::size_t> pressed;
+    /// Of the land that they are for. May be null.
+    LandBorders::Steps borders;
 };
 
 }  // namespace vw::client

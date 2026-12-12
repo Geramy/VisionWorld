@@ -32,6 +32,7 @@ add_library(VWClient STATIC
     src/Input/HeadTracker.mm
     src/Input/PlayerControls.mm
     src/Input/StickReader.mm
+    src/Land/BorderPass.mm
     src/Land/LandLoader.mm
     src/Land/WorldGround.mm
     src/Names/NameInk.mm
@@ -51,6 +52,7 @@ add_library(VWClient STATIC
     src/Net/WorldConnection.cpp
     src/Options/MakeOptionPage.mm
     src/Options/OptionsDesk.mm
+    src/Options/OptionsHelper.mm
     src/Options/OptionsPass.mm
     src/Render/AvatarPass.mm
     src/Render/CloudPictures.mm

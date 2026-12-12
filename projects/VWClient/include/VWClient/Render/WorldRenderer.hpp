@@ -8,6 +8,7 @@
 #include <VWClient/Hud/SideButtonsPass.hpp>
 #include <VWClient/Hud/SignPass.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
+#include <VWClient/Land/BorderPass.hpp>
 #include <VWClient/Map/LargeMapPass.hpp>
 #include <VWClient/Map/MapPass.hpp>
 #include <VWClient/Options/OptionsPass.hpp>
@@ -83,6 +84,7 @@ private:
     SignPass clock_sign_;
     HoldRingPass hold_ring_;
     SideButtonsPass side_buttons_;
+    BorderPass borders_;
     OptionsPass options_;
     GazeAreas gaze_areas_;
     FrameCapture capture_;

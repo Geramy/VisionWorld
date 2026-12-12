@@ -124,6 +124,12 @@ struct VWRoundButton {
     unsigned int picture;
 };
 
+/// A short part of the border of a piece of land, on the ground.
+struct VWBorderStep {
+    simd_float3 from;
+    simd_float3 to;
+};
+
 /// The picture with the options of a thing, from its centre to its edges.
 struct VWOptions {
     simd_float3 centre;

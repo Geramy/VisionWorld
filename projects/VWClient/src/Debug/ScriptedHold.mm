@@ -3,12 +3,18 @@
 #import <Foundation/Foundation.h>
 #include <simd/simd.h>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <numbers>
 
 namespace vw::client {
 namespace {
+
+float radians_of(NSString* setting) {
+    return [NSUserDefaults.standardUserDefaults floatForKey:setting] * std::numbers::pi_v<float> /
+           180.0F;
+}
 
 Ray look_along(const HeadPose& head, float yaw, float down) {
     return {{head.x, head.y, head.z},
@@ -49,8 +55,9 @@ Ray look_at(const HeadPose& head, const wire::Vec3& place) {
 ScriptedHold::ScriptedHold(HandReader& hands)
     : hands_(hands),
       every_seconds_([NSUserDefaults.standardUserDefaults floatForKey:@"ScriptedHold"]),
-      down_([NSUserDefaults.standardUserDefaults floatForKey:@"ScriptedHoldDown"] *
-            std::numbers::pi_v<float> / 180.0F),
+      left_(radians_of(@"ScriptedHoldLeft")),
+      down_(radians_of(@"ScriptedHoldDown")),
+      chosen_row_([NSUserDefaults.standardUserDefaults integerForKey:@"ScriptedHoldRow"]),
       is_for_people_([NSUserDefaults.standardUserDefaults boolForKey:@"ScriptedHoldPerson"]) {}
 
 void ScriptedHold::advance(float seconds, const HeadPose& head,
@@ -74,10 +81,12 @@ void ScriptedHold::advance(float seconds, const HeadPose& head,
             .other = Pinch{.number = count, .x = 0.3F, .y = 1.0F, .z = -0.3F, .ray = ray}};
     };
     if (options) {
-        row_ = look_at(head, options->board.row(0).centre);
+        const auto last = static_cast<NSInteger>(options->board.rows()) - 1;
+        const auto row = std::clamp(chosen_row_ - 1, NSInteger{0}, last);
+        row_ = look_at(head, options->board.row(static_cast<std::size_t>(row)).centre);
     }
     const auto look =
-        is_for_people_ ? look_at_person(head, people, room) : look_along(head, head.yaw, down_);
+        is_for_people_ ? look_at_person(head, people, room) : look_along(head, head.yaw + left_, down_);
     if (look && round_ > 0 && now_ < kHoldSeconds) {
         hands_.pretend(pinch(number, *look));
     } else if (round_ > 0 && row_ && chosen >= 0.0F && chosen < kQuickSeconds) {

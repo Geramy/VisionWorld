@@ -80,6 +80,7 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
     std::uint32_t polls = 0;
     // A wish from before the connection was there is too old.
     static_cast<void>(travels_->take_wish());
+    land_link_.begin_visit();
 
     for (TickClock clock{kPollsPerSecond, started_at}; !stop.stop_requested();) {
         std::this_thread::sleep_until(clock.next_step_at());
@@ -91,6 +92,7 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
             report(ConnectionState::Connected, snapshot->avatars.size());
             avatars_.publish(*std::move(snapshot));
         }
+        visit.exchange_land(land_link_);
         if (const auto* destination = travels_->take_wish()) {
             visit.travel_to(*destination);
         }

@@ -66,6 +66,7 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
       clock_sign_(pipelines_, device, {.name = "clock", .point = HudPoint::TopLeft}, clock_.news()),
       hold_ring_(pipelines_),
       side_buttons_(pipelines_, device),
+      borders_(pipelines_, device),
       options_(pipelines_, device, options),
       gaze_areas_(pipelines_),
       capture_(device) {}
@@ -107,6 +108,9 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
                     {.eye = eye, .bounds = bounds, .slot = uniforms_.slot(), .shown_at = shown_at(drawable)});
     sky_.encode(encoder);
     water_.encode(encoder);
+    if (moment.options) {
+        borders_.encode(encoder, moment.options->borders);
+    }
     cover_plates(world_from_room);
     names_.encode(encoder, avatars_.placed(),
                   {.world_from_head = world_from_head,

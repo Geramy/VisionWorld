@@ -8,16 +8,16 @@
 #include <VWClient/Menu/MenuLink.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Options/MakeOptionPage.hpp>
-#include <VWClient/Options/OptionsLink.hpp>
+#include <VWClient/Options/OptionsHelper.hpp>
 #include <VWClient/Render/FrameLoop.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
 #include <VWClientCore/Names/DisplayName.hpp>
 #include <VWClientCore/Net/TroubleWatch.hpp>
-#include <VWClientCore/Options/TravelOptions.hpp>
-#include <VWClientCore/World/TravelWords.hpp>
 #include <VWShared/Avatar/Skeleton.hpp>
 
 #include <memory>
+#include <string>
+#include <utility>
 
 #if !__has_feature(objc_arc)
 #error "Without automatic reference counting the app leaks memory in every frame."
@@ -54,8 +54,9 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     std::shared_ptr<const vw::client::SignPicture> _sign;
     vw::client::TroubleWatch _trouble;
     vw::client::MenuLink _menu;
-    std::shared_ptr<vw::client::OptionsLink> _options;
+    std::shared_ptr<vw::client::OptionsHelper> _options;
     void (^_onOptions)(VWOptionPage*);
+    void (^_onClaim)(void);
 }
 
 - (instancetype)init {
@@ -80,38 +81,28 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     const auto sign_news = std::make_shared<vw::client::SignNews>();
     const auto travels = std::make_shared<vw::client::TravelLink>();
     const auto friends = std::make_shared<vw::client::FriendsLink>();
-    const auto options = std::make_shared<vw::client::OptionsLink>();
-    vw::client::TravelOptions::add(options->options, [travels](const vw::client::Target& target) {
-        // A block would keep a mere reference to the target.
-        const auto destination = target.player != vw::PlayerId{}
-                                     ? vw::client::TravelLink::Destination{target.player}
-                                     : vw::client::TravelLink::Destination{target.place};
-        dispatch_async(dispatch_get_main_queue(), ^{
-          travels->travel_to(destination);
-        });
-    });
     const auto on_options = _onOptions;
-    options->on_page = [on_options](const vw::client::OptionPage& page) {
-        VWOptionPage* asked = vw::client::make_option_page(page);
-        dispatch_async(dispatch_get_main_queue(), ^{
-          on_options(asked);
-        });
-    };
+    const auto on_claim = _onClaim;
+    const auto options = vw::client::OptionsHelper::make(
+        travels, {.show_options = [on_options](const vw::client::OptionPage& page) {
+                      on_options(vw::client::make_option_page(page));
+                  },
+                  .ask_for_name = [on_claim] { on_claim(); }});
     @synchronized(self) {
         _options = options;
         _report = report;
+        _travels = travels;
         _friends = friends;
         _hands = hands;
         _eye_level = eye_level;
         _sign_news = sign_news;
-        _travels = travels;
         _sign_news->publish(_sign);
     }
     const auto name = vw::client::DisplayName::from(
             vw::client::text_from([NSUserDefaults.standardUserDefaults stringForKey:@"DisplayName"]));
     vw::client::WorldConnection connection{_door, name, report, travels, friends};
     return vw::client::FrameLoop{layer,      *hands, *eye_level, connection,
-                                 *sign_news, _menu,  *options}
+                                 *sign_news, _menu,  options->link()}
         .run();
 }
 
@@ -119,11 +110,17 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     _onOptions = action;
 }
 
+- (void)onClaim:(void (^)(void))action {
+    _onClaim = action;
+}
+
+- (void)claimWithName:(NSString*)name {
+    [self options]->claim(name.UTF8String);
+}
+
 - (void)showOptions:(CGImageRef)picture page:(VWOptionPage*)page {
     auto painted = vw::client::SignPainter::paint(picture, 0.0F);
-    @synchronized(self) {
-        _options->pictures.publish({page.number, std::move(painted)});
-    }
+    [self options]->link().pictures.publish({page.number, std::move(painted)});
 }
 
 - (void)setMyHeight {
@@ -219,13 +216,16 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
 }
 
 - (nullable NSString*)takeNotice {
-    std::shared_ptr<vw::client::TravelLink> travels;
+    const auto options = [self options];
+    const auto words = options ? options->take_notice() : std::string{};
+    return words.empty() ? nil : @(words.c_str());
+}
+
+/// Null before the first visit.
+- (std::shared_ptr<vw::client::OptionsHelper>)options {
     @synchronized(self) {
-        travels = _travels;
+        return _options;
     }
-    const auto answer = travels->take_answer();
-    const auto words = answer ? vw::client::why_not(*answer) : std::string_view{};
-    return words.empty() ? nil : @(std::string{words}.c_str());
 }
 
 - (void)showSign:(CGImageRef)picture metresWide:(float)metres {

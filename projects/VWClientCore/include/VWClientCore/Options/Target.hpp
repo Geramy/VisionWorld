@@ -1,9 +1,11 @@
 #pragma once
 
 #include <VWClientCore/Options/Ability.hpp>
+#include <VWClientCore/Ownership/LandNews.hpp>
 #include <VWSchemas/common/Space_generated.h>
 #include <VWShared/Core/Ids.hpp>
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -24,6 +26,8 @@ struct Target {
     /// For maps only, and whether the player has marked that place.
     bool is_on_large_map = false;
     bool is_marked = false;
+    /// For ground and maps, once the server has told about the land there.
+    std::optional<LandNews> land{};
 };
 
 }  // namespace vw::client

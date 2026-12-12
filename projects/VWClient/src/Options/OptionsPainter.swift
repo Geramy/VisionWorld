@@ -32,7 +32,7 @@ private struct OptionsView: View {
     private var title: some View {
         VStack(spacing: 0) {
             Text(verbatim: name).font(.system(size: 22, weight: .semibold))
-            Text(distance).font(.system(size: 16, weight: .medium)).opacity(0.85)
+            Text(verbatim: place).font(.system(size: 16, weight: .medium)).opacity(0.85)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
@@ -47,9 +47,10 @@ private struct OptionsView: View {
         Bundle.main.localizedString(forKey: page.title, value: nil, table: nil)
     }
 
-    private var distance: String {
-        Measurement(value: Double(page.metresAway), unit: UnitLength.meters)
+    private var place: String {
+        let distance = Measurement(value: Double(page.metresAway), unit: UnitLength.meters)
             .formatted(.measurement(width: .abbreviated, usage: .road))
+        return page.city.isEmpty ? distance : "\(page.city) · \(distance)"
     }
 }
 

@@ -19,7 +19,7 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
       eyes_(eye_level),
       menu_(menu),
       side_menu_(hands, menu),
-      options_(hands, options),
+      options_(hands, options, connection.land_link()),
       scripts_(hands, head_),
       motion_(hands),
       connection_(connection),

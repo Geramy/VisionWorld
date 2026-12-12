@@ -19,6 +19,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(readonly) uint32_t number;
 /// In English, or a name.
 @property(readonly) NSString* title;
+/// Empty where it has no name.
+@property(readonly) NSString* city;
 @property(readonly) float metresAway;
 @property(readonly) NSArray<VWOptionRow*>* rows;
 

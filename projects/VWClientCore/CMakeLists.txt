@@ -45,7 +45,15 @@ add_library(VWClientCore
     src/Names/DisplayName.cpp
     src/Names/NameShelf.cpp
     src/Names/TagLook.cpp
+    src/Ownership/AreaOutline.cpp
+    src/Ownership/LandDesk.cpp
+    src/Ownership/LandNews.cpp
+    src/Ownership/Neighbours.cpp
+    src/Ownership/ParcelCuts.cpp
+    src/Ownership/PlanTiles.cpp
+    src/Ownership/RequestWords.cpp
     src/Options/HoldStill.cpp
+    src/Options/LandOptions.cpp
     src/Options/MapOptions.cpp
     src/Options/OptionBoard.cpp
     src/Options/OptionList.cpp
@@ -122,7 +130,16 @@ if(VW_BUILD_TESTS)
         tests/Names/DisplayNameTest.cpp
         tests/Names/NameShelfTest.cpp
         tests/Names/TagLookTest.cpp
+        tests/Ownership/AreaOutlineTest.cpp
+        tests/Ownership/LandDeskTest.cpp
+        tests/Ownership/LandNewsTest.cpp
+        tests/Ownership/OutlineWalkTest.cpp
+        tests/Ownership/LandBordersTest.cpp
+        tests/Ownership/NeighboursTest.cpp
+        tests/Ownership/ParcelCutsTest.cpp
+        tests/Ownership/RequestWordsTest.cpp
         tests/Options/HoldStillTest.cpp
+        tests/Options/LandOptionsTest.cpp
         tests/Options/MapOptionsTest.cpp
         tests/Options/OptionBoardTest.cpp
         tests/Options/OptionListTest.cpp

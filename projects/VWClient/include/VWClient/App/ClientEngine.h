@@ -68,6 +68,13 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 /// Puts the numbers on the buttons that open pages. Ask a few times a second.
 - (void)countWhatWaits;
 
+/// Calls `action`, on any thread, when the player chose to claim the city that they look at,
+/// which needs a name then. Set it before the world opens.
+- (void)onClaim:(void (^)(void))action NS_SWIFT_NAME(onClaim(_:));
+
+/// Asks the server for that city. The answer comes as a notice. Main thread only.
+- (void)claimWithName:(NSString*)name NS_SWIFT_NAME(claim(name:));
+
 /// While the menu is open the player does not walk.
 @property BOOL isMenuOpen;
 

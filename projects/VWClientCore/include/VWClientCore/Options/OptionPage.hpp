@@ -19,6 +19,8 @@ struct OptionPage {
     std::uint32_t number = 0;
     /// What it is that they are for, in English or a name.
     std::string title;
+    /// Empty where it has no name.
+    std::string city;
     float metres_away = 0.0F;
     std::vector<Row> rows;
 };

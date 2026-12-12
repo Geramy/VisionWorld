@@ -7,9 +7,12 @@ enum MenuPages {
         .friends,
         .settings,
         .moving,
+        .claim,
     ]
 
-    static var atTheEntrance: [MenuPage] { all.filter { !$0.isOnlyInWorld } }
+    static var listed: [MenuPage] { all.filter(\.isListed) }
+
+    static var atTheEntrance: [MenuPage] { listed.filter { !$0.isOnlyInWorld } }
 
     static func page(_ id: String) -> MenuPage? { all.first { $0.id == id } }
 }

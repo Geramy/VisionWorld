@@ -22,6 +22,7 @@
     if (self = [super init]) {
         _number = page.number;
         _title = @(page.title.c_str());
+        _city = @(page.city.c_str());
         _metresAway = page.metres_away;
         NSMutableArray<VWOptionRow*>* rows = [NSMutableArray array];
         for (const auto& row : page.rows) {
