@@ -24,11 +24,10 @@ add_custom_command(OUTPUT "${library}"
     VERBATIM)
 add_custom_target(VWFrameTimesShaders DEPENDS "${library}")
 
-add_executable(vw_frame_times src/main.mm src/Race/ShaderRace.mm
+add_executable(vw_frame_times src/main.mm src/Debug/StartupLog.mm src/Race/ShaderRace.mm
     "${client}/src/Avatar/FigureMesh.cpp"
     "${client}/src/Avatar/FigureShape.cpp"
     "${client}/src/Comfort/ComfortSettings.mm"
-    "${client}/src/Debug/StartupLog.mm"
     "${client}/src/Performance/RoutePicture.mm"
     "${client}/src/Performance/RouteTimer.mm"
     "${client}/src/Performance/Yardstick.mm"
