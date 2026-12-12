@@ -3,6 +3,7 @@
 #include <VWClientCore/Land/LandGround.hpp>
 #include <VWClientCore/Map/LandSurvey.hpp>
 #include <VWClientCore/Movement/Footing.hpp>
+#include <VWClientCore/Ownership/LandLink.hpp>
 #include <VWClientCore/World/AvatarSnapshot.hpp>
 #include <VWClientCore/World/PlayerStance.hpp>
 #include <VWClientCore/World/TravelLink.hpp>
@@ -108,6 +109,10 @@ public:
         corrections_taken_ = client_.correction_count();
         return offset_between(*start_, client_.own()->position());
     }
+
+    /// Passes on what the player asks about land, and what the server says about it. To be
+    /// called after each receive(), with a link whose begin_visit() was called.
+    void exchange_land(LandLink& link) { link.exchange_with(client_); }
 
     void leave() { client_.leave(); }
 

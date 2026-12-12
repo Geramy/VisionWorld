@@ -31,6 +31,7 @@ namespace vw::client {
 class KnownLand {
 public:
     using Areas = std::shared_ptr<const std::vector<land::OwnArea>>;
+    using Cities = std::map<land::CityPlace, std::shared_ptr<const land::CityPlan>>;
 
     void operator()(const packets::VWOwnLandPacket& packet);
     void operator()(const packets::VWCityPacket& packet);
@@ -60,6 +61,7 @@ public:
     /// Null for a place that the server has not told about, which it does for the city
     /// the player is in and the eight around it.
     [[nodiscard]] std::shared_ptr<const land::CityPlan> city_at(const land::CityPlace& place) const;
+    [[nodiscard]] const Cities& cities() const { return cities_; }
     /// Grows with every change to what city_at() returns.
     [[nodiscard]] std::uint64_t city_change_count() const { return city_changes_; }
 
@@ -103,7 +105,7 @@ private:
     /// The parts so far of a list that is still arriving.
     std::vector<land::OwnArea> arriving_;
     std::uint64_t own_land_changes_ = 0;
-    std::map<land::CityPlace, std::shared_ptr<const land::CityPlan>> cities_;
+    Cities cities_;
     std::uint64_t city_changes_ = 0;
     std::vector<land::OwnGroup> groups_;
     std::optional<packets::VWLandRightsPacket> rights_;
