@@ -20,6 +20,12 @@ add_library(VWNexusNet
     src/Identity/PersonSecret.cpp
     src/Identity/PersonSignature.cpp
     src/Identity/PublicKey.cpp
+    src/Keeper/KeeperClient.cpp
+    src/Keeper/KeeperRequest.cpp
+    src/Keeper/KeeperRights.cpp
+    src/Keeper/KeeperServer.cpp
+    src/Keeper/LocalSocket.cpp
+    src/Keeper/LocalTalk.cpp
     src/Net/DeviceDirectory.cpp
     src/Net/NetworkMemory.cpp
     src/Net/NexusDatagrams.cpp
@@ -76,6 +82,7 @@ if(VW_BUILD_TESTS)
         tests/Identity/PersonSecretTest.cpp
         tests/Identity/PersonSignatureTest.cpp
         tests/Identity/PublicKeyTest.cpp
+        tests/Keeper/KeeperServerTest.cpp
         tests/Net/DeviceDirectoryTest.cpp
         tests/Net/NetworkMemoryTest.cpp
         tests/Net/TunnelAddressTest.cpp
