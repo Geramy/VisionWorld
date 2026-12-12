@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Makes the people small and quick for the headset:
+  python3 tools/avatar/pack_people.py <folder with .glb files> <output>
+The output holds one .vwperson for each person and the textures that they share. Give
+the folder to CMake as VW_PEOPLE_DIR to put them into the app. The app never reads a
+.glb: what it would have to work out from one, such as how dark it is under a chin, is
+worked out here, once. Keep the originals for editing.
+Needs numpy and Pillow, and Xcode's TextureConverter.
+"""
+import argparse
+import sys
+from pathlib import Path
+
+sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "ground")]
+
+from definition import Definition  # noqa: E402
+from glb import Glb  # noqa: E402
+from packing.person_file import PersonFile  # noqa: E402
+from packing.person_mesh import CLOTH, HAIR, LEVELS, SKIN, WET, Reader  # noqa: E402
+from packing.shade import Skin, shade  # noqa: E402
+from packing.textures import Textures  # noqa: E402
+
+SURFACES = {SKIN: ("Head", "Body", "Tongue"), HAIR: ("Hair", "Beard", "Brows", "Lashes"), WET: ("Eyes", "Teeth")}
+
+
+def surface(name):
+    return next((kind for kind, starts in SURFACES.items() if name.startswith(starts)), CLOTH)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("people", type=Path)
+    parser.add_argument("output", type=Path)
+    options = parser.parse_args()
+    definition = Definition()
+    textures = Textures(options.output)
+    for file in sorted(options.people.glob("*.glb")):
+        reader = Reader(Glb(file.read_bytes()), definition, textures, surface)
+        meshes = [reader.level(number) for number in range(len(LEVELS))]
+        shade(meshes, Skin(definition, reader.places))
+        packed = PersonFile(reader.places, reader.materials, meshes).bytes()
+        (options.output / f"{file.stem}.vwperson").write_bytes(packed)
+        counts = [[len(triangles) for triangles in mesh.triangles] for mesh in meshes]
+        print(f"{file.stem}: {file.stat().st_size / 1e6:.2f} MB is now {len(packed) / 1e6:.2f} MB, triangles {counts}")
+    print(f"{len(textures.sizes)} textures: {textures.finish() / 1e6:.2f} MB, used {textures.uses} times")
+
+
+if __name__ == "__main__":
+    main()

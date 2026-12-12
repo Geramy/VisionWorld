@@ -1,4 +1,5 @@
 add_library(VWClientCore
+    src/Body/PersonFile.cpp
     src/Menu/HoldToOpen.cpp
     src/Menu/MenuState.cpp
     src/Menu/WindowKeeper.cpp
@@ -30,6 +31,7 @@ target_link_libraries(VWClientCore PUBLIC VW::Shared PRIVATE VW::CompilerOptions
 
 if(VW_BUILD_TESTS)
     add_executable(VWClientCoreTests
+        tests/Body/PersonFileTest.cpp
         tests/Menu/HoldToOpenTest.cpp
         tests/Menu/MenuStateTest.cpp
         tests/Menu/WindowKeeperTest.cpp

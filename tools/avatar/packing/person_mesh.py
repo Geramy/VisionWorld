@@ -1,0 +1,191 @@
+"""Puts all parts of one person together: a few levels, each with one list of points."""
+import io
+from dataclasses import dataclass, field
+
+import numpy as np
+from PIL import Image
+
+LEVELS = ("", "_LOD1", "_LOD2", "_LOD3")
+# How near each level is looked at, in metres. It decides how fine its pictures are.
+NEAREST = (1.0, 4.0, 12.0, 40.0)
+SOLID, CUT, SOFT = range(3)
+CLOTH, SKIN, HAIR, WET = range(4)  # As VWPersonSurfaceKind in PeopleShaderTypes.h.
+# Below this nothing is seen of a point of a see-through picture.
+UNSEEN = 0.04
+SMALLEST_MOVE = 0.0001
+# Strands of hair need finer pixels than cloth.
+STRANDS = 3.0
+
+
+@dataclass
+class Material:
+    color: str = ""
+    slope: str = ""
+    rough: float = 1.0
+    kind: int = 0
+
+
+@dataclass
+class Mesh:
+    points: np.ndarray
+    normals: np.ndarray
+    uvs: np.ndarray
+    bones: np.ndarray
+    weights: np.ndarray
+    tints: np.ndarray
+    materials: np.ndarray
+    triangles: list  # for SOLID, CUT and SOFT
+    moves: dict = field(default_factory=dict)  # face shape -> offsets of all points
+    shade: np.ndarray = None
+
+
+def numbers(glb, index):
+    found, width = glb.values(index)
+    found = np.array(found)
+    return found.reshape(-1, width) if width > 1 else found
+
+
+class Reader:
+    """`kinds` gives the number of a material by the start of its name."""
+
+    def __init__(self, glb, definition, textures, kinds):
+        self.glb, self.textures, self.kinds = glb, textures, kinds
+        self.shapes = list(definition.shapes)
+        order = {name: number for number, name in enumerate(definition.bones)}
+        nodes, skin = glb.list("nodes"), glb.list("skins")[0]
+        names = [nodes[joint]["name"] for joint in skin["joints"]]
+        if set(names) != set(order):
+            raise ValueError("The bones are not those of skeleton.json")
+        self.bone_of_joint = np.array([order[name] for name in names])
+        rest = np.linalg.inv(numbers(glb, skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1))
+        self.places = np.zeros((len(names), 3))
+        self.places[self.bone_of_joint] = rest[:, :3, 3]
+        self.materials = []
+
+    def level(self, number):
+        meshes = [self._part(node, number) for node in self.glb.list("nodes")
+                  if "mesh" in node and self._level_of(node["name"]) == number]
+        return joined([part for parts in meshes for part in parts])
+
+    @staticmethod
+    def _level_of(name):
+        return next(i for i in reversed(range(len(LEVELS))) if name.endswith(LEVELS[i]))
+
+    def _part(self, node, number):
+        mesh = self.glb.list("meshes")[node["mesh"]]
+        names = mesh.get("extras", {}).get("targetNames", [])
+        return [self._primitive(node["name"], part, names, number) for part in mesh["primitives"]]
+
+    def _primitive(self, name, part, shape_names, level):
+        glb, at = self.glb, part["attributes"]
+        points = numbers(glb, at["POSITION"]).astype(float)
+        triangles = numbers(glb, part["indices"]).astype(int).reshape(-1, 3)
+        uvs = numbers(glb, at["TEXCOORD_0"]).astype(float)
+        if uvs.min() < -0.01 or uvs.max() > 1.01:
+            raise ValueError(f"{name}: the picture repeats, which the app cannot draw")
+        uvs = uvs.clip(0, 1)
+        tints = np.ones((len(points), 3))
+        if "COLOR_0" in at:
+            tints = numbers(glb, at["COLOR_0"])[:, :3].astype(float).clip(0, 1)
+        record = glb.list("materials")[part["material"]]
+        picture = self._picture(record)
+        order = self._sorted(triangles, uvs, picture, record.get("alphaMode", "OPAQUE"), record.get("alphaCutoff", 0.5))
+        uvs, material = self._material(name, record, points, uvs, triangles, NEAREST[level])
+        tints = tints * record["pbrMetallicRoughness"].get("baseColorFactor", [1, 1, 1, 1])[:3]
+        moves = {}
+        for shape, target in zip(shape_names, part.get("targets", [])):
+            offsets = numbers(glb, target["POSITION"]).astype(float)
+            if np.abs(offsets).max() > SMALLEST_MOVE:
+                moves[self.shapes.index(shape)] = offsets
+        return Mesh(points, numbers(glb, at["NORMAL"]).astype(float), uvs,
+                    self.bone_of_joint[numbers(glb, at["JOINTS_0"]).astype(int)],
+                    numbers(glb, at["WEIGHTS_0"]).astype(float), tints,
+                    np.full(len(points), material), order, moves)
+
+    def _bytes(self, texture):
+        image = self.glb.list("images")[self.glb.list("textures")[texture["index"]]["source"]]
+        return self.glb.view(image["bufferView"])[0]
+
+    def _picture(self, record):
+        texture = record["pbrMetallicRoughness"].get("baseColorTexture")
+        if texture is None or record.get("alphaMode", "OPAQUE") == "OPAQUE":
+            return None
+        return np.asarray(Image.open(io.BytesIO(self._bytes(texture))).convert("RGBA"))[..., 3] / 255.0
+
+    @staticmethod
+    def _sorted(triangles, uvs, alpha, mode, cutoff):
+        """Only triangles with holes need the slow way, and fully clear ones none at all."""
+        if alpha is None:
+            return [triangles, triangles[:0], triangles[:0]]
+        steps = np.array([(a, b, 8 - a - b) for a in range(9) for b in range(9 - a)]) / 8
+        at = np.einsum("sk,tkd->tsd", steps, uvs[triangles])
+        high, wide = alpha.shape
+        seen = alpha[(at[..., 1] * high).astype(int).clip(0, high - 1), (at[..., 0] * wide).astype(int).clip(0, wide - 1)]
+        clear, whole = seen.max(axis=1) < UNSEEN, seen.min(axis=1) > max(cutoff, 0.9)
+        if mode == "BLEND":
+            return [triangles[:0], triangles[:0], triangles[~clear]]
+        return [triangles[whole], triangles[~whole & ~clear], triangles[:0]]
+
+    def _material(self, name, record, points, uvs, triangles, away):
+        surface = record["pbrMetallicRoughness"]
+        low, high = uvs.min(axis=0), uvs.max(axis=0)
+        metres = metres_of_picture(points, uvs, triangles) / away
+        found = Material(rough=surface.get("roughnessFactor", 1.0), kind=self.kinds(name))
+        moved = uvs
+        if "baseColorTexture" in surface:
+            picture = self._bytes(surface["baseColorTexture"])
+            see_through = record.get("alphaMode", "OPAQUE") != "OPAQUE"
+            if see_through:
+                picture = with_color_everywhere(picture)
+            file, first, last = self.textures.add(picture, "color", low, high,
+                                                  metres * (STRANDS if found.kind == HAIR else 1), see_through)
+            found.color, moved = file.removesuffix(".ktx"), (uvs - first) / (last - first)
+            if "normalTexture" in record:
+                # Cut the same way, so that both pictures share their uvs.
+                file, *_ = self.textures.add(self._bytes(record["normalTexture"]), "slope", low, high,
+                                             metres * 0.5, False)
+                found.slope = file.removesuffix(".ktx")
+        if found not in self.materials:
+            self.materials.append(found)
+        return moved.clip(0, 1), self.materials.index(found)
+
+
+def metres_of_picture(points, uvs, triangles):
+    """How long one whole picture would be on the person."""
+    a, b = (points[triangles[:, side]] - points[triangles[:, 0]] for side in (1, 2))
+    u, v = (uvs[triangles[:, side]] - uvs[triangles[:, 0]] for side in (1, 2))
+    drawn = np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0])
+    return np.sqrt(np.linalg.norm(np.cross(a, b), axis=1).sum() / max(drawn.sum(), 1e-9))
+
+
+def with_color_everywhere(data):
+    """Gives clear pixels the color of what is near them. Otherwise theirs, which is often
+    black, gets into the edges as soon as the picture is made smaller."""
+    picture = np.asarray(Image.open(io.BytesIO(data)).convert("RGBA"), np.float32) / 255
+    steps = [np.dstack([picture[..., :3] * picture[..., 3:], picture[..., 3:]])]
+    while min(steps[-1].shape[:2]) > 1:
+        fine = steps[-1]
+        steps.append((fine[::2, ::2] + fine[1::2, ::2] + fine[::2, 1::2] + fine[1::2, 1::2]) / 4)
+    color = steps[-1][..., :3] / np.maximum(steps[-1][..., 3:], 1e-6)
+    for fine in reversed(steps[:-1]):
+        wide = color.repeat(2, axis=0).repeat(2, axis=1)
+        share = np.minimum(fine[..., 3:] * 4, 1)
+        color = fine[..., :3] / np.maximum(fine[..., 3:], 1e-6) * share + wide * (1 - share)
+    filled = np.dstack([color, picture[..., 3:]]).clip(0, 1) * 255 + 0.5
+    file = io.BytesIO()
+    Image.fromarray(filled.astype(np.uint8), "RGBA").save(file, "PNG")
+    return file.getvalue()
+
+
+def joined(parts):
+    """One mesh. Points that the face moves come first."""
+    parts = sorted(parts, key=lambda part: not part.moves)
+    firsts = np.cumsum([0] + [len(part.points) for part in parts])
+    shapes = sorted({shape for part in parts for shape in part.moves})
+    moves = {shape: np.vstack([part.moves.get(shape, np.zeros_like(part.points)) for part in parts])
+             for shape in shapes}
+    columns = ("points", "normals", "uvs", "bones", "weights", "tints", "materials")
+    together = {column: np.concatenate([getattr(part, column) for part in parts]) for column in columns}
+    triangles = [np.vstack([part.triangles[kind] + first for part, first in zip(parts, firsts)])
+                 for kind in (SOLID, CUT, SOFT)]
+    return Mesh(**together, triangles=triangles, moves=moves)
