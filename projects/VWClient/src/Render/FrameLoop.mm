@@ -150,6 +150,9 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     move_player(seconds);
     level_eyes(seconds);
     move_others(seconds);
+    if (const auto* weather = connection_.take_weather()) {
+        sky_.follow(*weather);
+    }
     sky_.advance(seconds);
 }
 

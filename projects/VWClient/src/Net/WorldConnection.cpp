@@ -73,6 +73,7 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
         std::this_thread::sleep_until(clock.next_step_at());
         const auto now = Clock::now();
         static_cast<void>(clock.take_due_steps(now));
+        ++polls;
 
         if (auto snapshot = visit.receive()) {
             report(ConnectionState::Connected, snapshot->avatars.size());
@@ -86,6 +87,12 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
         }
         if (const auto* view = map_views_.take()) {
             visit.show_map(*view);
+        }
+        // Not more often, or the clouds would tremble with every late message.
+        if (polls % kPollsPerSecond == 0) {
+            if (auto weather = visit.weather_at(now)) {
+                weathers_.publish(*std::move(weather));
+            }
         }
         if (const auto place = visit.take_correction()) {
             corrections_.publish(*place);
@@ -102,7 +109,7 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
         if (const auto* stance = stances_.take()) {
             stance_ = *stance;
         }
-        if (stance_ && ++polls % kPollsPerMove == 0) {
+        if (stance_ && polls % kPollsPerMove == 0) {
             visit.stand(*stance_, std::chrono::duration<float>(now - moved_at).count(),
                         milliseconds_between(started_at, now));
             moved_at = now;

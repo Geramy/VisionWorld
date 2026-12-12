@@ -150,5 +150,20 @@ TEST_F(WorldVisitTest, TellsOnceWhereTheServerPutThePlayer) {
     EXPECT_FALSE(visit_.take_correction());
 }
 
+TEST_F(WorldVisitTest, HasTheServersSky) {
+    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
+    static_cast<void>(visit_.receive());
+    EXPECT_FALSE(visit_.weather_at(std::chrono::steady_clock::now()));
+
+    CloudWeather weather;
+    weather.cover = 0.8F;
+    server_.send(kVisitor, packets::VWCloudWeatherPacket{5, weather});
+    server_.send(kVisitor, packets::VWAvatarsPacket{5, {{1, 0, kSpawn, {}, 0, 1}}});
+    static_cast<void>(visit_.receive());
+    const auto told = visit_.weather_at(std::chrono::steady_clock::now());
+    ASSERT_TRUE(told);
+    EXPECT_FLOAT_EQ(told->cover, 0.8F);
+}
+
 }  // namespace
 }  // namespace vw::client

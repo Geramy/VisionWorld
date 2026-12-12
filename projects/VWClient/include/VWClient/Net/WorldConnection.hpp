@@ -8,6 +8,7 @@
 #include <VWClientCore/Threads/LatestValue.hpp>
 #include <VWClientCore/World/AvatarSnapshot.hpp>
 #include <VWClientCore/World/PlayerStance.hpp>
+#include <VWShared/Weather/CloudWeather.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -38,6 +39,9 @@ public:
     void show_map(const std::optional<MapView>& view) { map_views_.publish(view); }
     /// The far land that has arrived for it. Null when nothing came since the last call.
     [[nodiscard]] const LandSurvey::Tiles* take_overview() { return overviews_.take(); }
+    /// The server's sky at about this moment. Null when it has not been heard of since
+    /// the last call.
+    [[nodiscard]] const CloudWeather* take_weather() { return weathers_.take(); }
     /// Where the server put the player. Null when it has not since the last call.
     [[nodiscard]] const wire::Vec3* take_correction() { return corrections_.take(); }
     /// `stance` is in the world.
@@ -57,6 +61,7 @@ private:
     LatestValue<LandSnapshot> lands_;
     LatestValue<std::optional<MapView>> map_views_;
     LatestValue<LandSurvey::Tiles> overviews_;
+    LatestValue<CloudWeather> weathers_;
     LatestValue<wire::Vec3> corrections_;
     LatestValue<PlayerStance> stances_;
     /// Only the network thread uses these.

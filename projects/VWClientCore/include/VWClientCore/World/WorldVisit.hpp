@@ -76,6 +76,11 @@ public:
         return survey_.tiles();
     }
 
+    /// The server's sky at this moment. Empty before it has described it.
+    [[nodiscard]] std::optional<CloudWeather> weather_at(TimePoint now) const {
+        return client_.weather_at(now);
+    }
+
     /// Where the server put the player, when it did not believe their moves. Empty
     /// when it has not since the last call.
     [[nodiscard]] std::optional<wire::Vec3> take_correction() {
