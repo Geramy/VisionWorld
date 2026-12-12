@@ -4,6 +4,7 @@ add_library(VWBot
     src/Behaviours/WanderBehaviour.cpp
     src/Crowd/BotReport.cpp
     src/Crowd/CrowdReport.cpp
+    src/Crowd/ElbowRoom.cpp
     src/Land/LandCheck.cpp
     src/Land/LandReport.cpp
     src/Weather/SkyCheck.cpp
@@ -20,6 +21,7 @@ if(VW_BUILD_TESTS)
         tests/Behaviours/AnyBehaviourTest.cpp
         tests/Crowd/BotReportTest.cpp
         tests/Crowd/BotTest.cpp
+        tests/Crowd/ElbowRoomTest.cpp
         tests/Land/LandCheckTest.cpp
         tests/Ownership/LandStoryTest.cpp
     )

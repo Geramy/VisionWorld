@@ -2,6 +2,7 @@
 
 #include <VWBot/Behaviours/AnyBehaviour.hpp>
 #include <VWBot/Crowd/BotReport.hpp>
+#include <VWBot/Crowd/ElbowRoom.hpp>
 #include <VWBot/Land/LandCheck.hpp>
 #include <VWClientCore/World/WorldClient.hpp>
 #include <VWShared/Core/TickClock.hpp>
@@ -16,6 +17,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace vw::bot {
 
@@ -57,7 +59,7 @@ public:
         total_age_ticks_ += client_.others().average_age_ticks();
         ++steps_in_world_;
         const auto running = std::chrono::duration_cast<std::chrono::milliseconds>(now - started_at_);
-        client_.move_by(along_the_ground(behaviour_.step(seconds), seconds), seconds,
+        client_.move_by(along_the_ground(next_step(seconds), seconds), seconds,
                         static_cast<std::uint32_t>(running.count()));
     }
 
@@ -88,6 +90,18 @@ private:
     static constexpr std::chrono::seconds kSettlingTime{1};
     /// Cliffs are so steep that climbing one at full speed looks like cheating.
     static constexpr float kClimbMetresPerSecond = 20.0F;
+
+    [[nodiscard]] wire::Vec3 next_step(float seconds) {
+        const auto step = behaviour_.step(seconds);
+        if (behaviour_.breaks_rules()) {
+            return step;
+        }
+        near_.clear();
+        for (const auto& [player, avatar] : client_.others().in_view()) {
+            near_.push_back(offset_between(client_.own()->position(), avatar.position()));
+        }
+        return ElbowRoom::around(step, near_);
+    }
 
     /// How far up a step goes, to the ground or to where a jump takes the bot. Empty
     /// without land.
@@ -125,6 +139,7 @@ private:
     client::WorldClient<Transport> client_;
     std::string name_;
     AnyBehaviour behaviour_;
+    std::vector<wire::Vec3> near_;
     TimePoint started_at_;
     TimePoint last_step_at_;
     TimePoint joined_at_{};
