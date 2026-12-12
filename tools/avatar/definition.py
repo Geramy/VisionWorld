@@ -1,0 +1,32 @@
+"""Reads skeleton.json, the only place where the skeleton is written down."""
+import json
+from pathlib import Path
+
+FILE = Path(__file__).with_name("skeleton.json")
+# In files, so that a point and a bone may share a name such as "neck".
+POINT_PREFIX = "point_"
+
+
+class Definition:
+    def __init__(self, path=FILE):
+        self.data = json.loads(Path(path).read_text(encoding="utf-8"))
+        self.bones = {bone["name"]: bone for bone in self.data["bones"]}
+        self.points = {point["name"]: point for point in self.data["points"]}
+        self.shapes = [shape["name"] for shape in self.data["faceShapes"]]
+        self.landmarks = {mark["name"]: mark for mark in self.data["landmarks"]}
+
+    def __getitem__(self, key):
+        return self.data[key]
+
+    def position(self, bone):
+        return self.bones[bone]["position"]
+
+    def ancestors(self, bone):
+        """From the parent up to the hips."""
+        found = []
+        while (bone := self.bones[bone]["parent"]) is not None:
+            found.append(bone)
+        return found
+
+    def drives(self, shape):
+        return [drive for drive in self.data["drives"] if drive["shape"] == shape]

@@ -1,0 +1,33 @@
+#pragma once
+
+#include <VWShared/Avatar/NamedTable.hpp>
+#include <VWShared/Avatar/SkeletonRecords.hpp>
+#include <VWSkeleton/SkeletonTables_generated.hpp>
+
+#include <span>
+
+namespace vw::avatar {
+
+/// The skeleton that every body shares; see docs/avatar/Skeleton.md. Names and their
+/// meaning never change. New ones only come at the end of a list.
+///
+///     Skeleton::kPoints.find("head_top")          // BodyPoint::HeadTop
+///     Skeleton::kPoints[BodyPoint::HeadTop].parent
+struct Skeleton {
+    static constexpr int kVersion = tables::kVersion;
+    static constexpr float kHeightMetres = tables::kHeightMetres;
+    /// Of the standard body. BodyProportions knows it for every other.
+    static constexpr float kEyeHeightMetres = tables::kEyeHeightMetres;
+
+    static constexpr auto kBones = named_table<Bone>(tables::kBones);
+    static constexpr auto kParts = named_table<BodyPart>(tables::kParts);
+    static constexpr auto kFaceShapes = named_table<FaceShape>(tables::kFaceShapes);
+    static constexpr auto kPoints = named_table<BodyPoint>(tables::kPoints);
+    static constexpr auto kSliders = named_table<LookSlider>(tables::kSliders);
+    static constexpr auto kSlots = named_table<LookSlot>(tables::kSlots);
+
+    static constexpr std::span kSliderLengths{tables::kSliderLengths};
+    static constexpr std::span kDrives{tables::kDrives};
+};
+
+}  // namespace vw::avatar

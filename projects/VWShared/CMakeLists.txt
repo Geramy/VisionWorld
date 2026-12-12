@@ -1,4 +1,6 @@
 add_library(VWShared
+    src/Avatar/AvatarLook.cpp
+    src/Avatar/BodyProportions.cpp
     src/Core/CommandLine.cpp
     src/Core/OpenFileLimit.cpp
     src/Core/StopSignal.cpp
@@ -37,11 +39,14 @@ add_library(VWShared
 )
 add_library(VW::Shared ALIAS VWShared)
 target_include_directories(VWShared PUBLIC include)
-target_link_libraries(VWShared PUBLIC VW::Schemas PRIVATE VW::CompilerOptions)
+target_link_libraries(VWShared PUBLIC VW::Schemas VW::Skeleton PRIVATE VW::CompilerOptions)
 target_compile_features(VWShared PUBLIC cxx_std_20)
 
 if(VW_BUILD_TESTS)
     add_executable(VWSharedTests
+        tests/Avatar/BodyPoseTest.cpp
+        tests/Avatar/BodyProportionsTest.cpp
+        tests/Avatar/SkeletonTest.cpp
         tests/Core/CommandLineTest.cpp
         tests/Core/TickClockTest.cpp
         tests/Core/WorldPositionTest.cpp

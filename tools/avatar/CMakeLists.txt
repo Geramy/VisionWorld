@@ -1,0 +1,21 @@
+# The C++ names and tables of the skeleton, as <VWSkeleton/Skeleton..._generated.hpp>.
+# Generated headers are never committed.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+set(vw_skeleton_root "${CMAKE_CURRENT_BINARY_DIR}/generated")
+set(vw_skeleton_headers
+    "${vw_skeleton_root}/VWSkeleton/SkeletonIds_generated.hpp"
+    "${vw_skeleton_root}/VWSkeleton/SkeletonTables_generated.hpp")
+add_custom_command(
+    OUTPUT ${vw_skeleton_headers}
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/generate_cpp.py"
+            "${vw_skeleton_root}/VWSkeleton"
+    DEPENDS generate_cpp.py definition.py skeleton.json
+    COMMENT "Generating the tables of the skeleton"
+    VERBATIM)
+
+add_custom_target(vw_skeleton_generate DEPENDS ${vw_skeleton_headers})
+add_library(vw_skeleton INTERFACE)
+add_library(VW::Skeleton ALIAS vw_skeleton)
+add_dependencies(vw_skeleton vw_skeleton_generate)
+target_include_directories(vw_skeleton INTERFACE "${vw_skeleton_root}")

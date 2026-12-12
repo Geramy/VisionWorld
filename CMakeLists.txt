@@ -27,6 +27,7 @@ if(VW_BUILD_TESTS)
 endif()
 
 add_subdirectory(schemas)
+add_subdirectory(tools/avatar)
 add_subdirectory(projects/VWShared)
 add_subdirectory(projects/VWClientCore)
 if(VW_NEXUS_SDK_DIR)
