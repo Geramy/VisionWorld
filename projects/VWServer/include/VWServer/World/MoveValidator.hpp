@@ -3,7 +3,7 @@
 #include <VWServer/World/PlayerSession.hpp>
 #include <VWServer/World/WorldRules.hpp>
 
-#include <chrono>
+#include <optional>
 
 namespace vw::server {
 
@@ -12,12 +12,14 @@ class MoveValidator {
 public:
     explicit MoveValidator(const WorldRules& rules) : rules_(rules) {}
 
-    [[nodiscard]] bool allows(const PlayerSession& session, const wire::Move& move,
-                              TimePoint now) const;
+    /// What is left of the player's travel budget after the move, in metres. Empty when
+    /// they could not have made it.
+    [[nodiscard]] std::optional<float> budget_after(const PlayerSession& session,
+                                                    const wire::Move& move, TimePoint now) const;
 
 private:
-    /// Standing still does not save up distance for a long jump.
-    static constexpr std::chrono::seconds kMaxCreditedTime{1};
+    /// Standing still saves up no more than this much travel.
+    static constexpr float kMaxSavedSeconds = 1.0F;
 
     WorldRules rules_;
 };

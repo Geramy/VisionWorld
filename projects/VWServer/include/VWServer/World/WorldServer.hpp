@@ -122,8 +122,8 @@ private:
             return;
         }
         session->heard_at(now);
-        if (move_validator_.allows(*session, packet.move(), now)) {
-            session->accept(packet.move(), now);
+        if (const auto budget = move_validator_.budget_after(*session, packet.move(), now)) {
+            session->accept(packet.move(), now, *budget);
         }
     }
 

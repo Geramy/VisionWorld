@@ -20,10 +20,11 @@ bool PlayerSession::is_newer(std::uint32_t sequence) const {
     return static_cast<std::int32_t>(sequence - avatar_.sequence()) > 0;
 }
 
-void PlayerSession::accept(const wire::Move& move, TimePoint now) {
+void PlayerSession::accept(const wire::Move& move, TimePoint now, float travel_budget) {
     avatar_ = {avatar_.player_id(), move.sequence(), move.position(),
                move.velocity(),     move.yaw(),      avatar_.scale()};
     last_moved_at_ = now;
+    travel_budget_ = travel_budget;
 }
 
 }  // namespace vw::server

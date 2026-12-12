@@ -3,21 +3,24 @@
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <algorithm>
+#include <chrono>
 
 namespace vw::server {
 
-bool MoveValidator::allows(const PlayerSession& session, const wire::Move& move,
-                           TimePoint now) const {
-    if (!session.is_newer(move.sequence())) {
-        return false;
+std::optional<float> MoveValidator::budget_after(const PlayerSession& session,
+                                                 const wire::Move& move, TimePoint now) const {
+    const auto scale = session.avatar().scale();
+    const auto speed = rules_.max_speed_mps * scale;
+    if (!session.is_newer(move.sequence()) || !(length(move.velocity()) <= speed)) {
+        return std::nullopt;
     }
 
-    const Duration credited = std::min<Duration>(now - session.last_moved_at(), kMaxCreditedTime);
-    const auto seconds = std::chrono::duration<float>(credited).count();
-    const auto scale = session.avatar().scale();
-    const auto allowed = (rules_.max_speed_mps * seconds + rules_.move_slack_metres) * scale;
+    const auto slack = rules_.move_slack_metres * scale;
+    const auto seconds = std::chrono::duration<float>(now - session.last_moved_at()).count();
+    const auto budget =
+        std::min(session.travel_budget() + speed * seconds, speed * kMaxSavedSeconds + slack);
     const auto distance = length(offset_between(session.avatar().position(), move.position()));
-    return distance <= allowed && length(move.velocity()) <= rules_.max_speed_mps * scale;
+    return distance <= budget ? std::optional{budget - distance} : std::nullopt;
 }
 
 }  // namespace vw::server

@@ -12,7 +12,7 @@ VISITS = [
     ("a mixed crowd", ["--count", "20", "--seconds", "10"], 0),
     ("a crowd that needs several packets", ["--count", "50", "--seconds", "10"], 0),
     ("travellers who need new land", ["--count", "10", "--seconds", "10", "--behaviour", "travel"], 0),
-    ("cheaters", ["--count", "3", "--seconds", "5", "--behaviour", "teleport"], 0),
+    ("cheaters", ["--count", "3", "--seconds", "10", "--behaviour", "teleport"], 0),
 ]
 
 

@@ -32,7 +32,11 @@ public:
     /// arrive late or twice.
     [[nodiscard]] bool is_newer(std::uint32_t sequence) const;
 
-    void accept(const wire::Move& move, TimePoint now);
+    /// How far the player could have gone at the time of the last move, in metres, beyond
+    /// where they went.
+    [[nodiscard]] float travel_budget() const { return travel_budget_; }
+
+    void accept(const wire::Move& move, TimePoint now, float travel_budget = 0.0F);
 
 private:
     PlayerId player_;
@@ -41,6 +45,7 @@ private:
     std::string display_name_;
     wire::AvatarState avatar_;
     TimePoint last_moved_at_;
+    float travel_budget_ = 0.0F;
     TimePoint last_heard_at_;
 };
 
