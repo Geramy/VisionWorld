@@ -6,7 +6,9 @@ struct EntranceView: View {
 
     @Environment(\.openImmersiveSpace) private var openImmersiveSpace
     @Environment(\.dismissImmersiveSpace) private var dismissImmersiveSpace
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @State private var window = UUID()
 
     // Remembered between launches.
     @AppStorage("DarkenEdges") private var darkensEdges = true
@@ -19,7 +21,10 @@ struct EntranceView: View {
         let walking = "Pinch with your \(walkingHand) hand and push it forward to walk where you look. Push further to run."
         return turnsWithOtherHand ? walking + " Pinch and drag sideways with your other hand to turn." : walking
     }
-    private var shouldEnter: Bool { entrance.entersByItself && scenePhase == .active }
+    private var isSpare: Bool { entrance.window != nil && entrance.window != window }
+    private var shouldEnter: Bool {
+        entrance.entersByItself && scenePhase == .active && entrance.window == window
+    }
 
     var body: some View {
         VStack(spacing: 24) {
@@ -60,6 +65,14 @@ struct EntranceView: View {
         .handlesGameControllerEvents(matching: .gamepad)
         .onChange(of: scenePhase, initial: true) {
             VWClientEngine.log("The window is \(scenePhase)")
+            if scenePhase == .active {
+                entrance.use(window: window)
+            }
+        }
+        .onChange(of: isSpare) {
+            if isSpare {
+                dismiss()
+            }
         }
         // The system refuses to open the world while nobody looks, so wait for that
         // and try again until it works.

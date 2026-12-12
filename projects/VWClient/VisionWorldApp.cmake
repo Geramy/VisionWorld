@@ -18,7 +18,10 @@ set_target_properties(VisionWorld PROPERTIES
     XCODE_GENERATE_SCHEME ON
     XCODE_ATTRIBUTE_CODE_SIGN_STYLE Automatic
     XCODE_ATTRIBUTE_CURRENT_PROJECT_VERSION 1
+    # So that crash reports can name our lines.
+    XCODE_ATTRIBUTE_DEBUG_INFORMATION_FORMAT dwarf-with-dsym
     XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "${VW_APPLE_TEAM}"
+    XCODE_ATTRIBUTE_GCC_GENERATE_DEBUGGING_SYMBOLS YES
     XCODE_ATTRIBUTE_INFOPLIST_FILE "${CMAKE_CURRENT_SOURCE_DIR}/resources/Info.plist"
     # CMake would name the headset's SDK here, which breaks simulator builds.
     XCODE_ATTRIBUTE_LIBRARY_SEARCH_PATHS "$(SDKROOT)/usr/lib/swift"

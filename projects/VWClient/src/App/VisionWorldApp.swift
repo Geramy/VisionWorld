@@ -6,8 +6,9 @@ struct VisionWorldApp: App {
     @State private var entrance = Entrance()
 
     var body: some Scene {
-        // One window, always new. Restored ones would each try to enter.
-        Window("Vision World", id: "Entrance") {
+        // The system may connect windows from earlier launches at any time. A Window
+        // would crash on the second one, so the entrance closes spare ones itself.
+        WindowGroup(id: "Entrance") {
             EntranceView(entrance: entrance)
         }
         .windowResizability(.contentSize)

@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import SwiftUI
 
@@ -12,8 +13,17 @@ final class Entrance {
     private(set) var stage = Stage.outside
     /// Why the world is not open, for the player.
     private(set) var problem: String?
+    /// The window that the player used last. Any other closes itself.
+    private(set) var window: UUID?
     /// Launch with "-EnterOnLaunch YES" to enter without a tap.
     private(set) var entersByItself = UserDefaults.standard.bool(forKey: "EnterOnLaunch")
+
+    func use(window: UUID) {
+        if self.window != nil, self.window != window {
+            VWClientEngine.log("Closing a spare window")
+        }
+        self.window = window
+    }
 
     func enter(_ open: OpenImmersiveSpaceAction) async {
         guard stage == .outside else { return }
