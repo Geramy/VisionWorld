@@ -36,8 +36,10 @@ public:
         const auto [peer, request, made] = found->second;
         waiting_.erase(found);
         using Packet = packets::VWLandAnswerPacket;
-        return Answer{peer, outcome ? Packet::done(request, made(*outcome))
-                                    : Packet::refused(request, outcome.refusal())};
+        if (!outcome) {
+            return Answer{peer, Packet::refused(request, outcome.refusal())};
+        }
+        return Answer{peer, Packet::done(request, made(*outcome))};
     }
 
 private:

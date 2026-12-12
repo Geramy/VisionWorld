@@ -93,7 +93,10 @@ void LandWriter::write_cities(const land::LandChanges& changes) {
 }
 
 void LandWriter::write(const land::LandArea& area) {
-    const auto buyer = area.offer ? area.offer->buyer : std::nullopt;
+    std::optional<land::LandOwner> buyer;
+    if (area.offer) {
+        buyer = area.offer->buyer;
+    }
     connection_.run(
         "INSERT INTO areas (area, city, owner_person, owner_group, tiles, is_road, offer_credits, "
         "offer_person, offer_group) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) "
