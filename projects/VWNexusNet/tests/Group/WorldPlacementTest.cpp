@@ -116,6 +116,11 @@ TEST_F(WorldPlacementTest, ADeviceThatNobodyNamedIsNoWorldServer) {
     EXPECT_EQ(seen_by(owner_).size(), 1U);
 }
 
+TEST_F(WorldPlacementTest, ARoundThatSeesNobodyIsNoGoodRound) {
+    owner_.client().disable_mesh();
+    EXPECT_THROW(static_cast<void>(keeper_.put_out()), std::runtime_error);
+}
+
 TEST_F(WorldPlacementTest, AServerStaysInItsPlaceWithoutTheKeeper) {
     const NexusSession::Device same{world_.identity, "world", directory_ / "world.json", 0,
                                     []() -> std::string { throw std::runtime_error("gone"); }};

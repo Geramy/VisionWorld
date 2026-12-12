@@ -51,6 +51,8 @@ database regularly.
   the only place in `worlds.txt`, so write its fingerprint into `bans.txt`; the log of
   the server shows it ("World server ..."). The keeper then removes it and gives the
   place to the new one.
+  If somebody broke into the world server, stop it before you write its fingerprint into
+  `bans.txt`, and start it again only on a clean machine.
   `identity.json` and `network.json` there belong together: if one is lost, remove both.
 
 Players who are banned and world servers that are no more go into `bans.txt`, one

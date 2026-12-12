@@ -3,6 +3,7 @@
 #include <VWNexusNet/Identity/OwnerCertificate.hpp>
 
 #include <algorithm>
+#include <stdexcept>
 #include <utility>
 
 namespace vw::nexus {
@@ -81,12 +82,16 @@ std::string GroupKeeper::certify_world(const PublicKey& device) {
 
 GroupKeeper::Round GroupKeeper::put_out() {
     const auto bans = BanList::read(options_.bans);
+    const auto placed = owner_.placed();
+    if (!placed) {
+        throw std::runtime_error("the network does not say who is in the group");
+    }
     Round round;
     auto removal = owner_.remove(bans);
     round.banned = std::move(removal.done);
     round.failed = std::move(removal.failed);
     worlds_.strike(bans);
-    for (const auto& device : owner_.placed().value_or(std::vector<GroupOwner::Placed>{})) {
+    for (const auto& device : *placed) {
         if (worlds_.has(device.key) || bans.has(device.key)) {
             continue;
         }

@@ -161,5 +161,21 @@ TEST_F(StrangerTest, WhoPassesTheQuestionOnGetsAnAnswerForThemselves) {
     EXPECT_NO_THROW(static_cast<void>(visit(player, world_, kTimeout)));
 }
 
+TEST_F(StrangerTest, WhoAsksTheServerTwiceIsOut) {
+    auto& player = player_in_group();
+    auto world = open_world();
+    const test::RunningServer serving{world};
+    auto link = visit(player, world_, kTimeout);
+    ASSERT_EQ(link.peer_count(), 1U);
+    auto answers = 0;
+    link.send(NexusTransport::kServer, packets::VWWorldQuestionPacket{WorldQuestion{}});
+    EXPECT_TRUE(eventually([&] {
+        link.poll([&](PeerId, packets::Channel, ByteView) { ++answers; });
+        return link.peer_count() == 0;
+    }));
+    EXPECT_EQ(answers, 0);
+    EXPECT_EQ(visit(player, world_, kTimeout).peer_count(), 1U) << "but may come again";
+}
+
 }  // namespace
 }  // namespace vw::nexus

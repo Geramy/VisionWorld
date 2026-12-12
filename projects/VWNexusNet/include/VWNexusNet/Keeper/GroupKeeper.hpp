@@ -49,7 +49,8 @@ public:
 
     /// Puts out everyone on the list of bans, which may change at any time, and so
     /// also a world server that is no more, and whoever took the place of one. Throws
-    /// std::runtime_error when the list cannot be read.
+    /// std::runtime_error when the list cannot be read or the network does
+    /// not say who is there.
     Round put_out();
 
 private:
