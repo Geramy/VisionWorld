@@ -41,9 +41,13 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 @property(readonly) BOOL isConnected;
 @property(readonly) NSInteger othersNearby;
 
-/// Calls `action`, on any thread, when the player asks to open or close the menu with its
-/// button. Set it before the world opens.
-- (void)onMenuAsked:(void (^)(void))action NS_SWIFT_NAME(onMenuAsked(_:));
+/// The names of all pages of the menu, as some have a button at the side of the view. Set it
+/// before the world opens.
+- (void)setMenuPages:(NSArray<NSString*>*)pages;
+
+/// Calls `action`, on any thread, when the player pinches one of those buttons, with the
+/// page that it opens or closes; "" is the first. Set it before the world opens.
+- (void)onMenuAsked:(void (^)(NSString* page))action NS_SWIFT_NAME(onMenuAsked(_:));
 
 /// While the menu is open the player does not walk.
 @property BOOL isMenuOpen;

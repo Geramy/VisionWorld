@@ -50,7 +50,7 @@ TEST_F(HudBoardTest, ThingsAtOnePointLineUpTheMostImportantFirst) {
 
 TEST_F(HudBoardTest, TheSystemAlwaysWins) {
     auto greedy = item("leave", HudPoint::Left, kLamp, 1'000);
-    greedy.half_height_metres = 0.12F;
+    greedy.half_height_metres = 0.16F;
     board_.put(greedy);
     ASSERT_TRUE(board_.place_of("leave", kLamp));
     EXPECT_FALSE(board_.place_of("leave")) << "not the system's";
@@ -114,9 +114,8 @@ TEST_F(HudBoardTest, NewLooksDoNotChangeTheOrder) {
     EXPECT_EQ(pitch_of("clock"), before);
 }
 
-TEST_F(HudBoardTest, TheMapFitsInEveryCornerTogetherWithTheMenusButton) {
+TEST_F(HudBoardTest, TheMapFitsInEveryCornerTogetherWithAClock) {
     constexpr auto kMap = MapLook::kRadiusMetres + MapLook::kMarkMetres;
-    constexpr auto kButton = MapLook::kButtonMetres;
     for (const auto point : {HudPoint::TopLeft, HudPoint::TopRight, HudPoint::BottomLeft,
                              HudPoint::BottomRight}) {
         board_.put({.name = "map",
@@ -124,13 +123,10 @@ TEST_F(HudBoardTest, TheMapFitsInEveryCornerTogetherWithTheMenusButton) {
                     .half_width_metres = kMap,
                     .half_height_metres = kMap,
                     .importance = 1});
-        board_.put({.name = "menu",
-                    .point = point,
-                    .half_width_metres = kButton,
-                    .half_height_metres = kButton,
-                    .always_shown = true});
+        board_.put(item("clock", point));
         ASSERT_TRUE(board_.place_of("map")) << HudPoints::name_of(point);
-        EXPECT_LT(std::abs(pitch_of("menu")), std::abs(pitch_of("map"))) << "nearer to the middle";
+        ASSERT_TRUE(board_.place_of("clock")) << HudPoints::name_of(point);
+        EXPECT_LT(std::abs(pitch_of("map")), std::abs(pitch_of("clock"))) << "nearer to the middle";
     }
 }
 

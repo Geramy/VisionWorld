@@ -14,7 +14,9 @@ add_library(VWClientCore
     src/Body/Trunk.cpp
     src/Menu/HoldToOpen.cpp
     src/Menu/MenuState.cpp
+    src/Menu/SideButtons.cpp
     src/Menu/WindowKeeper.cpp
+    src/Hud/ButtonGroup.cpp
     src/Hud/RoundButton.cpp
     src/Hud/HudBoard.cpp
     src/Map/HeldPlace.cpp
@@ -76,7 +78,9 @@ if(VW_BUILD_TESTS)
         tests/Body/PersonFileTest.cpp
         tests/Menu/HoldToOpenTest.cpp
         tests/Menu/MenuStateTest.cpp
+        tests/Menu/SideButtonsTest.cpp
         tests/Menu/WindowKeeperTest.cpp
+        tests/Hud/ButtonGroupTest.cpp
         tests/Hud/RoundButtonTest.cpp
         tests/Hud/HudBoardTest.cpp
         tests/Map/HeldPlaceTest.cpp

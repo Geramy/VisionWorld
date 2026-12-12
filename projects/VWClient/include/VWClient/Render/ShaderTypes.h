@@ -15,6 +15,7 @@ enum VWBufferIndex {
     VWBufferIndexHoldRing = 9,
     VWBufferIndexRoundButton = 10,
     VWBufferIndexFlatSpace = 11,
+    VWBufferIndexButtonSide = 12,
 };
 
 enum VWTextureIndex {
@@ -130,6 +131,8 @@ struct VWRoundButton {
     simd_float3 up;
     /// From 0 to 1, while a pinch is on it.
     float pressed;
+    /// The layer of the texture with its symbol.
+    unsigned int picture;
 };
 
 struct VWViewUniforms {

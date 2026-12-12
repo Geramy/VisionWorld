@@ -5,18 +5,19 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
 
 namespace vw::client {
 
-/// Pinches the menu button by itself, as the simulator has no hands. Launch with
-/// "-ScriptedButton 6" to do so every six seconds, with the hand that walks. In between,
-/// one pinch pulls away from it, which must neither open the menu nor walk.
+/// Pinches the buttons at the side by itself, as the simulator has no hands. Launch with
+/// "-ScriptedButton 6" to do so every six seconds, each button twice, to open and to close.
+/// In between, one pinch pulls away from it, which must do nothing.
 class ScriptedButton {
 public:
     explicit ScriptedButton(HandReader& hands);
 
     /// Moves on by one frame, before anyone reads the pinches.
-    void advance(float seconds, const std::optional<RoundTarget>& button);
+    void advance(float seconds, std::span<const std::optional<RoundTarget>> buttons);
 
 private:
     HandReader& hands_;

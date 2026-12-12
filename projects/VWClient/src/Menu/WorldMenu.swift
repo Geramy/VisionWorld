@@ -23,6 +23,10 @@ final class WorldMenu {
     func leaveWorld() { change { $0.leaveWorld() } }
     func toggle() { change { $0.toggle() } }
     func close() { change { $0.close() } }
+    /// Opens it at the page, or closes it when it is there already. "" is the first page.
+    func press(_ page: String) { change { $0.press(page) } }
+    /// Opens it at the page, with the first one behind.
+    func open(_ page: String) { change { $0.open(page) } }
 
     private func change(_ step: (VWMenuTrail) -> Void) {
         step(trail)

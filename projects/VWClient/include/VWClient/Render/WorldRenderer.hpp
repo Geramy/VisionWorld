@@ -5,11 +5,11 @@
 #include <VWClient/Hud/HoldRingPass.hpp>
 #include <VWClient/Hud/HudClock.hpp>
 #include <VWClient/Hud/PlayerHud.hpp>
+#include <VWClient/Hud/SideButtonsPass.hpp>
 #include <VWClient/Hud/SignPass.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Map/LargeMapPass.hpp>
 #include <VWClient/Map/MapPass.hpp>
-#include <VWClient/Menu/MenuButtonPass.hpp>
 #include <VWClient/Render/AvatarPass.hpp>
 #include <VWClient/Render/CloudPictures.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
@@ -39,11 +39,11 @@ public:
 
     /// The small map in the player's room, as last drawn.
     [[nodiscard]] std::optional<RoundTarget> small_map() const { return map_.target(hud_); }
-    [[nodiscard]] const HeadPose& head() const { return hud_.head(); }
-    /// The same for the menu's button.
-    [[nodiscard]] const std::optional<RoundTarget>& menu_button() const {
-        return menu_button_.target();
+    /// The same for the buttons at the side.
+    [[nodiscard]] std::span<const ButtonGroup::Place> side_buttons() const {
+        return side_buttons_.places();
     }
+    [[nodiscard]] const HeadPose& head() const { return hud_.head(); }
 
 private:
     [[nodiscard]] VWSceneUniforms make_uniforms(cp_drawable_t drawable,
@@ -71,7 +71,7 @@ private:
     HudClock clock_;
     SignPass clock_sign_;
     HoldRingPass hold_ring_;
-    MenuButtonPass menu_button_;
+    SideButtonsPass side_buttons_;
     FrameCapture capture_;
     std::chrono::steady_clock::time_point started_at_ = std::chrono::steady_clock::now();
 };

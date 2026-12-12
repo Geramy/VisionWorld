@@ -43,6 +43,14 @@ std::vector<std::string> strings_of(NSArray<NSString*>* names) {
     _state->close();
 }
 
+- (void)press:(NSString*)page {
+    _state->press(page.UTF8String);
+}
+
+- (void)open:(NSString*)page {
+    _state->open(page.UTF8String);
+}
+
 - (void)show:(NSArray<NSString*>*)trail {
     _state->show(strings_of(trail));
 }

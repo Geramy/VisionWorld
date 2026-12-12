@@ -29,17 +29,16 @@ struct HudSpots {
         return kAll[static_cast<std::size_t>(point)];
     }
 
-    /// The corners have room for the map and the menu's button, the upper ones also for
-    /// a clock.
+    /// The sides have room for four round buttons, and the corners for the map and a clock.
     static constexpr std::array<HudSpot, HudPoints::kCount> kAll{{
-        {17 * kDegree, 7 * kDegree, 1 * kDegree, 24 * kDegree},
+        {17 * kDegree, 7 * kDegree, 5.5F * kDegree, 24 * kDegree},
         {0, 9 * kDegree, 11 * kDegree, 24 * kDegree},
-        {-17 * kDegree, 7 * kDegree, 1 * kDegree, 24 * kDegree},
-        {19 * kDegree, 7 * kDegree, 0.9F * kDegree, -8 * kDegree},
-        {-19 * kDegree, 7 * kDegree, 0.9F * kDegree, -8 * kDegree},
-        {18 * kDegree, 7 * kDegree, -8.1F * kDegree, -27 * kDegree},
+        {-17 * kDegree, 7 * kDegree, 5.5F * kDegree, 24 * kDegree},
+        {17 * kDegree, 7 * kDegree, 5 * kDegree, -9 * kDegree},
+        {-17 * kDegree, 7 * kDegree, 5 * kDegree, -9 * kDegree},
+        {17 * kDegree, 7 * kDegree, -9.5F * kDegree, -28 * kDegree},
         {0, 10 * kDegree, -9 * kDegree, -24 * kDegree, 1.5F},
-        {-18 * kDegree, 7 * kDegree, -8.1F * kDegree, -27 * kDegree},
+        {-17 * kDegree, 7 * kDegree, -9.5F * kDegree, -28 * kDegree},
     }};
     /// Between two things at one point.
     static constexpr float kGap = 1 * kDegree;

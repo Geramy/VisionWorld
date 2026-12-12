@@ -14,6 +14,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)leaveWorld;
 - (void)toggle;
 - (void)close;
+- (void)press:(NSString*)page;
+- (void)open:(NSString*)page;
 - (void)show:(NSArray<NSString*>*)trail;
 
 @property(readonly) BOOL isOpen;

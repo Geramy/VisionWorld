@@ -27,17 +27,21 @@ ScriptedButton::ScriptedButton(HandReader& hands)
     : hands_(hands),
       every_seconds_([NSUserDefaults.standardUserDefaults floatForKey:@"ScriptedButton"]) {}
 
-void ScriptedButton::advance(float seconds, const std::optional<RoundTarget>& button) {
+void ScriptedButton::advance(float seconds, std::span<const std::optional<RoundTarget>> buttons) {
     constexpr float kQuickSeconds = 0.2F;
     constexpr float kPullSeconds = 1.0F;
     constexpr float kPullMetres = 0.25F;
-    if (every_seconds_ <= 0.0F || !button) {
+    if (every_seconds_ <= 0.0F || buttons.empty()) {
         return;
     }
     now_ += seconds;
     if (now_ >= every_seconds_) {
         now_ = 0.0F;
         ++round_;
+    }
+    const auto& button = buttons[round_ / 2 % buttons.size()];
+    if (!button) {
+        return;
     }
     const auto number = round_ * 2 + 1;
     const auto pulled = now_ - every_seconds_ / 2;

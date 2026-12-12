@@ -58,6 +58,9 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
             vw::avatar::Skeleton::kEyeHeightMetres);
         _sign_news = std::make_shared<vw::client::SignNews>();
         _travels = std::make_shared<vw::client::TravelLink>();
+        // For pictures of the dot, before there is anything to count.
+        const auto waiting = [NSUserDefaults.standardUserDefaults integerForKey:@"FriendsWaiting"];
+        _menu.counts.set("people", static_cast<std::uint32_t>(waiting));
     }
     return self;
 }
@@ -127,8 +130,15 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     return [self report].others_in_view;
 }
 
-- (void)onMenuAsked:(void (^)(void))action {
-    _menu.on_asked = action;
+- (void)setMenuPages:(NSArray<NSString*>*)pages {
+    _menu.pages.clear();
+    for (NSString* page in pages) {
+        _menu.pages.emplace_back(page.UTF8String);
+    }
+}
+
+- (void)onMenuAsked:(void (^)(NSString*))action {
+    _menu.on_asked = [action](std::string_view page) { action(@(std::string{page}.c_str())); };
 }
 
 - (void)setIsMenuOpen:(BOOL)isMenuOpen {

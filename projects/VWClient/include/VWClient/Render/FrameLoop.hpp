@@ -10,7 +10,7 @@
 #include <VWClient/Land/LandLoader.hpp>
 #include <VWClient/Land/WorldGround.hpp>
 #include <VWClient/Map/MapDesk.hpp>
-#include <VWClient/Menu/MenuButton.hpp>
+#include <VWClient/Menu/SideMenu.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Render/WorldRenderer.hpp>
 #include <VWClient/Weather/CloudView.hpp>
@@ -61,7 +61,7 @@ private:
     MapDesk maps_;
     EyeLevel& eye_level_;
     const MenuLink& menu_;
-    MenuButton menu_button_;
+    SideMenu side_menu_;
     ScriptedButton scripted_button_;
     ScriptedWalk script_;
     MotionLog motion_;

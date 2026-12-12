@@ -2,8 +2,8 @@
 
 #include <VWClient/Map/MapSettings.hpp>
 
-#include <span>
 #include <utility>
+#include <vector>
 
 namespace vw::client {
 
@@ -11,11 +11,12 @@ MapDesk::MapDesk(HandReader& hands, WorldConnection& connection)
     : hands_(hands), connection_(connection), script_(hands), mark_(MapSettings::mark()) {}
 
 void MapDesk::update(const std::optional<RoundTarget>& small,
-                     const std::optional<RoundTarget>& menu, const Player& player, float seconds) {
+                     std::span<const std::optional<RoundTarget>> buttons, const Player& player,
+                     float seconds) {
     player_ = player;
     held_.reset();
     script_.advance(seconds, small, map_, player.head);
-    update_small(small, menu, seconds);
+    update_small(small, buttons, seconds);
     map_.update(hands_.claims(), seconds);
     if (const auto spot = map_.take_held_spot()) {
         held_ = HeldPlace::on_large(map_.target(), *spot, *map_.view(), mark_);
@@ -26,8 +27,13 @@ void MapDesk::update(const std::optional<RoundTarget>& small,
 }
 
 void MapDesk::update_small(const std::optional<RoundTarget>& small,
-                           const std::optional<RoundTarget>& menu, float seconds) {
-    const auto neighbours = menu ? std::span{&*menu, 1} : std::span<const RoundTarget>{};
+                           std::span<const std::optional<RoundTarget>> buttons, float seconds) {
+    std::vector<RoundTarget> neighbours;
+    for (const auto& button : buttons) {
+        if (button) {
+            neighbours.push_back(*button);
+        }
+    }
     switch (button_.update(hands_.claims(), small, seconds, neighbours)) {
         case RoundButton::Press::Quick:
             MapSettings::set_folded(!MapSettings::is_folded());

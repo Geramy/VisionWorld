@@ -34,8 +34,9 @@ final class Entrance {
     init() {
         sign = TroubleSign(engine: engine)
         controller = ControllerMenuButton { [weak self] in self?.toggleMenu() }
-        engine.onMenuAsked { [weak self] in
-            Task { @MainActor in self?.toggleMenu() }
+        engine.setMenuPages(MenuPages.all.map(\.id))
+        engine.onMenuAsked { [weak self] page in
+            Task { @MainActor in self?.pressMenu(page) }
         }
         Task {
             while true {
@@ -61,13 +62,25 @@ final class Entrance {
         menuChanged()
     }
 
+    /// What a button at the side does.
+    func pressMenu(_ page: String) {
+        menu.press(page)
+        menuChanged()
+    }
+
+    func openMenu(_ page: String) {
+        menu.open(page)
+        menuChanged()
+    }
+
     func closeMenu() {
         menu.close()
         menuChanged()
     }
 
     private func menuChanged() {
-        VWClientEngine.log(menu.isOpen ? "The menu opens" : "The menu closes")
+        let page = menu.pages.last.map { " at \($0)" } ?? ""
+        VWClientEngine.log(menu.isOpen ? "The menu opens\(page)" : "The menu closes")
         showsMenu = showsMenu || menu.isOpen
         lookAfterThePlayer()
     }

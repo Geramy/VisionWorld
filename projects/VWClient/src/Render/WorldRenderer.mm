@@ -55,7 +55,7 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
             {.name = "trouble", .point = HudPoint::BottomCenter, .always_shown = true}, sign),
       clock_sign_(pipelines_, device, {.name = "clock", .point = HudPoint::TopLeft}, clock_.news()),
       hold_ring_(pipelines_),
-      menu_button_(pipelines_),
+      side_buttons_(pipelines_, device),
       capture_(device) {}
 
 void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment,
@@ -73,7 +73,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     hud_.begin_frame(room_from_head, shown_at(drawable));
     clock_.update();
     const MapMoment map_moment{moment, world_from_room, room_from_head, uniforms.ground_offset};
-    menu_button_.hang(hud_, moment.large_map.is_open());
+    side_buttons_.prepare(hud_, moment.buttons, moment.large_map.is_open());
     map_.prepare(commands, map_moment, terrain_, hud_);
     large_map_.prepare(commands, map_moment, terrain_, map_.land());
 
@@ -99,7 +99,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     large_map_.encode(encoder);
     use_space(encoder, FlatSpaces::view(drawable));
     map_.encode(encoder);
-    menu_button_.encode(encoder, hud_, moment.menu_button_pressed);
+    side_buttons_.encode(encoder, hud_, moment.buttons);
     clock_sign_.encode(encoder, hud_);
     sign_.encode(encoder, hud_);
     hold_ring_.encode(encoder, moment.hold, hud_);

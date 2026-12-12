@@ -9,47 +9,45 @@ struct RoundButtonFragment {
     float4 position [[position]];
     /// From the centre; 1 is the rim.
     float2 place;
+    float2 on_picture;
+    float pressed [[flat]];
+    uint picture [[flat]];
     uint layer [[render_target_array_index]];
     uint viewport [[viewport_array_index]];
 };
 
-vertex RoundButtonFragment round_button_vertex(uint id [[vertex_id]],
-                                               ushort view [[amplification_id]],
-                                               constant VWRoundButton& button
-                                               [[buffer(VWBufferIndexRoundButton)]],
-                                               constant VWFlatSpace& space [[buffer(VWBufferIndexFlatSpace)]]) {
-    // A little larger than the rim, for its soft edge.
-    const float2 place = (float2(id & 1, id >> 1) * 2.0 - 1.0) * 1.1;
+vertex RoundButtonFragment round_button_vertex(
+    uint id [[vertex_id]], uint instance [[instance_id]], ushort view [[amplification_id]],
+    constant VWRoundButton* buttons [[buffer(VWBufferIndexRoundButton)]],
+    constant float& half_side [[buffer(VWBufferIndexButtonSide)]],
+    constant VWFlatSpace& space [[buffer(VWBufferIndexFlatSpace)]]) {
+    constant auto& button = buttons[instance];
+    const float2 corner = float2(id & 1, id >> 1) * 2.0 - 1.0;
+    const float2 place = corner * half_side;
     const float size = mix(1.0, 0.88, button.pressed);
     const float3 at = button.centre + (button.right * place.x + button.up * place.y) * size;
-    return {on_screen(at, view, space), place, 0, 0};
-}
-
-/// Three lines, negative inside.
-static float distance_to_menu(float2 place) {
-    constexpr float kHalfLength = 0.40;
-    constexpr float kApart = 0.27;
-    constexpr float kHalfLine = 0.065;
-    const float nearest = clamp(round(place.y / kApart), -1.0, 1.0) * kApart;
-    const float2 offset = float2(max(abs(place.x) - kHalfLength, 0.0), place.y - nearest);
-    return length(offset) - kHalfLine;
+    return {on_screen(at, view, space), place, float2(0.5 + 0.5 * corner.x, 0.5 - 0.5 * corner.y),
+            button.pressed, button.picture, 0, 0};
 }
 
 fragment float4 round_button_fragment(RoundButtonFragment in [[stage_in]],
-                                      constant VWRoundButton& button
-                                      [[buffer(VWBufferIndexRoundButton)]]) {
+                                      texture2d_array<float> pictures [[texture(VWTextureIndexSign)]]) {
+    constexpr sampler smooth(filter::linear);
     constexpr float3 kDark = float3(0.012, 0.015, 0.02);
     constexpr float3 kPressed = float3(0.16, 0.18, 0.20);
     const float from_centre = length(in.place);
     const float pixel = fwidth(from_centre);
-    const float symbol = distance_to_menu(in.place);
-    const float drawn = 1.0 - smoothstep(-0.7 * pixel, 0.7 * pixel, symbol);
     const float rim = smoothstep(0.91 - pixel, 0.91 + pixel, from_centre);
-    const float3 disc = mix(mix(kDark, kPressed, button.pressed), float3(0.80), rim);
-    const float alpha = 1.0 - smoothstep(1.0 - pixel, 1.0 + pixel, from_centre);
+    const float3 disc = mix(mix(kDark, kPressed, in.pressed), float3(0.80), rim);
+    const float covered = 1.0 - smoothstep(1.0 - pixel, 1.0 + pixel, from_centre);
+
+    // The symbol and the number are already multiplied by their alpha.
+    const float4 picture = pictures.sample(smooth, in.on_picture, in.picture);
+    const float below = covered * (1.0 - picture.a);
+    const float alpha = picture.a + below;
     // Nothing there must not hide what is behind.
     if (alpha < 0.01) {
         discard_fragment();
     }
-    return float4(mix(disc, float3(0.95), drawn), alpha);
+    return float4((picture.rgb + disc * below) / alpha, alpha);
 }

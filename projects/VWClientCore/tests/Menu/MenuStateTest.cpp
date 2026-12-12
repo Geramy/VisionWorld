@@ -22,6 +22,57 @@ TEST(MenuStateTest, OpensAndClosesWithTheSameAction) {
     EXPECT_FALSE(menu.is_open());
 }
 
+TEST(MenuStateTest, AButtonOpensItsPageAndClosesItAgain) {
+    auto menu = in_world();
+    menu.press("people");
+    EXPECT_TRUE(menu.is_open());
+    EXPECT_EQ(menu.trail(), Trail{"people"});
+    menu.press("settings");
+    EXPECT_EQ(menu.trail(), Trail{"settings"}) << "another button goes to its own page";
+    menu.press("settings");
+    EXPECT_FALSE(menu.is_open());
+    menu.press("");
+    EXPECT_TRUE(menu.is_open());
+    EXPECT_TRUE(menu.trail().empty());
+    menu.press("");
+    EXPECT_FALSE(menu.is_open());
+}
+
+TEST(MenuStateTest, AButtonAlsoClosesWhatThePlayerWentToThemselves) {
+    auto menu = in_world();
+    menu.press("");
+    menu.show({"people"});
+    menu.press("people");
+    EXPECT_FALSE(menu.is_open());
+
+    menu.press("settings");
+    menu.show({"settings", "moving"});
+    menu.press("settings");
+    EXPECT_FALSE(menu.is_open()) << "also from further in";
+
+    menu.press("people");
+    menu.show({});
+    menu.press("");
+    EXPECT_FALSE(menu.is_open()) << "the first page was there already";
+}
+
+TEST(MenuStateTest, OpeningAPageTwiceLeavesItOpen) {
+    auto menu = in_world();
+    menu.open("people");
+    menu.open("people");
+    EXPECT_TRUE(menu.is_open());
+    EXPECT_EQ(menu.trail(), Trail{"people"});
+}
+
+TEST(MenuStateTest, APageThatDoesNotExistDoesNotOpen) {
+    auto menu = in_world();
+    menu.press("shop");
+    EXPECT_FALSE(menu.is_open());
+    menu.leave_world();
+    menu.press("people");
+    EXPECT_FALSE(menu.is_open()) << "only in the world";
+}
+
 TEST(MenuStateTest, DoesNotOpenOutsideTheWorld) {
     MenuState menu{{"settings"}};
     menu.toggle();

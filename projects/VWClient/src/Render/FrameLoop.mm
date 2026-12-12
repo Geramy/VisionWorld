@@ -32,7 +32,7 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
       maps_(hands, connection),
       eye_level_(eye_level),
       menu_(menu),
-      menu_button_(hands, menu),
+      side_menu_(hands, menu),
       scripted_button_(hands),
       script_(hands, head_),
       motion_(hands),
@@ -116,7 +116,7 @@ bool FrameLoop::draw(cp_frame_t frame) {
     WorldMoment moment{room, edges_.amount(), others_.poses(), ground_,
                        CloudView::of(sky_, whereabouts_.origin()), whereabouts_.origin(),
                        whereabouts_.journey().darkness(), maps_.moment(), maps_.ring(),
-                       menu_button_.pressed()};
+                       side_menu_.looks()};
     if (!meter_.shows_people()) {
         moment.others = {};
     }
@@ -143,9 +143,9 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
         shown_at_ > 0.0 ? static_cast<float>(std::max(shown_at - shown_at_, 0.0)) : 0.0F;
     shown_at_ = shown_at;
     script_.advance(seconds);
-    scripted_button_.advance(seconds, renderer_.menu_button());
+    scripted_button_.advance(seconds, renderer_.side_buttons());
     update_maps(seconds);
-    menu_button_.update(renderer_.menu_button(), renderer_.small_map(), seconds);
+    side_menu_.update(renderer_.side_buttons(), renderer_.small_map(), seconds);
     controls_.set_paused(menu_.is_open);
     change_land();
     travel(seconds);
@@ -188,7 +188,7 @@ void FrameLoop::travel(float seconds) {
 void FrameLoop::update_maps(float seconds) {
     if (const auto& in_room = head_.stance()) {
         const auto place = walker_.room().to_world(*in_room);
-        maps_.update(renderer_.small_map(), renderer_.menu_button(),
+        maps_.update(renderer_.small_map(), renderer_.side_buttons(),
                      {.head = renderer_.head(),
                       .here = moved_by(whereabouts_.origin(), {place.x, 0, place.z}),
                       .yaw = place.yaw},

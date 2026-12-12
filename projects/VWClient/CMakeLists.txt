@@ -18,11 +18,12 @@ add_library(VWClient STATIC
     src/Debug/ScriptedWalk.mm
     src/Debug/SmoothnessLog.mm
     src/Debug/StartupLog.mm
-    src/Hud/RoundButtonPass.mm
+    src/Hud/ButtonPictures.mm
     src/Hud/FlatSpaces.mm
     src/Hud/HoldRingPass.mm
     src/Hud/HudClock.mm
     src/Hud/PlayerHud.mm
+    src/Hud/SideButtonsPass.mm
     src/Hud/SignPass.mm
     src/Input/HandTracker.mm
     src/Input/HeadTracker.mm
@@ -31,9 +32,8 @@ add_library(VWClient STATIC
     src/Land/LandLoader.mm
     src/Land/WorldGround.mm
     src/Names/NameInk.mm
-    src/Menu/MenuButton.mm
-    src/Menu/MenuButtonPass.mm
     src/Menu/MenuTrail.mm
+    src/Menu/SideMenu.mm
     src/Menu/WindowKeeping.mm
     src/Map/MapDesk.mm
     src/Map/LargeMapPass.mm

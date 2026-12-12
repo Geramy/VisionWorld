@@ -109,10 +109,12 @@ jump, hop, or swing both hands up quickly while neither pinches; the second need
 permission to track hands, which the headset asks for. `-JumpByHopping NO` and
 `-JumpBySwinging NO` switch them off.
 
-Look at the round button with three lines, next to the map, and pinch to open the menu,
-and again to close it. Its settings change how moving feels and hide the map. On a game
-controller the left stick walks and the right one turns, and the menu button opens the
-menu. The simulator has no hands to pinch with, so `-ScriptedWalk YES` plays a walk down
+The round buttons at the left of the view open the menu at a page, and the same button
+closes it: look at one and pinch. The first, with three lines, opens the first page. A
+button is there when its page is; `SideButtons` names them all. `-ButtonsOnRight YES`
+puts them at the other side, and `-FriendsWaiting 3` shows how a button tells a number.
+The menu's settings change how moving feels and hide the map. On a game controller the
+left stick walks and the right one turns, and the menu button opens the menu. The simulator has no hands to pinch with, so `-ScriptedWalk YES` plays a walk down
 the hill. With `-LogMotion YES` the app writes to `motion.csv` in its Documents folder,
 for each frame, where hand and head were and how far the player moved.
 
@@ -120,7 +122,7 @@ A small round map stays in the upper right of the view. It shows 160 m of land a
 the player with the direction of their head up, and the people nearby. `-ShowMap NO` hides it.
 Look at it and pinch to fold it to a small button, and again to unfold it. The
 simulator has no hands for this and for the large map, so `-ScriptedMap YES` plays it all.
-`-MapPoint top_left` puts it into another corner of the view, as `HudPoints` names them; `-ShowClock YES` adds the time, and `-ShowHud NO` hides all but warnings and the menu button.
+`-MapPoint top_left` puts it into another corner of the view, as `HudPoints` names them; `-ShowClock YES` adds the time, and `-ShowHud NO` hides all but warnings and the menu's button.
 The same is in the settings.
 
 Pinch the small map and hold to open a large one in front of you. Pull the land with one
@@ -137,8 +139,8 @@ The entrance window closes in the world and comes back afterwards. `-DrillVisits
 -DrillSeconds 3` enters and leaves ten times by itself, and with `-DrillEnding system`
 the system closes the world each time. `startup.log` then ends with "Drill: done".
 `-DrillMenu settings` also opens the menu at that page each time; `home` is the first
-page. `-ScriptedButton 6` pinches the menu's button every six seconds, and in between
-pulls away from it, which must do nothing.
+page. `-ScriptedButton 6` pinches a button at the side every six seconds, each one twice, and
+in between pulls away from it, which must do nothing.
 
 A new page for the menu is one file in `projects/VWClient/src/Pages` and one line in
 `MenuPages.swift`.

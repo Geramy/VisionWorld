@@ -38,7 +38,7 @@ private struct MovingPage: View {
             }
             Section("Open and close this menu") {
                 row(
-                    "Look at the round button with three lines, next to the map, and pinch.",
+                    "Look at the round button with three lines, at the side of your view, and pinch.",
                     symbol: "line.3.horizontal.circle")
             }
             Section("Game controller") {

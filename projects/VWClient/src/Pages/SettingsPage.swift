@@ -19,6 +19,7 @@ private struct SettingsPage: View {
     @AppStorage("ShowMap") private var showsMap = true
     /// One of the names in HudPoints.
     @AppStorage("MapPoint") private var mapPoint = "top_right"
+    @AppStorage("ButtonsOnRight") private var hasButtonsOnRight = false
     @AppStorage("ShowClock") private var showsClock = false
     @AppStorage("ShowHud") private var showsHud = true
 
@@ -72,11 +73,17 @@ private struct SettingsPage: View {
                 .disabled(!showsMap)
             }
             Section {
+                Toggle("Buttons on the right", isOn: $hasButtonsOnRight)
                 Toggle("Show the time", isOn: $showsClock)
                 Toggle("Show things in my view", isOn: $showsHud)
             } footer: {
-                Text("When this is off, the map, the time and everything else that comes along with your view is hidden. Warnings are always shown.")
+                Text("When this is off, the map, the time and everything else that comes along with your view is hidden. Warnings and the first button are always shown.")
             }
+        }
+        .onChange(of: hasButtonsOnRight) {
+            // The map takes the side that the buttons leave.
+            let height = mapPoint.hasPrefix("top") ? "top" : "bottom"
+            mapPoint = height + (hasButtonsOnRight ? "_left" : "_right")
         }
     }
 }

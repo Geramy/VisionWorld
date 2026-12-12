@@ -10,6 +10,7 @@
 #include <VWClientCore/Map/LargeMap.hpp>
 
 #include <optional>
+#include <span>
 
 namespace vw::client {
 
@@ -29,9 +30,10 @@ public:
     MapDesk(HandReader& hands, WorldConnection& connection);
 
     /// Call once a frame, before anyone else reads the pinches. `small` is the small map or
-    /// its button while there is one, and `menu` the menu's button next to it.
-    void update(const std::optional<RoundTarget>& small, const std::optional<RoundTarget>& menu,
-                const Player& player, float seconds);
+    /// its button while there is one, and `buttons` are other round ones near it.
+    void update(const std::optional<RoundTarget>& small,
+                std::span<const std::optional<RoundTarget>> buttons, const Player& player,
+                float seconds);
 
     /// For one frame. Takes the land that arrived since the last call.
     [[nodiscard]] LargeMapMoment moment() { return {map_, connection_.take_overview(), mark_}; }
@@ -50,7 +52,7 @@ public:
 
 private:
     void update_small(const std::optional<RoundTarget>& small,
-                      const std::optional<RoundTarget>& menu, float seconds);
+                      std::span<const std::optional<RoundTarget>> buttons, float seconds);
 
     HandReader& hands_;
     WorldConnection& connection_;
