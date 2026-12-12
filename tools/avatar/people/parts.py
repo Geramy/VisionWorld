@@ -18,6 +18,7 @@ class Part:
     shapes: dict = field(default_factory=dict)  # face shape -> offsets of all points
     numbers: np.ndarray = None  # the number of each point in the standard mesh
     colors: np.ndarray = None  # for parts without a picture
+    pieces: np.ndarray = None  # the part that each point came from, counted from 1
 
     def without_unused(self):
         used = np.unique([corner[0] for face in self.faces for corner in face])

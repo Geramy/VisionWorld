@@ -18,7 +18,14 @@ TILES = {"Head": (0, 0, 512), "Body": (512, 0, 512), "Clothes0": (0, 512, 512), 
          "Teeth": (896, 768, 64), "Eyes": (768, 896, 128), "Brows": (896, 896, 128)}
 
 
-def near(parts, wanted, seam):
+def seam_of(parts, ring):
+    """Where head and body meet."""
+    head = next(part for part in parts if part.name == "Head")
+    return head.points[np.isin(head.numbers, ring)]
+
+
+def near(parts, wanted, ring):
+    seam = seam_of(parts, ring)
     parts = [thin(part, NEAR_AT_MOST.get(part.name, count(part))) for part in parts]
     free = [part for part in parts if part.name == "Body" or part.name.startswith(("Clothes", "Hair", "Hat"))]
     allowed = shared_out(free, wanted - sum(count(part) for part in parts if part not in free), {"Body": 2})
@@ -26,22 +33,38 @@ def near(parts, wanted, seam):
             for part in parts]
 
 
-def further(parts, level, definition, pictures):
+def deeper(parts, over, below, margin, ring):
+    """Moves and cuts what lies under clothes."""
+    done, outer = [], []
+    for part in sorted(parts, key=lambda part: not part.name.startswith("Clothes")):
+        if part.name == "Body" or part.name.startswith("Clothes"):
+            part = cover(part, outer, over, below=below, margin=margin, kept=ring if part.name == "Body" else ())
+        done.append(part)
+        if part.name.startswith("Clothes"):
+            outer.append(part)
+    return sorted(done, key=lambda part: [other.name for other in parts].index(part.name))
+
+
+def further(parts, level, definition, pictures, ring):
     """One mesh with one picture."""
     worth = WORTH[level["name"]]
     used = [part for part in parts
             if part.name in worth or part.name.startswith(("Clothes", "Hair", "Hat"))]
-    if level["name"] in COARSE:
-        # Few triangles lie loosely on each other, so the skin goes deeper under the clothes.
-        clothes = [part for part in used if part.name.startswith("Clothes")]
-        used = [cover(part, clothes, 0.12, below=0.015, margin=0) if part.name == "Body" else part for part in used]
+    # Few triangles lie loosely on each other, so each layer goes deeper under the next.
+    used = deeper(used, *((0.12, 0.015, 0) if level["name"] in COARSE else (0.06, 0.012, 1)), ring)
     allowed = shared_out(used, level["triangles"] * 0.97, worth)
-    thinned = [thin(part, max(allowed[part.name], 12)) for part in used]
+    # Further away the arms need the triangles more than an exact seam at the neck.
+    seam = () if level["name"] in COARSE else seam_of(parts, ring)
+    thinned = [thin(part, max(allowed[part.name], 12), seam if part.name in ("Head", "Body") else ())
+               for part in used]
     size = level["texture"]
     look = np.zeros((1024, 1024, 4), np.float32)
     for part in used:
         paint_tile(look, part, pictures.get(part.name))
     merged = merge(thinned, "Person" + level["suffix"], used, level["shapeNames"])
+    names = [part.name for part in parts]
+    merged.pieces = np.concatenate([np.full(len(part.points), names.index(part.name) + 1)
+                                    for part in thinned])
     merged.weights = onto(merged.weights, definition, level["boneNames"])
     if not size:
         merged.colors = colors_at(look, merged)

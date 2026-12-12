@@ -4,9 +4,10 @@ import re
 import numpy as np
 
 from .assets import Material, load_fitted, load_material
+from .buttons import round_buttons
 from .figure import BODY_POINTS, Figures
 from .hanging import hair_weights, skirt_weights
-from .hems import even_edge, without_strip
+from .hems import even_edge, sewn, without_strip
 from .parts import Part, normals_of, split_at
 from .rest_pose import RestPose
 from .skinning import limited, load_weights
@@ -19,6 +20,8 @@ RELAXED = {"mouth/mouth-angles-up": 0.5, "faceunits/mouthSmileLeft": 0.16, "face
 # Some face units are so strong that they crease, others hardly show. Judged by eye.
 STRENGTHS = {"mouthSmile": 0.7, "browDown": 1.4, "noseSneer": 1.6, "cheekSquint": 1.5, "mouthStretch": 1.3,
              "mouthDimple": 1.4}
+# What cast.json may ask for, for a piece of clothing.
+REPAIRS = ("buttons", "hems", "sewn")
 SMALLEST_MOVE = 0.00005  # Metres; smaller ones cannot be seen.
 SKIN = Material(color=(0.8, 0.6, 0.5))
 
@@ -135,12 +138,16 @@ class Person:
         for shape, shaped in self.shaped.items():
             if shapes or (title == "Tongue" and shape == "tongueOut"):
                 moved[shape] = self.posing.move(fitted.place(shaped), weights) - points
-        uneven, faces = title in self.wishes.get("hems", ()), fitted.faces
-        if uneven:
+        faces, repairs = fitted.faces, [kind for kind in REPAIRS if title in self.wishes.get(kind, ())]
+        if "buttons" in repairs:
+            points, weights, faces = round_buttons(points, weights, faces)
+        if "hems" in repairs:
             faces = without_strip(points, faces)
             points = even_edge(points, faces)
+        if "sewn" in repairs:
+            points, weights, faces = sewn(points, weights, faces)
         part = Part(title, points, normals_of(points, faces), faces, fitted.uvs, weights, look, moved)
-        self.parts.append(part.without_unused() if uneven else part)
+        self.parts.append(part.without_unused() if repairs else part)
         return fitted
 
     def _material_file(self, folder, kind, name, variant):

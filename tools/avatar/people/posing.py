@@ -21,21 +21,26 @@ for _side, _sign in (("left", -1), ("right", 1)):
             STANDING[f"{_side}{_finger}{_part}"] = turn((0, 0, 1), _sign * _bend * _share)
 
 
-def apply(rig, turns, hips=(0, 0, 0), moves=None):
-    """`turns` maps bones to their turn against the parent, in the axes of the body, and
-    `moves` to how far they move."""
-    moves = moves or {}
-    placed = {}
-    for bone in rig.data.bones:
-        rest = TO_BLENDER.transposed() @ bone.head_local
-        own = turns.get(bone.name, Quaternion()).to_matrix()
-        if bone.parent:
-            parent_rest = TO_BLENDER.transposed() @ bone.parent.head_local
-            spot, whole = placed[bone.parent.name]
-            step = rest - parent_rest + moves.get(bone.name, Vector())
-            placed[bone.name] = (spot + whole @ step, whole @ own)
+def placed_bones(bones, turns, hips=(0, 0, 0), moves=None):
+    """Where each bone is and how it is turned, in the axes of the body. `bones` are (name,
+    place at rest, parent or None), parents first; `turns` maps bones to their turn against
+    the parent, and `moves` to how far they move."""
+    moves, rests, placed = moves or {}, {}, {}
+    for name, rest, parent in bones:
+        rests[name], own = rest, turns.get(name, Quaternion()).to_matrix()
+        if parent is None:
+            placed[name] = (rest + Vector(hips), own)
         else:
-            placed[bone.name] = (rest + Vector(hips), own)
+            spot, whole = placed[parent]
+            placed[name] = (spot + whole @ (rest - rests[parent] + moves.get(name, Vector())), whole @ own)
+    return placed
+
+
+def apply(rig, turns, hips=(0, 0, 0), moves=None):
+    """Puts the armature into the pose of placed_bones."""
+    placed = placed_bones([(bone.name, TO_BLENDER.transposed() @ bone.head_local, bone.parent and bone.parent.name)
+                           for bone in rig.data.bones], turns, hips, moves)
+    for bone in rig.data.bones:
         spot, whole = placed[bone.name]
         at = Matrix.Translation(TO_BLENDER @ spot) @ (TO_BLENDER @ whole @ TO_BLENDER.transposed()).to_4x4()
         rig.pose.bones[bone.name].matrix = (

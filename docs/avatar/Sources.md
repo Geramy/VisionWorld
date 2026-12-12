@@ -83,6 +83,8 @@ Blender --background --python tools/avatar/make_template.py -- <sources> <folder
 Blender --background --python tools/avatar/make_people.py -- <sources> <folder> [names]
 ```
 
+`people/cast.json` says who wears what, and `people/colors.json` which colours suit each piece. Some pieces need a repair, which `cast.json` asks for by the name of the part: `hems` evens out a ragged edge, `skirts` lets cloth hang between the legs, `sewn` closes a vent, and `buttons` makes square buttons round. Look at each new person with `check_openings.py` ([Checking.md](Checking.md)).
+
 The pictures of these guides:
 
 ```

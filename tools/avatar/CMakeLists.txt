@@ -27,3 +27,9 @@ add_test(NAME Avatar.CheckerSelfTest
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/check_avatar_test.py")
 add_test(NAME Avatar.GuidesAreUpToDate
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/guide_tables.py" --check)
+
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "visionOS")
+    add_executable(vw_write_steps EXCLUDE_FROM_ALL write_steps.cpp)
+    target_include_directories(vw_write_steps PRIVATE "${PROJECT_SOURCE_DIR}/projects/VWClientCore/tests/Body")
+    target_link_libraries(vw_write_steps PRIVATE VW::ClientCore)
+endif()

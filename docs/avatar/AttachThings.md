@@ -67,6 +67,14 @@ A shirt cannot hang on a point, because it bends with the arms. Clothes are mesh
 
 <!-- end -->
 
+Clothes can come in several colours. In the extras of the material, `vwColors` lists up to 8 of them, as red, green and blue between 0 and 4 in linear light. They multiply the picture, so the first one is `[1, 1, 1]`:
+
+```json
+"extras": {"vwColors": [[1, 1, 1], [0.4, 0.9, 1.6], [1.5, 0.75, 1.1]]}
+```
+
+The app picks one for each player. A simpler version that is one mesh has one material for everything. There each point says in `_PIECE`, as one unsigned byte, which piece it belongs to: 1 is the first material in the file that has `vwColors`, 2 the second, and 0 keeps its colour. One person has at most 8 such pieces.
+
 ## All points
 
 Places and directions are those of the standard body in the rest pose, in the axes of [Skeleton.md](Skeleton.md). On your body they lie on your skin, so move the empties there.

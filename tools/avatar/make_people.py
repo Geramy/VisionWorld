@@ -13,12 +13,14 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from definition import Definition  # noqa: E402
 from people.beard import beard_on  # noqa: E402
+from people.colors import NAME, number_pieces, pieces, suiting  # noqa: E402
 from people.covering import hair_over, layer  # noqa: E402
 from people.levels import further, near  # noqa: E402
 from people.person import Maker  # noqa: E402
-from people.pictures import Pictures, average, pixels_of  # noqa: E402
+from people.pictures import Pictures, average, pixels_of, save_pixels  # noqa: E402
 from people.places import Places  # noqa: E402
 from people.scene import Scene, add_material, clear, save_glb  # noqa: E402
+from people.sideburns import cut, sideburns  # noqa: E402
 from people.sources import Sources  # noqa: E402
 from people.thinning import count  # noqa: E402
 
@@ -38,7 +40,8 @@ def make(maker, places, wishes, folder):
     scene.add_points(places.on(person))
     pictures = Pictures(folder / "pictures" / wishes["name"])
     parts = layer(person.parts, maker.ring, [number for number, name in enumerate(maker.names)
-                                            if name.endswith(("UpperLeg", "LowerLeg"))])
+                                            if "skirts" in wishes and name.endswith(("UpperLeg", "LowerLeg"))],
+                  wishes.get("skirts", ()))
     materials, made_from = {}, {}
     for part in parts:
         look = part.material
@@ -52,20 +55,23 @@ def make(maker, places, wishes, folder):
             pictures.made[part.name] = pictures.made[next(name for name, m in made_from.items() if m == key)]
         made_from[part.name] = key
     shade_skin(parts, pictures, definition, wishes)
+    for name, piece in pieces(wishes).items():
+        if colors := suiting(piece, average(pictures.made[name])):
+            materials[made_from[name]][NAME] = colors
     pixels = {name: pixels_of(picture) for name, picture in pictures.made.items() if picture}
-    ring = [part.points[np.isin(part.numbers, maker.ring)] for part in parts if part.name == "Head"][0]
     levels = list(definition.levels())
-    detailed = near(parts, levels[0]["triangles"], ring)
+    detailed = near(parts, levels[0]["triangles"], maker.ring)
     for part in detailed:
         scene.add_part(part, materials[made_from[part.name]])
     sizes = [sum(count(part) for part in detailed)]
     for level in levels[1:]:
-        simple, look = further(parts, level, definition, pixels)
+        simple, look = further(parts, level, definition, pixels, maker.ring)
         picture = pictures.keep(simple.name, look) if look is not None else None
         scene.add_part(simple, add_material(simple.name, color_image=picture, cutoff=0.5 if picture else None,
                                             rough=0.7, thin=True))
         sizes.append(count(simple))
     save_glb(folder / f"{wishes['name']}.glb")
+    number_pieces(folder / f"{wishes['name']}.glb", [part.name for part in parts])
     print(wishes["name"], "triangles:", *sizes)
 
 
@@ -77,19 +83,24 @@ def shade_skin(parts, pictures, definition, wishes):
         pictures.shade(pictures.made["Head"], parts["Head"], beard_on(parts["Head"], definition.landmarks),
                        wishes["stubble"], grain=0.5)
     if "Hair" in parts:
-        hair = pixels_of(pictures.made["Hair"])
-        high, wide = hair.shape[:2]
-
         head = parts["Head"]
         at = {name: head.points[head.numbers == definition.landmarks[name]["point"]][0]
               for name in ("left_eye_outer", "left_ear")}
         cheeks = (head.points[:, 1] < at["left_eye_outer"][1]) & (head.points[:, 2] > at["left_ear"][2] + 0.012)
+        grown = np.zeros(len(head.points))
+        if wishes.get("sideburns"):
+            eye, ear = at["left_eye_outer"], at["left_ear"]
+            save_pixels(pictures.made["Hair"], cut(pixels_of(pictures.made["Hair"]), parts["Hair"],
+                                                   sideburns(parts["Hair"].points, eye, ear, 1)))
+            grown = sideburns(head.points, eye, ear, 0) * cheeks * 0.7
+        hair = pixels_of(pictures.made["Hair"])
+        high, wide = hair.shape[:2]
 
         def solid(uv):
             return hair[int(uv[1] * high) % high, int(uv[0] * wide) % wide, 3] > 0.5
 
-        pictures.shade(pictures.made["Head"], parts["Head"], hair_over(head, parts["Hair"], solid, cheeks),
-                       average(pictures.made["Hair"]))
+        pictures.shade(pictures.made["Head"], head, np.maximum(hair_over(head, parts["Hair"], solid, cheeks), grown),
+                       average(pictures.made["Hair"]), grain=0.35 if grown.any() else 0)
 
 
 def main():

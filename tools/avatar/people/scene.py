@@ -5,6 +5,8 @@ from mathutils import Matrix, Vector
 
 from definition import POINT_PREFIX
 
+from .colors import PIECE
+
 POINT_NUMBER = "_VWPOINT"
 ARMATURE = "VWSkeleton"
 
@@ -96,6 +98,9 @@ class Scene:
             colors = mesh.color_attributes.new(name="Color", type="BYTE_COLOR", domain="POINT")
             # Blender wants them as light, not as they look.
             colors.data.foreach_set("color_srgb", np.column_stack([part.colors, np.ones(len(part.colors))]).ravel())
+        if part.pieces is not None:
+            pieces = mesh.attributes.new(PIECE, "FLOAT", "POINT")
+            pieces.data.foreach_set("value", part.pieces.astype(float))
         mesh.polygons.foreach_set("use_smooth", np.ones(len(mesh.polygons), bool))
         mesh.normals_split_custom_set_from_vertices(to_blender(part.normals).tolist())
         mesh.materials.append(material)
@@ -163,5 +168,6 @@ def save_glb(path):
         filepath=str(path), export_format="GLB", export_yup=True, export_apply=False, export_animations=False,
         export_skins=True, export_def_bones=False, export_leaf_bone=False, export_influence_nb=4,
         export_morph=True, export_morph_normal=False, export_try_sparse_sk=True, export_attributes=True,
+        export_extras=True,
         export_vertex_color="ACTIVE", export_all_vertex_colors=False,
         export_image_format="AUTO", export_rest_position_armature=True, export_cameras=False, export_lights=False)

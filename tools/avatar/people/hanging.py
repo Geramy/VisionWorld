@@ -9,7 +9,7 @@ LEFT_BEHIND = 0.8  # How much of the longest hair stays with the shoulders.
 FRONT, BEHIND = 0.7, 0.2
 STILL = 0.15  # How much of the back of a skirt stays with the hips.
 # From the middle to this share of the distance between the legs, both legs pull.
-BAND = 1.6
+BAND = 0.6
 
 
 def smooth(value):

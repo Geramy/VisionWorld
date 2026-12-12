@@ -11,6 +11,18 @@ It needs only Python. It answers "fits the skeleton", or lists what is wrong and
 
 Fix the first problems first. Wrong units or a body that looks backwards cause others, which go away with them. The check looks at the file and not at the beauty: look at your body in some poses as well.
 
+## Clothes while moving
+
+A picture at rest does not show a knee that comes through a skirt. This check moves a finished person through walking, running, jumping, sitting and raised arms, and looks from twelve sides:
+
+```
+Blender --background --python tools/avatar/check_openings.py -- my_person.glb
+```
+
+It lists skin or lower cloth that comes out where clothes cover it at rest, and triangles of cloth that are pulled to more than 2.5 times their length. Each line names the place, the pose and the side, so you can look for yourself. The simpler versions are compared with the finest one, so for the far version many lines only mean a coarser outline.
+
+The steps come from the app itself. When the way people walk has changed, write them again with `vw_write_steps`; its source says how.
+
 ## All messages
 
 The dots stand for names and numbers from your file.

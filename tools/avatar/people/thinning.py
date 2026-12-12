@@ -3,9 +3,14 @@ import bpy
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
-from .parts import Part, barycentric, stiff
+from .parts import Part, barycentric, normals_of, stiff
 
 KEPT = "kept"
+# The two sides of a fold, or two legs, may lie closer together than points move. This much
+# further away, in metres, is better than a place that faces the other way.
+WRONG_WAY = 0.05
+# A normal that differs more from the new surface than this cosine would shade it wrongly.
+AGREE = 0.6
 STIFF = ("Teeth", "Eyes")
 
 
@@ -48,13 +53,23 @@ def thin(part, wanted, kept=()):
     return carried_over(part, points.reshape(-1, 3), faces, uvs.reshape(-1, 2))
 
 
+def closest_alike(tree, point, normal):
+    """The closest place that also faces about the same way."""
+    nearest = tree.find_nearest(point)
+    around = tree.find_nearest_range(point, nearest[3] + WRONG_WAY)
+    place, _, index, _ = min([nearest, *around],
+                             key=lambda found: found[3] + WRONG_WAY * (1 - found[1].dot(normal)) / 2)
+    return place, index
+
+
 def carried_over(part, points, faces, uvs):
     """Takes weights, shapes and normals from the closest place on the full mesh."""
     triangles = [[corner[0] for corner in triangle] for triangle in triangles_of(part.faces)]
     tree = BVHTree.FromPolygons(part.points.tolist(), triangles)
     corners, shares = [], []
-    for point in points:
-        place, _, index, _ = tree.find_nearest(point)
+    own = normals_of(points, faces)
+    for point, normal in zip(points, own):
+        place, index = closest_alike(tree, point, normal)
         corners.append(triangles[index])
         shares.append(np.clip(barycentric(np.array(place), part.points[triangles[index]]), 0, 1))
     corners, shares = np.array(corners), np.array(shares)
@@ -67,6 +82,8 @@ def carried_over(part, points, faces, uvs):
     least = np.sort(weights, axis=1)[:, -4][:, None]
     weights = np.where(weights >= np.maximum(least, 1e-3), weights, 0)
     normals = mixed(part.normals)
+    apart = np.einsum("ij,ij->i", normals, own) < AGREE * np.linalg.norm(normals, axis=1)
+    normals[apart] = own[apart]
     numbers = None
     if part.numbers is not None:
         # Only points that did not move keep their number.
