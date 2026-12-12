@@ -20,6 +20,12 @@ if(VW_NEXUS_SDK_DIR)
     include(libraries/nexus)
 endif()
 
+option(VW_LOOM "Compile the compute kernels written in Loom, which only the M5 runs" OFF)
+include(LoomKernels)
+if(VW_LOOM)
+    include(libraries/loom)
+endif()
+
 if(VW_BUILD_TESTS)
     enable_testing()
     include(libraries/googletest)
