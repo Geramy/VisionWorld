@@ -19,8 +19,11 @@ add_library(VWClient STATIC
     src/Debug/SmoothnessLog.mm
     src/Debug/StartupLog.mm
     src/Hud/RoundButtonPass.mm
+    src/Hud/FlatSpaces.mm
+    src/Hud/HoldRingPass.mm
     src/Hud/HudClock.mm
     src/Hud/PlayerHud.mm
+    src/Hud/SignPass.mm
     src/Input/HandTracker.mm
     src/Input/HeadTracker.mm
     src/Input/PlayerControls.mm
@@ -50,10 +53,8 @@ add_library(VWClient STATIC
     src/Render/NamePass.mm
     src/Render/GroundTextures.mm
     src/Render/LandPass.mm
-    src/Render/HoldRingPass.mm
     src/Render/PipelineFactory.mm
     src/Render/SceneUniformRing.mm
-    src/Render/SignPass.mm
     src/Render/SkyPass.mm
     src/Render/TerrainPass.mm
     src/Render/ViewBounds.cpp

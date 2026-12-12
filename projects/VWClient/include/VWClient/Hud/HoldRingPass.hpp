@@ -1,9 +1,8 @@
 #pragma once
 
+#include <VWClient/Hud/PlayerHud.hpp>
 #include <VWClient/Menu/HoldRing.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
-
-#include <simd/simd.h>
 
 namespace vw::client {
 
@@ -12,12 +11,13 @@ class HoldRingPass {
 public:
     explicit HoldRingPass(const PipelineFactory& factory);
 
-    void encode(id<MTLRenderCommandEncoder> encoder, const HoldRing& ring,
-                const simd_float4x4& room_from_head, const simd_float4x4& world_from_room) const;
+    void encode(id<MTLRenderCommandEncoder> encoder, const HoldRing& ring, const PlayerHud& hud);
 
 private:
     id<MTLRenderPipelineState> pipeline_;
     id<MTLDepthStencilState> depth_;
+    /// Where the player looked when it began, so that it stays there in their view.
+    std::optional<simd_float3> along_;
 };
 
 }  // namespace vw::client

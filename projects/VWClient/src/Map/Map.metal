@@ -1,9 +1,10 @@
-#include <VWClient/Map/MapShaderTypes.h>
-#include <VWClient/Render/ShaderTypes.h>
-
 #include <metal_stdlib>
 
 using namespace metal;
+
+#include <VWClient/Hud/FlatSpace.h>
+#include <VWClient/Map/MapShaderTypes.h>
+#include <VWClient/Render/ShaderTypes.h>
 
 struct MapDiscFragment {
     float4 position [[position]];
@@ -14,26 +15,16 @@ struct MapDiscFragment {
     uint viewport [[viewport_array_index]];
 };
 
-static float4 on_screen(float3 world, ushort view, constant VWMapDisc& disc,
-                        constant VWSceneUniforms& scene) {
-    float4 position = scene.views[view].projection_from_world * float4(world, 1.0);
-    if (disc.is_in_view) {
-        // Far away for the system, as in Sign.metal.
-        position.z = 0.0;
-    }
-    return position;
-}
-
 static float2 corner_of(uint id) {
     return float2(id & 1, id >> 1) * 2.0 - 1.0;
 }
 
 vertex MapDiscFragment map_disc_vertex(uint id [[vertex_id]], ushort view [[amplification_id]],
                                        constant VWMapDisc& disc [[buffer(VWMapBufferIndexDisc)]],
-                                       constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+                                       constant VWFlatSpace& space [[buffer(VWBufferIndexFlatSpace)]]) {
     // A little larger than the rim, for its soft edge.
     const float2 place = corner_of(id) * 1.06;
-    return {on_screen(disc.centre + disc.right * place.x + disc.up * place.y, view, disc, scene), place,
+    return {on_screen(disc.centre + disc.right * place.x + disc.up * place.y, view, space), place,
             disc.sheet_centre + disc.sheet_right * place.x + disc.sheet_up * place.y, 0, 0};
 }
 
@@ -84,7 +75,7 @@ vertex MapMarkFragment map_mark_vertex(uint id [[vertex_id]], uint instance [[in
                                        ushort view [[amplification_id]],
                                        constant VWMapDisc& disc [[buffer(VWMapBufferIndexDisc)]],
                                        constant VWMapMark* marks [[buffer(VWMapBufferIndexMarks)]],
-                                       constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+                                       constant VWFlatSpace& space [[buffer(VWBufferIndexFlatSpace)]]) {
     constant auto& mark = marks[instance];
     const float2 place = corner_of(id) * 1.1;
     const float2 up = mark.kind == VWMapMarkSelf ? disc.self_up : float2(0.0, 1.0);
@@ -92,8 +83,7 @@ vertex MapMarkFragment map_mark_vertex(uint id [[vertex_id]], uint instance [[in
     const float2 on_map = mark.place + (from_middle.x * float2(up.y, -up.x) + from_middle.y * up) * mark.size;
     // Just in front of the map, and later marks in front of earlier ones.
     const float3 to_viewer = normalize(cross(disc.right, disc.up)) * (0.002 + 0.00001 * float(instance));
-    return {on_screen(disc.centre + to_viewer + disc.right * on_map.x + disc.up * on_map.y, view, disc,
-                      scene),
+    return {on_screen(disc.centre + to_viewer + disc.right * on_map.x + disc.up * on_map.y, view, space),
             place, mark.kind, 0, 0};
 }
 

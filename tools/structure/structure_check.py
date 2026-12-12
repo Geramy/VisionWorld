@@ -8,6 +8,8 @@ from pathlib import Path
 MAX_LINES = 250
 SOURCE_SUFFIXES = {".hpp", ".cpp", ".h", ".mm", ".m", ".swift", ".metal"}
 PACKET_NAME = re.compile(r"^VW\w+Packet(Test)?$")
+# What comes from the place of the head in the world. Things in the view must not know it.
+WORLD_PLACE = re.compile(r"world_from_|projection_from_world|\bVWSceneUniforms\b|\bVWBufferIndexScene\b")
 CLASS_DEFINITION = re.compile(r"^class\s+(?:\[\[\w+\]\]\s+)?(\w+)[^;]*$")
 
 
@@ -32,6 +34,7 @@ class StructureCheck:
                 self._report(path, "needs a plain file name")
             area = path.relative_to(project).parts
             self._check_packet_category(path, area)
+            self._check_view(path, area, lines)
             if area[0] == "include":
                 self._check_header(project, path, area, lines)
             elif area[0] in ("src", "tests"):
@@ -58,6 +61,15 @@ class StructureCheck:
         folders = area[:-1]
         if len(folders) < 2 or folders[-2] != "Packets" or folders[-1] == "Core":
             self._report(path, "a packet must be in Packets/<Category>/")
+
+    def _check_view(self, path, area, lines):
+        """Holds for the Hud folders and for every shader that draws flat things."""
+        is_flat = any("Hud/FlatSpace.h>" in line for line in lines) and path.suffix == ".metal"
+        if "Hud" not in area and not is_flat:
+            return
+        for number, line in enumerate(lines, start=1):
+            if WORLD_PLACE.search(line):
+                self._report(path, f"line {number}: what hangs in the view must not follow the head in the world")
 
     def _check_source(self, path, area):
         if len(area) < 3 and path.stem != "main":

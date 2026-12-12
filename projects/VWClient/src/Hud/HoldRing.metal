@@ -1,8 +1,9 @@
-#include <VWClient/Render/ShaderTypes.h>
-
 #include <metal_stdlib>
 
 using namespace metal;
+
+#include <VWClient/Hud/FlatSpace.h>
+#include <VWClient/Render/ShaderTypes.h>
 
 struct HoldRingFragment {
     float4 position [[position]];
@@ -14,11 +15,10 @@ struct HoldRingFragment {
 
 vertex HoldRingFragment hold_ring_vertex(uint id [[vertex_id]], ushort view [[amplification_id]],
                                          constant VWHoldRing& ring [[buffer(VWBufferIndexHoldRing)]],
-                                         constant VWSceneUniforms& scene
-                                         [[buffer(VWBufferIndexScene)]]) {
+                                         constant VWFlatSpace& space [[buffer(VWBufferIndexFlatSpace)]]) {
     const float2 corner = float2(id & 1, id >> 1) * 2.0 - 1.0;
-    const float3 world = ring.centre + ring.right * corner.x + ring.up * corner.y;
-    return {scene.views[view].projection_from_world * float4(world, 1.0), corner, ring.progress, 0,
+    const float3 at = ring.centre + ring.right * corner.x + ring.up * corner.y;
+    return {on_screen(at, view, space), corner, ring.progress, 0,
             0};
 }
 

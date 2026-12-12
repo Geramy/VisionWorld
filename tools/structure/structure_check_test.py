@@ -42,6 +42,15 @@ class StructureCheckTest(unittest.TestCase):
     def test_rejects_files_outside_the_layout(self):
         self.assertIn("belongs", self.check("stuff/Parcel.cpp", "")[0])
 
+    def test_keeps_the_world_out_of_the_view(self):
+        moves = "auto place = simd_mul(world_from_head, spot);\n"
+        self.assertIn("follow the head", self.check("src/Hud/Clock.mm", moves)[0])
+        self.assertEqual(self.check("src/Land/Clock.mm", moves), [])
+        scene = "constant VWSceneUniforms& scene\n"
+        flat = "#include <Demo/Hud/FlatSpace.h>\n"
+        self.assertIn("line 2", self.check("src/Map/Map.metal", flat + scene)[0])
+        self.assertEqual(self.check("src/Map/MapLand.metal", scene), [])
+
 
 if __name__ == "__main__":
     unittest.main()

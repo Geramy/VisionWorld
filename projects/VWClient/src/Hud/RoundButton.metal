@@ -1,8 +1,9 @@
-#include <VWClient/Render/ShaderTypes.h>
-
 #include <metal_stdlib>
 
 using namespace metal;
+
+#include <VWClient/Hud/FlatSpace.h>
+#include <VWClient/Render/ShaderTypes.h>
 
 struct RoundButtonFragment {
     float4 position [[position]];
@@ -16,13 +17,12 @@ vertex RoundButtonFragment round_button_vertex(uint id [[vertex_id]],
                                                ushort view [[amplification_id]],
                                                constant VWRoundButton& button
                                                [[buffer(VWBufferIndexRoundButton)]],
-                                               constant VWSceneUniforms& scene
-                                               [[buffer(VWBufferIndexScene)]]) {
+                                               constant VWFlatSpace& space [[buffer(VWBufferIndexFlatSpace)]]) {
     // A little larger than the rim, for its soft edge.
     const float2 place = (float2(id & 1, id >> 1) * 2.0 - 1.0) * 1.1;
     const float size = mix(1.0, 0.88, button.pressed);
-    const float3 world = button.centre + (button.right * place.x + button.up * place.y) * size;
-    return {scene.views[view].projection_from_world * float4(world, 1.0), place, 0, 0};
+    const float3 at = button.centre + (button.right * place.x + button.up * place.y) * size;
+    return {on_screen(at, view, space), place, 0, 0};
 }
 
 /// Three lines, negative inside.

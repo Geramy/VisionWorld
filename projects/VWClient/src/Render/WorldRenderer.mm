@@ -1,5 +1,7 @@
 #include <VWClient/Render/WorldRenderer.hpp>
 
+#include <VWClient/Hud/FlatSpaces.hpp>
+
 #include <algorithm>
 #include <array>
 
@@ -25,6 +27,11 @@ std::size_t view_count(cp_drawable_t drawable) {
 double shown_at(cp_drawable_t drawable) {
     return cp_time_to_cf_time_interval(
         cp_frame_timing_get_presentation_time(cp_drawable_get_frame_timing(drawable)));
+}
+
+/// For all flat things that follow.
+void use_space(id<MTLRenderCommandEncoder> encoder, const VWFlatSpace& space) {
+    [encoder setVertexBytes:&space length:sizeof(space) atIndex:VWBufferIndexFlatSpace];
 }
 
 }  // namespace
@@ -63,7 +70,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     const auto uniforms = make_uniforms(drawable, world_from_head, moment);
     uniforms_.write(uniforms);
     clouds_.update(commands, uniforms.clouds);
-    hud_.begin_frame(room_from_head, world_from_room, shown_at(drawable));
+    hud_.begin_frame(room_from_head, shown_at(drawable));
     clock_.update();
     const MapMoment map_moment{moment, world_from_room, room_from_head, uniforms.ground_offset};
     menu_button_.hang(hud_, moment.large_map.is_open());
@@ -88,12 +95,14 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     names_.encode(encoder, avatars_.placed(), world_from_head, uniforms_.slot());
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
                        moment.edges_darkened, moment.darkness);
-    map_.encode(encoder);
+    use_space(encoder, FlatSpaces::room(drawable, room_from_head));
     large_map_.encode(encoder);
+    use_space(encoder, FlatSpaces::view(drawable));
+    map_.encode(encoder);
     menu_button_.encode(encoder, hud_, moment.menu_button_pressed);
     clock_sign_.encode(encoder, hud_);
     sign_.encode(encoder, hud_);
-    hold_ring_.encode(encoder, moment.hold, room_from_head, world_from_room);
+    hold_ring_.encode(encoder, moment.hold, hud_);
     [encoder endEncoding];
     capture_.encode(commands, drawable);
 

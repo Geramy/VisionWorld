@@ -28,7 +28,6 @@ MapPass::MapPass(const PipelineFactory& factory, id<MTLDevice> device)
       land_(device),
       folded_(MapSettings::is_folded() ? 1.0F : 0.0F) {
     disc_.self_up = {0, 1};
-    disc_.is_in_view = 1;
 }
 
 void MapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,

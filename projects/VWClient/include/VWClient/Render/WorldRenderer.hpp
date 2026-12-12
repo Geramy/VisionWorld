@@ -2,8 +2,10 @@
 
 #include <VWClient/Debug/FrameCapture.hpp>
 #include <VWClient/Debug/FrameMeter.hpp>
+#include <VWClient/Hud/HoldRingPass.hpp>
 #include <VWClient/Hud/HudClock.hpp>
 #include <VWClient/Hud/PlayerHud.hpp>
+#include <VWClient/Hud/SignPass.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Map/LargeMapPass.hpp>
 #include <VWClient/Map/MapPass.hpp>
@@ -14,10 +16,8 @@
 #include <VWClient/Render/GroundTextures.hpp>
 #include <VWClient/Render/LandPass.hpp>
 #include <VWClient/Render/NamePass.hpp>
-#include <VWClient/Render/HoldRingPass.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/SceneUniformRing.hpp>
-#include <VWClient/Render/SignPass.hpp>
 #include <VWClient/Render/SkyPass.hpp>
 #include <VWClient/Render/TerrainPass.hpp>
 #include <VWClient/Render/WaterPass.hpp>

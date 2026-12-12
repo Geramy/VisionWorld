@@ -1,4 +1,4 @@
-#include <VWClient/Render/SignPass.hpp>
+#include <VWClient/Hud/SignPass.hpp>
 
 #include <VWClient/Render/ShaderTypes.h>
 

@@ -28,7 +28,9 @@ projects/<Project>/tests/<Subject>/<Name>Test.cpp
 - a file is longer than 250 lines;
 - a header defines more than one class, or is not named after its class;
 - a packet is not in a `Packets/<Category>/` folder;
-- a file sits outside a subject folder, or has a name that is not a plain identifier.
+- a file sits outside a subject folder, or has a name that is not a plain identifier;
+- something in a `Hud` folder, or a shader that draws flat things, uses the place of the
+  head in the world. What is fixed in the view has a space of its own, `FlatSpaces::view`.
 
 When a class outgrows its file, split its responsibilities into smaller classes.
 Do not raise the limit.

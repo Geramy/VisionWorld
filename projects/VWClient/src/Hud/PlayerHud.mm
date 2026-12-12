@@ -22,42 +22,44 @@ HeadPose pose_of(const simd_float4x4& from_head) {
             std::asin(std::clamp(forward.y, -1.0F, 1.0F))};
 }
 
-ViewPlace place_in(const simd_float4x4& from_head, const HudPlace& place) {
-    return ViewPlace::at(from_head, place.yaw, place.pitch, place.metres);
-}
-
 }  // namespace
 
 PlayerHud::PlayerHud() {
     [NSUserDefaults.standardUserDefaults registerDefaults:@{kSetting : @YES}];
 }
 
-void PlayerHud::begin_frame(const simd_float4x4& room_from_head,
-                            const simd_float4x4& world_from_room, double shown_at) {
+void PlayerHud::begin_frame(const simd_float4x4& room_from_head, double shown_at) {
     constexpr double kLongestFrame = 0.1;
     const auto passed = shown_at - std::exchange(shown_at_, shown_at);
     seconds_ = static_cast<float>(std::clamp(passed, 0.0, kLongestFrame));
     room_from_head_ = room_from_head;
-    world_from_head_ = simd_mul(world_from_room, room_from_head);
     board_.show([NSUserDefaults.standardUserDefaults boolForKey:kSetting]);
     head_ = pose_of(room_from_head);
 }
 
 std::optional<ViewPlace> PlayerHud::place_of(std::string_view name, HudOwner owner) const {
     const auto place = board_.place_of(name, owner);
-    return place ? std::optional{place_in(world_from_head_, *place)} : std::nullopt;
+    return place ? std::optional{ViewPlace::at(place->yaw, place->pitch, place->metres)}
+                 : std::nullopt;
 }
 
 std::optional<RoundTarget> PlayerHud::target_of(std::string_view name, float radius,
                                                 HudOwner owner) const {
-    const auto place = board_.place_of(name, owner);
+    const auto place = place_of(name, owner);
     if (!place) {
         return std::nullopt;
     }
-    const auto in_room = place_in(room_from_head_, *place);
-    const auto plain = [](simd_float3 v) { return wire::Vec3{v.x, v.y, v.z}; };
-    return RoundTarget{plain(in_room.centre), plain(in_room.right * radius),
-                       plain(in_room.up * radius)};
+    const auto in_room = [&](simd_float3 v, float w) {
+        const auto moved = simd_mul(room_from_head_, simd_make_float4(v, w));
+        return wire::Vec3{moved.x, moved.y, moved.z};
+    };
+    return RoundTarget{in_room(place->centre, 1), in_room(place->right * radius, 0),
+                       in_room(place->up * radius, 0)};
+}
+
+simd_float3 PlayerHud::in_view(const wire::Vec3& direction) const {
+    const simd_float4 in_room{direction.x(), direction.y(), direction.z(), 0};
+    return simd_mul(simd_transpose(room_from_head_), in_room).xyz;
 }
 
 }  // namespace vw::client

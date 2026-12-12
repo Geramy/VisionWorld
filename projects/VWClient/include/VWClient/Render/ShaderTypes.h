@@ -14,6 +14,7 @@ enum VWBufferIndex {
     VWBufferIndexSign = 8,
     VWBufferIndexHoldRing = 9,
     VWBufferIndexRoundButton = 10,
+    VWBufferIndexFlatSpace = 11,
 };
 
 enum VWTextureIndex {
@@ -105,7 +106,7 @@ struct VWEdgeShade {
     float darkness;
 };
 
-/// A flat picture in the world, from its centre to its edges.
+/// A picture in the view, from its centre to its edges.
 struct VWSign {
     simd_float3 centre;
     simd_float3 right;
@@ -121,7 +122,7 @@ struct VWHoldRing {
     float progress;
 };
 
-/// A round button that hangs in the world.
+/// A round button in the view.
 struct VWRoundButton {
     simd_float3 centre;
     /// From the centre to the rim.

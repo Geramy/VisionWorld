@@ -1,7 +1,6 @@
 #pragma once
 
-// Shared by C++ and Metal, so both sides agree on every byte. The scene itself comes
-// in VWBufferIndexScene; see ShaderTypes.h.
+// Shared by C++ and Metal, so both sides agree on every byte. See also ShaderTypes.h.
 
 #include <simd/simd.h>
 
@@ -22,7 +21,7 @@ struct VWMapSheet {
     simd_float2 ground_offset;
 };
 
-/// The round map in the world.
+/// The round map, in the space of VWBufferIndexFlatSpace.
 struct VWMapDisc {
     simd_float3 centre;
     /// From the centre to the rim.
@@ -38,8 +37,6 @@ struct VWMapDisc {
     /// and where in its square the centre is.
     float squares;
     simd_float2 in_square;
-    /// Not 0 when it is fixed in the player's view and does not hang in their room.
-    unsigned int is_in_view;
 };
 
 /// A tile of the land overview, drawn from above.

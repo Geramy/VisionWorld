@@ -69,12 +69,10 @@ void LargeMapPass::draw_land(id<MTLCommandBuffer> commands, const MapMoment& mom
 void LargeMapPass::hang(const MapMoment& moment) {
     const auto& map = moment.world.large_map.map;
     const auto& view = *map.view();
-    const auto in_world = [&](const wire::Vec3& v, float w) {
-        return simd_mul(moment.world_from_room, simd_float4{v.x(), v.y(), v.z(), w}).xyz;
-    };
-    disc_.centre = in_world(map.target().centre, 1);
-    disc_.right = in_world(map.target().right, 0);
-    disc_.up = in_world(map.target().up, 0);
+    const auto vector = [](const wire::Vec3& v) { return simd_float3{v.x(), v.y(), v.z()}; };
+    disc_.centre = vector(map.target().centre);
+    disc_.right = vector(map.target().right);
+    disc_.up = vector(map.target().up);
     disc_.sheet_centre = {0.5F, 0.5F};
     disc_.sheet_right = {0.5F, 0.0F};
     disc_.sheet_up = {0.0F, -0.5F};

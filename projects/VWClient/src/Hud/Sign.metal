@@ -1,8 +1,9 @@
-#include <VWClient/Render/ShaderTypes.h>
-
 #include <metal_stdlib>
 
 using namespace metal;
+
+#include <VWClient/Hud/FlatSpace.h>
+#include <VWClient/Render/ShaderTypes.h>
 
 struct SignFragment {
     float4 position [[position]];
@@ -14,14 +15,10 @@ struct SignFragment {
 
 vertex SignFragment sign_vertex(uint id [[vertex_id]], ushort view [[amplification_id]],
                                 constant VWSign& sign [[buffer(VWBufferIndexSign)]],
-                                constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+                                constant VWFlatSpace& space [[buffer(VWBufferIndexFlatSpace)]]) {
     const float2 corner = float2(id & 1, id >> 1) * 2.0 - 1.0;
-    const float3 world = sign.centre + sign.right * corner.x + sign.up * corner.y;
-    float4 position = scene.views[view].projection_from_world * float4(world, 1.0);
-    // The system corrects each frame for how the head really moved, and shifts near things
-    // most. What is fixed in the view must stay, so it counts as far away.
-    position.z = 0.0;
-    return {position,
+    const float3 at = sign.centre + sign.right * corner.x + sign.up * corner.y;
+    return {on_screen(at, view, space),
             float2(0.5 + 0.5 * corner.x, 0.5 - 0.5 * corner.y), sign.opacity, 0, 0};
 }
 
