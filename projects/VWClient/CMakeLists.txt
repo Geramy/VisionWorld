@@ -50,6 +50,7 @@ add_library(VWClient STATIC
     src/Render/CloudPictures.mm
     src/Render/EdgeShadePass.mm
     src/Render/FrameLoop.mm
+    src/Render/GroundNoise.mm
     src/Render/NamePass.mm
     src/Render/GroundTextures.mm
     src/Render/LandPass.mm

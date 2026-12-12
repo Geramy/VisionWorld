@@ -22,6 +22,8 @@ enum VWTextureIndex {
     VWTextureIndexGroundColor = 0,
     VWTextureIndexGroundSlope = 1,
     VWTextureIndexSign = 8,
+    /// The first of VWGroundNoises. The simulator allows no place after 30.
+    VWTextureIndexGroundNoise = 9,
     /// The first of VWCloudPictures.
     VWTextureIndexClouds = 16,
 };
@@ -39,6 +41,16 @@ enum VWGround {
 
 /// After this the pattern of the ground repeats. It is the size of a sector.
 enum VWGroundPeriod { VWGroundPeriodMetres = 1024 };
+
+/// The noises of the ground that GroundNoise works out beforehand.
+enum VWGroundNoise {
+    VWGroundNoiseBroad = 0,
+    VWGroundNoiseWorn = 1,
+    VWGroundNoiseWornFine = 2,
+    /// Patches of tiles of level 0, followed by the levels up to the coarsest.
+    VWGroundNoisePatches = 3,
+    VWGroundNoises = 7,
+};
 
 struct VWTerrainVertex {
     simd_float3 position;

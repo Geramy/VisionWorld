@@ -29,6 +29,49 @@ inline GroundSight ground_sight(VWGround ground, int level) {
     return {ground == VWGroundGrass ? VWGroundWide : ground, 0.7};
 }
 
+/// The place of a pixel, in metres from the scene's origin, and how it changes from pixel
+/// to pixel. `offset` leads from the origin to where the pattern begins.
+struct GroundPlace {
+    float3 world;
+    float3 offset;
+    float3 across;
+    float3 down;
+};
+
+/// Tiles of one level, laid on the world seen along one of its axes.
+struct GroundSheet {
+    GroundSpot spot;
+    GroundPatches patches;
+};
+
+/// `right` and `up` are the axes of the sheet.
+inline GroundSheet ground_sheet(GroundTextures textures, GroundPlace place, int level, float3 right, float3 up) {
+    const float per_metre = metal::exp2(-3.0 * float(level)) / kGroundTileMetres;
+    const auto flat = [&](float3 v) { return float2(metal::dot(v, right), metal::dot(v, up)) * per_metre; };
+    // Whole tiles are left out, as large numbers cannot hold fine places.
+    return {{flat(place.world) + metal::fract(flat(place.offset)), flat(place.across), flat(place.down)},
+            ground_patches(textures.noise, level, flat(place.world + place.offset),
+                           float(VWGroundPeriodMetres) * per_metre)};
+}
+
+/// Sand, grass, soil and snow, which lie on the same sheets.
+inline GroundSurface soft_ground(GroundTextures textures, VWGround ground, thread const GroundSheet* sheets,
+                                 GroundLevels levels, float3 normal) {
+    GroundSurface surface{1.0, normal};
+#pragma clang loop unroll(full)
+    for (int i = 0; i < GroundLevels::kCount; ++i) {
+        const GroundSight sight = ground_sight(ground, levels.levels[i]);
+        const float share = levels.shares[i] * sight.strength;
+        if (share <= 0.0) {
+            continue;
+        }
+        const auto detail = read_ground(textures, sight.texture, sheets[i].spot, sheets[i].patches);
+        surface.color *= metal::mix(1.0, detail.color, share);
+        surface.normal += share * float3(detail.slope.x, 0.0, detail.slope.y);
+    }
+    return surface;
+}
+
 /// The world seen along one of its axes, so that textures do not stretch on cliffs.
 struct GroundView {
     float3 right;
@@ -36,39 +79,28 @@ struct GroundView {
     float share;
 };
 
-/// Colour and normal of one kind of ground at one place.
-inline GroundSurface ground_layer(GroundTextures textures, VWGround ground, float3 world, float3 offset,
-                                  float3 across, float3 down, float3 normal, GroundLevels levels) {
-    float3 facing = metal::abs(normal);
-    const bool is_steep_kind = ground == VWGroundRock;
+inline GroundSurface rock_ground(GroundTextures textures, GroundPlace place, GroundLevels levels, float3 normal) {
     // The largest part of a direction is never below 0.577, so one view always counts.
-    facing = is_steep_kind ? metal::max(facing - 0.55, 0.0) : float3(0, 1, 0);
+    float3 facing = metal::max(metal::abs(normal) - 0.55, 0.0);
     facing /= facing.x + facing.y + facing.z;
     const GroundView views[] = {{float3(1, 0, 0), float3(0, 0, 1), facing.y},
                                 {float3(0, 0, 1), float3(0, 1, 0), facing.x},
                                 {float3(1, 0, 0), float3(0, 1, 0), facing.z}};
     GroundSurface surface{1.0, normal};
+#pragma clang loop unroll(full)
     for (int i = 0; i < GroundLevels::kCount; ++i) {
-        const int level = levels.levels[i];
-        const GroundSight sight = ground_sight(ground, level);
-        const float share = levels.shares[i] * sight.strength;
+        const float share = levels.shares[i];
         if (share <= 0.0) {
             continue;
         }
-        const float per_metre = metal::exp2(-3.0 * float(level)) / kGroundTileMetres;
-        const float period = float(VWGroundPeriodMetres) * per_metre;
         float3 color = 0.0;
+#pragma clang loop unroll(full)
         for (const GroundView view : views) {
             if (view.share <= 0.0) {
                 continue;
             }
-            const auto flat = [&](float3 v) {
-                return float2(metal::dot(v, view.right), metal::dot(v, view.up)) * per_metre;
-            };
-            // Whole tiles are left out, as large numbers cannot hold fine places.
-            const GroundSpot spot{flat(world) + metal::fract(flat(offset)), flat(across), flat(down)};
-            const auto detail = read_ground(textures, sight.texture, spot,
-                                            ground_patches(flat(world + offset), period));
+            const auto sheet = ground_sheet(textures, place, levels.levels[i], view.right, view.up);
+            const auto detail = read_ground(textures, VWGroundRock, sheet.spot, sheet.patches);
             color += view.share * detail.color;
             surface.normal += share * view.share * (detail.slope.x * view.right + detail.slope.y * view.up);
         }
@@ -81,17 +113,29 @@ inline GroundSurface ground_layer(GroundTextures textures, VWGround ground, floa
 /// changes from pixel to pixel.
 inline GroundSurface ground_surface(GroundTextures textures, constant VWSceneUniforms& scene, float3 world,
                                     float3 across, float3 down, float3 normal, float distance) {
-    const float3 offset = float3(scene.ground_offset.x, 0.0, scene.ground_offset.y);
-    const GroundMix mixed = ground_mix(world.xz + scene.ground_offset, world.y - scene.sea_level, normal.y);
+    const GroundPlace place{world, float3(scene.ground_offset.x, 0.0, scene.ground_offset.y), across, down};
+    const GroundMix mixed =
+        ground_mix(textures.noise, world.xz + scene.ground_offset, world.y - scene.sea_level, normal.y);
     const GroundLevels levels = ground_levels(distance);
+    // Once for all soft kinds, as the patches cost more than everything else. Bare rock needs none.
+    GroundSheet sheets[GroundLevels::kCount];
+#pragma clang loop unroll(full)
+    for (int i = 0; i < GroundLevels::kCount; ++i) {
+        if (mixed.shares[3] < 1.0 && levels.shares[i] > 0.0) {
+            sheets[i] = ground_sheet(textures, place, levels.levels[i], float3(1, 0, 0), float3(0, 0, 1));
+        }
+    }
     GroundSurface surface{0.0, 0.0};
     float total = 0.0;
+#pragma clang loop unroll(full)
     for (int i = 0; i < GroundMix::kKinds; ++i) {
         const float share = metal::saturate(mixed.shares[i] * 1.04 - 0.02);
         if (share <= 0.0) {
             continue;
         }
-        const auto layer = ground_layer(textures, mixed.kinds[i], world, offset, across, down, normal, levels);
+        const auto layer = mixed.kinds[i] == VWGroundRock
+                               ? rock_ground(textures, place, levels, normal)
+                               : soft_ground(textures, mixed.kinds[i], sheets, levels, normal);
         // Blades and stones are bright and stick out, so they cover their neighbour first.
         const float brightness = metal::dot(layer.color, float3(0.33));
         const float weight = share * share * (0.02 + brightness * brightness);

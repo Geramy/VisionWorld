@@ -1,5 +1,7 @@
 #include <VWClient/Render/CloudPictures.hpp>
 
+#include <VWClient/Render/FillPicture.hpp>
+
 #include <cmath>
 
 namespace vw::client {
@@ -15,14 +17,6 @@ id<MTLTexture> make_texture(id<MTLDevice> device, std::uint32_t layer, std::uint
     descriptor.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
     descriptor.storageMode = MTLStorageModePrivate;
     return [device newTextureWithDescriptor:descriptor];
-}
-
-/// Whole groups only, as the simulator knows no others. Some threads fall outside.
-void fill(id<MTLComputeCommandEncoder> encoder, id<MTLTexture> picture) {
-    constexpr NSUInteger kGroup = 8;
-    const auto groups = [](NSUInteger pixels) { return (pixels + kGroup - 1) / kGroup; };
-    [encoder dispatchThreadgroups:MTLSizeMake(groups(picture.width), groups(picture.height), 1)
-            threadsPerThreadgroup:MTLSizeMake(kGroup, kGroup, 1)];
 }
 
 }  // namespace
@@ -60,8 +54,7 @@ void CloudPictures::update(id<MTLCommandBuffer> commands, const VWClouds& clouds
         }
         const VWCloudNoise noise{moment.seed, now, (now + 1) % period};
         [encoder setBytes:&noise length:sizeof(noise) atIndex:0];
-        [encoder setTexture:picture.numbers atIndex:0];
-        fill(encoder, picture.numbers);
+        fill_picture(encoder, picture.numbers);
     }
     [encoder endEncoding];
 }

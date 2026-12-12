@@ -2,7 +2,7 @@ enable_language(OBJCXX)
 
 # Draws the app's world on a Mac, without a headset, to measure what it costs.
 set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
-set(shaders Avatar CloudNoise EdgeShade People Sky Terrain Water)
+set(shaders Avatar CloudNoise EdgeShade GroundNoise People Sky Terrain Water)
 
 set(library "${CMAKE_CURRENT_BINARY_DIR}/world.metallib")
 set(objects)
@@ -35,6 +35,7 @@ add_executable(vw_frame_times src/main.mm src/Race/ShaderRace.mm
     "${client}/src/Render/AvatarPass.mm"
     "${client}/src/Render/CloudPictures.mm"
     "${client}/src/Render/EdgeShadePass.mm"
+    "${client}/src/Render/GroundNoise.mm"
     "${client}/src/Render/GroundTextures.mm"
     "${client}/src/Render/PeoplePass.mm"
     "${client}/src/Render/PeopleShelf.mm"

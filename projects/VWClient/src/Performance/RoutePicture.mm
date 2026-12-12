@@ -54,6 +54,7 @@ RoutePicture::RoutePicture(id<MTLDevice> device, id<MTLLibrary> library, NSURL* 
       ground_textures_(device, resources),
       even_ground_(GroundTextures::even(device)),
       clouds_(device, library),
+      ground_noise_(device, library),
       terrain_(pipelines_, device, PreviewTerrain{}),
       avatars_(pipelines_, device),
       sky_(pipelines_),
@@ -76,6 +77,7 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
     [encoder setFragmentBytes:&uniforms length:sizeof(uniforms) atIndex:VWBufferIndexScene];
     (parts.has(FramePart::GroundPictures) ? ground_textures_ : even_ground_).bind(encoder);
     clouds_.bind(encoder);
+    ground_noise_.bind(encoder);
 
     if (parts.has(FramePart::Land)) {
         terrain_.encode(encoder);

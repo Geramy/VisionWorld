@@ -13,6 +13,7 @@
 #include <VWClient/Render/AvatarPass.hpp>
 #include <VWClient/Render/CloudPictures.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
+#include <VWClient/Render/GroundNoise.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
 #include <VWClient/Render/LandPass.hpp>
 #include <VWClient/Render/NamePass.hpp>
@@ -59,6 +60,7 @@ private:
     SceneUniformRing uniforms_;
     GroundTextures ground_textures_;
     CloudPictures clouds_;
+    GroundNoise ground_noise_;
     TerrainPass terrain_;
     LandPass land_;
     AvatarPass avatars_;

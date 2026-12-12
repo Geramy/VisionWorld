@@ -4,7 +4,7 @@
 
 #include <metal_stdlib>
 
-#include "Noise.h"
+#include "GroundNoise.h"
 
 // The textures of the ground, laid out at several sizes. Near the eye small tiles
 // show every blade; further away tiles of 8 times the size take over. The distance
@@ -24,6 +24,7 @@ constant float kGroundSoftness = 1.5;
 struct GroundTextures {
     metal::texture2d_array<float> color [[texture(VWTextureIndexGroundColor)]];
     metal::texture2d_array<float> slope [[texture(VWTextureIndexGroundSlope)]];
+    GroundNoisePictures noise;
 };
 
 /// The sizes of tile that are shown together, and how strongly, from 0 to 1. Detail
@@ -65,8 +66,11 @@ inline float2 patch_shift(float number) {
 
 /// `tiles` is the place in tiles. The patches are much smaller than a tile and
 /// repeat after `period` tiles.
-inline GroundPatches ground_patches(float2 tiles, float period) {
-    const float number = repeating_noise(tiles, period) * 20.0;
+inline GroundPatches ground_patches(GroundNoisePictures pictures, int level, float2 tiles, float period) {
+    // Closer than the length of an arm the pattern is too fine for a picture.
+    const float noise = level < 0 ? repeating_noise(tiles, period)
+                                  : pictures.noise(VWGroundNoise(VWGroundNoisePatches + level), tiles, period);
+    const float number = noise * 20.0;
     const float nearest_even = 2.0 * metal::round(number * 0.5);
     const float nearest_odd = 2.0 * metal::floor(number * 0.5) + 1.0;
     return {{patch_shift(nearest_even), patch_shift(nearest_odd)},
@@ -86,6 +90,7 @@ inline GroundDetail read_ground(GroundTextures textures, VWGround ground, Ground
     const metal::gradient2d change(spot.across * kGroundSoftness, spot.down * kGroundSoftness);
     const float shares[] = {1.0 - patches.second_share, patches.second_share};
     GroundDetail detail{0.0, 0.0};
+#pragma clang loop unroll(full)
     for (int i = 0; i < 2; ++i) {
         if (shares[i] <= 0.0) {
             continue;

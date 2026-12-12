@@ -50,6 +50,7 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
       uniforms_(device),
       ground_textures_(device),
       clouds_(device, pipelines_.library()),
+      ground_noise_(device, pipelines_.library()),
       terrain_(pipelines_, device, PreviewTerrain{}),
       land_(pipelines_, device),
       avatars_(pipelines_, device),
@@ -91,6 +92,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     uniforms_.bind(encoder);
     ground_textures_.bind(encoder);
     clouds_.bind(encoder);
+    ground_noise_.bind(encoder);
     const auto eye = world_from_head.columns[3].xyz;
     const ViewBounds bounds{{uniforms.views, view_count(drawable)}};
     if (const auto* land = moment.ground.server_land()) {

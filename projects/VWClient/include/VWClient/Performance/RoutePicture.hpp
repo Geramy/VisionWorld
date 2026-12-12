@@ -5,6 +5,7 @@
 #include <VWClient/Render/CloudPictures.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
 #include <VWClient/Render/FrameParts.hpp>
+#include <VWClient/Render/GroundNoise.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/SkyPass.hpp>
@@ -45,6 +46,7 @@ private:
     GroundTextures ground_textures_;
     GroundTextures even_ground_;
     CloudPictures clouds_;
+    GroundNoise ground_noise_;
     TerrainPass terrain_;
     AvatarPass avatars_;
     SkyPass sky_;

@@ -4,7 +4,7 @@
 
 #include <metal_stdlib>
 
-#include "Noise.h"
+#include "GroundNoise.h"
 
 // Which kinds of ground there are at a place, without any texture.
 
@@ -19,15 +19,16 @@ struct GroundMix {
 
 /// Picks the ground from its height, then lets steep slopes show bare rock.
 /// Noise shifts the heights so the bands do not look like contour lines.
-inline GroundMix ground_mix(float2 place, float height_above_sea, float upright) {
-    const float broad = repeating_noise(place * 0.0625, VWGroundPeriodMetres * 0.0625);
+template <typename Noise>
+inline GroundMix ground_mix(Noise source, float2 place, float height_above_sea, float upright) {
+    const float broad = source.noise(VWGroundNoiseBroad, place * 0.0625, VWGroundPeriodMetres * 0.0625);
     const float height = height_above_sea + (broad - 0.5) * 5.0;
 
     const float land = metal::smoothstep(2.0, 4.0, height);
     const float bare = metal::max(metal::smoothstep(45.0, 70.0, height), metal::smoothstep(0.80, 0.62, upright));
     const float white = metal::smoothstep(85.0, 105.0, height) * metal::smoothstep(0.45, 0.65, upright);
-    const float patches = 0.78 * repeating_noise(place * 0.3125, VWGroundPeriodMetres * 0.3125) +
-                          0.22 * repeating_noise(place * 1.75, VWGroundPeriodMetres * 1.75);
+    const float patches = 0.78 * source.noise(VWGroundNoiseWorn, place * 0.3125, VWGroundPeriodMetres * 0.3125) +
+                          0.22 * source.noise(VWGroundNoiseWornFine, place * 1.75, VWGroundPeriodMetres * 1.75);
     const float worn = metal::smoothstep(0.77, 0.87, patches + 0.5 * bare);
     const float green = land * (1.0 - bare) * (1.0 - white);
     return {{VWGroundSand, VWGroundGrass, VWGroundSoil, VWGroundRock, VWGroundSnow},
@@ -35,4 +36,9 @@ inline GroundMix ground_mix(float2 place, float height_above_sea, float upright)
              bare * (1.0 - white), white},
             {float3(0.60, 0.50, 0.33), metal::mix(float3(0.13, 0.22, 0.06), float3(0.25, 0.32, 0.11), broad),
              float3(0.19, 0.148, 0.10), float3(0.25, 0.23, 0.21), float3(0.86, 0.90, 0.96)}};
+}
+
+/// For the few places that have no pictures.
+inline GroundMix ground_mix(float2 place, float height_above_sea, float upright) {
+    return ground_mix(WorkedOutGroundNoise{}, place, height_above_sea, upright);
 }

@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CLIENT = ROOT / "projects/VWClient"
-SHADERS = ["Avatar", "CloudNoise", "EdgeShade", "Sky", "Terrain", "Water"]
+SHADERS = ["Avatar", "CloudNoise", "EdgeShade", "GroundNoise", "People", "Sky", "Terrain", "Water"]
 FLAGS = ["-O2", "-ffast-math", "-I", str(CLIENT / "include")]
 
 
