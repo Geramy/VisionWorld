@@ -53,10 +53,14 @@ class Check:
         self.server.make_database(database)
         self.run("vw_database", "update", MIGRATIONS, database=database)
 
-    def unit_tests(self):
+    def unit_tests(self, wanted):
         environment = {**os.environ, "VW_TEST_DATABASE": self.server.address()}
-        subprocess.run([self.programs / "VWStorageTests", "--gtest_brief=1"], env=environment,
-                       check=True)
+        subprocess.run([self.programs / "VWStorageTests", "--gtest_brief=1",
+                        f"--gtest_filter={wanted}"], env=environment, check=True)
+
+    def wait_for_disk(self, wanted):
+        self.server.psql(f"ALTER SYSTEM SET fsync = {'on' if wanted else 'off'}")
+        self.server.psql("SELECT pg_reload_conf()")
 
     def storm(self):
         """A world that makes cities as fast as it can, and writes down each stored one."""
@@ -105,7 +109,12 @@ def check(this, options):
     this.run("vw_database", "update", MIGRATIONS)
 
     print("-- unit tests", flush=True)
-    this.unit_tests()
+    # Each test drops its database, and then PostgreSQL syncs all that is new, 370 files at
+    # the first time. On a busy machine that takes longer than a statement may.
+    this.wait_for_disk(False)
+    this.unit_tests("-LostAnswerTest.*")
+    this.wait_for_disk(True)
+    this.unit_tests("LostAnswerTest.*")
 
     for attempt in range(5):
         print(f"-- kill the world while it writes, {attempt + 1} of 5", flush=True)
