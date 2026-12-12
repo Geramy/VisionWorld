@@ -77,7 +77,7 @@ private:
                 const OwnershipRules& rules)
         : store_(std::move(store)),
           journal_(*store_, rules.server),
-          office_(journal_, stored, rules.server, rules.free_cities) {}
+          office_(journal_, stored, rules.server, rules.free_cities, rules.ground) {}
 
     [[nodiscard]] static land::LandChanges loaded(Store& store, std::uint16_t server) {
         auto stored = store.load(server);

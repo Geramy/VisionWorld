@@ -28,7 +28,9 @@ public:
           journal_(store_, server) {
         const auto stored = store_.load(server);
         EXPECT_TRUE(stored) << problem_;
-        office_ = std::make_unique<Office>(journal_, stored.value_or(land::LandChanges{}), server);
+        constexpr std::uint16_t kGround = 40'000;
+        office_ = std::make_unique<Office>(journal_, stored.value_or(land::LandChanges{}), server,
+                                           land::FreeCities{}, kGround);
     }
 
     LandWorld(const LandWorld&) = delete;

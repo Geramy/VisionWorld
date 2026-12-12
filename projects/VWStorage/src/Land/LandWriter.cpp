@@ -78,15 +78,17 @@ void LandWriter::write_cities(const land::LandChanges& changes) {
         }
         rows_.put(versions_.cities, id,
                   "INSERT INTO cities (city, x, z, name, founder, lowest_ground, highest_ground, "
-                  "highest_build, founded_on, founded_at) "
-                  "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING version",
+                  "highest_build, founded_on, founded_at, ground) "
+                  "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING version",
                   "UPDATE cities SET x = $2, z = $3, name = $4, founder = $5, lowest_ground = $6, "
                   "highest_ground = $7, highest_build = $8, founded_on = $9, founded_at = $10, "
-                  "version = version + 1 WHERE city = $1 AND version = $11 RETURNING version",
+                  "ground = $11, version = version + 1 WHERE city = $1 AND version = $12 "
+                  "RETURNING version",
                   Parameters{id, city->place.x, city->place.z, city->name, city->founder,
                              city->limits.lowest_ground_metres, city->limits.highest_ground_metres,
                              city->limits.highest_build_metres, city->founded_on,
-                             city->founded_at.time_since_epoch().count()});
+                             city->founded_at.time_since_epoch().count(),
+                             static_cast<std::int64_t>(city->ground)});
     }
 }
 

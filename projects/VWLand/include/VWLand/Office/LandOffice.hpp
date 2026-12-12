@@ -32,12 +32,13 @@ public:
         Outcome<LandChanges> outcome;
     };
 
-    /// `stored` is what the store loaded for this `server`.
+    /// `stored` is what the store loaded for this `server`. See City for `ground`.
     LandOffice(Journal& journal, const LandChanges& stored, std::uint16_t server,
-               const FreeCities& free_cities = {})
+               const FreeCities& free_cities = {}, std::uint16_t ground = 1)
         : journal_(journal),
           ids_(server),
           free_cities_(free_cities),
+          ground_(ground),
           ledger_(std::make_unique<LandLedger>(stored)) {
         ids_.continue_after(stored.last_id);
     }
@@ -65,7 +66,7 @@ public:
         }
         auto unused_ids = ids_;
         const auto outcome = (Desk{Commands{ledger_->draft(), unused_ids, free_cities_, by.person,
-                                            by.device, now}}.*command)(given...);
+                                            by.device, now, ground_}}.*command)(given...);
         return outcome ? std::nullopt : std::optional{outcome.refusal()};
     }
 
@@ -132,8 +133,8 @@ private:
         if (!journal_.has_room()) {
             return Refusal::Busy;
         }
-        auto outcome = (Desk{Commands{ledger_->draft(), ids_, free_cities_,
-                                           by.person, by.device, now}}.*command)(given...);
+        auto outcome = (Desk{Commands{ledger_->draft(), ids_, free_cities_, by.person, by.device,
+                                      now, ground_}}.*command)(given...);
         if (!outcome) {
             return outcome.refusal();
         }
@@ -154,6 +155,7 @@ private:
     Journal& journal_;
     IdSource ids_;
     FreeCities free_cities_;
+    std::uint16_t ground_;
     std::unique_ptr<LandLedger> ledger_;
     /// One for each change that waits, oldest first.
     std::deque<Ticket> tickets_;

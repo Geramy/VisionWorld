@@ -66,6 +66,10 @@ Settings of the server; 0 means any number. They count cities that still exist.
 
 Nobody can claim the city with the spawn.
 
+A city remembers the shape that the natural ground had when it was claimed
+(`City::ground`, `OwnershipRules::ground`). A later world with other hills must leave that
+ground as it is.
+
 ## Not there yet
 
 Selling, limits on heights, friends, making new roles, and states and countries exist in

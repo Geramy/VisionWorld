@@ -6,6 +6,7 @@
 #include <VWLand/Office/LandBooks.hpp>
 #include <VWShared/Core/DeviceKey.hpp>
 
+#include <cstdint>
 #include <optional>
 #include <utility>
 
@@ -34,6 +35,8 @@ struct Commands {
     PersonId by{};
     std::optional<DeviceKey> device;
     Time now;
+    /// The shape of the natural ground at this time, see City.
+    std::uint16_t ground = 1;
 };
 
 }  // namespace vw::land

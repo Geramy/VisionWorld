@@ -6,6 +6,7 @@
 #include <VWShared/Land/CityPlace.hpp>
 #include <VWShared/Land/Term.hpp>
 
+#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -28,6 +29,8 @@ struct City {
     /// The headset it was claimed on, if that was known.
     std::optional<DeviceKey> founded_on{};
     Time founded_at{};
+    /// The shape of the natural ground when it was claimed. Its ground keeps that shape.
+    std::uint16_t ground = 1;
 };
 
 }  // namespace vw::land

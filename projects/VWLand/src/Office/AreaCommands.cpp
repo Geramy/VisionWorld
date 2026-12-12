@@ -34,7 +34,8 @@ AreaCommands::Result AreaCommands::claim(const CityPlace& place, const std::stri
                                  .place = place,
                                  .name = name,
                                  .device = base_.device,
-                                 .now = base_.now},
+                                 .now = base_.now,
+                                 .ground = base_.ground},
                                 base_.free_cities);
     const auto city = outcome ? outcome->cities.put.front().id : AreaId{};
     auto result = done(std::move(outcome), Deed::Claimed, city);

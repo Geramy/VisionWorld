@@ -60,7 +60,8 @@ Outcome<AreaChanges> LandRules::claim(const Claim& claim, const FreeCities& limi
                                   .founder = claim.by,
                                   .limits = {},
                                   .founded_on = claim.device,
-                                  .founded_at = claim.now});
+                                  .founded_at = claim.now,
+                                  .ground = claim.ground});
     if (left_behind == nullptr) {
         changes.areas.put.push_back({.id = id,
                                      .city = id,

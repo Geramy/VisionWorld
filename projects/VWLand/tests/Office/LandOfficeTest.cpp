@@ -25,6 +25,22 @@ TEST_F(LandOfficeTest, OfTwoClaimsInOneTickTheFirstWins) {
     EXPECT_EQ(store_.log().back().by, kBob) << "a refusal is not stored";
 }
 
+TEST_F(LandOfficeTest, ACityKeepsTheGroundItWasClaimedWith) {
+    const auto ground_of = [](const auto& office, AreaId city) {
+        return office.books().land.cities().find(city)->ground;
+    };
+    EXPECT_EQ(ground_of(office_, city_), 1U);
+    const auto stored = store_.load(1);
+    ASSERT_TRUE(stored);
+    LandOffice later{journal_, *stored, 1, {}, 2};
+    ASSERT_TRUE(later.run(kBob, kNow, &AreaCommands::claim, CityPlace{-5, -5}, "Bob's"));
+    for (const auto& settled : later.settle()) {
+        ASSERT_TRUE(settled.outcome);
+        EXPECT_EQ(settled.outcome->land.cities.put.front().ground, 2U);
+    }
+    EXPECT_EQ(ground_of(later, city_), 1U);
+}
+
 TEST_F(LandOfficeTest, ANewOwnerStartsWithoutOldRights) {
     ASSERT_EQ(run(kAnn, &AreaCommands::give, parcel_, kCat, kBuild), std::nullopt);
     ASSERT_EQ(run(kAnn, &AreaCommands::give, parcel_, Everyone{}, Grant{}), std::nullopt);
