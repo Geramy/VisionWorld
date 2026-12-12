@@ -23,6 +23,15 @@ static MapLandFragment map_land(float3 world, float2 rise, constant VWMapSheet& 
             world.y - sheet.sea_level, rise};
 }
 
+vertex MapLandFragment map_land_vertex(uint id [[vertex_id]],
+                                       const device VWLandVertex* points [[buffer(VWBufferIndexVertices)]],
+                                       constant float3& corner [[buffer(VWMapBufferIndexCorner)]],
+                                       constant VWMapSheet& sheet [[buffer(VWMapBufferIndexSheet)]]) {
+    const device auto& in = points[id];
+    const float2 place = float2(id % VWLandPointsPerSide, id / VWLandPointsPerSide);
+    return map_land(corner + float3(place.x, in.height, place.y), float2(in.rise_x, in.rise_z), sheet);
+}
+
 vertex MapLandFragment map_built_in_vertex(uint id [[vertex_id]],
                                            const device VWTerrainVertex* vertices [[buffer(VWBufferIndexVertices)]],
                                            constant VWMapSheet& sheet [[buffer(VWMapBufferIndexSheet)]]) {

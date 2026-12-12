@@ -61,13 +61,8 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     uniforms_.write(uniforms);
     hud_.begin_frame(room_from_head, world_from_room, shown_at(drawable));
     clock_.update();
-    map_.prepare(commands,
-                 {.others = moment.others,
-                  .sea_level = uniforms.sea_level,
-                  .ground_offset = uniforms.ground_offset,
-                  .world_from_room = world_from_room,
-                  .room_from_head = room_from_head},
-                 terrain_, hud_);
+    const MapMoment map_moment{moment, world_from_room, room_from_head, uniforms.ground_offset};
+    map_.prepare(commands, map_moment, terrain_, hud_);
 
     id<MTLRenderCommandEncoder> encoder =
         [commands renderCommandEncoderWithDescriptor:make_pass(drawable)];

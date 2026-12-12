@@ -15,15 +15,22 @@ class MapSheetPass {
 public:
     explicit MapSheetPass(id<MTLDevice> device);
 
+    /// `built_in` is drawn while there is no land from the server.
     void draw(id<MTLCommandBuffer> commands, const MapMoment& moment,
-              const TerrainPass& land, const MapLens::Place& middle) const;
+              const TerrainPass& built_in, const MapLens::Place& middle) const;
 
-    /// Transparent where there is no land. The colours are multiplied with that.
+    /// Transparent where no land has arrived. The colours are multiplied with that.
     [[nodiscard]] id<MTLTexture> picture() const { return picture_; }
 
 private:
-    id<MTLRenderPipelineState> pipeline_;
+    void draw_chunks(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land,
+                     const MapLens::Place& middle) const;
+
+    id<MTLRenderPipelineState> land_pipeline_;
+    id<MTLRenderPipelineState> built_in_pipeline_;
     id<MTLTexture> picture_;
+    id<MTLBuffer> triangles_;
+    NSUInteger index_count_;
 };
 
 }  // namespace vw::client

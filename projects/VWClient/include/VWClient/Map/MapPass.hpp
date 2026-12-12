@@ -23,7 +23,7 @@ public:
     /// Call before the frame's render pass begins. The land is drawn anew only when
     /// MapSheet asks for it.
     void prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
-                 const TerrainPass& land, PlayerHud& hud);
+                 const TerrainPass& built_in, PlayerHud& hud);
 
     /// Draws what the last prepare() left, over everything else.
     void encode(id<MTLRenderCommandEncoder> encoder) const;
@@ -46,6 +46,8 @@ private:
 
     MapSheet sheet_;
     MapMarks marks_;
+    /// Only to tell whether the land changed.
+    const DrawnLand* seen_land_ = nullptr;
     std::optional<RoundTarget> target_;
     /// 0 is the map and 1 the button.
     float folded_;

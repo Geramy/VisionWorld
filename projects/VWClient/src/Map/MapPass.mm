@@ -41,9 +41,10 @@ MapPass::MapPass(const PipelineFactory& factory, id<MTLDevice> device)
       folded_(MapSettings::is_folded() ? 1.0F : 0.0F) {}
 
 void MapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
-                      const TerrainPass& land, PlayerHud& hud) {
+                      const TerrainPass& built_in, PlayerHud& hud) {
     fold(hud.seconds());
     hang(hud);
+    const bool was_shown = target_.has_value();
     target_ = hud.target_of(kName, radius());
     const auto place = hud.place_of(kName);
     if (!place) {
@@ -59,11 +60,14 @@ void MapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
     const MapLens::Place head{from_head.columns[3].x, from_head.columns[3].z};
     const MapLens lens{head, Heading::of({forward.x, forward.y, forward.z}, {up.x, up.y, up.z}),
                        MapLook::kReachMetres * radius() / MapLook::kRadiusMetres};
-    if (sheet_.update(head, MapLook::kReachMetres, false, hud.seconds())) {
-        land_.draw(commands, moment, land, sheet_.middle());
+    // Land that came while the map was hidden may have gone unseen.
+    const auto* land = moment.world.ground.server_land();
+    const bool is_new = std::exchange(seen_land_, land) != land || !was_shown;
+    if (sheet_.update(head, MapLook::kReachMetres, is_new, hud.seconds())) {
+        land_.draw(commands, moment, built_in, sheet_.middle());
     }
     lay_sheet(lens);
-    placed_ = folded_ > 0.5F ? std::span{&kOnButton, 1} : marks_.place(lens, moment.others);
+    placed_ = folded_ > 0.5F ? std::span{&kOnButton, 1} : marks_.place(lens, moment.world.others);
 }
 
 void MapPass::fold(float seconds) {
