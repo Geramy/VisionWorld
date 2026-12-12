@@ -54,6 +54,12 @@ Deed read(const wire::LandRequest& request) {
             return land::UnbanPerson{.area = AreaId{unban.area()},
                                      .person = PersonId{unban.person()}};
         }
+        case wire::LandDeed::RenameCity: {
+            const auto& rename = *request.deed_as_RenameCity();
+            return land::RenameCity{.area = AreaId{rename.area()}, .name = rename.name()->str()};
+        }
+        case wire::LandDeed::LetGo:
+            return land::LetGo{.area = AreaId{request.deed_as_LetGo()->area()}};
         default:
             return std::nullopt;
     }
@@ -102,6 +108,13 @@ struct Writer {
     }
     auto operator()(const land::UnbanPerson& unban) const {
         return finish(wire::CreateUnbanPerson(builder, number(unban.area), number(unban.person)));
+    }
+    auto operator()(const land::RenameCity& rename) const {
+        const auto name = builder.CreateString(rename.name);
+        return finish(wire::CreateRenameCity(builder, number(rename.area), name));
+    }
+    auto operator()(const land::LetGo& let_go) const {
+        return finish(wire::CreateLetGo(builder, number(let_go.area)));
     }
 
     flatbuffers::FlatBufferBuilder& builder;

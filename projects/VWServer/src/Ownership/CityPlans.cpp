@@ -1,21 +1,13 @@
 #include <VWServer/Ownership/CityPlans.hpp>
 
+#include <VWServer/Ownership/LandNames.hpp>
+
 #include <algorithm>
 #include <cstdlib>
 #include <memory>
-#include <string>
 
 namespace vw::server {
 namespace {
-
-std::string name_of(const land::LandOwner& owner, const land::People& people) {
-    if (const auto* id = std::get_if<GroupId>(&owner)) {
-        const auto* group = people.groups().find(*id);
-        return group == nullptr ? std::string{} : group->name;
-    }
-    const auto* person = people.people().find(std::get<PersonId>(owner));
-    return person == nullptr ? std::string{} : person->name;
-}
 
 /// Where the city with this offset from `centre` is, from 0 to 8, the middle one first.
 /// Empty beyond the edge of the world.
@@ -150,7 +142,7 @@ land::CityPlan CityPlans::plan_of(const land::CityPlace& place, const land::Land
                 owners.try_emplace(*area->owner, static_cast<std::uint16_t>(owners.size()));
             if (is_new) {
                 plan.owners.push_back(
-                    {.who = *area->owner, .name = name_of(*area->owner, books.people)});
+                    {.who = *area->owner, .name = LandNames{books}.of(*area->owner)});
             }
             owner = found->second;
         }

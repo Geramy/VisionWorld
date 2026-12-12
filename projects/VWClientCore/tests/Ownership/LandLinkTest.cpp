@@ -72,6 +72,28 @@ TEST_F(LandLinkTest, EveryWishGetsItsOwnAnswerOnce) {
     EXPECT_FALSE(link_.take_answer());
 }
 
+TEST_F(LandLinkTest, RightsComeToManagersAndARefusalToOthers) {
+    const auto own = link_.ask(AreaId{5});
+    exchange();
+    server_.send(kPlayer, packets::VWLandAccessPacket{
+                              asked().front(), {.area = AreaId{5}, .given = {}, .bans = {}}});
+    exchange();
+    const auto access = link_.take_access();
+    ASSERT_TRUE(access);
+    EXPECT_EQ(access->number, own);
+    EXPECT_EQ(access->access.area, AreaId{5});
+
+    const auto others = link_.ask(AreaId{6});
+    exchange();
+    server_.send(kPlayer, packets::VWLandAccessPacket{asked().front(), land::Refusal::NotYours});
+    exchange();
+    EXPECT_FALSE(link_.take_access());
+    const auto answer = link_.take_answer();
+    ASSERT_TRUE(answer);
+    EXPECT_EQ(answer->number, others);
+    EXPECT_EQ(answer->refusal, land::Refusal::NotYours);
+}
+
 TEST_F(LandLinkTest, PlansStayReadableWhileNewOnesCome) {
     const auto tell = [&](AreaId city) {
         land::CityPlan plan;

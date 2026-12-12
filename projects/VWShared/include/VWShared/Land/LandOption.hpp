@@ -16,6 +16,10 @@ enum class LandOption : std::uint8_t {
     SetRoad,
     /// Give and take rights, close and open the land, and ban people.
     ManageRights,
+    /// Give a city another name.
+    Rename,
+    /// Give land up for good, see LetGo.
+    LetGo,
 };
 
 }  // namespace vw::land

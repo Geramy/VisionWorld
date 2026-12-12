@@ -33,8 +33,10 @@ add_library(VWServer
     src/Land/LandStreamer.cpp
     src/Land/LandView.cpp
     ${vw_nature_sources}
+    src/Ownership/AccessReader.cpp
     src/Ownership/BorderGuard.cpp
     src/Ownership/CityPlans.cpp
+    src/Ownership/LandNames.cpp
     src/Ownership/OwnLand.cpp
     src/Presence/ArrivalLimit.cpp
     src/Presence/Doorkeeper.cpp
@@ -79,6 +81,7 @@ if(VW_BUILD_TESTS)
         tests/Ownership/BordersTest.cpp
         tests/Ownership/LandInspectorTest.cpp
         tests/Ownership/LandNewsTest.cpp
+        tests/Ownership/OwnersRowsTest.cpp
         tests/Ownership/OwnershipDeskTest.cpp
         tests/Presence/ArrivalLimitTest.cpp
         tests/Presence/ChurnTest.cpp

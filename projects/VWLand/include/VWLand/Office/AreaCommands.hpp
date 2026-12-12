@@ -28,6 +28,9 @@ public:
     [[nodiscard]] Result offer(AreaId area, const std::optional<Offer>& offer) const;
     [[nodiscard]] Result set_road(AreaId area, bool is_road) const;
     [[nodiscard]] Result set_limits(AreaId city, const CityLimits& limits) const;
+    [[nodiscard]] Result rename(AreaId city, const std::string& name) const;
+    /// For good. The rights on it end too.
+    [[nodiscard]] Result let_go(AreaId area) const;
 
     [[nodiscard]] Result give(AreaId area, const Subject& to, const Grant& grant) const;
     [[nodiscard]] Result ban(AreaId area, PersonId person, const Term& term) const;

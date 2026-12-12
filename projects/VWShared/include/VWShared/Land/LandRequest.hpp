@@ -75,8 +75,24 @@ struct UnbanPerson {
     PersonId person{};
 };
 
+struct RenameCity {
+    [[nodiscard]] bool operator==(const RenameCity&) const = default;
+
+    AreaId area{};
+    std::string name;
+};
+
+/// Gives land up for good, without getting anything for it. A parcel becomes part of its
+/// city again, and a city is free for others. The first one is refused with `AskedOnce`;
+/// only when it comes again a moment later, it is done.
+struct LetGo {
+    [[nodiscard]] bool operator==(const LetGo&) const = default;
+
+    AreaId area{};
+};
+
 /// What someone wants to do with land.
 using LandRequest = std::variant<ClaimCity, SplitArea, MergeAreas, GiveArea, SetRoad, GiveRight,
-                                 BanPerson, UnbanPerson>;
+                                 BanPerson, UnbanPerson, RenameCity, LetGo>;
 
 }  // namespace vw::land

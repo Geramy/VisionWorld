@@ -5,6 +5,7 @@
 #include <VWClientCore/Threads/Mailbox.hpp>
 #include <VWShared/Land/CityPlan.hpp>
 #include <VWShared/Land/GroupRequest.hpp>
+#include <VWShared/Land/LandAccess.hpp>
 #include <VWShared/Land/LandFacts.hpp>
 #include <VWShared/Land/LandRequest.hpp>
 
@@ -21,13 +22,20 @@ namespace vw::client {
 /// city plans and the player's own land back. One thread asks and takes the answers.
 class LandLink {
 public:
-    /// A place to learn about, or something to be done.
-    using Wish = std::variant<wire::WorldPosition, land::LandRequest, land::GroupRequest>;
+    /// A place to learn about, land to learn about who may do what there, or something to
+    /// be done.
+    using Wish =
+        std::variant<wire::WorldPosition, AreaId, land::LandRequest, land::GroupRequest>;
 
     struct Facts {
         /// What `ask` returned.
         std::uint32_t number = 0;
         land::LandFacts facts;
+    };
+    /// Only for those who manage the land. Others get an Answer that says so.
+    struct Access {
+        std::uint32_t number = 0;
+        land::LandAccess access;
     };
     struct Answer {
         std::uint32_t number = 0;
@@ -47,6 +55,7 @@ public:
     }
     /// Each one once.
     [[nodiscard]] std::optional<Facts> take_facts() { return facts_.take(); }
+    [[nodiscard]] std::optional<Access> take_access() { return access_.take(); }
     [[nodiscard]] std::optional<Answer> take_answer() { return answers_.take(); }
     /// Who owns what in a city near the player, as it is now. Null for other cities. The
     /// plan never changes; a newer one takes its place.
@@ -89,6 +98,13 @@ public:
                 static_cast<void>(facts_.post({*number, packet->facts()}));
             }
         }
+        if (const auto packet = known.take_access()) {
+            if (const auto number = number_of(packet->request())) {
+                static_cast<void>(packet->refusal()
+                                      ? answers_.post({*number, packet->refusal(), 0})
+                                      : access_.post({*number, packet->access()}));
+            }
+        }
         for (const auto& packet : known.take_answers_to(asked_)) {
             if (const auto number = number_of(packet.request())) {
                 static_cast<void>(answers_.post({*number, packet.refusal(), packet.made()}));
@@ -117,6 +133,7 @@ private:
 
     Mailbox<Numbered> wishes_;
     Mailbox<Facts> facts_;
+    Mailbox<Access> access_;
     Mailbox<Answer> answers_;
     LatestValue<KnownLand::Cities> cities_;
     LatestValue<KnownLand::Areas> own_land_;

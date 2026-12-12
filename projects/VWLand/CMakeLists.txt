@@ -6,6 +6,7 @@ add_library(VWLand
     src/Areas/CityGround.cpp
     src/Areas/LandMap.cpp
     src/Areas/LandRules.cpp
+    src/Areas/LandWithoutOwner.cpp
     src/Areas/PublicAccess.cpp
     src/Core/Name.cpp
     src/Geometry/GroundBox.cpp
@@ -37,6 +38,7 @@ if(VW_BUILD_TESTS)
         tests/Areas/LandMapTest.cpp
         tests/Areas/LandRulesTest.cpp
         tests/Areas/LandSplittingTest.cpp
+        tests/Areas/LettingGoTest.cpp
         tests/Areas/PublicRoadTest.cpp
         tests/Core/ChangesTest.cpp
         tests/Core/NameTest.cpp

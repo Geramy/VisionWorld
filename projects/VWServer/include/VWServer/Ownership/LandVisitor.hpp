@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWServer/Ownership/CityPlans.hpp>
+#include <VWServer/Ownership/SecondAsk.hpp>
 #include <VWShared/Core/DeviceKey.hpp>
 #include <VWShared/Core/Ids.hpp>
 #include <VWShared/Core/TickClock.hpp>
@@ -34,6 +35,8 @@ struct LandVisitor {
     std::optional<TimePoint> leaves_by{};
     /// When they may hear again that they cannot enter.
     TimePoint next_refusal_at{};
+
+    SecondAsk letting_go{};
 };
 
 }  // namespace vw::server

@@ -72,6 +72,7 @@ TEST_F(WaitingChangesTest, AChangeIsTrueOnceItIsStored) {
     EXPECT_TRUE(office_.settle().empty());
     EXPECT_EQ(cities(), 0U) << "players do not see it yet";
     EXPECT_EQ(claim(kBob, {}).refusal(), Refusal::Taken) << "but nobody else can have it";
+    EXPECT_EQ(claim(kAnn, {}).refusal(), Refusal::AlreadyOwner) << "and nobody gets it twice";
 
     store_.mood = Saving::Saved;
     const auto settled = settle(1);

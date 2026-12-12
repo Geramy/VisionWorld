@@ -66,6 +66,9 @@ private:
             return;
         }
         add(facts, LandOption::Give, true);
+        add(facts, LandOption::Rename, area.is_city());
+        add(facts, LandOption::LetGo,
+            !office_.refusal_of(asker_, now_, &land::AreaCommands::let_go, area.id));
         add(facts, LandOption::Split, area.tiles.size() >= kSmallestToSplit);
         add(facts, LandOption::SetRoad,
             !office_.refusal_of(asker_, now_, &land::AreaCommands::set_road, area.id,
@@ -84,7 +87,7 @@ private:
     }
 
     const Office& office_;
-    const land::Asker& asker_;
+    land::Asker asker_;
     land::Time now_;
 };
 

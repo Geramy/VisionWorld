@@ -4,7 +4,6 @@
 #include <VWLand/Core/Name.hpp>
 
 #include <algorithm>
-#include <set>
 #include <utility>
 
 namespace vw::land {
@@ -44,7 +43,7 @@ Outcome<AreaChanges> LandRules::claim(const Claim& claim, const FreeCities& limi
     const auto* left_behind =
         ground == nullptr ? nullptr : map_.areas().find(ground->areas().front()->city);
     if (left_behind != nullptr && left_behind->owner) {
-        return Refusal::Taken;
+        return left_behind->is_owned_by(claim.by) ? Refusal::AlreadyOwner : Refusal::Taken;
     }
     if (const auto refusal = limit_on(claim, limits)) {
         return *refusal;
@@ -217,31 +216,21 @@ Outcome<AreaChanges> LandRules::set_limits(const LandOwner& by, AreaId city,
     return changes;
 }
 
-AreaChanges LandRules::vacate(const std::vector<LandOwner>& gone) const {
+Outcome<AreaChanges> LandRules::rename(const LandOwner& by, AreaId city,
+                                       const std::string& name) const {
+    const auto land = owned(by, city);
+    if (!land) {
+        return land.refusal();
+    }
+    if (!(*land)->is_city()) {
+        return Refusal::WrongKind;
+    }
+    if (!is_name(name)) {
+        return Refusal::BadName;
+    }
     AreaChanges changes;
-    std::set<AreaId> cities;
-    for (const auto& owner : gone) {
-        for (const auto id : map_.owned_by(owner)) {
-            changes.areas.put.push_back(*map_.areas().find(id));
-            auto& area = changes.areas.put.back();
-            area.owner.reset();
-            area.offer.reset();
-            cities.insert(area.city);
-        }
-    }
-    for (const auto city : cities) {
-        const auto& areas = map_.ground_at(map_.cities().find(city)->place)->areas();
-        const auto has_other_owner = [&](const LandArea* area) {
-            return area->owner && std::ranges::find(gone, *area->owner) == gone.end();
-        };
-        if (std::ranges::none_of(areas, has_other_owner)) {
-            std::erase_if(changes.areas.put, [&](const auto& area) { return area.city == city; });
-            changes.cities.gone.push_back(city);
-            for (const auto* area : areas) {
-                changes.areas.gone.push_back(area->id);
-            }
-        }
-    }
+    changes.cities.put.push_back(*map_.cities().find(city));
+    changes.cities.put.back().name = name;
     return changes;
 }
 

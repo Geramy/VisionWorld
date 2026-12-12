@@ -24,6 +24,8 @@ enum class Deed : std::uint8_t {
     AccountRemoved = 13,
     Admitted = 14,
     KeyReplaced = 15,
+    LetGo = 16,
+    CityRenamed = 17,
 };
 
 /// A line of the log of who did what. The log only grows.

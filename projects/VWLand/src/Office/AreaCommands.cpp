@@ -103,6 +103,25 @@ AreaCommands::Result AreaCommands::set_limits(AreaId city, const CityLimits& lim
     return done(rules_.set_limits(party(city), city, limits), Deed::LimitsChanged, city);
 }
 
+AreaCommands::Result AreaCommands::rename(AreaId city, const std::string& name) const {
+    return done(rules_.rename(party(city), city, name), Deed::CityRenamed, city);
+}
+
+AreaCommands::Result AreaCommands::let_go(AreaId area) const {
+    auto result = done(rules_.let_go(party(area), area), Deed::LetGo, area);
+    if (result) {
+        result->access.gone = result->land.areas.gone;
+        for (const auto& city : result->land.areas.put) {
+            if (!city.owner) {
+                result->access.gone.push_back(city.id);
+            }
+        }
+        result->regions =
+            RegionRules{base_.books.land, base_.books.regions, base_.ids}.remove(area);
+    }
+    return result;
+}
+
 AreaCommands::Result AreaCommands::give(AreaId area, const Subject& to, const Grant& grant) const {
     return done(access_.give(base_.by, area, to, grant, base_.now), area);
 }

@@ -31,6 +31,8 @@ add_library(VWShared
     src/Packets/Land/LandWire.cpp
     src/Packets/Land/VWCityPacket.cpp
     src/Packets/Land/VWEntryRefusedPacket.cpp
+    src/Packets/Land/VWLandAccessPacket.cpp
+    src/Packets/Land/VWLandAccessQuestionPacket.cpp
     src/Packets/Land/VWLandAnswerPacket.cpp
     src/Packets/Land/VWLandFactsPacket.cpp
     src/Packets/Land/VWLandQuestionPacket.cpp
@@ -93,6 +95,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Groups/VWGroupRequestPacketTest.cpp
         tests/Packets/Groups/VWOwnGroupsPacketTest.cpp
         tests/Packets/Land/VWCityPacketTest.cpp
+        tests/Packets/Land/VWLandAccessPacketTest.cpp
         tests/Packets/Land/VWLandAnswerPacketTest.cpp
         tests/Packets/Land/VWLandFactsPacketTest.cpp
         tests/Packets/Land/VWLandRequestPacketTest.cpp

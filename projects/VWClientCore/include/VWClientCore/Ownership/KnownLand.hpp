@@ -9,6 +9,8 @@
 #include <VWShared/Packets/Groups/VWOwnGroupsPacket.hpp>
 #include <VWShared/Packets/Land/VWCityPacket.hpp>
 #include <VWShared/Packets/Land/VWEntryRefusedPacket.hpp>
+#include <VWShared/Packets/Land/VWLandAccessPacket.hpp>
+#include <VWShared/Packets/Land/VWLandAccessQuestionPacket.hpp>
 #include <VWShared/Packets/Land/VWLandAnswerPacket.hpp>
 #include <VWShared/Packets/Land/VWLandFactsPacket.hpp>
 #include <VWShared/Packets/Land/VWLandQuestionPacket.hpp>
@@ -41,6 +43,7 @@ public:
     void operator()(const packets::VWEntryRefusedPacket& packet) { closed_land_ = packet.area(); }
     void operator()(const packets::VWLandAnswerPacket& packet) { answers_.push_back(packet); }
     void operator()(const packets::VWLandFactsPacket& packet) { facts_ = packet; }
+    void operator()(const packets::VWLandAccessPacket& packet) { access_ = packet; }
 
     void operator()(const packets::VWWelcomePacket& packet) {
         people_[packet.player()] = packet.person();
@@ -96,10 +99,18 @@ public:
         return {++request_count_, land::CityPlace::containing(place),
                 land::Tile::containing(place)};
     }
+    /// The same for a question about who may do what on a piece of land.
+    [[nodiscard]] packets::VWLandAccessQuestionPacket request_for(AreaId area) {
+        return {++request_count_, area};
+    }
     /// What the server last said about a place that the player asked about, once. Who owns
     /// it and where its borders are is in city_at().
     [[nodiscard]] std::optional<packets::VWLandFactsPacket> take_facts() {
         return std::exchange(facts_, std::nullopt);
+    }
+    /// The same about who may do what on a piece of land.
+    [[nodiscard]] std::optional<packets::VWLandAccessPacket> take_access() {
+        return std::exchange(access_, std::nullopt);
     }
     /// The answers that came since the last call.
     [[nodiscard]] std::vector<packets::VWLandAnswerPacket> take_answers() {
@@ -131,6 +142,7 @@ private:
     std::optional<AreaId> closed_land_;
     std::vector<packets::VWLandAnswerPacket> answers_;
     std::optional<packets::VWLandFactsPacket> facts_;
+    std::optional<packets::VWLandAccessPacket> access_;
     std::uint32_t request_count_ = 0;
 };
 

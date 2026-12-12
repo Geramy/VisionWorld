@@ -47,6 +47,16 @@ table UnbanPerson {
   person:uint64;
 }
 
+table RenameCity {
+  area:uint64;
+  name:string (required);
+}
+
+/// For good, see vw::land::LetGo.
+table LetGo {
+  area:uint64;
+}
+
 union LandDeed {
   ClaimCity,
   SplitArea,
@@ -56,6 +66,8 @@ union LandDeed {
   GiveRight,
   BanPerson,
   UnbanPerson,
+  RenameCity,
+  LetGo,
 }
 
 table LandRequest {

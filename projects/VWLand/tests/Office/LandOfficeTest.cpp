@@ -108,6 +108,25 @@ TEST_F(LandOfficeTest, ACityThatChangesHandsLeavesItsState) {
     EXPECT_TRUE(area(parcel_)->is_owned_by(kCat));
 }
 
+TEST_F(LandOfficeTest, RightsEndOnLandThatIsLetGo) {
+    const auto state = ask(kAnn, &RegionCommands::found, city_, "State");
+    ASSERT_TRUE(state);
+    ASSERT_EQ(run(kAnn, &AreaCommands::transfer, parcel_, kBob), std::nullopt);
+    ASSERT_EQ(run(kAnn, &AreaCommands::give, city_, Everyone{}, Grant{}), std::nullopt);
+    ASSERT_EQ(run(kAnn, &AreaCommands::ban, city_, kCat, Term{}), std::nullopt);
+    ASSERT_EQ(run(kBob, &AreaCommands::give, parcel_, kCat, kBuild), std::nullopt);
+
+    ASSERT_EQ(run(kAnn, &AreaCommands::let_go, city_), std::nullopt);
+    EXPECT_TRUE(may(kCat, Action::Enter, city_));
+    EXPECT_FALSE(may(kAnn, Action::Build, city_));
+    EXPECT_TRUE(may(kCat, Action::Build, parcel_));
+    EXPECT_EQ(office_.books().regions.region_of(city_), nullptr);
+
+    ASSERT_EQ(run(kBob, &AreaCommands::let_go, parcel_), std::nullopt);
+    EXPECT_EQ(office_.books().land.cities().size(), 0U);
+    EXPECT_EQ(office_.books().access.lists().size(), 0U);
+}
+
 TEST_F(LandOfficeTest, SuspendedPeopleAskForNothing) {
     ASSERT_TRUE(operate(&OperatorCommands::suspend, kAnn, Term{}));
     EXPECT_EQ(run(kAnn, &AreaCommands::transfer, parcel_, kBob), Refusal::Suspended);

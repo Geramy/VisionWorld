@@ -30,6 +30,8 @@ TEST(VWLandRequestPacketTest, KeepsEveryDeed) {
     expect_kept(BanPerson{.area = area, .person = PersonId{8}, .term = kLater});
     expect_kept(BanPerson{.area = area, .person = PersonId{8}, .term = {}});
     expect_kept(UnbanPerson{.area = area, .person = PersonId{8}});
+    expect_kept(RenameCity{.area = area, .name = "B\xC3\xBCro"});
+    expect_kept(LetGo{.area = area});
 }
 
 TEST(VWLandRequestPacketTest, GivesRightsToAnyone) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWShared/Land/Grant.hpp>
+#include <VWShared/Land/LandAccess.hpp>
 #include <VWShared/Land/Subject.hpp>
 
 #include <cstddef>
@@ -12,7 +13,7 @@ namespace vw::land {
 struct AccessList {
     using Key = AreaId;
 
-    static constexpr std::size_t kMaxEntries = 500;
+    static constexpr std::size_t kMaxEntries = LandAccess::kMaxEntries;
 
     /// New land: everyone may come and look.
     [[nodiscard]] static AccessList open_to_visitors(AreaId area) {

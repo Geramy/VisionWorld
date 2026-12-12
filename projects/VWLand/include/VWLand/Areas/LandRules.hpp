@@ -45,6 +45,15 @@ public:
     [[nodiscard]] Outcome<AreaChanges> set_limits(const LandOwner& by, AreaId city,
                                                   const CityLimits& limits) const;
 
+    [[nodiscard]] Outcome<AreaChanges> rename(const LandOwner& by, AreaId city,
+                                              const std::string& name) const;
+
+    /// Gives land up. A parcel becomes part of its city again, whoever holds that. What is
+    /// left of a city waits for someone to claim it, and the whole city is free when
+    /// nobody owns anything in it any more. Refused for a parcel in a city of `by`, which
+    /// they would not lose.
+    [[nodiscard]] Outcome<AreaChanges> let_go(const LandOwner& by, AreaId area) const;
+
     /// The land of owners who are no more. It stays as it is with nobody to own it,
     /// and a city without any owner left is free to claim again.
     [[nodiscard]] AreaChanges vacate(const std::vector<LandOwner>& gone) const;

@@ -20,6 +20,10 @@ struct Done {
     std::string operator()(const land::GiveRight&) const { return "The rights are changed."; }
     std::string operator()(const land::BanPerson&) const { return "They cannot come here any more."; }
     std::string operator()(const land::UnbanPerson&) const { return "They can come here again."; }
+    std::string operator()(const land::RenameCity& city) const {
+        return "The city is called " + city.name + " now.";
+    }
+    std::string operator()(const land::LetGo&) const { return "This land is no longer yours."; }
 };
 
 }  // namespace

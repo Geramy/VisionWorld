@@ -54,6 +54,11 @@ public:
         return run(&Area::unban, unban.area, unban.person);
     }
 
+    Result operator()(const land::RenameCity& rename) {
+        return run(&Area::rename, rename.area, rename.name);
+    }
+    Result operator()(const land::LetGo& let_go) { return run(&Area::let_go, let_go.area); }
+
     Result operator()(const land::FoundGroup& found) {
         return run(&Group::found_group, found.name);
     }

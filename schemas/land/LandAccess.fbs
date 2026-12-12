@@ -1,0 +1,38 @@
+include "common/Land.fbs";
+
+namespace vw.wire;
+
+struct LandAccessQuestion {
+  area:uint64;
+  /// Comes back in the answer.
+  request:uint32;
+}
+
+struct AccessGiven {
+  to:Subject;
+  /// Seconds since 1970, or 0 for good.
+  until:int64;
+  /// One bit for each vw::land::Action.
+  actions:uint8;
+  /// How much of `names` is the name of this one. They follow each other, those of the
+  /// bans last.
+  name_bytes:uint8;
+}
+
+struct AccessBan {
+  person:uint64;
+  until:int64;
+  name_bytes:uint8;
+}
+
+table LandAccess {
+  request:uint32;
+  /// 0 when there is none, or 1 more than the vw::land::Refusal. Then the rest is missing.
+  refusal:uint8;
+  area:uint64;
+  given:[AccessGiven];
+  bans:[AccessBan];
+  names:[ubyte];
+}
+
+root_type LandAccess;

@@ -16,8 +16,9 @@
 namespace vw::bot {
 
 /// What two people do with a city: Ann claims it, gives a parcel to Bob and one to a
-/// group that he joins, and closes a third. Anyone can look later whether it is all
-/// still so. Both must have entered the world and stand where they arrived.
+/// group that he joins, and closes a third. She renames the city, and Bob lets another
+/// parcel go. Anyone can look later whether it is all still so. Both must have entered the
+/// world and stand where they arrived.
 template <typename Transport>
 class LandStory {
 public:
@@ -37,7 +38,8 @@ public:
     /// Returns what went wrong.
     [[nodiscard]] std::vector<std::string> build() {
         const auto bob = id_of(bob_);
-        const auto city = ask(ann_, land::ClaimCity{.place = scene_.city, .name = kCity}, "claim");
+        const auto city = ask(ann_, land::ClaimCity{.place = scene_.city, .name = "Old"}, "claim");
+        ask(ann_, land::RenameCity{.area = AreaId{city}, .name = kCity}, "rename");
         const auto bobs = split(city, kBobs);
         const auto clubs = split(city, kClubs);
         const auto closed = split(city, kClosed);
@@ -48,6 +50,11 @@ public:
         ask(ann_, land::GiveArea{.area = AreaId{clubs}, .to = GroupId{club}}, "give to the group");
         ask(ann_, land::GiveRight{.area = AreaId{closed}, .to = land::Everyone{}, .grant = {}},
             "close a parcel");
+        ask(ann_, land::GiveRight{.area = AreaId{closed}, .to = bob, .grant = kBuild},
+            "let Bob build");
+        const auto returned = split(city, kReturned);
+        ask(ann_, land::GiveArea{.area = AreaId{returned}, .to = bob}, "give Bob another");
+        let_go(bob_, AreaId{returned});
         return story_.take_problems();
     }
 
@@ -58,7 +65,8 @@ public:
                    owns(ann_, kClubs) && !owns(ann_, kBobs);
         });
         expect("Bob has his parcel and that of the group", [&] {
-            return owns(bob_, kBobs) && owns(bob_, kClubs) && !owns(bob_, kClosed);
+            return owns(bob_, kBobs) && owns(bob_, kClubs) && !owns(bob_, kClosed) &&
+                   !owns(bob_, kReturned) && owns(ann_, kReturned);
         });
         expect("Bob is in the group", [&] {
             const auto& groups = bob_.known_land().groups();
@@ -82,6 +90,7 @@ public:
         expect("Bob hears why", [&] { return bob_.known_land().take_closed_land().has_value(); });
         travel(ann_, kBesideClosed);
         expect_border(ann_, "Ann enters her closed parcel", true);
+        verify_rights();
         return story_.take_problems();
     }
 
@@ -89,12 +98,14 @@ private:
     static constexpr const char* kCity = "Story";
     static constexpr const char* kClub = "Readers";
 
-    /// The lowest corners of three parcels of 64 m. Two lie at the edge of the city, as land
+    /// The lowest corners of parcels of 64 m. All but one lie at the edge of the city, as land
     /// that nobody could reach cannot be given away.
     static constexpr std::int32_t kParcelTiles = 4;
     static constexpr land::Tile kBobs{.x = 0, .z = 16};
     static constexpr land::Tile kClubs{.x = 0, .z = 24};
     static constexpr land::Tile kClosed{.x = 16, .z = 24};
+    static constexpr land::Tile kReturned{.x = 0, .z = 32};
+    static constexpr land::Grant kBuild{.actions = {land::Action::Build}, .term = {}};
     static constexpr float kStepMetres = 0.1F;
 
     /// 12 m from the closed parcel, in the middle of its side.
@@ -118,6 +129,51 @@ private:
     template <typename Deed>
     std::uint64_t ask(Client& who, const Deed& deed, const std::string& what) {
         return story_.ask(who, deed, what);
+    }
+
+    /// The server wants to hear it twice, with some time between.
+    void let_go(Client& who, AreaId area) {
+        const auto first = story_.answer_to(who, land::LetGo{.area = area}, "let go");
+        if (first && first->refusal() != land::Refusal::AskedOnce) {
+            story_.complain("the server does not ask again before land is lost");
+        }
+        for (auto waited = std::chrono::milliseconds{}; waited < std::chrono::seconds{2};) {
+            waited += story_.let_time_pass();
+        }
+        ask(who, land::LetGo{.area = area}, "let go for good");
+    }
+
+    /// Ann reads what she gave on the closed parcel, and Bob does not.
+    void verify_rights() {
+        const auto& own = *ann_.known_land().own_land();
+        const auto closed = std::ranges::find_if(own, [&](const auto& area) {
+            return area.place == scene_.city && area.tiles.contains(kClosed);
+        });
+        if (closed == own.end()) {
+            return;
+        }
+        const auto area = closed->area;
+        const auto anns = access_of(ann_, area, "Ann");
+        const std::vector<land::LandAccess::Given> given{
+            {.to = id_of(bob_), .grant = kBuild, .name = "Bob"}};
+        if (anns && (anns->refusal() || anns->access().given != given)) {
+            story_.complain("Ann does not read the rights that she gave");
+        }
+        const auto bobs = access_of(bob_, area, "Bob");
+        if (bobs && bobs->refusal() != land::Refusal::NotYours) {
+            story_.complain("Bob reads rights that are not his to know");
+        }
+    }
+
+    std::optional<packets::VWLandAccessPacket> access_of(Client& who, AreaId area,
+                                                         const std::string& name) {
+        const auto question = who.ask_land(area);
+        std::optional<packets::VWLandAccessPacket> answer;
+        expect(name + " hears about the rights", [&] {
+            answer = who.known_land().take_access();
+            return answer && answer->request() == question;
+        });
+        return answer;
     }
 
     [[nodiscard]] bool owns(const Client& who, const land::Tile& tile) const {

@@ -20,17 +20,36 @@ on this machine or a home network, and uses a database only when nobody else can
 
 | From the app | |
 |---|---|
-| `VWLandRequestPacket` | Claim a city, split, merge, give away, make a road, give rights, ban |
+| `VWLandRequestPacket` | Claim a city, rename it, split, merge, give away, make a road, give rights, ban, let go |
 | `VWGroupRequestPacket` | Found a group, invite, join, remove, change a role, dissolve |
 | `VWLandQuestionPacket` | What can I do with the land at this place? |
+| `VWLandAccessQuestionPacket` | Who may do what on this land, and who is banned? |
 
 A request has a number, and gets one `VWLandAnswerPacket` with that number once it is
 stored, or at once with the reason why not. The server takes 60 requests in a row from a
 person, then one each second.
 
+While the database is slow or away the answer waits, and the world goes on. The server
+tries until the change is stored, so an answer says what is true:
+
+- "Done" comes only after the change is on disk. Nothing that was answered is lost.
+- Until then the land is kept for who asked first. Others hear that it is taken, and the
+  same claim again hears `AlreadyOwner`. A change whose answer from the database got lost is
+  not stored twice (`PostgresLandStore::explain_lost_seat`).
+- Who leaves before the answer finds the land in `VWOwnLandPacket` the next time.
+- Only a server that dies, or stops while the database stays away, loses what it has not
+  answered yet. Then the land is free, as before.
+- When 1,000 changes wait, new ones get `Busy` at once.
+
+The app should say that it is still saving when no answer came after a few seconds.
+
 A question gets a `VWLandFactsPacket`: what the land is, and what this player may do with
 it. The server finds out by trying the requests without storing them, so the two cannot
 disagree. It still checks a request when it comes.
+
+A question about access gets a `VWLandAccessPacket`. Only the owner and those with the
+right to manage get the list; others get a refusal. It is not sent again by itself, so ask
+after each change.
 
 The server tells on its own, whenever it changes:
 
@@ -53,6 +72,26 @@ always open.
 The server takes no step from open land onto closed land, and nobody travels onto it.
 Whoever is inside when it closes can walk out for 10 seconds. Then the server puts them
 on the nearest open land, or at the spawn.
+
+## Letting land go
+
+`LetGo` gives land up for good, and nobody gets anything for it.
+
+- A parcel becomes part of its city again and belongs to whoever holds the city.
+- What is left of a city has no owner until someone claims the city. Parcels of others in
+  it stay theirs. While there are any, the city still counts as the free city of whoever
+  claimed it.
+- When nobody owns anything in a city any more, the whole city is free again.
+
+The server asks twice, whichever app it is. The first request is refused with `AskedOnce`.
+The same request does it when it comes 1 to 30 seconds later and the land has not changed
+in between, so a double tap or a packet sent twice loses nothing. Afterwards only a new
+claim, or a gift from the new owner, brings the land back.
+
+**What stands on it.** The ground stays as people shaped it. Rights and bans on the land
+end at once. There are no objects in the world yet; when there are, they go back to the
+belongings of their owners and are never deleted or left to the next owner of the land,
+the same as when a landowner sends them home.
 
 ## Free cities
 
@@ -83,5 +122,5 @@ They are stored and answered in the same order as changes to land.
 
 ## Not there yet
 
-Selling, limits on heights, making new roles, and states and countries exist in
-the rules, but no packet asks for them. The app cannot read back whom land lets in.
+Selling, limits on heights, making new roles, and states and countries exist in the rules,
+but no packet asks for them.
