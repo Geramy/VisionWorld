@@ -19,3 +19,9 @@ add_library(vw_skeleton INTERFACE)
 add_library(VW::Skeleton ALIAS vw_skeleton)
 add_dependencies(vw_skeleton vw_skeleton_generate)
 target_include_directories(vw_skeleton INTERFACE "${vw_skeleton_root}")
+
+add_test(NAME Avatar.TemplateFits
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/check_avatar.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/template/template.glb")
+add_test(NAME Avatar.CheckerSelfTest
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/check_avatar_test.py")
