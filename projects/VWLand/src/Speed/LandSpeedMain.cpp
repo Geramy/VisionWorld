@@ -1,4 +1,6 @@
-#include <VWLand/Areas/LandRules.hpp>
+#include <VWLand/Access/PermissionResolver.hpp>
+#include <VWLand/Areas/LandMap.hpp>
+#include <VWLand/Core/IdSource.hpp>
 
 #include <chrono>
 #include <cstdint>
@@ -37,6 +39,17 @@ void fill(LandMap& map, IdSource& ids) {
             map.apply(changes);
         }
     }
+}
+
+/// A long access list on every area of the city in the middle, where nothing that it
+/// gives fits the person who asks.
+AccessList long_list(AreaId area) {
+    auto list = AccessList::open_to_visitors(area);
+    for (std::uint64_t i = 0; i < 250; ++i) {
+        list.grants.emplace(PersonId{1'000'000 + i}, Grant{{Action::Build}, {}});
+        list.bans.emplace(PersonId{2'000'000 + i}, Term{});
+    }
+    return list;
 }
 
 /// Spread over a little more than the claimed land, so the processor cannot guess.
@@ -83,6 +96,24 @@ void run() {
     measure("areas under a 10 m box", everywhere, [&](const wire::WorldPosition& position) {
         return map.under(*GroundBox::around(position, 5.0F, 5.0F)).areas.size();
     });
+
+    People people;
+    for (std::uint64_t i = 1; i <= map.cities().size(); ++i) {
+        people.apply({.people = {.put = {{.id = PersonId{i}, .suspended = {}}}, .gone = {}},
+                      .friendships = {},
+                      .groups = {}});
+    }
+    const RegionMap regions;
+    AccessBook access;
+    const PermissionResolver resolver{map, regions, people, access};
+    const auto may_build = [&](const wire::WorldPosition& position) {
+        return std::uint64_t{resolver.explain({PersonId{1}, Action::Build, position, 0.0F, {}})
+                                 .is_allowed};
+    };
+    measure("may build, random places", everywhere, may_build);
+    measure("may build, the same place", one_place, may_build);
+    access.apply({.put = {long_list(map.area_at(one_place.front())->id)}, .gone = {}});
+    measure("the same, with 501 names listed", one_place, may_build);
 }
 
 }  // namespace

@@ -1,10 +1,17 @@
 add_library(VWLand
+    src/Access/AccessList.cpp
+    src/Access/AccessRules.cpp
+    src/Access/Answer.cpp
+    src/Access/PermissionResolver.cpp
     src/Areas/CityGround.cpp
     src/Areas/LandMap.cpp
     src/Areas/LandRules.cpp
     src/Areas/PublicAccess.cpp
     src/Geometry/GroundBox.cpp
     src/Geometry/TileSet.cpp
+    src/People/GroupRules.cpp
+    src/People/People.cpp
+    src/People/PeopleRules.cpp
     src/Regions/RegionMap.cpp
     src/Regions/RegionRules.cpp
 )
@@ -14,12 +21,18 @@ target_link_libraries(VWLand PUBLIC VW::Shared PRIVATE VW::CompilerOptions)
 
 if(VW_BUILD_TESTS)
     add_executable(VWLandTests
+        tests/Access/AccessListTest.cpp
+        tests/Access/AccessRulesTest.cpp
+        tests/Access/PermissionOrderTest.cpp
+        tests/Access/PermissionResolverTest.cpp
         tests/Areas/LandMapTest.cpp
         tests/Areas/LandRulesTest.cpp
         tests/Areas/LandSplittingTest.cpp
         tests/Areas/PublicRoadTest.cpp
         tests/Core/ChangesTest.cpp
         tests/Geometry/TileSetTest.cpp
+        tests/People/GroupRulesTest.cpp
+        tests/People/PeopleRulesTest.cpp
         tests/Regions/RegionRulesTest.cpp
     )
     target_link_libraries(VWLandTests PRIVATE VW::Land VW::CompilerOptions GTest::gtest_main)

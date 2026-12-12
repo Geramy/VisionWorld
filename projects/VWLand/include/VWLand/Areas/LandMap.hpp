@@ -6,6 +6,8 @@
 #include <VWLand/Geometry/GroundBox.hpp>
 
 #include <cstddef>
+#include <map>
+#include <set>
 #include <unordered_map>
 #include <vector>
 
@@ -41,17 +43,24 @@ public:
     [[nodiscard]] const Shelf<City>& cities() const { return cities_; }
     [[nodiscard]] const Shelf<LandArea>& areas() const { return areas_; }
 
+    [[nodiscard]] const std::set<AreaId>& owned_by(const LandOwner& owner) const;
+
     /// How many cities this person claimed.
     [[nodiscard]] std::size_t founded_by(PersonId person) const;
 
     void apply(const AreaChanges& changes);
 
 private:
+    void put(const LandArea& area);
+    void remove(AreaId area);
+    void forget_owner(AreaId area);
+
     Shelf<City> cities_;
     Shelf<LandArea> areas_;
     /// Points into `areas_`.
     std::unordered_map<CityPlace, CityGround, KeyHash> grounds_;
     std::unordered_map<PersonId, std::size_t, KeyHash> founded_;
+    std::map<LandOwner, std::set<AreaId>> owned_;
 };
 
 }  // namespace vw::land

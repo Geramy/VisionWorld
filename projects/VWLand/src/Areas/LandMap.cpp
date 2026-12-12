@@ -51,6 +51,40 @@ std::size_t LandMap::founded_by(PersonId person) const {
     return found == founded_.end() ? 0 : found->second;
 }
 
+const std::set<AreaId>& LandMap::owned_by(const LandOwner& owner) const {
+    static const std::set<AreaId> kNothing;
+    const auto found = owned_.find(owner);
+    return found == owned_.end() ? kNothing : found->second;
+}
+
+void LandMap::forget_owner(AreaId id) {
+    const auto* area = areas_.find(id);
+    if (area == nullptr || !area->owner) {
+        return;
+    }
+    const auto owned = owned_.find(*area->owner);
+    owned->second.erase(id);
+    if (owned->second.empty()) {
+        owned_.erase(owned);
+    }
+}
+
+void LandMap::put(const LandArea& area) {
+    forget_owner(area.id);
+    grounds_[area.place].put(&areas_.put(area));
+    if (area.owner) {
+        owned_[*area.owner].insert(area.id);
+    }
+}
+
+void LandMap::remove(AreaId id) {
+    if (const auto* area = areas_.find(id)) {
+        forget_owner(id);
+        grounds_[area->place].remove(id);
+        areas_.remove(id);
+    }
+}
+
 void LandMap::apply(const AreaChanges& changes) {
     const auto forget_founder = [this](AreaId id) {
         if (const auto* city = cities_.find(id)) {
@@ -63,13 +97,10 @@ void LandMap::apply(const AreaChanges& changes) {
         ++founded_[city.founder];
     }
     for (const auto& area : changes.areas.put) {
-        grounds_[area.place].put(&areas_.put(area));
+        put(area);
     }
     for (const auto id : changes.areas.gone) {
-        if (const auto* area = areas_.find(id)) {
-            grounds_[area->place].remove(id);
-            areas_.remove(id);
-        }
+        remove(id);
     }
     for (const auto id : changes.cities.gone) {
         if (const auto* city = cities_.find(id)) {

@@ -202,14 +202,13 @@ Outcome<AreaChanges> LandRules::set_limits(const LandOwner& by, AreaId city,
 AreaChanges LandRules::vacate(const LandOwner& gone) const {
     AreaChanges changes;
     std::set<AreaId> cities;
-    map_.areas().for_each([&](const LandArea& area) {
-        if (area.is_owned_by(gone)) {
-            cities.insert(area.city);
-            changes.areas.put.push_back(area);
-            changes.areas.put.back().owner.reset();
-            changes.areas.put.back().offer.reset();
-        }
-    });
+    for (const auto id : map_.owned_by(gone)) {
+        changes.areas.put.push_back(*map_.areas().find(id));
+        auto& area = changes.areas.put.back();
+        area.owner.reset();
+        area.offer.reset();
+        cities.insert(area.city);
+    }
     for (const auto city : cities) {
         const auto& areas = map_.ground_at(map_.cities().find(city)->place)->areas();
         const auto has_other_owner = [&](const LandArea* area) {

@@ -1,0 +1,16 @@
+#pragma once
+
+#include <VWLand/Core/Changes.hpp>
+#include <VWLand/People/Friendship.hpp>
+#include <VWLand/People/Group.hpp>
+#include <VWLand/People/Person.hpp>
+
+namespace vw::land {
+
+struct PeopleChanges {
+    Changes<Person> people;
+    Changes<Friendship> friendships;
+    Changes<Group> groups;
+};
+
+}  // namespace vw::land

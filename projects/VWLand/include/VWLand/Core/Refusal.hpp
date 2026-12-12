@@ -34,6 +34,24 @@ enum class Refusal : std::uint8_t {
     AlreadyMember,
     NotMember,
     NotInvited,
+    NoSuchPerson,
+    NoSuchGroup,
+    NoSuchRole,
+    /// Only a head of the group may do this, and nobody to another head.
+    HeadsOnly,
+    /// Make someone else head of the group first.
+    LastHead,
+    TooMany,
+    /// Nobody can give or take a right that they do not hold.
+    RightNotHeld,
+    /// Managing land and handing things on cannot be open to everyone.
+    TooWide,
+    /// Owners and managers cannot be banned from the land they run.
+    RunsTheLand,
+    /// The group must give its land away first.
+    StillOwnsLand,
+    /// The change could not be kept, so it was not made.
+    NotStored,
 };
 
 }  // namespace vw::land
