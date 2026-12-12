@@ -13,13 +13,11 @@ struct EntranceView: View {
     // Remembered between launches.
     @AppStorage("DarkenEdges") private var darkensEdges = true
     @AppStorage("WalkWithRightHand") private var walksWithRightHand = false
-    @AppStorage("TurnWithOtherHand") private var turnsWithOtherHand = false
 
     private var isInside: Bool { entrance.stage == .inside }
     private var walkingHand: String { walksWithRightHand ? "right" : "left" }
     private var instructions: String {
-        let walking = "Pinch with your \(walkingHand) hand and push it forward to walk where you look. Push further to run."
-        return turnsWithOtherHand ? walking + " Pinch and drag sideways with your other hand to turn." : walking
+        "Pinch with your \(walkingHand) hand and push it forward to walk where you look. Push further to run."
     }
     private var isSpare: Bool { entrance.window != nil && entrance.window != window }
     private var shouldEnter: Bool {
@@ -43,8 +41,6 @@ struct EntranceView: View {
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             Toggle("Walk with the right hand", isOn: $walksWithRightHand)
-                .disabled(entrance.stage != .outside)
-            Toggle("Turn with the other hand", isOn: $turnsWithOtherHand)
                 .disabled(entrance.stage != .outside)
             Toggle("Darken the edges while moving", isOn: $darkensEdges)
             Button(isInside ? "Leave" : "Enter") {

@@ -52,10 +52,9 @@ commas between several to try them in order. Until there is a real server it is
 
 In the world, pinch with the left hand and push it forward to walk where you look;
 further is faster. Pull back or push clearly sideways to walk backwards or sideways.
-The entrance window swaps the hands, switches off the darker edges and lets the other
-hand turn you, for who cannot turn around themselves. On a game controller the left
-stick walks and the right one turns. The simulator has no hands to pinch with, so
-`-ScriptedWalk YES` plays a walk from the hill to the beach.
+The entrance window swaps the hands and switches off the darker edges. On a game
+controller the left stick walks and the right one turns. The simulator has no hands to
+pinch with, so `-ScriptedWalk YES` plays a walk from the hill to the beach.
 
 `startup.log` in the app's Documents folder says how each launch went: when the
 window became active, whether the world opened, when it first drew and how connecting
