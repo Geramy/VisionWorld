@@ -10,10 +10,12 @@ private struct SettingsPage: View {
     @Environment(Entrance.self) private var entrance
 
     // Remembered between launches.
-    @AppStorage("WalkWithRightHand") private var walksWithRightHand = false
     @AppStorage("WalkingSpeed") private var walkingSpeed = "normal"
+    @AppStorage("WalkingGesture") private var gesture = "normal"
     @AppStorage("Running") private var canRun = false
     @AppStorage("DarkEdges") private var darkEdges = "normal"
+    @AppStorage("JumpByHopping") private var jumpsByHopping = true
+    @AppStorage("JumpBySwinging") private var jumpsBySwinging = true
     @AppStorage("ShowMap") private var showsMap = true
     /// One of the names in HudPoints.
     @AppStorage("MapPoint") private var mapPoint = "top_right"
@@ -30,15 +32,15 @@ private struct SettingsPage: View {
                 }
             }
             Section {
-                Toggle("Walk with the right hand", isOn: $walksWithRightHand)
-            } footer: {
-                Text("The other hand then opens the menu.")
-            }
-            Section {
                 Picker("Walking speed", selection: $walkingSpeed) {
                     Text("Slow").tag("slow")
                     Text("Normal").tag("normal")
                     Text("Fast").tag("fast")
+                }
+                Picker("Hand movement for walking", selection: $gesture) {
+                    Text("Small").tag("small")
+                    Text("Normal").tag("normal")
+                    Text("Large").tag("large")
                 }
                 Toggle("Running", isOn: $canRun)
                 Picker("Darken the edges while moving", selection: $darkEdges) {
@@ -50,6 +52,14 @@ private struct SettingsPage: View {
                 Text("Comfort")
             } footer: {
                 Text("Slow walking and dark edges keep many people from feeling sick.")
+            }
+            Section {
+                Toggle("Jump by hopping", isOn: $jumpsByHopping)
+                Toggle("Jump by swinging both hands up", isOn: $jumpsBySwinging)
+            } header: {
+                Text("Jumping")
+            } footer: {
+                Text("Counts from the next time you enter the world.")
             }
             Section {
                 Toggle("Show the map", isOn: $showsMap)
@@ -67,9 +77,6 @@ private struct SettingsPage: View {
             } footer: {
                 Text("When this is off, the map, the time and everything else that comes along with your view is hidden. Warnings are always shown.")
             }
-        }
-        .onChange(of: walksWithRightHand) {
-            entrance.engine.walk(withRightHand: walksWithRightHand)
         }
     }
 }

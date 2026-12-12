@@ -20,13 +20,6 @@ Offset turned(const Offset& offset, float yaw) {
     return {offset.x * c + offset.z * s, offset.z * c - offset.x * s};
 }
 
-/// Where something fixed to the head goes when the head moves.
-Offset moved_with_head(const Offset& place, const PlayerStance& from, const PlayerStance& to,
-                       float turn) {
-    const auto around = turned({place.x - from.x, place.z - from.z}, turn);
-    return {around.x + to.x, around.z + to.z};
-}
-
 /// Makes it easy to push straight ahead or back, and leaves straight sideways as it
 /// is. `angle` is from straight ahead.
 float straightened(float angle) {
@@ -40,65 +33,92 @@ float straightened(float angle) {
 
 }  // namespace
 
-WalkInput PinchControls::read(const std::optional<Pinch>& pinch, const PlayerStance& head,
+WalkInput PinchControls::read(const std::optional<Pinch>& pinch, const BodyCarry::Body& body,
                               float seconds) {
     if (!pinch) {
         return {};
     }
-    silent_seconds_ += seconds;
-    if (hand_.number != pinch->number) {
-        grab(*pinch, head);
-    } else if (hand_.x != pinch->x || hand_.z != pinch->z) {
-        carry_stick(*pinch, head);
+    grip_.silent_seconds += seconds;
+    if (grip_.hand.number != pinch->number) {
+        grip_ = {.hand = *pinch,
+                 .carry = {*pinch, body},
+                 .stick = {pinch->x, pinch->z, body.head.yaw},
+                 .stick_height = pinch->y};
+    } else if (grip_.hand.x != pinch->x || grip_.hand.y != pinch->y || grip_.hand.z != pinch->z) {
+        carry_stick(*pinch, body);
     }
-    const auto pushed = turned({pinch->x - stick_.x, pinch->z - stick_.z}, -stick_.yaw);
-    follow({pushed.x, -pushed.z}, seconds);
-
-    const auto length = std::hypot(push_.right, push_.forward);
-    if (length <= kStillMetres) {
+    pull_stick(*pinch, seconds);
+    if (grip_.is_pushing) {
+        follow(pushed(*pinch), seconds);
+    } else if (starts(pushed(*pinch))) {
+        grip_.smooth = grip_.push = pushed(*pinch);
+    } else {
         return {};
     }
-    const auto share = std::min((length - kStillMetres) / (kFullPushMetres - kStillMetres), 1.0F);
-    const auto run = std::clamp((length - kRunFromMetres) / (kFullRunMetres - kRunFromMetres), 0.0F, 1.0F);
-    const auto angle = straightened(std::atan2(push_.right, push_.forward));
+
+    const auto& push = grip_.push;
+    const auto length = std::hypot(push.right, push.forward);
+    // Trembling around the start must not stop and start the walk.
+    const auto still = reach_.start - kTrembleMetres;
+    grip_.is_pushing = length > still;
+    if (!grip_.is_pushing) {
+        return {};
+    }
+    const auto walked = std::min((length - still) / (reach_.full_walk - still), 1.0F);
+    // Slow walking gets more of the way than fast walking.
+    const auto share = walked * std::sqrt(walked);
+    const auto run =
+        may_run_ ? std::clamp((length - reach_.run) / (reach_.full_run - reach_.run), 0.0F, 1.0F)
+                 : 0.0F;
+    const auto angle = straightened(std::atan2(push.right, push.forward));
     return {.right = std::sin(angle) * share, .forward = std::cos(angle) * share, .run = run};
 }
 
-void PinchControls::grab(const Pinch& pinch, const PlayerStance& head) {
-    *this = {};
-    hand_ = pinch;
-    head_ = head;
-    stick_ = {pinch.x, pinch.z, head.yaw};
+/// What the body does is not a push, so the stick goes with it.
+void PinchControls::carry_stick(const Pinch& pinch, const BodyCarry::Body& body) {
+    const auto way = grip_.carry.update(pinch, body, grip_.silent_seconds);
+    auto& stick = grip_.stick;
+    const auto to_stick = turned({stick.x - grip_.hand.x, stick.z - grip_.hand.z}, way.turn);
+    stick = {grip_.hand.x + way.x + to_stick.x, grip_.hand.z + way.z + to_stick.z,
+             stick.yaw + way.turn};
+    grip_.stick_height += way.y;
+    grip_.hand = pinch;
+    grip_.silent_seconds = 0.0F;
 }
 
-/// Only the head is tracked, not the body. When the body turns or leans, the hand
-/// comes along with the head, and that is not a push. When only the head turns, the
-/// hand stays, and so does the stick.
-void PinchControls::carry_stick(const Pinch& pinch, const PlayerStance& head) {
-    // Long enough to tell moving along from trembling.
-    constexpr float kRecentSeconds = 0.3F;
-    constexpr float kTiny = 4e-6F;
-    // A hand that hardly follows the head does not follow it, and one that nearly
-    // does, does. Otherwise trembling adds up to a drift.
-    constexpr float kUnsure = 0.3F;
+PinchControls::Push PinchControls::pushed(const Pinch& pinch) const {
+    const auto& stick = grip_.stick;
+    const auto from_stick = turned({pinch.x - stick.x, pinch.z - stick.z}, -stick.yaw);
+    return {from_stick.x, pinch.y - grip_.stick_height - from_stick.z};
+}
 
-    const auto turn = std::remainder(head.yaw - head_.yaw, 2 * kPi);
-    const auto along = moved_with_head({hand_.x, hand_.z}, head_, head, turn);
-    const Offset with_head{along.x - hand_.x, along.z - hand_.z};
-    const auto kept = std::exp(-silent_seconds_ / kRecentSeconds);
-    along_head_ = along_head_ * kept + (pinch.x - hand_.x) * with_head.x +
-                  (pinch.z - hand_.z) * with_head.z;
-    with_head_ = with_head_ * kept + with_head.x * with_head.x + with_head.z * with_head.z;
-    const auto share = std::clamp(
-        (along_head_ / (with_head_ + kTiny) - kUnsure) / (1.0F - 2.0F * kUnsure), 0.0F, 1.0F);
+/// From 0 to 1, how much the body moves. A hand does not come along with it exactly.
+float PinchControls::unsureness() const {
+    constexpr float kMuchMetres = 0.016F;
+    return std::min(grip_.carry.recent_metres() / kMuchMetres, 1.0F);
+}
 
-    const PlayerStance part_way{std::lerp(head_.x, head.x, share),
-                                std::lerp(head_.z, head.z, share), 0.0F};
-    const auto place = moved_with_head({stick_.x, stick_.z}, head_, part_way, turn * share);
-    stick_ = {place.x, place.z, stick_.yaw + turn * share};
-    hand_ = pinch;
-    head_ = head;
-    silent_seconds_ = 0.0F;
+bool PinchControls::starts(const Push& push) const {
+    constexpr float kExtraMetres = 0.008F;
+    return std::hypot(push.right, push.forward) >= reach_.start + kExtraMetres * unsureness();
+}
+
+/// Beyond a full push the stick comes along, so that moving back slows down at once. A
+/// hand that only rests takes it along slowly.
+void PinchControls::pull_stick(const Pinch& pinch, float seconds) {
+    constexpr float kRestSeconds = 3.0F;
+    constexpr float kRestSecondsInMotion = 1.0F;
+    const auto push = pushed(pinch);
+    const auto length = std::hypot(push.right, push.forward);
+    const auto furthest = (may_run_ ? reach_.full_run : reach_.full_walk) + kTrembleMetres;
+    auto share = length > furthest ? 1.0F - furthest / length : 0.0F;
+    if (!grip_.is_pushing) {
+        const auto rest = std::lerp(kRestSeconds, kRestSecondsInMotion, unsureness());
+        share = std::max(share, 1.0F - std::exp(-seconds / rest));
+    }
+    grip_.stick.x = std::lerp(grip_.stick.x, pinch.x, share);
+    grip_.stick.z = std::lerp(grip_.stick.z, pinch.z, share);
+    grip_.stick_height = std::lerp(grip_.stick_height, pinch.y, share);
 }
 
 /// Goes after the hand at once when it leaves the circle in which it trembles, and
@@ -107,13 +127,15 @@ void PinchControls::follow(const Push& push, float seconds) {
     constexpr float kSmoothSeconds = 0.08F;
     constexpr float kSettleSeconds = 1.0F;
     const auto passed = 1.0F - std::exp(-seconds / kSmoothSeconds);
-    smooth_ = {std::lerp(smooth_.right, push.right, passed),
-               std::lerp(smooth_.forward, push.forward, passed)};
-    const Push rest{smooth_.right - push_.right, smooth_.forward - push_.forward};
+    auto& smooth = grip_.smooth;
+    auto& steady = grip_.push;
+    smooth = {std::lerp(smooth.right, push.right, passed),
+              std::lerp(smooth.forward, push.forward, passed)};
+    const Push rest{smooth.right - steady.right, smooth.forward - steady.forward};
     const auto length = std::hypot(rest.right, rest.forward);
     const auto outside = length > kTrembleMetres ? 1.0F - kTrembleMetres / length : 0.0F;
     const auto share = std::max(outside, 1.0F - std::exp(-seconds / kSettleSeconds));
-    push_ = {push_.right + rest.right * share, push_.forward + rest.forward * share};
+    steady = {steady.right + rest.right * share, steady.forward + rest.forward * share};
 }
 
 }  // namespace vw::client

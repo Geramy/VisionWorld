@@ -124,12 +124,6 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     _menu.on_asked = action;
 }
 
-- (void)walkWithRightHand:(BOOL)isRight {
-    @synchronized(self) {
-        _hands->walk_with(isRight ? vw::client::Hand::Right : vw::client::Hand::Left);
-    }
-}
-
 - (void)setIsMenuOpen:(BOOL)isMenuOpen {
     _menu.is_open = isMenuOpen;
 }

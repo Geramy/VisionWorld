@@ -16,7 +16,18 @@ Pace ComfortSettings::pace() {
     const auto speed = is_set_to(kSpeed, @"slow")   ? WalkingSpeed::Slow
                        : is_set_to(kSpeed, @"fast") ? WalkingSpeed::Fast
                                                     : WalkingSpeed::Normal;
-    return Pace::of(speed, [NSUserDefaults.standardUserDefaults boolForKey:@"Running"]);
+    return Pace::of(speed, may_run());
+}
+
+bool ComfortSettings::may_run() {
+    return [NSUserDefaults.standardUserDefaults boolForKey:@"Running"];
+}
+
+GestureReach ComfortSettings::gesture() {
+    NSString* const kGesture = @"WalkingGesture";
+    return GestureReach::of(is_set_to(kGesture, @"small")   ? GestureSize::Small
+                            : is_set_to(kGesture, @"large") ? GestureSize::Large
+                                                            : GestureSize::Normal);
 }
 
 DarkEdges ComfortSettings::dark_edges() {

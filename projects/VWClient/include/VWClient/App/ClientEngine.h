@@ -41,16 +41,12 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 @property(readonly) BOOL isConnected;
 @property(readonly) NSInteger othersNearby;
 
-/// Calls `action`, on any thread, when the player asks to open or close the menu, with its
-/// button or by holding a pinch. Set it before the world opens.
+/// Calls `action`, on any thread, when the player asks to open or close the menu with its
+/// button. Set it before the world opens.
 - (void)onMenuAsked:(void (^)(void))action NS_SWIFT_NAME(onMenuAsked(_:));
 
 /// While the menu is open the player does not walk.
 @property BOOL isMenuOpen;
-
-/// Changes the hand that walks at once. Visits begin with the one in the settings.
-/// Main thread only.
-- (void)walkWithRightHand:(BOOL)isRight NS_SWIFT_NAME(walk(withRightHand:));
 
 /// What is wrong with the connection, once it is worth telling the player. Ask a few
 /// times a second, also outside the world, on the main thread only.

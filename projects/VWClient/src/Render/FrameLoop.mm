@@ -32,9 +32,7 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
       maps_(hands, connection),
       eye_level_(eye_level),
       menu_(menu),
-      hold_(hands, menu),
       menu_button_(hands, menu),
-      scripted_hold_(hands),
       scripted_button_(hands),
       script_(hands, head_),
       motion_(hands),
@@ -115,10 +113,8 @@ void FrameLoop::run_frame() {
 bool FrameLoop::draw(cp_frame_t frame) {
     auto room = walker_.room();
     room.set_height(walker_.view_height() + eye_level_.lift());
-    const auto map_ring = maps_.ring();
     WorldMoment moment{room, edges_.amount(), others_.poses(), ground_,
-                       CloudView::of(sky_, origin_), origin_, maps_.moment(),
-                       map_ring.progress > 0.0F ? map_ring : hold_.ring(),
+                       CloudView::of(sky_, origin_), origin_, maps_.moment(), maps_.ring(),
                        menu_button_.pressed()};
     if (!meter_.shows_people()) {
         moment.others = {};
@@ -146,11 +142,9 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
         shown_at_ > 0.0 ? static_cast<float>(std::max(shown_at - shown_at_, 0.0)) : 0.0F;
     shown_at_ = shown_at;
     script_.advance(seconds);
-    scripted_hold_.advance(seconds);
     scripted_button_.advance(seconds, renderer_.menu_button());
     update_maps(seconds);
     menu_button_.update(renderer_.menu_button(), renderer_.small_map(), seconds);
-    hold_.advance(seconds);
     controls_.set_paused(menu_.is_open);
     change_land();
     move_player(seconds);

@@ -1,5 +1,6 @@
 #include <VWClient/Input/PlayerControls.hpp>
 
+#include <VWClient/Comfort/ComfortSettings.hpp>
 #include <VWClient/Input/StickReader.hpp>
 
 #import <Foundation/Foundation.h>
@@ -29,16 +30,16 @@ PlayerControls::PlayerControls(HandReader& hands, const HeadTracker& head)
 
 WalkInput PlayerControls::read(const PlayerStance& stance, float seconds) {
     const auto& held = hands_.held();
-    const auto& pinch = held.walking;
     const auto sticks_now = StickReader::read();
     const auto jump = read_jump(held.walking || held.other);
     if (is_paused_) {
-        ignored_pinch_ = pinch ? pinch->number : ignored_pinch_;
+        walking_hand_.ignore(held);
         static_cast<void>(sticks_.read(sticks_now));
         return {};
     }
-    const bool counts = pinch && pinch->number != ignored_pinch_;
-    auto input = pinches_.read(counts ? pinch : std::nullopt, stance, seconds);
+    pinches_.set_reach(ComfortSettings::gesture(), ComfortSettings::may_run());
+    const BodyCarry::Body body{stance, head_.neck_height().value_or(0.0F)};
+    auto input = pinches_.read(walking_hand_.choose(held), body, seconds);
     input.jump = jump;
     const auto sticks = sticks_.read(sticks_now);
     if (std::hypot(sticks.right, sticks.forward) > std::hypot(input.right, input.forward)) {

@@ -6,8 +6,7 @@
 #include <VWClientCore/Jump/JumpControls.hpp>
 #include <VWClientCore/Movement/PinchControls.hpp>
 #include <VWClientCore/Movement/StickControls.hpp>
-
-#include <cstdint>
+#include <VWClientCore/Movement/WalkingHand.hpp>
 
 namespace vw::client {
 
@@ -34,8 +33,7 @@ private:
     const HeadTracker& head_;
     HandTracker hand_tracker_;
     bool is_paused_ = false;
-    /// The last pinch that began while paused.
-    std::uint32_t ignored_pinch_ = 0;
+    WalkingHand walking_hand_;
     PinchControls pinches_;
     StickControls sticks_;
     JumpControls jumps_;

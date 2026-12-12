@@ -7,32 +7,39 @@ extension MenuPage {
 }
 
 private struct MovingPage: View {
-    @AppStorage("WalkWithRightHand") private var walksWithRightHand = false
+    @AppStorage("JumpByHopping") private var jumpsByHopping = true
+    @AppStorage("JumpBySwinging") private var jumpsBySwinging = true
     @AppStorage("Running") private var canRun = false
 
     var body: some View {
         List {
             Section("Walk") {
                 row(
-                    walksWithRightHand
-                        ? "Pinch with your right hand and push it forward. You walk where you look."
-                        : "Pinch with your left hand and push it forward. You walk where you look.",
+                    "Pinch with either hand and move it up a little, as if you scrolled. You walk where you look. Your arm can rest.",
                     symbol: "hand.pinch")
-                row("Push further to walk faster. Pull back to walk backwards.", symbol: "figure.walk.motion")
+                row(
+                    "Move it further to walk faster, and down to walk backwards. Let go to stop.",
+                    symbol: "figure.walk.motion")
                 if canRun {
-                    row("Push much further to run.", symbol: "hare")
+                    row("Move it much further to run.", symbol: "hare")
                 }
                 row("Turn your head or your body to turn.", symbol: "arrow.triangle.turn.up.right.diamond")
+            }
+            if jumpsByHopping || jumpsBySwinging {
+                Section("Jump") {
+                    if jumpsByHopping {
+                        row("Hop.", symbol: "figure.jumprope")
+                    }
+                    if jumpsBySwinging {
+                        row("Swing both hands up quickly together, without pinching.", symbol: "hands.and.sparkles")
+                    }
+                    row("Make sure there is clear space around you.", symbol: "exclamationmark.triangle")
+                }
             }
             Section("Open and close this menu") {
                 row(
                     "Look at the round button with three lines, next to the map, and pinch.",
                     symbol: "line.3.horizontal.circle")
-                row(
-                    walksWithRightHand
-                        ? "Or pinch anywhere with your left hand and hold it still until the ring is full."
-                        : "Or pinch anywhere with your right hand and hold it still until the ring is full.",
-                    symbol: "circle.dashed")
             }
             Section("Game controller") {
                 row("The left stick walks and the right one turns. The menu button opens this menu.", symbol: "gamecontroller")

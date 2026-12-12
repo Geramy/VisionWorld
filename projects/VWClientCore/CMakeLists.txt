@@ -31,6 +31,7 @@ add_library(VWClientCore
     src/Land/LandGround.cpp
     src/Land/LandMesh.cpp
     src/Land/LandSnapshot.cpp
+    src/Movement/BodyCarry.cpp
     src/Movement/Heading.cpp
     src/Movement/PinchClaims.cpp
     src/Movement/PinchControls.cpp
@@ -38,6 +39,7 @@ add_library(VWClientCore
     src/Movement/RoomPlacement.cpp
     src/Movement/StickControls.cpp
     src/Movement/ViewHeight.cpp
+    src/Movement/WalkingHand.cpp
     src/Net/ServerAddress.cpp
     src/Net/TroubleWatch.cpp
     src/Timing/FrameTally.cpp
@@ -89,9 +91,11 @@ if(VW_BUILD_TESTS)
         tests/Movement/PinchControlsTest.cpp
         tests/Movement/PinchTrackerTest.cpp
         tests/Movement/RoomPlacementTest.cpp
+        tests/Movement/SteeringTest.cpp
         tests/Movement/StickControlsTest.cpp
         tests/Movement/ViewHeightTest.cpp
         tests/Movement/WalkerTest.cpp
+        tests/Movement/WalkingHandTest.cpp
         tests/Net/BackoffTest.cpp
         tests/Net/ServerAddressTest.cpp
         tests/Net/TroubleWatchTest.cpp

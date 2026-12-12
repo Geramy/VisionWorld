@@ -1,3 +1,4 @@
+import CoreGraphics
 import Observation
 
 /// The menu that the player opens in the world, and the pages it shows there and at
@@ -7,6 +8,8 @@ final class WorldMenu {
     @ObservationIgnored private let trail = VWMenuTrail(pages: MenuPages.all.map(\.id))
 
     private(set) var isOpen = false
+    /// How high the first page is with all its rows.
+    var homeHeight: CGFloat = 580
     /// The pages that are open, without the first.
     var pages: [String] = [] {
         didSet {

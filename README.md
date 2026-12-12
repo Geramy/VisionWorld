@@ -80,21 +80,22 @@ commas between several to try them in order. Until there is a real server it is
 `127.0.0.1`, which in the simulator is the Mac. Development builds, so all but
 `Release`, also take `-ServerAddress 192.168.1.20` as a launch argument.
 
-In the world, pinch with the left hand and push it forward to walk where you look;
-further is faster, up to a normal walk. Pull back or push clearly sideways to walk
-backwards or sideways. `-WalkingSpeed slow` or `fast` changes the speed, and with
-`-Running YES` a much longer push runs; `-DarkEdges off` or `strong` changes how the
-edges of the view darken on the move. To jump, hop, or swing both hands up quickly
-while neither pinches; the second needs the permission to track hands, which the
-headset asks for.
+In the world, pinch with either hand and move it a little, as if you scrolled: up or
+away to walk where you look, down or towards you to walk backwards, clearly sideways to
+walk sideways. Walking begins at 8 mm, and 4.5 cm are a normal walk. Let go to stop.
+`-WalkingGesture small` or `large` changes how far the hand moves, `-WalkingSpeed slow`
+or `fast` changes the speed, and with `-Running YES` a much longer push runs;
+`-DarkEdges off` or `strong` changes how the edges of the view darken on the move. To
+jump, hop, or swing both hands up quickly while neither pinches; the second needs the
+permission to track hands, which the headset asks for. `-JumpByHopping NO` and
+`-JumpBySwinging NO` switch them off.
 
 Look at the round button with three lines, next to the map, and pinch to open the menu,
-and again to close it. Holding a pinch of the other hand still for half a second does
-the same. The settings swap the hands, switch off the darker edges and hide the map. On
-a game controller the left stick walks and the right one turns. The simulator has no
-hands to pinch with, so `-ScriptedWalk YES` plays a walk down the hill. With
-`-LogMotion YES` the app writes to `motion.csv` in its Documents folder, for each frame,
-where hand and head were and how far the player moved.
+and again to close it. Its settings change how moving feels and hide the map. On a game
+controller the left stick walks and the right one turns, and the menu button opens the
+menu. The simulator has no hands to pinch with, so `-ScriptedWalk YES` plays a walk down
+the hill. With `-LogMotion YES` the app writes to `motion.csv` in its Documents folder,
+for each frame, where hand and head were and how far the player moved.
 
 A small round map stays in the upper right of the view. It shows 160 m of land around
 the player with the direction of their head up, and the people nearby. `-ShowMap NO` hides it.
@@ -117,8 +118,7 @@ The entrance window closes in the world and comes back afterwards. `-DrillVisits
 the system closes the world each time. `startup.log` then ends with "Drill: done".
 `-DrillMenu settings` also opens the menu at that page each time; `home` is the first
 page. `-ScriptedButton 6` pinches the menu's button every six seconds, and in between
-pulls away from it, which must do nothing. `-ScriptedHold 6` does the same with a pinch
-that is held, and makes two holds that must not open the menu.
+pulls away from it, which must do nothing.
 
 A new page for the menu is one file in `projects/VWClient/src/Pages` and one line in
 `MenuPages.swift`.

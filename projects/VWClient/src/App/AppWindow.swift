@@ -18,6 +18,13 @@ struct AppWindow: View {
         menu = entrance.menu
     }
 
+    /// In the world narrow enough to leave the small map free, and no higher than needed.
+    private var size: CGSize {
+        let height: CGFloat = 680
+        guard entrance.showsMenu else { return CGSize(width: 560, height: height) }
+        return CGSize(width: 480, height: menu.pages.isEmpty ? min(menu.homeHeight, height) : height)
+    }
+
     var body: some View {
         NavigationStack(path: $menu.pages) {
             Group {
@@ -34,7 +41,7 @@ struct AppWindow: View {
             }
         }
         .environment(entrance)
-        .frame(width: 560, height: 680)
+        .frame(width: size.width, height: size.height)
         .handlesGameControllerEvents(matching: .gamepad)
         .onChange(of: scenePhase, initial: true) {
             VWClientEngine.log("The window is \(scenePhase)")

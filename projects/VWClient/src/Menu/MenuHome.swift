@@ -31,6 +31,13 @@ struct MenuHome: View {
                 }
             }
         }
+        .onScrollGeometryChange(for: CGFloat?.self) {
+            // Nothing is known before the rows are laid out.
+            $0.contentSize.height > 0
+                ? $0.contentSize.height + $0.contentInsets.top + $0.contentInsets.bottom : nil
+        } action: { _, height in
+            entrance.menu.homeHeight = height ?? entrance.menu.homeHeight
+        }
         .navigationTitle("Vision World")
     }
 }
