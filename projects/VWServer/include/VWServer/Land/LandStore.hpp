@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <list>
 #include <map>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -38,6 +39,14 @@ public:
     /// changes an edge must change the neighbour that shares it.
     void reshape(const TerrainChunkId& id, std::vector<std::int32_t> heights);
 
+    /// The chunks that someone changed, as they are now.
+    [[nodiscard]] const std::map<TerrainChunkId, std::shared_ptr<const TerrainChunk>>& changed()
+        const {
+        return changed_;
+    }
+
+    [[nodiscard]] const LandGenerator& generator() const { return generator_; }
+
     /// Grows with every change to any land.
     [[nodiscard]] std::uint64_t change_count() const { return change_count_; }
 
@@ -55,6 +64,7 @@ private:
     std::map<TerrainChunkId, Land> lands_;
     /// The most recently used first.
     std::list<TerrainChunkId> untouched_;
+    std::map<TerrainChunkId, std::shared_ptr<const TerrainChunk>> changed_;
     std::uint64_t change_count_ = 0;
 };
 

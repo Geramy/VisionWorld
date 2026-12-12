@@ -17,6 +17,7 @@ class LandNotebook : public net::ITransport<LandNotebook> {
 public:
     std::vector<TerrainChunkId> received;
     std::map<TerrainChunkId, std::uint32_t> kept;
+    std::vector<packets::VWLandOverviewPacket> overviews;
     std::size_t bytes = 0;
     std::size_t waiting = 0;
 
@@ -25,7 +26,9 @@ private:
 
     bool do_send(PeerId, packets::Channel, ByteBuffer frame) {
         const auto payload = ByteView{frame}.subspan(1);
-        if (const auto chunk = VWTerrainChunkPacket::parse(payload)) {
+        if (frame[0] == static_cast<std::byte>(packets::PacketId::LandOverview)) {
+            overviews.push_back(*packets::VWLandOverviewPacket::parse(payload));
+        } else if (const auto chunk = VWTerrainChunkPacket::parse(payload)) {
             received.push_back(chunk->chunk()->id());
             kept.insert_or_assign(chunk->chunk()->id(), chunk->chunk()->version());
             bytes += frame.size();
@@ -43,6 +46,10 @@ protected:
 
     void go_to(const wire::WorldPosition& place) {
         sessions_.find(kPeer)->accept({++moves_, 0, place, {}, 0}, {});
+    }
+
+    void ask(const OverviewTileId& tile, std::uint32_t known_version = 0) {
+        streamer_.ask(*sessions_.find(kPeer), {tile, known_version});
     }
 
     void run(int ticks) {
@@ -138,6 +145,50 @@ TEST_F(LandStreamerTest, ANewcomerInAnOldSlotGetsAllLand) {
     sessions_.join(PeerId{2}, "Grace", rules_.spawn, {});
     run(300);
     EXPECT_EQ(notebook_.received.size(), 2 * kChunksInSight);
+}
+
+TEST_F(LandStreamerTest, AnswersOneQuestionAboutFarLandOnceTheNearLandIsThere) {
+    const OverviewTileId tile{.level = OverviewTileId::kFar, .x = 1, .z = -1};
+    ask(tile);
+    ask({.level = OverviewTileId::kNear});
+    run(5);
+    EXPECT_TRUE(notebook_.overviews.empty());
+    run(300);
+    ASSERT_EQ(notebook_.overviews.size(), 1U);
+    EXPECT_EQ(notebook_.overviews[0].tile(), tile);
+    ASSERT_TRUE(notebook_.overviews[0].land());
+
+    ask(tile, notebook_.overviews[0].land()->version());
+    run(1);
+    ASSERT_EQ(notebook_.overviews.size(), 2U);
+    EXPECT_FALSE(notebook_.overviews[1].land()) << "they have the newest";
+
+    ask({.level = 200});
+    run(1);
+    ASSERT_EQ(notebook_.overviews.size(), 3U);
+    EXPECT_FALSE(notebook_.overviews[2].land()) << "there is none";
+}
+
+TEST_F(LandStreamerTest, AQuestionDoesNotOutliveItsPlayer) {
+    ask({});
+    sessions_.leave(kPeer);
+    sessions_.join(PeerId{2}, "Grace", rules_.spawn, {});
+    run(300);
+    EXPECT_TRUE(notebook_.overviews.empty());
+}
+
+TEST_F(LandStreamerTest, ManyQuestionsKeepToTheRate) {
+    run(300);
+    for (std::int64_t i = 0; i < 300; ++i) {
+        ask({.level = OverviewTileId::kNear, .x = i, .z = -3});
+        run(1);
+    }
+    std::size_t bytes = 0;
+    for (const auto& overview : notebook_.overviews) {
+        bytes += overview.packed_size();
+    }
+    EXPECT_GT(notebook_.overviews.size(), 20U);
+    EXPECT_LT(bytes, 10 * rules_.land_bytes_per_second + 32 * 1024);
 }
 
 }  // namespace

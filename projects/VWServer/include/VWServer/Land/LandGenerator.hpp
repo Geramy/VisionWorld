@@ -2,9 +2,11 @@
 
 #include <VWSchemas/common/Space_generated.h>
 #include <VWServer/Land/LandNoise.hpp>
+#include <VWShared/Terrain/OverviewTile.hpp>
 #include <VWShared/Terrain/TerrainChunk.hpp>
 
 #include <cstdint>
+#include <vector>
 
 namespace vw::server {
 
@@ -18,8 +20,14 @@ public:
     LandGenerator(std::uint64_t seed, const wire::WorldPosition& start);
 
     [[nodiscard]] TerrainChunk generate(const TerrainChunkId& id) const;
+    /// The same land seen from far above. Takes about as long as a chunk.
+    [[nodiscard]] OverviewTile generate(const OverviewTileId& id) const;
 
 private:
+    /// `steps_per_metre` is how finely heights are kept.
+    [[nodiscard]] std::vector<std::int32_t> sample(const wire::WorldPosition& corner,
+                                                   double metres_apart,
+                                                   double steps_per_metre) const;
     /// Metres, for a place in metres from the start.
     [[nodiscard]] double height_at(double x, double z) const;
     [[nodiscard]] double rolling_hills(double x, double z) const;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWServer/Land/LandOverviews.hpp>
 #include <VWServer/Land/LandStore.hpp>
 #include <VWServer/Land/LandView.hpp>
 #include <VWServer/World/SessionTable.hpp>
@@ -20,8 +21,12 @@ class LandStreamer {
 public:
     LandStreamer(const WorldRules& rules, LandStore& store)
         : store_(store),
+          overviews_(store),
           bytes_per_tick_(rules.land_bytes_per_second / rules.tick_rate_hz),
           new_chunks_per_tick_(rules.new_land_per_tick) {}
+
+    /// The answer comes once the player has the land around them.
+    void ask(const PlayerSession& player, const packets::VWLandOverviewRequestPacket& question);
 
     /// One tick.
     template <typename Transport>
@@ -53,7 +58,11 @@ private:
         view.earn(static_cast<std::int64_t>(bytes_per_tick_));
         while (view.has_credit() && transport.unsent_bytes(player.peer()) < kMaxWaitingBytes) {
             const auto id = view.next(store_);
-            if (!id || !may_use(*id)) {
+            if (!id) {
+                answer(transport, player, view);
+                return;
+            }
+            if (!may_make_unless(store_.has_ready(*id))) {
                 return;
             }
             const auto& packet = store_.get(*id);
@@ -65,11 +74,32 @@ private:
         }
     }
 
-    /// False when the chunk would have to be made and this tick has made enough.
-    [[nodiscard]] bool may_use(const TerrainChunkId& id);
+    template <typename Transport>
+    void answer(net::ITransport<Transport>& transport, const PlayerSession& player,
+                LandView& view) {
+        if (!view.question()) {
+            return;
+        }
+        const auto& tile = view.question()->tile();
+        const auto has_news = tile.is_valid() &&
+                              overviews_.version_of(tile) != view.question()->known_version();
+        if (has_news && !may_make_unless(overviews_.has_ready(tile))) {
+            return;
+        }
+        const auto packet =
+            has_news ? overviews_.get(tile) : packets::VWLandOverviewPacket{tile};
+        if (transport.send(player.peer(), packet)) {
+            view.spend(packet.packed_size());
+            view.answered();
+        }
+    }
+
+    /// False when land would have to be made and this tick has made enough.
+    [[nodiscard]] bool may_make_unless(bool is_ready);
     [[nodiscard]] LandView& view_of(const PlayerSession& player);
 
     LandStore& store_;
+    LandOverviews overviews_;
     std::size_t bytes_per_tick_;
     std::size_t new_chunks_per_tick_;
     std::size_t new_chunks_left_ = 0;

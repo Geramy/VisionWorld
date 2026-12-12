@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <utility>
 
 namespace vw::server {
 namespace {
@@ -31,18 +30,30 @@ LandGenerator::LandGenerator(std::uint64_t seed, const wire::WorldPosition& star
       start_z_(metres_from_origin(start.sector_z(), start.local().z())) {}
 
 TerrainChunk LandGenerator::generate(const TerrainChunkId& id) const {
-    const auto corner_x = static_cast<double>(id.x * TerrainChunkId::kSizeMetres) - start_x_;
-    const auto corner_z = static_cast<double>(id.z * TerrainChunkId::kSizeMetres) - start_z_;
+    return {id, kFirstVersion, sample(id.corner(), 1.0, 100.0)};
+}
+
+OverviewTile LandGenerator::generate(const OverviewTileId& id) const {
+    return {id, kFirstVersion,
+            sample(id.corner(), static_cast<double>(id.step_metres()),
+                   1.0 / static_cast<double>(OverviewTile::height_unit(id.level)))};
+}
+
+std::vector<std::int32_t> LandGenerator::sample(const wire::WorldPosition& corner,
+                                                double metres_apart,
+                                                double steps_per_metre) const {
+    const auto corner_x = metres_from_origin(corner.sector_x(), corner.local().x()) - start_x_;
+    const auto corner_z = metres_from_origin(corner.sector_z(), corner.local().z()) - start_z_;
     std::vector<std::int32_t> heights;
     heights.reserve(TerrainChunk::kSampleCount);
     for (std::size_t z = 0; z < TerrainChunk::kSamplesPerSide; ++z) {
         for (std::size_t x = 0; x < TerrainChunk::kSamplesPerSide; ++x) {
-            const auto metres =
-                height_at(corner_x + static_cast<double>(x), corner_z + static_cast<double>(z));
-            heights.push_back(static_cast<std::int32_t>(std::lround(metres * 100.0)));
+            const auto metres = height_at(corner_x + static_cast<double>(x) * metres_apart,
+                                          corner_z + static_cast<double>(z) * metres_apart);
+            heights.push_back(static_cast<std::int32_t>(std::lround(metres * steps_per_metre)));
         }
     }
-    return {id, kFirstVersion, std::move(heights)};
+    return heights;
 }
 
 double LandGenerator::height_at(double x, double z) const {

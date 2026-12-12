@@ -29,11 +29,15 @@ add_library(VWShared
     src/Packets/Session/VWPlayerJoinedPacket.cpp
     src/Packets/Session/VWPlayerLeftPacket.cpp
     src/Packets/Session/VWWelcomePacket.cpp
+    src/Packets/Terrain/VWLandOverviewPacket.cpp
+    src/Packets/Terrain/VWLandOverviewRequestPacket.cpp
     src/Packets/Terrain/VWTerrainChunkPacket.cpp
     src/Packets/Terrain/VWTerrainGonePacket.cpp
     src/Packets/Transport/VWUdpTicketPacket.cpp
     src/Packets/Weather/VWCloudWeatherPacket.cpp
     src/Terrain/HeightCodec.cpp
+    src/Terrain/OverviewTile.cpp
+    src/Terrain/OverviewTileId.cpp
     src/Terrain/TerrainChunk.cpp
     src/Terrain/TerrainChunkId.cpp
     src/Terrain/TerrainMap.cpp
@@ -66,10 +70,12 @@ if(VW_BUILD_TESTS)
         tests/Packets/Movement/VWTravelPacketsTest.cpp
         tests/Packets/Session/VWPlayerPresencePacketsTest.cpp
         tests/Packets/Session/VWWelcomePacketTest.cpp
+        tests/Packets/Terrain/VWLandOverviewPacketTest.cpp
         tests/Packets/Terrain/VWTerrainChunkPacketTest.cpp
         tests/Packets/Transport/TransportPacketsTest.cpp
         tests/Packets/Weather/VWCloudWeatherPacketTest.cpp
         tests/Terrain/HeightCodecTest.cpp
+        tests/Terrain/OverviewTileIdTest.cpp
         tests/Terrain/TerrainChunkIdTest.cpp
         tests/Terrain/TerrainMapTest.cpp
         tests/Weather/CloudWeatherTest.cpp

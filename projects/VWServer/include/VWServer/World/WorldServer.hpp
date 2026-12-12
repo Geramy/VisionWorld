@@ -148,6 +148,13 @@ private:
         }
     }
 
+    void handle(PeerId from, const packets::VWLandOverviewRequestPacket& question, TimePoint now) {
+        if (auto* session = sessions_.find(from)) {
+            session->heard_at(now);
+            land_streamer_.ask(*session, question);
+        }
+    }
+
     /// A connection is good for one visit, so whoever comes back has to connect again.
     void end_visit(PeerId peer) {
         forget(peer);

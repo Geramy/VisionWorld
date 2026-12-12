@@ -2,8 +2,16 @@
 
 namespace vw::server {
 
-bool LandStreamer::may_use(const TerrainChunkId& id) {
-    if (store_.has_ready(id)) {
+void LandStreamer::ask(const PlayerSession& player,
+                       const packets::VWLandOverviewRequestPacket& question) {
+    auto& view = view_of(player);
+    // Otherwise a newcomer's question would go with the last owner of the slot.
+    view.look_from(player, store_);
+    view.ask(question);
+}
+
+bool LandStreamer::may_make_unless(bool is_ready) {
+    if (is_ready) {
         return true;
     }
     if (new_chunks_left_ == 0) {

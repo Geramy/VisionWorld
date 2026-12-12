@@ -2,6 +2,7 @@
 
 #include <VWServer/Land/LandStore.hpp>
 #include <VWServer/World/PlayerSession.hpp>
+#include <VWShared/Packets/Terrain/VWLandOverviewRequestPacket.hpp>
 #include <VWShared/Terrain/TerrainChunkId.hpp>
 
 #include <cstddef>
@@ -29,6 +30,15 @@ public:
     /// Forgets the chunks now far behind the player, and returns them.
     [[nodiscard]] std::vector<TerrainChunkId> take_left_behind();
 
+    /// One question at a time: while one waits for its answer, others are ignored.
+    void ask(const packets::VWLandOverviewRequestPacket& question) {
+        question_ = question_.value_or(question);
+    }
+    [[nodiscard]] const std::optional<packets::VWLandOverviewRequestPacket>& question() const {
+        return question_;
+    }
+    void answered() { question_.reset(); }
+
     /// Adds to what may be sent now, in bytes. Credit does not pile up.
     void earn(std::int64_t bytes) { credit_ = credit_ > 0 ? bytes : credit_ + bytes; }
     void spend(std::size_t bytes) { credit_ -= static_cast<std::int64_t>(bytes); }
@@ -43,6 +53,7 @@ private:
     std::size_t checked_ = 0;
     std::map<TerrainChunkId, std::uint32_t> sent_;
     std::int64_t credit_ = 0;
+    std::optional<packets::VWLandOverviewRequestPacket> question_;
 };
 
 }  // namespace vw::server

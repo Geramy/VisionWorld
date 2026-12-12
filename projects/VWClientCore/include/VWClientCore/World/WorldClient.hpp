@@ -92,6 +92,20 @@ public:
     /// Chunks sent again although nothing about them had changed.
     [[nodiscard]] std::uint32_t repeated_land_count() const { return repeated_land_count_; }
 
+    /// Asks how a piece of the world looks from far above. `known_version` is the one at
+    /// hand, or 0. Does nothing while an earlier question waits for its answer.
+    void ask_overview(const OverviewTileId& tile, std::uint32_t known_version) {
+        if (own_ && !awaits_overview_) {
+            awaits_overview_ = true;
+            transport_.send(server_, packets::VWLandOverviewRequestPacket{tile, known_version});
+        }
+    }
+    [[nodiscard]] bool awaits_overview() const { return awaits_overview_; }
+    /// The answer, once.
+    [[nodiscard]] std::optional<packets::VWLandOverviewPacket> take_overview() {
+        return std::exchange(overview_, std::nullopt);
+    }
+
     /// The sky at a moment that may lie after the last receive(). Everyone in the
     /// world gets nearly the same. Empty before the server has described it.
     [[nodiscard]] std::optional<CloudWeather> weather_at(TimePoint now) const {
@@ -146,6 +160,11 @@ private:
         ++land_change_count_;
     }
 
+    void handle(const packets::VWLandOverviewPacket& packet) {
+        overview_ = packet;
+        awaits_overview_ = false;
+    }
+
     void handle(const packets::VWCloudWeatherPacket& packet) { weather_.take(packet); }
 
     void handle(const packets::VWTerrainGonePacket& packet) {
@@ -191,6 +210,8 @@ private:
     TerrainMap land_;
     std::uint64_t land_change_count_ = 0;
     std::uint32_t repeated_land_count_ = 0;
+    bool awaits_overview_ = false;
+    std::optional<packets::VWLandOverviewPacket> overview_;
     ServerClock clock_;
     ReceivedWeather weather_;
     TimePoint now_{};

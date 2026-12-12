@@ -46,6 +46,7 @@ public:
     void operator()(const packets::VWTerrainGonePacket& packet) { land.remove(packet.chunk()); }
 
     void operator()(const packets::VWCloudWeatherPacket&) { ++skies; }
+    void operator()(const packets::VWLandOverviewPacket&) {}
     void operator()(const packets::VWTravelAnswerPacket& packet) { travel = packet.result(); }
 
     PlayerId player{};

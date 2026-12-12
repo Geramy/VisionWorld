@@ -1,0 +1,24 @@
+namespace vw.wire;
+
+/// Overview tiles of one level count squares from the world's origin.
+struct OverviewTileId {
+  level:uint8;
+  x:int64;
+  z:int64;
+}
+
+struct OverviewRequest {
+  tile:OverviewTileId;
+  /// The one that the player has, or 0.
+  known_version:uint32;
+}
+
+table LandOverview {
+  tile:OverviewTileId (required);
+  version:uint32;
+  /// 129 by 129 heights, as vw::HeightCodec writes them. Without them there is no
+  /// such tile, or the player has the newest.
+  heights:[uint8];
+}
+
+root_type LandOverview;

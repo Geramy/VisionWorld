@@ -6,6 +6,7 @@ add_library(VWServer
     src/Interest/InterestGrid.cpp
     src/Land/LandGenerator.cpp
     src/Land/LandNoise.cpp
+    src/Land/LandOverviews.cpp
     src/Land/LandStore.cpp
     src/Land/LandStreamer.cpp
     src/Land/LandView.cpp
@@ -33,6 +34,7 @@ if(VW_BUILD_TESTS)
         tests/Interest/AvatarUpdatesTest.cpp
         tests/Interest/InterestGridTest.cpp
         tests/Land/LandGeneratorTest.cpp
+        tests/Land/LandOverviewsTest.cpp
         tests/Land/LandStoreTest.cpp
         tests/Land/LandStreamerTest.cpp
         tests/Presence/ArrivalLimitTest.cpp

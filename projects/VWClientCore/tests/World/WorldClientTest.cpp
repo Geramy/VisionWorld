@@ -78,6 +78,29 @@ TEST_F(WorldClientTest, StandsStillUntilTheServerAnswersAndThenAtTheNewPlace) {
     EXPECT_EQ(client_.correction_count(), 0U);
 }
 
+TEST_F(WorldClientTest, AsksAboutFarLandOneTileAtATime) {
+    const OverviewTileId tile{.level = OverviewTileId::kFar, .x = 2, .z = -5};
+    const auto questions = [&] {
+        auto count = 0;
+        server_.poll([&](PeerId, packets::Channel, ByteView) { ++count; });
+        return count;
+    };
+    client_.ask_overview(tile, 0);
+    EXPECT_FALSE(client_.awaits_overview()) << "not in the world yet";
+    client_.receive();
+    client_.ask_overview(tile, 0);
+    client_.ask_overview({}, 0);
+    EXPECT_EQ(questions(), 1);
+    EXPECT_FALSE(client_.take_overview());
+
+    server_.send(kVisitor, packets::VWLandOverviewPacket{tile});
+    client_.receive();
+    EXPECT_EQ(client_.take_overview()->tile(), tile);
+    EXPECT_FALSE(client_.take_overview());
+    client_.ask_overview({}, 0);
+    EXPECT_EQ(questions(), 1);
+}
+
 TEST_F(WorldClientTest, IgnoresWhatIsFarTooLate) {
     tell(100, 2);
     tell(100 - packets::VWAvatarsPacket::kForgetAfterTicks, 3);

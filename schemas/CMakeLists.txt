@@ -8,6 +8,7 @@ vw_add_schemas(VWSchemas
     session/PlayerJoined.fbs
     session/PlayerLeft.fbs
     session/Welcome.fbs
+    terrain/LandOverview.fbs
     terrain/TerrainChunk.fbs
     transport/UdpTicket.fbs
     weather/CloudWeather.fbs
