@@ -15,8 +15,10 @@ public:
     explicit MapDesk(HandReader& hands) : hands_(hands), script_(hands) {}
 
     /// Call once a frame, before anyone else reads the pinches. `small` is the small map
-    /// or its button, in the player's room, and empty while it is hidden.
-    void update(const std::optional<RoundTarget>& small, float seconds);
+    /// or its button, in the player's room, and empty while it is hidden. `menu` is the
+    /// menu's button next to it.
+    void update(const std::optional<RoundTarget>& small, const std::optional<RoundTarget>& menu,
+                float seconds);
 
 private:
     HandReader& hands_;

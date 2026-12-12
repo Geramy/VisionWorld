@@ -6,6 +6,7 @@ add_library(VWShared
     src/Core/StopSignal.cpp
     src/Core/TickClock.cpp
     src/Core/WorldPosition.cpp
+    src/Hud/HudPoints.cpp
     src/Net/Datagram.cpp
     src/Net/Entrance.cpp
     src/Net/FrameReader.cpp
@@ -58,6 +59,7 @@ if(VW_BUILD_TESTS)
         tests/Core/TickClockTest.cpp
         tests/Core/WorldPositionTest.cpp
         tests/Movement/JumpArcTest.cpp
+        tests/Hud/HudPointsTest.cpp
         tests/Net/FrameReaderTest.cpp
         tests/Net/LoopbackTransportTest.cpp
         tests/Net/SocketAddressTest.cpp

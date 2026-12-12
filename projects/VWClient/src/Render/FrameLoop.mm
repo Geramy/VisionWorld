@@ -146,7 +146,7 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     script_.advance(seconds);
     scripted_hold_.advance(seconds);
     scripted_button_.advance(seconds, renderer_.menu_button());
-    maps_.update(renderer_.small_map(), seconds);
+    maps_.update(renderer_.small_map(), renderer_.menu_button(), seconds);
     menu_button_.update(renderer_.menu_button(), renderer_.small_map(), seconds);
     hold_.advance(seconds);
     controls_.set_paused(menu_.is_open);

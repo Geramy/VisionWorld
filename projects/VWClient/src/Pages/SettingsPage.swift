@@ -15,6 +15,10 @@ private struct SettingsPage: View {
     @AppStorage("Running") private var canRun = false
     @AppStorage("DarkEdges") private var darkEdges = "normal"
     @AppStorage("ShowMap") private var showsMap = true
+    /// One of the names in HudPoints.
+    @AppStorage("MapPoint") private var mapPoint = "top_right"
+    @AppStorage("ShowClock") private var showsClock = false
+    @AppStorage("ShowHud") private var showsHud = true
 
     var body: some View {
         Form {
@@ -49,6 +53,19 @@ private struct SettingsPage: View {
             }
             Section {
                 Toggle("Show the map", isOn: $showsMap)
+                Picker("Place of the map", selection: $mapPoint) {
+                    Text("Upper left").tag("top_left")
+                    Text("Upper right").tag("top_right")
+                    Text("Lower left").tag("bottom_left")
+                    Text("Lower right").tag("bottom_right")
+                }
+                .disabled(!showsMap)
+            }
+            Section {
+                Toggle("Show the time", isOn: $showsClock)
+                Toggle("Show things in my view", isOn: $showsHud)
+            } footer: {
+                Text("When this is off, the map, the time and everything else that comes along with your view is hidden. Warnings are always shown.")
             }
         }
         .onChange(of: walksWithRightHand) {

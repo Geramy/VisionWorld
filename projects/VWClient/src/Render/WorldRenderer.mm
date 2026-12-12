@@ -41,7 +41,9 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
       water_(pipelines_),
       edge_shade_(pipelines_),
       map_(pipelines_, device),
-      sign_(pipelines_, device, sign),
+      sign_(pipelines_, device,
+            {.name = "trouble", .point = HudPoint::BottomCenter, .always_shown = true}, sign),
+      clock_sign_(pipelines_, device, {.name = "clock", .point = HudPoint::TopLeft}, clock_.news()),
       hold_ring_(pipelines_),
       menu_button_(pipelines_),
       capture_(device) {}
@@ -57,14 +59,15 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     const auto world_from_head = simd_mul(world_from_room, room_from_head);
     const auto uniforms = make_uniforms(drawable, world_from_head, moment);
     uniforms_.write(uniforms);
+    hud_.begin_frame(room_from_head, world_from_room, shown_at(drawable));
+    clock_.update();
     map_.prepare(commands,
                  {.others = moment.others,
                   .sea_level = uniforms.sea_level,
                   .ground_offset = uniforms.ground_offset,
                   .world_from_room = world_from_room,
-                  .room_from_head = room_from_head,
-                  .shown_at = shown_at(drawable)},
-                 terrain_);
+                  .room_from_head = room_from_head},
+                 terrain_, hud_);
 
     id<MTLRenderCommandEncoder> encoder =
         [commands renderCommandEncoderWithDescriptor:make_pass(drawable)];
@@ -83,8 +86,9 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
                        moment.edges_darkened);
     map_.encode(encoder);
-    menu_button_.encode(encoder, room_from_head, world_from_room, moment.menu_button_pressed);
-    sign_.encode(encoder, world_from_head);
+    menu_button_.encode(encoder, hud_, moment.menu_button_pressed);
+    clock_sign_.encode(encoder, hud_);
+    sign_.encode(encoder, hud_);
     hold_ring_.encode(encoder, moment.hold, room_from_head, world_from_room);
     [encoder endEncoding];
     capture_.encode(commands, drawable);

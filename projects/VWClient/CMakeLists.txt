@@ -20,6 +20,8 @@ add_library(VWClient STATIC
     src/Debug/SmoothnessLog.mm
     src/Debug/StartupLog.mm
     src/Hud/RoundButtonPass.mm
+    src/Hud/HudClock.mm
+    src/Hud/PlayerHud.mm
     src/Input/HandReader.mm
     src/Input/HandTracker.mm
     src/Input/HeadTracker.mm
@@ -66,7 +68,7 @@ set_target_properties(VWClient PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC 
 target_link_libraries(VWClient
     PUBLIC VW::ClientCore "-framework ARKit" "-framework CompositorServices" "-framework CoreGraphics"
            "-framework Foundation" "-framework GameController" "-framework ImageIO" "-framework Metal"
-           "-framework MetalKit" "-framework QuartzCore"
+           "-framework MetalKit" "-framework QuartzCore" "-framework UIKit"
     PRIVATE VW::CompilerOptions)
 
 if(VW_NEXUS_SDK_DIR)

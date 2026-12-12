@@ -88,7 +88,7 @@ edges of the view darken on the move. To jump, hop, or swing both hands up quick
 while neither pinches; the second needs the permission to track hands, which the
 headset asks for.
 
-Look at the round button with three lines, below the map, and pinch to open the menu,
+Look at the round button with three lines, next to the map, and pinch to open the menu,
 and again to close it. Holding a pinch of the other hand still for half a second does
 the same. The settings swap the hands, switch off the darker edges and hide the map. On
 a game controller the left stick walks and the right one turns. The simulator has no
@@ -100,6 +100,8 @@ A small round map stays in the upper right of the view. It shows 160 m of land a
 the player with the direction of their head up, and the people nearby. `-ShowMap NO` hides it.
 Look at it and pinch to fold it to a small button, and again to unfold it; with
 `-ScriptedMap 0.2` that happens by itself every four seconds.
+`-MapPoint top_left` puts it into another corner of the view, as `HudPoints` names them; `-ShowClock YES` adds the time, and `-ShowHud NO` hides all but warnings and the menu button.
+The same is in the settings.
 
 `startup.log` in the app's Documents folder says how each launch went: when the window
 became active, whether the world opened, when it first drew and how connecting went.

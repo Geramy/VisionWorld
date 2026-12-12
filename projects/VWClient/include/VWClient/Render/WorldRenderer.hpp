@@ -2,6 +2,8 @@
 
 #include <VWClient/Debug/FrameCapture.hpp>
 #include <VWClient/Debug/FrameMeter.hpp>
+#include <VWClient/Hud/HudClock.hpp>
+#include <VWClient/Hud/PlayerHud.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Map/MapPass.hpp>
 #include <VWClient/Menu/MenuButtonPass.hpp>
@@ -56,8 +58,11 @@ private:
     SkyPass sky_;
     WaterPass water_;
     EdgeShadePass edge_shade_;
+    PlayerHud hud_;
     MapPass map_;
     SignPass sign_;
+    HudClock clock_;
+    SignPass clock_sign_;
     HoldRingPass hold_ring_;
     MenuButtonPass menu_button_;
     FrameCapture capture_;

@@ -4,6 +4,7 @@ add_library(VWClientCore
     src/Menu/MenuState.cpp
     src/Menu/WindowKeeper.cpp
     src/Hud/RoundButton.cpp
+    src/Hud/HudBoard.cpp
     src/Map/MapLens.cpp
     src/Map/MapMarks.cpp
     src/Map/MapSheet.cpp
@@ -26,7 +27,6 @@ add_library(VWClientCore
     src/Timing/FrameTally.cpp
     src/View/EdgeFade.cpp
     src/View/EyeLevel.cpp
-    src/View/HeadFollower.cpp
     src/View/RoundTarget.cpp
     src/Weather/SharedSky.cpp
     src/Timing/ServerClock.cpp
@@ -46,6 +46,7 @@ if(VW_BUILD_TESTS)
         tests/Menu/MenuStateTest.cpp
         tests/Menu/WindowKeeperTest.cpp
         tests/Hud/RoundButtonTest.cpp
+        tests/Hud/HudBoardTest.cpp
         tests/Map/MapLensTest.cpp
         tests/Map/MapMarksTest.cpp
         tests/Map/MapSheetTest.cpp
@@ -71,7 +72,6 @@ if(VW_BUILD_TESTS)
         tests/Timing/FrameTallyTest.cpp
         tests/View/EdgeFadeTest.cpp
         tests/View/EyeLevelTest.cpp
-        tests/View/HeadFollowerTest.cpp
         tests/View/RoundTargetTest.cpp
         tests/Weather/SharedSkyTest.cpp
         tests/Timing/ServerClockTest.cpp
