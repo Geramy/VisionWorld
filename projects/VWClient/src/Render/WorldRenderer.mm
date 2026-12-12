@@ -97,12 +97,13 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
                        moment.edges_darkened, moment.darkness);
     use_space(encoder, FlatSpaces::room(drawable, room_from_head));
     large_map_.encode(encoder);
+    hold_ring_.encode_in_room(encoder, moment.hold);
     use_space(encoder, FlatSpaces::view(drawable));
     map_.encode(encoder);
     side_buttons_.encode(encoder, hud_, moment.buttons);
     clock_sign_.encode(encoder, hud_);
     sign_.encode(encoder, hud_);
-    hold_ring_.encode(encoder, moment.hold, hud_);
+    hold_ring_.encode_in_view(encoder, moment.hold, hud_);
     [encoder endEncoding];
     capture_.encode(commands, drawable);
 

@@ -13,6 +13,9 @@ struct HoldRing {
     float progress = 0.0F;
     /// In the player's room. Without it the ring is in the middle of the view.
     std::optional<Ray> ray;
+    /// It belongs to something that hangs in the room, and with a ray it stays there when
+    /// the head turns.
+    bool is_in_room = false;
 };
 
 }  // namespace vw::client

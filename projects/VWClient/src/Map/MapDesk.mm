@@ -67,7 +67,7 @@ HoldRing MapDesk::ring() const {
         return {button_.progress(), button_.ray()};
     }
     const auto hold = map_.hold();
-    return {HoldToOpen::progress(hold.seconds), hold.ray};
+    return {HoldToOpen::progress(hold.seconds), hold.ray, true};
 }
 
 }  // namespace vw::client
