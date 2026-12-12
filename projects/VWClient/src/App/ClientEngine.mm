@@ -5,6 +5,8 @@
 #include <VWClient/Input/HandReader.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Render/FrameLoop.hpp>
+#include <VWClient/Sign/SignPainter.hpp>
+#include <VWClientCore/Net/TroubleWatch.hpp>
 
 #include <memory>
 
@@ -14,12 +16,31 @@
 
 using Report = std::atomic<vw::client::ConnectionReport>;
 
+namespace {
+
+vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
+    switch (state) {
+        case vw::client::ConnectionState::NoServer:
+        case vw::client::ConnectionState::Connected:
+            return vw::client::LinkHealth::Fine;
+        case vw::client::ConnectionState::Connecting:
+            return vw::client::LinkHealth::Waiting;
+        default:
+            return vw::client::LinkHealth::Broken;
+    }
+}
+
+}  // namespace
+
 @implementation VWClientEngine {
     /// Stays between visits, as finding the server may take long.
     vw::client::ServerSetting::Door _door;
     /// Each visit gets its own, so one that is still ending does not mix with the next.
     std::shared_ptr<Report> _report;
     std::shared_ptr<vw::client::HandReader> _hands;
+    std::shared_ptr<vw::client::SignNews> _sign_news;
+    std::shared_ptr<const vw::client::SignPicture> _sign;
+    vw::client::TroubleWatch _trouble;
 }
 
 - (instancetype)init {
@@ -27,6 +48,7 @@ using Report = std::atomic<vw::client::ConnectionReport>;
         _door = vw::client::ServerSetting::door();
         _report = std::make_shared<Report>();
         _hands = std::make_shared<vw::client::HandReader>();
+        _sign_news = std::make_shared<vw::client::SignNews>();
     }
     return self;
 }
@@ -34,12 +56,15 @@ using Report = std::atomic<vw::client::ConnectionReport>;
 - (BOOL)runInLayer:(cp_layer_renderer_t)layer {
     const auto report = std::make_shared<Report>();
     const auto hands = std::make_shared<vw::client::HandReader>();
+    const auto sign_news = std::make_shared<vw::client::SignNews>();
     @synchronized(self) {
         _report = report;
         _hands = hands;
+        _sign_news = sign_news;
+        _sign_news->publish(_sign);
     }
     vw::client::WorldConnection connection{_door, report};
-    return vw::client::FrameLoop{layer, *hands, connection}.run();
+    return vw::client::FrameLoop{layer, *hands, connection, *sign_news}.run();
 }
 
 + (void)log:(NSString*)line {
@@ -60,6 +85,28 @@ using Report = std::atomic<vw::client::ConnectionReport>;
                        .seconds = seconds,
                        .x = position.x,
                        .z = position.z});
+    }
+}
+
+- (nullable NSString*)troubleInWorld:(BOOL)isInWorld {
+    if (!isInWorld) {
+        _trouble = {};
+        return nil;
+    }
+    vw::client::ConnectionReport report;
+    @synchronized(self) {
+        report = _report->load();
+    }
+    const auto now = NSProcessInfo.processInfo.systemUptime;
+    const bool is_worth_telling = _trouble.is_worth_telling(health_of(report.state), now);
+    return is_worth_telling ? @(report.in_words().c_str()) : nil;
+}
+
+- (void)showSign:(CGImageRef)picture metresWide:(float)metres {
+    auto sign = vw::client::SignPainter::paint(picture, metres);
+    @synchronized(self) {
+        _sign = std::move(sign);
+        _sign_news->publish(_sign);
     }
 }
 

@@ -17,8 +17,9 @@ namespace vw::client {
 /// Follows the system's rhythm: when to start a frame, and when to stop.
 class FrameLoop {
 public:
-    /// `hands` and `connection` must outlive the loop.
-    FrameLoop(cp_layer_renderer_t layer, HandReader& hands, WorldConnection& connection);
+    /// All of them must outlive the loop.
+    FrameLoop(cp_layer_renderer_t layer, HandReader& hands, WorldConnection& connection,
+              SignNews& sign);
 
     /// Returns when the immersive space has closed. False when that was before
     /// anything was drawn.

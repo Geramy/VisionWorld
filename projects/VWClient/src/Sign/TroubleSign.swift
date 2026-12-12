@@ -1,0 +1,55 @@
+import SwiftUI
+
+/// Tells the player in the world when something is wrong, and only then. It is no
+/// window, so it never takes a pinch and comes along when the head turns.
+@MainActor
+final class TroubleSign {
+    /// So that text is as large as in a window at the same distance.
+    private static let metresPerPoint = 1.5 / 1360
+    private static let pixelsPerPoint = 2.0
+
+    private let engine: VWClientEngine
+    private var text: String?
+
+    init(engine: VWClientEngine) {
+        self.engine = engine
+    }
+
+    /// Call it a few times a second. Nil when all is well.
+    func show(_ newText: String?) {
+        guard newText != text else { return }
+        text = newText
+        guard let text else {
+            engine.showSign(nil, metresWide: 0)
+            return
+        }
+        VWClientEngine.log("Telling the player: \(text)")
+        let renderer = ImageRenderer(
+            content: TroubleSignView(text: text).environment(\.dynamicTypeSize, textSize))
+        renderer.scale = Self.pixelsPerPoint
+        let picture = renderer.cgImage
+        let points = Double(picture?.width ?? 0) / Self.pixelsPerPoint
+        engine.showSign(picture, metresWide: Float(points * Self.metresPerPoint))
+        AccessibilityNotification.Announcement(text).post()
+    }
+
+    private var textSize: DynamicTypeSize {
+        DynamicTypeSize(UIApplication.shared.preferredContentSizeCategory) ?? .large
+    }
+}
+
+private struct TroubleSignView: View {
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: "wifi.exclamationmark")
+            .font(.headline)
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 16)
+            .background(.black.opacity(0.65), in: .rect(cornerRadius: 28))
+            .frame(maxWidth: 440)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}

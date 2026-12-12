@@ -8,7 +8,7 @@ struct VisionWorldApp: App {
     var body: some Scene {
         // The system may connect windows from earlier launches at any time. A Window
         // would crash on the second one, so the entrance closes spare ones itself.
-        WindowGroup(id: "Entrance") {
+        WindowGroup(id: WindowCare.group) {
             EntranceView(entrance: entrance)
         }
         .windowResizability(.contentSize)
@@ -18,10 +18,11 @@ struct VisionWorldApp: App {
             CompositorLayer(configuration: WorldLayerConfiguration()) { layerRenderer in
                 let entrance = entrance
                 let engine = entrance.engine
+                let visit = entrance.visit
                 layerRenderer.onSpatialEvent = engine.take
                 let thread = Thread {
                     let hasDrawn = engine.run(in: layerRenderer)
-                    DispatchQueue.main.async { entrance.worldClosed(afterDrawing: hasDrawn) }
+                    DispatchQueue.main.async { entrance.worldClosed(visit: visit, afterDrawing: hasDrawn) }
                 }
                 thread.name = "World"
                 thread.qualityOfService = .userInteractive

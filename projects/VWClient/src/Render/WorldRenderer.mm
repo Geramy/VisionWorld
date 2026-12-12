@@ -24,7 +24,7 @@ std::size_t view_count(cp_drawable_t drawable) {
 
 }  // namespace
 
-WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device)
+WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, SignNews& sign)
     : queue_([device newCommandQueue]),
       pipelines_(layer, device),
       uniforms_(device),
@@ -34,6 +34,7 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device)
       sky_(pipelines_),
       water_(pipelines_),
       edge_shade_(pipelines_),
+      sign_(pipelines_, device, sign),
       capture_(device) {}
 
 void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment,
@@ -42,7 +43,9 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     uniforms_.begin_frame(commands);
 
     cp_drawable_set_depth_range(drawable, kDepthRange);
-    const auto world_from_head = simd_mul(world_from(moment.room), head.place(drawable));
+    const auto world_from_room = world_from(moment.room);
+    const auto room_from_head = head.place(drawable);
+    const auto world_from_head = simd_mul(world_from_room, room_from_head);
     uniforms_.write(make_uniforms(drawable, world_from_head, moment));
 
     id<MTLRenderCommandEncoder> encoder =
@@ -56,6 +59,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     water_.encode(encoder);
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
                        moment.metres_per_second);
+    sign_.encode(encoder, room_from_head, world_from_room);
     [encoder endEncoding];
     capture_.encode(commands, drawable);
 

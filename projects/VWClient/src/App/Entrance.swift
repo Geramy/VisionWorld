@@ -7,27 +7,50 @@ import SwiftUI
 final class Entrance {
     static let worldSpace = "World"
 
-    enum Stage { case outside, opening, inside }
+    enum Stage { case outside, opening, inside, leaving }
 
     let engine = VWClientEngine()
+    let windows = WindowCare()
+    private let sign: TroubleSign
+    /// Tells the world that is opening from one that is still closing.
+    private(set) var visit = 0
+    private var drill: Task<Void, Never>?
     private(set) var stage = Stage.outside
     /// Why the world is not open, for the player.
     private(set) var problem: String?
-    /// The window that the player used last. Any other closes itself.
-    private(set) var window: UUID?
     /// Launch with "-EnterOnLaunch YES" to enter without a tap.
     private(set) var entersByItself = UserDefaults.standard.bool(forKey: "EnterOnLaunch")
 
-    func use(window: UUID) {
-        if self.window != nil, self.window != window {
-            VWClientEngine.log("Closing a spare window")
+    init() {
+        sign = TroubleSign(engine: engine)
+        Task {
+            while true {
+                lookAfterThePlayer()
+                try? await Task.sleep(for: .milliseconds(250))
+            }
         }
-        self.window = window
+    }
+
+    private func lookAfterThePlayer() {
+        let isInside = stage == .inside
+        windows.tend(isInWorld: isInside, isMenuOpen: false)
+        sign.show(engine.trouble(isInWorld: isInside))
+    }
+
+    func startDrill(leave: DismissImmersiveSpaceAction) {
+        if drill == nil {
+            drill = Task { await VisitDrill().run(self, leave: leave) }
+        }
+    }
+
+    func enterByItself() {
+        entersByItself = true
     }
 
     func enter(_ open: OpenImmersiveSpaceAction) async {
         guard stage == .outside else { return }
         stage = .opening
+        visit += 1
         VWClientEngine.log("Opening the world")
         switch await open(id: Self.worldSpace) {
         case .opened:
@@ -46,15 +69,22 @@ final class Entrance {
     }
 
     func leave(_ dismiss: DismissImmersiveSpaceAction) async {
+        guard stage == .inside else { return }
+        stage = .leaving
         VWClientEngine.log("The player leaves")
+        // Without a window the system would put the whole app away with the world.
+        await windows.waitForOne()
         await dismiss()
         stage = .outside
     }
 
     /// The system can close the world too, such as when the headset comes off.
-    func worldClosed(afterDrawing hasDrawn: Bool) {
+    func worldClosed(visit: Int, afterDrawing hasDrawn: Bool) {
         VWClientEngine.log("The world closed, \(hasDrawn ? "after" : "before") it drew anything")
+        guard visit == self.visit else { return }
         stage = .outside
+        windows.stayAwakeForOne()
+        lookAfterThePlayer()
         if !hasDrawn {
             problem = "The world closed before it appeared."
             entersByItself = UserDefaults.standard.bool(forKey: "EnterOnLaunch")

@@ -1,10 +1,12 @@
 add_library(VWClientCore
+    src/Menu/WindowKeeper.cpp
     src/Movement/Heading.cpp
     src/Movement/PinchControls.cpp
     src/Movement/PinchTracker.cpp
     src/Movement/RoomPlacement.cpp
     src/Movement/StickControls.cpp
     src/Net/ServerAddress.cpp
+    src/Net/TroubleWatch.cpp
     src/Timing/FrameTally.cpp
     src/View/HeadFollower.cpp
     src/Weather/SharedSky.cpp
@@ -20,6 +22,7 @@ target_link_libraries(VWClientCore PUBLIC VW::Shared PRIVATE VW::CompilerOptions
 
 if(VW_BUILD_TESTS)
     add_executable(VWClientCoreTests
+        tests/Menu/WindowKeeperTest.cpp
         tests/Movement/HeadingTest.cpp
         tests/Movement/PinchControlsTest.cpp
         tests/Movement/PinchTrackerTest.cpp
@@ -28,6 +31,7 @@ if(VW_BUILD_TESTS)
         tests/Movement/WalkerTest.cpp
         tests/Net/BackoffTest.cpp
         tests/Net/ServerAddressTest.cpp
+        tests/Net/TroubleWatchTest.cpp
         tests/Threads/LatestValueTest.cpp
         tests/Timing/FrameTallyTest.cpp
         tests/View/HeadFollowerTest.cpp

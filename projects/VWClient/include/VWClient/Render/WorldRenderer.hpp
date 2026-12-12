@@ -8,6 +8,7 @@
 #include <VWClient/Render/GroundTextures.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/SceneUniformRing.hpp>
+#include <VWClient/Render/SignPass.hpp>
 #include <VWClient/Render/SkyPass.hpp>
 #include <VWClient/Render/TerrainPass.hpp>
 #include <VWClient/Render/WaterPass.hpp>
@@ -20,7 +21,8 @@ namespace vw::client {
 /// Draws one picture of the world, for both eyes at once.
 class WorldRenderer {
 public:
-    WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device);
+    /// `sign` must outlive this.
+    WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, SignNews& sign);
 
     void draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment,
               FrameMeter& meter);
@@ -41,6 +43,7 @@ private:
     SkyPass sky_;
     WaterPass water_;
     EdgeShadePass edge_shade_;
+    SignPass sign_;
     FrameCapture capture_;
     std::chrono::steady_clock::time_point started_at_ = std::chrono::steady_clock::now();
 };

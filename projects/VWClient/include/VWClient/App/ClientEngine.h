@@ -1,6 +1,7 @@
 #pragma once
 
 #import <CompositorServices/CompositorServices.h>
+#import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
 #import <simd/simd.h>
 
@@ -27,6 +28,13 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 
 /// How the latest visit is going, in a sentence for the player. Any thread may ask.
 @property(readonly) NSString* connectionText;
+
+/// What is wrong with the connection, once it is worth telling the player. Ask a few
+/// times a second, also outside the world, on the main thread only.
+- (nullable NSString*)troubleInWorld:(BOOL)isInWorld NS_SWIFT_NAME(trouble(isInWorld:));
+
+/// Hangs a small sign in the world, or takes it away. Main thread only.
+- (void)showSign:(nullable CGImageRef)picture metresWide:(float)metres;
 
 @end
 

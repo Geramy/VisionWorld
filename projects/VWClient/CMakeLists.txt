@@ -17,6 +17,7 @@ add_library(VWClient STATIC
     src/Input/HeadTracker.mm
     src/Input/PlayerControls.mm
     src/Input/StickReader.mm
+    src/Menu/WindowKeeping.mm
     src/Net/ConnectionReport.cpp
     src/Net/WorldConnection.cpp
     src/Render/AvatarPass.mm
@@ -25,10 +26,12 @@ add_library(VWClient STATIC
     src/Render/GroundTextures.mm
     src/Render/PipelineFactory.mm
     src/Render/SceneUniformRing.mm
+    src/Render/SignPass.mm
     src/Render/SkyPass.mm
     src/Render/TerrainPass.mm
     src/Render/WaterPass.mm
     src/Render/WorldRenderer.mm
+    src/Sign/SignPainter.mm
     src/Terrain/PreviewTerrain.cpp
     src/Weather/CloudView.mm
 )

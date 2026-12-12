@@ -21,9 +21,10 @@ const char* name_of(cp_layer_renderer_state state) {
 
 }  // namespace
 
-FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, WorldConnection& connection)
+FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, WorldConnection& connection,
+                     SignNews& sign)
     : layer_(layer),
-      renderer_(layer, cp_layer_renderer_get_device(layer)),
+      renderer_(layer, cp_layer_renderer_get_device(layer), sign),
       controls_(hands),
       connection_(connection) {}
 

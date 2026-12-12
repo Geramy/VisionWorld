@@ -9,11 +9,13 @@ enum VWBufferIndex {
     VWBufferIndexScene = 1,
     VWBufferIndexAvatars = 2,
     VWBufferIndexEdgeShade = 3,
+    VWBufferIndexSign = 8,
 };
 
 enum VWTextureIndex {
     VWTextureIndexGroundColor = 0,
     VWTextureIndexGroundSlope = 1,
+    VWTextureIndexSign = 8,
 };
 
 /// The layers of the ground's textures, in the order of tools/ground/make_textures.py.
@@ -62,6 +64,14 @@ struct VWAvatar {
 struct VWEdgeShade {
     simd_float3 forward;
     float strength;
+};
+
+/// A flat picture in the world, from its centre to its edges.
+struct VWSign {
+    simd_float3 centre;
+    simd_float3 right;
+    simd_float3 up;
+    float opacity;
 };
 
 struct VWViewUniforms {

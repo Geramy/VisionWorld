@@ -88,6 +88,10 @@ pinch with, so `-ScriptedWalk YES` plays a walk from the hill to the beach.
 window became active, whether the world opened, when it first drew and how connecting
 went. With `-EnterOnLaunch YES` the app keeps trying to enter until it works.
 
+The entrance window closes in the world and comes back afterwards. `-DrillVisits 10
+-DrillSeconds 3` enters and leaves ten times by itself, and with `-DrillEnding system`
+the system closes the world each time. `startup.log` then ends with "Drill: done".
+
 `tools/headset/frame_times.py --device <id>` measures the installed app for about a
 minute and a half, with and without clouds and people, and prints the result. It needs
 `cmake --build --preset release` first. `--simulator <id>` works too.

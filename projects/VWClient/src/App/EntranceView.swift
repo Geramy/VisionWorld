@@ -6,6 +6,8 @@ struct EntranceView: View {
 
     @Environment(\.openImmersiveSpace) private var openImmersiveSpace
     @Environment(\.dismissImmersiveSpace) private var dismissImmersiveSpace
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var window = UUID()
@@ -19,9 +21,9 @@ struct EntranceView: View {
     private var instructions: String {
         "Pinch with your \(walkingHand) hand and push it forward to walk where you look. Push further to run."
     }
-    private var isSpare: Bool { entrance.window != nil && entrance.window != window }
+    private var isSpare: Bool { entrance.windows.isSpare(window) }
     private var shouldEnter: Bool {
-        entrance.entersByItself && scenePhase == .active && entrance.window == window
+        entrance.entersByItself && scenePhase == .active && entrance.windows.current == window
     }
 
     var body: some View {
@@ -35,7 +37,7 @@ struct EntranceView: View {
                     }
                     Text(instructions)
                 } else {
-                    Text(entrance.problem ?? "Step into a world that you share with everyone else.")
+                    Text(entrance.problem ?? "Step into a world that you share with everyone else. Press the Digital Crown to leave it.")
                 }
             }
             .foregroundStyle(.secondary)
@@ -53,7 +55,7 @@ struct EntranceView: View {
                 }
             }
             .font(.title2)
-            .disabled(entrance.stage == .opening)
+            .disabled(entrance.stage == .opening || entrance.stage == .leaving)
         }
         .multilineTextAlignment(.center)
         .padding(48)
@@ -61,10 +63,16 @@ struct EntranceView: View {
         .handlesGameControllerEvents(matching: .gamepad)
         .onChange(of: scenePhase, initial: true) {
             VWClientEngine.log("The window is \(scenePhase)")
+            entrance.windows.window(window, isShown: scenePhase != .background)
             if scenePhase == .active {
-                entrance.use(window: window)
+                entrance.windows.use(window)
             }
         }
+        .onAppear {
+            entrance.windows.use(open: openWindow, close: dismissWindow)
+            entrance.startDrill(leave: dismissImmersiveSpace)
+        }
+        .onDisappear { entrance.windows.window(window, isShown: false) }
         .onChange(of: isSpare) {
             if isSpare {
                 dismiss()

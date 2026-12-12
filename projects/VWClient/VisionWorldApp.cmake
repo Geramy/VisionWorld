@@ -3,7 +3,7 @@ enable_language(Swift)
 set(VW_BUNDLE_ID "com.visionworld.client" CACHE STRING "Bundle identifier of the app")
 set(VW_APPLE_TEAM "" CACHE STRING "Apple developer team that signs the app")
 
-file(GLOB app_sources CONFIGURE_DEPENDS src/App/*.swift)
+file(GLOB app_sources CONFIGURE_DEPENDS src/*/*.swift)
 file(GLOB app_shaders CONFIGURE_DEPENDS src/Map/*.metal src/Render/*.metal)
 file(GLOB app_textures CONFIGURE_DEPENDS resources/textures/*.ktx)
 
@@ -12,7 +12,7 @@ add_executable(VisionWorld MACOSX_BUNDLE ${app_sources} ${app_shaders} ${app_tex
 # Without this, CMake lists the shaders in the project but never compiles them.
 set_source_files_properties(${app_shaders} PROPERTIES LANGUAGE METAL)
 set_source_files_properties(${app_textures} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-source_group("App" FILES ${app_sources})
+source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/src" FILES ${app_sources})
 source_group("Shaders" FILES ${app_shaders})
 source_group("Textures" FILES ${app_textures})
 target_link_libraries(VisionWorld PRIVATE VWClient "-framework SwiftUI")
