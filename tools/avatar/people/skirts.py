@@ -2,12 +2,13 @@
 with the leg that is further in front, and one behind with the leg that is further behind.
 At the sides, the cloth goes with the leg of that side. So it always lies around both legs.
 The app does the same in VWClientCore/Body/SkirtBones.cpp."""
-from math import atan2, hypot, sqrt
+from math import atan2, hypot
 
 import numpy as np
 from mathutils import Matrix, Vector
 
 from definition import Definition
+from sheets import sheet_angles
 
 from .hanging import smooth
 
@@ -26,11 +27,6 @@ def middles(places):
     return dict(zip(HELPERS, (hips, hips, knees, knees)))
 
 
-def larger(a, b):
-    """The larger of two angles and a little more, without a jump when the other one takes the lead."""
-    return (a + b + sqrt((1 + SKIRT["lead"]) * (a - b) ** 2 + SKIRT["softness"] ** 2)) / 2
-
-
 def placed_helpers(placed, rests):
     """Where the helpers are and how they are turned, from the same of the other bones."""
     spot, hips = placed["hips"]
@@ -44,9 +40,7 @@ def placed_helpers(placed, rests):
             aside = hypot(down.x, down.z)
             yield atan2(aside, -down.y) * down.z / max(aside, 1e-6)
 
-    thighs, shins = tuple(forward("UpperLeg")), tuple(forward("LowerLeg"))
-    front, behind = larger(*thighs), -larger(*(-angle for angle in thighs))
-    angles = (front, behind, min(larger(*shins), front), min(-larger(*(-angle for angle in shins)), behind))
+    angles = sheet_angles(tuple(forward("UpperLeg")), tuple(forward("LowerLeg")), SKIRT)
     turns = [hips @ Matrix.Rotation(-angle, 3, "X") for angle in angles]
     top = spot + hips @ (rest[HELPERS[0]] - rests["hips"])
     down = rest[HELPERS[2]] - rest[HELPERS[0]]

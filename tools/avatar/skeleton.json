@@ -77,6 +77,21 @@
     {"name": "skirtBackLow", "parent": "hips", "between": "LowerLeg", "does": "The back below the knees"}
   ],
   "skirt": {"softness": 0.1, "lead": 0.15},
+  "jointShapes": [
+    {"name": "leftElbow", "when": "The left elbow is bent"},
+    {"name": "leftArmDown", "when": "The left arm hangs"},
+    {"name": "leftArmForward", "when": "The left arm points to the front"},
+    {"name": "leftKnee", "when": "The left knee is bent"},
+    {"name": "leftSeat", "when": "Only the left thigh is raised to the front"},
+    {"name": "leftLegBack", "when": "The left thigh points back"},
+    {"name": "rightElbow", "when": "The right elbow is bent"},
+    {"name": "rightArmDown", "when": "The right arm hangs"},
+    {"name": "rightArmForward", "when": "The right arm points to the front"},
+    {"name": "rightKnee", "when": "The right knee is bent"},
+    {"name": "rightSeat", "when": "Only the right thigh is raised to the front"},
+    {"name": "rightLegBack", "when": "The right thigh points back"},
+    {"name": "bothSeat", "when": "Both thighs are raised to the front"}
+  ],
   "faceShapes": [
     {"name": "eyeBlinkLeft", "region": "eyes", "does": "The left eye closes", "rough": false},
     {"name": "eyeBlinkRight", "region": "eyes", "does": "The right eye closes", "rough": false},

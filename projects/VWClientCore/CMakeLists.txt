@@ -11,6 +11,7 @@ add_library(VWClientCore
     src/Body/Gaze.cpp
     src/Body/LegReach.cpp
     src/Body/PersonFile.cpp
+    src/Body/JointShapes.cpp
     src/Body/SkirtBones.cpp
     src/Body/Trunk.cpp
     src/Menu/MenuState.cpp
@@ -100,6 +101,7 @@ if(VW_BUILD_TESTS)
         tests/Body/OutfitTest.cpp
         tests/Body/PersonFileTest.cpp
         tests/Body/PersonalSpaceTest.cpp
+        tests/Body/JointShapesTest.cpp
         tests/Body/SkirtBonesTest.cpp
         tests/Menu/MenuStateTest.cpp
         tests/Menu/SideButtonsTest.cpp

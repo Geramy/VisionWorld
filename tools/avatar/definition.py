@@ -13,6 +13,7 @@ class Definition:
         self.bones = {bone["name"]: bone for bone in self.data["bones"]}
         self.points = {point["name"]: point for point in self.data["points"]}
         self.shapes = [shape["name"] for shape in self.data["faceShapes"]]
+        self.joint_shapes = [shape["name"] for shape in self.data["jointShapes"]]
         self.landmarks = {mark["name"]: mark for mark in self.data["landmarks"]}
 
     def __getitem__(self, key):

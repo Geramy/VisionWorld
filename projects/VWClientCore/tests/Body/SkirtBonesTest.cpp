@@ -147,7 +147,8 @@ TEST_F(SkirtBonesTest, MovesNoFasterThanTheLegsOfSomebodyWhoRuns) {
             const auto right = pose.rotation(Bone::RightUpperLeg);
             const std::array legs{left, right, left * pose.rotation(Bone::LeftLowerLeg),
                                   right * pose.rotation(Bone::RightLowerLeg)};
-            const auto now = SkirtBones::of({.turn = {}, .place = rest_.hips}, {legs[0], legs[1], legs[2], legs[3]}, rest_);
+            const auto now =
+                SkirtBones::of({.turn = {}, .place = rest_.hips}, {legs[0], legs[1], legs[2], legs[3]}, rest_);
             if (i > 0) {
                 auto most = 0.0F;
                 for (std::size_t leg = 0; leg < legs.size(); ++leg) {

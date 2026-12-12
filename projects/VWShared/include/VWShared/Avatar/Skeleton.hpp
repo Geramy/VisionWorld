@@ -26,6 +26,8 @@ struct Skeleton {
     static constexpr std::size_t kDrawnBones = kBones.size() + kHelpers.size();
     static constexpr auto kParts = named_table<BodyPart>(tables::kParts);
     static constexpr auto kFaceShapes = named_table<FaceShape>(tables::kFaceShapes);
+    /// Shapes that keep joints from shrinking. Files count them on after the face shapes.
+    static constexpr auto kJointShapes = named_table<JointShape>(tables::kJointShapes);
     static constexpr auto kPoints = named_table<BodyPoint>(tables::kPoints);
     static constexpr auto kSliders = named_table<LookSlider>(tables::kSliders);
     static constexpr auto kSlots = named_table<LookSlot>(tables::kSlots);
