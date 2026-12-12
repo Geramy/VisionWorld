@@ -38,6 +38,7 @@ end
 | `onSit(player)`, `onStand(player)` | Someone sits down or gets up |
 | `onMenuOption(player, name)` | Someone picks an option added with `object:addOption` |
 | `onMessage(name, value)` | Another object of the same owner sent a message |
+| `onAttach(player, point)`, `onDetach(player)` | It was put on someone, or taken off |
 | `canUse(player): boolean` | Return false to refuse touching and sitting |
 | `loop(dt)` | Again and again; `dt` is the time since the last call in seconds |
 
@@ -61,3 +62,16 @@ end
 | `object:addOption(name)` | Adds an option to its menu |
 | `player:name(): string`, `player:id(): string` | Shown name; lasting id |
 | `player:isFriend(): boolean`, `player:isOwner(): boolean` | Friend of the owner; the owner |
+| `object:attachTo(player, point): boolean` | Puts it on a body point; false if the player said no |
+| `object:detach()` | Takes it off and puts it back where it was placed |
+| `player:showHud(point, name, text): boolean` | Shows or changes a text in that player's own view; false if the player said no |
+| `player:hideHud(name)` | Removes that text |
+
+## Points
+
+Body points are seen by everybody. HUD points are seen only by that player.
+
+- **Body:** `"head_top"`, `"forehead"`, `"face"`, `"neck"`, `"chest"`, `"upper_back"`, `"left_hand"`, `"right_hand"`, `"left_wrist"`, `"right_wrist"`, `"left_hip"`, `"right_hip"`, `"left_foot"`, `"right_foot"`
+- **HUD:** `"top_left"`, `"top_center"`, `"top_right"`, `"left"`, `"right"`, `"bottom_left"`, `"bottom_center"`, `"bottom_right"`
+
+The first `attachTo` or `showHud` for a player asks that player and waits for the answer. Players can take anything off and hide any text at any time, so handle `false` and `onDetach`.
