@@ -2,7 +2,8 @@
 
 #include <TargetConditionals.h>
 
-#include <cmath>
+#include <VWClientCore/Movement/Heading.hpp>
+
 #include <numbers>
 
 namespace vw::client {
@@ -30,10 +31,8 @@ simd_float4x4 look_direction() {
 PlayerStance stance_of(const simd_float4x4& room_from_head) {
     const auto up = room_from_head.columns[1];
     const auto forward = -room_from_head.columns[2];
-    // Someone who looks at their feet still faces where the top of the head points.
-    const auto facing = forward - up * forward.y;
     return {room_from_head.columns[3].x, room_from_head.columns[3].z,
-            std::atan2(-facing.x, -facing.z)};
+            Heading::of({forward.x, forward.y, forward.z}, {up.x, up.y, up.z})};
 }
 
 }  // namespace

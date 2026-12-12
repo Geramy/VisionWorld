@@ -11,9 +11,14 @@ struct EntranceView: View {
     // Remembered between launches.
     @AppStorage("DarkenEdges") private var darkensEdges = true
     @AppStorage("WalkWithRightHand") private var walksWithRightHand = false
+    @AppStorage("TurnWithOtherHand") private var turnsWithOtherHand = false
 
     private var isInside: Bool { entrance.stage == .inside }
     private var walkingHand: String { walksWithRightHand ? "right" : "left" }
+    private var instructions: String {
+        let walking = "Pinch with your \(walkingHand) hand and push it forward to walk where you look. Push further to run."
+        return turnsWithOtherHand ? walking + " Pinch and drag sideways with your other hand to turn." : walking
+    }
     private var shouldEnter: Bool { entrance.entersByItself && scenePhase == .active }
 
     var body: some View {
@@ -25,7 +30,7 @@ struct EntranceView: View {
                     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                         Text(entrance.engine.connectionText)
                     }
-                    Text("Pinch with your \(walkingHand) hand and move it to walk. Move it further to run. Pinch and drag sideways with your other hand to turn.")
+                    Text(instructions)
                 } else {
                     Text(entrance.problem ?? "Step into a world that you share with everyone else.")
                 }
@@ -33,6 +38,8 @@ struct EntranceView: View {
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             Toggle("Walk with the right hand", isOn: $walksWithRightHand)
+                .disabled(entrance.stage != .outside)
+            Toggle("Turn with the other hand", isOn: $turnsWithOtherHand)
                 .disabled(entrance.stage != .outside)
             Toggle("Darken the edges while moving", isOn: $darkensEdges)
             Button(isInside ? "Leave" : "Enter") {

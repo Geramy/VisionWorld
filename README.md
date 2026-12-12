@@ -50,9 +50,10 @@ commas between several to try them in order. Until there is a real server it is
 `127.0.0.1`, which in the simulator is the Mac. Development builds, so all but
 `Release`, also take `-ServerAddress 192.168.1.20` as a launch argument.
 
-In the world, pinch with the left hand and move it to walk that way; further is
-faster. Pinch with the right hand and drag sideways to turn. The entrance window
-swaps the hands and switches off the darker edges. On a game controller the left
+In the world, pinch with the left hand and push it forward to walk where you look;
+further is faster. Pull back or push clearly sideways to walk backwards or sideways.
+The entrance window swaps the hands, switches off the darker edges and lets the other
+hand turn you, for who cannot turn around themselves. On a game controller the left
 stick walks and the right one turns. The simulator has no hands to pinch with, so
 `-ScriptedWalk YES` plays a walk from the hill to the beach.
 

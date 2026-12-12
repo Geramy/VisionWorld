@@ -1,4 +1,5 @@
 add_library(VWClientCore
+    src/Movement/Heading.cpp
     src/Movement/PinchControls.cpp
     src/Movement/PinchTracker.cpp
     src/Movement/RoomPlacement.cpp
@@ -16,6 +17,7 @@ target_link_libraries(VWClientCore PUBLIC VW::Shared PRIVATE VW::CompilerOptions
 
 if(VW_BUILD_TESTS)
     add_executable(VWClientCoreTests
+        tests/Movement/HeadingTest.cpp
         tests/Movement/PinchControlsTest.cpp
         tests/Movement/PinchTrackerTest.cpp
         tests/Movement/RoomPlacementTest.cpp

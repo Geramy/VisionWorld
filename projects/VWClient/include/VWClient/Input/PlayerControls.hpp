@@ -11,9 +11,10 @@ namespace vw::client {
 class PlayerControls {
 public:
     /// `hands` must outlive this.
-    explicit PlayerControls(HandReader& hands) : hands_(hands) {}
+    explicit PlayerControls(HandReader& hands);
 
-    [[nodiscard]] WalkInput read(float head_yaw, float seconds);
+    /// `head` is in the player's room.
+    [[nodiscard]] WalkInput read(const PlayerStance& head, float seconds);
 
 private:
     HandReader& hands_;

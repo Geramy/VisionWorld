@@ -27,7 +27,8 @@ public:
 private:
     void log_changes();
     void run_frame();
-    void draw(cp_frame_t frame);
+    /// False when the system cancelled the frame, as it does when the world closes.
+    bool draw(cp_frame_t frame);
     /// Moves everything on to the moment when the frame is seen.
     void move_world(cp_frame_timing_t timing);
     void move_player(float seconds);

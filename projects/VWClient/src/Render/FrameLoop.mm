@@ -77,8 +77,11 @@ void FrameLoop::run_frame() {
     cp_time_wait_until(cp_frame_timing_get_optimal_input_time(timing));
 
     meter_.start_work();
-    draw(frame);
+    const bool was_drawn = draw(frame);
     meter_.stop_work();
+    if (!was_drawn) {
+        return;
+    }
     meter_.end_frame(timing, others_.poses().size());
     if (!has_drawn_) {
         has_drawn_ = true;
@@ -90,7 +93,7 @@ void FrameLoop::run_frame() {
     }
 }
 
-void FrameLoop::draw(cp_frame_t frame) {
+bool FrameLoop::draw(cp_frame_t frame) {
     WorldMoment moment{walker_.room(), walker_.metres_per_second(), others_.poses(),
                        CloudView::of(sky_, origin_)};
     if (!meter_.shows_people()) {
@@ -101,10 +104,16 @@ void FrameLoop::draw(cp_frame_t frame) {
     }
     cp_frame_start_submission(frame);
     const auto drawables = cp_frame_query_drawables(frame);
-    for (std::size_t i = 0; i < cp_drawable_array_get_count(drawables); ++i) {
+    const auto count = cp_drawable_array_get_count(drawables);
+    if (count == 0) {
+        // The frame is gone. Even ending its submission would crash.
+        return false;
+    }
+    for (std::size_t i = 0; i < count; ++i) {
         renderer_.draw(cp_drawable_array_get_drawable(drawables, i), head_, moment, meter_);
     }
     cp_frame_end_submission(frame);
+    return true;
 }
 
 void FrameLoop::move_world(cp_frame_timing_t timing) {
@@ -126,7 +135,7 @@ void FrameLoop::move_player(float seconds) {
         NSLog(@"The server moved the player back to %.1f, %.1f", place->x(), place->z());
         walker_.put_at(*in_room, place->x(), place->z());
     }
-    walker_.step(controls_.read(in_room->yaw, seconds), *in_room, seconds);
+    walker_.step(controls_.read(*in_room, seconds), *in_room, seconds);
 }
 
 void FrameLoop::move_others(float seconds) {
