@@ -11,7 +11,7 @@ namespace vw::bot {
 struct BotOptions {
     static constexpr const char* kUsage =
         "vw_bot [--host 127.0.0.1] [--port 7777] [--count 5] [--seconds 10, or 0 until Ctrl-C]\n"
-        "       [--behaviour mixed|stand|wander|circle|teleport]";
+        "       [--behaviour mixed|stand|wander|circle|travel|teleport]";
 
     [[nodiscard]] static BotOptions from(const CommandLine& line) {
         return {line.text("host", "127.0.0.1"), line.number<std::uint16_t>("port", 7777),

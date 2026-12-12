@@ -20,6 +20,9 @@ AnyBehaviour AnyBehaviour::named(std::string_view name, std::uint32_t number) {
     if (name == "circle") {
         return AnyBehaviour{CircleBehaviour{3.0F + static_cast<float>(number % 10)}};
     }
+    if (name == "travel") {
+        return AnyBehaviour{TravelBehaviour{number}};
+    }
     if (name == "teleport") {
         return AnyBehaviour{TeleportBehaviour{}};
     }

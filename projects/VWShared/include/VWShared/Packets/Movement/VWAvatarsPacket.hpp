@@ -10,13 +10,24 @@
 
 namespace vw::packets {
 
-/// The avatars near one player, that player included. A headset compares its own
-/// entry with what it sent to learn when the server refused a move.
+/// Some of the avatars near one player. A tick may take several packets, one of
+/// which has the player's own avatar: a headset compares it with what it sent to
+/// learn when the server refused a move.
+///
+/// Avatars that are left out have not gone away. Whoever is in view is sent at
+/// least every kMaxTicksBetweenUpdates, so a headset drops those it has not heard
+/// about for kForgetAfterTicks, which takes several lost datagrams in a row.
 class VWAvatarsPacket : public IVWUdpPacket<VWAvatarsPacket> {
 public:
     static constexpr PacketId kId = PacketId::Avatars;
     static constexpr std::size_t kMaxAvatars =
         (kMaxUnreliableFrameBytes - 1 - sizeof(wire::AvatarsHeader)) / sizeof(wire::AvatarState);
+
+    static constexpr std::uint32_t kMaxTicksBetweenUpdates = 20;
+    static constexpr std::uint32_t kForgetAfterTicks = 60;
+    /// The server shows one player no more others than this, and leaves out the
+    /// furthest. While those change places, a headset briefly knows more.
+    static constexpr std::size_t kMaxInView = 256;
 
     /// `avatars` beyond kMaxAvatars are left out, so put the important ones first.
     VWAvatarsPacket(std::uint32_t server_tick, std::vector<wire::AvatarState> avatars);

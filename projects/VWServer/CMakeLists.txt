@@ -1,6 +1,9 @@
 add_library(VWServer
+    src/Interest/AvatarSchedule.cpp
+    src/Interest/AvatarUpdates.cpp
+    src/Interest/InterestCell.cpp
+    src/Interest/InterestGrid.cpp
     src/World/MoveValidator.cpp
-    src/World/NearbyAvatars.cpp
     src/World/PlayerSession.cpp
     src/World/SessionTable.cpp
 )
@@ -13,8 +16,9 @@ target_link_libraries(vw_server PRIVATE VW::Server VW::CompilerOptions)
 
 if(VW_BUILD_TESTS)
     add_executable(VWServerTests
+        tests/Interest/AvatarUpdatesTest.cpp
+        tests/Interest/InterestGridTest.cpp
         tests/World/MoveValidatorTest.cpp
-        tests/World/NearbyAvatarsTest.cpp
         tests/World/WorldServerTest.cpp
     )
     target_link_libraries(VWServerTests PRIVATE VW::Server VW::CompilerOptions GTest::gtest_main)

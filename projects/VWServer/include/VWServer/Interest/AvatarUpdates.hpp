@@ -1,0 +1,57 @@
+#pragma once
+
+#include <VWServer/Interest/AvatarSchedule.hpp>
+#include <VWServer/Interest/InterestGrid.hpp>
+#include <VWServer/World/WorldRules.hpp>
+#include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+namespace vw::server {
+
+/// Tells every player about the avatars around them, within the byte budget.
+class AvatarUpdates {
+public:
+    explicit AvatarUpdates(const WorldRules& rules)
+        : view_distance_(rules.view_distance_metres),
+          avatars_per_tick_(avatars_within(rules.avatar_bytes_per_tick)),
+          grid_(rules.view_distance_metres) {}
+
+    /// Calls `send(peer, packet)` for each packet of this tick.
+    template <typename Send>
+    void send_all(const SessionTable& sessions, std::uint32_t tick, Send&& send) {
+        using packets::VWAvatarsPacket;
+        grid_.rebuild(sessions);
+        for (const auto& group : grid_.groups()) {
+            const auto around = grid_.around(group.cell, VWAvatarsPacket::kMaxInView + 1);
+            for (const auto* viewer : group.members) {
+                const auto chosen =
+                    schedule_of(*viewer).choose(*viewer, around, tick, avatars_per_tick_);
+                for (auto from = chosen.begin(); from != chosen.end();) {
+                    const auto count = std::min<std::ptrdiff_t>(chosen.end() - from,
+                                                                VWAvatarsPacket::kMaxAvatars);
+                    send(viewer->peer(), VWAvatarsPacket{tick, {from, from + count}});
+                    from += count;
+                }
+            }
+        }
+    }
+
+    /// How many avatars fit in datagrams of `bytes` together. At least 1, because
+    /// players must always hear about themselves.
+    [[nodiscard]] static std::size_t avatars_within(std::size_t bytes);
+
+private:
+    [[nodiscard]] AvatarSchedule& schedule_of(const PlayerSession& viewer);
+
+    float view_distance_;
+    std::size_t avatars_per_tick_;
+    InterestGrid grid_;
+    /// By the slot of the viewer.
+    std::vector<AvatarSchedule> schedules_;
+};
+
+}  // namespace vw::server

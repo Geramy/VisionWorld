@@ -5,6 +5,8 @@
 #include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Core/Ids.hpp>
 
+#include <cstddef>
+#include <cstdint>
 #include <string>
 
 namespace vw::server {
@@ -13,10 +15,12 @@ namespace vw::server {
 class PlayerSession {
 public:
     PlayerSession(PlayerId player, PeerId peer, std::string display_name,
-                  const wire::WorldPosition& spawn, TimePoint now);
+                  const wire::WorldPosition& spawn, TimePoint now, std::size_t slot = 0);
 
     [[nodiscard]] PlayerId player() const { return player_; }
     [[nodiscard]] PeerId peer() const { return peer_; }
+    /// A small number that no one else in the world has at the same time.
+    [[nodiscard]] std::size_t slot() const { return slot_; }
     [[nodiscard]] const std::string& display_name() const { return display_name_; }
     [[nodiscard]] const wire::AvatarState& avatar() const { return avatar_; }
     [[nodiscard]] TimePoint last_moved_at() const { return last_moved_at_; }
@@ -33,6 +37,7 @@ public:
 private:
     PlayerId player_;
     PeerId peer_;
+    std::size_t slot_;
     std::string display_name_;
     wire::AvatarState avatar_;
     TimePoint last_moved_at_;

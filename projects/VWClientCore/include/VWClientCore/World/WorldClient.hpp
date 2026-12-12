@@ -57,7 +57,7 @@ public:
 
     /// The server's time of the newest picture of the world.
     [[nodiscard]] std::uint32_t newest_tick() const { return newest_tick_; }
-    /// Pictures of the world received, and how often the server moved the player back.
+    /// Ticks of the world heard about, and how often the server moved the player back.
     [[nodiscard]] std::uint64_t update_count() const { return update_count_; }
     [[nodiscard]] std::uint32_t correction_count() const { return correction_count_; }
 
@@ -75,18 +75,25 @@ private:
     void handle(const packets::VWPlayerLeftPacket& packet) { others_.left(packet.player()); }
 
     void handle(const packets::VWAvatarsPacket& packet) {
-        const auto is_old = static_cast<std::int32_t>(packet.server_tick() - newest_tick_) <= 0;
-        if (!own_ || (update_count_ > 0 && is_old)) {
+        // The difference stays correct when the counter wraps around.
+        const auto age = static_cast<std::int32_t>(newest_tick_ - packet.server_tick());
+        const auto is_first = update_count_ == 0;
+        constexpr auto kTooOld = packets::VWAvatarsPacket::kForgetAfterTicks;
+        if (!own_ || (!is_first && age >= static_cast<std::int32_t>(kTooOld))) {
             return;
         }
-        newest_tick_ = packet.server_tick();
-        ++update_count_;
+        if (is_first || age < 0) {
+            newest_tick_ = packet.server_tick();
+            ++update_count_;
+            others_.advance_to(newest_tick_, tick_rate_hz_);
+        }
 
         const auto& avatars = packet.avatars();
-        others_.now_in_view(avatars, player_);
+        others_.heard_of(avatars, player_, packet.server_tick());
         const auto self = std::ranges::find(avatars, static_cast<std::uint64_t>(player_),
                                             &wire::AvatarState::player_id);
-        if (self != avatars.end() && own_->reconcile(*self)) {
+        const auto is_newest = packet.server_tick() == newest_tick_;
+        if (is_newest && self != avatars.end() && own_->reconcile(*self)) {
             ++correction_count_;
         }
     }

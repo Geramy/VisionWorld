@@ -8,6 +8,7 @@
 
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 #include <utility>
 #include <vector>
 
@@ -37,8 +38,15 @@ public:
     /// during the call.
     template <std::invocable<PeerId, packets::Channel, ByteView> Handler>
     std::size_t poll(Handler&& handler) {
-        return self().do_poll(handler);
+        auto counted = [&](PeerId from, packets::Channel channel, ByteView frame) {
+            received_bytes_ += frame.size();
+            handler(from, channel, frame);
+        };
+        return self().do_poll(counted);
     }
+
+    /// The size of every frame received so far, without what carries them.
+    [[nodiscard]] std::uint64_t received_bytes() const { return received_bytes_; }
 
     /// The peers found to be gone since the last call, whether they closed the
     /// connection or fell silent. Nothing more will come from them.
@@ -50,6 +58,8 @@ protected:
 
 private:
     [[nodiscard]] Derived& self() { return static_cast<Derived&>(*this); }
+
+    std::uint64_t received_bytes_ = 0;
 };
 
 }  // namespace vw::net

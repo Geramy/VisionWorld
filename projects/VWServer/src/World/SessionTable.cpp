@@ -8,12 +8,23 @@ PlayerSession& SessionTable::join(PeerId peer, const std::string& display_name,
         return *existing;
     }
     const PlayerId player{next_player_++};
-    return sessions_.emplace(peer, PlayerSession{player, peer, display_name, spawn, now})
+    auto slot = sessions_.size();
+    if (!free_slots_.empty()) {
+        slot = free_slots_.back();
+        free_slots_.pop_back();
+    }
+    return sessions_.emplace(peer, PlayerSession{player, peer, display_name, spawn, now, slot})
         .first->second;
 }
 
 bool SessionTable::leave(PeerId peer) {
-    return sessions_.erase(peer) > 0;
+    const auto entry = sessions_.find(peer);
+    if (entry == sessions_.end()) {
+        return false;
+    }
+    free_slots_.push_back(entry->second.slot());
+    sessions_.erase(entry);
+    return true;
 }
 
 PlayerSession* SessionTable::find(PeerId peer) {

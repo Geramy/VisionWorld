@@ -53,19 +53,24 @@ void Crowd::step(TimePoint now) {
 }
 
 bool Crowd::report() const {
-    // One packet holds only so many avatars, and one of them is the bot's own.
-    const auto others_expected = std::min(bots_.size(), packets::VWAvatarsPacket::kMaxAvatars) - 1;
+    // Travellers may have lost sight of the first before the last arrives.
+    const auto others_expected =
+        options_.behaviour == "travel"
+            ? std::size_t{0}
+            : std::min(bots_.size() - 1, packets::VWAvatarsPacket::kMaxInView);
     std::size_t content = 0;
     for (const auto& bot : bots_) {
         const auto report = bot.report();
         const auto problem = report.problem(others_expected);
         content += problem ? 0 : 1;
-        std::printf("%-8s %-4s %5.1f s  %6.1f updates/s  %3zu others seen  %u corrections%s%s\n",
+        const auto seconds = std::max(report.seconds_in_world, 0.001);
+        std::printf("%-8s %-4s %5.1f s  %6.1f updates/s  %3zu others seen, %4.1f ticks old  "
+                    "%5.1f kB/s  %u corrections%s%s\n",
                     report.name.c_str(), problem ? "FAIL" : "ok", report.seconds_in_world,
-                    report.seconds_in_world > 0.0
-                        ? static_cast<double>(report.updates) / report.seconds_in_world
-                        : 0.0,
-                    report.most_others_seen, report.corrections, problem ? "  - " : "",
+                    static_cast<double>(report.updates) / seconds, report.most_others_seen,
+                    report.average_age_ticks,
+                    static_cast<double>(report.received_bytes) / seconds / 1000.0,
+                    report.corrections, problem ? "  - " : "",
                     problem ? problem->c_str() : "");
     }
     std::printf("%zu of %zu bots ok\n", content, bots_.size());

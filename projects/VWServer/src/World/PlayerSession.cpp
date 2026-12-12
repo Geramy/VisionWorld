@@ -5,9 +5,11 @@
 namespace vw::server {
 
 PlayerSession::PlayerSession(PlayerId player, PeerId peer, std::string display_name,
-                             const wire::WorldPosition& spawn, TimePoint now)
+                             const wire::WorldPosition& spawn, TimePoint now,
+                             std::size_t slot)
     : player_(player),
       peer_(peer),
+      slot_(slot),
       display_name_(std::move(display_name)),
       avatar_(static_cast<std::uint64_t>(player), 0, spawn, {}, 0.0F, 1.0F),
       last_moved_at_(now),

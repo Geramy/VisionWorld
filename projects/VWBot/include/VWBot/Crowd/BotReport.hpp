@@ -24,6 +24,8 @@ struct BotReport {
     std::uint64_t updates = 0;
     std::uint32_t corrections = 0;
     std::size_t most_others_seen = 0;
+    double average_age_ticks = 0.0;
+    std::uint64_t received_bytes = 0;
 };
 
 }  // namespace vw::bot

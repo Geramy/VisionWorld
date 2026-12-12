@@ -3,6 +3,7 @@
 #include <VWBot/Behaviours/CircleBehaviour.hpp>
 #include <VWBot/Behaviours/StandBehaviour.hpp>
 #include <VWBot/Behaviours/TeleportBehaviour.hpp>
+#include <VWBot/Behaviours/TravelBehaviour.hpp>
 #include <VWBot/Behaviours/WanderBehaviour.hpp>
 
 #include <cstdint>
@@ -14,10 +15,10 @@ namespace vw::bot {
 /// The behaviour a bot was started with, chosen by name.
 class AnyBehaviour {
 public:
-    static constexpr std::string_view kNames = "mixed, stand, wander, circle or teleport";
+    static constexpr std::string_view kNames = "mixed, stand, wander, circle, travel or teleport";
 
     /// `number` sets apart bots of the same kind. "mixed" deals out the honest
-    /// behaviours in turn. Throws std::invalid_argument for an unknown name.
+    /// behaviours that stay together in turn. Throws std::invalid_argument for an unknown name.
     [[nodiscard]] static AnyBehaviour named(std::string_view name, std::uint32_t number);
 
     [[nodiscard]] wire::Vec3 step(float seconds) {
@@ -31,7 +32,8 @@ public:
 
 private:
     using Variant =
-        std::variant<StandBehaviour, WanderBehaviour, CircleBehaviour, TeleportBehaviour>;
+        std::variant<StandBehaviour, WanderBehaviour, CircleBehaviour, TravelBehaviour,
+                     TeleportBehaviour>;
 
     explicit AnyBehaviour(Variant behaviour) : behaviour_(behaviour) {}
 

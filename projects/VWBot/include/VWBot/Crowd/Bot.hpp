@@ -43,6 +43,8 @@ public:
             joined_at_ = now;
         }
         most_others_seen_ = std::max(most_others_seen_, client_.others().in_view().size());
+        total_age_ticks_ += client_.others().average_age_ticks();
+        ++steps_in_world_;
         const auto running = std::chrono::duration_cast<std::chrono::milliseconds>(now - started_at_);
         client_.move_by(behaviour_.step(seconds), seconds,
                         static_cast<std::uint32_t>(running.count()));
@@ -63,7 +65,9 @@ public:
                 client_.tick_rate_hz(),
                 client_.update_count(),
                 client_.correction_count(),
-                most_others_seen_};
+                most_others_seen_,
+                steps_in_world_ > 0 ? total_age_ticks_ / steps_in_world_ : 0.0,
+                transport_.received_bytes()};
     }
 
 private:
@@ -75,6 +79,8 @@ private:
     TimePoint last_step_at_;
     TimePoint joined_at_{};
     std::size_t most_others_seen_ = 0;
+    double total_age_ticks_ = 0.0;
+    std::uint32_t steps_in_world_ = 0;
 };
 
 }  // namespace vw::bot

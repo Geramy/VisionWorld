@@ -30,6 +30,8 @@ public:
 private:
     std::map<PeerId, PlayerSession> sessions_;
     std::uint64_t next_player_ = 1;
+    /// Slots given up by those who left.
+    std::vector<std::size_t> free_slots_;
 };
 
 }  // namespace vw::server

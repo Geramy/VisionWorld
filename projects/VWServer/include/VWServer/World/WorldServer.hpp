@@ -1,7 +1,7 @@
 #pragma once
 
+#include <VWServer/Interest/AvatarUpdates.hpp>
 #include <VWServer/World/MoveValidator.hpp>
-#include <VWServer/World/NearbyAvatars.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWServer/World/WorldRules.hpp>
 #include <VWShared/Core/Protocol.hpp>
@@ -24,7 +24,7 @@ public:
         : transport_(transport),
           rules_(rules),
           move_validator_(rules),
-          nearby_(rules.view_distance_metres) {}
+          avatar_updates_(rules) {}
 
     /// One fixed step of the world.
     void step(TimePoint now) {
@@ -34,7 +34,9 @@ public:
         }
         remove_silent_players(now);
         ++tick_;
-        send_avatars();
+        avatar_updates_.send_all(sessions_, tick_, [this](PeerId peer, const auto& packet) {
+            transport_.send(peer, packet);
+        });
     }
 
     [[nodiscard]] std::size_t player_count() const { return sessions_.size(); }
@@ -100,17 +102,10 @@ private:
         }
     }
 
-    void send_avatars() {
-        for (const auto& [peer, session] : sessions_) {
-            transport_.send(peer,
-                            packets::VWAvatarsPacket{tick_, nearby_.seen_by(session, sessions_)});
-        }
-    }
-
     Transport& transport_;
     WorldRules rules_;
     MoveValidator move_validator_;
-    NearbyAvatars nearby_;
+    AvatarUpdates avatar_updates_;
     SessionTable sessions_;
     std::uint32_t tick_ = 0;
 };

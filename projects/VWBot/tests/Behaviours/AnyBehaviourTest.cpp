@@ -34,6 +34,7 @@ TEST(AnyBehaviourTest, HonestBotsMoveButStayNearby) {
                     2.0F * (3.0F + static_cast<float>(number)), 0.1F);
     }
     EXPECT_EQ(furthest(AnyBehaviour::named("stand", 0)), 0.0F);
+    EXPECT_NEAR(furthest(AnyBehaviour::named("travel", 1)) / 12'000.0F, 1.0F, 0.01F);
 }
 
 TEST(AnyBehaviourTest, OnlyTheCheaterBreaksRules) {

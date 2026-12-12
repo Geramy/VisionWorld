@@ -15,6 +15,7 @@ if(VW_BUILD_TESTS)
         tests/World/AvatarMotionTest.cpp
         tests/World/OtherPlayersTest.cpp
         tests/World/OwnMovementTest.cpp
+        tests/World/WorldClientTest.cpp
         tests/World/WorldVisitTest.cpp
     )
     target_link_libraries(VWClientCoreTests

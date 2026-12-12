@@ -10,6 +10,7 @@ import sys
 
 VISITS = [
     ("a mixed crowd", ["--count", "20", "--seconds", "5"], 0),
+    ("a crowd that needs several packets", ["--count", "100", "--seconds", "5"], 0),
     ("cheaters", ["--count", "3", "--seconds", "5", "--behaviour", "teleport"], 0),
 ]
 
