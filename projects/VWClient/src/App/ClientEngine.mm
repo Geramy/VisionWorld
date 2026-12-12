@@ -5,10 +5,14 @@
 #include <VWClient/Input/HandReader.hpp>
 #include <VWClient/Menu/MenuLink.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
+#include <VWClient/Options/MakeOptionPage.hpp>
+#include <VWClient/Options/OptionsLink.hpp>
 #include <VWClient/Render/FrameLoop.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
 #include <VWClientCore/Names/DisplayName.hpp>
 #include <VWClientCore/Net/TroubleWatch.hpp>
+#include <VWClientCore/Options/TravelOptions.hpp>
+#include <VWClientCore/World/TravelWords.hpp>
 #include <VWShared/Avatar/Skeleton.hpp>
 
 #include <memory>
@@ -47,6 +51,8 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     std::shared_ptr<const vw::client::SignPicture> _sign;
     vw::client::TroubleWatch _trouble;
     vw::client::MenuLink _menu;
+    std::shared_ptr<vw::client::OptionsLink> _options;
+    void (^_onOptions)(VWOptionPage*);
 }
 
 - (instancetype)init {
@@ -72,7 +78,25 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
             vw::avatar::Skeleton::kEyeHeightMetres);
     const auto sign_news = std::make_shared<vw::client::SignNews>();
     const auto travels = std::make_shared<vw::client::TravelLink>();
+    const auto options = std::make_shared<vw::client::OptionsLink>();
+    vw::client::TravelOptions::add(options->options, [travels](const vw::client::Target& target) {
+        // A block would keep a mere reference to the target.
+        const auto destination = target.player != vw::PlayerId{}
+                                     ? vw::client::TravelLink::Destination{target.player}
+                                     : vw::client::TravelLink::Destination{target.place};
+        dispatch_async(dispatch_get_main_queue(), ^{
+          travels->travel_to(destination);
+        });
+    });
+    const auto on_options = _onOptions;
+    options->on_page = [on_options](const vw::client::OptionPage& page) {
+        VWOptionPage* asked = vw::client::make_option_page(page);
+        dispatch_async(dispatch_get_main_queue(), ^{
+          on_options(asked);
+        });
+    };
     @synchronized(self) {
+        _options = options;
         _report = report;
         _hands = hands;
         _eye_level = eye_level;
@@ -83,7 +107,20 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     NSString* typed = [NSUserDefaults.standardUserDefaults stringForKey:@"DisplayName"];
     const auto name = vw::client::DisplayName::from(typed != nil ? typed.UTF8String : "");
     vw::client::WorldConnection connection{_door, name, report, travels};
-    return vw::client::FrameLoop{layer, *hands, *eye_level, connection, *sign_news, _menu}.run();
+    return vw::client::FrameLoop{layer,      *hands, *eye_level, connection,
+                                 *sign_news, _menu,  *options}
+        .run();
+}
+
+- (void)onOptions:(void (^)(VWOptionPage*))action {
+    _onOptions = action;
+}
+
+- (void)showOptions:(CGImageRef)picture page:(VWOptionPage*)page {
+    auto painted = vw::client::SignPainter::paint(picture, 0.0F);
+    @synchronized(self) {
+        _options->pictures.publish({page.number, std::move(painted)});
+    }
 }
 
 - (void)setMyHeight {
@@ -158,6 +195,16 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     const auto now = NSProcessInfo.processInfo.systemUptime;
     const bool is_worth_telling = _trouble.is_worth_telling(health_of(report.state), now);
     return is_worth_telling ? @(report.in_words().c_str()) : nil;
+}
+
+- (nullable NSString*)takeNotice {
+    std::shared_ptr<vw::client::TravelLink> travels;
+    @synchronized(self) {
+        travels = _travels;
+    }
+    const auto answer = travels->take_answer();
+    const auto words = answer ? vw::client::why_not(*answer) : std::string_view{};
+    return words.empty() ? nil : @(std::string{words}.c_str());
 }
 
 - (void)showSign:(CGImageRef)picture metresWide:(float)metres {

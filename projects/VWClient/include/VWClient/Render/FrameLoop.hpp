@@ -2,9 +2,9 @@
 
 #include <VWClient/Debug/FrameMeter.hpp>
 #include <VWClient/Debug/MotionLog.hpp>
-#include <VWClient/Debug/ScriptedButton.hpp>
-#include <VWClient/Debug/ScriptedWalk.hpp>
+#include <VWClient/Debug/Scripts.hpp>
 #include <VWClient/Debug/SmoothnessLog.hpp>
+#include <VWClient/Input/EyeLeveling.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Input/PlayerControls.hpp>
 #include <VWClient/Land/LandLoader.hpp>
@@ -12,11 +12,11 @@
 #include <VWClient/Map/MapDesk.hpp>
 #include <VWClient/Menu/SideMenu.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
+#include <VWClient/Options/OptionsDesk.hpp>
 #include <VWClient/Render/WorldRenderer.hpp>
 #include <VWClient/Weather/CloudView.hpp>
 #include <VWClientCore/Movement/Walker.hpp>
 #include <VWClientCore/View/EdgeFade.hpp>
-#include <VWClientCore/View/EyeLevel.hpp>
 #include <VWClientCore/World/AvatarMotion.hpp>
 #include <VWClientCore/World/Whereabouts.hpp>
 
@@ -29,7 +29,8 @@ class FrameLoop {
 public:
     /// All of them must outlive the loop.
     FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye_level,
-              WorldConnection& connection, SignNews& sign, const MenuLink& menu);
+              WorldConnection& connection, SignNews& sign, const MenuLink& menu,
+              OptionsLink& options);
 
     /// Returns when the immersive space has closed. False when that was before
     /// anything was drawn.
@@ -45,8 +46,12 @@ private:
     void change_land();
     void travel(float seconds);
     void update_maps(float seconds);
+    void offer_options(float seconds);
+    /// Where the player is in the world.
+    [[nodiscard]] wire::WorldPosition here() const;
+    /// Where the player's room is seen to stand.
+    [[nodiscard]] RoomPlacement seen_room() const;
     void move_player(float seconds);
-    void level_eyes(float seconds);
     void move_others(float seconds);
 
     cp_layer_renderer_t layer_;
@@ -59,11 +64,11 @@ private:
     SmoothnessLog smoothness_;
     PlayerControls controls_;
     MapDesk maps_;
-    EyeLevel& eye_level_;
+    EyeLeveling eyes_;
     const MenuLink& menu_;
     SideMenu side_menu_;
-    ScriptedButton scripted_button_;
-    ScriptedWalk script_;
+    OptionsDesk options_;
+    Scripts scripts_;
     MotionLog motion_;
     WorldGround ground_;
     Walker<WorldGround> walker_{ground_};

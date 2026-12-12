@@ -8,6 +8,8 @@
 #include <VWClientCore/Movement/StickControls.hpp>
 #include <VWClientCore/Movement/WalkingHand.hpp>
 
+#include <optional>
+
 namespace vw::client {
 
 /// What the player asks for, from whichever of hands and game controller they use.
@@ -18,6 +20,10 @@ public:
 
     /// `stance` is in the player's room.
     [[nodiscard]] WalkInput read(const PlayerStance& stance, float seconds);
+
+    /// The pinch of the last read() that could walk, and whether it did.
+    [[nodiscard]] const std::optional<Pinch>& hand() const { return hand_; }
+    [[nodiscard]] bool is_walking() const { return is_walking_; }
 
     /// What the last read() saw of the player's body.
     [[nodiscard]] const BodyHeights& body() const { return body_; }
@@ -35,6 +41,8 @@ private:
     bool is_paused_ = false;
     WalkingHand walking_hand_;
     PinchControls pinches_;
+    std::optional<Pinch> hand_;
+    bool is_walking_ = false;
     StickControls sticks_;
     JumpControls jumps_;
     BodyHeights body_;

@@ -44,7 +44,8 @@ void use_space(id<MTLRenderCommandEncoder> encoder, const VWFlatSpace& space) {
 
 }  // namespace
 
-WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, SignNews& sign)
+WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, SignNews& sign,
+                             OptionsLink& options)
     : queue_([device newCommandQueue]),
       pipelines_(layer, device),
       uniforms_(device),
@@ -65,6 +66,8 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
       clock_sign_(pipelines_, device, {.name = "clock", .point = HudPoint::TopLeft}, clock_.news()),
       hold_ring_(pipelines_),
       side_buttons_(pipelines_, device),
+      options_(pipelines_, device, options),
+      gaze_areas_(pipelines_),
       capture_(device) {}
 
 void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment,
@@ -117,6 +120,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     use_space(encoder, FlatSpaces::room(drawable, room_from_head));
     large_map_.encode(encoder);
     hold_ring_.encode_in_room(encoder, moment.hold);
+    options_.encode(encoder, moment.options);
     use_space(encoder, FlatSpaces::view(drawable));
     map_.encode(encoder);
     side_buttons_.encode(encoder, hud_, moment.buttons);
@@ -124,6 +128,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     sign_.encode(encoder, hud_);
     hold_ring_.encode_in_view(encoder, moment.hold, hud_);
     [encoder endEncoding];
+    draw_gaze_areas(commands, drawable, moment, room_from_head);
     capture_.encode(commands, drawable);
 
     cp_drawable_encode_present(drawable, commands);
@@ -165,6 +170,25 @@ VWSceneUniforms WorldRenderer::make_uniforms(cp_drawable_t drawable,
         view.eye_position = world_from_eye.columns[3].xyz;
     }
     return uniforms;
+}
+
+void WorldRenderer::draw_gaze_areas(id<MTLCommandBuffer> commands, cp_drawable_t drawable,
+                                    const WorldMoment& moment,
+                                    const simd_float4x4& room_from_head) {
+    if (!gaze_areas_.is_supported()) {
+        return;
+    }
+    gaze_areas_.begin_frame(drawable);
+    options_.add_rows(gaze_areas_, moment.options);
+    if (gaze_areas_.empty()) {
+        return;
+    }
+    id<MTLRenderCommandEncoder> encoder = [commands
+        renderCommandEncoderWithDescriptor:gaze_areas_.make_pass(make_pass(drawable))];
+    set_views(encoder, drawable);
+    use_space(encoder, FlatSpaces::room(drawable, room_from_head));
+    gaze_areas_.encode(encoder);
+    [encoder endEncoding];
 }
 
 MTLRenderPassDescriptor* WorldRenderer::make_pass(cp_drawable_t drawable) {

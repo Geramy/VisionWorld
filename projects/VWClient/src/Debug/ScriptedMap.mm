@@ -10,7 +10,7 @@
 namespace vw::client {
 namespace {
 
-enum class On { SmallMap, LargeMap };
+enum class On { SmallMap, LargeMap, FirstOption };
 
 /// A pinch, or two, that began while looking at a spot of a map. The first hand moves to
 /// the right, or the second one away from the first.
@@ -28,7 +28,8 @@ struct Step {
 constexpr std::array kScript{
     Step{5.8F, 6.0F, On::SmallMap, {}},
     Step{7.8F, 8.0F, On::SmallMap, {}},
-    Step{9.0F, 10.0F, On::SmallMap, {}},
+    Step{9.0F, 9.8F, On::SmallMap, {}},
+    Step{11.0F, 11.2F, On::FirstOption, {}},
     Step{12.0F, 14.0F, On::LargeMap, {0.3F, 0.1F}, -0.2F},
     Step{15.0F, 17.0F, On::LargeMap, {}, 0.0F, 0.2F, 0.6F},
     Step{18.0F, 20.0F, On::LargeMap, {}, 0.0F, 0.6F, 0.1F},
@@ -54,15 +55,16 @@ ScriptedMap::ScriptedMap(HandReader& hands)
     : hands_(hands), is_on_([NSUserDefaults.standardUserDefaults boolForKey:@"ScriptedMap"]) {}
 
 void ScriptedMap::advance(float seconds, const std::optional<RoundTarget>& small,
-                          const LargeMap& large, const HeadPose& head) {
+                          const LargeMap& large, const HeadPose& head,
+                          const std::optional<OptionsMoment>& options) {
     if (is_on_) {
         now_ += seconds;
-        hands_.pretend(hold(small, large, head));
+        hands_.pretend(hold(small, large, head, options));
     }
 }
 
 HeldPinches ScriptedMap::hold(const std::optional<RoundTarget>& small, const LargeMap& large,
-                              const HeadPose& head) {
+                              const HeadPose& head, const std::optional<OptionsMoment>& options) {
     const auto step = std::ranges::find_if(
         kScript, [&](const Step& it) { return now_ >= it.begin && now_ < it.end; });
     if (step == kScript.end()) {
@@ -73,7 +75,11 @@ HeldPinches ScriptedMap::hold(const std::optional<RoundTarget>& small, const Lar
         last_number_ += 2;
     }
     const auto progress = (now_ - step->begin) / (step->end - step->begin);
-    const auto target = step->on == On::SmallMap ? small.value_or(large.target()) : large.target();
+    auto target = step->on == On::SmallMap ? small.value_or(large.target()) : large.target();
+    if (step->on == On::FirstOption && options) {
+        const auto row = options->board.row(0);
+        target = {row.centre, row.right, row.up};
+    }
     const Pinch first{last_number_, head.x + step->metres_right * progress, head.y - 0.4F,
                       head.z - 0.3F, look_at(target, step->spot, head)};
     if (step->apart_from == 0.0F) {

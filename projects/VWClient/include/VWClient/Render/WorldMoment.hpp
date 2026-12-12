@@ -4,11 +4,13 @@
 #include <VWClient/Map/LargeMapMoment.hpp>
 #include <VWClient/Menu/ButtonLook.hpp>
 #include <VWClient/Menu/HoldRing.hpp>
+#include <VWClient/Options/OptionsMoment.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
+#include <optional>
 #include <span>
 
 namespace vw::client {
@@ -30,6 +32,7 @@ struct WorldMoment {
     HoldRing hold{};
     /// At the side of the view.
     std::span<const ButtonLook> buttons{};
+    std::optional<OptionsMoment> options{};
 };
 
 }  // namespace vw::client

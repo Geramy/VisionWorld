@@ -1,6 +1,6 @@
 #include <VWClientCore/Hud/RoundButton.hpp>
 
-#include <VWClientCore/Menu/HoldToOpen.hpp>
+#include <VWClientCore/Options/HoldStill.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -10,6 +10,8 @@ namespace {
 
 /// About a degree and a half, for eyes that do not aim exactly and a head that turns meanwhile.
 constexpr float kMarginMetres = 0.045F;
+/// A hand that moves farther did not mean the button.
+constexpr float kStillMetres = 0.04F;
 
 /// How far from the rim someone looked, less than 0 within it. Empty when it was farther
 /// than the margin.
@@ -52,11 +54,11 @@ RoundButton::Press RoundButton::update(PinchClaims& pinches, const std::optional
     held_seconds_ += std::min(seconds, kLongestFrame);
     const auto& now = is_it(held.walking) ? *held.walking : *held.other;
     const auto moved = std::hypot(now.x - pinch_->x, now.y - pinch_->y, now.z - pinch_->z);
-    if (moved > HoldToOpen::kStillMetres) {
+    if (moved > kStillMetres) {
         pinch_.reset();
         return Press::None;
     }
-    if (held_seconds_ >= HoldToOpen::kHoldSeconds) {
+    if (held_seconds_ >= HoldStill::kHoldSeconds) {
         pinch_.reset();
         return Press::Long;
     }
@@ -64,7 +66,7 @@ RoundButton::Press RoundButton::update(PinchClaims& pinches, const std::optional
 }
 
 float RoundButton::progress() const {
-    return pinch_ ? HoldToOpen::progress(held_seconds_) : 0.0F;
+    return pinch_ ? HoldStill::progress(held_seconds_) : 0.0F;
 }
 
 void RoundButton::look_for_new(PinchClaims& pinches, const RoundTarget& place,

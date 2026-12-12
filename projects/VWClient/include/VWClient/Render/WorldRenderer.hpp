@@ -10,9 +10,11 @@
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Map/LargeMapPass.hpp>
 #include <VWClient/Map/MapPass.hpp>
+#include <VWClient/Options/OptionsPass.hpp>
 #include <VWClient/Render/AvatarPass.hpp>
 #include <VWClient/Render/CloudPictures.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
+#include <VWClient/Render/GazeAreas.hpp>
 #include <VWClient/Render/GroundNoise.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
 #include <VWClient/Render/LandPass.hpp>
@@ -32,8 +34,9 @@ namespace vw::client {
 /// Draws one picture of the world, for both eyes at once.
 class WorldRenderer {
 public:
-    /// `sign` must outlive this.
-    WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, SignNews& sign);
+    /// `sign` and `options` must outlive this.
+    WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, SignNews& sign,
+                  OptionsLink& options);
 
     void draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment,
               FrameMeter& meter);
@@ -52,6 +55,9 @@ private:
                                                 const WorldMoment& moment) const;
     /// Names fade behind the map and the buttons.
     void cover_plates(const simd_float4x4& world_from_room);
+    /// Tells the headset what can be pinched.
+    void draw_gaze_areas(id<MTLCommandBuffer> commands, cp_drawable_t drawable,
+                         const WorldMoment& moment, const simd_float4x4& room_from_head);
     [[nodiscard]] static MTLRenderPassDescriptor* make_pass(cp_drawable_t drawable);
     static void set_views(id<MTLRenderCommandEncoder> encoder, cp_drawable_t drawable);
 
@@ -77,6 +83,8 @@ private:
     SignPass clock_sign_;
     HoldRingPass hold_ring_;
     SideButtonsPass side_buttons_;
+    OptionsPass options_;
+    GazeAreas gaze_areas_;
     FrameCapture capture_;
     std::chrono::steady_clock::time_point started_at_ = std::chrono::steady_clock::now();
 };

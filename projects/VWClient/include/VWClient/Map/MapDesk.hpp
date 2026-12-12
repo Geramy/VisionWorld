@@ -1,6 +1,5 @@
 #pragma once
 
-#include <VWClient/Debug/ScriptedMap.hpp>
 #include <VWClient/Input/HandReader.hpp>
 #include <VWClient/Map/LargeMapMoment.hpp>
 #include <VWClient/Menu/HoldRing.hpp>
@@ -44,6 +43,7 @@ public:
     /// The place on a map that the player held, once.
     [[nodiscard]] std::optional<HeldPlace> take_held();
 
+    [[nodiscard]] const LargeMap& large_map() const { return map_; }
     /// In front of where the player was at the last update().
     void open_large_map() { map_.open(player_.head, player_.here); }
 
@@ -58,7 +58,6 @@ private:
     WorldConnection& connection_;
     RoundButton button_;
     LargeMap map_;
-    ScriptedMap script_;
     Player player_{};
     std::optional<wire::WorldPosition> mark_;
     /// What the pinch on the small map began on.

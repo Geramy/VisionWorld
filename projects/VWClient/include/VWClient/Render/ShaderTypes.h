@@ -16,6 +16,8 @@ enum VWBufferIndex {
     VWBufferIndexRoundButton = 10,
     VWBufferIndexFlatSpace = 11,
     VWBufferIndexButtonSide = 12,
+    VWBufferIndexGazeArea = 13,
+    VWBufferIndexOptions = 14,
 };
 
 enum VWTextureIndex {
@@ -145,6 +147,27 @@ struct VWRoundButton {
     float pressed;
     /// The layer of the texture with its symbol.
     unsigned int picture;
+};
+
+/// The picture with the options of a thing, from its centre to its edges.
+struct VWOptions {
+    simd_float3 centre;
+    simd_float3 right;
+    simd_float3 up;
+    /// From where to where a pinch is on it, from 0 at the top to 1. Negative for none.
+    simd_float2 pressed;
+};
+
+/// A flat part of the picture that the player can look at and pinch.
+struct VWGazeArea {
+    simd_float3 centre;
+    /// From the centre to the edges.
+    simd_float3 right;
+    simd_float3 up;
+    /// The radius of its corners, in metres.
+    float corner;
+    /// What the headset calls it in this frame.
+    unsigned int number;
 };
 
 struct VWViewUniforms {

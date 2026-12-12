@@ -9,6 +9,11 @@ final class Entrance {
 
     enum Stage { case outside, opening, inside, leaving }
 
+    private struct Notice {
+        let text: String
+        let ends: ContinuousClock.Instant
+    }
+
     let engine = VWClientEngine()
     let windows = WindowCare()
     let menu = WorldMenu()
@@ -28,6 +33,8 @@ final class Entrance {
     private(set) var problem: LocalizedStringResource?
     /// What is wrong in the world now, for the player. The window hides the sign there.
     private(set) var trouble: String?
+    /// Why the player could not do what they just asked for.
+    @ObservationIgnored private var notice: Notice?
     /// Launch with "-EnterOnLaunch YES" to enter without a tap.
     private(set) var entersByItself = UserDefaults.standard.bool(forKey: "EnterOnLaunch")
 
@@ -37,6 +44,9 @@ final class Entrance {
         engine.setMenuPages(MenuPages.all.map(\.id))
         engine.onMenuAsked { [weak self] page in
             Task { @MainActor in self?.pressMenu(page) }
+        }
+        engine.onOptions { [weak self] page in
+            self?.engine.showOptions(OptionsPainter.paint(page), page: page)
         }
         Task {
             while true {
@@ -51,7 +61,14 @@ final class Entrance {
         windows.tend(isInWorld: isInside, isMenuOpen: menu.isOpen)
         engine.isMenuOpen = menu.isOpen
         let trouble = engine.trouble(isInWorld: isInside)
-        sign.show(trouble)
+        if let text = engine.takeNotice() {
+            notice = Notice(text: text, ends: .now + .seconds(4))
+        }
+        if let trouble {
+            sign.show(trouble, symbol: "wifi.exclamationmark")
+        } else {
+            sign.show(notice.flatMap { $0.ends > .now ? $0.text : nil }, symbol: "exclamationmark.circle")
+        }
         if self.trouble != trouble {
             self.trouble = trouble
         }

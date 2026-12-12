@@ -1,6 +1,6 @@
 #include <VWClientCore/Hud/RoundButton.hpp>
 
-#include <VWClientCore/Menu/HoldToOpen.hpp>
+#include <VWClientCore/Options/HoldStill.hpp>
 
 #include <gtest/gtest.h>
 
@@ -60,7 +60,7 @@ TEST_F(RoundButtonTest, AlsoTheHandThatWalksCanPinchIt) {
 
 TEST_F(RoundButtonTest, ALongPinchCountsOnceAndStaysWithTheMap) {
     const HeldPinches held{.walking = {}, .other = pinch(1, 0)};
-    EXPECT_EQ(hold(held, HoldToOpen::kHoldSeconds + 1.0F), RoundButton::Press::Long);
+    EXPECT_EQ(hold(held, HoldStill::kHoldSeconds + 1.0F), RoundButton::Press::Long);
     EXPECT_FALSE(button_.is_pressed());
     EXPECT_FALSE(pinches_.unclaimed().other) << "until it ends";
     EXPECT_EQ(let_go(), RoundButton::Press::None);

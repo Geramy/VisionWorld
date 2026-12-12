@@ -2,42 +2,32 @@
 
 #include <VWClient/Comfort/ComfortSettings.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
-#include <VWClientCore/Jump/NeckHeight.hpp>
+#include <VWClient/Render/LayerState.hpp>
+#include <VWClientCore/Options/MapOptions.hpp>
 
 #include <algorithm>
-#include <format>
 
 namespace vw::client {
-namespace {
-
-const char* name_of(cp_layer_renderer_state state) {
-    switch (state) {
-        case cp_layer_renderer_state_paused:
-            return "The world is paused";
-        case cp_layer_renderer_state_running:
-            return "The world is running";
-        case cp_layer_renderer_state_invalidated:
-            return "The world is closing";
-    }
-    return "The world is in an unknown state";
-}
-
-}  // namespace
 
 FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye_level,
-                     WorldConnection& connection, SignNews& sign, const MenuLink& menu)
+                     WorldConnection& connection, SignNews& sign, const MenuLink& menu,
+                     OptionsLink& options)
     : layer_(layer),
-      renderer_(layer, cp_layer_renderer_get_device(layer), sign),
+      renderer_(layer, cp_layer_renderer_get_device(layer), sign, options),
       controls_(hands, head_),
       maps_(hands, connection),
-      eye_level_(eye_level),
+      eyes_(eye_level),
       menu_(menu),
       side_menu_(hands, menu),
-      scripted_button_(hands),
-      script_(hands, head_),
+      options_(hands, options),
+      scripts_(hands, head_),
       motion_(hands),
       connection_(connection),
-      land_(cp_layer_renderer_get_device(layer), connection) {}
+      land_(cp_layer_renderer_get_device(layer), connection) {
+    MapOptions::add(options.options,
+                    {.open_large_map = [this] { maps_.open_large_map(); },
+                     .set_mark = [this](const auto& place) { maps_.set_mark(place); }});
+}
 
 bool FrameLoop::run() {
     for (;;) {
@@ -63,7 +53,7 @@ void FrameLoop::log_changes() {
     const auto state = cp_layer_renderer_get_state(layer_);
     if (logged_state_ != state) {
         logged_state_ = state;
-        StartupLog::write(name_of(state));
+        StartupLog::write(LayerState::words_for(state));
     }
     if (!has_found_head_ && head_.stance()) {
         has_found_head_ = true;
@@ -111,12 +101,12 @@ void FrameLoop::run_frame() {
 }
 
 bool FrameLoop::draw(cp_frame_t frame) {
-    auto room = walker_.room();
-    room.set_height(walker_.view_height() + eye_level_.lift());
-    WorldMoment moment{room, edges_.amount(), others_.poses(), ground_,
+    const auto ring = maps_.ring();
+    WorldMoment moment{seen_room(), edges_.amount(), others_.poses(), ground_,
                        CloudView::of(sky_, whereabouts_.origin()), whereabouts_.origin(),
-                       whereabouts_.journey().darkness(), maps_.moment(), maps_.ring(),
-                       side_menu_.looks()};
+                       whereabouts_.journey().darkness(), maps_.moment(),
+                       ring.progress > 0.0F ? ring : options_.ring(), side_menu_.looks(),
+                       options_.moment()};
     if (!meter_.shows_people()) {
         moment.others = {};
     }
@@ -142,15 +132,22 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     const auto seconds =
         shown_at_ > 0.0 ? static_cast<float>(std::max(shown_at - shown_at_, 0.0)) : 0.0F;
     shown_at_ = shown_at;
-    script_.advance(seconds);
-    scripted_button_.advance(seconds, renderer_.side_buttons());
+    scripts_.advance(seconds, {renderer_.small_map(), renderer_.side_buttons(),
+                               maps_.large_map(), renderer_.head(), options_.moment(),
+                               others_.poses(), seen_room()});
+    options_.press();
     update_maps(seconds);
     side_menu_.update(renderer_.side_buttons(), renderer_.small_map(), seconds);
+    if (menu_.is_open) {
+        options_.close();
+    }
     controls_.set_paused(menu_.is_open);
     change_land();
     travel(seconds);
     move_player(seconds);
-    level_eyes(seconds);
+    offer_options(seconds);
+    const bool is_moving = walker_.metres_per_second() > 0.0F || walker_.metres_up() > 0.0F;
+    eyes_.follow(head_.neck_height(), is_moving, seconds);
     move_others(seconds);
     if (const auto* weather = connection_.take_weather()) {
         sky_.follow(*weather);
@@ -182,26 +179,17 @@ void FrameLoop::travel(float seconds) {
     if (in_room && whereabouts_.advance(connection_.is_asking_to_travel(), has_land, seconds)) {
         ground_.leave_for(whereabouts_.visit());
         walker_.put_at(*in_room, 0.0F, 0.0F);
+        options_.close();
     }
 }
 
 void FrameLoop::update_maps(float seconds) {
     if (const auto& in_room = head_.stance()) {
-        const auto place = walker_.room().to_world(*in_room);
         maps_.update(renderer_.small_map(), renderer_.side_buttons(),
                      {.head = renderer_.head(),
-                      .here = moved_by(whereabouts_.origin(), {place.x, 0, place.z}),
-                      .yaw = place.yaw},
+                      .here = here(),
+                      .yaw = walker_.room().to_world(*in_room).yaw},
                      seconds);
-    }
-    const auto held = maps_.take_held();
-    if (!held) {
-        return;
-    }
-    if (!held->is_on_large_map) {
-        maps_.open_large_map();
-    } else {
-        maps_.set_mark(held->is_on_mark ? std::nullopt : std::optional{held->place});
     }
 }
 
@@ -226,17 +214,24 @@ void FrameLoop::move_player(float seconds) {
                   walker_.view_height());
 }
 
-void FrameLoop::level_eyes(float seconds) {
-    const auto& neck = head_.neck_height();
-    if (!neck) {
-        return;
+void FrameLoop::offer_options(float seconds) {
+    const OptionsDesk::Scene scene{seen_room(),     renderer_.head(), here(),
+                                   others_.poses(), ground_,          whereabouts_.origin()};
+    if (const auto held = maps_.take_held()) {
+        options_.show(*held, scene);
     }
-    const bool is_moving = walker_.metres_per_second() > 0.0F || walker_.metres_up() > 0.0F;
-    eye_level_.follow(NeckHeight::eyes_over(*neck), is_moving, seconds);
-    if (const auto eyes = eye_level_.take_measured()) {
-        StartupLog::write(std::format("The player's eyes are at {:.2f} m and the avatar's at {:.2f} m",
-                                      *eyes, eye_level_.avatars_eyes()));
-    }
+    options_.watch(controls_.hand(), controls_.is_walking(), scene, seconds);
+}
+
+wire::WorldPosition FrameLoop::here() const {
+    const auto place = walker_.room().to_world(head_.stance().value_or(PlayerStance{}));
+    return moved_by(whereabouts_.origin(), {place.x, 0, place.z});
+}
+
+RoomPlacement FrameLoop::seen_room() const {
+    auto room = walker_.room();
+    room.set_height(walker_.view_height() + eyes_.lift());
+    return room;
 }
 
 void FrameLoop::move_others(float seconds) {

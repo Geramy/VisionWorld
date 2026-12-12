@@ -8,14 +8,13 @@
 namespace vw::client {
 
 MapDesk::MapDesk(HandReader& hands, WorldConnection& connection)
-    : hands_(hands), connection_(connection), script_(hands), mark_(MapSettings::mark()) {}
+    : hands_(hands), connection_(connection), mark_(MapSettings::mark()) {}
 
 void MapDesk::update(const std::optional<RoundTarget>& small,
                      std::span<const std::optional<RoundTarget>> buttons, const Player& player,
                      float seconds) {
     player_ = player;
     held_.reset();
-    script_.advance(seconds, small, map_, player.head);
     update_small(small, buttons, seconds);
     map_.update(hands_.claims(), seconds);
     if (const auto spot = map_.take_held_spot()) {
@@ -67,7 +66,7 @@ HoldRing MapDesk::ring() const {
         return {button_.progress(), button_.ray()};
     }
     const auto hold = map_.hold();
-    return {HoldToOpen::progress(hold.seconds), hold.ray, true};
+    return {HoldStill::progress(hold.seconds), hold.ray, true};
 }
 
 }  // namespace vw::client

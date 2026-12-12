@@ -12,7 +12,6 @@ add_library(VWClientCore
     src/Body/LegReach.cpp
     src/Body/PersonFile.cpp
     src/Body/Trunk.cpp
-    src/Menu/HoldToOpen.cpp
     src/Menu/MenuState.cpp
     src/Menu/SideButtons.cpp
     src/Menu/WindowKeeper.cpp
@@ -46,6 +45,13 @@ add_library(VWClientCore
     src/Names/DisplayName.cpp
     src/Names/NameShelf.cpp
     src/Names/TagLook.cpp
+    src/Options/HoldStill.cpp
+    src/Options/MapOptions.cpp
+    src/Options/OptionBoard.cpp
+    src/Options/OptionList.cpp
+    src/Options/OptionPress.cpp
+    src/Options/Sightline.cpp
+    src/Options/TravelOptions.cpp
     src/Net/ServerAddress.cpp
     src/Net/TroubleWatch.cpp
     src/Ownership/KnownLand.cpp
@@ -62,6 +68,7 @@ add_library(VWClientCore
     src/World/AvatarMotion.cpp
     src/World/OtherPlayers.cpp
     src/World/OwnMovement.cpp
+    src/World/TravelWords.cpp
 )
 add_library(VW::ClientCore ALIAS VWClientCore)
 target_include_directories(VWClientCore PUBLIC include)
@@ -79,7 +86,6 @@ if(VW_BUILD_TESTS)
         tests/Body/LegReachTest.cpp
         tests/Body/PersonFileTest.cpp
         tests/Body/PersonalSpaceTest.cpp
-        tests/Menu/HoldToOpenTest.cpp
         tests/Menu/MenuStateTest.cpp
         tests/Menu/SideButtonsTest.cpp
         tests/Menu/WindowKeeperTest.cpp
@@ -113,6 +119,14 @@ if(VW_BUILD_TESTS)
         tests/Names/DisplayNameTest.cpp
         tests/Names/NameShelfTest.cpp
         tests/Names/TagLookTest.cpp
+        tests/Options/HoldStillTest.cpp
+        tests/Options/MapOptionsTest.cpp
+        tests/Options/OptionBoardTest.cpp
+        tests/Options/OptionListTest.cpp
+        tests/Options/OptionPressTest.cpp
+        tests/Options/OptionSheetTest.cpp
+        tests/Options/TargetFinderTest.cpp
+        tests/Options/TravelOptionsTest.cpp
         tests/Net/BackoffTest.cpp
         tests/Net/ServerAddressTest.cpp
         tests/Net/SocketVisitorTest.cpp

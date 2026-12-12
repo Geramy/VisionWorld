@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Input/HandReader.hpp>
+#include <VWClient/Options/OptionsMoment.hpp>
 #include <VWClientCore/Map/LargeMap.hpp>
 #include <VWClientCore/View/HeadPose.hpp>
 
@@ -17,11 +18,12 @@ public:
     /// Moves on by one frame, before anyone reads the pinches. `small` is the small map
     /// while it is shown.
     void advance(float seconds, const std::optional<RoundTarget>& small, const LargeMap& large,
-                 const HeadPose& head);
+                 const HeadPose& head, const std::optional<OptionsMoment>& options);
 
 private:
     [[nodiscard]] HeldPinches hold(const std::optional<RoundTarget>& small, const LargeMap& large,
-                                   const HeadPose& head);
+                                   const HeadPose& head,
+                                   const std::optional<OptionsMoment>& options);
 
     HandReader& hands_;
     bool is_on_;

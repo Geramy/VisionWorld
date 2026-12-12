@@ -34,12 +34,15 @@ WalkInput PlayerControls::read(const PlayerStance& stance, float seconds) {
     const auto jump = read_jump(held.walking || held.other);
     if (is_paused_) {
         walking_hand_.ignore(held);
+        hand_.reset();
+        is_walking_ = false;
         static_cast<void>(sticks_.read(sticks_now));
         return {};
     }
     pinches_.set_reach(ComfortSettings::gesture(), ComfortSettings::may_run());
     const BodyCarry::Body body{stance, head_.neck_height().value_or(0.0F)};
-    auto input = pinches_.read(walking_hand_.choose(held), body, seconds);
+    hand_ = walking_hand_.choose(held);
+    auto input = pinches_.read(hand_, body, seconds);
     input.jump = jump;
     const auto sticks = sticks_.read(sticks_now);
     if (std::hypot(sticks.right, sticks.forward) > std::hypot(input.right, input.forward)) {
@@ -47,6 +50,7 @@ WalkInput PlayerControls::read(const PlayerStance& stance, float seconds) {
         input.forward = sticks.forward;
     }
     input.turns_right += sticks.turns_right;
+    is_walking_ = input.right != 0.0F || input.forward != 0.0F;
     return input;
 }
 

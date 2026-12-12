@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Tells the player in the world when something is wrong, and only then. It is no
+/// Tells the player in the world when something is wrong or could not be done. It is no
 /// window, so it never takes a pinch and comes along when the head turns.
 @MainActor
 final class TroubleSign {
@@ -16,7 +16,7 @@ final class TroubleSign {
     }
 
     /// Call it a few times a second. Nil when all is well.
-    func show(_ newText: String?) {
+    func show(_ newText: String?, symbol: String) {
         guard newText != text else { return }
         text = newText
         guard let text else {
@@ -25,7 +25,7 @@ final class TroubleSign {
         }
         VWClientEngine.log("Telling the player: \(text)")
         let renderer = ImageRenderer(
-            content: TroubleSignView(text: text).environment(\.dynamicTypeSize, textSize))
+            content: TroubleSignView(text: text, symbol: symbol).environment(\.dynamicTypeSize, textSize))
         renderer.scale = Self.pixelsPerPoint
         let picture = renderer.cgImage
         let points = Double(picture?.width ?? 0) / Self.pixelsPerPoint
@@ -40,9 +40,10 @@ final class TroubleSign {
 
 private struct TroubleSignView: View {
     let text: String
+    let symbol: String
 
     var body: some View {
-        Label(LocalizedStringKey(text), systemImage: "wifi.exclamationmark")
+        Label(LocalizedStringKey(text), systemImage: symbol)
             .font(.headline)
             .foregroundStyle(.white)
             .multilineTextAlignment(.leading)

@@ -1,0 +1,73 @@
+import SwiftUI
+
+/// Paints the options that hang beside a thing in the world.
+@MainActor
+enum OptionsPainter {
+    private static let pixelsPerPoint = 3.0
+
+    static func paint(_ page: VWOptionPage) -> CGImage? {
+        let renderer = ImageRenderer(content: OptionsView(page: page))
+        renderer.scale = pixelsPerPoint
+        AccessibilityNotification.Announcement(page.title).post()
+        return renderer.cgImage
+    }
+}
+
+private struct OptionsView: View {
+    let page: VWOptionPage
+
+    var body: some View {
+        VStack(spacing: 0) {
+            title.frame(height: VWOptionPage.titleHeight)
+            ForEach(page.rows.indices, id: \.self) { row in
+                OptionRow(row: page.rows[row])
+                    .frame(height: VWOptionPage.rowHeight)
+                    .padding(.top, VWOptionPage.gap)
+            }
+        }
+        .frame(width: VWOptionPage.width)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var title: some View {
+        VStack(spacing: 0) {
+            Text(verbatim: name).font(.system(size: 22, weight: .semibold))
+            Text(distance).font(.system(size: 16, weight: .medium)).opacity(0.85)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 22)
+        .padding(.vertical, 4)
+        .background(.black.opacity(0.55), in: .capsule)
+    }
+
+    /// People choose their own names, so nothing in them may count as formatting.
+    private var name: String {
+        Bundle.main.localizedString(forKey: page.title, value: nil, table: nil)
+    }
+
+    private var distance: String {
+        Measurement(value: Double(page.metresAway), unit: UnitLength.meters)
+            .formatted(.measurement(width: .abbreviated, usage: .road))
+    }
+}
+
+/// Looks like the round buttons in the view: dark, with a light rim.
+private struct OptionRow: View {
+    let row: VWOptionRow
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: row.symbol).frame(width: 32)
+            Text(LocalizedStringKey(row.name)).lineLimit(1).minimumScaleFactor(0.6)
+            Spacer(minLength: 0)
+        }
+        .font(.system(size: 22, weight: .medium))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 22)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(white: 0.12), in: .capsule)
+        .overlay(Capsule().strokeBorder(Color(white: 0.9), lineWidth: 2.5))
+    }
+}

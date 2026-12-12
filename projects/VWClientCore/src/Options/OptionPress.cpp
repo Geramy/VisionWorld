@@ -1,0 +1,53 @@
+#include <VWClientCore/Options/OptionPress.hpp>
+
+#include <algorithm>
+#include <cmath>
+
+namespace vw::client {
+
+void OptionPress::begin(const PinchClaims& pinches) {
+    pinch_.reset();
+    for (const auto& held : {pinches.unclaimed(), pinches.claimed()}) {
+        for (const auto& pinch : {held.walking, held.other}) {
+            newest_ = std::max(newest_, pinch ? pinch->number : 0);
+        }
+    }
+}
+
+OptionPress::Result OptionPress::update(PinchClaims& pinches, const OptionBoard& board) {
+    // A hand that moves farther changed its mind.
+    constexpr float kStillMetres = 0.04F;
+    if (pinch_) {
+        const auto& held = pinches.claimed();
+        for (const auto& now : {held.walking, held.other}) {
+            if (now && now->number == pinch_->number) {
+                if (std::hypot(now->x - pinch_->x, now->y - pinch_->y, now->z - pinch_->z) >
+                    kStillMetres) {
+                    pinch_.reset();
+                }
+                return {};
+            }
+        }
+        pinch_.reset();
+        return {.chosen = row_};
+    }
+    // A copy, as claiming changes what is unclaimed.
+    const auto held = pinches.unclaimed();
+    for (const auto& pinch : {held.walking, held.other}) {
+        if (!pinch || pinch->number <= newest_) {
+            continue;
+        }
+        newest_ = pinch->number;
+        const auto row = pinch->ray ? board.row_at(*pinch->ray) : std::nullopt;
+        if (!row) {
+            return {.is_beside = true};
+        }
+        pinches.claim(pinch->number);
+        pinch_ = pinch;
+        row_ = *row;
+        return {};
+    }
+    return {};
+}
+
+}  // namespace vw::client

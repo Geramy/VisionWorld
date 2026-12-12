@@ -1,7 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Map/MapLens.hpp>
-#include <VWClientCore/Menu/HoldToOpen.hpp>
+#include <VWClientCore/Options/HoldStill.hpp>
 #include <VWClientCore/Movement/HeldPinches.hpp>
 #include <VWClientCore/View/RoundTarget.hpp>
 
@@ -18,7 +18,7 @@ class MapGrip {
 public:
     /// A hand moves this far before it pulls. Less is a hand that holds still.
     static constexpr float kStillMetres = 0.015F;
-    static constexpr float kLongSeconds = HoldToOpen::kHoldSeconds;
+    static constexpr float kLongSeconds = HoldStill::kHoldSeconds;
     /// The land moves further than the hand, so that nobody has to reach far.
     static constexpr float kPullGain = 2.0F;
 

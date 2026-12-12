@@ -5,6 +5,8 @@
 #import <Foundation/Foundation.h>
 #import <simd/simd.h>
 
+#import <VWClient/App/OptionPage.h>
+
 NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
@@ -49,12 +51,23 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 /// page that it opens or closes; "" is the first. Set it before the world opens.
 - (void)onMenuAsked:(void (^)(NSString* page))action NS_SWIFT_NAME(onMenuAsked(_:));
 
+/// Calls `action`, on the main thread, when a picture is needed of the options that are to
+/// hang in the world. Set it before the world opens.
+- (void)onOptions:(void (^)(VWOptionPage*))action NS_SWIFT_NAME(onOptions(_:));
+
+/// Hangs them in the world, if the player still wants them. Main thread only.
+- (void)showOptions:(nullable CGImageRef)picture page:(VWOptionPage*)page;
+
 /// While the menu is open the player does not walk.
 @property BOOL isMenuOpen;
 
 /// What is wrong with the connection, once it is worth telling the player. Ask a few
 /// times a second, also outside the world, on the main thread only.
 - (nullable NSString*)troubleInWorld:(BOOL)isInWorld NS_SWIFT_NAME(trouble(isInWorld:));
+
+/// What the player should know about the last thing they asked for, once, such as why they
+/// could not go somewhere. Main thread only.
+- (nullable NSString*)takeNotice;
 
 /// Hangs a small sign in the world, or takes it away. Main thread only.
 - (void)showSign:(nullable CGImageRef)picture metresWide:(float)metres;

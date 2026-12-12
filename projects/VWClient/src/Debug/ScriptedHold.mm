@@ -1,0 +1,90 @@
+#include <VWClient/Debug/ScriptedHold.hpp>
+
+#import <Foundation/Foundation.h>
+#include <simd/simd.h>
+
+#include <cmath>
+#include <limits>
+#include <numbers>
+
+namespace vw::client {
+namespace {
+
+Ray look_along(const HeadPose& head, float yaw, float down) {
+    return {{head.x, head.y, head.z},
+            {-std::sin(yaw) * std::cos(down), -std::sin(down), -std::cos(yaw) * std::cos(down)}};
+}
+
+/// At the nearest person in front who is far enough away to have options.
+std::optional<Ray> look_at_person(const HeadPose& head, std::span<const AvatarPose> people,
+                                  const RoomPlacement& room) {
+    constexpr float kNearestMetres = 3.5F;
+    constexpr float kWidestAngle = 0.45F;
+    constexpr float kChestMetres = 1.2F;
+    const auto here = room.to_world({.x = head.x, .z = head.z, .yaw = head.yaw});
+    std::optional<Ray> look;
+    auto nearest = std::numeric_limits<float>::max();
+    for (const auto& person : people) {
+        const auto x = person.offset.x() - here.x;
+        const auto z = person.offset.z() - here.z;
+        const auto metres = std::hypot(x, z);
+        const auto aside = std::remainder(std::atan2(-x, -z) - here.yaw, 2 * std::numbers::pi_v<float>);
+        if (metres > kNearestMetres && metres < nearest && std::abs(aside) < kWidestAngle) {
+            nearest = metres;
+            const auto down = head.y + room.height() - person.offset.y() - kChestMetres;
+            look = look_along(head, head.yaw + aside, std::atan2(down, metres));
+        }
+    }
+    return look;
+}
+
+Ray look_at(const HeadPose& head, const wire::Vec3& place) {
+    const auto way =
+        simd_normalize(simd_float3{place.x() - head.x, place.y() - head.y, place.z() - head.z});
+    return {{head.x, head.y, head.z}, {way.x, way.y, way.z}};
+}
+
+}  // namespace
+
+ScriptedHold::ScriptedHold(HandReader& hands)
+    : hands_(hands),
+      every_seconds_([NSUserDefaults.standardUserDefaults floatForKey:@"ScriptedHold"]),
+      down_([NSUserDefaults.standardUserDefaults floatForKey:@"ScriptedHoldDown"] *
+            std::numbers::pi_v<float> / 180.0F),
+      is_for_people_([NSUserDefaults.standardUserDefaults boolForKey:@"ScriptedHoldPerson"]) {}
+
+void ScriptedHold::advance(float seconds, const HeadPose& head,
+                           const std::optional<OptionsMoment>& options,
+                           std::span<const AvatarPose> people, const RoomPlacement& room) {
+    constexpr float kHoldSeconds = 0.8F;
+    constexpr float kQuickSeconds = 0.2F;
+    if (every_seconds_ <= 0.0F) {
+        return;
+    }
+    now_ += seconds;
+    if (now_ >= every_seconds_) {
+        now_ = 0.0F;
+        ++round_;
+    }
+    const auto number = round_ * 2 + 1;
+    const auto chosen = now_ - every_seconds_ / 2;
+    const auto pinch = [](std::uint32_t count, const Ray& ray) {
+        return HeldPinches{
+            .walking = {},
+            .other = Pinch{.number = count, .x = 0.3F, .y = 1.0F, .z = -0.3F, .ray = ray}};
+    };
+    if (options) {
+        row_ = look_at(head, options->board.row(0).centre);
+    }
+    const auto look =
+        is_for_people_ ? look_at_person(head, people, room) : look_along(head, head.yaw, down_);
+    if (look && round_ > 0 && now_ < kHoldSeconds) {
+        hands_.pretend(pinch(number, *look));
+    } else if (round_ > 0 && row_ && chosen >= 0.0F && chosen < kQuickSeconds) {
+        hands_.pretend(pinch(number + 1, *row_));
+    } else {
+        hands_.pretend({});
+    }
+}
+
+}  // namespace vw::client

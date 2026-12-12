@@ -14,6 +14,7 @@ add_library(VWClient STATIC
     src/Debug/FramePicture.mm
     src/Debug/MotionLog.mm
     src/Debug/ScriptedButton.mm
+    src/Debug/ScriptedHold.mm
     src/Debug/ScriptedMap.mm
     src/Debug/ScriptedWalk.mm
     src/Debug/SmoothnessLog.mm
@@ -25,6 +26,7 @@ add_library(VWClient STATIC
     src/Hud/PlayerHud.mm
     src/Hud/SideButtonsPass.mm
     src/Hud/SignPass.mm
+    src/Input/EyeLeveling.mm
     src/Input/HandTracker.mm
     src/Input/HeadTracker.mm
     src/Input/PlayerControls.mm
@@ -46,11 +48,16 @@ add_library(VWClient STATIC
     src/Map/OverviewPass.mm
     src/Net/ConnectionReport.cpp
     src/Net/WorldConnection.cpp
+    src/Options/MakeOptionPage.mm
+    src/Options/OptionsDesk.mm
+    src/Options/OptionsPass.mm
     src/Render/AvatarPass.mm
     src/Render/CloudPictures.mm
     src/Render/EdgeShadePass.mm
     src/Render/FrameLoop.mm
     src/Render/GroundNoise.mm
+    src/Render/LayerState.mm
+    src/Render/GazeAreas.mm
     src/Render/NamePass.mm
     src/Render/GroundTextures.mm
     src/Render/LandPass.mm

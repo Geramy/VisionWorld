@@ -131,10 +131,18 @@ simulator has no hands for this and for the large map, so `-ScriptedMap YES` pla
 `-MapPoint top_left` puts it into another corner of the view, as `HudPoints` names them; `-ShowClock YES` adds the time, and `-ShowHud NO` hides all but warnings and the menu's button.
 The same is in the settings.
 
-Pinch the small map and hold to open a large one in front of you. Pull the land with one
-hand, and spread or squeeze it with two, from 300 m to 16 km around the middle. Pinch the
-cross, or beside the map, to close it. Hold on a place there to mark it on both maps, and
-on the mark to take it away.
+Pinch and hold still for half a second to see what you can do with the thing that you look
+at: the ground, a person, or a place on a map. Pinch one of the rows that appear beside it,
+or anything else to put them away. Only what you can do at that moment is there. A hand that
+moves walks instead. `-ScriptedHold 8` does this every eight seconds and chooses the first
+row; `-ScriptedHoldDown 7` looks that many degrees down, and `-ScriptedHoldPerson YES` at someone.
+
+Hold on the small map and choose "Big map" to open a large one in front of you. Pull the
+land with one hand, and spread or squeeze it with two, from 300 m to 16 km around the
+middle. Pinch the cross, or beside the map, to close it. On both maps you can mark a place.
+
+A new option is one `options.add` with what it is for, when it applies and what it does; see
+`TravelOptions.cpp`.
 
 `startup.log` in the app's Documents folder says how each launch went: when the window
 became active, whether the world opened, when it first drew and how connecting went.

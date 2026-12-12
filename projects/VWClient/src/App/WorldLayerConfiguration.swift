@@ -10,6 +10,13 @@ struct WorldLayerConfiguration: CompositorLayerConfiguration {
         configuration.depthFormat = .depth32Float
         configuration.isFoveationEnabled = capabilities.supportsFoveation
 
+        // Lets the headset light up what the player looks at.
+        if let format = capabilities.supportedTrackingAreasFormats.first,
+            UserDefaults.standard.object(forKey: "GazeHighlight") as? String != "NO" {
+            configuration.trackingAreasFormat = format
+            configuration.trackingAreasUsage = [.renderTarget, .shaderRead]
+        }
+
         // Both eyes in one pass on a headset. The simulator draws a single view.
         let options: LayerRenderer.Capabilities.SupportedLayoutsOptions =
             capabilities.supportsFoveation ? [.foveationEnabled] : []
