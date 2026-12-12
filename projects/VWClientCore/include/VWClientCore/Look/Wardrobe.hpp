@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Look/PersonNote.hpp>
+#include <VWClientCore/Look/SliderGroup.hpp>
 #include <VWShared/Avatar/AvatarLook.hpp>
 
 #include <cstdint>
@@ -25,7 +26,11 @@ public:
     /// from top to bottom. Nothing for a person that this app does not know.
     [[nodiscard]] std::vector<Colors> colors(const avatar::AvatarLook& look) const;
 
-    /// Skin, hair and eyes that somebody chose stay theirs. Clothes do not, as others wear others.
+    /// What the person in the look can change of their body and face.
+    [[nodiscard]] std::vector<SliderGroup> sliders(const avatar::AvatarLook& look) const;
+
+    /// Skin, hair and eyes that somebody chose stay theirs. Clothes do not, as others wear others,
+    /// nor does the form, which counts from the person.
     [[nodiscard]] static avatar::AvatarLook with_person(const avatar::AvatarLook& look, std::string_view name);
     [[nodiscard]] static avatar::AvatarLook with_color(avatar::AvatarLook look, avatar::LookSlot slot,
                                                        std::uint32_t color);
@@ -36,6 +41,9 @@ public:
     [[nodiscard]] const std::vector<PersonNote>& people() const { return *people_; }
 
 private:
+    /// Null for a person that this app does not know.
+    [[nodiscard]] const PersonNote* note_of(const avatar::AvatarLook& look) const;
+
     PeopleNotes people_;
 };
 

@@ -13,7 +13,8 @@ file(GLOB app_portraits CONFIGURE_DEPENDS resources/portraits/*.jpg)
 set(VW_PEOPLE_DIR "" CACHE PATH
     "What tools/avatar/pack_people.py wrote. Without it the others are simple figures")
 if(VW_PEOPLE_DIR)
-    file(GLOB app_people CONFIGURE_DEPENDS ${VW_PEOPLE_DIR}/*.vwperson ${VW_PEOPLE_DIR}/*.ktx)
+    file(GLOB app_people CONFIGURE_DEPENDS ${VW_PEOPLE_DIR}/*.vwperson
+        ${VW_PEOPLE_DIR}/*.vwform ${VW_PEOPLE_DIR}/*.ktx)
 endif()
 if(NOT app_people MATCHES "\\.vwperson")
     message(WARNING "No people in this app: VW_PEOPLE_DIR is \"${VW_PEOPLE_DIR}\" and has no "

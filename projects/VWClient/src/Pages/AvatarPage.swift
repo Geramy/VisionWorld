@@ -56,6 +56,19 @@ private struct AvatarPage: View {
                     }
                 }
             }
+            if !state.sliderGroups.isEmpty {
+                Section("Body and face") {
+                    ForEach(state.sliderGroups, id: \.title) { group in
+                        DisclosureGroup(LocalizedStringKey(group.title)) {
+                            ForEach(group.sliders, id: \.number) { slider in
+                                LookSliderRow(slider: slider) { amount, isDragging in
+                                    change { $0.slide(slider.number, to: amount, isDragging: isDragging) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             Section {
                 Button("Surprise me", systemImage: "dice") { change { $0.surprise() } }
                 Button("Take all my changes off", systemImage: "arrow.counterclockwise") { change { $0.reset() } }

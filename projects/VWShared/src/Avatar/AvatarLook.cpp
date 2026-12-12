@@ -34,4 +34,8 @@ void AvatarLook::set_slider(LookSlider slider, float amount) {
         static_cast<std::int8_t>(std::lround(within * kSteps));
 }
 
+bool AvatarLook::has_sliders() const {
+    return std::ranges::any_of(sliders_, [](auto amount) { return amount != 0; });
+}
+
 }  // namespace vw::avatar

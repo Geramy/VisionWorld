@@ -26,7 +26,8 @@ function(vw_add_screen_app target)
     file(GLOB shaders CONFIGURE_DEPENDS "${VW_CLIENT_DIR}/src/*/*.metal")
     file(GLOB textures CONFIGURE_DEPENDS "${VW_CLIENT_DIR}/resources/textures/*.ktx")
     if(VW_PEOPLE_DIR)
-        file(GLOB people CONFIGURE_DEPENDS "${VW_PEOPLE_DIR}/*.vwperson" "${VW_PEOPLE_DIR}/*.ktx")
+        file(GLOB people CONFIGURE_DEPENDS "${VW_PEOPLE_DIR}/*.vwperson" "${VW_PEOPLE_DIR}/*.vwform"
+            "${VW_PEOPLE_DIR}/*.ktx")
     endif()
     # For the headset's eyes and hands. Each app of a screen has its own page on how to move.
     list(FILTER shaders EXCLUDE REGEX "GazeArea")

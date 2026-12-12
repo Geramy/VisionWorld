@@ -6,6 +6,7 @@
 
 #include <cstdlib>
 #include <optional>
+#include <string>
 
 using vw::avatar::AvatarLook;
 using vw::avatar::LookSlot;
@@ -31,6 +32,39 @@ using vw::client::Wardrobe;
 
 @end
 
+@implementation VWLookSlider
+
+- (instancetype)initWithSlider:(vw::avatar::LookSlider)slider look:(const AvatarLook&)look {
+    if (self = [super init]) {
+        const auto& record = vw::avatar::Skeleton::kSliders[slider];
+        _number = static_cast<NSInteger>(slider);
+        _title = @(vw::client::LookWords::title(slider));
+        _low = @(std::string{record.low}.c_str());
+        _high = @(std::string{record.high}.c_str());
+        _lowest = record.lowest;
+        _amount = look.slider(slider);
+    }
+    return self;
+}
+
+@end
+
+@implementation VWSliderGroup
+
+- (instancetype)initWithGroup:(const vw::client::SliderGroup&)group look:(const AvatarLook&)look {
+    if (self = [super init]) {
+        _title = @(group.title);
+        NSMutableArray<VWLookSlider*>* sliders = [NSMutableArray array];
+        for (const auto slider : group.sliders) {
+            [sliders addObject:[[VWLookSlider alloc] initWithSlider:slider look:look]];
+        }
+        _sliders = sliders;
+    }
+    return self;
+}
+
+@end
+
 @implementation VWLookState
 
 - (instancetype)initWithEditor:(const LookEditor&)editor wardrobe:(const Wardrobe&)wardrobe {
@@ -41,6 +75,11 @@ using vw::client::Wardrobe;
             [choices addObject:[[VWColorChoice alloc] initWithColors:colors]];
         }
         _choices = choices;
+        NSMutableArray<VWSliderGroup*>* groups = [NSMutableArray array];
+        for (const auto& group : wardrobe.sliders(editor.look())) {
+            [groups addObject:[[VWSliderGroup alloc] initWithGroup:group look:editor.look()]];
+        }
+        _sliderGroups = groups;
         _canUndo = editor.can_undo();
         _isChanged = editor.is_changed();
     }
@@ -112,6 +151,13 @@ using vw::client::Wardrobe;
 
 - (void)chooseColor:(uint32_t)color part:(NSInteger)part {
     [self change:Wardrobe::with_color(_editor->look(), static_cast<LookSlot>(part), color)];
+}
+
+- (void)slide:(NSInteger)number to:(float)amount isDragging:(BOOL)isDragging {
+    auto look = _editor->look();
+    look.set_slider(static_cast<vw::avatar::LookSlider>(number), amount);
+    _editor->change(std::move(look), isDragging);
+    [self show];
 }
 
 - (void)surprise {

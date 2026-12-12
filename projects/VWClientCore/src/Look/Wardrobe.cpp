@@ -31,9 +31,19 @@ Wardrobe::Colors choice(const AvatarLook& look, LookSlot slot, std::vector<std::
 
 }  // namespace
 
-std::vector<Wardrobe::Colors> Wardrobe::colors(const AvatarLook& look) const {
+const PersonNote* Wardrobe::note_of(const AvatarLook& look) const {
     const auto person = std::ranges::find(*people_, look.person(), &PersonNote::name);
-    if (person == people_->end()) {
+    return person == people_->end() ? nullptr : &*person;
+}
+
+std::vector<SliderGroup> Wardrobe::sliders(const AvatarLook& look) const {
+    const auto* person = note_of(look);
+    return person == nullptr ? std::vector<SliderGroup>{} : SliderGroup::of(person->sliders);
+}
+
+std::vector<Wardrobe::Colors> Wardrobe::colors(const AvatarLook& look) const {
+    const auto* person = note_of(look);
+    if (person == nullptr) {
         return {};
     }
     std::vector<Colors> found{choice(look, LookSlot::Skin, {person->skin}, Palette::kSkin)};

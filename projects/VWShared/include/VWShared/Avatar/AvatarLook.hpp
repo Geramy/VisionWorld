@@ -37,6 +37,8 @@ public:
     [[nodiscard]] float slider(LookSlider slider) const;
     /// Kept in steps of 1/127, and within the range of the slider.
     void set_slider(LookSlider slider, float amount);
+    /// Whether any of them makes the body another one than the person came with.
+    [[nodiscard]] bool has_sliders() const;
 
     [[nodiscard]] const Item& item(LookSlot slot) const {
         return items_[static_cast<std::size_t>(slot)];

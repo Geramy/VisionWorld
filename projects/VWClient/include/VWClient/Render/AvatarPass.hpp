@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Land/WorldGround.hpp>
+#include <VWClient/Render/BodyWorkshop.hpp>
 #include <VWClient/Render/FigureLevel.hpp>
 #include <VWClient/Render/PeoplePass.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
@@ -25,6 +26,9 @@ class AvatarPass {
 public:
     /// As many as the server shows. When there are more, the furthest are left out.
     static constexpr std::size_t kMaxAvatars = packets::VWAvatarsPacket::kMaxInView;
+
+    /// So many have the body that they gave themselves, as each takes more than a megabyte.
+    static constexpr std::size_t kMostOwnBodies = 40;
 
     AvatarPass(const PipelineFactory& factory, id<MTLDevice> device);
 
@@ -62,6 +66,7 @@ private:
     void place_body(const OwnFigure& body, const WorldGround& ground);
     /// Fills `placed_`, nearest first, so that the player's own body is the first of all.
     void place(std::span<const AvatarPose> poses, const WorldGround& ground, const Moment& moment);
+    void dress_nearest();
     void draw_shadows(id<MTLRenderCommandEncoder> encoder) const;
     void draw_figures(id<MTLRenderCommandEncoder> encoder) const;
 
@@ -72,6 +77,7 @@ private:
     id<MTLBuffer> avatars_;
     std::array<FigureLevel, 3> levels_;
     PeoplePass people_;
+    BodyWorkshop workshop_;
     std::vector<PlacedAvatar> placed_;
     std::size_t slot_ = 0;
     bool has_people_ = false;

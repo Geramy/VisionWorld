@@ -18,6 +18,10 @@ std::uint32_t look_of(PlayerId player) {
         (static_cast<std::uint64_t>(player) * 0x9E37'79B9'7F4A'7C15ULL) >> 32);
 }
 
+NSURL* people_folder() {
+    return [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"people"];
+}
+
 }  // namespace
 
 AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
@@ -31,7 +35,8 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
                                    options:MTLResourceStorageModeShared]),
       levels_{FigureLevel{device, 0.02F, 8.0F}, FigureLevel{device, 0.04F, 30.0F},
               FigureLevel{device, 0.06F, std::numeric_limits<float>::infinity()}},
-      people_(factory, device, [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"people"]) {}
+      people_(factory, device, people_folder()),
+      workshop_(device, people_folder()) {}
 
 void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,
                          const WorldGround& ground, const Moment& moment) {
@@ -43,6 +48,7 @@ void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPo
     auto* const bytes = static_cast<std::byte*>(avatars_.contents) + slot_ * kBytesPerFrame;
     std::ranges::transform(placed_, reinterpret_cast<VWAvatar*>(bytes), &PlacedAvatar::avatar);
     if (has_people_) {
+        dress_nearest();
         people_.advance(std::span{std::as_const(placed_)}, ground, moment.eye, moment.bounds,
                         moment.shown_at);
         people_.prepare(commands, moment.scene, slot_);
@@ -106,6 +112,13 @@ void AvatarPass::place_body(const OwnFigure& body, const WorldGround& ground) {
         }
     }
     placed_.insert(placed_.begin(), std::move(own));
+}
+
+void AvatarPass::dress_nearest() {
+    for (auto& person : std::span{placed_}.first(std::min(placed_.size(), kMostOwnBodies))) {
+        person.body = workshop_.body_of(person.player, person.look);
+    }
+    workshop_.end_frame();
 }
 
 /// Feet stand on the ground that is drawn, as the server's few reports a second would

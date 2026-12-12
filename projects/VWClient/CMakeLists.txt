@@ -82,6 +82,7 @@ add_library(VWClient STATIC
     src/Plates/PlateInk.mm
     src/Plates/PlatePass.mm
     src/Render/AvatarPass.mm
+    src/Render/BodyWorkshop.mm
     src/Render/CloudPictures.mm
     src/Render/EdgeShadePass.mm
     src/Render/EyePicture.mm

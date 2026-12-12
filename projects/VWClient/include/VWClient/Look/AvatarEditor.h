@@ -13,11 +13,32 @@ NS_ASSUME_NONNULL_BEGIN
 @property(readonly) NSNumber* chosen;
 @end
 
+/// One thing about the body or face that goes from one end to another.
+@interface VWLookSlider : NSObject
+/// Which one it is, for slide.
+@property(readonly) NSInteger number;
+@property(readonly) NSString* title;
+/// What its ends are like.
+@property(readonly) NSString* low;
+@property(readonly) NSString* high;
+/// -1, or 0 when it only goes one way. The other end is 1.
+@property(readonly) float lowest;
+/// 0 is as the person came.
+@property(readonly) float amount;
+@end
+
+@interface VWSliderGroup : NSObject
+@property(readonly) NSString* title;
+@property(readonly) NSArray<VWLookSlider*>* sliders;
+@end
+
 /// How the player looks on the page at this moment.
 @interface VWLookState : NSObject
 /// One of the people of the editor.
 @property(readonly) NSString* person;
 @property(readonly) NSArray<VWColorChoice*>* choices;
+/// Empty for a person whose body nobody can change yet.
+@property(readonly) NSArray<VWSliderGroup*>* sliderGroups;
 @property(readonly) BOOL canUndo;
 /// Whether there is something to save.
 @property(readonly) BOOL isChanged;
@@ -46,6 +67,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)choosePerson:(NSString*)person NS_SWIFT_NAME(choose(person:));
 - (void)chooseColor:(uint32_t)color part:(NSInteger)part NS_SWIFT_NAME(choose(color:part:));
+/// All that happens while `isDragging` is one step to undo.
+- (void)slide:(NSInteger)number
+           to:(float)amount
+    isDragging:(BOOL)isDragging NS_SWIFT_NAME(slide(_:to:isDragging:));
 /// Anybody, in colors that suit them.
 - (void)surprise;
 

@@ -27,6 +27,8 @@ struct PersonNote {
     std::optional<std::uint32_t> hair;
     std::optional<std::uint32_t> eyes;
     std::vector<Piece> pieces;
+    /// Those that change this person. Empty until somebody has drawn what they do.
+    std::vector<avatar::LookSlider> sliders{};
 };
 
 using PeopleNotes = std::shared_ptr<const std::vector<PersonNote>>;

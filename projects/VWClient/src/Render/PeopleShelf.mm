@@ -1,6 +1,7 @@
 #include <VWClient/Render/PeopleShelf.hpp>
 
 #include <VWClient/Debug/StartupLog.hpp>
+#include <VWClientCore/Body/FormFile.hpp>
 
 #include <algorithm>
 #include <string>
@@ -23,6 +24,19 @@ std::string wrong_format(std::uint32_t version) {
 
 std::span<const std::byte> bytes_of(NSData* data) {
     return {static_cast<const std::byte*>(data.bytes), data.length};
+}
+
+/// What a person can change of themselves, if somebody drew it.
+std::vector<avatar::LookSlider> sliders_of(NSURL* folder, const std::string& name, const PersonFile& person) {
+    NSURL* url = [[folder URLByAppendingPathComponent:@(name.c_str())] URLByAppendingPathExtension:@"vwform"];
+    const auto form = FormFile::read(bytes_of([NSData dataWithContentsOfURL:url]), person);
+    std::vector<avatar::LookSlider> sliders;
+    for (std::size_t i = 0; form && i < avatar::Skeleton::kSliders.size(); ++i) {
+        if (const auto slider = avatar::Skeleton::kSliders.id_at(i); form->has(slider)) {
+            sliders.push_back(slider);
+        }
+    }
+    return sliders;
 }
 
 }  // namespace
@@ -61,6 +75,7 @@ void PeopleShelf::load(Shared& shared, id<MTLDevice> device, id<MTLLibrary> libr
     for (std::size_t i = 0; i < files.size(); ++i) {
         shared.models[i].learn_colors(files[i], points);
         notes->push_back(PersonNote::of(names[i], shared.models[i].colors()));
+        notes->back().sliders = sliders_of(folder, names[i], files[i]);
     }
     shared.notes = std::move(notes);
     StartupLog::write(shared.models.empty()
