@@ -44,8 +44,7 @@ static float3 ground_color(float3 world, float3 normal, float sea_level) {
 fragment float4 terrain_fragment(TerrainFragment in [[stage_in]],
                                  constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const float3 normal = normalize(in.normal);
-    const float3 sun = float3(1.0, 0.93, 0.80) * 1.15 * saturate(dot(normal, scene.sun_direction));
-    const float3 sky = float3(0.30, 0.38, 0.50) * (0.5 + 0.5 * normal.y);
-    const float3 color = ground_color(in.world, normal, scene.sea_level) * (sun + sky);
+    const float3 color = ground_color(in.world, normal, scene.sea_level) *
+                         daylight(normal, scene.sun_direction);
     return float4(through_air(color, in.world - scene.views[in.view].eye_position, scene.sun_direction), 1.0);
 }

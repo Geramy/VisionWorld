@@ -1,0 +1,21 @@
+#pragma once
+
+#include <VWSchemas/movement/Avatars_generated.h>
+
+#include <cstdint>
+#include <vector>
+
+namespace vw::client {
+
+/// The other players at one moment of the server's time.
+struct AvatarSnapshot {
+    /// Changes with every connection. Times from different visits do not compare.
+    std::uint32_t visit = 0;
+    std::uint32_t server_tick = 0;
+    std::uint16_t tick_rate_hz = 0;
+    /// The place drawn at the centre, which keeps coordinates small.
+    wire::WorldPosition origin{};
+    std::vector<wire::AvatarState> avatars;
+};
+
+}  // namespace vw::client

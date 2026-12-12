@@ -43,6 +43,10 @@ Choose the `VisionWorld` scheme and your headset, then press Run. The project is
 generated: change `projects/VWClient/VisionWorldApp.cmake`, not the project in
 Xcode, and run the first command again after adding a file.
 
+To meet others, type the server's address in the entrance window, or launch with
+`-ServerAddress 192.168.1.20`. Add `:port` when it is not 7777. In the simulator,
+`127.0.0.1` is the Mac.
+
 To see what the app draws, launch it with `-EnterOnLaunch YES -SaveFrames 3`. It
 saves the colour and depth of three frames for each eye in its Documents folder,
 and logs how much of the picture is empty. Fetch them with `xcrun devicectl device

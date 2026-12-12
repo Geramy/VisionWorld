@@ -4,16 +4,20 @@ import SwiftUI
 @main
 struct VisionWorldApp: App {
     static let worldSpace = "World"
+    static let serverAddressKey = "ServerAddress"
+
+    private let engine = VWClientEngine()
 
     var body: some Scene {
         WindowGroup {
-            EntranceView()
+            EntranceView(engine: engine)
         }
         .windowResizability(.contentSize)
 
         ImmersiveSpace(id: Self.worldSpace) {
             CompositorLayer(configuration: WorldLayerConfiguration()) { layerRenderer in
-                let thread = Thread { vw_client_run(layerRenderer) }
+                let address = UserDefaults.standard.string(forKey: Self.serverAddressKey) ?? ""
+                let thread = Thread { engine.run(in: layerRenderer, serverAddress: address) }
                 thread.name = "World"
                 thread.qualityOfService = .userInteractive
                 thread.start()

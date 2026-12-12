@@ -2,9 +2,14 @@ enable_language(OBJCXX)
 
 add_library(VWClient STATIC
     src/App/ClientEngine.mm
+    src/Avatar/FigureMesh.cpp
+    src/Avatar/FigureShape.cpp
     src/Debug/FrameCapture.mm
     src/Debug/FramePicture.mm
     src/Input/HeadTracker.mm
+    src/Net/ConnectionReport.cpp
+    src/Net/WorldConnection.cpp
+    src/Render/AvatarPass.mm
     src/Render/FrameLoop.mm
     src/Render/PipelineFactory.mm
     src/Render/SceneUniformRing.mm
@@ -17,7 +22,7 @@ add_library(VWClient STATIC
 target_include_directories(VWClient PUBLIC include)
 target_compile_options(VWClient PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
 target_link_libraries(VWClient
-    PUBLIC VW::Shared "-framework ARKit" "-framework CompositorServices" "-framework CoreGraphics"
+    PUBLIC VW::ClientCore "-framework ARKit" "-framework CompositorServices" "-framework CoreGraphics"
            "-framework Foundation" "-framework ImageIO" "-framework Metal"
     PRIVATE VW::CompilerOptions)
 

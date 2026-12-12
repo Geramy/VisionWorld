@@ -1,0 +1,52 @@
+#pragma once
+
+#include <VWClient/Net/ConnectionReport.hpp>
+#include <VWClientCore/Net/ServerAddress.hpp>
+#include <VWClientCore/Threads/LatestValue.hpp>
+#include <VWClientCore/World/AvatarSnapshot.hpp>
+#include <VWClientCore/World/PlayerStance.hpp>
+#include <VWShared/Net/SocketTransport.hpp>
+
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <thread>
+
+namespace vw::client {
+
+/// Keeps the player connected to a server, on a thread of its own, and comes back
+/// after a lost connection. The drawing thread never waits for it.
+class WorldConnection {
+public:
+    using SharedReport = std::shared_ptr<std::atomic<ConnectionReport>>;
+
+    /// An empty address means that the player wants to be alone.
+    WorldConnection(std::string_view address, SharedReport report);
+
+    /// For the drawing thread. Null when there is nothing new.
+    [[nodiscard]] const AvatarSnapshot* take_avatars() { return avatars_.take(); }
+    void player_stands(const PlayerStance& stance) { stances_.publish(stance); }
+
+private:
+    void run(const std::stop_token& stop, const ServerAddress& address);
+    /// Returns when the player leaves or the server is gone.
+    void visit(const std::stop_token& stop, net::SocketTransport transport);
+    void show_nobody();
+    void report(ConnectionState state, std::size_t others_in_view = 0);
+    static void pause(const std::stop_token& stop, std::chrono::milliseconds time);
+
+    SharedReport report_;
+    LatestValue<AvatarSnapshot> avatars_;
+    LatestValue<PlayerStance> stances_;
+    /// Only the network thread uses these.
+    std::optional<PlayerStance> stance_;
+    std::uint32_t visit_number_ = 0;
+
+    /// Last, so it stops before the rest goes away.
+    std::jthread thread_;
+};
+
+}  // namespace vw::client

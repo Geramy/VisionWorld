@@ -38,11 +38,13 @@ public:
         });
     }
 
-    /// Does nothing before the server has let the player in.
-    void move_by(const wire::Vec3& offset, float seconds, std::uint32_t client_time_ms) {
+    /// Does nothing before the server has let the player in. Without a `yaw` the
+    /// player faces the way they go.
+    void move_by(const wire::Vec3& offset, float seconds, std::uint32_t client_time_ms,
+                 std::optional<float> yaw = std::nullopt) {
         if (own_) {
             transport_.send(server_, packets::VWMovePacket{
-                                         own_->move_by(offset, seconds, client_time_ms)});
+                                         own_->move_by(offset, seconds, client_time_ms, yaw)});
         }
     }
 
@@ -53,6 +55,8 @@ public:
     [[nodiscard]] const std::optional<OwnMovement>& own() const { return own_; }
     [[nodiscard]] const OtherPlayers& others() const { return others_; }
 
+    /// The server's time of the newest picture of the world.
+    [[nodiscard]] std::uint32_t newest_tick() const { return newest_tick_; }
     /// Pictures of the world received, and how often the server moved the player back.
     [[nodiscard]] std::uint64_t update_count() const { return update_count_; }
     [[nodiscard]] std::uint32_t correction_count() const { return correction_count_; }

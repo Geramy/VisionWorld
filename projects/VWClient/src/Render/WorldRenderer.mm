@@ -22,11 +22,13 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device)
       pipelines_(layer, device),
       uniforms_(device),
       terrain_(pipelines_, device, PreviewTerrain{}),
+      avatars_(pipelines_, device),
       sky_(pipelines_),
       water_(pipelines_),
       capture_(device) {}
 
-void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head) {
+void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head,
+                         std::span<const AvatarPose> others) {
     id<MTLCommandBuffer> commands = [queue_ commandBuffer];
     uniforms_.begin_frame(commands);
 
@@ -38,6 +40,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head) {
     set_views(encoder, drawable);
     uniforms_.bind(encoder);
     terrain_.encode(encoder);
+    avatars_.encode(encoder, others);
     sky_.encode(encoder);
     water_.encode(encoder);
     [encoder endEncoding];

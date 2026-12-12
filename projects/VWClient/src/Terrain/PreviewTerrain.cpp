@@ -69,6 +69,27 @@ float PreviewTerrain::height_at(float x, float z) {
     return landscape * smooth_step(5.0F, 60.0F, std::hypot(x, z));
 }
 
+VWTerrainVertex PreviewTerrain::surface_at(float x, float z) {
+    const auto left = std::floor(x / kCellMetres) * kCellMetres;
+    const auto near = std::floor(z / kCellMetres) * kCellMetres;
+    const auto across = (x - left) / kCellMetres;
+    const auto along = (z - near) / kCellMetres;
+
+    // The two triangles of a cell meet on the line from its far left corner to
+    // its near right one. Each slope comes from the sides of the triangle.
+    const auto near_right = height_at(left + kCellMetres, near);
+    const auto far_left = height_at(left, near + kCellMetres);
+    const bool in_first = across + along < 1.0F;
+    const auto corner =
+        in_first ? height_at(left, near) : height_at(left + kCellMetres, near + kCellMetres);
+    const auto rise_x = in_first ? near_right - corner : corner - far_left;
+    const auto rise_z = in_first ? far_left - corner : corner - near_right;
+    const auto height = in_first ? corner + rise_x * across + rise_z * along
+                                 : corner - rise_x * (1.0F - across) - rise_z * (1.0F - along);
+    const simd_float3 normal{-rise_x, kCellMetres, -rise_z};
+    return {{x, height, z}, simd_normalize(normal)};
+}
+
 void PreviewTerrain::add_vertices() {
     vertices_.reserve(std::size_t{kVerticesPerSide} * kVerticesPerSide);
     for (std::uint32_t row = 0; row < kVerticesPerSide; ++row) {

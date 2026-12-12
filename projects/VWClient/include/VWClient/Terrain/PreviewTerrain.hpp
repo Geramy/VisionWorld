@@ -19,6 +19,10 @@ public:
     /// Metres above the place where the player stands, which is the centre.
     [[nodiscard]] static float height_at(float x, float z);
 
+    /// The drawn surface at a place. Between the corners of a triangle it differs
+    /// from height_at(), and feet must not sink into what people see.
+    [[nodiscard]] static VWTerrainVertex surface_at(float x, float z);
+
     [[nodiscard]] const std::vector<VWTerrainVertex>& vertices() const { return vertices_; }
     [[nodiscard]] const std::vector<std::uint32_t>& indices() const { return indices_; }
 

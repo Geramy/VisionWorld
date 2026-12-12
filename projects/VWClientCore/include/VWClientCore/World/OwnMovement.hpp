@@ -4,6 +4,7 @@
 #include <VWSchemas/movement/Move_generated.h>
 
 #include <cstdint>
+#include <optional>
 
 namespace vw::client {
 
@@ -18,8 +19,10 @@ public:
     explicit OwnMovement(const wire::WorldPosition& start) : position_(start) {}
 
     /// Moves by `offset` metres over `seconds`, and returns what to tell the server.
+    /// Without a `yaw` the player faces the way they go.
     [[nodiscard]] wire::Move move_by(const wire::Vec3& offset, float seconds,
-                                     std::uint32_t client_time_ms);
+                                     std::uint32_t client_time_ms,
+                                     std::optional<float> yaw = std::nullopt);
 
     /// Takes the server's view of this player. True when it moved them back.
     bool reconcile(const wire::AvatarState& from_server);

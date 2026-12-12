@@ -1,0 +1,69 @@
+#include <VWClientCore/World/WorldVisit.hpp>
+
+#include <VWShared/Net/LoopbackNetwork.hpp>
+
+#include <gtest/gtest.h>
+
+namespace vw::client {
+namespace {
+
+constexpr PeerId kServer{1000};
+constexpr PeerId kVisitor{1};
+const wire::WorldPosition kSpawn{0, 0, wire::Vec3{512, 0, 512}};
+
+class WorldVisitTest : public testing::Test {
+protected:
+    std::optional<wire::Move> last_move() {
+        std::optional<wire::Move> move;
+        server_.poll([&](PeerId, packets::Channel channel, ByteView frame) {
+            packets::ServerDispatcher::dispatch(channel, frame, [&](const auto& packet) {
+                if constexpr (requires { packet.move(); }) {
+                    move = packet.move();
+                }
+            });
+        });
+        return move;
+    }
+
+    net::LoopbackNetwork network_;
+    net::LoopbackTransport server_ = network_.attach(kServer);
+    net::LoopbackTransport client_ = network_.attach(kVisitor);
+    WorldVisit<net::LoopbackTransport> visit_{client_, kServer, 7, "Ada"};
+};
+
+TEST_F(WorldVisitTest, PutsTheRoomWhereTheServerLetThePlayerIn) {
+    visit_.stand({1, 2, 0}, 0.1F, 0);
+    EXPECT_FALSE(last_move());
+
+    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
+    EXPECT_FALSE(visit_.receive());
+    EXPECT_TRUE(visit_.is_joined());
+
+    visit_.stand({1, 2, 0.5F}, 0.1F, 10);
+    visit_.stand({-3, 2, 0.5F}, 0.1F, 20);
+    const auto move = last_move();
+    ASSERT_TRUE(move);
+    const auto walked = offset_between(kSpawn, move->position());
+    EXPECT_FLOAT_EQ(walked.x(), -3.0F);
+    EXPECT_FLOAT_EQ(walked.z(), 2.0F);
+    EXPECT_FLOAT_EQ(move->velocity().x(), -40.0F);
+    EXPECT_FLOAT_EQ(move->yaw(), 0.5F);
+}
+
+TEST_F(WorldVisitTest, ReportsTheOthersWithoutThePlayer) {
+    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
+    server_.send(kVisitor, packets::VWAvatarsPacket{
+                               5, {{1, 0, kSpawn, {}, 0, 1}, {2, 0, kSpawn, {}, 0, 1}}});
+    const auto snapshot = visit_.receive();
+    ASSERT_TRUE(snapshot);
+    EXPECT_EQ(snapshot->visit, 7U);
+    EXPECT_EQ(snapshot->server_tick, 5U);
+    EXPECT_EQ(snapshot->tick_rate_hz, 30U);
+    ASSERT_EQ(snapshot->avatars.size(), 1U);
+    EXPECT_EQ(snapshot->avatars.front().player_id(), 2U);
+    EXPECT_EQ(visit_.others_in_view(), 1U);
+    EXPECT_FALSE(visit_.receive());
+}
+
+}  // namespace
+}  // namespace vw::client

@@ -1,0 +1,26 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+
+namespace vw::client {
+
+enum class ConnectionState : std::uint32_t {
+    NoServer,
+    BadAddress,
+    Connecting,
+    Connected,
+    NoAnswer,
+    Lost,
+};
+
+/// How the visit to a server is going.
+struct ConnectionReport {
+    /// One sentence for the player.
+    [[nodiscard]] std::string in_words() const;
+
+    ConnectionState state = ConnectionState::NoServer;
+    std::uint32_t others_in_view = 0;
+};
+
+}  // namespace vw::client

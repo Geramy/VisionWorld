@@ -8,9 +8,11 @@
 namespace vw::client {
 
 wire::Move OwnMovement::move_by(const wire::Vec3& offset, float seconds,
-                                std::uint32_t client_time_ms) {
+                                std::uint32_t client_time_ms, std::optional<float> yaw) {
     position_ = moved_by(position_, offset);
-    if (offset.x() != 0.0F || offset.z() != 0.0F) {
+    if (yaw) {
+        yaw_ = *yaw;
+    } else if (offset.x() != 0.0F || offset.z() != 0.0F) {
         yaw_ = std::atan2(-offset.x(), -offset.z());
     }
     const auto per_second = seconds > 0.0F ? 1.0F / seconds : 0.0F;

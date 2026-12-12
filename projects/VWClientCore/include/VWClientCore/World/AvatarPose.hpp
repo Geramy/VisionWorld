@@ -1,0 +1,21 @@
+#pragma once
+
+#include <VWSchemas/common/Space_generated.h>
+#include <VWShared/Core/Ids.hpp>
+
+namespace vw::client {
+
+/// How to draw one player in one frame.
+struct AvatarPose {
+    PlayerId player{};
+    /// Metres from the origin of the snapshot.
+    wire::Vec3 offset{};
+    float yaw = 0.0F;
+    float scale = 1.0F;
+    /// For a life-size avatar; a giant's legs move as slowly as they look.
+    float metres_per_second = 0.0F;
+    /// How far through two steps they are, in radians.
+    float stride = 0.0F;
+};
+
+}  // namespace vw::client

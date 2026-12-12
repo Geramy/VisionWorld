@@ -25,6 +25,9 @@ TEST(OwnMovementTest, MovesAtOnceAndFacesTheWayItGoes) {
 
     const auto still = own.move_by({}, 0.5F, 20);
     EXPECT_FLOAT_EQ(still.yaw(), move.yaw());
+
+    const auto looking_aside = own.move_by({-2, 0, 0}, 0.5F, 30, 1.0F);
+    EXPECT_FLOAT_EQ(looking_aside.yaw(), 1.0F);
 }
 
 TEST(OwnMovementTest, GoesBackOnlyWhenTheServerKeepsDisagreeing) {

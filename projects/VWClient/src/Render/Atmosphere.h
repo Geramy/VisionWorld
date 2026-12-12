@@ -13,6 +13,12 @@ inline float3 sky_color(float3 direction, float3 sun) {
                                              metal::smoothstep(0.9994, 0.9998, facing) * 4.0);
 }
 
+/// What reaches a surface from the sun and from the sky around it.
+inline float3 daylight(float3 normal, float3 sun) {
+    return float3(1.0, 0.93, 0.80) * 1.15 * metal::saturate(metal::dot(normal, sun)) +
+           float3(0.30, 0.38, 0.50) * (0.5 + 0.5 * normal.y);
+}
+
 inline float3 through_air(float3 color, float3 from_eye, float3 sun) {
     const float distance = metal::length(from_eye);
     const float3 direction = from_eye / distance;

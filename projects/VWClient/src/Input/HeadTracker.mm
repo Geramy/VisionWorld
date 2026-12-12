@@ -2,6 +2,7 @@
 
 #include <TargetConditionals.h>
 
+#include <cmath>
 #include <numbers>
 
 namespace vw::client {
@@ -24,6 +25,15 @@ simd_float4x4 look_direction() {
     const auto pitch = simd_quaternion([options floatForKey:@"HeadPitch"] * kRadians,
                                        simd_float3{1, 0, 0});
     return simd_matrix4x4(simd_mul(yaw, pitch));
+}
+
+PlayerStance stance_of(const simd_float4x4& world_from_head) {
+    const auto up = world_from_head.columns[1];
+    const auto forward = -world_from_head.columns[2];
+    // Someone who looks at their feet still faces where the top of the head points.
+    const auto facing = forward - up * forward.y;
+    return {world_from_head.columns[3].x, world_from_head.columns[3].z,
+            std::atan2(-facing.x, -facing.z)};
 }
 
 }  // namespace
@@ -52,7 +62,9 @@ simd_float4x4 HeadTracker::place(cp_drawable_t drawable) {
     cp_drawable_set_device_anchor(drawable, anchor);
     auto world_from_head = ar_anchor_get_origin_from_anchor_transform(anchor);
     world_from_head.columns[3].y += kMissingEyeHeight;
-    return simd_mul(world_from_head, look_direction_);
+    world_from_head = simd_mul(world_from_head, look_direction_);
+    stance_ = stance_of(world_from_head);
+    return world_from_head;
 }
 
 }  // namespace vw::client

@@ -1,16 +1,8 @@
 #include <VWClient/Render/TerrainPass.hpp>
 
+#include <VWClient/Render/Upload.hpp>
+
 namespace vw::client {
-namespace {
-
-template <typename T>
-id<MTLBuffer> upload(id<MTLDevice> device, const std::vector<T>& items) {
-    return [device newBufferWithBytes:items.data()
-                               length:items.size() * sizeof(T)
-                              options:MTLResourceStorageModeShared];
-}
-
-}  // namespace
 
 TerrainPass::TerrainPass(const PipelineFactory& factory, id<MTLDevice> device,
                          const PreviewTerrain& terrain)

@@ -7,11 +7,35 @@
 enum VWBufferIndex {
     VWBufferIndexVertices = 0,
     VWBufferIndexScene = 1,
+    VWBufferIndexAvatars = 2,
 };
 
 struct VWTerrainVertex {
     simd_float3 position;
     simd_float3 normal;
+};
+
+/// One point of a figure that stands at the origin and faces -z.
+struct VWFigureVertex {
+    simd_float3 position;
+    simd_float3 normal;
+    /// How much the point follows a leg and an arm, from 0 to 1.
+    float leg;
+    float arm;
+};
+
+/// One player in one frame.
+struct VWAvatar {
+    /// Where the feet are, and which way the ground faces there.
+    simd_float3 position;
+    simd_float3 ground_normal;
+    float yaw;
+    float scale;
+    /// How far through two steps, in radians, and how fast in metres a second.
+    float stride;
+    float speed;
+    /// Picks the clothes, skin and hair.
+    unsigned int look;
 };
 
 struct VWViewUniforms {

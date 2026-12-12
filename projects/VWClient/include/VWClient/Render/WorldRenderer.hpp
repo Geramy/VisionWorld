@@ -2,6 +2,7 @@
 
 #include <VWClient/Debug/FrameCapture.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
+#include <VWClient/Render/AvatarPass.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/SceneUniformRing.hpp>
 #include <VWClient/Render/SkyPass.hpp>
@@ -9,6 +10,7 @@
 #include <VWClient/Render/WaterPass.hpp>
 
 #include <chrono>
+#include <span>
 
 namespace vw::client {
 
@@ -17,7 +19,7 @@ class WorldRenderer {
 public:
     WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device);
 
-    void draw(cp_drawable_t drawable, HeadTracker& head);
+    void draw(cp_drawable_t drawable, HeadTracker& head, std::span<const AvatarPose> others);
 
 private:
     [[nodiscard]] VWSceneUniforms make_uniforms(cp_drawable_t drawable,
@@ -29,6 +31,7 @@ private:
     PipelineFactory pipelines_;
     SceneUniformRing uniforms_;
     TerrainPass terrain_;
+    AvatarPass avatars_;
     SkyPass sky_;
     WaterPass water_;
     FrameCapture capture_;
