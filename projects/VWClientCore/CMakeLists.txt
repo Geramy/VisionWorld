@@ -32,6 +32,7 @@ add_library(VWClientCore
     src/Look/PersonColors.cpp
     src/Look/PersonNote.cpp
     src/Look/Showroom.cpp
+    src/Look/SliderGroup.cpp
     src/Look/Tone.cpp
     src/Look/Turntable.cpp
     src/Look/Wardrobe.cpp
@@ -183,10 +184,12 @@ if(VW_BUILD_TESTS)
         tests/Body/RealHandsTest.cpp
         tests/Body/SkirtBonesTest.cpp
         tests/Body/UpperBodyTest.cpp
+        tests/Look/FittingTest.cpp
         tests/Look/LookEditorTest.cpp
         tests/Look/LookErrandTest.cpp
         tests/Look/PersonColorsTest.cpp
         tests/Look/ShowroomTest.cpp
+        tests/Look/SliderGroupTest.cpp
         tests/Look/ToneTest.cpp
         tests/Look/WardrobeTest.cpp
         tests/Menu/MenuStateTest.cpp

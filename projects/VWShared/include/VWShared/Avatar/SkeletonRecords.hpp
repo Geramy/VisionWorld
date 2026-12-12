@@ -55,6 +55,9 @@ struct PointRecord {
 
 struct SliderRecord {
     std::string_view name;
+    /// What its ends are like, in English.
+    std::string_view low;
+    std::string_view high;
     /// -1, or 0 for a slider with one direction. The other end is 1, and 0 is the
     /// standard body.
     float lowest;

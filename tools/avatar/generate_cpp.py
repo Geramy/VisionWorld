@@ -79,7 +79,8 @@ def tables(definition):
          vector(point["forward"]), vector(point["up"]), f"BoneLength::{camel(point['scalesWith'])}", str(point["follows"] == "skin").lower(),
          str(point["server"]).lower()) for point in definition["points"]))
     yield table("SliderRecord", "kSliders", (
-        (text(slider["name"]), number(slider["range"][0]), str(slider["shape"]).lower())
+        (text(slider["name"]), text(slider["low"]), text(slider["high"]), number(slider["range"][0]),
+         str(slider["shape"]).lower())
         for slider in definition["sliders"]))
     yield table("SliderLengthRecord", "kSliderLengths", (
         (f"LookSlider::{camel(slider['name'])}", f"BoneLength::{camel(length)}", number(low), number(high))
