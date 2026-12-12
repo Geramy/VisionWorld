@@ -1,5 +1,6 @@
 #include <VWClient/Net/WorldConnection.hpp>
 
+#include <VWClient/Debug/StartupLog.hpp>
 #include <VWClientCore/World/WorldVisit.hpp>
 #include <VWShared/Core/TickClock.hpp>
 
@@ -106,7 +107,12 @@ void WorldConnection::show_nobody() {
 }
 
 void WorldConnection::report(ConnectionState state, std::size_t others_in_view) {
-    report_->store({state, static_cast<std::uint32_t>(others_in_view)});
+    const ConnectionReport news{state, static_cast<std::uint32_t>(others_in_view)};
+    if (logged_state_ != state) {
+        logged_state_ = state;
+        StartupLog::write(news.in_words());
+    }
+    report_->store(news);
 }
 
 void WorldConnection::pause(const std::stop_token& stop, std::chrono::milliseconds time) {

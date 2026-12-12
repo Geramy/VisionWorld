@@ -56,6 +56,10 @@ swaps the hands and switches off the darker edges. On a game controller the left
 stick walks and the right one turns. The simulator has no hands to pinch with, so
 `-ScriptedWalk YES` plays a walk from the hill to the beach.
 
+`startup.log` in the app's Documents folder says how each launch went: when the
+window became active, whether the world opened, when it first drew and how connecting
+went. With `-EnterOnLaunch YES` the app keeps trying to enter until it works.
+
 To see what the app draws, launch it with `-EnterOnLaunch YES -SaveFrames 3`. It
 saves the colour and depth of three frames for each eye in its Documents folder,
 and logs how much of the picture is empty. Fetch them with `xcrun devicectl device

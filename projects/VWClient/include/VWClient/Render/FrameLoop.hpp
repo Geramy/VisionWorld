@@ -9,6 +9,8 @@
 #include <VWClientCore/Movement/Walker.hpp>
 #include <VWClientCore/World/AvatarMotion.hpp>
 
+#include <optional>
+
 namespace vw::client {
 
 /// Follows the system's rhythm: when to start a frame, and when to stop.
@@ -17,10 +19,12 @@ public:
     /// `hands` and `connection` must outlive the loop.
     FrameLoop(cp_layer_renderer_t layer, HandReader& hands, WorldConnection& connection);
 
-    /// Returns when the immersive space has closed.
-    void run();
+    /// Returns when the immersive space has closed. False when that was before
+    /// anything was drawn.
+    bool run();
 
 private:
+    void log_changes();
     void run_frame();
     /// Moves everything on to the moment when the frame is seen.
     void move_world(cp_frame_timing_t timing);
@@ -28,6 +32,9 @@ private:
     void move_others(float seconds);
 
     cp_layer_renderer_t layer_;
+    std::optional<cp_layer_renderer_state> logged_state_;
+    bool has_drawn_ = false;
+    bool has_found_head_ = false;
     HeadTracker head_;
     WorldRenderer renderer_;
     PlayerControls controls_;

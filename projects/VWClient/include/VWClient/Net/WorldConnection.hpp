@@ -50,6 +50,7 @@ private:
     /// Only the network thread uses these.
     std::optional<PlayerStance> stance_;
     std::uint32_t visit_number_ = 0;
+    std::optional<ConnectionState> logged_state_;
 
     /// Last, so it stops before the rest goes away.
     std::jthread thread_;

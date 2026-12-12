@@ -11,6 +11,7 @@ add_library(VWClient STATIC
     src/Debug/FrameCapture.mm
     src/Debug/FramePicture.mm
     src/Debug/ScriptedWalk.mm
+    src/Debug/StartupLog.mm
     src/Input/HandReader.mm
     src/Input/HeadTracker.mm
     src/Input/PlayerControls.mm
@@ -34,6 +35,8 @@ target_include_directories(VWClient PUBLIC include)
 target_compile_definitions(VWClient PRIVATE
     VW_SERVER_ADDRESS="${VW_SERVER_ADDRESS}" $<$<NOT:$<CONFIG:Release>>:VW_DEVELOPMENT>)
 target_compile_options(VWClient PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
+# The Xcode generator ignores options for one language.
+set_target_properties(VWClient PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
 target_link_libraries(VWClient
     PUBLIC VW::ClientCore "-framework ARKit" "-framework CompositorServices" "-framework CoreGraphics"
            "-framework Foundation" "-framework GameController" "-framework ImageIO" "-framework Metal"

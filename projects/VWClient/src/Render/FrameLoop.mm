@@ -1,8 +1,25 @@
 #include <VWClient/Render/FrameLoop.hpp>
 
+#include <VWClient/Debug/StartupLog.hpp>
+
 #include <algorithm>
 
 namespace vw::client {
+namespace {
+
+const char* name_of(cp_layer_renderer_state state) {
+    switch (state) {
+        case cp_layer_renderer_state_paused:
+            return "The world is paused";
+        case cp_layer_renderer_state_running:
+            return "The world is running";
+        case cp_layer_renderer_state_invalidated:
+            return "The world is closing";
+    }
+    return "The world is in an unknown state";
+}
+
+}  // namespace
 
 FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, WorldConnection& connection)
     : layer_(layer),
@@ -10,8 +27,9 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, WorldConnecti
       controls_(hands),
       connection_(connection) {}
 
-void FrameLoop::run() {
+bool FrameLoop::run() {
     for (;;) {
+        log_changes();
         switch (cp_layer_renderer_get_state(layer_)) {
             case cp_layer_renderer_state_paused:
                 cp_layer_renderer_wait_until_running(layer_);
@@ -22,8 +40,20 @@ void FrameLoop::run() {
                 }
                 break;
             case cp_layer_renderer_state_invalidated:
-                return;
+                return has_drawn_;
         }
+    }
+}
+
+void FrameLoop::log_changes() {
+    const auto state = cp_layer_renderer_get_state(layer_);
+    if (logged_state_ != state) {
+        logged_state_ = state;
+        StartupLog::write(name_of(state));
+    }
+    if (!has_found_head_ && head_.stance()) {
+        has_found_head_ = true;
+        StartupLog::write("Head tracking works");
     }
 }
 
@@ -52,6 +82,10 @@ void FrameLoop::run_frame() {
         renderer_.draw(cp_drawable_array_get_drawable(drawables, i), head_, moment);
     }
     cp_frame_end_submission(frame);
+    if (!has_drawn_) {
+        has_drawn_ = true;
+        StartupLog::write("Drew the first frame");
+    }
 
     if (const auto& stance = head_.stance()) {
         connection_.player_stands(walker_.room().to_world(*stance));

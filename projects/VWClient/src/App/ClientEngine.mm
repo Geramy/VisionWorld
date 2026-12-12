@@ -1,11 +1,16 @@
 #import <VWClient/App/ClientEngine.h>
 
 #include <VWClient/App/ServerSetting.hpp>
+#include <VWClient/Debug/StartupLog.hpp>
 #include <VWClient/Input/HandReader.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Render/FrameLoop.hpp>
 
 #include <memory>
+
+#if !__has_feature(objc_arc)
+#error "Without automatic reference counting the app leaks memory in every frame."
+#endif
 
 using Report = std::atomic<vw::client::ConnectionReport>;
 
@@ -23,7 +28,7 @@ using Report = std::atomic<vw::client::ConnectionReport>;
     return self;
 }
 
-- (void)runInLayer:(cp_layer_renderer_t)layer {
+- (BOOL)runInLayer:(cp_layer_renderer_t)layer {
     const auto report = std::make_shared<Report>();
     const auto hands = std::make_shared<vw::client::HandReader>();
     @synchronized(self) {
@@ -31,7 +36,11 @@ using Report = std::atomic<vw::client::ConnectionReport>;
         _hands = hands;
     }
     vw::client::WorldConnection connection{vw::client::ServerSetting::addresses(), report};
-    vw::client::FrameLoop{layer, *hands, connection}.run();
+    return vw::client::FrameLoop{layer, *hands, connection}.run();
+}
+
++ (void)log:(NSString*)line {
+    vw::client::StartupLog::write(line.UTF8String);
 }
 
 - (void)pinch:(int64_t)pinch
