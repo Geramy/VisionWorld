@@ -7,14 +7,24 @@ file(GLOB app_sources CONFIGURE_DEPENDS src/*/*.swift)
 file(GLOB app_shaders CONFIGURE_DEPENDS src/*/*.metal)
 file(GLOB app_textures CONFIGURE_DEPENDS resources/textures/*.ktx)
 
+set(VW_PEOPLE_DIR "" CACHE PATH
+    "What tools/avatar/pack_people.py wrote. Without it the others are simple figures")
+if(VW_PEOPLE_DIR)
+    file(GLOB app_people CONFIGURE_DEPENDS ${VW_PEOPLE_DIR}/*.vwperson ${VW_PEOPLE_DIR}/*.ktx)
+else()
+    message(STATUS "VW_PEOPLE_DIR is not set, so the others will be simple figures")
+endif()
+
 add_executable(VisionWorld MACOSX_BUNDLE ${app_sources} ${app_shaders} ${app_textures}
-    resources/Info.plist)
+    ${app_people} resources/Info.plist)
 # Without this, CMake lists the shaders in the project but never compiles them.
 set_source_files_properties(${app_shaders} PROPERTIES LANGUAGE METAL)
 set_source_files_properties(${app_textures} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+set_source_files_properties(${app_people} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/people)
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/src" FILES ${app_sources})
 source_group("Shaders" FILES ${app_shaders})
 source_group("Textures" FILES ${app_textures})
+source_group("People" FILES ${app_people})
 target_link_libraries(VisionWorld PRIVATE VWClient "-framework SwiftUI")
 
 set_target_properties(VisionWorld PROPERTIES

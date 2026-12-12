@@ -82,7 +82,11 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
     }
     if (parts.has(FramePart::People)) {
         // Nobody moves, so pictures still being drawn may share the memory.
-        avatars_.encode(encoder, people, WorldGround{}, uniforms.views[0].eye_position, 0);
+        avatars_.encode(encoder, people, WorldGround{},
+                        {.eye = uniforms.views[0].eye_position,
+                         .bounds = ViewBounds{{uniforms.views, kEyes}},
+                         .slot = 0,
+                         .shown_at = 0.0});
     }
     if (parts.has(FramePart::Sky)) {
         sky_.encode(encoder);

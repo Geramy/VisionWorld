@@ -2,7 +2,7 @@ enable_language(OBJCXX)
 
 # Draws the app's world on a Mac, without a headset, to measure what it costs.
 set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
-set(shaders Avatar CloudNoise EdgeShade Sky Terrain Water)
+set(shaders Avatar CloudNoise EdgeShade People Sky Terrain Water)
 
 set(library "${CMAKE_CURRENT_BINARY_DIR}/world.metallib")
 set(objects)
@@ -28,6 +28,7 @@ add_executable(vw_frame_times src/main.mm
     "${client}/src/Avatar/FigureMesh.cpp"
     "${client}/src/Avatar/FigureShape.cpp"
     "${client}/src/Comfort/ComfortSettings.mm"
+    "${client}/src/Debug/StartupLog.mm"
     "${client}/src/Performance/RoutePicture.mm"
     "${client}/src/Performance/RouteTimer.mm"
     "${client}/src/Performance/Yardstick.mm"
@@ -35,9 +36,13 @@ add_executable(vw_frame_times src/main.mm
     "${client}/src/Render/CloudPictures.mm"
     "${client}/src/Render/EdgeShadePass.mm"
     "${client}/src/Render/GroundTextures.mm"
+    "${client}/src/Render/PeoplePass.mm"
+    "${client}/src/Render/PeopleShelf.mm"
+    "${client}/src/Render/PersonModel.mm"
     "${client}/src/Render/PipelineFactory.mm"
     "${client}/src/Render/SkyPass.mm"
     "${client}/src/Render/TerrainPass.mm"
+    "${client}/src/Render/ViewBounds.cpp"
     "${client}/src/Render/WaterPass.mm"
     "${client}/src/Terrain/PreviewTerrain.cpp"
 )

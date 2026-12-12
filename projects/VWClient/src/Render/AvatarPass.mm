@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 namespace vw::client {
 namespace {
@@ -29,20 +30,26 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
       avatars_([device newBufferWithLength:kBytesPerFrame * SceneUniformRing::kFramesInFlight
                                    options:MTLResourceStorageModeShared]),
       levels_{FigureLevel{device, 0.02F, 8.0F}, FigureLevel{device, 0.04F, 30.0F},
-              FigureLevel{device, 0.06F, std::numeric_limits<float>::infinity()}} {}
+              FigureLevel{device, 0.06F, std::numeric_limits<float>::infinity()}},
+      people_(factory, device, [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"people"]) {}
 
 void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const AvatarPose> poses,
-                        const WorldGround& ground, simd_float3 eye, std::size_t slot) {
-    place(poses, ground, eye);
+                        const WorldGround& ground, const Moment& moment) {
+    place(poses, ground, moment.eye);
     if (placed_.empty()) {
         return;
     }
-    const auto offset = slot * kBytesPerFrame;
+    const auto offset = moment.slot * kBytesPerFrame;
     auto* const bytes = static_cast<std::byte*>(avatars_.contents) + offset;
     std::ranges::transform(placed_, reinterpret_cast<VWAvatar*>(bytes), &PlacedAvatar::avatar);
     [encoder setVertexBuffer:avatars_ offset:offset atIndex:VWBufferIndexAvatars];
     draw_shadows(encoder);
-    draw_figures(encoder);
+    if (people_.is_ready()) {
+        people_.advance(std::span{std::as_const(placed_)}, ground, moment.eye, moment.shown_at);
+        people_.encode(encoder, moment.bounds, moment.slot);
+    } else {
+        draw_figures(encoder);
+    }
 }
 
 void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& ground,
@@ -50,7 +57,8 @@ void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& gro
     placed_.clear();
     for (const auto& pose : poses) {
         const auto avatar = place_on_land(pose, ground);
-        placed_.push_back({avatar, simd_distance(avatar.position, eye) / avatar.scale, pose.name});
+        placed_.push_back({avatar, simd_distance(avatar.position, eye) / avatar.scale, pose.name,
+                           pose.player});
     }
     std::ranges::sort(placed_, {}, &PlacedAvatar::metres);
     placed_.resize(std::min(placed_.size(), kMaxAvatars));

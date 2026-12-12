@@ -1,0 +1,74 @@
+#pragma once
+
+#include <VWClient/Render/PeopleShelf.hpp>
+#include <VWClient/Render/PipelineFactory.hpp>
+#include <VWClient/Render/PlacedAvatar.hpp>
+#include <VWClient/Render/ViewBounds.hpp>
+#include <VWClientCore/Body/Crowd.hpp>
+#include <VWClientCore/Body/PersonalSpace.hpp>
+#include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
+
+#include <cstddef>
+#include <span>
+#include <vector>
+
+namespace vw::client {
+
+/// Draws people of skin, hair and cloth, moving as people do.
+class PeoplePass {
+public:
+    static constexpr std::size_t kMaxPeople = packets::VWAvatarsPacket::kMaxInView;
+
+    PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, NSURL* folder);
+
+    /// False until the people have been read from the app, and for ever when it has none.
+    [[nodiscard]] bool is_ready() const { return !shelf_.models().empty(); }
+
+    /// Moves everybody on to the moment `shown_at`, in seconds. `people` are the nearest
+    /// first, and `eye` is the player's.
+    template <typename Ground>
+    void advance(std::span<const PlacedAvatar> people, const IGround<Ground>& ground, simd_float3 eye,
+                 double shown_at) {
+        gather(people, eye);
+        crowd_.advance(people_, {eye.x, eye.y, eye.z}, ground, seconds_until(shown_at));
+    }
+
+    /// `slot` is the memory that this frame may write; see SceneUniformRing.
+    void encode(id<MTLRenderCommandEncoder> encoder, const ViewBounds& bounds, std::size_t slot);
+
+private:
+    /// People with the same look and level, drawn together.
+    struct Group {
+        const PersonModel* model;
+        std::size_t level;
+        /// Too close to the viewer to be solid.
+        bool is_fading;
+        std::vector<std::size_t> people;
+        NSUInteger first = 0;
+    };
+
+    void gather(std::span<const PlacedAvatar> people, simd_float3 eye);
+    [[nodiscard]] float seconds_until(double shown_at);
+    void form_groups(const ViewBounds& bounds);
+    void write(std::size_t slot);
+    void draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineState> pipeline,
+              PersonModel::Part part, bool is_fading) const;
+
+    id<MTLRenderPipelineState> solid_;
+    id<MTLRenderPipelineState> cut_;
+    id<MTLRenderPipelineState> soft_;
+    id<MTLDepthStencilState> write_depth_;
+    id<MTLDepthStencilState> test_depth_;
+    id<MTLBuffer> persons_;
+    id<MTLBuffer> bones_;
+    id<MTLBuffer> faces_;
+    PeopleShelf shelf_;
+    Crowd crowd_;
+    PersonalSpace space_{PersonalSpace::Size::Normal};
+    std::vector<Crowd::Person> people_;
+    std::vector<const PersonModel*> models_;
+    std::vector<Group> groups_;
+    double shown_at_ = 0.0;
+};
+
+}  // namespace vw::client

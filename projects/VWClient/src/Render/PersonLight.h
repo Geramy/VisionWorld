@@ -1,0 +1,106 @@
+#pragma once
+
+#include <VWClient/Render/PeopleShaderTypes.h>
+
+#include <metal_stdlib>
+
+#include "Atmosphere.h"
+
+/// What the sun and the sky do to one point of a person.
+struct PersonLight {
+    float3 normal;
+    float3 to_eye;
+    float3 sun;
+    /// The share of the sun that the clouds let through.
+    float sunlight;
+    /// The share of the sky that the rest of the person leaves free.
+    float shade;
+    float roughness;
+
+    float3 on(float3 color, uint kind) const {
+        switch (kind) {
+            case VWPersonSkin:
+                return skin(color);
+            case VWPersonHair:
+                return hair(color);
+            case VWPersonWet:
+                return wet(color);
+            default:
+                return cloth(color);
+        }
+    }
+
+private:
+    static float3 sun_color() { return float3(1.0, 0.93, 0.80) * 1.15; }
+
+    /// How much of the sun gets past the rest of the body: hardly any where little of
+    /// the sky is seen.
+    float sun_reaching() const {
+        const float open = 2.2 * shade * shade;
+        return sunlight * metal::saturate(metal::dot(normal, sun) + open - 0.35);
+    }
+
+    /// Grass sends a little warm light back up.
+    float3 from_around() const {
+        const float3 sky = float3(0.30, 0.38, 0.50) * (0.5 + 0.5 * normal.y);
+        const float3 ground = float3(0.10, 0.11, 0.05) * (0.5 - 0.5 * normal.y);
+        return (sky + ground) * shade;
+    }
+
+    /// The mirror image of the sun, by the usual formula for rough surfaces.
+    float glint(float rough, float straight) const {
+        const float3 half_way = metal::normalize(sun + to_eye);
+        const float facing = metal::saturate(metal::dot(normal, sun));
+        const float across = metal::saturate(metal::dot(normal, half_way));
+        const float a = rough * rough;
+        const float spread = across * across * (a * a - 1.0) + 1.0;
+        const float bell = a * a / (M_PI_F * spread * spread);
+        const float bend = metal::pow(1.0 - metal::saturate(metal::dot(to_eye, half_way)), 5.0);
+        const float edge = metal::max(metal::dot(normal, to_eye), 0.0) * 4.0 + 0.4;
+        return bell * facing / edge * metal::mix(straight, 1.0, bend);
+    }
+
+    float edge() const {
+        return metal::pow(1.0 - metal::saturate(metal::dot(normal, to_eye)), 4.0);
+    }
+
+    float3 cloth(float3 color) const {
+        const float facing = metal::saturate(metal::dot(normal, sun));
+        const float3 light = sun_color() * facing * sun_reaching() + from_around();
+        // Threads that stand up catch light at the edges.
+        return color * light + (color * 0.5 + 0.06) * edge() * shade * float3(0.30, 0.38, 0.50);
+    }
+
+    float3 skin(float3 color) const {
+        // Light goes into skin and comes out again near by, the red further than the blue.
+        const float3 reach = float3(0.34, 0.14, 0.08);
+        const float3 facing = metal::saturate((metal::dot(normal, sun) + reach) / (1.0 + reach));
+        const float3 deep = metal::pow(float3(shade), float3(0.7, 0.95, 1.05));
+        const float3 sky = float3(0.30, 0.38, 0.50) * (0.5 + 0.5 * normal.y);
+        const float3 ground = float3(0.10, 0.11, 0.05) * (0.5 - 0.5 * normal.y);
+        const float past = sun_reaching();
+        float3 lit = color * (sun_color() * facing * past + (sky + ground) * deep);
+        lit += sun_color() * past * (glint(0.5, 0.028) * 0.8 + glint(0.32, 0.028) * 0.2);
+        return lit + float3(0.30, 0.38, 0.50) * (edge() * 0.25 + 0.015) * shade;
+    }
+
+    float3 hair(float3 color) const {
+        const float facing = metal::saturate((metal::dot(normal, sun) + 0.25) / 1.25);
+        const float past = sun_reaching();
+        float3 lit = color * (sun_color() * facing * past + from_around());
+        // Two broad shines: one of the light itself and one tinted by the strand.
+        lit += sun_color() * past * (glint(0.42, 0.04) * 0.35 + glint(0.6, 0.04) * 0.6 * (color + 0.1));
+        return lit + float3(0.30, 0.38, 0.50) * edge() * 0.12 * shade;
+    }
+
+    /// Eyes and teeth mirror the sky.
+    float3 wet(float3 color) const {
+        const float facing = metal::saturate((metal::dot(normal, sun) + 0.2) / 1.2);
+        const float past = sun_reaching();
+        float3 lit = color * (sun_color() * facing * past + from_around());
+        const float3 mirrored = metal::reflect(-to_eye, normal);
+        const float seen = 0.03 + 0.97 * metal::pow(1.0 - metal::saturate(metal::dot(normal, to_eye)), 5.0);
+        lit += sky_color(metal::normalize(mirrored + float3(0.0, 0.2, 0.0)), sun) * seen * shade * shade;
+        return lit + sun_color() * past * glint(metal::max(roughness, 0.14), 0.04);
+    }
+};

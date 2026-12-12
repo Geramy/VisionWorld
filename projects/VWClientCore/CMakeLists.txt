@@ -76,6 +76,7 @@ if(VW_BUILD_TESTS)
         tests/Body/GazeTest.cpp
         tests/Body/LegReachTest.cpp
         tests/Body/PersonFileTest.cpp
+        tests/Body/PersonalSpaceTest.cpp
         tests/Menu/HoldToOpenTest.cpp
         tests/Menu/MenuStateTest.cpp
         tests/Menu/SideButtonsTest.cpp

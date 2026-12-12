@@ -84,12 +84,14 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     ground_textures_.bind(encoder);
     clouds_.bind(encoder);
     const auto eye = world_from_head.columns[3].xyz;
+    const ViewBounds bounds{{uniforms.views, view_count(drawable)}};
     if (const auto* land = moment.ground.server_land()) {
-        land_.encode(encoder, *land, eye, ViewBounds{{uniforms.views, view_count(drawable)}});
+        land_.encode(encoder, *land, eye, bounds);
     } else {
         terrain_.encode(encoder);
     }
-    avatars_.encode(encoder, moment.others, moment.ground, eye, uniforms_.slot());
+    avatars_.encode(encoder, moment.others, moment.ground,
+                    {.eye = eye, .bounds = bounds, .slot = uniforms_.slot(), .shown_at = shown_at(drawable)});
     sky_.encode(encoder);
     water_.encode(encoder);
     names_.encode(encoder, avatars_.placed(), world_from_head, uniforms_.slot());

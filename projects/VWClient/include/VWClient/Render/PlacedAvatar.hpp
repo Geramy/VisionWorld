@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWShared/Core/Ids.hpp>
 
 #include <string>
 
@@ -12,6 +13,7 @@ struct PlacedAvatar {
     /// From the eye, for a life-size avatar.
     float metres;
     std::string name;
+    PlayerId player{};
 };
 
 }  // namespace vw::client

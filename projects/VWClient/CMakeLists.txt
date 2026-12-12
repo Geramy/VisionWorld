@@ -53,6 +53,9 @@ add_library(VWClient STATIC
     src/Render/NamePass.mm
     src/Render/GroundTextures.mm
     src/Render/LandPass.mm
+    src/Render/PeoplePass.mm
+    src/Render/PeopleShelf.mm
+    src/Render/PersonModel.mm
     src/Render/PipelineFactory.mm
     src/Render/SceneUniformRing.mm
     src/Render/SkyPass.mm

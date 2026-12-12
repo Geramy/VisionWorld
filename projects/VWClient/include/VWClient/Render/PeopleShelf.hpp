@@ -1,0 +1,40 @@
+#pragma once
+
+#include <VWClient/Render/PersonModel.hpp>
+#include <VWClientCore/Body/Cast.hpp>
+#include <VWShared/Core/Ids.hpp>
+
+#import <Metal/Metal.h>
+
+#include <atomic>
+#include <memory>
+#include <vector>
+
+namespace vw::client {
+
+/// Every look that the app brought along. They are read on another thread, so that
+/// nobody has to wait for them at the entrance. An app without any still runs: the
+/// simple figures stand in for them.
+class PeopleShelf {
+public:
+    /// `folder` holds what tools/avatar/pack_people.py wrote.
+    PeopleShelf(id<MTLDevice> device, NSURL* folder);
+
+    /// Empty until all are there, and for ever when there are none.
+    [[nodiscard]] const std::vector<PersonModel>& models() const;
+
+    /// See Cast. `models()` must not be empty.
+    [[nodiscard]] const PersonModel& model_of(PlayerId player) const;
+
+private:
+    struct Shared {
+        std::vector<PersonModel> models;
+        Cast cast;
+        std::atomic<bool> is_ready{false};
+    };
+    static void load(Shared& shared, id<MTLDevice> device, NSURL* folder);
+
+    std::shared_ptr<Shared> shared_ = std::make_shared<Shared>();
+};
+
+}  // namespace vw::client

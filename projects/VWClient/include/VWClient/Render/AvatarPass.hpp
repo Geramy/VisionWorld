@@ -2,9 +2,11 @@
 
 #include <VWClient/Land/WorldGround.hpp>
 #include <VWClient/Render/FigureLevel.hpp>
+#include <VWClient/Render/PeoplePass.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/PlacedAvatar.hpp>
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClient/Render/ViewBounds.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 
@@ -15,7 +17,8 @@
 
 namespace vw::client {
 
-/// Draws the other players, each standing on the land with a soft shadow.
+/// Draws the other players, each standing on the land with a soft shadow. Until the people
+/// have been read, and in an app without any, simple figures stand there.
 class AvatarPass {
 public:
     /// As many as the server shows. When there are more, the furthest are left out.
@@ -23,9 +26,16 @@ public:
 
     AvatarPass(const PipelineFactory& factory, id<MTLDevice> device);
 
-    /// `slot` is the memory that this frame may write; see SceneUniformRing.
+    struct Moment {
+        simd_float3 eye;
+        const ViewBounds& bounds;
+        /// The memory that this frame may write; see SceneUniformRing.
+        std::size_t slot;
+        /// When the player sees the frame, in seconds.
+        double shown_at;
+    };
     void encode(id<MTLRenderCommandEncoder> encoder, std::span<const AvatarPose> poses,
-                const WorldGround& ground, simd_float3 eye, std::size_t slot);
+                const WorldGround& ground, const Moment& moment);
 
     /// Everyone drawn by the last encode(), nearest first.
     [[nodiscard]] std::span<const PlacedAvatar> placed() const { return placed_; }
@@ -44,6 +54,7 @@ private:
     id<MTLDepthStencilState> shadow_depth_;
     id<MTLBuffer> avatars_;
     std::array<FigureLevel, 3> levels_;
+    PeoplePass people_;
     std::vector<PlacedAvatar> placed_;
 };
 

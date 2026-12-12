@@ -1,0 +1,170 @@
+#include <VWClient/Render/PeoplePass.hpp>
+
+#include <VWClient/Render/SceneUniformRing.hpp>
+#include <VWClientCore/Body/BoneFrames.hpp>
+
+#include <algorithm>
+
+namespace vw::client {
+namespace {
+
+static_assert(sizeof(BoneFrames::Frame) == sizeof(VWPersonBone) && BoneFrames::kCount == VWPeopleBones);
+static_assert(avatar::Skeleton::kFaceShapes.size() == VWPeopleFaceShapes);
+
+/// People whose faces move. The others are too far away to see it.
+constexpr std::size_t kMaxFaces = 64;
+constexpr std::size_t kLastLevelWithFace = 1;
+constexpr std::size_t kLastLevelWithHands = 1;
+
+constexpr std::size_t kPersonBytes = sizeof(VWPerson) * PeoplePass::kMaxPeople;
+constexpr std::size_t kBoneBytes = sizeof(VWPersonBone) * VWPeopleBones * PeoplePass::kMaxPeople;
+constexpr std::size_t kFaceBytes = sizeof(float) * VWPeopleFaceShapes * kMaxFaces;
+
+id<MTLBuffer> make_ring(id<MTLDevice> device, std::size_t bytes) {
+    return [device newBufferWithLength:bytes * SceneUniformRing::kFramesInFlight
+                               options:MTLResourceStorageModeShared];
+}
+
+template <typename T>
+T* at(id<MTLBuffer> buffer, std::size_t bytes) {
+    return reinterpret_cast<T*>(static_cast<std::byte*>(buffer.contents) + bytes);
+}
+
+/// From the eye to the nearest part of somebody, for a life-size person.
+float metres_to(const VWAvatar& avatar, simd_float3 eye) {
+    const auto up = std::clamp(eye.y - avatar.position.y, 0.0F, avatar::Skeleton::kEyeHeightMetres * avatar.scale);
+    return simd_distance(avatar.position + simd_float3{0, up, 0}, eye) / avatar.scale;
+}
+
+bool may_see(const ViewBounds& bounds, const Crowd::Person& person) {
+    const auto& feet = person.place.feet;
+    const auto size = person.place.scale;
+    const simd_float3 centre{feet.x, feet.y, feet.z};
+    return bounds.may_see(centre - simd_float3{0.9F, 0.3F, 0.9F} * size,
+                          centre + simd_float3{0.9F, 2.1F, 0.9F} * size);
+}
+
+}  // namespace
+
+PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, NSURL* folder)
+    : solid_(factory.make_pipeline(@"person_vertex", @"person_fragment", Blending::Opaque)),
+      cut_(factory.make_pipeline(@"person_vertex", @"person_cut_fragment", Blending::Opaque)),
+      soft_(factory.make_pipeline(@"person_vertex", @"person_soft_fragment", Blending::Transparent)),
+      write_depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
+      test_depth_(factory.make_depth_state(DepthUse::TestOnly)),
+      persons_(make_ring(device, kPersonBytes)),
+      bones_(make_ring(device, kBoneBytes)),
+      faces_(make_ring(device, kFaceBytes)),
+      shelf_(device, folder) {}
+
+float PeoplePass::seconds_until(double shown_at) {
+    constexpr double kLongestSeconds = 0.1;
+    const auto seconds = std::clamp(shown_at - shown_at_, 0.0, kLongestSeconds);
+    shown_at_ = shown_at;
+    return static_cast<float>(seconds);
+}
+
+void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye) {
+    people_.clear();
+    models_.clear();
+    for (const auto& person : people.first(std::min(people.size(), kMaxPeople))) {
+        const auto& avatar = person.avatar;
+        const auto& model = shelf_.model_of(person.player);
+        models_.push_back(&model);
+        people_.push_back({.player = person.player,
+                           .place = {.feet = {avatar.position.x, avatar.position.y, avatar.position.z},
+                                     .yaw = avatar.yaw,
+                                     .scale = avatar.scale * model.scale()},
+                           .metres_up = avatar.metres_up,
+                           .metres_away = metres_to(avatar, eye),
+                           .shape = &model.shape()});
+    }
+}
+
+void PeoplePass::form_groups(const ViewBounds& bounds) {
+    for (auto& group : groups_) {
+        group.people.clear();
+    }
+    for (std::size_t i = 0; i < people_.size(); ++i) {
+        const auto presence = space_.presence_at(people_[i].metres_away);
+        if (presence <= 0.0F || !may_see(bounds, people_[i])) {
+            continue;
+        }
+        const auto level = std::min(crowd_.level(i), models_[i]->level_count() - 1);
+        const bool is_fading = presence < 1.0F;
+        auto group = std::ranges::find_if(groups_, [&](const Group& other) {
+            return other.model == models_[i] && other.level == level && other.is_fading == is_fading;
+        });
+        if (group == groups_.end()) {
+            groups_.push_back({models_[i], level, is_fading, {}});
+            group = std::prev(groups_.end());
+        }
+        group->people.push_back(i);
+    }
+}
+
+void PeoplePass::write(std::size_t slot) {
+    auto* const persons = at<VWPerson>(persons_, slot * kPersonBytes);
+    auto* const bones = at<BoneFrames::Frame>(bones_, slot * kBoneBytes);
+    auto* const faces = at<float>(faces_, slot * kFaceBytes);
+    std::size_t number = 0;
+    std::size_t face = 0;
+    for (auto& group : groups_) {
+        group.first = number;
+        for (const auto index : group.people) {
+            const auto& person = people_[index];
+            const auto& pose = crowd_.pose(index);
+            auto& out = persons[number];
+            out = {.place = {person.place.feet.x, person.place.feet.y, person.place.feet.z},
+                   .first_bone = static_cast<unsigned int>(number * VWPeopleBones),
+                   .first_face = static_cast<unsigned int>(std::min(face, kMaxFaces - 1) * VWPeopleFaceShapes),
+                   .presence = space_.presence_at(person.metres_away)};
+            BoneFrames::write(pose, *person.shape, person.place, group.level <= kLastLevelWithHands,
+                              std::span<BoneFrames::Frame, VWPeopleBones>{bones + number * VWPeopleBones,
+                                                                          VWPeopleBones});
+            if (group.level <= kLastLevelWithFace && face < kMaxFaces) {
+                for (std::size_t shape = 0; shape < VWPeopleFaceShapes; ++shape) {
+                    faces[face * VWPeopleFaceShapes + shape] =
+                        pose.face(avatar::Skeleton::kFaceShapes.id_at(shape));
+                }
+                ++face;
+            }
+            ++number;
+        }
+    }
+}
+
+void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, const ViewBounds& bounds, std::size_t slot) {
+    form_groups(bounds);
+    write(slot);
+    [encoder setVertexBuffer:persons_ offset:slot * kPersonBytes atIndex:VWPeopleBufferPeople];
+    [encoder setVertexBuffer:bones_ offset:slot * kBoneBytes atIndex:VWPeopleBufferBones];
+    [encoder setVertexBuffer:faces_ offset:slot * kFaceBytes atIndex:VWPeopleBufferFaces];
+
+    // Their triangles run the other way round than those of the world.
+    [encoder setFrontFacingWinding:MTLWindingCounterClockwise];
+    [encoder setDepthStencilState:write_depth_];
+    draw(encoder, solid_, PersonModel::Part::Solid, false);
+    draw(encoder, cut_, PersonModel::Part::Cut, false);
+    draw(encoder, cut_, PersonModel::Part::Solid, true);
+    draw(encoder, cut_, PersonModel::Part::Cut, true);
+    [encoder setDepthStencilState:test_depth_];
+    draw(encoder, soft_, PersonModel::Part::Soft, false);
+    draw(encoder, soft_, PersonModel::Part::Soft, true);
+    [encoder setFrontFacingWinding:MTLWindingClockwise];
+}
+
+void PeoplePass::draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineState> pipeline,
+                      PersonModel::Part part, bool is_fading) const {
+    [encoder setRenderPipelineState:pipeline];
+    for (const auto& group : groups_) {
+        if (group.people.empty() || group.is_fading != is_fading) {
+            continue;
+        }
+        group.model->bind(encoder);
+        group.model->bind_level(encoder, group.level, group.level <= kLastLevelWithFace);
+        group.model->draw(encoder, group.level, part, group.first, group.people.size());
+    }
+}
+
+}  // namespace vw::client
