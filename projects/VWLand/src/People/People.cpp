@@ -53,6 +53,36 @@ bool People::are_friends(PersonId one, PersonId other) const {
     return friendship != nullptr && friendship->is_accepted;
 }
 
+Openness People::openness_of(PersonId person, PersonId other) const {
+    const auto* friendship = friendships_.find(FriendPair::of(person, other));
+    const auto* known = people_.find(person);
+    return friendship == nullptr || !friendship->is_accepted || known == nullptr
+               ? Openness::Nothing
+               : friendship->openness_of(person).value_or(known->openness);
+}
+
+void People::apply(const Changes<Friendship>& changes) {
+    for (const auto& pair : changes.gone) {
+        friends_of_.remove(pair.low, pair.high);
+        friends_of_.remove(pair.high, pair.low);
+    }
+    for (const auto& friendship : changes.put) {
+        friends_of_.add(friendship.people.low, friendship.people.high);
+        friends_of_.add(friendship.people.high, friendship.people.low);
+    }
+    friendships_.apply(changes);
+}
+
+void People::apply(const Changes<Block>& changes) {
+    for (const auto& who : changes.gone) {
+        blocked_by_.remove(who.by, who.whom);
+    }
+    for (const auto& block : changes.put) {
+        blocked_by_.add(block.who.by, block.who.whom);
+    }
+    blocks_.apply(changes);
+}
+
 bool People::exists(const LandOwner& owner) const {
     if (const auto* group = std::get_if<GroupId>(&owner)) {
         return groups_.contains(*group);
@@ -79,7 +109,8 @@ void People::apply(const PeopleChanges& changes) {
         devices_of_[device.person].push_back(device.device);
     }
     devices_.apply(changes.devices);
-    friendships_.apply(changes.friendships);
+    apply(changes.friendships);
+    apply(changes.blocks);
     for (const auto id : changes.groups.gone) {
         forget_people_of(id);
     }

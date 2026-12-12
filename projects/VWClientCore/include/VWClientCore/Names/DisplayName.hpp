@@ -10,8 +10,8 @@ class DisplayName {
 public:
     static constexpr std::string_view kNobody = "Visitor";
 
-    /// Makes what someone typed fit to send, as a server lets nobody in whose name
-    /// is empty or too long. Never cuts a character in half. `typed` is UTF-8.
+    /// Makes what someone typed fit to send, as a server lets nobody in whose name is
+    /// empty, too long or no PlainText.
     [[nodiscard]] static std::string from(std::string_view typed);
 };
 

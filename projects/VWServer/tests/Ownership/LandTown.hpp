@@ -22,6 +22,9 @@ struct Heard {
     std::vector<land::OwnGroup> own_groups;
     std::optional<packets::VWLandRightsPacket> rights;
     std::vector<AreaId> refusals;
+    land::OwnFriends friends;
+    std::map<PersonId, land::FriendPresence> presences;
+    std::size_t friend_packets = 0;
 
     void operator()(const packets::VWLandAnswerPacket& answer) {
         answers.insert_or_assign(answer.request(), answer);
@@ -40,6 +43,14 @@ struct Heard {
     void operator()(const packets::VWLandRightsPacket& all) { rights = all; }
     void operator()(const packets::VWEntryRefusedPacket& refused) {
         refusals.push_back(refused.area());
+    }
+    void operator()(const packets::VWFriendsPacket& all) {
+        ++friend_packets;
+        friends = all.all();
+    }
+    void operator()(const packets::VWFriendPresencePacket& packet) {
+        ++friend_packets;
+        presences[packet.person()] = packet.presence();
     }
     void operator()(const auto&) {}
 };
@@ -89,7 +100,7 @@ protected:
                                   const DeviceKey& device) {
         auto person = desk_->arrive(peer, key, device, "Peer");
         if (person) {
-            sessions_.join(peer, "Peer", kSpawn, now_);
+            sessions_.join(peer, "Peer", kSpawn, now_).set_person(*person);
             step();
         }
         return person;
@@ -104,6 +115,7 @@ protected:
             auto orders = desk_->step(transport_, sessions_, ground_, now_);
             std::ranges::move(orders.end_visits, std::back_inserter(all.end_visits));
             std::ranges::move(orders.put_out, std::back_inserter(all.put_out));
+            std::ranges::move(orders.stored, std::back_inserter(all.stored));
         }
         return all;
     }

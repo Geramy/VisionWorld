@@ -60,10 +60,10 @@ TEST_F(PermissionResolverTest, ARemovedFriendLosesTheRightsOfFriends) {
     make_friends(kAnn, kBob);
     give(parcel_, OwnersFriends{}, kBuild);
     EXPECT_TRUE(ask(kBob, Action::Build));
-    ASSERT_EQ(run(people_rules_.unfriend(kAnn, kBob)), std::nullopt);
+    ASSERT_EQ(run(friend_rules_.unfriend(kAnn, kBob)), std::nullopt);
     EXPECT_FALSE(ask(kBob, Action::Build));
 
-    ASSERT_EQ(run(people_rules_.befriend(kBob, kAnn)), std::nullopt);
+    ASSERT_EQ(run(friend_rules_.befriend(kBob, kAnn)), std::nullopt);
     EXPECT_FALSE(ask(kBob, Action::Build)) << "asking is not enough";
 }
 

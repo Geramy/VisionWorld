@@ -28,18 +28,18 @@ wire::WorldPosition beside(const wire::WorldPosition& person, const wire::WorldP
 bool TravelDesk::can_answer(const PlayerSession& traveller,
                             const packets::VWTravelRequestPacket& request,
                             const SessionTable& sessions, const LandStore& land,
-                            TimePoint now) const {
+                            const TravelPermits& permits, TimePoint now) const {
     if (now < traveller.may_travel_at()) {
         return true;
     }
-    const auto goal = goal_of(traveller, request, sessions);
+    const auto goal = goal_of(traveller, request, sessions, permits);
     return !goal || StandingPlace::is_known(land, *goal, traveller);
 }
 
 packets::VWTravelAnswerPacket TravelDesk::answer(PlayerSession& traveller,
                                                  const packets::VWTravelRequestPacket& request,
                                                  const SessionTable& sessions, LandStore& land,
-                                                 const StandingPlace::MayEnter& may_enter,
+                                                 const TravelPermits& permits,
                                                  TimePoint now) const {
     const auto reply = [&](TravelResult result) {
         return packets::VWTravelAnswerPacket{request.request(), result,
@@ -51,13 +51,14 @@ packets::VWTravelAnswerPacket TravelDesk::answer(PlayerSession& traveller,
     }
     traveller.wait_to_travel_until(now + rules_.time_between_refused_travels);
 
-    const auto goal = goal_of(traveller, request, sessions);
+    const auto goal = goal_of(traveller, request, sessions, permits);
     if (!goal) {
         return reply(TravelResult::PersonNotHere);
     }
-    const auto place = StandingPlace{land, sessions, may_enter}.near(*goal, traveller);
+    const auto place = StandingPlace{land, sessions, permits.may_enter}.near(*goal, traveller);
     if (!place) {
-        return reply(may_enter(*goal) ? TravelResult::NowhereToStand : TravelResult::NotAllowed);
+        return reply(permits.may_enter(*goal) ? TravelResult::NowhereToStand
+                                              : TravelResult::NotAllowed);
     }
     traveller.put_at(*place, request.last_sequence(), now);
     traveller.wait_to_travel_until(now + rules_.time_between_travels);
@@ -74,7 +75,7 @@ void TravelDesk::put_out(PlayerSession& who, const std::optional<wire::WorldPosi
 
 std::optional<wire::WorldPosition> TravelDesk::goal_of(
     const PlayerSession& traveller, const packets::VWTravelRequestPacket& request,
-    const SessionTable& sessions) const {
+    const SessionTable& sessions, const TravelPermits& permits) const {
     if (!request.person()) {
         return request.place();
     }
@@ -88,7 +89,8 @@ std::optional<wire::WorldPosition> TravelDesk::goal_of(
     const auto& theirs = found->second.avatar();
     // Nobody is found by trying numbers, only where one could see them anyway.
     if (length(offset_between(mine.position(), theirs.position())) >
-        rules_.view_distance_metres) {
+            rules_.view_distance_metres &&
+        !permits.may_visit(found->second)) {
         return std::nullopt;
     }
     return beside(theirs.position(), mine.position(),

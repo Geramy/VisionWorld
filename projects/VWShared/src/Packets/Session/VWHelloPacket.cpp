@@ -2,6 +2,7 @@
 
 #include <VWSchemas/session/Hello_generated.h>
 #include <VWShared/Packets/Core/TablePayload.hpp>
+#include <VWShared/Text/PlainText.hpp>
 
 #include <utility>
 
@@ -16,11 +17,12 @@ std::optional<VWHelloPacket> VWHelloPacket::do_parse(ByteView payload) {
         return std::nullopt;
     }
 
-    const auto* name = hello->table().display_name();
-    if (name->size() == 0 || name->size() > kMaxNameBytes) {
+    auto name = hello->table().display_name()->str();
+    if (name.empty() || name.size() > kMaxNameBytes ||
+        PlainText::from(name, PlainText::Lines::One) != name) {
         return std::nullopt;
     }
-    return VWHelloPacket{hello->table().protocol_version(), name->str()};
+    return VWHelloPacket{hello->table().protocol_version(), std::move(name)};
 }
 
 void VWHelloPacket::do_write(ByteBuffer& out) const {

@@ -4,6 +4,7 @@
 enum MenuPages {
     static let all: [MenuPage] = [
         .people,
+        .friends,
         .settings,
         .moving,
     ]

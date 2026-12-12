@@ -22,11 +22,28 @@ PeopleCommands::Result PeopleCommands::done(Outcome<PeopleChanges> outcome) cons
 }
 
 PeopleCommands::Result PeopleCommands::befriend(PersonId other) const {
-    return done(people_.befriend(base_.by, other));
+    return done(friends_.befriend(base_.by, other));
 }
 
 PeopleCommands::Result PeopleCommands::unfriend(PersonId other) const {
-    return done(people_.unfriend(base_.by, other));
+    return done(friends_.unfriend(base_.by, other));
+}
+
+PeopleCommands::Result PeopleCommands::block(PersonId other, const std::string& known_as) const {
+    return done(friends_.block(base_.by, other, known_as));
+}
+
+PeopleCommands::Result PeopleCommands::unblock(PersonId other) const {
+    return done(friends_.unblock(base_.by, other));
+}
+
+PeopleCommands::Result PeopleCommands::open_to(PersonId other,
+                                               const std::optional<Openness>& openness) const {
+    return done(friends_.open_to(base_.by, other, openness));
+}
+
+PeopleCommands::Result PeopleCommands::open_to_all(Openness openness) const {
+    return done(friends_.open_to_all(base_.by, openness));
 }
 
 PeopleCommands::Result PeopleCommands::found_group(const std::string& name) const {

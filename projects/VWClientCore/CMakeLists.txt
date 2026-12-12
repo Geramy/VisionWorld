@@ -54,6 +54,8 @@ add_library(VWClientCore
     src/Options/TravelOptions.cpp
     src/Net/ServerAddress.cpp
     src/Net/TroubleWatch.cpp
+    src/Friends/FriendWords.cpp
+    src/Friends/KnownFriends.cpp
     src/Ownership/KnownLand.cpp
     src/Ownership/LandWords.cpp
     src/Timing/FrameTally.cpp
@@ -132,6 +134,10 @@ if(VW_BUILD_TESTS)
         tests/Net/ServerAddressTest.cpp
         tests/Net/SocketVisitorTest.cpp
         tests/Net/TroubleWatchTest.cpp
+        tests/Friends/FriendWordsTest.cpp
+        tests/Friends/FriendsErrandTest.cpp
+        tests/Friends/FriendsLinkTest.cpp
+        tests/Friends/KnownFriendsTest.cpp
         tests/Ownership/KnownLandTest.cpp
         tests/Ownership/LandLinkTest.cpp
         tests/Ownership/LandWordsTest.cpp

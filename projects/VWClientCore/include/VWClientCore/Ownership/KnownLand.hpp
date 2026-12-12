@@ -4,6 +4,7 @@
 #include <VWShared/Land/CityPlan.hpp>
 #include <VWShared/Land/OwnArea.hpp>
 #include <VWShared/Land/OwnGroup.hpp>
+#include <VWShared/Packets/Friends/VWFriendRequestPacket.hpp>
 #include <VWShared/Packets/Groups/VWGroupRequestPacket.hpp>
 #include <VWShared/Packets/Groups/VWOwnGroupsPacket.hpp>
 #include <VWShared/Packets/Land/VWCityPacket.hpp>
@@ -52,6 +53,9 @@ public:
     /// Whom to name in a request. Empty for guests and for those out of sight.
     [[nodiscard]] std::optional<PersonId> person_of(PlayerId player) const;
 
+    /// The player and everyone in sight. Guests have an empty id.
+    [[nodiscard]] const std::map<PlayerId, PersonId>& people() const { return people_; }
+
     /// All land of the player and their groups, in the whole world. Never null. A change
     /// brings a new list, so one that was taken stays as it is.
     [[nodiscard]] const Areas& own_land() const { return own_land_; }
@@ -84,6 +88,9 @@ public:
     [[nodiscard]] packets::VWGroupRequestPacket request_for(land::GroupRequest deed) {
         return {++request_count_, std::move(deed)};
     }
+    [[nodiscard]] packets::VWFriendRequestPacket request_for(land::FriendRequest deed) {
+        return {++request_count_, std::move(deed)};
+    }
     /// The same for a question about the land at a place, which must be valid.
     [[nodiscard]] packets::VWLandQuestionPacket request_for(const wire::WorldPosition& place) {
         return {++request_count_, land::CityPlace::containing(place),
@@ -97,6 +104,18 @@ public:
     /// The answers that came since the last call.
     [[nodiscard]] std::vector<packets::VWLandAnswerPacket> take_answers() {
         return std::exchange(answers_, {});
+    }
+    /// Only those to these `requests`. The others wait for whoever asked for them.
+    [[nodiscard]] std::vector<packets::VWLandAnswerPacket> take_answers_to(const auto& requests) {
+        std::vector<packets::VWLandAnswerPacket> taken;
+        std::erase_if(answers_, [&](const packets::VWLandAnswerPacket& answer) {
+            const auto is_wanted = requests.contains(answer.request());
+            if (is_wanted) {
+                taken.push_back(answer);
+            }
+            return is_wanted;
+        });
+        return taken;
     }
 
 private:

@@ -4,6 +4,7 @@
 #include <VWLand/Office/Asker.hpp>
 #include <VWLand/Office/LandOffice.hpp>
 #include <VWLand/Office/PeopleCommands.hpp>
+#include <VWShared/Friends/FriendRequest.hpp>
 #include <VWShared/Land/GroupRequest.hpp>
 #include <VWShared/Land/LandRequest.hpp>
 
@@ -22,10 +23,9 @@ public:
     LandDeeds(Office& office, const land::Asker& by, land::Time now)
         : office_(office), by_(by), now_(now) {}
 
-    [[nodiscard]] Result carry_out(const land::LandRequest& deed) {
-        return std::visit(*this, deed);
-    }
-    [[nodiscard]] Result carry_out(const land::GroupRequest& deed) {
+    /// A land::LandRequest, land::GroupRequest or land::FriendRequest.
+    template <typename Request>
+    [[nodiscard]] Result carry_out(const Request& deed) {
         return std::visit(*this, deed);
     }
 
@@ -71,6 +71,23 @@ public:
         return run(&Group::dissolve, dissolve.group);
     }
 
+    Result operator()(const land::AskFriend& ask) { return run(&Group::befriend, ask.person); }
+    Result operator()(const land::EndFriendship& end) {
+        return run(&Group::unfriend, end.person);
+    }
+    Result operator()(const land::BlockPerson& block) {
+        return run(&Group::block, block.person, block.name);
+    }
+    Result operator()(const land::UnblockPerson& unblock) {
+        return run(&Group::unblock, unblock.person);
+    }
+    Result operator()(const land::OpenToFriend& open) {
+        return run(&Group::open_to, open.person, open.openness);
+    }
+    Result operator()(const land::OpenToFriends& open) {
+        return run(&Group::open_to_all, open.openness);
+    }
+
     /// Finds the id of what a deed made among the changes that came of it, or 0.
     using Made = std::uint64_t (*)(const land::LandChanges&);
 
@@ -89,6 +106,7 @@ public:
         }
         return nothing;
     }
+    [[nodiscard]] static Made made_by(const land::FriendRequest&) { return nothing; }
 
 private:
     using Area = land::AreaCommands;

@@ -1,0 +1,25 @@
+namespace vw.wire;
+
+table Friend {
+  person:uint64;
+  name:string (required);
+  /// 0 friends, 1 they asked the player, 2 the player asked them.
+  state:uint8;
+  /// What the player lets this friend see, as in OpenToFriend.
+  openness:uint8;
+}
+
+table Blocked {
+  person:uint64;
+  name:string (required);
+}
+
+table Friends {
+  friends:[Friend] (required);
+  /// Whom the player blocked. Nobody is told who blocked them.
+  blocked:[Blocked] (required);
+  /// What the player lets all other friends see.
+  openness:uint8;
+}
+
+root_type Friends;

@@ -27,6 +27,7 @@ struct LandBooks {
                        .identities = people.identities().undo_of(changes.people.identities),
                        .devices = people.devices().undo_of(changes.people.devices),
                        .friendships = people.friendships().undo_of(changes.people.friendships),
+                       .blocks = people.blocks().undo_of(changes.people.blocks),
                        .groups = people.groups().undo_of(changes.people.groups)};
         undo.access = access.lists().undo_of(changes.access);
         return undo;

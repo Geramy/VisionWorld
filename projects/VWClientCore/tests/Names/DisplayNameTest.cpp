@@ -23,6 +23,21 @@ TEST(DisplayNameTest, NobodyIsNameless) {
     EXPECT_EQ(DisplayName::from(" \n "), DisplayName::kNobody);
 }
 
+TEST(DisplayNameTest, LeavesOutWhatTurnsTheWritingDirection) {
+    EXPECT_EQ(DisplayName::from("Ada\u202E Lovelace"), "Ada Lovelace");
+    EXPECT_EQ(DisplayName::from("\u2067Ada\u2069"), "Ada");
+}
+
+TEST(DisplayNameTest, LeavesOutControlCharacters) {
+    EXPECT_EQ(DisplayName::from("Ad\x07" "a"), "Ada");
+    EXPECT_EQ(DisplayName::from("Ad\xC2\x9B" "a"), "Ada");
+}
+
+TEST(DisplayNameTest, LeavesOutBrokenText) {
+    EXPECT_EQ(DisplayName::from("Ada\xFF"), "Ada");
+    EXPECT_EQ(DisplayName::from("Ada\xE2\x80"), "Ada");
+}
+
 TEST(DisplayNameTest, CutsLongNamesBetweenCharacters) {
     EXPECT_EQ(DisplayName::from(std::string(kMost + 9, 'a')), std::string(kMost, 'a'));
 

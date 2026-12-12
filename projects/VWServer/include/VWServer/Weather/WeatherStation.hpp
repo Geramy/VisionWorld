@@ -1,5 +1,7 @@
 #pragma once
 
+#include <VWServer/World/SessionTable.hpp>
+#include <VWShared/Net/ITransport.hpp>
 #include <VWShared/Packets/Weather/VWCloudWeatherPacket.hpp>
 
 #include <cstdint>
@@ -24,6 +26,17 @@ public:
 
     /// Returns what everyone must be told at this tick, if anything.
     [[nodiscard]] std::optional<packets::VWCloudWeatherPacket> step(std::uint32_t tick);
+
+    /// Tells everyone what `step` returns.
+    template <typename Transport>
+    void tell(net::ITransport<Transport>& transport, const SessionTable& sessions,
+              std::uint32_t tick) {
+        if (const auto change = step(tick)) {
+            for (const auto& [peer, unused] : sessions) {
+                transport.send(peer, *change);
+            }
+        }
+    }
 
     /// What holds now and the changes already announced, for those who join.
     [[nodiscard]] const std::deque<packets::VWCloudWeatherPacket>& forecast() const {

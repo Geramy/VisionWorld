@@ -23,7 +23,7 @@ packet.
 | `Movement` | `0x10`-`0x1F` | Position, hands, scale, flying | yes |
 | `Chat` | `0x20`-`0x2F` | Text messages | |
 | `Voice` | `0x30`-`0x3F` | Live audio, mute state | |
-| `Friends` | `0x40`-`0x4F` | Requests, presence, blocking | |
+| `Friends` | `0x40`-`0x4F` | Requests, presence, blocking | yes |
 | `Groups` | `0x50`-`0x5F` | Groups, roles, states, countries | yes |
 | `Meetings` | `0x60`-`0x6F` | Rooms, seats, invites, leader controls | |
 | `Land` | `0x70`-`0x7F` | Cities, parcels, requests to terraform, land rights | yes |

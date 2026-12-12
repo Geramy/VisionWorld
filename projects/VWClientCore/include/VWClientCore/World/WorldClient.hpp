@@ -1,9 +1,9 @@
 #pragma once
 
-#include <VWClientCore/Ownership/KnownLand.hpp>
 #include <VWClientCore/Timing/ServerClock.hpp>
 #include <VWClientCore/Weather/ReceivedWeather.hpp>
 #include <VWClientCore/World/AwaitedTravel.hpp>
+#include <VWClientCore/World/KnownCommunity.hpp>
 #include <VWClientCore/World/OtherPlayers.hpp>
 #include <VWClientCore/World/OwnMovement.hpp>
 #include <VWShared/Core/Protocol.hpp>
@@ -121,12 +121,12 @@ public:
         return std::exchange(overview_, std::nullopt);
     }
 
-    /// Who owns land, as far as the server told.
-    [[nodiscard]] const KnownLand& known_land() const { return known_land_; }
-    [[nodiscard]] KnownLand& known_land() { return known_land_; }
+    [[nodiscard]] const KnownCommunity& known() const { return known_; }
+    [[nodiscard]] const KnownLand& known_land() const { return known_.land; }
+    [[nodiscard]] KnownLand& known_land() { return known_.land; }
     /// Asks for a change, or about a place. Returns the number of the answer in known_land().
     std::uint32_t ask_land(const auto& wish) {
-        const auto packet = known_land_.request_for(wish);
+        const auto packet = known_.land.request_for(wish);
         transport_.send(server_, packet);
         return packet.request();
     }
@@ -146,16 +146,16 @@ public:
 
 private:
     template <typename Packet>
-        requires std::invocable<KnownLand&, const Packet&>
+        requires std::invocable<KnownCommunity&, const Packet&>
     void handle(const Packet& packet) {
-        known_land_(packet);
+        known_(packet);
     }
 
     void handle(const packets::VWWelcomePacket& welcome) {
         player_ = welcome.player();
         tick_rate_hz_ = welcome.tick_rate_hz();
         own_.emplace(welcome.spawn());
-        known_land_(welcome);
+        known_(welcome);
     }
 
     void handle(const packets::VWTravelAnswerPacket& answer) {
@@ -166,7 +166,7 @@ private:
 
     void handle(const packets::VWPlayerJoinedPacket& packet) {
         others_.joined(packet.player(), packet.display_name());
-        known_land_(packet);
+        known_(packet);
     }
 
     void handle(const packets::VWVersionRefusedPacket& packet) {
@@ -175,7 +175,7 @@ private:
 
     void handle(const packets::VWPlayerLeftPacket& packet) {
         others_.left(packet.player());
-        known_land_(packet);
+        known_(packet);
     }
 
     void handle(const packets::VWTerrainChunkPacket& packet) {
@@ -233,7 +233,7 @@ private:
     AwaitedTravel travel_;
     std::optional<std::uint32_t> other_version_;
     OtherPlayers others_;
-    KnownLand known_land_;
+    KnownCommunity known_;
     TerrainMap land_;
     std::uint64_t land_change_count_ = 0;
     std::uint32_t repeated_land_count_ = 0;

@@ -121,7 +121,7 @@ permission to track hands, which the headset asks for. `-JumpByHopping NO` and
 The round buttons at the left of the view open the menu at a page, and the same button
 closes it: look at one and pinch. The first, with three lines, opens the first page. A
 button is there when its page is; `SideButtons` names them all. `-ButtonsOnRight YES`
-puts them at the other side, and `-FriendsWaiting 3` shows how a button tells a number.
+puts them at the other side.
 The menu's settings change how moving feels and hide the map. On a game controller the
 left stick walks and the right one turns, and the menu button opens the menu. The simulator has no hands to pinch with, so `-ScriptedWalk YES` plays a walk down
 the hill. With `-LogMotion YES` the app writes to `motion.csv` in its Documents folder,

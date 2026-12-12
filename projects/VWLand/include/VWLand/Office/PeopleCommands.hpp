@@ -1,9 +1,10 @@
 #pragma once
 
 #include <VWLand/Office/Commands.hpp>
+#include <VWLand/People/FriendRules.hpp>
 #include <VWLand/People/GroupRules.hpp>
-#include <VWLand/People/PeopleRules.hpp>
 
+#include <optional>
 #include <string>
 
 namespace vw::land {
@@ -14,10 +15,14 @@ public:
     using Result = Commands::Result;
 
     explicit PeopleCommands(const Commands& base)
-        : base_(base), people_(base.books.people), groups_(base.books.people, base.ids) {}
+        : base_(base), friends_(base.books.people), groups_(base.books.people, base.ids) {}
 
     [[nodiscard]] Result befriend(PersonId other) const;
     [[nodiscard]] Result unfriend(PersonId other) const;
+    [[nodiscard]] Result block(PersonId other, const std::string& known_as) const;
+    [[nodiscard]] Result unblock(PersonId other) const;
+    [[nodiscard]] Result open_to(PersonId other, const std::optional<Openness>& openness) const;
+    [[nodiscard]] Result open_to_all(Openness openness) const;
 
     [[nodiscard]] Result found_group(const std::string& name) const;
     [[nodiscard]] Result invite(GroupId group, PersonId person) const;
@@ -35,7 +40,7 @@ private:
     [[nodiscard]] Result done(Outcome<PeopleChanges> outcome) const;
 
     Commands base_;
-    PeopleRules people_;
+    FriendRules friends_;
     GroupRules groups_;
 };
 

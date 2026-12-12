@@ -26,6 +26,7 @@ private:
     Shelf<Identity> identities_;
     Shelf<Device> devices_;
     Shelf<Friendship> friendships_;
+    Shelf<Block> blocks_;
     Shelf<Group> groups_;
     Shelf<AccessList> access_;
     std::vector<LandEvent> log_;

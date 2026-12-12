@@ -1,8 +1,10 @@
 #pragma once
 
 #include <VWSchemas/movement/Avatars_generated.h>
+#include <VWShared/Core/Ids.hpp>
 
 #include <cstdint>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -19,6 +21,8 @@ struct AvatarSnapshot {
     std::vector<wire::AvatarState> avatars{};
     /// What each of them is called, in the same order.
     std::vector<std::string> names{};
+    /// Those whom the player blocked. They have no names here.
+    std::set<PlayerId> blocked{};
 };
 
 }  // namespace vw::client

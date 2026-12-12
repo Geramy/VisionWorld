@@ -1,0 +1,49 @@
+namespace vw.wire;
+
+/// Asks someone, or agrees when they asked first.
+table AskFriend {
+  person:uint64;
+}
+
+/// Also turns down a request, or takes one back.
+table EndFriendship {
+  person:uint64;
+}
+
+table BlockPerson {
+  person:uint64;
+  /// What the player knows them by. It only ever comes back to the player.
+  name:string (required);
+}
+
+table UnblockPerson {
+  person:uint64;
+}
+
+table OpenToFriend {
+  person:uint64;
+  /// 0 nothing, 1 the city they are in, 2 may also come to them, 255 as for all friends.
+  openness:uint8;
+}
+
+table OpenToFriends {
+  /// The same without 255.
+  openness:uint8;
+}
+
+union FriendDeed {
+  AskFriend,
+  EndFriendship,
+  BlockPerson,
+  UnblockPerson,
+  OpenToFriend,
+  OpenToFriends,
+}
+
+table FriendRequest {
+  /// Comes back in the LandAnswer. It shares one count with the requests about land.
+  request:uint32;
+  deed:FriendDeed (required);
+}
+
+root_type FriendRequest;

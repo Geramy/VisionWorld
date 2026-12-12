@@ -71,6 +71,7 @@ void AvatarMotion::advance(float seconds) {
         const auto* before = find(older, avatar.player_id());
         show(before != nullptr ? *before : avatar, avatar, progress,
              i < newer.names.size() ? newer.names[i] : std::string{});
+        poses_.back().is_blocked = newer.blocked.contains(PlayerId{avatar.player_id()});
     }
     walk(seconds);
 }

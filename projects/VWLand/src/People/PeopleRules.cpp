@@ -39,9 +39,12 @@ Outcome<PeopleChanges> PeopleRules::remove(PersonId person) const {
             changes.identities.gone.push_back(identity.proof);
         }
     });
-    people_.friendships().for_each([&](const Friendship& friendship) {
-        if (friendship.people.includes(person)) {
-            changes.friendships.gone.push_back(friendship.people);
+    for (const auto other : people_.friends_of(person)) {
+        changes.friendships.gone.push_back(FriendPair::of(person, other));
+    }
+    people_.blocks().for_each([&](const Block& block) {
+        if (block.who.by == person || block.who.whom == person) {
+            changes.blocks.gone.push_back(block.who);
         }
     });
     people_.groups().for_each([&](const Group& group) {
@@ -73,32 +76,6 @@ Outcome<PeopleChanges> PeopleRules::suspend(PersonId person, const std::optional
     auto changed = *known;
     changed.suspended = term;
     return with(changed);
-}
-
-Outcome<PeopleChanges> PeopleRules::befriend(PersonId by, PersonId other) const {
-    if (by == other || !people_.people().contains(by) || !people_.people().contains(other)) {
-        return Refusal::NoSuchPerson;
-    }
-    const auto people = FriendPair::of(by, other);
-    const auto* known = people_.friendships().find(people);
-    if (known != nullptr && (known->is_accepted || known->asked_by == by)) {
-        return Refusal::AlreadyMember;
-    }
-    PeopleChanges changes;
-    changes.friendships.put.push_back({.people = people,
-                                       .asked_by = known == nullptr ? by : other,
-                                       .is_accepted = known != nullptr});
-    return changes;
-}
-
-Outcome<PeopleChanges> PeopleRules::unfriend(PersonId by, PersonId other) const {
-    const auto people = FriendPair::of(by, other);
-    if (!people_.friendships().contains(people)) {
-        return Refusal::NotMember;
-    }
-    PeopleChanges changes;
-    changes.friendships.gone.push_back(people);
-    return changes;
 }
 
 }  // namespace vw::land

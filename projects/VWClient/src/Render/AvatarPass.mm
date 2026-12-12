@@ -59,7 +59,7 @@ void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& gro
     for (const auto& pose : poses) {
         const auto avatar = place_on_land(pose, ground);
         placed_.push_back({avatar, simd_distance(avatar.position, eye) / avatar.scale, pose.name,
-                           pose.player});
+                           pose.player, pose.is_blocked});
     }
     std::ranges::sort(placed_, {}, &PlacedAvatar::metres);
     placed_.resize(std::min(placed_.size(), kMaxAvatars));

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWServer/Community/CommunityDesk.hpp>
 #include <VWServer/Interest/AvatarUpdates.hpp>
 #include <VWServer/Land/LandStore.hpp>
 #include <VWServer/Land/LandStreamer.hpp>
@@ -46,7 +47,8 @@ public:
           land_streamer_(rules, land_),
           travel_desk_(rules),
           weather_(rules.weather, rules.tick_rate_hz),
-          ownership_(std::move(store), rules.ownership, rules.spawn) {
+          ownership_(std::move(store), rules.ownership, rules.spawn),
+          community_(ownership_, rules) {
         const auto& spot = rules.spawn.local();
         rules_.spawn = {rules.spawn.sector_x(), rules.spawn.sector_z(),
                         wire::Vec3{spot.x(), land_.height_at(rules.spawn), spot.z()}};
@@ -64,19 +66,20 @@ public:
         }
         remove_silent(now);
         travels_.answer_ready(transport_, travel_desk_, sessions_, land_,
-                              [this](PeerId peer) { return gate_for(peer); }, now);
+                              [this](PeerId peer, const PlayerSession& traveller) {
+                                  return TravelPermits{gate_for(peer),
+                                                       community_.welcome_for(traveller)};
+                              }, now);
         ticks_.advance(now);
         avatar_updates_.send_all(sessions_, ticks_.now(), [this](PeerId peer, const auto& packet) {
             transport_.send(peer, packet);
         });
         presence_news_.tell(transport_, avatar_updates_.grid(), sessions_);
         land_streamer_.stream(transport_, sessions_);
-        carry_out(ownership_.step(transport_, sessions_, land_, now), now);
-        if (const auto change = weather_.step(ticks_.now())) {
-            for (const auto& [peer, unused] : sessions_) {
-                transport_.send(peer, *change);
-            }
-        }
+        const auto orders = ownership_.step(transport_, sessions_, land_, now);
+        carry_out(orders, now);
+        community_.step(transport_, sessions_, orders);
+        weather_.tell(transport_, sessions_, ticks_.now());
     }
 
     [[nodiscard]] std::size_t player_count() const { return sessions_.size(); }
@@ -95,24 +98,18 @@ private:
         meet_arrivals(now);
     }
 
-    void meet_arrivals(TimePoint now) {
-        for (const auto peer : transport_.take_arrived()) {
-            meet(peer, now);
-        }
-    }
-
-    void meet(PeerId peer, TimePoint now) {
-        for (const auto unwanted : doorkeeper_.arrived(peer, transport_.origin_of(peer), now)) {
+    /// Returns false for someone who may not stay.
+    bool meet_arrivals(TimePoint now, std::optional<PeerId> speaker = std::nullopt) {
+        for (const auto unwanted : doorkeeper_.meet(transport_, now, speaker)) {
             end_visit(unwanted);
         }
+        return speaker && doorkeeper_.knows(*speaker);
     }
 
     /// An honest app sends one good proof at most, so anything else ends the visit. That
     /// also keeps it at one check for each connection.
     void handle(PeerId from, const packets::VWPersonProofPacket& packet, TimePoint now) {
-        meet_arrivals(now);
-        meet(from, now);
-        if (!doorkeeper_.knows(from)) {
+        if (!meet_arrivals(now, from)) {
             return;
         }
         if (doorkeeper_.awaits_proof(from) && transport_.vouches_for(from, packet.proof())) {
@@ -123,9 +120,7 @@ private:
     }
 
     void handle(PeerId from, const packets::VWHelloPacket& hello, TimePoint now) {
-        meet_arrivals(now);
-        meet(from, now);
-        if (!doorkeeper_.knows(from) || sessions_.find(from) != nullptr) {
+        if (!meet_arrivals(now, from) || sessions_.find(from) != nullptr) {
             return;
         }
         if (hello.protocol_version() != kProtocolVersion) {
@@ -154,11 +149,10 @@ private:
     }
 
     void handle(PeerId from, const packets::VWMovePacket& packet, TimePoint now) {
-        auto* session = sessions_.find(from);
+        auto* session = sessions_.hear(from, now);
         if (session == nullptr) {
             return;
         }
-        session->heard_at(now);
         const auto& move = packet.move();
         const auto budget = move_validator_.budget_after(*session, move, now);
         if (budget &&
@@ -170,15 +164,13 @@ private:
     }
 
     void handle(PeerId from, const packets::VWTravelRequestPacket& request, TimePoint now) {
-        if (auto* session = sessions_.find(from)) {
-            session->heard_at(now);
+        if (sessions_.hear(from, now) != nullptr) {
             travels_.put(from, request);
         }
     }
 
     void handle(PeerId from, const packets::VWLandOverviewRequestPacket& question, TimePoint now) {
-        if (auto* session = sessions_.find(from)) {
-            session->heard_at(now);
+        if (auto* session = sessions_.hear(from, now)) {
             land_streamer_.ask(*session, question);
         }
     }
@@ -188,14 +180,10 @@ private:
         return [this, peer](const auto& at) { return ownership_.may_enter(peer, at, land_); };
     }
 
-    template <typename Packet>
-        requires requires(const Packet& packet) { packet.request(); }
-    void handle(PeerId from, const Packet& packet, TimePoint now) {
-        if (auto* session = sessions_.find(from)) {
-            session->heard_at(now);
-            if (const auto answer = ownership_.ask(from, packet, now)) {
-                transport_.send(from, *answer);
-            }
+    /// Anything else is for the community.
+    void handle(PeerId from, const auto& packet, TimePoint now) {
+        if (const auto* session = sessions_.hear(from, now)) {
+            community_.hear(transport_, *session, packet, sessions_, now);
         }
     }
 
@@ -219,6 +207,7 @@ private:
     void forget(PeerId peer) {
         sessions_.leave(peer);
         ownership_.left(peer);
+        community_.left(peer);
         doorkeeper_.left(peer);
     }
 
@@ -244,6 +233,7 @@ private:
     WaitingTravels travels_;
     WeatherStation weather_;
     OwnershipDesk<Store> ownership_;
+    CommunityDesk<Store> community_;
     SessionTable sessions_;
 };
 

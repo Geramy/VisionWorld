@@ -12,12 +12,13 @@ void PeopleLoader::load(land::PeopleChanges& all) {
     load_identities(all.identities);
     load_devices(all.devices);
     load_friendships(all.friendships);
+    load_blocks(all.blocks);
     load_groups(all.groups);
 }
 
 void PeopleLoader::load_people(land::Changes<land::Person>& all) {
     const auto rows =
-        connection_.run("SELECT person, is_suspended, suspended_until, version, name FROM people");
+        connection_.run("SELECT person, is_suspended, suspended_until, version, name, openness FROM people");
     all.put.reserve(static_cast<std::size_t>(rows.size()));
     for (int i = 0; i < rows.size(); ++i) {
         land::Person person{.id = rows.id<PersonId>(i, 0), .name = rows.text(i, 4), .suspended = {}};
@@ -25,6 +26,7 @@ void PeopleLoader::load_people(land::Changes<land::Person>& all) {
             person.suspended = LandFormat::term_of(
                 rows.is_null(i, 2) ? std::nullopt : std::optional{rows.integer(i, 2)});
         }
+        person.openness = rows.id<land::Openness>(i, 5);
         all.put.push_back(person);
         versions_.people.know(person.id, rows.integer(i, 3));
     }
@@ -50,14 +52,26 @@ void PeopleLoader::load_devices(land::Changes<land::Device>& all) {
 
 void PeopleLoader::load_friendships(land::Changes<land::Friendship>& all) {
     const auto rows =
-        connection_.run("SELECT low, high, asked_by, is_accepted, version FROM friendships");
+        connection_.run("SELECT low, high, asked_by, is_accepted, version, low_shows, "
+                        "high_shows FROM friendships");
     all.put.reserve(static_cast<std::size_t>(rows.size()));
     for (int i = 0; i < rows.size(); ++i) {
         const land::FriendPair pair{.low = rows.id<PersonId>(i, 0), .high = rows.id<PersonId>(i, 1)};
         all.put.push_back({.people = pair,
                            .asked_by = rows.id<PersonId>(i, 2),
-                           .is_accepted = rows.boolean(i, 3)});
+                           .is_accepted = rows.boolean(i, 3),
+                           .low_shows = rows.optional_id<land::Openness>(i, 5),
+                           .high_shows = rows.optional_id<land::Openness>(i, 6)});
         versions_.friendships.know(pair, rows.integer(i, 4));
+    }
+}
+
+void PeopleLoader::load_blocks(land::Changes<land::Block>& all) {
+    const auto rows = connection_.run("SELECT person, blocked, name FROM blocks");
+    all.put.reserve(static_cast<std::size_t>(rows.size()));
+    for (int i = 0; i < rows.size(); ++i) {
+        all.put.push_back({.who = {.by = rows.id<PersonId>(i, 0), .whom = rows.id<PersonId>(i, 1)},
+                           .name = rows.text(i, 2)});
     }
 }
 

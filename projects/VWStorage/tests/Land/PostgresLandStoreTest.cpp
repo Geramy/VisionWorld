@@ -59,6 +59,12 @@ TEST_F(PostgresLandStoreTest, ARestartKeepsEverything) {
     ASSERT_TRUE(world.ask(kAnn, &AreaCommands::ban, parcel, kCat, Term{}));
     ASSERT_TRUE(world.ask(kBob, &AreaCommands::transfer, second, group));
     ASSERT_TRUE(world.ask(kAnn, &PeopleCommands::befriend, kBob));
+    ASSERT_TRUE(world.ask(kBob, &PeopleCommands::befriend, kAnn));
+    ASSERT_TRUE(world.ask(kBob, &PeopleCommands::open_to, kAnn, std::optional{Openness::City}));
+    ASSERT_TRUE(world.ask(kAnn, &PeopleCommands::open_to_all, Openness::Visits));
+    ASSERT_TRUE(world.ask(kAnn, &PeopleCommands::block, kCat, "C'at"));
+    ASSERT_TRUE(world.ask(kBob, &PeopleCommands::block, kCat, "Cat"));
+    ASSERT_TRUE(world.ask(kBob, &PeopleCommands::unblock, kCat));
     const auto state = world.ask(kAnn, &RegionCommands::found, city, "State");
     ASSERT_TRUE(state);
     ASSERT_TRUE(world.ask(kAnn, &RegionCommands::invite, state->regions.put.front().id,
@@ -73,12 +79,17 @@ TEST_F(PostgresLandStoreTest, ARestartKeepsEverything) {
     expect_same(before.people.identities(), after.people.identities());
     expect_same(before.people.devices(), after.people.devices());
     expect_same(before.people.friendships(), after.people.friendships());
+    expect_same(before.people.blocks(), after.people.blocks());
     expect_same(before.people.groups(), after.people.groups());
     expect_same(before.regions.regions(), after.regions.regions());
     for (const auto area : {city, second, parcel}) {
         EXPECT_EQ(before.access.of(area), after.access.of(area));
     }
     EXPECT_EQ(after.people.person_with(key), kAnn);
+    EXPECT_EQ(after.people.openness_of(kBob, kAnn), Openness::City);
+    EXPECT_EQ(after.people.openness_of(kAnn, kBob), Openness::Visits);
+    EXPECT_TRUE(after.people.has_blocked(kAnn, kCat));
+    EXPECT_FALSE(after.people.has_blocked(kBob, kCat));
 }
 
 TEST_F(PostgresLandStoreTest, WhatIsTakenAwayStaysAway) {
@@ -95,6 +106,7 @@ TEST_F(PostgresLandStoreTest, WhatIsTakenAwayStaysAway) {
     ASSERT_TRUE(world.ask(kAnn, &AreaCommands::transfer, bobs, kBob));
     ASSERT_TRUE(world.ask(kAnn, &PeopleCommands::befriend, kBob));
     ASSERT_TRUE(world.ask(kAnn, &PeopleCommands::found_group, "Short"));
+    ASSERT_TRUE(world.ask(kBob, &PeopleCommands::block, kAnn, "Ann"));
     ASSERT_TRUE(world.operate(&OperatorCommands::remove, kAnn));
 
     LandWorld again{address(), 1};
@@ -105,6 +117,7 @@ TEST_F(PostgresLandStoreTest, WhatIsTakenAwayStaysAway) {
     EXPECT_FALSE(again.books().people.exists(kAnn));
     EXPECT_EQ(again.books().people.friendships().size(), 0U);
     EXPECT_EQ(again.books().people.groups().size(), 0U);
+    EXPECT_EQ(again.books().people.blocks().size(), 0U);
     EXPECT_NE(again.claim(kBob, {1, 0}), AreaId{}) << "and work goes on";
 }
 

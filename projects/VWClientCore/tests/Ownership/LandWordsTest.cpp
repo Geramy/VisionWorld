@@ -9,7 +9,7 @@ namespace vw::client {
 namespace {
 
 TEST(LandWordsTest, EveryRefusalHasASentenceOfItsOwn) {
-    constexpr auto kCount = static_cast<std::uint8_t>(land::Refusal::TooOften) + 1U;
+    constexpr auto kCount = static_cast<std::uint8_t>(land::Refusal::YouBlocked) + 1U;
     std::set<std::string_view> sentences;
     for (std::uint8_t i = 0; i <= kCount; ++i) {
         sentences.insert(in_words(land::Refusal{i}));

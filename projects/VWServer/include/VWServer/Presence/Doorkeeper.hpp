@@ -5,6 +5,7 @@
 #include <VWShared/Core/Ids.hpp>
 #include <VWShared/Core/PersonKey.hpp>
 #include <VWShared/Core/TickClock.hpp>
+#include <VWShared/Net/ITransport.hpp>
 
 #include <cstddef>
 #include <map>
@@ -30,6 +31,23 @@ public:
     /// nothing when they are known already.
     [[nodiscard]] std::vector<PeerId> arrived(PeerId peer, const std::string& origin,
                                               TimePoint now);
+
+    /// The same for everyone who connected since the last call, and for `speaker`, who may
+    /// speak before they are announced.
+    template <typename Transport>
+    [[nodiscard]] std::vector<PeerId> meet(net::ITransport<Transport>& transport, TimePoint now,
+                                           std::optional<PeerId> speaker = std::nullopt) {
+        auto newcomers = transport.take_arrived();
+        if (speaker) {
+            newcomers.push_back(*speaker);
+        }
+        std::vector<PeerId> unwanted;
+        for (const auto peer : newcomers) {
+            const auto more = arrived(peer, transport.origin_of(peer), now);
+            unwanted.insert(unwanted.end(), more.begin(), more.end());
+        }
+        return unwanted;
+    }
 
     [[nodiscard]] bool knows(PeerId peer) const { return visitors_.contains(peer); }
 

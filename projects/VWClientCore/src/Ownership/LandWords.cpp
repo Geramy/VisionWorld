@@ -79,6 +79,8 @@ std::string_view in_words(land::Refusal refusal) {
             return "New people arrive here, so this city stays free for everyone.";
         case Refusal::TooOften:
             return "Please wait a moment before you try again.";
+        case Refusal::YouBlocked:
+            return "You blocked this person. Unblock them first.";
     }
     return "That did not work.";
 }

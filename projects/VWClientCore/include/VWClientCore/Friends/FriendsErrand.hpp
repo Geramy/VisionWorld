@@ -1,0 +1,64 @@
+#pragma once
+
+#include <VWClientCore/Friends/FriendsLink.hpp>
+#include <VWClientCore/World/WorldClient.hpp>
+
+#include <cstdint>
+#include <memory>
+#include <set>
+
+namespace vw::client {
+
+/// The network thread's end of a `FriendsLink`, for one visit.
+class FriendsErrand {
+public:
+    /// `link` must outlive this. What was wanted while there was no connection would come
+    /// as a surprise now, so it is forgotten.
+    explicit FriendsErrand(FriendsLink& link) : link_(link) {
+        show({});
+        static_cast<void>(link_.take_wishes());
+    }
+
+    /// Call it after the client has received.
+    template <typename Transport>
+    void run(WorldClient<Transport>& client) {
+        if (!client.is_joined()) {
+            return;
+        }
+        for (const auto& deed : link_.take_wishes()) {
+            asked_.insert(client.ask_land(deed));
+        }
+        for (const auto& answer : client.known_land().take_answers_to(asked_)) {
+            hear(answer);
+        }
+        const auto& friends = client.known().friends;
+        const auto& people = client.known_land().people();
+        if (friends.change_count() != shown_changes_ || people != shown_people_) {
+            shown_changes_ = friends.change_count();
+            shown_people_ = people;
+            show({.friends = friends,
+                  .people = people,
+                  .is_guest = !client.known_land().person_of(client.player())});
+        }
+    }
+
+private:
+    void hear(const packets::VWLandAnswerPacket& answer) {
+        asked_.erase(answer.request());
+        if (answer.refusal()) {
+            link_.refuse(*answer.refusal());
+        }
+    }
+
+    void show(FriendsView view) {
+        std::erase_if(view.people, [](const auto& one) { return one.second == PersonId{}; });
+        link_.show(std::make_shared<const FriendsView>(std::move(view)));
+    }
+
+    FriendsLink& link_;
+    std::set<std::uint32_t> asked_;
+    std::uint64_t shown_changes_ = 0;
+    std::map<PlayerId, PersonId> shown_people_;
+};
+
+}  // namespace vw::client

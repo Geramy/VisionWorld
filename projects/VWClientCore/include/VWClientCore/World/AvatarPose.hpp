@@ -18,8 +18,10 @@ struct AvatarPose {
     float metres_per_second = 0.0F;
     /// How far through two steps they are, in radians.
     float stride = 0.0F;
-    /// Empty while nobody has said what they are called.
+    /// Empty while nobody has said what they are called, and for someone blocked.
     std::string name{};
+    /// By this player.
+    bool is_blocked = false;
 };
 
 }  // namespace vw::client

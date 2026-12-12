@@ -21,7 +21,7 @@ protected:
     }
 
     packets::VWTravelAnswerPacket ask(const VWTravelRequestPacket& request) {
-        return desk_.answer(ada_, request, sessions_, land_, may_enter_, now_);
+        return desk_.answer(ada_, request, sessions_, land_, {may_enter_, may_visit_}, now_);
     }
     packets::VWTravelAnswerPacket ask_for(const wire::WorldPosition& place) {
         return ask(VWTravelRequestPacket::to_place(1, 0, place));
@@ -58,6 +58,7 @@ protected:
 
     WorldRules rules_;
     StandingPlace::MayEnter may_enter_ = [](const auto&) { return true; };
+    TravelPermits::MayVisit may_visit_ = [](const auto&) { return false; };
     LandGenerator generator_{rules_.land_seed, rules_.spawn};
     LandStore land_{generator_};
     TravelDesk desk_{rules_};
@@ -134,6 +135,15 @@ TEST_F(TravelDeskTest, FindsNobodyWhoCouldNotBeSeen) {
     now_ += 1s;
     EXPECT_EQ(ask(VWTravelRequestPacket::to_person(1, 0, ada_.player())).result(),
               TravelResult::PersonNotHere) << "not to themselves";
+}
+
+TEST_F(TravelDeskTest, GoesAnyDistanceToSomeoneWhoLetsThem) {
+    const auto flat = find([](float height, float slope) { return height > 5 && slope < 0.1F; });
+    const auto& grace = sessions_.join(PeerId{2}, "Grace", flat, now_);
+    may_visit_ = [&](const PlayerSession& host) { return host.player() == grace.player(); };
+    const auto answer = ask(VWTravelRequestPacket::to_person(1, 0, grace.player()));
+    ASSERT_EQ(answer.result(), TravelResult::Granted);
+    EXPECT_LE(flat_distance(answer.position(), flat), 10.0F);
 }
 
 TEST_F(TravelDeskTest, MovesAboutTheOldPlaceNoLongerCount) {

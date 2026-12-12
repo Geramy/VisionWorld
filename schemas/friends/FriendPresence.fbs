@@ -1,0 +1,16 @@
+include "common/Land.fbs";
+
+namespace vw.wire;
+
+table FriendPresence {
+  person:uint64;
+  is_online:bool;
+  /// The city the friend is in, if they show it.
+  city:CityPlace;
+  /// Empty for a city that nobody owns.
+  city_name:string;
+  /// Whom to name in a TravelRequest to go to the friend. 0 when that is not allowed.
+  player:uint64;
+}
+
+root_type FriendPresence;

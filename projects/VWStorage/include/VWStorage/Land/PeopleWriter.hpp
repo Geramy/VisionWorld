@@ -20,6 +20,7 @@ private:
     void write(const land::Changes<land::Identity>& identities);
     void write(const land::Changes<land::Device>& devices);
     void write(const land::Friendship& friendship);
+    void write(const land::Changes<land::Block>& blocks);
     void write(const land::Group& group);
     void write_members(const land::Group& group);
 

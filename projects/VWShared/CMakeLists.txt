@@ -23,6 +23,9 @@ add_library(VWShared
     src/Net/UdpSocket.cpp
     src/Net/UdpTicket.cpp
     src/Net/WaitingRoom.cpp
+    src/Packets/Friends/VWFriendPresencePacket.cpp
+    src/Packets/Friends/VWFriendRequestPacket.cpp
+    src/Packets/Friends/VWFriendsPacket.cpp
     src/Packets/Groups/VWGroupRequestPacket.cpp
     src/Packets/Groups/VWOwnGroupsPacket.cpp
     src/Packets/Land/LandWire.cpp
@@ -56,6 +59,8 @@ add_library(VWShared
     src/Terrain/TerrainChunk.cpp
     src/Terrain/TerrainChunkId.cpp
     src/Terrain/TerrainMap.cpp
+    src/Text/PlainText.cpp
+    src/Text/Utf8.cpp
     src/Weather/CloudWeather.cpp
 )
 add_library(VW::Shared ALIAS VWShared)
@@ -82,6 +87,9 @@ if(VW_BUILD_TESTS)
         tests/Net/SocketTransportTest.cpp
         tests/Net/WaitingRoomTest.cpp
         tests/Packets/Core/PacketDispatcherTest.cpp
+        tests/Packets/Friends/VWFriendPresencePacketTest.cpp
+        tests/Packets/Friends/VWFriendRequestPacketTest.cpp
+        tests/Packets/Friends/VWFriendsPacketTest.cpp
         tests/Packets/Groups/VWGroupRequestPacketTest.cpp
         tests/Packets/Groups/VWOwnGroupsPacketTest.cpp
         tests/Packets/Land/VWCityPacketTest.cpp
@@ -105,6 +113,8 @@ if(VW_BUILD_TESTS)
         tests/Terrain/OverviewTileIdTest.cpp
         tests/Terrain/TerrainChunkIdTest.cpp
         tests/Terrain/TerrainMapTest.cpp
+        tests/Text/PlainTextTest.cpp
+        tests/Text/Utf8Test.cpp
         tests/Weather/CloudWeatherTest.cpp
     )
     target_link_libraries(VWSharedTests PRIVATE VW::Shared VW::CompilerOptions GTest::gtest_main)

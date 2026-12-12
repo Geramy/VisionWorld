@@ -70,7 +70,18 @@ A city remembers the shape that the natural ground had when it was claimed
 (`City::ground`, `OwnershipRules::ground`). A later world with other hills must leave that
 ground as it is.
 
+## Friends and blocks
+
+They are stored and answered in the same order as changes to land.
+
+- Both must agree. Nobody can ask a stranger: only people in view, or in the same group.
+- Friends see whether someone is in the world. Where they are, and whether one may come to
+  them, is each person's own choice, for all friends and for one. At first it is neither.
+- A block ends the friendship. The blocked person can tell it neither from an answer nor from
+  the time that it takes: to them it looks as if the friendship ended, or as if their
+  request waits.
+
 ## Not there yet
 
-Selling, limits on heights, friends, making new roles, and states and countries exist in
+Selling, limits on heights, making new roles, and states and countries exist in
 the rules, but no packet asks for them. The app cannot read back whom land lets in.

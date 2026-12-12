@@ -90,6 +90,19 @@ TEST_F(WorldVisitTest, ReportsTheOthersWithoutThePlayer) {
     EXPECT_FALSE(visit_.receive());
 }
 
+TEST_F(WorldVisitTest, SomeoneBlockedHasNoName) {
+    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn, PersonId{11}});
+    server_.send(kVisitor, packets::VWPlayerJoinedPacket{PlayerId{2}, "Grace", PersonId{12}});
+    server_.send(kVisitor, packets::VWFriendsPacket{{.friends = {},
+                                                     .blocked = {{PersonId{12}, "Grace"}},
+                                                     .openness = land::Openness::Nothing}});
+    server_.send(kVisitor, packets::VWAvatarsPacket{5, {{2, 0, kSpawn, {}, 0, 1}}});
+    const auto snapshot = visit_.receive();
+    ASSERT_TRUE(snapshot);
+    EXPECT_EQ(snapshot->names, std::vector<std::string>{""});
+    EXPECT_EQ(snapshot->blocked, std::set{PlayerId{2}});
+}
+
 TEST_F(WorldVisitTest, StandsOnTheServersLand) {
     server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
     static_cast<void>(visit_.receive());

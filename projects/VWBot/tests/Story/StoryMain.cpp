@@ -1,3 +1,4 @@
+#include <VWBot/Friends/FriendStory.hpp>
 #include <VWBot/Ownership/LandStory.hpp>
 
 #include <VWClientCore/Net/SocketVisitor.hpp>
@@ -6,8 +7,13 @@
 #include <chrono>
 #include <cstdio>
 #include <exception>
+#include <functional>
+#include <map>
 #include <span>
+#include <stdexcept>
+#include <string>
 #include <thread>
+#include <vector>
 
 namespace {
 
@@ -25,9 +31,32 @@ struct Player {
     vw::client::WorldClient<Transport> client;
 };
 
+using Problems = std::vector<std::string>;
+
+/// Throws std::invalid_argument for a part that no story has.
+template <typename LetTimePass>
+Problems play(const std::string& part, Player& ann, Player& bob, const LetTimePass& pass) {
+    vw::bot::LandStory<Transport> land{ann.client, bob.client, {.city = {0, 1}}, pass};
+    vw::bot::FriendStory<Transport> friends{ann.client, bob.client, pass};
+    const std::map<std::string, std::function<Problems()>> parts{
+        {"build", [&] { return land.build(); }},
+        {"verify", [&] { return land.verify(); }},
+        {"befriend", [&] { return friends.build(); }},
+        {"verify-friends", [&] { return friends.verify(); }},
+        {"part", [&] { return friends.part(); }},
+        {"verify-parted", [&] { return friends.verify_parted(); }},
+    };
+    const auto found = parts.find(part);
+    if (found == parts.end()) {
+        throw std::invalid_argument("--part must name a part of a story");
+    }
+    return found->second();
+}
+
 }  // namespace
 
-/// Plays Ann and Bob against a TrustingServerMain: `--port N --part build` or `verify`.
+/// Plays Ann and Bob against a TrustingServerMain: `--port N --part build`,
+/// or another part of a story.
 /// Returns 0 when all is as it should be.
 int main(int argc, char** argv) {
     try {
@@ -48,9 +77,7 @@ int main(int argc, char** argv) {
         for (int i = 0; i < 250 && !(ann.client.is_joined() && bob.client.is_joined()); ++i) {
             pass();
         }
-        vw::bot::LandStory<Transport> story{ann.client, bob.client, {.city = {0, 1}}, pass};
-        const auto problems =
-            line.text("part", "build") == "build" ? story.build() : story.verify();
+        const auto problems = play(line.text("part", "build"), ann, bob, pass);
         for (const auto& problem : problems) {
             std::printf("%s\n", problem.c_str());
         }

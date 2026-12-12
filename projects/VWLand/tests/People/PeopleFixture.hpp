@@ -2,6 +2,7 @@
 
 #include "../Areas/LandFixture.hpp"
 
+#include <VWLand/People/FriendRules.hpp>
 #include <VWLand/People/GroupRules.hpp>
 #include <VWLand/People/PeopleRules.hpp>
 
@@ -29,8 +30,8 @@ protected:
     }
 
     void make_friends(PersonId one, PersonId other) {
-        EXPECT_EQ(run(people_rules_.befriend(one, other)), std::nullopt);
-        EXPECT_EQ(run(people_rules_.befriend(other, one)), std::nullopt);
+        EXPECT_EQ(run(friend_rules_.befriend(one, other)), std::nullopt);
+        EXPECT_EQ(run(friend_rules_.befriend(other, one)), std::nullopt);
     }
 
     GroupId found_group(PersonId head) {
@@ -52,6 +53,7 @@ protected:
 
     People people_;
     PeopleRules people_rules_{people_};
+    FriendRules friend_rules_{people_};
     GroupRules group_rules_{people_, ids_};
 };
 

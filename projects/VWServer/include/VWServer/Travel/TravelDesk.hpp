@@ -2,6 +2,7 @@
 
 #include <VWServer/Land/LandStore.hpp>
 #include <VWServer/Travel/StandingPlace.hpp>
+#include <VWServer/Travel/TravelPermits.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWServer/World/WorldRules.hpp>
 #include <VWShared/Packets/Movement/VWTravelAnswerPacket.hpp>
@@ -22,12 +23,12 @@ public:
     [[nodiscard]] bool can_answer(const PlayerSession& traveller,
                                   const packets::VWTravelRequestPacket& request,
                                   const SessionTable& sessions, const LandStore& land,
-                                  TimePoint now) const;
+                                  const TravelPermits& permits, TimePoint now) const;
 
     /// Moves the player when the answer is yes.
     [[nodiscard]] packets::VWTravelAnswerPacket answer(
         PlayerSession& traveller, const packets::VWTravelRequestPacket& request,
-        const SessionTable& sessions, LandStore& land, const StandingPlace::MayEnter& may_enter,
+        const SessionTable& sessions, LandStore& land, const TravelPermits& permits,
         TimePoint now) const;
 
     /// Brings someone to the nearest place from `way_out` where they can stand, or else to
@@ -40,7 +41,7 @@ private:
     /// Where the player asks to be. Empty when the person is not here.
     [[nodiscard]] std::optional<wire::WorldPosition> goal_of(
         const PlayerSession& traveller, const packets::VWTravelRequestPacket& request,
-        const SessionTable& sessions) const;
+        const SessionTable& sessions, const TravelPermits& permits) const;
 
     /// The one place to ask the land whether this player may enter, bans included.
     [[nodiscard]] static bool may_enter(const PlayerSession& traveller,

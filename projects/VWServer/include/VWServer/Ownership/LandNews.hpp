@@ -14,6 +14,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 namespace vw::server {
 
@@ -23,14 +24,14 @@ class LandNews {
 public:
     explicit LandNews(const land::LandBooks& books) : plans_(books) {}
 
-    void note(const land::LandChanges& changes, const land::LandBooks& books) {
+    /// Something was stored. Empty when nobody knows what changed.
+    void note(const std::optional<land::LandChanges>& changes, const land::LandBooks& books) {
         ++change_count_;
-        plans_.note(changes, books);
-    }
-    /// Nobody knows what changed.
-    void start_over(const land::LandBooks& books) {
-        ++change_count_;
-        plans_.start_over(books);
+        if (changes) {
+            plans_.note(*changes, books);
+        } else {
+            plans_.start_over(books);
+        }
     }
 
     template <typename Transport>

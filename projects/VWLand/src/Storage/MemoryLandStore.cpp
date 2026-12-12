@@ -12,6 +12,7 @@ std::optional<LandChanges> MemoryLandStore::do_load(std::uint16_t server) const 
                   .identities = identities_.everything(),
                   .devices = devices_.everything(),
                   .friendships = friendships_.everything(),
+                  .blocks = blocks_.everything(),
                   .groups = groups_.everything()};
     all.access = access_.everything();
     const auto last_id = last_ids_.find(server);
@@ -27,6 +28,7 @@ Saving MemoryLandStore::do_save(const LandChanges& changes) {
     identities_.apply(changes.people.identities);
     devices_.apply(changes.people.devices);
     friendships_.apply(changes.people.friendships);
+    blocks_.apply(changes.people.blocks);
     groups_.apply(changes.people.groups);
     access_.apply(changes.access);
     log_.insert(log_.end(), changes.log.begin(), changes.log.end());

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <VWClientCore/World/WorldClient.hpp>
+#include <VWBot/Story/Storyteller.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Land/GroupRequest.hpp>
 #include <VWShared/Land/LandRequest.hpp>
@@ -8,7 +8,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
-#include <functional>
 #include <optional>
 #include <string>
 #include <utility>
@@ -31,10 +30,9 @@ public:
         std::chrono::milliseconds time_between_travels{5'000};
     };
 
-    /// `let_time_pass` takes a short step in the world, and returns how long it was.
     LandStory(Client& ann, Client& bob, const Scene& scene,
-              std::function<std::chrono::milliseconds()> let_time_pass)
-        : ann_(ann), bob_(bob), scene_(scene), let_time_pass_(std::move(let_time_pass)) {}
+              typename Storyteller<Transport>::LetTimePass let_time_pass)
+        : ann_(ann), bob_(bob), scene_(scene), story_(std::move(let_time_pass)) {}
 
     /// Returns what went wrong.
     [[nodiscard]] std::vector<std::string> build() {
@@ -50,7 +48,7 @@ public:
         ask(ann_, land::GiveArea{.area = AreaId{clubs}, .to = GroupId{club}}, "give to the group");
         ask(ann_, land::GiveRight{.area = AreaId{closed}, .to = land::Everyone{}, .grant = {}},
             "close a parcel");
-        return std::exchange(problems_, {});
+        return story_.take_problems();
     }
 
     /// Returns what is not as `build` left it.
@@ -84,13 +82,12 @@ public:
         expect("Bob hears why", [&] { return bob_.known_land().take_closed_land().has_value(); });
         travel(ann_, kBesideClosed);
         expect_border(ann_, "Ann enters her closed parcel", true);
-        return std::exchange(problems_, {});
+        return story_.take_problems();
     }
 
 private:
     static constexpr const char* kCity = "Story";
     static constexpr const char* kClub = "Readers";
-    static constexpr std::chrono::seconds kPatience{10};
 
     /// The lowest corners of three parcels of 64 m. Two lie at the edge of the city, as land
     /// that nobody could reach cannot be given away.
@@ -108,7 +105,7 @@ private:
     static constexpr Spot kBesideClosed{16 * 16.0F - 12.0F, 24 * 16.0F + 32.0F};
 
     [[nodiscard]] static PersonId id_of(const Client& client) {
-        return client.known_land().person_of(client.player()).value_or(PersonId{});
+        return Storyteller<Transport>::person_of(client);
     }
 
     std::uint64_t split(std::uint64_t city, const land::Tile& corner) {
@@ -118,24 +115,9 @@ private:
                    "split");
     }
 
-    /// Returns the id of what was made, if anything.
     template <typename Deed>
     std::uint64_t ask(Client& who, const Deed& deed, const std::string& what) {
-        const auto request = who.ask_land(deed);
-        std::optional<packets::VWLandAnswerPacket> answer;
-        expect(what + " is answered", [&] {
-            for (const auto& one : who.known_land().take_answers()) {
-                if (one.request() == request) {
-                    answer = one;
-                }
-            }
-            return answer.has_value();
-        });
-        if (answer && answer->refusal()) {
-            problems_.push_back(what + " was refused for reason " +
-                                std::to_string(static_cast<int>(*answer->refusal())));
-        }
-        return answer ? answer->made() : 0;
+        return story_.ask(who, deed, what);
     }
 
     [[nodiscard]] bool owns(const Client& who, const land::Tile& tile) const {
@@ -159,7 +141,7 @@ private:
             return answer.has_value();
         });
         if (answer && answer->result() != packets::TravelResult::Granted) {
-            problems_.push_back("cannot stand in the city, for reason " +
+            story_.complain("cannot stand in the city, for reason " +
                                 std::to_string(static_cast<int>(answer->result())));
         }
     }
@@ -168,7 +150,7 @@ private:
     void expect_border(Client& who, const std::string& what, bool gets_in) {
         const auto step = [&](float metres) {
             who.move_by({metres, 0.0F, 0.0F}, 1.0F / 30.0F, ++clock_ms_);
-            return let_time_pass_();
+            return story_.let_time_pass();
         };
         for (float way = 0.0F; way < 20.0F; way += kStepMetres) {
             static_cast<void>(step(kStepMetres));
@@ -179,26 +161,19 @@ private:
         }
         const auto tile = land::Tile::containing(who.own()->position());
         if ((tile.x >= kClosed.x) != gets_in) {
-            problems_.push_back(what + ": it ended in column " + std::to_string(tile.x));
+            story_.complain(what + ": it ended in column " + std::to_string(tile.x));
         }
     }
 
     template <typename Condition>
     void expect(const std::string& what, Condition&& holds) {
-        for (auto waited = std::chrono::milliseconds{}; !holds();) {
-            if (waited > kPatience) {
-                problems_.push_back("not so: " + what);
-                return;
-            }
-            waited += let_time_pass_();
-        }
+        story_.expect(what, holds);
     }
 
     Client& ann_;
     Client& bob_;
     Scene scene_;
-    std::function<std::chrono::milliseconds()> let_time_pass_;
-    std::vector<std::string> problems_;
+    Storyteller<Transport> story_;
     std::uint32_t clock_ms_ = 0;
 };
 

@@ -65,6 +65,8 @@ enum class Refusal : std::uint8_t {
     KeptForAll,
     /// Wait a moment before asking again.
     TooOften,
+    /// The one who asks blocked this person, and has to end that first.
+    YouBlocked,
 };
 
 }  // namespace vw::land

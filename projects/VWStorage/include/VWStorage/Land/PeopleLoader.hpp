@@ -20,6 +20,7 @@ private:
     void load_identities(land::Changes<land::Identity>& all);
     void load_devices(land::Changes<land::Device>& all);
     void load_friendships(land::Changes<land::Friendship>& all);
+    void load_blocks(land::Changes<land::Block>& all);
     void load_groups(land::Changes<land::Group>& all);
 
     Connection& connection_;

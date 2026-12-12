@@ -89,7 +89,7 @@ public:
                 static_cast<void>(facts_.post({*number, packet->facts()}));
             }
         }
-        for (const auto& packet : known.take_answers()) {
+        for (const auto& packet : known.take_answers_to(asked_)) {
             if (const auto number = number_of(packet.request())) {
                 static_cast<void>(answers_.post({*number, packet.refusal(), packet.made()}));
             }

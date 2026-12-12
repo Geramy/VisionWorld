@@ -41,7 +41,7 @@ private:
     struct Group {
         const PersonModel* model;
         std::size_t level;
-        /// Too close to the viewer to be solid.
+        /// Too close to the viewer to be solid, or blocked.
         bool is_fading;
         std::vector<std::size_t> people;
         NSUInteger first = 0;
@@ -67,6 +67,8 @@ private:
     PersonalSpace space_{PersonalSpace::Size::Normal};
     std::vector<Crowd::Person> people_;
     std::vector<const PersonModel*> models_;
+    /// How solid each of them is, from 0 to 1.
+    std::vector<float> presences_;
     std::vector<Group> groups_;
     double shown_at_ = 0.0;
 };

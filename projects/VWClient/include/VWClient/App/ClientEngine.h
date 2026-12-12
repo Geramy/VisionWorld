@@ -6,6 +6,7 @@
 #import <simd/simd.h>
 
 #import <VWClient/App/OptionPage.h>
+#import <VWClient/Friends/Friends.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -21,6 +22,9 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 /// Measures how high the player's eyes are, as soon as they keep still for a second, and
 /// brings them level with their avatar's. Each visit begins with that. Any thread may ask.
 - (void)setMyHeight;
+
+/// What others read above the head of somebody who typed this as their name.
++ (NSString*)nameOthersSeeFor:(NSString*)typed NS_SWIFT_NAME(nameOthersSee(for:));
 
 /// Adds a line to the start-up log. Any thread may call it.
 + (void)log:(NSString*)line;
@@ -43,6 +47,9 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 @property(readonly) BOOL isConnected;
 @property(readonly) NSInteger othersNearby;
 
+/// Friends, as they are now. Any thread may ask.
+@property(readonly) VWFriends* friends;
+
 /// The names of all pages of the menu, as some have a button at the side of the view. Set it
 /// before the world opens.
 - (void)setMenuPages:(NSArray<NSString*>*)pages;
@@ -57,6 +64,9 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 
 /// Hangs them in the world, if the player still wants them. Main thread only.
 - (void)showOptions:(nullable CGImageRef)picture page:(VWOptionPage*)page;
+
+/// Puts the numbers on the buttons that open pages. Ask a few times a second.
+- (void)countWhatWaits;
 
 /// While the menu is open the player does not walk.
 @property BOOL isMenuOpen;

@@ -19,6 +19,7 @@ add_library(VWClient STATIC
     src/Debug/ScriptedWalk.mm
     src/Debug/SmoothnessLog.mm
     src/Debug/StartupLog.mm
+    src/Friends/Friends.mm
     src/Hud/ButtonPictures.mm
     src/Hud/FlatSpaces.mm
     src/Hud/HoldRingPass.mm

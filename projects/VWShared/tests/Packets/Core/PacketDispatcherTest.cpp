@@ -16,6 +16,7 @@ public:
     void operator()(const VWTravelRequestPacket&) { seen = "travel"; }
     void operator()(const VWLandRequestPacket&) { seen = "land"; }
     void operator()(const VWGroupRequestPacket&) { seen = "group"; }
+    void operator()(const VWFriendRequestPacket&) { seen = "friend"; }
     void operator()(const VWLandQuestionPacket&) { seen = "question"; }
     void operator()(const VWMovePacket& packet) { seen = "move " + std::to_string(packet.move().sequence()); }
 

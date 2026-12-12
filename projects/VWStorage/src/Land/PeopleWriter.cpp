@@ -20,6 +20,7 @@ void PeopleWriter::write(const land::PeopleChanges& changes) {
     for (const auto& friendship : changes.friendships.put) {
         write(friendship);
     }
+    write(changes.blocks);
     for (const auto id : changes.groups.gone) {
         rows_.remove(versions_.groups, id,
                      "DELETE FROM groups WHERE group_id = $1 AND version = $2", Parameters{id});
@@ -36,13 +37,14 @@ void PeopleWriter::write(const land::PeopleChanges& changes) {
 
 void PeopleWriter::write(const land::Person& person) {
     rows_.put(versions_.people, person.id,
-              "INSERT INTO people (person, is_suspended, suspended_until, name) "
-              "VALUES ($1, $2, $3, $4) RETURNING version",
+              "INSERT INTO people (person, is_suspended, suspended_until, name, openness) "
+              "VALUES ($1, $2, $3, $4, $5) RETURNING version",
               "UPDATE people SET is_suspended = $2, suspended_until = $3, name = $4, "
-              "version = version + 1 WHERE person = $1 AND version = $5 RETURNING version",
+              "openness = $5, version = version + 1 "
+              "WHERE person = $1 AND version = $6 RETURNING version",
               Parameters{person.id, person.suspended.has_value(),
                          LandFormat::column_of(person.suspended.value_or(land::Term{})),
-                         person.name});
+                         person.name, person.openness});
 }
 
 void PeopleWriter::write(const land::Changes<land::Identity>& identities) {
@@ -71,13 +73,25 @@ void PeopleWriter::write(const land::Changes<land::Device>& devices) {
 
 void PeopleWriter::write(const land::Friendship& friendship) {
     rows_.put(versions_.friendships, friendship.people,
-              "INSERT INTO friendships (low, high, asked_by, is_accepted) "
-              "VALUES ($1, $2, $3, $4) RETURNING version",
-              "UPDATE friendships SET asked_by = $3, is_accepted = $4, "
-              "version = nextval('friendship_versions') "
-              "WHERE low = $1 AND high = $2 AND version = $5 RETURNING version",
+              "INSERT INTO friendships (low, high, asked_by, is_accepted, low_shows, high_shows) "
+              "VALUES ($1, $2, $3, $4, $5, $6) RETURNING version",
+              "UPDATE friendships SET asked_by = $3, is_accepted = $4, low_shows = $5, "
+              "high_shows = $6, version = nextval('friendship_versions') "
+              "WHERE low = $1 AND high = $2 AND version = $7 RETURNING version",
               Parameters{friendship.people.low, friendship.people.high, friendship.asked_by,
-                         friendship.is_accepted});
+                         friendship.is_accepted, friendship.low_shows, friendship.high_shows});
+}
+
+void PeopleWriter::write(const land::Changes<land::Block>& blocks) {
+    for (const auto& who : blocks.gone) {
+        connection_.run("DELETE FROM blocks WHERE person = $1 AND blocked = $2",
+                        Parameters{who.by, who.whom});
+    }
+    for (const auto& block : blocks.put) {
+        connection_.run("INSERT INTO blocks (person, blocked, name) VALUES ($1, $2, $3) "
+                        "ON CONFLICT (person, blocked) DO UPDATE SET name = excluded.name",
+                        Parameters{block.who.by, block.who.whom, block.name});
+    }
 }
 
 void PeopleWriter::write(const land::Group& group) {

@@ -109,6 +109,7 @@ void run() {
                       .identities = {},
                       .devices = {},
                       .friendships = {},
+                      .blocks = {},
                       .groups = {}});
     }
     const RegionMap regions;

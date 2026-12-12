@@ -45,6 +45,8 @@ public:
 
         std::vector<PeerId> end_visits;
         std::vector<Move> put_out;
+        /// What was stored. Empty when nobody knows what changed.
+        std::vector<std::optional<land::LandChanges>> stored;
     };
 
     /// Throws std::runtime_error when the store does not tell what there is. Nobody can
@@ -72,7 +74,7 @@ public:
 
     void left(PeerId peer) { visitors_.erase(peer); }
 
-    /// Takes a VWLandRequestPacket or a VWGroupRequestPacket. Empty when the answer comes
+    /// Takes a packet with a land::LandRequest, GroupRequest or FriendRequest. Empty when the answer comes
     /// later, from `step`.
     template <typename Request>
     [[nodiscard]] std::optional<packets::VWLandAnswerPacket> ask(PeerId peer, const Request& packet,
@@ -134,7 +136,7 @@ public:
     [[nodiscard]] Orders step(net::ITransport<Transport>& transport, const SessionTable& sessions,
                               LandStore& ground, TimePoint now) {
         Orders orders;
-        settle(transport);
+        settle(transport, orders);
         ++step_;
         for (const auto& [peer, area] : std::exchange(refused_, {})) {
             if (const auto found = visitors_.find(peer); found != visitors_.end()) {
@@ -168,7 +170,7 @@ private:
         const auto* claim = std::get_if<land::ClaimCity>(&deed);
         return claim != nullptr && claim->place == kept_for_all_;
     }
-    [[nodiscard]] static bool wants_what_is_kept(const land::GroupRequest&) { return false; }
+    [[nodiscard]] static bool wants_what_is_kept(const auto&) { return false; }
 
     [[nodiscard]] BorderGuard guard_for(const LandVisitor& visitor) const {
         return {records_.office().permissions(), visitor.person, records_.real_time()};
@@ -184,13 +186,10 @@ private:
     }
 
     template <typename Transport>
-    void settle(net::ITransport<Transport>& transport) {
+    void settle(net::ITransport<Transport>& transport, Orders& orders) {
         for (const auto& [ticket, outcome] : records_.office().settle()) {
-            if (outcome) {
-                news_.note(*outcome, books());
-            } else {
-                news_.start_over(books());
-            }
+            orders.stored.push_back(outcome ? std::optional{*outcome} : std::nullopt);
+            news_.note(orders.stored.back(), books());
             if (const auto answer = waiting_.take(ticket, outcome)) {
                 transport.send(answer->to, answer->packet);
             }

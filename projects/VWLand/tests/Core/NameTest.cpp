@@ -24,5 +24,11 @@ TEST(NameTest, RefusesWhatADatabaseWouldNotTake) {
     }
 }
 
+TEST(NameTest, RefusesWhatWouldChangeTheTextAroundIt) {
+    EXPECT_FALSE(is_name("Ann\u202E"));
+    EXPECT_FALSE(is_name("\u3164"));
+    EXPECT_FALSE(is_name(" Ann"));
+}
+
 }  // namespace
 }  // namespace vw::land

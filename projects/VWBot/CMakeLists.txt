@@ -22,6 +22,7 @@ if(VW_BUILD_TESTS)
         tests/Crowd/BotReportTest.cpp
         tests/Crowd/BotTest.cpp
         tests/Crowd/ElbowRoomTest.cpp
+        tests/Friends/FriendStoryTest.cpp
         tests/Land/LandCheckTest.cpp
         tests/Ownership/LandStoryTest.cpp
     )
@@ -32,6 +33,6 @@ if(VW_BUILD_TESTS)
     # Believes everyone, so it must never be installed.
     add_executable(vw_trusting_server tests/Ownership/TrustingServerMain.cpp)
     target_link_libraries(vw_trusting_server PRIVATE VW::Server VW::CompilerOptions)
-    add_executable(vw_land_story tests/Ownership/LandStoryMain.cpp)
-    target_link_libraries(vw_land_story PRIVATE VW::Bot VW::CompilerOptions)
+    add_executable(vw_story tests/Story/StoryMain.cpp)
+    target_link_libraries(vw_story PRIVATE VW::Bot VW::CompilerOptions)
 endif()

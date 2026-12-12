@@ -9,6 +9,7 @@ struct EntranceHome: View {
     @Environment(\.openImmersiveSpace) private var openImmersiveSpace
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("DisplayName") private var displayName = ""
+    @FocusState private var isNaming: Bool
 
     private var shouldEnter: Bool { entrance.entersByItself && scenePhase == .active && isInUse }
 
@@ -27,9 +28,14 @@ struct EntranceHome: View {
                     .textContentType(.nickname)
                     .autocorrectionDisabled()
                     .submitLabel(.done)
+                    .focused($isNaming)
+                    .onChange(of: isNaming, initial: true) { _, isTyping in
+                        if !isTyping { showTheNameOthersSee() }
+                    }
                     .frame(maxWidth: 360)
                     .disabled(entrance.stage != .outside)
                 Button {
+                    showTheNameOthersSee()
                     Task { await entrance.enter(openImmersiveSpace) }
                 } label: {
                     Text("Enter")
@@ -59,5 +65,11 @@ struct EntranceHome: View {
                 try? await Task.sleep(for: .seconds(2))
             }
         }
+    }
+
+    /// Not while they type, as the space before the next word would go.
+    private func showTheNameOthersSee() {
+        guard !displayName.isEmpty else { return }
+        displayName = VWClientEngine.nameOthersSee(for: displayName)
     }
 }

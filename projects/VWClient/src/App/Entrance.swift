@@ -60,6 +60,7 @@ final class Entrance {
         let isInside = stage == .inside
         windows.tend(isInWorld: isInside, isMenuOpen: menu.isOpen)
         engine.isMenuOpen = menu.isOpen
+        engine.countWhatWaits()
         let trouble = engine.trouble(isInWorld: isInside)
         if let text = engine.takeNotice() {
             notice = Notice(text: text, ends: .now + .seconds(4))

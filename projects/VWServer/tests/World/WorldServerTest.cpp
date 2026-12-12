@@ -49,14 +49,7 @@ public:
     void operator()(const packets::VWTerrainGonePacket& packet) { land.remove(packet.chunk()); }
 
     void operator()(const packets::VWCloudWeatherPacket&) { ++skies; }
-    void operator()(const packets::VWLandOverviewPacket&) {}
-    void operator()(const packets::VWLandAnswerPacket&) {}
-    void operator()(const packets::VWOwnLandPacket&) {}
-    void operator()(const packets::VWCityPacket&) {}
-    void operator()(const packets::VWLandRightsPacket&) {}
-    void operator()(const packets::VWEntryRefusedPacket&) {}
-    void operator()(const packets::VWLandFactsPacket&) {}
-    void operator()(const packets::VWOwnGroupsPacket&) {}
+    void operator()(const auto&) {}
     void operator()(const packets::VWTravelAnswerPacket& packet) { travel = packet.result(); }
 
     PlayerId player{};

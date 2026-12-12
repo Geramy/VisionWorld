@@ -21,6 +21,8 @@ public:
     bool leave(PeerId peer);
 
     [[nodiscard]] PlayerSession* find(PeerId peer);
+    /// The same for someone who just said something.
+    [[nodiscard]] PlayerSession* hear(PeerId peer, TimePoint now);
     [[nodiscard]] std::vector<PeerId> peers_silent_since(TimePoint time) const;
     [[nodiscard]] std::size_t size() const { return sessions_.size(); }
 

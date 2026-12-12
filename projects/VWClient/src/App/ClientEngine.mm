@@ -1,7 +1,9 @@
 #import <VWClient/App/ClientEngine.h>
 
+#include <VWClient/App/AppText.hpp>
 #include <VWClient/App/ServerSetting.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
+#include <VWClient/Friends/FriendsBridge.hpp>
 #include <VWClient/Input/HandReader.hpp>
 #include <VWClient/Menu/MenuLink.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
@@ -48,6 +50,7 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     std::shared_ptr<vw::client::EyeLevel> _eye_level;
     std::shared_ptr<vw::client::SignNews> _sign_news;
     std::shared_ptr<vw::client::TravelLink> _travels;
+    std::shared_ptr<vw::client::FriendsLink> _friends;
     std::shared_ptr<const vw::client::SignPicture> _sign;
     vw::client::TroubleWatch _trouble;
     vw::client::MenuLink _menu;
@@ -64,9 +67,7 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
             vw::avatar::Skeleton::kEyeHeightMetres);
         _sign_news = std::make_shared<vw::client::SignNews>();
         _travels = std::make_shared<vw::client::TravelLink>();
-        // For pictures of the dot, before there is anything to count.
-        const auto waiting = [NSUserDefaults.standardUserDefaults integerForKey:@"FriendsWaiting"];
-        _menu.counts.set("people", static_cast<std::uint32_t>(waiting));
+        _friends = std::make_shared<vw::client::FriendsLink>();
     }
     return self;
 }
@@ -78,6 +79,7 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
             vw::avatar::Skeleton::kEyeHeightMetres);
     const auto sign_news = std::make_shared<vw::client::SignNews>();
     const auto travels = std::make_shared<vw::client::TravelLink>();
+    const auto friends = std::make_shared<vw::client::FriendsLink>();
     const auto options = std::make_shared<vw::client::OptionsLink>();
     vw::client::TravelOptions::add(options->options, [travels](const vw::client::Target& target) {
         // A block would keep a mere reference to the target.
@@ -98,15 +100,16 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     @synchronized(self) {
         _options = options;
         _report = report;
+        _friends = friends;
         _hands = hands;
         _eye_level = eye_level;
         _sign_news = sign_news;
         _travels = travels;
         _sign_news->publish(_sign);
     }
-    NSString* typed = [NSUserDefaults.standardUserDefaults stringForKey:@"DisplayName"];
-    const auto name = vw::client::DisplayName::from(typed != nil ? typed.UTF8String : "");
-    vw::client::WorldConnection connection{_door, name, report, travels};
+    const auto name = vw::client::DisplayName::from(
+            vw::client::text_from([NSUserDefaults.standardUserDefaults stringForKey:@"DisplayName"]));
+    vw::client::WorldConnection connection{_door, name, report, travels, friends};
     return vw::client::FrameLoop{layer,      *hands, *eye_level, connection,
                                  *sign_news, _menu,  *options}
         .run();
@@ -127,6 +130,11 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     @synchronized(self) {
         _eye_level->measure_again();
     }
+}
+
++ (NSString*)nameOthersSeeFor:(NSString*)typed {
+    return vw::client::app_text(
+            vw::client::DisplayName::from(vw::client::text_from(typed)));
 }
 
 + (void)log:(NSString*)line {
@@ -165,6 +173,19 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
 
 - (NSInteger)othersNearby {
     return [self report].others_in_view;
+}
+
+- (VWFriends*)friends {
+    @synchronized(self) {
+        return [[VWFriends alloc] initWithLink:_friends travels:_travels];
+    }
+}
+
+- (void)countWhatWaits {
+    @synchronized(self) {
+        _menu.counts.set("friends",
+                         static_cast<std::uint32_t>(_friends->view()->friends.request_count()));
+    }
 }
 
 - (void)setMenuPages:(NSArray<NSString*>*)pages {

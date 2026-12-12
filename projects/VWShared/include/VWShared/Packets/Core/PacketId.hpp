@@ -22,6 +22,11 @@ enum class PacketId : std::uint8_t {
     TravelRequest = 0x12,
     TravelAnswer = 0x13,
 
+    // Friends
+    FriendRequest = 0x40,
+    Friends = 0x41,
+    FriendPresence = 0x42,
+
     // Groups
     GroupRequest = 0x50,
     OwnGroups = 0x51,

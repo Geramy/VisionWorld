@@ -1,6 +1,9 @@
 #pragma once
 
 #include <VWShared/Packets/Core/PacketDispatcher.hpp>
+#include <VWShared/Packets/Friends/VWFriendPresencePacket.hpp>
+#include <VWShared/Packets/Friends/VWFriendRequestPacket.hpp>
+#include <VWShared/Packets/Friends/VWFriendsPacket.hpp>
 #include <VWShared/Packets/Groups/VWGroupRequestPacket.hpp>
 #include <VWShared/Packets/Groups/VWOwnGroupsPacket.hpp>
 #include <VWShared/Packets/Land/VWCityPacket.hpp>
@@ -35,7 +38,7 @@ using ServerDispatcher = PacketDispatcher<VWPersonProofPacket, VWHelloPacket, VW
                                           VWMovePacket, VWTravelRequestPacket,
                                           VWLandOverviewRequestPacket,
                                           VWLandRequestPacket, VWGroupRequestPacket,
-                                          VWLandQuestionPacket>;
+                                          VWLandQuestionPacket, VWFriendRequestPacket>;
 
 /// What a headset accepts from the server.
 using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacket,
@@ -44,6 +47,7 @@ using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacke
                                           VWLandOverviewPacket, VWCloudWeatherPacket, VWTravelAnswerPacket,
                                           VWLandAnswerPacket, VWOwnLandPacket, VWCityPacket,
                                           VWLandRightsPacket, VWEntryRefusedPacket,
-                                          VWLandFactsPacket, VWOwnGroupsPacket>;
+                                          VWLandFactsPacket, VWOwnGroupsPacket,
+                                          VWFriendsPacket, VWFriendPresencePacket>;
 
 }  // namespace vw::packets

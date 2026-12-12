@@ -69,6 +69,10 @@ struct WorldRules {
     std::size_t new_land_per_tick = 2;
 
     OwnershipRules ownership{};
+
+    /// How many people someone may ask to be friends in a row, and after that one in so long.
+    std::size_t friend_requests_in_a_row = 10;
+    std::chrono::milliseconds time_per_friend_request{60'000};
 };
 
 }  // namespace vw::server

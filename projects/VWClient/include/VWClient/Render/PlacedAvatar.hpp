@@ -14,6 +14,8 @@ struct PlacedAvatar {
     float metres;
     std::string name;
     PlayerId player{};
+    /// By this player, so they are only an outline.
+    bool is_blocked = false;
 };
 
 }  // namespace vw::client

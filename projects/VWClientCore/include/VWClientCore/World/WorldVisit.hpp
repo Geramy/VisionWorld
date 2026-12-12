@@ -47,8 +47,12 @@ public:
         }
         AvatarSnapshot snapshot{number_, client_.newest_tick(), client_.tick_rate_hz(), *start_, {}};
         for (const auto& [player, avatar] : client_.others().in_view()) {
+            const bool is_blocked = client_.known().has_blocked(player);
             snapshot.avatars.push_back(avatar);
-            snapshot.names.push_back(client_.others().name_of(player));
+            snapshot.names.push_back(is_blocked ? "" : client_.others().name_of(player));
+            if (is_blocked) {
+                snapshot.blocked.insert(player);
+            }
         }
         return snapshot;
     }
@@ -113,6 +117,9 @@ public:
     /// Passes on what the player asks about land, and what the server says about it. To be
     /// called after each receive(), with a link whose begin_visit() was called.
     void exchange_land(LandLink& link) { link.exchange_with(client_); }
+
+    /// Lets an errand talk to the server. Call it after receive().
+    void run(auto& errand) { errand.run(client_); }
 
     void leave() { client_.leave(); }
 

@@ -18,6 +18,9 @@ constexpr std::size_t kMaxFaces = 64;
 constexpr std::size_t kLastLevelWithFace = 1;
 constexpr std::size_t kLastLevelWithHands = 1;
 
+/// Enough not to walk into them.
+constexpr auto kBlockedPresence = 0.2F;
+
 constexpr std::size_t kPersonBytes = sizeof(VWPerson) * PeoplePass::kMaxPeople;
 constexpr std::size_t kBoneBytes = sizeof(VWPersonBone) * VWPeopleBones * PeoplePass::kMaxPeople;
 constexpr std::size_t kFaceBytes = sizeof(float) * VWPeopleFaceShapes * kMaxFaces;
@@ -70,6 +73,7 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
     space_ = ComfortSettings::personal_space();
     people_.clear();
     models_.clear();
+    presences_.clear();
     for (const auto& person : people.first(std::min(people.size(), kMaxPeople))) {
         const auto& avatar = person.avatar;
         const auto& model = shelf_.model_of(person.player);
@@ -82,7 +86,9 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
                            .metres_away = metres_to(avatar, eye),
                            .shape = &model.shape()});
         auto& added = people_.back();
-        added.is_in_view = space_.presence_at(added.metres_away) > 0.0F && may_see(bounds, added);
+        const auto presence = space_.presence_at(added.metres_away);
+        presences_.push_back(person.is_blocked ? std::min(presence, kBlockedPresence) : presence);
+        added.is_in_view = presence > 0.0F && may_see(bounds, added);
     }
 }
 
@@ -95,7 +101,7 @@ void PeoplePass::form_groups() {
             continue;
         }
         const auto level = std::min(crowd_.level(i), models_[i]->level_count() - 1);
-        const bool is_fading = space_.presence_at(people_[i].metres_away) < 1.0F;
+        const bool is_fading = presences_[i] < 1.0F;
         auto group = std::ranges::find_if(groups_, [&](const Group& other) {
             return other.model == models_[i] && other.level == level && other.is_fading == is_fading;
         });
@@ -122,7 +128,7 @@ void PeoplePass::write(std::size_t slot) {
             out = {.place = {person.place.feet.x, person.place.feet.y, person.place.feet.z},
                    .first_bone = static_cast<unsigned int>(number * VWPeopleBones),
                    .first_face = static_cast<unsigned int>(std::min(face, kMaxFaces - 1) * VWPeopleFaceShapes),
-                   .presence = space_.presence_at(person.metres_away),
+                   .presence = presences_[index],
                    .dyes = {}};
             models_[index]->dye(shelf_.outfit_of(person.player), out.dyes);
             BoneFrames::write(pose, *person.shape, person.place, group.level <= kLastLevelWithHands,

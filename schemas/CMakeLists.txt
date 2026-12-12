@@ -1,6 +1,9 @@
 vw_add_schemas(VWSchemas
     common/Land.fbs
     common/Space.fbs
+    friends/FriendPresence.fbs
+    friends/FriendRequest.fbs
+    friends/Friends.fbs
     groups/GroupRequest.fbs
     groups/OwnGroups.fbs
     land/City.fbs

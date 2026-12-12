@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWShared/Core/Ids.hpp>
+#include <VWShared/Friends/Openness.hpp>
 #include <VWShared/Land/Term.hpp>
 
 #include <optional>
@@ -21,6 +22,8 @@ struct Person {
     std::string name;
     /// Set to keep everyone else safe. It beats every right, also that of an owner.
     std::optional<Term> suspended;
+    /// What friends may see of them, unless a friendship says otherwise.
+    Openness openness = Openness::Nothing;
 };
 
 }  // namespace vw::land

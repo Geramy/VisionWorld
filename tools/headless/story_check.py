@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Lets two bots own land on a real server, as separate programs over the network.
+"""Lets two bots own land and be friends on a real server, as separate programs over the network.
 
-Usage: land_check.py <vw_trusting_server> <vw_land_story> [<folder with vw_database>]
+Usage: story_check.py <vw_trusting_server> <vw_story> [<folder with vw_database>]
 
-With the folder it also keeps the land in a PostgreSQL that is thrown away afterwards, and
+With the folder it also keeps everything in a PostgreSQL that is thrown away afterwards, and
 checks that it is all there after the server was stopped and after it was killed.
 """
 
@@ -23,10 +23,14 @@ def without_database():
     return {name: value for name, value in os.environ.items() if not name.startswith("VW_DATABASE")}
 
 
-def play(story, server, part):
-    print(f"-- {part}", flush=True)
-    done = subprocess.run([story, "--port", server.port, "--part", part], timeout=120, check=False)
-    return [] if done.returncode == 0 else [f"{part} did not go as it should"]
+def play(story, server, *parts):
+    problems = []
+    for part in parts:
+        print(f"-- {part}", flush=True)
+        done = subprocess.run([story, "--port", server.port, "--part", part], timeout=120, check=False)
+        if done.returncode != 0:
+            problems.append(f"{part} did not go as it should")
+    return problems
 
 
 def refusal_of(program, environment, *arguments):
@@ -38,7 +42,8 @@ def refusal_of(program, environment, *arguments):
 
 def in_memory(program, story):
     with Server(program, "--port", "0", environment=without_database()) as server:
-        problems = play(story, server, "build") + play(story, server, "verify")
+        problems = play(story, server, "build", "verify", "befriend", "verify-friends", "part",
+                        "verify-parted")
     if "NO DATABASE" not in server.output:
         problems.append("the server did not say that it forgets the land")
 
@@ -73,14 +78,14 @@ def in_database(program, story, tools):
                        env=environment, check=True)
 
         with Server(program, "--port", "0", environment=environment) as server:
-            problems = play(story, server, "build") + play(story, server, "verify")
+            problems = play(story, server, "build", "verify", "befriend", "verify-friends")
         print("-- after the server was stopped", flush=True)
         with Server(program, "--port", "0", environment=environment) as server:
-            problems += play(story, server, "verify")
+            problems += play(story, server, "verify", "verify-friends", "part")
             server.process.kill()
         print("-- after the server was killed", flush=True)
         with Server(program, "--port", "0", environment=environment) as server:
-            problems += play(story, server, "verify")
+            problems += play(story, server, "verify", "verify-parted")
         if postgres.password in server.output:
             problems.append("the server printed the password")
     return problems

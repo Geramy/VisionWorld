@@ -32,6 +32,14 @@ PlayerSession* SessionTable::find(PeerId peer) {
     return entry == sessions_.end() ? nullptr : &entry->second;
 }
 
+PlayerSession* SessionTable::hear(PeerId peer, TimePoint now) {
+    auto* session = find(peer);
+    if (session != nullptr) {
+        session->heard_at(now);
+    }
+    return session;
+}
+
 std::vector<PeerId> SessionTable::peers_silent_since(TimePoint time) const {
     std::vector<PeerId> silent;
     for (const auto& [peer, session] : sessions_) {

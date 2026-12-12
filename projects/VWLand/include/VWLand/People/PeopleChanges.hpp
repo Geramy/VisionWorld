@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWLand/Core/Changes.hpp>
+#include <VWLand/People/Block.hpp>
 #include <VWLand/People/Device.hpp>
 #include <VWLand/People/Friendship.hpp>
 #include <VWLand/People/Group.hpp>
@@ -14,6 +15,7 @@ struct PeopleChanges {
     Changes<Identity> identities;
     Changes<Device> devices;
     Changes<Friendship> friendships;
+    Changes<Block> blocks;
     Changes<Group> groups;
 };
 
