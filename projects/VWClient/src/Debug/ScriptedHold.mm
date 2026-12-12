@@ -21,10 +21,10 @@ Ray look_along(const HeadPose& head, float yaw, float down) {
             {-std::sin(yaw) * std::cos(down), -std::sin(down), -std::cos(yaw) * std::cos(down)}};
 }
 
-/// At the nearest person in front who is far enough away to have options.
+/// At the nearest person in front, but nobody who all but touches the player.
 std::optional<Ray> look_at_person(const HeadPose& head, std::span<const AvatarPose> people,
                                   const RoomPlacement& room) {
-    constexpr float kNearestMetres = 3.5F;
+    constexpr float kNearestMetres = 1.0F;
     constexpr float kWidestAngle = 0.45F;
     constexpr float kChestMetres = 1.2F;
     const auto here = room.to_world({.x = head.x, .z = head.z, .yaw = head.yaw});

@@ -6,16 +6,18 @@ struct FriendRow: View {
     let friends: VWFriends
 
     @State private var isOpen = false
+    @State private var isBlocking = false
 
     var body: some View {
         DisclosureGroup(isExpanded: $isOpen) {
             OpennessPicker(
                 title: "They may know", openness: person.openness, hasDefault: true
             ) { friends.open($0, to: person.person) }
-            HStack {
+            HStack(spacing: 16) {
                 Button("Remove friend", role: .destructive) { friends.end(person.person) }
-                BlockButton(person: person, friends: friends)
+                Button("Block", role: .destructive) { isBlocking = true }
             }
+            .asksToBlock(person, in: friends, isPresented: $isBlocking)
         } label: {
             HStack {
                 Circle()
@@ -38,22 +40,18 @@ struct FriendRow: View {
     }
 }
 
-/// Asks first, as it also ends a friendship.
-struct BlockButton: View {
-    let person: VWFriend
-    let friends: VWFriends
-
-    @State private var isAsking = false
-
-    var body: some View {
-        Button("Block", role: .destructive) { isAsking = true }
-            .confirmationDialog("Block \(person.name)?", isPresented: $isAsking) {
-                Button("Block", role: .destructive) {
-                    friends.block(person.person, name: person.name)
-                }
-            } message: {
-                Text("You will no longer see or hear each other's messages. They are not told.")
+extension View {
+    /// Asks first, as it also ends a friendship.
+    func asksToBlock(
+        _ person: VWFriend, in friends: VWFriends, isPresented: Binding<Bool>
+    ) -> some View {
+        confirmationDialog("Block \(person.name)?", isPresented: isPresented) {
+            Button("Block", role: .destructive) {
+                friends.block(person.person, name: person.name)
             }
+        } message: {
+            Text("You will no longer see or hear each other's messages. They are not told.")
+        }
     }
 }
 

@@ -84,10 +84,11 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     const auto on_options = _onOptions;
     const auto on_claim = _onClaim;
     const auto options = vw::client::OptionsHelper::make(
-        travels, {.show_options = [on_options](const vw::client::OptionPage& page) {
-                      on_options(vw::client::make_option_page(page));
-                  },
-                  .ask_for_name = [on_claim] { on_claim(); }});
+        travels, friends,
+        {.show_options = [on_options](const vw::client::OptionPage& page) {
+             on_options(vw::client::make_option_page(page));
+         },
+         .ask_for_name = [on_claim] { on_claim(); }});
     @synchronized(self) {
         _options = options;
         _report = report;

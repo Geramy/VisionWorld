@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Options/OptionsLink.hpp>
+#include <VWClientCore/Friends/FriendDeeds.hpp>
 #include <VWClientCore/World/TravelLink.hpp>
 #include <VWShared/Land/CityPlace.hpp>
 
@@ -12,7 +13,7 @@
 namespace vw::client {
 
 /// Does on the main thread what the player chose in the world during one visit: it sends
-/// them on their way, asks for land, and has the words for how that went.
+/// them on their way, asks for land and for friends, and has the words for how that went.
 class OptionsHelper : public std::enable_shared_from_this<OptionsHelper> {
 public:
     /// What the app shows. Both are called on the main thread.
@@ -23,6 +24,7 @@ public:
     };
 
     [[nodiscard]] static std::shared_ptr<OptionsHelper> make(std::shared_ptr<TravelLink> travels,
+                                                             std::shared_ptr<FriendsLink> friends,
                                                              Views views);
 
     /// For the drawing thread.
@@ -35,13 +37,17 @@ public:
     [[nodiscard]] std::string take_notice();
 
 private:
-    OptionsHelper(std::shared_ptr<TravelLink> travels, Views views)
-        : travels_(std::move(travels)), views_(std::move(views)) {}
+    OptionsHelper(std::shared_ptr<TravelLink> travels, std::shared_ptr<FriendsLink> friends,
+                  Views views)
+        : travels_(std::move(travels)),
+          deeds_(std::make_shared<FriendDeeds>(std::move(friends))),
+          views_(std::move(views)) {}
 
     void add_travelling();
     void add_land();
 
     std::shared_ptr<TravelLink> travels_;
+    std::shared_ptr<FriendDeeds> deeds_;
     Views views_;
     OptionsLink link_;
     std::mutex mutex_;

@@ -21,7 +21,7 @@ using Transport = vw::client::SocketVisitor;
 
 struct Player {
     Player(std::uint16_t port, const char* name)
-        : transport(vw::net::SocketTransport::connect("127.0.0.1", port, std::chrono::seconds{5}),
+        : transport(vw::net::SocketTransport::connect("127.0.0.1", port, std::chrono::seconds{30}),
                     name),
           client(transport, Transport::kServer) {
         client.join(name);

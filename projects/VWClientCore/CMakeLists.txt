@@ -58,10 +58,12 @@ add_library(VWClientCore
     src/Options/OptionBoard.cpp
     src/Options/OptionList.cpp
     src/Options/OptionPress.cpp
+    src/Options/PeopleOptions.cpp
     src/Options/Sightline.cpp
     src/Options/TravelOptions.cpp
     src/Net/ServerAddress.cpp
     src/Net/TroubleWatch.cpp
+    src/Friends/FriendDeeds.cpp
     src/Friends/FriendWords.cpp
     src/Friends/KnownFriends.cpp
     src/Ownership/KnownLand.cpp
@@ -145,12 +147,14 @@ if(VW_BUILD_TESTS)
         tests/Options/OptionListTest.cpp
         tests/Options/OptionPressTest.cpp
         tests/Options/OptionSheetTest.cpp
+        tests/Options/PeopleOptionsTest.cpp
         tests/Options/TargetFinderTest.cpp
         tests/Options/TravelOptionsTest.cpp
         tests/Net/BackoffTest.cpp
         tests/Net/ServerAddressTest.cpp
         tests/Net/SocketVisitorTest.cpp
         tests/Net/TroubleWatchTest.cpp
+        tests/Friends/FriendDeedsTest.cpp
         tests/Friends/FriendWordsTest.cpp
         tests/Friends/FriendsErrandTest.cpp
         tests/Friends/FriendsLinkTest.cpp

@@ -54,7 +54,7 @@ private struct FriendsPage: View {
             }
             if !everyone.contains(where: { $0.state == .friends }) {
                 Section {
-                    Text("You have no friends here yet. Look at someone, pinch, and choose \u{201C}Ask to be friends\u{201D}.")
+                    Text("You have no friends here yet. Look at someone, pinch and hold still, and choose \u{201C}Ask to be friends\u{201D}.")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -76,6 +76,7 @@ private struct FriendsPage: View {
                 }
             }
         }
+        .showsWhenThereIsMore()
     }
 }
 
@@ -98,6 +99,8 @@ private struct RequestRow: View {
     let person: VWFriend
     let friends: VWFriends
 
+    @State private var isBlocking = false
+
     var body: some View {
         LabeledContent(person.name) {
             // Far enough apart for eyes to tell which one is meant.
@@ -105,9 +108,13 @@ private struct RequestRow: View {
                 Button("Agree") { friends.ask(person.person) }
                     .buttonStyle(.borderedProminent)
                 Button("No") { friends.end(person.person) }
-                BlockButton(person: person, friends: friends)
+                Menu("More", systemImage: "ellipsis") {
+                    Button("Block", role: .destructive) { isBlocking = true }
+                }
+                .labelStyle(.iconOnly)
             }
             .buttonStyle(.bordered)
+            .asksToBlock(person, in: friends, isPresented: $isBlocking)
         }
     }
 }

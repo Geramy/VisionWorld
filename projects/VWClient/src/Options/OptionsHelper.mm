@@ -1,5 +1,6 @@
 #include <VWClient/Options/OptionsHelper.hpp>
 
+#include <VWClientCore/Options/PeopleOptions.hpp>
 #include <VWClientCore/Options/TravelOptions.hpp>
 #include <VWClientCore/Ownership/LandWords.hpp>
 #include <VWClientCore/Ownership/RequestWords.hpp>
@@ -12,8 +13,10 @@
 namespace vw::client {
 
 std::shared_ptr<OptionsHelper> OptionsHelper::make(std::shared_ptr<TravelLink> travels,
+                                                   std::shared_ptr<FriendsLink> friends,
                                                    Views views) {
-    std::shared_ptr<OptionsHelper> made{new OptionsHelper{std::move(travels), std::move(views)}};
+    std::shared_ptr<OptionsHelper> made{
+        new OptionsHelper{std::move(travels), std::move(friends), std::move(views)}};
     const auto show = made->views_.show_options;
     made->link_.on_page = [show](const OptionPage& page) {
         // A block would keep a mere reference to the page.
@@ -23,6 +26,7 @@ std::shared_ptr<OptionsHelper> OptionsHelper::make(std::shared_ptr<TravelLink> t
         });
     };
     made->add_travelling();
+    PeopleOptions::add(made->link_.options, made->deeds_);
     made->add_land();
     return made;
 }
@@ -68,6 +72,9 @@ void OptionsHelper::claim(std::string name) {
 std::string OptionsHelper::take_notice() {
     if (const auto answer = travels_->take_answer()) {
         return std::string{why_not(*answer)};
+    }
+    if (auto words = deeds_->take_notice(); !words.empty()) {
+        return words;
     }
     const std::scoped_lock lock{mutex_};
     return std::exchange(notice_, {});

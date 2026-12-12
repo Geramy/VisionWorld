@@ -150,6 +150,9 @@ Hold on the small map and choose "Big map" to open a large one in front of you. 
 land with one hand, and spread or squeeze it with two, from 300 m to 16 km around the
 middle. Pinch the cross, or beside the map, to close it. On both maps you can mark a place.
 
+At a person you can ask to be friends, agree when they asked, or block them and take that
+back. Friends are blocked on the Friends page, which asks first. Guests see none of it.
+
 A new option is one `options.add` with what it is for, when it applies and what it does; see
 `TravelOptions.cpp`.
 
