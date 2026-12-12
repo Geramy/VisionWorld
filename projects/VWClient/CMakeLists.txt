@@ -98,6 +98,7 @@ add_library(VWClient STATIC
     src/Render/PeoplePass.mm
     src/Render/PeopleShelf.mm
     src/Render/PeopleSunlight.mm
+    src/Render/PersonBody.mm
     src/Render/PersonModel.mm
     src/Render/PictureLibrary.mm
     src/Render/PointColors.mm

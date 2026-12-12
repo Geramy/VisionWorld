@@ -7,8 +7,7 @@
 namespace vw::client {
 namespace {
 
-static_assert(sizeof(PersonFile::Point) == sizeof(VWPersonPoint) &&
-              sizeof(PersonFile::Move) == sizeof(VWPersonMove));
+static_assert(sizeof(PersonFile::Move) == sizeof(VWPersonMove));
 static_assert(PersonColors::kParts == VWPeopleParts);
 
 simd_float3 simd_of(const avatar::Vector3& v) {
@@ -18,12 +17,8 @@ simd_float3 simd_of(const avatar::Vector3& v) {
 }  // namespace
 
 PersonModel::PersonModel(id<MTLDevice> device, const PersonFile& file, PictureLibrary& library)
-    : shape_(file.shape()),
+    : body_(device, file.shape(), file.low(), file.size(), file.move_size(), file.points()),
       levels_(file.levels()),
-      low_(simd_of(file.low())),
-      size_(simd_of(file.size())),
-      move_size_(file.move_size()),
-      points_(upload(device, file.points())),
       starts_(upload(device, file.starts())),
       // A buffer cannot be empty.
       moves_(upload(device, file.moves().empty() ? std::vector<PersonFile::Move>(1) : file.moves())),
@@ -47,17 +42,17 @@ VWPersonPicture PersonModel::picture(const std::string& name, PictureLibrary& li
     return found;
 }
 
-float PersonModel::scale() const {
-    return avatar::Skeleton::kEyeHeightMetres / shape_.eye_height();
+const PersonBody& PersonModel::body_or(const PersonBody* own) const {
+    // Somebody may have changed their look a moment before their body.
+    return own != nullptr && own->point_count() == body_.point_count() ? *own : body_;
 }
 
-avatar::Vector3 PersonModel::top() const {
-    const auto& head = shape_.place(avatar::Bone::Head);
-    return {head.x, low_.y + size_.y, head.z};
+float PersonModel::scale() const {
+    return avatar::Skeleton::kEyeHeightMetres / body_.shape().eye_height();
 }
 
 void PersonModel::learn_colors(const PersonFile& file, const PointColors& points) {
-    colors_ = PersonColors{file, points.of(points_, file.levels().front().points.count, surfaces_)};
+    colors_ = PersonColors{file, points.of(body_.points(), file.levels().front().points.count, surfaces_)};
     for (auto& surface : surfaces_) {
         surface.usual = simd_of(colors_.average(surface.part).value_or(avatar::Vector3{1, 1, 1}));
     }
@@ -79,7 +74,6 @@ void PersonModel::dye(VWPerson& person, const avatar::AvatarLook& look) const {
 }
 
 void PersonModel::bind(id<MTLRenderCommandEncoder> encoder) const {
-    [encoder setVertexBuffer:points_ offset:0 atIndex:VWPeopleBufferPoints];
     [encoder setVertexBuffer:starts_ offset:0 atIndex:VWPeopleBufferStarts];
     [encoder setVertexBuffer:moves_ offset:0 atIndex:VWPeopleBufferMoves];
     [encoder setVertexBytes:surfaces_.data()
@@ -90,15 +84,17 @@ void PersonModel::bind(id<MTLRenderCommandEncoder> encoder) const {
                       atIndex:VWPeopleBufferSurfaces];
 }
 
-void PersonModel::bind_level(id<MTLRenderCommandEncoder> encoder, std::size_t level, bool with_shapes) const {
+void PersonModel::bind_level(id<MTLRenderCommandEncoder> encoder, const PersonBody& body, std::size_t level,
+                             bool with_shapes) const {
+    body.bind(encoder);
     const auto& part = levels_[level];
-    const VWPersonBody body{.low = low_,
-                            .size = size_,
-                            .move_size = move_size_,
-                            .first_point = part.points.first,
-                            .first_start = part.first_start,
-                            .moved_count = with_shapes ? part.moved_count : 0};
-    [encoder setVertexBytes:&body length:sizeof(body) atIndex:VWPeopleBufferBody];
+    const VWPersonBody places{.low = body.low(),
+                              .size = body.size(),
+                              .move_size = body.move_size(),
+                              .first_point = part.points.first,
+                              .first_start = part.first_start,
+                              .moved_count = with_shapes ? part.moved_count : 0};
+    [encoder setVertexBytes:&places length:sizeof(places) atIndex:VWPeopleBufferBody];
 }
 
 void PersonModel::draw(id<MTLRenderCommandEncoder> encoder, std::size_t level, Part part,

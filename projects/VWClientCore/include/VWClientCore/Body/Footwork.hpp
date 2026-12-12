@@ -19,6 +19,8 @@ public:
     /// `person` picks small habits, so that a crowd is not in step.
     Footwork(const BodyShape& shape, std::uint64_t person);
 
+    void take_shape(const BodyShape& shape);
+
     /// Both feet under the body at once, as after a jump through the world.
     void stand_at(const BodyPlace& place);
 

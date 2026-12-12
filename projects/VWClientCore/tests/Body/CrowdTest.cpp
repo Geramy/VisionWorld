@@ -67,6 +67,32 @@ TEST_F(CrowdTest, NobodyLooksAtAFigureOnShow) {
     EXPECT_LT(2 * shown.second, seen.second);
 }
 
+TEST_F(CrowdTest, ABodyMayChangeWithoutAnyoneNoticingInTheirMotion) {
+    auto places = BodyShape::Places{};
+    for (std::size_t i = 0; i < places.size(); ++i) {
+        places[i] = shape_.place(static_cast<Bone>(i)) * 1.1F;
+    }
+    const BodyShape taller{places};
+    auto someone = person(1, {0.0F, 0.0F, 30.0F});
+    const auto walk = [&](int frames) {
+        for (int frame = 0; frame < frames; ++frame) {
+            someone.place.feet.z -= 1.4F * kFrameSeconds;
+            crowd_.advance(std::array{someone}, kViewer, ground_, kFrameSeconds);
+        }
+        return crowd_.pose(0);
+    };
+    walk(200);
+    const auto before = walk(1);
+    someone.shape = &taller;
+    const auto after = walk(1);
+    for (const auto bone : {Bone::Spine, Bone::Head, Bone::LeftUpperArm, Bone::LeftUpperLeg, Bone::RightUpperLeg}) {
+        const auto& a = before.rotation(bone);
+        const auto& b = after.rotation(bone);
+        EXPECT_GT(std::abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w), 0.98F);
+    }
+    EXPECT_NEAR(after.hips().y, before.hips().y, 0.05F);
+}
+
 TEST_F(CrowdTest, PeopleMayComeAndGo) {
     for (std::uint64_t frame = 0; frame < 300; ++frame) {
         std::vector<Crowd::Person> people;

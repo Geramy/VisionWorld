@@ -40,8 +40,12 @@ float flat_distance(const Vector3& a, const Vector3& b) {
 }  // namespace
 
 Footwork::Footwork(const BodyShape& shape, std::uint64_t person)
-    : under_hips_{shape.place(avatar::Bone::LeftFoot), shape.place(avatar::Bone::RightFoot)},
-      habit_(trait(person, 11)) {
+    : habit_(trait(person, 11)) {
+    take_shape(shape);
+}
+
+void Footwork::take_shape(const BodyShape& shape) {
+    under_hips_ = {shape.place(avatar::Bone::LeftFoot), shape.place(avatar::Bone::RightFoot)};
     for (auto& place : under_hips_) {
         place.y = 0.0F;
     }

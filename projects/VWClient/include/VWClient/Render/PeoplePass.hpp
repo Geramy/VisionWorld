@@ -49,9 +49,10 @@ public:
     [[nodiscard]] const std::optional<simd_float3>& top_of(std::size_t index) const { return tops_[index]; }
 
 private:
-    /// People with the same look and level, drawn together.
+    /// People with the same look, body and level, drawn together.
     struct Group {
         const PersonModel* model;
+        const PersonBody* body;
         std::size_t level;
         /// Too close to the viewer to be solid, or blocked.
         bool is_fading;
@@ -90,6 +91,7 @@ private:
     PersonalSpace space_{PersonalSpace::Size::Off};
     std::vector<Crowd::Person> people_;
     std::vector<const PersonModel*> models_;
+    std::vector<const PersonBody*> bodies_;
     std::vector<Look> looks_;
     /// How solid each of them is, from 0 to 1.
     std::vector<float> presences_;

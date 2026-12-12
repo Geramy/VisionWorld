@@ -33,10 +33,6 @@ void Crowd::meet(std::span<const Person> people, const Vector3& viewer) {
     for (std::size_t i = 0; i < people.size(); ++i) {
         const auto& person = people[i];
         auto found = known_.find(person.player);
-        if (found != known_.end() && found->second.shape != person.shape) {
-            known_.erase(found);
-            found = known_.end();
-        }
         if (found == known_.end()) {
             const BodyMotion motion{*person.shape, static_cast<std::uint64_t>(person.player)};
             // Not everybody in the same frame.
@@ -44,6 +40,10 @@ void Crowd::meet(std::span<const Person> people, const Vector3& viewer) {
             found = known_.emplace(person.player, Member{motion, person.shape, waited}).first;
         }
         auto& member = found->second;
+        if (member.shape != person.shape) {
+            member.motion.take_shape(*person.shape);
+            member.shape = person.shape;
+        }
         member.last_seen = frame_;
         member.eyes = person.place.feet +
                       Vector3{0.0F, person.shape->eye_height() * person.place.scale, 0.0F};

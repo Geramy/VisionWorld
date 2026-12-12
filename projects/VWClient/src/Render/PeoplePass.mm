@@ -99,20 +99,23 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
     space_ = ComfortSettings::personal_space();
     people_.clear();
     models_.clear();
+    bodies_.clear();
     looks_.clear();
     presences_.clear();
     tops_.assign(std::min(people.size(), kMaxPeople), std::nullopt);
     for (const auto& person : people.first(std::min(people.size(), kMaxPeople))) {
         const auto& avatar = person.avatar;
         const auto& model = shelf_.model_of(person.player, person.look.get());
+        const auto& body = model.body_or(person.body.get());
         models_.push_back(&model);
+        bodies_.push_back(&body);
         people_.push_back({.player = person.player,
                            .place = {.feet = {avatar.position.x, avatar.position.y, avatar.position.z},
                                      .yaw = avatar.yaw,
                                      .scale = avatar.scale * model.scale()},
                            .metres_up = avatar.metres_up,
                            .metres_away = person.is_own ? 0.0F : metres_to(avatar, eye),
-                           .shape = &model.shape(),
+                           .shape = &body.shape(),
                            .is_on_show = person.is_own || person.turned,
                            .tracked = person.tracked ? &*person.tracked : nullptr});
         looks_.push_back({person.look.get(), person.turned.value_or(0.0F), !person.is_own});
@@ -127,6 +130,8 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
 }
 
 void PeoplePass::form_groups() {
+    // A body of one's own may be gone by now.
+    std::erase_if(groups_, [](const Group& group) { return group.body != &group.model->body_or(nullptr); });
     for (auto& group : groups_) {
         group.people.clear();
     }
@@ -138,11 +143,11 @@ void PeoplePass::form_groups() {
         const bool is_fading = presences_[i] < 1.0F;
         const bool has_head = looks_[i].has_head;
         auto group = std::ranges::find_if(groups_, [&](const Group& other) {
-            return other.model == models_[i] && other.level == level && other.is_fading == is_fading &&
+            return other.body == bodies_[i] && other.level == level && other.is_fading == is_fading &&
                    other.has_head == has_head;
         });
         if (group == groups_.end()) {
-            groups_.push_back({models_[i], level, is_fading, has_head, {}});
+            groups_.push_back({models_[i], bodies_[i], level, is_fading, has_head, {}});
             group = std::prev(groups_.end());
         }
         group->people.push_back(i);
@@ -183,7 +188,7 @@ std::size_t PeoplePass::write(std::size_t slot) {
             place.yaw += looks_[index].turned;
             const std::span<BoneFrames::Frame, VWPeopleBones> frames{bones + number * VWPeopleBones, VWPeopleBones};
             BoneFrames::write(pose, *person.shape, place, group.level <= kLastLevelWithHands, frames);
-            const auto top = frames[static_cast<std::size_t>(avatar::Bone::Head)].place_of(group.model->top());
+            const auto top = frames[static_cast<std::size_t>(avatar::Bone::Head)].place_of(group.body->top());
             tops_[index] = simd_float3{top.x, top.y, top.z};
             if (!looks_[index].has_head) {
                 BoneFrames::hide_head(*person.shape, frames);
@@ -227,7 +232,7 @@ void PeoplePass::draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineS
             continue;
         }
         group.model->bind(encoder);
-        group.model->bind_level(encoder, group.level, group.level <= kLastLevelWithShapes);
+        group.model->bind_level(encoder, *group.body, group.level, group.level <= kLastLevelWithShapes);
         group.model->draw(encoder, group.level, part, group.first, group.people.size());
     }
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClient/Render/PersonBody.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWShared/Avatar/AvatarLook.hpp>
 #include <VWShared/Avatar/TrackedBody.hpp>
@@ -24,6 +25,8 @@ struct PlacedAvatar {
     bool is_blocked = false;
     /// Null for someone who has not chosen.
     std::shared_ptr<const avatar::AvatarLook> look{};
+    /// For someone who changed the body of their look, and null for all others.
+    std::shared_ptr<const PersonBody> body{};
     /// For someone who is turned like a thing and does not step: see ShownFigure.
     std::optional<float> turned{};
     /// How they really hold themselves, for someone whose headset says so.

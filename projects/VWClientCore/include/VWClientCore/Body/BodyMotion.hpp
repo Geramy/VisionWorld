@@ -22,6 +22,9 @@ class BodyMotion {
 public:
     BodyMotion(const BodyShape& shape, std::uint64_t person);
 
+    /// Goes on as before, in a body that is built in another way.
+    void take_shape(const BodyShape& shape);
+
     struct Moment {
         BodyPlace place;
         /// How far the ground is below the feet, in a jump or in water.

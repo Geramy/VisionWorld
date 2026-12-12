@@ -53,6 +53,12 @@ BodyMotion::BodyMotion(const BodyShape& shape, std::uint64_t person)
     }
 }
 
+void BodyMotion::take_shape(const BodyShape& shape) {
+    shape_ = shape;
+    legs_ = {LegReach{shape, BodyShape::Side::Left}, LegReach{shape, BodyShape::Side::Right}};
+    footwork_.take_shape(shape);
+}
+
 void BodyMotion::move(const Moment& moment) {
     const auto& place = moment.place;
     const auto seconds = std::max(moment.seconds, 0.0F);
