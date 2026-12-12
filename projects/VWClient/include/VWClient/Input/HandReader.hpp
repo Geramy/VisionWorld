@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClientCore/Movement/PinchClaims.hpp>
 #include <VWClientCore/Movement/PinchTracker.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
 
@@ -17,21 +18,26 @@ public:
     /// For the main thread. Changes the hand that walks.
     void walk_with(Hand hand) { news_.publish(tracker_.walk_with(hand)); }
 
-    /// For the drawing thread.
-    [[nodiscard]] const HeldPinches& held() {
+    /// For the drawing thread, like all that follows. Without the pinches that someone
+    /// claimed.
+    [[nodiscard]] const HeldPinches& held() { return claims().unclaimed(); }
+
+    /// For those who want some pinches to themselves. Ask them before anyone who reads
+    /// held() in the same frame.
+    [[nodiscard]] PinchClaims& claims() {
         if (const auto* news = news_.take()) {
-            held_ = *news;
+            claims_.update(*news);
         }
-        return held_;
+        return claims_;
     }
 
     /// For trying things out without hands.
-    void pretend(const HeldPinches& pinches) { held_ = pinches; }
+    void pretend(const HeldPinches& pinches) { claims_.update(pinches); }
 
 private:
     PinchTracker tracker_;
     LatestValue<HeldPinches> news_;
-    HeldPinches held_;
+    PinchClaims claims_;
 };
 
 }  // namespace vw::client

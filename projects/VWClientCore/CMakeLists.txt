@@ -6,6 +6,7 @@ add_library(VWClientCore
     src/Map/MapMarks.cpp
     src/Map/MapSheet.cpp
     src/Movement/Heading.cpp
+    src/Movement/PinchClaims.cpp
     src/Movement/PinchControls.cpp
     src/Movement/PinchTracker.cpp
     src/Movement/RoomPlacement.cpp
@@ -15,6 +16,7 @@ add_library(VWClientCore
     src/Timing/FrameTally.cpp
     src/View/EyeLevel.cpp
     src/View/HeadFollower.cpp
+    src/View/RoundTarget.cpp
     src/Weather/SharedSky.cpp
     src/Timing/ServerClock.cpp
     src/Weather/ReceivedWeather.cpp
@@ -36,6 +38,7 @@ if(VW_BUILD_TESTS)
         tests/Map/MapSheetTest.cpp
         tests/Movement/EvenWalkTest.cpp
         tests/Movement/HeadingTest.cpp
+        tests/Movement/PinchClaimsTest.cpp
         tests/Movement/PinchControlsTest.cpp
         tests/Movement/PinchTrackerTest.cpp
         tests/Movement/RoomPlacementTest.cpp
@@ -48,6 +51,7 @@ if(VW_BUILD_TESTS)
         tests/Timing/FrameTallyTest.cpp
         tests/View/EyeLevelTest.cpp
         tests/View/HeadFollowerTest.cpp
+        tests/View/RoundTargetTest.cpp
         tests/Weather/SharedSkyTest.cpp
         tests/Timing/ServerClockTest.cpp
         tests/Weather/ReceivedWeatherTest.cpp
