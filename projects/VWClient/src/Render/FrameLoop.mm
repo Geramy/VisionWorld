@@ -35,7 +35,7 @@ bool FrameLoop::run() {
         state_.note(cp_layer_renderer_get_state(layer_), head_.stance().has_value());
         switch (cp_layer_renderer_get_state(layer_)) {
             case cp_layer_renderer_state_paused:
-                smoothness_.finish();
+                watchers_.smoothness.finish();
                 cp_layer_renderer_wait_until_running(layer_);
                 break;
             case cp_layer_renderer_state_running:
@@ -44,7 +44,7 @@ bool FrameLoop::run() {
                 }
                 break;
             case cp_layer_renderer_state_invalidated:
-                smoothness_.finish();
+                watchers_.smoothness.finish();
                 return has_drawn_;
         }
     }
@@ -60,23 +60,22 @@ void FrameLoop::run_frame() {
         return;
     }
 
-    meter_.start_work();
+    watchers_.meter.start_work();
     cp_frame_start_update(frame);
     move_world(timing);
     cp_frame_end_update(frame);
-    meter_.stop_work();
+    watchers_.meter.stop_work();
 
     // Waiting here means the head position is read as late as possible.
     cp_time_wait_until(cp_frame_timing_get_optimal_input_time(timing));
 
-    meter_.start_work();
+    watchers_.meter.start_work();
     const bool was_drawn = draw(frame);
-    meter_.stop_work();
+    watchers_.meter.stop_work();
     if (!was_drawn) {
         return;
     }
-    meter_.end_frame(timing, others_.poses().size());
-    smoothness_.add(cp_time_to_cf_time_interval(cp_frame_timing_get_presentation_time(timing)));
+    watchers_.end_frame(timing, others_.poses().size());
     if (!has_drawn_) {
         has_drawn_ = true;
         StartupLog::write("Drew the first frame");
@@ -95,10 +94,10 @@ bool FrameLoop::draw(cp_frame_t frame) {
                        whereabouts_.journey().darkness(), maps_.moment(),
                        ring.progress > 0.0F ? ring : options_.ring(), side_menu_.looks(),
                        options_.moment(), showroom_.figure(seen_room())};
-    if (!meter_.shows_people()) {
+    if (!watchers_.meter.shows_people()) {
         moment.others = {};
     }
-    if (!meter_.shows_clouds()) {
+    if (!watchers_.meter.shows_clouds()) {
         moment.clouds.cover = 0.0F;
     }
     cp_frame_start_submission(frame);
@@ -109,7 +108,7 @@ bool FrameLoop::draw(cp_frame_t frame) {
         return false;
     }
     for (std::size_t i = 0; i < count; ++i) {
-        renderer_.draw(cp_drawable_array_get_drawable(drawables, i), head_, moment, meter_);
+        renderer_.draw(cp_drawable_array_get_drawable(drawables, i), head_, moment, watchers_);
     }
     cp_frame_end_submission(frame);
     return true;

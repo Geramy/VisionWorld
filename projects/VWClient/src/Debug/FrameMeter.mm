@@ -55,8 +55,7 @@ void FrameMeter::watch(id<MTLCommandBuffer> commands, cp_frame_timing_t timing) 
     const auto part = part_;
     [commands addCompletedHandler:^(id<MTLCommandBuffer> done) {
       const std::lock_guard lock{shared->mutex};
-      shared->tallies[part].add_gpu(done.GPUEndTime - done.GPUStartTime,
-                                    done.GPUEndTime > deadline);
+      shared->tallies[part].add_gpu(done.GPUEndTime - done.GPUStartTime, deadline - done.GPUEndTime);
     }];
 }
 

@@ -27,9 +27,12 @@ TEST(FrameTallyTest, FindsTheRefreshRateAndMissedFrames) {
 
 TEST(FrameTallyTest, CountsLateFrames) {
     FrameTally tally;
-    tally.add_gpu(0.005, false);
-    tally.add_gpu(0.012, true);
+    tally.add_gpu(0.005, 0.004);
+    tally.add_gpu(0.006, 0.0);
+    tally.add_gpu(0.012, -0.001);
     EXPECT_EQ(tally.late_count(), 1U);
+    EXPECT_DOUBLE_EQ(tally.gpu_seconds(1.0), 0.012);
+    EXPECT_DOUBLE_EQ(tally.spare_seconds(0.0), -0.001);
 }
 
 TEST(FrameTallyTest, OneSlowFrameShowsOnlyInTheWorst) {

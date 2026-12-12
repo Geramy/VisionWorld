@@ -1,7 +1,7 @@
 #pragma once
 
 #include <VWClient/Debug/FrameCapture.hpp>
-#include <VWClient/Debug/FrameMeter.hpp>
+#include <VWClient/Debug/FrameWatchers.hpp>
 #include <VWClient/Hud/HoldRingPass.hpp>
 #include <VWClient/Hud/HudClock.hpp>
 #include <VWClient/Hud/HudFit.hpp>
@@ -44,7 +44,7 @@ public:
                   OptionsLink& options);
 
     void draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment,
-              FrameMeter& meter);
+              FrameWatchers& watchers);
 
     /// The small map in the player's room, as last drawn.
     [[nodiscard]] std::optional<RoundTarget> small_map() const { return map_.target(hud_); }

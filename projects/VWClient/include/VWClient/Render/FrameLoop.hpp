@@ -1,10 +1,9 @@
 #pragma once
 
-#include <VWClient/Debug/FrameMeter.hpp>
+#include <VWClient/Debug/FrameWatchers.hpp>
 #include <VWClient/Debug/MotionLog.hpp>
 #include <VWClient/Debug/PinchLog.hpp>
 #include <VWClient/Debug/Scripts.hpp>
-#include <VWClient/Debug/SmoothnessLog.hpp>
 #include <VWClient/Input/EyeLeveling.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Input/PlayerControls.hpp>
@@ -60,8 +59,7 @@ private:
     bool has_drawn_ = false;
     HeadTracker head_;
     WorldRenderer renderer_;
-    FrameMeter meter_;
-    SmoothnessLog smoothness_;
+    FrameWatchers watchers_;
     PlayerControls controls_;
     MapDesk maps_;
     EyeLeveling eyes_;

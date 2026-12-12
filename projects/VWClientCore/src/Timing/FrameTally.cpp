@@ -29,9 +29,13 @@ void FrameTally::add_frame(double shown_at, double cpu_seconds) {
     cpu_.push_back(cpu_seconds);
 }
 
-void FrameTally::add_gpu(double seconds, bool is_late) {
+void FrameTally::add_gpu(double seconds, double spare_seconds) {
     gpu_.push_back(seconds);
-    late_count_ += is_late ? 1 : 0;
+    spare_.push_back(spare_seconds);
+}
+
+std::size_t FrameTally::late_count() const {
+    return static_cast<std::size_t>(std::ranges::count_if(spare_, [](double spare) { return spare < 0.0; }));
 }
 
 double FrameTally::refresh_hz() const {
@@ -52,7 +56,7 @@ std::size_t FrameTally::missed_count() const {
 std::string FrameTally::summary() const {
     char text[96];
     std::snprintf(text, sizeof(text), "%5.1f Hz, %4zu frames, %3zu missed, %3zu late", refresh_hz(),
-                  frame_count(), missed_count(), late_count_);
+                  frame_count(), missed_count(), late_count());
     return std::string{text} + " | CPU " + in_words(cpu_) + " | GPU " + in_words(gpu_);
 }
 

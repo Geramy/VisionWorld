@@ -13,9 +13,9 @@ public:
     /// times are in seconds.
     void add_frame(double shown_at, double cpu_seconds);
 
-    /// What the graphics chip did for a frame. `is_late` when it was not ready in
-    /// time.
-    void add_gpu(double seconds, bool is_late);
+    /// What the graphics chip did for a frame, and how long before the last moment it was
+    /// ready. Below 0 is too late.
+    void add_gpu(double seconds, double spare_seconds);
 
     /// The next frame does not follow on the last one.
     void pause() { is_paused_ = true; }
@@ -27,7 +27,11 @@ public:
     [[nodiscard]] std::size_t missed_count() const;
     /// In seconds, from one frame to the next.
     [[nodiscard]] double longest_gap() const { return percentile(gaps_, 1.0); }
-    [[nodiscard]] std::size_t late_count() const { return late_count_; }
+    [[nodiscard]] std::size_t late_count() const;
+    /// What the graphics chip needed at most for `share` of all frames.
+    [[nodiscard]] double gpu_seconds(double share) const { return percentile(gpu_, share); }
+    /// The chip may run slower when it has little to do, so this says more than gpu_seconds().
+    [[nodiscard]] double spare_seconds(double share) const { return percentile(spare_, share); }
 
     [[nodiscard]] std::string summary() const;
 
@@ -39,9 +43,9 @@ private:
 
     std::vector<double> cpu_;
     std::vector<double> gpu_;
+    std::vector<double> spare_;
     std::vector<double> gaps_;
     double last_shown_at_ = 0.0;
-    std::size_t late_count_ = 0;
     bool is_paused_ = true;
 };
 
