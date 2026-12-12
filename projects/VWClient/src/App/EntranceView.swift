@@ -19,6 +19,12 @@ struct EntranceView: View {
         }
         .padding(48)
         .frame(width: 560)
+        .onAppear {
+            // Launch with "-EnterOnLaunch YES" to test the world without a tap.
+            if UserDefaults.standard.bool(forKey: "EnterOnLaunch"), !isInside {
+                toggle()
+            }
+        }
     }
 
     private func toggle() {

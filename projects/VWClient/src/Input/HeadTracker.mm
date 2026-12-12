@@ -1,6 +1,15 @@
 #include <VWClient/Input/HeadTracker.hpp>
 
+#include <TargetConditionals.h>
+
 namespace vw::client {
+namespace {
+
+/// A headset measures from the floor. The simulator reports the head at height
+/// zero, which would leave the eyes inside the ground.
+constexpr float kMissingEyeHeight = TARGET_OS_SIMULATOR ? 1.6F : 0.0F;
+
+}  // namespace
 
 HeadTracker::HeadTracker()
     : session_(ar_session_create()),
@@ -23,7 +32,9 @@ simd_float4x4 HeadTracker::place(cp_drawable_t drawable) {
         return matrix_identity_float4x4;
     }
     cp_drawable_set_device_anchor(drawable, anchor);
-    return ar_anchor_get_origin_from_anchor_transform(anchor);
+    auto world_from_head = ar_anchor_get_origin_from_anchor_transform(anchor);
+    world_from_head.columns[3].y += kMissingEyeHeight;
+    return world_from_head;
 }
 
 }  // namespace vw::client
