@@ -32,6 +32,10 @@ TEST(BotReportTest, FindsEachKindOfTrouble) {
     falling.land.steps_without_ground = 1;
     EXPECT_TRUE(falling.problem(4));
 
+    auto dreaming = good();
+    dreaming.sky_metres_apart = 5.0;
+    EXPECT_TRUE(dreaming.problem(4));
+
     auto cheater = good();
     cheater.breaks_rules = true;
     EXPECT_TRUE(cheater.problem(4));

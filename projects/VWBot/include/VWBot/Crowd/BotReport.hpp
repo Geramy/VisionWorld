@@ -29,6 +29,8 @@ struct BotReport {
     double average_age_ticks = 0.0;
     std::uint64_t received_bytes = 0;
     LandReport land{};
+    /// Between a cloud in this bot's sky and in the first one's, at one moment.
+    double sky_metres_apart = 0.0;
 };
 
 }  // namespace vw::bot

@@ -1,0 +1,21 @@
+namespace vw.wire;
+
+/// Metres moved so far, and metres a second.
+struct CloudLayer {
+  drift_x:float64;
+  drift_z:float64;
+  wind_x:float32;
+  wind_z:float32;
+}
+
+/// See vw::CloudWeather for what the numbers mean.
+struct CloudWeather {
+  change:float64;
+  low:CloudLayer;
+  high:CloudLayer;
+  /// When it holds. This may lie a little ahead.
+  server_tick:uint32;
+  seed:uint32;
+  cover:float32;
+  change_per_second:float32;
+}

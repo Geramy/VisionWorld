@@ -39,7 +39,7 @@ public:
         last_step_at_ = now;
 
         const auto was_joined = client_.is_joined();
-        client_.receive();
+        client_.receive(now);
         if (!client_.is_joined()) {
             return;
         }
@@ -72,7 +72,8 @@ public:
                 most_others_seen_,
                 steps_in_world_ > 0 ? total_age_ticks_ / steps_in_world_ : 0.0,
                 transport_.received_bytes(),
-                joined ? land_report() : LandReport{}};
+                joined ? land_report() : LandReport{},
+                0.0};
     }
 
 private:

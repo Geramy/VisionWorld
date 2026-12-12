@@ -22,6 +22,9 @@ enum class PacketId : std::uint8_t {
     TerrainChunk = 0xA0,
     TerrainGone = 0xA1,
 
+    // Weather
+    CloudWeather = 0xA8,
+
     // Transport
     UdpTicket = 0xC0,
     KeepAlive = 0xC1,

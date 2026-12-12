@@ -9,5 +9,6 @@ vw_add_schemas(VWSchemas
     session/Welcome.fbs
     terrain/TerrainChunk.fbs
     transport/UdpTicket.fbs
+    weather/CloudWeather.fbs
 )
 add_library(VW::Schemas ALIAS VWSchemas)

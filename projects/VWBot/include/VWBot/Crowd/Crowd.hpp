@@ -21,7 +21,7 @@ public:
     [[nodiscard]] bool report() const;
 
 private:
-    void step(TimePoint now);
+    void step();
 
     BotOptions options_;
     std::list<Bot<net::SocketTransport>> bots_;

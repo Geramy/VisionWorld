@@ -44,10 +44,13 @@ public:
     void operator()(const packets::VWTerrainChunkPacket& packet) { land.put(packet.chunk()); }
     void operator()(const packets::VWTerrainGonePacket& packet) { land.remove(packet.chunk()); }
 
+    void operator()(const packets::VWCloudWeatherPacket&) { ++skies; }
+
     PlayerId player{};
     std::map<PlayerId, std::string> names;
     std::map<PlayerId, wire::AvatarState> avatars;
     TerrainMap land;
+    int skies = 0;
 
 private:
     net::LoopbackTransport transport_;
@@ -100,6 +103,20 @@ TEST_F(WorldServerTest, PlayersStartOnTheGroundAndCanAskWhereItIs) {
     ASSERT_TRUE(ada_.land.height_at(start));
     EXPECT_EQ(start.local().y(), *ada_.land.height_at(start));
     EXPECT_EQ(start.local().y(), world_.land().height_at(start));
+}
+
+TEST_F(WorldServerTest, EveryoneHearsAboutTheSkyOnceAndWhenItChanges) {
+    join_both();
+    for (int i = 0; i < 100; ++i) {
+        step();
+    }
+    EXPECT_EQ(ada_.skies, 1);
+    world_.weather().turn_to({.cover = 1.0F}, 2);
+    for (int i = 0; i < 100; ++i) {
+        step();
+    }
+    EXPECT_EQ(ada_.skies, 3);
+    EXPECT_EQ(grace_.skies, 3);
 }
 
 TEST_F(WorldServerTest, NobodySeesAnImpossibleMove) {

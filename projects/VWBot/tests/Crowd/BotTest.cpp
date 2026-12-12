@@ -1,4 +1,5 @@
 #include <VWBot/Crowd/Bot.hpp>
+#include <VWBot/Weather/SkyCheck.hpp>
 
 #include <VWServer/World/WorldServer.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
@@ -69,6 +70,24 @@ TEST_F(BotTest, TravellersGetTheServersLandAndStandOnIt) {
             EXPECT_TRUE(std::ranges::equal(chunk->heights(), world_.land().get(id).chunk()->heights()));
         }
     }
+}
+
+TEST_F(BotTest, AllSeeTheSameCloudsWheneverTheyCameAndWhateverTheWind) {
+    add("stand");
+    run_for(std::chrono::seconds{20});
+    add("wander");
+    CloudWeather storm;
+    storm.layers[0].wind_x = -40.0F;
+    storm.layers[1].wind_z = 60.0F;
+    world_.weather().turn_to(storm, 5);
+    for (int second = 0; second < 20; ++second) {
+        run_for(std::chrono::seconds{1});
+        const auto first = bots_.front().client().weather_at(now_);
+        EXPECT_LT(SkyCheck::metres_apart(first, bots_.back().client().weather_at(now_)),
+                  SkyCheck::kMaxMetresApart);
+        EXPECT_LT(SkyCheck::metres_apart(first, world_.weather().at(world_.tick())), 4.0);
+    }
+    EXPECT_FLOAT_EQ(bots_.back().client().weather_at(now_)->layers[0].wind_x, -40.0F);
 }
 
 TEST_F(BotTest, TheServerKeepsMovingACheaterBack) {

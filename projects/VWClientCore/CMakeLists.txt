@@ -7,6 +7,8 @@ add_library(VWClientCore
     src/Net/ServerAddress.cpp
     src/Timing/FrameTally.cpp
     src/Weather/SharedSky.cpp
+    src/Timing/ServerClock.cpp
+    src/Weather/ReceivedWeather.cpp
     src/World/AvatarMotion.cpp
     src/World/OtherPlayers.cpp
     src/World/OwnMovement.cpp
@@ -28,6 +30,8 @@ if(VW_BUILD_TESTS)
         tests/Threads/LatestValueTest.cpp
         tests/Timing/FrameTallyTest.cpp
         tests/Weather/SharedSkyTest.cpp
+        tests/Timing/ServerClockTest.cpp
+        tests/Weather/ReceivedWeatherTest.cpp
         tests/World/AvatarMotionTest.cpp
         tests/World/OtherPlayersTest.cpp
         tests/World/OwnMovementTest.cpp

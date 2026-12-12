@@ -3,6 +3,7 @@
 #include <VWServer/Interest/AvatarUpdates.hpp>
 #include <VWServer/Land/LandStore.hpp>
 #include <VWServer/Land/LandStreamer.hpp>
+#include <VWServer/Weather/WeatherStation.hpp>
 #include <VWServer/World/MoveValidator.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWServer/World/WorldRules.hpp>
@@ -28,7 +29,8 @@ public:
           move_validator_(rules),
           avatar_updates_(rules),
           land_(LandGenerator{rules.land_seed, rules.spawn}),
-          land_streamer_(rules, land_) {
+          land_streamer_(rules, land_),
+          weather_(rules.weather, rules.tick_rate_hz) {
         const auto& spot = rules.spawn.local();
         rules_.spawn = {rules.spawn.sector_x(), rules.spawn.sector_z(),
                         wire::Vec3{spot.x(), land_.height_at(rules.spawn), spot.z()}};
@@ -50,10 +52,16 @@ public:
             transport_.send(peer, packet);
         });
         land_streamer_.stream(transport_, sessions_);
+        if (const auto change = weather_.step(tick_)) {
+            send_to_all(*change);
+        }
     }
 
     [[nodiscard]] std::size_t player_count() const { return sessions_.size(); }
+    /// Steps taken so far, which is the world's time.
+    [[nodiscard]] std::uint32_t tick() const { return tick_; }
     [[nodiscard]] LandStore& land() { return land_; }
+    [[nodiscard]] WeatherStation& weather() { return weather_; }
 
 private:
     void receive(TimePoint now) {
@@ -70,6 +78,9 @@ private:
         const auto& joined = sessions_.join(from, hello.display_name(), rules_.spawn, now);
         transport_.send(from, packets::VWWelcomePacket{joined.player(), rules_.tick_rate_hz,
                                                        rules_.spawn});
+        for (const auto& sky : weather_.forecast()) {
+            transport_.send(from, sky);
+        }
         introduce(joined);
     }
 
@@ -105,8 +116,13 @@ private:
         }
         const packets::VWPlayerLeftPacket left{session->player()};
         sessions_.leave(peer);
-        for (const auto& [other, unused] : sessions_) {
-            transport_.send(other, left);
+        send_to_all(left);
+    }
+
+    template <packets::PacketType Packet>
+    void send_to_all(const Packet& packet) {
+        for (const auto& [peer, unused] : sessions_) {
+            transport_.send(peer, packet);
         }
     }
 
@@ -122,6 +138,7 @@ private:
     AvatarUpdates avatar_updates_;
     LandStore land_;
     LandStreamer land_streamer_;
+    WeatherStation weather_;
     SessionTable sessions_;
     std::uint32_t tick_ = 0;
 };

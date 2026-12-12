@@ -6,6 +6,7 @@ add_library(VWBot
     src/Crowd/Crowd.cpp
     src/Land/LandCheck.cpp
     src/Land/LandReport.cpp
+    src/Weather/SkyCheck.cpp
 )
 add_library(VW::Bot ALIAS VWBot)
 target_include_directories(VWBot PUBLIC include)

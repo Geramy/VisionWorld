@@ -1,0 +1,48 @@
+#pragma once
+
+#include <VWShared/Packets/Weather/VWCloudWeatherPacket.hpp>
+
+#include <cstdint>
+#include <deque>
+#include <optional>
+
+namespace vw::server {
+
+/// Owns the sky of one world. A change is announced before it holds, so that
+/// everyone makes it at the same moment.
+class WeatherStation {
+public:
+    /// How far ahead changes are announced. A connection slower than this sees the
+    /// clouds shift a little.
+    static constexpr std::uint32_t kNoticeSeconds = 2;
+
+    WeatherStation(const CloudWeather& start, std::uint16_t tick_rate_hz);
+
+    /// Turns the wind, the cover and the pace of change to those of `wanted`, little
+    /// by little over `seconds`. Where the clouds are and their seed stay.
+    void turn_to(const CloudWeather& wanted, std::uint32_t seconds);
+
+    /// Returns what everyone must be told at this tick, if anything.
+    [[nodiscard]] std::optional<packets::VWCloudWeatherPacket> step(std::uint32_t tick);
+
+    /// What holds now and the changes already announced, for those who join.
+    [[nodiscard]] const std::deque<packets::VWCloudWeatherPacket>& forecast() const {
+        return forecast_;
+    }
+
+    [[nodiscard]] CloudWeather at(std::uint32_t tick) const;
+
+private:
+    struct Turn {
+        CloudWeather from;
+        CloudWeather to;
+        std::uint32_t steps;
+        std::uint32_t steps_done;
+    };
+
+    std::uint16_t tick_rate_hz_;
+    std::deque<packets::VWCloudWeatherPacket> forecast_;
+    std::optional<Turn> turn_;
+};
+
+}  // namespace vw::server

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <VWClientCore/Timing/ServerClock.hpp>
+#include <VWClientCore/Weather/ReceivedWeather.hpp>
 #include <VWClientCore/World/OtherPlayers.hpp>
 #include <VWClientCore/World/OwnMovement.hpp>
 #include <VWShared/Core/Protocol.hpp>
@@ -8,6 +10,7 @@
 #include <VWShared/Terrain/TerrainMap.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <concepts>
 #include <cstdint>
 #include <optional>
@@ -29,8 +32,11 @@ public:
 
     void leave() { transport_.send(server_, packets::VWLeavePacket{}); }
 
-    /// Takes in what the server sent since the last call.
-    void receive() {
+    /// Takes in what the server sent since the last call. Call it often, and with the
+    /// time of this very call, as that is how the client learns the server's time.
+    void receive() { receive(std::chrono::steady_clock::now()); }
+    void receive(TimePoint now) {
+        now_ = now;
         transport_.poll([&](PeerId from, packets::Channel channel, ByteView frame) {
             if (from == server_) {
                 packets::ClientDispatcher::dispatch(channel, frame,
@@ -44,8 +50,9 @@ public:
     void move_by(const wire::Vec3& offset, float seconds, std::uint32_t client_time_ms,
                  std::optional<float> yaw = std::nullopt) {
         if (own_) {
-            transport_.send(server_, packets::VWMovePacket{
-                                         own_->move_by(offset, seconds, client_time_ms, yaw)});
+            const auto move = own_->move_by(offset, seconds, client_time_ms, yaw);
+            transport_.send(server_, packets::VWMovePacket{move});
+            clock_.sent_move(move.sequence(), now_);
         }
     }
 
@@ -62,6 +69,13 @@ public:
     [[nodiscard]] std::uint64_t land_change_count() const { return land_change_count_; }
     /// Chunks sent again although nothing about them had changed.
     [[nodiscard]] std::uint32_t repeated_land_count() const { return repeated_land_count_; }
+
+    /// The sky at a moment that may lie after the last receive(). Everyone in the
+    /// world gets nearly the same. Empty before the server has described it.
+    [[nodiscard]] std::optional<CloudWeather> weather_at(TimePoint now) const {
+        const auto tick = clock_.tick_at(now);
+        return tick ? weather_.at(*tick, tick_rate_hz_) : std::nullopt;
+    }
 
     /// The server's time of the newest picture of the world.
     [[nodiscard]] std::uint32_t newest_tick() const { return newest_tick_; }
@@ -91,6 +105,8 @@ private:
         ++land_change_count_;
     }
 
+    void handle(const packets::VWCloudWeatherPacket& packet) { weather_.take(packet); }
+
     void handle(const packets::VWTerrainGonePacket& packet) {
         land_.remove(packet.chunk());
         ++land_change_count_;
@@ -108,6 +124,7 @@ private:
             newest_tick_ = packet.server_tick();
             ++update_count_;
             others_.advance_to(newest_tick_, tick_rate_hz_);
+            clock_.heard_tick(newest_tick_, tick_rate_hz_, now_);
         }
 
         const auto& avatars = packet.avatars();
@@ -115,8 +132,9 @@ private:
         const auto self = std::ranges::find(avatars, static_cast<std::uint64_t>(player_),
                                             &wire::AvatarState::player_id);
         const auto is_newest = packet.server_tick() == newest_tick_;
-        if (is_newest && self != avatars.end() && own_->reconcile(*self)) {
-            ++correction_count_;
+        if (is_newest && self != avatars.end()) {
+            clock_.heard_move(self->sequence(), now_);
+            correction_count_ += own_->reconcile(*self) ? 1 : 0;
         }
     }
 
@@ -129,6 +147,9 @@ private:
     TerrainMap land_;
     std::uint64_t land_change_count_ = 0;
     std::uint32_t repeated_land_count_ = 0;
+    ServerClock clock_;
+    ReceivedWeather weather_;
+    TimePoint now_{};
     std::uint32_t newest_tick_ = 0;
     std::uint64_t update_count_ = 0;
     std::uint32_t correction_count_ = 0;

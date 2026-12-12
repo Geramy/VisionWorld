@@ -10,6 +10,7 @@
 #include <VWShared/Packets/Session/VWWelcomePacket.hpp>
 #include <VWShared/Packets/Terrain/VWTerrainChunkPacket.hpp>
 #include <VWShared/Packets/Terrain/VWTerrainGonePacket.hpp>
+#include <VWShared/Packets/Weather/VWCloudWeatherPacket.hpp>
 
 namespace vw::packets {
 
@@ -18,6 +19,7 @@ using ServerDispatcher = PacketDispatcher<VWHelloPacket, VWLeavePacket, VWMovePa
 
 /// What a headset accepts from the server.
 using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWPlayerJoinedPacket, VWPlayerLeftPacket,
-                                          VWAvatarsPacket, VWTerrainChunkPacket, VWTerrainGonePacket>;
+                                          VWAvatarsPacket, VWTerrainChunkPacket, VWTerrainGonePacket,
+                                          VWCloudWeatherPacket>;
 
 }  // namespace vw::packets

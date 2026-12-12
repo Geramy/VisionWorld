@@ -2,6 +2,7 @@
 
 #include <VWSchemas/common/Space_generated.h>
 #include <VWShared/Packets/Core/FrameLimits.hpp>
+#include <VWShared/Weather/CloudWeather.hpp>
 
 #include <chrono>
 #include <cstddef>
@@ -27,6 +28,11 @@ struct WorldRules {
     /// this is 67 kB/s.
     std::size_t avatar_bytes_per_tick = 2 * packets::kMaxDatagramBytes;
     std::chrono::seconds idle_timeout{15};
+
+    /// The sky when the world starts. By default the one that apps without a server
+    /// show at that moment.
+    CloudWeather weather = CloudWeather::standard_at(
+        std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count());
 
     std::uint64_t land_seed = 1;
 

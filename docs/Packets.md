@@ -29,7 +29,7 @@ packet.
 | `Land` | `0x70`-`0x7F` | Cities, parcels, requests to terraform, land rights | |
 | `Objects` | `0x80`-`0x9F` | Placing, editing, sizing, object rights | |
 | `Terrain` | `0xA0`-`0xA7` | The shape of the land and water | yes |
-| `Weather` | `0xA8`-`0xAF` | Clouds, wind, the time in the world | |
+| `Weather` | `0xA8`-`0xAF` | Clouds and wind | yes |
 | `Market` | `0xB0`-`0xBF` | Inventory, listings, purchases | |
 | `Transport` | `0xC0`-`0xCF` | Keeping a connection working; `SocketTransport` handles them itself | yes |
 
