@@ -19,6 +19,7 @@ projects/<Project>/tests/<Subject>/<Name>Test.cpp
 | `VWServer` | The Linux application server |
 | `VWBot` | Players without a headset, for tests |
 | `VWClient` | The Apple Vision Pro app |
+| `VWFrameTimes` | Draws the app's world on a Mac to measure what each part of it costs the graphics chip |
 
 ## Files stay small
 

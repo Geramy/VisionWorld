@@ -16,7 +16,15 @@ enum class DepthUse {
 /// Builds the GPU pipelines, all matching the formats of one layer.
 class PipelineFactory {
 public:
+    struct Formats {
+        MTLPixelFormat color;
+        MTLPixelFormat depth;
+        NSUInteger view_count;
+    };
+
     PipelineFactory(cp_layer_renderer_t layer, id<MTLDevice> device);
+    /// For pictures that no layer shows.
+    PipelineFactory(id<MTLDevice> device, id<MTLLibrary> library, Formats formats);
 
     [[nodiscard]] id<MTLRenderPipelineState> make_pipeline(NSString* vertex, NSString* fragment,
                                                            Blending blending) const;
@@ -25,9 +33,7 @@ public:
 private:
     id<MTLDevice> device_;
     id<MTLLibrary> library_;
-    MTLPixelFormat color_format_;
-    MTLPixelFormat depth_format_;
-    NSUInteger view_count_;
+    Formats formats_;
 };
 
 }  // namespace vw::client

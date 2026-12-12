@@ -1,0 +1,35 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+
+namespace vw::client {
+
+/// One view on a fixed way through the built-in land. Its pictures never change unless the
+/// way we draw does, so times of different versions and machines can be compared. Do not
+/// change the stops: add new ones, or all earlier numbers lose their meaning.
+struct RouteStop {
+    const char* name;
+    /// Metres from where the player starts.
+    float x;
+    float z;
+    /// Degrees to the left of north, and up.
+    float yaw;
+    float pitch;
+    /// In front of the player, as many as a full group and a full view.
+    std::size_t people;
+    /// Walking darkens the edges of the view.
+    bool is_walking;
+};
+
+inline constexpr std::array kRoute{
+    RouteStop{"open land", 0, 0, 180, -8, 20, true},
+    RouteStop{"mountains", 0, 0, 0, -8, 20, true},
+    RouteStop{"crowd", 0, 0, 0, -8, 100, true},
+    RouteStop{"water", 60, 0, -90, -8, 20, true},
+    RouteStop{"sky", 0, 0, 0, 25, 0, false},
+    RouteStop{"feet", 0, 0, 20, -45, 0, true},
+    RouteStop{"rock", -65, -253, 0, 0, 0, true},
+};
+
+}  // namespace vw::client

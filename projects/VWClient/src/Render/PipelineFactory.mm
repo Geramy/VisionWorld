@@ -1,14 +1,22 @@
 #include <VWClient/Render/PipelineFactory.hpp>
 
 namespace vw::client {
+namespace {
+
+PipelineFactory::Formats formats_of(cp_layer_renderer_t layer) {
+    const auto configuration = cp_layer_renderer_get_configuration(layer);
+    return {cp_layer_renderer_configuration_get_color_format(configuration),
+            cp_layer_renderer_configuration_get_depth_format(configuration),
+            cp_layer_renderer_properties_get_view_count(cp_layer_renderer_get_properties(layer))};
+}
+
+}  // namespace
 
 PipelineFactory::PipelineFactory(cp_layer_renderer_t layer, id<MTLDevice> device)
-    : device_(device), library_([device newDefaultLibrary]) {
-    const auto configuration = cp_layer_renderer_get_configuration(layer);
-    color_format_ = cp_layer_renderer_configuration_get_color_format(configuration);
-    depth_format_ = cp_layer_renderer_configuration_get_depth_format(configuration);
-    view_count_ = cp_layer_renderer_properties_get_view_count(cp_layer_renderer_get_properties(layer));
-}
+    : PipelineFactory(device, [device newDefaultLibrary], formats_of(layer)) {}
+
+PipelineFactory::PipelineFactory(id<MTLDevice> device, id<MTLLibrary> library, Formats formats)
+    : device_(device), library_(library), formats_(formats) {}
 
 id<MTLRenderPipelineState> PipelineFactory::make_pipeline(NSString* vertex, NSString* fragment,
                                                           Blending blending) const {
@@ -16,12 +24,12 @@ id<MTLRenderPipelineState> PipelineFactory::make_pipeline(NSString* vertex, NSSt
     descriptor.label = fragment;
     descriptor.vertexFunction = [library_ newFunctionWithName:vertex];
     descriptor.fragmentFunction = [library_ newFunctionWithName:fragment];
-    descriptor.depthAttachmentPixelFormat = depth_format_;
+    descriptor.depthAttachmentPixelFormat = formats_.depth;
     descriptor.inputPrimitiveTopology = MTLPrimitiveTopologyClassTriangle;
-    descriptor.maxVertexAmplificationCount = view_count_;
+    descriptor.maxVertexAmplificationCount = formats_.view_count;
 
     MTLRenderPipelineColorAttachmentDescriptor* color = descriptor.colorAttachments[0];
-    color.pixelFormat = color_format_;
+    color.pixelFormat = formats_.color;
     if (blending == Blending::Transparent) {
         color.blendingEnabled = YES;
         color.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
