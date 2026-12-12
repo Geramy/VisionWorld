@@ -4,6 +4,7 @@
 
 #include <VWClient/Render/SceneUniformRing.hpp>
 #include <VWClientCore/Body/BoneFrames.hpp>
+#include <VWClientCore/Body/JointShapes.hpp>
 
 #include <algorithm>
 
@@ -11,11 +12,11 @@ namespace vw::client {
 namespace {
 
 static_assert(sizeof(BoneFrames::Frame) == sizeof(VWPersonBone) && BoneFrames::kCount == VWPeopleBones);
-static_assert(avatar::Skeleton::kFaceShapes.size() == VWPeopleFaceShapes);
+static_assert(PersonFile::kShapes == VWPeopleShapes);
 
-/// People whose faces move. The others are too far away to see it.
-constexpr std::size_t kMaxFaces = 64;
-constexpr std::size_t kLastLevelWithFace = 1;
+/// People whose faces move and whose joints keep their form. The others are too far away.
+constexpr std::size_t kMaxShaped = 64;
+constexpr std::size_t kLastLevelWithShapes = 1;
 constexpr std::size_t kLastLevelWithHands = 1;
 
 /// Enough not to walk into them.
@@ -23,7 +24,7 @@ constexpr auto kBlockedPresence = 0.2F;
 
 constexpr std::size_t kPersonBytes = sizeof(VWPerson) * PeoplePass::kMaxPeople;
 constexpr std::size_t kBoneBytes = sizeof(VWPersonBone) * VWPeopleBones * PeoplePass::kMaxPeople;
-constexpr std::size_t kFaceBytes = sizeof(float) * VWPeopleFaceShapes * kMaxFaces;
+constexpr std::size_t kShapeBytes = sizeof(float) * VWPeopleShapes * kMaxShaped;
 
 id<MTLBuffer> make_ring(id<MTLDevice> device, std::size_t bytes) {
     return [device newBufferWithLength:bytes * SceneUniformRing::kFramesInFlight
@@ -33,6 +34,13 @@ id<MTLBuffer> make_ring(id<MTLDevice> device, std::size_t bytes) {
 template <typename T>
 T* at(id<MTLBuffer> buffer, std::size_t bytes) {
     return reinterpret_cast<T*>(static_cast<std::byte*>(buffer.contents) + bytes);
+}
+
+void write_shapes(const avatar::BodyPose& pose, float* shares) {
+    for (std::size_t shape = 0; shape < avatar::Skeleton::kFaceShapes.size(); ++shape) {
+        *shares++ = pose.face(avatar::Skeleton::kFaceShapes.id_at(shape));
+    }
+    std::ranges::copy(JointShapes::of(pose), shares);
 }
 
 /// From the eye to the nearest part of somebody, for a life-size person.
@@ -59,7 +67,7 @@ PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, NSU
       test_depth_(factory.make_depth_state(DepthUse::TestOnly)),
       persons_(make_ring(device, kPersonBytes)),
       bones_(make_ring(device, kBoneBytes)),
-      faces_(make_ring(device, kFaceBytes)),
+      shapes_(make_ring(device, kShapeBytes)),
       sunlight_(device, factory.library()),
       shelf_(device, folder) {}
 
@@ -124,9 +132,9 @@ void PeoplePass::prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& s
 std::size_t PeoplePass::write(std::size_t slot) {
     auto* const persons = at<VWPerson>(persons_, slot * kPersonBytes);
     auto* const bones = at<BoneFrames::Frame>(bones_, slot * kBoneBytes);
-    auto* const faces = at<float>(faces_, slot * kFaceBytes);
+    auto* const shapes = at<float>(shapes_, slot * kShapeBytes);
     std::size_t number = 0;
-    std::size_t face = 0;
+    std::size_t shaped = 0;
     for (auto& group : groups_) {
         group.first = number;
         for (const auto index : group.people) {
@@ -135,19 +143,16 @@ std::size_t PeoplePass::write(std::size_t slot) {
             auto& out = persons[number];
             out = {.place = {person.place.feet.x, person.place.feet.y, person.place.feet.z},
                    .first_bone = static_cast<unsigned int>(number * VWPeopleBones),
-                   .first_face = static_cast<unsigned int>(std::min(face, kMaxFaces - 1) * VWPeopleFaceShapes),
+                   .first_shape = static_cast<unsigned int>(std::min(shaped, kMaxShaped - 1) * VWPeopleShapes),
                    .presence = presences_[index],
                    .dyes = {}};
             models_[index]->dye(shelf_.outfit_of(person.player), out.dyes);
             BoneFrames::write(pose, *person.shape, person.place, group.level <= kLastLevelWithHands,
                               std::span<BoneFrames::Frame, VWPeopleBones>{bones + number * VWPeopleBones,
                                                                           VWPeopleBones});
-            if (group.level <= kLastLevelWithFace && face < kMaxFaces) {
-                for (std::size_t shape = 0; shape < VWPeopleFaceShapes; ++shape) {
-                    faces[face * VWPeopleFaceShapes + shape] =
-                        pose.face(avatar::Skeleton::kFaceShapes.id_at(shape));
-                }
-                ++face;
+            if (group.level <= kLastLevelWithShapes && shaped < kMaxShaped) {
+                write_shapes(pose, shapes + shaped * VWPeopleShapes);
+                ++shaped;
             }
             ++number;
         }
@@ -158,7 +163,7 @@ std::size_t PeoplePass::write(std::size_t slot) {
 void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder) const {
     [encoder setVertexBuffer:persons_ offset:slot_ * kPersonBytes atIndex:VWPeopleBufferPeople];
     [encoder setVertexBuffer:bones_ offset:slot_ * kBoneBytes atIndex:VWPeopleBufferBones];
-    [encoder setVertexBuffer:faces_ offset:slot_ * kFaceBytes atIndex:VWPeopleBufferFaces];
+    [encoder setVertexBuffer:shapes_ offset:slot_ * kShapeBytes atIndex:VWPeopleBufferShapes];
     sunlight_.bind(encoder);
     shelf_.bind_pictures(encoder);
 
@@ -183,7 +188,7 @@ void PeoplePass::draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineS
             continue;
         }
         group.model->bind(encoder);
-        group.model->bind_level(encoder, group.level, group.level <= kLastLevelWithFace);
+        group.model->bind_level(encoder, group.level, group.level <= kLastLevelWithShapes);
         group.model->draw(encoder, group.level, part, group.first, group.people.size());
     }
 }

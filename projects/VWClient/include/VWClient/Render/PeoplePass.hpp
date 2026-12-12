@@ -68,7 +68,7 @@ private:
     id<MTLDepthStencilState> test_depth_;
     id<MTLBuffer> persons_;
     id<MTLBuffer> bones_;
-    id<MTLBuffer> faces_;
+    id<MTLBuffer> shapes_;
     PeopleSunlight sunlight_;
     PeopleShelf shelf_;
     Crowd crowd_;

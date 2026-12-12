@@ -166,7 +166,7 @@ bool PersonFile::is_sound() const {
                                           std::accumulate(point.weights.begin(), point.weights.end(), 0) == 255;
                                }) &&
            std::ranges::all_of(moves_,
-                               [](const Move& move) { return move.shape < Skeleton::kFaceShapes.size(); }) &&
+                               [](const Move& move) { return move.shape < PersonFile::kShapes; }) &&
            std::ranges::is_sorted(starts_) && (starts_.empty() || starts_.back() <= moves_.size()) &&
            std::ranges::all_of(levels_, [this](const Level& level) { return is_sound(level); });
 }

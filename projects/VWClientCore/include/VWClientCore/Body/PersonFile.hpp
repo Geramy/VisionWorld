@@ -21,6 +21,9 @@ public:
     static constexpr std::size_t kMaxSurfaces = 48;
     static constexpr std::size_t kSurfaceKinds = 4;
     static constexpr std::size_t kMaxPieces = 8;
+    /// The face shapes, and after them the joint shapes.
+    static constexpr std::size_t kShapes =
+        avatar::Skeleton::kFaceShapes.size() + avatar::Skeleton::kJointShapes.size();
     static constexpr std::size_t kMaxDyes = 8;
 
     /// Empty when the file is damaged or of another version.
@@ -39,7 +42,7 @@ public:
         std::array<std::uint8_t, 3> tint;
         std::uint8_t shade;
     };
-    /// One face shape moves one point.
+    /// One shape moves one point.
     struct Move {
         std::array<std::int16_t, 3> offset;
         std::uint16_t shape;

@@ -30,8 +30,8 @@ public:
 
     /// For the draw() calls that follow.
     void bind(id<MTLRenderCommandEncoder> encoder) const;
-    /// For the level that is drawn next. `with_face` moves the points of the face.
-    void bind_level(id<MTLRenderCommandEncoder> encoder, std::size_t level, bool with_face) const;
+    /// For the level that is drawn next. `with_shapes` moves the points of the face and at the joints.
+    void bind_level(id<MTLRenderCommandEncoder> encoder, std::size_t level, bool with_shapes) const;
 
     enum class Part { Solid, Cut, Soft };
     void draw(id<MTLRenderCommandEncoder> encoder, std::size_t level, Part part, NSUInteger first_person,

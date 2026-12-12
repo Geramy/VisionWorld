@@ -73,7 +73,7 @@ INSTANTIATE_TEST_SUITE_P(
                     Damage{"PointOfNoSurface", [](auto& p) { p.points[1].surface = 1; }},
                     Damage{"PointOfNoBone", [](auto& p) { p.points[2].bones[3] = 69; }},
                     Damage{"PointWithoutWeight", [](auto& p) { p.points[0].weights = {1, 0, 0, 0}; }},
-                    Damage{"UnknownFaceShape", [](auto& p) { p.moves[0].shape = 52; }},
+                    Damage{"UnknownShape", [](auto& p) { p.moves[0].shape = 65; }},
                     Damage{"MovesOutside", [](auto& p) { p.starts[1] = 2; }},
                     Damage{"MovesBackwards", [](auto& p) { p.starts = {1, 0}; }},
                     Damage{"TooFewStarts", [](auto& p) { p.level.moved_count = 2; }},

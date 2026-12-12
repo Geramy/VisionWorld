@@ -33,12 +33,12 @@ static float3 unfolded(float2 flat) {
     return normalize(normal);
 }
 
-static float3 moved_by_face(uint point, constant VWPersonBody& body, const device uint* starts,
-                            const device VWPersonMove* moves, const device float* face) {
+static float3 moved_by_shapes(uint point, constant VWPersonBody& body, const device uint* starts,
+                              const device VWPersonMove* moves, const device float* shares) {
     float3 sum = 0.0;
     for (uint i = starts[body.first_start + point]; i < starts[body.first_start + point + 1]; ++i) {
         const device auto& move = moves[i];
-        sum += float3(move.offset[0], move.offset[1], move.offset[2]) * face[move.shape];
+        sum += float3(move.offset[0], move.offset[1], move.offset[2]) * shares[move.shape];
     }
     return sum * (body.move_size / 32767.0);
 }
@@ -58,7 +58,7 @@ vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[insta
                                     const device VWPersonBone* bones [[buffer(VWPeopleBufferBones)]],
                                     const device uint* starts [[buffer(VWPeopleBufferStarts)]],
                                     const device VWPersonMove* moves [[buffer(VWPeopleBufferMoves)]],
-                                    const device float* faces [[buffer(VWPeopleBufferFaces)]],
+                                    const device float* shapes [[buffer(VWPeopleBufferShapes)]],
                                     constant VWPersonBody& body [[buffer(VWPeopleBufferBody)]],
                                     constant VWPersonSurface* surfaces [[buffer(VWPeopleBufferSurfaces)]],
                                     const device float* sunlight [[buffer(VWPeopleBufferSunlight)]],
@@ -68,7 +68,7 @@ vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[insta
     float3 rest = body.low + body.size * float3(in.place[0], in.place[1], in.place[2]) / 65535.0;
     const uint point = id - body.first_point;
     if (point < body.moved_count) {
-        rest += moved_by_face(point, body, starts, moves, faces + person.first_face);
+        rest += moved_by_shapes(point, body, starts, moves, shapes + person.first_shape);
     }
     const device VWPersonBone* own = bones + person.first_bone;
     float4 rows[3] = {0.0, 0.0, 0.0};

@@ -57,7 +57,7 @@ enum VWBufferIndex {
     VWPeopleBufferBones,
     VWPeopleBufferStarts,
     VWPeopleBufferMoves,
-    VWPeopleBufferFaces,
+    VWPeopleBufferShapes,
     VWPeopleBufferBody,
     VWPeopleBufferSurfaces,
     VWPeopleBufferSunlight,

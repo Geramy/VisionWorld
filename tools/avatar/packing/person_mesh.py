@@ -48,6 +48,10 @@ def numbers(glb, index):
     return found.reshape(-1, width) if width > 1 else found
 
 
+# What a Mesh has for each point, apart from the moves.
+COLUMNS = ("points", "normals", "uvs", "bones", "weights", "tints", "materials")
+
+
 class Reader:
     """`kinds` gives the number of a material by the start of its name."""
 
@@ -230,15 +234,27 @@ def with_color_everywhere(data):
     return file.getvalue()
 
 
+def with_moved_first(mesh):
+    """The same mesh, but the points that a shape moves come first, as only those look for
+    their moves when they are drawn."""
+    if not mesh.moves:
+        return mesh
+    moved = np.any([np.abs(offsets).max(axis=1) > SMALLEST_MOVE for offsets in mesh.moves.values()], axis=0)
+    order = np.argsort(~moved, kind="stable")
+    place = np.empty_like(order)
+    place[order] = np.arange(len(order))
+    return Mesh(**{column: getattr(mesh, column)[order] for column in COLUMNS},
+                triangles=[place[triangles] for triangles in mesh.triangles],
+                moves={shape: offsets[order] for shape, offsets in mesh.moves.items()})
+
+
 def joined(parts):
-    """One mesh. Points that the face moves come first."""
-    parts = sorted(parts, key=lambda part: not part.moves)
+    """One mesh."""
     firsts = np.cumsum([0] + [len(part.points) for part in parts])
     shapes = sorted({shape for part in parts for shape in part.moves})
     moves = {shape: np.vstack([part.moves.get(shape, np.zeros_like(part.points)) for part in parts])
              for shape in shapes}
-    columns = ("points", "normals", "uvs", "bones", "weights", "tints", "materials")
-    together = {column: np.concatenate([getattr(part, column) for part in parts]) for column in columns}
+    together = {column: np.concatenate([getattr(part, column) for part in parts]) for column in COLUMNS}
     triangles = [np.vstack([part.triangles[kind] + first for part, first in zip(parts, firsts)])
                  for kind in (SOLID, CUT, SOFT)]
     return Mesh(**together, triangles=triangles, moves=moves)

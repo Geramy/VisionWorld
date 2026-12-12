@@ -15,16 +15,25 @@ sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "gro
 
 from definition import Definition  # noqa: E402
 from glb import Glb  # noqa: E402
+from packing.joints import Joints  # noqa: E402
 from packing.person_file import PersonFile  # noqa: E402
-from packing.person_mesh import CLOTH, HAIR, LEVELS, SKIN, WET, Reader  # noqa: E402
+from packing.person_mesh import CLOTH, HAIR, LEVELS, SKIN, WET, Reader, with_moved_first  # noqa: E402
 from packing.shade import Skin, shade  # noqa: E402
 from packing.textures import Textures  # noqa: E402
 
 SURFACES = {SKIN: ("Head", "Body", "Tongue"), HAIR: ("Hair", "Beard", "Brows", "Lashes"), WET: ("Eyes", "Teeth")}
+# The app moves points by shapes only on the finest levels; see PeoplePass.
+LEVELS_WITH_SHAPES = 2
 
 
 def surface(name):
     return next((kind for kind, starts in SURFACES.items() if name.startswith(starts)), CLOTH)
+
+
+def add_joint_shapes(mesh, joints, definition):
+    """They are counted on after the face shapes."""
+    for name, offsets in joints.shapes(mesh.points, mesh.bones, mesh.weights).items():
+        mesh.moves[len(definition.shapes) + definition.joint_shapes.index(name)] = offsets
 
 
 def main():
@@ -37,6 +46,10 @@ def main():
     for file in sorted(options.people.glob("*.glb")):
         reader = Reader(Glb(file.read_bytes()), definition, textures, surface)
         meshes = [reader.level(number) for number in range(len(LEVELS))]
+        joints = Joints(definition, reader.places)
+        for mesh in meshes[:LEVELS_WITH_SHAPES]:
+            add_joint_shapes(mesh, joints, definition)
+        meshes = [with_moved_first(mesh) for mesh in meshes]
         shade(meshes, Skin(definition, reader.places))
         packed = PersonFile(reader.places[:len(definition.bones)], reader.materials, reader.pieces, meshes).bytes()
         (options.output / f"{file.stem}.vwperson").write_bytes(packed)

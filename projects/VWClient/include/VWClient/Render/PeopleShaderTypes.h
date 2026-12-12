@@ -9,7 +9,8 @@
 
 enum VWPeopleLimits {
     VWPeopleBones = 69,
-    VWPeopleFaceShapes = 52,
+    /// Those of the face and, after them, those of the joints.
+    VWPeopleShapes = 65,
     VWPeopleNoPicture = 255,
     /// Pieces of clothing with a color of their own. Number 0 is for all that has none.
     VWPeoplePieces = 9,
@@ -77,7 +78,7 @@ struct VWPersonSurface {
 struct VWPerson {
     simd_float3 place;
     unsigned int first_bone;
-    unsigned int first_face;
+    unsigned int first_shape;
     /// From 1, solid, to 0 for someone who stands where the viewer is.
     float presence;
     /// What each piece is multiplied by.

@@ -68,14 +68,14 @@ void PersonModel::bind(id<MTLRenderCommandEncoder> encoder) const {
                       atIndex:VWPeopleBufferSurfaces];
 }
 
-void PersonModel::bind_level(id<MTLRenderCommandEncoder> encoder, std::size_t level, bool with_face) const {
+void PersonModel::bind_level(id<MTLRenderCommandEncoder> encoder, std::size_t level, bool with_shapes) const {
     const auto& part = levels_[level];
     const VWPersonBody body{.low = low_,
                             .size = size_,
                             .move_size = move_size_,
                             .first_point = part.points.first,
                             .first_start = part.first_start,
-                            .moved_count = with_face ? part.moved_count : 0};
+                            .moved_count = with_shapes ? part.moved_count : 0};
     [encoder setVertexBytes:&body length:sizeof(body) atIndex:VWPeopleBufferBody];
 }
 
