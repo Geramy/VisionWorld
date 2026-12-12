@@ -44,6 +44,7 @@ private:
     /// Moves everything on to the moment when the frame is seen.
     void move_world(cp_frame_timing_t timing);
     void change_land();
+    void update_maps(float seconds);
     void move_player(float seconds);
     void level_eyes(float seconds);
     void move_others(float seconds);

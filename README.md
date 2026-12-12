@@ -98,10 +98,14 @@ where hand and head were and how far the player moved.
 
 A small round map stays in the upper right of the view. It shows 160 m of land around
 the player with the direction of their head up, and the people nearby. `-ShowMap NO` hides it.
-Look at it and pinch to fold it to a small button, and again to unfold it; with
-`-ScriptedMap 0.2` that happens by itself every four seconds.
+Look at it and pinch to fold it to a small button, and again to unfold it. The
+simulator has no hands for this and for the large map, so `-ScriptedMap YES` plays it all.
 `-MapPoint top_left` puts it into another corner of the view, as `HudPoints` names them; `-ShowClock YES` adds the time, and `-ShowHud NO` hides all but warnings and the menu button.
 The same is in the settings.
+
+Pinch the small map and hold to open a large one in front of you. Pull the land with one
+hand, and spread or squeeze it with two, from 300 m to 16 km around the middle. Pinch the
+cross, or beside the map, to close it.
 
 `startup.log` in the app's Documents folder says how each launch went: when the window
 became active, whether the world opened, when it first drew and how connecting went.

@@ -14,10 +14,13 @@ struct MapDiscFragment {
     uint viewport [[viewport_array_index]];
 };
 
-static float4 on_screen(float3 world, ushort view, constant VWSceneUniforms& scene) {
+static float4 on_screen(float3 world, ushort view, constant VWMapDisc& disc,
+                        constant VWSceneUniforms& scene) {
     float4 position = scene.views[view].projection_from_world * float4(world, 1.0);
-    // Far away for the system, as in Sign.metal.
-    position.z = 0.0;
+    if (disc.is_in_view) {
+        // Far away for the system, as in Sign.metal.
+        position.z = 0.0;
+    }
     return position;
 }
 
@@ -30,15 +33,31 @@ vertex MapDiscFragment map_disc_vertex(uint id [[vertex_id]], ushort view [[ampl
                                        constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     // A little larger than the rim, for its soft edge.
     const float2 place = corner_of(id) * 1.06;
-    return {on_screen(disc.centre + disc.right * place.x + disc.up * place.y, view, scene), place,
+    return {on_screen(disc.centre + disc.right * place.x + disc.up * place.y, view, disc, scene), place,
             disc.sheet_centre + disc.sheet_right * place.x + disc.sheet_up * place.y, 0, 0};
 }
 
-fragment float4 map_disc_fragment(MapDiscFragment in [[stage_in]], texture2d<float> picture [[texture(0)]]) {
+/// How much of a pixel is covered by the lines between cities.
+static float city_lines(float2 place, constant VWMapDisc& disc) {
+    if (disc.squares == 0.0) {
+        return 0.0;
+    }
+    const float2 squares = disc.in_square + float2(place.x, -place.y) * disc.squares;
+    const float2 pixel = fwidth(squares);
+    const float2 distance = abs(fract(squares + 0.5) - 0.5) / pixel;
+    // Close together they would hide the land.
+    const float faint = smoothstep(0.1, 0.02, max(pixel.x, pixel.y));
+    return (1.0 - smoothstep(0.4, 1.4, min(distance.x, distance.y))) * mix(0.12, 0.6, faint);
+}
+
+fragment float4 map_disc_fragment(MapDiscFragment in [[stage_in]],
+                                  constant VWMapDisc& disc [[buffer(VWMapBufferIndexDisc)]],
+                                  texture2d<float> picture [[texture(0)]]) {
     constexpr sampler smooth(filter::linear, mip_filter::linear, max_anisotropy(2));
     constexpr float3 kUnknown = float3(0.045, 0.055, 0.065);
     const float4 land = picture.sample(smooth, in.sheet);
     float3 color = land.rgb + kUnknown * (1.0 - land.a);
+    color = mix(color, float3(0.9), city_lines(in.place, disc));
 
     const float from_centre = length(in.place);
     const float pixel = fwidth(from_centre);
@@ -68,10 +87,12 @@ vertex MapMarkFragment map_mark_vertex(uint id [[vertex_id]], uint instance [[in
                                        constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     constant auto& mark = marks[instance];
     const float2 place = corner_of(id) * 1.1;
-    const float2 on_map = mark.place + place * mark.size;
+    const float2 up = mark.kind == VWMapMarkSelf ? disc.self_up : float2(0.0, 1.0);
+    const float2 on_map = mark.place + (place.x * float2(up.y, -up.x) + place.y * up) * mark.size;
     // Just in front of the map, and later marks in front of earlier ones.
     const float3 to_viewer = normalize(cross(disc.right, disc.up)) * (0.002 + 0.00001 * float(instance));
-    return {on_screen(disc.centre + to_viewer + disc.right * on_map.x + disc.up * on_map.y, view, scene),
+    return {on_screen(disc.centre + to_viewer + disc.right * on_map.x + disc.up * on_map.y, view, disc,
+                      scene),
             place, mark.kind, 0, 0};
 }
 
@@ -102,6 +123,11 @@ static float distance_to_north_letter(float2 place) {
     return min(sides, distance_to_line(place, float2(-corner.x, corner.y), float2(corner.x, -corner.y))) - 0.085;
 }
 
+static float distance_to_cross(float2 place) {
+    place = abs(place);
+    return distance_to_line(place, float2(0.0), float2(0.42)) - 0.1;
+}
+
 fragment float4 map_mark_fragment(MapMarkFragment in [[stage_in]]) {
     constexpr float3 kDark = float3(0.012, 0.015, 0.02);
     constexpr float3 kLight = float3(0.95);
@@ -118,6 +144,10 @@ fragment float4 map_mark_fragment(MapMarkFragment in [[stage_in]]) {
             break;
         case VWMapMarkNorth:
             outside = distance_to_north_letter(in.place);
+            line = 2.0;
+            break;
+        case VWMapMarkClose:
+            outside = distance_to_cross(in.place);
             line = 2.0;
             break;
         default:

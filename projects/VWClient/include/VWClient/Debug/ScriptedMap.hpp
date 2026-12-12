@@ -1,27 +1,34 @@
 #pragma once
 
 #include <VWClient/Input/HandReader.hpp>
-#include <VWClientCore/View/RoundTarget.hpp>
+#include <VWClientCore/Map/LargeMap.hpp>
+#include <VWClientCore/View/HeadPose.hpp>
 
-#include <cstdint>
 #include <optional>
 
 namespace vw::client {
 
-/// Pinches the small map every four seconds by itself, as the simulator has no hands.
-/// "-ScriptedMap 0.2" at launch says for how many seconds.
+/// Uses the maps as a player's hands would, for trying them out where there are no
+/// hands. Launch with "-ScriptedMap YES".
 class ScriptedMap {
 public:
     explicit ScriptedMap(HandReader& hands);
 
-    /// Call once a frame, before anyone reads the hands.
-    void advance(float seconds, const std::optional<RoundTarget>& small);
+    /// Moves on by one frame, before anyone reads the pinches. `small` is the small map
+    /// while it is shown.
+    void advance(float seconds, const std::optional<RoundTarget>& small, const LargeMap& large,
+                 const HeadPose& head);
 
 private:
+    [[nodiscard]] HeldPinches hold(const std::optional<RoundTarget>& small, const LargeMap& large,
+                                   const HeadPose& head);
+
     HandReader& hands_;
-    float pinch_seconds_;
+    bool is_on_;
     float now_ = 0.0F;
-    std::uint32_t round_ = 0;
+    /// The step of the script whose pinches are held, and the last number given to one.
+    std::size_t step_ = 0;
+    std::uint32_t last_number_ = 0;
 };
 
 }  // namespace vw::client

@@ -14,8 +14,11 @@ class MenuButtonPass {
 public:
     explicit MenuButtonPass(const PipelineFactory& factory) : drawing_(factory) {}
 
+    /// Call before encode(). The large map hides the button.
+    void hang(PlayerHud& hud, bool is_hidden);
+
     /// `pressed` is from 0 to 1.
-    void encode(id<MTLRenderCommandEncoder> encoder, PlayerHud& hud, float pressed);
+    void encode(id<MTLRenderCommandEncoder> encoder, const PlayerHud& hud, float pressed);
 
     /// The button in the player's room, as last drawn.
     [[nodiscard]] const std::optional<RoundTarget>& target() const { return target_; }

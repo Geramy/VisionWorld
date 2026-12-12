@@ -1,0 +1,176 @@
+#include <VWClientCore/Map/LargeMap.hpp>
+
+#include <VWShared/Core/WorldPosition.hpp>
+
+#include <gtest/gtest.h>
+
+#include <cmath>
+
+namespace vw::client {
+namespace {
+
+constexpr HeadPose kHead{.x = 0.2F, .y = 1.6F, .z = -0.1F, .yaw = 0.7F, .pitch = -0.2F};
+const wire::WorldPosition kHere{0, -1, wire::Vec3{500, 0, 500}};
+
+class LargeMapTest : public testing::Test {
+protected:
+    static constexpr float kFrame = 1.0F / 90.0F;
+
+    void frame() {
+        pinches_.update(held_);
+        map_.update(pinches_, kFrame);
+    }
+    void run(float seconds) {
+        for (auto passed = 0.0F; passed < seconds; passed += kFrame) {
+            frame();
+        }
+    }
+
+    /// As if the player looked at a spot of a map, in its radii.
+    static Ray look_at(const RoundTarget& target, const MapPoint& spot) {
+        const auto towards = [&](float centre, float right, float up, float eye) {
+            return centre + right * spot.right + up * spot.up - eye;
+        };
+        const auto x = towards(target.centre.x(), target.right.x(), target.up.x(), kHead.x);
+        const auto y = towards(target.centre.y(), target.right.y(), target.up.y(), kHead.y);
+        const auto z = towards(target.centre.z(), target.right.z(), target.up.z(), kHead.z);
+        const auto length = std::hypot(x, y, z);
+        return {{kHead.x, kHead.y, kHead.z}, {x / length, y / length, z / length}};
+    }
+
+    Pinch pinch(const Ray& ray) { return {.number = ++count_, .x = 0, .y = 1, .z = 0, .ray = ray}; }
+
+    void release() {
+        held_ = {};
+        frame();
+    }
+
+    void open() {
+        map_.open(kHead, kHere);
+        ASSERT_TRUE(map_.is_open());
+    }
+
+    HeldPinches held_;
+    std::uint32_t count_ = 0;
+    PinchClaims pinches_;
+    LargeMap map_;
+};
+
+TEST_F(LargeMapTest, OpensInFrontOfThePlayer) {
+    frame();
+    EXPECT_FALSE(map_.is_open());
+    open();
+    EXPECT_EQ(length(offset_between(map_.view()->middle(), kHere)), 0.0F);
+
+    const auto& target = map_.target();
+    const auto spot = target.hit(look_at(target, {0.5F, -0.5F}));
+    ASSERT_TRUE(spot) << "it faces the player";
+    EXPECT_NEAR(spot->right, 0.5F, 1e-3F);
+    EXPECT_NEAR(target.centre.x() - kHead.x, -std::sin(kHead.yaw) * LargeMap::kMetresAway, 1e-4F);
+    EXPECT_NEAR(std::hypot(target.up.x(), target.up.y(), target.up.z()), LargeMap::kRadiusMetres,
+                1e-4F);
+}
+
+TEST_F(LargeMapTest, WhileItIsClosedAllPinchesAreForWalking) {
+    open();
+    const auto ray = look_at(map_.target(), {});
+    map_.close();
+    held_.walking = pinch(ray);
+    frame();
+    EXPECT_TRUE(pinches_.unclaimed().walking);
+    map_.open(kHead, kHere);
+    frame();
+    EXPECT_TRUE(pinches_.unclaimed().walking) << "the player walks on with it";
+}
+
+TEST_F(LargeMapTest, TheLandFollowsTheHand) {
+    open();
+    held_.walking = pinch(look_at(map_.target(), {0.1F, 0}));
+    frame();
+    const auto& right = map_.target().right;
+    for (auto step = 1; step <= 30; ++step) {
+        held_.walking->x = 0.01F * static_cast<float>(step) * right.x() / LargeMap::kRadiusMetres;
+        held_.walking->z = 0.01F * static_cast<float>(step) * right.z() / LargeMap::kRadiusMetres;
+        frame();
+    }
+    const auto moved = offset_between(kHere, map_.view()->middle());
+    const auto expected = 0.29F * MapGrip::kPullGain / LargeMap::kRadiusMetres * map_.view()->reach();
+    EXPECT_LT(moved.x(), -0.9F * expected) << "what lies in the west comes into view";
+    EXPECT_GT(moved.x(), -1.05F * expected);
+    EXPECT_NEAR(moved.z(), 0.0F, 1.0F);
+    EXPECT_FALSE(map_.take_asked_place());
+}
+
+TEST_F(LargeMapTest, TwoHandsZoom) {
+    open();
+    held_.walking = pinch(look_at(map_.target(), {-0.2F, 0}));
+    held_.other = pinch(look_at(map_.target(), {0.2F, 0}));
+    held_.other->x = 0.2F;
+    frame();
+    const auto before = map_.view()->reach();
+    for (auto width = 0.2F; width < 0.4F; width += 0.005F) {
+        held_.other->x = width;
+        frame();
+    }
+    held_.other->x = 0.4F;
+    frame();
+    EXPECT_NEAR(map_.view()->reach(), before / 2, before * 0.01F);
+    held_.other.reset();
+    run(1.0F);
+    EXPECT_FALSE(map_.take_asked_place()) << "the hand that stays asks nothing";
+}
+
+TEST_F(LargeMapTest, ALongPinchAsksAboutThePlaceUnderIt) {
+    open();
+    held_.walking = pinch(look_at(map_.target(), {0.5F, 0.25F}));
+    run(MapGrip::kLongSeconds - 0.05F);
+    EXPECT_FALSE(map_.take_asked_place());
+    EXPECT_GT(map_.hold().seconds, 0.4F);
+    std::optional<wire::WorldPosition> asked;
+    for (auto i = 0; i < 20 && !asked; ++i) {
+        frame();
+        asked = map_.take_asked_place();
+    }
+    ASSERT_TRUE(asked);
+    EXPECT_EQ(map_.hold().seconds, 0.0F);
+    const auto offset = offset_between(kHere, *asked);
+    EXPECT_NEAR(offset.x(), 0.5F * MapView::kFirstMetres, 2.0F);
+    EXPECT_NEAR(offset.z(), -0.25F * MapView::kFirstMetres, 2.0F);
+    for (auto i = 0; i < 100; ++i) {
+        frame();
+        EXPECT_FALSE(map_.take_asked_place()) << "only once";
+    }
+}
+
+TEST_F(LargeMapTest, TheClosingMarkClosesIt) {
+    open();
+    held_.walking = pinch(look_at(map_.target(), LargeMap::kClosingMark));
+    frame();
+    EXPECT_FALSE(map_.is_open());
+    EXPECT_FALSE(pinches_.unclaimed().walking);
+}
+
+TEST_F(LargeMapTest, AShortPinchBesideClosesItButWalkingDoesNot) {
+    open();
+    const auto beside = look_at(map_.target(), {1.6F, 0});
+    held_.walking = pinch(beside);
+    run(0.1F);
+    EXPECT_TRUE(pinches_.unclaimed().walking);
+    held_.walking->z = -0.1F;
+    run(0.1F);
+    release();
+    EXPECT_TRUE(map_.is_open()) << "the player walked a little";
+
+    held_.walking = pinch(beside);
+    run(1.0F);
+    release();
+    EXPECT_TRUE(map_.is_open());
+
+    held_.walking = pinch(beside);
+    run(0.1F);
+    release();
+    EXPECT_FALSE(map_.is_open());
+}
+
+}  // namespace
+}  // namespace vw::client

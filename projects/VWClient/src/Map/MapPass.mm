@@ -7,7 +7,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include <utility>
 
 namespace vw::client {
@@ -18,13 +17,6 @@ constexpr auto kName = "map";
 /// Only the player, large enough for the button.
 constexpr MapMark kOnButton{{0.0F, 0.0F}, 0.6F, MapMark::Kind::Self};
 
-static_assert(sizeof(MapMark) == sizeof(VWMapMark) &&
-              offsetof(MapMark, size) == offsetof(VWMapMark, size) &&
-              offsetof(MapMark, kind) == offsetof(VWMapMark, kind));
-static_assert(static_cast<int>(MapMark::Kind::Person) == VWMapMarkPerson &&
-              static_cast<int>(MapMark::Kind::North) == VWMapMarkNorth &&
-              static_cast<int>(MapMark::Kind::Self) == VWMapMarkSelf);
-
 simd_float2 vector(const MapLens::Place& place) {
     return {place.x, place.z};
 }
@@ -32,21 +24,19 @@ simd_float2 vector(const MapLens::Place& place) {
 }  // namespace
 
 MapPass::MapPass(const PipelineFactory& factory, id<MTLDevice> device)
-    : disc_pipeline_(factory.make_pipeline(@"map_disc_vertex", @"map_disc_fragment",
-                                           Blending::Transparent)),
-      mark_pipeline_(factory.make_pipeline(@"map_mark_vertex", @"map_mark_fragment",
-                                           Blending::Transparent)),
-      depth_(factory.make_depth_state(DepthUse::CoverAll)),
+    : drawing_(factory, DepthUse::CoverAll),
       land_(device),
-      folded_(MapSettings::is_folded() ? 1.0F : 0.0F) {}
+      folded_(MapSettings::is_folded() ? 1.0F : 0.0F) {
+    disc_.self_up = {0, 1};
+    disc_.is_in_view = 1;
+}
 
 void MapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
                       const TerrainPass& built_in, PlayerHud& hud) {
     fold(hud.seconds());
-    hang(hud);
-    const bool was_shown = target_.has_value();
-    target_ = hud.target_of(kName, radius());
+    hang(hud, moment.world.large_map.is_open());
     const auto place = hud.place_of(kName);
+    const auto was_shown = std::exchange(is_shown_, place.has_value());
     if (!place) {
         return;
     }
@@ -58,8 +48,9 @@ void MapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
     const auto up = from_head.columns[1];
     const auto forward = -from_head.columns[2];
     const MapLens::Place head{from_head.columns[3].x, from_head.columns[3].z};
-    const MapLens lens{head, Heading::of({forward.x, forward.y, forward.z}, {up.x, up.y, up.z}),
-                       MapLook::kReachMetres * radius() / MapLook::kRadiusMetres};
+    const MapLens lens{
+        head, Heading::of({forward.x, forward.y, forward.z}, {up.x, up.y, up.z}),
+        MapLook::kReachMetres * radius() / MapLook::kRadiusMetres};
     // Land that came while the map was hidden may have gone unseen.
     const auto* land = moment.world.ground.server_land();
     const bool is_new = std::exchange(seen_land_, land) != land || !was_shown;
@@ -67,7 +58,8 @@ void MapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
         land_.draw(commands, moment, built_in, sheet_.middle());
     }
     lay_sheet(lens);
-    placed_ = folded_ > 0.5F ? std::span{&kOnButton, 1} : marks_.place(lens, moment.world.others);
+    placed_ = folded_ > 0.5F ? std::span{&kOnButton, 1}
+                             : marks_.place(lens, head, moment.world.others);
 }
 
 void MapPass::fold(float seconds) {
@@ -80,8 +72,9 @@ float MapPass::radius() const {
                      folded_ * folded_ * (3.0F - 2.0F * folded_));
 }
 
-void MapPass::hang(PlayerHud& hud) {
-    const auto point = MapSettings::is_shown() ? std::optional{MapSettings::point()} : std::nullopt;
+void MapPass::hang(PlayerHud& hud, bool is_replaced) {
+    const bool is_wanted = !is_replaced && MapSettings::is_shown();
+    const auto point = is_wanted ? std::optional{MapSettings::point()} : std::nullopt;
     const auto is_same = std::exchange(point_, point) == point;
     if (std::exchange(hung_radius_, radius()) == radius() && is_same) {
         return;
@@ -98,6 +91,10 @@ void MapPass::hang(PlayerHud& hud) {
     }
 }
 
+std::optional<RoundTarget> MapPass::target(const PlayerHud& hud) const {
+    return hud.target_of(kName, radius());
+}
+
 void MapPass::lay_sheet(const MapLens& lens) {
     const auto at = [&](const MapPoint& point) {
         return vector(sheet_.on_sheet(lens.to_world(point)));
@@ -108,22 +105,9 @@ void MapPass::lay_sheet(const MapLens& lens) {
 }
 
 void MapPass::encode(id<MTLRenderCommandEncoder> encoder) const {
-    if (!target_) {
-        return;
+    if (is_shown_) {
+        drawing_.encode(encoder, disc_, land_.picture(), placed_);
     }
-    [encoder setDepthStencilState:depth_];
-    [encoder setVertexBytes:&disc_ length:sizeof(disc_) atIndex:VWMapBufferIndexDisc];
-
-    [encoder setRenderPipelineState:disc_pipeline_];
-    [encoder setFragmentTexture:land_.picture() atIndex:0];
-    [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
-
-    [encoder setRenderPipelineState:mark_pipeline_];
-    [encoder setVertexBytes:placed_.data() length:placed_.size_bytes() atIndex:VWMapBufferIndexMarks];
-    [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip
-                vertexStart:0
-                vertexCount:4
-              instanceCount:placed_.size()];
 }
 
 }  // namespace vw::client

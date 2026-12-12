@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Land/LandGround.hpp>
+#include <VWClientCore/Map/LandSurvey.hpp>
 #include <VWClientCore/Movement/Footing.hpp>
 #include <VWClientCore/World/AvatarSnapshot.hpp>
 #include <VWClientCore/World/PlayerStance.hpp>
@@ -34,6 +35,7 @@ public:
             start_ = client_.own()->position();
         }
         take_in_land();
+        survey_land();
         if (client_.update_count() == known) {
             return std::nullopt;
         }
@@ -61,6 +63,18 @@ public:
         return std::exchange(has_new_land_, false) ? std::optional{ground_.land()} : std::nullopt;
     }
 
+    /// What the large map shows, so that the land there is asked for. Empty while closed.
+    void show_map(const std::optional<MapView>& view) { survey_.look_at(view); }
+
+    /// The far land that is there now. Empty when nothing came since the last call.
+    [[nodiscard]] std::optional<LandSurvey::Tiles> take_overview() {
+        if (survey_.change_count() == overviews_taken_) {
+            return std::nullopt;
+        }
+        overviews_taken_ = survey_.change_count();
+        return survey_.tiles();
+    }
+
     /// Where the server put the player, when it did not believe their moves. Empty
     /// when it has not since the last call.
     [[nodiscard]] std::optional<wire::Vec3> take_correction() {
@@ -85,11 +99,25 @@ private:
         }
     }
 
+    void survey_land() {
+        if (const auto answer = client_.take_overview()) {
+            survey_.take(*answer);
+        }
+        if (client_.awaits_overview()) {
+            return;
+        }
+        if (const auto question = survey_.next()) {
+            client_.ask_overview(question->tile, question->known_version);
+        }
+    }
+
     WorldClient<Transport> client_;
     std::uint32_t number_;
     std::optional<wire::WorldPosition> start_;
     std::uint32_t corrections_taken_ = 0;
     LandGround ground_;
+    LandSurvey survey_;
+    std::uint64_t overviews_taken_ = 0;
     std::uint64_t land_changes_ = 0;
     bool has_new_land_ = false;
     float height_ = 0.0F;

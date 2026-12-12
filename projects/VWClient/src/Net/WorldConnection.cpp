@@ -80,6 +80,13 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
         if (auto land = visit.take_land()) {
             lands_.publish(*std::move(land));
         }
+        if (auto overview = visit.take_overview()) {
+            overviews_.publish(*std::move(overview));
+        }
+        if (const auto* view = map_views_.take()) {
+            map_view_ = *view;
+            visit.show_map(map_view_);
+        }
         if (const auto place = visit.take_correction()) {
             corrections_.publish(*place);
         }

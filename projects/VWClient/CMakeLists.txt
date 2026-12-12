@@ -35,9 +35,14 @@ add_library(VWClient STATIC
     src/Menu/MenuTrail.mm
     src/Menu/WindowKeeping.mm
     src/Map/MapDesk.mm
+    src/Map/LargeMapPass.mm
+    src/Map/MapDesk.mm
+    src/Map/MapDiscPass.mm
     src/Map/MapPass.mm
+    src/Map/MapPictures.mm
     src/Map/MapSettings.mm
     src/Map/MapSheetPass.mm
+    src/Map/OverviewPass.mm
     src/Net/ConnectionReport.cpp
     src/Net/WorldConnection.cpp
     src/Render/AvatarPass.mm

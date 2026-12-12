@@ -17,7 +17,7 @@ AvatarPose person_at(float x, float z) {
 TEST(MapMarksTest, PutsPeopleWhereTheyStand) {
     MapMarks marks;
     const std::vector people{person_at(150, 100)};
-    const auto placed = marks.place(MapLens{{100, 100}, 0, 100}, people);
+    const auto placed = marks.place(MapLens{{100, 100}, 0, 100}, {100, 100}, people);
     ASSERT_EQ(placed.size(), 3U);
     EXPECT_EQ(placed[0].kind, MapMark::Kind::Person);
     EXPECT_NEAR(placed[0].place.right, 0.5F, 1e-5F);
@@ -27,7 +27,7 @@ TEST(MapMarksTest, PutsPeopleWhereTheyStand) {
 TEST(MapMarksTest, KeepsPeopleBeyondTheMapAtItsRimInTheRightDirection) {
     MapMarks marks;
     const std::vector people{person_at(300, -400)};
-    const auto person = marks.place(MapLens{{0, 0}, 0, 100}, people)[0];
+    const auto person = marks.place(MapLens{{0, 0}, 0, 100}, {}, people)[0];
     EXPECT_NEAR(std::hypot(person.place.right, person.place.up), MapMarks::kRim, 1e-5F);
     EXPECT_NEAR(person.place.right / person.place.up, 0.75F, 1e-5F);
     EXPECT_FLOAT_EQ(person.size, MapMarks::kDistantSize);
@@ -38,8 +38,8 @@ TEST(MapMarksTest, SomeoneCrossingTheRimMovesAndShrinksWithoutAJump) {
     const MapLens lens{{0, 0}, 1.0F, 100};
     const std::vector inside{person_at(91.99F, 0)};
     const std::vector outside{person_at(92.01F, 0)};
-    const auto before = marks.place(lens, inside)[0];
-    const auto after = marks.place(lens, outside)[0];
+    const auto before = marks.place(lens, {}, inside)[0];
+    const auto after = marks.place(lens, {}, outside)[0];
     EXPECT_NEAR(after.place.right, before.place.right, 1e-3F);
     EXPECT_NEAR(after.place.up, before.place.up, 1e-3F);
     EXPECT_NEAR(after.size, before.size, 1e-3F);
@@ -48,10 +48,21 @@ TEST(MapMarksTest, SomeoneCrossingTheRimMovesAndShrinksWithoutAJump) {
 TEST(MapMarksTest, ACrowdIsCutOffButThePlayerStaysOnTop) {
     MapMarks marks;
     const std::vector people(500, person_at(1, 1));
-    const auto placed = marks.place(MapLens{{0, 0}, 0, 100}, people);
+    const auto placed = marks.place(MapLens{{0, 0}, 0, 100}, {}, people);
     EXPECT_EQ(placed.size(), MapMarks::kMaxPeople + 2);
     EXPECT_LE(placed.size_bytes(), 4096U);
     EXPECT_EQ(placed.back().kind, MapMark::Kind::Self);
+}
+
+TEST(MapMarksTest, ALargeMapHasSmallMarksAndAWayToCloseIt) {
+    const MapMark closing{{0, -1.2F}, 0.1F, MapMark::Kind::Close};
+    MapMarks marks{{.size = 0.5F, .closing_mark = closing}};
+    const auto placed = marks.place(MapLens{{0, 0}, 0, 1'000}, {500, 0}, {});
+    ASSERT_EQ(placed.size(), 3U);
+    EXPECT_EQ(placed[1].kind, MapMark::Kind::Close);
+    EXPECT_EQ(placed[2].kind, MapMark::Kind::Self);
+    EXPECT_NEAR(placed[2].place.right, 0.5F, 1e-5F) << "the map was pulled away from the player";
+    EXPECT_FLOAT_EQ(placed[2].size, MapMarks::kSelfSize * 0.5F);
 }
 
 }  // namespace

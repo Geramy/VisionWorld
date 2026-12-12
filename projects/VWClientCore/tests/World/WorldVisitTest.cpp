@@ -4,6 +4,10 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
+#include <memory>
+#include <vector>
+
 namespace vw::client {
 namespace {
 
@@ -95,6 +99,35 @@ TEST_F(WorldVisitTest, StandsOnTheServersLand) {
     send_flat(-5000);
     visit_.stand({1, 2, 0}, 0.1F, 30);
     EXPECT_FLOAT_EQ(last_move()->position().local().y(), kSeaLevelMetres - 1.0F);
+}
+
+TEST_F(WorldVisitTest, GetsTheFarLandThatTheMapShowsOneTileAfterTheOther) {
+    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
+    static_cast<void>(visit_.receive());
+    EXPECT_FALSE(visit_.take_overview());
+    visit_.show_map(MapView{kSpawn, 7'000.0F});
+    auto rounds = 0;
+    LandSurvey::Tiles tiles;
+    for (auto has_asked = true; has_asked; ++rounds) {
+        static_cast<void>(visit_.receive());
+        has_asked = false;
+        server_.poll([&](PeerId, packets::Channel channel, ByteView frame) {
+            packets::ServerDispatcher::dispatch(channel, frame, [&](const auto& packet) {
+                if constexpr (requires { packet.known_version(); }) {
+                    EXPECT_FALSE(has_asked) << "one at a time";
+                    has_asked = true;
+                    server_.send(kVisitor, packets::VWLandOverviewPacket{
+                                               std::make_shared<const OverviewTile>(
+                                                   packet.tile(), 1,
+                                                   std::vector<std::int32_t>(
+                                                       TerrainChunk::kSampleCount))});
+                }
+            });
+        });
+        tiles = visit_.take_overview().value_or(tiles);
+    }
+    EXPECT_EQ(tiles.size(), 4U) << "four coarse tiles meet at the start";
+    EXPECT_EQ(rounds, 5);
 }
 
 TEST_F(WorldVisitTest, TellsOnceWhereTheServerPutThePlayer) {

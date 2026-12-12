@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Land/WorldGround.hpp>
+#include <VWClient/Map/LargeMapMoment.hpp>
 #include <VWClient/Menu/HoldRing.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
@@ -22,6 +23,7 @@ struct WorldMoment {
     VWClouds clouds;
     /// Where the point is that all places are measured from.
     wire::WorldPosition origin;
+    LargeMapMoment large_map;
     HoldRing hold{};
     /// From 0 to 1, while a pinch is on the menu's button.
     float menu_button_pressed = 0.0F;

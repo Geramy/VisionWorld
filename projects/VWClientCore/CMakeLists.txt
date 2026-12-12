@@ -5,9 +5,13 @@ add_library(VWClientCore
     src/Menu/WindowKeeper.cpp
     src/Hud/RoundButton.cpp
     src/Hud/HudBoard.cpp
+    src/Map/LandSurvey.cpp
+    src/Map/LargeMap.cpp
+    src/Map/MapGrip.cpp
     src/Map/MapLens.cpp
     src/Map/MapMarks.cpp
     src/Map/MapSheet.cpp
+    src/Map/MapView.cpp
     src/Jump/HeightTrack.cpp
     src/Jump/HopDetector.cpp
     src/Jump/SwingDetector.cpp
@@ -47,9 +51,12 @@ if(VW_BUILD_TESTS)
         tests/Menu/WindowKeeperTest.cpp
         tests/Hud/RoundButtonTest.cpp
         tests/Hud/HudBoardTest.cpp
+        tests/Map/LandSurveyTest.cpp
+        tests/Map/LargeMapTest.cpp
         tests/Map/MapLensTest.cpp
         tests/Map/MapMarksTest.cpp
         tests/Map/MapSheetTest.cpp
+        tests/Map/MapViewTest.cpp
         tests/Jump/HopDetectorTest.cpp
         tests/Jump/JumpTest.cpp
         tests/Jump/SwingDetectorTest.cpp

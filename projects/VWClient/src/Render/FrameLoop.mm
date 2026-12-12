@@ -29,7 +29,7 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
     : layer_(layer),
       renderer_(layer, cp_layer_renderer_get_device(layer), sign),
       controls_(hands, head_),
-      maps_(hands),
+      maps_(hands, connection),
       eye_level_(eye_level),
       menu_(menu),
       hold_(hands, menu),
@@ -115,8 +115,10 @@ void FrameLoop::run_frame() {
 bool FrameLoop::draw(cp_frame_t frame) {
     auto room = walker_.room();
     room.set_height(walker_.view_height() + eye_level_.lift());
+    const auto map_ring = maps_.ring();
     WorldMoment moment{room, edges_.amount(), others_.poses(), ground_,
-                       CloudView::of(sky_, origin_), origin_, hold_.ring(),
+                       CloudView::of(sky_, origin_), origin_, maps_.moment(),
+                       map_ring.progress > 0.0F ? map_ring : hold_.ring(),
                        menu_button_.pressed()};
     if (!meter_.shows_people()) {
         moment.others = {};
@@ -146,7 +148,7 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     script_.advance(seconds);
     scripted_hold_.advance(seconds);
     scripted_button_.advance(seconds, renderer_.menu_button());
-    maps_.update(renderer_.small_map(), renderer_.menu_button(), seconds);
+    update_maps(seconds);
     menu_button_.update(renderer_.menu_button(), renderer_.small_map(), seconds);
     hold_.advance(seconds);
     controls_.set_paused(menu_.is_open);
@@ -169,6 +171,14 @@ void FrameLoop::change_land() {
     if (ground_.update(place.x, place.z)) {
         StartupLog::write("The server's land has arrived");
         walker_.put_at(*in_room, place.x, place.z);
+    }
+}
+
+void FrameLoop::update_maps(float seconds) {
+    if (const auto& in_room = head_.stance()) {
+        const auto place = walker_.room().to_world(*in_room);
+        maps_.update(renderer_.small_map(), renderer_.menu_button(), renderer_.head(),
+                     moved_by(origin_, {place.x, 0, place.z}), seconds);
     }
 }
 

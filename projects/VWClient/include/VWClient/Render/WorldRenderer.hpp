@@ -5,6 +5,7 @@
 #include <VWClient/Hud/HudClock.hpp>
 #include <VWClient/Hud/PlayerHud.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
+#include <VWClient/Map/LargeMapPass.hpp>
 #include <VWClient/Map/MapPass.hpp>
 #include <VWClient/Menu/MenuButtonPass.hpp>
 #include <VWClient/Render/AvatarPass.hpp>
@@ -35,7 +36,8 @@ public:
               FrameMeter& meter);
 
     /// The small map in the player's room, as last drawn.
-    [[nodiscard]] const std::optional<RoundTarget>& small_map() const { return map_.target(); }
+    [[nodiscard]] std::optional<RoundTarget> small_map() const { return map_.target(hud_); }
+    [[nodiscard]] const HeadPose& head() const { return hud_.head(); }
     /// The same for the menu's button.
     [[nodiscard]] const std::optional<RoundTarget>& menu_button() const {
         return menu_button_.target();
@@ -60,6 +62,7 @@ private:
     EdgeShadePass edge_shade_;
     PlayerHud hud_;
     MapPass map_;
+    LargeMapPass large_map_;
     SignPass sign_;
     HudClock clock_;
     SignPass clock_sign_;
