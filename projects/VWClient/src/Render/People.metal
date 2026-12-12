@@ -127,7 +127,11 @@ static float4 color_of(PersonFragment in, constant VWPersonSurface& surface, Per
 static float3 lit(PersonFragment in, float3 color, constant VWPersonSurface& surface, bool is_front,
                   PersonTextures textures, constant VWSceneUniforms& scene) {
     const float3 from_eye = in.world - scene.views[in.view].eye_position;
-    float3 normal = normalize(in.normal) * (is_front ? 1.0 : -1.0);
+    float3 normal = normalize(in.normal);
+    // The inside of cloth, but not a triangle that a fold has turned over.
+    if (!is_front && dot(normal, from_eye) > 0.0) {
+        normal = -normal;
+    }
     if (surface.slope.shelf != VWPeopleNoPicture) {
         const float4 picture = textures.shelves[surface.slope.shelf].sample(kPicture, in.uv, surface.slope.layer);
         const float2 slope = picture.ra * 2.0 - 1.0;
