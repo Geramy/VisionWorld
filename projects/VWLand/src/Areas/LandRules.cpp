@@ -199,20 +199,22 @@ Outcome<AreaChanges> LandRules::set_limits(const LandOwner& by, AreaId city,
     return changes;
 }
 
-AreaChanges LandRules::vacate(const LandOwner& gone) const {
+AreaChanges LandRules::vacate(const std::vector<LandOwner>& gone) const {
     AreaChanges changes;
     std::set<AreaId> cities;
-    for (const auto id : map_.owned_by(gone)) {
-        changes.areas.put.push_back(*map_.areas().find(id));
-        auto& area = changes.areas.put.back();
-        area.owner.reset();
-        area.offer.reset();
-        cities.insert(area.city);
+    for (const auto& owner : gone) {
+        for (const auto id : map_.owned_by(owner)) {
+            changes.areas.put.push_back(*map_.areas().find(id));
+            auto& area = changes.areas.put.back();
+            area.owner.reset();
+            area.offer.reset();
+            cities.insert(area.city);
+        }
     }
     for (const auto city : cities) {
         const auto& areas = map_.ground_at(map_.cities().find(city)->place)->areas();
         const auto has_other_owner = [&](const LandArea* area) {
-            return area->owner && !area->is_owned_by(gone);
+            return area->owner && std::ranges::find(gone, *area->owner) == gone.end();
         };
         if (std::ranges::none_of(areas, has_other_owner)) {
             std::erase_if(changes.areas.put, [&](const auto& area) { return area.city == city; });

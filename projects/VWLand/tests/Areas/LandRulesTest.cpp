@@ -107,7 +107,7 @@ TEST_F(LandRulesTest, LandOfAVanishedOwnerStaysUntilSomeoneClaimsTheCity) {
     ASSERT_EQ(run(rules_.transfer(kAnn, of_bob, kBob)), std::nullopt);
     ASSERT_EQ(run(rules_.offer(kAnn, of_ann, Offer{.credits = 5, .buyer = {}})), std::nullopt);
 
-    ASSERT_EQ(run(rules_.vacate(kAnn)), std::nullopt);
+    ASSERT_EQ(run(rules_.vacate({kAnn})), std::nullopt);
     EXPECT_EQ(area(city).owner, std::nullopt);
     EXPECT_EQ(area(of_ann).owner, std::nullopt);
     EXPECT_EQ(area(of_ann).offer, std::nullopt);
@@ -125,8 +125,8 @@ TEST_F(LandRulesTest, ACityWithoutAnyOwnerIsGone) {
     const auto city = claim(kAnn);
     const auto parcel = split(kAnn, city, TileSet::rectangle({0, 0}, 4, 4));
     ASSERT_EQ(run(rules_.transfer(kAnn, parcel, kBob)), std::nullopt);
-    ASSERT_EQ(run(rules_.vacate(kAnn)), std::nullopt);
-    ASSERT_EQ(run(rules_.vacate(kBob)), std::nullopt);
+    ASSERT_EQ(run(rules_.vacate({kAnn})), std::nullopt);
+    ASSERT_EQ(run(rules_.vacate({kBob})), std::nullopt);
     EXPECT_EQ(at(8, 8), std::nullopt);
     EXPECT_EQ(map_.areas().size(), 0U);
     EXPECT_EQ(map_.ground_at({}), nullptr);

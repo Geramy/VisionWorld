@@ -9,11 +9,16 @@ add_library(VWLand
     src/Areas/PublicAccess.cpp
     src/Geometry/GroundBox.cpp
     src/Geometry/TileSet.cpp
+    src/Office/AreaCommands.cpp
+    src/Office/OperatorCommands.cpp
+    src/Office/PeopleCommands.cpp
+    src/Office/RegionCommands.cpp
     src/People/GroupRules.cpp
     src/People/People.cpp
     src/People/PeopleRules.cpp
     src/Regions/RegionMap.cpp
     src/Regions/RegionRules.cpp
+    src/Storage/MemoryLandStore.cpp
 )
 add_library(VW::Land ALIAS VWLand)
 target_include_directories(VWLand PUBLIC include)
@@ -31,9 +36,12 @@ if(VW_BUILD_TESTS)
         tests/Areas/PublicRoadTest.cpp
         tests/Core/ChangesTest.cpp
         tests/Geometry/TileSetTest.cpp
+        tests/Office/LandOfficeTest.cpp
+        tests/Office/VanishedOwnerTest.cpp
         tests/People/GroupRulesTest.cpp
         tests/People/PeopleRulesTest.cpp
         tests/Regions/RegionRulesTest.cpp
+        tests/Storage/LandStorageTest.cpp
     )
     target_link_libraries(VWLandTests PRIVATE VW::Land VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWLandTests)

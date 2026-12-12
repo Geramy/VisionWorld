@@ -7,6 +7,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace vw::land {
 
@@ -42,9 +43,9 @@ public:
     [[nodiscard]] Outcome<AreaChanges> set_limits(const LandOwner& by, AreaId city,
                                                   const CityLimits& limits) const;
 
-    /// The land of an owner who is no more. It stays as it is with nobody to own it,
+    /// The land of owners who are no more. It stays as it is with nobody to own it,
     /// and a city without any owner left is free to claim again.
-    [[nodiscard]] AreaChanges vacate(const LandOwner& gone) const;
+    [[nodiscard]] AreaChanges vacate(const std::vector<LandOwner>& gone) const;
 
 private:
     [[nodiscard]] Outcome<const LandArea*> owned(const LandOwner& by, AreaId area) const;

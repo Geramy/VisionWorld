@@ -35,6 +35,7 @@ enum class Refusal : std::uint8_t {
     NotMember,
     NotInvited,
     NoSuchPerson,
+    Suspended,
     NoSuchGroup,
     NoSuchRole,
     /// Only a head of the group may do this, and nobody to another head.

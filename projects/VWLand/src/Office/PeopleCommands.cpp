@@ -1,0 +1,69 @@
+#include <VWLand/Office/PeopleCommands.hpp>
+
+#include <utility>
+
+namespace vw::land {
+
+PeopleCommands::Result PeopleCommands::done(Outcome<PeopleChanges> outcome) const {
+    if (!outcome) {
+        return outcome.refusal();
+    }
+    LandChanges changes;
+    changes.people = std::move(*outcome);
+    const auto& groups = changes.people.groups;
+    if (groups.empty()) {
+        return changes;
+    }
+    const auto group = groups.gone.empty() ? groups.put.front().id : groups.gone.front();
+    if (!groups.gone.empty() && !base_.books.land.owned_by(group).empty()) {
+        return Refusal::StillOwnsLand;
+    }
+    return base_.logged(std::move(changes), Deed::GroupChanged, group);
+}
+
+PeopleCommands::Result PeopleCommands::befriend(PersonId other) const {
+    return done(people_.befriend(base_.by, other));
+}
+
+PeopleCommands::Result PeopleCommands::unfriend(PersonId other) const {
+    return done(people_.unfriend(base_.by, other));
+}
+
+PeopleCommands::Result PeopleCommands::found_group(const std::string& name) const {
+    return done(groups_.found(base_.by, name));
+}
+
+PeopleCommands::Result PeopleCommands::invite(GroupId group, PersonId person) const {
+    return done(groups_.invite(base_.by, group, person));
+}
+
+PeopleCommands::Result PeopleCommands::join(GroupId group) const {
+    return done(groups_.join(base_.by, group));
+}
+
+PeopleCommands::Result PeopleCommands::remove(GroupId group, PersonId person) const {
+    return done(groups_.remove(base_.by, group, person));
+}
+
+PeopleCommands::Result PeopleCommands::dissolve(GroupId group) const {
+    return done(groups_.dissolve(base_.by, group));
+}
+
+PeopleCommands::Result PeopleCommands::add_role(GroupId group, const Role& role) const {
+    return done(groups_.add_role(base_.by, group, role));
+}
+
+PeopleCommands::Result PeopleCommands::change_role(GroupId group, RoleId id,
+                                                   const Role& role) const {
+    return done(groups_.change_role(base_.by, group, id, role));
+}
+
+PeopleCommands::Result PeopleCommands::remove_role(GroupId group, RoleId id) const {
+    return done(groups_.remove_role(base_.by, group, id));
+}
+
+PeopleCommands::Result PeopleCommands::assign(GroupId group, PersonId person, RoleId role) const {
+    return done(groups_.assign(base_.by, group, person, role));
+}
+
+}  // namespace vw::land

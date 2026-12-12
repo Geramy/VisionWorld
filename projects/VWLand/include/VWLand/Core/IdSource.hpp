@@ -13,6 +13,10 @@ public:
 
     explicit IdSource(std::uint16_t server) : last_(std::uint64_t{server} << kCountBits) {}
 
+    [[nodiscard]] static std::uint16_t server_of(std::uint64_t id) {
+        return static_cast<std::uint16_t>(id >> kCountBits);
+    }
+
     template <typename Id>
     [[nodiscard]] Id take() {
         return static_cast<Id>(++last_);

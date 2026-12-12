@@ -1,0 +1,34 @@
+#pragma once
+
+#include <VWLand/Core/IdSource.hpp>
+#include <VWLand/Core/Outcome.hpp>
+#include <VWLand/Office/LandBooks.hpp>
+
+#include <utility>
+
+namespace vw::land {
+
+/// What a request starts from: who asks, when, and how things are.
+struct Commands {
+    using Result = Outcome<LandChanges>;
+
+    /// The party that `by` may act for when it comes to land of `owner`: the group
+    /// that `by` is a head of, or else only `by`.
+    [[nodiscard]] LandOwner acting_for(const std::optional<LandOwner>& owner) const {
+        return owner && books.people.speaks_for(by, *owner) ? *owner : LandOwner{by};
+    }
+
+    template <typename Id>
+    [[nodiscard]] LandChanges logged(LandChanges changes, Deed deed, Id about) const {
+        changes.log.push_back(
+            {.at = now, .by = by, .deed = deed, .about = static_cast<std::uint64_t>(about)});
+        return changes;
+    }
+
+    const LandBooks& books;
+    IdSource& ids;
+    PersonId by{};
+    Time now;
+};
+
+}  // namespace vw::land

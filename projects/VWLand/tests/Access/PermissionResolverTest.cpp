@@ -109,7 +109,7 @@ TEST_F(PermissionResolverTest, LandOfAVanishedOwnerIsFrozen) {
     EXPECT_FALSE(ask(kCat, Action::Enter)) << "what was private stays private";
 
     ASSERT_EQ(run(rules_.transfer(kAnn, parcel_, kBob)), std::nullopt);
-    ASSERT_EQ(run(rules_.vacate(kAnn)), std::nullopt);
+    ASSERT_EQ(run(rules_.vacate({kAnn})), std::nullopt);
     EXPECT_EQ(resolver_.explain(request(kBob, Action::Build, 500)), no(Reason::OwnerGone, city_));
 }
 

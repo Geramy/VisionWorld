@@ -4,7 +4,8 @@
 
 namespace vw::land {
 
-/// What a person may do on land. None of them includes another.
+/// What a person may do on land. None of them includes another. Values are stored:
+/// add new ones at the end and never renumber one.
 enum class Action : std::uint8_t {
     Enter,
     Build,
