@@ -25,6 +25,8 @@ public:
     /// Times that the display had to show the picture before once more. Frames that
     /// always take too long lower refresh_hz() instead.
     [[nodiscard]] std::size_t missed_count() const;
+    /// In seconds, from one frame to the next.
+    [[nodiscard]] double longest_gap() const { return percentile(gaps_, 1.0); }
     [[nodiscard]] std::size_t late_count() const { return late_count_; }
 
     [[nodiscard]] std::string summary() const;

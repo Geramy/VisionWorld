@@ -4,6 +4,7 @@
 #include <VWClient/Debug/MotionLog.hpp>
 #include <VWClient/Debug/ScriptedHold.hpp>
 #include <VWClient/Debug/ScriptedWalk.hpp>
+#include <VWClient/Debug/SmoothnessLog.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Input/PlayerControls.hpp>
 #include <VWClient/Menu/HoldGesture.hpp>
@@ -48,6 +49,7 @@ private:
     HeadTracker head_;
     WorldRenderer renderer_;
     FrameMeter meter_;
+    SmoothnessLog smoothness_;
     PlayerControls controls_;
     EyeLevel& eye_level_;
     const MenuLink& menu_;

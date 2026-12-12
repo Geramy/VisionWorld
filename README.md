@@ -94,9 +94,10 @@ pinch with, so `-ScriptedWalk YES` plays a walk down the hill.
 A small round map stays in the upper right of the view. It shows 160 m of land around
 the player with the direction of their head up, and the people nearby. `-ShowMap NO` hides it.
 
-`startup.log` in the app's Documents folder says how each launch went: when the
-window became active, whether the world opened, when it first drew and how connecting
-went. With `-EnterOnLaunch YES` the app keeps trying to enter until it works.
+`startup.log` in the app's Documents folder says how each launch went: when the window
+became active, whether the world opened, when it first drew and how connecting went.
+After 20 seconds, every minute and on leaving it says how evenly the frames came. With
+`-EnterOnLaunch YES` the app keeps trying to enter until it works.
 
 The entrance window closes in the world and comes back afterwards. `-DrillVisits 10
 -DrillSeconds 3` enters and leaves ten times by itself, and with `-DrillEnding system`

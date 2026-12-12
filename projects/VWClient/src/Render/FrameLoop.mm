@@ -42,6 +42,7 @@ bool FrameLoop::run() {
         log_changes();
         switch (cp_layer_renderer_get_state(layer_)) {
             case cp_layer_renderer_state_paused:
+                smoothness_.finish();
                 cp_layer_renderer_wait_until_running(layer_);
                 break;
             case cp_layer_renderer_state_running:
@@ -50,6 +51,7 @@ bool FrameLoop::run() {
                 }
                 break;
             case cp_layer_renderer_state_invalidated:
+                smoothness_.finish();
                 return has_drawn_;
         }
     }
@@ -93,6 +95,7 @@ void FrameLoop::run_frame() {
         return;
     }
     meter_.end_frame(timing, others_.poses().size());
+    smoothness_.add(cp_time_to_cf_time_interval(cp_frame_timing_get_presentation_time(timing)));
     if (!has_drawn_) {
         has_drawn_ = true;
         StartupLog::write("Drew the first frame");

@@ -18,6 +18,7 @@ TEST(FrameTallyTest, FindsTheRefreshRateAndMissedFrames) {
     EXPECT_EQ(tally.frame_count(), 100U);
     EXPECT_NEAR(tally.refresh_hz(), 90.0, 0.01);
     EXPECT_EQ(tally.missed_count(), 2U);
+    EXPECT_NEAR(tally.longest_gap(), 3.0 / 90.0, 1e-6);
 
     tally.pause();
     tally.add_frame(shown_at + 30.0, 0.002);

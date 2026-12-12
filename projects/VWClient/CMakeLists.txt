@@ -15,6 +15,7 @@ add_library(VWClient STATIC
     src/Debug/MotionLog.mm
     src/Debug/ScriptedHold.mm
     src/Debug/ScriptedWalk.mm
+    src/Debug/SmoothnessLog.mm
     src/Debug/StartupLog.mm
     src/Input/HandReader.mm
     src/Input/HeadTracker.mm
