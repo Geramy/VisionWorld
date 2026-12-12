@@ -1,5 +1,7 @@
 #include <VWClient/Render/PeoplePass.hpp>
 
+#include <VWClient/Comfort/ComfortSettings.hpp>
+
 #include <VWClient/Render/SceneUniformRing.hpp>
 #include <VWClientCore/Body/BoneFrames.hpp>
 
@@ -65,6 +67,7 @@ float PeoplePass::seconds_until(double shown_at) {
 }
 
 void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye) {
+    space_ = ComfortSettings::personal_space();
     people_.clear();
     models_.clear();
     for (const auto& person : people.first(std::min(people.size(), kMaxPeople))) {

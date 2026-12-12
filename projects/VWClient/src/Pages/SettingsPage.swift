@@ -16,6 +16,7 @@ private struct SettingsPage: View {
     @AppStorage("DarkEdges") private var darkEdges = "normal"
     @AppStorage("JumpByHopping") private var jumpsByHopping = true
     @AppStorage("JumpBySwinging") private var jumpsBySwinging = true
+    @AppStorage("PersonalSpace") private var personalSpace = "normal"
     @AppStorage("ShowMap") private var showsMap = true
     /// One of the names in HudPoints.
     @AppStorage("MapPoint") private var mapPoint = "top_right"
@@ -49,10 +50,15 @@ private struct SettingsPage: View {
                     Text("Normal").tag("normal")
                     Text("Strong").tag("strong")
                 }
+                Picker("Personal space", selection: $personalSpace) {
+                    Text("Off").tag("off")
+                    Text("Normal").tag("normal")
+                    Text("Large").tag("large")
+                }
             } header: {
                 Text("Comfort")
             } footer: {
-                Text("Slow walking and dark edges keep many people from feeling sick.")
+                Text("Slow walking and dark edges keep many people from feeling sick. People who come into your personal space fade from your sight; they do not notice.")
             }
             Section {
                 Toggle("Jump by hopping", isOn: $jumpsByHopping)
