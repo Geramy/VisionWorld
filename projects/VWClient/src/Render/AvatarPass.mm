@@ -33,21 +33,29 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
               FigureLevel{device, 0.06F, std::numeric_limits<float>::infinity()}},
       people_(factory, device, [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"people"]) {}
 
-void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const AvatarPose> poses,
-                        const WorldGround& ground, const Moment& moment) {
+void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,
+                         const WorldGround& ground, const Moment& moment) {
+    slot_ = moment.slot;
     place(poses, ground, moment.eye);
+    auto* const bytes = static_cast<std::byte*>(avatars_.contents) + slot_ * kBytesPerFrame;
+    std::ranges::transform(placed_, reinterpret_cast<VWAvatar*>(bytes), &PlacedAvatar::avatar);
+    // They may come in between this and encode().
+    has_people_ = people_.is_ready();
+    if (has_people_) {
+        people_.advance(std::span{std::as_const(placed_)}, ground, moment.eye, moment.bounds,
+                        moment.shown_at);
+        people_.prepare(commands, moment.scene, slot_);
+    }
+}
+
+void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder) const {
     if (placed_.empty()) {
         return;
     }
-    const auto offset = moment.slot * kBytesPerFrame;
-    auto* const bytes = static_cast<std::byte*>(avatars_.contents) + offset;
-    std::ranges::transform(placed_, reinterpret_cast<VWAvatar*>(bytes), &PlacedAvatar::avatar);
-    [encoder setVertexBuffer:avatars_ offset:offset atIndex:VWBufferIndexAvatars];
+    [encoder setVertexBuffer:avatars_ offset:slot_ * kBytesPerFrame atIndex:VWBufferIndexAvatars];
     draw_shadows(encoder);
-    if (people_.is_ready()) {
-        people_.advance(std::span{std::as_const(placed_)}, ground, moment.eye, moment.bounds,
-                        moment.shown_at);
-        people_.encode(encoder, moment.slot);
+    if (has_people_) {
+        people_.encode(encoder);
     } else {
         draw_figures(encoder);
     }

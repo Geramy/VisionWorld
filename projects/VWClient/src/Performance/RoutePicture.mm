@@ -67,6 +67,15 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
     const auto uniforms = make_uniforms(stop, parts);
     const auto people = people_at(stop);
     clouds_.update(commands, uniforms.clouds);
+    if (parts.has(FramePart::People)) {
+        // Nobody moves, so pictures still being drawn may share the memory.
+        avatars_.prepare(commands, people, WorldGround{},
+                         {.eye = uniforms.views[0].eye_position,
+                          .bounds = ViewBounds{{uniforms.views, kEyes}},
+                          .scene = uniforms,
+                          .slot = 0,
+                          .shown_at = 0.0});
+    }
     id<MTLRenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:make_pass()];
     const MTLViewport whole{0, 0, static_cast<double>(size_.width), static_cast<double>(size_.height), 0, 1};
     const std::array viewports{whole, whole};
@@ -83,12 +92,7 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
         terrain_.encode(encoder);
     }
     if (parts.has(FramePart::People)) {
-        // Nobody moves, so pictures still being drawn may share the memory.
-        avatars_.encode(encoder, people, WorldGround{},
-                        {.eye = uniforms.views[0].eye_position,
-                         .bounds = ViewBounds{{uniforms.views, kEyes}},
-                         .slot = 0,
-                         .shown_at = 0.0});
+        avatars_.encode(encoder);
     }
     if (parts.has(FramePart::Sky)) {
         sky_.encode(encoder);

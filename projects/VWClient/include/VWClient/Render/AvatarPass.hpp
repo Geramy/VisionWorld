@@ -29,15 +29,18 @@ public:
     struct Moment {
         simd_float3 eye;
         const ViewBounds& bounds;
+        const VWSceneUniforms& scene;
         /// The memory that this frame may write; see SceneUniformRing.
         std::size_t slot;
         /// When the player sees the frame, in seconds.
         double shown_at;
     };
-    void encode(id<MTLRenderCommandEncoder> encoder, std::span<const AvatarPose> poses,
-                const WorldGround& ground, const Moment& moment);
+    /// Before the picture.
+    void prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,
+                 const WorldGround& ground, const Moment& moment);
+    void encode(id<MTLRenderCommandEncoder> encoder) const;
 
-    /// Everyone drawn by the last encode(), nearest first.
+    /// Everyone there since the last prepare(), nearest first.
     [[nodiscard]] std::span<const PlacedAvatar> placed() const { return placed_; }
 
 private:
@@ -56,6 +59,8 @@ private:
     std::array<FigureLevel, 3> levels_;
     PeoplePass people_;
     std::vector<PlacedAvatar> placed_;
+    std::size_t slot_ = 0;
+    bool has_people_ = false;
 };
 
 }  // namespace vw::client

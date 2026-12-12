@@ -43,6 +43,14 @@ static float3 moved_by_face(uint point, constant VWPersonBody& body, const devic
     return sum * (body.move_size / 32767.0);
 }
 
+/// For each person, before the picture; see PeopleSunlight.
+kernel void people_sunlight(uint number [[thread_position_in_grid]],
+                            const device VWPerson* people [[buffer(VWPeopleBufferPeople)]],
+                            device float* sunlight [[buffer(VWPeopleBufferSunlight)]],
+                            constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+    sunlight[number] = sunlight_at(people[number].place, scene.sun_direction, scene.clouds);
+}
+
 vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[instance_id]],
                                     ushort view [[amplification_id]],
                                     const device VWPersonPoint* points [[buffer(VWPeopleBufferPoints)]],
@@ -53,6 +61,7 @@ vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[insta
                                     const device float* faces [[buffer(VWPeopleBufferFaces)]],
                                     constant VWPersonBody& body [[buffer(VWPeopleBufferBody)]],
                                     constant VWPersonSurface* surfaces [[buffer(VWPeopleBufferSurfaces)]],
+                                    const device float* sunlight [[buffer(VWPeopleBufferSunlight)]],
                                     constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const device auto& in = points[id];
     const device auto& person = people[instance];
@@ -83,7 +92,7 @@ vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[insta
     out.shade = float(in.shade) / 255.0;
     out.surface = in.surface;
     out.presence = person.presence;
-    out.sunlight = sunlight_at(person.place, scene.sun_direction, scene.clouds);
+    out.sunlight = sunlight[instance];
     out.view = view;
     out.layer = 0;
     out.viewport = 0;

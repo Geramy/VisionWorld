@@ -60,6 +60,7 @@ PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, NSU
       persons_(make_ring(device, kPersonBytes)),
       bones_(make_ring(device, kBoneBytes)),
       faces_(make_ring(device, kFaceBytes)),
+      sunlight_(device, factory.library()),
       shelf_(device, folder) {}
 
 float PeoplePass::seconds_until(double shown_at) {
@@ -113,7 +114,14 @@ void PeoplePass::form_groups() {
     }
 }
 
-void PeoplePass::write(std::size_t slot) {
+void PeoplePass::prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, std::size_t slot) {
+    slot_ = slot;
+    form_groups();
+    const auto count = write(slot);
+    sunlight_.update(commands, persons_, slot * kPersonBytes, count, scene);
+}
+
+std::size_t PeoplePass::write(std::size_t slot) {
     auto* const persons = at<VWPerson>(persons_, slot * kPersonBytes);
     auto* const bones = at<BoneFrames::Frame>(bones_, slot * kBoneBytes);
     auto* const faces = at<float>(faces_, slot * kFaceBytes);
@@ -144,14 +152,14 @@ void PeoplePass::write(std::size_t slot) {
             ++number;
         }
     }
+    return number;
 }
 
-void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, std::size_t slot) {
-    form_groups();
-    write(slot);
-    [encoder setVertexBuffer:persons_ offset:slot * kPersonBytes atIndex:VWPeopleBufferPeople];
-    [encoder setVertexBuffer:bones_ offset:slot * kBoneBytes atIndex:VWPeopleBufferBones];
-    [encoder setVertexBuffer:faces_ offset:slot * kFaceBytes atIndex:VWPeopleBufferFaces];
+void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder) const {
+    [encoder setVertexBuffer:persons_ offset:slot_ * kPersonBytes atIndex:VWPeopleBufferPeople];
+    [encoder setVertexBuffer:bones_ offset:slot_ * kBoneBytes atIndex:VWPeopleBufferBones];
+    [encoder setVertexBuffer:faces_ offset:slot_ * kFaceBytes atIndex:VWPeopleBufferFaces];
+    sunlight_.bind(encoder);
 
     // Their triangles run the other way round than those of the world.
     [encoder setFrontFacingWinding:MTLWindingCounterClockwise];

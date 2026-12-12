@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Render/PeopleShelf.hpp>
+#include <VWClient/Render/PeopleSunlight.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/PlacedAvatar.hpp>
 #include <VWClient/Render/ViewBounds.hpp>
@@ -33,8 +34,10 @@ public:
         crowd_.advance(people_, {eye.x, eye.y, eye.z}, ground, seconds_until(shown_at));
     }
 
-    /// `slot` is the memory that this frame may write; see SceneUniformRing.
-    void encode(id<MTLRenderCommandEncoder> encoder, std::size_t slot);
+    /// After advance() and before the picture. `slot` is the memory that this frame may
+    /// write; see SceneUniformRing.
+    void prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, std::size_t slot);
+    void encode(id<MTLRenderCommandEncoder> encoder) const;
 
 private:
     /// People with the same look and level, drawn together.
@@ -50,7 +53,8 @@ private:
     void gather(std::span<const PlacedAvatar> people, simd_float3 eye, const ViewBounds& bounds);
     [[nodiscard]] float seconds_until(double shown_at);
     void form_groups();
-    void write(std::size_t slot);
+    /// How many it wrote.
+    [[nodiscard]] std::size_t write(std::size_t slot);
     void draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineState> pipeline,
               PersonModel::Part part, bool is_fading) const;
 
@@ -62,6 +66,7 @@ private:
     id<MTLBuffer> persons_;
     id<MTLBuffer> bones_;
     id<MTLBuffer> faces_;
+    PeopleSunlight sunlight_;
     PeopleShelf shelf_;
     Crowd crowd_;
     PersonalSpace space_{PersonalSpace::Size::Normal};
@@ -71,6 +76,7 @@ private:
     std::vector<float> presences_;
     std::vector<Group> groups_;
     double shown_at_ = 0.0;
+    std::size_t slot_ = 0;
 };
 
 }  // namespace vw::client

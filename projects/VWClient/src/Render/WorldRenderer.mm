@@ -89,6 +89,14 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     side_buttons_.prepare(hud_, moment.buttons, moment.large_map.is_open());
     map_.prepare(commands, map_moment, terrain_, hud_);
     large_map_.prepare(commands, map_moment, terrain_, map_.land());
+    const auto eye = world_from_head.columns[3].xyz;
+    const ViewBounds bounds{{uniforms.views, view_count(drawable)}};
+    avatars_.prepare(commands, moment.others, moment.ground,
+                     {.eye = eye,
+                      .bounds = bounds,
+                      .scene = uniforms,
+                      .slot = uniforms_.slot(),
+                      .shown_at = shown_at(drawable)});
 
     id<MTLRenderCommandEncoder> encoder =
         [commands renderCommandEncoderWithDescriptor:make_pass(drawable)];
@@ -97,15 +105,12 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     ground_textures_.bind(encoder);
     clouds_.bind(encoder);
     ground_noise_.bind(encoder);
-    const auto eye = world_from_head.columns[3].xyz;
-    const ViewBounds bounds{{uniforms.views, view_count(drawable)}};
     if (const auto* land = moment.ground.server_land()) {
         land_.encode(encoder, *land, eye, bounds);
     } else {
         terrain_.encode(encoder);
     }
-    avatars_.encode(encoder, moment.others, moment.ground,
-                    {.eye = eye, .bounds = bounds, .slot = uniforms_.slot(), .shown_at = shown_at(drawable)});
+    avatars_.encode(encoder);
     sky_.encode(encoder);
     water_.encode(encoder);
     if (moment.options) {
