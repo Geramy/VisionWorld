@@ -21,8 +21,9 @@ AxisPosition move_along_axis(std::int32_t sector, float local, float offset) {
     const auto inside = static_cast<float>(moved - sectors * kSectorSizeMetres);
     // A tiny negative offset can round up to exactly one sector.
     const bool rounded_up = inside >= kSectorSizeMetres;
-    return {sector + static_cast<std::int32_t>(sectors) + (rounded_up ? 1 : 0),
-            rounded_up ? 0.0F : inside};
+    // Beyond the last sector comes the first one again.
+    const auto next = std::int64_t{sector} + static_cast<std::int64_t>(sectors) + (rounded_up ? 1 : 0);
+    return {static_cast<std::int32_t>(next), rounded_up ? 0.0F : inside};
 }
 
 }  // namespace

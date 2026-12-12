@@ -1,0 +1,37 @@
+#pragma once
+
+#include <VWServer/Land/LandStore.hpp>
+#include <VWServer/World/SessionTable.hpp>
+#include <VWServer/World/WorldRules.hpp>
+#include <VWShared/Packets/Movement/VWTravelAnswerPacket.hpp>
+#include <VWShared/Packets/Movement/VWTravelRequestPacket.hpp>
+
+#include <optional>
+
+namespace vw::server {
+
+/// Decides whether players may go somewhere far at once, and where they end up. There is
+/// no other way to get around the speed limit.
+class TravelDesk {
+public:
+    explicit TravelDesk(const WorldRules& rules) : rules_(rules) {}
+
+    /// Moves the player when the answer is yes.
+    [[nodiscard]] packets::VWTravelAnswerPacket answer(
+        PlayerSession& traveller, const packets::VWTravelRequestPacket& request,
+        const SessionTable& sessions, LandStore& land, TimePoint now) const;
+
+private:
+    /// Where the player asks to be. Empty when the person is not here.
+    [[nodiscard]] std::optional<wire::WorldPosition> goal_of(
+        const PlayerSession& traveller, const packets::VWTravelRequestPacket& request,
+        const SessionTable& sessions) const;
+
+    /// The one place to ask the land whether this player may enter, bans included.
+    [[nodiscard]] static bool may_enter(const PlayerSession& traveller,
+                                        const wire::WorldPosition& place);
+
+    WorldRules rules_;
+};
+
+}  // namespace vw::server

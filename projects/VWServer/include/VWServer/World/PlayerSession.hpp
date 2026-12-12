@@ -36,6 +36,13 @@ public:
     /// where they went.
     [[nodiscard]] float travel_budget() const { return travel_budget_; }
 
+    /// Stands the player somewhere by the server's own decision. Moves up to `sequence`
+    /// are about the old place and no longer count.
+    void put_at(const wire::WorldPosition& position, std::uint32_t sequence, TimePoint now);
+
+    [[nodiscard]] TimePoint may_travel_at() const { return may_travel_at_; }
+    void wait_to_travel_until(TimePoint time) { may_travel_at_ = time; }
+
     void accept(const wire::Move& move, TimePoint now, float travel_budget = 0.0F);
 
 private:
@@ -46,6 +53,7 @@ private:
     wire::AvatarState avatar_;
     TimePoint last_moved_at_;
     float travel_budget_ = 0.0F;
+    TimePoint may_travel_at_{};
     TimePoint last_heard_at_;
 };
 

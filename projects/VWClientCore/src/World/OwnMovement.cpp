@@ -28,9 +28,13 @@ bool OwnMovement::reconcile(const wire::AvatarState& from_server) {
     if (unconfirmed <= kMaxUnconfirmedMoves) {
         return false;
     }
-    position_ = from_server.position();
-    corrected_at_ = sequence_;
+    put_at(from_server.position());
     return true;
+}
+
+void OwnMovement::put_at(const wire::WorldPosition& position) {
+    position_ = position;
+    corrected_at_ = sequence_;
 }
 
 }  // namespace vw::client

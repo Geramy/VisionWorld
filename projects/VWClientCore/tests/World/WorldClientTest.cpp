@@ -4,6 +4,9 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
+#include <vector>
+
 namespace vw::client {
 namespace {
 
@@ -36,6 +39,43 @@ TEST_F(WorldClientTest, PutsTheWorldTogetherFromSeveralPackets) {
     EXPECT_EQ(client_.update_count(), 2U);
     EXPECT_EQ(client_.newest_tick(), 101U);
     EXPECT_EQ(client_.others().in_view().size(), 3U);
+}
+
+TEST_F(WorldClientTest, StandsStillUntilTheServerAnswersAndThenAtTheNewPlace) {
+    using packets::TravelResult;
+    const auto heard = [&] {
+        std::vector<std::uint8_t> ids;
+        server_.poll([&](PeerId, packets::Channel, ByteView frame) {
+            ids.push_back(static_cast<std::uint8_t>(frame[0]));
+        });
+        return ids;
+    };
+    const wire::WorldPosition place{3, 0, wire::Vec3{1, 2, 3}};
+    const auto answer = [&](std::uint32_t request, TravelResult result) {
+        server_.send(kVisitor, packets::VWTravelAnswerPacket{request, result, place});
+        client_.receive();
+    };
+    client_.receive();
+    client_.travel_to(place);
+    client_.travel_to(PlayerId{2});
+    client_.move_by({1, 0, 0}, 0.1F, 0);
+    EXPECT_EQ(heard(), std::vector{static_cast<std::uint8_t>(packets::PacketId::TravelRequest)});
+    EXPECT_TRUE(client_.is_travelling());
+
+    answer(77, TravelResult::Granted);
+    EXPECT_TRUE(client_.is_travelling()) << "not the answer to this request";
+    answer(1, TravelResult::TooSoon);
+    EXPECT_EQ(client_.take_travel_answer()->result(), TravelResult::TooSoon);
+    EXPECT_FALSE(client_.take_travel_answer());
+    EXPECT_EQ(client_.own()->position().sector_x(), 0);
+
+    client_.travel_to(PlayerId{2});
+    answer(2, TravelResult::Granted);
+    EXPECT_EQ(client_.own()->position().sector_x(), 3);
+    EXPECT_FALSE(client_.is_travelling());
+    client_.move_by({1, 0, 0}, 0.1F, 0);
+    EXPECT_EQ(heard().size(), 2U);
+    EXPECT_EQ(client_.correction_count(), 0U);
 }
 
 TEST_F(WorldClientTest, IgnoresWhatIsFarTooLate) {

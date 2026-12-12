@@ -27,4 +27,13 @@ void PlayerSession::accept(const wire::Move& move, TimePoint now, float travel_b
     travel_budget_ = travel_budget;
 }
 
+void PlayerSession::put_at(const wire::WorldPosition& position, std::uint32_t sequence,
+                           TimePoint now) {
+    avatar_ = {avatar_.player_id(), is_newer(sequence) ? sequence : avatar_.sequence(),
+               position,            wire::Vec3{},
+               avatar_.yaw(),       avatar_.scale()};
+    last_moved_at_ = now;
+    travel_budget_ = 0.0F;
+}
+
 }  // namespace vw::server

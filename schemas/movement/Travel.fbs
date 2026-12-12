@@ -1,0 +1,24 @@
+include "common/Space.fbs";
+
+namespace vw.wire;
+
+/// Asks to stand somewhere else at once.
+struct TravelRequest {
+  /// The person to go to. 0 means the place below.
+  player_id:uint64;
+  /// Comes back in the answer.
+  request:uint32;
+  /// The last VWMovePacket sent before this. The server ignores it and all earlier
+  /// ones from now on, as they are about the old place.
+  last_sequence:uint32;
+  /// Its height does not matter.
+  place:WorldPosition;
+}
+
+/// See vw::packets::TravelResult for the numbers.
+struct TravelAnswer {
+  request:uint32;
+  result:uint8;
+  /// Where the player stands now, when the answer is yes.
+  position:WorldPosition;
+}

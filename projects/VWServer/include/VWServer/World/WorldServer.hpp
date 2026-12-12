@@ -5,6 +5,7 @@
 #include <VWServer/Land/LandStreamer.hpp>
 #include <VWServer/Presence/Doorkeeper.hpp>
 #include <VWServer/Presence/PresenceNews.hpp>
+#include <VWServer/Travel/TravelDesk.hpp>
 #include <VWServer/Weather/WeatherStation.hpp>
 #include <VWServer/World/MoveValidator.hpp>
 #include <VWServer/World/SessionTable.hpp>
@@ -37,6 +38,7 @@ public:
           presence_news_(rules),
           land_(LandGenerator{rules.land_seed, rules.spawn}),
           land_streamer_(rules, land_),
+          travel_desk_(rules),
           weather_(rules.weather, rules.tick_rate_hz) {
         const auto& spot = rules.spawn.local();
         rules_.spawn = {rules.spawn.sector_x(), rules.spawn.sector_z(),
@@ -139,6 +141,13 @@ private:
         }
     }
 
+    void handle(PeerId from, const packets::VWTravelRequestPacket& request, TimePoint now) {
+        if (auto* session = sessions_.find(from)) {
+            session->heard_at(now);
+            transport_.send(from, travel_desk_.answer(*session, request, sessions_, land_, now));
+        }
+    }
+
     /// A connection is good for one visit, so whoever comes back has to connect again.
     void end_visit(PeerId peer) {
         forget(peer);
@@ -167,6 +176,7 @@ private:
     PresenceNews presence_news_;
     LandStore land_;
     LandStreamer land_streamer_;
+    TravelDesk travel_desk_;
     WeatherStation weather_;
     SessionTable sessions_;
     std::optional<TimePoint> started_at_;

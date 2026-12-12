@@ -13,6 +13,8 @@ add_library(VWServer
     src/Presence/Doorkeeper.cpp
     src/Presence/PresenceNews.cpp
     src/Presence/PresenceView.cpp
+    src/Travel/StandingPlace.cpp
+    src/Travel/TravelDesk.cpp
     src/Weather/WeatherStation.cpp
     src/World/MoveValidator.cpp
     src/World/PlayerSession.cpp
@@ -38,6 +40,7 @@ if(VW_BUILD_TESTS)
         tests/Presence/DoorkeeperTest.cpp
         tests/Presence/HostileCrowdTest.cpp
         tests/Presence/PresenceViewTest.cpp
+        tests/Travel/TravelDeskTest.cpp
         tests/Weather/WeatherStationTest.cpp
         tests/World/MoveValidatorTest.cpp
         tests/World/WorldServerTest.cpp

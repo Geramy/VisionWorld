@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace vw::client {
 
@@ -45,15 +46,36 @@ public:
         });
     }
 
-    /// Does nothing before the server has let the player in. Without a `yaw` the
-    /// player faces the way they go.
+    /// Does nothing before the server has let the player in, and while they wait to
+    /// travel. Without a `yaw` the player faces the way they go.
     void move_by(const wire::Vec3& offset, float seconds, std::uint32_t client_time_ms,
                  std::optional<float> yaw = std::nullopt) {
-        if (own_) {
+        if (own_ && !awaited_travel_) {
             const auto move = own_->move_by(offset, seconds, client_time_ms, yaw);
             transport_.send(server_, packets::VWMovePacket{move});
             clock_.sent_move(move.sequence(), now_);
         }
+    }
+
+    /// Asks the server to stand at a place, however far, or next to a person. The answer
+    /// comes through take_travel_answer(). Until then the player stands still, and
+    /// asking again does nothing.
+    void travel_to(const wire::WorldPosition& place) {
+        travel([&](auto request, auto sequence) {
+            return packets::VWTravelRequestPacket::to_place(request, sequence, place);
+        });
+    }
+    void travel_to(PlayerId person) {
+        travel([&](auto request, auto sequence) {
+            return packets::VWTravelRequestPacket::to_person(request, sequence, person);
+        });
+    }
+    [[nodiscard]] bool is_travelling() const { return awaited_travel_.has_value(); }
+
+    /// The answer, once. After a yes the player already stands at the new place, where
+    /// the land may take a few seconds to arrive.
+    [[nodiscard]] std::optional<packets::VWTravelAnswerPacket> take_travel_answer() {
+        return std::exchange(travel_answer_, std::nullopt);
     }
 
     [[nodiscard]] bool is_joined() const { return own_.has_value(); }
@@ -88,6 +110,25 @@ private:
         player_ = welcome.player();
         tick_rate_hz_ = welcome.tick_rate_hz();
         own_.emplace(welcome.spawn());
+    }
+
+    template <typename Ask>
+    void travel(const Ask& ask) {
+        if (own_ && !awaited_travel_) {
+            awaited_travel_ = ++travel_count_;
+            transport_.send(server_, ask(travel_count_, own_->sequence()));
+        }
+    }
+
+    void handle(const packets::VWTravelAnswerPacket& answer) {
+        if (answer.request() != awaited_travel_) {
+            return;
+        }
+        awaited_travel_.reset();
+        travel_answer_ = answer;
+        if (answer.result() == packets::TravelResult::Granted) {
+            own_->put_at(answer.position());
+        }
     }
 
     void handle(const packets::VWPlayerJoinedPacket& packet) {
@@ -143,6 +184,9 @@ private:
     PlayerId player_{};
     std::uint16_t tick_rate_hz_ = 0;
     std::optional<OwnMovement> own_;
+    std::uint32_t travel_count_ = 0;
+    std::optional<std::uint32_t> awaited_travel_;
+    std::optional<packets::VWTravelAnswerPacket> travel_answer_;
     OtherPlayers others_;
     TerrainMap land_;
     std::uint64_t land_change_count_ = 0;

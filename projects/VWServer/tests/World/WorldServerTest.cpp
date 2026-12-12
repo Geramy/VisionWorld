@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <map>
+#include <optional>
 #include <string>
 
 namespace vw::server {
@@ -45,12 +46,14 @@ public:
     void operator()(const packets::VWTerrainGonePacket& packet) { land.remove(packet.chunk()); }
 
     void operator()(const packets::VWCloudWeatherPacket&) { ++skies; }
+    void operator()(const packets::VWTravelAnswerPacket& packet) { travel = packet.result(); }
 
     PlayerId player{};
     std::map<PlayerId, std::string> names;
     std::map<PlayerId, wire::AvatarState> avatars;
     TerrainMap land;
     int skies = 0;
+    std::optional<packets::TravelResult> travel;
 
 private:
     net::LoopbackTransport transport_;
@@ -131,6 +134,25 @@ TEST_F(WorldServerTest, NobodySeesAnImpossibleMove) {
     step();
     EXPECT_FLOAT_EQ(offset_between(rules_.spawn, grace_.avatars.at(ada_.player).position()).x(), 0.0F);
     EXPECT_EQ(ada_.avatars.at(ada_.player).sequence(), 0U);
+}
+
+TEST_F(WorldServerTest, OthersSeeATravellerGoAndTheyGetTheNewLand) {
+    join_both();
+    const auto far = moved_by(rules_.spawn, {-1500, 0, 0});
+    ada_.send(packets::VWTravelRequestPacket::to_place(1, 0, far));
+    wait_for_news();
+    ASSERT_TRUE(ada_.travel);
+    if (ada_.travel != packets::TravelResult::Granted) {
+        GTEST_SKIP() << "nowhere to stand there";
+    }
+    EXPECT_FALSE(grace_.avatars.contains(ada_.player));
+    EXPECT_TRUE(grace_.names.empty());
+    for (int i = 0; i < 100; ++i) {
+        step();
+    }
+    const auto& place = ada_.avatars.at(ada_.player).position();
+    EXPECT_LT(length(offset_between(place, far)), 200.0F);
+    EXPECT_EQ(ada_.land.height_at(place), place.local().y());
 }
 
 TEST_F(WorldServerTest, OthersAreToldWhenAPlayerLeaves) {

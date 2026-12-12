@@ -1,0 +1,86 @@
+#include <VWServer/Travel/TravelDesk.hpp>
+
+#include <VWServer/Travel/StandingPlace.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
+
+#include <algorithm>
+
+namespace vw::server {
+namespace {
+
+using packets::TravelResult;
+
+/// Next to a life-size person, close enough to talk.
+constexpr float kBesideMetres = 1.5F;
+
+/// `metres` away from `person`, on the side that `from` is on.
+wire::WorldPosition beside(const wire::WorldPosition& person, const wire::WorldPosition& from,
+                           float metres) {
+    const auto way = offset_between(person, from);
+    const auto distance = length({way.x(), 0.0F, way.z()});
+    return distance > 0.0F ? moved_by(person, {way.x() * metres / distance, 0.0F,
+                                               way.z() * metres / distance})
+                           : moved_by(person, {metres, 0.0F, 0.0F});
+}
+
+}  // namespace
+
+packets::VWTravelAnswerPacket TravelDesk::answer(PlayerSession& traveller,
+                                                 const packets::VWTravelRequestPacket& request,
+                                                 const SessionTable& sessions, LandStore& land,
+                                                 TimePoint now) const {
+    const auto reply = [&](TravelResult result) {
+        return packets::VWTravelAnswerPacket{request.request(), result,
+                                             traveller.avatar().position()};
+    };
+    // Comes first, as looking for a place takes the server time.
+    if (now < traveller.may_travel_at()) {
+        return reply(TravelResult::TooSoon);
+    }
+    traveller.wait_to_travel_until(now + rules_.time_between_refused_travels);
+
+    const auto goal = goal_of(traveller, request, sessions);
+    if (!goal) {
+        return reply(TravelResult::PersonNotHere);
+    }
+    const auto place = StandingPlace{land, sessions}.near(*goal, traveller);
+    if (!place) {
+        return reply(TravelResult::NowhereToStand);
+    }
+    if (!may_enter(traveller, *place)) {
+        return reply(TravelResult::NotAllowed);
+    }
+    traveller.put_at(*place, request.last_sequence(), now);
+    traveller.wait_to_travel_until(now + rules_.time_between_travels);
+    return reply(TravelResult::Granted);
+}
+
+std::optional<wire::WorldPosition> TravelDesk::goal_of(
+    const PlayerSession& traveller, const packets::VWTravelRequestPacket& request,
+    const SessionTable& sessions) const {
+    if (!request.person()) {
+        return request.place();
+    }
+    const auto found = std::ranges::find_if(sessions, [&](const auto& entry) {
+        return entry.second.player() == *request.person();
+    });
+    if (found == sessions.end() || found->second.player() == traveller.player()) {
+        return std::nullopt;
+    }
+    const auto& mine = traveller.avatar();
+    const auto& theirs = found->second.avatar();
+    // Nobody is found by trying numbers, only where one could see them anyway.
+    if (length(offset_between(mine.position(), theirs.position())) >
+        rules_.view_distance_metres) {
+        return std::nullopt;
+    }
+    return beside(theirs.position(), mine.position(),
+                  kBesideMetres * std::max(mine.scale(), theirs.scale()));
+}
+
+bool TravelDesk::may_enter(const PlayerSession&, const wire::WorldPosition&) {
+    // Players have no PersonId yet, and nobody owns land. Until then all land is open.
+    return true;
+}
+
+}  // namespace vw::server

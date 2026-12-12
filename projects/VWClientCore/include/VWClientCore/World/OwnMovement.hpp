@@ -27,7 +27,12 @@ public:
     /// Takes the server's view of this player. True when it moved them back.
     bool reconcile(const wire::AvatarState& from_server);
 
+    /// The server has put the player somewhere else.
+    void put_at(const wire::WorldPosition& position);
+
     [[nodiscard]] const wire::WorldPosition& position() const { return position_; }
+    /// Of the last move.
+    [[nodiscard]] std::uint32_t sequence() const { return sequence_; }
 
 private:
     wire::WorldPosition position_;

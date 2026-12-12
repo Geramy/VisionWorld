@@ -24,6 +24,10 @@ struct WorldRules {
 
     float view_distance_metres = 256.0F;
 
+    /// How long to wait after going somewhere far at once, and after a no.
+    std::chrono::milliseconds time_between_travels{5'000};
+    std::chrono::milliseconds time_between_refused_travels{500};
+
     /// What avatars may cost each player, in bytes of datagrams. 30 times a second
     /// this is 67 kB/s.
     std::size_t avatar_bytes_per_tick = 2 * packets::kMaxDatagramBytes;
