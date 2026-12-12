@@ -4,7 +4,6 @@ import SwiftUI
 @main
 struct VisionWorldApp: App {
     static let worldSpace = "World"
-    static let serverAddressKey = "ServerAddress"
 
     private let engine = VWClientEngine()
 
@@ -17,8 +16,7 @@ struct VisionWorldApp: App {
         ImmersiveSpace(id: Self.worldSpace) {
             CompositorLayer(configuration: WorldLayerConfiguration()) { layerRenderer in
                 layerRenderer.onSpatialEvent = engine.take
-                let address = UserDefaults.standard.string(forKey: Self.serverAddressKey) ?? ""
-                let thread = Thread { engine.run(in: layerRenderer, serverAddress: address) }
+                let thread = Thread { engine.run(in: layerRenderer) }
                 thread.name = "World"
                 thread.qualityOfService = .userInteractive
                 thread.start()

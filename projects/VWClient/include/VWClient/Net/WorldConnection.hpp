@@ -14,6 +14,7 @@
 #include <optional>
 #include <string_view>
 #include <thread>
+#include <vector>
 
 namespace vw::client {
 
@@ -23,8 +24,9 @@ class WorldConnection {
 public:
     using SharedReport = std::shared_ptr<std::atomic<ConnectionReport>>;
 
-    /// An empty address means that the player wants to be alone.
-    WorldConnection(std::string_view address, SharedReport report);
+    /// `addresses` are tried in order; see ServerAddress::parse_list(). None means
+    /// that the player is alone.
+    WorldConnection(std::string_view addresses, SharedReport report);
 
     /// For the drawing thread. Null when there is nothing new.
     [[nodiscard]] const AvatarSnapshot* take_avatars() { return avatars_.take(); }
@@ -34,7 +36,7 @@ public:
     void player_stands(const PlayerStance& stance) { stances_.publish(stance); }
 
 private:
-    void run(const std::stop_token& stop, const ServerAddress& address);
+    void run(const std::stop_token& stop, const std::vector<ServerAddress>& addresses);
     /// Returns when the player leaves or the server is gone.
     void visit(const std::stop_token& stop, net::SocketTransport transport);
     void show_nobody();

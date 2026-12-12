@@ -51,4 +51,19 @@ std::optional<ServerAddress> ServerAddress::parse(std::string_view text) {
     return port ? std::optional{ServerAddress{std::string{host}, *port}} : std::nullopt;
 }
 
+std::vector<ServerAddress> ServerAddress::parse_list(std::string_view text) {
+    std::vector<ServerAddress> addresses;
+    for (bool is_last = false; !is_last;) {
+        const auto comma = text.find(',');
+        is_last = comma == std::string_view::npos;
+        const auto address = parse(text.substr(0, comma));
+        if (!address) {
+            return {};
+        }
+        addresses.push_back(*address);
+        text.remove_prefix(is_last ? text.size() : comma + 1);
+    }
+    return addresses;
+}
+
 }  // namespace vw::client

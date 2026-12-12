@@ -12,9 +12,8 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 @interface VWClientEngine : NSObject
 
 /// Draws the world until the system closes the immersive space. Blocks, so call
-/// it on a thread of its own. An empty address means no server.
-- (void)runInLayer:(cp_layer_renderer_t)layer serverAddress:(NSString*)address
-    NS_SWIFT_NAME(run(in:serverAddress:));
+/// it on a thread of its own.
+- (void)runInLayer:(cp_layer_renderer_t)layer NS_SWIFT_NAME(run(in:));
 
 /// What a pinching hand does, in metres in the player's room. Main thread only.
 - (void)pinch:(int64_t)pinch

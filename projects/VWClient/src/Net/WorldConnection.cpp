@@ -28,26 +28,29 @@ std::uint32_t milliseconds_between(TimePoint from, TimePoint to) {
 
 }  // namespace
 
-WorldConnection::WorldConnection(std::string_view address, SharedReport report)
+WorldConnection::WorldConnection(std::string_view addresses, SharedReport report)
     : report_(std::move(report)) {
-    if (address.find_first_not_of(' ') == std::string_view::npos) {
+    if (addresses.find_first_not_of(' ') == std::string_view::npos) {
         this->report(ConnectionState::NoServer);
-    } else if (const auto server = ServerAddress::parse(address)) {
+    } else if (auto servers = ServerAddress::parse_list(addresses); !servers.empty()) {
         this->report(ConnectionState::Connecting);
-        thread_ = std::jthread{[this, server = *server](const std::stop_token& stop) {
-            run(stop, server);
+        thread_ = std::jthread{[this, servers = std::move(servers)](const std::stop_token& stop) {
+            run(stop, servers);
         }};
     } else {
         this->report(ConnectionState::BadAddress);
     }
 }
 
-void WorldConnection::run(const std::stop_token& stop, const ServerAddress& address) {
-    while (!stop.stop_requested()) {
+void WorldConnection::run(const std::stop_token& stop,
+                          const std::vector<ServerAddress>& addresses) {
+    for (std::size_t next = 0; !stop.stop_requested();) {
+        const auto& address = addresses[next];
         try {
             visit(stop, net::SocketTransport::connect(address.host, address.port, kConnectTimeout));
         } catch (const std::runtime_error&) {
             report(ConnectionState::NoAnswer);
+            next = (next + 1) % addresses.size();
         }
         show_nobody();
         pause(stop, kPauseBeforeRetry);

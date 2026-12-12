@@ -27,5 +27,16 @@ TEST(ServerAddressTest, RefusesWhatIsNotAnAddress) {
     }
 }
 
+TEST(ServerAddressTest, ReadsSeveralInOrder) {
+    const auto addresses = ServerAddress::parse_list("world.example, 10.0.0.7:7801,[::1]:9");
+    ASSERT_EQ(addresses.size(), 3U);
+    EXPECT_EQ(addresses[0].host, "world.example");
+    EXPECT_EQ(addresses[1].port, 7801);
+    EXPECT_EQ(addresses[2].host, "::1");
+    EXPECT_EQ(ServerAddress::parse_list("10.0.0.7").size(), 1U);
+    EXPECT_TRUE(ServerAddress::parse_list("").empty());
+    EXPECT_TRUE(ServerAddress::parse_list("10.0.0.7,").empty());
+}
+
 }  // namespace
 }  // namespace vw::client

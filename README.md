@@ -44,9 +44,11 @@ Choose the `VisionWorld` scheme and your headset, then press Run. The project is
 generated: change `projects/VWClient/VisionWorldApp.cmake`, not the project in
 Xcode, and run the first command again after adding a file.
 
-To meet others, type the server's address in the entrance window, or launch with
-`-ServerAddress 192.168.1.20`. Add `:port` when it is not 7777. In the simulator,
-`127.0.0.1` is the Mac.
+The app joins its server by itself. Choose which one when configuring, with
+`-DVW_SERVER_ADDRESS=world.example.com`. Add `:port` when it is not 7777, and put
+commas between several to try them in order. Until there is a real server it is
+`127.0.0.1`, which in the simulator is the Mac. Development builds, so all but
+`Release`, also take `-ServerAddress 192.168.1.20` as a launch argument.
 
 In the world, pinch with the left hand and move it to walk that way; further is
 faster. Pinch with the right hand and drag sideways to turn. The entrance window

@@ -7,8 +7,7 @@ struct EntranceView: View {
     @Environment(\.openImmersiveSpace) private var openImmersiveSpace
     @Environment(\.dismissImmersiveSpace) private var dismissImmersiveSpace
 
-    // Remembered between launches. "-ServerAddress 192.168.1.20" sets it for one.
-    @AppStorage(VisionWorldApp.serverAddressKey) private var serverAddress = ""
+    // Remembered between launches.
     @AppStorage("DarkenEdges") private var darkensEdges = true
     @AppStorage("WalkWithRightHand") private var walksWithRightHand = false
     @State private var isInside = false
@@ -21,21 +20,16 @@ struct EntranceView: View {
             if isInside {
                 TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                     Text(engine.connectionText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(.secondary)
                 Text("Pinch with your \(walkingHand) hand and move it to walk. Move it further to run. Pinch and drag sideways with your other hand to turn.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Type the address of a server to meet others, or leave it empty to explore on your own.")
+                Text("Step into a world that you share with everyone else.")
                     .foregroundStyle(.secondary)
             }
-            TextField("Server address, such as 192.168.1.20", text: $serverAddress)
-                .textFieldStyle(.roundedBorder)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .keyboardType(.URL)
-                .disabled(isInside || isChanging)
             Toggle("Walk with the right hand", isOn: $walksWithRightHand)
                 .disabled(isInside || isChanging)
             Toggle("Darken the edges while moving", isOn: $darkensEdges)

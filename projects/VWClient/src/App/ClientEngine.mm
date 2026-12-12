@@ -1,5 +1,6 @@
 #import <VWClient/App/ClientEngine.h>
 
+#include <VWClient/App/ServerSetting.hpp>
 #include <VWClient/Input/HandReader.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Render/FrameLoop.hpp>
@@ -22,14 +23,14 @@ using Report = std::atomic<vw::client::ConnectionReport>;
     return self;
 }
 
-- (void)runInLayer:(cp_layer_renderer_t)layer serverAddress:(NSString*)address {
+- (void)runInLayer:(cp_layer_renderer_t)layer {
     const auto report = std::make_shared<Report>();
     const auto hands = std::make_shared<vw::client::HandReader>();
     @synchronized(self) {
         _report = report;
         _hands = hands;
     }
-    vw::client::WorldConnection connection{address.UTF8String, report};
+    vw::client::WorldConnection connection{vw::client::ServerSetting::addresses(), report};
     vw::client::FrameLoop{layer, *hands, connection}.run();
 }
 

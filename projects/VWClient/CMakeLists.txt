@@ -1,7 +1,11 @@
 enable_language(OBJCXX)
 
+set(VW_SERVER_ADDRESS "127.0.0.1" CACHE STRING
+    "Server that the app joins, as host or host:port. Several, with commas between them, are tried in order")
+
 add_library(VWClient STATIC
     src/App/ClientEngine.mm
+    src/App/ServerSetting.mm
     src/Avatar/FigureMesh.cpp
     src/Avatar/FigureShape.cpp
     src/Debug/FrameCapture.mm
@@ -25,6 +29,9 @@ add_library(VWClient STATIC
     src/Terrain/PreviewTerrain.cpp
 )
 target_include_directories(VWClient PUBLIC include)
+# Release builds are for players, who never choose a server.
+target_compile_definitions(VWClient PRIVATE
+    VW_SERVER_ADDRESS="${VW_SERVER_ADDRESS}" $<$<NOT:$<CONFIG:Release>>:VW_DEVELOPMENT>)
 target_compile_options(VWClient PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
 target_link_libraries(VWClient
     PUBLIC VW::ClientCore "-framework ARKit" "-framework CompositorServices" "-framework CoreGraphics"
