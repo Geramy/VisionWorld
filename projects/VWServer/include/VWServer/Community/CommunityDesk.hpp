@@ -10,20 +10,27 @@
 #include <VWShared/Packets/Friends/VWFriendRequestPacket.hpp>
 #include <VWShared/Packets/Land/VWLandAnswerPacket.hpp>
 
+#include <chrono>
+#include <memory>
 #include <optional>
+#include <utility>
 
 namespace vw::server {
 
 /// What players ask of the people who run the world and of one another. The ownership desk
 /// keeps it all in order, as it knows who everyone is.
-template <typename Store>
+template <typename Store, typename MailStore>
 class CommunityDesk {
 public:
     /// `ownership` must outlive this.
-    CommunityDesk(OwnershipDesk<Store>& ownership, const WorldRules& rules)
-        : ownership_(ownership), friends_(rules), chat_(rules.chat) {}
+    CommunityDesk(OwnershipDesk<Store>& ownership, std::shared_ptr<MailStore> mail,
+                  const WorldRules& rules)
+        : ownership_(ownership), friends_(rules), chat_(std::move(mail), rules.chat) {}
 
-    void left(PeerId peer) { friends_.left(peer); }
+    void left(PeerId peer) {
+        friends_.left(peer);
+        chat_.left(peer);
+    }
 
     /// Takes what a player in the world asks for.
     template <typename Transport, typename Packet>
@@ -42,8 +49,12 @@ public:
     void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
               const packets::VWChatSendPacket& packet, const SessionTable& sessions,
               TimePoint now) {
-        transport.send(from.peer(),
-                       chat_.hear(from, packet, sessions, ownership_.books().people, now));
+        chat_.hear(transport, from, packet, sessions, ownership_.books().people, now);
+    }
+    template <typename Transport>
+    void hear(net::ITransport<Transport>&, const PlayerSession& from,
+              const packets::VWChatReadPacket& packet, const SessionTable&, TimePoint) {
+        chat_.hear(from, packet);
     }
 
     /// One step of the world, after that of the ownership desk, which returned `orders`.
@@ -54,7 +65,7 @@ public:
             friends_.note(changes, ownership_.books());
         }
         friends_.step(transport, sessions, ownership_.books());
-        chat_.step(transport);
+        chat_.step(transport, sessions, ownership_.books().people);
     }
 
     /// Says who lets a player come to them from anywhere.
@@ -62,6 +73,11 @@ public:
         return [this, who = traveller.person()](const PlayerSession& host) {
             return FriendBook{ownership_.books()}.may_visit(who, host.person());
         };
+    }
+
+    /// Waits until all that was asked is stored. False when that takes too long.
+    [[nodiscard]] bool finish(std::chrono::milliseconds timeout) {
+        return ownership_.finish(timeout) && chat_.finish(timeout);
     }
 
 private:
@@ -77,7 +93,7 @@ private:
 
     OwnershipDesk<Store>& ownership_;
     FriendsDesk friends_;
-    ChatDesk chat_;
+    ChatDesk<MailStore> chat_;
 };
 
 }  // namespace vw::server

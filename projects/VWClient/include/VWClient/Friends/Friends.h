@@ -2,6 +2,8 @@
 
 #import <Foundation/Foundation.h>
 
+@class VWGroups;
+
 NS_ASSUME_NONNULL_BEGIN
 
 /// A person, as the server names them.
@@ -43,6 +45,8 @@ typedef NS_ENUM(NSInteger, VWOpenness) {
 @property(readonly) BOOL isGuest;
 /// Friends, and those who asked or were asked.
 @property(readonly) NSArray<VWFriend*>* everyone;
+/// The groups the player is in or was invited to.
+@property(readonly) VWGroups* groups;
 /// Only their names and numbers are filled in.
 @property(readonly) NSArray<VWFriend*>* blocked;
 /// What friends without a setting of their own may know.

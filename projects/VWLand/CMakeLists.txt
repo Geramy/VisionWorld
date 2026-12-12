@@ -10,6 +10,7 @@ add_library(VWLand
     src/Areas/PublicAccess.cpp
     src/Core/Name.cpp
     src/Geometry/GroundBox.cpp
+    src/Mail/MemoryMailStore.cpp
     src/Office/AreaCommands.cpp
     src/Office/LandLedger.cpp
     src/Office/OperatorCommands.cpp
@@ -42,6 +43,7 @@ if(VW_BUILD_TESTS)
         tests/Areas/PublicRoadTest.cpp
         tests/Core/ChangesTest.cpp
         tests/Core/NameTest.cpp
+        tests/Mail/MemoryMailStoreTest.cpp
         tests/Office/LandOfficeTest.cpp
         tests/Office/VanishedOwnerTest.cpp
         tests/People/AdmissionRulesTest.cpp

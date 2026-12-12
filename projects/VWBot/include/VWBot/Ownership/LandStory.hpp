@@ -70,9 +70,10 @@ public:
                    !owns(bob_, kReturned) && owns(ann_, kReturned);
         });
         expect("Bob is in the group", [&] {
-            const auto& groups = bob_.known_land().groups();
-            return groups.size() == 1 && groups.front().name == kClub &&
-                   !groups.front().is_invitation;
+            return std::ranges::any_of(
+                bob_.known_land().groups(), [](const land::OwnGroup& group) {
+                    return group.name == kClub && !group.is_invitation;
+                });
         });
         travel(bob_, kBesideClosed);
         expect("Bob reads who owns what", [&] {

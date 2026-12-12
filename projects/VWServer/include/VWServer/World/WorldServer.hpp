@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWLand/Mail/MemoryMailStore.hpp>
 #include <VWServer/Community/CommunityDesk.hpp>
 #include <VWServer/Interest/AvatarUpdates.hpp>
 #include <VWServer/Land/LandStore.hpp>
@@ -29,13 +30,16 @@ namespace vw::server {
 
 /// Runs one world: takes what headsets send, decides what is true, and tells
 /// each player what they can see.
-template <typename Transport, typename Store = land::MemoryLandStore>
+template <typename Transport, typename Store = land::MemoryLandStore,
+          typename MailStore = land::MemoryMailStore>
     requires std::derived_from<Transport, net::ITransport<Transport>>
 class WorldServer {
 public:
-    /// `store` keeps who owns the land. Without one that lasts as long as the world does.
+    /// `store` keeps who owns the land, and `mail` the messages that nobody has read yet.
+    /// Without them all that lasts as long as the world does.
     WorldServer(Transport& transport, const WorldRules& rules,
-                std::shared_ptr<Store> store = std::make_shared<Store>())
+                std::shared_ptr<Store> store = std::make_shared<Store>(),
+                std::shared_ptr<MailStore> mail = std::make_shared<MailStore>())
         : transport_(transport),
           rules_(rules),
           ticks_(rules.tick_rate_hz),
@@ -48,7 +52,7 @@ public:
           travel_desk_(rules),
           weather_(rules.weather, rules.tick_rate_hz),
           ownership_(std::move(store), rules.ownership, rules.spawn),
-          community_(ownership_, rules) {
+          community_(ownership_, std::move(mail), rules) {
         const auto& spot = rules.spawn.local();
         rules_.spawn = {rules.spawn.sector_x(), rules.spawn.sector_z(),
                         wire::Vec3{spot.x(), land_.height_at(rules.spawn), spot.z()}};
@@ -88,6 +92,10 @@ public:
     [[nodiscard]] LandStore& land() { return land_; }
     [[nodiscard]] WeatherStation& weather() { return weather_; }
     [[nodiscard]] OwnershipDesk<Store>& ownership() { return ownership_; }
+    /// Waits until all that was asked is stored. False when that takes too long.
+    [[nodiscard]] bool finish(std::chrono::milliseconds timeout) {
+        return community_.finish(timeout);
+    }
 
 private:
     void receive(TimePoint now) {
@@ -233,7 +241,7 @@ private:
     WaitingTravels travels_;
     WeatherStation weather_;
     OwnershipDesk<Store> ownership_;
-    CommunityDesk<Store> community_;
+    CommunityDesk<Store, MailStore> community_;
     SessionTable sessions_;
 };
 

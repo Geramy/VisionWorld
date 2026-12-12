@@ -1,5 +1,6 @@
 #include "../Ownership/LandTown.hpp"
 
+#include <VWLand/Mail/MemoryMailStore.hpp>
 #include <VWServer/Chat/ChatDesk.hpp>
 
 namespace vw::server {
@@ -10,6 +11,8 @@ using packets::VWChatSendPacket;
 /// Ann and Bob stand together, Cat is too far away to read them.
 class ChatDeskTest : public LandTown {
 protected:
+    using Desk = ChatDesk<land::MemoryMailStore>;
+
     void SetUp() override {
         LandTown::SetUp();
         for (const auto peer : {kAnn, kBob, kCat}) {
@@ -20,11 +23,12 @@ protected:
     }
 
     packets::VWChatAnswerPacket say(PeerId peer, const std::string& text = "Hello") {
-        return chat_.hear(*sessions_.find(peer), VWChatSendPacket{1, chat::Nearby{}, text},
-                          sessions_, desk_->books().people, now_);
+        chat_->hear(transport_, *sessions_.find(peer), VWChatSendPacket{1, chat::Nearby{}, text},
+                    sessions_, desk_->books().people, now_);
+        return transport_.heard[peer].chat_answers.back();
     }
     [[nodiscard]] std::vector<std::string> texts(PeerId peer) {
-        chat_.step(transport_);
+        chat_->step(transport_, sessions_, desk_->books().people);
         std::vector<std::string> all;
         for (const auto& message : transport_.heard[peer].messages) {
             all.push_back(message.text);
@@ -33,7 +37,8 @@ protected:
     }
 
     ChatRules rules_of_chat_;
-    ChatDesk chat_{rules_of_chat_};
+    std::shared_ptr<land::MemoryMailStore> mail_ = std::make_shared<land::MemoryMailStore>();
+    std::unique_ptr<Desk> chat_ = std::make_unique<Desk>(mail_, rules_of_chat_);
 };
 
 TEST_F(ChatDeskTest, ThoseNearbyReadItWithTheNameTheServerKnows) {
@@ -88,7 +93,7 @@ TEST_F(ChatDeskTest, NobodyWritesMoreThanOthersCanRead) {
 TEST_F(ChatDeskTest, ManyMessagesWaitForLaterSteps) {
     rules_of_chat_.copies_per_step = 2;
     rules_of_chat_.most_waiting_copies = 3;
-    chat_ = ChatDesk{rules_of_chat_};
+    chat_ = std::make_unique<Desk>(mail_, rules_of_chat_);
     for (int i = 0; i < 4; ++i) {
         EXPECT_FALSE(say(kAnn, std::to_string(i)).refusal() && i < 3);
     }

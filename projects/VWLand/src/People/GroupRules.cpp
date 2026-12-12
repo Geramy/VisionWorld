@@ -105,6 +105,12 @@ Outcome<PeopleChanges> GroupRules::join(PersonId by, GroupId group) const {
 }
 
 Outcome<PeopleChanges> GroupRules::remove(PersonId by, GroupId group, PersonId person) const {
+    if (const auto* found = people_.groups().find(group);
+        by == person && found != nullptr && found->invited.contains(by)) {
+        auto changed = *found;
+        changed.invited.erase(by);
+        return with(std::move(changed));
+    }
     auto changed = joined_by(by, group);
     if (!changed) {
         return changed.refusal();

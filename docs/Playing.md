@@ -40,6 +40,9 @@ are blocked on the Friends page. What you write on the Chat page is read by ever
 25 m. Guests can read, but have no friends and cannot write. It also hangs above your name
 for a few seconds, longer for a longer text.
 
+Hold on a friend and choose to write to them, or begin a group on the Chat page. It goes
+only to them. If someone is away, it waits for them up to 30 days.
+
 ## Land
 
 The land you look at lights up at its borders, and the rows say whose it is.

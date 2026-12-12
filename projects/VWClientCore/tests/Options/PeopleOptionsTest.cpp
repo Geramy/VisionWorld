@@ -19,7 +19,8 @@ protected:
     static constexpr PersonId kGracesNumber{70};
 
     PeopleOptionsTest() {
-        PeopleOptions::add(options_, std::make_shared<FriendDeeds>(friends_));
+        PeopleOptions::add(options_, std::make_shared<FriendDeeds>(friends_),
+                           [this](PersonId person) { written_to_ = person; });
     }
 
     /// Grace is next to the player, who is told this about them.
@@ -47,7 +48,10 @@ protected:
     template <typename Wish>
     [[nodiscard]] std::optional<Wish> only_wish() {
         const auto wishes = friends_->take_wishes();
-        const auto* wish = wishes.size() == 1 ? std::get_if<Wish>(&wishes.front()) : nullptr;
+        const auto* request = wishes.size() == 1
+                                  ? std::get_if<land::FriendRequest>(&wishes.front())
+                                  : nullptr;
+        const auto* wish = request != nullptr ? std::get_if<Wish>(request) : nullptr;
         return wish != nullptr ? std::optional{*wish} : std::nullopt;
     }
 
@@ -55,6 +59,7 @@ protected:
         .abilities = {Ability::Person}, .metres_away = 2.0F, .player = kGrace, .name = "Grace"};
     OptionList options_;
     std::shared_ptr<FriendsLink> friends_ = std::make_shared<FriendsLink>();
+    std::optional<PersonId> written_to_;
 };
 
 TEST_F(PeopleOptionsTest, AStrangerCanBeAskedOrBlocked) {
@@ -76,9 +81,11 @@ TEST_F(PeopleOptionsTest, ARequestCanBeAgreedToButNotMadeTwice) {
     EXPECT_EQ(ids(), Ids{"block"});
 }
 
-TEST_F(PeopleOptionsTest, AFriendIsNotBlockedByASlip) {
+TEST_F(PeopleOptionsTest, AFriendIsWrittenToAndNotBlockedByASlip) {
     show(land::FriendState::Friends);
-    EXPECT_EQ(ids(), Ids{});
+    EXPECT_EQ(ids(), Ids{"write"});
+    EXPECT_TRUE(options_.act("write", grace_));
+    EXPECT_EQ(written_to_, kGracesNumber);
 }
 
 TEST_F(PeopleOptionsTest, SomeoneWhoBecameAFriendMeanwhileIsNotBlocked) {

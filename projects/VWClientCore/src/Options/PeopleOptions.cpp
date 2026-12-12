@@ -61,11 +61,14 @@ bool can_be_blocked(const FriendsView& view, PlayerId player) {
 
 }  // namespace
 
-void PeopleOptions::add(OptionList& options, const std::shared_ptr<FriendDeeds>& deeds) {
+void PeopleOptions::add(OptionList& options, const std::shared_ptr<FriendDeeds>& deeds,
+                        const std::function<void(PersonId)>& write) {
     const PeopleOptionMaker people{options, deeds};
     const auto ask = [deeds](PersonId person, const Target&) {
         deeds->wish(land::AskFriend{person});
     };
+    people.add("write", "Write", "bubble.left.fill", when(land::FriendState::Friends),
+               [write](PersonId person, const Target&) { write(person); });
     people.add("agree-friend", "Agree to be friends", "person.fill.checkmark",
                when(land::FriendState::TheyAsked), ask);
     people.add("ask-friend", "Ask to be friends", "person.fill.badge.plus", is_stranger, ask);

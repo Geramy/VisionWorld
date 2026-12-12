@@ -39,8 +39,8 @@ int main(int argc, char** argv) {
         const auto own =
             vw::net::SocketAddress::resolve(options.listen_address, options.port).front();
         vw::publicworld::TestWorldTransport transport{std::move(sockets), own.host()};
-        vw::server::LandKeeping::with_store([&](auto store) {
-            vw::server::ServeLoop::run(transport, rules, std::move(store), ready);
+        vw::server::LandKeeping::with_store([&](auto store, auto mail) {
+            vw::server::ServeLoop::run(transport, rules, std::move(store), std::move(mail), ready);
         });
         return 0;
     } catch (const std::exception& error) {

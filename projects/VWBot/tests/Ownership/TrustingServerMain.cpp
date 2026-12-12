@@ -56,8 +56,9 @@ int main(int argc, char** argv) {
         std::puts("FOR TESTS ONLY: believes everyone who says who they are");
         std::fflush(stdout);
         vw::bot::TrustingTransport transport{std::move(sockets)};
-        vw::server::LandKeeping::with_store([&](auto store) {
-            vw::server::ServeLoop::run(transport, rules, std::move(store), ready);
+        vw::server::LandKeeping::with_store([&](auto store, auto mail) {
+            vw::server::ServeLoop::run(transport, rules, std::move(store), std::move(mail),
+                                       ready);
         });
         return 0;
     } catch (const std::exception& error) {

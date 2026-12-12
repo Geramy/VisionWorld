@@ -5,6 +5,7 @@ struct FriendRow: View {
     let person: VWFriend
     let friends: VWFriends
 
+    @Environment(Entrance.self) private var entrance
     @State private var isOpen = false
     @State private var isBlocking = false
 
@@ -32,6 +33,9 @@ struct FriendRow: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                Button("Write") {
+                    entrance.openChat(with: VWAudience(kind: .friend, number: person.person))
+                }
                 if person.canBeVisited {
                     Button("Go to") { friends.go(to: person.person) }
                 }

@@ -32,12 +32,14 @@ TEST(ChatLogTest, CountsWhatWasNotRead) {
     log.take(message(1, Nearby{}, kAnn));
     log.take(message(2, kAnn, kAnn));
     log.take(message(2, kAnn, kAnn));
-    EXPECT_EQ(log.unread(), 2U) << "the same message again is none";
+    EXPECT_EQ(log.unread(kAnn), 1U) << "the same message again is none";
+    EXPECT_EQ(log.unread(Nearby{}), 1U);
+    EXPECT_EQ(log.unread(), 1U) << "those nearby may write all day";
     log.write(1, kAnn, "Hello");
     EXPECT_EQ(log.unread(kAnn), 1U) << "nor is one's own";
     log.read(kAnn);
     EXPECT_EQ(log.unread(kAnn), 0U);
-    EXPECT_EQ(log.unread(), 1U);
+    EXPECT_EQ(log.unread(), 0U);
 }
 
 TEST(ChatLogTest, MutedPeopleAreOutOfSightUntilTheyAreNot) {
@@ -71,6 +73,45 @@ TEST(ChatLogTest, ForgetsTheOldest) {
     }
     EXPECT_EQ(log.lines(Nearby{}).size(), ChatLog::kMostLines);
     EXPECT_EQ(log.lines(Nearby{}).front().id, MessageId{6});
+}
+
+TEST(ChatLogTest, TellsTheServerWhatWasReadButNotWhatWasSaidNearby) {
+    ChatLog log;
+    log.take(message(1, Nearby{}, kAnn));
+    log.take(message(2, kAnn, kAnn));
+    log.take(message(3, kAnn, kAnn));
+    EXPECT_TRUE(log.take_read().empty());
+    log.read(Nearby{});
+    log.read(kAnn);
+    EXPECT_EQ(log.take_read(), (std::vector{MessageId{2}, MessageId{3}}));
+    EXPECT_TRUE(log.take_read().empty());
+    log.take(message(3, kAnn, kAnn));
+    EXPECT_EQ(log.take_read(), std::vector{MessageId{3}}) << "the server had not heard it";
+    EXPECT_EQ(log.lines(kAnn).size(), 2U);
+    EXPECT_EQ(log.unread(), 0U);
+}
+
+TEST(ChatLogTest, WhatMutedPeopleWriteDoesNotWait) {
+    ChatLog log;
+    log.mute({kBob});
+    log.take(message(1, GroupId{1}, kBob));
+    log.take(message(2, Nearby{}, kBob));
+    EXPECT_EQ(log.take_read(), std::vector{MessageId{1}});
+}
+
+TEST(ChatLogTest, ShowsWhichMessageNobodyRead) {
+    ChatLog log;
+    log.write(1, kBob, "Where are you?");
+    log.answered(1, packets::VWChatAnswerPacket::sent(1, MessageId{7}, 5));
+    log.take(packets::VWChatLostPacket{MessageId{7}, kBob, 5});
+    log.take(packets::VWChatLostPacket{MessageId{8}, kBob, 6});
+    const auto lines = log.lines(kBob);
+    ASSERT_EQ(lines.size(), 2U);
+    EXPECT_TRUE(lines[0].is_lost);
+    EXPECT_EQ(lines[0].text, "Where are you?");
+    EXPECT_TRUE(lines[1].is_lost) << "also from before the app was started";
+    EXPECT_EQ(lines[1].sent_at_ms, 6);
+    EXPECT_EQ(log.take_read(), (std::vector{MessageId{7}, MessageId{8}}));
 }
 
 }  // namespace

@@ -30,6 +30,7 @@ if(VW_BUILD_TESTS)
         tests/App/BotOptionsTest.cpp
         tests/Behaviours/AnyBehaviourTest.cpp
         tests/Chat/ChatStoryTest.cpp
+        tests/Chat/MailStoryTest.cpp
         tests/Chat/SmallTalkTest.cpp
         tests/Crowd/BotReportTest.cpp
         tests/Crowd/BotTest.cpp

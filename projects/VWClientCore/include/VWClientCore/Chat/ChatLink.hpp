@@ -3,8 +3,10 @@
 #include <VWClientCore/Chat/ChatDraft.hpp>
 #include <VWClientCore/Chat/ChatLog.hpp>
 #include <VWShared/Chat/MessageText.hpp>
+#include <VWShared/Core/Ids.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <mutex>
 #include <string_view>
 #include <utility>
@@ -40,6 +42,11 @@ public:
         return true;
     }
 
+    /// Called when the player wants to write to a friend they look at, on the thread where
+    /// they chose that. Set it before the world opens.
+    void on_turning_to(std::function<void(PersonId)> action) { turn_to_ = std::move(action); }
+    void turn_to(PersonId person) const { turn_to_(person); }
+
     /// What has to be sent since the last call.
     [[nodiscard]] std::vector<Outgoing> take_waiting() {
         const std::scoped_lock lock{mutex_};
@@ -47,6 +54,7 @@ public:
     }
 
 private:
+    std::function<void(PersonId)> turn_to_ = [](PersonId) {};
     std::mutex mutex_;
     ChatLog log_;
     std::vector<Outgoing> waiting_;

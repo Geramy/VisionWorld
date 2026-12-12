@@ -1,8 +1,10 @@
 #pragma once
 
+#include <VWLand/Mail/MemoryMailStore.hpp>
 #include <VWLand/Storage/MemoryLandStore.hpp>
 #ifdef VW_HAS_DATABASE
 #include <VWStorage/Land/PostgresLandStore.hpp>
+#include <VWStorage/Mail/PostgresMailStore.hpp>
 #endif
 
 #include <cstdio>
@@ -13,9 +15,9 @@
 
 namespace vw::server {
 
-/// Chooses what keeps the land when a server stops.
+/// Chooses what keeps the land and the messages that wait when a server stops.
 struct LandKeeping {
-    /// Calls `serve` with a store: the database that VW_DATABASE_FILE or VW_DATABASE
+    /// Calls `serve` with a store for land and one for messages: the database that VW_DATABASE_FILE or VW_DATABASE
     /// names, or else memory. Prints which. Throws std::runtime_error for a database that
     /// is named but cannot be used, rather than let people build on sand.
     template <typename Serve>
@@ -23,7 +25,8 @@ struct LandKeeping {
 #ifdef VW_HAS_DATABASE
         if (const auto address = storage::DatabaseAddress::from_environment()) {
             say("Land is kept in the database");
-            serve(std::make_shared<storage::PostgresLandStore>(*address, report));
+            serve(std::make_shared<storage::PostgresLandStore>(*address, report),
+                  std::make_shared<storage::PostgresMailStore>(*address, report));
             return;
         }
 #else
@@ -33,7 +36,8 @@ struct LandKeeping {
 #endif
         say("NO DATABASE: land is kept in memory, and is gone when this server stops. "
             "Set VW_DATABASE_FILE to keep it");
-        serve(std::make_shared<land::MemoryLandStore>());
+        serve(std::make_shared<land::MemoryLandStore>(),
+              std::make_shared<land::MemoryMailStore>());
     }
 
 private:

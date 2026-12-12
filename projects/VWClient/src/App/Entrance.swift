@@ -21,6 +21,8 @@ final class Entrance {
     private(set) var hasServer: Bool
     /// The server that a tester chose on the settings page.
     private(set) var testServer = VWTestServerField.address
+    /// The conversation that the chat page shows. Without one it lists them all.
+    var conversation: VWAudience?
     private let sign: TroubleSign
     private var controller: ControllerMenuButton?
     private var drill: Task<Void, Never>?
@@ -55,6 +57,9 @@ final class Entrance {
         }
         engine.onNameMissing { [weak self] page in
             Task { @MainActor in self?.openMenu(page) }
+        }
+        engine.chat.onTurning { [weak self] person in
+            Task { @MainActor in self?.openChat(with: VWAudience(kind: .friend, number: person)) }
         }
         Task {
             while true {
@@ -104,6 +109,11 @@ final class Entrance {
     func openMenu(_ page: String) {
         menu.open(page)
         menuChanged()
+    }
+
+    func openChat(with audience: VWAudience) {
+        conversation = audience
+        openMenu("chat")
     }
 
     func closeMenu() {

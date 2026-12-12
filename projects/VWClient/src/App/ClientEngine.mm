@@ -72,7 +72,7 @@ using Report = std::atomic<vw::client::ConnectionReport>;
     const auto on_options = _onOptions;
     const auto on_name = _onNameMissing;
     const auto options = vw::client::OptionsHelper::make(
-        travels, friends,
+        travels, friends, _chat,
         {.show_options = [on_options](const vw::client::OptionPage& page) {
              on_options(vw::client::make_option_page(page));
          },
@@ -176,6 +176,7 @@ using Report = std::atomic<vw::client::ConnectionReport>;
         _menu.counts.set("friends",
                          static_cast<std::uint32_t>(_friends->view()->friends.request_count()));
     }
+    _menu.counts.set("chat", static_cast<std::uint32_t>(self.chat.unread));
 }
 
 - (void)setMenuPages:(NSArray<NSString*>*)pages {

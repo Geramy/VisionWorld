@@ -50,7 +50,7 @@ come from the app itself, in Apple's simulator.*
 - **Your look:** choose who you are, your skin, hair and clothes, with a life-size figure beside you
 - **Maps:** a round map in the corner, a large one to pull and spread, and travel to a place or a person
 - **People:** bodies that walk, run, look around and blink, in clothes that bend with them
-- **Being together:** friends, and chat with everyone around you
+- **Being together:** friends, and chat with everyone around you, with one friend or in a group. What people say nearby hangs above their heads
 - **Land of your own:** claim a city, name it, cut it into pieces, join them, or make a road for everyone
 - **Options on everything:** pinch and hold on the ground, a person or the map to see what you can do
 
@@ -64,7 +64,6 @@ come from the app itself, in Apple's simulator.*
 
 - Your own face and shape for your avatar, and others seeing it
 - Voice, and meetings with seats and rooms
-- Speech above heads, private and group messages
 - Walking to whatever you look at
 - Saying who may do what on your land
 - An inventory with folders

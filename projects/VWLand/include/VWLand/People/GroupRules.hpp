@@ -19,7 +19,7 @@ public:
     [[nodiscard]] Outcome<PeopleChanges> invite(PersonId by, GroupId group, PersonId person) const;
     [[nodiscard]] Outcome<PeopleChanges> join(PersonId by, GroupId group) const;
 
-    /// Leaves the group, or sends someone else away. The last head cannot go while
+    /// Leaves the group, turns down an invitation, or sends someone else away. The last head cannot go while
     /// there are other members.
     [[nodiscard]] Outcome<PeopleChanges> remove(PersonId by, GroupId group, PersonId person) const;
 

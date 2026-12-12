@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Options/OptionsLink.hpp>
+#include <VWClientCore/Chat/ChatLink.hpp>
 #include <VWClientCore/Friends/FriendDeeds.hpp>
 #include <VWClientCore/World/TravelLink.hpp>
 #include <VWShared/Land/LandRequest.hpp>
@@ -25,6 +26,7 @@ public:
 
     [[nodiscard]] static std::shared_ptr<OptionsHelper> make(std::shared_ptr<TravelLink> travels,
                                                              std::shared_ptr<FriendsLink> friends,
+                                                             std::shared_ptr<ChatLink> chat,
                                                              Views views);
 
     /// For the drawing thread.

@@ -26,8 +26,8 @@ int main(int argc, char** argv) {
                                                           rules.max_connections());
         const auto ready = "Listening on " + options.listen_address + ":" +
                            std::to_string(transport.port());
-        vw::server::LandKeeping::with_store([&](auto store) {
-            vw::server::ServeLoop::run(transport, rules, std::move(store), ready);
+        vw::server::LandKeeping::with_store([&](auto store, auto mail) {
+            vw::server::ServeLoop::run(transport, rules, std::move(store), std::move(mail), ready);
         });
         return 0;
     } catch (const std::exception& error) {

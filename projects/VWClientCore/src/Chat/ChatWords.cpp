@@ -14,6 +14,8 @@ std::string ChatWords::about(chat::Refusal why) {
             return "Not sent: you are not in this group.";
         case chat::Refusal::Busy:
             return "Not sent. Try again in a moment.";
+        case chat::Refusal::Full:
+            return "Not sent: many messages wait for them already.";
     }
     return "Not sent.";
 }

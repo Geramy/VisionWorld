@@ -27,6 +27,8 @@ enum class PacketId : std::uint8_t {
     ChatSend = 0x20,
     ChatAnswer = 0x21,
     ChatMessage = 0x22,
+    ChatRead = 0x23,
+    ChatLost = 0x24,
 
     // Friends
     FriendRequest = 0x40,

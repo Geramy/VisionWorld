@@ -8,25 +8,15 @@ extension MenuPage {
 
 private struct FriendsPage: View {
     @Environment(Entrance.self) private var entrance
-    @State private var problem: String?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.5)) { time in
             if entrance.engine.isConnected {
                 content(of: entrance.engine.friends)
-                    .onChange(of: time.date) {
-                        problem = entrance.engine.friends.takeProblem() ?? problem
-                    }
+                    .tellProblems(of: entrance.engine.friends, at: time.date)
             } else {
                 NotConnectedView(about: "You see your friends here once you are connected.")
             }
-        }
-        .alert(
-            "Friends", isPresented: Binding { problem != nil } set: { _ in problem = nil }
-        ) {
-            Button("OK") { problem = nil }
-        } message: {
-            Text(LocalizedStringKey(problem ?? ""))
         }
     }
 

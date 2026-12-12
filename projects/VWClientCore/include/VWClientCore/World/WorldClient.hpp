@@ -130,9 +130,9 @@ public:
         transport_.send(server_, packet);
         return packet.request();
     }
+    void tell(const auto& packet) { transport_.send(server_, packet); }
 
-    /// The sky at a moment that may lie after the last receive(). Everyone in the
-    /// world gets nearly the same. Empty before the server has described it.
+    /// The sky, also after the last receive(). Empty before the server has described it.
     [[nodiscard]] std::optional<CloudWeather> weather_at(TimePoint now) const {
         const auto tick = clock_.tick_at(now);
         return tick ? weather_.at(*tick, tick_rate_hz_) : std::nullopt;

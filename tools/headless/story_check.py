@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lets two bots own land and be friends on a real server, as separate programs over the network.
+"""Lets two bots own land, be friends and write to each other on a real server.
 
 Usage: story_check.py <vw_trusting_server> <vw_story> [<folder with vw_database>]
 
@@ -43,7 +43,8 @@ def refusal_of(program, environment, *arguments):
 def in_memory(program, story):
     with Server(program, "--port", "0", environment=without_database()) as server:
         problems = play(story, server, "build", "talk", "verify", "befriend", "verify-friends",
-                        "part", "verify-parted", "talk-parted")
+                        "write", "read", "read-nothing", "part", "verify-parted",
+                        "talk-parted", "write-parted")
     if "NO DATABASE" not in server.output:
         problems.append("the server did not say that it forgets the land")
 
@@ -78,14 +79,16 @@ def in_database(program, story, tools):
                        env=environment, check=True)
 
         with Server(program, "--port", "0", environment=environment) as server:
-            problems = play(story, server, "build", "verify", "befriend", "verify-friends")
+            problems = play(story, server, "build", "verify", "befriend", "verify-friends",
+                            "write")
         print("-- after the server was stopped", flush=True)
         with Server(program, "--port", "0", environment=environment) as server:
-            problems += play(story, server, "verify", "verify-friends", "part")
+            problems += play(story, server, "verify", "verify-friends", "read", "part")
             server.process.kill()
         print("-- after the server was killed", flush=True)
         with Server(program, "--port", "0", environment=environment) as server:
-            problems += play(story, server, "verify", "verify-parted", "talk-parted")
+            problems += play(story, server, "verify", "verify-parted", "talk-parted",
+                             "read-nothing", "write-parted")
         if postgres.password in server.output:
             problems.append("the server printed the password")
     return problems

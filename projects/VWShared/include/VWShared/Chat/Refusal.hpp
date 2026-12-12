@@ -14,6 +14,8 @@ enum class Refusal : std::uint8_t {
     NotInGroup,
     /// The server has too much to do. Try again later.
     Busy,
+    /// Too many messages wait for this friend already.
+    Full,
 };
 
 }  // namespace vw::chat

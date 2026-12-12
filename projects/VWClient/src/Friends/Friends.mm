@@ -1,6 +1,7 @@
 #include <VWClient/Friends/FriendsBridge.hpp>
 
 #include <VWClient/App/AppText.hpp>
+#include <VWClient/Groups/GroupsBridge.hpp>
 #include <VWClientCore/Friends/FriendWords.hpp>
 
 #include <utility>
@@ -56,6 +57,10 @@ VWOpenness openness_of(const std::optional<land::Openness>& openness) {
 
 - (BOOL)isGuest {
     return _view->is_guest;
+}
+
+- (VWGroups*)groups {
+    return [[VWGroups alloc] initWithLink:_link];
 }
 
 - (NSArray<VWFriend*>*)everyone {

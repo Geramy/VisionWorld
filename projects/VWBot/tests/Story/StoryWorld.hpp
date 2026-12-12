@@ -33,7 +33,7 @@ protected:
         world_.reset();
         network_ = {};
         server_ = std::make_unique<Transport>(network_.attach(kServer));
-        world_ = std::make_unique<World>(*server_, server::WorldRules{}, store_);
+        world_ = std::make_unique<World>(*server_, server::WorldRules{}, store_, mail_);
         ann_ = std::make_unique<Player>(network_.attach(PeerId{1}), std::uint8_t{1}, "Ann");
         bob_ = std::make_unique<Player>(network_.attach(PeerId{2}), std::uint8_t{2}, "Bob");
         for (int i = 0; i < 30; ++i) {
@@ -45,7 +45,7 @@ protected:
 
     std::chrono::milliseconds pass() {
         constexpr std::chrono::milliseconds kStep{33};
-        EXPECT_TRUE(world_->ownership().finish(std::chrono::seconds{10}));
+        EXPECT_TRUE(world_->finish(std::chrono::seconds{10}));
         world_->land().generator().finish();
         now_ += kStep;
         world_->step(now_);
@@ -71,6 +71,7 @@ private:
 
     net::LoopbackNetwork network_;
     std::shared_ptr<land::MemoryLandStore> store_ = std::make_shared<land::MemoryLandStore>();
+    std::shared_ptr<land::MemoryMailStore> mail_ = std::make_shared<land::MemoryMailStore>();
     std::unique_ptr<Transport> server_;
     std::unique_ptr<World> world_;
     std::unique_ptr<Player> ann_;

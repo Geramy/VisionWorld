@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <memory>
 #include <set>
+#include <variant>
+#include <vector>
 
 namespace vw::client {
 
@@ -26,19 +28,25 @@ public:
             return;
         }
         for (const auto& deed : link_.take_wishes()) {
-            asked_.insert(client.ask(deed));
+            asked_.insert(std::visit([&](const auto& one) { return client.ask(one); }, deed));
         }
         for (const auto& answer : client.known().land.take_answers_to(asked_)) {
             hear(answer);
         }
         const auto& friends = client.known().friends;
         const auto& people = client.known_land().people();
-        if (friends.change_count() != shown_changes_ || people != shown_people_) {
+        const auto& groups = client.known_land().groups();
+        if (friends.change_count() != shown_changes_ || people != shown_people_ ||
+            groups != shown_groups_) {
             shown_changes_ = friends.change_count();
             shown_people_ = people;
+            shown_groups_ = groups;
+            const auto own = client.known_land().person_of(client.player());
             show({.friends = friends,
                   .people = people,
-                  .is_guest = !client.known_land().person_of(client.player())});
+                  .groups = groups,
+                  .own = own.value_or(PersonId{}),
+                  .is_guest = !own});
         }
     }
 
@@ -59,6 +67,7 @@ private:
     std::set<std::uint32_t> asked_;
     std::uint64_t shown_changes_ = 0;
     std::map<PlayerId, PersonId> shown_people_;
+    std::vector<land::OwnGroup> shown_groups_;
 };
 
 }  // namespace vw::client

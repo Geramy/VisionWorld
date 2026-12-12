@@ -36,7 +36,10 @@ vw::chat::Audience audience_of(VWAudience audience) {
                       ? nil
                       : [NSDate dateWithTimeIntervalSince1970:static_cast<double>(line.sent_at_ms) /
                                                               1000.0];
-        _problem = line.refusal ? vw::client::app_text(vw::client::ChatWords::about(*line.refusal)) : nil;
+        _problem = line.is_lost ? @(vw::client::ChatWords::kLost)
+                   : line.refusal
+                       ? vw::client::app_text(vw::client::ChatWords::about(*line.refusal))
+                       : nil;
     }
     return self;
 }
@@ -68,6 +71,15 @@ vw::chat::Audience audience_of(VWAudience audience) {
 - (BOOL)write:(NSString*)text to:(VWAudience)audience {
     const char* typed = text.UTF8String;
     return typed != nullptr && _link->write(audience_of(audience), typed);
+}
+
+- (void)onTurningTo:(void (^)(VWPersonNumber))action {
+    _link->on_turning_to([action](vw::PersonId person) {
+        const auto number = static_cast<VWPersonNumber>(person);
+        dispatch_async(dispatch_get_main_queue(), ^{
+          action(number);
+        });
+    });
 }
 
 - (NSInteger)unread {

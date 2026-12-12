@@ -44,8 +44,16 @@ struct ConversationView: View {
             if lines.isEmpty {
                 ContentUnavailableView(
                     "No messages yet", systemImage: "bubble.left",
-                    description: Text("People within 25 metres read what you write here. It is not kept."))
+                    description: whoReadsIt)
             }
+        }
+    }
+
+    private var whoReadsIt: Text {
+        switch audience.kind {
+        case .friend: Text("This goes only to your friend. A message waits up to 30 days until it is read.")
+        case .group: Text("This goes to everyone in the group. A message waits up to 30 days until it is read.")
+        default: Text("People within 25 metres read what you write here. It is not kept.")
         }
     }
 
@@ -106,8 +114,10 @@ private struct ChatLineView: View {
             }
             .font(.headline)
             .foregroundStyle(.secondary)
-            Text(verbatim: line.text)
-                .font(.title3)
+            if !line.text.isEmpty {
+                Text(verbatim: line.text)
+                    .font(.title3)
+            }
             if let problem = line.problem {
                 Label(LocalizedStringKey(problem), systemImage: "exclamationmark.circle")
                     .font(.callout)

@@ -1,5 +1,6 @@
 #include "../Ownership/LandTown.hpp"
 
+#include <VWLand/Mail/MemoryMailStore.hpp>
 #include <VWServer/Community/CommunityDesk.hpp>
 
 #include <optional>
@@ -15,7 +16,7 @@ class FriendsDeskTest : public LandTown {
 protected:
     void SetUp() override {
         LandTown::SetUp();
-        community_.emplace(*desk_, world_rules_);
+        community_.emplace(*desk_, std::make_shared<MemoryMailStore>(), world_rules_);
         for (const auto peer : {kAnn, kBob, kCat}) {
             ASSERT_TRUE(enter(peer));
         }
@@ -61,7 +62,7 @@ protected:
     }
 
     WorldRules world_rules_;
-    std::optional<CommunityDesk<MemoryLandStore>> community_;
+    std::optional<CommunityDesk<MemoryLandStore, MemoryMailStore>> community_;
 
 private:
     /// Far from the numbers that LandTown gives out.

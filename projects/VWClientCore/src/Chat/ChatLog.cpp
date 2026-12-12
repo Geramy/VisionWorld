@@ -3,16 +3,21 @@
 #include <algorithm>
 #include <ranges>
 #include <utility>
+#include <variant>
 
 namespace vw::client {
 
 void ChatLog::take(const chat::Message& message) {
-    const auto found = conversations_.find(message.audience);
-    // The server sends again what it does not know to have arrived.
-    if (found != conversations_.end() &&
-        std::ranges::any_of(found->second.entries,
-                            [&](const Entry& entry) { return entry.line.id == message.id; })) {
+    // The server brings again what it does not know to have been read.
+    if (const auto* known = find(message.audience, message.id)) {
+        if (!known->is_unread) {
+            read_.push_back(message.id);
+        }
         return;
+    }
+    const auto is_to_player = !std::holds_alternative<chat::Nearby>(message.audience);
+    if (is_to_player && is_muted(message.from)) {
+        read_.push_back(message.id);
     }
     add(message.audience, {.draft = 0,
                            .line = {.number = 0,
@@ -21,8 +26,33 @@ void ChatLog::take(const chat::Message& message) {
                                     .name = message.name,
                                     .sent_at_ms = message.sent_at_ms,
                                     .text = message.text,
-                                    .refusal = {}},
+                                    .refusal = {},
+                                    .is_lost = false},
                            .is_unread = true});
+}
+
+void ChatLog::take(const packets::VWChatLostPacket& lost) {
+    read_.push_back(lost.message());
+    auto* known = find(lost.audience(), lost.message());
+    if (known == nullptr) {
+        // The app was started again since, so the words are gone.
+        ChatLine line;
+        line.id = lost.message();
+        line.sent_at_ms = lost.sent_at_ms();
+        add(lost.audience(), {.draft = 0, .line = std::move(line), .is_unread = true});
+        known = &conversations_[lost.audience()].entries.back();
+    }
+    known->line.is_lost = true;
+}
+
+ChatLog::Entry* ChatLog::find(const chat::Audience& audience, MessageId message) {
+    const auto found = conversations_.find(audience);
+    if (found == conversations_.end()) {
+        return nullptr;
+    }
+    const auto entry = std::ranges::find_if(
+        found->second.entries, [&](const Entry& one) { return one.line.id == message; });
+    return entry == found->second.entries.end() ? nullptr : &*entry;
 }
 
 void ChatLog::write(std::uint64_t draft, const chat::Audience& audience, const std::string& text) {
@@ -91,7 +121,7 @@ std::size_t ChatLog::unread(const chat::Audience& audience) const {
 std::size_t ChatLog::unread() const {
     std::size_t all = 0;
     for (const auto& audience : conversations_ | std::views::keys) {
-        all += unread(audience);
+        all += std::holds_alternative<chat::Nearby>(audience) ? 0 : unread(audience);
     }
     return all;
 }
@@ -100,6 +130,10 @@ void ChatLog::read(const chat::Audience& audience) {
     const auto found = conversations_.find(audience);
     if (found != conversations_.end()) {
         for (auto& entry : found->second.entries) {
+            if (entry.is_unread && entry.line.from &&
+                !std::holds_alternative<chat::Nearby>(audience)) {
+                read_.push_back(entry.line.id);
+            }
             entry.is_unread = false;
         }
     }

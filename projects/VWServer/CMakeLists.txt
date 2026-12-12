@@ -21,9 +21,10 @@ set_source_files_properties(${vw_nature_sources} src/Land/LandNoise.cpp PROPERTI
 
 add_library(VWServer
     src/App/ServerOptions.cpp
-    src/Chat/ChatDesk.cpp
     src/Chat/ChatLimit.cpp
+    src/Chat/MailRules.cpp
     src/Chat/NearbyChat.cpp
+    src/Chat/NewMessage.cpp
     src/Friends/FriendBook.cpp
     src/Friends/FriendsDesk.cpp
     src/Interest/AvatarSchedule.cpp
@@ -76,6 +77,7 @@ if(VW_BUILD_TESTS)
     add_executable(VWServerTests
         tests/App/ServerOptionsTest.cpp
         tests/Chat/ChatDeskTest.cpp
+        tests/Chat/MailDeskTest.cpp
         tests/Friends/FriendsDeskTest.cpp
         tests/Interest/AvatarUpdatesTest.cpp
         tests/Interest/InterestGridTest.cpp

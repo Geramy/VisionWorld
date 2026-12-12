@@ -10,6 +10,8 @@ namespace vw::client {
 struct ChatWords {
     /// Why one was not sent.
     [[nodiscard]] static std::string about(chat::Refusal why);
+    static constexpr const char* kLost =
+        "Not read in 30 days, so it is gone.";
 };
 
 }  // namespace vw::client

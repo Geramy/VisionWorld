@@ -1,0 +1,172 @@
+#pragma once
+
+#include <VWLand/Mail/IMailStore.hpp>
+#include <VWServer/Chat/ChatRules.hpp>
+
+#include <chrono>
+#include <condition_variable>
+#include <cstddef>
+#include <cstdint>
+#include <deque>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <thread>
+#include <utility>
+#include <variant>
+#include <vector>
+
+namespace vw::server {
+
+/// Works with the messages that wait for people on a thread of its own, one after the
+/// other, so that a slow store never holds up the world.
+template <typename Store>
+class MailRoom {
+public:
+    using Keeping = typename Store::Keeping;
+
+    struct Posted {
+        land::Letter letter;
+        Keeping keeping = Keeping::Unreachable;
+    };
+    struct Fetched {
+        PersonId reader{};
+        std::vector<land::Mail> mail;
+    };
+
+    MailRoom(std::shared_ptr<Store> store, const ChatRules& rules)
+        : store_(std::move(store)), rules_(rules), thread_([this] { work(); }) {}
+
+    /// What still waits is not stored. Call finish() first to store it.
+    ~MailRoom() {
+        {
+            const std::scoped_lock lock{mutex_};
+            is_stopping_ = true;
+        }
+        changed_.notify_all();
+        thread_.join();
+    }
+    MailRoom(const MailRoom&) = delete;
+    MailRoom& operator=(const MailRoom&) = delete;
+
+    /// Returns false when too many letters wait already. Otherwise it comes back through
+    /// take_posted(), in the same order.
+    [[nodiscard]] bool post(land::Letter letter) {
+        {
+            const std::scoped_lock lock{mutex_};
+            if (jobs_.size() >= kMostJobs) {
+                return false;
+            }
+            jobs_.push_back(Posted{.letter = std::move(letter)});
+        }
+        changed_.notify_all();
+        return true;
+    }
+    /// Gets what waits for someone, which comes through take_fetched().
+    void fetch(PersonId reader) { add(reader); }
+    void forget(PersonId reader, MessageId message) { add(Read{reader, message}); }
+
+    [[nodiscard]] std::vector<Posted> take_posted() { return take(posted_); }
+    [[nodiscard]] std::vector<Fetched> take_fetched() { return take(fetched_); }
+
+    /// Waits until all is done. False when that takes too long.
+    [[nodiscard]] bool finish(std::chrono::milliseconds timeout) {
+        std::unique_lock lock{mutex_};
+        return changed_.wait_for(lock, timeout, [&] { return jobs_.empty() && !is_working_; });
+    }
+
+private:
+    struct Read {
+        PersonId reader{};
+        MessageId message{};
+    };
+    using Job = std::variant<Posted, PersonId, Read>;
+
+    static constexpr std::size_t kMostJobs = 2'000;
+    static constexpr std::chrono::milliseconds kPause{500};
+    static constexpr std::chrono::minutes kBetweenExpiries{10};
+
+    void add(Job job) {
+        {
+            const std::scoped_lock lock{mutex_};
+            jobs_.push_back(std::move(job));
+        }
+        changed_.notify_all();
+    }
+
+    template <typename T>
+    [[nodiscard]] std::vector<T> take(std::vector<T>& results) {
+        const std::scoped_lock lock{mutex_};
+        return std::exchange(results, {});
+    }
+
+    void work() {
+        auto expire_at = std::chrono::steady_clock::now();
+        std::unique_lock lock{mutex_};
+        while (true) {
+            changed_.wait_until(lock, expire_at, [&] { return is_stopping_ || !jobs_.empty(); });
+            if (is_stopping_) {
+                return;
+            }
+            is_working_ = true;
+            if (jobs_.empty()) {
+                lock.unlock();
+                expire();
+                lock.lock();
+                expire_at = std::chrono::steady_clock::now() + kBetweenExpiries;
+            } else {
+                auto job = std::move(jobs_.front());
+                jobs_.pop_front();
+                std::visit([&](auto& one) { carry_out(one, lock); }, job);
+            }
+            is_working_ = false;
+            changed_.notify_all();
+        }
+    }
+
+    /// `lock` is let go while the store works.
+    void carry_out(Posted& posted, std::unique_lock<std::mutex>& lock) {
+        lock.unlock();
+        posted.keeping = store_->keep(posted.letter);
+        lock.lock();
+        posted_.push_back(std::move(posted));
+    }
+    void carry_out(PersonId reader, std::unique_lock<std::mutex>& lock) {
+        lock.unlock();
+        auto mail = store_->waiting_for(reader);
+        lock.lock();
+        if (mail) {
+            fetched_.push_back({reader, *std::move(mail)});
+            return;
+        }
+        jobs_.push_back(reader);
+        changed_.wait_for(lock, kPause, [&] { return is_stopping_; });
+    }
+    void carry_out(const Read& read, std::unique_lock<std::mutex>& lock) {
+        lock.unlock();
+        // If it fails the message comes once more on a later visit, and the headset knows it.
+        static_cast<void>(store_->forget(read.reader, read.message));
+        lock.lock();
+    }
+
+    void expire() {
+        const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::system_clock::now().time_since_epoch());
+        const std::chrono::milliseconds longest = rules_.longest_wait;
+        static_cast<void>(store_->expire((now - longest).count(), now.count()));
+    }
+
+    std::shared_ptr<Store> store_;
+    ChatRules rules_;
+    std::mutex mutex_;
+    std::condition_variable changed_;
+    std::deque<Job> jobs_;
+    std::vector<Posted> posted_;
+    std::vector<Fetched> fetched_;
+    bool is_stopping_ = false;
+    bool is_working_ = false;
+    /// Last, so that all it uses is there before it starts.
+    std::thread thread_;
+};
+
+}  // namespace vw::server

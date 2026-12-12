@@ -2,17 +2,23 @@
 
 #include <VWClientCore/Friends/KnownFriends.hpp>
 #include <VWShared/Core/Ids.hpp>
+#include <VWShared/Land/OwnGroup.hpp>
 
 #include <map>
 #include <optional>
+#include <vector>
 
 namespace vw::client {
 
-/// All that the app shows about friends, as it was at one moment.
+/// All that the app shows about friends and groups, as it was at one moment.
 struct FriendsView {
     KnownFriends friends;
     /// The people around, without guests.
     std::map<PlayerId, PersonId> people{};
+    /// Groups that the player is in or invited to.
+    std::vector<land::OwnGroup> groups{};
+    /// No id for a guest.
+    PersonId own{};
     /// Whether the server does not know who the player is, so they can have no friends.
     bool is_guest = false;
 

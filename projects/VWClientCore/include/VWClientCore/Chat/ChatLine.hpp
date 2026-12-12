@@ -25,6 +25,8 @@ struct ChatLine {
     std::string text;
     /// Why the server did not take it.
     std::optional<chat::Refusal> refusal;
+    /// It waited too long, and the friend never read it.
+    bool is_lost = false;
 };
 
 }  // namespace vw::client

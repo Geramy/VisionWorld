@@ -41,6 +41,7 @@ without it:
 | The name you typed | Everyone near you, your friends, and those who see whose land it is | Until you ask us to remove it |
 | Where you are in the world, how you move and which way you face | Those near you | Only while you are there |
 | What you write to those nearby | Everyone within 25 m | Not at all. It is passed on at once |
+| What you write to a friend or a group | Your friend, or everyone in the group | Until they have read it, at most 30 days. Not in backups |
 | Friends, requests and blocks | You and the other person. Nobody is told that they were blocked | Until you end them |
 | Land, its name and its rights | Everyone | Until you let it go |
 | The public half of your key and of that of your device, and when the device last came | The server | Until you ask us to remove it |

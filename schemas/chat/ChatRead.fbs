@@ -1,0 +1,5 @@
+namespace vw.wire;
+
+struct ChatRead {
+  message:uint64;
+}

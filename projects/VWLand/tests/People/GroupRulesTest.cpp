@@ -78,6 +78,13 @@ TEST_F(GroupRulesTest, ManagersCannotRaiseAnyoneAboveThemselves) {
               Refusal::HeadsOnly);
 }
 
+TEST_F(GroupRulesTest, AnInvitationCanBeTurnedDown) {
+    EXPECT_EQ(run(group_rules_.remove(kDan, club_, kDan)), Refusal::NotMember);
+    ASSERT_EQ(run(group_rules_.invite(kAnn, club_, kDan)), std::nullopt);
+    EXPECT_EQ(run(group_rules_.remove(kDan, club_, kDan)), std::nullopt);
+    EXPECT_EQ(run(group_rules_.join(kDan, club_)), Refusal::NotInvited);
+}
+
 TEST_F(GroupRulesTest, HeadsAreNotRemovedByOthers) {
     EXPECT_EQ(run(group_rules_.remove(kBob, club_, kAnn)), Refusal::HeadsOnly);
     ASSERT_EQ(run(group_rules_.assign(kAnn, club_, kCat, RoleId::Head)), std::nullopt);

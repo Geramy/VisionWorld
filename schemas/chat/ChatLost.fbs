@@ -1,0 +1,13 @@
+include "chat/ChatAudience.fbs";
+
+namespace vw.wire;
+
+table ChatLost {
+  message:uint64;
+  /// The friend it was for.
+  audience:ChatAudience (required);
+  /// When it was sent.
+  sent_at_ms:int64;
+}
+
+root_type ChatLost;

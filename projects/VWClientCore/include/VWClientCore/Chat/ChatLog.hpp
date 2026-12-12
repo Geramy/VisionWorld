@@ -4,12 +4,14 @@
 #include <VWShared/Chat/Audience.hpp>
 #include <VWShared/Chat/Message.hpp>
 #include <VWShared/Packets/Chat/VWChatAnswerPacket.hpp>
+#include <VWShared/Packets/Chat/VWChatLostPacket.hpp>
 
 #include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <map>
 #include <set>
+#include <utility>
 #include <vector>
 
 namespace vw::client {
@@ -21,6 +23,7 @@ public:
     static constexpr std::size_t kMostLines = 100;
 
     void take(const chat::Message& message);
+    void take(const packets::VWChatLostPacket& lost);
 
     /// The player wrote something. `draft` tells it apart until the server has an id.
     void write(std::uint64_t draft, const chat::Audience& audience, const std::string& text);
@@ -33,8 +36,11 @@ public:
 
     /// Messages since the player last read the conversation.
     [[nodiscard]] std::size_t unread(const chat::Audience& audience) const;
+    /// Of all that was written to the player, so without what was said nearby.
     [[nodiscard]] std::size_t unread() const;
     void read(const chat::Audience& audience);
+    /// What the server need not keep any longer, once.
+    [[nodiscard]] std::vector<MessageId> take_read() { return std::exchange(read_, {}); }
 
     /// Muted people stay out of sight and do not count. They are not told.
     void mute(std::set<PersonId> people);
@@ -51,12 +57,14 @@ private:
         std::uint64_t changed = 0;
     };
 
+    [[nodiscard]] Entry* find(const chat::Audience& audience, MessageId message);
     void add(const chat::Audience& audience, Entry entry);
     [[nodiscard]] bool is_shown(const ChatLine& line) const {
         return !line.from || !is_muted(*line.from);
     }
 
     std::map<chat::Audience, Conversation> conversations_;
+    std::vector<MessageId> read_;
     std::set<PersonId> muted_;
     std::uint64_t changes_ = 0;
 };

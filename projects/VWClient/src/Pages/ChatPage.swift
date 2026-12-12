@@ -9,19 +9,30 @@ extension MenuPage {
 private struct ChatPage: View {
     @Environment(Entrance.self) private var entrance
 
+    private var engine: VWClientEngine { entrance.engine }
+
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-            if entrance.engine.isConnected {
-                ConversationView(
-                    audience: .nearby, isGuest: entrance.engine.friends.isGuest,
-                    lines: entrance.engine.chat.lines(with: .nearby))
+        TimelineView(.periodic(from: .now, by: 0.5)) { time in
+            if engine.isConnected {
+                connected.tellProblems(of: engine.friends, at: time.date)
             } else {
                 NotConnectedView(about: "You can write to others once you are connected.")
             }
         }
     }
-}
 
-extension VWAudience {
-    static let nearby = VWAudience(kind: .nearby, number: 0)
+    @ViewBuilder
+    private var connected: some View {
+        if let audience = entrance.conversation {
+            VStack(spacing: 0) {
+                ConversationHeader(audience: audience)
+                Divider()
+                ConversationView(
+                    audience: audience, isGuest: engine.friends.isGuest,
+                    lines: engine.chat.lines(with: audience))
+            }
+        } else {
+            ConversationList()
+        }
+    }
 }

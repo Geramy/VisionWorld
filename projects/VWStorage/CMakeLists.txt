@@ -5,6 +5,7 @@ add_library(VWStorage
     src/Land/PeopleLoader.cpp
     src/Land/PeopleWriter.cpp
     src/Land/PostgresLandStore.cpp
+    src/Mail/PostgresMailStore.cpp
     src/Postgres/Connection.cpp
     src/Postgres/DatabaseAddress.cpp
     src/Postgres/DatabaseError.cpp
@@ -25,6 +26,7 @@ if(VW_BUILD_TESTS)
         tests/Land/LostAnswerTest.cpp
         tests/Land/PostgresLandStoreTest.cpp
         tests/Land/SharedDatabaseTest.cpp
+        tests/Mail/PostgresMailStoreTest.cpp
         tests/Postgres/ConnectionTest.cpp
         tests/Postgres/DatabaseAddressTest.cpp
         tests/Schema/SchemaUpdateTest.cpp

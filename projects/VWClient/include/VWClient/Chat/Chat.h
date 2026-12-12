@@ -28,7 +28,7 @@ typedef struct {
 @property(readonly) NSString* text;
 /// Nothing until the server has taken it.
 @property(readonly, nullable) NSDate* sentAt;
-/// Why the server did not take it.
+/// Why nobody read it.
 @property(readonly, nullable) NSString* problem;
 @end
 
@@ -40,7 +40,11 @@ typedef struct {
 /// NO when there is nothing in the text that can be sent, or too much.
 - (BOOL)write:(NSString*)text to:(VWAudience)audience NS_SWIFT_NAME(write(_:to:));
 
-/// Messages that the player has not read.
+/// Calls `action`, on the main thread, when the player wants to write to a friend they look
+/// at. Set it before the world opens.
+- (void)onTurningTo:(void (^)(VWPersonNumber))action NS_SWIFT_NAME(onTurning(_:));
+
+/// Messages to the player that they have not read. What was said nearby does not count.
 @property(readonly) NSInteger unread;
 - (NSInteger)unreadWith:(VWAudience)audience NS_SWIFT_NAME(unread(with:));
 /// The player sees the conversation now.

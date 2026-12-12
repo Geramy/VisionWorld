@@ -3,6 +3,7 @@
 #include <VWClientCore/Chat/ChatLink.hpp>
 #include <VWClientCore/Speech/Remark.hpp>
 #include <VWClientCore/World/WorldClient.hpp>
+#include <VWShared/Packets/Chat/VWChatReadPacket.hpp>
 
 #include <chrono>
 #include <cstdint>
@@ -14,8 +15,9 @@ namespace vw::client {
 /// The network thread's end of a `ChatLink`, for one visit.
 class ChatErrand {
 public:
-    /// What people nearby say also goes to `speech`. Both must outlive this. What was written while there was no connection is not
-    /// sent: the player may be somewhere else by now.
+    /// What people nearby say also goes to `speech`. Both must outlive this. What was
+    /// written while there was no connection is not sent: the player may be somewhere else
+    /// by now.
     ChatErrand(ChatLink& link, RemarkBox& speech) : link_(link), speech_(speech) {
         for (const auto& outgoing : link_.take_waiting()) {
             fail(outgoing.number);
@@ -55,6 +57,12 @@ public:
                 static_cast<void>(speech_.post(
                     {*speaker, message.text, std::chrono::steady_clock::now()}));
             }
+        }
+        for (const auto& lost : client.known().chat.take_lost()) {
+            link_.with_log([&](ChatLog& log) { log.take(lost); });
+        }
+        for (const auto message : link_.with_log([](ChatLog& log) { return log.take_read(); })) {
+            client.tell(packets::VWChatReadPacket{message});
         }
     }
 

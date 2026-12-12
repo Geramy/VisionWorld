@@ -14,7 +14,7 @@ std::optional<VWChatAnswerPacket> VWChatAnswerPacket::do_parse(ByteView payload)
     if (answer.message() != 0) {
         return sent(answer.request(), MessageId{answer.message()}, answer.sent_at_ms());
     }
-    if (answer.refusal() > static_cast<std::uint8_t>(chat::Refusal::Busy)) {
+    if (answer.refusal() > static_cast<std::uint8_t>(chat::Refusal::Full)) {
         return std::nullopt;
     }
     return refused(answer.request(), chat::Refusal{answer.refusal()});

@@ -17,12 +17,13 @@ namespace vw::server {
 /// Runs a world in real time.
 class ServeLoop {
 public:
-    /// Until the program is asked to stop. `store` keeps who owns the land. Prints `ready`
-    /// once people can come, and then how many players there are.
-    template <typename Transport, typename Store>
+    /// Until the program is asked to stop. `store` keeps who owns the land, and `mail` the
+    /// messages that wait. Prints `ready` once people can come, and then how many players
+    /// there are.
+    template <typename Transport, typename Store, typename MailStore>
     static void run(Transport& transport, const WorldRules& rules, std::shared_ptr<Store> store,
-                    const std::string& ready) {
-        WorldServer world{transport, rules, std::move(store)};
+                    std::shared_ptr<MailStore> mail, const std::string& ready) {
+        WorldServer world{transport, rules, std::move(store), std::move(mail)};
         // So that nobody who comes has to wait for the land around the spawn.
         world.land().generator().prepare_around(rules.spawn);
         world.land().generator().wait_for(rules.spawn);
@@ -51,8 +52,8 @@ public:
                 std::fflush(stdout);
             }
         }
-        if (!world.ownership().finish(kTimeToStore)) {
-            std::puts("The database did not answer, so the last changes to land are lost");
+        if (!world.finish(kTimeToStore)) {
+            std::puts("The database did not answer, so the last changes and messages are lost");
         }
         std::printf("Made %llu of %llu steps while there were players\n", steps_made, steps_due);
         std::puts("Stopped");

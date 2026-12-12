@@ -44,6 +44,24 @@ version it was built for. Stop it, make a backup, update, and start the new one.
 - If a change cannot be stored, it and all that were built on it are undone, and their
   senders are told `NotStored`.
 
+## Messages that wait
+
+`mail` holds messages to friends and groups until they were read, one row for each reader,
+for at most 30 days. `MailRoom` works with it on a thread and a connection of its own, so
+neither a slow disk nor a full queue holds up the world or changes to land.
+
+- The writer hears "sent" once it is stored. If it cannot be stored, they are told that at once.
+- What was said to those nearby is stored nowhere.
+- The table is `UNLOGGED`: it is not in PostgreSQL's journal, and so in no backup that
+  pgBackRest makes, and not in what can be restored. A backup must not keep for weeks what
+  the server promised to forget. `pg_dump` does take it along unless it is told
+  `--exclude-table-data=mail`.
+- The price: PostgreSQL empties it after a crash of its own, or of the machine. Stopping it
+  or the world properly, or killing the world, loses nothing.
+- Reports of problems never quote PostgreSQL there, as its words can repeat a message. Set
+  `log_parameter_max_length_on_error = 0` and leave `log_statement` off, so that its own
+  log does not either.
+
 ## Several servers
 
 Each needs its own `--server-number`. The versions of rows make sure that of two servers that

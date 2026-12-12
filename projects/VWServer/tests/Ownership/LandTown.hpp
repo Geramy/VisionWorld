@@ -26,6 +26,8 @@ struct Heard {
     std::map<PersonId, land::FriendPresence> presences;
     std::size_t friend_packets = 0;
     std::vector<chat::Message> messages;
+    std::vector<packets::VWChatAnswerPacket> chat_answers;
+    std::vector<packets::VWChatLostPacket> lost;
 
     void operator()(const packets::VWLandAnswerPacket& answer) {
         answers.insert_or_assign(answer.request(), answer);
@@ -56,6 +58,8 @@ struct Heard {
     void operator()(const packets::VWChatMessagePacket& packet) {
         messages.push_back(packet.message());
     }
+    void operator()(const packets::VWChatAnswerPacket& answer) { chat_answers.push_back(answer); }
+    void operator()(const packets::VWChatLostPacket& packet) { lost.push_back(packet); }
     void operator()(const auto&) {}
 };
 

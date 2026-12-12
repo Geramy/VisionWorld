@@ -30,6 +30,7 @@ add_library(VWClient STATIC
     src/Debug/SmoothnessLog.mm
     src/Debug/StartupLog.mm
     src/Friends/Friends.mm
+    src/Groups/Groups.mm
     src/Hud/ButtonPictures.mm
     src/Hud/EyeWindows.mm
     src/Hud/FlatSpaces.mm

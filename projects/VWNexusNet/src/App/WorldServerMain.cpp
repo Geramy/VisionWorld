@@ -72,8 +72,8 @@ void serve(const WorldServerOptions& options) {
             badge->renew(*std::move(next));
         }
     }};
-    vw::server::LandKeeping::with_store([&](auto store) {
-        vw::server::ServeLoop::run(transport, options.rules, std::move(store),
+    vw::server::LandKeeping::with_store([&](auto store, auto mail) {
+        vw::server::ServeLoop::run(transport, options.rules, std::move(store), std::move(mail),
                                    "Listening in the tunnel");
     });
 }
