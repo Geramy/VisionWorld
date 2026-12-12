@@ -52,6 +52,9 @@ private:
     void stream_to(net::ITransport<Transport>& transport, const PlayerSession& player) {
         auto& view = view_of(player);
         view.look_from(player, store_);
+        if (view.has_moved()) {
+            store_.generator().prepare_around(player.avatar().position());
+        }
         for (const auto& chunk : view.take_left_behind()) {
             transport.send(player.peer(), packets::VWTerrainGonePacket{chunk});
         }
@@ -62,7 +65,7 @@ private:
                 answer(transport, player, view);
                 return;
             }
-            if (!may_make_unless(store_.has_ready(*id))) {
+            if (!store_.is_ready(*id) || !may_make_unless(store_.has_ready(*id))) {
                 return;
             }
             const auto& packet = store_.get(*id);
@@ -83,7 +86,8 @@ private:
         const auto& tile = view.question()->tile();
         const auto has_news = tile.is_valid() &&
                               overviews_.version_of(tile) != view.question()->known_version();
-        if (has_news && !may_make_unless(overviews_.has_ready(tile))) {
+        if (has_news &&
+            (!overviews_.is_ready(tile) || !may_make_unless(overviews_.has_ready(tile)))) {
             return;
         }
         const auto packet =

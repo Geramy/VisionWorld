@@ -179,8 +179,8 @@ private:
         const auto guard = guard_for(visitor);
         const auto closed = guard.closed_at(place, 0.0F);
         // Finding the ground takes longer than asking for the land.
-        return closed ? guard.closed_at(place, place.local().y() - ground.height_at(place))
-                      : std::nullopt;
+        const auto height = closed ? ground.known_height_at(place) : std::nullopt;
+        return height ? guard.closed_at(place, place.local().y() - *height) : closed;
     }
 
     template <typename Transport>

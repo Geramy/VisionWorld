@@ -25,6 +25,17 @@ wire::WorldPosition beside(const wire::WorldPosition& person, const wire::WorldP
 
 }  // namespace
 
+bool TravelDesk::can_answer(const PlayerSession& traveller,
+                            const packets::VWTravelRequestPacket& request,
+                            const SessionTable& sessions, const LandStore& land,
+                            TimePoint now) const {
+    if (now < traveller.may_travel_at()) {
+        return true;
+    }
+    const auto goal = goal_of(traveller, request, sessions);
+    return !goal || StandingPlace::is_known(land, *goal, traveller);
+}
+
 packets::VWTravelAnswerPacket TravelDesk::answer(PlayerSession& traveller,
                                                  const packets::VWTravelRequestPacket& request,
                                                  const SessionTable& sessions, LandStore& land,

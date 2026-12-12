@@ -6,7 +6,7 @@
 #include <VWServer/Ownership/OwnershipDesk.hpp>
 #include <VWServer/Presence/Doorkeeper.hpp>
 #include <VWServer/Presence/PresenceNews.hpp>
-#include <VWServer/Travel/TravelDesk.hpp>
+#include <VWServer/Travel/WaitingTravels.hpp>
 #include <VWServer/Weather/WeatherStation.hpp>
 #include <VWServer/World/HeightRules.hpp>
 #include <VWServer/World/MoveValidator.hpp>
@@ -63,6 +63,8 @@ public:
             forget(peer);
         }
         remove_silent(now);
+        travels_.answer_ready(transport_, travel_desk_, sessions_, land_,
+                              [this](PeerId peer) { return gate_for(peer); }, now);
         ticks_.advance(now);
         avatar_updates_.send_all(sessions_, ticks_.now(), [this](PeerId peer, const auto& packet) {
             transport_.send(peer, packet);
@@ -162,7 +164,7 @@ private:
         if (budget &&
             ownership_.may_go(from, session->avatar().position(), move.position(), land_) &&
             (!rules_.checks_height ||
-             HeightRules::allow(*session, move, land_.height_at(move.position()), now))) {
+             HeightRules::allow(*session, move, land_.known_height_at(move.position()), now))) {
             session->accept(move, now, *budget);
         }
     }
@@ -170,8 +172,7 @@ private:
     void handle(PeerId from, const packets::VWTravelRequestPacket& request, TimePoint now) {
         if (auto* session = sessions_.find(from)) {
             session->heard_at(now);
-            transport_.send(from, travel_desk_.answer(*session, request, sessions_, land_,
-                                                      gate_for(from), now));
+            travels_.put(from, request);
         }
     }
 
@@ -184,9 +185,7 @@ private:
 
     /// Says whether the land lets a player in.
     [[nodiscard]] StandingPlace::MayEnter gate_for(PeerId peer) {
-        return [this, peer](const auto& place) {
-            return ownership_.may_enter(peer, place, land_);
-        };
+        return [this, peer](const auto& at) { return ownership_.may_enter(peer, at, land_); };
     }
 
     template <typename Packet>
@@ -242,6 +241,7 @@ private:
     LandStore land_;
     LandStreamer land_streamer_;
     TravelDesk travel_desk_;
+    WaitingTravels travels_;
     WeatherStation weather_;
     OwnershipDesk<Store> ownership_;
     SessionTable sessions_;

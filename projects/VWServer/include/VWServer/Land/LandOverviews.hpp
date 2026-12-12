@@ -24,6 +24,12 @@ public:
 
     [[nodiscard]] bool has_ready(const OverviewTileId& id) const;
 
+    /// True when get() does not have to wait until areas are worked out. Otherwise has them
+    /// worked out, so ask again later.
+    [[nodiscard]] bool is_ready(const OverviewTileId& id) const {
+        return has_ready(id) || store_.generator().is_ready(id);
+    }
+
     /// Only for a valid tile. The reference stays valid until the next call.
     [[nodiscard]] const packets::VWLandOverviewPacket& get(const OverviewTileId& id);
 

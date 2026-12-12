@@ -37,6 +37,15 @@ float LandStore::height_at(const wire::WorldPosition& position) const {
                : found->second.packet.chunk()->height_at(inside.x(), inside.z());
 }
 
+std::optional<float> LandStore::known_height_at(const wire::WorldPosition& position) const {
+    const auto id = TerrainChunkId::containing(position);
+    const auto inside = offset_between(id.corner(), position);
+    const auto found = lands_.find(id);
+    return found == lands_.end()
+               ? generator_.known_ground_at(id, inside.x(), inside.z())
+               : found->second.packet.chunk()->height_at(inside.x(), inside.z());
+}
+
 void LandStore::reshape(const TerrainChunkId& id, std::vector<std::int32_t> heights) {
     const auto version = get(id).chunk()->version() + 1;
     auto& land = lands_.at(id);

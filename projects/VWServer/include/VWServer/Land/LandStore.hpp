@@ -32,8 +32,18 @@ public:
     /// The reference stays valid until the next call.
     [[nodiscard]] const packets::VWTerrainChunkPacket& get(const TerrainChunkId& id);
 
-    /// The height of the ground in metres. Makes no land, so anyone may ask anywhere.
+    /// True when get() does not have to wait until an area is worked out. Otherwise has it
+    /// worked out, so ask again later.
+    [[nodiscard]] bool is_ready(const TerrainChunkId& id) const {
+        return has_ready(id) || generator_.is_ready(id);
+    }
+
+    /// The height of the ground in metres. Makes no land, but waits when that area was not
+    /// worked out yet.
     [[nodiscard]] float height_at(const wire::WorldPosition& position) const;
+
+    /// The same, but empty instead of waiting. For everything that runs in a tick.
+    [[nodiscard]] std::optional<float> known_height_at(const wire::WorldPosition& position) const;
 
     /// Gives a chunk new heights, in centimetres, under a new version. Whoever
     /// changes an edge must change the neighbour that shares it.

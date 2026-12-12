@@ -21,6 +21,9 @@ public:
     template <typename Transport, typename Store>
     static void run(Transport& transport, const WorldRules& rules, std::shared_ptr<Store> store) {
         WorldServer world{transport, rules, std::move(store)};
+        // So that nobody who comes has to wait for the land around the spawn.
+        world.land().generator().prepare_around(rules.spawn);
+        world.land().generator().wait_for(rules.spawn);
         TickClock clock{rules.tick_rate_hz, std::chrono::steady_clock::now()};
         auto players = world.player_count();
         while (!StopSignal::received()) {

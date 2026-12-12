@@ -42,7 +42,10 @@ private:
 
 class LandStreamerTest : public testing::Test {
 protected:
-    void SetUp() override { sessions_.join(kPeer, "Ada", rules_.spawn, {}); }
+    void SetUp() override {
+        sessions_.join(kPeer, "Ada", rules_.spawn, {});
+        store_.generator().wait_for(rules_.spawn);
+    }
 
     void go_to(const wire::WorldPosition& place) {
         sessions_.find(kPeer)->accept({++moves_, 0, place, {}, 0}, {});
@@ -55,6 +58,7 @@ protected:
     void run(int ticks) {
         for (int i = 0; i < ticks; ++i) {
             streamer_.stream(notebook_, sessions_);
+            store_.generator().finish();
         }
     }
 
@@ -169,6 +173,16 @@ TEST_F(LandStreamerTest, AnswersOneQuestionAboutFarLandOnceTheNearLandIsThere) {
     EXPECT_FALSE(notebook_.overviews[2].land()) << "there is none";
 }
 
+TEST_F(LandStreamerTest, AnswersWhenTheLandIsWorkedOutAndNotBefore) {
+    const OverviewTileId far_away{.level = OverviewTileId::kNear, .x = 40, .z = 0};
+    run(300);
+    ask(far_away);
+    run(1);
+    EXPECT_TRUE(notebook_.overviews.empty());
+    run(1);
+    EXPECT_EQ(notebook_.overviews.size(), 1U);
+}
+
 TEST_F(LandStreamerTest, AQuestionDoesNotOutliveItsPlayer) {
     ask({});
     sessions_.leave(kPeer);
@@ -180,7 +194,7 @@ TEST_F(LandStreamerTest, AQuestionDoesNotOutliveItsPlayer) {
 TEST_F(LandStreamerTest, ManyQuestionsKeepToTheRate) {
     run(300);
     for (std::int64_t i = 0; i < 300; ++i) {
-        ask({.level = OverviewTileId::kNear, .x = i, .z = -3});
+        ask({.level = OverviewTileId::kNear, .x = i / 30 - 5, .z = i % 30 - 15});
         run(1);
     }
     std::size_t bytes = 0;

@@ -20,6 +20,10 @@ public:
     StandingPlace(LandStore& land, const SessionTable& sessions, MayEnter may_enter)
         : land_(land), sessions_(sessions), may_enter_(std::move(may_enter)) {}
 
+    /// False while the land around `wanted` is being worked out. Nobody can stand there yet.
+    [[nodiscard]] static bool is_known(const LandStore& land, const wire::WorldPosition& wanted,
+                                       const PlayerSession& who);
+
     /// On the ground at `wanted`, or else as near to it as possible. `who` is the one to
     /// stand there. Empty when there is nothing within a few steps.
     [[nodiscard]] std::optional<wire::WorldPosition> near(const wire::WorldPosition& wanted,

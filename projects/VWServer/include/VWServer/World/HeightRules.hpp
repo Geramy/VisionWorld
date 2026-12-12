@@ -25,9 +25,10 @@ public:
                                                       float height, float land, float scale,
                                                       TimePoint now);
 
-    /// The same for a move over land of height `land`. Keeps the new footing.
-    [[nodiscard]] static bool allow(PlayerSession& session, const wire::Move& move, float land,
-                                    TimePoint now);
+    /// The same for a move over land of height `land`. Keeps the new footing. Always true
+    /// where nobody knows the land yet.
+    [[nodiscard]] static bool allow(PlayerSession& session, const wire::Move& move,
+                                    std::optional<float> land, TimePoint now);
 };
 
 }  // namespace vw::server

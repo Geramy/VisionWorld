@@ -27,6 +27,7 @@ protected:
     void run_for(std::chrono::milliseconds time) {
         constexpr auto kStep = std::chrono::milliseconds{33};
         for (const auto ends_at = now_ + time; now_ < ends_at; now_ += kStep) {
+            world_.land().generator().finish();
             world_.step(now_);
             for (auto& bot : bots_) {
                 bot.step(now_);

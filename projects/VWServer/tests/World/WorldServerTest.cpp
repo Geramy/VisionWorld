@@ -80,6 +80,11 @@ protected:
         grace_.receive();
     }
 
+    /// Waits, as the steps here take no time.
+    void work_out_land(const wire::WorldPosition& place) {
+        world_.land().generator().wait_for(place);
+    }
+
     void join_both() {
         ada_.send(packets::VWHelloPacket{kProtocolVersion, "Ada"});
         grace_.send(packets::VWHelloPacket{kProtocolVersion, "Grace"});
@@ -120,7 +125,10 @@ TEST_F(WorldServerTest, PlayersSeeEachOtherJoinAndMove) {
 
 TEST_F(WorldServerTest, PlayersStartOnTheGroundAndCanAskWhereItIs) {
     join_both();
-    const auto& start = ada_.avatars.at(ada_.player).position();
+    const auto start = ada_.avatars.at(ada_.player).position();
+    ASSERT_FALSE(ada_.land.height_at(start)) << "nobody waits for land in a step";
+    work_out_land(start);
+    step();
     ASSERT_TRUE(ada_.land.height_at(start));
     EXPECT_EQ(start.local().y(), *ada_.land.height_at(start));
     EXPECT_EQ(start.local().y(), world_.land().height_at(start));
@@ -150,13 +158,13 @@ TEST_F(WorldServerTest, NobodySeesAnImpossibleMove) {
 
 TEST_F(WorldServerTest, OthersSeeATravellerGoAndTheyGetTheNewLand) {
     join_both();
-    const auto far = moved_by(rules_.spawn, {-1500, 0, 0});
+    const auto far = moved_by(rules_.spawn, {-200, 0, 1500});
     ada_.send(packets::VWTravelRequestPacket::to_place(1, 0, far));
+    step();
+    EXPECT_FALSE(ada_.travel) << "nobody knows the land there yet";
+    work_out_land(far);
     wait_for_news();
-    ASSERT_TRUE(ada_.travel);
-    if (ada_.travel != packets::TravelResult::Granted) {
-        GTEST_SKIP() << "nowhere to stand there";
-    }
+    ASSERT_EQ(ada_.travel, packets::TravelResult::Granted);
     EXPECT_FALSE(grace_.avatars.contains(ada_.player));
     EXPECT_TRUE(grace_.names.empty());
     for (int i = 0; i < 100; ++i) {

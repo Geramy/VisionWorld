@@ -17,6 +17,13 @@ class TravelDesk {
 public:
     explicit TravelDesk(const WorldRules& rules) : rules_(rules) {}
 
+    /// False while the land where they want to go is being worked out. Ask for the answer
+    /// later then.
+    [[nodiscard]] bool can_answer(const PlayerSession& traveller,
+                                  const packets::VWTravelRequestPacket& request,
+                                  const SessionTable& sessions, const LandStore& land,
+                                  TimePoint now) const;
+
     /// Moves the player when the answer is yes.
     [[nodiscard]] packets::VWTravelAnswerPacket answer(
         PlayerSession& traveller, const packets::VWTravelRequestPacket& request,

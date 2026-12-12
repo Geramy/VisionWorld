@@ -1,22 +1,21 @@
 #include <VWServer/Land/LandGenerator.hpp>
 
+#include <VWServer/Nature/LandSquare.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
-#include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace vw::server {
 namespace {
 
-double smooth_step(double from, double to, double value) {
-    const auto t = std::clamp((value - from) / (to - from), 0.0, 1.0);
-    return t * t * (3.0 - 2.0 * t);
-}
+constexpr auto kLastSample = static_cast<double>(TerrainChunk::kSamplesPerSide - 1);
 
-/// The land falls away to the east, into the sea.
-double coast(double x) {
-    return -32.0 * smooth_step(30.0, 190.0, x);
-}
+/// Further than anyone comes while an area is worked out, unless they jump.
+constexpr auto kNearby = 1'500.0;
+
+/// Areas count heights from the sea, chunks from the start.
+constexpr auto kStartAboveSea = -double{kSeaLevelMetres};
 
 double metres_from_origin(std::int32_t sector, float local) {
     return static_cast<double>(sector) * kSectorSizeMetres + static_cast<double>(local);
@@ -25,77 +24,109 @@ double metres_from_origin(std::int32_t sector, float local) {
 }  // namespace
 
 LandGenerator::LandGenerator(std::uint64_t seed, const wire::WorldPosition& start)
-    : noise_(seed),
+    : library_(std::make_shared<AreaLibrary>(seed)),
       start_x_(metres_from_origin(start.sector_x(), start.local().x())),
       start_z_(metres_from_origin(start.sector_z(), start.local().z())) {}
 
 TerrainChunk LandGenerator::generate(const TerrainChunkId& id) const {
-    return {id, kFirstVersion, sample(id.corner(), 1.0, 100.0)};
+    return {id, kFirstVersion, sample(square_at(id.corner(), 1.0), 100.0)};
 }
 
 OverviewTile LandGenerator::generate(const OverviewTileId& id) const {
     return {id, kFirstVersion,
-            sample(id.corner(), static_cast<double>(id.step_metres()),
+            sample(square_at(id.corner(), static_cast<double>(id.step_metres())),
                    1.0 / static_cast<double>(OverviewTile::height_unit(id.level)))};
 }
 
-std::vector<std::int32_t> LandGenerator::sample(const wire::WorldPosition& corner,
-                                                double metres_apart,
-                                                double steps_per_metre) const {
-    const auto corner_x = metres_from_origin(corner.sector_x(), corner.local().x()) - start_x_;
-    const auto corner_z = metres_from_origin(corner.sector_z(), corner.local().z()) - start_z_;
-    std::vector<std::int32_t> heights;
-    heights.reserve(TerrainChunk::kSampleCount);
-    for (std::size_t z = 0; z < TerrainChunk::kSamplesPerSide; ++z) {
-        for (std::size_t x = 0; x < TerrainChunk::kSamplesPerSide; ++x) {
-            const auto metres = height_at(corner_x + static_cast<double>(x) * metres_apart,
-                                          corner_z + static_cast<double>(z) * metres_apart);
-            heights.push_back(static_cast<std::int32_t>(std::lround(metres * steps_per_metre)));
-        }
+float LandGenerator::ground_at(const TerrainChunkId& id, float x, float z) const {
+    auto known = known_ground_at(id, x, z);
+    while (!known) {
+        wait_for(moved_by(id.corner(), {x, 0.0F, z}));
+        known = known_ground_at(id, x, z);
     }
-    return heights;
+    return *known;
 }
 
-float LandGenerator::ground_at(const TerrainChunkId& id, float x, float z) const {
-    const auto corner = id.corner();
-    const auto corner_x = metres_from_origin(corner.sector_x(), corner.local().x()) - start_x_;
-    const auto corner_z = metres_from_origin(corner.sector_z(), corner.local().z()) - start_z_;
+std::optional<float> LandGenerator::known_ground_at(const TerrainChunkId& id, float x,
+                                                    float z) const {
+    const auto corner = from_start(id.corner());
+    const auto& hill = library_->start_hill();
+    std::shared_ptr<const LandArea> area;
+    if (!StartHill::is_all(corner.x + double{x}, corner.z + double{z})) {
+        const auto& areas = library_->plan().areas();
+        const auto spot = areas.at(corner.x + double{x}, corner.z + double{z});
+        area = library_->find(spot.area.id, Need::Now);
+        if (!area) {
+            return std::nullopt;
+        }
+    }
+    FineGround::Memory memory;
     return TerrainChunk::height_between(x, z, [&](std::size_t column, std::size_t row) {
-        const auto metres = height_at(corner_x + static_cast<double>(column),
-                                      corner_z + static_cast<double>(row));
+        const auto east = corner.x + static_cast<double>(column);
+        const auto south = corner.z + static_cast<double>(row);
+        const auto metres =
+            area ? area->height(east, south, memory) - kStartAboveSea : hill.height(east, south);
         return static_cast<float>(std::lround(metres * 100.0)) / 100.0F;
     });
 }
 
-double LandGenerator::height_at(double x, double z) const {
-    constexpr auto kDropFromTheStartingHill = -9.0;
-    const auto landscape =
-        kDropFromTheStartingHill + rolling_hills(x, z) + mountains(x, z) + coast(x);
-    return landscape * smooth_step(5.0, 60.0, std::hypot(x, z));
+bool LandGenerator::is_ready(const TerrainChunkId& id, Need need) const {
+    return is_ready(square_at(id.corner(), 1.0), need);
 }
 
-double LandGenerator::rolling_hills(double x, double z) const {
-    return 14.0 * (noise_.at(x * 0.012, z * 0.012, 0) - 0.5) +
-           5.0 * (noise_.at(x * 0.035, z * 0.035, 1) - 0.5);
+bool LandGenerator::is_ready(const OverviewTileId& id, Need need) const {
+    return is_ready(square_at(id.corner(), static_cast<double>(id.step_metres())), need);
 }
 
-/// Folding noise around its middle makes ridges; each finer layer roughens them.
-double LandGenerator::mountains(double x, double z) const {
-    const auto share = smooth_step(-130.0, -400.0, z);
-    if (share == 0.0) {
-        return 0.0;
+void LandGenerator::prepare_around(const wire::WorldPosition& place) const {
+    const auto [x, z] = from_start(place);
+    const auto& areas = library_->plan().areas();
+    static_cast<void>(library_->find(areas.at(x, z).area.id, Need::Now));
+    for (const auto away : {kNearby, 3.0 * kNearby}) {
+        for (const auto& [east, south] : {std::pair{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            const auto spot = areas.at(x + away * east, z + away * south);
+            static_cast<void>(library_->find(spot.area.id, Need::Later));
+        }
     }
-    auto height = 0.0;
-    auto strength = 120.0;
-    auto frequency = 0.0065;
-    for (std::uint64_t layer = 2; layer < 6; ++layer) {
-        const auto ridge =
-            1.0 - std::abs(2.0 * noise_.at(x * frequency, z * frequency, layer) - 1.0);
-        height += strength * ridge * ridge;
-        strength *= 0.42;
-        frequency *= 2.1;
+}
+
+void LandGenerator::wait_for(const wire::WorldPosition& place) const {
+    const auto [x, z] = from_start(place);
+    static_cast<void>(library_->get(library_->plan().areas().at(x, z).area.id));
+}
+
+LandGenerator::Place LandGenerator::from_start(const wire::WorldPosition& position) const {
+    return {metres_from_origin(position.sector_x(), position.local().x()) - start_x_,
+            metres_from_origin(position.sector_z(), position.local().z()) - start_z_};
+}
+
+LandGenerator::Square LandGenerator::square_at(const wire::WorldPosition& corner,
+                                               double metres_apart) const {
+    const auto [x, z] = from_start(corner);
+    return {x, z, metres_apart};
+}
+
+bool LandGenerator::is_ready(const Square& square, Need need) const {
+    return LandSquare{square.x, square.z, kLastSample * square.metres_apart}.is_ready(*library_,
+                                                                                    need);
+}
+
+std::vector<std::int32_t> LandGenerator::sample(const Square& square,
+                                                double steps_per_metre) const {
+    LandSquare land{square.x, square.z, kLastSample * square.metres_apart};
+    land.take_areas(*library_);
+    std::vector<std::int32_t> heights;
+    heights.reserve(TerrainChunk::kSampleCount);
+    for (std::size_t z = 0; z < TerrainChunk::kSamplesPerSide; ++z) {
+        for (std::size_t x = 0; x < TerrainChunk::kSamplesPerSide; ++x) {
+            const auto metres =
+                land.height(square.x + static_cast<double>(x) * square.metres_apart,
+                            square.z + static_cast<double>(z) * square.metres_apart) -
+                kStartAboveSea;
+            heights.push_back(static_cast<std::int32_t>(std::lround(metres * steps_per_metre)));
+        }
     }
-    return height * share;
+    return heights;
 }
 
 }  // namespace vw::server

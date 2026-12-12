@@ -41,6 +41,7 @@ protected:
     std::chrono::milliseconds pass() {
         constexpr std::chrono::milliseconds kStep{33};
         EXPECT_TRUE(world_->ownership().finish(std::chrono::seconds{10}));
+        world_->land().generator().finish();
         now_ += kStep;
         world_->step(now_);
         ann_->client.receive(now_);

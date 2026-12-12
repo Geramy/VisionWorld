@@ -22,6 +22,9 @@ public:
     /// Starts again when the player's slot has gone to someone else.
     void look_from(const PlayerSession& player, const LandStore& store);
 
+    /// True from when the player comes to another chunk until take_left_behind().
+    [[nodiscard]] bool has_moved() const { return has_moved_; }
+
     /// The nearest chunk the player lacks or has in an old version. Empty when
     /// they have it all.
     [[nodiscard]] std::optional<TerrainChunkId> next(const LandStore& store);
