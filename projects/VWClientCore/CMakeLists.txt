@@ -70,6 +70,7 @@ add_library(VWClientCore
     src/Friends/KnownFriends.cpp
     src/Ownership/KnownLand.cpp
     src/Ownership/LandWords.cpp
+    src/Timing/ArrivalTally.cpp
     src/Timing/FrameTally.cpp
     src/View/EdgeFade.cpp
     src/View/EyeLevel.cpp
@@ -80,8 +81,11 @@ add_library(VWClientCore
     src/Timing/ServerClock.cpp
     src/Weather/ReceivedWeather.cpp
     src/World/AvatarMotion.cpp
+    src/World/FadingError.cpp
     src/World/OtherPlayers.cpp
     src/World/OwnMovement.cpp
+    src/World/PersonMotion.cpp
+    src/World/PersonPath.cpp
     src/World/TravelWords.cpp
 )
 add_library(VW::ClientCore ALIAS VWClientCore)
@@ -168,6 +172,7 @@ if(VW_BUILD_TESTS)
         tests/Ownership/LandWordsTest.cpp
         tests/Threads/LatestValueTest.cpp
         tests/Threads/MailboxTest.cpp
+        tests/Timing/ArrivalTallyTest.cpp
         tests/Timing/FrameTallyTest.cpp
         tests/View/EdgeFadeTest.cpp
         tests/View/EyeLevelTest.cpp
@@ -178,8 +183,11 @@ if(VW_BUILD_TESTS)
         tests/Timing/ServerClockTest.cpp
         tests/Weather/ReceivedWeatherTest.cpp
         tests/World/AvatarMotionTest.cpp
+        tests/World/EvenMotionTest.cpp
+        tests/World/FadingErrorTest.cpp
         tests/World/OtherPlayersTest.cpp
         tests/World/OwnMovementTest.cpp
+        tests/World/PersonPathTest.cpp
         tests/World/WorldClientTest.cpp
         tests/World/WhereaboutsTest.cpp
         tests/World/WorldVisitTest.cpp

@@ -1,27 +1,23 @@
 #pragma once
 
+#include <VWClientCore/Timing/RecentMinimum.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 #include <VWClientCore/World/AvatarSnapshot.hpp>
+#include <VWClientCore/World/PersonMotion.hpp>
 
-#include <cstddef>
-#include <deque>
+#include <cstdint>
 #include <map>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
 
 namespace vw::client {
 
-/// Turns the server's few pictures a second into smooth movement. It shows a
-/// moment slightly in the past, so there is nearly always a later picture to move
-/// towards, and a lost one goes unnoticed.
+/// Turns the server's few pictures a second into smooth movement of everybody around.
+/// News of a person may be late, lost, double or out of order; see PersonMotion.
 class AvatarMotion {
 public:
-    /// How far behind the newest picture it stays: 100 ms at 30 ticks a second.
-    static constexpr float kDelayTicks = 3.0F;
-    /// Further behind than this it jumps ahead instead of catching up.
-    static constexpr float kMaxDelayTicks = 15.0F;
-
     void add(const AvatarSnapshot& snapshot);
 
     /// Moves everyone on by the time since the last frame.
@@ -30,20 +26,33 @@ public:
     [[nodiscard]] std::span<const AvatarPose> poses() const { return poses_; }
 
 private:
-    void start_again();
-    void move_clock(float seconds);
-    void show(const wire::AvatarState& older, const wire::AvatarState& newer, float progress,
-              std::string name);
-    void walk(float seconds);
+    struct Person {
+        PersonMotion motion;
+        std::string name;
+        bool is_blocked = false;
+        std::optional<AvatarPose> last_pose;
+    };
 
-    /// Ticks from a picture to the newest one.
-    [[nodiscard]] float age_of(const AvatarSnapshot& snapshot) const;
+    void start_again(const AvatarSnapshot& snapshot);
+    void meet(const AvatarSnapshot& snapshot);
+    void hear(const Sighting& sighting);
+    /// Turns them gradually, and has their legs follow how far they come.
+    static void walk(AvatarPose& pose, const AvatarPose& last, float seconds);
 
-    std::deque<AvatarSnapshot> history_;
-    /// How many ticks the moment being shown lies before the newest picture.
-    float behind_ = kDelayTicks;
+    /// Seconds of the server's time, from the first tick that this visit heard of.
+    [[nodiscard]] double seconds_at(std::uint32_t tick) const;
+    [[nodiscard]] double server_now() const { return now_ - lag_.value(); }
+
+    std::optional<std::uint32_t> visit_;
+    std::uint32_t first_tick_ = 0;
+    std::uint16_t tick_rate_hz_ = 1;
+    wire::WorldPosition origin_{};
+    /// Seconds that were shown since the visit began, and how far the server's fastest
+    /// news lies behind them.
+    double now_ = 0.0;
+    RecentMinimum lag_;
+    std::map<PlayerId, Person> people_;
     std::vector<AvatarPose> poses_;
-    std::map<PlayerId, AvatarPose> last_poses_;
 };
 
 }  // namespace vw::client

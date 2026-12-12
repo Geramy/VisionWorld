@@ -11,6 +11,7 @@ add_library(VWClient STATIC
     src/Avatar/FigureMesh.cpp
     src/Avatar/FigureShape.cpp
     src/Comfort/ComfortSettings.mm
+    src/Debug/ArrivalLog.cpp
     src/Debug/FrameCapture.mm
     src/Debug/FrameMeter.mm
     src/Debug/FramePicture.mm

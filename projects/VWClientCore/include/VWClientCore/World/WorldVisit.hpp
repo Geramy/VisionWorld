@@ -54,6 +54,7 @@ public:
                 snapshot.blocked.insert(player);
             }
         }
+        snapshot.sightings = client_.others().recent();
         return snapshot;
     }
 

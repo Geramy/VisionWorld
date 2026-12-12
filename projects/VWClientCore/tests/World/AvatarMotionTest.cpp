@@ -7,6 +7,8 @@
 #include <cmath>
 #include <limits>
 #include <numbers>
+#include <string>
+#include <utility>
 
 namespace vw::client {
 namespace {
@@ -25,7 +27,17 @@ protected:
     void add(std::uint32_t tick, float yaw = 0.0F) {
         const auto east = static_cast<float>(tick - first_tick_) * kMetresPerTick;
         const auto place = moved_by(kOrigin, {east, 0, 0});
-        motion_.add({visit_, tick, kTicksPerSecond, kOrigin, {{1, 0, place, {}, yaw, 1}}});
+        tell(tick, {1, tick, place, {3, 0, 0}, yaw, 1});
+    }
+
+    void tell(std::uint32_t tick, const wire::AvatarState& avatar, std::string name = {}) {
+        motion_.add({.visit = visit_,
+                     .server_tick = tick,
+                     .tick_rate_hz = kTicksPerSecond,
+                     .origin = kOrigin,
+                     .avatars = {avatar},
+                     .names = {std::move(name)},
+                     .sightings = {{avatar, tick}}});
     }
 
     float advance() {
@@ -40,7 +52,7 @@ protected:
 };
 
 TEST_F(AvatarMotionTest, KnowsWhatPeopleAreCalled) {
-    motion_.add({visit_, first_tick_, kTicksPerSecond, kOrigin, {{1, 0, kOrigin, {}, 0, 1}}, {"Ada"}});
+    tell(first_tick_, {1, 0, kOrigin, {}, 0, 1}, "Ada");
     advance();
     ASSERT_EQ(motion_.poses().size(), 1U);
     EXPECT_EQ(motion_.poses().front().name, "Ada");
@@ -63,8 +75,8 @@ TEST_F(AvatarMotionTest, MovesEvenlyDespiteLostAndLatePictures) {
             last = east;
         }
     }
-    const auto newest = 199 * kMetresPerTick;
-    EXPECT_NEAR(last, newest - AvatarMotion::kDelayTicks * kMetresPerTick, 0.15F);
+    constexpr auto kUsualDelayTicks = 3;
+    EXPECT_NEAR(last, (199 - kUsualDelayTicks) * kMetresPerTick, 0.15F);
     EXPECT_NEAR(motion_.poses().front().metres_per_second, 3.0F, 0.3F);
 }
 
@@ -76,7 +88,8 @@ TEST_F(AvatarMotionTest, StandsStillWhenTheServerFallsSilent) {
     for (int frame = 0; frame < 200; ++frame) {
         east = advance();
     }
-    EXPECT_NEAR(east, 9 * kMetresPerTick, 0.001F);
+    const auto guessed = 3.0 * (PersonPath::kGuessSeconds + PersonPath::kFadeSeconds / 2.0);
+    EXPECT_NEAR(east, 9 * kMetresPerTick + guessed, 0.01F);
     EXPECT_NEAR(motion_.poses().front().metres_per_second, 0.0F, 0.01F);
 }
 
@@ -90,8 +103,21 @@ TEST_F(AvatarMotionTest, ANewVisitForgetsTheLast) {
     EXPECT_TRUE(std::isnan(advance()));
 
     visit_ = 3;
-    add(first_tick_);
+    tell(first_tick_, {1, 0, kOrigin, {}, 0, 1});
     EXPECT_FLOAT_EQ(advance(), 0.0F);
+}
+
+TEST_F(AvatarMotionTest, WhoeverTheServerMovesAwayIsThereAtOnce) {
+    auto tick = first_tick_;
+    for (; tick != first_tick_ + 30; ++tick) {
+        add(tick);
+        advance();
+    }
+    const auto far = moved_by(kOrigin, {0, 0, 40.0F});
+    tell(tick, {1, tick, far, {}, 0, 1});
+    motion_.advance(kFrameSeconds);
+    EXPECT_NEAR(motion_.poses().front().offset.x(), 0.0F, 0.001F);
+    EXPECT_NEAR(motion_.poses().front().offset.z(), 40.0F, 0.001F);
 }
 
 TEST_F(AvatarMotionTest, TurnsTheShortWay) {

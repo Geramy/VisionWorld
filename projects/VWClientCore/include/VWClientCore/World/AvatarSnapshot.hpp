@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClientCore/World/Sighting.hpp>
 #include <VWSchemas/movement/Avatars_generated.h>
 #include <VWShared/Core/Ids.hpp>
 
@@ -18,11 +19,14 @@ struct AvatarSnapshot {
     std::uint16_t tick_rate_hz = 0;
     /// The place drawn at the centre, which keeps coordinates small.
     wire::WorldPosition origin{};
+    /// Everyone in view, where they should be by now.
     std::vector<wire::AvatarState> avatars{};
     /// What each of them is called, in the same order.
     std::vector<std::string> names{};
     /// Those whom the player blocked. They have no names here.
     std::set<PlayerId> blocked{};
+    /// Where they truly were in the last moments, so that a lost snapshot loses nothing.
+    std::vector<Sighting> sightings{};
 };
 
 }  // namespace vw::client

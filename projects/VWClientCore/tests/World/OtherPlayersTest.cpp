@@ -68,6 +68,22 @@ TEST_F(OtherPlayersTest, ALateDatagramIsMovedOnToo) {
     EXPECT_NEAR(graces_metres(), 4.0F, 0.001F);
 }
 
+TEST_F(OtherPlayersTest, KeepsWhatItTrulyHeardLately) {
+    advance(10);
+    hear(10, 0);
+    advance(12);
+    hear(12, 2.0F);
+    hear(11, 1.0F);
+    ASSERT_EQ(others_.recent().size(), 3U);
+    EXPECT_EQ(others_.recent().back().tick, 11U);
+    EXPECT_EQ(offset_between(kPlace, others_.recent().back().avatar.position()).x(), 1.0F);
+
+    advance(19);
+    EXPECT_EQ(others_.recent().size(), 2U);
+    others_.left(kGrace);
+    EXPECT_TRUE(others_.recent().empty());
+}
+
 TEST_F(OtherPlayersTest, DropsThoseTheServerStoppedSending) {
     using packets::VWAvatarsPacket;
     advance(1);

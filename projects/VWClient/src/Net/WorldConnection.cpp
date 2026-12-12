@@ -1,5 +1,6 @@
 #include <VWClient/Net/WorldConnection.hpp>
 
+#include <VWClient/Debug/ArrivalLog.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClientCore/Friends/FriendsErrand.hpp>
 #include <VWClientCore/Net/Backoff.hpp>
@@ -77,6 +78,7 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
     FriendsErrand friends{*friends_};
     const auto started_at = Clock::now();
     auto moved_at = started_at;
+    ArrivalLog arrivals;
     std::uint32_t polls = 0;
     // A wish from before the connection was there is too old.
     static_cast<void>(travels_->take_wish());
@@ -90,6 +92,8 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
 
         if (auto snapshot = visit.receive()) {
             report(ConnectionState::Connected, snapshot->avatars.size());
+            arrivals.add(snapshot->server_tick, snapshot->tick_rate_hz,
+                         std::chrono::duration<double>(now - started_at).count());
             avatars_.publish(*std::move(snapshot));
         }
         visit.exchange_land(land_link_);

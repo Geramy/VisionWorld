@@ -36,6 +36,7 @@ void OtherPlayers::left(PlayerId player) {
     names_.erase(player);
     news_.erase(player);
     in_view_.erase(player);
+    std::erase_if(recent_, [&](const auto& news) { return PlayerId{news.avatar.player_id()} == player; });
     left_.insert_or_assign(player, tick_);
 }
 
@@ -47,6 +48,7 @@ void OtherPlayers::advance_to(std::uint32_t tick, std::uint16_t tick_rate_hz) {
     };
     std::erase_if(left_, [&](const auto& entry) { return is_over(entry.second); });
     std::erase_if(news_, [&](const auto& entry) { return is_over(entry.second.tick); });
+    std::erase_if(recent_, [&](const auto& news) { return age_of(news.tick) > kRecentTicks; });
     std::erase_if(in_view_, [&](const auto& entry) { return !news_.contains(entry.first); });
     for (const auto& [player, news] : news_) {
         show(player, news);
@@ -60,9 +62,10 @@ void OtherPlayers::heard_of(std::span<const wire::AvatarState> avatars, PlayerId
         if (player == self || left_.contains(player)) {
             continue;
         }
+        recent_.push_back({avatar, tick});
         const auto known = news_.find(player);
         if (known == news_.end() || age_of(tick) < age_of(known->second.tick)) {
-            show(player, news_.insert_or_assign(player, News{avatar, tick}).first->second);
+            show(player, news_.insert_or_assign(player, Sighting{avatar, tick}).first->second);
         }
     }
 }
@@ -85,7 +88,7 @@ std::uint32_t OtherPlayers::age_of(std::uint32_t tick) const {
     return tick_ - tick;
 }
 
-void OtherPlayers::show(PlayerId player, const News& news) {
+void OtherPlayers::show(PlayerId player, const Sighting& news) {
     const auto ticks = std::min(age_of(news.tick), VWAvatarsPacket::kMaxTicksBetweenUpdates);
     const auto seconds = static_cast<float>(ticks) / static_cast<float>(tick_rate_hz_);
     in_view_.insert_or_assign(player, moved_on(news.avatar, seconds));

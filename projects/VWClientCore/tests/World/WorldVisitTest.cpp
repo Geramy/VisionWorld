@@ -86,6 +86,8 @@ TEST_F(WorldVisitTest, ReportsTheOthersWithoutThePlayer) {
     ASSERT_EQ(snapshot->avatars.size(), 1U);
     EXPECT_EQ(snapshot->avatars.front().player_id(), 2U);
     EXPECT_EQ(snapshot->names, std::vector<std::string>{"Grace"});
+    ASSERT_EQ(snapshot->sightings.size(), 1U);
+    EXPECT_EQ(snapshot->sightings.front().tick, 5U);
     EXPECT_EQ(visit_.others_in_view(), 1U);
     EXPECT_FALSE(visit_.receive());
 }
