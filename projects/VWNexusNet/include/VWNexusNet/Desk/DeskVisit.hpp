@@ -50,9 +50,10 @@ private:
         void operator()(ssl_st* tls) const;
     };
 
-    /// Whether a call to OpenSSL did its work. If not, it has to be repeated later
-    /// or the visit is over.
-    [[nodiscard]] bool is_done(int result);
+    /// What `call(tls)` of OpenSSL gives when it did its work, else 0. Then it has
+    /// to be repeated later, or the visit is over.
+    template <typename Call>
+    [[nodiscard]] int attempt(Call&& call);
     void read_request();
 
     net::Socket socket_;

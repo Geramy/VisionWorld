@@ -3,6 +3,8 @@
 #include <VWNexusNet/Desk/DeskClient.hpp>
 #include <VWNexusNet/Desk/DeskRequest.hpp>
 
+#include <VWClientCore/Net/WorldBusy.hpp>
+
 #include <gtest/gtest.h>
 #include <httplib.h>
 #include <openssl/ssl.h>
@@ -35,7 +37,7 @@ protected:
 
     lnsdk::Identity owner_ = somebody();
     int codes_ = 0;
-    CodeDesk desk_{[this] { return std::optional{"1000000" + std::to_string(++codes_)}; }, {3, 60}};
+    CodeDesk desk_{[this] { return std::optional{"1000000" + std::to_string(++codes_)}; }, {}};
     DeskServer server_{desk_, owner_, "127.0.0.1", 0, {}};
 };
 
@@ -55,7 +57,7 @@ TEST_F(DeskServerTest, RefusesWhoeverAsksTooOften) {
         static_cast<void>(DeskClient::ask_for_invite(desk_of(owner_), kTimeout));
     }
     EXPECT_THROW(static_cast<void>(DeskClient::ask_for_invite(desk_of(owner_), kTimeout)),
-                 std::runtime_error);
+                 client::WorldBusy);
     EXPECT_EQ(codes_, 3);
 }
 

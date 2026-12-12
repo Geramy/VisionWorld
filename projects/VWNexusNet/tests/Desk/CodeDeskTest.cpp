@@ -8,38 +8,36 @@
 namespace vw::nexus {
 namespace {
 
+constexpr CodePlaces::TimePoint kNow{};
+
 std::optional<std::string> a_code() {
     return "12345678";
 }
 
 TEST(CodeDeskTest, HandsOutACode) {
     CodeDesk desk{a_code, {}};
-    const auto answer = desk.ask("192.0.2.1");
-    EXPECT_EQ(answer.status, 200);
-    const auto code = packets::TablePayload<wire::WorldCode>::parse(answer.body);
+    const auto answer = desk.ask("someone", kNow);
+    ASSERT_TRUE(answer);
+    EXPECT_EQ(answer->status, 200);
+    const auto code = packets::TablePayload<wire::WorldCode>::parse(answer->body);
     ASSERT_TRUE(code);
     EXPECT_EQ(code->table().invite()->str(), "12345678");
 }
 
-TEST(CodeDeskTest, OneAddressCannotAskTooOften) {
-    CodeDesk desk{a_code, {2, 100}};
-    EXPECT_EQ(desk.ask("192.0.2.1").status, 200);
-    EXPECT_EQ(desk.ask("192.0.2.1").status, 200);
-    EXPECT_EQ(desk.ask("192.0.2.1").status, 429);
-    EXPECT_EQ(desk.ask("192.0.2.2").status, 200);
+TEST(CodeDeskTest, SaysWhoHasToComeBackAndWhoHasToWait) {
+    CodeDesk desk{a_code, {.places = 2, .places_of_each = 1}};
+    EXPECT_EQ(desk.ask("first", kNow)->status, 200);
+    EXPECT_EQ(desk.ask("first", kNow)->status, 429);
+    EXPECT_EQ(desk.ask("second", kNow)->status, 200);
+    EXPECT_FALSE(desk.ask("third", kNow));
 }
 
-TEST(CodeDeskTest, ManyAddressesTogetherCannotEither) {
-    CodeDesk desk{a_code, {10, 3}};
-    for (const auto* address : {"192.0.2.1", "192.0.2.2", "192.0.2.3"}) {
-        EXPECT_EQ(desk.ask(address).status, 200);
-    }
-    EXPECT_EQ(desk.ask("192.0.2.4").status, 503);
-}
-
-TEST(CodeDeskTest, SaysSoWhenTheNetworkGivesNoCode) {
-    CodeDesk desk{[] { return std::nullopt; }, {}};
-    EXPECT_EQ(desk.ask("192.0.2.1").status, 503);
+TEST(CodeDeskTest, ANetworkThatGivesNoCodeTakesUpNoPlace) {
+    auto is_down = true;
+    CodeDesk desk{[&is_down] { return is_down ? std::nullopt : a_code(); }, {.places = 1}};
+    EXPECT_EQ(desk.ask("someone", kNow)->status, 503);
+    is_down = false;
+    EXPECT_EQ(desk.ask("someone", kNow)->status, 200);
 }
 
 }  // namespace

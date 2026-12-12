@@ -7,6 +7,7 @@
 #include <httplib.h>
 
 #include <atomic>
+#include <csignal>
 #include <optional>
 
 namespace vw::nexus {
@@ -16,7 +17,11 @@ using Clock = std::chrono::steady_clock;
 
 class SlowGuestsTest : public ::testing::Test {
 protected:
-    SlowGuestsTest() { owner_.generate(); }
+    SlowGuestsTest() {
+        owner_.generate();
+        // As the SDK does in every program that has a client of the network.
+        std::signal(SIGPIPE, SIG_IGN);
+    }
 
     void open(const DeskServer::Limits& limits) {
         server_.emplace(desk_, owner_, "127.0.0.1", std::uint16_t{0}, limits);
@@ -84,6 +89,16 @@ TEST_F(SlowGuestsTest, OneAddressCannotComeTooOften) {
     const test::SlowGuests guests{server_->port(), 50};
     EXPECT_TRUE(is_down_to(5, guests, Clock::now() + std::chrono::seconds{5}));
     EXPECT_THROW(static_cast<void>(ask()), std::runtime_error);
+}
+
+TEST_F(SlowGuestsTest, NewcomersWaitForAPlaceInsteadOfBeingSentAway) {
+    CodeDesk crowded{[] { return std::optional<std::string>{"12345678"}; },
+                     {.places = 1, .places_of_each = 9, .crowded = 9, .time = std::chrono::seconds{1}}};
+    server_.emplace(crowded, owner_, "127.0.0.1", std::uint16_t{0}, DeskServer::Limits{});
+    EXPECT_EQ(ask(), "12345678");
+    const auto started_at = Clock::now();
+    EXPECT_EQ(ask(), "12345678");
+    EXPECT_GE(Clock::now() - started_at, std::chrono::milliseconds{500});
 }
 
 TEST_F(SlowGuestsTest, ANetworkThatTakesLongHoldsNobodyElseUp) {

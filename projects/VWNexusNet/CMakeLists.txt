@@ -2,6 +2,7 @@ add_library(VWNexusNet
     src/App/Housekeeping.cpp
     src/Desk/CodeClerk.cpp
     src/Desk/CodeDesk.cpp
+    src/Desk/CodePlaces.cpp
     src/Desk/DeskClient.cpp
     src/Desk/DeskServer.cpp
     src/Desk/DeskSettings.cpp
@@ -17,6 +18,7 @@ add_library(VWNexusNet
     src/Identity/FileIdentity.cpp
     src/Identity/KeychainIdentity.cpp
     src/Identity/PublicKey.cpp
+    src/Net/DeviceDirectory.cpp
     src/Net/NetworkMemory.cpp
     src/Net/NexusDatagrams.cpp
     src/Net/NexusLog.cpp
@@ -38,6 +40,9 @@ endif()
 add_executable(vw_server_nexus src/App/WorldServerMain.cpp)
 target_link_libraries(vw_server_nexus PRIVATE VW::NexusNet VW::Server VW::CompilerOptions)
 
+add_executable(vw_bot_nexus src/App/NexusBotMain.cpp)
+target_link_libraries(vw_bot_nexus PRIVATE VW::NexusNet VW::Bot VW::CompilerOptions)
+
 if(VW_BUILD_TESTS)
     add_library(VWStandInNetwork
         tests/Network/StandInNetwork.cpp
@@ -51,6 +56,7 @@ if(VW_BUILD_TESTS)
 
     add_executable(VWNexusNetTests
         tests/Desk/CodeDeskTest.cpp
+        tests/Desk/CodePlacesTest.cpp
         tests/Desk/DeskServerTest.cpp
         tests/Desk/DeskSettingsTest.cpp
         tests/Desk/NeighbourhoodTest.cpp
@@ -60,10 +66,17 @@ if(VW_BUILD_TESTS)
         tests/Group/WorldGroupTest.cpp
         tests/Identity/FileIdentityTest.cpp
         tests/Identity/PublicKeyTest.cpp
+        tests/Net/DeviceDirectoryTest.cpp
         tests/Net/NetworkMemoryTest.cpp
         tests/Net/TunnelAddressTest.cpp
     )
     target_link_libraries(VWNexusNetTests
         PRIVATE VWStandInNetwork VW::Server VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWNexusNetTests)
+
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME Nexus.ServerAndBots
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/Network/nexus_check.py"
+                "$<TARGET_FILE:vw_test_network>" "$<TARGET_FILE:vw_server_nexus>"
+                "$<TARGET_FILE:vw_bot_nexus>")
 endif()

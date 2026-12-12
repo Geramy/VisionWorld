@@ -5,7 +5,9 @@
 #   install_server.sh <vw_server_nexus> [option for the server]...
 #
 # The options are those of vw_server_nexus, such as --nexus-server. They are kept
-# until this runs with others.
+# until this runs with others. --nexus-key must be one of them: the genesis key of
+# the network, from its owner. Without it the server would believe whatever network
+# answers first.
 #
 # It opens 8443/tcp (new players ask for a code) and 51820/udp (the tunnel) beside
 # SSH. The same two must be open in the cloud firewall. The world itself listens
@@ -32,7 +34,7 @@ readonly UNIT=/etc/systemd/system/vision-world.service
 readonly DESK_PORT=8443
 readonly TUNNEL_PORT=51820
 
-usage() { sed -n '2,28s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+usage() { sed -n '2,27s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 fail() { echo "$*" >&2; exit 1; }
 
 [[ $# -ge 1 && -f "$1" ]] || usage
@@ -52,6 +54,7 @@ id "$USER_NAME" >/dev/null 2>&1 ||
 
 install -d -m 0755 "$(dirname "$OPTIONS")"
 if [[ $# -gt 0 || ! -f "$OPTIONS" ]]; then
+  [[ " $* " =~ \ --nexus-key\ [A-Za-z0-9] ]] || fail "Say which network: --nexus-key <genesis key>"
   for option in "$@"; do
     [[ "$option" =~ ^[A-Za-z0-9._:/+=-]+$ ]] || fail "Cannot keep this option: $option"
   done

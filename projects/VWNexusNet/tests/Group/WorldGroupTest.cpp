@@ -4,8 +4,10 @@
 
 #include <VWNexusNet/Desk/GroupDesk.hpp>
 #include <VWNexusNet/Group/GroupLookup.hpp>
+#include <VWNexusNet/Net/DeviceDirectory.hpp>
 #include <VWNexusNet/Net/NexusSession.hpp>
 #include <VWNexusNet/Net/NexusTransport.hpp>
+#include <VWShared/Net/TcpListener.hpp>
 
 #include <gtest/gtest.h>
 
@@ -94,6 +96,38 @@ TEST_F(WorldGroupTest, ANewPlayerFindsTheWorldAndConnects) {
     const auto transport =
         NexusTransport::connect(player.session.join(), servers.front(), kWorldPort, kTimeout);
     EXPECT_EQ(transport.peer_count(), 1U);
+}
+
+TEST_F(WorldGroupTest, TheServerKnowsWhichDeviceAPlayerIsOn) {
+    constexpr std::uint16_t kPort = 7778;
+    auto& first = join_as("first");
+    auto& second = join_as("second");
+    const auto& client = world_.join();
+    net::TcpListener listener{net::SocketAddress::from_ipv4(0x7F000001, 0)};
+    const NexusDatagrams datagrams{client, kPort};
+    DeviceDirectory devices{client};
+    ASSERT_TRUE(
+        client->expose_service(kPort, "tcp:127.0.0.1:" + std::to_string(listener.port())).ok);
+
+    for (auto* player : {&first, &second}) {
+        const auto servers = enter(*player);
+        ASSERT_EQ(servers.size(), 1U);
+        const auto entrance = player->client().open_egress(servers.front().text(), kPort);
+        const auto connection = net::TcpConnection::open(
+            net::SocketAddress::from_ipv4(0x7F000001, entrance), kTimeout);
+        ASSERT_TRUE(connection);
+        std::optional<std::pair<net::Socket, net::SocketAddress>> accepted;
+        ASSERT_TRUE(eventually([&] { return (accepted = listener.accept_socket()).has_value(); }));
+        std::string host;
+        ASSERT_TRUE(eventually([&] { return !(host = datagrams.host_of(accepted->second)).empty(); }));
+        const auto arrived_at = Clock::now();
+        std::optional<DeviceKey> device;
+        ASSERT_TRUE(eventually([&] {
+            return (device = devices.at(*TunnelAddress::parse(host), arrived_at)).has_value();
+        }));
+        EXPECT_EQ(device, player->key().bytes());
+        EXPECT_FALSE(devices.at(*TunnelAddress::parse(host), Clock::now()));
+    }
 }
 
 TEST_F(WorldGroupTest, APlayerWhoWasThereBeforeNeedsNoCode) {

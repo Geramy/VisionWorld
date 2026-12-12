@@ -33,15 +33,38 @@ DeskVisit::DeskVisit(net::Socket socket, ssl_ctx_st* tls, std::string from, Time
     }
 }
 
+template <typename Call>
+int DeskVisit::attempt(Call&& call) {
+    // All visits share this thread and so OpenSSL's list of errors, which has to be
+    // empty for SSL_get_error().
+    ERR_clear_error();
+    const auto result = call(tls_.get());
+    if (result > 0) {
+        return result;
+    }
+    switch (SSL_get_error(tls_.get(), result)) {
+        case SSL_ERROR_WANT_READ:
+            events_ = POLLIN;
+            break;
+        case SSL_ERROR_WANT_WRITE:
+            events_ = POLLOUT;
+            break;
+        default:
+            end();
+    }
+    return 0;
+}
+
 void DeskVisit::proceed() {
-    if (state_ == State::Handshake && is_done(SSL_accept(tls_.get()))) {
+    if (state_ == State::Handshake && attempt(SSL_accept) > 0) {
         state_ = State::Request;
     }
     if (state_ == State::Request) {
         read_request();
     }
-    if (state_ == State::Answer && is_done(SSL_write(tls_.get(), answer_.data(),
-                                                     static_cast<int>(answer_.size())))) {
+    if (state_ == State::Answer && attempt([this](ssl_st* tls) {
+            return SSL_write(tls, answer_.data(), static_cast<int>(answer_.size()));
+        }) > 0) {
         SSL_shutdown(tls_.get());
         end();
     }
@@ -56,24 +79,6 @@ void DeskVisit::answer(const CodeDesk::Answer& answer) {
     proceed();
 }
 
-bool DeskVisit::is_done(int result) {
-    if (result > 0) {
-        return true;
-    }
-    switch (SSL_get_error(tls_.get(), result)) {
-        case SSL_ERROR_WANT_READ:
-            events_ = POLLIN;
-            break;
-        case SSL_ERROR_WANT_WRITE:
-            events_ = POLLOUT;
-            break;
-        default:
-            end();
-    }
-    ERR_clear_error();
-    return false;
-}
-
 // The desk knows one request, which has no body.
 void DeskVisit::read_request() {
     static const auto kExpected = std::string{"POST "} + DeskRequest::kPath + " HTTP/1.1\r\n";
@@ -83,9 +88,10 @@ void DeskVisit::read_request() {
             answer({kTooLarge, {}});
             return;
         }
-        const auto size = SSL_read(tls_.get(), part.data(),
-                                   static_cast<int>(kMaxRequestBytes - request_.size()));
-        if (!is_done(size)) {
+        const auto size = attempt([&](ssl_st* tls) {
+            return SSL_read(tls, part.data(), static_cast<int>(kMaxRequestBytes - request_.size()));
+        });
+        if (size == 0) {
             return;
         }
         request_.append(part.data(), static_cast<std::size_t>(size));

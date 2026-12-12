@@ -1,6 +1,16 @@
 #include <VWNexusNet/Desk/CodeClerk.hpp>
 
+#include <iterator>
+
 namespace vw::nexus {
+namespace {
+
+/// How often those who wait are looked at again.
+constexpr std::chrono::milliseconds kPause{100};
+/// An answer has to reach the other side before the visit ends.
+constexpr std::chrono::milliseconds kTimeToAnswer{1'000};
+
+}  // namespace
 
 CodeClerk::CodeClerk(CodeDesk& desk)
     : desk_(desk), thread_([this](const std::stop_token& stop) { work(stop); }) {}
@@ -17,21 +27,35 @@ std::vector<std::pair<std::uint64_t, CodeDesk::Answer>> CodeClerk::take_answers(
 }
 
 void CodeClerk::work(const std::stop_token& stop) {
+    std::deque<Question> queue;
     std::unique_lock lock{mutex_};
-    while (has_questions_.wait(lock, stop, [this] { return !questions_.empty(); })) {
-        if (stop.stop_requested()) {
-            return;
+    while (!stop.stop_requested()) {
+        const auto has_more = [this] { return !questions_.empty(); };
+        if (queue.empty()) {
+            has_questions_.wait(lock, stop, has_more);
+        } else {
+            has_questions_.wait_for(lock, stop, kPause, has_more);
         }
-        const auto question = std::move(questions_.front());
-        questions_.pop_front();
-        if (std::chrono::steady_clock::now() >= question.ends_at) {
-            continue;
+        queue.insert(queue.end(), std::make_move_iterator(questions_.begin()),
+                     std::make_move_iterator(questions_.end()));
+        questions_.clear();
+
+        for (auto question = queue.begin(); question != queue.end() && !stop.stop_requested();) {
+            lock.unlock();
+            auto answered = answer(*question);
+            lock.lock();
+            if (answered) {
+                answers_.emplace_back(question->visit, *std::move(answered));
+            }
+            question = answered ? queue.erase(question) : std::next(question);
         }
-        lock.unlock();
-        auto answer = desk_.ask(question.from);
-        lock.lock();
-        answers_.emplace_back(question.visit, std::move(answer));
     }
+}
+
+std::optional<CodeDesk::Answer> CodeClerk::answer(const Question& question) {
+    const auto now = std::chrono::steady_clock::now();
+    return now >= question.ends_at - kTimeToAnswer ? CodeDesk::come_back_soon()
+                                                   : desk_.ask(question.from, now);
 }
 
 }  // namespace vw::nexus

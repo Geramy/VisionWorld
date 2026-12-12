@@ -1,47 +1,39 @@
 #pragma once
 
+#include <VWNexusNet/Desk/CodePlaces.hpp>
+
 #include <VWShared/Core/Bytes.hpp>
 
-#include <LemonadeNexus/Network/RateLimiter.hpp>
-
-#include <cstdint>
 #include <functional>
-#include <mutex>
 #include <optional>
 #include <string>
 
 namespace vw::nexus {
 
-/// Decides who gets a code. Anyone may ask, so it only keeps one address, and all
-/// of them together, from asking too often.
+/// Decides who gets a code, and words the answer.
 class CodeDesk {
 public:
     /// An invite, or nothing when the network gives none.
     using Issue = std::function<std::optional<std::string>()>;
 
-    struct Limits {
-        std::uint32_t per_address_per_minute = 10;
-        /// Nexus keeps at most 64 unused codes of one owner.
-        std::uint32_t per_minute = 60;
-    };
-
     struct Answer {
-        /// An HTTP status.
+        /// An HTTP status. 429 asks the app to come back soon.
         int status;
         ByteBuffer body;
     };
 
-    CodeDesk(Issue issue, const Limits& limits);
+    CodeDesk(Issue issue, const CodePlaces::Limits& limits);
 
-    /// `from` is a Neighbourhood. For any thread.
-    [[nodiscard]] Answer ask(const std::string& from);
+    /// Nothing when all places are taken: ask again in a moment. `from` is a
+    /// Neighbourhood. May take as long as the network does.
+    [[nodiscard]] std::optional<Answer> ask(const std::string& from, CodePlaces::TimePoint now);
+
+    /// For someone who cannot wait any longer.
+    [[nodiscard]] static Answer come_back_soon();
 
 private:
     Issue issue_;
-    ::nexus::network::RateLimiter per_address_;
-    ::nexus::network::RateLimiter together_;
-    /// One code at a time is made.
-    std::mutex issuing_;
+    CodePlaces places_;
 };
 
 }  // namespace vw::nexus

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWNexusNet/Net/DeviceDirectory.hpp>
 #include <VWNexusNet/Net/NexusClient.hpp>
 
 #include <VWShared/Core/Bytes.hpp>
@@ -11,6 +12,8 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -25,6 +28,8 @@ public:
 
     /// Throws std::runtime_error when the tunnel is closed.
     NexusDatagrams(NexusClient client, std::uint16_t port);
+    /// For a server, which wants to know who its players are.
+    [[nodiscard]] static NexusDatagrams that_know_devices(NexusClient client, std::uint16_t port);
     /// At a port that nobody else uses, for a player.
     [[nodiscard]] static NexusDatagrams at_free_port(NexusClient client);
 
@@ -41,6 +46,16 @@ public:
             handler(from, ByteView{bytes});
         }
     }
+
+    /// The device that sends from an address, as Nexus says after `since`. Takes a
+    /// moment, so it may need to be asked again.
+    [[nodiscard]] std::optional<DeviceKey> device_of(const net::SocketAddress& from,
+                                                     std::chrono::steady_clock::time_point since);
+
+    /// The tunnel address of the device behind a TCP connection to this port, which
+    /// the socket itself shows as one from this machine. Empty until the tunnel has
+    /// said so, at the latest with the first byte.
+    [[nodiscard]] std::string host_of(const net::SocketAddress& tcp_peer) const;
 
     /// Waits until something arrives. May return early.
     void wait(std::chrono::milliseconds timeout) const;
@@ -59,6 +74,7 @@ private:
 
     NexusClient client_;
     std::uint16_t port_;
+    std::unique_ptr<DeviceDirectory> devices_;
     std::shared_ptr<Inbox> inbox_;
 };
 

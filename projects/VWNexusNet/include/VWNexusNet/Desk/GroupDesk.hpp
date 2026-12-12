@@ -22,14 +22,14 @@ public:
         std::string address;
         std::uint16_t port;
         std::filesystem::path bans;
-        CodeDesk::Limits limits;
+        CodePlaces::Limits limits;
     };
 
     /// Throws std::runtime_error when it cannot open.
     GroupDesk(const NexusClient& client, const lnsdk::Identity& owner, const Options& options);
 
     /// Puts out everyone on the list of bans, which may change at any time. Returns
-    /// who they were.
+    /// who they were. Throws std::runtime_error when the list cannot be read.
     std::vector<PublicKey> apply_bans();
 
     [[nodiscard]] std::uint16_t port() const { return server_.port(); }

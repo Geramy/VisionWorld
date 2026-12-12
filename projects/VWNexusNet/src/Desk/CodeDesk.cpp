@@ -14,22 +14,22 @@ constexpr int kUnavailable = 503;
 
 }  // namespace
 
-CodeDesk::CodeDesk(Issue issue, const Limits& limits)
-    : issue_(std::move(issue)),
-      per_address_({limits.per_address_per_minute, limits.per_address_per_minute}),
-      together_({limits.per_minute, limits.per_minute}) {}
+CodeDesk::CodeDesk(Issue issue, const CodePlaces::Limits& limits)
+    : issue_(std::move(issue)), places_(limits) {}
 
-CodeDesk::Answer CodeDesk::ask(const std::string& from) {
-    if (!per_address_.allow(from)) {
-        return {kTooMany, {}};
+std::optional<CodeDesk::Answer> CodeDesk::ask(const std::string& from, CodePlaces::TimePoint now) {
+    switch (places_.ask(from, now)) {
+        case CodePlaces::Verdict::No:
+            return come_back_soon();
+        case CodePlaces::Verdict::Later:
+            return std::nullopt;
+        case CodePlaces::Verdict::Yes:
+            break;
     }
-    if (!together_.allow("everyone")) {
-        return {kUnavailable, {}};
-    }
-    const std::scoped_lock lock{issuing_};
     const auto invite = issue_();
     if (!invite) {
-        return {kUnavailable, {}};
+        places_.give_back();
+        return Answer{kUnavailable, {}};
     }
     Answer answer{kOk, {}};
     flatbuffers::FlatBufferBuilder builder;
@@ -37,6 +37,10 @@ CodeDesk::Answer CodeDesk::ask(const std::string& from) {
     packets::TablePayload<wire::WorldCode>::append(builder, wire::CreateWorldCode(builder, text),
                                                    answer.body);
     return answer;
+}
+
+CodeDesk::Answer CodeDesk::come_back_soon() {
+    return {kTooMany, {}};
 }
 
 }  // namespace vw::nexus

@@ -1,6 +1,7 @@
 #pragma once
 
-#include <array>
+#include <VWShared/Core/DeviceKey.hpp>
+
 #include <compare>
 #include <cstddef>
 #include <cstdint>
@@ -13,7 +14,7 @@ namespace vw::nexus {
 /// Says who a device or a server is: an Ed25519 public key.
 class PublicKey {
 public:
-    using Bytes = std::array<std::uint8_t, 32>;
+    using Bytes = DeviceKey;
 
     explicit PublicKey(const Bytes& bytes) : bytes_(bytes) {}
 

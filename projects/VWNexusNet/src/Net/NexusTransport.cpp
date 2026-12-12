@@ -22,7 +22,7 @@ constexpr std::uint32_t kLoopback = 0x7F000001;
 NexusTransport NexusTransport::listen(const NexusClient& client, std::uint16_t port,
                                       std::size_t max_clients, const net::LinkTimes& times) {
     net::TcpListener listener{net::SocketAddress::from_ipv4(kLoopback, 0)};
-    NexusDatagrams datagrams{client, port};
+    auto datagrams = NexusDatagrams::that_know_devices(client, port);
     const auto exposed =
         client->expose_service(port, "tcp:127.0.0.1:" + std::to_string(listener.port()));
     if (!exposed.ok) {

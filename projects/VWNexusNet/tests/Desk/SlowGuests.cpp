@@ -39,11 +39,7 @@ void SlowGuests::dribble(const std::stop_token& stop) {
         open_ = guests_.size();
         for (const auto& guest : guests_) {
             constexpr char kByte = 0;
-#ifdef MSG_NOSIGNAL
-            static_cast<void>(::send(guest.descriptor(), &kByte, 1, MSG_NOSIGNAL));
-#else
             static_cast<void>(::send(guest.descriptor(), &kByte, 1, 0));
-#endif
         }
         std::this_thread::sleep_for(kPause);
     }

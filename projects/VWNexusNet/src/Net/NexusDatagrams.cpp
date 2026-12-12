@@ -28,6 +28,12 @@ NexusDatagrams::NexusDatagrams(NexusClient client, std::uint16_t port)
     }
 }
 
+NexusDatagrams NexusDatagrams::that_know_devices(NexusClient client, std::uint16_t port) {
+    NexusDatagrams datagrams{client, port};
+    datagrams.devices_ = std::make_unique<DeviceDirectory>(std::move(client));
+    return datagrams;
+}
+
 NexusDatagrams NexusDatagrams::at_free_port(NexusClient client) {
     constexpr std::uint16_t kFirst = 49'152;
     constexpr std::uint16_t kCount = 16'384;
@@ -46,6 +52,16 @@ void NexusDatagrams::send(const net::SocketAddress& to, ByteView datagram) {
         client_->udp_send(port_, *address, to.port(),
                           {reinterpret_cast<const std::uint8_t*>(datagram.data()), datagram.size()});
     }
+}
+
+std::optional<DeviceKey> NexusDatagrams::device_of(const net::SocketAddress& from,
+                                                   std::chrono::steady_clock::time_point since) {
+    const auto address = from.ipv4();
+    return devices_ && address ? devices_->at(TunnelAddress{*address}, since) : std::nullopt;
+}
+
+std::string NexusDatagrams::host_of(const net::SocketAddress& tcp_peer) const {
+    return client_->exposed_connection_source(port_, tcp_peer.port());
 }
 
 void NexusDatagrams::wait(std::chrono::milliseconds timeout) const {

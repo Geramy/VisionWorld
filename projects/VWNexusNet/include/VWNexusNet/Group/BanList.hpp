@@ -12,7 +12,8 @@ namespace vw::nexus {
 /// server's log shows them. Anything after the fingerprint is a note.
 class BanList {
 public:
-    /// No file means that nobody is banned.
+    /// No file means that nobody is banned. Throws std::runtime_error when there is
+    /// one that cannot be read.
     [[nodiscard]] static BanList read(const std::filesystem::path& file);
 
     [[nodiscard]] bool is_empty() const { return fingerprints_.empty(); }

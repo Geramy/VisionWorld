@@ -10,8 +10,8 @@
 namespace vw::nexus {
 namespace {
 
-/// An app uses its code at once.
-constexpr std::uint32_t kInviteSeconds = 120;
+/// An app uses its code at once, but Nexus lets none end sooner than this.
+constexpr std::uint32_t kInviteSeconds = 60;
 
 }  // namespace
 

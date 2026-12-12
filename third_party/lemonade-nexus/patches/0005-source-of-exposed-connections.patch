@@ -1,0 +1,115 @@
+diff --git a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp
+index 042c9854..b0dfb2f8 100644
+--- a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp
++++ b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp
+@@ -829,6 +829,14 @@ public:
+     /// Exposures registered via expose_service ({vport, target} pairs).
+     [[nodiscard]] std::vector<std::pair<uint16_t, std::string>> exposed_services() const;
+ 
++    /// The tunnel address of the peer behind an open connection to the service
++    /// exposed on `vport`. The service itself sees 127.0.0.1 and `bridge_port`
++    /// as the remote end. "" when there is no such connection. It is known
++    /// before the connection's first byte arrives, which can be after the
++    /// service has accepted it. See BoringtunMesh::IngressSourceHandler for
++    /// why a peer cannot claim the address of another.
++    [[nodiscard]] std::string exposed_connection_source(uint16_t vport, uint16_t bridge_port) const;
++
+     /// Register the route catalog of the service exposed on `vport`
+     /// (service_ingress::parse_catalog gives the format and the rules),
+     /// replacing any previous catalog of that port. From then on the SDK
+diff --git a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/ServiceIngress.hpp b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/ServiceIngress.hpp
+index 3c496fab..a765790b 100644
+--- a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/ServiceIngress.hpp
++++ b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/ServiceIngress.hpp
+@@ -148,7 +148,7 @@ public:
+     /// Where the netstack must bridge a virtual port.
+     struct BridgeTarget {
+         bool        ok{false};
+-        bool        front_end{false};  ///< True: `target` is a front end; report sources.
++        bool        front_end{false};  ///< True: `target` is a front end.
+         std::string target;            ///< "tcp:127.0.0.1:<port>" of the front end, or the service target.
+         std::string error;
+     };
+@@ -179,6 +179,10 @@ public:
+                            uint16_t src_port);
+     void connection_closed(uint16_t vport, uint16_t bridge_port);
+ 
++    /// The tunnel address of the peer whose open connection to `vport` is
++    /// bridged from loopback port `bridge_port`, or "" when there is none.
++    [[nodiscard]] std::string connection_source(uint16_t vport, uint16_t bridge_port) const;
++
+     /// Set the refusal callback (empty clears it). It runs on a front end
+     /// thread with the request waiting, so it must return promptly; it must
+     /// not destroy this object or call this method. When this returns, the
+diff --git a/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp b/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
+index fb910fc0..bd90c8a2 100644
+--- a/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
++++ b/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
+@@ -589,7 +589,7 @@ struct LemonadeNexusClient::Impl {
+             error = bridge.error;
+             return false;
+         }
+-        if (!meshplane.tcp_ingress(vport, bridge.target, bridge.front_end)) {
++        if (!meshplane.tcp_ingress(vport, bridge.target, /*report_source=*/true)) {
+             error = "failed to register ingress forward";
+             return false;
+         }
+@@ -2183,6 +2183,11 @@ std::vector<std::pair<uint16_t, std::string>> LemonadeNexusClient::exposed_servi
+     return impl_->exposed_services;
+ }
+ 
++std::string LemonadeNexusClient::exposed_connection_source(uint16_t vport,
++                                                           uint16_t bridge_port) const {
++    return impl_->service_ingress.connection_source(vport, bridge_port);
++}
++
+ StatusResult LemonadeNexusClient::set_service_catalog(uint16_t vport, const nlohmann::json& catalog) {
+     auto result = impl_->service_ingress.set_catalog(vport, catalog);
+     if (!result.ok) return result;
+diff --git a/projects/LemonadeNexusSDK/src/ServiceIngress.cpp b/projects/LemonadeNexusSDK/src/ServiceIngress.cpp
+index 717bae2d..3b101c94 100644
+--- a/projects/LemonadeNexusSDK/src/ServiceIngress.cpp
++++ b/projects/LemonadeNexusSDK/src/ServiceIngress.cpp
+@@ -391,6 +391,14 @@ void ServiceIngress::connection_closed(uint16_t vport, uint16_t bridge_port) {
+     if (it != services_.end()) it->second.sources.erase(bridge_port);
+ }
+ 
++std::string ServiceIngress::connection_source(uint16_t vport, uint16_t bridge_port) const {
++    std::lock_guard lock(mutex_);
++    const auto service = services_.find(vport);
++    if (service == services_.end()) return {};
++    const auto source = service->second.sources.find(bridge_port);
++    return source == service->second.sources.end() ? std::string{} : source->second.ip;
++}
++
+ void ServiceIngress::set_denied_callback(DeniedCallback cb) {
+     std::lock_guard lock(callback_mutex_);
+     callback_ = std::move(cb);
+diff --git a/tests/test_sdk_service_ingress.cpp b/tests/test_sdk_service_ingress.cpp
+index 30c81cba..c24b82a9 100644
+--- a/tests/test_sdk_service_ingress.cpp
++++ b/tests/test_sdk_service_ingress.cpp
+@@ -198,6 +198,23 @@ TEST(ServiceCatalog, RegistrationReplacesTheCatalogAndRoundTrips) {
+     EXPECT_FALSE(ingress.bridge_target(kVport, "tcp:127.0.0.1:0").ok);
+ }
+ 
++TEST(IngressSources, NameThePeerBehindAnOpenConnection) {
++    ServiceIngress ingress{[] { return std::vector<MeshPeer>{}; }};
++    EXPECT_EQ(ingress.connection_source(kVport, 50001), "");
++    ingress.connection_opened(kVport, 50001, "10.64.0.3", 40000);
++    ingress.connection_opened(kVport, 50002, "10.64.0.4", 40000);
++    EXPECT_EQ(ingress.connection_source(kVport, 50001), "10.64.0.3");
++    EXPECT_EQ(ingress.connection_source(kVport, 50002), "10.64.0.4");
++    EXPECT_EQ(ingress.connection_source(kVport + 1, 50001), "");
++    ingress.connection_closed(kVport, 50001);
++    EXPECT_EQ(ingress.connection_source(kVport, 50001), "");
++
++    // Known sources do not make a port one with a catalog.
++    const auto raw = ingress.bridge_target(kVport, "tcp:127.0.0.1:9");
++    EXPECT_TRUE(raw.ok);
++    EXPECT_FALSE(raw.front_end);
++}
++
+ // ---------------------------------------------------------------------------
+ // Policy
+ // ---------------------------------------------------------------------------

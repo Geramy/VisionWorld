@@ -20,6 +20,8 @@ std::string ConnectionReport::in_words() const {
                              " other people are nearby.";
         case ConnectionState::NoAnswer:
             return "Can't reach Vision World. Trying again.";
+        case ConnectionState::Busy:
+            return "Many people are arriving. You will be let in soon.";
         case ConnectionState::Lost:
             return "The connection was lost. Connecting again.";
     }

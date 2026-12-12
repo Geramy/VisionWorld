@@ -11,6 +11,7 @@ enum class ConnectionState : std::uint32_t {
     Connecting,
     Connected,
     NoAnswer,
+    Busy,
     Lost,
 };
 

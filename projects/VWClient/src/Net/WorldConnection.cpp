@@ -2,6 +2,7 @@
 
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClientCore/Net/Backoff.hpp>
+#include <VWClientCore/Net/WorldBusy.hpp>
 #include <VWClientCore/World/WorldVisit.hpp>
 #include <VWShared/Core/TickClock.hpp>
 
@@ -46,6 +47,10 @@ void WorldConnection::run(const std::stop_token& stop, AppDoor& door) {
         try {
             visit(stop, door.open());
             backoff.reset();
+        } catch (const WorldBusy& error) {
+            StartupLog::write(error.what());
+            report(ConnectionState::Busy);
+            before_next = backoff.next();
         } catch (const std::runtime_error& error) {
             StartupLog::write(error.what());
             report(ConnectionState::NoAnswer);

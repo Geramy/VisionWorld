@@ -31,6 +31,34 @@ These plain sockets have no encryption or sign-in: that comes from the WireGuard
 tunnel they run through. The server listens only to its own machine unless you
 pass `--listen` with the tunnel's address.
 
+## Play inside the Nexus network
+
+Players and the server meet in the existing Lemonade Nexus network, whose WireGuard
+tunnel encrypts everything and shows the server to nobody else. A new app asks the
+server for a Nexus invite over HTTPS, accepts it, and from then on finds the world by
+itself. Nobody types a code.
+
+Needs `rustup`. Build the Nexus SDK once, then point the build at it:
+
+```sh
+third_party/lemonade-nexus/build.sh macos build/nexus-sdk/macos
+cmake --preset release -DVW_NEXUS_SDK_DIR=$PWD/build/nexus-sdk/macos
+cmake --build --preset release
+```
+
+`vw_server_nexus` prints the public key that apps need; `vw_bot_nexus` starts as a new
+app does. Run either without options to see them. For tests without the real network,
+`vw_test_network` is a stand-in on this machine; `Nexus.ServerAndBots` uses it. A
+debug build, which checks addresses, needs an SDK built with `--sanitize`.
+
+For the app, build the SDK for `visionos` or `visionos-simulator` and configure with
+its folder and with `-DVW_DESK=<address of the server>`, `-DVW_DESK_KEY=<its public
+key>` and `-DVW_NEXUS_KEY=<genesis key of the network>`.
+
+To put the server on Ubuntu 24.04, build it with `tools/deploy/build_server.sh` and
+run `tools/deploy/install_server.sh` there. Read the part about the identity file in
+that script first: whoever loses the file loses the group of all players.
+
 ## Run on Apple Vision Pro
 
 Needs Xcode and `flatc` 25.12.19 on the `PATH`.

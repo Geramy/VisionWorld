@@ -23,5 +23,9 @@ TEST(BanListTest, BansNobodyWithoutAFile) {
     EXPECT_TRUE(BanList::read("/nowhere/bans.txt").is_empty());
 }
 
+TEST(BanListTest, SaysSoWhenItCannotRead) {
+    EXPECT_THROW(static_cast<void>(BanList::read(::testing::TempDir())), std::runtime_error);
+}
+
 }  // namespace
 }  // namespace vw::nexus

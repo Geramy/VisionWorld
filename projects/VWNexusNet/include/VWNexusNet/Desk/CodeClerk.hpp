@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <deque>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <utility>
@@ -15,6 +16,7 @@
 namespace vw::nexus {
 
 /// Fetches codes on a thread of its own, as the network may take long to give one.
+/// When all places are taken, people wait here in the order they came.
 class CodeClerk {
 public:
     struct Question {
@@ -33,6 +35,8 @@ public:
 
 private:
     void work(const std::stop_token& stop);
+    /// Nothing while the question has to wait.
+    [[nodiscard]] std::optional<CodeDesk::Answer> answer(const Question& question);
 
     CodeDesk& desk_;
     std::mutex mutex_;
