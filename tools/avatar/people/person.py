@@ -6,6 +6,7 @@ import numpy as np
 from .assets import Material, load_fitted, load_material
 from .figure import BODY_POINTS, Figures
 from .hanging import hair_weights, skirt_weights
+from .hems import even_edge, without_strip
 from .parts import Part, normals_of, split_at
 from .rest_pose import RestPose
 from .skinning import limited, load_weights
@@ -134,8 +135,12 @@ class Person:
         for shape, shaped in self.shaped.items():
             if shapes or (title == "Tongue" and shape == "tongueOut"):
                 moved[shape] = self.posing.move(fitted.place(shaped), weights) - points
-        self.parts.append(Part(title, points, normals_of(points, fitted.faces), fitted.faces, fitted.uvs,
-                               weights, look, moved))
+        uneven, faces = title in self.wishes.get("hems", ()), fitted.faces
+        if uneven:
+            faces = without_strip(points, faces)
+            points = even_edge(points, faces)
+        part = Part(title, points, normals_of(points, faces), faces, fitted.uvs, weights, look, moved)
+        self.parts.append(part.without_unused() if uneven else part)
         return fitted
 
     def _material_file(self, folder, kind, name, variant):
