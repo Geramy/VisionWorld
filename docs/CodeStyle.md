@@ -46,6 +46,9 @@ one bullet that links to it.
 When a class outgrows its file, split its responsibilities into smaller classes.
 Do not raise the limit.
 
+A test that is gone cannot fail. `tools/structure/lost_tests.py <range of commits>` finds
+those that a commit took out. If that was the plan, the message names the test.
+
 ## Classes
 
 - One class has one job. Keep data private and give it the functions that use it.

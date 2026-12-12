@@ -46,6 +46,18 @@ TEST_F(SocketTransportTest, CarriesFramesBothWaysOnTheirChannel) {
     check_both_ways(client);
 }
 
+TEST_F(SocketTransportTest, BelievesNobodyWhoSaysWhoTheyAre) {
+    auto client = connect();
+    ASSERT_TRUE(client.send(SocketTransport::kServer, packets::VWHelloPacket{1, "Ada"}));
+    client.flush();
+    ASSERT_TRUE(serve_until([&] { return !at_server_.empty(); }));
+    PersonProof proof;
+    EXPECT_FALSE(server_.vouches_for(at_server_[0].from, proof));
+    proof.person.bytes.fill(1);
+    proof.signature.fill(1);
+    EXPECT_FALSE(server_.vouches_for(at_server_[0].from, proof));
+}
+
 TEST_F(SocketTransportTest, WorksOverIPv6) {
     if (!listen_on("::1")) {
         GTEST_SKIP() << "this machine has no IPv6";
