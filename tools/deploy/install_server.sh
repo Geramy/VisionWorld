@@ -5,9 +5,9 @@
 #   install_server.sh <vw_server_nexus> [option for the server]...
 #
 # The options are those of vw_server_nexus, such as --nexus-server. They are kept
-# until this runs with others. --nexus-key must be one of them: the genesis key of
-# the network, from its owner. Without it the server would believe whatever network
-# answers first.
+# until this runs with others. The server finds the network by itself and remembers
+# its key. After the first start the log shows that key; --nexus-key <key> then keeps
+# the server to it even when its own memory is lost.
 #
 # It opens 8443/tcp (new players ask for a code) and 51820/udp (the tunnel) beside
 # SSH. The same two must be open in the cloud firewall. The world itself listens
@@ -54,7 +54,6 @@ id "$USER_NAME" >/dev/null 2>&1 ||
 
 install -d -m 0755 "$(dirname "$OPTIONS")"
 if [[ $# -gt 0 || ! -f "$OPTIONS" ]]; then
-  [[ " $* " =~ \ --nexus-key\ [A-Za-z0-9] ]] || fail "Say which network: --nexus-key <genesis key>"
   for option in "$@"; do
     [[ "$option" =~ ^[A-Za-z0-9._:/+=-]+$ ]] || fail "Cannot keep this option: $option"
   done

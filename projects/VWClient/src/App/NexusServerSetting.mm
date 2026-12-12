@@ -5,16 +5,9 @@
 #import <Foundation/Foundation.h>
 
 #include <stdexcept>
-#include <string_view>
 
 namespace vw::client {
 namespace {
-
-#ifndef VW_DEVELOPMENT
-static_assert(std::string_view{VW_DESK}.empty() || !std::string_view{VW_NEXUS_KEY}.empty(),
-              "Players need VW_NEXUS_KEY, or whoever controls the domain of the network "
-              "could show them another one");
-#endif
 
 std::filesystem::path private_directory() {
     NSString* support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,

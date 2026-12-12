@@ -72,6 +72,10 @@ def check(root, network_program, server_program, bot_program):
             visit("an app that expects another server", directory(root, "other"),
                   ["--desk", f"127.0.0.1:{port}", "--desk-key", another_key], [], 2)
 
+        network_key = json.loads(
+            (Path(server_data) / "network.json").read_text(encoding="utf-8"))["genesis_pubkey"]
+        if f"In the network with the key {network_key}\n" not in server.output:
+            problems.append("the server did not say which network it is in")
         if server.process.returncode != 0 or "Stopped" not in server.output:
             problems.append("the server did not stop cleanly")
         if "Players: 20" not in server.output or not server.output.rstrip().endswith("Stopped"):

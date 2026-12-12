@@ -53,8 +53,9 @@ app does. Run either without options to see them. For tests without the real net
 debug build, which checks addresses, needs an SDK built with `--sanitize`.
 
 For the app, build the SDK for `visionos` or `visionos-simulator` and configure with
-its folder and with `-DVW_DESK=<address of the server>`, `-DVW_DESK_KEY=<its public
-key>` and `-DVW_NEXUS_KEY=<genesis key of the network>`.
+its folder and with `-DVW_DESK=<address of the server>` and `-DVW_DESK_KEY=<its
+public key>`. The app finds the network by itself and remembers its key. To build the
+key in as an extra lock, add `-DVW_NEXUS_KEY=<network key from the server's log>`.
 
 To put the server on Ubuntu 24.04, build it with `tools/deploy/build_server.sh` and
 run `tools/deploy/install_server.sh` there. Read the part about the identity file in

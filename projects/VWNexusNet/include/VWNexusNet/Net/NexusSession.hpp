@@ -32,6 +32,9 @@ public:
     /// with the reason; try again later, see Backoff.
     const NexusClient& join();
 
+    /// The key that the network is recognised by from now on. Empty before join().
+    [[nodiscard]] const std::string& network_key() const { return memory_.genesis_key; }
+
 private:
     [[nodiscard]] NexusClient find_network();
     void recognise_network();

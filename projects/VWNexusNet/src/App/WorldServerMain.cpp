@@ -30,6 +30,7 @@ void serve(const WorldServerOptions& options) {
     if (!client) {
         return;
     }
+    std::printf("In the network with the key %s\n", session.network_key().c_str());
     auto transport = NexusTransport::listen(client, WorldDoor::kWorldPort,
                                             options.rules.max_connections());
     GroupDesk desk{client, identity,
