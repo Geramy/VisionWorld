@@ -17,6 +17,20 @@ struct LandBooks {
         access.apply(changes.access);
     }
 
+    /// What would take `changes` back after `apply`. The log stays empty.
+    [[nodiscard]] LandChanges undo_of(const LandChanges& changes) const {
+        LandChanges undo;
+        undo.land = {.cities = land.cities().undo_of(changes.land.cities),
+                     .areas = land.areas().undo_of(changes.land.areas)};
+        undo.regions = regions.regions().undo_of(changes.regions);
+        undo.people = {.people = people.people().undo_of(changes.people.people),
+                       .devices = people.devices().undo_of(changes.people.devices),
+                       .friendships = people.friendships().undo_of(changes.people.friendships),
+                       .groups = people.groups().undo_of(changes.people.groups)};
+        undo.access = access.lists().undo_of(changes.access);
+        return undo;
+    }
+
     LandMap land;
     RegionMap regions;
     People people;

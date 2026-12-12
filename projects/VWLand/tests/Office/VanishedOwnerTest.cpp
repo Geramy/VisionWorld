@@ -14,7 +14,7 @@ TEST_F(VanishedOwnerTest, LandStaysFrozenUntilSomeoneClaimsTheCity) {
               std::nullopt);
     ASSERT_EQ(run(kAnn, &AreaCommands::give, anns, Everyone{}, Grant{}), std::nullopt);
 
-    ASSERT_TRUE(office_.operate(kNow, &OperatorCommands::remove, kAnn));
+    ASSERT_TRUE(operate(&OperatorCommands::remove, kAnn));
     EXPECT_FALSE(area(city)->owner);
     EXPECT_FALSE(may(kCat, Action::Build, anns));
     EXPECT_FALSE(may(kBob, Action::Enter, anns));
@@ -33,7 +33,7 @@ TEST_F(VanishedOwnerTest, AGroupThatVanishesAlongLeavesItsLandToo) {
     const auto parcel = split(kAnn, city, TileSet::rectangle({0, 0}, 4, 4));
     const auto club = found_group(kAnn);
     ASSERT_EQ(run(kAnn, &AreaCommands::transfer, parcel, club), std::nullopt);
-    ASSERT_TRUE(office_.operate(kNow, &OperatorCommands::remove, kAnn));
+    ASSERT_TRUE(operate(&OperatorCommands::remove, kAnn));
     EXPECT_FALSE(office_.books().people.exists(club));
     EXPECT_EQ(office_.books().land.areas().size(), 0U) << "nobody owns any of the city";
     EXPECT_EQ(office_.books().access.lists().size(), 0U);
@@ -45,7 +45,7 @@ TEST_F(VanishedOwnerTest, LandOfAGroupPassesToItsNextHead) {
     ASSERT_EQ(run(kAnn, &PeopleCommands::invite, club, kBob), std::nullopt);
     ASSERT_EQ(run(kBob, &PeopleCommands::join, club), std::nullopt);
     ASSERT_EQ(run(kAnn, &AreaCommands::transfer, city, club), std::nullopt);
-    ASSERT_TRUE(office_.operate(kNow, &OperatorCommands::remove, kAnn));
+    ASSERT_TRUE(operate(&OperatorCommands::remove, kAnn));
     EXPECT_TRUE(may(kBob, Action::Manage, city));
 }
 
@@ -54,14 +54,14 @@ TEST_F(VanishedOwnerTest, AllTheirCitiesLeaveTheirStates) {
     const auto two = claim(kBob, {1, 0});
     const auto three = claim(kCat, {2, 0});
     ASSERT_EQ(run(kBob, &AreaCommands::transfer, two, kAnn), std::nullopt);
-    const auto founded = office_.run(kAnn, kNow, &RegionCommands::found, one, "State");
+    const auto founded = ask(kAnn, &RegionCommands::found, one, "State");
     ASSERT_TRUE(founded);
     const auto state = founded->regions.put.front().id;
     ASSERT_EQ(run(kAnn, &RegionCommands::invite, state, std::vector{two, three}), std::nullopt);
     ASSERT_EQ(run(kAnn, &RegionCommands::accept, state, two), std::nullopt);
     ASSERT_EQ(run(kCat, &RegionCommands::accept, state, three), std::nullopt);
 
-    ASSERT_TRUE(office_.operate(kNow, &OperatorCommands::remove, kAnn));
+    ASSERT_TRUE(operate(&OperatorCommands::remove, kAnn));
     const auto* region = office_.books().regions.regions().find(state);
     ASSERT_NE(region, nullptr);
     EXPECT_EQ(region->members, (std::vector{three}));

@@ -38,6 +38,25 @@ public:
         }
     }
 
+    /// What would take `changes` back after `apply`.
+    [[nodiscard]] Changes<Record> undo_of(const Changes<Record>& changes) const {
+        Changes<Record> undo;
+        const auto remember = [&](const Key& key) {
+            if (const auto* record = find(key)) {
+                undo.put.push_back(*record);
+            } else {
+                undo.gone.push_back(key);
+            }
+        };
+        for (const auto& record : changes.put) {
+            remember(record.key());
+        }
+        for (const auto& key : changes.gone) {
+            remember(key);
+        }
+        return undo;
+    }
+
     /// Everything on the shelf, as the changes that would fill an empty one.
     [[nodiscard]] Changes<Record> everything() const {
         Changes<Record> all;

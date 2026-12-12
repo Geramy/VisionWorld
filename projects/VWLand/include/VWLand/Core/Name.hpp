@@ -7,8 +7,7 @@ namespace vw::land {
 
 inline constexpr std::size_t kMaxNameBytes = 64;
 
-[[nodiscard]] inline bool is_name(std::string_view text) {
-    return !text.empty() && text.size() <= kMaxNameBytes;
-}
+/// True for 1 to 64 bytes of well-formed UTF-8 without control characters.
+[[nodiscard]] bool is_name(std::string_view text);
 
 }  // namespace vw::land

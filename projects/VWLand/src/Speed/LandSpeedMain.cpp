@@ -106,6 +106,7 @@ void run() {
     People people;
     for (std::uint64_t i = 1; i <= map.cities().size(); ++i) {
         people.apply({.people = {.put = {{.id = PersonId{i}, .suspended = {}}}, .gone = {}},
+                      .devices = {},
                       .friendships = {},
                       .groups = {}});
     }

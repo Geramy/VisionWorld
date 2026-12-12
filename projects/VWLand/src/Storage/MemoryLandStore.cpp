@@ -9,6 +9,7 @@ std::optional<LandChanges> MemoryLandStore::do_load(std::uint16_t server) const 
     all.land = {.cities = cities_.everything(), .areas = areas_.everything()};
     all.regions = regions_.everything();
     all.people = {.people = people_.everything(),
+                  .devices = devices_.everything(),
                   .friendships = friendships_.everything(),
                   .groups = groups_.everything()};
     all.access = access_.everything();
@@ -17,17 +18,18 @@ std::optional<LandChanges> MemoryLandStore::do_load(std::uint16_t server) const 
     return all;
 }
 
-bool MemoryLandStore::do_commit(const LandChanges& changes) {
+Saving MemoryLandStore::do_save(const LandChanges& changes) {
     cities_.apply(changes.land.cities);
     areas_.apply(changes.land.areas);
     regions_.apply(changes.regions);
     people_.apply(changes.people.people);
+    devices_.apply(changes.people.devices);
     friendships_.apply(changes.people.friendships);
     groups_.apply(changes.people.groups);
     access_.apply(changes.access);
     log_.insert(log_.end(), changes.log.begin(), changes.log.end());
     last_ids_[IdSource::server_of(changes.last_id)] = changes.last_id;
-    return true;
+    return Saving::Saved;
 }
 
 }  // namespace vw::land

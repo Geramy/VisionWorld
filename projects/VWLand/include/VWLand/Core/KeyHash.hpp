@@ -1,12 +1,14 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <type_traits>
 
 namespace vw::land {
 
-/// Hashes ids, and keys that can write themselves as one number with `packed()`.
+/// Hashes ids, the public keys of devices, and keys that can write themselves as one number with `packed()`.
 struct KeyHash {
     template <typename Key>
     [[nodiscard]] std::size_t operator()(const Key& key) const {
@@ -15,6 +17,14 @@ struct KeyHash {
         } else {
             return mixed(key.packed());
         }
+    }
+
+    template <std::size_t kSize>
+        requires(kSize >= sizeof(std::uint64_t))
+    [[nodiscard]] std::size_t operator()(const std::array<std::uint8_t, kSize>& key) const {
+        std::uint64_t start = 0;
+        std::memcpy(&start, key.data(), sizeof(start));
+        return mixed(start);
     }
 
 private:

@@ -33,25 +33,43 @@ Changes<Region> left_regions(const Commands& base, const AreaChanges& land) {
 
 }  // namespace
 
-OperatorCommands::Result OperatorCommands::enrol(PersonId person) const {
-    auto outcome = PeopleRules{base_.books.people}.enrol(person);
+OperatorCommands::Result OperatorCommands::done(Outcome<PeopleChanges> outcome, Deed deed,
+                                                PersonId person) const {
     if (!outcome) {
         return outcome.refusal();
     }
     LandChanges changes;
     changes.people = std::move(*outcome);
-    return base_.logged(std::move(changes), Deed::AccountAdded, person);
+    return base_.logged(std::move(changes), deed, person);
+}
+
+OperatorCommands::Result OperatorCommands::admit(const DeviceKey& device) const {
+    if (base_.books.people.devices().contains(device)) {
+        return Refusal::Taken;
+    }
+    const auto person = base_.ids.take<PersonId>();
+    auto result = enrol(person);
+    result->people.devices.put.push_back({.device = device, .person = person});
+    return result;
+}
+
+OperatorCommands::Result OperatorCommands::link(const DeviceKey& device, PersonId person) const {
+    return done(PeopleRules{base_.books.people}.link(device, person), Deed::DeviceLinked, person);
+}
+
+OperatorCommands::Result OperatorCommands::unlink(const DeviceKey& device) const {
+    const auto person = base_.books.people.person_with(device).value_or(PersonId{});
+    return done(PeopleRules{base_.books.people}.unlink(device), Deed::DeviceUnlinked, person);
+}
+
+OperatorCommands::Result OperatorCommands::enrol(PersonId person) const {
+    return done(PeopleRules{base_.books.people}.enrol(person), Deed::AccountAdded, person);
 }
 
 OperatorCommands::Result OperatorCommands::suspend(PersonId person,
                                                    const std::optional<Term>& term) const {
-    auto outcome = PeopleRules{base_.books.people}.suspend(person, term);
-    if (!outcome) {
-        return outcome.refusal();
-    }
-    LandChanges changes;
-    changes.people = std::move(*outcome);
-    return base_.logged(std::move(changes), Deed::AccountSuspended, person);
+    return done(PeopleRules{base_.books.people}.suspend(person, term), Deed::AccountSuspended,
+                person);
 }
 
 OperatorCommands::Result OperatorCommands::remove(PersonId person) const {

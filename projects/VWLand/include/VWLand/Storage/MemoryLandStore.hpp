@@ -17,12 +17,13 @@ private:
     friend class ILandStore<MemoryLandStore>;
 
     [[nodiscard]] std::optional<LandChanges> do_load(std::uint16_t server) const;
-    [[nodiscard]] bool do_commit(const LandChanges& changes);
+    [[nodiscard]] Saving do_save(const LandChanges& changes);
 
     Shelf<City> cities_;
     Shelf<LandArea> areas_;
     Shelf<Region> regions_;
     Shelf<Person> people_;
+    Shelf<Device> devices_;
     Shelf<Friendship> friendships_;
     Shelf<Group> groups_;
     Shelf<AccessList> access_;

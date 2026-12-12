@@ -7,9 +7,11 @@ add_library(VWLand
     src/Areas/LandMap.cpp
     src/Areas/LandRules.cpp
     src/Areas/PublicAccess.cpp
+    src/Core/Name.cpp
     src/Geometry/GroundBox.cpp
     src/Geometry/TileSet.cpp
     src/Office/AreaCommands.cpp
+    src/Office/LandLedger.cpp
     src/Office/OperatorCommands.cpp
     src/Office/PeopleCommands.cpp
     src/Office/RegionCommands.cpp
@@ -22,7 +24,8 @@ add_library(VWLand
 )
 add_library(VW::Land ALIAS VWLand)
 target_include_directories(VWLand PUBLIC include)
-target_link_libraries(VWLand PUBLIC VW::Shared PRIVATE VW::CompilerOptions)
+find_package(Threads REQUIRED)
+target_link_libraries(VWLand PUBLIC VW::Shared Threads::Threads PRIVATE VW::CompilerOptions)
 
 if(VW_BUILD_TESTS)
     add_executable(VWLandTests
@@ -35,6 +38,7 @@ if(VW_BUILD_TESTS)
         tests/Areas/LandSplittingTest.cpp
         tests/Areas/PublicRoadTest.cpp
         tests/Core/ChangesTest.cpp
+        tests/Core/NameTest.cpp
         tests/Geometry/TileSetTest.cpp
         tests/Office/LandOfficeTest.cpp
         tests/Office/VanishedOwnerTest.cpp
@@ -42,6 +46,7 @@ if(VW_BUILD_TESTS)
         tests/People/PeopleRulesTest.cpp
         tests/Regions/RegionRulesTest.cpp
         tests/Storage/LandStorageTest.cpp
+        tests/Storage/WaitingChangesTest.cpp
     )
     target_link_libraries(VWLandTests PRIVATE VW::Land VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWLandTests)

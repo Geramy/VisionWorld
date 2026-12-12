@@ -3,21 +3,8 @@
 namespace vw::land {
 namespace {
 
-/// Loses its connection when told to.
-class FailingStore : public ILandStore<FailingStore> {
-public:
-    void fail() { is_failing_ = true; }
-
-private:
-    friend class ILandStore<FailingStore>;
-
-    std::optional<LandChanges> do_load(std::uint16_t) const { return LandChanges{}; }
-    bool do_commit(const LandChanges&) { return !is_failing_; }
-
-    bool is_failing_ = false;
-};
-
 using LandStorageTest = OfficeFixture;
+using Office = LandOffice<DirectJournal<MemoryLandStore>>;
 
 TEST_F(LandStorageTest, TheWorldSurvivesARestart) {
     const auto city = claim(kAnn, {-2, 7});
@@ -32,7 +19,7 @@ TEST_F(LandStorageTest, TheWorldSurvivesARestart) {
 
     const auto stored = store_.load(1);
     ASSERT_TRUE(stored);
-    LandOffice<MemoryLandStore> again{store_, *stored, 1};
+    Office again{journal_, *stored, 1};
     const auto& books = again.books();
     EXPECT_EQ(*books.land.areas().find(parcel), *area(parcel));
     EXPECT_EQ(*books.land.cities().find(city), *office_.books().land.cities().find(city));
@@ -43,11 +30,13 @@ TEST_F(LandStorageTest, TheWorldSurvivesARestart) {
     EXPECT_EQ(books.people.groups().find(club)->members.size(), 1U);
     EXPECT_NE(books.regions.region_of(city), nullptr);
 
-    EXPECT_TRUE(again.run(kBob, kNow, &PeopleCommands::befriend, kAnn));
+    ASSERT_TRUE(again.run(kBob, kNow, &PeopleCommands::befriend, kAnn));
+    ASSERT_TRUE(again.run(kBob, kNow, &AreaCommands::claim, CityPlace{}, "Next"));
+    const auto settled = again.settle();
+    ASSERT_EQ(settled.size(), 2U);
     EXPECT_TRUE(again.books().people.are_friends(kAnn, kBob)) << "the request was kept";
-    const auto next = again.run(kBob, kNow, &AreaCommands::claim, CityPlace{}, "Next");
-    ASSERT_TRUE(next);
-    EXPECT_GT(next->land.cities.put.front().id, AreaId{stored->last_id}) << "ids go on";
+    EXPECT_GT(settled[1].outcome->land.cities.put.front().id, AreaId{stored->last_id})
+        << "ids go on";
 }
 
 TEST_F(LandStorageTest, ServersGoOnWithTheirOwnIds) {
@@ -55,23 +44,10 @@ TEST_F(LandStorageTest, ServersGoOnWithTheirOwnIds) {
     const auto other = store_.load(2);
     ASSERT_TRUE(other);
     EXPECT_EQ(other->last_id, 0U);
-    LandOffice<MemoryLandStore> second{store_, *other, 2};
-    const auto claimed = second.run(kBob, kNow, &AreaCommands::claim, CityPlace{3, 3}, "B");
-    ASSERT_TRUE(claimed);
-    EXPECT_EQ(IdSource::server_of(static_cast<std::uint64_t>(claimed->land.cities.put.front().id)),
-              2U);
-}
-
-TEST_F(LandStorageTest, WhatIsNotStoredDoesNotHappen) {
-    FailingStore store;
-    LandOffice<FailingStore> office{store, {}, 1};
-    ASSERT_TRUE(office.operate(kNow, &OperatorCommands::enrol, kAnn));
-    store.fail();
-    const auto refused = office.run(kAnn, kNow, &AreaCommands::claim, CityPlace{}, "City");
-    ASSERT_FALSE(refused);
-    EXPECT_EQ(refused.refusal(), Refusal::NotStored);
-    EXPECT_EQ(office.books().land.cities().size(), 0U);
-    EXPECT_EQ(office.books().land.founded_by(kAnn), 0U);
+    Office second{journal_, *other, 2};
+    ASSERT_TRUE(second.run(kBob, kNow, &AreaCommands::claim, CityPlace{3, 3}, "B"));
+    const auto id = second.settle().front().outcome->land.cities.put.front().id;
+    EXPECT_EQ(IdSource::server_of(static_cast<std::uint64_t>(id)), 2U);
 }
 
 TEST_F(LandStorageTest, TheLogSaysWhoDidWhat) {

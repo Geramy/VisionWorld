@@ -36,6 +36,7 @@ enum class Refusal : std::uint8_t {
     NotInvited,
     NoSuchPerson,
     Suspended,
+    NoSuchDevice,
     NoSuchGroup,
     NoSuchRole,
     /// Only a head of the group may do this, and nobody to another head.
@@ -51,6 +52,10 @@ enum class Refusal : std::uint8_t {
     RunsTheLand,
     /// The group must give its land away first.
     StillOwnsLand,
+    /// Too many changes wait to be stored. Try again later.
+    Busy,
+    /// Another server changed the same land first.
+    Overtaken,
     /// The change could not be kept, so it was not made.
     NotStored,
 };
