@@ -14,16 +14,15 @@ id<MTLTexture> MapPictures::make_picture(id<MTLDevice> device, NSUInteger pixels
     return [device newTextureWithDescriptor:descriptor];
 }
 
-id<MTLRenderPipelineState> MapPictures::make_pipeline(id<MTLDevice> device, NSString* vertex,
+id<MTLRenderPipelineState> MapPictures::make_pipeline(id<MTLLibrary> library, NSString* vertex,
                                                       NSString* fragment) {
-    id<MTLLibrary> library = [device newDefaultLibrary];
     MTLRenderPipelineDescriptor* descriptor = [MTLRenderPipelineDescriptor new];
     descriptor.label = vertex;
     descriptor.vertexFunction = [library newFunctionWithName:vertex];
     descriptor.fragmentFunction = [library newFunctionWithName:fragment];
     descriptor.colorAttachments[0].pixelFormat = kFormat;
     NSError* error = nil;
-    id<MTLRenderPipelineState> pipeline = [device newRenderPipelineStateWithDescriptor:descriptor
+    id<MTLRenderPipelineState> pipeline = [library.device newRenderPipelineStateWithDescriptor:descriptor
                                                                                  error:&error];
     NSCAssert(pipeline != nil, @"Pipeline %@ failed: %@", vertex, error);
     return pipeline;

@@ -23,6 +23,9 @@ public:
     /// Empty until all are there, and for ever when there are none.
     [[nodiscard]] const std::vector<PersonModel>& models() const;
 
+    /// True as soon as models() will not change any more.
+    [[nodiscard]] bool has_finished() const { return shared_->is_ready; }
+
     /// See Cast. `models()` must not be empty.
     [[nodiscard]] const PersonModel& model_of(PlayerId player) const;
     [[nodiscard]] Outfit outfit_of(PlayerId player) const { return shared_->cast.outfit(player); }

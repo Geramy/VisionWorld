@@ -11,7 +11,7 @@ public:
 
     [[nodiscard]] static id<MTLTexture> make_picture(id<MTLDevice> device, NSUInteger pixels,
                                                      bool has_smaller_copies);
-    [[nodiscard]] static id<MTLRenderPipelineState> make_pipeline(id<MTLDevice> device,
+    [[nodiscard]] static id<MTLRenderPipelineState> make_pipeline(id<MTLLibrary> library,
                                                                   NSString* vertex,
                                                                   NSString* fragment);
 

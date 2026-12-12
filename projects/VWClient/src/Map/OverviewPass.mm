@@ -17,9 +17,9 @@ constexpr float kCalmMetres = 5'000.0F;
 
 }  // namespace
 
-OverviewPass::OverviewPass(id<MTLDevice> device)
-    : device_(device),
-      pipeline_(MapPictures::make_pipeline(device, @"map_tile_vertex", @"map_tile_fragment")) {}
+OverviewPass::OverviewPass(id<MTLLibrary> library)
+    : device_(library.device),
+      pipeline_(MapPictures::make_pipeline(library, @"map_tile_vertex", @"map_tile_fragment")) {}
 
 void OverviewPass::load(const LandSurvey::Tiles& tiles) {
     std::erase_if(loaded_, [&](const auto& entry) { return !tiles.contains(entry.first); });

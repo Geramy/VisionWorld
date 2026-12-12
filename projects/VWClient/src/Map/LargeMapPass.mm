@@ -17,7 +17,7 @@ constexpr MapMarks::Settings kMarks{
 }  // namespace
 
 LargeMapPass::LargeMapPass(const PipelineFactory& factory, id<MTLDevice> device)
-    : device_(device), drawing_(factory, DepthUse::TestAndWrite), overview_(device), marks_(kMarks) {}
+    : device_(device), drawing_(factory, DepthUse::TestAndWrite), overview_(factory.library()), marks_(kMarks) {}
 
 void LargeMapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
                            const TerrainPass& built_in, const MapSheetPass& near_land) {

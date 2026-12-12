@@ -13,7 +13,7 @@ namespace vw::client {
 /// around the player, so the map shows the land they stand on.
 class MapSheetPass {
 public:
-    explicit MapSheetPass(id<MTLDevice> device);
+    explicit MapSheetPass(id<MTLLibrary> library);
 
     /// `built_in` is drawn while there is no land from the server.
     void draw(id<MTLCommandBuffer> commands, const MapMoment& moment,

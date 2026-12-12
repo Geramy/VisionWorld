@@ -2,18 +2,19 @@ enable_language(OBJCXX)
 
 # Draws the app's world on a Mac, without a headset, to measure what it costs.
 set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
-set(shaders Avatar CloudNoise EdgeShade GroundNoise People Sky Terrain Water)
+set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/GroundNoise Render/Name Render/People
+    Render/Sky Render/Terrain Render/Water Hud/HoldRing Hud/Sign Map/Map Map/MapLand)
 
 set(library "${CMAKE_CURRENT_BINARY_DIR}/world.metallib")
 set(objects)
-foreach(shader IN LISTS shaders ITEMS ../Performance/Yardstick)
+foreach(shader IN LISTS shaders)
     get_filename_component(name "${shader}" NAME)
     set(object "${CMAKE_CURRENT_BINARY_DIR}/${name}.air")
     add_custom_command(OUTPUT "${object}"
         COMMAND xcrun -sdk macosx metal -O2 -ffast-math -I "${client}/include"
                 -MMD -MF "${object}.d" -MT "${object}"
-                -c "${client}/src/Render/${shader}.metal" -o "${object}"
-        DEPENDS "${client}/src/Render/${shader}.metal"
+                -c "${client}/src/${shader}.metal" -o "${object}"
+        DEPENDS "${client}/src/${shader}.metal"
         DEPFILE "${object}.d"
         VERBATIM)
     list(APPEND objects "${object}")
@@ -24,18 +25,33 @@ add_custom_command(OUTPUT "${library}"
     VERBATIM)
 add_custom_target(VWFrameTimesShaders DEPENDS "${library}")
 
-add_executable(vw_frame_times src/main.mm src/Debug/StartupLog.mm src/Race/ShaderRace.mm
+add_executable(vw_frame_times src/main.mm src/Check/SkyCheck.mm
+    src/Debug/StartupLog.mm src/Race/ShaderRace.mm
     "${client}/src/Avatar/FigureMesh.cpp"
     "${client}/src/Avatar/FigureShape.cpp"
     "${client}/src/Comfort/ComfortSettings.mm"
+    "${client}/src/Hud/HoldRingPass.mm"
+    "${client}/src/Hud/PlayerHud.mm"
+    "${client}/src/Hud/SignPass.mm"
+    "${client}/src/Map/LargeMapPass.mm"
+    "${client}/src/Map/MapDiscPass.mm"
+    "${client}/src/Map/MapPass.mm"
+    "${client}/src/Map/MapPictures.mm"
+    "${client}/src/Map/MapSettings.mm"
+    "${client}/src/Map/MapSheetPass.mm"
+    "${client}/src/Map/OverviewPass.mm"
+    "${client}/src/Names/NameInk.mm"
+    "${client}/src/Performance/EyeTargets.mm"
+    "${client}/src/Performance/RouteHud.mm"
     "${client}/src/Performance/RoutePicture.mm"
     "${client}/src/Performance/RouteTimer.mm"
-    "${client}/src/Performance/Yardstick.mm"
+    "${client}/src/Performance/RouteView.mm"
     "${client}/src/Render/AvatarPass.mm"
     "${client}/src/Render/CloudPictures.mm"
     "${client}/src/Render/EdgeShadePass.mm"
     "${client}/src/Render/GroundNoise.mm"
     "${client}/src/Render/GroundTextures.mm"
+    "${client}/src/Render/NamePass.mm"
     "${client}/src/Render/PeoplePass.mm"
     "${client}/src/Render/PeopleShelf.mm"
     "${client}/src/Render/PeopleSunlight.mm"
@@ -52,7 +68,20 @@ add_dependencies(vw_frame_times VWFrameTimesShaders)
 target_include_directories(vw_frame_times PRIVATE include "${client}/include")
 target_compile_options(vw_frame_times PRIVATE -fobjc-arc)
 target_compile_definitions(vw_frame_times PRIVATE
-    VW_SHADERS="${library}" VW_GROUND="${client}/resources/textures")
+    VW_SHADERS="${library}"
+    VW_GROUND="${client}/resources/textures")
 target_link_libraries(vw_frame_times PRIVATE VW::ClientCore VW::CompilerOptions
-    "-framework CompositorServices" "-framework CoreGraphics" "-framework Foundation"
-    "-framework ImageIO" "-framework Metal" "-framework MetalKit" "-framework UniformTypeIdentifiers")
+    "-framework CompositorServices" "-framework CoreGraphics" "-framework CoreText" "-framework Foundation"
+    "-framework ImageIO" "-framework Metal" "-framework MetalKit" "-framework QuartzCore"
+    "-framework UniformTypeIdentifiers")
+
+# Where the app looks for its people; see VW_PEOPLE_DIR. Without them it draws simple figures.
+if(VW_PEOPLE_DIR)
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/people")
+    file(GLOB people RELATIVE "${VW_PEOPLE_DIR}" CONFIGURE_DEPENDS "${VW_PEOPLE_DIR}/*.vwperson" "${VW_PEOPLE_DIR}/*.ktx")
+    foreach(file IN LISTS people)
+        file(CREATE_LINK "${VW_PEOPLE_DIR}/${file}" "${CMAKE_CURRENT_BINARY_DIR}/people/${file}" SYMBOLIC)
+    endforeach()
+endif()
+
+add_test(NAME Drawing.SkyBesidePeople COMMAND vw_frame_times -CheckSky YES)

@@ -59,7 +59,7 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
       water_(pipelines_),
       names_(pipelines_, device),
       edge_shade_(pipelines_),
-      map_(pipelines_, device),
+      map_(pipelines_),
       large_map_(pipelines_, device),
       sign_(pipelines_, device,
             {.name = "trouble", .point = HudPoint::BottomCenter, .always_shown = true}, sign),

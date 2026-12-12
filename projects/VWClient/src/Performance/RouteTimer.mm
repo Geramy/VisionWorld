@@ -2,6 +2,8 @@
 
 #include <VWClientCore/Timing/FrameTally.hpp>
 
+#import <QuartzCore/QuartzCore.h>
+
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -27,12 +29,15 @@ constexpr std::array kChoices{
     Choice{"no clouds", kAll.without(FramePart::Clouds)},
     Choice{"no water", kAll.without(FramePart::Water)},
     Choice{"no dark edges", kAll.without(FramePart::DarkEdges)},
+    Choice{"no names", kAll.without(FramePart::Names)},
+    Choice{"no hud", kAll.without(FramePart::Hud)},
 };
 
-std::string line(const std::string& stop, const std::string& choice, const std::vector<double>& times) {
+std::string line(const std::string& stop, const std::string& choice, const RouteTimer::Times& times) {
     std::array<char, 96> text{};
-    std::snprintf(text.data(), text.size(), "%-10s %-14s %7.3f %7.3f\n", stop.c_str(), choice.c_str(),
-                  FrameTally::percentile(times, 0.0), FrameTally::percentile(times, 0.5));
+    std::snprintf(text.data(), text.size(), "%-10s %-14s %7.3f %7.3f %7.3f %7.3f\n", stop.c_str(), choice.c_str(),
+                  FrameTally::percentile(times.gpu, 0.0), FrameTally::percentile(times.gpu, 0.5),
+                  FrameTally::percentile(times.cpu, 0.0), FrameTally::percentile(times.cpu, 0.5));
     return text.data();
 }
 
@@ -41,24 +46,22 @@ std::string line(const std::string& stop, const std::string& choice, const std::
 RouteTimer::RouteTimer(id<MTLDevice> device, id<MTLLibrary> library, NSURL* resources,
                        RoutePicture::Size size)
     : queue_([device newCommandQueue]),
-      picture_(device, library, resources, size),
-      yardstick_(device, library) {}
+      picture_(device, library, resources, size) {}
 
 std::string RouteTimer::run(Effort effort) {
-    std::map<std::pair<std::size_t, std::size_t>, std::vector<double>> times;
-    std::vector<double> yardstick;
+    constexpr double kFrameSeconds = 1.0 / 90.0;
+    double shown_at = 0.0;
+    std::map<std::pair<std::size_t, std::size_t>, Times> times;
     for (int turn = 0; turn < effort.turns; ++turn) {
         for (std::size_t stop = 0; stop < kRoute.size(); ++stop) {
-            measure(effort.pictures, yardstick,
-                    [&](id<MTLCommandBuffer> commands) { yardstick_.encode(commands); });
             for (std::size_t choice = 0; choice < kChoices.size(); ++choice) {
                 measure(effort.pictures, times[{stop, choice}], [&](id<MTLCommandBuffer> commands) {
-                    picture_.encode(commands, kRoute[stop], kChoices[choice].parts);
+                    picture_.encode(commands, kRoute[stop], kChoices[choice].parts, shown_at += kFrameSeconds);
                 });
             }
         }
     }
-    auto table = line("-", "yardstick", yardstick);
+    std::string table = "view       drawn           graphics chip   processor\n";
     for (const auto& [place, values] : times) {
         std::string stop{kRoute[place.first].name};
         std::string choice{kChoices[place.second].name};
@@ -70,21 +73,23 @@ std::string RouteTimer::run(Effort effort) {
 }
 
 template <typename Encode>
-void RouteTimer::measure(int pictures, std::vector<double>& times, const Encode& encode) const {
+void RouteTimer::measure(int pictures, Times& times, const Encode& encode) const {
     // Long enough for the chip to reach its full speed and for the gaps between not to count.
     constexpr int kPerBuffer = 4;
     NSMutableArray<id<MTLCommandBuffer>>* sent = [NSMutableArray array];
     for (int i = 0; i < pictures; i += kPerBuffer) {
         id<MTLCommandBuffer> commands = [queue_ commandBuffer];
+        const auto started_at = CACurrentMediaTime();
         for (int k = 0; k < kPerBuffer; ++k) {
             encode(commands);
         }
+        times.cpu.push_back((CACurrentMediaTime() - started_at) * 1000.0 / kPerBuffer);
         [commands commit];
         [sent addObject:commands];
     }
     for (id<MTLCommandBuffer> commands in sent) {
         [commands waitUntilCompleted];
-        times.push_back((commands.GPUEndTime - commands.GPUStartTime) * 1000.0 / kPerBuffer);
+        times.gpu.push_back((commands.GPUEndTime - commands.GPUStartTime) * 1000.0 / kPerBuffer);
     }
 }
 

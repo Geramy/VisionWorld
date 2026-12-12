@@ -1,5 +1,7 @@
 #pragma once
 
+#include <VWClient/Performance/EyeTargets.hpp>
+#include <VWClient/Performance/RouteHud.hpp>
 #include <VWClient/Performance/RouteStop.hpp>
 #include <VWClient/Render/AvatarPass.hpp>
 #include <VWClient/Render/CloudPictures.hpp>
@@ -7,41 +9,39 @@
 #include <VWClient/Render/FrameParts.hpp>
 #include <VWClient/Render/GroundNoise.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
+#include <VWClient/Render/NamePass.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/SkyPass.hpp>
 #include <VWClient/Render/TerrainPass.hpp>
 #include <VWClient/Render/WaterPass.hpp>
 
-#include <cstdint>
 #include <vector>
 
 namespace vw::client {
 
 /// Draws a stop of the route for two eyes, as WorldRenderer does, but to memory. It needs
-/// no headset. The map and messages are not in it.
+/// no headset.
 class RoutePicture {
 public:
-    struct Size {
-        NSUInteger width;
-        NSUInteger height;
-    };
+    using Size = EyeTargets::Size;
 
     /// `resources` is the folder that holds the pictures of the ground.
     RoutePicture(id<MTLDevice> device, id<MTLLibrary> library, NSURL* resources, Size size);
 
-    void encode(id<MTLCommandBuffer> commands, const RouteStop& stop, FrameParts parts);
+    /// `shown_at` is in seconds and only moves the people. Pictures with the same time are
+    /// the same.
+    void encode(id<MTLCommandBuffer> commands, const RouteStop& stop, FrameParts parts,
+                double shown_at = 0.0);
 
-    /// What the left eye saw last: blue, green, red and alpha of every pixel.
-    [[nodiscard]] std::vector<std::uint8_t> read(id<MTLCommandQueue> queue) const;
-    /// The same as an image file.
-    void save(id<MTLCommandQueue> queue, NSURL* file) const;
+    [[nodiscard]] const EyeTargets& targets() const { return targets_; }
 
 private:
-    [[nodiscard]] MTLRenderPassDescriptor* make_pass() const;
-    [[nodiscard]] VWSceneUniforms make_uniforms(const RouteStop& stop, FrameParts parts) const;
+    /// They are read on another thread, and simple figures stand in for them until then.
+    void wait_for_people() const;
     [[nodiscard]] static std::vector<AvatarPose> people_at(const RouteStop& stop);
 
     Size size_;
+    EyeTargets targets_;
     PipelineFactory pipelines_;
     GroundTextures ground_textures_;
     GroundTextures even_ground_;
@@ -51,9 +51,9 @@ private:
     AvatarPass avatars_;
     SkyPass sky_;
     WaterPass water_;
+    NamePass names_;
     EdgeShadePass edge_shade_;
-    id<MTLTexture> color_;
-    id<MTLTexture> depth_;
+    RouteHud hud_;
 };
 
 }  // namespace vw::client

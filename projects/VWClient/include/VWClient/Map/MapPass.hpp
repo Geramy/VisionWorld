@@ -17,7 +17,7 @@ namespace vw::client {
 /// MapLook has its sizes, MapSettings what the player chose.
 class MapPass {
 public:
-    MapPass(const PipelineFactory& factory, id<MTLDevice> device);
+    explicit MapPass(const PipelineFactory& factory);
 
     /// Call before the frame's render pass begins. The land is drawn anew only when
     /// MapSheet asks for it.

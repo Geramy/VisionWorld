@@ -40,6 +40,9 @@ public:
                  const WorldGround& ground, const Moment& moment);
     void encode(id<MTLRenderCommandEncoder> encoder) const;
 
+    /// True when it is decided whether people or simple figures are drawn.
+    [[nodiscard]] bool has_looked_for_people() const { return people_.has_looked(); }
+
     /// Everyone there since the last prepare(), nearest first.
     [[nodiscard]] std::span<const PlacedAvatar> placed() const { return placed_; }
 

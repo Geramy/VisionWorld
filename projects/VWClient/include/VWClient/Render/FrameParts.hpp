@@ -5,7 +5,7 @@
 namespace vw::client {
 
 /// The parts of a frame that can be left out, to see what each of them costs.
-enum class FramePart : std::uint8_t {
+enum class FramePart : std::uint16_t {
     Land,
     /// The pictures on the land. Without them it is drawn with one even colour.
     GroundPictures,
@@ -15,6 +15,7 @@ enum class FramePart : std::uint8_t {
     Clouds,
     Water,
     DarkEdges,
+    Names,
     /// The map, messages and everything else that is fixed in the view.
     Hud,
 };
@@ -22,25 +23,25 @@ enum class FramePart : std::uint8_t {
 /// A choice of them.
 class FrameParts {
 public:
-    static constexpr FrameParts all() { return FrameParts{0xFF}; }
+    static constexpr FrameParts all() { return FrameParts{0xFFFF}; }
     static constexpr FrameParts none() { return FrameParts{0}; }
     static constexpr FrameParts only(FramePart part) { return FrameParts{bit(part)}; }
 
     [[nodiscard]] constexpr FrameParts with(FramePart part) const {
-        return FrameParts{static_cast<std::uint8_t>(bits_ | bit(part))};
+        return FrameParts{static_cast<std::uint16_t>(bits_ | bit(part))};
     }
     [[nodiscard]] constexpr FrameParts without(FramePart part) const {
-        return FrameParts{static_cast<std::uint8_t>(bits_ & ~bit(part))};
+        return FrameParts{static_cast<std::uint16_t>(bits_ & ~bit(part))};
     }
     [[nodiscard]] constexpr bool has(FramePart part) const { return (bits_ & bit(part)) != 0; }
 
 private:
-    explicit constexpr FrameParts(std::uint8_t bits) : bits_(bits) {}
-    static constexpr std::uint8_t bit(FramePart part) {
-        return static_cast<std::uint8_t>(1U << static_cast<std::uint8_t>(part));
+    explicit constexpr FrameParts(std::uint16_t bits) : bits_(bits) {}
+    static constexpr std::uint16_t bit(FramePart part) {
+        return static_cast<std::uint16_t>(1U << static_cast<std::uint16_t>(part));
     }
 
-    std::uint8_t bits_;
+    std::uint16_t bits_;
 };
 
 }  // namespace vw::client

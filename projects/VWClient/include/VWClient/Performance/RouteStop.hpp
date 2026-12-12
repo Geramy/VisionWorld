@@ -20,6 +20,11 @@ struct RouteStop {
     std::size_t people;
     /// Walking darkens the edges of the view.
     bool is_walking;
+    /// Names above the people, the small map, a sign and the ring of a long pinch.
+    bool has_hud = false;
+    bool has_large_map = false;
+    /// 1 hides the world, as in the middle of a journey.
+    float darkness = 0.0F;
 };
 
 inline constexpr std::array kRoute{
@@ -30,6 +35,12 @@ inline constexpr std::array kRoute{
     RouteStop{"sky", 0, 0, 0, 25, 0, false},
     RouteStop{"feet", 0, 0, 20, -45, 0, true},
     RouteStop{"rock", -65, -253, 0, 0, 0, true},
+    RouteStop{"full view", 0, 0, 0, -8, 256, true},
+    RouteStop{.name = "hud", .x = 0, .z = 0, .yaw = 180, .pitch = -8, .people = 100, .is_walking = true, .has_hud = true},
+    RouteStop{.name = "large map", .x = 0, .z = 0, .yaw = 180, .pitch = -8, .people = 20, .is_walking = true,
+              .has_hud = true, .has_large_map = true},
+    RouteStop{.name = "journey", .x = 0, .z = 0, .yaw = 180, .pitch = -8, .people = 20, .is_walking = true,
+              .darkness = 1.0F},
 };
 
 }  // namespace vw::client

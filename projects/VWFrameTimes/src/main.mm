@@ -1,4 +1,5 @@
 #include <VWClient/Performance/RouteTimer.hpp>
+#include <VWFrameTimes/Check/SkyCheck.hpp>
 #include <VWFrameTimes/Race/ShaderRace.hpp>
 
 #include <cstdio>
@@ -27,10 +28,13 @@ id<MTLLibrary> load(id<MTLDevice> device, NSString* file) {
     return library;
 }
 
-/// "land" draws only that. Anything else draws the whole picture.
+/// "land" and "people" draw only those. Anything else draws the whole picture.
 FrameParts parts_to_race(NSString* name) {
     if ([name isEqualToString:@"land"]) {
         return FrameParts::only(FramePart::Land);
+    }
+    if ([name isEqualToString:@"people"]) {
+        return FrameParts::only(FramePart::People);
     }
     return FrameParts::all();
 }
@@ -46,11 +50,16 @@ std::string race(id<MTLDevice> device, id<MTLLibrary> now, NSString* others) {
 
 void save_pictures(RouteTimer& timer, NSString* folder) {
     for (const auto& stop : kRoute) {
-        id<MTLCommandBuffer> commands = [timer.queue() commandBuffer];
-        timer.picture().encode(commands, stop, FrameParts::all());
-        [commands commit];
+        // Names and signs take a moment to appear.
+        constexpr int kPictures = 60;
+        for (int i = 0; i < kPictures; ++i) {
+            id<MTLCommandBuffer> commands = [timer.queue() commandBuffer];
+            timer.picture().encode(commands, stop, FrameParts::all());
+            [commands commit];
+            [commands waitUntilCompleted];
+        }
         NSString* name = [NSString stringWithFormat:@"%s.png", stop.name];
-        timer.picture().save(timer.queue(), [[NSURL fileURLWithPath:folder]
+        timer.picture().targets().save(timer.queue(), [[NSURL fileURLWithPath:folder]
                                                 URLByAppendingPathComponent:name]);
     }
 }
@@ -58,7 +67,8 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 }  // namespace
 
 /// vw_frame_times [-Turns 5] [-Shaders world.metallib] [-Pictures folder]
-/// vw_frame_times -Against one.metallib,two.metallib [-Parts land]
+/// vw_frame_times -Against one.metallib,two.metallib [-Parts land|people]
+/// vw_frame_times -CheckSky YES
 int main() {
     @autoreleasepool {
         id<MTLDevice> device = MTLCreateSystemDefaultDevice();
@@ -66,6 +76,10 @@ int main() {
         if (NSString* others = option(@"Against", nil)) {
             std::printf("%s", race(device, library, others).c_str());
             return EXIT_SUCCESS;
+        }
+        if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckSky"]) {
+            vw::frame_times::SkyCheck sky{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
+            return sky.run() ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         RouteTimer timer{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
         if (NSString* folder = option(@"Pictures", nil)) {

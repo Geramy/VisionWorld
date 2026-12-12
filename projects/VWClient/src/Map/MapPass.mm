@@ -23,9 +23,9 @@ simd_float2 vector(const MapLens::Place& place) {
 
 }  // namespace
 
-MapPass::MapPass(const PipelineFactory& factory, id<MTLDevice> device)
+MapPass::MapPass(const PipelineFactory& factory)
     : drawing_(factory, DepthUse::CoverAll),
-      land_(device),
+      land_(factory.library()),
       folded_(MapSettings::is_folded() ? 1.0F : 0.0F) {
     disc_.self_up = {0, 1};
 }

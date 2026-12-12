@@ -25,6 +25,9 @@ public:
     /// False until the people have been read from the app, and for ever when it has none.
     [[nodiscard]] bool is_ready() const { return !shelf_.models().empty(); }
 
+    /// True when is_ready() will not change any more.
+    [[nodiscard]] bool has_looked() const { return shelf_.has_finished(); }
+
     /// Moves everybody on to the moment `shown_at`, in seconds. `people` are the nearest
     /// first, `eye` is the player's, and `bounds` is what both eyes see.
     template <typename Ground>

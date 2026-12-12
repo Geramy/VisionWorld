@@ -13,7 +13,7 @@ namespace vw::client {
 /// Draws the overview of far land from above, every tile as one square.
 class OverviewPass {
 public:
-    explicit OverviewPass(id<MTLDevice> device);
+    explicit OverviewPass(id<MTLLibrary> library);
 
     /// Puts new tiles into the memory of the graphics chip and lets go of old ones.
     void load(const LandSurvey::Tiles& tiles);

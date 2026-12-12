@@ -30,14 +30,14 @@ std::vector<std::uint32_t> triangles_without_skirts() {
 
 }  // namespace
 
-MapSheetPass::MapSheetPass(id<MTLDevice> device)
+MapSheetPass::MapSheetPass(id<MTLLibrary> library)
     : land_pipeline_(
-          MapPictures::make_pipeline(device, @"map_land_vertex", @"map_land_fragment")),
+          MapPictures::make_pipeline(library, @"map_land_vertex", @"map_land_fragment")),
       built_in_pipeline_(
-          MapPictures::make_pipeline(device, @"map_built_in_vertex", @"map_land_fragment")),
-      picture_(MapPictures::make_picture(device, MapSheet::kPixelsPerSide, true)) {
+          MapPictures::make_pipeline(library, @"map_built_in_vertex", @"map_land_fragment")),
+      picture_(MapPictures::make_picture(library.device, MapSheet::kPixelsPerSide, true)) {
     const auto triangles = triangles_without_skirts();
-    triangles_ = upload(device, triangles);
+    triangles_ = upload(library.device, triangles);
     index_count_ = triangles.size();
 }
 

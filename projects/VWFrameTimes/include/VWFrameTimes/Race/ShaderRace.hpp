@@ -35,8 +35,8 @@ private:
     /// Milliseconds for one picture.
     [[nodiscard]] double time(const Runner& runner, const client::RouteStop& stop,
                               client::FrameParts parts) const;
-    /// The largest difference of any pixel, from 0 to 255.
-    [[nodiscard]] int difference(const Runner& runner, const client::RouteStop& stop) const;
+    /// The largest difference of any pixel from the version of now, from 0 to 255, for each.
+    [[nodiscard]] std::vector<int> differences(const client::RouteStop& stop) const;
 
     id<MTLCommandQueue> queue_;
     std::vector<Runner> runners_;
