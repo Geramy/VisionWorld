@@ -8,6 +8,7 @@ struct EntranceHome: View {
 
     @Environment(\.openImmersiveSpace) private var openImmersiveSpace
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("DisplayName") private var displayName = ""
 
     private var shouldEnter: Bool { entrance.entersByItself && scenePhase == .active && isInUse }
 
@@ -21,6 +22,13 @@ struct EntranceHome: View {
                     Text(entrance.problem ?? "Step into a world that you share with everyone else.")
                         .foregroundStyle(.secondary)
                 }
+                TextField("Your name, which others see", text: $displayName)
+                    .textFieldStyle(.roundedBorder)
+                    .textContentType(.nickname)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .frame(maxWidth: 360)
+                    .disabled(entrance.stage != .outside)
                 Button {
                     Task { await entrance.enter(openImmersiveSpace) }
                 } label: {
