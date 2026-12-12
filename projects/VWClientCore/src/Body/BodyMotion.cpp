@@ -77,7 +77,10 @@ void BodyMotion::move(const Moment& moment) {
     // Nobody changes from running to standing within a single step.
     const auto time = speed > pace_ ? kFasterSeconds : kSlowerSeconds;
     pace_ = was_put ? speed : std::lerp(pace_, speed, share_of_way(seconds, time));
-    gait_ = Gait::at(pace_);
+    const auto along = length(velocity_);
+    const auto ahead = along > 0.0F ? dot(velocity_, about_y(place.turn()).turn({0.0F, 0.0F, 1.0F})) / along : 1.0F;
+    ahead_ = std::lerp(ahead_, ahead, share_of_way(seconds, kSlowerSeconds));
+    gait_ = Gait::at(pace_, ahead_);
 
     const bool is_up = moment.metres_up > kOffGround * place.scale;
     in_air_ += ((is_up ? 1.0F : 0.0F) - in_air_) * share_of_way(seconds, is_up ? 0.06F : 0.04F);

@@ -20,11 +20,14 @@ public:
         step(0.0F, 0.0F);
     }
 
-    /// Goes on for one frame, forwards at `speed` and turning at `turn` radians a second.
+    /// From now on they do not go where they look, but this many radians to the left of it.
+    void go_towards(float direction) { direction_ = direction; }
+
+    /// Goes on for one frame, at `speed` and turning at `turn` radians a second.
     void step(float speed, float turn = 0.0F, float metres_up = 0.0F) {
         place_.yaw += turn * kFrameSeconds;
-        place_.feet.x -= std::sin(place_.yaw) * speed * kFrameSeconds;
-        place_.feet.z -= std::cos(place_.yaw) * speed * kFrameSeconds;
+        place_.feet.x -= std::sin(place_.yaw + direction_) * speed * kFrameSeconds;
+        place_.feet.z -= std::cos(place_.yaw + direction_) * speed * kFrameSeconds;
         place_.feet.y = ground_.at(place_.feet.x, place_.feet.z).height + metres_up;
         motion_.advance({.place = place_, .metres_up = metres_up, .somebody = {}, .seconds = kFrameSeconds},
                         ground_);
@@ -55,6 +58,7 @@ public:
 private:
     PlaneGround ground_;
     BodyPlace place_;
+    float direction_ = 0.0F;
     BodyMotion motion_;
 };
 

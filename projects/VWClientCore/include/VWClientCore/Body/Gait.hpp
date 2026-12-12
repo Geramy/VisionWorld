@@ -7,7 +7,8 @@ struct Gait {
     /// Slower than this, people stand and only shift their feet.
     static constexpr float kStandingSpeed = 0.12F;
 
-    static Gait at(float metres_per_second);
+    /// `ahead` is 1 for someone who goes where they look, and -1 for someone who goes backwards.
+    static Gait at(float metres_per_second, float ahead = 1.0F);
 
     /// From 0, standing, to 1.
     float effort;

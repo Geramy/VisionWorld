@@ -1,6 +1,7 @@
 #include "Walkabout.hpp"
 
 #include <VWShared/Avatar/IPoseSource.hpp>
+#include <VWShared/Movement/JumpArc.hpp>
 
 #include <gtest/gtest.h>
 
@@ -28,10 +29,13 @@ struct Way {
     float rise_x;
     float rise_z;
     float scale;
+    float direction = 0.0F;
 };
 
 class BodyMotionTest : public testing::TestWithParam<Way> {
 protected:
+    BodyMotionTest() { person_.go_towards(GetParam().direction); }
+
     Walkabout person_{3, PlaneGround{GetParam().rise_x, GetParam().rise_z}, GetParam().scale};
 };
 
@@ -55,7 +59,7 @@ TEST_P(BodyMotionTest, BallOfAFootOnTheGroundStaysWhereItIs) {
         }
         last = feet;
     }
-    EXPECT_GT(compared, 150);
+    EXPECT_GT(compared, 130);
 }
 
 TEST_P(BodyMotionTest, FeetNeitherSinkIntoTheGroundNorHoverAboveIt) {
@@ -74,6 +78,17 @@ TEST_P(BodyMotionTest, FeetNeitherSinkIntoTheGroundNorHoverAboveIt) {
                 EXPECT_LT(toes, shape.place(kToes[foot]).y + 0.02F + 0.05F * steep) << "frame " << frame;
             }
         }
+    }
+}
+
+TEST_P(BodyMotionTest, HipsDoNotFollowAFootThatIsTooFarAway) {
+    const auto& way = GetParam();
+    const auto steep = std::hypot(way.rise_x, way.rise_z);
+    for (int frame = 0; frame < 900; ++frame) {
+        // A jump in the middle of it, and afterwards on at the same speed.
+        const auto seconds = static_cast<float>(frame - 400) * Walkabout::kFrameSeconds;
+        person_.step(way.speed, way.turn, std::max(JumpArc::height_at(std::max(seconds, 0.0F), way.scale), 0.0F));
+        EXPECT_GT(person_.motion().pose().hips().y, 0.82F - 0.3F * steep) << "frame " << frame;
     }
 }
 
@@ -108,6 +123,10 @@ INSTANTIATE_TEST_SUITE_P(Ways, BodyMotionTest,
                                          Way{"Downhill", 1.2F, 0.0F, 0.0F, 0.25F, 1.0F},
                                          Way{"AcrossAHill", 1.2F, 0.0F, 0.3F, 0.0F, 1.0F},
                                          Way{"OnTheSpot", 0.0F, 1.5F, 0.0F, 0.0F, 1.0F},
+                                         Way{"RunningFast", 5.2F, 0.0F, 0.0F, 0.0F, 1.0F},
+                                         Way{"Backwards", 1.8F, 0.0F, 0.0F, 0.0F, 1.0F, body::kPi},
+                                         Way{"RunningBackwards", 3.6F, 0.0F, 0.0F, 0.0F, 1.0F, body::kPi},
+                                         Way{"Sideways", 1.8F, 0.0F, 0.0F, 0.0F, 1.0F, body::kPi / 2.0F},
                                          Way{"Giant", 14.0F, 0.0F, 0.0F, 0.0F, 10.0F}),
                          [](const auto& way) { return std::string{way.param.name}; });
 

@@ -63,6 +63,8 @@ private:
     avatar::Vector3 velocity_;
     float speed_ = 0.0F;
     float pace_ = 0.0F;
+    /// See Gait::at().
+    float ahead_ = 1.0F;
     /// From 0, on the ground, to 1.
     float in_air_ = 0.0F;
     float hips_up_ = 0.0F;

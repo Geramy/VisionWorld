@@ -24,7 +24,7 @@ constexpr float kSmallRoll = 0.4F;
 /// A foot that is still down this much of two steps too long has come down early instead.
 constexpr float kLateShare = 0.3F;
 /// Two steps take at least and at most this long, also while someone starts or stops.
-constexpr float kShortestSeconds = 0.55F;
+constexpr float kShortestSeconds = 0.4F;
 constexpr float kLongestSeconds = 1.7F;
 /// A foot that is late comes down in this time.
 constexpr float kLateSeconds = 0.15F;

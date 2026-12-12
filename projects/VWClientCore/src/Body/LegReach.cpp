@@ -11,6 +11,8 @@ namespace {
 constexpr float kHeelMetres = 0.05F;
 /// A leg never gets quite straight, as the knee would snap.
 constexpr float kStraightest = 0.996F;
+/// The hips come down no further than this for a foot that is far away. It leaves the ground.
+constexpr float kLowestHip = 0.83F;
 
 /// The turn that takes one pair of directions at a right angle to another.
 Rotation turn_frame(const Vector3& along, const Vector3& side, const Vector3& new_along,
@@ -54,7 +56,7 @@ float LegReach::highest_hip(const Goal& goal, const Vector3& hip) const {
     const auto reach = (upper_length_ + lower_length_) * kStraightest;
     const auto x = goal.ankle.x - hip.x;
     const auto z = goal.ankle.z - hip.z;
-    return goal.ankle.y + std::sqrt(std::max(reach * reach - x * x - z * z, 0.04F));
+    return goal.ankle.y + std::max(std::sqrt(std::max(reach * reach - x * x - z * z, 0.0F)), kLowestHip * reach);
 }
 
 LegReach::Bend LegReach::bend(const Vector3& hip, const Vector3& ankle, const Vector3& forward) const {
