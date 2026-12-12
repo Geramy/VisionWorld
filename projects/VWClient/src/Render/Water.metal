@@ -46,6 +46,6 @@ fragment float4 water_fragment(WaterFragment in [[stage_in]],
     float3 bounced = reflect(direction, normal);
     bounced.y = abs(bounced.y);
     const float fresnel = 0.02 + 0.98 * pow(1.0 - saturate(dot(-direction, normal)), 5.0);
-    const float3 color = mix(float3(0.01, 0.10, 0.13), cloudy_sky(bounced, scene.sun_direction, scene.time_seconds), fresnel);
+    const float3 color = mix(float3(0.01, 0.10, 0.13), cloudy_sky(in.world, bounced, scene.sun_direction, scene.clouds), fresnel);
     return float4(through_air(color, from_eye, scene.sun_direction), mix(0.78, 1.0, fresnel));
 }

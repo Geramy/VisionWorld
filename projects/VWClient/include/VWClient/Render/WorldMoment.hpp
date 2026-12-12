@@ -1,0 +1,21 @@
+#pragma once
+
+#include <VWClient/Render/ShaderTypes.h>
+#include <VWClientCore/Movement/RoomPlacement.hpp>
+#include <VWClientCore/World/AvatarPose.hpp>
+
+#include <span>
+
+namespace vw::client {
+
+/// Everything in the world that differs from one frame to the next.
+struct WorldMoment {
+    /// Where the player's real room stands.
+    RoomPlacement room;
+    /// How fast the room moves, which the player's body does not feel.
+    float metres_per_second;
+    std::span<const AvatarPose> others;
+    VWClouds clouds;
+};
+
+}  // namespace vw::client

@@ -46,9 +46,10 @@ void FrameLoop::run_frame() {
 
     cp_frame_start_submission(frame);
     const auto drawables = cp_frame_query_drawables(frame);
+    const WorldMoment moment{walker_.room(), walker_.metres_per_second(), others_.poses(),
+                             CloudView::of(sky_, origin_)};
     for (std::size_t i = 0; i < cp_drawable_array_get_count(drawables); ++i) {
-        renderer_.draw(cp_drawable_array_get_drawable(drawables, i), head_, walker_.room(),
-                       walker_.metres_per_second(), others_.poses());
+        renderer_.draw(cp_drawable_array_get_drawable(drawables, i), head_, moment);
     }
     cp_frame_end_submission(frame);
 
@@ -64,6 +65,7 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     shown_at_ = shown_at;
     move_player(seconds);
     move_others(seconds);
+    sky_.advance(seconds);
 }
 
 void FrameLoop::move_player(float seconds) {
@@ -81,6 +83,10 @@ void FrameLoop::move_player(float seconds) {
 void FrameLoop::move_others(float seconds) {
     if (const auto* snapshot = connection_.take_avatars()) {
         others_.add(*snapshot);
+        const bool is_from_server = snapshot->tick_rate_hz > 0;
+        if (is_from_server) {
+            origin_ = snapshot->origin;
+        }
     }
     others_.advance(seconds);
 }

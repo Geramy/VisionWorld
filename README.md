@@ -61,6 +61,8 @@ saves the colour and depth of three frames for each eye in its Documents folder,
 and logs how much of the picture is empty. Fetch them with `xcrun devicectl device
 copy from --domain-type appDataContainer --domain-identifier com.visionworld.client
 --source Documents --destination <folder> --device <id>`. In the simulator,
-`-HeadPitch 30 -HeadYaw 90` looks up and to the left.
+`-HeadPitch 30 -HeadYaw 90` looks up and to the left. Negative numbers do not work,
+so write 270 to look right. `-CloudTime 1800000000` shows the clouds of that moment,
+in seconds since 1970.
 
 See [docs/CodeStyle.md](docs/CodeStyle.md) before adding code.

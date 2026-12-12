@@ -27,6 +27,7 @@ add_library(VWClient STATIC
     src/Render/WaterPass.mm
     src/Render/WorldRenderer.mm
     src/Terrain/PreviewTerrain.cpp
+    src/Weather/CloudView.mm
 )
 target_include_directories(VWClient PUBLIC include)
 # Release builds are for players, who never choose a server.

@@ -51,10 +51,21 @@ struct VWViewUniforms {
     simd_float3 eye_position;
 };
 
+/// The state of the clouds, made by CloudView.
+struct VWClouds {
+    /// Added to a place in metres, for the low and the high layer, this gives the
+    /// place in the pattern that the clouds are made of.
+    simd_float2 pattern[2];
+    float change;
+    float cover;
+    unsigned int seed;
+};
+
 struct VWSceneUniforms {
     /// One for each eye.
     struct VWViewUniforms views[2];
     simd_float3 sun_direction;
     float sea_level;
     float time_seconds;
+    struct VWClouds clouds;
 };

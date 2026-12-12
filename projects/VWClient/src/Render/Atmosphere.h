@@ -13,9 +13,10 @@ inline float3 sky_color(float3 direction, float3 sun) {
                                              metal::smoothstep(0.9994, 0.9998, facing) * 4.0);
 }
 
-/// What reaches a surface from the sun and from the sky around it.
-inline float3 daylight(float3 normal, float3 sun) {
-    return float3(1.0, 0.93, 0.80) * 1.15 * metal::saturate(metal::dot(normal, sun)) +
+/// What reaches a surface from the sun and from the sky around it. `sunlight` is the
+/// share of the sun that the clouds let through.
+inline float3 daylight(float3 normal, float3 sun, float sunlight) {
+    return float3(1.0, 0.93, 0.80) * 1.15 * sunlight * metal::saturate(metal::dot(normal, sun)) +
            float3(0.30, 0.38, 0.50) * (0.5 + 0.5 * normal.y);
 }
 

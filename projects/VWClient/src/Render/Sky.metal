@@ -26,5 +26,5 @@ fragment float4 sky_fragment(SkyFragment in [[stage_in]],
     constant auto& view = scene.views[in.view];
     const float4 world = view.world_from_clip * float4(in.clip, 0.5, 1.0);
     const float3 direction = normalize(world.xyz / world.w - view.eye_position);
-    return float4(cloudy_sky(direction, scene.sun_direction, scene.time_seconds), 1.0);
+    return float4(cloudy_sky(view.eye_position, direction, scene.sun_direction, scene.clouds), 1.0);
 }

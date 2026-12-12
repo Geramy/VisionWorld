@@ -9,10 +9,9 @@
 #include <VWClient/Render/SkyPass.hpp>
 #include <VWClient/Render/TerrainPass.hpp>
 #include <VWClient/Render/WaterPass.hpp>
-#include <VWClientCore/Movement/RoomPlacement.hpp>
+#include <VWClient/Render/WorldMoment.hpp>
 
 #include <chrono>
-#include <span>
 
 namespace vw::client {
 
@@ -21,14 +20,12 @@ class WorldRenderer {
 public:
     WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device);
 
-    /// `room` is where the player's real room stands, moving at a speed that their
-    /// body does not feel.
-    void draw(cp_drawable_t drawable, HeadTracker& head, const RoomPlacement& room,
-              float metres_per_second, std::span<const AvatarPose> others);
+    void draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment);
 
 private:
     [[nodiscard]] VWSceneUniforms make_uniforms(cp_drawable_t drawable,
-                                                const simd_float4x4& world_from_head) const;
+                                                const simd_float4x4& world_from_head,
+                                                const VWClouds& clouds) const;
     [[nodiscard]] static MTLRenderPassDescriptor* make_pass(cp_drawable_t drawable);
     static void set_views(id<MTLRenderCommandEncoder> encoder, cp_drawable_t drawable);
 

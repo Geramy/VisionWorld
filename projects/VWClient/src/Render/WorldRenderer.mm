@@ -35,24 +35,24 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device)
       edge_shade_(pipelines_),
       capture_(device) {}
 
-void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const RoomPlacement& room,
-                         float metres_per_second, std::span<const AvatarPose> others) {
+void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment) {
     id<MTLCommandBuffer> commands = [queue_ commandBuffer];
     uniforms_.begin_frame(commands);
 
     cp_drawable_set_depth_range(drawable, kDepthRange);
-    const auto world_from_head = simd_mul(world_from(room), head.place(drawable));
-    uniforms_.write(make_uniforms(drawable, world_from_head));
+    const auto world_from_head = simd_mul(world_from(moment.room), head.place(drawable));
+    uniforms_.write(make_uniforms(drawable, world_from_head, moment.clouds));
 
     id<MTLRenderCommandEncoder> encoder =
         [commands renderCommandEncoderWithDescriptor:make_pass(drawable)];
     set_views(encoder, drawable);
     uniforms_.bind(encoder);
     terrain_.encode(encoder);
-    avatars_.encode(encoder, others, world_from_head.columns[3].xyz, uniforms_.slot());
+    avatars_.encode(encoder, moment.others, world_from_head.columns[3].xyz, uniforms_.slot());
     sky_.encode(encoder);
     water_.encode(encoder);
-    edge_shade_.encode(encoder, -world_from_head.columns[2].xyz, metres_per_second);
+    edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
+                       moment.metres_per_second);
     [encoder endEncoding];
     capture_.encode(commands, drawable);
 
@@ -61,13 +61,15 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const RoomPl
 }
 
 VWSceneUniforms WorldRenderer::make_uniforms(cp_drawable_t drawable,
-                                             const simd_float4x4& world_from_head) const {
+                                             const simd_float4x4& world_from_head,
+                                             const VWClouds& clouds) const {
     const std::chrono::duration<float> running = std::chrono::steady_clock::now() - started_at_;
 
     VWSceneUniforms uniforms{};
     uniforms.sun_direction = simd_normalize(simd_float3{0.45F, 0.55F, -0.35F});
     uniforms.sea_level = PreviewTerrain::kSeaLevel;
     uniforms.time_seconds = running.count();
+    uniforms.clouds = clouds;
 
     for (std::size_t i = 0; i < view_count(drawable); ++i) {
         const auto world_from_eye =

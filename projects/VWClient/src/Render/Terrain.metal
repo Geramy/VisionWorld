@@ -1,6 +1,6 @@
 #include <VWClient/Render/ShaderTypes.h>
 
-#include "Atmosphere.h"
+#include "Clouds.h"
 #include "Noise.h"
 
 using namespace metal;
@@ -45,6 +45,7 @@ fragment float4 terrain_fragment(TerrainFragment in [[stage_in]],
                                  constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const float3 normal = normalize(in.normal);
     const float3 color = ground_color(in.world, normal, scene.sea_level) *
-                         daylight(normal, scene.sun_direction);
+                         daylight(normal, scene.sun_direction,
+                                  sunlight_at(in.world, scene.sun_direction, scene.clouds));
     return float4(through_air(color, in.world - scene.views[in.view].eye_position, scene.sun_direction), 1.0);
 }

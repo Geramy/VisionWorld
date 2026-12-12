@@ -5,6 +5,7 @@
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Render/WorldRenderer.hpp>
 #include <VWClient/Terrain/PreviewGround.hpp>
+#include <VWClient/Weather/CloudView.hpp>
 #include <VWClientCore/Movement/Walker.hpp>
 #include <VWClientCore/World/AvatarMotion.hpp>
 
@@ -34,6 +35,10 @@ private:
     Walker<PreviewGround> walker_{ground_};
     WorldConnection& connection_;
     AvatarMotion others_;
+    SharedSky sky_{CloudView::weather_now()};
+    /// The place in the world that is drawn at the centre. Until a server says
+    /// otherwise, where players usually start.
+    wire::WorldPosition origin_{0, 0, wire::Vec3{512.0F, 0.0F, 512.0F}};
     /// When the last frame reached the player's eyes, in seconds.
     CFTimeInterval shown_at_ = 0;
 };

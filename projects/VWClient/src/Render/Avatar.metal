@@ -1,6 +1,6 @@
 #include <VWClient/Render/ShaderTypes.h>
 
-#include "Atmosphere.h"
+#include "Clouds.h"
 
 using namespace metal;
 
@@ -14,6 +14,7 @@ struct AvatarFragment {
     uint look [[flat]];
     /// From 1, solid, to 0 for someone who stands where the viewer is.
     float presence [[flat]];
+    float sunlight [[flat]];
     uint view [[flat]];
     uint layer [[render_target_array_index]];
     uint viewport [[viewport_array_index]];
@@ -78,7 +79,8 @@ vertex AvatarFragment avatar_vertex(uint id [[vertex_id]], uint instance [[insta
     const float apart = distance(avatar.position.xz, scene.views[0].eye_position.xz) / avatar.scale;
     const float presence = smoothstep(0.35, 0.80, apart);
     return {scene.views[view].projection_from_world * float4(world, 1.0),
-            world, turned(normal, avatar.yaw), in.position, in.arm, avatar.look, presence, view, 0, 0};
+            world, turned(normal, avatar.yaw), in.position, in.arm, avatar.look, presence,
+            sunlight_at(avatar.position, scene.sun_direction, scene.clouds), view, 0, 0};
 }
 
 /// 1 on the side of `edge` where `value` is larger, with a smooth pixel between.
@@ -143,9 +145,9 @@ fragment float4 avatar_fragment(AvatarFragment in [[stage_in]],
     // Grass sends a little warm light back up, and cloth glows at its edges.
     const float3 from_ground = float3(0.10, 0.11, 0.05) * (0.5 - 0.5 * normal.y);
     const float edge = pow(1.0 - saturate(dot(normal, to_eye)), 4.0);
-    float3 color = surface.color * (daylight(normal, sun) + from_ground);
+    float3 color = surface.color * (daylight(normal, sun, in.sunlight) + from_ground);
     color += float3(0.30, 0.38, 0.50) * edge * 0.25;
-    color += pow(saturate(dot(normal, normalize(sun + to_eye))), 48.0) * surface.shine;
+    color += pow(saturate(dot(normal, normalize(sun + to_eye))), 48.0) * surface.shine * in.sunlight;
     return float4(through_air(color, from_eye, sun), 1.0);
 }
 

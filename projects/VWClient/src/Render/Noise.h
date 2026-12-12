@@ -15,15 +15,3 @@ inline float noise(float2 point) {
     return metal::mix(metal::mix(hash(cell), hash(cell + float2(1, 0)), t.x),
                       metal::mix(hash(cell + float2(0, 1)), hash(cell + float2(1, 1)), t.x), t.y);
 }
-
-/// Noise with finer and finer detail on top.
-inline float layered_noise(float2 point, int layers) {
-    float sum = 0.0;
-    float strength = 0.5;
-    for (int i = 0; i < layers; ++i) {
-        sum += noise(point) * strength;
-        point = float2(point.x * 1.6 + point.y * 1.2, point.y * 1.6 - point.x * 1.2) + 17.0;
-        strength *= 0.5;
-    }
-    return sum;
-}
