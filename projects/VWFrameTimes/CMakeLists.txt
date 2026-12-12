@@ -5,27 +5,33 @@ set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
 set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/GroundNoise Render/Name Render/People
     Render/Sky Render/Terrain Render/Water Hud/HoldRing Hud/Sign Map/Map Map/MapLand)
 
-set(library "${CMAKE_CURRENT_BINARY_DIR}/world.metallib")
-set(objects)
-foreach(shader IN LISTS shaders)
-    get_filename_component(name "${shader}" NAME)
-    set(object "${CMAKE_CURRENT_BINARY_DIR}/${name}.air")
-    add_custom_command(OUTPUT "${object}"
-        COMMAND xcrun -sdk macosx metal -O2 -ffast-math -I "${client}/include"
-                -MMD -MF "${object}.d" -MT "${object}"
-                -c "${client}/src/${shader}.metal" -o "${object}"
-        DEPENDS "${client}/src/${shader}.metal"
-        DEPFILE "${object}.d"
+# world.metallib holds the app's shaders. measured.metallib holds those of the build that a
+# headset has measured, and must never change.
+function(add_shaders name folder)
+    set(objects)
+    foreach(shader IN LISTS ARGN)
+        get_filename_component(file "${shader}" NAME)
+        set(object "${CMAKE_CURRENT_BINARY_DIR}/${name}-${file}.air")
+        add_custom_command(OUTPUT "${object}"
+            COMMAND xcrun -sdk macosx metal -O2 -ffast-math -I "${client}/include"
+                    -MMD -MF "${object}.d" -MT "${object}"
+                    -c "${folder}/${shader}.metal" -o "${object}"
+            DEPENDS "${folder}/${shader}.metal"
+            DEPFILE "${object}.d"
+            VERBATIM)
+        list(APPEND objects "${object}")
+    endforeach()
+    set(library "${CMAKE_CURRENT_BINARY_DIR}/${name}.metallib")
+    add_custom_command(OUTPUT "${library}"
+        COMMAND xcrun -sdk macosx metallib ${objects} -o "${library}"
+        DEPENDS ${objects}
         VERBATIM)
-    list(APPEND objects "${object}")
-endforeach()
-add_custom_command(OUTPUT "${library}"
-    COMMAND xcrun -sdk macosx metallib ${objects} -o "${library}"
-    DEPENDS ${objects}
-    VERBATIM)
-add_custom_target(VWFrameTimesShaders DEPENDS "${library}")
+    add_custom_target(VWFrameTimes-${name} DEPENDS "${library}")
+endfunction()
+add_shaders(world "${client}/src" ${shaders})
+add_shaders(measured "${CMAKE_CURRENT_SOURCE_DIR}/src/Measured" Sky Terrain Water)
 
-add_executable(vw_frame_times src/main.mm src/Check/SkyCheck.mm
+add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check/PaceCheck.mm src/Check/SkyCheck.mm
     src/Debug/StartupLog.mm src/Race/ShaderRace.mm
     "${client}/src/Avatar/FigureMesh.cpp"
     "${client}/src/Avatar/FigureShape.cpp"
@@ -64,11 +70,12 @@ add_executable(vw_frame_times src/main.mm src/Check/SkyCheck.mm
     "${client}/src/Render/WaterPass.mm"
     "${client}/src/Terrain/PreviewTerrain.cpp"
 )
-add_dependencies(vw_frame_times VWFrameTimesShaders)
+add_dependencies(vw_frame_times VWFrameTimes-world VWFrameTimes-measured)
 target_include_directories(vw_frame_times PRIVATE include "${client}/include")
 target_compile_options(vw_frame_times PRIVATE -fobjc-arc)
 target_compile_definitions(vw_frame_times PRIVATE
-    VW_SHADERS="${library}"
+    VW_SHADERS="${CMAKE_CURRENT_BINARY_DIR}/world.metallib"
+    VW_MEASURED="${CMAKE_CURRENT_BINARY_DIR}/measured.metallib"
     VW_GROUND="${client}/resources/textures")
 target_link_libraries(vw_frame_times PRIVATE VW::ClientCore VW::CompilerOptions
     "-framework CompositorServices" "-framework CoreGraphics" "-framework CoreText" "-framework Foundation"
@@ -85,3 +92,8 @@ if(VW_PEOPLE_DIR)
 endif()
 
 add_test(NAME Drawing.SkyBesidePeople COMMAND vw_frame_times -CheckSky YES)
+
+# Only with `ctest -C Performance`: it needs the graphics chip for itself, and an optimised build.
+add_test(NAME Performance.Route CONFIGURATIONS Performance
+    COMMAND vw_frame_times -Check "${CMAKE_CURRENT_SOURCE_DIR}/reference.txt")
+set_tests_properties(Performance.Route PROPERTIES LABELS performance RUN_SERIAL ON SKIP_RETURN_CODE 77)

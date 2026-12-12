@@ -1,4 +1,5 @@
 #include <VWClient/Performance/RouteTimer.hpp>
+#include <VWFrameTimes/Check/PaceCheck.hpp>
 #include <VWFrameTimes/Check/SkyCheck.hpp>
 #include <VWFrameTimes/Race/ShaderRace.hpp>
 
@@ -48,6 +49,18 @@ std::string race(id<MTLDevice> device, id<MTLLibrary> now, NSString* others) {
     return contest.run(option(@"Turns", @"12").intValue, parts_to_race(option(@"Parts", @"all")));
 }
 
+int check(id<MTLDevice> device, id<MTLLibrary> library, NSString* reference) {
+    using vw::frame_times::PaceCheck;
+    constexpr int kSkipped = 77;
+    PaceCheck pace{device, library, load(device, @VW_MEASURED), [NSURL fileURLWithPath:@VW_GROUND], kPicture};
+    switch (pace.run(PaceCheck::read(reference.UTF8String))) {
+        case PaceCheck::Verdict::Good: return EXIT_SUCCESS;
+        case PaceCheck::Verdict::TooSlow: return EXIT_FAILURE;
+        case PaceCheck::Verdict::MacTooBusy: return kSkipped;
+    }
+    return EXIT_FAILURE;
+}
+
 void save_pictures(RouteTimer& timer, NSString* folder) {
     for (const auto& stop : kRoute) {
         // Names and signs take a moment to appear.
@@ -68,6 +81,7 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 
 /// vw_frame_times [-Turns 5] [-Shaders world.metallib] [-Pictures folder]
 /// vw_frame_times -Against one.metallib,two.metallib [-Parts land|people]
+/// vw_frame_times -Check reference.txt
 /// vw_frame_times -CheckSky YES
 int main() {
     @autoreleasepool {
@@ -76,6 +90,9 @@ int main() {
         if (NSString* others = option(@"Against", nil)) {
             std::printf("%s", race(device, library, others).c_str());
             return EXIT_SUCCESS;
+        }
+        if (NSString* reference = option(@"Check", nil)) {
+            return check(device, library, reference);
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckSky"]) {
             vw::frame_times::SkyCheck sky{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};

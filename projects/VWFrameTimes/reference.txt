@@ -1,0 +1,10 @@
+open_land 0.572
+mountains 0.650
+crowd 0.836
+water 0.696
+sky 0.426
+feet 0.464
+rock 0.581
+full_view 0.962
+hud 0.764
+large_map 0.575
