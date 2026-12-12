@@ -56,6 +56,7 @@ TEST_F(WorldVisitTest, PutsTheRoomWhereTheServerLetThePlayerIn) {
 
 TEST_F(WorldVisitTest, ReportsTheOthersWithoutThePlayer) {
     server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
+    server_.send(kVisitor, packets::VWPlayerJoinedPacket{PlayerId{2}, "Grace"});
     server_.send(kVisitor, packets::VWAvatarsPacket{
                                5, {{1, 0, kSpawn, {}, 0, 1}, {2, 0, kSpawn, {}, 0, 1}}});
     const auto snapshot = visit_.receive();
@@ -65,6 +66,7 @@ TEST_F(WorldVisitTest, ReportsTheOthersWithoutThePlayer) {
     EXPECT_EQ(snapshot->tick_rate_hz, 30U);
     ASSERT_EQ(snapshot->avatars.size(), 1U);
     EXPECT_EQ(snapshot->avatars.front().player_id(), 2U);
+    EXPECT_EQ(snapshot->names, std::vector<std::string>{"Grace"});
     EXPECT_EQ(visit_.others_in_view(), 1U);
     EXPECT_FALSE(visit_.receive());
 }

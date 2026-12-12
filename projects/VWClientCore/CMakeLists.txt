@@ -41,6 +41,9 @@ add_library(VWClientCore
     src/Movement/StickControls.cpp
     src/Movement/ViewHeight.cpp
     src/Movement/WalkingHand.cpp
+    src/Names/DisplayName.cpp
+    src/Names/NameShelf.cpp
+    src/Names/TagLook.cpp
     src/Net/ServerAddress.cpp
     src/Net/TroubleWatch.cpp
     src/Timing/FrameTally.cpp
@@ -98,6 +101,9 @@ if(VW_BUILD_TESTS)
         tests/Movement/ViewHeightTest.cpp
         tests/Movement/WalkerTest.cpp
         tests/Movement/WalkingHandTest.cpp
+        tests/Names/DisplayNameTest.cpp
+        tests/Names/NameShelfTest.cpp
+        tests/Names/TagLookTest.cpp
         tests/Net/BackoffTest.cpp
         tests/Net/ServerAddressTest.cpp
         tests/Net/TroubleWatchTest.cpp

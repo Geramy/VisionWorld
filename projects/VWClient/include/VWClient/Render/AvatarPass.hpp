@@ -3,6 +3,7 @@
 #include <VWClient/Land/WorldGround.hpp>
 #include <VWClient/Render/FigureLevel.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
+#include <VWClient/Render/PlacedAvatar.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClientCore/World/AvatarPose.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
@@ -26,13 +27,10 @@ public:
     void encode(id<MTLRenderCommandEncoder> encoder, std::span<const AvatarPose> poses,
                 const WorldGround& ground, simd_float3 eye, std::size_t slot);
 
-private:
-    struct Placed {
-        VWAvatar avatar;
-        /// From the eye, for a life-size avatar.
-        float metres;
-    };
+    /// Everyone drawn by the last encode(), nearest first.
+    [[nodiscard]] std::span<const PlacedAvatar> placed() const { return placed_; }
 
+private:
     [[nodiscard]] static VWAvatar place_on_land(const AvatarPose& pose,
                                                 const WorldGround& ground);
     /// Fills `placed_`, nearest first.
@@ -46,7 +44,7 @@ private:
     id<MTLDepthStencilState> shadow_depth_;
     id<MTLBuffer> avatars_;
     std::array<FigureLevel, 3> levels_;
-    std::vector<Placed> placed_;
+    std::vector<PlacedAvatar> placed_;
 };
 
 }  // namespace vw::client

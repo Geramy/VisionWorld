@@ -39,6 +39,13 @@ protected:
     std::uint32_t first_tick_ = std::numeric_limits<std::uint32_t>::max() - 50;
 };
 
+TEST_F(AvatarMotionTest, KnowsWhatPeopleAreCalled) {
+    motion_.add({visit_, first_tick_, kTicksPerSecond, kOrigin, {{1, 0, kOrigin, {}, 0, 1}}, {"Ada"}});
+    advance();
+    ASSERT_EQ(motion_.poses().size(), 1U);
+    EXPECT_EQ(motion_.poses().front().name, "Ada");
+}
+
 TEST_F(AvatarMotionTest, MovesEvenlyDespiteLostAndLatePictures) {
     auto last = 0.0F;
     for (std::uint32_t tick = 0; tick < 200; ++tick) {

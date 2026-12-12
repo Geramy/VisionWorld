@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 namespace vw::client {
 namespace {
@@ -65,9 +66,11 @@ void AvatarMotion::advance(float seconds) {
     const auto between = age_of(older) - age_of(newer);
     const auto progress =
         between > 0.0F ? std::clamp((age_of(older) - behind_) / between, 0.0F, 1.0F) : 1.0F;
-    for (const auto& avatar : newer.avatars) {
+    for (std::size_t i = 0; i < newer.avatars.size(); ++i) {
+        const auto& avatar = newer.avatars[i];
         const auto* before = find(older, avatar.player_id());
-        show(before != nullptr ? *before : avatar, avatar, progress);
+        show(before != nullptr ? *before : avatar, avatar, progress,
+             i < newer.names.size() ? newer.names[i] : std::string{});
     }
     walk(seconds);
 }
@@ -90,7 +93,7 @@ void AvatarMotion::move_clock(float seconds) {
 }
 
 void AvatarMotion::show(const wire::AvatarState& older, const wire::AvatarState& newer,
-                        float progress) {
+                        float progress, std::string name) {
     const auto& origin = history_.front().origin;
     const auto from = offset_between(origin, older.position());
     const auto to = offset_between(origin, newer.position());
@@ -99,7 +102,8 @@ void AvatarMotion::show(const wire::AvatarState& older, const wire::AvatarState&
                                  std::lerp(from.y(), to.y(), progress),
                                  std::lerp(from.z(), to.z(), progress)},
                       .yaw = older.yaw() + shortest_turn(older.yaw(), newer.yaw()) * progress,
-                      .scale = std::lerp(older.scale(), newer.scale(), progress)});
+                      .scale = std::lerp(older.scale(), newer.scale(), progress),
+                      .name = std::move(name)});
 }
 
 void AvatarMotion::walk(float seconds) {

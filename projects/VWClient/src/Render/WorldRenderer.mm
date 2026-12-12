@@ -40,6 +40,7 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
       avatars_(pipelines_, device),
       sky_(pipelines_),
       water_(pipelines_),
+      names_(pipelines_, device),
       edge_shade_(pipelines_),
       map_(pipelines_, device),
       large_map_(pipelines_, device),
@@ -84,6 +85,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     avatars_.encode(encoder, moment.others, moment.ground, eye, uniforms_.slot());
     sky_.encode(encoder);
     water_.encode(encoder);
+    names_.encode(encoder, avatars_.placed(), world_from_head, uniforms_.slot());
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
                        moment.edges_darkened);
     map_.encode(encoder);

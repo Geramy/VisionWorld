@@ -3,6 +3,7 @@
 #include <VWSchemas/movement/Avatars_generated.h>
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace vw::client {
@@ -16,6 +17,8 @@ struct AvatarSnapshot {
     /// The place drawn at the centre, which keeps coordinates small.
     wire::WorldPosition origin{};
     std::vector<wire::AvatarState> avatars;
+    /// What each of them is called, in the same order.
+    std::vector<std::string> names{};
 };
 
 }  // namespace vw::client

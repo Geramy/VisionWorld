@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
 #include <thread>
 
 namespace vw::client {
@@ -24,7 +25,9 @@ class WorldConnection {
 public:
     using SharedReport = std::shared_ptr<std::atomic<ConnectionReport>>;
 
-    WorldConnection(const ServerSetting::Door& door, SharedReport report);
+    /// Others see `display_name`; see DisplayName.
+    WorldConnection(const ServerSetting::Door& door, std::string display_name,
+                    SharedReport report);
 
     /// For the drawing thread. Null when there is nothing new.
     [[nodiscard]] const AvatarSnapshot* take_avatars() { return avatars_.take(); }
@@ -48,6 +51,7 @@ private:
     void report(ConnectionState state, std::size_t others_in_view = 0);
     static void pause(const std::stop_token& stop, std::chrono::milliseconds time);
 
+    std::string display_name_;
     SharedReport report_;
     LatestValue<AvatarSnapshot> avatars_;
     LatestValue<LandSnapshot> lands_;

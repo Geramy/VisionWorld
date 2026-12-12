@@ -13,6 +13,7 @@
 #include <VWClient/Render/EdgeShadePass.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
 #include <VWClient/Render/LandPass.hpp>
+#include <VWClient/Render/NamePass.hpp>
 #include <VWClient/Render/HoldRingPass.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/SceneUniformRing.hpp>
@@ -61,6 +62,7 @@ private:
     AvatarPass avatars_;
     SkyPass sky_;
     WaterPass water_;
+    NamePass names_;
     EdgeShadePass edge_shade_;
     PlayerHud hud_;
     MapPass map_;

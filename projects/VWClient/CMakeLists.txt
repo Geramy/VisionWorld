@@ -27,6 +27,7 @@ add_library(VWClient STATIC
     src/Input/StickReader.mm
     src/Land/LandLoader.mm
     src/Land/WorldGround.mm
+    src/Names/NameInk.mm
     src/Menu/MenuButton.mm
     src/Menu/MenuButtonPass.mm
     src/Menu/MenuTrail.mm
@@ -46,6 +47,7 @@ add_library(VWClient STATIC
     src/Render/CloudPictures.mm
     src/Render/EdgeShadePass.mm
     src/Render/FrameLoop.mm
+    src/Render/NamePass.mm
     src/Render/GroundTextures.mm
     src/Render/LandPass.mm
     src/Render/HoldRingPass.mm

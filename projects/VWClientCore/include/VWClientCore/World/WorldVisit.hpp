@@ -42,6 +42,7 @@ public:
         AvatarSnapshot snapshot{number_, client_.newest_tick(), client_.tick_rate_hz(), *start_, {}};
         for (const auto& [player, avatar] : client_.others().in_view()) {
             snapshot.avatars.push_back(avatar);
+            snapshot.names.push_back(client_.others().name_of(player));
         }
         return snapshot;
     }

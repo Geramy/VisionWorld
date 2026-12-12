@@ -3,6 +3,8 @@
 #include <VWSchemas/common/Space_generated.h>
 #include <VWShared/Core/Ids.hpp>
 
+#include <string>
+
 namespace vw::client {
 
 /// How to draw one player in one frame.
@@ -16,6 +18,8 @@ struct AvatarPose {
     float metres_per_second = 0.0F;
     /// How far through two steps they are, in radians.
     float stride = 0.0F;
+    /// Empty while nobody has said what they are called.
+    std::string name{};
 };
 
 }  // namespace vw::client

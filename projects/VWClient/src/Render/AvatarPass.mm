@@ -33,13 +33,13 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
 
 void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const AvatarPose> poses,
                         const WorldGround& ground, simd_float3 eye, std::size_t slot) {
-    if (poses.empty()) {
+    place(poses, ground, eye);
+    if (placed_.empty()) {
         return;
     }
-    place(poses, ground, eye);
     const auto offset = slot * kBytesPerFrame;
     auto* const bytes = static_cast<std::byte*>(avatars_.contents) + offset;
-    std::ranges::transform(placed_, reinterpret_cast<VWAvatar*>(bytes), &Placed::avatar);
+    std::ranges::transform(placed_, reinterpret_cast<VWAvatar*>(bytes), &PlacedAvatar::avatar);
     [encoder setVertexBuffer:avatars_ offset:offset atIndex:VWBufferIndexAvatars];
     draw_shadows(encoder);
     draw_figures(encoder);
@@ -50,9 +50,9 @@ void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& gro
     placed_.clear();
     for (const auto& pose : poses) {
         const auto avatar = place_on_land(pose, ground);
-        placed_.push_back({avatar, simd_distance(avatar.position, eye) / avatar.scale});
+        placed_.push_back({avatar, simd_distance(avatar.position, eye) / avatar.scale, pose.name});
     }
-    std::ranges::sort(placed_, {}, &Placed::metres);
+    std::ranges::sort(placed_, {}, &PlacedAvatar::metres);
     placed_.resize(std::min(placed_.size(), kMaxAvatars));
 }
 
@@ -98,7 +98,7 @@ void AvatarPass::draw_figures(id<MTLRenderCommandEncoder> encoder) const {
     auto first = placed_.begin();
     for (const auto& level : levels_) {
         const auto last =
-            std::ranges::upper_bound(first, placed_.end(), level.up_to_metres, {}, &Placed::metres);
+            std::ranges::upper_bound(first, placed_.end(), level.up_to_metres, {}, &PlacedAvatar::metres);
         if (first == last) {
             continue;
         }

@@ -7,6 +7,7 @@
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Render/FrameLoop.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
+#include <VWClientCore/Names/DisplayName.hpp>
 #include <VWClientCore/Net/TroubleWatch.hpp>
 #include <VWShared/Avatar/Skeleton.hpp>
 
@@ -72,7 +73,9 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
         _sign_news = sign_news;
         _sign_news->publish(_sign);
     }
-    vw::client::WorldConnection connection{_door, report};
+    NSString* typed = [NSUserDefaults.standardUserDefaults stringForKey:@"DisplayName"];
+    const auto name = vw::client::DisplayName::from(typed != nil ? typed.UTF8String : "");
+    vw::client::WorldConnection connection{_door, name, report};
     return vw::client::FrameLoop{layer, *hands, *eye_level, connection, *sign_news, _menu}.run();
 }
 

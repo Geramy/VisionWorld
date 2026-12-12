@@ -7,6 +7,7 @@
 #include <deque>
 #include <map>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace vw::client {
@@ -31,7 +32,8 @@ public:
 private:
     void start_again();
     void move_clock(float seconds);
-    void show(const wire::AvatarState& older, const wire::AvatarState& newer, float progress);
+    void show(const wire::AvatarState& older, const wire::AvatarState& newer, float progress,
+              std::string name);
     void walk(float seconds);
 
     /// Ticks from a picture to the newest one.

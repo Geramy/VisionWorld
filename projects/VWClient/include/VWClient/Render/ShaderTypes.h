@@ -9,6 +9,7 @@ enum VWBufferIndex {
     VWBufferIndexScene = 1,
     VWBufferIndexAvatars = 2,
     VWBufferIndexEdgeShade = 3,
+    VWBufferIndexNames = 4,
     VWBufferIndexLand = 5,
     VWBufferIndexSign = 8,
     VWBufferIndexHoldRing = 9,
@@ -42,9 +43,6 @@ struct VWTerrainVertex {
     simd_float3 normal;
 };
 
-/// How high the eyes of a life-size figure are, in metres.
-#define VW_FIGURE_EYE_HEIGHT 1.640F
-
 /// The grid of a chunk of the server's land; see LandMesh.
 enum VWLandGrid { VWLandPointsPerSide = 129 };
 
@@ -54,6 +52,9 @@ struct VWLandVertex {
     float rise_x;
     float rise_z;
 };
+
+/// How high the eyes of a life-size figure are, in metres.
+#define VW_FIGURE_EYE_HEIGHT 1.640F
 
 /// One point of a figure that stands at the origin and faces -z.
 struct VWFigureVertex {
@@ -78,6 +79,18 @@ struct VWAvatar {
     float speed;
     /// Picks the clothes, skin and hair.
     unsigned int look;
+};
+
+/// A name above someone's head, on a plate that faces the viewer.
+struct VWNameTag {
+    simd_float3 centre;
+    /// From the centre to the edges.
+    simd_float3 right;
+    simd_float3 up;
+    float opacity;
+    /// Which picture holds the name, and how much of its width.
+    unsigned int picture;
+    float used_width;
 };
 
 /// How dark the edges of the view are, from 0 to 1, around where the head faces.
