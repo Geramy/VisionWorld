@@ -1,0 +1,110 @@
+#include "SlowGuests.hpp"
+
+#include <VWNexusNet/Desk/DeskClient.hpp>
+#include <VWNexusNet/Desk/DeskServer.hpp>
+
+#include <gtest/gtest.h>
+#include <httplib.h>
+
+#include <atomic>
+#include <optional>
+
+namespace vw::nexus {
+namespace {
+
+using Clock = std::chrono::steady_clock;
+
+class SlowGuestsTest : public ::testing::Test {
+protected:
+    SlowGuestsTest() { owner_.generate(); }
+
+    void open(const DeskServer::Limits& limits) {
+        server_.emplace(desk_, owner_, "127.0.0.1", std::uint16_t{0}, limits);
+    }
+
+    [[nodiscard]] std::string ask() {
+        return DeskClient::ask_for_invite(
+            {"127.0.0.1", server_->port(), PublicKey{owner_.public_key()}}, kPatienceOfAnApp);
+    }
+
+    /// Whether the desk has closed all but `count` before `deadline`.
+    static bool is_down_to(std::size_t count, const test::SlowGuests& guests,
+                           Clock::time_point deadline) {
+        while (guests.count_open() > count) {
+            if (Clock::now() > deadline) {
+                return false;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds{10});
+        }
+        return true;
+    }
+
+    static constexpr std::chrono::seconds kPatienceOfAnApp{2};
+    static constexpr std::chrono::seconds kLong{60};
+
+    lnsdk::Identity owner_;
+    CodeDesk desk_{[] { return std::optional<std::string>{"12345678"}; }, {}};
+    std::optional<DeskServer> server_;
+};
+
+TEST_F(SlowGuestsTest, AnAppGetsItsCodeWhileTheyAreThere) {
+    open({256, 256, 1'000, kLong});
+    const test::SlowGuests guests{server_->port(), 100};
+    EXPECT_EQ(ask(), "12345678");
+    EXPECT_EQ(guests.count_open(), 100U);
+}
+
+TEST_F(SlowGuestsTest, TheyGoWhenTheirTimeIsUpHoweverBusyTheyAre) {
+    constexpr std::chrono::seconds kVisit{1};
+    open({256, 256, 1'000, kVisit});
+    const auto started_at = Clock::now();
+    const test::SlowGuests guests{server_->port(), 20};
+    EXPECT_TRUE(is_down_to(0, guests, started_at + 5 * kVisit));
+    EXPECT_GE(Clock::now() - started_at, kVisit);
+}
+
+TEST_F(SlowGuestsTest, OneAddressGetsOnlySoManyPlaces) {
+    open({256, 8, 1'000, kLong});
+    const test::SlowGuests guests{server_->port(), 50};
+    EXPECT_TRUE(is_down_to(8, guests, Clock::now() + std::chrono::seconds{5}));
+    EXPECT_EQ(guests.count_open(), 8U);
+    // Not even those who share the address with them are kept out.
+    EXPECT_EQ(ask(), "12345678");
+}
+
+TEST_F(SlowGuestsTest, TheyMakeRoomWhenTheDeskIsFull) {
+    open({8, 256, 1'000, kLong});
+    const test::SlowGuests guests{server_->port(), 50};
+    EXPECT_TRUE(is_down_to(8, guests, Clock::now() + std::chrono::seconds{5}));
+    EXPECT_EQ(ask(), "12345678");
+}
+
+TEST_F(SlowGuestsTest, OneAddressCannotComeTooOften) {
+    open({256, 256, 5, kLong});
+    const test::SlowGuests guests{server_->port(), 50};
+    EXPECT_TRUE(is_down_to(5, guests, Clock::now() + std::chrono::seconds{5}));
+    EXPECT_THROW(static_cast<void>(ask()), std::runtime_error);
+}
+
+TEST_F(SlowGuestsTest, ANetworkThatTakesLongHoldsNobodyElseUp) {
+    std::atomic<bool> is_slow = true;
+    CodeDesk slow{[&is_slow]() -> std::optional<std::string> {
+                      while (is_slow) {
+                          std::this_thread::sleep_for(std::chrono::milliseconds{10});
+                      }
+                      return "87654321";
+                  },
+                  {}};
+    server_.emplace(slow, owner_, "127.0.0.1", std::uint16_t{0}, DeskServer::Limits{});
+    std::jthread first{[this] { EXPECT_EQ(ask(), "87654321"); }};
+    std::this_thread::sleep_for(std::chrono::milliseconds{200});
+    auto client = httplib::SSLClient{"127.0.0.1", server_->port()};
+    client.enable_server_certificate_verification(false);
+    const auto answer = client.Get("/");
+    is_slow = false;
+    ASSERT_TRUE(answer);
+    EXPECT_EQ(answer->status, 404);
+}
+
+}  // namespace
+}  // namespace vw::nexus

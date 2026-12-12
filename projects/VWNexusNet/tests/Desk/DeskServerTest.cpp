@@ -2,14 +2,12 @@
 
 #include <VWNexusNet/Desk/DeskClient.hpp>
 #include <VWNexusNet/Desk/DeskRequest.hpp>
-#include <VWShared/Net/TcpConnection.hpp>
 
 #include <gtest/gtest.h>
 #include <httplib.h>
 #include <openssl/ssl.h>
 
 #include <memory>
-#include <vector>
 
 namespace vw::nexus {
 namespace {
@@ -38,7 +36,7 @@ protected:
     lnsdk::Identity owner_ = somebody();
     int codes_ = 0;
     CodeDesk desk_{[this] { return std::optional{"1000000" + std::to_string(++codes_)}; }, {3, 60}};
-    DeskServer server_{desk_, owner_, "127.0.0.1", 0};
+    DeskServer server_{desk_, owner_, "127.0.0.1", 0, {}};
 };
 
 TEST_F(DeskServerTest, GivesACodeToWhoeverKnowsItsKey) {
@@ -79,23 +77,18 @@ TEST_F(DeskServerTest, TakesNoLargeRequest) {
     EXPECT_EQ(codes_, 0);
 }
 
+TEST_F(DeskServerTest, TakesNoLongHeaders) {
+    const httplib::Headers headers{{"Long", std::string(2'000, 'x')}};
+    const auto answer = stranger()->Post(DeskRequest::kPath, headers);
+    EXPECT_TRUE(!answer || answer->status == 413);
+    EXPECT_EQ(codes_, 0);
+}
+
 TEST_F(DeskServerTest, SpeaksNoOldTls) {
     auto client = stranger();
     SSL_CTX_set_max_proto_version(static_cast<SSL_CTX*>(client->tls_context()), TLS1_2_VERSION);
     EXPECT_FALSE(client->Post(DeskRequest::kPath));
     EXPECT_EQ(codes_, 0);
-}
-
-TEST_F(DeskServerTest, KeepsAnsweringWhileOthersSayNothing) {
-    std::vector<net::TcpConnection> silent;
-    for (auto count = 0; count < 12; ++count) {
-        auto connection =
-            net::TcpConnection::open(net::SocketAddress::from_ipv4(0x7F000001, server_.port()),
-                                        std::chrono::seconds{1});
-        ASSERT_TRUE(connection);
-        silent.push_back(std::move(*connection));
-    }
-    EXPECT_EQ(DeskClient::ask_for_invite(desk_of(owner_), kTimeout), "10000001");
 }
 
 }  // namespace

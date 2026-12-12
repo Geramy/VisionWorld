@@ -1,10 +1,13 @@
 add_library(VWNexusNet
     src/App/Housekeeping.cpp
+    src/Desk/CodeClerk.cpp
     src/Desk/CodeDesk.cpp
     src/Desk/DeskClient.cpp
     src/Desk/DeskServer.cpp
     src/Desk/DeskSettings.cpp
+    src/Desk/DeskVisit.cpp
     src/Desk/GroupDesk.cpp
+    src/Desk/Neighbourhood.cpp
     src/Desk/TlsIdentity.cpp
     src/Group/BanList.cpp
     src/Group/GroupLookup.cpp
@@ -50,6 +53,9 @@ if(VW_BUILD_TESTS)
         tests/Desk/CodeDeskTest.cpp
         tests/Desk/DeskServerTest.cpp
         tests/Desk/DeskSettingsTest.cpp
+        tests/Desk/NeighbourhoodTest.cpp
+        tests/Desk/SlowGuests.cpp
+        tests/Desk/SlowGuestsTest.cpp
         tests/Group/BanListTest.cpp
         tests/Group/WorldGroupTest.cpp
         tests/Identity/FileIdentityTest.cpp

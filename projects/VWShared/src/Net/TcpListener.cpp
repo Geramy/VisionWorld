@@ -16,10 +16,18 @@ TcpListener::TcpListener(const SocketAddress& address)
 }
 
 std::optional<TcpConnection> TcpListener::accept() {
+    auto arrived = accept_socket();
+    return arrived ? std::optional<TcpConnection>{std::move(arrived->first)} : std::nullopt;
+}
+
+std::optional<std::pair<Socket, SocketAddress>> TcpListener::accept_socket() {
     while (true) {
-        const auto descriptor = ::accept(socket_.descriptor(), nullptr, nullptr);
+        auto descriptor = -1;
+        const auto from = SocketAddress::filled_by([&](sockaddr* address, socklen_t* size) {
+            descriptor = ::accept(socket_.descriptor(), address, size);
+        });
         if (descriptor >= 0) {
-            return TcpConnection{Socket{descriptor}};
+            return std::pair{Socket{descriptor}, from};
         }
         // Some who waited gave up again; others may still be there.
         if (errno != EINTR && errno != ECONNABORTED) {

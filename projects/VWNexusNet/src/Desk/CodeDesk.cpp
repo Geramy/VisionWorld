@@ -19,8 +19,8 @@ CodeDesk::CodeDesk(Issue issue, const Limits& limits)
       per_address_({limits.per_address_per_minute, limits.per_address_per_minute}),
       together_({limits.per_minute, limits.per_minute}) {}
 
-CodeDesk::Answer CodeDesk::ask(const std::string& address) {
-    if (!per_address_.allow(address)) {
+CodeDesk::Answer CodeDesk::ask(const std::string& from) {
+    if (!per_address_.allow(from)) {
         return {kTooMany, {}};
     }
     if (!together_.allow("everyone")) {

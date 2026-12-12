@@ -33,8 +33,8 @@ public:
 
     CodeDesk(Issue issue, const Limits& limits);
 
-    /// For any thread.
-    [[nodiscard]] Answer ask(const std::string& address);
+    /// `from` is a Neighbourhood. For any thread.
+    [[nodiscard]] Answer ask(const std::string& from);
 
 private:
     Issue issue_;

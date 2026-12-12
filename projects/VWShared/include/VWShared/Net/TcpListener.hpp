@@ -18,6 +18,11 @@ public:
     /// The next connection that waits, if any.
     [[nodiscard]] std::optional<TcpConnection> accept();
 
+    /// The same, as a bare socket and where it comes from.
+    [[nodiscard]] std::optional<std::pair<Socket, SocketAddress>> accept_socket();
+
+    /// To wait for connections.
+    [[nodiscard]] const Socket& socket() const { return socket_; }
     [[nodiscard]] std::uint16_t port() const { return socket_.local_address().port(); }
 
 private:

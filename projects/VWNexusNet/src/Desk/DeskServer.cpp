@@ -1,58 +1,128 @@
 #include <VWNexusNet/Desk/DeskServer.hpp>
 
-#include <VWNexusNet/Desk/DeskRequest.hpp>
+#include <VWNexusNet/Desk/Neighbourhood.hpp>
 #include <VWNexusNet/Desk/TlsIdentity.hpp>
 
-#include <httplib.h>
+#include <openssl/ssl.h>
+#include <poll.h>
 
-#include <chrono>
+#include <csignal>
 #include <stdexcept>
+#include <vector>
 
 namespace vw::nexus {
 namespace {
 
-constexpr std::size_t kThreads = 16;
-constexpr std::size_t kMaxWaiting = 64;
-constexpr std::size_t kMaxRequestBytes = 1024;
-/// For each read and write, so that nobody holds a thread for long.
-constexpr std::chrono::seconds kPatience{3};
+/// How late an answer of the clerk, or the end of a visit, is noticed.
+constexpr int kMomentMilliseconds = 20;
+constexpr std::size_t kMaxArrivalsAtOnce = 64;
 
 }  // namespace
 
-DeskServer::DeskServer(CodeDesk& desk, const lnsdk::Identity& owner, const std::string& address,
-                       std::uint16_t port)
-    : server_(std::make_unique<httplib::SSLServer>([&](httplib::tls::ctx_t context) {
-          auto* const tls = static_cast<ssl_ctx_st*>(context);
-          return TlsIdentity::require_tls13(tls) && TlsIdentity::show(tls, owner);
-      })) {
-    server_->new_task_queue = [] { return new httplib::ThreadPool(kThreads, kThreads, kMaxWaiting); };
-    server_->set_keep_alive_max_count(1);
-    server_->set_read_timeout(kPatience);
-    server_->set_write_timeout(kPatience);
-    server_->set_payload_max_length(kMaxRequestBytes);
-    server_->Post(DeskRequest::kPath,
-                  [&desk](const httplib::Request& request, httplib::Response& response) {
-                      const auto answer = desk.ask(request.remote_addr);
-                      response.status = answer.status;
-                      response.set_content(reinterpret_cast<const char*>(answer.body.data()),
-                                           answer.body.size(), "application/octet-stream");
-                  });
-
-    const auto bound = !server_->is_valid() ? -1
-                       : port == 0          ? server_->bind_to_any_port(address)
-                       : server_->bind_to_port(address, port) ? port
-                                                              : -1;
-    if (bound <= 0) {
-        throw std::runtime_error("the desk cannot listen on " + address + ":" +
-                                 std::to_string(port));
-    }
-    port_ = static_cast<std::uint16_t>(bound);
-    thread_ = std::jthread{[this] { server_->listen_after_bind(); }};
-    server_->wait_until_ready();
+void DeskServer::Free::operator()(ssl_ctx_st* tls) const {
+    SSL_CTX_free(tls);
 }
 
-DeskServer::~DeskServer() {
-    server_->stop();
+DeskServer::Tls DeskServer::tls_of(const lnsdk::Identity& owner) {
+    Tls tls{SSL_CTX_new(TLS_server_method())};
+    if (!tls || !TlsIdentity::require_tls13(tls.get()) || !TlsIdentity::show(tls.get(), owner) ||
+        SSL_CTX_set_num_tickets(tls.get(), 0) != 1) {
+        throw std::runtime_error("cannot set up TLS");
+    }
+    return tls;
+}
+
+DeskServer::DeskServer(CodeDesk& desk, const lnsdk::Identity& owner, const std::string& address,
+                       std::uint16_t port, const Limits& limits)
+    : limits_(limits),
+      tls_(tls_of(owner)),
+      listener_(net::SocketAddress::resolve(address, port).front()),
+      arrivals_({limits.visits_of_each_per_minute, limits.visits_of_each_per_minute}),
+      clerk_(desk),
+      thread_([this](const std::stop_token& stop) { work(stop); }) {}
+
+void DeskServer::work(const std::stop_token& stop) {
+    // OpenSSL writes to connections that may be closed already.
+    sigset_t signals;
+    sigemptyset(&signals);
+    sigaddset(&signals, SIGPIPE);
+    pthread_sigmask(SIG_BLOCK, &signals, nullptr);
+
+    while (!stop.stop_requested()) {
+        wait_and_proceed();
+        for (const auto& [number, answer] : clerk_.take_answers()) {
+            if (const auto visit = visits_.find(number); visit != visits_.end()) {
+                visit->second.answer(answer);
+            }
+        }
+        const auto now = std::chrono::steady_clock::now();
+        std::erase_if(visits_, [now](const auto& entry) {
+            return entry.second.state() == DeskVisit::State::Over || now >= entry.second.ends_at();
+        });
+        for (std::size_t count = 0; count < kMaxArrivalsAtOnce; ++count) {
+            auto arrived = listener_.accept_socket();
+            if (!arrived) {
+                break;
+            }
+            let_in(std::move(arrived->first), arrived->second);
+        }
+    }
+}
+
+void DeskServer::wait_and_proceed() {
+    std::vector<pollfd> waiting{{listener_.socket().descriptor(), POLLIN, 0}};
+    for (const auto& [number, visit] : visits_) {
+        waiting.push_back({visit.descriptor(), visit.events(), 0});
+    }
+    ::poll(waiting.data(), static_cast<nfds_t>(waiting.size()), kMomentMilliseconds);
+
+    auto entry = waiting.begin();
+    for (auto& [number, visit] : visits_) {
+        ++entry;
+        if (entry->revents == 0) {
+            continue;
+        }
+        if (visit.state() == DeskVisit::State::Waiting) {
+            // It waits for us, so this can only mean that it is gone.
+            visit.end();
+            continue;
+        }
+        visit.proceed();
+        if (visit.state() == DeskVisit::State::Waiting) {
+            clerk_.ask({number, visit.from(), visit.ends_at()});
+        }
+    }
+}
+
+void DeskServer::let_in(net::Socket socket, const net::SocketAddress& address) {
+    auto from = Neighbourhood::of(address);
+    if (arrivals_.allow(from) && has_room(from, limits_.visits_of_each) &&
+        has_room({}, limits_.visits)) {
+        visits_.try_emplace(next_visit_++, std::move(socket), tls_.get(), std::move(from),
+                            std::chrono::steady_clock::now() + limits_.visit_time);
+    }
+}
+
+bool DeskServer::has_room(const std::string& from, std::size_t most) {
+    std::size_t count = 0;
+    auto slowest = visits_.end();
+    for (auto visit = visits_.begin(); visit != visits_.end(); ++visit) {
+        if (!from.empty() && visit->second.from() != from) {
+            continue;
+        }
+        ++count;
+        if (slowest == visits_.end() && visit->second.state() <= DeskVisit::State::Request) {
+            slowest = visit;
+        }
+    }
+    if (count < most) {
+        return true;
+    }
+    if (slowest == visits_.end()) {
+        return false;
+    }
+    visits_.erase(slowest);
+    return true;
 }
 
 }  // namespace vw::nexus
