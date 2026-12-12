@@ -3,6 +3,7 @@ add_library(VWNexusNet
     src/Desk/CodeClerk.cpp
     src/Desk/CodeDesk.cpp
     src/Desk/CodePlaces.cpp
+    src/Desk/DeskCertificate.cpp
     src/Desk/DeskClient.cpp
     src/Desk/DeskServer.cpp
     src/Desk/DeskSettings.cpp
@@ -68,8 +69,10 @@ if(VW_BUILD_TESTS)
     target_link_libraries(vw_test_network PRIVATE VWStandInNetwork VW::CompilerOptions)
 
     add_executable(VWNexusNetTests
+        tests/Desk/CertificateAgeTest.cpp
         tests/Desk/CodeDeskTest.cpp
         tests/Desk/CodePlacesTest.cpp
+        tests/Desk/DeskCertificateTest.cpp
         tests/Desk/DeskServerTest.cpp
         tests/Desk/DeskSettingsTest.cpp
         tests/Desk/NeighbourhoodTest.cpp
