@@ -31,6 +31,9 @@ public:
         constexpr float kLongestFrame = 0.1F;
         seconds = std::min(seconds, kLongestFrame);
         turn(input.turns_right, in_room);
+        // They keep going where they look, at the same speed.
+        turn_velocity(in_room.yaw - yaw_in_room_);
+        yaw_in_room_ = in_room.yaw;
         if (seconds > 0.0F) {
             const auto place = room_.to_world(in_room);
             change_speed(input, place.yaw, seconds);
@@ -58,6 +61,10 @@ private:
         }
         const auto angle = -static_cast<float>(turns_right) * kTurn;
         room_.turn_about(in_room, angle);
+        turn_velocity(angle);
+    }
+
+    void turn_velocity(float angle) {
         const auto c = std::cos(angle);
         const auto s = std::sin(angle);
         velocity_ = {velocity_.x * c + velocity_.z * s, velocity_.z * c - velocity_.x * s};
@@ -72,10 +79,15 @@ private:
                             (-input.right * s - input.forward * c) * speed};
         const Vector change{wanted.x - velocity_.x, wanted.z - velocity_.z};
         const auto size = std::hypot(change.x, change.z);
+        constexpr float kSmoothSeconds = 0.08F;
+        constexpr float kNothing = 0.05F;
+        const bool has_stopped = speed == 0.0F && size < kNothing;
+        const auto smooth =
+            has_stopped ? size : size * (1.0F - std::exp(-seconds / kSmoothSeconds));
         const auto limit = seconds * (std::hypot(wanted.x, wanted.z) < metres_per_second()
                                           ? kSlowDownPerSecond
                                           : kSpeedUpPerSecond);
-        const auto share = size > limit ? limit / size : 1.0F;
+        const auto share = size > 0.0F ? std::min(smooth, limit) / size : 1.0F;
         velocity_ = {velocity_.x + change.x * share, velocity_.z + change.z * share};
     }
 
@@ -109,6 +121,7 @@ private:
     Footing<Ground> footing_;
     RoomPlacement room_;
     Vector velocity_;
+    float yaw_in_room_ = 0.0F;
     bool is_on_ground_ = false;
 };
 

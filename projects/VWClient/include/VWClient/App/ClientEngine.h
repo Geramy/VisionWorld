@@ -19,11 +19,15 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 /// Adds a line to the start-up log. Any thread may call it.
 + (void)log:(NSString*)line;
 
-/// What a pinching hand does, in metres in the player's room. Main thread only.
+/// What a pinching hand does, in metres in the player's room. `eyes` and `gaze` say
+/// where the player looks from and which way; `gaze` is zero when the system does not
+/// tell. Main thread only.
 - (void)pinch:(int64_t)pinch
          hand:(VWHand)hand
        isHeld:(BOOL)isHeld
            at:(simd_float3)position
+  lookingFrom:(simd_float3)eyes
+        along:(simd_float3)gaze
       seconds:(NSTimeInterval)seconds;
 
 /// How the latest visit is going, in a sentence for the player. Any thread may ask.

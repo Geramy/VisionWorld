@@ -82,7 +82,9 @@ In the world, pinch with the left hand and push it forward to walk where you loo
 further is faster. Pull back or push clearly sideways to walk backwards or sideways.
 The entrance window swaps the hands and switches off the darker edges. On a game
 controller the left stick walks and the right one turns. The simulator has no hands to
-pinch with, so `-ScriptedWalk YES` plays a walk from the hill to the beach.
+pinch with, so `-ScriptedWalk YES` plays a walk from the hill to the beach. With
+`-LogMotion YES` the app writes to `motion.csv` in its Documents folder, for each
+frame, where hand and head were and how far the player moved.
 
 A small round map hangs to the upper right. It shows 160 m of land around the player
 with the direction of their head up, and the people nearby. `-ShowMap NO` hides it.

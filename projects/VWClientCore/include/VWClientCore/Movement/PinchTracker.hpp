@@ -3,6 +3,7 @@
 #include <VWClientCore/Movement/HeldPinches.hpp>
 
 #include <cstdint>
+#include <optional>
 
 namespace vw::client {
 
@@ -15,10 +16,12 @@ struct PinchUpdate {
     bool is_held = false;
     double seconds = 0.0;
     float x = 0.0F;
+    float y = 0.0F;
     float z = 0.0F;
+    std::optional<Ray> ray{};
 };
 
-/// Gives each hand its job: one walks and the other turns.
+/// Tells the hand that walks from the other one.
 class PinchTracker {
 public:
     /// The system may report the release of one hand only when the other lets go
@@ -40,7 +43,7 @@ private:
     Hand walking_hand_;
     HeldPinches held_;
     Source walking_;
-    Source turning_;
+    Source other_;
     std::uint32_t count_ = 0;
 };
 

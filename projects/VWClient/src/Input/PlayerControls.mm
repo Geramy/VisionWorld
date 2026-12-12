@@ -6,20 +6,28 @@
 
 namespace vw::client {
 
-PlayerControls::PlayerControls(HandReader& hands)
-    : hands_(hands),
-      pinches_(script_.is_on()) {}
-
 WalkInput PlayerControls::read(const PlayerStance& head, float seconds) {
-    const auto& pinches = script_.is_on() ? script_.advance(seconds) : hands_.held();
-    auto input = pinches_.read(pinches, head);
-    const auto sticks = sticks_.read(StickReader::read());
+    const auto& held = hands_.held();
+    const auto& pinch = held.walking;
+    const auto sticks_now = StickReader::read();
+    if (is_paused_) {
+        ignored_pinch_ = pinch ? pinch->number : ignored_pinch_;
+        static_cast<void>(sticks_.read(sticks_now));
+        return {};
+    }
+    const bool counts = pinch && pinch->number != ignored_pinch_;
+    auto input = pinches_.read(counts ? pinch : std::nullopt, head, seconds);
+    const auto sticks = sticks_.read(sticks_now);
     if (std::hypot(sticks.right, sticks.forward) > std::hypot(input.right, input.forward)) {
         input.right = sticks.right;
         input.forward = sticks.forward;
     }
     input.turns_right += sticks.turns_right;
     return input;
+}
+
+void PlayerControls::set_paused(bool is_paused) {
+    is_paused_ = is_paused;
 }
 
 }  // namespace vw::client

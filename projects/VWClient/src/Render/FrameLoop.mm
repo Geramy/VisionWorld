@@ -26,6 +26,8 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, WorldConnecti
     : layer_(layer),
       renderer_(layer, cp_layer_renderer_get_device(layer), sign),
       controls_(hands),
+      script_(hands, head_),
+      motion_(hands),
       connection_(connection) {}
 
 bool FrameLoop::run() {
@@ -122,6 +124,7 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     const auto seconds =
         shown_at_ > 0.0 ? static_cast<float>(std::max(shown_at - shown_at_, 0.0)) : 0.0F;
     shown_at_ = shown_at;
+    script_.advance(seconds);
     move_player(seconds);
     move_others(seconds);
     sky_.advance(seconds);
@@ -136,7 +139,9 @@ void FrameLoop::move_player(float seconds) {
         NSLog(@"The server moved the player back to %.1f, %.1f", place->x(), place->z());
         walker_.put_at(*in_room, place->x(), place->z());
     }
-    walker_.step(controls_.read(*in_room, seconds), *in_room, seconds);
+    const auto input = controls_.read(*in_room, seconds);
+    walker_.step(input, *in_room, seconds);
+    motion_.write(shown_at_, seconds, *in_room, input, walker_.room());
 }
 
 void FrameLoop::move_others(float seconds) {

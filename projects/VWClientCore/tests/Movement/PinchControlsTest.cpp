@@ -2,11 +2,12 @@
 
 #include <VWClientCore/Movement/Walker.hpp>
 
+#include "FlatGround.hpp"
+
 #include <gtest/gtest.h>
 
 #include <cmath>
 #include <numbers>
-#include <optional>
 
 namespace vw::client {
 namespace {
@@ -15,20 +16,16 @@ constexpr float kDegree = std::numbers::pi_v<float> / 180.0F;
 constexpr float kQuarterTurn = 90 * kDegree;
 constexpr float kFrameSeconds = 1.0F / 90.0F;
 
-HeldPinches walking(std::uint32_t number, float x, float z) {
-    return {.walking = Pinch{number, x, z}, .turning = {}};
-}
-
-HeldPinches turning(std::uint32_t number, float x) {
-    return {.walking = {}, .turning = Pinch{number, x, 0}};
-}
-
 /// A push of `metres` at an angle to the right of straight ahead.
 WalkInput push(float degrees, float metres) {
-    PinchControls controls{false};
-    static_cast<void>(controls.read(walking(1, 0, 0), {}));
-    return controls.read(
-        walking(1, metres * std::sin(degrees * kDegree), -metres * std::cos(degrees * kDegree)), {});
+    PinchControls controls;
+    static_cast<void>(controls.read(Pinch{1, 0, 0, 0}, {}, kFrameSeconds));
+    const Pinch pushed{1, metres * std::sin(degrees * kDegree), 0, -metres * std::cos(degrees * kDegree)};
+    WalkInput input;
+    for (int frame = 0; frame < 900; ++frame) {
+        input = controls.read(pushed, {}, kFrameSeconds);
+    }
+    return input;
 }
 
 TEST(PinchControlsTest, FurtherIsFasterUpToAFullPush) {
@@ -36,8 +33,8 @@ TEST(PinchControlsTest, FurtherIsFasterUpToAFullPush) {
     EXPECT_NEAR(push(0, (PinchControls::kStillMetres + PinchControls::kFullPushMetres) / 2).forward, 0.5F,
                 1e-4F);
     EXPECT_NEAR(push(0, 1).forward, 1.0F, 1e-4F);
-    PinchControls controls{false};
-    EXPECT_FLOAT_EQ(controls.read({}, {}).forward, 0);
+    PinchControls controls;
+    EXPECT_FLOAT_EQ(controls.read({}, {}, kFrameSeconds).forward, 0);
 }
 
 TEST(PinchControlsTest, AlmostStraightIsStraight) {
@@ -56,17 +53,6 @@ TEST(PinchControlsTest, AlmostStraightIsStraight) {
     }
 }
 
-class Flat : public IGround<Flat> {
-public:
-    Flat() = default;
-
-private:
-    friend IGround<Flat>;
-
-    [[nodiscard]] GroundPoint do_at(float, float) const { return {}; }
-    [[nodiscard]] float do_sea_level() const { return -100.0F; }
-};
-
 /// Someone who holds a pinch while they look around or turn their body.
 class SteeringTest : public testing::Test {
 protected:
@@ -79,7 +65,7 @@ protected:
             const auto share = static_cast<float>(frame) / static_cast<float>(frames);
             step({std::lerp(from_head.x, head.x, share), std::lerp(from_head.z, head.z, share),
                   std::lerp(from_head.yaw, head.yaw, share)},
-                 {1, std::lerp(from.x, hand.x, share), std::lerp(from.z, hand.z, share)});
+                 {1, std::lerp(from.x, hand.x, share), 1, std::lerp(from.z, hand.z, share)});
         }
     }
 
@@ -93,7 +79,7 @@ protected:
             const auto x = hand.x - start.x;
             const auto z = hand.z - start.z;
             step({start.x, start.z, start.yaw + part},
-                 {1, start.x + x * std::cos(part) + z * std::sin(part),
+                 {1, start.x + x * std::cos(part) + z * std::sin(part), 1,
                   start.z + z * std::cos(part) - x * std::sin(part)});
         }
     }
@@ -104,9 +90,7 @@ protected:
         if (++frames_ % frames_per_report_ == 0) {
             reported_ = hand;
         }
-        auto pinches = walking(1, reported_.x, reported_.z);
-        pinches.turning = other_hand_;
-        input_ = controls_.read(pinches, head);
+        input_ = controls_.read(reported_, head, kFrameSeconds);
         const auto before = walker_.room();
         walker_.step(input_, head, kFrameSeconds);
         const auto x = walker_.room().x() - before.x();
@@ -122,18 +106,17 @@ protected:
         return direction_ / kDegree;
     }
 
-    static constexpr Pinch kHandAtRest{1, 0.2F, -0.4F};
-    static constexpr Pinch kHandPushed{1, 0.2F, -0.6F};
+    static constexpr Pinch kHandAtRest{1, 0.2F, 1, -0.4F};
+    static constexpr Pinch kHandPushed{1, 0.2F, 1, -0.6F};
 
-    Flat flat_;
-    Walker<Flat> walker_{flat_};
-    PinchControls controls_{false};
+    FlatGround flat_;
+    Walker<FlatGround> walker_{flat_};
+    PinchControls controls_;
     PlayerStance head_;
     Pinch hand_ = kHandAtRest;
     Pinch reported_ = kHandAtRest;
     int frames_ = 0;
     int frames_per_report_ = 1;
-    std::optional<Pinch> other_hand_;
     WalkInput input_;
     float direction_ = 0.0F;
 };
@@ -146,7 +129,7 @@ TEST_F(SteeringTest, TurningTheHeadTurnsTheWalkByAsMuch) {
     for (const auto degrees : {90.0F, 30.0F, -90.0F}) {
         move_to({0, 0, degrees * kDegree}, kHandPushed);
         EXPECT_NEAR(walking_direction(), degrees, 0.01F);
-        EXPECT_NEAR(walker_.metres_per_second(), Walker<Flat>::kRunMetresPerSecond, 0.01F);
+        EXPECT_NEAR(walker_.metres_per_second(), Walker<FlatGround>::kRunMetresPerSecond, 0.01F);
     }
 }
 
@@ -170,7 +153,8 @@ TEST_F(SteeringTest, TurningTheWholeBodyIsNotAPush) {
 
     // The same while walking: they keep going where they face, no faster.
     const auto ahead = hand_;
-    move_to(head_, {1, ahead.x - 0.09F, ahead.z});
+    move_to(head_, {1, ahead.x - 0.09F, 1, ahead.z});
+    EXPECT_NEAR(walking_direction(), 90.0F, 0.1F);
     const auto speed = input_.forward;
     EXPECT_NEAR(speed, 0.5F, 0.01F);
     turn_body(-2 * kQuarterTurn);
@@ -178,7 +162,8 @@ TEST_F(SteeringTest, TurningTheWholeBodyIsNotAPush) {
     EXPECT_NEAR(walking_direction(), -90.0F, 0.1F);
 
     // A hand that goes back to where it started stops them.
-    move_to(head_, {1, hand_.x - 0.09F, hand_.z});
+    move_to(head_, {1, hand_.x - 0.09F, 1, hand_.z});
+    static_cast<void>(walking_direction());
     EXPECT_NEAR(std::hypot(input_.right, input_.forward), 0.0F, 1e-3F);
 }
 
@@ -191,52 +176,22 @@ TEST_F(SteeringTest, HandsMayReportLessOftenThanFramesAreDrawn) {
 
 TEST_F(SteeringTest, LeaningOrSteppingWithTheHandIsNotAPush) {
     step({}, kHandAtRest);
-    move_to({0.5F, -0.7F, 0}, {1, kHandAtRest.x + 0.5F, kHandAtRest.z - 0.7F});
+    move_to({0.5F, -0.7F, 0}, {1, kHandAtRest.x + 0.5F, 1, kHandAtRest.z - 0.7F});
     EXPECT_NEAR(std::hypot(input_.right, input_.forward), 0.0F, 1e-3F);
-}
-
-TEST_F(SteeringTest, TheOtherHandChangesNothing) {
-    step({}, kHandAtRest);
-    move_to({}, kHandPushed);
-    const auto direction = walking_direction();
-    for (const auto x : {0.0F, 0.3F, -0.5F, 0.8F}) {
-        other_hand_ = Pinch{2, x, 0.2F};
-        EXPECT_NEAR(walking_direction(), direction, 1e-3F);
-        EXPECT_EQ(input_.turns_right, 0);
-        EXPECT_FLOAT_EQ(walker_.room().yaw(), 0.0F);
-    }
 }
 
 /// Turning a wrist moves the place of the pinch by a few centimetres.
 TEST_F(SteeringTest, TwistingTheWristChangesNothing) {
     step({}, kHandAtRest);
-    move_to({}, {1, kHandAtRest.x + 0.02F, kHandAtRest.z + 0.015F});
+    move_to({}, {1, kHandAtRest.x + 0.02F, 1, kHandAtRest.z + 0.015F});
     EXPECT_FLOAT_EQ(std::hypot(input_.right, input_.forward), 0.0F);
 
     move_to({}, kHandPushed);
     for (const auto twist : {-0.04F, 0.04F}) {
-        move_to({}, {1, kHandPushed.x + twist, kHandPushed.z + 0.01F});
+        move_to({}, {1, kHandPushed.x + twist, 1, kHandPushed.z + 0.01F});
         EXPECT_NEAR(walking_direction(), 0.0F, 0.01F);
         EXPECT_FLOAT_EQ(walker_.room().yaw(), 0.0F);
     }
-}
-
-TEST(PinchControlsTest, DraggingTurnsInStepsForThoseWhoChoseIt) {
-    PinchControls controls{true};
-    constexpr auto kStep = PinchControls::kMetresPerTurn;
-    EXPECT_EQ(controls.read(turning(1, 0), {}).turns_right, 0);
-    EXPECT_EQ(controls.read(turning(1, 1.1F * kStep), {}).turns_right, 1);
-    EXPECT_EQ(controls.read(turning(1, 0.9F * kStep), {}).turns_right, 0);
-    EXPECT_EQ(controls.read(turning(1, 3.1F * kStep), {}).turns_right, 2);
-    EXPECT_EQ(controls.read(turning(1, 1.9F * kStep), {}).turns_right, -1);
-
-    // A new pinch starts from its own place.
-    EXPECT_EQ(controls.read(turning(2, 9), {}).turns_right, 0);
-    EXPECT_EQ(controls.read(turning(2, 9 - 1.1F * kStep), {}).turns_right, -1);
-
-    PinchControls off{false};
-    static_cast<void>(off.read(turning(1, 0), {}));
-    EXPECT_EQ(off.read(turning(1, 5 * kStep), {}).turns_right, 0);
 }
 
 }  // namespace

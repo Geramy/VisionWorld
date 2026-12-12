@@ -28,6 +28,9 @@ public:
     /// before tracking starts.
     [[nodiscard]] const std::optional<PlayerStance>& stance() const { return stance_; }
 
+    /// In the simulator, where no head turns by itself. Radians to the left.
+    void pretend_to_turn(float angle);
+
 private:
     ar_session_t session_;
     ar_world_tracking_provider_t provider_;

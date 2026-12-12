@@ -9,13 +9,13 @@ TEST(PinchTrackerTest, GivesEachHandItsJob) {
     PinchTracker tracker{Hand::Left};
     tracker.update({.id = 1, .hand = Hand::Right, .is_held = true, .x = 1});
     const auto held = tracker.update({.id = 2, .hand = Hand::Left, .is_held = true, .x = 2});
-    ASSERT_TRUE(held.walking && held.turning);
+    ASSERT_TRUE(held.walking && held.other);
     EXPECT_FLOAT_EQ(held.walking->x, 2.0F);
-    EXPECT_FLOAT_EQ(held.turning->x, 1.0F);
+    EXPECT_FLOAT_EQ(held.other->x, 1.0F);
 
     const auto after = tracker.update({.id = 2, .hand = Hand::Left});
     EXPECT_FALSE(after.walking);
-    EXPECT_TRUE(after.turning);
+    EXPECT_TRUE(after.other);
 }
 
 TEST(PinchTrackerTest, FollowsAPinchAndTellsItFromTheNext) {
@@ -30,6 +30,20 @@ TEST(PinchTrackerTest, FollowsAPinchAndTellsItFromTheNext) {
 
     // The end of the old pinch says nothing about the new one.
     EXPECT_TRUE(tracker.update({.id = 1, .hand = Hand::Left}).walking);
+}
+
+TEST(PinchTrackerTest, RemembersWhereThePlayerLookedAtFirst) {
+    PinchTracker tracker{Hand::Left};
+    const Ray first{{0, 1.5F, 0}, {0, 0, -1}};
+    const Ray later{{0, 1.5F, 0}, {1, 0, 0}};
+    tracker.update({.id = 1, .hand = Hand::Right, .is_held = true, .ray = first});
+    const auto held = tracker.update({.id = 1, .hand = Hand::Right, .is_held = true, .ray = later});
+    ASSERT_TRUE(held.other && held.other->ray);
+    EXPECT_FLOAT_EQ(held.other->ray->direction.z(), -1.0F);
+
+    const auto next = tracker.update({.id = 2, .hand = Hand::Right, .is_held = true});
+    ASSERT_TRUE(next.other);
+    EXPECT_FALSE(next.other->ray);
 }
 
 TEST(PinchTrackerTest, AHandThatFallsSilentHasLetGo) {

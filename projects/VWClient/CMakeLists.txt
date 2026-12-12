@@ -11,6 +11,7 @@ add_library(VWClient STATIC
     src/Debug/FrameCapture.mm
     src/Debug/FrameMeter.mm
     src/Debug/FramePicture.mm
+    src/Debug/MotionLog.mm
     src/Debug/ScriptedWalk.mm
     src/Debug/StartupLog.mm
     src/Input/HandReader.mm

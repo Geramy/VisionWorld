@@ -48,6 +48,13 @@ HeadTracker::~HeadTracker() {
     ar_session_stop(session_);
 }
 
+void HeadTracker::pretend_to_turn(float angle) {
+    if (TARGET_OS_SIMULATOR) {
+        look_direction_ = simd_mul(
+            simd_matrix4x4(simd_quaternion(angle, simd_float3{0, 1, 0})), look_direction_);
+    }
+}
+
 simd_float4x4 HeadTracker::place(cp_drawable_t drawable) {
     const auto timing = cp_drawable_get_frame_timing(drawable);
     const auto shown_at = cp_time_to_cf_time_interval(cp_frame_timing_get_presentation_time(timing));

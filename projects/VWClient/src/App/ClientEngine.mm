@@ -75,16 +75,25 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
          hand:(VWHand)hand
        isHeld:(BOOL)isHeld
            at:(simd_float3)position
+  lookingFrom:(simd_float3)eyes
+        along:(simd_float3)gaze
       seconds:(NSTimeInterval)seconds {
     static_assert(static_cast<int>(vw::client::Hand::Left) == VWHandLeft &&
                   static_cast<int>(vw::client::Hand::Right) == VWHandRight);
+    std::optional<vw::client::Ray> ray;
+    if (simd_length(gaze) > 0.0F) {
+        const auto ahead = simd_normalize(gaze);
+        ray = {{eyes.x, eyes.y, eyes.z}, {ahead.x, ahead.y, ahead.z}};
+    }
     @synchronized(self) {
         _hands->pinch({.id = pinch,
                        .hand = static_cast<vw::client::Hand>(hand),
                        .is_held = static_cast<bool>(isHeld),
                        .seconds = seconds,
                        .x = position.x,
-                       .z = position.z});
+                       .y = position.y,
+                       .z = position.z,
+                       .ray = ray});
     }
 }
 

@@ -29,6 +29,7 @@ if(VW_BUILD_TESTS)
         tests/Map/MapLensTest.cpp
         tests/Map/MapMarksTest.cpp
         tests/Map/MapSheetTest.cpp
+        tests/Movement/EvenWalkTest.cpp
         tests/Movement/HeadingTest.cpp
         tests/Movement/PinchControlsTest.cpp
         tests/Movement/PinchTrackerTest.cpp

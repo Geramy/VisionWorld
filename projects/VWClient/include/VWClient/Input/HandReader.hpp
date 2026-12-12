@@ -22,6 +22,9 @@ public:
         return held_;
     }
 
+    /// For trying things out without hands.
+    void pretend(const HeldPinches& pinches) { held_ = pinches; }
+
 private:
     PinchTracker tracker_;
     LatestValue<HeldPinches> news_;

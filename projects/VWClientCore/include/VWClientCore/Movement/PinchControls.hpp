@@ -4,47 +4,51 @@
 #include <VWClientCore/Movement/WalkInput.hpp>
 #include <VWClientCore/World/PlayerStance.hpp>
 
-#include <cstdint>
+#include <optional>
 
 namespace vw::client {
 
-/// Reads hands as if they held sticks: a pinch grabs a stick where it starts, and
-/// moving the hand pushes it. The stick belongs to the player's body. Nothing here
-/// turns the player, unless they chose to turn with the other hand.
+/// Reads a hand as if it held a stick: a pinch grabs the stick where it starts, and
+/// moving the hand pushes it. The stick belongs to the player's body.
 class PinchControls {
 public:
-    /// A hand is never quite still.
+    /// A push shorter than this is none.
     static constexpr float kStillMetres = 0.03F;
     static constexpr float kFullPushMetres = 0.15F;
+    /// A hand that is held still moves about this much.
+    static constexpr float kTrembleMetres = 0.004F;
     /// A push this close to straight ahead or back is meant to be straight.
     static constexpr float kStraightDegrees = 20.0F;
-    static constexpr float kMetresPerTurn = 0.08F;
 
-    explicit PinchControls(bool turns_with_other_hand) : turns_(turns_with_other_hand) {}
-
-    /// `head` is in the player's room, like the pinches. Call it once a frame.
-    [[nodiscard]] WalkInput read(const HeldPinches& pinches, const PlayerStance& head);
+    /// `head` is in the player's room, like the pinch. Call it once a frame, with
+    /// the time since the last one.
+    [[nodiscard]] WalkInput read(const std::optional<Pinch>& pinch, const PlayerStance& head,
+                                 float seconds);
 
 private:
-    struct Grip {
-        /// What the hand last reported, and where the head was then. Hands report
-        /// less often than frames are drawn.
-        Pinch hand;
-        PlayerStance head;
-        /// The stick in the player's room, and which way it faces.
-        PlayerStance stick;
+    struct Push {
+        float right = 0.0F;
+        float forward = 0.0F;
     };
 
-    /// How far the hand has pushed the stick, in metres.
-    [[nodiscard]] static WalkInput pull(Grip& grip, const Pinch& pinch, const PlayerStance& head);
-    /// Takes the stick along as far as hand and head moved as one.
-    static void carry(Grip& grip, const Pinch& pinch, const PlayerStance& head);
+    void grab(const Pinch& pinch, const PlayerStance& head);
+    void carry_stick(const Pinch& pinch, const PlayerStance& head);
+    void follow(const Push& push, float seconds);
 
-    bool turns_;
-    Grip walking_;
-    Grip turning_;
-    /// Where the turning hand made its last step, in metres to the right.
-    float turned_at_ = 0.0F;
+    /// What the hand last reported, and where the head was then. Hands report less
+    /// often than frames are drawn.
+    Pinch hand_;
+    PlayerStance head_;
+    float silent_seconds_ = 0.0F;
+    /// The stick in the player's room, and which way it faces.
+    PlayerStance stick_;
+    /// How the hand moved lately: as far as the head would have taken it, and how
+    /// far that is. In square metres.
+    float along_head_ = 0.0F;
+    float with_head_ = 0.0F;
+    /// In metres. First only smoothed, then without any trembling.
+    Push smooth_;
+    Push push_;
 };
 
 }  // namespace vw::client

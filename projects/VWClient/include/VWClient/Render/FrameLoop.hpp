@@ -1,6 +1,8 @@
 #pragma once
 
 #include <VWClient/Debug/FrameMeter.hpp>
+#include <VWClient/Debug/MotionLog.hpp>
+#include <VWClient/Debug/ScriptedWalk.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Input/PlayerControls.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
@@ -43,6 +45,8 @@ private:
     WorldRenderer renderer_;
     FrameMeter meter_;
     PlayerControls controls_;
+    ScriptedWalk script_;
+    MotionLog motion_;
     PreviewGround ground_;
     Walker<PreviewGround> walker_{ground_};
     WorldConnection& connection_;
