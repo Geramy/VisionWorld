@@ -4,7 +4,7 @@
 
 namespace vw::net {
 
-/// How patient a SocketTransport is. Shorter times are for tests.
+/// How patient a LinkTransport is. Shorter times are for tests.
 struct LinkTimes {
     /// How often a client shows that it is still there.
     std::chrono::milliseconds keep_alive_interval{1'000};

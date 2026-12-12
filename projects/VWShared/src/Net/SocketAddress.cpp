@@ -44,6 +44,29 @@ std::vector<SocketAddress> SocketAddress::resolve(const std::string& name, std::
     return addresses;
 }
 
+SocketAddress SocketAddress::from_ipv4(std::uint32_t address, std::uint16_t port) {
+    sockaddr_in wanted{};
+    wanted.sin_family = AF_INET;
+    wanted.sin_addr.s_addr = htonl(address);
+    wanted.sin_port = htons(port);
+#ifdef __APPLE__
+    wanted.sin_len = sizeof(wanted);
+#endif
+    return filled_by([&](sockaddr* storage, socklen_t* size) {
+        std::memcpy(storage, &wanted, sizeof(wanted));
+        *size = sizeof(wanted);
+    });
+}
+
+std::optional<std::uint32_t> SocketAddress::ipv4() const {
+    if (family() != AF_INET) {
+        return std::nullopt;
+    }
+    sockaddr_in address{};
+    std::memcpy(&address, &storage_, sizeof(address));
+    return ntohl(address.sin_addr.s_addr);
+}
+
 std::uint16_t SocketAddress::port() const {
     auto copy = storage_;
     return ntohs(port_of(copy));

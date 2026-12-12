@@ -6,6 +6,7 @@ add_library(VWShared
     src/Core/WorldPosition.cpp
     src/Net/Datagram.cpp
     src/Net/FrameReader.cpp
+    src/Net/LinkHandshake.cpp
     src/Net/LinkTable.cpp
     src/Net/LoopbackNetwork.cpp
     src/Net/LoopbackTransport.cpp
@@ -37,6 +38,7 @@ if(VW_BUILD_TESTS)
         tests/Core/WorldPositionTest.cpp
         tests/Net/FrameReaderTest.cpp
         tests/Net/LoopbackTransportTest.cpp
+        tests/Net/SocketAddressTest.cpp
         tests/Net/SocketTransportHostileTest.cpp
         tests/Net/SocketTransportLossTest.cpp
         tests/Net/SocketTransportTest.cpp

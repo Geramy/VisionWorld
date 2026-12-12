@@ -1,0 +1,226 @@
+#pragma once
+
+#include <VWShared/Net/Datagram.hpp>
+#include <VWShared/Net/ITransport.hpp>
+#include <VWShared/Net/LinkTable.hpp>
+#include <VWShared/Net/LinkTimes.hpp>
+#include <VWShared/Net/Message.hpp>
+#include <VWShared/Net/TcpListener.hpp>
+#include <VWShared/Packets/Core/PacketDispatcher.hpp>
+#include <VWShared/Packets/Transport/VWKeepAlivePacket.hpp>
+#include <VWShared/Packets/Transport/VWUdpTicketPacket.hpp>
+
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace vw::net {
+
+/// CRTP base. Carries reliable frames over one TCP connection per client and the others in
+/// datagrams. A ticket sent over TCP proves which client a datagram is from.
+///
+/// Datagrams provides, as UdpSocket does:
+///   void send(const SocketAddress& to, ByteView datagram);
+///   void receive(handler);    // calls handler(const SocketAddress&, ByteView)
+///   void wait(std::chrono::milliseconds timeout) const;
+template <typename Derived, typename Datagrams>
+class LinkTransport : public ITransport<Derived> {
+public:
+    static constexpr PeerId kServer{0};
+
+    /// Connections that have not shown their ticket yet, besides `max_clients`.
+    static constexpr std::size_t kMaxJoining = 64;
+
+    /// Sends what is queued now. Otherwise it leaves with the next poll().
+    void flush() {
+        links_.drop_if([](PeerId, PeerLink& link) { return !link.tcp().flush(); });
+    }
+
+    [[nodiscard]] std::size_t peer_count() const { return links_.ready_count(); }
+
+    /// Where the peer's last datagram came from. Nothing when the peer is gone.
+    [[nodiscard]] std::optional<SocketAddress> address_of(PeerId peer) {
+        const auto* link = links_.find(peer);
+        return link == nullptr ? std::nullopt : link->udp_address();
+    }
+
+protected:
+    /// For a server, which takes in clients.
+    LinkTransport(Datagrams datagrams, TcpListener listener, std::size_t max_clients,
+                  const LinkTimes& times)
+        : datagrams_(std::move(datagrams)),
+          listener_(std::move(listener)),
+          max_clients_(max_clients),
+          times_(times) {}
+
+    /// For a client. `server` is where its datagrams go.
+    LinkTransport(Datagrams datagrams, PeerLink link, const SocketAddress& server,
+                  const LinkTimes& times)
+        : datagrams_(std::move(datagrams)), max_clients_(1), times_(times) {
+        link.set_udp_address(server);
+        links_.add(kServer, std::move(link));
+    }
+
+    /// Returns once the server answers datagrams. Throws std::runtime_error when
+    /// it does not, calling it `name`.
+    void await_server(const std::string& name, TimePoint deadline) {
+        while (Clock::now() < deadline) {
+            receive();
+            if (peer_count() > 0) {
+                return;
+            }
+            if (links_.size() == 0) {
+                throw std::runtime_error("the server at " + name + " is full");
+            }
+            datagrams_.wait(kPause);
+        }
+        throw std::runtime_error("the server at " + name + " does not answer over UDP");
+    }
+
+    [[nodiscard]] const Datagrams& datagrams() const { return datagrams_; }
+
+private:
+    friend class ITransport<Derived>;
+    using Clock = std::chrono::steady_clock;
+
+    /// How often a client that still waits for the first datagram asks again.
+    static constexpr std::chrono::milliseconds kKnockInterval{100};
+    static constexpr std::chrono::milliseconds kPause{5};
+
+    bool do_send(PeerId to, packets::Channel channel, ByteBuffer frame) {
+        auto* link = links_.find(to);
+        if (link == nullptr || !link->is_ready()) {
+            return false;
+        }
+        if (channel == packets::Channel::Unreliable) {
+            send_datagram(*link, frame);
+            return true;
+        }
+        if (!link->tcp().queue(frame)) {
+            links_.drop(to);
+            return false;
+        }
+        return true;
+    }
+
+    template <typename Handler>
+    std::size_t do_poll(Handler& handler) {
+        receive();
+        const auto messages = std::exchange(inbox_, {});
+        for (const auto& message : messages) {
+            handler(message.from, message.channel, ByteView{message.frame});
+        }
+        return messages.size();
+    }
+
+    [[nodiscard]] std::vector<PeerId> do_take_departed() { return links_.take_departed(); }
+
+    [[nodiscard]] std::size_t do_unsent_bytes(PeerId to) {
+        auto* link = links_.find(to);
+        return link == nullptr ? 0 : link->tcp().unsent_bytes();
+    }
+
+    [[nodiscard]] bool is_server() const { return listener_.has_value(); }
+
+    /// Moves everything that has arrived into the inbox, and finds out who is gone.
+    void receive() {
+        const auto now = Clock::now();
+        accept_clients(now);
+        receive_tcp();
+        datagrams_.receive([&](const SocketAddress& from, ByteView bytes) {
+            take_datagram(from, bytes, now);
+        });
+        links_.drop_if([&](PeerId, const PeerLink& link) { return link.is_silent(now, times_); });
+        show_presence(now);
+        flush();
+    }
+
+    void accept_clients(TimePoint now) {
+        // Those who find no place wait in the system's queue.
+        while (is_server() && links_.size() < max_clients_ + kMaxJoining) {
+            auto tcp = listener_->accept();
+            if (!tcp) {
+                return;
+            }
+            const auto ticket = UdpTicket::random();
+            if (tcp->queue(packets::VWUdpTicketPacket{ticket}.to_frame())) {
+                links_.add(PeerId{next_client_++}, PeerLink{std::move(*tcp), ticket, now});
+            }
+        }
+    }
+
+    void receive_tcp() {
+        links_.drop_if([this](PeerId peer, PeerLink& link) {
+            // A client has nothing to say before it is let in.
+            const auto is_expected = link.is_ready() || !is_server();
+            auto spoke_early = false;
+            const auto is_open = link.tcp().receive([&](ByteBuffer frame) {
+                spoke_early = !is_expected;
+                if (is_expected) {
+                    inbox_.push_back({peer, packets::Channel::Reliable, std::move(frame)});
+                }
+            });
+            return !is_open || spoke_early;
+        });
+    }
+
+    void take_datagram(const SocketAddress& from, ByteView bytes, TimePoint now) {
+        const auto datagram = Datagram::parse(bytes);
+        const auto peer = datagram ? links_.owner_of(datagram->ticket) : std::nullopt;
+        if (!peer) {
+            return;
+        }
+        auto& link = *links_.find(*peer);
+        if (!link.is_ready() && links_.ready_count() >= max_clients_) {
+            links_.drop(*peer);
+            return;
+        }
+        links_.heard_from(link, from, now);
+
+        if (!is_keep_alive(datagram->frame)) {
+            inbox_.push_back({*peer, packets::Channel::Unreliable,
+                              {datagram->frame.begin(), datagram->frame.end()}});
+        } else if (is_server()) {
+            send_datagram(link, datagram->frame);
+        }
+    }
+
+    [[nodiscard]] static bool is_keep_alive(ByteView frame) {
+        using Dispatcher = packets::PacketDispatcher<packets::VWKeepAlivePacket>;
+        return Dispatcher::dispatch(packets::Channel::Unreliable, frame, [](const auto&) {}) ==
+               packets::DispatchResult::Handled;
+    }
+
+    /// A client shows now and then that it is still there.
+    void show_presence(TimePoint now) {
+        auto* server = is_server() ? nullptr : links_.find(kServer);
+        if (server == nullptr || now < next_keep_alive_) {
+            return;
+        }
+        next_keep_alive_ = now + (server->is_ready() ? times_.keep_alive_interval : kKnockInterval);
+        send_datagram(*server, packets::VWKeepAlivePacket{}.to_frame());
+    }
+
+    void send_datagram(const PeerLink& link, ByteView frame) {
+        if (link.udp_address()) {
+            datagrams_.send(*link.udp_address(), Datagram{link.ticket(), frame}.to_bytes());
+        }
+    }
+
+    Datagrams datagrams_;
+    std::optional<TcpListener> listener_;
+    std::size_t max_clients_;
+    LinkTimes times_;
+    LinkTable links_;
+    std::vector<Message> inbox_;
+    /// Never reused, so a newcomer cannot be taken for someone who left.
+    std::uint64_t next_client_ = 1;
+    TimePoint next_keep_alive_{};
+};
+
+}  // namespace vw::net

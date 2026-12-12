@@ -3,6 +3,7 @@
 #include <sys/socket.h>
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,9 @@ public:
     /// numeric addresses. Throws std::runtime_error when there is none.
     [[nodiscard]] static std::vector<SocketAddress> resolve(const std::string& name,
                                                             std::uint16_t port);
+
+    /// `address` is in host byte order.
+    [[nodiscard]] static SocketAddress from_ipv4(std::uint32_t address, std::uint16_t port);
 
     /// Has `fill(sockaddr*, socklen_t*)`, such as a call to accept, write the address.
     template <typename Fill>
@@ -31,6 +35,8 @@ public:
     [[nodiscard]] int family() const { return storage_.ss_family; }
 
     [[nodiscard]] std::uint16_t port() const;
+    /// In host byte order. Nothing for an IPv6 address.
+    [[nodiscard]] std::optional<std::uint32_t> ipv4() const;
     [[nodiscard]] SocketAddress with_port(std::uint16_t port) const;
 
 private:
