@@ -14,6 +14,9 @@ struct MapLook {
     static constexpr float kMetres = 1.75F;
     /// 12 degrees across, as wide as a fist at arm's length and half of another.
     static constexpr float kRadiusMetres = 0.19F;
+    /// Folded, it is a button of 2.6 degrees.
+    static constexpr float kButtonMetres = 0.04F;
+    static constexpr float kFoldSeconds = 0.2F;
 
     /// How much land fits between the middle and the rim.
     static constexpr float kReachMetres = 160.0F;

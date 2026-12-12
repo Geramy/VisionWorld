@@ -21,8 +21,7 @@ HoldToOpen::Hold HoldToOpen::read(const HeldPinches& hands, float seconds) {
         return {};
     }
     is_over_ = held_seconds_ >= kHoldSeconds;
-    const auto progress = (held_seconds_ - kQuietSeconds) / (kHoldSeconds - kQuietSeconds);
-    return {std::clamp(progress, 0.0F, 1.0F), is_over_};
+    return {progress(held_seconds_), is_over_};
 }
 
 void HoldToOpen::begin(const Pinch& pinch) {

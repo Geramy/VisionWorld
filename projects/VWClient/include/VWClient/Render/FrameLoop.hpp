@@ -9,6 +9,7 @@
 #include <VWClient/Input/PlayerControls.hpp>
 #include <VWClient/Land/LandLoader.hpp>
 #include <VWClient/Land/WorldGround.hpp>
+#include <VWClient/Map/MapDesk.hpp>
 #include <VWClient/Menu/HoldGesture.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Render/WorldRenderer.hpp>
@@ -53,6 +54,7 @@ private:
     FrameMeter meter_;
     SmoothnessLog smoothness_;
     PlayerControls controls_;
+    MapDesk maps_;
     EyeLevel& eye_level_;
     const MenuLink& menu_;
     HoldGesture hold_;

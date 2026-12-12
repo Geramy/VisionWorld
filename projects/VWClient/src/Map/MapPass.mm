@@ -1,5 +1,6 @@
 #include <VWClient/Map/MapPass.hpp>
 
+#include <VWClient/Map/MapSettings.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClient/Render/ViewPlace.hpp>
 #include <VWClientCore/Map/MapLook.hpp>
@@ -14,7 +15,8 @@
 namespace vw::client {
 namespace {
 
-NSString* const kSetting = @"ShowMap";
+/// Only the player, large enough for the button.
+constexpr MapMark kOnButton{{0.0F, 0.0F}, 0.6F, MapMark::Kind::Self};
 
 static_assert(sizeof(MapMark) == sizeof(VWMapMark) &&
               offsetof(MapMark, size) == offsetof(VWMapMark, size) &&
@@ -32,6 +34,14 @@ HeadPose pose_of(const simd_float4x4& from_head) {
             std::asin(std::clamp(forward.y, -1.0F, 1.0F))};
 }
 
+ViewPlace place_in(const simd_float4x4& from_head) {
+    return ViewPlace::at(from_head, MapLook::kYaw, MapLook::kPitch, MapLook::kMetres);
+}
+
+wire::Vec3 plain(simd_float3 v) {
+    return {v.x, v.y, v.z};
+}
+
 simd_float2 vector(const MapLens::Place& place) {
     return {place.x, place.z};
 }
@@ -44,30 +54,41 @@ MapPass::MapPass(const PipelineFactory& factory, id<MTLDevice> device)
       mark_pipeline_(factory.make_pipeline(@"map_mark_vertex", @"map_mark_fragment",
                                            Blending::Transparent)),
       depth_(factory.make_depth_state(DepthUse::CoverAll)),
-      land_(device) {
-    [NSUserDefaults.standardUserDefaults registerDefaults:@{kSetting : @YES}];
-}
+      land_(device),
+      folded_(MapSettings::is_folded() ? 1.0F : 0.0F) {}
 
 void MapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
                       const TerrainPass& land) {
-    is_shown_ = [NSUserDefaults.standardUserDefaults boolForKey:kSetting];
-    if (!is_shown_) {
+    if (!MapSettings::is_shown()) {
+        target_.reset();
         return;
     }
+    const auto seconds = seconds_until(moment.shown_at);
+    const auto radius = fold(seconds);
     const auto world_from_head = simd_mul(moment.world_from_room, moment.room_from_head);
-    const auto place =
-        ViewPlace::at(world_from_head, MapLook::kYaw, MapLook::kPitch, MapLook::kMetres);
+    const auto place = place_in(world_from_head);
     disc_.centre = place.centre;
-    disc_.right = place.right * MapLook::kRadiusMetres;
-    disc_.up = place.up * MapLook::kRadiusMetres;
+    disc_.right = place.right * radius;
+    disc_.up = place.up * radius;
+    const auto in_room = place_in(moment.room_from_head);
+    target_ = RoundTarget{plain(in_room.centre), plain(in_room.right * radius),
+                          plain(in_room.up * radius)};
 
     const auto head = pose_of(world_from_head);
-    const MapLens lens{{head.x, head.z}, head.yaw, MapLook::kReachMetres};
-    if (sheet_.update({head.x, head.z}, lens.reach(), false, seconds_until(moment.shown_at))) {
+    const MapLens lens{{head.x, head.z}, head.yaw,
+                       MapLook::kReachMetres * radius / MapLook::kRadiusMetres};
+    if (sheet_.update({head.x, head.z}, MapLook::kReachMetres, false, seconds)) {
         land_.draw(commands, moment, land, sheet_.middle());
     }
     lay_sheet(lens);
-    placed_ = marks_.place(lens, moment.others);
+    placed_ = folded_ > 0.5F ? std::span{&kOnButton, 1} : marks_.place(lens, moment.others);
+}
+
+float MapPass::fold(float seconds) {
+    const auto change = seconds / MapLook::kFoldSeconds;
+    folded_ = std::clamp(folded_ + (MapSettings::is_folded() ? change : -change), 0.0F, 1.0F);
+    return std::lerp(MapLook::kRadiusMetres, MapLook::kButtonMetres,
+                     folded_ * folded_ * (3.0F - 2.0F * folded_));
 }
 
 float MapPass::seconds_until(double shown_at) {
@@ -86,7 +107,7 @@ void MapPass::lay_sheet(const MapLens& lens) {
 }
 
 void MapPass::encode(id<MTLRenderCommandEncoder> encoder) const {
-    if (!is_shown_) {
+    if (!target_) {
         return;
     }
     [encoder setDepthStencilState:depth_];

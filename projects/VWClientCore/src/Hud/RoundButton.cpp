@@ -1,0 +1,90 @@
+#include <VWClientCore/Hud/RoundButton.hpp>
+
+#include <VWClientCore/Menu/HoldToOpen.hpp>
+
+#include <algorithm>
+#include <cmath>
+
+namespace vw::client {
+namespace {
+
+/// About a degree and a half, for eyes that do not aim exactly and a head that turns meanwhile.
+constexpr float kMarginMetres = 0.045F;
+
+/// How far from the rim someone looked, less than 0 within it. Empty when it was farther
+/// than the margin.
+std::optional<float> metres_beside(const RoundTarget& target, const Ray& ray) {
+    const auto radius = std::hypot(target.up.x(), target.up.y(), target.up.z());
+    const auto spot = target.hit(ray, kMarginMetres / radius);
+    return spot ? std::optional{(std::hypot(spot->right, spot->up) - 1.0F) * radius} : std::nullopt;
+}
+
+bool is_meant(const RoundTarget& place, const Ray& ray, std::span<const RoundTarget> others) {
+    const auto beside = metres_beside(place, ray);
+    return beside && std::ranges::none_of(others, [&](const RoundTarget& other) {
+        return metres_beside(other, ray).value_or(kMarginMetres) < *beside;
+    });
+}
+
+}  // namespace
+
+RoundButton::Press RoundButton::update(PinchClaims& pinches, const std::optional<RoundTarget>& place,
+                                       float seconds, std::span<const RoundTarget> others) {
+    if (!place) {
+        pinch_.reset();
+    }
+    if (!pinch_) {
+        if (place) {
+            look_for_new(pinches, *place, others);
+        }
+        skip_old(pinches.unclaimed());
+        skip_old(pinches.claimed());
+        return Press::None;
+    }
+    const auto& held = pinches.claimed();
+    const auto is_it = [&](const auto& pinch) { return pinch && pinch->number == pinch_->number; };
+    if (!is_it(held.walking) && !is_it(held.other)) {
+        pinch_.reset();
+        return Press::Quick;
+    }
+    // A frame that comes late must not make a pinch long.
+    constexpr float kLongestFrame = 0.05F;
+    held_seconds_ += std::min(seconds, kLongestFrame);
+    const auto& now = is_it(held.walking) ? *held.walking : *held.other;
+    const auto moved = std::hypot(now.x - pinch_->x, now.y - pinch_->y, now.z - pinch_->z);
+    if (moved > HoldToOpen::kStillMetres) {
+        pinch_.reset();
+        return Press::None;
+    }
+    if (held_seconds_ >= HoldToOpen::kHoldSeconds) {
+        pinch_.reset();
+        return Press::Long;
+    }
+    return Press::None;
+}
+
+float RoundButton::progress() const {
+    return pinch_ ? HoldToOpen::progress(held_seconds_) : 0.0F;
+}
+
+void RoundButton::look_for_new(PinchClaims& pinches, const RoundTarget& place,
+                               std::span<const RoundTarget> others) {
+    // A copy, as claiming changes what is unclaimed.
+    const auto held = pinches.unclaimed();
+    for (const auto& pinch : {held.walking, held.other}) {
+        const bool is_new = pinch && pinch->number > newest_;
+        if (is_new && !pinch_ && pinch->ray && is_meant(place, *pinch->ray, others)) {
+            pinches.claim(pinch->number);
+            pinch_ = pinch;
+            held_seconds_ = 0.0F;
+        }
+    }
+}
+
+void RoundButton::skip_old(const HeldPinches& held) {
+    for (const auto& pinch : {held.walking, held.other}) {
+        newest_ = std::max(newest_, pinch ? pinch->number : 0);
+    }
+}
+
+}  // namespace vw::client

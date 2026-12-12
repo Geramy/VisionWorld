@@ -3,6 +3,7 @@ add_library(VWClientCore
     src/Menu/HoldToOpen.cpp
     src/Menu/MenuState.cpp
     src/Menu/WindowKeeper.cpp
+    src/Hud/RoundButton.cpp
     src/Map/MapLens.cpp
     src/Map/MapMarks.cpp
     src/Map/MapSheet.cpp
@@ -42,6 +43,7 @@ if(VW_BUILD_TESTS)
         tests/Menu/HoldToOpenTest.cpp
         tests/Menu/MenuStateTest.cpp
         tests/Menu/WindowKeeperTest.cpp
+        tests/Hud/RoundButtonTest.cpp
         tests/Map/MapLensTest.cpp
         tests/Map/MapMarksTest.cpp
         tests/Map/MapSheetTest.cpp

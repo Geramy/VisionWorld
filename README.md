@@ -95,6 +95,8 @@ folder, for each frame, where hand and head were and how far the player moved.
 
 A small round map stays in the upper right of the view. It shows 160 m of land around
 the player with the direction of their head up, and the people nearby. `-ShowMap NO` hides it.
+Look at it and pinch to fold it to a small button, and again to unfold it; with
+`-ScriptedMap 0.2` that happens by itself every four seconds.
 
 `startup.log` in the app's Documents folder says how each launch went: when the window
 became active, whether the world opened, when it first drew and how connecting went.

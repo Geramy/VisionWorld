@@ -14,6 +14,7 @@ add_library(VWClient STATIC
     src/Debug/FramePicture.mm
     src/Debug/MotionLog.mm
     src/Debug/ScriptedHold.mm
+    src/Debug/ScriptedMap.mm
     src/Debug/ScriptedWalk.mm
     src/Debug/SmoothnessLog.mm
     src/Debug/StartupLog.mm
@@ -27,7 +28,9 @@ add_library(VWClient STATIC
     src/Menu/HoldGesture.mm
     src/Menu/MenuTrail.mm
     src/Menu/WindowKeeping.mm
+    src/Map/MapDesk.mm
     src/Map/MapPass.mm
+    src/Map/MapSettings.mm
     src/Map/MapSheetPass.mm
     src/Net/ConnectionReport.cpp
     src/Net/WorldConnection.cpp

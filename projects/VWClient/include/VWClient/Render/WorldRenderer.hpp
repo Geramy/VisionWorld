@@ -18,6 +18,7 @@
 #include <VWClient/Render/WorldMoment.hpp>
 
 #include <chrono>
+#include <optional>
 
 namespace vw::client {
 
@@ -29,6 +30,9 @@ public:
 
     void draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment,
               FrameMeter& meter);
+
+    /// The small map in the player's room, as last drawn.
+    [[nodiscard]] const std::optional<RoundTarget>& small_map() const { return map_.target(); }
 
 private:
     [[nodiscard]] VWSceneUniforms make_uniforms(cp_drawable_t drawable,

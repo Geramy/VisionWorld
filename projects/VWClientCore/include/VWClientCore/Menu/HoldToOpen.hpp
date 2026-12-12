@@ -2,7 +2,7 @@
 
 #include <VWClientCore/Movement/HeldPinches.hpp>
 
-#include <cstdint>
+#include <algorithm>
 
 namespace vw::client {
 
@@ -15,6 +15,12 @@ public:
     /// A quick pinch shows nothing.
     static constexpr float kQuietSeconds = 0.12F;
     static constexpr float kStillMetres = 0.04F;
+
+    /// How full the ring is, from 0 to 1, for a pinch held that long.
+    [[nodiscard]] static constexpr float progress(float held_seconds) {
+        return std::clamp((held_seconds - kQuietSeconds) / (kHoldSeconds - kQuietSeconds), 0.0F,
+                          1.0F);
+    }
 
     struct Hold {
         /// How full the ring is, from 0 to 1.

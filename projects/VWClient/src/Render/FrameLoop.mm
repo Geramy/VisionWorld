@@ -29,6 +29,7 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
     : layer_(layer),
       renderer_(layer, cp_layer_renderer_get_device(layer), sign),
       controls_(hands, head_),
+      maps_(hands),
       eye_level_(eye_level),
       menu_(menu),
       hold_(hands, menu),
@@ -141,6 +142,7 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     shown_at_ = shown_at;
     script_.advance(seconds);
     scripted_hold_.advance(seconds);
+    maps_.update(renderer_.small_map(), seconds);
     hold_.advance(seconds);
     controls_.set_paused(menu_.is_open);
     change_land();
