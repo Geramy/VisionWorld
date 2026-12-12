@@ -2,33 +2,9 @@
 
 // Shared by C++ and Metal, so both sides agree on every byte.
 
+#include <VWClient/Render/ShaderPlaces.h>
+
 #include <simd/simd.h>
-
-enum VWBufferIndex {
-    VWBufferIndexVertices = 0,
-    VWBufferIndexScene = 1,
-    VWBufferIndexAvatars = 2,
-    VWBufferIndexEdgeShade = 3,
-    VWBufferIndexNames = 4,
-    VWBufferIndexLand = 5,
-    VWBufferIndexSign = 8,
-    VWBufferIndexHoldRing = 9,
-    VWBufferIndexRoundButton = 10,
-    VWBufferIndexFlatSpace = 11,
-    VWBufferIndexButtonSide = 12,
-    VWBufferIndexGazeArea = 13,
-    VWBufferIndexOptions = 14,
-};
-
-enum VWTextureIndex {
-    VWTextureIndexGroundColor = 0,
-    VWTextureIndexGroundSlope = 1,
-    VWTextureIndexSign = 8,
-    /// The first of VWGroundNoises. The simulator allows no place after 30.
-    VWTextureIndexGroundNoise = 9,
-    /// The first of VWCloudPictures.
-    VWTextureIndexClouds = 16,
-};
 
 /// The layers of the ground's textures, in the order of tools/ground/make_textures.py.
 enum VWGround {
@@ -51,7 +27,6 @@ enum VWGroundNoise {
     VWGroundNoiseWornFine = 2,
     /// Patches of tiles of level 0, followed by the levels up to the coarsest.
     VWGroundNoisePatches = 3,
-    VWGroundNoises = 7,
 };
 
 struct VWTerrainVertex {
@@ -191,7 +166,6 @@ enum VWCloudCells {
     VWHighCloudCellsX = 14,
     VWHighCloudCellsZ = 30,
     VWHighCloudSteps = 5,
-    VWCloudPictures = VWLowCloudSteps + VWHighCloudSteps,
 };
 
 /// For the numbers of one step: which, and at which moments of change.

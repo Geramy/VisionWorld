@@ -27,7 +27,7 @@ void MapDiscPass::encode(id<MTLRenderCommandEncoder> encoder, const VWMapDisc& d
     [encoder setFragmentBytes:&disc length:sizeof(disc) atIndex:VWMapBufferIndexDisc];
 
     [encoder setRenderPipelineState:disc_pipeline_];
-    [encoder setFragmentTexture:land atIndex:0];
+    [encoder setFragmentTexture:land atIndex:VWTextureIndexPicture];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
 
     [encoder setRenderPipelineState:mark_pipeline_];

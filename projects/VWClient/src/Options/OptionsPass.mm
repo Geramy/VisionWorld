@@ -42,7 +42,7 @@ void OptionsPass::encode(id<MTLRenderCommandEncoder> encoder,
     [encoder setDepthStencilState:depth_];
     [encoder setVertexBytes:&shape length:sizeof(shape) atIndex:VWBufferIndexOptions];
     [encoder setFragmentBytes:&shape length:sizeof(shape) atIndex:VWBufferIndexOptions];
-    [encoder setFragmentTexture:picture_ atIndex:VWTextureIndexSign];
+    [encoder setFragmentTexture:picture_ atIndex:VWTextureIndexPicture];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
 }
 

@@ -57,7 +57,7 @@ void NamePass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const Place
     [encoder setRenderPipelineState:pipeline_];
     [encoder setDepthStencilState:depth_];
     [encoder setVertexBuffer:buffer_ offset:offset atIndex:VWBufferIndexNames];
-    [encoder setFragmentTexture:ink_.pictures() atIndex:0];
+    [encoder setFragmentTexture:ink_.pictures() atIndex:VWTextureIndexPicture];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip
                 vertexStart:0
                 vertexCount:4

@@ -23,7 +23,7 @@ vertex SignFragment sign_vertex(uint id [[vertex_id]], ushort view [[amplificati
 }
 
 fragment float4 sign_fragment(SignFragment in [[stage_in]],
-                              texture2d<float> picture [[texture(VWTextureIndexSign)]]) {
+                              texture2d<float> picture [[texture(VWTextureIndexPicture)]]) {
     constexpr sampler smooth(filter::linear);
     const float4 color = picture.sample(smooth, in.place);
     // Nothing there must not hide what is behind.

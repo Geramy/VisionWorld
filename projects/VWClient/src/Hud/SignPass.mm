@@ -27,7 +27,7 @@ void SignPass::encode(id<MTLRenderCommandEncoder> encoder, PlayerHud& hud) {
     [encoder setRenderPipelineState:pipeline_];
     [encoder setDepthStencilState:depth_];
     [encoder setVertexBytes:&sign length:sizeof(sign) atIndex:VWBufferIndexSign];
-    [encoder setFragmentTexture:picture_ atIndex:VWTextureIndexSign];
+    [encoder setFragmentTexture:picture_ atIndex:VWTextureIndexPicture];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
 }
 

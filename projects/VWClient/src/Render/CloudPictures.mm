@@ -7,16 +7,29 @@
 namespace vw::client {
 namespace {
 
-id<MTLTexture> make_texture(id<MTLDevice> device, std::uint32_t layer, std::uint32_t step) {
+std::uint32_t steps_of(std::size_t layer) {
+    return layer == 0 ? VWLowCloudSteps : VWHighCloudSteps;
+}
+
+id<MTLTexture> make_layer(id<MTLDevice> device, std::size_t layer) {
     const bool is_low = layer == 0;
+    const auto finest = steps_of(layer) - 1;
     MTLTextureDescriptor* descriptor = [MTLTextureDescriptor
         texture2DDescriptorWithPixelFormat:MTLPixelFormatRG16Unorm
-                                     width:static_cast<NSUInteger>(is_low ? VWLowCloudCellsX : VWHighCloudCellsX) << step
-                                    height:static_cast<NSUInteger>(is_low ? VWLowCloudCellsZ : VWHighCloudCellsZ) << step
-                                 mipmapped:NO];
+                                     width:static_cast<NSUInteger>(is_low ? VWLowCloudCellsX : VWHighCloudCellsX) << finest
+                                    height:static_cast<NSUInteger>(is_low ? VWLowCloudCellsZ : VWHighCloudCellsZ) << finest
+                                 mipmapped:YES];
+    descriptor.mipmapLevelCount = steps_of(layer);
     descriptor.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
     descriptor.storageMode = MTLStorageModePrivate;
     return [device newTextureWithDescriptor:descriptor];
+}
+
+id<MTLTexture> level_of(id<MTLTexture> layer, NSUInteger level) {
+    return [layer newTextureViewWithPixelFormat:layer.pixelFormat
+                                    textureType:layer.textureType
+                                         levels:NSMakeRange(level, 1)
+                                         slices:NSMakeRange(0, 1)];
 }
 
 }  // namespace
@@ -26,10 +39,12 @@ CloudPictures::CloudPictures(id<MTLDevice> device, id<MTLLibrary> library) {
     pipeline_ = [device newComputePipelineStateWithFunction:[library newFunctionWithName:@"cloud_noise"]
                                                       error:&error];
     NSCAssert(pipeline_ != nil, @"There is no pipeline for clouds: %@", error);
-    for (std::uint32_t i = 0; i < pictures_.size(); ++i) {
-        const auto layer = i < VWLowCloudSteps ? 0U : 1U;
-        const auto step = layer == 0 ? i : i - VWLowCloudSteps;
-        pictures_[i] = {make_texture(device, layer, step), layer, step, {}};
+    std::size_t next = 0;
+    for (std::uint32_t layer = 0; layer < layers_.size(); ++layer) {
+        layers_[layer] = make_layer(device, layer);
+        for (std::uint32_t step = 0; step < steps_of(layer); ++step) {
+            pictures_[next++] = {level_of(layers_[layer], steps_of(layer) - 1 - step), layer, step, {}};
+        }
     }
 }
 
@@ -60,9 +75,7 @@ void CloudPictures::update(id<MTLCommandBuffer> commands, const VWClouds& clouds
 }
 
 void CloudPictures::bind(id<MTLRenderCommandEncoder> encoder) const {
-    for (NSUInteger i = 0; i < pictures_.size(); ++i) {
-        [encoder setFragmentTexture:pictures_[i].numbers atIndex:VWTextureIndexClouds + i];
-    }
+    [encoder setFragmentTextures:layers_.data() withRange:NSMakeRange(VWTextureIndexClouds, layers_.size())];
 }
 
 }  // namespace vw::client

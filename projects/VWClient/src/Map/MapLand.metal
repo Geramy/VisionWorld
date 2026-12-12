@@ -99,7 +99,7 @@ vertex MapTileFragment map_tile_vertex(uint id [[vertex_id]],
 fragment float4 map_tile_fragment(MapTileFragment in [[stage_in]],
                                   constant VWMapTile& tile [[buffer(VWMapBufferIndexTile)]],
                                   constant VWMapSheet& sheet [[buffer(VWMapBufferIndexSheet)]],
-                                  texture2d<float> heights [[texture(0)]]) {
+                                  texture2d<float> heights [[texture(VWTextureIndexPicture)]]) {
     constexpr sampler smooth(filter::linear, address::clamp_to_edge);
     const float last = float(heights.get_width() - 1);
     // Every height lies in the middle of its pixel. Slopes are measured over two steps,

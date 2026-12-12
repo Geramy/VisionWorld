@@ -43,7 +43,7 @@ static float city_lines(float2 place, constant VWMapDisc& disc) {
 
 fragment float4 map_disc_fragment(MapDiscFragment in [[stage_in]],
                                   constant VWMapDisc& disc [[buffer(VWMapBufferIndexDisc)]],
-                                  texture2d<float> picture [[texture(0)]]) {
+                                  texture2d<float> picture [[texture(VWTextureIndexPicture)]]) {
     constexpr sampler smooth(filter::linear, mip_filter::linear, max_anisotropy(2));
     constexpr float3 kUnknown = float3(0.045, 0.055, 0.065);
     const float4 land = picture.sample(smooth, in.sheet);

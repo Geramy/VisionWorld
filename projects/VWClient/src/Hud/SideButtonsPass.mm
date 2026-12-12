@@ -81,7 +81,7 @@ void SideButtonsPass::encode(id<MTLRenderCommandEncoder> encoder, const PlayerHu
                      length:count * sizeof(VWRoundButton)
                     atIndex:VWBufferIndexRoundButton];
     [encoder setVertexBytes:&half_side length:sizeof(half_side) atIndex:VWBufferIndexButtonSide];
-    [encoder setFragmentTexture:pictures_.texture() atIndex:VWTextureIndexSign];
+    [encoder setFragmentTexture:pictures_.texture() atIndex:VWTextureIndexPicture];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip
                 vertexStart:0
                 vertexCount:4

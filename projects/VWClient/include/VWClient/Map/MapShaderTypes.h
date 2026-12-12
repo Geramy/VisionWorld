@@ -2,15 +2,9 @@
 
 // Shared by C++ and Metal, so both sides agree on every byte. See also ShaderTypes.h.
 
-#include <simd/simd.h>
+#include <VWClient/Render/ShaderPlaces.h>
 
-enum VWMapBufferIndex {
-    VWMapBufferIndexSheet = 2,
-    VWMapBufferIndexCorner = 3,
-    VWMapBufferIndexDisc = 4,
-    VWMapBufferIndexMarks = 5,
-    VWMapBufferIndexTile = 6,
-};
+#include <simd/simd.h>
 
 /// The square of land that is drawn from above.
 struct VWMapSheet {

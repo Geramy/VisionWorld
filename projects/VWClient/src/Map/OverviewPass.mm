@@ -54,7 +54,7 @@ void OverviewPass::encode(id<MTLRenderCommandEncoder> encoder, const MapView& vi
                                     : 0.0F};
         [encoder setVertexBytes:&tile length:sizeof(tile) atIndex:VWMapBufferIndexTile];
         [encoder setFragmentBytes:&tile length:sizeof(tile) atIndex:VWMapBufferIndexTile];
-        [encoder setFragmentTexture:loaded.heights atIndex:0];
+        [encoder setFragmentTexture:loaded.heights atIndex:VWTextureIndexPicture];
         [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
     }
 }

@@ -31,6 +31,7 @@ private:
         bool operator==(const Moment&) const = default;
     };
     struct Picture {
+        /// One level of its layer.
         id<MTLTexture> numbers;
         /// Detail `step` of its layer of clouds. Finer ones change faster.
         std::uint32_t layer;
@@ -39,7 +40,9 @@ private:
     };
 
     id<MTLComputePipelineState> pipeline_;
-    std::array<Picture, VWCloudPictures> pictures_;
+    /// One for each layer of clouds, with one level for each step: the coarsest step last.
+    std::array<id<MTLTexture>, VWCloudLayers> layers_;
+    std::array<Picture, VWLowCloudSteps + VWHighCloudSteps> pictures_;
 };
 
 }  // namespace vw::client

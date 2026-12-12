@@ -79,7 +79,7 @@ void PersonModel::bind(id<MTLRenderCommandEncoder> encoder) const {
                       atIndex:VWPeopleBufferSurfaces];
     if (!textures_.empty()) {
         [encoder setFragmentTextures:textures_.data()
-                           withRange:NSMakeRange(VWPeopleFirstTexture, textures_.size())];
+                           withRange:NSMakeRange(VWTextureIndexPeople, textures_.size())];
     }
 }
 

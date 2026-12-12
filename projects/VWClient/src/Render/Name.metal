@@ -29,7 +29,7 @@ vertex NameFragment name_vertex(uint id [[vertex_id]], uint instance [[instance_
 
 /// White letters on a dark plate with round ends, readable over snow and sky.
 fragment float4 name_fragment(NameFragment in [[stage_in]],
-                              texture2d_array<float> pictures [[texture(0)]]) {
+                              texture2d_array<float> pictures [[texture(VWTextureIndexPicture)]]) {
     const float2 place = float2(in.corner.x * in.half_width, in.corner.y);
     const float from_middle = length(float2(max(abs(place.x) - (in.half_width - 1.0), 0.0), place.y));
     const float pixel = fwidth(place.y);

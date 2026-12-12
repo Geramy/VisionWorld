@@ -31,7 +31,7 @@ vertex RoundButtonFragment round_button_vertex(
 }
 
 fragment float4 round_button_fragment(RoundButtonFragment in [[stage_in]],
-                                      texture2d_array<float> pictures [[texture(VWTextureIndexSign)]]) {
+                                      texture2d_array<float> pictures [[texture(VWTextureIndexPicture)]]) {
     constexpr sampler smooth(filter::linear);
     constexpr float3 kDark = float3(0.012, 0.015, 0.02);
     constexpr float3 kPressed = float3(0.16, 0.18, 0.20);

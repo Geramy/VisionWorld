@@ -22,7 +22,7 @@ struct PersonFragment {
 };
 
 struct PersonTextures {
-    array<texture2d<float>, VWPeopleTextures> pictures [[texture(VWPeopleFirstTexture)]];
+    array<texture2d<float>, VWPeopleTextures> pictures [[texture(VWTextureIndexPeople)]];
 };
 
 /// The other way round of folded() in tools/avatar/packing/person_file.py.

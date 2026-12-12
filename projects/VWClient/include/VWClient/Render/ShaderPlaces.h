@@ -1,0 +1,66 @@
+#pragma once
+
+// Shared by C++ and Metal. Every place for a buffer or a texture in the pass that draws the
+// world. What is bound once for the whole picture must never be replaced by a later pass, so
+// each entry says how many places it takes and the next one follows after it. The shaders
+// have their samplers in their own code and need no places for them.
+
+/// The simulator has no more, for buffers and for textures. A headset has more.
+#define VW_PLACES_ALLOWED 31
+
+enum VWTextureCounts {
+    /// Pictures of one person.
+    VWPeopleTextures = 19,
+    /// Noises that decide where grass and soil lie; see VWGroundNoise.
+    VWGroundNoises = 7,
+    /// Low and high clouds.
+    VWCloudLayers = 2,
+};
+
+#define VW_TEXTURES(name, count) VWTextureIndex##name, VWTextureIndex##name##Last = VWTextureIndex##name + (count)-1
+
+enum VWTextureIndex {
+    VW_TEXTURES(GroundColor, 1),
+    VW_TEXTURES(GroundSlope, 1),
+    VW_TEXTURES(GroundNoise, VWGroundNoises),
+    VW_TEXTURES(Clouds, VWCloudLayers),
+    /// What a flat thing shows: a sign, a name, a button, a map or options. Each binds its own.
+    VW_TEXTURES(Picture, 1),
+    VW_TEXTURES(People, VWPeopleTextures),
+    VWTexturePlaces,
+};
+
+#undef VW_TEXTURES
+
+enum VWBufferIndex {
+    VWBufferIndexVertices,
+    VWBufferIndexScene,
+    VWBufferIndexAvatars,
+    VWBufferIndexEdgeShade,
+    VWBufferIndexNames,
+    VWBufferIndexLand,
+    VWBufferIndexSign,
+    VWBufferIndexHoldRing,
+    VWBufferIndexRoundButton,
+    VWBufferIndexFlatSpace,
+    VWBufferIndexButtonSide,
+    VWBufferIndexGazeArea,
+    VWBufferIndexOptions,
+    VWMapBufferIndexSheet,
+    VWMapBufferIndexCorner,
+    VWMapBufferIndexDisc,
+    VWMapBufferIndexMarks,
+    VWMapBufferIndexTile,
+    VWPeopleBufferPoints,
+    VWPeopleBufferPeople,
+    VWPeopleBufferBones,
+    VWPeopleBufferStarts,
+    VWPeopleBufferMoves,
+    VWPeopleBufferFaces,
+    VWPeopleBufferBody,
+    VWPeopleBufferSurfaces,
+    VWBufferPlaces,
+};
+
+static_assert(VWTexturePlaces <= VW_PLACES_ALLOWED, "Too many textures for the simulator");
+static_assert(VWBufferPlaces <= VW_PLACES_ALLOWED, "Too many buffers for the simulator");

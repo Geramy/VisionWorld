@@ -3,25 +3,13 @@
 // Shared by C++ and Metal, so both sides agree on every byte. Apart from ShaderTypes.h,
 // as only people need it.
 
-#include <simd/simd.h>
+#include <VWClient/Render/ShaderPlaces.h>
 
-enum VWPeopleBuffer {
-    VWPeopleBufferPoints = 10,
-    VWPeopleBufferPeople = 11,
-    VWPeopleBufferBones = 12,
-    VWPeopleBufferStarts = 13,
-    VWPeopleBufferMoves = 14,
-    VWPeopleBufferFaces = 15,
-    VWPeopleBufferBody = 16,
-    VWPeopleBufferSurfaces = 17,
-};
+#include <simd/simd.h>
 
 enum VWPeopleLimits {
     VWPeopleBones = 65,
     VWPeopleFaceShapes = 52,
-    /// Textures of one person, which follow VWPeopleFirstTexture.
-    VWPeopleTextures = 28,
-    VWPeopleFirstTexture = 10,
     VWPeopleNoTexture = 255,
     /// Pieces of clothing with a color of their own. Number 0 is for all that has none.
     VWPeoplePieces = 9,
