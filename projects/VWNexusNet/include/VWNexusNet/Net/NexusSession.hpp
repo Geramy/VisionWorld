@@ -4,6 +4,8 @@
 #include <VWNexusNet/Net/NetworkSettings.hpp>
 #include <VWNexusNet/Net/NexusClient.hpp>
 
+#include <VWShared/Core/DeviceKey.hpp>
+
 #include <LemonadeNexusSDK/Identity.hpp>
 
 #include <cstdint>
@@ -31,6 +33,8 @@ public:
     /// device. Takes seconds then, and nothing otherwise. Throws std::runtime_error
     /// with the reason; try again later, see Backoff.
     const NexusClient& join();
+
+    [[nodiscard]] const DeviceKey& device_key() const { return device_.identity.public_key(); }
 
     /// The key that the network is recognised by from now on. Empty before join().
     [[nodiscard]] const std::string& network_key() const { return memory_.genesis_key; }

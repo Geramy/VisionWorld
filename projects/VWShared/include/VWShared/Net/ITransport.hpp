@@ -3,6 +3,7 @@
 #include <VWShared/Core/Bytes.hpp>
 #include <VWShared/Core/DeviceKey.hpp>
 #include <VWShared/Core/Ids.hpp>
+#include <VWShared/Core/PersonProof.hpp>
 #include <VWShared/Packets/Core/Channel.hpp>
 #include <VWShared/Packets/Core/FrameLimits.hpp>
 #include <VWShared/Packets/Core/IVWPacket.hpp>
@@ -27,6 +28,8 @@ namespace vw::net {
 ///   void do_drop(PeerId peer);
 ///   std::string do_origin_of(PeerId peer);
 ///   std::optional<DeviceKey> do_device_of(PeerId peer);
+///   std::optional<PersonProof> do_own_proof();
+///   bool do_vouches_for(PeerId peer, const PersonProof& proof);
 template <typename Derived>
 class ITransport {
 public:
@@ -72,6 +75,16 @@ public:
     /// The same for as long as the peer is connected. Empty without such a network.
     [[nodiscard]] std::optional<DeviceKey> device_of(PeerId peer) {
         return self().do_device_of(peer);
+    }
+
+    /// For a client: shows the server who wears this headset. Good for this connection
+    /// only. Empty when nobody said who, or without a network that proves devices.
+    [[nodiscard]] std::optional<PersonProof> own_proof() { return self().do_own_proof(); }
+
+    /// True when the peer is on a device of the person that `proof` names, who agreed to
+    /// this very connection. Takes a while to check.
+    [[nodiscard]] bool vouches_for(PeerId peer, const PersonProof& proof) {
+        return self().do_vouches_for(peer, proof);
     }
 
     /// The peers that connected since the last call, whether or not they said anything.

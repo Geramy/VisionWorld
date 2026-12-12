@@ -53,6 +53,8 @@ private:
     [[nodiscard]] bool has_refused(PeerId peer) const;
     [[nodiscard]] std::string do_origin_of(PeerId peer) const;
     [[nodiscard]] static std::optional<DeviceKey> do_device_of(PeerId) { return std::nullopt; }
+    [[nodiscard]] static std::optional<PersonProof> do_own_proof() { return std::nullopt; }
+    [[nodiscard]] static bool do_vouches_for(PeerId, const PersonProof&) { return false; }
 
     /// Nobody connects in one process, so whoever speaks has just arrived.
     [[nodiscard]] static std::vector<PeerId> do_take_arrived() { return {}; }

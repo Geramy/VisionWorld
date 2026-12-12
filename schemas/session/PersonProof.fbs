@@ -1,0 +1,8 @@
+namespace vw.wire;
+
+/// Who someone is, whatever headset they wear.
+struct PersonProof {
+  /// Public Ed25519 key.
+  person:[ubyte:32];
+  signature:[ubyte:64];
+}

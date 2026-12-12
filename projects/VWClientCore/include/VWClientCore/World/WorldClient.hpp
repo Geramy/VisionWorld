@@ -28,6 +28,9 @@ public:
     WorldClient(Transport& transport, PeerId server) : transport_(transport), server_(server) {}
 
     void join(const std::string& display_name) {
+        if (const auto proof = transport_.own_proof()) {
+            transport_.send(server_, packets::VWPersonProofPacket{*proof});
+        }
         transport_.send(server_, packets::VWHelloPacket{kProtocolVersion, display_name});
     }
 

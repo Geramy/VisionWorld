@@ -79,6 +79,11 @@ protected:
         throw std::runtime_error("the server at " + name + " does not answer over UDP");
     }
 
+    [[nodiscard]] std::optional<UdpTicket> ticket_of(PeerId peer) {
+        const auto* link = links_.find(peer);
+        return link == nullptr ? std::nullopt : std::optional{link->ticket()};
+    }
+
     [[nodiscard]] const Datagrams& datagrams() const { return datagrams_; }
 
 private:
@@ -133,6 +138,10 @@ private:
         const auto* link = links_.find(peer);
         return link == nullptr ? std::nullopt : link->device();
     }
+
+    /// For a Derived that can do better.
+    [[nodiscard]] static std::optional<PersonProof> do_own_proof() { return std::nullopt; }
+    [[nodiscard]] static bool do_vouches_for(PeerId, const PersonProof&) { return false; }
 
     [[nodiscard]] std::vector<PeerId> do_take_arrived() { return links_.take_arrived(); }
     [[nodiscard]] std::vector<PeerId> do_take_departed() { return links_.take_departed(); }

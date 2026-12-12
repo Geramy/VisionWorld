@@ -17,6 +17,8 @@ add_library(VWNexusNet
     src/Group/WorldGroup.cpp
     src/Identity/FileIdentity.cpp
     src/Identity/KeychainIdentity.cpp
+    src/Identity/PersonSecret.cpp
+    src/Identity/PersonSignature.cpp
     src/Identity/PublicKey.cpp
     src/Net/DeviceDirectory.cpp
     src/Net/NetworkMemory.cpp
@@ -32,6 +34,11 @@ target_include_directories(VWNexusNet PUBLIC include)
 target_link_libraries(VWNexusNet
     PUBLIC VW::NexusSdk VW::ClientCore
     PRIVATE VW::CompilerOptions)
+if(APPLE)
+    target_sources(VWNexusNet PRIVATE src/Identity/SharedKeychain.cpp)
+    target_link_libraries(VWNexusNet
+        PRIVATE "-framework CoreFoundation" "-framework Security")
+endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "visionOS")
     return()
@@ -65,6 +72,9 @@ if(VW_BUILD_TESTS)
         tests/Group/BanListTest.cpp
         tests/Group/WorldGroupTest.cpp
         tests/Identity/FileIdentityTest.cpp
+        tests/Identity/PersonKeyringTest.cpp
+        tests/Identity/PersonSecretTest.cpp
+        tests/Identity/PersonSignatureTest.cpp
         tests/Identity/PublicKeyTest.cpp
         tests/Net/DeviceDirectoryTest.cpp
         tests/Net/NetworkMemoryTest.cpp

@@ -139,6 +139,45 @@ TEST_F(WorldGroupTest, TheServerKnowsWhichDeviceAPlayerIsOn) {
     }
 }
 
+TEST_F(WorldGroupTest, APersonIsKnownOnEveryDeviceAndNobodyCanPassForThem) {
+    auto server = NexusTransport::listen(world_.join(), kWorldPort, 4);
+    const auto connect = [&](Player& player, const lnsdk::Identity& person) {
+        const auto servers = enter(player);
+        std::jthread serving{[&](const std::stop_token& stop) {
+            while (!stop.stop_requested()) {
+                server.poll([](auto&&...) {});
+                server.flush();
+                std::this_thread::sleep_for(std::chrono::milliseconds{5});
+            }
+        }};
+        auto transport = NexusTransport::connect(player.session.join(), servers.at(0), kWorldPort,
+                                                 kTimeout);
+        EXPECT_FALSE(transport.own_proof()) << "nobody said who";
+        transport.speak_for(person, player.session.device_key());
+        return transport;
+    };
+    const auto person = somebody();
+    auto old_headset = connect(join_as("old"), person);
+    auto new_headset = connect(join_as("new"), person);
+    auto thief = connect(join_as("thief"), somebody());
+    const auto peers = server.take_arrived();
+    ASSERT_EQ(peers.size(), 3U);
+
+    const auto old_proof = old_headset.own_proof().value();
+    const auto new_proof = new_headset.own_proof().value();
+    EXPECT_EQ(old_proof.person, new_proof.person);
+    EXPECT_TRUE(server.vouches_for(peers[0], old_proof));
+    EXPECT_TRUE(server.vouches_for(peers[1], new_proof));
+    EXPECT_FALSE(server.vouches_for(peers[1], old_proof));
+
+    auto stolen = thief.own_proof().value();
+    EXPECT_TRUE(server.vouches_for(peers[2], stolen));
+    stolen.person = old_proof.person;
+    EXPECT_FALSE(server.vouches_for(peers[2], stolen));
+    EXPECT_FALSE(server.vouches_for(peers[2], old_proof));
+    EXPECT_FALSE(server.vouches_for(PeerId{99}, old_proof));
+}
+
 TEST_F(WorldGroupTest, APlayerWhoWasThereBeforeNeedsNoCode) {
     auto& player = join_as("player");
     const auto servers = enter(player);

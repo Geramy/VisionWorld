@@ -106,6 +106,21 @@ private:
         }
     }
 
+    /// An honest app sends one good proof at most, so anything else ends the visit. That
+    /// also keeps it at one check for each connection.
+    void handle(PeerId from, const packets::VWPersonProofPacket& packet, TimePoint now) {
+        meet_arrivals(now);
+        meet(from, now);
+        if (!doorkeeper_.knows(from)) {
+            return;
+        }
+        if (doorkeeper_.awaits_proof(from) && transport_.vouches_for(from, packet.proof())) {
+            doorkeeper_.recognise(from, packet.proof().person);
+        } else {
+            end_visit(from);
+        }
+    }
+
     void handle(PeerId from, const packets::VWHelloPacket& hello, TimePoint now) {
         if (hello.protocol_version() != kProtocolVersion || sessions_.find(from) != nullptr) {
             return;

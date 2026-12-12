@@ -1,8 +1,37 @@
 #include <VWClient/Net/NexusDoor.hpp>
 
+#include <VWClient/Debug/StartupLog.hpp>
 #include <VWNexusNet/Identity/KeychainIdentity.hpp>
+#include <VWNexusNet/Identity/PersonKeyring.hpp>
+#include <VWNexusNet/Identity/PublicKey.hpp>
+#include <VWNexusNet/Identity/SharedKeychain.hpp>
+
+#include <chrono>
+#include <stdexcept>
 
 namespace vw::client {
+namespace {
+
+/// Read for every visit, as an older key of theirs can still arrive from iCloud. Without
+/// one they can walk around as a guest.
+std::optional<lnsdk::Identity> person() {
+    try {
+        const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::system_clock::now().time_since_epoch());
+        nexus::SharedKeychain keychain;
+        auto person = nexus::PersonKeyring{keychain}
+                          .load_or_create(static_cast<std::uint64_t>(now.count()))
+                          .key_pair();
+        StartupLog::write("This is the person " +
+                          nexus::PublicKey{person.public_key()}.fingerprint());
+        return person;
+    } catch (const std::runtime_error& error) {
+        StartupLog::write(error.what());
+        return std::nullopt;
+    }
+}
+
+}  // namespace
 
 NexusDoor::Transport NexusDoor::open() {
     const std::scoped_lock lock{mutex_};
@@ -13,7 +42,7 @@ NexusDoor::Transport NexusDoor::open() {
                        nexus::NexusSession::Device{identity, "vision-world-player",
                                                    settings_.directory / "network.json"});
     }
-    return world_->open();
+    return world_->open(person());
 }
 
 }  // namespace vw::client

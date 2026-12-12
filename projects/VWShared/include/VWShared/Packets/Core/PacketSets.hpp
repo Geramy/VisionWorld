@@ -7,6 +7,7 @@
 #include <VWShared/Packets/Movement/VWTravelRequestPacket.hpp>
 #include <VWShared/Packets/Session/VWHelloPacket.hpp>
 #include <VWShared/Packets/Session/VWLeavePacket.hpp>
+#include <VWShared/Packets/Session/VWPersonProofPacket.hpp>
 #include <VWShared/Packets/Session/VWPlayerJoinedPacket.hpp>
 #include <VWShared/Packets/Session/VWPlayerLeftPacket.hpp>
 #include <VWShared/Packets/Session/VWWelcomePacket.hpp>
@@ -19,8 +20,9 @@
 namespace vw::packets {
 
 /// What the server accepts from a headset.
-using ServerDispatcher = PacketDispatcher<VWHelloPacket, VWLeavePacket, VWMovePacket,
-                                          VWTravelRequestPacket, VWLandOverviewRequestPacket>;
+using ServerDispatcher = PacketDispatcher<VWPersonProofPacket, VWHelloPacket, VWLeavePacket,
+                                          VWMovePacket, VWTravelRequestPacket,
+                                          VWLandOverviewRequestPacket>;
 
 /// What a headset accepts from the server.
 using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWPlayerJoinedPacket, VWPlayerLeftPacket,

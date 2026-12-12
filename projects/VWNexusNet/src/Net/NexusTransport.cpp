@@ -1,5 +1,6 @@
 #include <VWNexusNet/Net/NexusTransport.hpp>
 
+#include <VWNexusNet/Identity/PersonSignature.hpp>
 #include <VWShared/Net/LinkHandshake.hpp>
 #include <VWShared/Net/TcpListener.hpp>
 
@@ -56,6 +57,21 @@ NexusTransport NexusTransport::connect(const NexusClient& client, TunnelAddress 
         }
     }
     throw std::runtime_error("no server answers at " + name);
+}
+
+std::optional<PersonProof> NexusTransport::do_own_proof() {
+    const auto ticket = ticket_of(kServer);
+    if (!wearer_ || !ticket) {
+        return std::nullopt;
+    }
+    const auto& [person, device] = *wearer_;
+    return PersonSignature::make(person, *ticket, device);
+}
+
+bool NexusTransport::do_vouches_for(PeerId peer, const PersonProof& proof) {
+    const auto ticket = ticket_of(peer);
+    const auto device = device_of(peer);
+    return ticket && device && PersonSignature::is_good(proof, *ticket, *device);
 }
 
 }  // namespace vw::nexus

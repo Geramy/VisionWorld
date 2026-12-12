@@ -13,6 +13,7 @@ enum class PacketId : std::uint8_t {
     Leave = 0x03,
     PlayerJoined = 0x04,
     PlayerLeft = 0x05,
+    PersonProof = 0x06,
 
     // Movement
     Move = 0x10,

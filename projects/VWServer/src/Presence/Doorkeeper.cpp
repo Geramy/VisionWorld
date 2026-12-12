@@ -11,7 +11,7 @@ std::vector<PeerId> Doorkeeper::arrived(PeerId peer, const std::string& origin, 
     if (is_limited(origin) && connections_by_origin_[origin] >= max_per_device_) {
         return {peer};
     }
-    visitors_.emplace(peer, Visitor{origin, now});
+    visitors_.emplace(peer, Visitor{origin, now, false, {}});
     ++connections_by_origin_[origin];
     if (visitors_.size() - player_count_ <= max_guests_) {
         return {};
@@ -19,6 +19,20 @@ std::vector<PeerId> Doorkeeper::arrived(PeerId peer, const std::string& origin, 
     const auto oldest = std::ranges::find_if(
         visitors_, [](const auto& entry) { return !entry.second.is_player; });
     return {oldest->first};
+}
+
+bool Doorkeeper::awaits_proof(PeerId peer) const {
+    const auto found = visitors_.find(peer);
+    return found != visitors_.end() && !found->second.is_player && !found->second.person;
+}
+
+void Doorkeeper::recognise(PeerId guest, const PersonKey& person) {
+    visitors_.at(guest).person = person;
+}
+
+std::optional<PersonKey> Doorkeeper::person_of(PeerId peer) const {
+    const auto found = visitors_.find(peer);
+    return found == visitors_.end() ? std::nullopt : found->second.person;
 }
 
 bool Doorkeeper::admits(PeerId guest, TimePoint now) {

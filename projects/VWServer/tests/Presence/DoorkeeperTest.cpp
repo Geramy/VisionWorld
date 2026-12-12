@@ -70,5 +70,22 @@ TEST_F(DoorkeeperTest, UnknownDevicesAndAnOpenDoorAreNotLimited) {
     }
 }
 
+TEST_F(DoorkeeperTest, GuestsSayOnceWhoTheyAre) {
+    const PersonKey person{{1, 2, 3}};
+    EXPECT_FALSE(doorkeeper_.awaits_proof(PeerId{1})) << "nobody is there";
+    EXPECT_TRUE(doorkeeper_.arrived(PeerId{1}, "a", now_).empty());
+    EXPECT_TRUE(doorkeeper_.awaits_proof(PeerId{1}));
+    EXPECT_FALSE(doorkeeper_.person_of(PeerId{1}));
+    doorkeeper_.recognise(PeerId{1}, person);
+    EXPECT_FALSE(doorkeeper_.awaits_proof(PeerId{1}));
+    EXPECT_TRUE(doorkeeper_.admits(PeerId{1}, now_));
+    EXPECT_EQ(doorkeeper_.person_of(PeerId{1}), person);
+    doorkeeper_.left(PeerId{1});
+    EXPECT_FALSE(doorkeeper_.person_of(PeerId{1}));
+
+    EXPECT_TRUE(enters(PeerId{2}, "a"));
+    EXPECT_FALSE(doorkeeper_.awaits_proof(PeerId{2})) << "too late";
+}
+
 }  // namespace
 }  // namespace vw::server

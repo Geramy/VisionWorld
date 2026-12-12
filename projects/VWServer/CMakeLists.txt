@@ -47,6 +47,7 @@ if(VW_BUILD_TESTS)
         tests/Weather/WeatherStationTest.cpp
         tests/World/HeightRulesTest.cpp
         tests/World/MoveValidatorTest.cpp
+        tests/World/PersonProofTest.cpp
         tests/World/WorldServerTest.cpp
     )
     target_link_libraries(VWServerTests PRIVATE VW::Server VW::CompilerOptions GTest::gtest_main)

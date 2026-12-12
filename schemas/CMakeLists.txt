@@ -5,6 +5,7 @@ vw_add_schemas(VWSchemas
     movement/Travel.fbs
     nexus/WorldCode.fbs
     session/Hello.fbs
+    session/PersonProof.fbs
     session/PlayerJoined.fbs
     session/PlayerLeft.fbs
     session/Welcome.fbs

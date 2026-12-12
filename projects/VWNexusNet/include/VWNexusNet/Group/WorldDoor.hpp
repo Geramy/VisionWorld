@@ -5,7 +5,10 @@
 #include <VWNexusNet/Net/NexusSession.hpp>
 #include <VWNexusNet/Net/NexusTransport.hpp>
 
+#include <LemonadeNexusSDK/Identity.hpp>
+
 #include <cstdint>
+#include <optional>
 
 namespace vw::nexus {
 
@@ -20,8 +23,8 @@ public:
 
     /// Takes seconds the first time. Throws std::runtime_error with the reason; try
     /// again later, see Backoff. May be called for several visits at once, but from
-    /// one thread.
-    [[nodiscard]] NexusTransport open();
+    /// one thread. Without a `person` the player is a guest.
+    [[nodiscard]] NexusTransport open(const std::optional<lnsdk::Identity>& person = {});
 
 private:
     NexusSession session_;

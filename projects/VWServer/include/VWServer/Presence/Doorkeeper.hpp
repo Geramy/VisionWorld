@@ -3,10 +3,12 @@
 #include <VWServer/Presence/ArrivalLimit.hpp>
 #include <VWServer/World/WorldRules.hpp>
 #include <VWShared/Core/Ids.hpp>
+#include <VWShared/Core/PersonKey.hpp>
 #include <VWShared/Core/TickClock.hpp>
 
 #include <cstddef>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -31,6 +33,12 @@ public:
 
     [[nodiscard]] bool knows(PeerId peer) const { return visitors_.contains(peer); }
 
+    /// Guests may say once who they are, before hello.
+    [[nodiscard]] bool awaits_proof(PeerId peer) const;
+    void recognise(PeerId guest, const PersonKey& person);
+    /// Nothing for someone who did not say.
+    [[nodiscard]] std::optional<PersonKey> person_of(PeerId peer) const;
+
     /// A guest says hello. False when they cannot enter. Then they have to go.
     [[nodiscard]] bool admits(PeerId guest, TimePoint now);
 
@@ -45,6 +53,7 @@ private:
         std::string origin;
         TimePoint arrived_at;
         bool is_player = false;
+        std::optional<PersonKey> person;
     };
 
     [[nodiscard]] bool is_limited(const std::string& origin) const {
