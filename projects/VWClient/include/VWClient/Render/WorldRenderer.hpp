@@ -7,6 +7,7 @@
 #include <VWClient/Render/AvatarPass.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
+#include <VWClient/Render/LandPass.hpp>
 #include <VWClient/Render/HoldRingPass.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/SceneUniformRing.hpp>
@@ -41,6 +42,7 @@ private:
     SceneUniformRing uniforms_;
     GroundTextures ground_textures_;
     TerrainPass terrain_;
+    LandPass land_;
     AvatarPass avatars_;
     SkyPass sky_;
     WaterPass water_;

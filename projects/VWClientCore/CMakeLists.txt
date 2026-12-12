@@ -9,6 +9,10 @@ add_library(VWClientCore
     src/Jump/HeightTrack.cpp
     src/Jump/HopDetector.cpp
     src/Jump/SwingDetector.cpp
+    src/Land/LandDetail.cpp
+    src/Land/LandGround.cpp
+    src/Land/LandMesh.cpp
+    src/Land/LandSnapshot.cpp
     src/Movement/Heading.cpp
     src/Movement/PinchClaims.cpp
     src/Movement/PinchControls.cpp
@@ -44,6 +48,9 @@ if(VW_BUILD_TESTS)
         tests/Jump/HopDetectorTest.cpp
         tests/Jump/JumpTest.cpp
         tests/Jump/SwingDetectorTest.cpp
+        tests/Land/LandDetailTest.cpp
+        tests/Land/LandGroundTest.cpp
+        tests/Land/LandMeshTest.cpp
         tests/Movement/EvenWalkTest.cpp
         tests/Movement/HeadingTest.cpp
         tests/Movement/PinchClaimsTest.cpp

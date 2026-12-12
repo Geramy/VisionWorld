@@ -9,6 +9,7 @@ enum VWBufferIndex {
     VWBufferIndexScene = 1,
     VWBufferIndexAvatars = 2,
     VWBufferIndexEdgeShade = 3,
+    VWBufferIndexLand = 5,
     VWBufferIndexSign = 8,
     VWBufferIndexHoldRing = 9,
 };
@@ -41,6 +42,16 @@ struct VWTerrainVertex {
 /// How high the eyes of a life-size figure are, in metres.
 #define VW_FIGURE_EYE_HEIGHT 1.640F
 
+/// The grid of a chunk of the server's land; see LandMesh.
+enum VWLandGrid { VWLandPointsPerSide = 129 };
+
+/// One point of that land. Its number tells its place.
+struct VWLandVertex {
+    float height;
+    float rise_x;
+    float rise_z;
+};
+
 /// One point of a figure that stands at the origin and faces -z.
 struct VWFigureVertex {
     simd_float3 position;
@@ -55,6 +66,8 @@ struct VWAvatar {
     /// Where the feet are, and which way the ground faces there.
     simd_float3 position;
     simd_float3 ground_normal;
+    /// How far the ground is below the feet, in a jump or in water.
+    float metres_up;
     float yaw;
     float scale;
     /// How far through two steps, in radians, and how fast in metres a second.

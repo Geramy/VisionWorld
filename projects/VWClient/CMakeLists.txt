@@ -22,6 +22,8 @@ add_library(VWClient STATIC
     src/Input/HeadTracker.mm
     src/Input/PlayerControls.mm
     src/Input/StickReader.mm
+    src/Land/LandLoader.mm
+    src/Land/WorldGround.mm
     src/Menu/HoldGesture.mm
     src/Menu/MenuTrail.mm
     src/Menu/WindowKeeping.mm
@@ -33,12 +35,14 @@ add_library(VWClient STATIC
     src/Render/EdgeShadePass.mm
     src/Render/FrameLoop.mm
     src/Render/GroundTextures.mm
+    src/Render/LandPass.mm
     src/Render/HoldRingPass.mm
     src/Render/PipelineFactory.mm
     src/Render/SceneUniformRing.mm
     src/Render/SignPass.mm
     src/Render/SkyPass.mm
     src/Render/TerrainPass.mm
+    src/Render/ViewBounds.cpp
     src/Render/WaterPass.mm
     src/Render/WorldRenderer.mm
     src/Sign/SignPainter.mm

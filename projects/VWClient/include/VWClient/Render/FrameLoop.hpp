@@ -7,10 +7,11 @@
 #include <VWClient/Debug/SmoothnessLog.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Input/PlayerControls.hpp>
+#include <VWClient/Land/LandLoader.hpp>
+#include <VWClient/Land/WorldGround.hpp>
 #include <VWClient/Menu/HoldGesture.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Render/WorldRenderer.hpp>
-#include <VWClient/Terrain/PreviewGround.hpp>
 #include <VWClient/Weather/CloudView.hpp>
 #include <VWClientCore/Movement/Walker.hpp>
 #include <VWClientCore/View/EyeLevel.hpp>
@@ -38,6 +39,7 @@ private:
     bool draw(cp_frame_t frame);
     /// Moves everything on to the moment when the frame is seen.
     void move_world(cp_frame_timing_t timing);
+    void change_land();
     void move_player(float seconds);
     void level_eyes(float seconds);
     void move_others(float seconds);
@@ -57,9 +59,10 @@ private:
     ScriptedHold scripted_hold_;
     ScriptedWalk script_;
     MotionLog motion_;
-    PreviewGround ground_;
-    Walker<PreviewGround> walker_{ground_};
+    WorldGround ground_;
+    Walker<WorldGround> walker_{ground_};
     WorldConnection& connection_;
+    LandLoader land_;
     AvatarMotion others_;
     SharedSky sky_{CloudView::weather_now()};
     /// The place in the world that is drawn at the centre. Until a server says

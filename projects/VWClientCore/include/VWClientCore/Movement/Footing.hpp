@@ -1,16 +1,17 @@
 #pragma once
 
 #include <VWClientCore/Movement/IGround.hpp>
+#include <VWShared/Movement/StandingHeight.hpp>
 
 #include <cmath>
+#include <optional>
 
 namespace vw::client {
 
-/// Keeps a walker out of deep water and off cliffs, whatever the land.
+/// Keeps a walker out of deep water, off cliffs and on land that is there.
 template <typename Ground>
 class Footing {
 public:
-    static constexpr float kMaxWaterMetres = 1.0F;
     /// Metres up for each metre along: 40 degrees.
     static constexpr float kMaxSlope = 0.84F;
 
@@ -30,7 +31,7 @@ public:
             return step;
         }
         const auto steepness = std::hypot(there.rise_x, there.rise_z);
-        if (steepness <= 0.0F) {
+        if (!there.is_known || steepness <= 0.0F) {
             return {};
         }
         const Step along{-there.rise_z / steepness, there.rise_x / steepness};
@@ -40,18 +41,26 @@ public:
     }
 
     /// The height of the feet. The water carries someone who is out of their depth.
-    [[nodiscard]] float height_at(float x, float z) const {
-        return std::fmax(ground_.at(x, z).height, ground_.sea_level() - kMaxWaterMetres);
+    /// Empty where the land is unknown.
+    [[nodiscard]] std::optional<float> height_at(float x, float z) const {
+        const auto ground = ground_.at(x, z);
+        if (!ground.is_known) {
+            return std::nullopt;
+        }
+        return std::fmax(ground.height, ground_.sea_level() - kSwimmersDepthMetres);
     }
 
 private:
     /// Someone who got into a bad place can always leave it.
     [[nodiscard]] bool is_open(const GroundPoint& here, const GroundPoint& there,
                                const Step& step) const {
+        if (!here.is_known || !there.is_known) {
+            return there.is_known;
+        }
         constexpr float kLevel = 0.01F;
         const auto climb = there.height - here.height;
         const auto level = kLevel * std::hypot(step.x, step.z);
-        const bool is_deep = there.height < ground_.sea_level() - kMaxWaterMetres;
+        const bool is_deep = there.height < ground_.sea_level() - kSwimmersDepthMetres;
         const bool is_cliff = std::hypot(there.rise_x, there.rise_z) > kMaxSlope;
         return !(is_deep && climb < -level) && !(is_cliff && climb > level);
     }

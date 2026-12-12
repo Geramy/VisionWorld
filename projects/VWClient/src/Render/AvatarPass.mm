@@ -1,7 +1,7 @@
 #include <VWClient/Render/AvatarPass.hpp>
 
 #include <VWClient/Render/SceneUniformRing.hpp>
-#include <VWClient/Terrain/PreviewTerrain.hpp>
+#include <VWShared/Movement/StandingHeight.hpp>
 
 #include <algorithm>
 #include <limits>
@@ -10,9 +10,6 @@ namespace vw::client {
 namespace {
 
 constexpr std::size_t kBytesPerFrame = sizeof(VWAvatar) * AvatarPass::kMaxAvatars;
-
-/// Waders stay this deep, with their heads above the sea.
-constexpr float kMaxWaterDepthMetres = 1.0F;
 
 /// Mixes the bits, because neighbours often have consecutive ids.
 std::uint32_t look_of(PlayerId player) {
@@ -35,11 +32,11 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
               FigureLevel{device, 0.06F, std::numeric_limits<float>::infinity()}} {}
 
 void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const AvatarPose> poses,
-                        simd_float3 eye, std::size_t slot) {
+                        const WorldGround& ground, simd_float3 eye, std::size_t slot) {
     if (poses.empty()) {
         return;
     }
-    place(poses, eye);
+    place(poses, ground, eye);
     const auto offset = slot * kBytesPerFrame;
     auto* const bytes = static_cast<std::byte*>(avatars_.contents) + offset;
     std::ranges::transform(placed_, reinterpret_cast<VWAvatar*>(bytes), &Placed::avatar);
@@ -48,24 +45,34 @@ void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const Ava
     draw_figures(encoder);
 }
 
-void AvatarPass::place(std::span<const AvatarPose> poses, simd_float3 eye) {
+void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& ground,
+                       simd_float3 eye) {
     placed_.clear();
     for (const auto& pose : poses) {
-        const auto avatar = place_on_land(pose);
+        const auto avatar = place_on_land(pose, ground);
         placed_.push_back({avatar, simd_distance(avatar.position, eye) / avatar.scale});
     }
     std::ranges::sort(placed_, {}, &Placed::metres);
     placed_.resize(std::min(placed_.size(), kMaxAvatars));
 }
 
-/// The server's land is not drawn yet and has another shape, so everyone stands on the
-/// ground that is.
-VWAvatar AvatarPass::place_on_land(const AvatarPose& pose) {
-    auto ground = PreviewTerrain::surface_at(pose.offset.x(), pose.offset.z());
-    ground.position.y = std::max(ground.position.y,
-                                 PreviewTerrain::kSeaLevel - kMaxWaterDepthMetres * pose.scale);
-    return {.position = ground.position,
-            .ground_normal = ground.normal,
+/// Feet stand on the ground that is drawn, as the server's few reports a second would
+/// have them sink into it on the way over a hill. Only a clear difference means that
+/// someone jumps or swims. The built-in land has another shape, so there the server's
+/// heights say nothing.
+VWAvatar AvatarPass::place_on_land(const AvatarPose& pose, const WorldGround& ground) {
+    constexpr float kUnclearMetres = 0.1F;
+    const auto here = ground.at(pose.offset.x(), pose.offset.z());
+    auto metres_up = 0.0F;
+    if (ground.server_land() != nullptr && here.is_known) {
+        metres_up = std::max(pose.offset.y() - here.height - kUnclearMetres * pose.scale, 0.0F);
+    }
+    const auto feet = here.is_known ? here.height + metres_up : pose.offset.y();
+    const auto lowest = ground.sea_level() - kSwimmersDepthMetres;
+    const auto height = std::max(feet, lowest);
+    return {.position = {pose.offset.x(), height, pose.offset.z()},
+            .ground_normal = simd_normalize(simd_float3{-here.rise_x, 1.0F, -here.rise_z}),
+            .metres_up = here.is_known ? height - here.height : 0.0F,
             .yaw = pose.yaw,
             .scale = pose.scale,
             .stride = pose.stride,

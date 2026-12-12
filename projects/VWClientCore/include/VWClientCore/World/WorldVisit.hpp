@@ -1,5 +1,7 @@
 #pragma once
 
+#include <VWClientCore/Land/LandGround.hpp>
+#include <VWClientCore/Movement/Footing.hpp>
 #include <VWClientCore/World/AvatarSnapshot.hpp>
 #include <VWClientCore/World/PlayerStance.hpp>
 #include <VWClientCore/World/WorldClient.hpp>
@@ -8,6 +10,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace vw::client {
 
@@ -30,6 +33,7 @@ public:
         if (client_.is_joined() && !start_) {
             start_ = client_.own()->position();
         }
+        take_in_land();
         if (client_.update_count() == known) {
             return std::nullopt;
         }
@@ -41,13 +45,20 @@ public:
     }
 
     /// Tells the server where the player is now. `seconds` is the time since the
-    /// last call. Does nothing before the server has let the player in.
+    /// last call. The feet are on the server's land, or as high as they were where
+    /// none has arrived. Does nothing before the server has let the player in.
     void stand(const PlayerStance& stance, float seconds, std::uint32_t client_time_ms) {
         if (start_) {
-            const auto place = moved_by(*start_, {stance.x, stance.metres_up, stance.z});
+            height_ = Footing{ground_}.height_at(stance.x, stance.z).value_or(height_);
+            const auto place = moved_by(*start_, {stance.x, height_ + stance.metres_up, stance.z});
             client_.move_by(offset_between(client_.own()->position(), place), seconds,
                             client_time_ms, stance.yaw);
         }
+    }
+
+    /// All land that is there now. Empty when nothing came or went since the last call.
+    [[nodiscard]] std::optional<LandSnapshot> take_land() {
+        return std::exchange(has_new_land_, false) ? std::optional{ground_.land()} : std::nullopt;
     }
 
     /// Where the server put the player, when it did not believe their moves. Empty
@@ -66,10 +77,22 @@ public:
     [[nodiscard]] std::size_t others_in_view() const { return client_.others().in_view().size(); }
 
 private:
+    void take_in_land() {
+        if (start_ && client_.land_change_count() != land_changes_) {
+            land_changes_ = client_.land_change_count();
+            ground_ = LandGround{{number_, *start_, client_.land()}};
+            has_new_land_ = true;
+        }
+    }
+
     WorldClient<Transport> client_;
     std::uint32_t number_;
     std::optional<wire::WorldPosition> start_;
     std::uint32_t corrections_taken_ = 0;
+    LandGround ground_;
+    std::uint64_t land_changes_ = 0;
+    bool has_new_land_ = false;
+    float height_ = 0.0F;
 };
 
 }  // namespace vw::client

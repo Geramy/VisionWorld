@@ -35,6 +35,7 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
       uniforms_(device),
       ground_textures_(device),
       terrain_(pipelines_, device, PreviewTerrain{}),
+      land_(pipelines_, device),
       avatars_(pipelines_, device),
       sky_(pipelines_),
       water_(pipelines_),
@@ -69,8 +70,13 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     set_views(encoder, drawable);
     uniforms_.bind(encoder);
     ground_textures_.bind(encoder);
-    terrain_.encode(encoder);
-    avatars_.encode(encoder, moment.others, world_from_head.columns[3].xyz, uniforms_.slot());
+    const auto eye = world_from_head.columns[3].xyz;
+    if (const auto* land = moment.ground.server_land()) {
+        land_.encode(encoder, *land, eye, ViewBounds{{uniforms.views, view_count(drawable)}});
+    } else {
+        terrain_.encode(encoder);
+    }
+    avatars_.encode(encoder, moment.others, moment.ground, eye, uniforms_.slot());
     sky_.encode(encoder);
     water_.encode(encoder);
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
@@ -93,7 +99,7 @@ VWSceneUniforms WorldRenderer::make_uniforms(cp_drawable_t drawable,
 
     VWSceneUniforms uniforms{};
     uniforms.sun_direction = simd_normalize(simd_float3{0.45F, 0.55F, -0.35F});
-    uniforms.sea_level = PreviewTerrain::kSeaLevel;
+    uniforms.sea_level = moment.ground.sea_level();
     uniforms.time_seconds = running.count();
     uniforms.clouds = moment.clouds;
     uniforms.ground_offset = {moment.origin.local().x(), moment.origin.local().z()};

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClient/Land/WorldGround.hpp>
 #include <VWClient/Menu/HoldRing.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
@@ -17,6 +18,7 @@ struct WorldMoment {
     /// How fast the room moves, which the player's body does not feel.
     float metres_per_second;
     std::span<const AvatarPose> others;
+    const WorldGround& ground;
     VWClouds clouds;
     /// Where the point is that all places are measured from.
     wire::WorldPosition origin;

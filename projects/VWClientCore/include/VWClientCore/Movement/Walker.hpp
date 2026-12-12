@@ -138,7 +138,7 @@ private:
     void fly(const PlayerStance& in_room, float own_metres_up, float seconds) {
         takeoff_->seconds += seconds;
         const auto place = room_.to_world(in_room);
-        const auto ground = footing_.height_at(place.x, place.z);
+        const auto ground = footing_.height_at(place.x, place.z).value_or(takeoff_->height);
         const auto feet = takeoff_->height + JumpArc::height_at(takeoff_->seconds, scale_);
         const bool has_landed = feet <= ground && takeoff_->seconds > JumpArc::seconds(scale_) / 2;
         metres_up_ = has_landed ? 0.0F : std::max(feet - ground, 0.0F);
@@ -148,13 +148,16 @@ private:
         }
     }
 
-    /// Bumps in the ground are felt gently.
+    /// Bumps in the ground are felt gently. Nobody falls where no land has arrived.
     void follow_ground(const PlayerStance& in_room, float seconds) {
         constexpr float kSmoothSeconds = 0.15F;
         const auto place = room_.to_world(in_room);
         const auto height = footing_.height_at(place.x, place.z);
+        if (!height) {
+            return;
+        }
         const auto share = is_on_ground_ ? 1.0F - std::exp(-seconds / kSmoothSeconds) : 1.0F;
-        room_.set_height(std::lerp(room_.height(), height, share));
+        room_.set_height(std::lerp(room_.height(), *height, share));
         is_on_ground_ = true;
     }
 

@@ -3,6 +3,7 @@
 #include <VWClient/App/ServerSetting.hpp>
 #include <VWClient/Net/AppDoor.hpp>
 #include <VWClient/Net/ConnectionReport.hpp>
+#include <VWClientCore/Land/LandSnapshot.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
 #include <VWClientCore/World/AvatarSnapshot.hpp>
 #include <VWClientCore/World/PlayerStance.hpp>
@@ -26,6 +27,9 @@ public:
 
     /// For the drawing thread. Null when there is nothing new.
     [[nodiscard]] const AvatarSnapshot* take_avatars() { return avatars_.take(); }
+    /// All land that has arrived. Null when nothing came or went since the last call.
+    /// For one thread, which need not be the drawing thread.
+    [[nodiscard]] const LandSnapshot* take_land() { return lands_.take(); }
     /// Where the server put the player. Null when it has not since the last call.
     [[nodiscard]] const wire::Vec3* take_correction() { return corrections_.take(); }
     /// `stance` is in the world.
@@ -41,6 +45,7 @@ private:
 
     SharedReport report_;
     LatestValue<AvatarSnapshot> avatars_;
+    LatestValue<LandSnapshot> lands_;
     LatestValue<wire::Vec3> corrections_;
     LatestValue<PlayerStance> stances_;
     /// Only the network thread uses these.

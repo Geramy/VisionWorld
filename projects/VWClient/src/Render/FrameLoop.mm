@@ -35,7 +35,8 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
       scripted_hold_(hands),
       script_(hands, head_),
       motion_(hands),
-      connection_(connection) {}
+      connection_(connection),
+      land_(cp_layer_renderer_get_device(layer), connection) {}
 
 bool FrameLoop::run() {
     for (;;) {
@@ -111,7 +112,7 @@ void FrameLoop::run_frame() {
 bool FrameLoop::draw(cp_frame_t frame) {
     auto room = walker_.room();
     room.set_height(room.height() + eye_level_.lift());
-    WorldMoment moment{room, walker_.metres_per_second(), others_.poses(),
+    WorldMoment moment{room, walker_.metres_per_second(), others_.poses(), ground_,
                        CloudView::of(sky_, origin_), origin_, hold_.ring()};
     if (!meter_.shows_people()) {
         moment.others = {};
@@ -142,10 +143,26 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     scripted_hold_.advance(seconds);
     hold_.advance(seconds);
     controls_.set_paused(menu_.is_open);
+    change_land();
     move_player(seconds);
     level_eyes(seconds);
     move_others(seconds);
     sky_.advance(seconds);
+}
+
+void FrameLoop::change_land() {
+    if (const auto* land = land_.take()) {
+        ground_.offer(*land);
+    }
+    const auto& in_room = head_.stance();
+    if (!in_room) {
+        return;
+    }
+    const auto place = walker_.room().to_world(*in_room);
+    if (ground_.update(place.x, place.z)) {
+        StartupLog::write("The server's land has arrived");
+        walker_.put_at(*in_room, place.x, place.z);
+    }
 }
 
 void FrameLoop::move_player(float seconds) {

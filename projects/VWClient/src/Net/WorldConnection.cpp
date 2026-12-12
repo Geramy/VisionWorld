@@ -77,6 +77,9 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
             report(ConnectionState::Connected, snapshot->avatars.size());
             avatars_.publish(*std::move(snapshot));
         }
+        if (auto land = visit.take_land()) {
+            lands_.publish(*std::move(land));
+        }
         if (const auto place = visit.take_correction()) {
             corrections_.publish(*place);
         }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClient/Land/WorldGround.hpp>
 #include <VWClient/Render/FigureLevel.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/ShaderTypes.h>
@@ -23,7 +24,7 @@ public:
 
     /// `slot` is the memory that this frame may write; see SceneUniformRing.
     void encode(id<MTLRenderCommandEncoder> encoder, std::span<const AvatarPose> poses,
-                simd_float3 eye, std::size_t slot);
+                const WorldGround& ground, simd_float3 eye, std::size_t slot);
 
 private:
     struct Placed {
@@ -32,9 +33,10 @@ private:
         float metres;
     };
 
-    [[nodiscard]] static VWAvatar place_on_land(const AvatarPose& pose);
+    [[nodiscard]] static VWAvatar place_on_land(const AvatarPose& pose,
+                                                const WorldGround& ground);
     /// Fills `placed_`, nearest first.
-    void place(std::span<const AvatarPose> poses, simd_float3 eye);
+    void place(std::span<const AvatarPose> poses, const WorldGround& ground, simd_float3 eye);
     void draw_shadows(id<MTLRenderCommandEncoder> encoder) const;
     void draw_figures(id<MTLRenderCommandEncoder> encoder) const;
 

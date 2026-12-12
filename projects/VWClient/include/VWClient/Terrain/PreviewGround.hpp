@@ -19,8 +19,7 @@ private:
     [[nodiscard]] GroundPoint do_at(float x, float z) const {
         constexpr float kEdgeMetres = PreviewTerrain::kSizeMetres / 2;
         if (std::max(std::abs(x), std::abs(z)) >= kEdgeMetres) {
-            // Nothing is drawn out there. Deep water is what walkers avoid.
-            return {.height = -1000.0F};
+            return {.is_known = false};
         }
         const auto surface = PreviewTerrain::surface_at(x, z);
         return {surface.position.y, -surface.normal.x / surface.normal.y,

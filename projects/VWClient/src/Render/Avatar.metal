@@ -177,10 +177,12 @@ vertex ShadowFragment avatar_shadow_vertex(uint id [[vertex_id]], uint instance 
     const float2 place = float2(corners[id].x * kShadowHalfWidth,
                                 mix(-kShadowHalfWidth, shadow_length(scene.sun_direction) + kShadowHalfWidth,
                                     corners[id].y));
-    const float2 flat = (float2(-away.y, away.x) * place.x + away * place.y) * avatar.scale;
+    // The higher they are, the further away the sun throws their shadow.
+    const float thrown = avatar.metres_up * length(scene.sun_direction.xz) / scene.sun_direction.y;
+    const float2 flat = (float2(-away.y, away.x) * place.x + away * place.y) * avatar.scale + away * thrown;
     const float3 up = avatar.ground_normal;
     const float rise = -dot(up.xz, flat) / up.y;
-    const float3 world = avatar.position + float3(flat.x, rise + 0.01, flat.y);
+    const float3 world = avatar.position + float3(flat.x, rise + 0.01 - avatar.metres_up, flat.y);
     return {scene.views[view].projection_from_world * float4(world, 1.0), world, place, view, 0, 0};
 }
 

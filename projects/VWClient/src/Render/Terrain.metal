@@ -25,6 +25,30 @@ vertex TerrainFragment terrain_vertex(uint id [[vertex_id]], ushort view [[ampli
             sunlight_at(in.position, scene.sun_direction, scene.clouds), view, 0, 0};
 }
 
+/// Metres from the corner of the chunk, as in LandMesh::place_of().
+static float2 land_place(uint point) {
+    constexpr uint kSide = VWLandPointsPerSide;
+    if (point < kSide * kSide) {
+        return float2(point % kSide, point / kSide);
+    }
+    const uint along = (point - kSide * kSide) % kSide;
+    const uint edge = (point - kSide * kSide) / kSide;
+    const uint across = edge % 2 == 0 ? 0 : kSide - 1;
+    return edge < 2 ? float2(along, across) : float2(across, along);
+}
+
+vertex TerrainFragment land_vertex(uint id [[vertex_id]], ushort view [[amplification_id]],
+                                   const device VWLandVertex* points [[buffer(VWBufferIndexVertices)]],
+                                   constant float3& corner [[buffer(VWBufferIndexLand)]],
+                                   constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+    const device auto& in = points[id];
+    const float2 place = land_place(id);
+    const float3 world = corner + float3(place.x, in.height, place.y);
+    return {scene.views[view].projection_from_world * float4(world, 1.0), world,
+            normalize(float3(-in.rise_x, 1.0, -in.rise_z)),
+            sunlight_at(world, scene.sun_direction, scene.clouds), view, 0, 0};
+}
+
 fragment float4 terrain_fragment(TerrainFragment in [[stage_in]], GroundTextures textures,
                                  constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const float3 from_eye = in.world - scene.views[in.view].eye_position;

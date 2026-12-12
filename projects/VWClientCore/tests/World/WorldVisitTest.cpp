@@ -40,12 +40,11 @@ TEST_F(WorldVisitTest, PutsTheRoomWhereTheServerLetThePlayerIn) {
     EXPECT_TRUE(visit_.is_joined());
 
     visit_.stand({1, 2, 0.5F}, 0.1F, 10);
-    visit_.stand({-3, 2, 0.5F, 0.4F}, 0.1F, 20);
+    visit_.stand({-3, 2, 0.5F}, 0.1F, 20);
     const auto move = last_move();
     ASSERT_TRUE(move);
     const auto walked = offset_between(kSpawn, move->position());
     EXPECT_FLOAT_EQ(walked.x(), -3.0F);
-    EXPECT_FLOAT_EQ(walked.y(), 0.4F) << "in a jump";
     EXPECT_FLOAT_EQ(walked.z(), 2.0F);
     EXPECT_FLOAT_EQ(move->velocity().x(), -40.0F);
     EXPECT_FLOAT_EQ(move->yaw(), 0.5F);
@@ -64,6 +63,38 @@ TEST_F(WorldVisitTest, ReportsTheOthersWithoutThePlayer) {
     EXPECT_EQ(snapshot->avatars.front().player_id(), 2U);
     EXPECT_EQ(visit_.others_in_view(), 1U);
     EXPECT_FALSE(visit_.receive());
+}
+
+TEST_F(WorldVisitTest, StandsOnTheServersLand) {
+    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
+    static_cast<void>(visit_.receive());
+    EXPECT_FALSE(visit_.take_land());
+
+    const auto send_flat = [this](std::int32_t centimetres) {
+        server_.send(kVisitor, packets::VWTerrainChunkPacket{std::make_shared<const TerrainChunk>(
+                                   TerrainChunkId::containing(kSpawn), 1,
+                                   std::vector(TerrainChunk::kSampleCount, centimetres))});
+        static_cast<void>(visit_.receive());
+    };
+    send_flat(450);
+    const auto land = visit_.take_land();
+    ASSERT_TRUE(land);
+    EXPECT_EQ(land->visit, 7U);
+    EXPECT_EQ(land->chunks.size(), 1U);
+    EXPECT_FALSE(visit_.take_land());
+
+    visit_.stand({1, 2, 0}, 0.1F, 10);
+    EXPECT_FLOAT_EQ(last_move()->position().local().y(), 4.5F);
+    visit_.stand({1, 2, 0, 0.5F}, 0.1F, 15);
+    EXPECT_FLOAT_EQ(last_move()->position().local().y(), 5.0F) << "in a jump";
+    // No land has arrived to the west.
+    visit_.stand({-1, 2, 0}, 0.1F, 20);
+    EXPECT_FLOAT_EQ(last_move()->position().local().y(), 4.5F);
+
+    // Out of their depth they float.
+    send_flat(-5000);
+    visit_.stand({1, 2, 0}, 0.1F, 30);
+    EXPECT_FLOAT_EQ(last_move()->position().local().y(), kSeaLevelMetres - 1.0F);
 }
 
 TEST_F(WorldVisitTest, TellsOnceWhereTheServerPutThePlayer) {

@@ -1,0 +1,42 @@
+#pragma once
+
+#include <VWClient/Land/DrawnLand.hpp>
+#include <VWClient/Terrain/PreviewGround.hpp>
+
+#include <memory>
+
+namespace vw::client {
+
+/// The ground that is drawn: the built-in landscape until the server's land has
+/// arrived around the player, and the server's from then on, also while the
+/// connection is lost.
+class WorldGround : public IGround<WorldGround> {
+public:
+    WorldGround() = default;
+
+    /// Hands over newer land. It is shown as soon as it reaches all around (x, z).
+    void offer(std::shared_ptr<const DrawnLand> land) { waiting_ = std::move(land); }
+
+    /// Call once a frame with the player's place. True when the player now stands on
+    /// other land than before.
+    bool update(float x, float z);
+
+    /// Null while the built-in landscape is shown.
+    [[nodiscard]] const DrawnLand* server_land() const { return shown_.get(); }
+
+private:
+    friend IGround<WorldGround>;
+
+    [[nodiscard]] GroundPoint do_at(float x, float z) const {
+        return shown_ ? shown_->ground.at(x, z) : built_in_.at(x, z);
+    }
+    [[nodiscard]] float do_sea_level() const {
+        return shown_ ? shown_->ground.sea_level() : built_in_.sea_level();
+    }
+
+    PreviewGround built_in_;
+    std::shared_ptr<const DrawnLand> shown_;
+    std::shared_ptr<const DrawnLand> waiting_;
+};
+
+}  // namespace vw::client

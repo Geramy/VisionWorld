@@ -136,8 +136,42 @@ TEST_F(WalkerTest, WadesButDoesNotGoIntoDeepWater) {
     const auto place = walk(walker, kForwards, 8.0F);
     // A fall of 2 m puts the water at 1 m, which is 10 m down this slope.
     EXPECT_NEAR(place.z, -20.0F, 0.1F);
-    EXPECT_GE(walker.room().height(), kSeaLevel - Footing<SlopingGround>::kMaxWaterMetres);
+    EXPECT_GE(walker.room().height(), kSeaLevel - kSwimmersDepthMetres);
     EXPECT_GT(walk(walker, {.forward = -1.0F}, 3.0F).z, -15.0F);
+}
+
+/// Flat land that ends 10 m ahead.
+class UnfinishedGround : public IGround<UnfinishedGround> {
+public:
+    UnfinishedGround() = default;
+
+private:
+    friend IGround<UnfinishedGround>;
+
+    [[nodiscard]] GroundPoint do_at(float, float z) const {
+        return {.height = 2.0F, .is_known = z > -10.0F};
+    }
+    [[nodiscard]] float do_sea_level() const { return -100.0F; }
+};
+
+TEST_F(WalkerTest, StaysOffLandThatHasNotArrivedAndNeverFalls) {
+    const UnfinishedGround ground;
+    Walker walker{ground};
+    walker.set_pace(kQuick);
+    for (int frame = 0; frame < 500; ++frame) {
+        walker.step(kForwards, kInRoom, kFrameSeconds);
+    }
+    EXPECT_NEAR(walker.room().to_world(kInRoom).z, -10.0F, 0.1F);
+    EXPECT_FLOAT_EQ(walker.room().height(), 2.0F);
+
+    // Their own feet can take them further, and they can walk back.
+    const PlayerStance beyond{0.5F, -3.0F, 0.0F};
+    walker.step({}, beyond, kFrameSeconds);
+    EXPECT_FLOAT_EQ(walker.room().height(), 2.0F);
+    for (int frame = 0; frame < 200; ++frame) {
+        walker.step({.forward = -1.0F}, beyond, kFrameSeconds);
+    }
+    EXPECT_FLOAT_EQ(walker.room().to_world(beyond).z, -13.0F);
 }
 
 TEST_F(WalkerTest, GoesWhereTheServerSays) {

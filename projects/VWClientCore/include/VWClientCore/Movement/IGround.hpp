@@ -8,6 +8,8 @@ struct GroundPoint {
     /// Metres it climbs for each metre towards +x and +z.
     float rise_x = 0.0F;
     float rise_z = 0.0F;
+    /// False where no land has arrived. The rest means nothing then.
+    bool is_known = true;
 };
 
 /// The land under the player, wherever it comes from. Places are metres from where
