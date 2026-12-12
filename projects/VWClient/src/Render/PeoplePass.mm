@@ -66,7 +66,7 @@ float PeoplePass::seconds_until(double shown_at) {
     return static_cast<float>(seconds);
 }
 
-void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye) {
+void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, const ViewBounds& bounds) {
     space_ = ComfortSettings::personal_space();
     people_.clear();
     models_.clear();
@@ -81,20 +81,21 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye) {
                            .metres_up = avatar.metres_up,
                            .metres_away = metres_to(avatar, eye),
                            .shape = &model.shape()});
+        auto& added = people_.back();
+        added.is_in_view = space_.presence_at(added.metres_away) > 0.0F && may_see(bounds, added);
     }
 }
 
-void PeoplePass::form_groups(const ViewBounds& bounds) {
+void PeoplePass::form_groups() {
     for (auto& group : groups_) {
         group.people.clear();
     }
     for (std::size_t i = 0; i < people_.size(); ++i) {
-        const auto presence = space_.presence_at(people_[i].metres_away);
-        if (presence <= 0.0F || !may_see(bounds, people_[i])) {
+        if (!people_[i].is_in_view) {
             continue;
         }
         const auto level = std::min(crowd_.level(i), models_[i]->level_count() - 1);
-        const bool is_fading = presence < 1.0F;
+        const bool is_fading = space_.presence_at(people_[i].metres_away) < 1.0F;
         auto group = std::ranges::find_if(groups_, [&](const Group& other) {
             return other.model == models_[i] && other.level == level && other.is_fading == is_fading;
         });
@@ -137,8 +138,8 @@ void PeoplePass::write(std::size_t slot) {
     }
 }
 
-void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, const ViewBounds& bounds, std::size_t slot) {
-    form_groups(bounds);
+void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, std::size_t slot) {
+    form_groups();
     write(slot);
     [encoder setVertexBuffer:persons_ offset:slot * kPersonBytes atIndex:VWPeopleBufferPeople];
     [encoder setVertexBuffer:bones_ offset:slot * kBoneBytes atIndex:VWPeopleBufferBones];

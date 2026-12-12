@@ -25,16 +25,16 @@ public:
     [[nodiscard]] bool is_ready() const { return !shelf_.models().empty(); }
 
     /// Moves everybody on to the moment `shown_at`, in seconds. `people` are the nearest
-    /// first, and `eye` is the player's.
+    /// first, `eye` is the player's, and `bounds` is what both eyes see.
     template <typename Ground>
     void advance(std::span<const PlacedAvatar> people, const IGround<Ground>& ground, simd_float3 eye,
-                 double shown_at) {
-        gather(people, eye);
+                 const ViewBounds& bounds, double shown_at) {
+        gather(people, eye, bounds);
         crowd_.advance(people_, {eye.x, eye.y, eye.z}, ground, seconds_until(shown_at));
     }
 
     /// `slot` is the memory that this frame may write; see SceneUniformRing.
-    void encode(id<MTLRenderCommandEncoder> encoder, const ViewBounds& bounds, std::size_t slot);
+    void encode(id<MTLRenderCommandEncoder> encoder, std::size_t slot);
 
 private:
     /// People with the same look and level, drawn together.
@@ -47,9 +47,9 @@ private:
         NSUInteger first = 0;
     };
 
-    void gather(std::span<const PlacedAvatar> people, simd_float3 eye);
+    void gather(std::span<const PlacedAvatar> people, simd_float3 eye, const ViewBounds& bounds);
     [[nodiscard]] float seconds_until(double shown_at);
-    void form_groups(const ViewBounds& bounds);
+    void form_groups();
     void write(std::size_t slot);
     void draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineState> pipeline,
               PersonModel::Part part, bool is_fading) const;

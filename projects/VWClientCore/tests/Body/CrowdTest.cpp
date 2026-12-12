@@ -72,5 +72,31 @@ TEST_F(CrowdTest, PeopleMayComeAndGo) {
     }
 }
 
+TEST_F(CrowdTest, WhoComesIntoViewMovesAsIfSeenAllAlong) {
+    Crowd seen;
+    for (int frame = 0; frame < 400; ++frame) {
+        auto walker = person(1, {0.0F, 0.0F, 30.0F - static_cast<float>(frame) * 1.4F * kFrameSeconds});
+        seen.advance(std::array{walker}, kViewer, ground_, kFrameSeconds);
+        walker.is_in_view = frame > 300;
+        crowd_.advance(std::array{walker}, kViewer, ground_, kFrameSeconds);
+        if (walker.is_in_view) {
+            EXPECT_NEAR(crowd_.pose(0).hips().y, seen.pose(0).hips().y, 0.06F) << frame;
+        }
+    }
+}
+
+TEST_F(CrowdTest, PeopleOutOfViewMoveOnlyNowAndThen) {
+    int moved = 0;
+    auto last = avatar::BodyPose{};
+    for (int frame = 0; frame < 900; ++frame) {
+        auto walker = person(1, {0.0F, 0.0F, 30.0F - static_cast<float>(frame) * 1.4F * kFrameSeconds});
+        walker.is_in_view = false;
+        crowd_.advance(std::array{walker}, kViewer, ground_, kFrameSeconds);
+        moved += crowd_.pose(0) == last ? 0 : 1;
+        last = crowd_.pose(0);
+    }
+    EXPECT_NEAR(moved, 100, 12);
+}
+
 }  // namespace
 }  // namespace vw::client

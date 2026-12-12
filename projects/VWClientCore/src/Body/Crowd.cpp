@@ -12,6 +12,8 @@ constexpr float kNearMetres = 5.0F;
 constexpr float kLooksMatterMetres = 14.0F;
 /// Everyone looks for somebody once in so many frames.
 constexpr std::uint32_t kFramesPerLook = 12;
+/// Apart from the traits of how somebody moves.
+constexpr std::uint32_t kWaitTrait = 900;
 
 }  // namespace
 
@@ -27,7 +29,9 @@ void Crowd::meet(std::span<const Person> people, const Vector3& viewer) {
         }
         if (found == known_.end()) {
             const BodyMotion motion{*person.shape, static_cast<std::uint64_t>(person.player)};
-            found = known_.emplace(person.player, Member{motion, person.shape}).first;
+            // Not everybody in the same frame.
+            const auto waited = trait(static_cast<std::uint64_t>(person.player), kWaitTrait) * kUnseenSeconds;
+            found = known_.emplace(person.player, Member{motion, person.shape, waited}).first;
             found->second.level = DetailLevel::at(person.metres_away, i);
         }
         auto& member = found->second;
@@ -48,7 +52,7 @@ void Crowd::meet(std::span<const Person> people, const Vector3& viewer) {
 void Crowd::find_somebody(std::size_t index, std::span<const Person> people, const Vector3& viewer) {
     auto& member = *members_[index];
     member.is_near_somebody = false;
-    if (people[index].metres_away > kLooksMatterMetres) {
+    if (!people[index].is_in_view || people[index].metres_away > kLooksMatterMetres) {
         return;
     }
     const auto size = people[index].place.scale;

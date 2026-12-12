@@ -10,7 +10,8 @@
 
 namespace vw::client {
 
-/// Moves everybody who is in view, and lets them look at each other and at the player.
+/// Moves everybody around, and lets them look at each other and at the player. People out
+/// of view only take a step now and then, so that they are right when they come into it.
 class Crowd {
 public:
     struct Person {
@@ -21,6 +22,7 @@ public:
         float metres_away = 0.0F;
         /// Must outlive the person.
         const BodyShape* shape = nullptr;
+        bool is_in_view = true;
     };
 
     /// `people` are sorted by `metres_away`, and `viewer` is where the player's eyes are.
@@ -30,20 +32,31 @@ public:
         meet(people, viewer);
         for (std::size_t i = 0; i < people.size(); ++i) {
             const auto& person = people[i];
-            members_[i]->motion.advance({person.place, person.metres_up, seen_by(i, viewer), seconds}, ground);
+            auto& member = *members_[i];
+            member.waited_seconds += seconds;
+            if (!person.is_in_view && member.waited_seconds < kUnseenSeconds) {
+                continue;
+            }
+            member.motion.advance({person.place, person.metres_up, seen_by(i, viewer), member.waited_seconds},
+                                  ground);
+            member.waited_seconds = 0.0F;
         }
     }
 
-    /// In the order of the people in the last advance().
+    /// In the order of the people in the last advance(). Only up to date for those in view.
     [[nodiscard]] const avatar::BodyPose& pose(std::size_t index) const {
         return members_[index]->motion.pose();
     }
     [[nodiscard]] DetailLevel::Number level(std::size_t index) const { return members_[index]->level; }
 
 private:
+    /// How long people out of view stand still. In this time nobody gets further than one step.
+    static constexpr float kUnseenSeconds = 0.1F;
+
     struct Member {
         BodyMotion motion;
         const BodyShape* shape;
+        float waited_seconds;
         DetailLevel::Number level = 0;
         /// Whom they might look at: someone, or the player themselves for a 0.
         PlayerId near{};

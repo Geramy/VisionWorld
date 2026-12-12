@@ -45,8 +45,9 @@ void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const Ava
     [encoder setVertexBuffer:avatars_ offset:offset atIndex:VWBufferIndexAvatars];
     draw_shadows(encoder);
     if (people_.is_ready()) {
-        people_.advance(std::span{std::as_const(placed_)}, ground, moment.eye, moment.shown_at);
-        people_.encode(encoder, moment.bounds, moment.slot);
+        people_.advance(std::span{std::as_const(placed_)}, ground, moment.eye, moment.bounds,
+                        moment.shown_at);
+        people_.encode(encoder, moment.slot);
     } else {
         draw_figures(encoder);
     }
