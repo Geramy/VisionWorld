@@ -26,6 +26,10 @@ public:
         return std::visit([&](auto& behaviour) { return behaviour.step(seconds); }, behaviour_);
     }
 
+    void went(const wire::Vec3& offset) {
+        std::visit([&](auto& behaviour) { behaviour.went(offset); }, behaviour_);
+    }
+
     [[nodiscard]] float height() const {
         return std::visit([](const auto& behaviour) { return behaviour.height(); }, behaviour_);
     }

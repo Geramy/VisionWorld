@@ -21,6 +21,7 @@ private:
     friend class IBotBehaviour<WanderBehaviour>;
 
     [[nodiscard]] wire::Vec3 do_step(float seconds);
+    void do_went(const wire::Vec3& offset);
     void choose_direction();
 
     std::mt19937 random_;

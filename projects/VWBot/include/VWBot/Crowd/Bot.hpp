@@ -3,6 +3,7 @@
 #include <VWBot/Behaviours/AnyBehaviour.hpp>
 #include <VWBot/Crowd/BotReport.hpp>
 #include <VWBot/Crowd/ElbowRoom.hpp>
+#include <VWBot/Crowd/Gait.hpp>
 #include <VWBot/Friends/FriendMaker.hpp>
 #include <VWBot/Land/LandCheck.hpp>
 #include <VWClientCore/World/WorldClient.hpp>
@@ -63,7 +64,9 @@ public:
         total_age_ticks_ += client_.others().average_age_ticks();
         ++steps_in_world_;
         const auto running = std::chrono::duration_cast<std::chrono::milliseconds>(now - started_at_);
-        client_.move_by(along_the_ground(next_step(seconds), seconds), seconds,
+        const auto offset = along_the_ground(next_step(seconds), seconds);
+        behaviour_.went(offset);
+        client_.move_by(offset, seconds,
                         static_cast<std::uint32_t>(running.count()));
     }
 
@@ -103,9 +106,12 @@ private:
         }
         near_.clear();
         for (const auto& [player, avatar] : client_.others().in_view()) {
-            near_.push_back(offset_between(client_.own()->position(), avatar.position()));
+            near_.push_back({offset_between(client_.own()->position(), avatar.position()),
+                             avatar.velocity()});
         }
-        return ElbowRoom::around(step, near_);
+        const auto per_second = seconds > 0.0F ? 1.0F / seconds : 0.0F;
+        const wire::Vec3 wanted{step.x() * per_second, 0.0F, step.z() * per_second};
+        return gait_.towards(elbow_room_.around(wanted, gait_.velocity(), near_), seconds);
     }
 
     /// How far up a step goes, to the ground or to where a jump takes the bot. Empty
@@ -144,8 +150,10 @@ private:
     client::WorldClient<Transport> client_;
     std::string name_;
     AnyBehaviour behaviour_;
+    std::vector<ElbowRoom::Other> near_;
+    ElbowRoom elbow_room_;
+    Gait gait_;
     FriendMaker friends_;
-    std::vector<wire::Vec3> near_;
     TimePoint started_at_;
     TimePoint last_step_at_;
     TimePoint joined_at_{};

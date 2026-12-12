@@ -13,13 +13,17 @@ wire::Vec3 WanderBehaviour::do_step(float seconds) {
 
     const auto distance = kSpeedMetresPerSecond * seconds;
     const wire::Vec3 ahead{distance * std::cos(heading_), 0.0F, distance * std::sin(heading_)};
-    if (std::hypot(from_start_x_ + ahead.x(), from_start_z_ + ahead.z()) > kMaxDistanceMetres) {
+    const auto after = std::hypot(from_start_x_ + ahead.x(), from_start_z_ + ahead.z());
+    if (after > kMaxDistanceMetres && after > std::hypot(from_start_x_, from_start_z_)) {
         heading_ = std::atan2(-from_start_z_, -from_start_x_);
-        return {};
+        return {distance * std::cos(heading_), 0.0F, distance * std::sin(heading_)};
     }
-    from_start_x_ += ahead.x();
-    from_start_z_ += ahead.z();
     return ahead;
+}
+
+void WanderBehaviour::do_went(const wire::Vec3& offset) {
+    from_start_x_ += offset.x();
+    from_start_z_ += offset.z();
 }
 
 void WanderBehaviour::choose_direction() {
