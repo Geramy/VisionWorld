@@ -11,6 +11,9 @@
 # SSH. The same two must be open in the cloud firewall. The world itself listens
 # only inside the tunnel.
 #
+# The first start also makes the group of all players in the existing Nexus network.
+# That is a permanent record there, so run this only on the real server.
+#
 # THE IDENTITY in /var/lib/vision-world/identity.json owns the group of all
 # players. Whoever has it is the owner; without it the group is lost. It is made
 # on the first start and only the service can read it.
@@ -29,7 +32,7 @@ readonly UNIT=/etc/systemd/system/vision-world.service
 readonly DESK_PORT=8443
 readonly TUNNEL_PORT=51820
 
-usage() { sed -n '2,25s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+usage() { sed -n '2,28s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 fail() { echo "$*" >&2; exit 1; }
 
 [[ $# -ge 1 && -f "$1" ]] || usage
