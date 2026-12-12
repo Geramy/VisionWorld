@@ -28,6 +28,12 @@ struct BoneRecord {
     bool required;
 };
 
+/// A bone that the app works out from the others. It is not a part of a pose.
+struct HelperRecord {
+    std::string_view name;
+    Bone parent;
+};
+
 struct PartRecord {
     std::string_view name;
     SkeletonSource source;

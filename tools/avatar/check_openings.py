@@ -31,6 +31,7 @@ STEPS = Path(__file__).parent / "people/steps.json"
 WIDTHS = (2, 3, 6)
 # And so far behind or in front of the finest one cloth is in a wrong place, in metres.
 APART = (0.0, 0.05, 0.10)
+EDGEWAYS = 0.1  # What is seen at a smaller angle than this has no clear side.
 POSES, STEPS_TO_POSE = ("sitting", "arms_up"), 5
 Opening = namedtuple("Opening", "area level motion number side bone shows")
 
@@ -68,7 +69,7 @@ class Inspection:
     def __init__(self, person):
         self.person = person
         self.samples = [Samples(surface) for surface in person.levels]
-        self.covered, self.deep = hidden(person.levels[0])
+        self.covered, self.deep = hidden(person.levels[0], person.helpers)
         self.openings, self.outside = [], set()
         # For each version, how far each triangle was stretched at most, and when.
         self.pulled = [(np.zeros(len(surface.kinds)), [""] * len(surface.kinds)) for surface in person.levels]
@@ -85,25 +86,31 @@ class Inspection:
             for index in np.nonzero(times > most)[0]:
                 most[index], when[index] = times[index], f"{motion} {number}"
         places = [sample.places(surface) for sample, surface in zip(self.samples, posed)]
-        bones = person.placed(turns, hips)
+        bones, outwards = person.placed(turns, hips), [surface.normals() for surface in posed]
         for side in SIDES:
             looks = [Look(place, sample.triangles, side, np.array(bones["hips"]))
                      for place, sample in zip(places, self.samples)]
             kinds = [np.where(look.found < 0, NOTHING, surface.kinds[look.found])
                      for look, surface in zip(looks, person.levels)]
             for level, look in enumerate(looks):
-                for patch in self._faults(level, looks, kinds):
+                inside = outwards[level][look.found] @ look.towards < -EDGEWAYS
+                faults = [(patch, None) for patch in self._faults(level, looks, kinds, inside)]
+                # The skin is closed. Who sees its inside looks into a body that was cut open.
+                faults += [(patch, "hollow body") for patch in patches((kinds[level] == SKIN) & inside, WIDTHS[level])]
+                for patch, shows in faults:
                     at = look.middle(patch)
                     bone = min(bones, key=lambda name: np.linalg.norm(look.across(np.array(bones[name]) - at)))
                     self.openings.append(Opening(patch.sum() * STEP ** 2 * 1e4, level, motion, number, side, bone,
-                                                 name_of(np.bincount(kinds[level][patch]).argmax())))
+                                                 shows or name_of(np.bincount(kinds[level][patch]).argmax())))
 
-    def _faults(self, level, looks, kinds):
+    def _faults(self, level, looks, kinds, inside):
         if level:
             return patches(unlike(looks[level], kinds[level], looks[0], kinds[0], APART[level]), WIDTHS[level])
         seen = looks[0].found
-        found = [patch for patch in patches(self.covered[seen] & (seen >= 0), WIDTHS[0])
-                 if comes_through(patch, kinds[0])]
+        # Below a hem, a leg is seen in front of the inside of the cloth. That is no fault.
+        outside = np.where(inside & (kinds[0] >= CLOTH), NOTHING, kinds[0])
+        found = [patch for patch in patches(self.covered[seen] & (seen >= 0) & ~inside, WIDTHS[0])
+                 if comes_through(patch, outside)]
         deep = self.deep[seen] & (seen >= 0)
         for patch in found:
             deep &= ~patch

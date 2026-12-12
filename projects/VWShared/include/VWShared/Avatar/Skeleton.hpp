@@ -4,6 +4,7 @@
 #include <VWShared/Avatar/SkeletonRecords.hpp>
 #include <VWSkeleton/SkeletonTables_generated.hpp>
 
+#include <cstddef>
 #include <span>
 
 namespace vw::avatar {
@@ -20,6 +21,9 @@ struct Skeleton {
     static constexpr float kEyeHeightMetres = tables::kEyeHeightMetres;
 
     static constexpr auto kBones = named_table<Bone>(tables::kBones);
+    static constexpr auto kHelpers = named_table<HelperBone>(tables::kHelpers);
+    /// All that a body may be drawn with: the bones, and after them the helpers.
+    static constexpr std::size_t kDrawnBones = kBones.size() + kHelpers.size();
     static constexpr auto kParts = named_table<BodyPart>(tables::kParts);
     static constexpr auto kFaceShapes = named_table<FaceShape>(tables::kFaceShapes);
     static constexpr auto kPoints = named_table<BodyPoint>(tables::kPoints);
@@ -28,6 +32,11 @@ struct Skeleton {
 
     static constexpr std::span kSliderLengths{tables::kSliderLengths};
     static constexpr std::span kDrives{tables::kDrives};
+
+    /// Over how many radians the lead goes from one leg to the other, and how much more than
+    /// the legs a skirt opens. See SkirtBones in VWClientCore.
+    static constexpr float kSkirtSoftness = tables::kSkirtSoftness;
+    static constexpr float kSkirtLead = tables::kSkirtLead;
 };
 
 }  // namespace vw::avatar

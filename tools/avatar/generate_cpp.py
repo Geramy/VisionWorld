@@ -44,7 +44,7 @@ def table(record, name, rows):
 def ids(definition):
     kinds = (("Bone", "bones"), ("BodyPart", "parts"), ("FaceShape", "faceShapes"),
              ("BodyPoint", "points"), ("LookSlider", "sliders"), ("LookSlot", "lookSlots"),
-             ("Landmark", "landmarks"))
+             ("Landmark", "landmarks"), ("HelperBone", "helpers"))
     yield HEADER + "#include <cstdint>\n\nnamespace vw::avatar {\n\n"
     for kind, key in kinds:
         yield enumeration(kind, [entry["name"] for entry in definition[key]])
@@ -64,6 +64,11 @@ def tables(definition):
          f"BodyPart::{camel(bone['part'])}", f"SkeletonSource::{camel(bone['source'])}",
          optional("BoneLength", bone["length"]), str(bone["required"]).lower())
         for bone in definition["bones"]))
+    yield table("HelperRecord", "kHelpers", (
+        (text(helper["name"]), f"Bone::{camel(helper['parent'])}") for helper in definition["helpers"]))
+    for name, value in definition["skirt"].items():
+        yield f"inline constexpr float kSkirt{camel(name)} = {number(value)};\n"
+    yield "\n"
     yield table("PartRecord", "kParts", (
         (text(part["name"]), f"SkeletonSource::{camel(part['source'])}") for part in definition["parts"]))
     yield table("NameRecord", "kFaceShapes", ((text(shape["name"]),) for shape in definition["faceShapes"]))

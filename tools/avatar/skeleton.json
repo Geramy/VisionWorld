@@ -70,6 +70,13 @@
     {"name": "rightFoot", "parent": "rightLowerLeg", "position": [-0.1067, 0.0728, 0.0101], "part": "rightLeg", "source": "estimated", "required": true, "vrm": true, "arkit": null, "mixamo": "RightFoot", "length": "lowerLeg"},
     {"name": "rightToes", "parent": "rightFoot", "position": [-0.1067, 0.0094, 0.1331], "part": "rightLeg", "source": "estimated", "required": true, "vrm": true, "arkit": null, "mixamo": "RightToeBase", "length": "foot"}
   ],
+  "helpers": [
+    {"name": "skirtFront", "parent": "hips", "between": "UpperLeg", "does": "The front of a skirt, with the leg that is further in front"},
+    {"name": "skirtBack", "parent": "hips", "between": "UpperLeg", "does": "The back of a skirt, with the leg that is further behind"},
+    {"name": "skirtFrontLow", "parent": "hips", "between": "LowerLeg", "does": "The front below the knees"},
+    {"name": "skirtBackLow", "parent": "hips", "between": "LowerLeg", "does": "The back below the knees"}
+  ],
+  "skirt": {"softness": 0.1, "lead": 0.15},
   "faceShapes": [
     {"name": "eyeBlinkLeft", "region": "eyes", "does": "The left eye closes", "rough": false},
     {"name": "eyeBlinkRight", "region": "eyes", "does": "The right eye closes", "rough": false},

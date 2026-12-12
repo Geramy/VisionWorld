@@ -18,7 +18,9 @@ MARGIN = 2
 # How far cloth that is tucked into a skirt reaches down in it, in metres.
 TUCKED = 0.03
 TOUCHES = 0.01  # It may lie a little outside the skirt.
-LEG_MARGIN = 1  # Below a skirt, where a step would show more.
+# Legs go on under a skirt, because it lifts at every step: over this share of the way from
+# the hem to the hips, and so far under the cloth, in metres.
+LEG_SHARE, LEG_BELOW = 0.75, 0.018
 # Looking out from a point in this many directions, so few may miss the clothes before
 # somebody could see it.
 DIRECTIONS, SLIPS = 96, 0.04
@@ -57,7 +59,7 @@ def neighbours_of(count, faces):
     return np.array([pair for a, b in pairs for pair in ((a, b), (b, a))])
 
 
-def cover(skin, clothes, over=OVER, legs=(), below=BELOW, margin=MARGIN, kept=()):
+def cover(skin, clothes, over=OVER, legs=(), below=BELOW, margin=MARGIN, kept=(), hem=0.0):
     """Returns the skin without its covered faces."""
     tree = tree_of(clothes)
     if not tree:
@@ -68,9 +70,9 @@ def cover(skin, clothes, over=OVER, legs=(), below=BELOW, margin=MARGIN, kept=()
         _, _, _, away = tree.ray_cast(point + normal * 1e-4, normal, SKIRT if wide[index] else over)
         _, cloth_normal, _, inside = tree.ray_cast(point, -normal, THROUGH)
         if inside is not None and cloth_normal.dot(normal.tolist()) > 0.3 and (away is None or inside < away):
-            covered[index], depth[index] = True, inside + below
+            covered[index], depth[index] = True, inside + (LEG_BELOW if wide[index] else below)
         elif away is not None:
-            covered[index], depth[index] = True, max(below - away, 0)
+            covered[index], depth[index] = True, max((LEG_BELOW if wide[index] else below) - away, 0)
         elif is_enclosed(tree, point, normal):
             covered[index] = True
     if skin.numbers is not None and len(kept):
@@ -79,10 +81,12 @@ def cover(skin, clothes, over=OVER, legs=(), below=BELOW, margin=MARGIN, kept=()
         covered[ring], depth[ring] = False, 0
     gone = covered.copy()
     pairs = neighbours_of(len(skin.points), skin.faces)
-    for ring in range(margin):
+    for _ in range(margin):
         edge = np.zeros(len(gone), bool)
         edge[pairs[~gone[pairs[:, 1]], 0]] = True
-        gone &= ~edge | (wide & (ring >= LEG_MARGIN))
+        gone &= ~edge
+    if wide.any():
+        gone &= ~wide | (skin.points[:, 1] > hem + LEG_SHARE * (skin.points[wide, 1].max() - hem))
     skin.points = skin.points - skin.normals * depth[:, None]
     skin.faces = [face for face in skin.faces if not all(gone[point] for point, _ in face)]
     return skin.without_unused()
@@ -100,6 +104,11 @@ def without_tucked(piece, skirt):
     return piece.without_unused()
 
 
+def legs_of(bones):
+    """The numbers of the bones whose skin may lie under a skirt."""
+    return [number for number, name in enumerate(bones) if name.endswith(("UpperLeg", "LowerLeg"))]
+
+
 def layer(parts, ring, legs, skirts=()):
     """Covers the skin with the clothes, and each piece with those named before it. `legs` are
     the bones of legs under the `skirts`."""
@@ -110,7 +119,8 @@ def layer(parts, ring, legs, skirts=()):
             piece = without_tucked(piece, skirt)
         outer.append(cover(piece, outer, below=UNDER_CLOTH))
     layers += outer
-    return [cover(part, layers, legs=legs, kept=ring) if part.name == "Body" else part
+    hem = min((piece.points[:, 1].min() for piece in layers if piece.name in skirts), default=0.0)
+    return [cover(part, layers, legs=legs, kept=ring, hem=hem) if part.name == "Body" else part
             for part in parts if part not in clothes] + layers
 
 

@@ -18,6 +18,10 @@ class Definition:
     def __getitem__(self, key):
         return self.data[key]
 
+    def drawn(self, found):
+        """The names of all bones, and of the helpers if a person has them."""
+        return [*self.bones, *(helper["name"] for helper in self["helpers"] if helper["name"] in found)]
+
     def position(self, bone):
         return self.bones[bone]["position"]
 

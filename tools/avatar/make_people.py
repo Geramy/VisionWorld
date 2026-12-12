@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from definition import Definition  # noqa: E402
 from people.beard import beard_on  # noqa: E402
 from people.colors import NAME, number_pieces, pieces, suiting  # noqa: E402
-from people.covering import hair_over, layer  # noqa: E402
+from people.covering import hair_over, layer, legs_of  # noqa: E402
 from people.levels import further, near  # noqa: E402
 from people.person import Maker  # noqa: E402
 from people.pictures import Pictures, average, pixels_of, save_pixels  # noqa: E402
@@ -39,9 +39,8 @@ def make(maker, places, wishes, folder):
     scene = Scene(definition, person.bones)
     scene.add_points(places.on(person))
     pictures = Pictures(folder / "pictures" / wishes["name"])
-    parts = layer(person.parts, maker.ring, [number for number, name in enumerate(maker.names)
-                                            if "skirts" in wishes and name.endswith(("UpperLeg", "LowerLeg"))],
-                  wishes.get("skirts", ()))
+    skirts = wishes.get("skirts", ())
+    parts = layer(person.parts, maker.ring, legs_of(maker.names) if skirts else (), skirts)
     materials, made_from = {}, {}
     for part in parts:
         look = part.material

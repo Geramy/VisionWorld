@@ -160,6 +160,19 @@ The Mixamo names are the ones commonly found in Mixamo files, with `mixamorig:` 
 
 <!-- end -->
 
+## Helpers for skirts
+
+Two legs cannot carry a skirt: at a wide step, the front thigh cuts through cloth that hangs between both. So a body with a skirt may have four more bones. All four hang on `hips`, and you never pose them: the app works them out from the legs.
+
+| Bone | Place at rest | What it does |
+| --- | --- | --- |
+| `skirtFront` | between the two `UpperLeg` | Goes with the leg that is further in front |
+| `skirtBack` | between the two `UpperLeg` | Goes with the leg that is further behind |
+| `skirtFrontLow` | between the two `LowerLeg` | The front below the knees |
+| `skirtBackLow` | between the two `LowerLeg` | The back below the knees |
+
+Give the middle of the front to `skirtFront` and the middle of the back to `skirtBack`. Towards each side, go over evenly to the leg of that side. `tools/avatar/people/skirts.py` does this. Have all four or none.
+
 ## Versions
 
 This is version 1. After it, names and their meaning never change, and nothing is taken away. Later versions only add. So a body made today keeps working.

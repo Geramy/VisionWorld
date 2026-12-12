@@ -7,6 +7,7 @@ MIXAMO = "mixamorig"
 
 def check_bones(model, definition):
     wanted, found = definition.bones, model.bones
+    helpers = [helper["name"] for helper in definition["helpers"]]
     other_names = {}
     for name, bone in wanted.items():
         for other in (name.lower(), (bone["mixamo"] or name).lower()):
@@ -14,7 +15,7 @@ def check_bones(model, definition):
     unknown = []
     renamed = set()
     for name in found:
-        if name in wanted:
+        if name in wanted or name in helpers:
             continue
         plain = name.rpartition(":")[2].removeprefix(MIXAMO).lower().replace(".", "").replace("_", "")
         right = other_names.get(plain)

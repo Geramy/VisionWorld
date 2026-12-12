@@ -2,7 +2,7 @@
 import numpy as np
 
 from .assets import Material
-from .covering import cover
+from .covering import cover, legs_of
 from .parts import Part
 from .thinning import count, shared_out, thin
 
@@ -11,6 +11,9 @@ NEAR_AT_MOST = {"Eyes": 1100, "Tongue": 240}
 WORTH = {"middle": {"Head": 2.2, "Body": 1.2, "Eyes": 0.12, "Teeth": 0.12, "Brows": 0.1, "Beard": 0.4},
          "far": {"Head": 1.8, "Body": 1.0, "Eyes": 0.1, "Brows": 0.06, "Beard": 0.3},
          "horizon": {"Head": 0.8, "Body": 0.8}}
+# What lies flat in a skirt at rest bends at the knees.
+SKIRT_WORTH = {"middle": 3.0, "far": 2.5, "horizon": 2.0}
+BARE_WORTH = 1.6  # Of the body, as skirts are often worn with bare arms and legs.
 COARSE = ("far", "horizon")
 # Pixels of each part in a picture of 1024, and where they lie.
 TILES = {"Head": (0, 0, 512), "Body": (512, 0, 512), "Clothes0": (0, 512, 512), "Clothes1": (512, 512, 256),
@@ -33,12 +36,13 @@ def near(parts, wanted, ring):
             for part in parts]
 
 
-def deeper(parts, over, below, margin, ring):
+def deeper(parts, over, below, margin, ring, legs, hem):
     """Moves and cuts what lies under clothes."""
     done, outer = [], []
     for part in sorted(parts, key=lambda part: not part.name.startswith("Clothes")):
         if part.name == "Body" or part.name.startswith("Clothes"):
-            part = cover(part, outer, over, below=below, margin=margin, kept=ring if part.name == "Body" else ())
+            own = {"kept": ring, "legs": legs, "hem": hem} if part.name == "Body" else {}
+            part = cover(part, outer, over, below=below, margin=margin, **own)
         done.append(part)
         if part.name.startswith("Clothes"):
             outer.append(part)
@@ -51,7 +55,12 @@ def further(parts, level, definition, pictures, ring):
     used = [part for part in parts
             if part.name in worth or part.name.startswith(("Clothes", "Hair", "Hat"))]
     # Few triangles lie loosely on each other, so each layer goes deeper under the next.
-    used = deeper(used, *((0.12, 0.015, 0) if level["name"] in COARSE else (0.06, 0.012, 1)), ring)
+    skirts = [part.name for part in used if part.weights[:, len(definition.bones):].any()]
+    legs = legs_of(definition.bones) if skirts else ()
+    hem = min((part.points[:, 1].min() for part in used if part.name in skirts), default=0.0)
+    used = deeper(used, *((0.12, 0.015, 0) if level["name"] in COARSE else (0.06, 0.012, 1)), ring, legs, hem)
+    if skirts:
+        worth = {**worth, "Body": max(worth["Body"], BARE_WORTH), **dict.fromkeys(skirts, SKIRT_WORTH[level["name"]])}
     allowed = shared_out(used, level["triangles"] * 0.97, worth)
     # Further away the arms need the triangles more than an exact seam at the neck.
     seam = () if level["name"] in COARSE else seam_of(parts, ring)
@@ -122,7 +131,8 @@ def merge(parts, name, full, shapes):
 def onto(weights, definition, bones):
     """Gives the share of every other bone to the next bone above it that is used."""
     names = list(definition.bones)
-    kept = np.zeros_like(weights)
+    kept = weights.copy()
+    kept[:, :len(names)] = 0  # The helpers are used at every distance.
     for column, name in enumerate(names):
         target = next(bone for bone in [name, *definition.ancestors(name)] if bone in bones)
         kept[:, names.index(target)] += weights[:, column]

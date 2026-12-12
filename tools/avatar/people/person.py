@@ -5,12 +5,14 @@ import numpy as np
 
 from .assets import Material, load_fitted, load_material
 from .buttons import round_buttons
+from .covering import legs_of
 from .figure import BODY_POINTS, Figures
-from .hanging import hair_weights, skirt_weights
+from .hanging import hair_weights
 from .hems import even_edge, sewn, without_strip
 from .parts import Part, normals_of, split_at
 from .rest_pose import RestPose
 from .skinning import limited, load_weights
+from .skirts import HELPERS, middles, skirt_weights
 from .teeth import rows_of_teeth
 
 LOWER_MOUTH = ((13380, 13606), (14992, 15060))  # The tongue and the lower teeth.
@@ -59,12 +61,22 @@ class Person:
         self.posing.stand(self.figure[skin], maker.weights[skin], 1.0)
         top = self.posing.move(self.figure[skin], maker.weights[skin])[:, 1].max()
         self.posing.scale = wishes["height"] / top
-        self.bones = self.posing.bones()
+        self.bones, self.names = self.posing.bones(), list(maker.names)
         self.shaped = {name: self._shaped(name) for name in maker.definition.shapes}
         self.parts = []
         hidden = self._add_worn()
         hidden[maker.ring] = False  # Head and body always meet.
         self._add_skin(hidden)
+        if "skirts" in wishes:
+            self._hang_skirts()
+
+    def _hang_skirts(self):
+        self.bones |= middles(self.bones)
+        self.names += HELPERS
+        for part in self.parts:
+            part.weights = np.hstack([part.weights, np.zeros((len(part.points), len(HELPERS)))])
+            if part.name in self.wishes["skirts"]:
+                part.weights = skirt_weights(self, part.points, part.weights)
 
     def skin(self):
         """All points of the skin in the rest pose."""
@@ -109,7 +121,11 @@ class Person:
         self._add("Beard", "clothes", wishes.get("beard"), shapes=True)
         for number, piece in enumerate(wishes.get("clothes", [])):
             fitted = self._add(f"Clothes{number}", "clothes", piece)
-            hidden[fitted.hidden[fitted.hidden < BODY_POINTS]] = True
+            under = fitted.hidden[fitted.hidden < BODY_POINTS]
+            if f"Clothes{number}" in wishes.get("skirts", ()):
+                # A skirt lifts at every step, and covering.py knows how much of the legs may go.
+                under = under[self.maker.weights[under][:, legs_of(self.maker.names)].sum(axis=1) < 0.5]
+            hidden[under] = True
         return hidden
 
     def _add(self, title, kind, name, material=None, shapes=False):
@@ -121,8 +137,6 @@ class Person:
         weights = limited(self._weights(title, fitted))
         if title == "Hair":
             weights = hair_weights(self, self.posing.move(fitted.place(self.figure), weights), weights)
-        if title in self.wishes.get("skirts", ()):
-            weights = skirt_weights(self, self.posing.move(fitted.place(self.figure), weights), weights)
         points = self.posing.move(fitted.place(self.figure), weights)
         if title == "Teeth":
             self.parts.append(rows_of_teeth(points, self.maker.names))

@@ -2,6 +2,8 @@
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
+from .skirts import HELPERS, placed_helpers
+
 TO_BLENDER = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
 
 
@@ -33,6 +35,8 @@ def placed_bones(bones, turns, hips=(0, 0, 0), moves=None):
         else:
             spot, whole = placed[parent]
             placed[name] = (spot + whole @ (rest - rests[parent] + moves.get(name, Vector())), whole @ own)
+    if HELPERS[0] in placed:
+        placed |= placed_helpers(placed, rests)
     return placed
 
 

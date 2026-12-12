@@ -62,6 +62,8 @@ class Person:
         self.names = [nodes[joint]["name"] for joint in glb.list("skins")[0]["joints"]]
         self.definition = definition
         self.bones = self._bones(glb)
+        self.helpers = [self.names.index(helper["name"]) for helper in definition["helpers"]
+                        if helper["name"] in self.names]
         meshes = [Mesh(glb, node) for node in nodes if "mesh" in node]
         self.levels = [self._surface(glb, [mesh for mesh in meshes if mesh.level == level]) for level in range(3)]
 
@@ -70,7 +72,8 @@ class Person:
         rests = dict(zip(self.names, np.array(glb.rows(skin["inverseBindMatrices"])).reshape(-1, 4, 4)))
         # The matrices take the body to the bone, column by column.
         places = {name: Vector(np.linalg.inv(rest.T)[:3, 3]) for name, rest in rests.items()}
-        return [(name, places[name], record["parent"] or None) for name, record in self.definition.bones.items()]
+        parents = {record["name"]: record["parent"] for record in self.definition["bones"] + self.definition["helpers"]}
+        return [(name, places[name], parents[name]) for name in self.definition.drawn(places)]
 
     def _surface(self, glb, meshes):
         points, weights, triangles, kinds, first = [], [], [], [], 0
@@ -116,17 +119,21 @@ def stretch(surface, posed):
     return (after / np.maximum(before, SHORTEST) * wrong).max(axis=1) * (surface.kinds >= CLOTH)
 
 
-def hidden(surface):
+def hidden(surface, helpers=()):
     """The triangles that clothes cover at rest, and those of them that lie close under the
-    cloth and well away from every edge."""
+    cloth and well away from every edge. Skirts lift, so nothing is close under them. `helpers`
+    are the bones that only skirts hang on."""
+    hanging = surface.weights[:, helpers].sum(axis=1) > 0.1 if len(helpers) else np.zeros(len(surface.points), bool)
     middles, normals, away = surface.middles(), surface.normals(), np.full(len(surface.kinds), np.inf)
+    loose = np.zeros(len(surface.kinds), bool)
     for kind in np.unique(surface.kinds[surface.kinds >= SKIN]):
         others = surface.triangles[(surface.kinds >= CLOTH) & (surface.kinds != kind)]
         tree = BVHTree.FromPolygons(surface.points.tolist(), others.tolist()) if len(others) else None
         for index in np.nonzero(surface.kinds == kind)[0] if tree else ():
             hit = tree.ray_cast(middles[index] + normals[index] * 1e-4, normals[index], SKIRT)
-            away[index] = np.inf if hit[0] is None else hit[3]
-    covered, deep = away <= SKIRT, away <= OVER
+            if hit[0] is not None:
+                away[index], loose[index] = hit[3], hanging[others[hit[2]]].any()
+    covered, deep = away <= SKIRT, (away <= OVER) & ~loose
     open_ones = middles[~covered]
     for index in np.nonzero(deep)[0]:
         deep[index] = np.linalg.norm(open_ones - middles[index], axis=1).min() > SLIDES

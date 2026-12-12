@@ -38,4 +38,4 @@ A file may hold only a body, only a head, or both. For a body alone, delete the 
 
 ## What moves badly
 
-There is no cloth that swings. Skirts, coats and long hair follow the bones, so a wide skirt looks stiff when somebody sits or runs. Give it soft weights over a wide band, as `tools/avatar/people/hanging.py` does.
+There is no cloth that swings. Coats and long hair follow the bones. For skirts there are [four bones of their own](Skeleton.md#helpers-for-skirts), which keep the cloth around both legs.

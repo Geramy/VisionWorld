@@ -40,6 +40,12 @@ class Scene:
             bone.align_roll(Vector((0, 0, 1)) if abs(bone.vector.normalized().z) < 0.6 else Vector((0, -1, 0)))
             if record["parent"]:
                 bone.parent = data.edit_bones[record["parent"]]
+        for helper in self.definition["helpers"]:
+            if helper["name"] in self.positions:
+                bone = data.edit_bones.new(helper["name"])
+                bone.head = to_blender(self.positions[helper["name"]])
+                bone.tail = bone.head - Vector((0, 0, 0.1))
+                bone.parent = data.edit_bones[helper["parent"]]
         bpy.ops.object.mode_set(mode="OBJECT")
         data.display_type = "STICK"
         return rig
@@ -113,7 +119,7 @@ class Scene:
         return thing
 
     def _add_weights(self, thing, part):
-        for column, name in enumerate(self.definition.bones):
+        for column, name in enumerate(self.definition.drawn(self.positions)):
             used = np.nonzero(part.weights[:, column])[0]
             if len(used):
                 group = thing.vertex_groups.new(name=name)
