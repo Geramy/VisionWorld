@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds vw_server_nexus for Ubuntu 24.04 in a container, for install_server.sh.
+# Builds the programs of the server for Ubuntu 24.04 in a container, for
+# install_server.sh.
 #
 #   build_server.sh <amd64|arm64> <output directory> [--test]
 #
@@ -7,7 +8,7 @@
 # runs it. The output directory keeps the Nexus SDK, so the next build is quicker.
 set -euo pipefail
 
-[[ "${1:-}" =~ ^(amd64|arm64)$ && $# -ge 2 ]] || { sed -n '2,7s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+[[ "${1:-}" =~ ^(amd64|arm64)$ && $# -ge 2 ]] || { sed -n '2,8s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 mkdir -p "$2"
 output="$(cd "$2" && pwd)"
@@ -17,8 +18,8 @@ docker run --rm --init --platform "linux/$1" --env "TEST=${3:-}" \
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq >/dev/null
-apt-get install -y -qq ca-certificates cmake curl g++ git libssl-dev ninja-build python3 rustup \
-  >/dev/null
+apt-get install -y -qq ca-certificates cmake curl g++ git libpq-dev libssl-dev ninja-build \
+  python3 rustup >/dev/null
 git config --global --add safe.directory "*"
 
 mkdir /source
@@ -38,15 +39,24 @@ build() {
   cmake -S /source -G Ninja "$@" "-DVW_NEXUS_SDK_DIR=$sdk" > /tmp/configure.log 2>&1 ||
     { tail -30 /tmp/configure.log; exit 1; }
 }
+compile() {
+  cmake --build "$@" > /tmp/build.log 2>&1 ||
+    { grep -E "error|FAILED" -A6 /tmp/build.log | head -90; exit 1; }
+}
 if [[ "$TEST" == --test ]]; then
   build --preset debug -B /debug
-  cmake --build /debug | grep -E "error|FAILED" -A6 || true
+  compile /debug
   # This one check of GCC makes the server too slow to keep up with its players.
   export ASAN_OPTIONS=detect_stack_use_after_return=0
   ctest --test-dir /debug --output-on-failure | grep -vE " Passed |Start " || exit 1
 fi
 build --preset release -B /release -DVW_BUILD_TESTS=OFF
-cmake --build /release --target vw_server_nexus | grep -E "error|FAILED" -A6 || true
-install -m 0755 /release/projects/VWNexusNet/vw_server_nexus /output/
+programs="vw_keeper vw_desk vw_server_nexus vw_database"
+compile /release --target $programs -- -k 0
+for program in $programs; do
+  install -m 0755 "$(find /release/projects -type f -name "$program")" /output/
+done
+rm -rf /output/migrations
+cp -r /source/projects/VWStorage/migrations /output/
 '
-echo "Built for linux/$1: $output/vw_server_nexus"
+echo "Built for linux/$1 in $output: the programs and the tables of the database"

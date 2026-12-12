@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Installs or updates the Vision World server on Ubuntu 24.04. Run it on the
-# server, as root:
+# Installs or updates Vision World on Ubuntu 24.04. Run it on the server, as root:
 #
-#   install_server.sh <vw_server_nexus> [option for the server]...
+#   install_server.sh <directory with the programs> [option for the world server]...
 #
-# The options are those of vw_server_nexus, such as --nexus-server. They are kept
-# until this runs with others. The server finds the network by itself and remembers
-# its key. After the first start the log shows that key; --nexus-key <key> then keeps
-# the server to it even when its own memory is lost.
+# The directory is the one of build_server.sh. The options are those of
+# vw_server_nexus, such as --max-players. Those that begin with --nexus- go to the
+# keeper too. They are kept until this runs with others. The server finds the network by
+# itself and remembers its key. After the first start the log shows that key;
+# --nexus-key <key> then keeps it to that network even when its own memory is lost.
 #
 # It opens 8443/tcp (new players ask for a code) and 51820/udp (the tunnel) beside
 # SSH. The same two must be open in the cloud firewall. The world itself listens
@@ -16,67 +16,91 @@
 # The first start also makes the group of all players in the existing Nexus network.
 # That is a permanent record there, so run this only on the real server.
 #
-# THE IDENTITY in /var/lib/vision-world/identity.json owns the group of all
-# players. Whoever has it is the owner; without it the group is lost. It is made
-# on the first start and only the service can read it.
-#   Back up:  stop the service, copy the file to a place that is offline and
-#             encrypted, start the service. Never mail it or commit it.
-#   Move:     stop and disable the service here, put the file in the same place on
-#             the new server (owner vision-world, mode 0600), then run this there.
-#             Never let two servers use it at once. Apps know the server's address
-#             and key, so give the new one the old address or name.
+# /var/lib/vision-world-keeper/identity.json owns that group and cannot be replaced.
+# docs/Server.md says what to back up, what may be lost, and how to move.
+#
+# Land is kept in memory until /etc/vision-world/database holds the address of the
+# database, see docs/Database.md. Then run this again. It never changes tables: a
+# server whose tables are missing or too old does not start, and this says what to do.
 set -euo pipefail
 
-readonly USER_NAME=vision-world
-readonly PROGRAM=/usr/local/bin/vw_server_nexus
-readonly OPTIONS=/etc/vision-world/options
-readonly UNIT=/etc/systemd/system/vision-world.service
+readonly PROGRAMS=(vw_keeper vw_desk vw_server_nexus vw_database)
+readonly TABLES=/usr/local/share/vision-world/migrations
+readonly KEEPER=vision-world-keeper
+readonly DESK=vision-world-desk
+readonly WORLD=vision-world
+readonly SETTINGS=/etc/vision-world
+readonly DATABASE="$SETTINGS/database"
+readonly KEEPER_SOCKET="/run/$KEEPER/keeper.sock"
 readonly BUFFERS=/etc/sysctl.d/60-vision-world.conf
 readonly DESK_PORT=8443
 readonly TUNNEL_PORT=51820
 
-usage() { sed -n '2,27s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+usage() { sed -n '2,26s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 fail() { echo "$*" >&2; exit 1; }
 
-[[ $# -ge 1 && -f "$1" ]] || usage
+[[ $# -ge 1 && -d "$1" ]] || usage
 [[ "$(id -u)" == 0 ]] || fail "Run this as root."
 # shellcheck source=/dev/null
 . /etc/os-release
 [[ "$ID $VERSION_ID" == "ubuntu 24.04" ]] || fail "This is for Ubuntu 24.04."
-new_program="$1"
+directory="$1"
 shift
+for program in "${PROGRAMS[@]}"; do
+  [[ -f "$directory/$program" ]] || fail "$directory has no $program."
+done
+[[ -d "$directory/migrations" ]] || fail "$directory has no migrations."
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq ca-certificates libssl3t64 ufw
+apt-get install -y -qq ca-certificates libpq5 libssl3t64 ufw
 
-id "$USER_NAME" >/dev/null 2>&1 ||
-  useradd --system --no-create-home --shell /usr/sbin/nologin "$USER_NAME"
+for user in "$KEEPER" "$DESK" "$WORLD"; do
+  id "$user" >/dev/null 2>&1 ||
+    useradd --system --no-create-home --shell /usr/sbin/nologin "$user"
+done
 
-install -d -m 0755 "$(dirname "$OPTIONS")"
-if [[ $# -gt 0 || ! -f "$OPTIONS" ]]; then
-  for option in "$@"; do
-    [[ "$option" =~ ^[A-Za-z0-9._:/+=-]+$ ]] || fail "Cannot keep this option: $option"
+install -d -m 0755 "$SETTINGS"
+if [[ $# -gt 0 || ! -f "$SETTINGS/options" ]]; then
+  network=()
+  world=()
+  while [[ $# -gt 0 ]]; do
+    [[ $# -ge 2 && "$1" == --* ]] || fail "An option needs a value: $1"
+    for part in "$1" "$2"; do
+      [[ "$part" =~ ^[A-Za-z0-9._:/+=-]+$ ]] || fail "Cannot keep this option: $part"
+    done
+    if [[ "$1" == --nexus-* ]]; then network+=("$1" "$2"); else world+=("$1" "$2"); fi
+    shift 2
   done
-  echo "VISION_WORLD_OPTIONS=$*" > "$OPTIONS"
+  printf 'NETWORK_OPTIONS=%s\nWORLD_OPTIONS=%s\n' "${network[*]}" "${world[*]}" \
+    > "$SETTINGS/options"
+fi
+if [[ -f "$DATABASE" ]]; then
+  chown "$WORLD:" "$DATABASE"
+  chmod 0600 "$DATABASE"
+  echo "VW_DATABASE_FILE=$DATABASE" > "$SETTINGS/database-file"
 fi
 
-cat > "$UNIT" <<UNIT
+# write_unit <name, also of the user> <description> <families of addresses> <program and options>
+#            <what it starts after> <more lines for [Service]>
+write_unit() {
+  cat > "/etc/systemd/system/$1.service" <<UNIT
 [Unit]
-Description=Vision World server
+Description=$2
 Wants=network-online.target
-After=network-online.target
+After=network-online.target $5
 
 [Service]
-User=$USER_NAME
-EnvironmentFile=$OPTIONS
-ExecStart=$PROGRAM --data /var/lib/vision-world --desk-port $DESK_PORT --tunnel-port $TUNNEL_PORT \$VISION_WORLD_OPTIONS
+User=$1
+EnvironmentFile=$SETTINGS/options
+ExecStart=/usr/local/bin/$4
 Restart=always
 RestartSec=5
 LimitNOFILE=65536
-StateDirectory=vision-world
+StateDirectory=$1
 StateDirectoryMode=0700
 UMask=0077
+$6
 
 NoNewPrivileges=yes
 CapabilityBoundingSet=
@@ -93,7 +117,7 @@ ProtectKernelTunables=yes
 ProtectProc=invisible
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictAddressFamilies=$3
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
@@ -103,6 +127,18 @@ SystemCallFilter=@system-service
 [Install]
 WantedBy=multi-user.target
 UNIT
+}
+
+readonly ALL_FAMILIES="AF_INET AF_INET6 AF_UNIX AF_NETLINK"
+write_unit "$KEEPER" "Vision World: keeper of the group of all players" "$ALL_FAMILIES" \
+  "vw_keeper --data /var/lib/$KEEPER --socket $KEEPER_SOCKET --desk-user $DESK --world-user $WORLD \$NETWORK_OPTIONS" \
+  "" "RuntimeDirectory=$KEEPER"
+write_unit "$DESK" "Vision World: codes for new players" "AF_INET AF_INET6 AF_UNIX" \
+  "vw_desk --data /var/lib/$DESK --keeper $KEEPER_SOCKET --port $DESK_PORT" \
+  "$KEEPER.service" ""
+write_unit "$WORLD" "Vision World: the world server" "$ALL_FAMILIES" \
+  "vw_server_nexus --data /var/lib/$WORLD --keeper $KEEPER_SOCKET --tunnel-port $TUNNEL_PORT \$NETWORK_OPTIONS \$WORLD_OPTIONS" \
+  "$KEEPER.service" "EnvironmentFile=-$SETTINGS/database-file"
 
 # Ubuntu cuts what a socket may ask for to 208 KiB. The tunnel asks for 1 MiB, so that
 # a burst from many players is not lost.
@@ -115,23 +151,36 @@ ufw limit "$DESK_PORT/tcp"
 ufw allow "$TUNNEL_PORT/udp"
 ufw --force enable
 
-install -m 0755 "$new_program" "$PROGRAM"
+for program in "${PROGRAMS[@]}"; do
+  install -m 0755 "$directory/$program" "/usr/local/bin/$program"
+done
+rm -rf "$TABLES"
+install -d -m 0755 "$TABLES"
+install -m 0644 "$directory"/migrations/* "$TABLES/"
 systemctl daemon-reload
-systemctl enable vision-world
 started="$(date '+%Y-%m-%d %H:%M:%S')"
-systemctl restart vision-world
+for service in "$KEEPER" "$DESK" "$WORLD"; do
+  systemctl enable "$service"
+  systemctl restart "$service"
+done
 
 for _ in $(seq 30); do
-  log="$(journalctl --unit vision-world --since "$started" --output cat)"
+  log="$(journalctl --unit "$KEEPER" --since "$started" --output cat)"
   key="$(sed -n 's/^Public key: //p' <<< "$log" | tail -1)"
   [[ -z "$key" ]] || break
   sleep 1
 done
-[[ -n "${key:-}" ]] || fail "It did not start: journalctl -u vision-world"
+[[ -n "${key:-}" ]] || fail "It did not start: journalctl -u $KEEPER"
 
 echo
 echo "Build the app with these two settings:"
 echo "  desk: the address of this server, port $DESK_PORT"
 echo "  key:  $key"
-echo "Back up /var/lib/vision-world/identity.json now; see the top of this script."
-echo "Is it in the network yet?  journalctl -u vision-world -f"
+echo "Back up /var/lib/$KEEPER/identity.json now; see docs/Server.md."
+if [[ -f "$DATABASE" ]]; then
+  echo "If the world server asks for newer tables: stop it, back up the database, and run"
+  echo "  sudo -u $WORLD VW_DATABASE_FILE=$DATABASE vw_database update $TABLES"
+else
+  echo "There is no $DATABASE, so land is lost when the world server stops."
+fi
+echo "Are they in the network yet?  journalctl -f -u '$WORLD*'"

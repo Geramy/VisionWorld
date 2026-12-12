@@ -1,0 +1,60 @@
+# The server in the Nexus network
+
+Three programs on one machine, each with a user of its own. If somebody breaks into one
+that strangers can reach, they get that program and not the group of all players.
+
+| Program | User | Can be reached by | Holds |
+|---|---|---|---|
+| `vw_keeper` | `vision-world-keeper` | the other two, through a Unix socket | the key that owns the group |
+| `vw_desk` | `vision-world-desk` | everyone, on 8443/tcp | a key that the keeper has signed |
+| `vw_server_nexus` | `vision-world` | players, inside the tunnel | an identity that owns nothing |
+
+The keeper asks the system which user is on the other side of the socket. The desk may
+have codes for new players and a signature for its key. The world server may have an
+invite that places it in the group, once. Nobody else gets anything. The keeper sets its
+own limits: 60 codes a minute, and no more world servers than `--worlds` says (1).
+
+## What to back up
+
+| File | If it is lost | If it is stolen |
+|---|---|---|
+| **`/var/lib/vision-world-keeper/identity.json`** | **The group of all players is gone. Every app needs a new version and every player joins again.** | **The thief owns the group.** Make a new one and a new app. |
+| `/var/lib/vision-world-keeper/bans.txt` | Banned players can come back. | Nothing secret in it. |
+| The database, see [Database.md](Database.md) | All land and who owns it. | Who owns what becomes known. |
+
+The first file never changes: copy it once, right after the first start, to a place that is
+offline and encrypted. Never mail it or commit it. Copy the other two regularly.
+
+## What may be lost without harm
+
+- `/var/lib/vision-world-desk`: the desk makes a new key and the keeper signs it. If it
+  is stolen, somebody who can also redirect players could keep new ones out for up to 30
+  days. They could let nobody in.
+- `network.json` of the keeper: it finds the network again.
+- `/var/lib/vision-world`: the world server makes a new identity. Its old one still has
+  the only place, so write its fingerprint into `bans.txt`; the log of the server shows it
+  ("World server ..."). The keeper then removes it and gives the place to the new one.
+  `identity.json` and `network.json` there belong together: if one is lost, remove both.
+
+Players who are banned and world servers that are no more go into `bans.txt`, one
+fingerprint on each line and a note behind it. The keeper reads it every 5 seconds.
+
+## Land
+
+`install_server.sh` also installs `vw_database` and the tables of the same version. Put
+the address of the database into `/etc/vision-world/database` and run the script again.
+A world server whose tables are missing or too old does not start. Then stop it, back up
+the database, and run the command that the script prints.
+
+## Moving
+
+Stop and disable all three services. Put the keeper's `identity.json` and `bans.txt` in
+the same place on the new machine (owner `vision-world-keeper`, mode 0600) and run
+`tools/deploy/install_server.sh` there. Never let two keepers use one identity at once.
+Apps know the address of the desk, so give the new machine the old address or name.
+
+## In the log
+
+- The desk warns when its certificate is older than a week. It lasts 30 days, so look
+  at the keeper before then: `journalctl -u vision-world-keeper`.
+- Codes, invites and secret keys are never logged.
