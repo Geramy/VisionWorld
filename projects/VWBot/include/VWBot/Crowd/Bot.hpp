@@ -6,6 +6,7 @@
 #include <VWClientCore/World/WorldClient.hpp>
 #include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Movement/StandingHeight.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -82,11 +83,13 @@ private:
     /// Cliffs are so steep that climbing one at full speed looks like cheating.
     static constexpr float kClimbMetresPerSecond = 20.0F;
 
-    /// How far the ground lies above the bot after a step. Empty without land.
+    /// How far up a step goes, to the ground or to where a jump takes the bot. Empty
+    /// without land.
     [[nodiscard]] std::optional<float> climb_after(const wire::Vec3& offset) const {
         const auto place = moved_by(client_.own()->position(), offset);
         const auto ground = client_.land().height_at(place);
-        return ground ? std::optional{*ground - place.local().y()} : std::nullopt;
+        return ground ? std::optional{standing_height(*ground) + behaviour_.height() - place.local().y()}
+                      : std::nullopt;
     }
 
     /// The step that stays on the ground. Honest bots take shorter ones where it is

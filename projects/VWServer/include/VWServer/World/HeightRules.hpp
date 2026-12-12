@@ -1,0 +1,28 @@
+#pragma once
+
+#include <VWServer/World/Footing.hpp>
+#include <VWShared/Core/TickClock.hpp>
+
+#include <chrono>
+#include <optional>
+
+namespace vw::server {
+
+/// Decides how high a player can be. They may jump and fall, but not fly: whoever left
+/// the ground stays below the arc of one jump until they stand again.
+class HeightRules {
+public:
+    /// How far off the ground still counts as standing, for a life-size avatar.
+    static constexpr float kSlackMetres = 0.5F;
+    /// Moves come late or get lost, so the server may notice a jump after it began, or
+    /// the landing after it happened.
+    static constexpr std::chrono::milliseconds kLateness{300};
+
+    /// The player's footing after a move to `height`, above land of height `land`. Empty
+    /// when they cannot be there. They last moved at `moved_at`.
+    [[nodiscard]] static std::optional<Footing> after(const Footing& before, TimePoint moved_at,
+                                                      float height, float land, float scale,
+                                                      TimePoint now);
+};
+
+}  // namespace vw::server

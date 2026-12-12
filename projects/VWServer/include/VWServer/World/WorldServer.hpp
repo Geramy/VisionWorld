@@ -7,6 +7,7 @@
 #include <VWServer/Presence/PresenceNews.hpp>
 #include <VWServer/Travel/TravelDesk.hpp>
 #include <VWServer/Weather/WeatherStation.hpp>
+#include <VWServer/World/HeightRules.hpp>
 #include <VWServer/World/MoveValidator.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWServer/World/WorldRules.hpp>
@@ -136,9 +137,23 @@ private:
             return;
         }
         session->heard_at(now);
-        if (const auto budget = move_validator_.budget_after(*session, packet.move(), now)) {
-            session->accept(packet.move(), now, *budget);
+        const auto& move = packet.move();
+        const auto budget = move_validator_.budget_after(*session, move, now);
+        if (budget && has_footing_after(*session, move, now)) {
+            session->accept(move, now, *budget);
         }
+    }
+
+    /// Keeps the new footing when the player can be at the height they say.
+    bool has_footing_after(PlayerSession& session, const wire::Move& move, TimePoint now) {
+        if (!rules_.checks_height) {
+            return true;
+        }
+        const auto footing = HeightRules::after(
+            session.footing(), session.last_moved_at(), move.position().local().y(),
+            land_.height_at(move.position()), session.avatar().scale(), now);
+        session.set_footing(footing.value_or(session.footing()));
+        return footing.has_value();
     }
 
     void handle(PeerId from, const packets::VWTravelRequestPacket& request, TimePoint now) {

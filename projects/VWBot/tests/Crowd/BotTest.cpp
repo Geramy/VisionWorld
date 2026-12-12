@@ -24,7 +24,7 @@ protected:
                            AnyBehaviour::named(behaviour, number), now_);
     }
 
-    void run_for(std::chrono::seconds time) {
+    void run_for(std::chrono::milliseconds time) {
         constexpr auto kStep = std::chrono::milliseconds{33};
         for (const auto ends_at = now_ + time; now_ < ends_at; now_ += kStep) {
             world_.step(now_);
@@ -36,7 +36,7 @@ protected:
 
     net::LoopbackNetwork network_;
     net::LoopbackTransport transport_ = network_.attach(kServer);
-    server::WorldServer<net::LoopbackTransport> world_{transport_, {}};
+    server::WorldServer<net::LoopbackTransport> world_{transport_, {.checks_height = true}};
     std::list<Bot<net::LoopbackTransport>> bots_;
     TimePoint now_{};
 };
@@ -65,7 +65,7 @@ TEST_F(BotTest, TravellersGetTheServersLandAndStandOnIt) {
             << "it must leave all the land it got at first";
 
         const auto& place = bot.client().own()->position();
-        EXPECT_NEAR(place.local().y(), world_.land().height_at(place), 0.02F);
+        EXPECT_NEAR(place.local().y(), standing_height(world_.land().height_at(place)), 0.02F);
         for (const auto& [id, chunk] : bot.client().land()) {
             EXPECT_TRUE(std::ranges::equal(chunk->heights(), world_.land().get(id).chunk()->heights()));
         }
@@ -102,6 +102,21 @@ TEST_F(BotTest, TheServerKeepsMovingACheaterBack) {
     const server::WorldRules rules;
     EXPECT_LT(length(vw::offset_between(rules.spawn, seen.begin()->second.position())),
               TeleportBehaviour::kJumpMetres / 2);
+}
+
+TEST_F(BotTest, OthersSeeAJumpAndTheServerAllowsIt) {
+    add("jump");
+    add("stand");
+    auto highest = 0.0F;
+    for (int i = 0; i < 300; ++i) {
+        run_for(std::chrono::milliseconds{33});
+        for (const auto& [player, avatar] : bots_.back().client().others().in_view()) {
+            highest = std::max(highest, avatar.position().local().y() -
+                                            world_.land().height_at(avatar.position()));
+        }
+    }
+    EXPECT_NEAR(highest, JumpArc::height(1.0F), 0.1F);
+    EXPECT_EQ(bots_.front().report().corrections, 0U);
 }
 
 TEST_F(BotTest, CloudsStayTogetherWhenTheServerStoodStillForAMoment) {

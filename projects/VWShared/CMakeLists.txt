@@ -56,6 +56,7 @@ if(VW_BUILD_TESTS)
         tests/Core/CommandLineTest.cpp
         tests/Core/TickClockTest.cpp
         tests/Core/WorldPositionTest.cpp
+        tests/Movement/JumpArcTest.cpp
         tests/Net/FrameReaderTest.cpp
         tests/Net/LoopbackTransportTest.cpp
         tests/Net/SocketAddressTest.cpp

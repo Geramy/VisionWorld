@@ -2,6 +2,7 @@
 
 #include <VWSchemas/movement/Avatars_generated.h>
 #include <VWSchemas/movement/Move_generated.h>
+#include <VWServer/World/Footing.hpp>
 #include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Core/Ids.hpp>
 
@@ -40,6 +41,9 @@ public:
     /// are about the old place and no longer count.
     void put_at(const wire::WorldPosition& position, std::uint32_t sequence, TimePoint now);
 
+    [[nodiscard]] const Footing& footing() const { return footing_; }
+    void set_footing(const Footing& footing) { footing_ = footing; }
+
     [[nodiscard]] TimePoint may_travel_at() const { return may_travel_at_; }
     void wait_to_travel_until(TimePoint time) { may_travel_at_ = time; }
 
@@ -53,6 +57,7 @@ private:
     wire::AvatarState avatar_;
     TimePoint last_moved_at_;
     float travel_budget_ = 0.0F;
+    Footing footing_;
     TimePoint may_travel_at_{};
     TimePoint last_heard_at_;
 };

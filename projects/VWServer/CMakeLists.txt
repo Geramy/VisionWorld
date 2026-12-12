@@ -17,6 +17,7 @@ add_library(VWServer
     src/Travel/StandingPlace.cpp
     src/Travel/TravelDesk.cpp
     src/Weather/WeatherStation.cpp
+    src/World/HeightRules.cpp
     src/World/MoveValidator.cpp
     src/World/PlayerSession.cpp
     src/World/SessionTable.cpp
@@ -44,6 +45,7 @@ if(VW_BUILD_TESTS)
         tests/Presence/PresenceViewTest.cpp
         tests/Travel/TravelDeskTest.cpp
         tests/Weather/WeatherStationTest.cpp
+        tests/World/HeightRulesTest.cpp
         tests/World/MoveValidatorTest.cpp
         tests/World/WorldServerTest.cpp
     )

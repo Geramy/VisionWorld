@@ -22,6 +22,10 @@ struct WorldRules {
     /// Extra distance allowed per move for network jitter.
     float move_slack_metres = 0.5F;
 
+    /// Refuse those who fly or sink into the land. Off until the app stands on the
+    /// server's land, as it would hold everyone who stands on another.
+    bool checks_height = false;
+
     float view_distance_metres = 256.0F;
 
     /// How long to wait after going somewhere far at once, and after a no.
