@@ -15,6 +15,8 @@ UNSEEN = 0.04
 SMALLEST_MOVE = 0.0001
 # Strands of hair need finer pixels than cloth.
 STRANDS = 3.0
+# How far the brows of a coarse level may be from those of the finest, in metres.
+BROWS_APART = 0.01
 
 
 @dataclass
@@ -61,6 +63,25 @@ class Reader:
         self.places = np.zeros((len(names), 3))
         self.places[self.bone_of_joint] = rest[:, :3, 3]
         self.materials = []
+        self.brows = self._see_through_points()
+
+    def _see_through_points(self):
+        """Where the finest level has brows and lashes. The coarse levels are one mesh and do not say."""
+        glb, found = self.glb, [np.empty((0, 3))]
+        for node in glb.list("nodes"):
+            if "mesh" in node and self._level_of(node["name"]) == 0:
+                found += [numbers(glb, part["attributes"]["POSITION"])
+                          for part in glb.list("meshes")[node["mesh"]]["primitives"]
+                          if glb.list("materials")[part["material"]].get("alphaMode") == "BLEND"]
+        return np.concatenate(found).astype(float)
+
+    def _with_soft_brows(self, order, points):
+        if not len(self.brows) or not len(order[CUT]):
+            return order
+        corners = points[order[CUT]]
+        apart = np.linalg.norm(corners[:, :, None] - self.brows, axis=3).min(axis=2)
+        is_brow = apart.max(axis=1) < BROWS_APART
+        return [order[SOLID], order[CUT][~is_brow], np.concatenate([order[SOFT], order[CUT][is_brow]])]
 
     def level(self, number):
         meshes = [self._part(node, number) for node in self.glb.list("nodes")
@@ -90,6 +111,8 @@ class Reader:
         record = glb.list("materials")[part["material"]]
         picture = self._picture(record)
         order = self._sorted(triangles, uvs, picture, record.get("alphaMode", "OPAQUE"), record.get("alphaCutoff", 0.5))
+        if level > 0:
+            order = self._with_soft_brows(order, points)
         uvs, material = self._material(name, record, points, uvs, triangles, NEAREST[level])
         tints = tints * record["pbrMetallicRoughness"].get("baseColorFactor", [1, 1, 1, 1])[:3]
         moves = {}
