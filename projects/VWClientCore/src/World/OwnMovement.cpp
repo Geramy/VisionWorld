@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace vw::client {
 
@@ -25,7 +26,9 @@ bool OwnMovement::reconcile(const wire::AvatarState& from_server) {
     // The differences stay correct when the counter wraps around.
     const auto unconfirmed =
         std::min(sequence_ - from_server.sequence(), sequence_ - corrected_at_);
-    if (unconfirmed <= kMaxUnconfirmedMoves) {
+    const auto is_news = from_server.sequence() != std::exchange(confirmed_, from_server.sequence());
+    pictures_without_news_ = is_news ? 0 : pictures_without_news_ + 1;
+    if (unconfirmed <= kMaxUnconfirmedMoves || pictures_without_news_ < kMaxPicturesWithoutNews) {
         return false;
     }
     put_at(from_server.position());
@@ -35,6 +38,7 @@ bool OwnMovement::reconcile(const wire::AvatarState& from_server) {
 void OwnMovement::put_at(const wire::WorldPosition& position) {
     position_ = position;
     corrected_at_ = sequence_;
+    pictures_without_news_ = 0;
 }
 
 }  // namespace vw::client

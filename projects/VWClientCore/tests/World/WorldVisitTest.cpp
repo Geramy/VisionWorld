@@ -141,7 +141,9 @@ TEST_F(WorldVisitTest, TellsOnceWhereTheServerPutThePlayer) {
     EXPECT_FALSE(visit_.take_correction());
 
     const auto allowed = moved_by(kSpawn, {4, 0, -2});
-    server_.send(kVisitor, packets::VWAvatarsPacket{5, {{1, 0, allowed, {}, 0, 1}}});
+    for (std::uint32_t tick = 5; tick <= 5 + OwnMovement::kMaxPicturesWithoutNews; ++tick) {
+        server_.send(kVisitor, packets::VWAvatarsPacket{tick, {{1, 0, allowed, {}, 0, 1}}});
+    }
     static_cast<void>(visit_.receive());
     const auto correction = visit_.take_correction();
     ASSERT_TRUE(correction);

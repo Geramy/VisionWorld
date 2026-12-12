@@ -16,6 +16,11 @@ public:
     /// second at 30 moves a second.
     static constexpr std::uint32_t kMaxUnconfirmedMoves = 30;
 
+    /// Pictures of the server in a row that may confirm nothing new: one second too. After
+    /// a break of the connection many moves are unconfirmed, though the server would
+    /// accept the next one.
+    static constexpr std::uint32_t kMaxPicturesWithoutNews = 30;
+
     explicit OwnMovement(const wire::WorldPosition& start) : position_(start) {}
 
     /// Moves by `offset` metres over `seconds`, and returns what to tell the server.
@@ -39,6 +44,8 @@ private:
     std::uint32_t sequence_ = 0;
     /// Earlier moves say nothing about the place the server put the player.
     std::uint32_t corrected_at_ = 0;
+    std::uint32_t confirmed_ = 0;
+    std::uint32_t pictures_without_news_ = 0;
     float yaw_ = 0.0F;
 };
 

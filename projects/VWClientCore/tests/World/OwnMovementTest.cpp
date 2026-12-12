@@ -30,20 +30,36 @@ TEST(OwnMovementTest, MovesAtOnceAndFacesTheWayItGoes) {
     EXPECT_FLOAT_EQ(looking_aside.yaw(), 1.0F);
 }
 
-TEST(OwnMovementTest, GoesBackOnlyWhenTheServerKeepsDisagreeing) {
-    OwnMovement own{kStart};
-    for (std::uint32_t i = 0; i < OwnMovement::kMaxUnconfirmedMoves; ++i) {
+void walk(OwnMovement& own, std::uint32_t moves) {
+    for (std::uint32_t i = 0; i < moves; ++i) {
         static_cast<void>(own.move_by({1, 0, 0}, 1, 0));
     }
-    EXPECT_FALSE(own.reconcile(server_says(0)));
+}
 
-    static_cast<void>(own.move_by({1, 0, 0}, 1, 0));
-    EXPECT_TRUE(own.reconcile(server_says(0)));
-    EXPECT_FLOAT_EQ(length(offset_between(kStart, own.position())), 0.0F);
+TEST(OwnMovementTest, GoesBackOnlyWhenTheServerKeepsDisagreeing) {
+    OwnMovement own{kStart};
+    // The same patience again after the first time.
+    for (int i = 0; i < 2; ++i) {
+        walk(own, OwnMovement::kMaxUnconfirmedMoves);
+        for (std::uint32_t picture = 0; picture < 2 * OwnMovement::kMaxPicturesWithoutNews; ++picture) {
+            EXPECT_FALSE(own.reconcile(server_says(0)));
+        }
+        walk(own, 1);
+        EXPECT_TRUE(own.reconcile(server_says(0)));
+        EXPECT_FLOAT_EQ(length(offset_between(kStart, own.position())), 0.0F);
+    }
+}
 
-    // The next moves deserve the same patience.
-    static_cast<void>(own.move_by({1, 0, 0}, 1, 0));
-    EXPECT_FALSE(own.reconcile(server_says(0)));
+TEST(OwnMovementTest, ABreakOfTheConnectionIsNoDisagreement) {
+    OwnMovement own{kStart};
+    walk(own, 10);
+    EXPECT_FALSE(own.reconcile(server_says(9)));
+    walk(own, 300);
+    for (std::uint32_t picture = 1; picture < OwnMovement::kMaxPicturesWithoutNews; ++picture) {
+        EXPECT_FALSE(own.reconcile(server_says(9)));
+    }
+    EXPECT_FALSE(own.reconcile(server_says(305)));
+    EXPECT_FLOAT_EQ(length(offset_between(kStart, own.position())), 310.0F);
 }
 
 }  // namespace
