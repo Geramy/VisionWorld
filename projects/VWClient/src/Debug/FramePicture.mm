@@ -71,10 +71,11 @@ void log_contents(const FramePicture& picture, NSString* name) {
         return 100.0 * static_cast<double>(count) / pixel_count;
     };
     const auto mean = 1.0 / static_cast<double>(std::max<std::size_t>(empty, 1));
-    NSLog(@"%@: %lux%lu, depth 0 in %.1f%% with mean colour (%.0f, %.0f, %.0f), depth NaN in "
-          @"%.1f%%, black in %.1f%%, other depths %g to %g",
-          name, picture.width, picture.height, percent(empty), red * mean, green * mean,
-          blue * mean, percent(invalid), percent(black), farthest, nearest);
+    // tools/headset/check_drawing.py reads the first number.
+    NSLog(@"%@: no valid depth in %zu of %lux%lu pixels, depth 0 with mean colour (%.0f, %.0f, "
+          @"%.0f), black in %.1f%%, other depths %g to %g",
+          name, empty + invalid, picture.width, picture.height, red * mean, green * mean,
+          blue * mean, percent(black), farthest, nearest);
 }
 
 void write_png(const std::vector<Pixel>& pixels, NSUInteger width, NSUInteger height,

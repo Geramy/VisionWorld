@@ -1,12 +1,9 @@
+#include <VWClient/Render/FarDepth.h>
 #include <VWClient/Render/ShaderTypes.h>
 
 #include "Clouds.h"
 
 using namespace metal;
-
-/// Behind everything, 12 km away. It must not be 0: a headset shows black where the
-/// depth says that nothing was drawn.
-constant float kSkyDepth = 0.1 / 12000.0;
 
 struct SkyFragment {
     float4 position [[position]];
@@ -18,7 +15,7 @@ struct SkyFragment {
 
 vertex SkyFragment sky_vertex(uint id [[vertex_id]], ushort view [[amplification_id]]) {
     const float2 clip = float2((id << 1) & 2, id & 2) * 2.0 - 1.0;
-    return {float4(clip, kSkyDepth, 1.0), clip, view, 0, 0};
+    return {float4(clip, VW_FAR_DEPTH, 1.0), clip, view, 0, 0};
 }
 
 fragment float4 sky_fragment(SkyFragment in [[stage_in]], CloudPictures pictures,
