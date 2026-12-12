@@ -15,6 +15,8 @@
 using Report = std::atomic<vw::client::ConnectionReport>;
 
 @implementation VWClientEngine {
+    /// Stays between visits, as finding the server may take long.
+    vw::client::ServerSetting::Door _door;
     /// Each visit gets its own, so one that is still ending does not mix with the next.
     std::shared_ptr<Report> _report;
     std::shared_ptr<vw::client::HandReader> _hands;
@@ -22,6 +24,7 @@ using Report = std::atomic<vw::client::ConnectionReport>;
 
 - (instancetype)init {
     if (self = [super init]) {
+        _door = vw::client::ServerSetting::door();
         _report = std::make_shared<Report>();
         _hands = std::make_shared<vw::client::HandReader>();
     }
@@ -35,7 +38,7 @@ using Report = std::atomic<vw::client::ConnectionReport>;
         _report = report;
         _hands = hands;
     }
-    vw::client::WorldConnection connection{vw::client::ServerSetting::addresses(), report};
+    vw::client::WorldConnection connection{_door, report};
     return vw::client::FrameLoop{layer, *hands, connection}.run();
 }
 

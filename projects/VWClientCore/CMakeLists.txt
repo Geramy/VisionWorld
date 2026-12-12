@@ -20,6 +20,7 @@ if(VW_BUILD_TESTS)
         tests/Movement/RoomPlacementTest.cpp
         tests/Movement/StickControlsTest.cpp
         tests/Movement/WalkerTest.cpp
+        tests/Net/BackoffTest.cpp
         tests/Net/ServerAddressTest.cpp
         tests/Threads/LatestValueTest.cpp
         tests/Weather/SharedSkyTest.cpp

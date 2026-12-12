@@ -1,6 +1,7 @@
 #include <VWClient/Net/WorldConnection.hpp>
 
 #include <VWClient/Debug/StartupLog.hpp>
+#include <VWClientCore/Net/Backoff.hpp>
 #include <VWClientCore/World/WorldVisit.hpp>
 #include <VWShared/Core/TickClock.hpp>
 
@@ -14,10 +15,9 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 
-constexpr std::chrono::seconds kConnectTimeout{2};
 /// A server that connects but never lets the player in speaks another version.
 constexpr std::chrono::seconds kWelcomeTimeout{5};
-constexpr std::chrono::seconds kPauseBeforeRetry{2};
+constexpr std::chrono::seconds kPauseAfterVisit{2};
 
 constexpr std::uint16_t kPollsPerSecond = 60;
 constexpr std::uint32_t kPollsPerMove = 2;
@@ -29,37 +29,35 @@ std::uint32_t milliseconds_between(TimePoint from, TimePoint to) {
 
 }  // namespace
 
-WorldConnection::WorldConnection(std::string_view addresses, SharedReport report)
+WorldConnection::WorldConnection(const ServerSetting::Door& door, SharedReport report)
     : report_(std::move(report)) {
-    if (addresses.find_first_not_of(' ') == std::string_view::npos) {
-        this->report(ConnectionState::NoServer);
-    } else if (auto servers = ServerAddress::parse_list(addresses); !servers.empty()) {
-        this->report(ConnectionState::Connecting);
-        thread_ = std::jthread{[this, servers = std::move(servers)](const std::stop_token& stop) {
-            run(stop, servers);
-        }};
-    } else {
-        this->report(ConnectionState::BadAddress);
+    if (!door.door) {
+        this->report(door.reason_if_alone);
+        return;
     }
+    this->report(ConnectionState::Connecting);
+    thread_ = std::jthread{
+        [this, way_in = door.door](const std::stop_token& stop) { run(stop, *way_in); }};
 }
 
-void WorldConnection::run(const std::stop_token& stop,
-                          const std::vector<ServerAddress>& addresses) {
-    for (std::size_t next = 0; !stop.stop_requested();) {
-        const auto& address = addresses[next];
+void WorldConnection::run(const std::stop_token& stop, AppDoor& door) {
+    for (Backoff backoff; !stop.stop_requested();) {
+        std::chrono::milliseconds before_next = kPauseAfterVisit;
         try {
-            visit(stop, net::SocketTransport::connect(address.host, address.port, kConnectTimeout));
-        } catch (const std::runtime_error&) {
+            visit(stop, door.open());
+            backoff.reset();
+        } catch (const std::runtime_error& error) {
+            StartupLog::write(error.what());
             report(ConnectionState::NoAnswer);
-            next = (next + 1) % addresses.size();
+            before_next = backoff.next();
         }
         show_nobody();
-        pause(stop, kPauseBeforeRetry);
+        pause(stop, before_next);
     }
 }
 
-void WorldConnection::visit(const std::stop_token& stop, net::SocketTransport transport) {
-    constexpr auto kServer = net::SocketTransport::kServer;
+void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport transport) {
+    constexpr auto kServer = AppDoor::Transport::kServer;
     WorldVisit visit{transport, kServer, ++visit_number_, "Visitor"};
     const auto started_at = Clock::now();
     auto moved_at = started_at;

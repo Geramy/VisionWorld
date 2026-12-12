@@ -19,7 +19,7 @@ std::string ConnectionReport::in_words() const {
                        : "Connected. " + std::to_string(others_in_view) +
                              " other people are nearby.";
         case ConnectionState::NoAnswer:
-            return "The others cannot be reached right now. Still trying. You can look around until then.";
+            return "Can't reach Vision World. Trying again.";
         case ConnectionState::Lost:
             return "The connection was lost. Connecting again.";
     }

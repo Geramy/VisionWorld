@@ -17,6 +17,7 @@ add_library(VWClient STATIC
     src/Input/PlayerControls.mm
     src/Input/StickReader.mm
     src/Net/ConnectionReport.cpp
+    src/Net/SocketDoor.cpp
     src/Net/WorldConnection.cpp
     src/Render/AvatarPass.mm
     src/Render/EdgeShadePass.mm
