@@ -20,6 +20,8 @@ add_library(VWClientCore
     src/Hud/ButtonGroup.cpp
     src/Hud/RoundButton.cpp
     src/Hud/HudBoard.cpp
+    src/Hud/EyeWindow.cpp
+    src/Hud/HudFrame.cpp
     src/Map/HeldPlace.cpp
     src/Map/LandSurvey.cpp
     src/Map/LargeMap.cpp
@@ -115,6 +117,7 @@ if(VW_BUILD_TESTS)
         tests/Hud/ButtonGroupTest.cpp
         tests/Hud/RoundButtonTest.cpp
         tests/Hud/HudBoardTest.cpp
+        tests/Hud/HudFrameTest.cpp
         tests/Map/HeldPlaceTest.cpp
         tests/Map/LandSurveyTest.cpp
         tests/Map/LargeMapTest.cpp

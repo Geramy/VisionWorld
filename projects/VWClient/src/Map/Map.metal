@@ -49,6 +49,8 @@ fragment float4 map_disc_fragment(MapDiscFragment in [[stage_in]],
     const float4 land = picture.sample(smooth, in.sheet);
     float3 color = land.rgb + kUnknown * (1.0 - land.a);
     color = mix(color, float3(0.9), city_lines(in.place, disc));
+    // Plain, it looks like the round buttons.
+    color = mix(float3(0.012, 0.015, 0.02), color, disc.land);
 
     const float from_centre = length(in.place);
     const float pixel = fwidth(from_centre);

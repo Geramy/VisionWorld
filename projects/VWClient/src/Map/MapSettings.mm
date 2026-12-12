@@ -9,14 +9,15 @@ namespace {
 
 NSString* const kShow = @"ShowMap";
 NSString* const kPoint = @"MapPoint";
-NSString* const kFold = @"FoldMap";
+/// Not "FoldMap", which older versions saved: everyone starts with the button once.
+NSString* const kFold = @"MapFolded";
 /// The sector, then the place in it.
 NSString* const kMark = @"MapMark";
 
 NSUserDefaults* settings() {
     static NSUserDefaults* const settings = [] {
         [NSUserDefaults.standardUserDefaults
-            registerDefaults:@{kShow : @YES, kPoint : @"top_right", kFold : @NO}];
+            registerDefaults:@{kShow : @YES, kPoint : @"top_right", kFold : @YES}];
         return NSUserDefaults.standardUserDefaults;
     }();
     return settings;

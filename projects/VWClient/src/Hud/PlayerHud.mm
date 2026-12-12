@@ -12,6 +12,8 @@ namespace vw::client {
 namespace {
 
 NSString* const kSetting = @"ShowHud";
+/// In degrees. The menu's settings change it.
+NSString* const kSide = @"HudSide";
 
 HeadPose pose_of(const simd_float4x4& from_head) {
     const auto place = from_head.columns[3];
@@ -25,7 +27,21 @@ HeadPose pose_of(const simd_float4x4& from_head) {
 }  // namespace
 
 PlayerHud::PlayerHud() {
-    [NSUserDefaults.standardUserDefaults registerDefaults:@{kSetting : @YES}];
+    [NSUserDefaults.standardUserDefaults registerDefaults:@{
+        kSetting : @YES,
+        kSide : @(std::round(HudFrame::kUsualSide / HudSpots::kDegree))
+    }];
+}
+
+void PlayerHud::fit(std::span<const EyeWindow> eyes) {
+    const auto side = [NSUserDefaults.standardUserDefaults floatForKey:kSide] * HudSpots::kDegree;
+    if (side == wished_side_ && std::ranges::equal(eyes, eyes_)) {
+        return;
+    }
+    wished_side_ = side;
+    eyes_.assign(eyes.begin(), eyes.end());
+    frame_ = HudFrame::within(eyes, side);
+    board_.fit(frame_);
 }
 
 void PlayerHud::begin_frame(const simd_float4x4& room_from_head, double shown_at) {

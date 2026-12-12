@@ -16,6 +16,7 @@ add_library(VWClient STATIC
     src/Debug/FrameCapture.mm
     src/Debug/FrameMeter.mm
     src/Debug/FramePicture.mm
+    src/Debug/ViewLog.mm
     src/Debug/MotionLog.mm
     src/Debug/ScriptedButton.mm
     src/Debug/ScriptedHold.mm
@@ -25,7 +26,9 @@ add_library(VWClient STATIC
     src/Debug/StartupLog.mm
     src/Friends/Friends.mm
     src/Hud/ButtonPictures.mm
+    src/Hud/EyeWindows.mm
     src/Hud/FlatSpaces.mm
+    src/Hud/HudFit.mm
     src/Hud/HoldRingPass.mm
     src/Hud/HudClock.mm
     src/Hud/PlayerHud.mm

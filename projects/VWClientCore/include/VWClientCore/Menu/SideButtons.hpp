@@ -25,6 +25,7 @@ struct SideButtons {
         Button{"friends", "person.2.fill", {"friends", "people"}},
         Button{"chat", "bubble.left.fill", {"chat", "chat"}},
         Button{"inventory", "backpack.fill", {"inventory", "inventory"}},
+        Button{"build", "hammer.fill", {"build", "build"}},
     };
 
     /// 2.6 degrees across, like the folded map. Eyes need at least 1.4, which is 60 points.

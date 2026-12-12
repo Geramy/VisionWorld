@@ -51,6 +51,13 @@ void HudBoard::show(bool is_shown) {
     }
 }
 
+void HudBoard::fit(const HudFrame& frame) {
+    if (frame_ != frame) {
+        frame_ = frame;
+        line_up();
+    }
+}
+
 std::optional<HudPlace> HudBoard::place_of(std::string_view name, HudOwner owner) const {
     const auto found = std::ranges::find_if(hung_, [&](const Hung& hung) {
         return hung.item.owner == owner && hung.item.name == name;
@@ -59,7 +66,11 @@ std::optional<HudPlace> HudBoard::place_of(std::string_view name, HudOwner owner
         return std::nullopt;
     }
     const auto& spot = HudSpots::at(found->item.point);
-    return HudPlace{spot.yaw, *found->pitch, spot.metres};
+    const auto to_side = frame_.side - std::atan(found->item.half_width_metres / spot.metres);
+    const auto yaw = spot.side == HudSpot::Side::Middle ? 0.0F
+                     : spot.side == HudSpot::Side::Left ? to_side
+                                                        : -to_side;
+    return HudPlace{yaw, *found->pitch, spot.metres};
 }
 
 std::vector<HudBoard::Hung>::iterator HudBoard::find(std::string_view name, HudOwner owner) {
@@ -79,7 +90,8 @@ void HudBoard::line_up() {
         const auto half_width = std::atan(item.half_width_metres / spot.metres);
         const auto half_height = std::atan(item.half_height_metres / spot.metres);
         auto& used = taken[static_cast<std::size_t>(item.point)];
-        const auto room = std::abs(spot.end - spot.begin) - used;
+        const auto end = std::clamp(spot.end, frame_.bottom, frame_.top);
+        const auto room = std::max((end - spot.begin) * std::copysign(1.0F, spot.end - spot.begin), 0.0F) - used;
         const auto has_room = half_width <= spot.half_width && 2.0F * half_height <= room;
         if (!has_room && !is_always_shown(item)) {
             continue;

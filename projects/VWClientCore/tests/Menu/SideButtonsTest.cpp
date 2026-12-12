@@ -4,8 +4,14 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
+#include <limits>
+
 namespace vw::client {
 namespace {
+
+/// Eyes cannot aim at less, in radians at the size that things have in a window.
+constexpr auto kSixtyPoints = 60.0F / 1360.0F;
 
 std::vector<std::string_view> names(const std::vector<std::string>& pages) {
     std::vector<std::string_view> names;
@@ -27,6 +33,10 @@ TEST(SideButtonsTest, FriendsOpenWhoIsNearbyUntilTheyHaveAPage) {
     EXPECT_EQ(SideButtons::with({"people", "friends"})[1].page, "friends");
 }
 
+TEST(SideButtonsTest, BuildWaitsForItsPage) {
+    EXPECT_EQ(names({"build"}), (std::vector<std::string_view>{"menu", "build"}));
+}
+
 TEST(SideButtonsTest, AllOfThemFitAtEachSideOfTheView) {
     for (const auto point : {HudPoint::Left, HudPoint::Right}) {
         HudBoard board;
@@ -36,10 +46,14 @@ TEST(SideButtonsTest, AllOfThemFitAtEachSideOfTheView) {
                        .half_width_metres = SideButtons::kRadiusMetres,
                        .half_height_metres = SideButtons::kRadiusMetres});
         }
+        auto above = std::numeric_limits<float>::infinity();
         for (const auto& button : SideButtons::kAll) {
-            EXPECT_TRUE(board.place_of(button.name)) << button.name;
+            const auto place = board.place_of(button.name);
+            ASSERT_TRUE(place) << button.name;
+            EXPECT_LT(place->pitch, above - kSixtyPoints);
+            EXPECT_LT(std::abs(place->pitch), 12 * HudSpots::kDegree) << "easy to look at";
+            above = place->pitch;
         }
-        EXPECT_GT(board.place_of("menu")->pitch, board.place_of("inventory")->pitch);
     }
 }
 

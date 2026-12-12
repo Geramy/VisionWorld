@@ -27,6 +27,8 @@ struct VWMapDisc {
     simd_float2 sheet_up;
     /// Which way up is for the player's own mark.
     simd_float2 self_up;
+    /// 1 shows the land and 0 a plain dark disc.
+    float land;
     /// Cities are drawn as squares: how many there are from the centre to the rim, or 0,
     /// and where in its square the centre is.
     float squares;

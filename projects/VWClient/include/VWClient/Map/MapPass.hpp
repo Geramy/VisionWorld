@@ -5,6 +5,7 @@
 #include <VWClient/Map/MapMoment.hpp>
 #include <VWClient/Map/MapSheetPass.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
+#include <VWClientCore/Map/MapLook.hpp>
 #include <VWClientCore/Map/MapMarks.hpp>
 #include <VWClientCore/Map/MapSheet.hpp>
 
@@ -44,8 +45,10 @@ private:
     MapSheetPass land_;
 
     MapSheet sheet_;
-    MapMarks marks_;
+    MapMarks marks_{{.size = MapLook::kMarkSize}};
     bool is_shown_ = false;
+    /// False while only the button is there: it needs no picture of the land.
+    bool has_land_ = false;
     /// What it was last hung with.
     std::optional<HudPoint> point_;
     float hung_radius_ = 0.0F;

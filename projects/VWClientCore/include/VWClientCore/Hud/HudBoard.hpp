@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClientCore/Hud/HudFrame.hpp>
 #include <VWClientCore/Hud/HudItem.hpp>
 #include <VWClientCore/Hud/HudSpots.hpp>
 
@@ -27,6 +28,9 @@ public:
     /// False hides everything but what is always shown.
     void show(bool is_shown);
 
+    /// How far out everything may be.
+    void fit(const HudFrame& frame);
+
     /// Where the middle of a thing is. Empty when it is hidden, has no room at its
     /// point, or is not there.
     [[nodiscard]] std::optional<HudPlace> place_of(std::string_view name,
@@ -44,6 +48,7 @@ private:
 
     /// Those that come first at their point stand first.
     std::vector<Hung> hung_;
+    HudFrame frame_;
     bool is_shown_ = true;
 };
 

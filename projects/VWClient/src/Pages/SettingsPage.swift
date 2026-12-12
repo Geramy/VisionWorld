@@ -21,6 +21,8 @@ private struct SettingsPage: View {
     /// One of the names in HudPoints.
     @AppStorage("MapPoint") private var mapPoint = "top_right"
     @AppStorage("ButtonsOnRight") private var hasButtonsOnRight = false
+    /// Where the things at the sides end, in degrees from the middle; see HudFrame.
+    @AppStorage("HudSide") private var hudSide = 33
     @AppStorage("ShowClock") private var showsClock = false
     @AppStorage("ShowHud") private var showsHud = true
 
@@ -80,6 +82,13 @@ private struct SettingsPage: View {
             }
             Section {
                 Toggle("Buttons on the right", isOn: $hasButtonsOnRight)
+                Picker("Map and buttons", selection: $hudSide) {
+                    Text("Closest to the middle").tag(27)
+                    Text("Closer").tag(30)
+                    Text("Normal").tag(33)
+                    Text("Farther out").tag(36)
+                    Text("Farthest out").tag(39)
+                }
                 Toggle("Show the time", isOn: $showsClock)
                 Toggle("Show things in my view", isOn: $showsHud)
             } footer: {

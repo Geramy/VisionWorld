@@ -85,6 +85,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     uniforms_.write(uniforms);
     clouds_.update(commands, uniforms.clouds);
     hud_.begin_frame(room_from_head, shown_at(drawable));
+    hud_fit_.apply(hud_, drawable);
     clock_.update();
     const MapMoment map_moment{moment, world_from_room, room_from_head, uniforms.ground_offset};
     side_buttons_.prepare(hud_, moment.buttons, moment.large_map.is_open());

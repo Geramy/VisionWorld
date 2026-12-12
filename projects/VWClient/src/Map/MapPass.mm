@@ -50,13 +50,17 @@ void MapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
     const MapLens lens{
         head, Heading::of({forward.x, forward.y, forward.z}, {up.x, up.y, up.z}),
         MapLook::kReachMetres * radius() / MapLook::kRadiusMetres};
+    disc_.land = 1.0F - folded_;
     // Land that came while the map was hidden may have gone unseen.
+    const bool had_land = std::exchange(has_land_, folded_ < 1.0F) && was_shown;
     const auto* land = moment.world.ground.server_land();
-    const bool is_new = std::exchange(seen_land_, land) != land || !was_shown;
-    if (sheet_.update(head, MapLook::kReachMetres, is_new, hud.seconds())) {
+    const bool is_new = std::exchange(seen_land_, land) != land || !had_land;
+    if (has_land_ && sheet_.update(head, MapLook::kReachMetres, is_new, hud.seconds())) {
         land_.draw(commands, moment, built_in, sheet_.middle());
     }
-    lay_sheet(lens);
+    if (has_land_) {
+        lay_sheet(lens);
+    }
     placed_ = folded_ > 0.5F ? std::span{&kOnButton, 1}
                              : marks_.place(lens, head, moment.world.others, moment.marked());
 }

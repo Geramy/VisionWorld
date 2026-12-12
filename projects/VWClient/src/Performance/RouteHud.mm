@@ -1,5 +1,6 @@
 #include <VWClient/Performance/RouteHud.hpp>
 
+#include <VWClient/Map/MapSettings.hpp>
 #include <VWClient/Performance/RouteView.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
@@ -20,6 +21,12 @@ std::shared_ptr<const SignPicture> make_sign() {
     return picture;
 }
 
+/// Players start with the small button, but the whole map is what costs time.
+const PipelineFactory& with_whole_map(const PipelineFactory& factory) {
+    MapSettings::set_folded(false);
+    return factory;
+}
+
 void use_space(id<MTLRenderCommandEncoder> encoder, const VWFlatSpace& space) {
     [encoder setVertexBytes:&space length:sizeof(space) atIndex:VWBufferIndexFlatSpace];
 }
@@ -28,7 +35,7 @@ void use_space(id<MTLRenderCommandEncoder> encoder, const VWFlatSpace& space) {
 
 RouteHud::RouteHud(const PipelineFactory& factory, id<MTLDevice> device, EyeTargets::Size size)
     : size_(size),
-      map_(factory),
+      map_(with_whole_map(factory)),
       large_map_(factory, device),
       sign_(factory, device, {.name = "sign", .point = HudPoint::BottomCenter}, news_),
       ring_(factory) {

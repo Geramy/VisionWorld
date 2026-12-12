@@ -128,7 +128,10 @@ permission to track hands, which the headset asks for. `-JumpByHopping NO` and
 The round buttons at the left of the view open the menu at a page, and the same button
 closes it: look at one and pinch. The first, with three lines, opens the first page. A
 button is there when its page is; `SideButtons` names them all. `-ButtonsOnRight YES`
-puts them at the other side.
+puts them at the other side. `-HudSide 39` moves the map, the buttons and all else at the
+sides and in the corners out until it ends 39 degrees from the middle of the view; 33 is
+usual, and 22 is the least. It ends earlier where not both eyes would see all of it.
+`startup.log` tells how much each eye sees.
 The menu's settings change how moving feels and hide the map. On a game controller the
 left stick walks and the right one turns, and the menu button opens the menu. The simulator has no hands to pinch with, so `-ScriptedWalk YES` plays a walk down
 the hill. With `-LogMotion YES` the app writes to `motion.csv` in its Documents folder,
@@ -136,7 +139,8 @@ for each frame, where hand and head were and how far the player moved.
 
 A small round map stays in the upper right of the view. It shows 160 m of land around
 the player with the direction of their head up, and the people nearby. `-ShowMap NO` hides it.
-Look at it and pinch to fold it to a small button, and again to unfold it. The
+It starts as a small button: look at that and pinch to unfold it, and again to fold it;
+`-MapFolded NO` starts with all of it. The
 simulator has no hands for this and for the large map, so `-ScriptedMap YES` plays it all.
 `-MapPoint top_left` puts it into another corner of the view, as `HudPoints` names them; `-ShowClock YES` adds the time, and `-ShowHud NO` hides all but warnings and the menu's button.
 The same is in the settings.

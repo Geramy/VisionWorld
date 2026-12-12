@@ -24,7 +24,7 @@ struct MapMark {
 class MapMarks {
 public:
     struct Settings {
-        /// 1 for the small map.
+        /// For all marks alike.
         float size = 1.0F;
         /// Where to pinch to close the map, below its rim, and how large that is.
         std::optional<MapMark> closing_mark{};

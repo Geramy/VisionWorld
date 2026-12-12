@@ -76,6 +76,7 @@ void LargeMapPass::hang(const MapMoment& moment) {
     disc_.sheet_centre = {0.5F, 0.5F};
     disc_.sheet_right = {0.5F, 0.0F};
     disc_.sheet_up = {0.0F, -0.5F};
+    disc_.land = 1.0F;
     disc_.squares = view.reach() / kSectorSizeMetres;
     disc_.in_square =
         simd_float2{view.middle().local().x(), view.middle().local().z()} / kSectorSizeMetres;

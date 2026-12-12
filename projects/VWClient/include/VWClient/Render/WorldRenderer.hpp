@@ -4,6 +4,7 @@
 #include <VWClient/Debug/FrameMeter.hpp>
 #include <VWClient/Hud/HoldRingPass.hpp>
 #include <VWClient/Hud/HudClock.hpp>
+#include <VWClient/Hud/HudFit.hpp>
 #include <VWClient/Hud/PlayerHud.hpp>
 #include <VWClient/Hud/SideButtonsPass.hpp>
 #include <VWClient/Hud/SignPass.hpp>
@@ -81,6 +82,7 @@ private:
     PlateCover plate_cover_;
     EdgeShadePass edge_shade_;
     PlayerHud hud_;
+    HudFit hud_fit_;
     MapPass map_;
     LargeMapPass large_map_;
     SignPass sign_;

@@ -50,7 +50,7 @@ TEST_F(HudBoardTest, ThingsAtOnePointLineUpTheMostImportantFirst) {
 
 TEST_F(HudBoardTest, TheSystemAlwaysWins) {
     auto greedy = item("leave", HudPoint::Left, kLamp, 1'000);
-    greedy.half_height_metres = 0.16F;
+    greedy.half_height_metres = 0.21F;
     board_.put(greedy);
     ASSERT_TRUE(board_.place_of("leave", kLamp));
     EXPECT_FALSE(board_.place_of("leave")) << "not the system's";
@@ -135,7 +135,7 @@ TEST_F(HudBoardTest, TheFirstThingOfEveryPointIsEasyToSee) {
         const auto point = static_cast<HudPoint>(index);
         board_.put(item("thing", point));
         const auto place = *board_.place_of("thing");
-        EXPECT_LT(std::hypot(place.yaw, place.pitch), 23 * kDegree) << HudPoints::name_of(point);
+        EXPECT_LT(std::hypot(place.yaw, place.pitch), 34 * kDegree) << HudPoints::name_of(point);
         board_.take_off("thing");
     }
 }
@@ -143,13 +143,18 @@ TEST_F(HudBoardTest, TheFirstThingOfEveryPointIsEasyToSee) {
 TEST(HudSpotsTest, NoTwoOverlapAndTheMiddleStaysFree) {
     constexpr auto kFree = 3.0F * kDegree;
     const auto& spots = HudSpots::kAll;
+    // Closer to the middle they cannot be wished.
+    const auto yaw_of = [](const HudSpot& spot) {
+        const auto side = HudFrame::kNearestSide - spot.half_width;
+        return spot.side == HudSpot::Side::Middle ? 0.0F : spot.side == HudSpot::Side::Left ? side : -side;
+    };
     for (std::size_t i = 0; i < spots.size(); ++i) {
         const auto& a = spots[i];
-        EXPECT_TRUE(std::abs(a.yaw) - a.half_width > kFree ||
+        EXPECT_TRUE(std::abs(yaw_of(a)) - a.half_width > kFree ||
                     std::min(std::abs(a.begin), std::abs(a.end)) > kFree) << i;
         for (std::size_t j = 0; j < i; ++j) {
             const auto& b = spots[j];
-            const auto beside = std::abs(a.yaw - b.yaw) >= a.half_width + b.half_width;
+            const auto beside = std::abs(yaw_of(a) - yaw_of(b)) >= a.half_width + b.half_width;
             const auto above = std::min(a.begin, a.end) >= std::max(b.begin, b.end);
             const auto below = std::max(a.begin, a.end) <= std::min(b.begin, b.end);
             EXPECT_TRUE(beside || above || below) << i << " and " << j;
