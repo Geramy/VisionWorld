@@ -1,0 +1,117 @@
+# Sizes and budgets
+
+## How different a body may be
+
+The check accepts bodies inside these limits. A giant or a mouse is not made in the file: people set their size in the world.
+
+<!-- table: limits -->
+
+| What | Allowed |
+| --- | --- |
+| Height of the body | 1.2 to 2.3 m |
+| Length of each part | 60% to 160% of the template |
+| Direction of a bone | up to 15 degrees from the template |
+| Lowest point | within 2 cm of the ground |
+| Points of the neck ring | within 0.5 mm |
+| Attachment points | within 25 cm of their place on the body |
+
+<!-- end -->
+
+## Versions for each distance
+
+**PROPOSAL.** These numbers are a plan. They have not been measured on a headset, and may change until that is done.
+
+<!-- table: levels -->
+
+| Version | Mesh names | Used | Triangles, all meshes together | Largest picture | Bones | Face shapes |
+| --- | --- | --- | --- | --- | --- | --- |
+| near | `Head`, `Body` | up to 4 m | 30,000 | 2048 x 2048 | 65 | 52 |
+| middle | `Head_LOD1`, `Body_LOD1` | up to 12 m | 8,000 | 1024 x 1024 | 65 | 15 |
+| far | `Head_LOD2`, `Body_LOD2` | up to 40 m | 1,500 | 256 x 256 | 22 | 0 |
+| horizon | `Head_LOD3`, `Body_LOD3` | further | 300 | none, colors of the points | 13 | 0 |
+
+<!-- end -->
+
+<!-- table: budgets -->
+
+| What | At most |
+| --- | --- |
+| Bones that move one point | 4 |
+| Size of the .glb file | 20 MB |
+
+<!-- end -->
+
+Only the first version is needed. Without the others a body may be left out of a big crowd. Put all of them into one file. `Body_LOD3` has no picture; its points carry the colors.
+
+The simple versions use fewer bones and face shapes. Give the weights of the others to their parents.
+
+<!-- table: level-names -->
+
+- **middle**, face shapes: `eyeBlinkLeft`, `eyeBlinkRight`, `jawOpen`, `mouthClose`, `mouthFunnel`, `mouthPucker`, `mouthSmileLeft`, `mouthSmileRight`, `mouthFrownLeft`, `mouthFrownRight`, `browDownLeft`, `browDownRight`, `browInnerUp`, `browOuterUpLeft`, `browOuterUpRight`
+- **far**, bones: `hips`, `spine`, `chest`, `upperChest`, `neck`, `head`, `leftShoulder`, `rightShoulder`, `leftUpperArm`, `rightUpperArm`, `leftLowerArm`, `rightLowerArm`, `leftHand`, `rightHand`, `leftUpperLeg`, `rightUpperLeg`, `leftLowerLeg`, `rightLowerLeg`, `leftFoot`, `rightFoot`, `leftToes`, `rightToes`
+- **horizon**, bones: `hips`, `chest`, `head`, `leftUpperArm`, `rightUpperArm`, `leftLowerArm`, `rightLowerArm`, `leftUpperLeg`, `rightUpperLeg`, `leftLowerLeg`, `rightLowerLeg`, `leftFoot`, `rightFoot`
+
+<!-- end -->
+
+## Sliders
+
+People change their body with these sliders, each from -1 to 1. The last column names the form of MakeHuman that does the same, for making bodies with it. `tools/avatar/people/sliders.json` has both ends. Each form was checked to exist, but nobody has judged yet how all of them look on our body.
+
+<!-- table: sliders -->
+
+| Slider | From | To | What it does | MakeHuman form at the high end |
+| --- | --- | --- | --- | --- |
+| `height` | short | tall | The whole body, from 1.45 to 2.05 m | length of bones only |
+| `masculine` | feminine | masculine | The form of the whole body and face | `gender`, 0 to 1 |
+| `age` | young adult | old | Skin folds and posture; everybody is grown up | `age`, 0.5 to 1 |
+| `weight` | thin | heavy | Fat on the whole body and face | `weight`, 0 to 1 |
+| `muscle` | slim | muscular | Muscles on the whole body | `muscle`, 0 to 1 |
+| `head_size` | small | large | The whole head | length of bones only |
+| `neck_length` | short | long | The neck | length of bones only |
+| `neck_width` | thin | thick | The neck, on both sides of the seam | `neck-scale-horiz-incr`, `neck-scale-depth-incr` |
+| `torso_length` | short | long | The spine | length of bones only |
+| `shoulder_width` | narrow | wide | The collarbones | `measure-shoulder-dist-incr` |
+| `chest_size` | flat | deep | The rib cage | `torso-scale-depth-incr`, `measure-underbust-circ-incr` |
+| `breast_size` | flat | large | The breasts | `cup`, 0 to 1 |
+| `breast_height` | low | high | Where the breasts sit | `breast-trans-up` |
+| `belly` | flat | round | The belly | `stomach-pregnant-incr`, `stomach-navel-out` |
+| `waist_width` | narrow | wide | The waist | `measure-waist-circ-incr` |
+| `hip_width` | narrow | wide | The pelvis | `hip-scale-horiz-incr` |
+| `butt_size` | flat | large | The buttocks | `buttocks-volume-incr` |
+| `arm_length` | short | long | Upper arms and forearms | length of bones only |
+| `arm_width` | thin | thick | Upper arms and forearms | `*-upperarm-scale-depth-incr`, `*-upperarm-scale-vert-incr`, `*-lowerarm-scale-depth-incr`, `*-lowerarm-scale-vert-incr` |
+| `hand_size` | small | large | Hands and fingers | length of bones only |
+| `leg_length` | short | long | Thighs and lower legs | length of bones only |
+| `thigh_width` | thin | thick | The thighs | `measure-thigh-circ-incr` |
+| `calf_width` | thin | thick | The lower legs | `measure-calf-circ-incr` |
+| `foot_size` | small | large | The feet | length of bones only |
+| `face_width` | narrow | wide | The whole face | `head-scale-horiz-incr` |
+| `face_length` | short | long | The whole face | `head-scale-vert-incr` |
+| `face_fullness` | thin | full | The cheeks | `head-fat-incr`, `*-cheek-volume-incr` |
+| `forehead_height` | low | high | The forehead | `forehead-scale-vert-incr` |
+| `brow_height` | low | high | The eyebrows | `eyebrows-trans-up` |
+| `brow_angle` | inner ends down | inner ends up | The eyebrows | `eyebrows-angle-up` |
+| `eye_size` | small | large | The eyes; the eyeballs stay the same | `*-eye-scale-incr` |
+| `eye_spacing` | close | apart | The distance of the eyes | `*-eye-trans-out` |
+| `eye_height` | low | high | Where the eyes sit | `*-eye-trans-up` |
+| `eye_tilt` | outer corner down | outer corner up | The corners of the eyes | `*-eye-corner2-up` |
+| `eyelid_fold` | open | covered | The fold over the upper lid | `*-eye-eyefold-down` |
+| `nose_width` | narrow | wide | The nose | `nose-scale-horiz-incr` |
+| `nose_length` | short | long | The nose | `nose-scale-vert-incr` |
+| `nose_depth` | flat | far out | The nose | `nose-scale-depth-incr` |
+| `nose_bridge` | hollow | humped | The ridge of the nose | `nose-hump-incr` |
+| `nose_tip` | down | up | The tip of the nose | `nose-point-up` |
+| `nostril_width` | narrow | wide | The sides of the nose | `nose-flaring-incr` |
+| `cheekbones` | flat | strong | The bones below the eyes | `*-cheek-bones-incr` |
+| `mouth_width` | narrow | wide | The mouth | `mouth-scale-horiz-incr` |
+| `mouth_height` | low | high | Where the mouth sits | `mouth-trans-up` |
+| `upper_lip` | thin | full | The upper lip | `mouth-upperlip-volume-incr` |
+| `lower_lip` | thin | full | The lower lip | `mouth-lowerlip-volume-incr` |
+| `jaw_width` | narrow | wide | The corners of the jaw | `chin-bones-incr` |
+| `chin_length` | short | long | The chin | `chin-height-incr` |
+| `chin_width` | pointed | wide | The chin | `chin-width-incr` |
+| `chin_depth` | back | forward | The chin | `chin-prominent-incr` |
+| `ear_size` | small | large | The ears | `*-ear-scale-incr` |
+| `ear_angle` | flat | standing out | The ears | `*-ear-wing-incr` |
+
+<!-- end -->

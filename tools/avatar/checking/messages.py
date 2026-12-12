@@ -69,7 +69,7 @@ MESSAGES = {
     "point_turned": (ADVICE, "The attachment point {point} is turned by {degrees:.0f} degrees.",
                      "In Blender, its Z axis is up and its -Y axis is forward."),
     "triangles": (PROBLEM, "{level}: {count} triangles. At most {most}.",
-                  "Use a Decimate modifier, or delete skin under the clothes."),
+                  "Delete skin under the clothes, or add a Decimate modifier and apply it before the export."),
     "level_missing": (ADVICE, "There is no simpler version for {level} ({suffix}).",
                       "Without it, the body costs more from far away, and may be left out of a crowd."),
     "texture": (PROBLEM, "The picture {picture} has {wide} x {high} pixels. At most {most} x {most}.",

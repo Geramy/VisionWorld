@@ -69,9 +69,9 @@ end
 
 ## Points
 
-Body points are seen by everybody. HUD points are seen only by that player.
+Body points are seen by everybody. HUD points are seen only by that player. Pictures of all body points are in [AttachThings.md](../avatar/AttachThings.md).
 
-- **Body:** `"head_top"`, `"forehead"`, `"face"`, `"neck"`, `"chest"`, `"upper_back"`, `"left_hand"`, `"right_hand"`, `"left_wrist"`, `"right_wrist"`, `"left_hip"`, `"right_hip"`, `"left_foot"`, `"right_foot"`
+- **Body:** `"head_top"`, `"forehead"`, `"face"`, `"left_ear"`, `"right_ear"`, `"mouth"`, `"neck"`, `"chest"`, `"upper_back"`, `"lower_back"`, `"waist_front"`, `"waist_back"`, `"left_shoulder"`, `"right_shoulder"`, `"left_upper_arm"`, `"right_upper_arm"`, `"left_wrist"`, `"right_wrist"`, `"left_hand"`, `"right_hand"`, `"left_thumb_tip"`, `"right_thumb_tip"`, `"left_index_tip"`, `"right_index_tip"`, `"left_middle_tip"`, `"right_middle_tip"`, `"left_ring_tip"`, `"right_ring_tip"`, `"left_little_tip"`, `"right_little_tip"`, `"left_ring_finger"`, `"right_ring_finger"`, `"left_hip"`, `"right_hip"`, `"left_thigh"`, `"right_thigh"`, `"left_ankle"`, `"right_ankle"`, `"left_foot"`, `"right_foot"`, `"seat"`, `"name_tag"`, `"body_center"`
 - **HUD:** `"top_left"`, `"top_center"`, `"top_right"`, `"left"`, `"right"`, `"bottom_left"`, `"bottom_center"`, `"bottom_right"`
 
 The first `attachTo` or `showHud` for a player asks that player and waits for the answer. Players can take anything off and hide any text at any time, so handle `false` and `onDetach`.
