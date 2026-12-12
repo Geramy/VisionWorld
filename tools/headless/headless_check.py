@@ -41,7 +41,8 @@ class Server:
 
 
 def visit(bot, port, arguments):
-    return subprocess.run([bot, "--port", port, *arguments], timeout=60, check=False).returncode
+    # Fifty bots of the debug build take 24 s alone, and up to a minute beside other builds.
+    return subprocess.run([bot, "--port", port, *arguments], timeout=120, check=False).returncode
 
 
 def main(server_program, bot_program):
