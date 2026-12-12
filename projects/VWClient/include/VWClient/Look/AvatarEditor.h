@@ -34,6 +34,11 @@ NS_ASSUME_NONNULL_BEGIN
 /// Says who sees what was saved last.
 @property(readonly) NSString* reach;
 
+/// Whether the player ever saved a look.
+@property(readonly) BOOL hasChosen;
+/// Saves how one of the people came, without a figure to see.
+- (void)startAs:(NSString*)person NS_SWIFT_NAME(start(as:));
+
 /// NO while the people are still being read from the app; ask again soon. Changes that were
 /// not saved before the last end are still there.
 - (BOOL)begin;

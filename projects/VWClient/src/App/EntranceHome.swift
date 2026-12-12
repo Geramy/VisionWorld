@@ -9,11 +9,26 @@ struct EntranceHome: View {
     @Environment(\.openImmersiveSpace) private var openImmersiveSpace
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("DisplayName") private var displayName = ""
+    @AppStorage("WasAskedHowToLook") private var wasAskedHowToLook = false
+    @State private var isChoosing = false
     @FocusState private var isNaming: Bool
 
     private var shouldEnter: Bool { entrance.entersByItself && scenePhase == .active && isInUse }
 
     var body: some View {
+        if isChoosing {
+            FirstLook { person in
+                wasAskedHowToLook = true
+                isChoosing = false
+                if let person { entrance.engine.avatarEditor.start(as: person) }
+                Task { await entrance.enter(openImmersiveSpace) }
+            }
+        } else {
+            home
+        }
+    }
+
+    private var home: some View {
         ScrollView {
             VStack(spacing: 32) {
                 VStack(spacing: 12) {
@@ -37,7 +52,7 @@ struct EntranceHome: View {
                     .disabled(entrance.stage != .outside)
                 Button {
                     showTheNameOthersSee()
-                    Task { await entrance.enter(openImmersiveSpace) }
+                    enter()
                 } label: {
                     Text("Enter")
                         .font(.title2)
@@ -65,6 +80,13 @@ struct EntranceHome: View {
                 await entrance.enter(openImmersiveSpace)
                 try? await Task.sleep(for: .seconds(2))
             }
+        }
+    }
+
+    private func enter() {
+        isChoosing = !wasAskedHowToLook && !entrance.engine.avatarEditor.hasChosen && !FirstLook.people.isEmpty
+        if !isChoosing {
+            Task { await entrance.enter(openImmersiveSpace) }
         }
     }
 

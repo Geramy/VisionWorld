@@ -133,8 +133,20 @@ using vw::client::Wardrobe;
 
 - (void)save {
     _saved = std::make_shared<const AvatarLook>(_editor->save());
-    SavedLook::write(*_saved);
-    _looks->save(_saved);
+    [self keep:_saved];
+}
+
+- (void)keep:(const LookLink::Look&)look {
+    SavedLook::write(*look);
+    _looks->save(look);
+}
+
+- (BOOL)hasChosen {
+    return _looks->own() != nullptr;
+}
+
+- (void)startAs:(NSString*)person {
+    [self keep:std::make_shared<const AvatarLook>(Wardrobe::with_person({}, person.UTF8String))];
 }
 
 - (NSString*)reach {
