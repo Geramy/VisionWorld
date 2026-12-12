@@ -1,5 +1,7 @@
 #include <VWClientCore/Body/BoneFrames.hpp>
 
+#include <VWClientCore/Body/SkirtBones.hpp>
+
 namespace vw::client {
 
 using namespace body;
@@ -9,10 +11,8 @@ using avatar::Skeleton;
 
 namespace {
 
-struct Placed {
-    Rotation turn;
-    Vector3 place;
-};
+using Placed = SkirtBones::Placed;
+using AllPlaced = std::array<Placed, Skeleton::kBones.size()>;
 
 BoneFrames::Frame frame_of(const Rotation& r, const Vector3& place, float scale, const Vector3& rest) {
     const auto twice = 2.0F * scale;
@@ -54,11 +54,14 @@ bool is_hand(std::size_t bone) {
            (part == BodyPart::RightHand && id != Bone::RightHand);
 }
 
+std::size_t parent_of(std::size_t bone) {
+    return static_cast<std::size_t>(*Skeleton::kBones[Skeleton::kBones.id_at(bone)].parent);
+}
+
 /// Without the fingers unless `with_hands`.
-template <typename Use>
-void for_each_bone(const avatar::BodyPose& pose, const BodyShape& shape, bool with_hands, Use use) {
+AllPlaced place_all(const avatar::BodyPose& pose, const BodyShape& shape, bool with_hands) {
     const Driven driven{pose};
-    std::array<Placed, BoneFrames::kCount> placed;
+    AllPlaced placed;
     for (std::size_t index = 0; index < placed.size(); ++index) {
         if (!with_hands && is_hand(index)) {
             continue;
@@ -67,45 +70,57 @@ void for_each_bone(const avatar::BodyPose& pose, const BodyShape& shape, bool wi
         const auto& record = Skeleton::kBones[id];
         if (!record.parent) {
             placed[index] = {pose.rotation(id), pose.hips() * shape.leg_length()};
-        } else {
-            const auto& parent = placed[static_cast<std::size_t>(*record.parent)];
-            auto step = shape.between(*record.parent, id);
-            auto turn = pose.rotation(id);
-            if (const auto own = index - Driven::kFirst; own < driven.bones.size()) {
-                turn = turn * driven.bones[own].turn;
-                step = step + driven.bones[own].place;
-            }
-            placed[index] = {parent.turn * turn, parent.place + parent.turn.turn(step)};
+            continue;
         }
-        use(index, placed[index]);
+        const auto& parent = placed[static_cast<std::size_t>(*record.parent)];
+        auto step = shape.between(*record.parent, id);
+        auto turn = pose.rotation(id);
+        if (const auto own = index - Driven::kFirst; own < driven.bones.size()) {
+            turn = turn * driven.bones[own].turn;
+            step = step + driven.bones[own].place;
+        }
+        placed[index] = {parent.turn * turn, parent.place + parent.turn.turn(step)};
     }
+    return placed;
+}
+
+const Placed& of(const AllPlaced& placed, Bone bone) {
+    return placed[static_cast<std::size_t>(bone)];
 }
 
 }  // namespace
 
 void BoneFrames::write(const avatar::BodyPose& pose, const BodyShape& shape, const BodyPlace& place,
                        bool with_hands, std::span<Frame, kCount> frames) {
+    using enum Bone;
     const auto to_world = about_y(place.turn());
-    for_each_bone(pose, shape, with_hands, [&](std::size_t index, const Placed& bone) {
-        frames[index] = frame_of(to_world * bone.turn, place.feet + to_world.turn(bone.place) * place.scale,
-                                 place.scale, shape.place(Skeleton::kBones.id_at(index)));
-    });
-    // Stiff fingers move as one with the hand.
-    for (std::size_t index = 0; !with_hands && index < frames.size(); ++index) {
-        if (is_hand(index)) {
-            frames[index] = frames[static_cast<std::size_t>(*Skeleton::kBones[Skeleton::kBones.id_at(index)].parent)];
-        }
+    const auto frame = [&](const Placed& bone, const Vector3& rest) {
+        return frame_of(to_world * bone.turn, place.feet + to_world.turn(bone.place) * place.scale, place.scale,
+                        rest);
+    };
+    const auto placed = place_all(pose, shape, with_hands);
+    for (std::size_t index = 0; index < placed.size(); ++index) {
+        // Stiff fingers move as one with the hand, which comes before them.
+        frames[index] = !with_hands && is_hand(index)
+                            ? frames[parent_of(index)]
+                            : frame(placed[index], shape.place(Skeleton::kBones.id_at(index)));
+    }
+    const SkirtBones::Rest rest{.hips = shape.place(Hips),
+                                .top = (shape.place(LeftUpperLeg) + shape.place(RightUpperLeg)) * 0.5F,
+                                .knees = (shape.place(LeftLowerLeg) + shape.place(RightLowerLeg)) * 0.5F};
+    const auto skirt = SkirtBones::of(of(placed, Hips),
+                                      {.left_thigh = of(placed, LeftUpperLeg).turn,
+                                       .right_thigh = of(placed, RightUpperLeg).turn,
+                                       .left_shin = of(placed, LeftLowerLeg).turn,
+                                       .right_shin = of(placed, RightLowerLeg).turn},
+                                      rest);
+    for (std::size_t i = 0; i < skirt.size(); ++i) {
+        frames[placed.size() + i] = frame(skirt[i], rest.of(static_cast<avatar::HelperBone>(i)));
     }
 }
 
 Vector3 BoneFrames::place_of(Bone bone, const avatar::BodyPose& pose, const BodyShape& shape) {
-    Vector3 found;
-    for_each_bone(pose, shape, true, [&](std::size_t index, const Placed& placed) {
-        if (index == static_cast<std::size_t>(bone)) {
-            found = placed.place;
-        }
-    });
-    return found;
+    return of(place_all(pose, shape, true), bone).place;
 }
 
 }  // namespace vw::client

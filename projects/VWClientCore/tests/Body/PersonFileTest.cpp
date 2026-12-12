@@ -71,7 +71,7 @@ INSTANTIATE_TEST_SUITE_P(
                     Damage{"BoneIsNotANumber", [](auto& p) { p.places[40].x = kNotANumber; }},
                     Damage{"NoLegs", [](auto& p) { p.places.fill({}); }},
                     Damage{"PointOfNoSurface", [](auto& p) { p.points[1].surface = 1; }},
-                    Damage{"PointOfNoBone", [](auto& p) { p.points[2].bones[3] = 65; }},
+                    Damage{"PointOfNoBone", [](auto& p) { p.points[2].bones[3] = 69; }},
                     Damage{"PointWithoutWeight", [](auto& p) { p.points[0].weights = {1, 0, 0, 0}; }},
                     Damage{"UnknownFaceShape", [](auto& p) { p.moves[0].shape = 52; }},
                     Damage{"MovesOutside", [](auto& p) { p.starts[1] = 2; }},

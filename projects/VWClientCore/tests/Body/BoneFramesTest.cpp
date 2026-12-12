@@ -13,8 +13,14 @@ protected:
     /// Where a point that belongs to one bone ends up in the world.
     [[nodiscard]] Vector3 moved(Bone bone, const Vector3& point, const BodyPlace& place = {},
                                 bool with_hands = true) {
+        return moved(static_cast<std::size_t>(bone), point, place, with_hands);
+    }
+    [[nodiscard]] Vector3 moved(avatar::HelperBone helper, const Vector3& point, const BodyPlace& place = {}) {
+        return moved(avatar::Skeleton::kBones.size() + static_cast<std::size_t>(helper), point, place, true);
+    }
+    [[nodiscard]] Vector3 moved(std::size_t frame, const Vector3& point, const BodyPlace& place, bool with_hands) {
         BoneFrames::write(pose_, shape_, place, with_hands, frames_);
-        const auto& rows = frames_[static_cast<std::size_t>(bone)].rows;
+        const auto& rows = frames_[frame].rows;
         const auto row = [&](std::size_t i) {
             return rows[i] * point.x + rows[i + 1] * point.y + rows[i + 2] * point.z + rows[i + 3];
         };
@@ -53,6 +59,19 @@ TEST_F(BoneFramesTest, WithoutHandsTheFingersFollowTheHand) {
     pose_.turn(Bone::LeftIndexProximal, body::about_z(-1.0F));
     EXPECT_GT(body::length(moved(Bone::LeftIndexDistal, finger, place) - straight), 0.01F);
     expect_near(moved(Bone::LeftIndexDistal, finger, place, false), straight);
+}
+
+TEST_F(BoneFramesTest, ASkirtGoesWithTheLegsAndWithTheBody) {
+    const auto knee = shape_.place(Bone::LeftLowerLeg);
+    const Vector3 hem{0.0F, knee.y, knee.z + 0.1F};
+    const BodyPlace place{.feet = {10.0F, 2.0F, -5.0F}, .yaw = 0.0F, .scale = 2.0F};
+    const auto still = moved(avatar::HelperBone::SkirtFront, hem, place);
+    EXPECT_LT(body::length(still - moved(Bone::Hips, hem, place)), 0.1F);
+    pose_.turn(Bone::LeftUpperLeg, body::about_x(-0.8F));
+    const auto lifted = moved(avatar::HelperBone::SkirtFront, hem, place) - still;
+    // At yaw 0 the front is towards -z.
+    EXPECT_LT(lifted.z, -0.3F);
+    EXPECT_GT(lifted.y, 0.1F);
 }
 
 TEST_F(BoneFramesTest, FaceShapesMoveTheJawAndTheEyes) {

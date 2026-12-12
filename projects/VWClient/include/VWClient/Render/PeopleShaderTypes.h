@@ -8,7 +8,7 @@
 #include <simd/simd.h>
 
 enum VWPeopleLimits {
-    VWPeopleBones = 65,
+    VWPeopleBones = 69,
     VWPeopleFaceShapes = 52,
     VWPeopleNoPicture = 255,
     /// Pieces of clothing with a color of their own. Number 0 is for all that has none.

@@ -24,7 +24,8 @@ class Skin:
     def __init__(self, definition, places):
         self.turns, self.moved = [], []
         numbers = {name: number for number, name in enumerate(definition.bones)}
-        for number, (name, bone) in enumerate(definition.bones.items()):
+        every = {**definition.bones, **{helper["name"]: helper for helper in definition["helpers"]}}
+        for number, (name, bone) in zip(range(len(places)), every.items()):
             own = turn(*STANDING[name]) if name in STANDING else np.eye(3)
             if bone["parent"] is None:
                 self.turns.append(own)

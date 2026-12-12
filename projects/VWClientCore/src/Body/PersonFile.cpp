@@ -161,7 +161,7 @@ bool PersonFile::is_sound() const {
                                    return point.surface < surfaces_.size() &&
                                           std::ranges::all_of(point.bones,
                                                               [](std::uint8_t bone) {
-                                                                  return bone < Skeleton::kBones.size();
+                                                                  return bone < Skeleton::kDrawnBones;
                                                               }) &&
                                           std::accumulate(point.weights.begin(), point.weights.end(), 0) == 255;
                                }) &&

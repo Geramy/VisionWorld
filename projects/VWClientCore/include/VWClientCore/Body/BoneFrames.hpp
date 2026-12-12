@@ -17,7 +17,7 @@ public:
     struct Frame {
         std::array<float, 12> rows;
     };
-    static constexpr std::size_t kCount = avatar::Skeleton::kBones.size();
+    static constexpr std::size_t kCount = avatar::Skeleton::kDrawnBones;
 
     /// `with_hands` is false for people so far away that nobody sees their fingers.
     static void write(const avatar::BodyPose& pose, const BodyShape& shape, const BodyPlace& place,

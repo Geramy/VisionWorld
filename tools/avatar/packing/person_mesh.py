@@ -54,15 +54,20 @@ class Reader:
     def __init__(self, glb, definition, textures, kinds):
         self.glb, self.textures, self.kinds = glb, textures, kinds
         self.shapes = list(definition.shapes)
-        order = {name: number for number, name in enumerate(definition.bones)}
         nodes, skin = glb.list("nodes"), glb.list("skins")[0]
         names = [nodes[joint]["name"] for joint in skin["joints"]]
-        if set(names) != set(order):
-            raise ValueError("The bones are not those of skeleton.json")
+        helpers = [helper["name"] for helper in definition["helpers"]]
+        order = {name: number for number, name in enumerate([*definition.bones, *helpers])}
+        if set(names) not in (set(definition.bones), set(order)):
+            raise ValueError("The bones are not those of skeleton.json, with all helpers or none")
         self.bone_of_joint = np.array([order[name] for name in names])
         rest = np.linalg.inv(numbers(glb, skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1))
         self.places = np.zeros((len(names), 3))
         self.places[self.bone_of_joint] = rest[:, :3, 3]
+        for helper, place in zip(definition["helpers"], self.places[len(definition.bones):]):
+            sides = [self.places[order[side + helper["between"]]] for side in ("left", "right")]
+            if np.abs(np.mean(sides, axis=0) - place).max() > 0.001:
+                raise ValueError(f"{helper['name']} is not in the middle between the legs")
         self.materials = []
         # Each piece of clothing that comes in several colors, by the number of its material.
         dyes = [material.get("extras", {}).get("vwColors") for material in glb.list("materials")]
