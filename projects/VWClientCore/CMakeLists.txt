@@ -53,6 +53,7 @@ add_library(VWClientCore
     src/View/EdgeFade.cpp
     src/View/EyeLevel.cpp
     src/View/Journey.cpp
+    src/View/PlateCover.cpp
     src/View/RoundTarget.cpp
     src/Weather/SharedSky.cpp
     src/Timing/ServerClock.cpp
@@ -121,6 +122,7 @@ if(VW_BUILD_TESTS)
         tests/View/EyeLevelTest.cpp
         tests/View/RoundTargetTest.cpp
         tests/View/JourneyTest.cpp
+        tests/View/PlateCoverTest.cpp
         tests/Weather/SharedSkyTest.cpp
         tests/Timing/ServerClockTest.cpp
         tests/Weather/ReceivedWeatherTest.cpp

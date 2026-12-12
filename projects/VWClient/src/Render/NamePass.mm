@@ -22,6 +22,8 @@ constexpr auto kShape = static_cast<float>(NameInk::kWidth) / static_cast<float>
 /// Names this far outside the view are ready before the head gets there.
 constexpr float kMarginPerMetre = 0.1F;
 
+wire::Vec3 vec(simd_float3 point) { return {point.x, point.y, point.z}; }
+
 }  // namespace
 
 NamePass::NamePass(const PipelineFactory& factory, id<MTLDevice> device)
@@ -33,7 +35,7 @@ NamePass::NamePass(const PipelineFactory& factory, id<MTLDevice> device)
       shelf_(kPictures, SceneUniformRing::kFramesInFlight) {}
 
 void NamePass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const PlacedAvatar> people,
-                      const simd_float4x4& world_from_head, const ViewBounds& bounds, std::size_t slot) {
+                      const Sight& sight) {
     shelf_.begin_frame();
     tags_.clear();
     written_ = 0;
@@ -41,14 +43,14 @@ void NamePass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const Place
         if (tags_.size() == kMaxNames) {
             break;
         }
-        add_tag(person, world_from_head, bounds);
+        add_tag(person, sight);
     }
     if (tags_.empty()) {
         return;
     }
     // Furthest first, so near names cover far ones.
     std::ranges::reverse(tags_);
-    const auto offset = slot * kBytesPerFrame;
+    const auto offset = sight.slot * kBytesPerFrame;
     std::memcpy(static_cast<std::byte*>(buffer_.contents) + offset, tags_.data(),
                 tags_.size() * sizeof(VWNameTag));
 
@@ -62,12 +64,11 @@ void NamePass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const Place
               instanceCount:tags_.size()];
 }
 
-void NamePass::add_tag(const PlacedAvatar& person, const simd_float4x4& world_from_head,
-                       const ViewBounds& bounds) {
+void NamePass::add_tag(const PlacedAvatar& person, const Sight& sight) {
     if (person.name.empty()) {
         return;
     }
-    const auto eye = world_from_head.columns[3].xyz;
+    const auto eye = sight.world_from_head.columns[3].xyz;
     const auto& avatar = person.avatar;
     const auto bottom = avatar.position + simd_float3{0, kLowerEdgeMetres * avatar.scale, 0};
     const auto metres = simd_distance(bottom, eye);
@@ -78,7 +79,7 @@ void NamePass::add_tag(const PlacedAvatar& person, const simd_float4x4& world_fr
     const auto half_height = look.height_metres / 2;
     const auto centre = bottom + simd_float3{0, half_height, 0};
     const auto reach = half_height * kShape + metres * kMarginPerMetre;
-    if (!bounds.may_see(centre - reach, centre + reach)) {
+    if (!sight.bounds.may_see(centre - reach, centre + reach)) {
         // Keeps its picture, or every turn of the head would have it written again.
         static_cast<void>(shelf_.find(person.name));
         return;
@@ -92,12 +93,19 @@ void NamePass::add_tag(const PlacedAvatar& person, const simd_float4x4& world_fr
     // Upright, except for someone straight above or below.
     const auto across = simd_cross(simd_float3{0, 1, 0}, to_eye);
     const auto right =
-        simd_length(across) > 0.05F ? simd_normalize(across) : world_from_head.columns[0].xyz;
+        simd_length(across) > 0.05F ? simd_normalize(across) : sight.world_from_head.columns[0].xyz;
+    const auto up = simd_normalize(simd_cross(to_eye, right)) * half_height;
     const auto used = used_widths_[*picture];
+    const auto half_width = right * half_height * kShape * used;
+    const auto left = sight.cover.left_of(
+        {.centre = vec(centre), .right = vec(half_width), .up = vec(up)}, vec(eye));
+    if (left <= 0.0F) {
+        return;
+    }
     tags_.push_back({.centre = centre,
-                     .right = right * half_height * kShape * used,
-                     .up = simd_normalize(simd_cross(to_eye, right)) * half_height,
-                     .opacity = look.opacity,
+                     .right = half_width,
+                     .up = up,
+                     .opacity = look.opacity * left,
                      .picture = static_cast<unsigned int>(*picture),
                      .used_width = used});
 }

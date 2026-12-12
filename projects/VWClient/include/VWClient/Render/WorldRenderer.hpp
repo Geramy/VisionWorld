@@ -49,6 +49,8 @@ private:
     [[nodiscard]] VWSceneUniforms make_uniforms(cp_drawable_t drawable,
                                                 const simd_float4x4& world_from_head,
                                                 const WorldMoment& moment) const;
+    /// Names fade behind the map and the buttons.
+    void cover_plates(const simd_float4x4& world_from_room);
     [[nodiscard]] static MTLRenderPassDescriptor* make_pass(cp_drawable_t drawable);
     static void set_views(id<MTLRenderCommandEncoder> encoder, cp_drawable_t drawable);
 
@@ -63,6 +65,7 @@ private:
     SkyPass sky_;
     WaterPass water_;
     NamePass names_;
+    PlateCover plate_cover_;
     EdgeShadePass edge_shade_;
     PlayerHud hud_;
     MapPass map_;

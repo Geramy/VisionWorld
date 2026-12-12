@@ -20,6 +20,14 @@ simd_float4x4 world_from(const RoomPlacement& room) {
     return world_from_room;
 }
 
+RoundTarget moved(const RoundTarget& thing, const simd_float4x4& to) {
+    const auto move = [&](const wire::Vec3& from, float w) {
+        const auto there = simd_mul(to, simd_float4{from.x(), from.y(), from.z(), w});
+        return wire::Vec3{there.x, there.y, there.z};
+    };
+    return {move(thing.centre, 1), move(thing.right, 0), move(thing.up, 0)};
+}
+
 std::size_t view_count(cp_drawable_t drawable) {
     return std::min(cp_drawable_get_view_count(drawable), kMaxViews);
 }
@@ -94,7 +102,12 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
                     {.eye = eye, .bounds = bounds, .slot = uniforms_.slot(), .shown_at = shown_at(drawable)});
     sky_.encode(encoder);
     water_.encode(encoder);
-    names_.encode(encoder, avatars_.placed(), world_from_head, bounds, uniforms_.slot());
+    cover_plates(world_from_room);
+    names_.encode(encoder, avatars_.placed(),
+                  {.world_from_head = world_from_head,
+                   .bounds = bounds,
+                   .cover = plate_cover_,
+                   .slot = uniforms_.slot()});
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
                        moment.edges_darkened, moment.darkness);
     use_space(encoder, FlatSpaces::room(drawable, room_from_head));
@@ -112,6 +125,17 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     cp_drawable_encode_present(drawable, commands);
     meter.watch(commands, cp_drawable_get_frame_timing(drawable));
     [commands commit];
+}
+
+void WorldRenderer::cover_plates(const simd_float4x4& world_from_room) {
+    plate_cover_.clear();
+    const auto add = [&](const std::optional<RoundTarget>& thing) {
+        if (thing) {
+            plate_cover_.add(moved(*thing, world_from_room));
+        }
+    };
+    add(map_.target(hud_));
+    std::ranges::for_each(side_buttons_.places(), add);
 }
 
 VWSceneUniforms WorldRenderer::make_uniforms(cp_drawable_t drawable,
