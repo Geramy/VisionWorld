@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Debug/FrameCapture.hpp>
+#include <VWClient/Debug/FrameMeter.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Render/AvatarPass.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
@@ -20,7 +21,8 @@ class WorldRenderer {
 public:
     WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device);
 
-    void draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment);
+    void draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment,
+              FrameMeter& meter);
 
 private:
     [[nodiscard]] VWSceneUniforms make_uniforms(cp_drawable_t drawable,

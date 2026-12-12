@@ -60,6 +60,10 @@ stick walks and the right one turns. The simulator has no hands to pinch with, s
 window became active, whether the world opened, when it first drew and how connecting
 went. With `-EnterOnLaunch YES` the app keeps trying to enter until it works.
 
+`tools/headset/frame_times.py --device <id>` measures the installed app for about a
+minute and a half, with and without clouds and people, and prints the result. It needs
+`cmake --build --preset release` first. `--simulator <id>` works too.
+
 To see what the app draws, launch it with `-EnterOnLaunch YES -SaveFrames 3`. It
 saves the colour and depth of three frames for each eye in its Documents folder,
 and logs how much of the picture is empty. Fetch them with `xcrun devicectl device

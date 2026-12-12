@@ -67,21 +67,19 @@ void FrameLoop::run_frame() {
         return;
     }
 
+    meter_.start_work();
     cp_frame_start_update(frame);
     move_world(timing);
     cp_frame_end_update(frame);
+    meter_.stop_work();
 
     // Waiting here means the head position is read as late as possible.
     cp_time_wait_until(cp_frame_timing_get_optimal_input_time(timing));
 
-    cp_frame_start_submission(frame);
-    const auto drawables = cp_frame_query_drawables(frame);
-    const WorldMoment moment{walker_.room(), walker_.metres_per_second(), others_.poses(),
-                             CloudView::of(sky_, origin_)};
-    for (std::size_t i = 0; i < cp_drawable_array_get_count(drawables); ++i) {
-        renderer_.draw(cp_drawable_array_get_drawable(drawables, i), head_, moment);
-    }
-    cp_frame_end_submission(frame);
+    meter_.start_work();
+    draw(frame);
+    meter_.stop_work();
+    meter_.end_frame(timing, others_.poses().size());
     if (!has_drawn_) {
         has_drawn_ = true;
         StartupLog::write("Drew the first frame");
@@ -90,6 +88,23 @@ void FrameLoop::run_frame() {
     if (const auto& stance = head_.stance()) {
         connection_.player_stands(walker_.room().to_world(*stance));
     }
+}
+
+void FrameLoop::draw(cp_frame_t frame) {
+    WorldMoment moment{walker_.room(), walker_.metres_per_second(), others_.poses(),
+                       CloudView::of(sky_, origin_)};
+    if (!meter_.shows_people()) {
+        moment.others = {};
+    }
+    if (!meter_.shows_clouds()) {
+        moment.clouds.cover = 0.0F;
+    }
+    cp_frame_start_submission(frame);
+    const auto drawables = cp_frame_query_drawables(frame);
+    for (std::size_t i = 0; i < cp_drawable_array_get_count(drawables); ++i) {
+        renderer_.draw(cp_drawable_array_get_drawable(drawables, i), head_, moment, meter_);
+    }
+    cp_frame_end_submission(frame);
 }
 
 void FrameLoop::move_world(cp_frame_timing_t timing) {

@@ -9,6 +9,7 @@ add_library(VWClient STATIC
     src/Avatar/FigureMesh.cpp
     src/Avatar/FigureShape.cpp
     src/Debug/FrameCapture.mm
+    src/Debug/FrameMeter.mm
     src/Debug/FramePicture.mm
     src/Debug/ScriptedWalk.mm
     src/Debug/StartupLog.mm
@@ -41,6 +42,7 @@ set_target_properties(VWClient PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC 
 target_link_libraries(VWClient
     PUBLIC VW::ClientCore "-framework ARKit" "-framework CompositorServices" "-framework CoreGraphics"
            "-framework Foundation" "-framework GameController" "-framework ImageIO" "-framework Metal"
+           "-framework QuartzCore"
     PRIVATE VW::CompilerOptions)
 
 # Only Xcode can build, sign and install the app itself.

@@ -4,6 +4,9 @@
 
 namespace vw::client {
 
+static_assert(CloudWeather::kDriftPeriodMetres == static_cast<double>(VWCloudPeriodMetres) &&
+              CloudWeather::kChangePeriod == static_cast<double>(VWCloudChangePeriod));
+
 CloudWeather CloudView::weather_now() {
     const auto chosen = [NSUserDefaults.standardUserDefaults doubleForKey:@"CloudTime"];
     return CloudWeather::standard_at(chosen > 0.0 ? chosen : NSDate.date.timeIntervalSince1970);

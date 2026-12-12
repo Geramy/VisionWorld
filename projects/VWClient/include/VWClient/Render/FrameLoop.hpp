@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClient/Debug/FrameMeter.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Input/PlayerControls.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
@@ -26,6 +27,7 @@ public:
 private:
     void log_changes();
     void run_frame();
+    void draw(cp_frame_t frame);
     /// Moves everything on to the moment when the frame is seen.
     void move_world(cp_frame_timing_t timing);
     void move_player(float seconds);
@@ -37,6 +39,7 @@ private:
     bool has_found_head_ = false;
     HeadTracker head_;
     WorldRenderer renderer_;
+    FrameMeter meter_;
     PlayerControls controls_;
     PreviewGround ground_;
     Walker<PreviewGround> walker_{ground_};

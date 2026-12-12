@@ -4,6 +4,7 @@ add_library(VWClientCore
     src/Movement/RoomPlacement.cpp
     src/Movement/StickControls.cpp
     src/Net/ServerAddress.cpp
+    src/Timing/FrameTally.cpp
     src/Weather/SharedSky.cpp
     src/World/AvatarMotion.cpp
     src/World/OtherPlayers.cpp
@@ -23,6 +24,7 @@ if(VW_BUILD_TESTS)
         tests/Net/BackoffTest.cpp
         tests/Net/ServerAddressTest.cpp
         tests/Threads/LatestValueTest.cpp
+        tests/Timing/FrameTallyTest.cpp
         tests/Weather/SharedSkyTest.cpp
         tests/World/AvatarMotionTest.cpp
         tests/World/OtherPlayersTest.cpp

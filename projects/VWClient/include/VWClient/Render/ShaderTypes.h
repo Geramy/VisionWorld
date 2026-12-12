@@ -51,6 +51,12 @@ struct VWViewUniforms {
     simd_float3 eye_position;
 };
 
+/// After this the clouds repeat. The same as in CloudWeather.
+enum VWCloudPeriod {
+    VWCloudPeriodMetres = 65536,
+    VWCloudChangePeriod = 64,
+};
+
 /// The state of the clouds, made by CloudView.
 struct VWClouds {
     /// Added to a place in metres, for the low and the high layer, this gives the

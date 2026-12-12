@@ -10,8 +10,6 @@
 // The shared sky. What is at a place in the world depends only on that place and
 // on the weather, never on who looks.
 
-constant float kCloudPeriodMetres = 65536.0;
-constant uint kChangePeriod = 64;
 
 /// The low clouds are in heaps, the high ones in long thin streaks.
 constant float kLowCloudMetres = 1300.0;
@@ -24,14 +22,14 @@ constant uint2 kHighCells = uint2(14, 30);
 inline float cloud_at(float2 place, constant VWClouds& clouds, uint layer, uint2 cells, float clear, int detail) {
     const float2 pattern = place + clouds.pattern[layer];
     // Adding a whole period keeps every number above zero.
-    const float2 wrapped = pattern / kCloudPeriodMetres + 2.0;
+    const float2 wrapped = pattern / float(VWCloudPeriodMetres) + 2.0;
     float sum = 0.0;
     float strength = 0.5;
     for (int i = 0; i < detail; ++i) {
         const uint2 period = cells << uint(i);
         const uint pace = uint(i) + 1;
         sum += strength * repeating_noise(float3(wrapped * float2(period), clouds.change * float(pace)),
-                                          uint3(period, kChangePeriod * pace), clouds.seed + layer * 31 + uint(i));
+                                          uint3(period, uint(VWCloudChangePeriod) * pace), clouds.seed + layer * 31 + uint(i));
         strength *= 0.5;
     }
     // Detail left out counts as average, so clouds keep their size.
@@ -50,6 +48,9 @@ inline float low_cloud_at(float2 place, constant VWClouds& clouds, int detail) {
 
 /// How much of the sun reaches a place on the land, from 0 to 1.
 inline float sunlight_at(float3 world, float3 sun, constant VWClouds& clouds) {
+    if (clouds.cover <= 0.0) {
+        return 1.0;
+    }
     const float2 above = world.xz + sun.xz / sun.y * (kLowCloudMetres - world.y);
     return 1.0 - 0.75 * low_cloud_at(above, clouds, 3);
 }
@@ -57,7 +58,8 @@ inline float sunlight_at(float3 world, float3 sun, constant VWClouds& clouds) {
 /// The sky from a place in the world, in a direction.
 inline float3 cloudy_sky(float3 from, float3 direction, float3 sun, constant VWClouds& clouds) {
     float3 color = sky_color(direction, sun);
-    if (direction.y <= 0.03) {
+    const bool is_clear = clouds.cover <= 0.0;
+    if (direction.y <= 0.03 || is_clear) {
         return color;
     }
     const float facing = metal::saturate(metal::dot(direction, sun));

@@ -35,7 +35,8 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device)
       edge_shade_(pipelines_),
       capture_(device) {}
 
-void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment) {
+void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment,
+                         FrameMeter& meter) {
     id<MTLCommandBuffer> commands = [queue_ commandBuffer];
     uniforms_.begin_frame(commands);
 
@@ -57,6 +58,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     capture_.encode(commands, drawable);
 
     cp_drawable_encode_present(drawable, commands);
+    meter.watch(commands, cp_drawable_get_frame_timing(drawable));
     [commands commit];
 }
 

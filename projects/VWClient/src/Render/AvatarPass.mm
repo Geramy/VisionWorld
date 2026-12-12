@@ -58,12 +58,12 @@ void AvatarPass::place(std::span<const AvatarPose> poses, simd_float3 eye) {
     placed_.resize(std::min(placed_.size(), kMaxAvatars));
 }
 
-/// The server knows no land yet, so a player's height counts from the ground.
+/// The server's land is not drawn yet and has another shape, so everyone stands on the
+/// ground that is.
 VWAvatar AvatarPass::place_on_land(const AvatarPose& pose) {
     auto ground = PreviewTerrain::surface_at(pose.offset.x(), pose.offset.z());
     ground.position.y = std::max(ground.position.y,
-                                 PreviewTerrain::kSeaLevel - kMaxWaterDepthMetres * pose.scale) +
-                        pose.offset.y();
+                                 PreviewTerrain::kSeaLevel - kMaxWaterDepthMetres * pose.scale);
     return {.position = ground.position,
             .ground_normal = ground.normal,
             .yaw = pose.yaw,
