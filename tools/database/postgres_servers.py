@@ -14,6 +14,8 @@ from pathlib import Path
 OLDEST = 16
 IMAGE = "postgres:16"
 USER = "postgres"
+OWNER = "vision-world.check.owner"
+MACHINE = "vision-world.check.machine"
 
 
 def output_of(*command):
@@ -23,6 +25,16 @@ def output_of(*command):
     except (OSError, subprocess.TimeoutExpired):
         return None
     return done.stdout.strip() if done.returncode == 0 else None
+
+
+def is_alive(process):
+    try:
+        os.kill(process, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    return True
 
 
 class PostgresServer:
@@ -56,11 +68,24 @@ class ContainerServer(PostgresServer):
     def is_possible():
         return output_of("docker", "image", "inspect", IMAGE) is not None
 
+    @staticmethod
+    def remove_abandoned():
+        """Those of checks on this machine that were killed before they could clean up."""
+        listed = output_of("docker", "ps", "--all",
+                           "--filter", f"label={MACHINE}={socket.gethostname()}",
+                           "--format", f'{{{{.ID}}}} {{{{.Label "{OWNER}"}}}}') or ""
+        for container, owner in map(str.split, listed.splitlines()):
+            if not is_alive(int(owner)):
+                output_of("docker", "rm", "--force", "--volumes", container)
+
     def __enter__(self):
+        self.remove_abandoned()
         self.container = f"vw-database-check-{os.getpid()}"
         # The password goes through the environment, so that it is in no command line.
         subprocess.run(
-            ["docker", "run", "--detach", "--name", self.container, "--env", "POSTGRES_PASSWORD",
+            ["docker", "run", "--detach", "--name", self.container,
+             "--label", f"{OWNER}={os.getpid()}", "--label", f"{MACHINE}={socket.gethostname()}",
+             "--env", "POSTGRES_PASSWORD",
              "--publish", f"127.0.0.1:{self.port}:5432", IMAGE],
             env={**os.environ, "POSTGRES_PASSWORD": self.password},
             stdout=subprocess.DEVNULL, check=True)
