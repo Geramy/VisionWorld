@@ -24,8 +24,8 @@ struct Moment {
 constexpr std::array kScript{
     Moment{0, 0, 0, 0},         Moment{8, 0, 0, 0},         Moment{9.5F, 0, 0, -90},
     Moment{11, 1, 0, -90},      Moment{12, 1, 0.095F, -90}, Moment{18, 1, 0.095F, -90},
-    Moment{19, 1, 0.17F, -90},  Moment{24, 1, 0.17F, -90},  Moment{26, 1, 0.17F, -45},
-    Moment{30, 1, 0.17F, -135}, Moment{32, 1, 0.17F, -90},  Moment{48, 1, 0.17F, -90},
+    Moment{19, 1, 0.32F, -90},  Moment{24, 1, 0.32F, -90},  Moment{26, 1, 0.32F, -45},
+    Moment{30, 1, 0.32F, -135}, Moment{32, 1, 0.32F, -90},  Moment{48, 1, 0.32F, -90},
     Moment{49, 0, 0, -90},      Moment{50, 0, 0, -90},      Moment{53, 0, 0, 90},
 };
 

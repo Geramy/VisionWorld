@@ -12,6 +12,7 @@ WalkInput StickControls::read(const Sticks& sticks) {
         const auto share = std::min((push - kStill) / (1.0F - kStill), 1.0F);
         input.right = sticks.left_x / push * share;
         input.forward = sticks.left_y / push * share;
+        input.run = sticks.is_pressed ? share : 0.0F;
     }
     const auto aside = std::abs(sticks.right_x);
     if (is_ready_ && aside > kTurnAt) {

@@ -4,12 +4,6 @@
 
 using namespace metal;
 
-/// Cosines of the angle from where the head faces: clear within 22 degrees, and
-/// darkest from 48 degrees outwards.
-constant float kClear = 0.927;
-constant float kDarkest = 0.669;
-constant float kMostShade = 0.72;
-
 struct EdgeShadeFragment {
     float4 position [[position]];
     float2 clip;
@@ -31,6 +25,6 @@ fragment float4 edge_shade_fragment(EdgeShadeFragment in [[stage_in]],
     constant auto& view = scene.views[in.view];
     const float4 world = view.world_from_clip * float4(in.clip, 0.5, 1.0);
     const float3 direction = normalize(world.xyz / world.w - view.eye_position);
-    const float outwards = smoothstep(kClear, kDarkest, dot(direction, shade.forward));
-    return float4(0.0, 0.0, 0.0, outwards * kMostShade * shade.strength);
+    const float outwards = smoothstep(shade.clear, shade.darkest, dot(direction, shade.forward));
+    return float4(0.0, 0.0, 0.0, outwards * shade.strength);
 }

@@ -68,6 +68,10 @@ struct VWAvatar {
 struct VWEdgeShade {
     simd_float3 forward;
     float strength;
+    /// Cosines of the angles from there: clear within the first, and darkest beyond
+    /// the second.
+    float clear;
+    float darkest;
 };
 
 /// A flat picture in the world, from its centre to its edges.

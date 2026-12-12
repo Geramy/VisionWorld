@@ -37,6 +37,12 @@ TEST(PinchControlsTest, FurtherIsFasterUpToAFullPush) {
     EXPECT_FLOAT_EQ(controls.read({}, {}, kFrameSeconds).forward, 0);
 }
 
+TEST(PinchControlsTest, OnlyAClearlyLongerPushRuns) {
+    EXPECT_FLOAT_EQ(push(0, PinchControls::kFullPushMetres + 0.04F).run, 0.0F);
+    EXPECT_NEAR(push(0, PinchControls::kFullRunMetres).run, 1.0F, 1e-3F);
+    EXPECT_NEAR(push(180, 0.4F).run, 1.0F, 1e-3F);
+}
+
 TEST(PinchControlsTest, AlmostStraightIsStraight) {
     for (const auto degrees : {-19.0F, -8.0F, 0.0F, 12.0F, 19.0F}) {
         EXPECT_NEAR(push(degrees, 0.2F).right, 0.0F, 1e-4F) << degrees;
@@ -129,7 +135,7 @@ TEST_F(SteeringTest, TurningTheHeadTurnsTheWalkByAsMuch) {
     for (const auto degrees : {90.0F, 30.0F, -90.0F}) {
         move_to({0, 0, degrees * kDegree}, kHandPushed);
         EXPECT_NEAR(walking_direction(), degrees, 0.01F);
-        EXPECT_NEAR(walker_.metres_per_second(), Walker<FlatGround>::kRunMetresPerSecond, 0.01F);
+        EXPECT_NEAR(walker_.metres_per_second(), Pace{}.walk, 0.01F);
     }
 }
 

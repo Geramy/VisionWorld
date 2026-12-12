@@ -1,5 +1,6 @@
 #include <VWClient/Render/FrameLoop.hpp>
 
+#include <VWClient/Comfort/ComfortSettings.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClientCore/Jump/NeckHeight.hpp>
 
@@ -151,6 +152,7 @@ void FrameLoop::move_player(float seconds) {
         NSLog(@"The server moved the player back to %.1f, %.1f", place->x(), place->z());
         walker_.put_at(*in_room, place->x(), place->z());
     }
+    walker_.set_pace(ComfortSettings::pace());
     const auto input = controls_.read(*in_room, seconds);
     walker_.step(input, *in_room, seconds);
     motion_.write(shown_at_, seconds, *in_room, input, walker_.room());

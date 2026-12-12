@@ -31,6 +31,7 @@ Unevenness walk_with_shaky_hand(float push_metres, float head_degrees, unsigned 
     constexpr int kFrames = 1800;
     const FlatGround flat;
     Walker<FlatGround> walker{flat};
+    walker.set_pace(Pace::of(WalkingSpeed::Normal, true));
     PinchControls controls;
     std::mt19937 random{seed};
     std::normal_distribution<float> shake{0.0F, kShakeMetres};
@@ -61,7 +62,7 @@ Unevenness walk_with_shaky_hand(float push_metres, float head_degrees, unsigned 
 }
 
 TEST(EvenWalkTest, AShakyHandWithThirtyReportsASecondWalksEvenly) {
-    for (const auto push : {0.09F, 0.17F}) {
+    for (const auto push : {0.09F, 0.17F, 0.26F}) {
         for (const auto head_degrees : {0.0F, 30.0F, 90.0F}) {
             for (unsigned seed = 1; seed <= 30; ++seed) {
                 const auto walk = walk_with_shaky_hand(push, head_degrees, seed);

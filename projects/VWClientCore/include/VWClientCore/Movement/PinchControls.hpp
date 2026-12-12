@@ -15,6 +15,9 @@ public:
     /// A push shorter than this is none.
     static constexpr float kStillMetres = 0.03F;
     static constexpr float kFullPushMetres = 0.15F;
+    /// Far enough beyond a full push that nobody runs by accident.
+    static constexpr float kRunFromMetres = 0.21F;
+    static constexpr float kFullRunMetres = 0.30F;
     /// A hand that is held still moves about this much.
     static constexpr float kTrembleMetres = 0.004F;
     /// A push this close to straight ahead or back is meant to be straight.

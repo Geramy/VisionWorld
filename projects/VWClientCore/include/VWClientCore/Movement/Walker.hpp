@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Movement/Footing.hpp>
 #include <VWClientCore/Movement/IGround.hpp>
+#include <VWClientCore/Movement/Pace.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/Movement/WalkInput.hpp>
 
@@ -18,9 +19,8 @@ template <typename Ground>
     requires std::derived_from<Ground, IGround<Ground>>
 class Walker {
 public:
-    static constexpr float kRunMetresPerSecond = 5.0F;
-    static constexpr float kSpeedUpPerSecond = 5.0F;
-    static constexpr float kSlowDownPerSecond = 10.0F;
+    static constexpr float kSpeedUpPerSecond = 2.5F;
+    static constexpr float kSlowDownPerSecond = 5.0F;
     static constexpr float kTurn = std::numbers::pi_v<float> / 6.0F;
 
     /// `ground` must outlive the walker.
@@ -41,6 +41,10 @@ public:
         }
         follow_ground(in_room, seconds);
     }
+
+    void set_pace(const Pace& pace) { pace_ = pace; }
+    /// 1 is life size. Bigger people take longer steps.
+    void set_scale(float scale) { scale_ = scale; }
 
     /// For when the server says that the player is somewhere else.
     void put_at(const PlayerStance& in_room, float x, float z) {
@@ -71,8 +75,7 @@ private:
     }
 
     void change_speed(const WalkInput& input, float yaw, float seconds) {
-        // Squared, so half a push is a stroll and only a full one runs.
-        const auto speed = kRunMetresPerSecond * std::hypot(input.right, input.forward);
+        const auto speed = std::lerp(pace_.walk, pace_.run, input.run) * scale_;
         const auto c = std::cos(yaw);
         const auto s = std::sin(yaw);
         const Vector wanted{(input.right * c - input.forward * s) * speed,
@@ -81,12 +84,13 @@ private:
         const auto size = std::hypot(change.x, change.z);
         constexpr float kSmoothSeconds = 0.08F;
         constexpr float kNothing = 0.05F;
-        const bool has_stopped = speed == 0.0F && size < kNothing;
+        const auto wanted_speed = std::hypot(wanted.x, wanted.z);
+        const bool has_stopped = wanted_speed == 0.0F && size < kNothing;
         const auto smooth =
             has_stopped ? size : size * (1.0F - std::exp(-seconds / kSmoothSeconds));
-        const auto limit = seconds * (std::hypot(wanted.x, wanted.z) < metres_per_second()
-                                          ? kSlowDownPerSecond
-                                          : kSpeedUpPerSecond);
+        const auto limit = seconds * scale_ *
+                           (wanted_speed < metres_per_second() ? kSlowDownPerSecond
+                                                               : kSpeedUpPerSecond);
         const auto share = size > 0.0F ? std::min(smooth, limit) / size : 1.0F;
         velocity_ = {velocity_.x + change.x * share, velocity_.z + change.z * share};
     }
@@ -109,7 +113,7 @@ private:
 
     /// Bumps in the ground are felt gently.
     void follow_ground(const PlayerStance& in_room, float seconds) {
-        constexpr float kSmoothSeconds = 0.08F;
+        constexpr float kSmoothSeconds = 0.15F;
         const auto place = room_.to_world(in_room);
         const auto height = footing_.height_at(place.x, place.z);
         const auto share = is_on_ground_ ? 1.0F - std::exp(-seconds / kSmoothSeconds) : 1.0F;
@@ -120,6 +124,8 @@ private:
     const Ground& ground_;
     Footing<Ground> footing_;
     RoomPlacement room_;
+    Pace pace_;
+    float scale_ = 1.0F;
     Vector velocity_;
     float yaw_in_room_ = 0.0F;
     bool is_on_ground_ = false;

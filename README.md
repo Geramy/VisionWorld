@@ -81,12 +81,15 @@ commas between several to try them in order. Until there is a real server it is
 `Release`, also take `-ServerAddress 192.168.1.20` as a launch argument.
 
 In the world, pinch with the left hand and push it forward to walk where you look;
-further is faster. Pull back or push clearly sideways to walk backwards or sideways.
+further is faster, up to a normal walk. Pull back or push clearly sideways to walk
+backwards or sideways. `-WalkingSpeed slow` or `fast` changes the speed, and with
+`-Running YES` a much longer push runs; `-DarkEdges off` or `strong` changes how the
+edges of the view darken on the move.
 Pinch with the other hand and hold it still for half a second to open the menu, and
 again to close it. Its settings swap the hands, switch off the darker edges and hide
 the map. On a game
 controller the left stick walks and the right one turns. The simulator has no hands to
-pinch with, so `-ScriptedWalk YES` plays a walk from the hill to the beach.
+pinch with, so `-ScriptedWalk YES` plays a walk down the hill.
 
 A small round map hangs to the upper right. It shows 160 m of land around the player
 with the direction of their head up, and the people nearby. `-ShowMap NO` hides it.

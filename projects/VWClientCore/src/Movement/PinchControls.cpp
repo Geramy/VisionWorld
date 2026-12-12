@@ -59,8 +59,9 @@ WalkInput PinchControls::read(const std::optional<Pinch>& pinch, const PlayerSta
         return {};
     }
     const auto share = std::min((length - kStillMetres) / (kFullPushMetres - kStillMetres), 1.0F);
+    const auto run = std::clamp((length - kRunFromMetres) / (kFullRunMetres - kRunFromMetres), 0.0F, 1.0F);
     const auto angle = straightened(std::atan2(push_.right, push_.forward));
-    return {.right = std::sin(angle) * share, .forward = std::cos(angle) * share};
+    return {.right = std::sin(angle) * share, .forward = std::cos(angle) * share, .run = run};
 }
 
 void PinchControls::grab(const Pinch& pinch, const PlayerStance& head) {

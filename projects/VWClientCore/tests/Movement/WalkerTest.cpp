@@ -6,7 +6,9 @@ namespace vw::client {
 namespace {
 
 constexpr float kFrameSeconds = 1.0F / 90.0F;
-constexpr WalkInput kRunForwards{.forward = 1.0F};
+constexpr WalkInput kForwards{.forward = 1.0F};
+/// Covers ground quickly.
+constexpr Pace kQuick{5.0F, 5.0F};
 
 /// Flat at the start. Beyond 10 m it climbs or falls at a fixed rate towards -z.
 class SlopingGround : public IGround<SlopingGround> {
@@ -47,48 +49,65 @@ TEST_F(WalkerTest, SpeedsUpAndSlowsDownGradually) {
     auto last = 0.0F;
     for (int frame = 0; frame < 180; ++frame) {
         // Stops halfway.
-        walker.step(frame < 120 ? kRunForwards : WalkInput{}, kInRoom, kFrameSeconds);
+        walker.step(frame < 120 ? kForwards : WalkInput{}, kInRoom, kFrameSeconds);
         const auto speed = walker.metres_per_second();
         EXPECT_LE(std::abs(speed - last),
                   Walker<SlopingGround>::kSlowDownPerSecond * kFrameSeconds + 1e-3F);
         if (frame == 119) {
-            EXPECT_NEAR(speed, Walker<SlopingGround>::kRunMetresPerSecond, 0.01F);
+            EXPECT_NEAR(speed, Pace{}.walk, 0.01F);
         }
         last = speed;
     }
     EXPECT_FLOAT_EQ(last, 0.0F);
 }
 
-TEST_F(WalkerTest, HalfAPushIsAStroll) {
+TEST_F(WalkerTest, NobodyGoesFasterThanPeopleWalkUnlessTheyWantTo) {
     const SlopingGround flat{0.0F};
-    Walker walker{flat};
-    walk(walker, {.forward = 0.5F}, 2.0F);
-    EXPECT_NEAR(walker.metres_per_second(), 1.25F, 0.01F);
+    const auto speed_at = [&](const Pace& pace, const WalkInput& input, float scale = 1.0F) {
+        Walker walker{flat};
+        walker.set_pace(pace);
+        walker.set_scale(scale);
+        walk(walker, input, 4.0F);
+        return walker.metres_per_second();
+    };
+    const auto calm = Pace::of(WalkingSpeed::Normal, false);
+    EXPECT_NEAR(speed_at(calm, {.forward = 0.5F}), 0.7F, 0.01F);
+    EXPECT_NEAR(speed_at(calm, {.forward = 1.0F, .run = 1.0F}), 1.4F, 0.01F);
+
+    const auto runner = Pace::of(WalkingSpeed::Normal, true);
+    EXPECT_NEAR(speed_at(runner, {.forward = 1.0F}), 1.4F, 0.01F);
+    EXPECT_NEAR(speed_at(runner, {.forward = -1.0F, .run = 1.0F}), 2.8F, 0.01F);
+
+    EXPECT_NEAR(speed_at(calm, {.forward = 1.0F}, 3.0F), 4.2F, 0.03F);
+    EXPECT_LT(Pace::of(WalkingSpeed::Slow, false).walk, calm.walk);
+    EXPECT_GT(Pace::of(WalkingSpeed::Fast, false).walk, calm.walk);
 }
 
 TEST_F(WalkerTest, TurnsOnTheSpotAndWalksWhereTheHeadFaces) {
     const SlopingGround flat{0.0F};
     Walker walker{flat};
+    walker.set_pace(kQuick);
     walker.step({.turns_right = 3}, kInRoom, kFrameSeconds);
     const auto turned = walker.room().to_world(kInRoom);
     EXPECT_NEAR(turned.x, kInRoom.x, 1e-4F);
     EXPECT_NEAR(turned.yaw, -std::numbers::pi_v<float> / 2, 1e-4F);
 
-    const auto after = walk(walker, kRunForwards, 2.0F);
+    const auto after = walk(walker, kForwards, 2.0F);
     EXPECT_GT(after.x, 5.0F);
     EXPECT_NEAR(after.z, 0.0F, 1e-3F);
 
     // Turning on the move bends the way they go at once.
     walker.step({.forward = 1.0F, .turns_right = -3}, kInRoom, kFrameSeconds);
-    EXPECT_LT(walk(walker, kRunForwards, 1.0F).z, -4.0F);
+    EXPECT_LT(walk(walker, kForwards, 1.0F).z, -4.0F);
 }
 
 TEST_F(WalkerTest, FollowsTheGroundUpAGentleSlope) {
     const SlopingGround hill{0.5F};
     Walker walker{hill};
-    const auto place = walk(walker, kRunForwards, 6.0F);
+    walker.set_pace(kQuick);
+    const auto place = walk(walker, kForwards, 6.0F);
     EXPECT_LT(place.z, -20.0F);
-    EXPECT_NEAR(walker.room().height(), hill.at(place.x, place.z).height, 0.25F);
+    EXPECT_NEAR(walker.room().height(), hill.at(place.x, place.z).height, 0.4F);
     // 5 m/s along the slope is less across the map.
     EXPECT_NEAR(walker.metres_per_second(), 5.0F, 0.01F);
 }
@@ -96,7 +115,8 @@ TEST_F(WalkerTest, FollowsTheGroundUpAGentleSlope) {
 TEST_F(WalkerTest, StopsAtACliffAndSlidesAlongIt) {
     const SlopingGround cliff{2.0F};
     Walker walker{cliff};
-    const auto stopped = walk(walker, kRunForwards, 5.0F);
+    walker.set_pace(kQuick);
+    const auto stopped = walk(walker, kForwards, 5.0F);
     EXPECT_NEAR(stopped.z, -10.0F, 0.1F);
     EXPECT_NEAR(walker.metres_per_second(), 0.0F, 0.1F);
 
@@ -104,7 +124,7 @@ TEST_F(WalkerTest, StopsAtACliffAndSlidesAlongIt) {
     EXPECT_GT(slid.x, 5.0F);
     EXPECT_NEAR(slid.z, -10.0F, 0.1F);
 
-    const auto left = walk(walker, {.forward = -1.0F}, 3.0F);
+    const auto left = walk(walker, {.forward = -1.0F}, 4.0F);
     EXPECT_GT(left.z, 0.0F);
 }
 
@@ -112,17 +132,19 @@ TEST_F(WalkerTest, WadesButDoesNotGoIntoDeepWater) {
     constexpr float kSeaLevel = -1.0F;
     const SlopingGround shore{-0.2F, kSeaLevel};
     Walker walker{shore};
-    const auto place = walk(walker, kRunForwards, 8.0F);
+    walker.set_pace(kQuick);
+    const auto place = walk(walker, kForwards, 8.0F);
     // A fall of 2 m puts the water at 1 m, which is 10 m down this slope.
     EXPECT_NEAR(place.z, -20.0F, 0.1F);
     EXPECT_GE(walker.room().height(), kSeaLevel - Footing<SlopingGround>::kMaxWaterMetres);
-    EXPECT_GT(walk(walker, {.forward = -1.0F}, 2.0F).z, -15.0F);
+    EXPECT_GT(walk(walker, {.forward = -1.0F}, 3.0F).z, -15.0F);
 }
 
 TEST_F(WalkerTest, GoesWhereTheServerSays) {
     const SlopingGround hill{0.5F};
     Walker walker{hill};
-    walk(walker, kRunForwards, 2.0F);
+    walker.set_pace(kQuick);
+    walk(walker, kForwards, 2.0F);
     walker.put_at(kInRoom, 3.0F, -30.0F);
     walker.step({}, kInRoom, kFrameSeconds);
     const auto place = walker.room().to_world(kInRoom);

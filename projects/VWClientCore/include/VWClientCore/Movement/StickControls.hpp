@@ -9,9 +9,11 @@ struct Sticks {
     float left_x = 0.0F;
     float left_y = 0.0F;
     float right_x = 0.0F;
+    /// Whether the left stick is pressed down.
+    bool is_pressed = false;
 };
 
-/// The left stick walks. Each push of the right stick to a side is one turn.
+/// The left stick walks, and runs while it is pressed down. Each push of the right stick to a side is one turn.
 class StickControls {
 public:
     static constexpr float kStill = 0.15F;

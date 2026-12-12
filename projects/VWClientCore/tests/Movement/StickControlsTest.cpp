@@ -10,6 +10,8 @@ TEST(StickControlsTest, TheLeftStickWalks) {
     EXPECT_FLOAT_EQ(controls.read({.left_x = 0.1F}).right, 0.0F);
     EXPECT_FLOAT_EQ(controls.read({.left_y = 1.0F}).forward, 1.0F);
     EXPECT_FLOAT_EQ(controls.read({.left_x = -1.0F}).right, -1.0F);
+    EXPECT_FLOAT_EQ(controls.read({.left_y = 1.0F}).run, 0.0F);
+    EXPECT_FLOAT_EQ(controls.read({.left_y = 1.0F, .is_pressed = true}).run, 1.0F);
 }
 
 TEST(StickControlsTest, EachPushOfTheRightStickTurnsOnce) {

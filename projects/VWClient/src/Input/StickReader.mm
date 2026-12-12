@@ -11,7 +11,8 @@ Sticks StickReader::read() {
     }
     return {.left_x = pad.leftThumbstick.xAxis.value,
             .left_y = pad.leftThumbstick.yAxis.value,
-            .right_x = pad.rightThumbstick.xAxis.value};
+            .right_x = pad.rightThumbstick.xAxis.value,
+            .is_pressed = static_cast<bool>(pad.leftThumbstickButton.isPressed)};
 }
 
 }  // namespace vw::client
