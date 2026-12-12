@@ -31,6 +31,7 @@ readonly USER_NAME=vision-world
 readonly PROGRAM=/usr/local/bin/vw_server_nexus
 readonly OPTIONS=/etc/vision-world/options
 readonly UNIT=/etc/systemd/system/vision-world.service
+readonly BUFFERS=/etc/sysctl.d/60-vision-world.conf
 readonly DESK_PORT=8443
 readonly TUNNEL_PORT=51820
 
@@ -102,6 +103,11 @@ SystemCallFilter=@system-service
 [Install]
 WantedBy=multi-user.target
 UNIT
+
+# Ubuntu cuts what a socket may ask for to 208 KiB. The tunnel asks for 1 MiB, so that
+# a burst from many players is not lost.
+printf '%s\n' "net.core.rmem_max = 4194304" "net.core.wmem_max = 4194304" > "$BUFFERS"
+sysctl --quiet --load="$BUFFERS"
 
 ufw allow OpenSSH
 # One address cannot open more than 6 connections in 30 s. An app needs one, once.
