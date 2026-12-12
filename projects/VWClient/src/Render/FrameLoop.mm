@@ -95,7 +95,7 @@ void FrameLoop::run_frame() {
 
 bool FrameLoop::draw(cp_frame_t frame) {
     WorldMoment moment{walker_.room(), walker_.metres_per_second(), others_.poses(),
-                       CloudView::of(sky_, origin_)};
+                       CloudView::of(sky_, origin_), origin_};
     if (!meter_.shows_people()) {
         moment.others = {};
     }

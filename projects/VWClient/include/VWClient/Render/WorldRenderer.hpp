@@ -5,6 +5,7 @@
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Render/AvatarPass.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
+#include <VWClient/Render/GroundTextures.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/SceneUniformRing.hpp>
 #include <VWClient/Render/SkyPass.hpp>
@@ -27,13 +28,14 @@ public:
 private:
     [[nodiscard]] VWSceneUniforms make_uniforms(cp_drawable_t drawable,
                                                 const simd_float4x4& world_from_head,
-                                                const VWClouds& clouds) const;
+                                                const WorldMoment& moment) const;
     [[nodiscard]] static MTLRenderPassDescriptor* make_pass(cp_drawable_t drawable);
     static void set_views(id<MTLRenderCommandEncoder> encoder, cp_drawable_t drawable);
 
     id<MTLCommandQueue> queue_;
     PipelineFactory pipelines_;
     SceneUniformRing uniforms_;
+    GroundTextures ground_textures_;
     TerrainPass terrain_;
     AvatarPass avatars_;
     SkyPass sky_;

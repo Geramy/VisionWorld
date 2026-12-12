@@ -3,6 +3,7 @@
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
 
 #include <span>
 
@@ -16,6 +17,8 @@ struct WorldMoment {
     float metres_per_second;
     std::span<const AvatarPose> others;
     VWClouds clouds;
+    /// Where the point is that all places are measured from.
+    wire::WorldPosition origin;
 };
 
 }  // namespace vw::client

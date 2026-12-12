@@ -28,6 +28,7 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device)
     : queue_([device newCommandQueue]),
       pipelines_(layer, device),
       uniforms_(device),
+      ground_textures_(device),
       terrain_(pipelines_, device, PreviewTerrain{}),
       avatars_(pipelines_, device),
       sky_(pipelines_),
@@ -42,12 +43,13 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
 
     cp_drawable_set_depth_range(drawable, kDepthRange);
     const auto world_from_head = simd_mul(world_from(moment.room), head.place(drawable));
-    uniforms_.write(make_uniforms(drawable, world_from_head, moment.clouds));
+    uniforms_.write(make_uniforms(drawable, world_from_head, moment));
 
     id<MTLRenderCommandEncoder> encoder =
         [commands renderCommandEncoderWithDescriptor:make_pass(drawable)];
     set_views(encoder, drawable);
     uniforms_.bind(encoder);
+    ground_textures_.bind(encoder);
     terrain_.encode(encoder);
     avatars_.encode(encoder, moment.others, world_from_head.columns[3].xyz, uniforms_.slot());
     sky_.encode(encoder);
@@ -64,14 +66,15 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
 
 VWSceneUniforms WorldRenderer::make_uniforms(cp_drawable_t drawable,
                                              const simd_float4x4& world_from_head,
-                                             const VWClouds& clouds) const {
+                                             const WorldMoment& moment) const {
     const std::chrono::duration<float> running = std::chrono::steady_clock::now() - started_at_;
 
     VWSceneUniforms uniforms{};
     uniforms.sun_direction = simd_normalize(simd_float3{0.45F, 0.55F, -0.35F});
     uniforms.sea_level = PreviewTerrain::kSeaLevel;
     uniforms.time_seconds = running.count();
-    uniforms.clouds = clouds;
+    uniforms.clouds = moment.clouds;
+    uniforms.ground_offset = {moment.origin.local().x(), moment.origin.local().z()};
 
     for (std::size_t i = 0; i < view_count(drawable); ++i) {
         const auto world_from_eye =

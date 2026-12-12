@@ -11,6 +11,25 @@ enum VWBufferIndex {
     VWBufferIndexEdgeShade = 3,
 };
 
+enum VWTextureIndex {
+    VWTextureIndexGroundColor = 0,
+    VWTextureIndexGroundSlope = 1,
+};
+
+/// The layers of the ground's textures, in the order of tools/ground/make_textures.py.
+enum VWGround {
+    VWGroundGrass = 0,
+    /// Any soft ground from further away.
+    VWGroundWide = 1,
+    VWGroundSoil = 2,
+    VWGroundRock = 3,
+    VWGroundSand = 4,
+    VWGroundSnow = 5,
+};
+
+/// After this the pattern of the ground repeats. It is the size of a sector.
+enum VWGroundPeriod { VWGroundPeriodMetres = 1024 };
+
 struct VWTerrainVertex {
     simd_float3 position;
     simd_float3 normal;
@@ -74,4 +93,6 @@ struct VWSceneUniforms {
     float sea_level;
     float time_seconds;
     struct VWClouds clouds;
+    /// Added to a place in metres, this gives the place in the pattern of the ground.
+    simd_float2 ground_offset;
 };

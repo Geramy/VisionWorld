@@ -22,6 +22,7 @@ add_library(VWClient STATIC
     src/Render/AvatarPass.mm
     src/Render/EdgeShadePass.mm
     src/Render/FrameLoop.mm
+    src/Render/GroundTextures.mm
     src/Render/PipelineFactory.mm
     src/Render/SceneUniformRing.mm
     src/Render/SkyPass.mm
@@ -41,7 +42,7 @@ set_target_properties(VWClient PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC 
 target_link_libraries(VWClient
     PUBLIC VW::ClientCore "-framework ARKit" "-framework CompositorServices" "-framework CoreGraphics"
            "-framework Foundation" "-framework GameController" "-framework ImageIO" "-framework Metal"
-           "-framework QuartzCore"
+           "-framework MetalKit" "-framework QuartzCore"
     PRIVATE VW::CompilerOptions)
 
 if(VW_NEXUS_SDK_DIR)
