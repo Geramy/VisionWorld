@@ -93,6 +93,14 @@ bool is_inside(const PersonFile::Range& range, std::size_t count) {
 
 }  // namespace
 
+std::optional<std::uint32_t> PersonFile::version_of(std::span<const std::byte> bytes) {
+    Reader reader{bytes};
+    const auto mark = reader.take<std::array<char, kMark.size()>>();
+    const auto version = reader.take<std::uint32_t>();
+    const bool is_one = reader.is_good() && std::ranges::equal(mark, kMark);
+    return is_one ? std::optional{version} : std::nullopt;
+}
+
 std::optional<PersonFile> PersonFile::read(std::span<const std::byte> bytes) {
     Reader reader{bytes};
     const auto mark = reader.take<std::array<char, kMark.size()>>();

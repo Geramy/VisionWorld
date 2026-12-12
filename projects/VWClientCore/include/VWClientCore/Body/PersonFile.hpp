@@ -23,6 +23,8 @@ public:
 
     /// Empty when the file is damaged or of another version.
     static std::optional<PersonFile> read(std::span<const std::byte> bytes);
+    /// Empty when it is no such file at all.
+    static std::optional<std::uint32_t> version_of(std::span<const std::byte> bytes);
 
     /// The layout of VWPersonPoint in PeopleShaderTypes.h.
     struct Point {

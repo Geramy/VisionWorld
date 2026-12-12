@@ -28,6 +28,14 @@ TEST(PersonFileTest, RefusesFilesThatWereCutShortOrAreTooLong) {
     EXPECT_FALSE(PersonFile::read(bytes));
 }
 
+TEST(PersonFileTest, TellsTheVersionOfFilesItCannotRead) {
+    PersonBytes person;
+    person.version = PersonFile::kVersion + 1;
+    EXPECT_EQ(PersonFile::version_of(person.bytes()), PersonFile::kVersion + 1);
+    EXPECT_EQ(PersonFile::version_of(std::array<std::byte, 40>{}), std::nullopt);
+    EXPECT_EQ(PersonFile::version_of({}), std::nullopt);
+}
+
 struct Damage {
     const char* name;
     std::function<void(PersonBytes&)> apply;

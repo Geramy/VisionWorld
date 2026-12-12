@@ -17,6 +17,11 @@ NSArray<NSURL*>* person_files(NSURL* folder) {
     return [all filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"pathExtension == 'vwperson'"]];
 }
 
+std::string wrong_format(std::uint32_t version) {
+    return ". People files have format " + std::to_string(version) + ", this app needs " +
+           std::to_string(PersonFile::kVersion);
+}
+
 std::span<const std::byte> bytes_of(NSData* data) {
     return {static_cast<const std::byte*>(data.bytes), data.length};
 }
@@ -56,7 +61,9 @@ void PeopleShelf::load(Shared& shared, id<MTLDevice> device, NSURL* folder) {
                 continue;
             }
         }
-        StartupLog::write(std::string{"This person cannot be drawn: "} + url.lastPathComponent.UTF8String);
+        const auto version = PersonFile::version_of(bytes_of(data)).value_or(PersonFile::kVersion);
+        StartupLog::write(std::string{"This person cannot be drawn: "} + url.lastPathComponent.UTF8String +
+                          (version == PersonFile::kVersion ? "" : wrong_format(version)));
     }
     StartupLog::write(shared.models.empty()
                           ? "No people in this app, so the others are simple figures. See VW_PEOPLE_DIR"
