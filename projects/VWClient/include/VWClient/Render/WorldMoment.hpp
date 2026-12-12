@@ -15,8 +15,8 @@ namespace vw::client {
 struct WorldMoment {
     /// Where the player's real room stands.
     RoomPlacement room;
-    /// How fast the room moves, which the player's body does not feel.
-    float metres_per_second;
+    /// See EdgeFade.
+    float edges_darkened;
     std::span<const AvatarPose> others;
     const WorldGround& ground;
     VWClouds clouds;

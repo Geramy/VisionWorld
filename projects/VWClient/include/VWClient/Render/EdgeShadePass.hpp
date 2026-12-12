@@ -12,9 +12,9 @@ class EdgeShadePass {
 public:
     explicit EdgeShadePass(const PipelineFactory& factory);
 
-    /// `forward` is where the head faces. Does nothing at a standstill.
+    /// `forward` is where the head faces; see EdgeFade for `darkened`.
     void encode(id<MTLRenderCommandEncoder> encoder, simd_float3 forward,
-                float metres_per_second) const;
+                float darkened) const;
 
 private:
     id<MTLRenderPipelineState> pipeline_;

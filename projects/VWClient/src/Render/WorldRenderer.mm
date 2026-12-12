@@ -80,7 +80,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     sky_.encode(encoder);
     water_.encode(encoder);
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
-                       moment.metres_per_second);
+                       moment.edges_darkened);
     map_.encode(encoder);
     sign_.encode(encoder, world_from_head);
     hold_ring_.encode(encoder, moment.hold, room_from_head, world_from_room);

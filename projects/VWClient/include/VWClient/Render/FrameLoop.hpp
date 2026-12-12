@@ -15,6 +15,7 @@
 #include <VWClient/Render/WorldRenderer.hpp>
 #include <VWClient/Weather/CloudView.hpp>
 #include <VWClientCore/Movement/Walker.hpp>
+#include <VWClientCore/View/EdgeFade.hpp>
 #include <VWClientCore/View/EyeLevel.hpp>
 #include <VWClientCore/World/AvatarMotion.hpp>
 
@@ -63,6 +64,7 @@ private:
     MotionLog motion_;
     WorldGround ground_;
     Walker<WorldGround> walker_{ground_};
+    EdgeFade edges_;
     WorldConnection& connection_;
     LandLoader land_;
     AvatarMotion others_;
