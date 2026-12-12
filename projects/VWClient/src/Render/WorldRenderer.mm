@@ -100,6 +100,8 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     }
     avatars_.encode(encoder, moment.others, moment.ground,
                     {.eye = eye, .bounds = bounds, .slot = uniforms_.slot(), .shown_at = shown_at(drawable)});
+    // The pictures of people took their places.
+    clouds_.bind(encoder);
     sky_.encode(encoder);
     water_.encode(encoder);
     cover_plates(world_from_room);

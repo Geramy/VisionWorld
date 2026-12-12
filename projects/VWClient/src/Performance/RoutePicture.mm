@@ -87,6 +87,8 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
                          .bounds = ViewBounds{{uniforms.views, kEyes}},
                          .slot = 0,
                          .shown_at = 0.0});
+        // The pictures of people took their places.
+        clouds_.bind(encoder);
     }
     if (parts.has(FramePart::Sky)) {
         sky_.encode(encoder);
