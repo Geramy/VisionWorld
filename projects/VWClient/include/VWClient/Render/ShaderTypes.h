@@ -12,6 +12,7 @@ enum VWBufferIndex {
     VWBufferIndexLand = 5,
     VWBufferIndexSign = 8,
     VWBufferIndexHoldRing = 9,
+    VWBufferIndexRoundButton = 10,
 };
 
 enum VWTextureIndex {
@@ -101,6 +102,16 @@ struct VWHoldRing {
     simd_float3 right;
     simd_float3 up;
     float progress;
+};
+
+/// A round button that hangs in the world.
+struct VWRoundButton {
+    simd_float3 centre;
+    /// From the centre to the rim.
+    simd_float3 right;
+    simd_float3 up;
+    /// From 0 to 1, while a pinch is on it.
+    float pressed;
 };
 
 struct VWViewUniforms {

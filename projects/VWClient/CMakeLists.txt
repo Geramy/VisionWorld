@@ -13,11 +13,13 @@ add_library(VWClient STATIC
     src/Debug/FrameMeter.mm
     src/Debug/FramePicture.mm
     src/Debug/MotionLog.mm
+    src/Debug/ScriptedButton.mm
     src/Debug/ScriptedHold.mm
     src/Debug/ScriptedMap.mm
     src/Debug/ScriptedWalk.mm
     src/Debug/SmoothnessLog.mm
     src/Debug/StartupLog.mm
+    src/Hud/RoundButtonPass.mm
     src/Input/HandReader.mm
     src/Input/HandTracker.mm
     src/Input/HeadTracker.mm
@@ -26,6 +28,8 @@ add_library(VWClient STATIC
     src/Land/LandLoader.mm
     src/Land/WorldGround.mm
     src/Menu/HoldGesture.mm
+    src/Menu/MenuButton.mm
+    src/Menu/MenuButtonPass.mm
     src/Menu/MenuTrail.mm
     src/Menu/WindowKeeping.mm
     src/Map/MapDesk.mm

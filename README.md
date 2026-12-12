@@ -86,12 +86,15 @@ backwards or sideways. `-WalkingSpeed slow` or `fast` changes the speed, and wit
 `-Running YES` a much longer push runs; `-DarkEdges off` or `strong` changes how the
 edges of the view darken on the move. To jump, hop, or swing both hands up quickly
 while neither pinches; the second needs the permission to track hands, which the
-headset asks for. Pinch with the other hand and hold it still for half a second to open
-the menu, and again to close it. Its settings swap the hands, switch off the darker
-edges and hide the map. On a game controller the left stick walks and the right one
-turns. The simulator has no hands to pinch with, so `-ScriptedWalk YES` plays a walk
-down the hill. With `-LogMotion YES` the app writes to `motion.csv` in its Documents
-folder, for each frame, where hand and head were and how far the player moved.
+headset asks for.
+
+Look at the round button with three lines, below the map, and pinch to open the menu,
+and again to close it. Holding a pinch of the other hand still for half a second does
+the same. The settings swap the hands, switch off the darker edges and hide the map. On
+a game controller the left stick walks and the right one turns. The simulator has no
+hands to pinch with, so `-ScriptedWalk YES` plays a walk down the hill. With
+`-LogMotion YES` the app writes to `motion.csv` in its Documents folder, for each frame,
+where hand and head were and how far the player moved.
 
 A small round map stays in the upper right of the view. It shows 160 m of land around
 the player with the direction of their head up, and the people nearby. `-ShowMap NO` hides it.
@@ -107,8 +110,9 @@ The entrance window closes in the world and comes back afterwards. `-DrillVisits
 -DrillSeconds 3` enters and leaves ten times by itself, and with `-DrillEnding system`
 the system closes the world each time. `startup.log` then ends with "Drill: done".
 `-DrillMenu settings` also opens the menu at that page each time; `home` is the first
-page. `-ScriptedHold 6` pinches and holds every six seconds, and in between makes two
-holds that must not open the menu.
+page. `-ScriptedButton 6` pinches the menu's button every six seconds, and in between
+pulls away from it, which must do nothing. `-ScriptedHold 6` does the same with a pinch
+that is held, and makes two holds that must not open the menu.
 
 A new page for the menu is one file in `projects/VWClient/src/Pages` and one line in
 `MenuPages.swift`.

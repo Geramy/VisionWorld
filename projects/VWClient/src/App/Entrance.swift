@@ -34,7 +34,7 @@ final class Entrance {
     init() {
         sign = TroubleSign(engine: engine)
         controller = ControllerMenuButton { [weak self] in self?.toggleMenu() }
-        engine.onHold { [weak self] in
+        engine.onMenuAsked { [weak self] in
             Task { @MainActor in self?.toggleMenu() }
         }
         Task {

@@ -33,7 +33,9 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
       eye_level_(eye_level),
       menu_(menu),
       hold_(hands, menu),
+      menu_button_(hands, menu),
       scripted_hold_(hands),
+      scripted_button_(hands),
       script_(hands, head_),
       motion_(hands),
       connection_(connection),
@@ -114,7 +116,8 @@ bool FrameLoop::draw(cp_frame_t frame) {
     auto room = walker_.room();
     room.set_height(walker_.view_height() + eye_level_.lift());
     WorldMoment moment{room, edges_.amount(), others_.poses(), ground_,
-                       CloudView::of(sky_, origin_), origin_, hold_.ring()};
+                       CloudView::of(sky_, origin_), origin_, hold_.ring(),
+                       menu_button_.pressed()};
     if (!meter_.shows_people()) {
         moment.others = {};
     }
@@ -142,7 +145,9 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     shown_at_ = shown_at;
     script_.advance(seconds);
     scripted_hold_.advance(seconds);
+    scripted_button_.advance(seconds, renderer_.menu_button());
     maps_.update(renderer_.small_map(), seconds);
+    menu_button_.update(renderer_.menu_button(), renderer_.small_map(), seconds);
     hold_.advance(seconds);
     controls_.set_paused(menu_.is_open);
     change_land();

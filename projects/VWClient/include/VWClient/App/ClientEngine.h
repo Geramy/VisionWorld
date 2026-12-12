@@ -41,9 +41,9 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 @property(readonly) BOOL isConnected;
 @property(readonly) NSInteger othersNearby;
 
-/// Calls `action`, on any thread, when the player pinched with the hand that does not
-/// walk and held it. Set it before the world opens.
-- (void)onHold:(void (^)(void))action NS_SWIFT_NAME(onHold(_:));
+/// Calls `action`, on any thread, when the player asks to open or close the menu, with its
+/// button or by holding a pinch. Set it before the world opens.
+- (void)onMenuAsked:(void (^)(void))action NS_SWIFT_NAME(onMenuAsked(_:));
 
 /// While the menu is open the player does not walk.
 @property BOOL isMenuOpen;

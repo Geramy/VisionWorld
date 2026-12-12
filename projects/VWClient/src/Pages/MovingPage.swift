@@ -26,9 +26,12 @@ private struct MovingPage: View {
             }
             Section("Open and close this menu") {
                 row(
+                    "Look at the round button with three lines, next to the map, and pinch.",
+                    symbol: "line.3.horizontal.circle")
+                row(
                     walksWithRightHand
-                        ? "Pinch with your left hand and hold it still until the ring is full."
-                        : "Pinch with your right hand and hold it still until the ring is full.",
+                        ? "Or pinch anywhere with your left hand and hold it still until the ring is full."
+                        : "Or pinch anywhere with your right hand and hold it still until the ring is full.",
                     symbol: "circle.dashed")
             }
             Section("Game controller") {

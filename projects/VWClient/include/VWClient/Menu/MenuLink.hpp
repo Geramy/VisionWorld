@@ -10,9 +10,9 @@ namespace vw::client {
 struct MenuLink {
     /// While the menu is open the player does not walk.
     std::atomic<bool> is_open{false};
-    /// The player pinched and held. Called on the drawing thread. Set it before the
-    /// world opens.
-    std::function<void()> on_hold;
+    /// The player asked to open or close the menu. Called on the drawing thread. Set it
+    /// before the world opens.
+    std::function<void()> on_asked = [] {};
 };
 
 }  // namespace vw::client

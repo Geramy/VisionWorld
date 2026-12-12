@@ -2,6 +2,7 @@
 
 #include <VWClient/Debug/FrameMeter.hpp>
 #include <VWClient/Debug/MotionLog.hpp>
+#include <VWClient/Debug/ScriptedButton.hpp>
 #include <VWClient/Debug/ScriptedHold.hpp>
 #include <VWClient/Debug/ScriptedWalk.hpp>
 #include <VWClient/Debug/SmoothnessLog.hpp>
@@ -11,6 +12,7 @@
 #include <VWClient/Land/WorldGround.hpp>
 #include <VWClient/Map/MapDesk.hpp>
 #include <VWClient/Menu/HoldGesture.hpp>
+#include <VWClient/Menu/MenuButton.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Render/WorldRenderer.hpp>
 #include <VWClient/Weather/CloudView.hpp>
@@ -59,7 +61,9 @@ private:
     EyeLevel& eye_level_;
     const MenuLink& menu_;
     HoldGesture hold_;
+    MenuButton menu_button_;
     ScriptedHold scripted_hold_;
+    ScriptedButton scripted_button_;
     ScriptedWalk script_;
     MotionLog motion_;
     WorldGround ground_;

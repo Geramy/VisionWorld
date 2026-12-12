@@ -43,6 +43,7 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
       map_(pipelines_, device),
       sign_(pipelines_, device, sign),
       hold_ring_(pipelines_),
+      menu_button_(pipelines_),
       capture_(device) {}
 
 void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment,
@@ -82,6 +83,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
                        moment.edges_darkened);
     map_.encode(encoder);
+    menu_button_.encode(encoder, room_from_head, world_from_room, moment.menu_button_pressed);
     sign_.encode(encoder, world_from_head);
     hold_ring_.encode(encoder, moment.hold, room_from_head, world_from_room);
     [encoder endEncoding];

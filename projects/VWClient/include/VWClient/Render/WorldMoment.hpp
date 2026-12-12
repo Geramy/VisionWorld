@@ -23,6 +23,8 @@ struct WorldMoment {
     /// Where the point is that all places are measured from.
     wire::WorldPosition origin;
     HoldRing hold{};
+    /// From 0 to 1, while a pinch is on the menu's button.
+    float menu_button_pressed = 0.0F;
 };
 
 }  // namespace vw::client

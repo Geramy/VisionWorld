@@ -4,7 +4,7 @@ set(VW_BUNDLE_ID "com.visionworld.client" CACHE STRING "Bundle identifier of the
 set(VW_APPLE_TEAM "" CACHE STRING "Apple developer team that signs the app")
 
 file(GLOB app_sources CONFIGURE_DEPENDS src/*/*.swift)
-file(GLOB app_shaders CONFIGURE_DEPENDS src/Map/*.metal src/Render/*.metal)
+file(GLOB app_shaders CONFIGURE_DEPENDS src/*/*.metal)
 file(GLOB app_textures CONFIGURE_DEPENDS resources/textures/*.ktx)
 
 add_executable(VisionWorld MACOSX_BUNDLE ${app_sources} ${app_shaders} ${app_textures}

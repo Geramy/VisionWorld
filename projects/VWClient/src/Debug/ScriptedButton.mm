@@ -1,0 +1,54 @@
+#include <VWClient/Debug/ScriptedButton.hpp>
+
+#import <Foundation/Foundation.h>
+#include <simd/simd.h>
+
+namespace vw::client {
+namespace {
+
+simd_float3 vector(const wire::Vec3& v) {
+    return {v.x(), v.y(), v.z()};
+}
+
+/// The button faces the player, so they look at it along the way that it faces.
+Pinch pinch(std::uint32_t number, const RoundTarget& button, float forward) {
+    const auto towards = simd_normalize(simd_cross(vector(button.right), vector(button.up)));
+    const auto eyes = vector(button.centre) + towards;
+    return {.number = number,
+            .x = -0.3F,
+            .y = 1.0F,
+            .z = -0.3F - forward,
+            .ray = Ray{{eyes.x, eyes.y, eyes.z}, {-towards.x, -towards.y, -towards.z}}};
+}
+
+}  // namespace
+
+ScriptedButton::ScriptedButton(HandReader& hands)
+    : hands_(hands),
+      every_seconds_([NSUserDefaults.standardUserDefaults floatForKey:@"ScriptedButton"]) {}
+
+void ScriptedButton::advance(float seconds, const std::optional<RoundTarget>& button) {
+    constexpr float kQuickSeconds = 0.2F;
+    constexpr float kPullSeconds = 1.0F;
+    constexpr float kPullMetres = 0.25F;
+    if (every_seconds_ <= 0.0F || !button) {
+        return;
+    }
+    now_ += seconds;
+    if (now_ >= every_seconds_) {
+        now_ = 0.0F;
+        ++round_;
+    }
+    const auto number = round_ * 2 + 1;
+    const auto pulled = now_ - every_seconds_ / 2;
+    if (now_ < kQuickSeconds) {
+        hands_.pretend({.walking = pinch(number, *button, 0.0F), .other = {}});
+    } else if (pulled >= 0.0F && pulled < kPullSeconds) {
+        hands_.pretend({.walking = pinch(number + 1, *button, kPullMetres * pulled / kPullSeconds),
+                        .other = {}});
+    } else {
+        hands_.pretend({});
+    }
+}
+
+}  // namespace vw::client

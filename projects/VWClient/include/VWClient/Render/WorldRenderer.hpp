@@ -4,6 +4,7 @@
 #include <VWClient/Debug/FrameMeter.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Map/MapPass.hpp>
+#include <VWClient/Menu/MenuButtonPass.hpp>
 #include <VWClient/Render/AvatarPass.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
@@ -33,6 +34,10 @@ public:
 
     /// The small map in the player's room, as last drawn.
     [[nodiscard]] const std::optional<RoundTarget>& small_map() const { return map_.target(); }
+    /// The same for the menu's button.
+    [[nodiscard]] const std::optional<RoundTarget>& menu_button() const {
+        return menu_button_.target();
+    }
 
 private:
     [[nodiscard]] VWSceneUniforms make_uniforms(cp_drawable_t drawable,
@@ -54,6 +59,7 @@ private:
     MapPass map_;
     SignPass sign_;
     HoldRingPass hold_ring_;
+    MenuButtonPass menu_button_;
     FrameCapture capture_;
     std::chrono::steady_clock::time_point started_at_ = std::chrono::steady_clock::now();
 };

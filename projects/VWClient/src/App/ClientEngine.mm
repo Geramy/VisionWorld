@@ -120,8 +120,8 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     return [self report].others_in_view;
 }
 
-- (void)onHold:(void (^)(void))action {
-    _menu.on_hold = action;
+- (void)onMenuAsked:(void (^)(void))action {
+    _menu.on_asked = action;
 }
 
 - (void)walkWithRightHand:(BOOL)isRight {
