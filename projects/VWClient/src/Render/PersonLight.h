@@ -83,9 +83,11 @@ private:
     }
 
     float3 skin(float3 color) const {
-        // Light goes into skin and comes out again near by, the red further than the blue.
-        const float3 reach = float3(0.34, 0.14, 0.08);
-        const float3 facing = metal::saturate((metal::dot(normal, sun) + reach) / (1.0 + reach));
+        // Light goes into skin and comes out again near by, the red further than the blue. It
+        // fades out slowly, as a clear end would draw a red line across the face.
+        const float3 reach = float3(0.26, 0.17, 0.14);
+        const float towards = metal::dot(normal, sun);
+        const float3 facing = (towards + metal::sqrt(towards * towards + reach * reach)) * 0.5;
         const float3 deep = metal::pow(float3(shade), float3(0.7, 0.95, 1.05));
         const float past = sun_reaching();
         float3 lit = color * (sun_color() * facing * past + from_around() * deep);
