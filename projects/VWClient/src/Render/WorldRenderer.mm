@@ -23,7 +23,8 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device)
       uniforms_(device),
       terrain_(pipelines_, device, PreviewTerrain{}),
       sky_(pipelines_),
-      water_(pipelines_) {}
+      water_(pipelines_),
+      capture_(device) {}
 
 void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head) {
     id<MTLCommandBuffer> commands = [queue_ commandBuffer];
@@ -40,6 +41,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head) {
     sky_.encode(encoder);
     water_.encode(encoder);
     [encoder endEncoding];
+    capture_.encode(commands, drawable);
 
     cp_drawable_encode_present(drawable, commands);
     [commands commit];

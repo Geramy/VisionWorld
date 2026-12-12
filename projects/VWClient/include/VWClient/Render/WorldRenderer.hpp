@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClient/Debug/FrameCapture.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/SceneUniformRing.hpp>
@@ -30,6 +31,7 @@ private:
     TerrainPass terrain_;
     SkyPass sky_;
     WaterPass water_;
+    FrameCapture capture_;
     std::chrono::steady_clock::time_point started_at_ = std::chrono::steady_clock::now();
 };
 

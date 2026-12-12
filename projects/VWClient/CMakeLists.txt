@@ -2,6 +2,8 @@ enable_language(OBJCXX)
 
 add_library(VWClient STATIC
     src/App/ClientEngine.mm
+    src/Debug/FrameCapture.mm
+    src/Debug/FramePicture.mm
     src/Input/HeadTracker.mm
     src/Render/FrameLoop.mm
     src/Render/PipelineFactory.mm
@@ -15,8 +17,8 @@ add_library(VWClient STATIC
 target_include_directories(VWClient PUBLIC include)
 target_compile_options(VWClient PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
 target_link_libraries(VWClient
-    PUBLIC VW::Shared "-framework ARKit" "-framework CompositorServices" "-framework Foundation"
-           "-framework Metal"
+    PUBLIC VW::Shared "-framework ARKit" "-framework CompositorServices" "-framework CoreGraphics"
+           "-framework Foundation" "-framework ImageIO" "-framework Metal"
     PRIVATE VW::CompilerOptions)
 
 # Only Xcode can build, sign and install the app itself.

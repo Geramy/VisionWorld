@@ -22,6 +22,7 @@ public:
 private:
     ar_session_t session_;
     ar_world_tracking_provider_t provider_;
+    simd_float4x4 look_direction_;
 };
 
 }  // namespace vw::client

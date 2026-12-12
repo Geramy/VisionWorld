@@ -1,6 +1,7 @@
 #include <VWClient/Render/ShaderTypes.h>
 
 #include "Atmosphere.h"
+#include "Noise.h"
 
 using namespace metal;
 
@@ -19,17 +20,6 @@ vertex TerrainFragment terrain_vertex(uint id [[vertex_id]], ushort view [[ampli
     const device auto& in = vertices[id];
     return {scene.views[view].projection_from_world * float4(in.position, 1.0),
             in.position, in.normal, view, 0, 0};
-}
-
-static float hash(float2 cell) {
-    return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453);
-}
-
-static float noise(float2 point) {
-    const float2 cell = floor(point);
-    const float2 t = smoothstep(0.0, 1.0, fract(point));
-    return mix(mix(hash(cell), hash(cell + float2(1, 0)), t.x),
-               mix(hash(cell + float2(0, 1)), hash(cell + float2(1, 1)), t.x), t.y);
 }
 
 /// Picks the ground from its height, then lets steep slopes show bare rock.

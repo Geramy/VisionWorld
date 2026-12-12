@@ -2,6 +2,8 @@
 
 #include <TargetConditionals.h>
 
+#include <numbers>
+
 namespace vw::client {
 namespace {
 
@@ -9,11 +11,27 @@ namespace {
 /// zero, which would leave the eyes inside the ground.
 constexpr float kMissingEyeHeight = TARGET_OS_SIMULATOR ? 1.6F : 0.0F;
 
+/// Nobody turns their head in the simulator either. "-HeadPitch 30 -HeadYaw 90"
+/// looks up and to the left, in degrees.
+simd_float4x4 look_direction() {
+    if (!TARGET_OS_SIMULATOR) {
+        return matrix_identity_float4x4;
+    }
+    NSUserDefaults* options = NSUserDefaults.standardUserDefaults;
+    constexpr auto kRadians = std::numbers::pi_v<float> / 180.0F;
+    const auto yaw = simd_quaternion([options floatForKey:@"HeadYaw"] * kRadians,
+                                     simd_float3{0, 1, 0});
+    const auto pitch = simd_quaternion([options floatForKey:@"HeadPitch"] * kRadians,
+                                       simd_float3{1, 0, 0});
+    return simd_matrix4x4(simd_mul(yaw, pitch));
+}
+
 }  // namespace
 
 HeadTracker::HeadTracker()
     : session_(ar_session_create()),
-      provider_(ar_world_tracking_provider_create(ar_world_tracking_configuration_create())) {
+      provider_(ar_world_tracking_provider_create(ar_world_tracking_configuration_create())),
+      look_direction_(look_direction()) {
     ar_session_run(session_, ar_data_providers_create_with_data_providers(provider_, nil));
 }
 
@@ -34,7 +52,7 @@ simd_float4x4 HeadTracker::place(cp_drawable_t drawable) {
     cp_drawable_set_device_anchor(drawable, anchor);
     auto world_from_head = ar_anchor_get_origin_from_anchor_transform(anchor);
     world_from_head.columns[3].y += kMissingEyeHeight;
-    return world_from_head;
+    return simd_mul(world_from_head, look_direction_);
 }
 
 }  // namespace vw::client

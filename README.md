@@ -41,4 +41,11 @@ Choose the `VisionWorld` scheme and your headset, then press Run. The project is
 generated: change `projects/VWClient/VisionWorldApp.cmake`, not the project in
 Xcode, and run the first command again after adding a file.
 
+To see what the app draws, launch it with `-EnterOnLaunch YES -SaveFrames 3`. It
+saves the colour and depth of three frames for each eye in its Documents folder,
+and logs how much of the picture is empty. Fetch them with `xcrun devicectl device
+copy from --domain-type appDataContainer --domain-identifier com.visionworld.client
+--source Documents --destination <folder> --device <id>`. In the simulator,
+`-HeadPitch 30 -HeadYaw 90` looks up and to the left.
+
 See [docs/CodeStyle.md](docs/CodeStyle.md) before adding code.

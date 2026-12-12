@@ -20,5 +20,7 @@ struct VisionWorldApp: App {
             }
         }
         .immersionStyle(selection: .constant(.full), in: .full)
+        // The player's own hands, always in front of the world.
+        .upperLimbVisibility(.visible)
     }
 }

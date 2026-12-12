@@ -1,8 +1,12 @@
 #include <VWClient/Render/ShaderTypes.h>
 
-#include "Atmosphere.h"
+#include "Clouds.h"
 
 using namespace metal;
+
+/// Behind everything, 12 km away. It must not be 0: a headset shows black where the
+/// depth says that nothing was drawn.
+constant float kSkyDepth = 0.1 / 12000.0;
 
 struct SkyFragment {
     float4 position [[position]];
@@ -14,7 +18,7 @@ struct SkyFragment {
 
 vertex SkyFragment sky_vertex(uint id [[vertex_id]], ushort view [[amplification_id]]) {
     const float2 clip = float2((id << 1) & 2, id & 2) * 2.0 - 1.0;
-    return {float4(clip, 0.0, 1.0), clip, view, 0, 0};
+    return {float4(clip, kSkyDepth, 1.0), clip, view, 0, 0};
 }
 
 fragment float4 sky_fragment(SkyFragment in [[stage_in]],
@@ -22,5 +26,5 @@ fragment float4 sky_fragment(SkyFragment in [[stage_in]],
     constant auto& view = scene.views[in.view];
     const float4 world = view.world_from_clip * float4(in.clip, 0.5, 1.0);
     const float3 direction = normalize(world.xyz / world.w - view.eye_position);
-    return float4(sky_color(direction, scene.sun_direction), 1.0);
+    return float4(cloudy_sky(direction, scene.sun_direction, scene.time_seconds), 1.0);
 }
