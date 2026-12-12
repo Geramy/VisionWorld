@@ -1,0 +1,21 @@
+add_library(VWServer
+    src/App/TickClock.cpp
+    src/World/MoveValidator.cpp
+    src/World/NearbyAvatars.cpp
+    src/World/PlayerSession.cpp
+    src/World/SessionTable.cpp
+)
+add_library(VW::Server ALIAS VWServer)
+target_include_directories(VWServer PUBLIC include)
+target_link_libraries(VWServer PUBLIC VW::Shared PRIVATE VW::CompilerOptions)
+
+if(VW_BUILD_TESTS)
+    add_executable(VWServerTests
+        tests/App/TickClockTest.cpp
+        tests/World/MoveValidatorTest.cpp
+        tests/World/NearbyAvatarsTest.cpp
+        tests/World/WorldServerTest.cpp
+    )
+    target_link_libraries(VWServerTests PRIVATE VW::Server VW::CompilerOptions GTest::gtest_main)
+    gtest_discover_tests(VWServerTests)
+endif()

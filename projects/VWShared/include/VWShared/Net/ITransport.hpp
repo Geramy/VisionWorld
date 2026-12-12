@@ -3,6 +3,7 @@
 #include <VWShared/Core/Bytes.hpp>
 #include <VWShared/Core/Ids.hpp>
 #include <VWShared/Packets/Core/Channel.hpp>
+#include <VWShared/Packets/Core/FrameLimits.hpp>
 #include <VWShared/Packets/Core/IVWPacket.hpp>
 
 #include <concepts>
@@ -10,12 +11,6 @@
 #include <utility>
 
 namespace vw::net {
-
-/// Fits one packet on any IPv6 path: the 1280-byte minimum, less 108 bytes for
-/// the outer IPv6 and UDP, WireGuard, and inner IPv4 and UDP headers, less room
-/// for a relay header.
-inline constexpr std::size_t kMaxUnreliableFrameBytes = 1120;
-inline constexpr std::size_t kMaxReliableFrameBytes = std::size_t{64} * 1024;
 
 /// CRTP base of everything that carries frames between a headset and a server.
 /// Derived provides:
@@ -29,8 +24,8 @@ public:
     template <packets::PacketType Packet>
     bool send(PeerId to, const Packet& packet) {
         constexpr auto limit = Packet::kChannel == packets::Channel::Unreliable
-                                   ? kMaxUnreliableFrameBytes
-                                   : kMaxReliableFrameBytes;
+                                   ? packets::kMaxUnreliableFrameBytes
+                                   : packets::kMaxReliableFrameBytes;
         auto frame = packet.to_frame();
         return frame.size() <= limit && self().do_send(to, Packet::kChannel, std::move(frame));
     }

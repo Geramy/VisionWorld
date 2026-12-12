@@ -19,4 +19,15 @@ inline constexpr float kSectorSizeMetres = 1024.0F;
            local.z() >= 0.0F && local.z() < kSectorSizeMetres;
 }
 
+/// Metres from one position to the other. Exact enough near a player, whatever
+/// their distance from the world's origin.
+[[nodiscard]] wire::Vec3 offset_between(const wire::WorldPosition& from,
+                                        const wire::WorldPosition& to);
+
+/// The position `offset` metres away, moved into the right sector.
+[[nodiscard]] wire::WorldPosition moved_by(const wire::WorldPosition& position,
+                                           const wire::Vec3& offset);
+
+[[nodiscard]] float length(const wire::Vec3& v);
+
 }  // namespace vw

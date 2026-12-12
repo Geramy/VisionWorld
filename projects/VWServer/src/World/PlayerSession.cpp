@@ -1,0 +1,27 @@
+#include <VWServer/World/PlayerSession.hpp>
+
+#include <utility>
+
+namespace vw::server {
+
+PlayerSession::PlayerSession(PlayerId player, PeerId peer, std::string display_name,
+                             const wire::WorldPosition& spawn, TimePoint now)
+    : player_(player),
+      peer_(peer),
+      display_name_(std::move(display_name)),
+      avatar_(static_cast<std::uint64_t>(player), 0, spawn, {}, 0.0F, 1.0F),
+      last_moved_at_(now),
+      last_heard_at_(now) {}
+
+bool PlayerSession::is_newer(std::uint32_t sequence) const {
+    // The subtraction stays correct when the counter wraps around.
+    return static_cast<std::int32_t>(sequence - avatar_.sequence()) > 0;
+}
+
+void PlayerSession::accept(const wire::Move& move, TimePoint now) {
+    avatar_ = {avatar_.player_id(), move.sequence(), move.position(),
+               move.velocity(),     move.yaw(),      avatar_.scale()};
+    last_moved_at_ = now;
+}
+
+}  // namespace vw::server

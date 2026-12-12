@@ -1,0 +1,5 @@
+namespace vw.wire;
+
+struct PlayerLeft {
+  player_id:uint64;
+}

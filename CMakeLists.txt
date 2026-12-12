@@ -22,3 +22,8 @@ endif()
 
 add_subdirectory(schemas)
 add_subdirectory(projects/VWShared)
+
+# The server runs on Linux and macOS, never on a headset.
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "visionOS")
+    add_subdirectory(projects/VWServer)
+endif()

@@ -4,32 +4,32 @@
 
 #include <cstddef>
 #include <deque>
+#include <map>
 #include <memory>
 #include <utility>
 
 namespace vw::net {
 
-/// Two ends joined in memory, for tests and for a client and server in one
-/// process. Not thread-safe.
+/// One peer of a LoopbackNetwork, which creates it.
 class LoopbackTransport : public ITransport<LoopbackTransport> {
 public:
     /// When this many unreliable frames wait, the oldest is dropped.
     static constexpr std::size_t kMaxQueuedUnreliable = 64;
 
-    /// `first` is the end that is known to the other as peer `first_id`.
-    [[nodiscard]] static std::pair<LoopbackTransport, LoopbackTransport> make_pair(PeerId first_id,
-                                                                                   PeerId second_id);
-
 private:
     friend class ITransport<LoopbackTransport>;
+    friend class LoopbackNetwork;
 
     struct Message {
+        PeerId from;
         packets::Channel channel;
         ByteBuffer frame;
     };
     using Queue = std::deque<Message>;
+    using Directory = std::map<PeerId, std::weak_ptr<Queue>>;
 
-    LoopbackTransport(PeerId remote, std::shared_ptr<Queue> inbox, std::weak_ptr<Queue> outbox);
+    LoopbackTransport(PeerId self, std::shared_ptr<Queue> inbox,
+                      std::shared_ptr<const Directory> directory);
 
     bool do_send(PeerId to, packets::Channel channel, ByteBuffer frame);
 
@@ -37,14 +37,14 @@ private:
     std::size_t do_poll(Handler& handler) {
         const Queue received = std::exchange(*inbox_, {});
         for (const auto& message : received) {
-            handler(remote_, message.channel, ByteView{message.frame});
+            handler(message.from, message.channel, ByteView{message.frame});
         }
         return received.size();
     }
 
-    PeerId remote_;
+    PeerId self_;
     std::shared_ptr<Queue> inbox_;
-    std::weak_ptr<Queue> outbox_;
+    std::shared_ptr<const Directory> directory_;
 };
 
 }  // namespace vw::net

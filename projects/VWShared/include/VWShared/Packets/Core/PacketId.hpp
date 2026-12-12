@@ -10,9 +10,13 @@ enum class PacketId : std::uint8_t {
     // Session
     Hello = 0x01,
     Welcome = 0x02,
+    Leave = 0x03,
+    PlayerJoined = 0x04,
+    PlayerLeft = 0x05,
 
     // Movement
     Move = 0x10,
+    Avatars = 0x11,
 };
 
 }  // namespace vw::packets

@@ -1,0 +1,8 @@
+namespace vw.wire;
+
+table PlayerJoined {
+  player_id:uint64;
+  display_name:string (required);
+}
+
+root_type PlayerJoined;

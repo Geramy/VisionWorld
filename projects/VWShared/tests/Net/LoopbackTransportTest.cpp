@@ -1,4 +1,4 @@
-#include <VWShared/Net/LoopbackTransport.hpp>
+#include <VWShared/Net/LoopbackNetwork.hpp>
 
 #include <VWShared/Core/Protocol.hpp>
 #include <VWShared/Packets/Core/PacketSets.hpp>
@@ -33,9 +33,9 @@ protected:
         return sequences;
     }
 
-    std::pair<LoopbackTransport, LoopbackTransport> ends_ = LoopbackTransport::make_pair(kHeadset, kServer);
-    LoopbackTransport& headset_ = ends_.first;
-    LoopbackTransport& server_ = ends_.second;
+    LoopbackNetwork network_;
+    LoopbackTransport headset_ = network_.attach(kHeadset);
+    LoopbackTransport server_ = network_.attach(kServer);
 };
 
 class JoinHandler {
@@ -47,7 +47,7 @@ public:
             transport_.send(from_, VWWelcomePacket{PlayerId{5}, 30, {}});
         }
     }
-    void operator()(const VWMovePacket&) {}
+    void operator()(const auto&) {}
 
 private:
     LoopbackTransport& transport_;
@@ -64,8 +64,11 @@ TEST_F(LoopbackTransportTest, HeadsetJoinsServer) {
     std::optional<PlayerId> player;
     headset_.poll([&](PeerId from, Channel channel, ByteView frame) {
         EXPECT_EQ(from, kServer);
-        packets::ClientDispatcher::dispatch(
-            channel, frame, [&](const VWWelcomePacket& welcome) { player = welcome.player(); });
+        packets::ClientDispatcher::dispatch(channel, frame, [&]<typename Packet>(const Packet& packet) {
+            if constexpr (std::same_as<Packet, VWWelcomePacket>) {
+                player = packet.player();
+            }
+        });
     });
     EXPECT_EQ(player, PlayerId{5});
 }
@@ -83,15 +86,15 @@ TEST_F(LoopbackTransportTest, DropsTheOldestMovesWhenTheReceiverIsSlow) {
 
 TEST_F(LoopbackTransportTest, RefusesUnknownPeersAndOversizedFrames) {
     EXPECT_FALSE(headset_.send(PeerId{99}, move(1)));
-    EXPECT_FALSE(headset_.send(kServer, VWHelloPacket{1, std::string(kMaxReliableFrameBytes, 'a')}));
+    EXPECT_FALSE(headset_.send(kServer, VWHelloPacket{1, std::string(packets::kMaxReliableFrameBytes, 'a')}));
     EXPECT_TRUE(received_moves().empty());
 }
 
-TEST(LoopbackTransportLifetimeTest, RefusesToSendWhenTheOtherEndIsGone) {
-    std::optional ends{LoopbackTransport::make_pair(kHeadset, kServer)};
-    LoopbackTransport headset = std::move(ends->first);
-    ends.reset();
-    EXPECT_FALSE(headset.send(kServer, move(1)));
+TEST_F(LoopbackTransportTest, RefusesToSendToAPeerThatLeft) {
+    std::optional guest{network_.attach(PeerId{3})};
+    EXPECT_TRUE(headset_.send(PeerId{3}, move(1)));
+    guest.reset();
+    EXPECT_FALSE(headset_.send(PeerId{3}, move(2)));
 }
 
 }  // namespace

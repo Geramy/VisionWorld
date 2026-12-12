@@ -4,21 +4,14 @@
 
 namespace vw::net {
 
-std::pair<LoopbackTransport, LoopbackTransport> LoopbackTransport::make_pair(PeerId first_id,
-                                                                             PeerId second_id) {
-    auto to_first = std::make_shared<Queue>();
-    auto to_second = std::make_shared<Queue>();
-    return {LoopbackTransport{second_id, to_first, to_second},
-            LoopbackTransport{first_id, to_second, to_first}};
-}
-
-LoopbackTransport::LoopbackTransport(PeerId remote, std::shared_ptr<Queue> inbox,
-                                     std::weak_ptr<Queue> outbox)
-    : remote_(remote), inbox_(std::move(inbox)), outbox_(std::move(outbox)) {}
+LoopbackTransport::LoopbackTransport(PeerId self, std::shared_ptr<Queue> inbox,
+                                     std::shared_ptr<const Directory> directory)
+    : self_(self), inbox_(std::move(inbox)), directory_(std::move(directory)) {}
 
 bool LoopbackTransport::do_send(PeerId to, packets::Channel channel, ByteBuffer frame) {
-    const auto outbox = outbox_.lock();
-    if (!outbox || to != remote_) {
+    const auto entry = directory_->find(to);
+    const auto outbox = entry == directory_->end() ? nullptr : entry->second.lock();
+    if (!outbox) {
         return false;
     }
 
@@ -31,7 +24,7 @@ bool LoopbackTransport::do_send(PeerId to, packets::Channel channel, ByteBuffer 
             outbox->erase(std::ranges::find_if(*outbox, is_unreliable));
         }
     }
-    outbox->push_back({channel, std::move(frame)});
+    outbox->push_back({self_, channel, std::move(frame)});
     return true;
 }
 

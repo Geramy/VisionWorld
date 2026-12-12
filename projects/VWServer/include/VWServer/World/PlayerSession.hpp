@@ -1,0 +1,42 @@
+#pragma once
+
+#include <VWSchemas/movement/Avatars_generated.h>
+#include <VWSchemas/movement/Move_generated.h>
+#include <VWServer/App/TickClock.hpp>
+#include <VWShared/Core/Ids.hpp>
+
+#include <string>
+
+namespace vw::server {
+
+/// One player who has joined, and where the server says they are.
+class PlayerSession {
+public:
+    PlayerSession(PlayerId player, PeerId peer, std::string display_name,
+                  const wire::WorldPosition& spawn, TimePoint now);
+
+    [[nodiscard]] PlayerId player() const { return player_; }
+    [[nodiscard]] PeerId peer() const { return peer_; }
+    [[nodiscard]] const std::string& display_name() const { return display_name_; }
+    [[nodiscard]] const wire::AvatarState& avatar() const { return avatar_; }
+    [[nodiscard]] TimePoint last_moved_at() const { return last_moved_at_; }
+    [[nodiscard]] TimePoint last_heard_at() const { return last_heard_at_; }
+
+    void heard_at(TimePoint now) { last_heard_at_ = now; }
+
+    /// True when `sequence` is newer than the last accepted move. Moves can
+    /// arrive late or twice.
+    [[nodiscard]] bool is_newer(std::uint32_t sequence) const;
+
+    void accept(const wire::Move& move, TimePoint now);
+
+private:
+    PlayerId player_;
+    PeerId peer_;
+    std::string display_name_;
+    wire::AvatarState avatar_;
+    TimePoint last_moved_at_;
+    TimePoint last_heard_at_;
+};
+
+}  // namespace vw::server

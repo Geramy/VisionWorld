@@ -10,6 +10,7 @@ namespace {
 class RecordingHandler {
 public:
     void operator()(const VWHelloPacket& packet) { seen = "hello " + packet.display_name(); }
+    void operator()(const VWLeavePacket&) { seen = "leave"; }
     void operator()(const VWMovePacket& packet) { seen = "move " + std::to_string(packet.move().sequence()); }
 
     std::string seen;

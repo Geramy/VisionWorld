@@ -1,0 +1,21 @@
+include "common/Space.fbs";
+
+namespace vw.wire;
+
+/// One avatar as the server sees it.
+struct AvatarState {
+  player_id:uint64;
+  /// The last VWMovePacket sequence the server accepted from this player.
+  sequence:uint32;
+  position:WorldPosition;
+  velocity:Vec3;
+  yaw:float32;
+  /// 1 is life size.
+  scale:float32;
+}
+
+/// Followed by `count` AvatarState structs.
+struct AvatarsHeader {
+  server_tick:uint32;
+  count:uint16;
+}

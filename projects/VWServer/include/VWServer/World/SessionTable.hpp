@@ -1,0 +1,35 @@
+#pragma once
+
+#include <VWServer/World/PlayerSession.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace vw::server {
+
+/// Everyone in the world, found by the peer their packets come from.
+class SessionTable {
+public:
+    /// The new session, or the existing one when this peer has already joined.
+    PlayerSession& join(PeerId peer, const std::string& display_name,
+                        const wire::WorldPosition& spawn, TimePoint now);
+
+    /// False when the peer had no session.
+    bool leave(PeerId peer);
+
+    [[nodiscard]] PlayerSession* find(PeerId peer);
+    [[nodiscard]] std::vector<PeerId> peers_silent_since(TimePoint time) const;
+    [[nodiscard]] std::size_t size() const { return sessions_.size(); }
+
+    [[nodiscard]] auto begin() const { return sessions_.begin(); }
+    [[nodiscard]] auto end() const { return sessions_.end(); }
+
+private:
+    std::map<PeerId, PlayerSession> sessions_;
+    std::uint64_t next_player_ = 1;
+};
+
+}  // namespace vw::server
