@@ -1,0 +1,18 @@
+--- a/src/time.rs
++++ b/src/time.rs
+@@ -42,6 +42,7 @@
+     /// Sets time to `timespec` on the clock id
+     #[cfg(not(any(
+         target_os = "ios",
++        target_os = "visionos",
+         target_os = "tvos",
+         target_os = "watchos",
+         target_os = "redox",
+@@ -222,6 +223,7 @@
+ /// [clock_settime(2)](https://pubs.opengroup.org/onlinepubs/7908799/xsh/clock_settime.html)).
+ #[cfg(not(any(
+     target_os = "ios",
++    target_os = "visionos",
+     target_os = "tvos",
+     target_os = "watchos",
+     target_os = "redox",

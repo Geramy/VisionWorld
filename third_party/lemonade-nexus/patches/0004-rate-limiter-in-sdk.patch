@@ -1,0 +1,15 @@
+diff --git a/projects/LemonadeNexusSDK/CMakeLists.txt b/projects/LemonadeNexusSDK/CMakeLists.txt
+index 8688a713..5a8983c6 100644
+--- a/projects/LemonadeNexusSDK/CMakeLists.txt
++++ b/projects/LemonadeNexusSDK/CMakeLists.txt
+@@ -59,6 +59,10 @@ list(APPEND LN_TRUST_SRC "${LN_SERVER_SRC}/Network/StunWire.cpp")
+ # group that fold to the same label. No dependencies.
+ list(APPEND LN_TRUST_SRC "${LN_SERVER_SRC}/Tree/DeviceLabel.cpp")
+ 
++# For a program that answers the public beside its client: it limits requests
++# the way the server does. No dependencies.
++list(APPEND LN_TRUST_SRC "${LN_SERVER_SRC}/Network/RateLimiter.cpp")
++
+ # The per-user identity store (IdentityStore_<os>.cpp) keeps its key in the
+ # OS keystore: the login keychain on macOS (Security and CoreFoundation),
+ # DPAPI on Windows (crypt32), and libsecret on Linux, which is loaded at run

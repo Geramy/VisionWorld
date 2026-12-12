@@ -1,0 +1,74 @@
+diff --git a/cmake/libraries/httplib.cmake b/cmake/libraries/httplib.cmake
+index cd73430c..1c33afc6 100644
+--- a/cmake/libraries/httplib.cmake
++++ b/cmake/libraries/httplib.cmake
+@@ -38,6 +38,6 @@ target_compile_definitions(httplib INTERFACE LEMONADE_NEXUS_HTTPLIB_VERSION=${_l
+ 
+ # The non-blocking getaddrinfo uses CFHost on every Apple platform, but
+ # cpp-httplib links CFNetwork only for macOS ($<PLATFORM_ID:Darwin>).
+-if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++if(CMAKE_SYSTEM_NAME MATCHES "^(iOS|visionOS)$")
+     target_link_libraries(httplib INTERFACE "-framework CFNetwork" "-framework CoreFoundation")
+ endif()
+diff --git a/cmake/libraries/openssl.cmake b/cmake/libraries/openssl.cmake
+index b1030b5a..64961c09 100644
+--- a/cmake/libraries/openssl.cmake
++++ b/cmake/libraries/openssl.cmake
+@@ -120,6 +120,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+         set(_LN_OPENSSL_PLATFORM "ios-arm64")
+         set(_LN_OPENSSL_SHA256 "${LEMONADE_NEXUS_OPENSSL_PREBUILT_SHA256_IOS_ARM64}")
+     endif()
++elseif(CMAKE_SYSTEM_NAME STREQUAL "visionOS")
++    # No archive is published yet: LEMONADE_NEXUS_OPENSSL_ROOT is required.
++    set(_LN_OPENSSL_PLATFORM "visionos-arm64")
++    if(CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
++        set(_LN_OPENSSL_PLATFORM "visionossimulator-arm64")
++    endif()
+ elseif(ANDROID)
+     set(_LN_OPENSSL_RELEASE "${LEMONADE_NEXUS_OPENSSL_MOBILE_RELEASE}")
+     set(_LN_OPENSSL_PLATFORM "android-${ANDROID_ABI}")
+diff --git a/scripts/build-openssl-mobile.sh b/scripts/build-openssl-mobile.sh
+index 238c61f6..07e31ca7 100755
+--- a/scripts/build-openssl-mobile.sh
++++ b/scripts/build-openssl-mobile.sh
+@@ -10,6 +10,7 @@
+ #   scripts/build-openssl-mobile.sh <platform> <source-tarball> <out-dir>
+ #
+ # platform: ios-arm64 | iossimulator-arm64 | iossimulator-x86_64 |
++#           visionos-arm64 | visionossimulator-arm64 |
+ #           android-arm64-v8a | android-armeabi-v7a | android-x86_64
+ #
+ # Writes <out-dir>/include/openssl and <out-dir>/lib/lib{ssl,crypto}.a, and
+@@ -17,6 +18,7 @@
+ #
+ # Environment:
+ #   IOS_DEPLOYMENT_TARGET  minimum iOS version (default 15.0)
++#   XROS_DEPLOYMENT_TARGET minimum visionOS version (default 26.0)
+ #   ANDROID_NDK_ROOT       Android NDK (required for android-*)
+ #   ANDROID_API            minimum Android API level (default 24)
+ set -euo pipefail
+@@ -28,6 +30,7 @@ out="$(cd "$3" && pwd)"
+ 
+ OPENSSL_OPTIONS="no-shared no-tests no-docs no-ui-console no-zlib no-zstd no-brotli"
+ IOS_DEPLOYMENT_TARGET="${IOS_DEPLOYMENT_TARGET:-15.0}"
++XROS_DEPLOYMENT_TARGET="${XROS_DEPLOYMENT_TARGET:-26.0}"
+ ANDROID_API="${ANDROID_API:-24}"
+ 
+ version="$(basename "$tarball" .tar.gz)"
+@@ -54,6 +57,16 @@ case "$platform" in
+     target=iossimulator-xcrun
+     extra=("-arch x86_64" "-mios-simulator-version-min=$IOS_DEPLOYMENT_TARGET")
+     ;;
++  visionos-arm64|visionossimulator-arm64)
++    # OpenSSL has no visionOS target. The iOS one differs only in the SDK and
++    # the platform the objects are marked for.
++    target=ios64-xcrun
++    sdk=xros os="xros$XROS_DEPLOYMENT_TARGET"
++    if [[ "$platform" == visionossimulator-arm64 ]]; then
++      sdk=xrsimulator os="$os-simulator"
++    fi
++    extra=("CC=xcrun -sdk $sdk cc" "-mtargetos=$os")
++    ;;
+   android-*)
+     : "${ANDROID_NDK_ROOT:?ANDROID_NDK_ROOT must point at the Android NDK}"
+     case "$platform" in

@@ -1,0 +1,321 @@
+diff --git a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/BoringtunMesh.hpp b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/BoringtunMesh.hpp
+index 88498e96..d90a30b4 100644
+--- a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/BoringtunMesh.hpp
++++ b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/BoringtunMesh.hpp
+@@ -83,6 +83,31 @@ public:
+     /// not called again. Thread-safe.
+     void set_ingress_source_handler(IngressSourceHandler handler);
+ 
++    /// Receives a datagram that arrived at a bound tunnel port: the sender's
++    /// tunnel address (IPv4 in host byte order) and port, and the payload,
++    /// valid only during the call. The dataplane accepts a packet only when
++    /// its inner source address is inside the sending peer's allowed IPs, so
++    /// the address names the peer, or the server when the server forwarded it.
++    using UdpHandler = std::function<void(uint32_t src_ip, uint16_t src_port,
++                                          std::span<const uint8_t> payload)>;
++
++    /// Receive the datagrams sent to our tunnel address at `port`. The handler
++    /// runs on the netstack thread: it must return promptly and must not call
++    /// this object. Binding a port again replaces its handler, and an empty
++    /// handler discards what arrives; when this returns, the previous handler
++    /// is not running and is not called again. A binding outlives a restart of
++    /// the dataplane. False when inactive or `port` is 0. Thread-safe.
++    bool udp_bind(uint16_t port, UdpHandler handler);
++
++    /// Send one datagram from the bound tunnel port `src_port`. For data that
++    /// is worthless when late: it is dropped, not queued, when it cannot leave
++    /// within `max_wait`. A payload over 1,392 bytes is fragmented. False when
++    /// it was dropped at once or an argument is invalid; true promises no
++    /// delivery. Thread-safe; never blocks.
++    bool udp_send(uint16_t src_port, uint32_t dst_ip, uint16_t dst_port,
++                  std::span<const uint8_t> payload,
++                  std::chrono::milliseconds max_wait = std::chrono::milliseconds{50});
++
+     /// The dataplane's bound local UDP port (0 when inactive).
+     [[nodiscard]] uint16_t bound_port() const;
+ 
+diff --git a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp
+index a38df44a..042c9854 100644
+--- a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp
++++ b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp
+@@ -17,6 +17,7 @@
+ #include <functional>
+ #include <memory>
+ #include <optional>
++#include <span>
+ #include <string>
+ #include <string_view>
+ #include <utility>
+@@ -857,6 +858,16 @@ public:
+     /// the client, from the callback. The event never carries a request body.
+     void set_ingress_denied_callback(IngressDeniedCallback cb);
+ 
++    /// Receive the datagrams that mesh peers send to our tunnel address at
++    /// `port`. See BoringtunMesh::udp_bind.
++    bool udp_bind(uint16_t port, BoringtunMesh::UdpHandler handler);
++
++    /// Send a datagram to a mesh peer from a bound port. See
++    /// BoringtunMesh::udp_send.
++    bool udp_send(uint16_t src_port, uint32_t dst_ip, uint16_t dst_port,
++                  std::span<const uint8_t> payload,
++                  std::chrono::milliseconds max_wait = std::chrono::milliseconds{50});
++
+     /// Open (or reuse) a loopback bridge to a mesh peer's dst_ip:dst_port.
+     /// Returns the bound 127.0.0.1 port, or 0 when the mesh is inactive.
+     [[nodiscard]] uint16_t open_egress(const std::string& dst_ip, uint16_t dst_port);
+diff --git a/projects/LemonadeNexusSDK/src/BoringtunMesh.cpp b/projects/LemonadeNexusSDK/src/BoringtunMesh.cpp
+index baa12857..b56adbc7 100644
+--- a/projects/LemonadeNexusSDK/src/BoringtunMesh.cpp
++++ b/projects/LemonadeNexusSDK/src/BoringtunMesh.cpp
+@@ -164,6 +164,22 @@ struct BoringtunMesh::Impl {
+         }
+     }
+ 
++    // Handlers of the bound tunnel UDP ports. They run under udp_mtx on the
++    // netstack thread, so udp_bind returns only when no replaced call runs.
++    std::mutex                                        udp_mtx;
++    std::map<uint16_t, BoringtunMesh::UdpHandler>     udp_handlers;
++
++    /// The netstack delivers a datagram here; ctx is the Impl.
++    static void udp_trampoline(void* ctx, uint32_t src_ip, uint16_t src_port, uint32_t,
++                               uint16_t dst_port, const uint8_t* data, size_t len) {
++        auto* impl = static_cast<Impl*>(ctx);
++        std::lock_guard lock(impl->udp_mtx);
++        const auto found = impl->udp_handlers.find(dst_port);
++        if (found != impl->udp_handlers.end() && found->second) {
++            found->second(src_ip, src_port, {data, len});
++        }
++    }
++
+     void on_stun(std::span<const uint8_t> msg, const std::string& from) {
+         std::lock_guard lock(stun_mtx);
+         if (!stun_txn || stun_result || from != stun_server) return;
+@@ -259,6 +275,10 @@ bool BoringtunMesh::start(const BoringtunConfig& config) {
+         std::lock_guard lock(impl_->ns_mtx);
+         impl_->ns          = ns;
+         impl_->tunnel_addr = tunnel_addr;
++        std::lock_guard handlers(impl_->udp_mtx);
++        for (const auto& [port, handler] : impl_->udp_handlers) {
++            ns_udp_bind(ns, tunnel_addr.c_str(), port, &Impl::udp_trampoline, impl_.get());
++        }
+     }
+ 
+     // Add the server as the initial peer (its allowed-ips cover the mesh plane,
+@@ -434,6 +454,34 @@ void BoringtunMesh::set_ingress_source_handler(IngressSourceHandler handler) {
+     impl_->ingress_handler = std::move(handler);
+ }
+ 
++bool BoringtunMesh::udp_bind(uint16_t port, UdpHandler handler) {
++    if (!impl_->active.load() || port == 0) return false;
++    std::lock_guard lock(impl_->ns_mtx);
++    if (!impl_->ns || impl_->tunnel_addr.empty()) return false;
++    bool first = false;
++    {
++        std::lock_guard handlers(impl_->udp_mtx);
++        first = !impl_->udp_handlers.contains(port);
++        impl_->udp_handlers[port] = std::move(handler);
++    }
++    // The netstack keeps the first binding of a port for good.
++    return !first || ns_udp_bind(impl_->ns, impl_->tunnel_addr.c_str(), port,
++                                 &Impl::udp_trampoline, impl_.get()) == 0;
++}
++
++bool BoringtunMesh::udp_send(uint16_t src_port, uint32_t dst_ip, uint16_t dst_port,
++                             std::span<const uint8_t> payload,
++                             std::chrono::milliseconds max_wait) {
++    if (!impl_->active.load()) return false;
++    const auto wait_ms = std::clamp<std::chrono::milliseconds::rep>(max_wait.count(), 0, 60'000);
++    std::lock_guard lock(impl_->ns_mtx);
++    const auto source = Cidr::parse(impl_->tunnel_addr);
++    if (!impl_->ns || !source) return false;
++    return ns_udp_send_within(impl_->ns, source->network, src_port, dst_ip, dst_port,
++                              payload.data(), payload.size(),
++                              static_cast<uint32_t>(wait_ms)) == 0;
++}
++
+ uint16_t BoringtunMesh::bound_port() const {
+     return impl_->active.load() ? impl_->dp.bound_port() : 0;
+ }
+diff --git a/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp b/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
+index cd47991e..fb910fc0 100644
+--- a/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
++++ b/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
+@@ -2213,6 +2213,16 @@ void LemonadeNexusClient::set_ingress_denied_callback(IngressDeniedCallback cb)
+     impl_->service_ingress.set_denied_callback(std::move(cb));
+ }
+ 
++bool LemonadeNexusClient::udp_bind(uint16_t port, BoringtunMesh::UdpHandler handler) {
++    return impl_->meshplane.udp_bind(port, std::move(handler));
++}
++
++bool LemonadeNexusClient::udp_send(uint16_t src_port, uint32_t dst_ip, uint16_t dst_port,
++                                   std::span<const uint8_t> payload,
++                                   std::chrono::milliseconds max_wait) {
++    return impl_->meshplane.udp_send(src_port, dst_ip, dst_port, payload, max_wait);
++}
++
+ uint16_t LemonadeNexusClient::open_egress(const std::string& dst_ip, uint16_t dst_port) {
+     return impl_->meshplane.tcp_egress(dst_ip, dst_port);
+ }
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 6429f42e..80106e40 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -70,6 +70,8 @@ add_nexus_test(test_sdk_hole_punch test_sdk_hole_punch.cpp)
+ target_link_libraries(test_sdk_hole_punch PRIVATE LemonadeNexusSDK)
+ add_nexus_test(test_sdk_tunnel_mtu test_sdk_tunnel_mtu.cpp)
+ target_link_libraries(test_sdk_tunnel_mtu PRIVATE LemonadeNexusSDK)
++add_nexus_test(test_sdk_mesh_udp test_sdk_mesh_udp.cpp)
++target_link_libraries(test_sdk_mesh_udp PRIVATE LemonadeNexusSDK)
+ add_nexus_test(test_sdk_lan_paths test_sdk_lan_paths.cpp)
+ target_link_libraries(test_sdk_lan_paths PRIVATE LemonadeNexusSDK)
+ add_nexus_test(test_sdk_identity_store test_sdk_identity_store.cpp)
+diff --git a/tests/test_sdk_mesh_udp.cpp b/tests/test_sdk_mesh_udp.cpp
+new file mode 100644
+index 00000000..52b926ca
+--- /dev/null
++++ b/tests/test_sdk_mesh_udp.cpp
+@@ -0,0 +1,143 @@
++// UDP between mesh peers: BoringtunMesh::udp_bind and udp_send.
++
++#include <gtest/gtest.h>
++
++#include <LemonadeNexusSDK/BoringtunMesh.hpp>
++
++#include <chrono>
++#include <condition_variable>
++#include <mutex>
++#include <string>
++#include <utility>
++#include <vector>
++
++using namespace std::chrono_literals;
++
++namespace {
++
++constexpr uint32_t kServer = 0x0A400001;  // 10.64.0.1
++constexpr uint32_t kAnna   = 0x0A410002;  // 10.65.0.2
++constexpr uint16_t kPort   = 7777;
++
++struct Datagram {
++    uint32_t    from;
++    uint16_t    port;
++    std::string text;
++    bool operator==(const Datagram&) const = default;
++};
++
++class Inbox {
++public:
++    lnsdk::BoringtunMesh::UdpHandler handler() {
++        return [this](uint32_t from, uint16_t port, std::span<const uint8_t> payload) {
++            std::lock_guard lock(mutex_);
++            got_.push_back({from, port, {payload.begin(), payload.end()}});
++            arrived_.notify_all();
++        };
++    }
++
++    std::vector<Datagram> wait_for(std::size_t count, std::chrono::milliseconds patience = 5s) {
++        std::unique_lock lock(mutex_);
++        arrived_.wait_for(lock, patience, [&] { return got_.size() >= count; });
++        return std::exchange(got_, {});
++    }
++
++private:
++    std::mutex              mutex_;
++    std::condition_variable arrived_;
++    std::vector<Datagram>   got_;
++};
++
++bool send(lnsdk::BoringtunMesh& mesh, uint32_t to, const std::string& text) {
++    return mesh.udp_send(kPort, to, kPort,
++                         {reinterpret_cast<const uint8_t*>(text.data()), text.size()});
++}
++
++class MeshUdp : public testing::Test {
++protected:
++    using Keys = std::pair<std::string, std::string>;
++
++    void SetUp() override {
++        lnsdk::BoringtunConfig config;
++        config.private_key = server_keys_.first;
++        config.public_key  = server_keys_.second;
++        config.tunnel_ip   = "10.64.0.1/32";
++        config.allowed_ips = {"10.64.0.0/10"};
++        ASSERT_TRUE(server_.start(config));
++        ASSERT_TRUE(server_.udp_bind(kPort, at_server_.handler()));
++        ASSERT_TRUE(server_.sync_peers({peer(anna_keys_, "10.65.0.2/32"),
++                                        peer(ben_keys_, "10.65.0.3/32")}).ok);
++        enter(anna_, anna_keys_, "10.65.0.2/32", at_anna_);
++        enter(ben_, ben_keys_, "10.65.0.3/32", at_ben_);
++    }
++
++    void enter(lnsdk::BoringtunMesh& mesh, const Keys& keys, const std::string& address,
++               Inbox& inbox) {
++        lnsdk::BoringtunConfig config;
++        config.private_key       = keys.first;
++        config.public_key        = keys.second;
++        config.tunnel_ip         = address;
++        config.allowed_ips       = {"10.64.0.0/10"};
++        config.server_public_key = server_keys_.second;
++        config.server_endpoint   = "127.0.0.1:" + std::to_string(server_.bound_port());
++        config.server_tunnel_ip  = "10.64.0.1";
++        if (&mesh == &anna_) anna_config_ = config;
++        ASSERT_TRUE(mesh.start(config));
++        ASSERT_TRUE(mesh.udp_bind(kPort, inbox.handler()));
++    }
++
++    static lnsdk::MeshPeer peer(const Keys& keys, const std::string& address) {
++        lnsdk::MeshPeer peer;
++        peer.mesh_pubkey = keys.second;
++        peer.tunnel_ip   = address;
++        return peer;
++    }
++
++    Keys server_keys_ = lnsdk::BoringtunMesh::generate_keypair();
++    Keys anna_keys_   = lnsdk::BoringtunMesh::generate_keypair();
++    Keys ben_keys_    = lnsdk::BoringtunMesh::generate_keypair();
++    lnsdk::BoringtunConfig anna_config_;
++    Inbox at_server_, at_anna_, at_ben_;
++    lnsdk::BoringtunMesh server_, anna_, ben_;
++};
++
++}  // namespace
++
++TEST_F(MeshUdp, DatagramsNameThePeerTheyCameFromAndCanBeAnswered) {
++    EXPECT_TRUE(send(anna_, kServer, "hello"));
++    EXPECT_EQ(at_server_.wait_for(1), (std::vector<Datagram>{{kAnna, kPort, "hello"}}));
++    EXPECT_TRUE(send(server_, kAnna, "welcome"));
++    EXPECT_EQ(at_anna_.wait_for(1), (std::vector<Datagram>{{kServer, kPort, "welcome"}}));
++    EXPECT_TRUE(at_ben_.wait_for(1, 100ms).empty());
++}
++
++TEST_F(MeshUdp, ARemovedPeerIsCutOffAtOnce) {
++    send(anna_, kServer, "in");
++    ASSERT_EQ(at_server_.wait_for(1).size(), 1u);
++    ASSERT_TRUE(server_.remove_peer(anna_keys_.second).ok);
++    send(anna_, kServer, "out");
++    EXPECT_TRUE(at_server_.wait_for(1, 300ms).empty());
++}
++
++TEST_F(MeshUdp, AReplacedHandlerIsNotCalledAgain) {
++    Inbox second;
++    ASSERT_TRUE(server_.udp_bind(kPort, second.handler()));
++    send(anna_, kServer, "hello");
++    EXPECT_EQ(second.wait_for(1).size(), 1u);
++    EXPECT_TRUE(at_server_.wait_for(1, 50ms).empty());
++    ASSERT_TRUE(server_.udp_bind(kPort, {}));
++    send(anna_, kServer, "anyone?");
++    EXPECT_TRUE(second.wait_for(1, 200ms).empty());
++}
++
++TEST_F(MeshUdp, ABindingOutlivesARestart) {
++    anna_.stop();
++    EXPECT_FALSE(send(anna_, kServer, "hello"));
++    EXPECT_FALSE(anna_.udp_bind(kPort, {}));
++
++    ASSERT_TRUE(anna_.start(anna_config_));
++    EXPECT_TRUE(send(anna_, kServer, "back"));
++    ASSERT_EQ(at_server_.wait_for(1), (std::vector<Datagram>{{kAnna, kPort, "back"}}));
++    EXPECT_TRUE(send(server_, kAnna, "welcome back"));
++    EXPECT_EQ(at_anna_.wait_for(1), (std::vector<Datagram>{{kServer, kPort, "welcome back"}}));
++}
