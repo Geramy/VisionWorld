@@ -104,5 +104,19 @@ TEST_F(BotTest, TheServerKeepsMovingACheaterBack) {
               TeleportBehaviour::kJumpMetres / 2);
 }
 
+TEST_F(BotTest, CloudsStayTogetherWhenTheServerStoodStillForAMoment) {
+    add("stand");
+    run_for(std::chrono::seconds{10});
+    for (int i = 0; i < 5; ++i) {
+        now_ += std::chrono::milliseconds{400};
+        run_for(std::chrono::seconds{1});
+    }
+    add("stand");
+    run_for(std::chrono::seconds{2});
+    const auto apart = SkyCheck::metres_apart(bots_.front().client().weather_at(now_),
+                                              bots_.back().client().weather_at(now_));
+    EXPECT_LT(apart, 1.0);
+}
+
 }  // namespace
 }  // namespace vw::bot

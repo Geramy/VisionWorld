@@ -37,7 +37,7 @@ protected:
         TickClock clock{rules.tick_rate_hz, Clock::now()};
         while (!stop.stop_requested()) {
             std::this_thread::sleep_until(clock.next_step_at());
-            for (auto due = clock.take_due_steps(Clock::now()); due > 0; --due) {
+            if (clock.take_due_steps(Clock::now()) > 0) {
                 world.step(Clock::now());
             }
             transport_->flush();

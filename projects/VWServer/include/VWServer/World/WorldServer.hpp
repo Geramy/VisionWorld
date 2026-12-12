@@ -13,9 +13,12 @@
 #include <VWShared/Net/ITransport.hpp>
 #include <VWShared/Packets/Core/PacketSets.hpp>
 
+#include <algorithm>
+#include <chrono>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 namespace vw::server {
 
@@ -44,18 +47,19 @@ public:
     WorldServer(const WorldServer&) = delete;
     WorldServer& operator=(const WorldServer&) = delete;
 
-    /// One fixed step of the world.
+    /// One step of the world. When the last one was long ago, the world's time jumps
+    /// ahead to where it should be.
     void step(TimePoint now) {
         receive(now);
         for (const auto peer : transport_.take_departed()) {
             forget(peer);
         }
         remove_silent(now);
-        ++tick_;
+        tick_ = std::max(tick_ + 1, tick_due_at(now));
         avatar_updates_.send_all(sessions_, tick_, [this](PeerId peer, const auto& packet) {
             transport_.send(peer, packet);
         });
-        presence_news_.tell(transport_, avatar_updates_.grid(), sessions_, tick_);
+        presence_news_.tell(transport_, avatar_updates_.grid(), sessions_);
         land_streamer_.stream(transport_, sessions_);
         if (const auto change = weather_.step(tick_)) {
             for (const auto& [peer, unused] : sessions_) {
@@ -65,12 +69,20 @@ public:
     }
 
     [[nodiscard]] std::size_t player_count() const { return sessions_.size(); }
-    /// Steps taken so far, which is the world's time.
+    /// The world's time, in steps since it began.
     [[nodiscard]] std::uint32_t tick() const { return tick_; }
     [[nodiscard]] LandStore& land() { return land_; }
     [[nodiscard]] WeatherStation& weather() { return weather_; }
 
 private:
+    /// Everyone's clock follows the ticks, so they must not fall behind real time.
+    [[nodiscard]] std::uint32_t tick_due_at(TimePoint now) {
+        const auto started_at = started_at_.value_or(now);
+        started_at_ = started_at;
+        return 1 + static_cast<std::uint32_t>((now - started_at) * rules_.tick_rate_hz /
+                                              std::chrono::seconds{1});
+    }
+
     void receive(TimePoint now) {
         transport_.poll([&](PeerId from, packets::Channel channel, ByteView frame) {
             packets::ServerDispatcher::dispatch(
@@ -157,6 +169,7 @@ private:
     LandStreamer land_streamer_;
     WeatherStation weather_;
     SessionTable sessions_;
+    std::optional<TimePoint> started_at_;
     std::uint32_t tick_ = 0;
 };
 

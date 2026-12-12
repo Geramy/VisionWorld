@@ -72,7 +72,7 @@ protected:
     }
 
     void wait_for_news() {
-        for (auto i = 0U; i < PresenceNews::kTicksBetweenTurns; ++i) {
+        for (auto i = 0U; i < PresenceNews::kStepsBetweenTurns; ++i) {
             step();
         }
     }

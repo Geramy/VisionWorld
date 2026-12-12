@@ -41,6 +41,7 @@ private:
     };
 
     std::uint16_t tick_rate_hz_;
+    std::uint32_t next_change_at_ = 0;
     std::deque<packets::VWCloudWeatherPacket> forecast_;
     std::optional<Turn> turn_;
 };

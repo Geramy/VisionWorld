@@ -23,7 +23,8 @@ public:
         while (!StopSignal::received()) {
             std::this_thread::sleep_until(clock.next_step_at());
             const auto now = std::chrono::steady_clock::now();
-            for (auto due = clock.take_due_steps(now); due > 0; --due) {
+            // After a delay one step is enough, as it makes up the time.
+            if (clock.take_due_steps(now) > 0) {
                 world.step(now);
             }
             transport.flush();

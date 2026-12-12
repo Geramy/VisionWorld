@@ -10,7 +10,7 @@
 #include <VWShared/Packets/Session/VWPlayerLeftPacket.hpp>
 
 #include <cstddef>
-#include <cstdint>
+#include <span>
 #include <vector>
 
 namespace vw::server {
@@ -19,8 +19,8 @@ namespace vw::server {
 /// so however often others come and go, nobody gets more than they can take.
 class PresenceNews {
 public:
-    /// Each player's turn comes once in this many ticks.
-    static constexpr std::uint32_t kTicksBetweenTurns = 4;
+    /// Each player's turn comes once in this many steps of the world.
+    static constexpr std::size_t kStepsBetweenTurns = 4;
     static constexpr std::size_t kMaxChangesPerTurn = 16;
     /// Nothing is added while this much waits for a player. Far below what makes the
     /// transport drop them, and above what land leaves waiting.
@@ -28,15 +28,16 @@ public:
 
     explicit PresenceNews(const WorldRules& rules) : view_distance_(rules.view_distance_metres) {}
 
-    /// One tick. The grid must hold the same sessions.
+    /// One step. The grid must hold the same sessions.
     template <typename Transport>
     void tell(net::ITransport<Transport>& transport, const InterestGrid& grid,
-              const SessionTable& sessions, std::uint32_t tick) {
+              const SessionTable& sessions) {
         sort_by_slot(sessions);
+        ++step_;
         for (const auto& group : grid.groups()) {
             const auto around = grid.around(group.cell, packets::VWAvatarsPacket::kMaxInView + 1);
             for (const auto* viewer : group.members) {
-                if ((viewer->slot() + tick) % kTicksBetweenTurns == 0 &&
+                if ((viewer->slot() + step_) % kStepsBetweenTurns == 0 &&
                     transport.unsent_bytes(viewer->peer()) < kMaxWaitingBytes) {
                     tell_one(transport, *viewer, around);
                 }
@@ -62,6 +63,7 @@ private:
     void sort_by_slot(const SessionTable& sessions);
 
     float view_distance_;
+    std::size_t step_ = 0;
     std::vector<const PlayerSession*> by_slot_;
     /// By the slot of the viewer.
     std::vector<PresenceView> views_;

@@ -30,9 +30,10 @@ std::optional<packets::VWCloudWeatherPacket> WeatherStation::step(std::uint32_t 
         forecast_.pop_front();
     }
     // One small change a second is too fine to see.
-    if (!turn_ || tick % tick_rate_hz_ != 0) {
+    if (!turn_ || tick < next_change_at_) {
         return std::nullopt;
     }
+    next_change_at_ = tick + tick_rate_hz_;
     const auto when = tick + kNoticeSeconds * tick_rate_hz_;
     auto weather = at(when);
     ++turn_->steps_done;

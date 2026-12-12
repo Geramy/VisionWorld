@@ -83,7 +83,7 @@ TEST_F(ChurnTest, NewsStaysWithinItsLimitHoweverManyComeAndGo) {
             attackers_.pop_front();
         }
     }
-    constexpr auto kTurns = kTicks / PresenceNews::kTicksBetweenTurns + 1;
+    constexpr auto kTurns = kTicks / PresenceNews::kStepsBetweenTurns + 1;
     EXPECT_GT(news_, kTurns) << "the attack must be felt";
     EXPECT_LE(news_, kTurns * PresenceNews::kMaxChangesPerTurn);
     EXPECT_LT(news_bytes_ / 3, 16'000U) << "bytes per second";
