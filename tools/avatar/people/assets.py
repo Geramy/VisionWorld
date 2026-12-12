@@ -42,6 +42,7 @@ class Fitted:
 
 
 OTHER_LICENCES = re.compile(r"GPL|GNU|CC.BY", re.IGNORECASE)
+TEXT_FILES = (".mhclo", ".mhmat", ".obj", ".mtl", ".txt", ".json")
 
 
 def check_text(file, text):
@@ -52,18 +53,23 @@ def check_text(file, text):
 
 def check_licence(folder):
     """Only what its maker gave away for any use."""
-    for file in (folder.parents[1] / "packs").glob("*.json"):
-        for entry in json.loads(file.read_text(encoding="utf-8")).items():
-            if folder.name in entry[0] and entry[1].get("license") != "CC0":
-                raise ValueError(f"{folder.name} is not CC0")
+    entries = {}
+    files = next(parent for parent in folder.parents if parent.name == "files")
+    for file in (files / "packs").glob("*.json"):
+        entries |= json.loads(file.read_text(encoding="utf-8"))
+    # A few folders have a longer name than their entry.
+    listed = [entry for name, entry in entries.items() if folder.name.startswith(name)]
+    if not listed or any(entry.get("license") != "CC0" for entry in listed):
+        raise ValueError(f"{folder.name} is not listed as CC0")
+    for file in folder.iterdir():
+        if file.suffix.lower() in TEXT_FILES:
+            check_text(file, file.read_text(encoding="utf-8", errors="replace"))
 
 
 def load_fitted(folder):
     check_licence(folder)
     file = next(folder.glob("*.mhclo"))
-    text = file.read_text(encoding="utf-8", errors="replace")
-    check_text(file, text)
-    lines = text.splitlines()
+    lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
     scales, rows, hidden, part, mesh = {}, [], [], "head", None
     for line in lines:
         words = line.split()
@@ -110,6 +116,8 @@ def numbers(words):
 
 def load_material(path):
     material = Material()
+    if path.parent.name != "materials":  # Shared by all eyes, and not listed one by one.
+        check_licence(path.parent)
     text = path.read_text(encoding="utf-8", errors="replace")
     check_text(path, text)
     for line in text.splitlines():
