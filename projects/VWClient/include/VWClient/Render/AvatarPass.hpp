@@ -1,32 +1,50 @@
 #pragma once
 
+#include <VWClient/Render/FigureLevel.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClientCore/World/AvatarPose.hpp>
+#include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 
+#include <array>
+#include <cstddef>
 #include <span>
+#include <vector>
 
 namespace vw::client {
 
 /// Draws the other players, each standing on the land with a soft shadow.
 class AvatarPass {
 public:
+    /// As many as the server shows. When there are more, the furthest are left out.
+    static constexpr std::size_t kMaxAvatars = packets::VWAvatarsPacket::kMaxInView;
+
     AvatarPass(const PipelineFactory& factory, id<MTLDevice> device);
 
-    void encode(id<MTLRenderCommandEncoder> encoder, std::span<const AvatarPose> poses) const;
+    /// `slot` is the memory that this frame may write; see SceneUniformRing.
+    void encode(id<MTLRenderCommandEncoder> encoder, std::span<const AvatarPose> poses,
+                simd_float3 eye, std::size_t slot);
 
 private:
+    struct Placed {
+        VWAvatar avatar;
+        /// From the eye, for a life-size avatar.
+        float metres;
+    };
+
     [[nodiscard]] static VWAvatar place_on_land(const AvatarPose& pose);
-    void draw_shadows(id<MTLRenderCommandEncoder> encoder, NSUInteger count) const;
-    void draw_figures(id<MTLRenderCommandEncoder> encoder, NSUInteger count) const;
+    /// Fills `placed_`, nearest first.
+    void place(std::span<const AvatarPose> poses, simd_float3 eye);
+    void draw_shadows(id<MTLRenderCommandEncoder> encoder) const;
+    void draw_figures(id<MTLRenderCommandEncoder> encoder) const;
 
     id<MTLRenderPipelineState> figure_pipeline_;
     id<MTLRenderPipelineState> shadow_pipeline_;
     id<MTLDepthStencilState> figure_depth_;
     id<MTLDepthStencilState> shadow_depth_;
-    id<MTLBuffer> vertices_;
-    id<MTLBuffer> indices_;
-    NSUInteger index_count_ = 0;
+    id<MTLBuffer> avatars_;
+    std::array<FigureLevel, 3> levels_;
+    std::vector<Placed> placed_;
 };
 
 }  // namespace vw::client

@@ -13,9 +13,8 @@ namespace vw::client {
 /// the surface passes through, puts one vertex in each and joins neighbours.
 class FigureMesh {
 public:
-    static constexpr float kCellMetres = 0.02F;
-
-    FigureMesh();
+    /// Smaller cells give a rounder figure and more triangles.
+    explicit FigureMesh(float cell_metres);
 
     [[nodiscard]] const std::vector<VWFigureVertex>& vertices() const { return vertices_; }
     [[nodiscard]] const std::vector<std::uint32_t>& indices() const { return indices_; }
@@ -29,7 +28,9 @@ private:
     void add_faces(const Cell& cell);
 
     [[nodiscard]] std::size_t index_of(const Cell& cell) const;
-    [[nodiscard]] static simd_float3 position_of(const Cell& cell);
+    [[nodiscard]] simd_float3 position_of(const Cell& cell) const;
+
+    float cell_metres_;
 
     /// Grid corners along x, y and z.
     Cell size_;

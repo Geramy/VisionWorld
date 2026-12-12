@@ -49,7 +49,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const RoomPl
     set_views(encoder, drawable);
     uniforms_.bind(encoder);
     terrain_.encode(encoder);
-    avatars_.encode(encoder, others);
+    avatars_.encode(encoder, others, world_from_head.columns[3].xyz, uniforms_.slot());
     sky_.encode(encoder);
     water_.encode(encoder);
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz, metres_per_second);

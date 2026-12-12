@@ -23,6 +23,9 @@ public:
     void write(const VWSceneUniforms& uniforms);
     void bind(id<MTLRenderCommandEncoder> encoder) const;
 
+    /// Which of kFramesInFlight this frame may write, for others with such memory.
+    [[nodiscard]] std::size_t slot() const { return slot_; }
+
 private:
     [[nodiscard]] std::size_t offset() const { return slot_ * kStride; }
 

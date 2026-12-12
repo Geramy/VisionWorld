@@ -7,8 +7,8 @@
 namespace vw::client {
 namespace {
 
-std::uint32_t corners_between(float lowest, float highest) {
-    return static_cast<std::uint32_t>((highest - lowest) / FigureMesh::kCellMetres) + 2;
+std::uint32_t corners_between(float lowest, float highest, float cell_metres) {
+    return static_cast<std::uint32_t>((highest - lowest) / cell_metres) + 2;
 }
 
 simd_float3 normal_at(simd_float3 point) {
@@ -34,10 +34,11 @@ void for_each_cell(const std::array<std::uint32_t, 3>& size, Visit visit) {
 
 }  // namespace
 
-FigureMesh::FigureMesh()
-    : size_{corners_between(FigureShape::kLowest.x, FigureShape::kHighest.x),
-            corners_between(FigureShape::kLowest.y, FigureShape::kHighest.y),
-            corners_between(FigureShape::kLowest.z, FigureShape::kHighest.z)} {
+FigureMesh::FigureMesh(float cell_metres)
+    : cell_metres_(cell_metres),
+      size_{corners_between(FigureShape::kLowest.x, FigureShape::kHighest.x, cell_metres),
+            corners_between(FigureShape::kLowest.y, FigureShape::kHighest.y, cell_metres),
+            corners_between(FigureShape::kLowest.z, FigureShape::kHighest.z, cell_metres)} {
     measure_corners();
     const Cell cells{size_[0] - 1, size_[1] - 1, size_[2] - 1};
     for_each_cell(cells, [&](const Cell& cell) { add_vertex(cell); });
@@ -66,7 +67,7 @@ void FigureMesh::add_vertex(const Cell& cell) {
     }
 
     // Walk from the middle of the cell to the surface.
-    auto point = position_of(cell) + kCellMetres / 2;
+    auto point = position_of(cell) + cell_metres_ / 2;
     for (int step = 0; step < 3; ++step) {
         point -= normal_at(point) * FigureShape::distance_to(point);
     }
@@ -107,11 +108,11 @@ std::size_t FigureMesh::index_of(const Cell& cell) const {
     return (std::size_t{cell[2]} * size_[1] + cell[1]) * size_[0] + cell[0];
 }
 
-simd_float3 FigureMesh::position_of(const Cell& cell) {
+simd_float3 FigureMesh::position_of(const Cell& cell) const {
     return FigureShape::kLowest + simd_float3{static_cast<float>(cell[0]),
                                               static_cast<float>(cell[1]),
                                               static_cast<float>(cell[2])} *
-                                      kCellMetres;
+                                      cell_metres_;
 }
 
 }  // namespace vw::client
