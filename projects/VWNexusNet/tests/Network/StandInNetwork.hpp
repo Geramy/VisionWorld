@@ -10,6 +10,7 @@
 
 #include <condition_variable>
 #include <filesystem>
+#include <atomic>
 #include <functional>
 #include <mutex>
 #include <string>
@@ -31,6 +32,10 @@ public:
 
     [[nodiscard]] const NetworkSettings& settings() const { return settings_; }
 
+    /// What devices have to sign at a login from now on. Nexus takes 32 bytes.
+    void challenge_with(std::size_t bytes) { challenge_bytes_ = bytes; }
+    [[nodiscard]] int count_signatures() const { return signatures_; }
+
 private:
     using Json = nlohmann::json;
     /// Answers a device, or with nothing to refuse it.
@@ -46,6 +51,8 @@ private:
     [[nodiscard]] httplib::Server::Handler for_device(Handler handler, bool changes_groups);
     [[nodiscard]] static std::uint16_t start(httplib::SSLServer& server, std::jthread& thread);
 
+    std::atomic<std::size_t> challenge_bytes_ = 32;
+    std::atomic<int> signatures_ = 0;
     std::mutex mutex_;
     std::condition_variable changed_;
     std::uint64_t revision_ = 1;

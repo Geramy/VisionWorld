@@ -13,19 +13,28 @@ namespace vw::nexus {
 /// A player's way into the group of the world.
 class WorldGroup {
 public:
-    /// The world servers. The first time this asks the desk for a code and joins
+    /// A device that looks like a world server. Whether it is one shows only when it
+    /// is asked, see NexusTransport::connect().
+    struct Candidate {
+        bool operator==(const Candidate&) const = default;
+
+        TunnelAddress address;
+        PublicKey key;
+    };
+
+    /// All that look like world servers. The first time this asks the desk for a code and joins
     /// with it; after that the network remembers the player. Throws
     /// std::runtime_error with the reason when there is no way in.
-    [[nodiscard]] static std::vector<TunnelAddress> enter(lnsdk::LemonadeNexusClient& client,
-                                                          const DeskSettings& desk,
-                                                          std::chrono::seconds timeout);
+    [[nodiscard]] static std::vector<Candidate> enter(lnsdk::LemonadeNexusClient& client,
+                                                      const DeskSettings& desk,
+                                                      std::chrono::seconds timeout);
 
 private:
-    /// The devices placed in the group, except that of its owner. Players are only
-    /// members of it.
-    [[nodiscard]] static std::vector<TunnelAddress> servers_of(lnsdk::LemonadeNexusClient& client,
-                                                               const std::string& group,
-                                                               const PublicKey& owner);
+    /// The devices placed in the group, except that of its owner. Honest players are
+    /// only members of it.
+    [[nodiscard]] static std::vector<Candidate> placed_in(lnsdk::LemonadeNexusClient& client,
+                                                          const std::string& group,
+                                                          const PublicKey& owner);
 };
 
 }  // namespace vw::nexus

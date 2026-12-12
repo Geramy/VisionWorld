@@ -1,8 +1,8 @@
 #include "SlowGuests.hpp"
 
-#include <VWNexusNet/Desk/DeskCertificate.hpp>
 #include <VWNexusNet/Desk/DeskClient.hpp>
 #include <VWNexusNet/Desk/DeskServer.hpp>
+#include <VWNexusNet/Identity/OwnerCertificate.hpp>
 
 #include <gtest/gtest.h>
 #include <httplib.h>
@@ -13,6 +13,8 @@
 
 namespace vw::nexus {
 namespace {
+
+using Purpose = OwnerCertificate::Purpose;
 
 using Clock = std::chrono::steady_clock;
 
@@ -28,8 +30,8 @@ protected:
         open(desk_, limits);
     }
     void open(CodeDesk& desk, const DeskServer::Limits& limits) {
-        const auto certificate = DeskCertificate::make(owner_, PublicKey{owner_.public_key()},
-                                                       std::chrono::system_clock::now());
+        const auto certificate = OwnerCertificate::make(
+            owner_, PublicKey{owner_.public_key()}, Purpose::Desk, std::chrono::system_clock::now());
         server_.emplace(desk, owner_, certificate, DeskServer::Door{"127.0.0.1", 0}, limits);
     }
 

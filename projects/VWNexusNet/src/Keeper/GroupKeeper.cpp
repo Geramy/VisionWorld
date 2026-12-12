@@ -1,8 +1,8 @@
 #include <VWNexusNet/Keeper/GroupKeeper.hpp>
 
-#include <VWNexusNet/Desk/DeskCertificate.hpp>
+#include <VWNexusNet/Identity/OwnerCertificate.hpp>
 
-#include <chrono>
+#include <algorithm>
 #include <utility>
 
 namespace vw::nexus {
@@ -14,6 +14,7 @@ constexpr CodePlaces::Limits kPlayerCodes{
     .places = kMost, .places_of_each = kMost, .crowded = kMost};
 /// The next place waits until the last one is used, and counts, or is worth nothing.
 constexpr CodePlaces::Limits kWorldPlaces{.places = 1, .places_of_each = 1, .crowded = 1};
+constexpr std::chrono::seconds kBetweenLooks{1};
 
 template <typename Issue>
 std::string within(CodePlaces& places, Issue&& issue) {
@@ -34,28 +35,68 @@ GroupKeeper::GroupKeeper(const NexusClient& client, const lnsdk::Identity& owner
       identity_(owner),
       owner_(client, PublicKey{owner.public_key()}),
       player_codes_(kPlayerCodes),
-      world_places_(kWorldPlaces) {}
+      world_places_(kWorldPlaces),
+      worlds_(options_.register_file, options_.worlds) {}
 
 std::string GroupKeeper::answer(const KeeperRequest& request) {
+    const PublicKey key{request.key};
     switch (request.wish) {
         case KeeperRequest::Wish::PlayerCode:
             return within(player_codes_, [this] { return owner_.invite_player(); });
         case KeeperRequest::Wish::WorldPlace:
-            return within(world_places_, [this] { return place_world(); });
+            return within(world_places_, [&] { return place_world(key); });
         case KeeperRequest::Wish::DeskCertificate:
-            return DeskCertificate::make(identity_, PublicKey{request.key},
-                                         std::chrono::system_clock::now());
+            return OwnerCertificate::make(identity_, key, OwnerCertificate::Purpose::Desk,
+                                          std::chrono::system_clock::now());
+        case KeeperRequest::Wish::WorldCertificate:
+            return certify_world(key);
     }
     return {};
 }
 
-std::optional<std::string> GroupKeeper::place_world() {
-    const auto worlds = owner_.count_worlds();
-    return worlds && *worlds < options_.worlds ? owner_.invite_world() : std::nullopt;
+bool GroupKeeper::is_banned(const PublicKey& device) const {
+    return BanList::read(options_.bans).has(device);
 }
 
-std::set<PublicKey> GroupKeeper::apply_bans() {
-    return owner_.remove(BanList::read(options_.bans));
+std::optional<std::string> GroupKeeper::place_world(const PublicKey& device) {
+    return !is_banned(device) && worlds_.enter(device) ? owner_.invite_world() : std::nullopt;
+}
+
+// A server that is in its place enters the register here if the register was lost.
+std::string GroupKeeper::certify_world(const PublicKey& device) {
+    const auto now = std::chrono::steady_clock::now();
+    if (now < next_look_ || is_banned(device)) {
+        return {};
+    }
+    next_look_ = now + kBetweenLooks;
+    const auto placed = owner_.placed();
+    const auto is_placed = placed && std::ranges::any_of(*placed, [&](const auto& other) {
+        return other.key == device && !other.may_connect;
+    });
+    return is_placed && worlds_.enter(device)
+               ? OwnerCertificate::make(identity_, device, OwnerCertificate::Purpose::World,
+                                        std::chrono::system_clock::now())
+               : std::string{};
+}
+
+GroupKeeper::Round GroupKeeper::put_out() {
+    const auto bans = BanList::read(options_.bans);
+    Round round;
+    auto removal = owner_.remove(bans);
+    round.banned = std::move(removal.done);
+    round.failed = std::move(removal.failed);
+    worlds_.strike(bans);
+    for (const auto& device : owner_.placed().value_or(std::vector<GroupOwner::Placed>{})) {
+        if (worlds_.has(device.key) || bans.has(device.key)) {
+            continue;
+        }
+        if (!device.may_connect && !worlds_.is_full()) {
+            round.unknown.insert(device.key);
+        } else {
+            (owner_.remove(device) ? round.strangers : round.failed).insert(device.key);
+        }
+    }
+    return round;
 }
 
 }  // namespace vw::nexus

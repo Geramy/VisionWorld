@@ -3,7 +3,6 @@ add_library(VWNexusNet
     src/Desk/CodeClerk.cpp
     src/Desk/CodeDesk.cpp
     src/Desk/CodePlaces.cpp
-    src/Desk/DeskCertificate.cpp
     src/Desk/DeskClient.cpp
     src/Desk/DeskServer.cpp
     src/Desk/DeskSettings.cpp
@@ -17,9 +16,13 @@ add_library(VWNexusNet
     src/Group/WorldGroup.cpp
     src/Identity/FileIdentity.cpp
     src/Identity/KeychainIdentity.cpp
+    src/Identity/OwnerCertificate.cpp
     src/Identity/PersonSecret.cpp
     src/Identity/PersonSignature.cpp
     src/Identity/PublicKey.cpp
+    src/Identity/WorldBadge.cpp
+    src/Identity/WorldSignature.cpp
+    src/Keeper/CertificateErrand.cpp
     src/Keeper/GroupKeeper.cpp
     src/Keeper/KeeperClient.cpp
     src/Keeper/KeeperRequest.cpp
@@ -27,6 +30,7 @@ add_library(VWNexusNet
     src/Keeper/KeeperServer.cpp
     src/Keeper/LocalSocket.cpp
     src/Keeper/LocalTalk.cpp
+    src/Keeper/WorldRegister.cpp
     src/Net/DeviceDirectory.cpp
     src/Net/NetworkMemory.cpp
     src/Net/NexusDatagrams.cpp
@@ -75,25 +79,29 @@ if(VW_BUILD_TESTS)
     target_link_libraries(vw_test_network PRIVATE VWStandInNetwork VW::CompilerOptions)
 
     add_executable(VWNexusNetTests
-        tests/Desk/CertificateAgeTest.cpp
         tests/Desk/CodeDeskTest.cpp
         tests/Desk/CodePlacesTest.cpp
-        tests/Desk/DeskCertificateTest.cpp
         tests/Desk/DeskServerTest.cpp
         tests/Desk/DeskSettingsTest.cpp
         tests/Desk/NeighbourhoodTest.cpp
         tests/Desk/SlowGuests.cpp
         tests/Desk/SlowGuestsTest.cpp
         tests/Group/BanListTest.cpp
+        tests/Group/StrangerTest.cpp
         tests/Group/WorldGroupTest.cpp
         tests/Group/WorldPlacementTest.cpp
         tests/Identity/FileIdentityTest.cpp
+        tests/Identity/OwnerCertificateTest.cpp
         tests/Identity/PersonKeyringTest.cpp
         tests/Identity/PersonSecretTest.cpp
         tests/Identity/PersonSignatureTest.cpp
         tests/Identity/PublicKeyTest.cpp
+        tests/Identity/WorldSignatureTest.cpp
+        tests/Keeper/CertificateAgeTest.cpp
         tests/Keeper/KeeperServerTest.cpp
+        tests/Keeper/WorldRegisterTest.cpp
         tests/Net/DeviceDirectoryTest.cpp
+        tests/Net/LoginChallengeTest.cpp
         tests/Net/NetworkMemoryTest.cpp
         tests/Net/TunnelAddressTest.cpp
     )

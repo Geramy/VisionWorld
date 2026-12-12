@@ -60,6 +60,8 @@ enum class PacketId : std::uint8_t {
     // Transport
     UdpTicket = 0xC0,
     KeepAlive = 0xC1,
+    WorldQuestion = 0xC2,
+    WorldProof = 0xC3,
 };
 
 }  // namespace vw::packets

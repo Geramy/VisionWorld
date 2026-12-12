@@ -11,7 +11,7 @@ struct ssl_st;
 
 namespace vw::nexus {
 
-/// TLS with a DeskCertificate instead of one from a certificate authority.
+/// TLS with an OwnerCertificate instead of one from a certificate authority.
 class TlsIdentity {
 public:
     /// Makes a server show `certificate`, which has to be for `identity`. False when

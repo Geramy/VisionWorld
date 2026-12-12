@@ -1,5 +1,7 @@
 #pragma once
 
+#include <VWNexusNet/Identity/PublicKey.hpp>
+#include <VWNexusNet/Identity/WorldBadge.hpp>
 #include <VWNexusNet/Net/NexusClient.hpp>
 #include <VWNexusNet/Net/NexusDatagrams.hpp>
 #include <VWNexusNet/Net/TunnelAddress.hpp>
@@ -13,26 +15,38 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
+#include <set>
 #include <utility>
+#include <vector>
 
 namespace vw::nexus {
 
 /// A LinkTransport inside a WireGuard tunnel. Everything is encrypted, and
-/// address_of() names the device that a peer really is.
+/// address_of() names the device that a peer really is. Anybody in the network can say
+/// that they run the world, so a client asks for a proof before anything else.
 class NexusTransport : public net::LinkTransport<NexusTransport, NexusDatagrams> {
 public:
+    /// Who a client is, and who has to have let the server run the world.
+    struct Trust {
+        PublicKey owner;
+        DeviceKey own_device;
+    };
+
     /// Waits for players, over TCP and UDP at `port` inside the tunnel. Throws
-    /// std::runtime_error when it cannot.
+    /// std::runtime_error when it cannot. `badge` is shown to those who ask.
     [[nodiscard]] static NexusTransport listen(const NexusClient& client, std::uint16_t port,
                                                std::size_t max_clients,
+                                               std::shared_ptr<const WorldBadge> badge,
                                                const net::LinkTimes& times = {});
 
     /// Connects to the server at `address`, which is then the peer kServer. A
     /// client may have several of these, to different servers. Throws
-    /// std::runtime_error when it does not answer in time.
+    /// std::runtime_error when it does not answer in time, or cannot prove that it
+    /// runs the world. Nothing about the player is sent before that.
     [[nodiscard]] static NexusTransport connect(const NexusClient& client, TunnelAddress address,
-                                                std::uint16_t port,
+                                                std::uint16_t port, const Trust& trust,
                                                 std::chrono::milliseconds timeout,
                                                 const net::LinkTimes& times = {});
 
@@ -43,12 +57,32 @@ public:
 
 private:
     friend class net::ITransport<NexusTransport>;
-    using net::LinkTransport<NexusTransport, NexusDatagrams>::LinkTransport;
+    using Link = net::LinkTransport<NexusTransport, NexusDatagrams>;
+    using Link::Link;
+
+    /// The server's side. Questions are answered here, and each client has only one.
+    template <typename Handler>
+    std::size_t do_poll(Handler& handler) {
+        auto others = [&](PeerId from, packets::Channel channel, ByteView frame) {
+            if (!badge_ || !take_question(from, channel, frame)) {
+                handler(from, channel, frame);
+            }
+        };
+        return Link::do_poll(others);
+    }
+    [[nodiscard]] std::vector<PeerId> do_take_departed();
+
+    /// True when the frame was one. Whoever asks again is dropped.
+    [[nodiscard]] bool take_question(PeerId from, packets::Channel channel, ByteView frame);
+    /// The client's side. Whatever else comes before the proof is thrown away unread.
+    [[nodiscard]] bool is_world(const Trust& trust, TimePoint deadline);
 
     [[nodiscard]] std::optional<PersonProof> do_own_proof();
     [[nodiscard]] bool do_vouches_for(PeerId peer, const PersonProof& proof);
 
     std::optional<std::pair<lnsdk::Identity, DeviceKey>> wearer_;
+    std::shared_ptr<const WorldBadge> badge_;
+    std::set<PeerId> answered_;
 };
 
 }  // namespace vw::nexus

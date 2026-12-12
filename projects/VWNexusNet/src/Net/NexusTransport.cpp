@@ -1,8 +1,14 @@
 #include <VWNexusNet/Net/NexusTransport.hpp>
 
 #include <VWNexusNet/Identity/PersonSignature.hpp>
+#include <VWNexusNet/Identity/WorldSignature.hpp>
 #include <VWShared/Net/LinkHandshake.hpp>
 #include <VWShared/Net/TcpListener.hpp>
+#include <VWShared/Packets/Core/PacketDispatcher.hpp>
+#include <VWShared/Packets/Transport/VWWorldProofPacket.hpp>
+#include <VWShared/Packets/Transport/VWWorldQuestionPacket.hpp>
+
+#include <stdlib.h>
 
 #include <algorithm>
 #include <stdexcept>
@@ -21,7 +27,9 @@ constexpr std::uint32_t kLoopback = 0x7F000001;
 // datagrams through the tunnel nobody is let in.
 
 NexusTransport NexusTransport::listen(const NexusClient& client, std::uint16_t port,
-                                      std::size_t max_clients, const net::LinkTimes& times) {
+                                      std::size_t max_clients,
+                                      std::shared_ptr<const WorldBadge> badge,
+                                      const net::LinkTimes& times) {
     net::TcpListener listener{net::SocketAddress::from_ipv4(kLoopback, 0)};
     auto datagrams = NexusDatagrams::that_know_devices(client, port);
     const auto exposed =
@@ -29,11 +37,14 @@ NexusTransport NexusTransport::listen(const NexusClient& client, std::uint16_t p
     if (!exposed.ok) {
         throw std::runtime_error("cannot listen inside the tunnel: " + exposed.error);
     }
-    return {std::move(datagrams), std::move(listener), max_clients, times};
+    NexusTransport transport{std::move(datagrams), std::move(listener), max_clients, times};
+    transport.badge_ = std::move(badge);
+    return transport;
 }
 
 NexusTransport NexusTransport::connect(const NexusClient& client, TunnelAddress address,
-                                       std::uint16_t port, std::chrono::milliseconds timeout,
+                                       std::uint16_t port, const Trust& trust,
+                                       std::chrono::milliseconds timeout,
                                        const net::LinkTimes& times) {
     using Clock = std::chrono::steady_clock;
     constexpr std::chrono::milliseconds kLongestTry{2'000};
@@ -53,10 +64,63 @@ NexusTransport NexusTransport::connect(const NexusClient& client, TunnelAddress 
             NexusTransport transport{NexusDatagrams::at_free_port(client), std::move(*link),
                                      net::SocketAddress::from_ipv4(address.number(), port), times};
             transport.await_server(name, deadline);
+            if (!transport.is_world(trust, deadline)) {
+                throw std::runtime_error("the device at " + name + " does not run the world");
+            }
             return transport;
         }
     }
     throw std::runtime_error("no server answers at " + name);
+}
+
+bool NexusTransport::is_world(const Trust& trust, TimePoint deadline) {
+    using Dispatcher = packets::PacketDispatcher<packets::VWWorldProofPacket>;
+    constexpr std::chrono::milliseconds kBetweenLooks{5};
+
+    WorldQuestion question;
+    ::arc4random_buf(question.data(), question.size());
+    send(kServer, packets::VWWorldQuestionPacket{question});
+    std::optional<bool> is_good;
+    auto hear = [&](PeerId, packets::Channel channel, ByteView frame) {
+        Dispatcher::dispatch(channel, frame, [&](const packets::VWWorldProofPacket& packet) {
+            const auto is_proof = WorldSignature::server_of(packet.proof(), trust.owner, question,
+                                                            trust.own_device,
+                                                            std::chrono::system_clock::now());
+            is_good = is_good.value_or(true) && is_proof;
+        });
+    };
+    while (!is_good && peer_count() > 0 && std::chrono::steady_clock::now() < deadline) {
+        Link::do_poll(hear);
+        datagrams().wait(kBetweenLooks);
+    }
+    return is_good.value_or(false);
+}
+
+bool NexusTransport::take_question(PeerId from, packets::Channel channel, ByteView frame) {
+    using Dispatcher = packets::PacketDispatcher<packets::VWWorldQuestionPacket>;
+    const auto result = Dispatcher::dispatch(channel, frame, [&](const auto& packet) {
+        const auto device = device_of(from);
+        if (!device || !answered_.insert(from).second) {
+            drop(from);
+            return;
+        }
+        send(from, packets::VWWorldProofPacket{badge_->show(packet.question(), *device)});
+    });
+    if (result == packets::DispatchResult::Unknown || result == packets::DispatchResult::Empty) {
+        return false;
+    }
+    if (result != packets::DispatchResult::Handled) {
+        drop(from);
+    }
+    return true;
+}
+
+std::vector<PeerId> NexusTransport::do_take_departed() {
+    auto departed = Link::do_take_departed();
+    for (const auto peer : departed) {
+        answered_.erase(peer);
+    }
+    return departed;
 }
 
 std::optional<PersonProof> NexusTransport::do_own_proof() {

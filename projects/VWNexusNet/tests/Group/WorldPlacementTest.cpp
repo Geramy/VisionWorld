@@ -1,6 +1,7 @@
 #include "TestWorld.hpp"
 
 #include <VWNexusNet/Group/GroupLookup.hpp>
+#include <VWNexusNet/Identity/OwnerCertificate.hpp>
 
 #include <algorithm>
 #include <fstream>
@@ -17,7 +18,9 @@ protected:
 
     /// The devices in the group that `device` sees, by key.
     std::vector<lnsdk::NetworkDevice> seen_by(Device& device) {
-        return device.client().get_group_devices(group_).value;
+        const auto devices = device.client().get_group_devices(group_);
+        EXPECT_TRUE(devices.ok) << devices.error;
+        return devices.value;
     }
 
     std::string group_ = *GroupLookup::owned_by(owner_.client(), owner_.key());
@@ -52,23 +55,65 @@ TEST_F(WorldPlacementTest, TheServerCanLetNobodyInAndPutNobodyOut) {
 }
 
 TEST_F(WorldPlacementTest, TheKeeperPlacesNoMoreServersThanAllowed) {
-    EXPECT_EQ(keeper_.answer({Wish::WorldPlace}), "") << "one after the other";
-    GroupKeeper restarted{owner_.session.join(), owner_.identity, {directory_ / "bans.txt", 1}};
-    EXPECT_EQ(restarted.answer({Wish::WorldPlace}), "") << "one is there";
-    GroupKeeper larger{owner_.session.join(), owner_.identity, {directory_ / "bans.txt", 2}};
-    EXPECT_NE(larger.answer({Wish::WorldPlace}), "");
+    const auto next = PublicKey{somebody().public_key()}.bytes();
+    EXPECT_EQ(keeper_.answer({Wish::WorldPlace, next}), "") << "one after the other";
+    GroupKeeper restarted{owner_.session.join(), owner_.identity, options_with(1)};
+    EXPECT_EQ(restarted.answer({Wish::WorldPlace, next}), "") << "one is there";
+    EXPECT_NE(restarted.answer({Wish::WorldPlace, world_.key().bytes()}), "");
+    GroupKeeper larger{owner_.session.join(), owner_.identity, options_with(2)};
+    EXPECT_NE(larger.answer({Wish::WorldPlace, next}), "");
 }
 
 TEST_F(WorldPlacementTest, AServerThatIsNoMoreGivesItsPlaceBack) {
     std::ofstream{directory_ / "bans.txt"} << world_.key().fingerprint() << " its disk died\n";
-    EXPECT_EQ(keeper_.apply_bans(), std::set{world_.key()});
-    EXPECT_TRUE(keeper_.apply_bans().empty());
-    GroupKeeper restarted{owner_.session.join(), owner_.identity, {directory_ / "bans.txt", 1}};
-    auto& next = join_as("next", [&] { return restarted.answer({Wish::WorldPlace}); });
+    EXPECT_EQ(keeper_.put_out().banned, std::set{world_.key()});
+    EXPECT_TRUE(keeper_.put_out().banned.empty());
+    EXPECT_EQ(keeper_.answer({Wish::WorldPlace, world_.key().bytes()}), "");
+    GroupKeeper restarted{owner_.session.join(), owner_.identity, options_with(1)};
+    auto& next = join_as("next", [&] {
+        return restarted.answer({Wish::WorldPlace, devices_.back().key().bytes()});
+    });
     EXPECT_TRUE(next.client().is_mesh_active());
     EXPECT_TRUE(std::ranges::any_of(seen_by(owner_), [&](const auto& device) {
         return PublicKey::parse(device.mgmt_pubkey) == next.key() && !device.member;
     }));
+}
+
+TEST_F(WorldPlacementTest, OnlyAServerInItsPlaceGetsACertificate) {
+    const auto is_signed = [this](const PublicKey& key) {
+        GroupKeeper keeper{owner_.session.join(), owner_.identity, options_with(2)};
+        const auto certificate = keeper.answer({Wish::WorldCertificate, key.bytes()});
+        return OwnerCertificate::holder_of(certificate, owner_.key(),
+                                           OwnerCertificate::Purpose::World,
+                                           std::chrono::system_clock::now()) == key;
+    };
+    EXPECT_TRUE(is_signed(world_.key()));
+    auto& stranger =
+        join_as("stranger", [this] { return keeper_.answer({Wish::PlayerCode}); });
+    static_cast<void>(stranger.client());
+    EXPECT_FALSE(is_signed(stranger.key())) << "nobody named it";
+    EXPECT_FALSE(is_signed(PublicKey{somebody().public_key()})) << "it is not in the group";
+
+    std::filesystem::remove(directory_ / "worlds.txt");
+    EXPECT_TRUE(is_signed(world_.key())) << "the register was lost";
+    std::ofstream{directory_ / "bans.txt"} << world_.key().fingerprint();
+    EXPECT_FALSE(is_signed(world_.key()));
+}
+
+TEST_F(WorldPlacementTest, ADeviceThatNobodyNamedIsNoWorldServer) {
+    std::filesystem::remove(directory_ / "worlds.txt");
+    GroupKeeper restarted{owner_.session.join(), owner_.identity, options_with(1)};
+    const auto round = restarted.put_out();
+    EXPECT_EQ(round.unknown, std::set{world_.key()});
+    EXPECT_TRUE(round.strangers.empty());
+    EXPECT_EQ(seen_by(owner_).size(), 2U);
+
+    const auto other = PublicKey{somebody().public_key()}.bytes();
+    EXPECT_NE(restarted.answer({Wish::WorldPlace, other}), "") << "there is room";
+    const auto next = restarted.put_out();
+    EXPECT_EQ(next.strangers, std::set{world_.key()}) << "the only world server is another one";
+    EXPECT_TRUE(next.unknown.empty());
+    EXPECT_EQ(seen_by(owner_).size(), 1U);
 }
 
 TEST_F(WorldPlacementTest, AServerStaysInItsPlaceWithoutTheKeeper) {

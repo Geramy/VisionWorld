@@ -94,7 +94,7 @@ void NexusSession::recognise_network() {
     } else {
         require(client_->set_genesis_key(key), "the key of the Nexus network is wrong");
         if (key != memory_.genesis_key) {
-            memory = {memory_.server, key, 0, {}, false};
+            memory = {memory_.server, key, 0, {}, false, {}};
         } else if (memory_.epoch != 0) {
             require(client_->set_epoch_floor(memory_.chain, memory_.epoch),
                     "what is remembered of the Nexus network is wrong");
@@ -136,6 +136,16 @@ void NexusSession::look_for_early_arrivals() {
         has_looked_again_ = true;
         client_->refresh_mesh_peers();
     }
+}
+
+std::optional<PublicKey> NexusSession::last_world() const {
+    return PublicKey::parse(memory_.world);
+}
+
+void NexusSession::remember_world(const PublicKey& server) {
+    auto memory = memory_;
+    memory.world = server.text();
+    remember(std::move(memory));
 }
 
 void NexusSession::remember(NetworkMemory memory) {

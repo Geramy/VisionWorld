@@ -60,17 +60,20 @@ TEST_F(KeeperServerTest, TheDeskAndTheWorldGetOnlyWhatIsTheirs) {
         EXPECT_EQ(ask(Wish::PlayerCode), std::string(32, 'k'));
         EXPECT_EQ(ask(Wish::DeskCertificate), std::string(32, 'k'));
         EXPECT_FALSE(ask(Wish::WorldPlace));
+        EXPECT_FALSE(ask(Wish::WorldCertificate));
     }
     const auto keeper = serve({.desk = other_, .world = me_});
     EXPECT_TRUE(ask(Wish::WorldPlace));
+    EXPECT_TRUE(ask(Wish::WorldCertificate));
     EXPECT_FALSE(ask(Wish::PlayerCode));
     EXPECT_FALSE(ask(Wish::DeskCertificate));
-    EXPECT_EQ(answers_, 3);
+    EXPECT_EQ(answers_, 4);
 }
 
 TEST_F(KeeperServerTest, NobodyElseGetsAnything) {
     const auto keeper = serve({.desk = other_, .world = other_});
-    for (const auto wish : {Wish::PlayerCode, Wish::WorldPlace, Wish::DeskCertificate}) {
+    for (const auto wish : {Wish::PlayerCode, Wish::WorldPlace, Wish::DeskCertificate,
+                            Wish::WorldCertificate}) {
         EXPECT_FALSE(ask(wish));
     }
     EXPECT_EQ(answers_, 0);
@@ -78,7 +81,7 @@ TEST_F(KeeperServerTest, NobodyElseGetsAnything) {
 
 TEST_F(KeeperServerTest, AnswersNothingThatItDoesNotKnow) {
     const auto keeper = serve({.desk = me_, .world = me_});
-    for (const auto wish : {0, 4, 255}) {
+    for (const auto wish : {0, 5, 255}) {
         std::string bytes(KeeperRequest::kBytes, '\0');
         bytes.front() = static_cast<char>(wish);
         EXPECT_EQ(send(bytes), "") << wish;

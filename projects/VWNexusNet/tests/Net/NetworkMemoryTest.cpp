@@ -1,8 +1,10 @@
 #include <VWNexusNet/Net/NetworkMemory.hpp>
 
 #include <gtest/gtest.h>
+#include <nlohmann/json.hpp>
 
 #include <fstream>
+#include <sstream>
 
 namespace vw::nexus {
 namespace {
@@ -13,8 +15,19 @@ protected:
 };
 
 TEST_F(NetworkMemoryTest, ReadsWhatItWrites) {
-    const NetworkMemory memory{"one.example", "key", 12, "chain", true};
+    const NetworkMemory memory{"one.example", "key", 12, "chain", true, "world"};
     memory.write(file_);
+    EXPECT_EQ(NetworkMemory::read(file_), memory);
+}
+
+TEST_F(NetworkMemoryTest, ReadsWhatAnEarlierAppWrote) {
+    const NetworkMemory memory{"one.example", "key", 12, "chain", true, {}};
+    memory.write(file_);
+    std::stringstream text;
+    text << std::ifstream{file_}.rdbuf();
+    auto earlier = nlohmann::json::parse(text.str());
+    earlier.erase("world");
+    std::ofstream{file_} << earlier;
     EXPECT_EQ(NetworkMemory::read(file_), memory);
 }
 

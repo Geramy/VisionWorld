@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWNexusNet/Identity/PublicKey.hpp>
 #include <VWNexusNet/Net/NetworkMemory.hpp>
 #include <VWNexusNet/Net/NetworkSettings.hpp>
 #include <VWNexusNet/Net/NexusClient.hpp>
@@ -12,6 +13,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <string>
 
 namespace vw::nexus {
@@ -45,6 +47,10 @@ public:
 
     /// The key that the network is recognised by from now on. Empty before join().
     [[nodiscard]] const std::string& network_key() const { return memory_.genesis_key; }
+
+    /// The world server that a player was with last, to be tried first.
+    [[nodiscard]] std::optional<PublicKey> last_world() const;
+    void remember_world(const PublicKey& server);
 
 private:
     [[nodiscard]] NexusClient find_network();

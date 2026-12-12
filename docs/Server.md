@@ -11,8 +11,13 @@ that strangers can reach, they get that program and not the group of all players
 
 The keeper asks the system which user is on the other side of the socket. The desk may
 have codes for new players and a signature for its key. The world server may have an
-invite that places it in the group, once. Nobody else gets anything. The keeper sets its
-own limits: 60 codes a minute, and no more world servers than `--worlds` says (1).
+invite that places it in the group, and a signature for its key. Nobody else gets
+anything. The keeper sets its own limits: 60 codes a minute, and no more world servers
+than `--worlds` says (1).
+
+Only the signature of the keeper makes a world server: apps ask for it before they say
+anything, and leave if there is none. The keeper signs only for keys that the world
+server on this machine named, and removes other devices that stand in its place.
 
 ## What to back up
 
@@ -20,10 +25,12 @@ own limits: 60 codes a minute, and no more world servers than `--worlds` says (1
 |---|---|---|
 | **`/var/lib/vision-world-keeper/identity.json`** | **The group of all players is gone. Every app needs a new version and every player joins again.** | **The thief owns the group.** Make a new one and a new app. |
 | `/var/lib/vision-world-keeper/bans.txt` | Banned players can come back. | Nothing secret in it. |
+| `/var/lib/vision-world-keeper/worlds.txt` | Nothing, the world server names itself again. | It has public keys only. |
 | The database, see [Database.md](Database.md) | All land and who owns it. | Who owns what becomes known. |
 
 The first file never changes: copy it once, right after the first start, to a place that is
-offline and encrypted. Never mail it or commit it. Copy the other two regularly.
+offline and encrypted. Never mail it or commit it. Copy the bans and the
+database regularly.
 
 ## What may be lost without harm
 
@@ -32,8 +39,9 @@ offline and encrypted. Never mail it or commit it. Copy the other two regularly.
   days. They could let nobody in.
 - `network.json` of the keeper: it finds the network again.
 - `/var/lib/vision-world`: the world server makes a new identity. Its old one still has
-  the only place, so write its fingerprint into `bans.txt`; the log of the server shows it
-  ("World server ..."). The keeper then removes it and gives the place to the new one.
+  the only place in `worlds.txt`, so write its fingerprint into `bans.txt`; the log of
+  the server shows it ("World server ..."). The keeper then removes it and gives the
+  place to the new one.
   `identity.json` and `network.json` there belong together: if one is lost, remove both.
 
 Players who are banned and world servers that are no more go into `bans.txt`, one
@@ -55,6 +63,8 @@ Apps know the address of the desk, so give the new machine the old address or na
 
 ## In the log
 
-- The desk warns when its certificate is older than a week. It lasts 30 days, so look
-  at the keeper before then: `journalctl -u vision-world-keeper`.
+- The desk and the world server warn when the keeper signs nothing new. The desk has 23
+  days left then, and the world server 5, after which apps refuse it. Look at
+  `journalctl -u vision-world-keeper`.
+- The keeper names every device that it removed from the place of a world server.
 - Codes, invites and secret keys are never logged.

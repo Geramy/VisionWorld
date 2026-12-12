@@ -2,7 +2,7 @@
 #include <VWNexusNet/App/WorldServerOptions.hpp>
 #include <VWNexusNet/Group/WorldDoor.hpp>
 #include <VWNexusNet/Identity/FileIdentity.hpp>
-#include <VWNexusNet/Keeper/KeeperClient.hpp>
+#include <VWNexusNet/Keeper/CertificateErrand.hpp>
 #include <VWNexusNet/Net/NexusTransport.hpp>
 #include <VWNexusNet/Net/PatientJoin.hpp>
 #include <VWServer/App/ServeLoop.hpp>
@@ -13,7 +13,11 @@
 #include <chrono>
 #include <cstdio>
 #include <exception>
+#include <memory>
+#include <optional>
 #include <span>
+#include <string>
+#include <thread>
 #include <utility>
 
 namespace {
@@ -24,16 +28,28 @@ using Land = vw::server::OwnershipOptions;
 /// The keeper asks the network for a place.
 constexpr std::chrono::seconds kKeeperTimeout{20};
 
+/// No app believes a server without one. Nothing when the program has to stop.
+std::optional<std::string> first_certificate(CertificateErrand& errand) {
+    std::optional<std::string> certificate;
+    while (!certificate && !vw::StopSignal::received()) {
+        certificate = errand.run(CertificateAge::Clock::now());
+        std::this_thread::sleep_for(std::chrono::milliseconds{50});
+    }
+    return certificate;
+}
+
 void serve(const WorldServerOptions& options) {
     const auto identity = FileIdentity::load_or_create(options.data / "identity.json");
     std::printf("World server %s\n", PublicKey{identity.public_key()}.fingerprint().c_str());
     std::fflush(stdout);
 
+    const PublicKey key{identity.public_key()};
     const KeeperClient keeper{options.keeper, kKeeperTimeout};
     NexusSession session{
         options.network,
         {identity, options.name, options.data / "network.json", options.tunnel_port, [&] {
-             return keeper.require({KeeperRequest::Wish::WorldPlace}, "place for a world server");
+             return keeper.require({KeeperRequest::Wish::WorldPlace, key.bytes()},
+                                   "place for a world server");
          }}};
     const auto client = PatientJoin::run(session, vw::StopSignal::received, [](const auto& reason) {
         std::printf("Not in the network yet: %s\n", reason.c_str());
@@ -43,9 +59,19 @@ void serve(const WorldServerOptions& options) {
         return;
     }
     std::printf("In the network with the key %s\n", session.network_key().c_str());
+    CertificateErrand errand{keeper, OwnerCertificate::Purpose::World, key};
+    const auto certificate = first_certificate(errand);
+    if (!certificate) {
+        return;
+    }
+    const auto badge = std::make_shared<WorldBadge>(identity, *certificate);
     auto transport = NexusTransport::listen(client, WorldDoor::kWorldPort,
-                                            options.rules.max_connections());
-    const Housekeeping housekeeping{session};
+                                            options.rules.max_connections(), badge);
+    const Housekeeping housekeeping{session, [&] {
+        if (auto next = errand.run(CertificateAge::Clock::now())) {
+            badge->renew(*std::move(next));
+        }
+    }};
     vw::server::LandKeeping::with_store([&](auto store) {
         vw::server::ServeLoop::run(transport, options.rules, std::move(store),
                                    "Listening in the tunnel");

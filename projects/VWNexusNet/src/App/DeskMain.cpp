@@ -1,8 +1,7 @@
 #include <VWNexusNet/App/DeskOptions.hpp>
-#include <VWNexusNet/Desk/CertificateAge.hpp>
 #include <VWNexusNet/Desk/CodeDesk.hpp>
 #include <VWNexusNet/Identity/FileIdentity.hpp>
-#include <VWNexusNet/Keeper/KeeperClient.hpp>
+#include <VWNexusNet/Keeper/CertificateErrand.hpp>
 #include <VWNexusNet/Net/NexusLog.hpp>
 #include <VWShared/Core/StopSignal.hpp>
 
@@ -33,31 +32,18 @@ void serve(const DeskOptions& options) {
     NexusLog::silence();
     const auto identity = FileIdentity::load_or_create(options.data / "desk.json");
     const KeeperClient keeper{options.keeper, kKeeperTimeout};
-    const KeeperRequest signature{KeeperRequest::Wish::DeskCertificate, identity.public_key()};
+    CertificateErrand errand{keeper, OwnerCertificate::Purpose::Desk,
+                             PublicKey{identity.public_key()}};
     CodeDesk desk{[&keeper] { return keeper.ask({KeeperRequest::Wish::PlayerCode}); }, {}};
     std::optional<DeskServer> server;
-    CertificateAge age;
 
     for (; !vw::StopSignal::received(); std::this_thread::sleep_for(kPause)) {
-        const auto now = CertificateAge::Clock::now();
-        if (!age.is_due(now)) {
-            continue;
-        }
-        if (const auto certificate = keeper.ask(signature); !certificate) {
-            age.failed(now);
-            if (age.should_warn(now)) {
-                say(server ? "WARNING: the keeper has signed no new certificate for a week. "
-                             "New players are locked out when the old one ends."
-                           : "Waiting for the keeper of the group");
-            }
-        } else {
-            age.renewed(now);
-            if (server) {
-                server->show(*certificate);
-            } else {
-                server.emplace(desk, identity, *certificate, options.door, DeskServer::Limits{});
-                say("Listening for new players on port " + std::to_string(server->port()));
-            }
+        const auto certificate = errand.run(CertificateAge::Clock::now());
+        if (certificate && server) {
+            server->show(*certificate);
+        } else if (certificate) {
+            server.emplace(desk, identity, *certificate, options.door, DeskServer::Limits{});
+            say("Listening for new players on port " + std::to_string(server->port()));
         }
     }
     say("Stopped");

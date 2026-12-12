@@ -98,14 +98,17 @@ void StandInNetwork::add_public_routes() {
     public_->Get("/api/tier1/proof", [this](const auto& request, auto& response) {
         answer(response, prove(request.get_param_value("nonce")));
     });
-    public_->Post("/api/auth/challenge", [](const auto&, auto& response) {
-        answer(response, {{"challenge", lnsdk::Identity::to_base64(std::vector<std::uint8_t>(32))}});
+    public_->Post("/api/auth/challenge", [this](const auto&, auto& response) {
+        answer(response, {{"challenge", lnsdk::Identity::to_base64(std::vector<std::uint8_t>(challenge_bytes_))}});
     });
-    public_->Post("/api/auth", [](const auto&, auto& response) {
+    public_->Post("/api/auth", [this](const auto& request, auto& response) {
+        signatures_ += Json::parse(request.body).contains("signature") ? 1 : 0;
         answer(response, {{"authenticated", true}, {"user_id", "x"}, {"session_token", "new"}});
     });
     public_->Post("/api/join", [this](const auto& request, auto& response) {
-        if (const auto joined = join(Json::parse(request.body))) {
+        const auto body = Json::parse(request.body);
+        signatures_ += body.contains("signature") ? 1 : 0;
+        if (const auto joined = join(body)) {
             answer(response, *joined);
         } else {
             refuse(response);

@@ -1,5 +1,6 @@
 #include <VWNexusNet/Group/WorldGroup.hpp>
 
+#include "RunningServer.hpp"
 #include "TestWorld.hpp"
 
 #include <VWNexusNet/Desk/DeskServer.hpp>
@@ -22,7 +23,7 @@ constexpr std::uint16_t kWorldPort = 7777;
 /// Players who find the world as an app does, with a desk to ask.
 class WorldGroupTest : public test::TestWorld {
 protected:
-    std::vector<TunnelAddress> enter(Device& player) {
+    std::vector<WorldGroup::Candidate> enter(Device& player) {
         return WorldGroup::enter(player.client(), desk_at(server_.port()), kTimeout);
     }
 
@@ -32,6 +33,17 @@ protected:
 
     [[nodiscard]] std::string certificate() {
         return keeper_.answer({KeeperRequest::Wish::DeskCertificate, key_.public_key()});
+    }
+
+    NexusTransport open_world() {
+        const auto certificate = keeper_.answer(
+            {KeeperRequest::Wish::WorldCertificate, world_.key().bytes()});
+        return NexusTransport::listen(client_, kWorldPort, 4,
+                                      std::make_shared<WorldBadge>(world_.identity, certificate));
+    }
+    NexusTransport connect(Device& player, const WorldGroup::Candidate& server) {
+        return NexusTransport::connect(player.session.join(), server.address, kWorldPort,
+                                       {owner_.key(), player.session.device_key()}, kTimeout);
     }
 
     /// Who `device` can reach, once there are `count` of them.
@@ -58,28 +70,18 @@ protected:
 };
 
 TEST_F(WorldGroupTest, ANewPlayerFindsTheWorldAndConnects) {
-    auto server = NexusTransport::listen(client_, kWorldPort, 4);
+    auto server = open_world();
     auto& player = join_as("player");
     const auto servers = enter(player);
     ASSERT_EQ(servers.size(), 1U);
 
-    std::vector<std::optional<DeviceKey>> arrived;
-    std::jthread serving{[&](const std::stop_token& stop) {
-        while (!stop.stop_requested()) {
-            server.poll([](auto&&...) {});
-            for (const auto peer : server.take_arrived()) {
-                arrived.push_back(server.device_of(peer));
-            }
-            server.flush();
-            std::this_thread::sleep_for(std::chrono::milliseconds{5});
-        }
-    }};
-    const auto transport =
-        NexusTransport::connect(player.session.join(), servers.front(), kWorldPort, kTimeout);
+    std::optional<test::RunningServer> serving{std::in_place, server};
+    const auto transport = connect(player, servers.front());
+    serving.reset();
     EXPECT_EQ(transport.peer_count(), 1U);
-    serving.request_stop();
-    serving.join();
-    EXPECT_EQ(arrived, std::vector{std::optional{player.key().bytes()}});
+    const auto arrived = server.take_arrived();
+    ASSERT_EQ(arrived.size(), 1U);
+    EXPECT_EQ(server.device_of(arrived.front()), player.key().bytes());
 }
 
 TEST_F(WorldGroupTest, TheServerKnowsWhichDeviceAPlayerIsOn) {
@@ -96,7 +98,7 @@ TEST_F(WorldGroupTest, TheServerKnowsWhichDeviceAPlayerIsOn) {
     for (auto* player : {&first, &second}) {
         const auto servers = enter(*player);
         ASSERT_EQ(servers.size(), 1U);
-        const auto entrance = player->client().open_egress(servers.front().text(), kPort);
+        const auto entrance = player->client().open_egress(servers.front().address.text(), kPort);
         const auto connection = net::TcpConnection::open(
             net::SocketAddress::from_ipv4(0x7F000001, entrance), kTimeout);
         ASSERT_TRUE(connection);
@@ -116,26 +118,19 @@ TEST_F(WorldGroupTest, TheServerKnowsWhichDeviceAPlayerIsOn) {
 }
 
 TEST_F(WorldGroupTest, APersonIsKnownOnEveryDeviceAndNobodyCanPassForThem) {
-    auto server = NexusTransport::listen(client_, kWorldPort, 4);
-    const auto connect = [&](Device& player, const lnsdk::Identity& person) {
-        const auto servers = enter(player);
-        std::jthread serving{[&](const std::stop_token& stop) {
-            while (!stop.stop_requested()) {
-                server.poll([](auto&&...) {});
-                server.flush();
-                std::this_thread::sleep_for(std::chrono::milliseconds{5});
-            }
-        }};
-        auto transport = NexusTransport::connect(player.session.join(), servers.at(0), kWorldPort,
-                                                 kTimeout);
+    auto server = open_world();
+    std::optional<test::RunningServer> serving{std::in_place, server};
+    const auto wear = [&](Device& player, const lnsdk::Identity& person) {
+        auto transport = connect(player, enter(player).at(0));
         EXPECT_FALSE(transport.own_proof()) << "nobody said who";
         transport.speak_for(person, player.session.device_key());
         return transport;
     };
     const auto person = somebody();
-    auto old_headset = connect(join_as("old"), person);
-    auto new_headset = connect(join_as("new"), person);
-    auto thief = connect(join_as("thief"), somebody());
+    auto old_headset = wear(join_as("old"), person);
+    auto new_headset = wear(join_as("new"), person);
+    auto thief = wear(join_as("thief"), somebody());
+    serving.reset();
     const auto peers = server.take_arrived();
     ASSERT_EQ(peers.size(), 3U);
 
@@ -180,9 +175,9 @@ TEST_F(WorldGroupTest, ABannedPlayerIsPutOut) {
     for (auto* player : {&banned, &welcome}) {
         static_cast<void>(enter(*player));
     }
-    EXPECT_TRUE(keeper_.apply_bans().empty());
+    EXPECT_TRUE(keeper_.put_out().banned.empty());
     std::ofstream{directory_ / "bans.txt"} << banned.key().fingerprint() << '\n';
-    EXPECT_EQ(keeper_.apply_bans(), std::set{banned.key()});
+    EXPECT_EQ(keeper_.put_out().banned, std::set{banned.key()});
     EXPECT_FALSE(GroupLookup::owned_by(banned.client(), owner));
     EXPECT_TRUE(GroupLookup::owned_by(welcome.client(), owner));
     EXPECT_TRUE(eventually([&] { return banned.client().get_mesh_peers().empty(); }));

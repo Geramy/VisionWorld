@@ -24,6 +24,8 @@ struct NetworkMemory {
     std::string chain;
     /// Whether the network knows this device.
     bool has_joined = false;
+    /// The world server that a player was with last. May be empty.
+    std::string world;
 };
 
 }  // namespace vw::nexus

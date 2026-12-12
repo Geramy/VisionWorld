@@ -1,0 +1,57 @@
+diff --git a/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp b/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
+index bd90c8a..392620b 100644
+--- a/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
++++ b/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
+@@ -68,6 +68,21 @@ static std::vector<uint8_t> aead_aad(
+ using json = nlohmann::json;
+ 
+ namespace {
++/// The signature of a server's login challenge as base64, or "" when the challenge
++/// does not have the 32 bytes that Ed25519AuthProvider::issue_challenge gives it.
++/// The key has other uses than logins too, so a login signs what Nexus sends for one
++/// and nothing else.
++std::string sign_challenge(const Identity& identity, const std::string& challenge_b64) {
++    constexpr std::size_t kChallengeBytes = 32;
++    try {
++        const auto challenge = Identity::from_base64(challenge_b64);
++        if (challenge.size() != kChallengeBytes) return {};
++        return Identity::to_base64(identity.sign(std::span<const uint8_t>(challenge)));
++    } catch (const std::exception&) {
++        return {};
++    }
++}
++
+ // Private mesh transport timeouts. These bound the TLS handshake + response
+ // over the tunnel, so they must be generous enough for a real (possibly lossy)
+ // tunnel to complete its handshake round-trips — too tight and valid calls fail
+@@ -2444,9 +2459,11 @@ Result<AuthResponse> LemonadeNexusClient::authenticate_ed25519() {
+     }
+ 
+     // Phase 2: Sign the challenge with our Ed25519 private key
+-    auto challenge_bytes = Identity::from_base64(challenge_b64);
+-    auto signature = local_identity.sign(std::span<const uint8_t>(challenge_bytes));
+-    auto signature_b64 = Identity::to_base64(std::span<const uint8_t>(signature));
++    const auto signature_b64 = sign_challenge(local_identity, challenge_b64);
++    if (signature_b64.empty()) {
++        result.error = "server returned an invalid challenge";
++        return result;
++    }
+ 
+     // Phase 3: Authenticate with the signed challenge
+     json auth_body;
+@@ -3289,13 +3306,8 @@ Result<JoinResult> LemonadeNexusClient::join_network(const std::string& username
+                                                     challenge_body, challenge_status);
+             if (challenge_resp) {
+                 auto challenge_b64 = challenge_resp->value("challenge", std::string{});
+-                if (!challenge_b64.empty()) {
+-                    auto challenge_bytes = Identity::from_base64(challenge_b64);
+-                    auto signature = local_identity.sign(
+-                        std::span<const uint8_t>(challenge_bytes));
+-                    auto signature_b64 = Identity::to_base64(
+-                        std::span<const uint8_t>(signature));
+-
++                const auto signature_b64 = sign_challenge(local_identity, challenge_b64);
++                if (!signature_b64.empty()) {
+                     body["method"]    = "ed25519";
+                     body["pubkey"]    = pubkey_b64;
+                     body["challenge"] = challenge_b64;

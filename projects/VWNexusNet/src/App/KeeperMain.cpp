@@ -3,30 +3,67 @@
 #include <VWNexusNet/Identity/FileIdentity.hpp>
 #include <VWNexusNet/Keeper/GroupKeeper.hpp>
 #include <VWNexusNet/Keeper/KeeperServer.hpp>
+#include <VWNexusNet/Keeper/NewFaces.hpp>
 #include <VWNexusNet/Net/PatientJoin.hpp>
 #include <VWShared/Core/StopSignal.hpp>
 
 #include <chrono>
 #include <cstdio>
 #include <exception>
+#include <set>
 #include <span>
+#include <string>
 #include <thread>
 
 namespace {
 
 using namespace vw::nexus;
 
-constexpr std::chrono::milliseconds kPause{50};
+constexpr std::chrono::milliseconds kPause{250};
 
-void put_out_the_banned(GroupKeeper& keeper) {
-    try {
-        for (const auto& banned : keeper.apply_bans()) {
-            std::printf("Banned: %s\n", banned.fingerprint().c_str());
-            std::fflush(stdout);
-        }
-    } catch (const std::exception& error) {
-        throw std::runtime_error(std::string{"Nobody new is banned: "} + error.what());
+void say(const char* what, const std::set<PublicKey>& devices) {
+    for (const auto& device : devices) {
+        std::printf("%s: %s\n", what, device.fingerprint().c_str());
     }
+    std::fflush(stdout);
+}
+
+/// Those in `now` that were not in `known`, which is `now` afterwards.
+std::set<PublicKey> newcomers(const std::set<PublicKey>& now, std::set<PublicKey>& known) {
+    auto added = now;
+    std::erase_if(added, [&](const auto& device) { return known.contains(device); });
+    known = now;
+    return added;
+}
+
+/// Says of each device only once that it is in a place that nobody gave it, or that the
+/// network does not let it go.
+void put_out(GroupKeeper& keeper, std::set<PublicKey>& unknown, std::set<PublicKey>& failed) {
+    try {
+        auto round = keeper.put_out();
+        say("Banned", round.banned);
+        say("Took the place of a world server, removed", round.strangers);
+        say("In the place of a world server, but not known", newcomers(round.unknown, unknown));
+        say("WARNING: cannot be removed", newcomers(round.failed, failed));
+    } catch (const std::exception& error) {
+        throw std::runtime_error(std::string{"Nobody new is put out: "} + error.what());
+    }
+}
+
+/// A program that asks must not be able to stop this one.
+std::string answer(GroupKeeper& keeper, const KeeperRequest& request) {
+    std::string answer;
+    try {
+        answer = keeper.answer(request);
+    } catch (const std::exception& error) {
+        std::printf("No answer: %s\n", error.what());
+    }
+    if (request.wish == KeeperRequest::Wish::WorldPlace) {
+        std::printf("World server %s asks for a place: %s\n",
+                    PublicKey{request.key}.fingerprint().c_str(), answer.empty() ? "no" : "yes");
+    }
+    std::fflush(stdout);
+    return answer;
 }
 
 void keep(const KeeperOptions& options) {
@@ -44,20 +81,21 @@ void keep(const KeeperOptions& options) {
         return;
     }
     std::printf("In the network with the key %s\n", session.network_key().c_str());
-    GroupKeeper keeper{client, identity, {options.data / "bans.txt", options.worlds}};
+    GroupKeeper keeper{
+        client, identity, {options.data / "bans.txt", options.data / "worlds.txt", options.worlds}};
     const KeeperServer server{options.socket, options.rights, [&keeper](const auto& request) {
-        auto answer = keeper.answer(request);
-        if (request.wish == KeeperRequest::Wish::WorldPlace) {
-            std::printf("A world server asks for a place: %s\n", answer.empty() ? "no" : "yes");
-            std::fflush(stdout);
-        }
-        return answer;
+        return answer(keeper, request);
     }};
-    const Housekeeping housekeeping{session, [&keeper] { put_out_the_banned(keeper); }};
+    std::set<PublicKey> unknown;
+    std::set<PublicKey> failed;
+    Housekeeping housekeeping{session, [&] { put_out(keeper, unknown, failed); }};
     std::printf("Keeping the group\n");
     std::fflush(stdout);
-    while (!vw::StopSignal::received()) {
-        std::this_thread::sleep_for(kPause);
+
+    for (NewFaces faces; !vw::StopSignal::received(); std::this_thread::sleep_for(kPause)) {
+        if (faces.in(client->get_mesh_peers())) {
+            housekeeping.hurry();
+        }
     }
     std::printf("Stopped\n");
 }

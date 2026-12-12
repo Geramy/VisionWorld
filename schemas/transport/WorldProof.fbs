@@ -1,0 +1,15 @@
+namespace vw.wire;
+
+struct WorldQuestion {
+  /// Never asked before.
+  random:[ubyte:32];
+}
+
+table WorldProof {
+  /// Ed25519, by the key in the certificate.
+  signature:[ubyte] (required);
+  /// X.509 as DER, by the owner of the world.
+  certificate:[ubyte] (required);
+}
+
+root_type WorldProof;

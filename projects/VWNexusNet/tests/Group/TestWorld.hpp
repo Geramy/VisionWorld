@@ -53,6 +53,10 @@ protected:
         return true;
     }
 
+    [[nodiscard]] GroupKeeper::Options options_with(std::size_t worlds) const {
+        return {directory_ / "bans.txt", directory_ / "worlds.txt", worlds};
+    }
+
     static lnsdk::Identity somebody() {
         lnsdk::Identity identity;
         identity.generate();
@@ -65,9 +69,9 @@ protected:
     StandInNetwork network_{(std::filesystem::create_directories(directory_), directory_)};
     std::list<Device> devices_;
     Device& owner_ = join_as("keeper");
-    GroupKeeper keeper_{owner_.session.join(), owner_.identity, {directory_ / "bans.txt"}};
+    GroupKeeper keeper_{owner_.session.join(), owner_.identity, options_with(1)};
     Device& world_ = join_as(
-        "world", [this] { return keeper_.answer({KeeperRequest::Wish::WorldPlace}); });
+        "world", [this] { return keeper_.answer({KeeperRequest::Wish::WorldPlace, world_.key().bytes()}); });
 };
 
 }  // namespace vw::nexus::test

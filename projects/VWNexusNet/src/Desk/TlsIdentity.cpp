@@ -1,6 +1,6 @@
 #include <VWNexusNet/Desk/TlsIdentity.hpp>
 
-#include <VWNexusNet/Desk/DeskCertificate.hpp>
+#include <VWNexusNet/Identity/OwnerCertificate.hpp>
 
 #include <openssl/evp.h>
 #include <openssl/ssl.h>
@@ -27,7 +27,8 @@ bool TlsIdentity::show(ssl_ctx_st* server, const lnsdk::Identity& identity,
 bool TlsIdentity::is_shown(ssl_st* connection, const PublicKey& owner) {
     auto* const certificate = SSL_get0_peer_certificate(connection);
     return certificate != nullptr &&
-           DeskCertificate::is_good(certificate, owner, std::chrono::system_clock::now());
+           OwnerCertificate::is_good(certificate, owner, OwnerCertificate::Purpose::Desk,
+                                     std::chrono::system_clock::now());
 }
 
 bool TlsIdentity::require_tls13(ssl_ctx_st* context) {

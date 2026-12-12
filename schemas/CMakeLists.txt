@@ -31,6 +31,7 @@ vw_add_schemas(VWSchemas
     terrain/LandOverview.fbs
     terrain/TerrainChunk.fbs
     transport/UdpTicket.fbs
+    transport/WorldProof.fbs
     weather/CloudWeather.fbs
 )
 add_library(VW::Schemas ALIAS VWSchemas)

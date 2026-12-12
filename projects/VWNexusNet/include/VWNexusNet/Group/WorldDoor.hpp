@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWNexusNet/Desk/DeskSettings.hpp>
+#include <VWNexusNet/Group/WorldGroup.hpp>
 #include <VWNexusNet/Net/NetworkSettings.hpp>
 #include <VWNexusNet/Net/NexusSession.hpp>
 #include <VWNexusNet/Net/NexusTransport.hpp>
@@ -9,6 +10,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace vw::nexus {
 
@@ -27,6 +29,9 @@ public:
     [[nodiscard]] NexusTransport open(const std::optional<lnsdk::Identity>& person = {});
 
 private:
+    [[nodiscard]] std::vector<WorldGroup::Candidate> in_order(
+        std::vector<WorldGroup::Candidate> servers) const;
+
     NexusSession session_;
     DeskSettings desk_;
 };

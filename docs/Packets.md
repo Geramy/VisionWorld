@@ -46,3 +46,6 @@ A player has one TCP connection and one UDP path, both to the same server port.
 - The player is connected once the server has seen the ticket in a datagram. The
   client then sends `VWKeepAlivePacket` every second and the server answers it.
   Whoever hears no datagram for 10 seconds gives up.
+- In the Nexus network the client then asks with `VWWorldQuestionPacket`, and goes on
+  only if `VWWorldProofPacket` shows that the owner of the world let this server run
+  it. Until then it reads nothing else and says nothing about the player.

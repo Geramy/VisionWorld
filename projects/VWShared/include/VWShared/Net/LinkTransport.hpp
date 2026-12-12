@@ -86,6 +86,22 @@ protected:
 
     [[nodiscard]] const Datagrams& datagrams() const { return datagrams_; }
 
+    /// For ITransport, and for a Derived that looks at them first.
+    template <typename Handler>
+    std::size_t do_poll(Handler& handler) {
+        receive();
+        const auto messages = std::exchange(inbox_, {});
+        for (const auto& message : messages) {
+            if (!refused_.contains(message.from)) {
+                handler(message.from, message.channel, ByteView{message.frame});
+            }
+        }
+        refused_.clear();
+        return messages.size();
+    }
+
+    [[nodiscard]] std::vector<PeerId> do_take_departed() { return links_.take_departed(); }
+
 private:
     friend class ITransport<Derived>;
     using Clock = std::chrono::steady_clock;
@@ -110,19 +126,6 @@ private:
         return true;
     }
 
-    template <typename Handler>
-    std::size_t do_poll(Handler& handler) {
-        receive();
-        const auto messages = std::exchange(inbox_, {});
-        for (const auto& message : messages) {
-            if (!refused_.contains(message.from)) {
-                handler(message.from, message.channel, ByteView{message.frame});
-            }
-        }
-        refused_.clear();
-        return messages.size();
-    }
-
     void do_drop(PeerId peer) {
         links_.drop(peer);
         refused_.insert(peer);
@@ -144,7 +147,6 @@ private:
     [[nodiscard]] static bool do_vouches_for(PeerId, const PersonProof&) { return false; }
 
     [[nodiscard]] std::vector<PeerId> do_take_arrived() { return links_.take_arrived(); }
-    [[nodiscard]] std::vector<PeerId> do_take_departed() { return links_.take_departed(); }
 
     [[nodiscard]] std::size_t do_unsent_bytes(PeerId to) {
         auto* link = links_.find(to);

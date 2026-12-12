@@ -16,7 +16,9 @@ struct KeeperRights {
                                          const std::string& world_user);
 
     [[nodiscard]] bool allow(uid_t user, KeeperRequest::Wish wish) const {
-        return user == (wish == KeeperRequest::Wish::WorldPlace ? world : desk);
+        using Wish = KeeperRequest::Wish;
+        const auto is_for_world = wish == Wish::WorldPlace || wish == Wish::WorldCertificate;
+        return user == (is_for_world ? world : desk);
     }
 
     uid_t desk;

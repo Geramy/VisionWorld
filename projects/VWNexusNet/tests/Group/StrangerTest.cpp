@@ -1,0 +1,165 @@
+#include "RunningServer.hpp"
+#include "TestWorld.hpp"
+
+#include <VWNexusNet/Desk/DeskServer.hpp>
+#include <VWNexusNet/Group/GroupLookup.hpp>
+#include <VWNexusNet/Group/WorldDoor.hpp>
+#include <VWNexusNet/Identity/WorldSignature.hpp>
+
+namespace vw::nexus {
+namespace {
+
+using Purpose = OwnerCertificate::Purpose;
+using Wish = KeeperRequest::Wish;
+
+/// A device in the group that is no world server. No app may stay with it.
+class StrangerTest : public test::TestWorld {
+protected:
+    Device& stranger() {
+        auto& device = join_as("stranger", [this] { return keeper_.answer({Wish::PlayerCode}); });
+        static_cast<void>(device.client());
+        return device;
+    }
+
+    /// Asked for once, as the keeper gives only one in a second.
+    const std::string& certificate_of_world() {
+        if (certificate_.empty()) {
+            static_cast<void>(world_.client());
+            certificate_ = keeper_.answer({Wish::WorldCertificate, world_.key().bytes()});
+        }
+        EXPECT_FALSE(certificate_.empty());
+        return certificate_;
+    }
+    NexusTransport open_world() {
+        return NexusTransport::listen(
+            world_.session.join(), WorldDoor::kWorldPort, 4,
+            std::make_shared<WorldBadge>(world_.identity, certificate_of_world()));
+    }
+    static NexusTransport open_trap(Device& device) {
+        return NexusTransport::listen(device.session.join(), WorldDoor::kWorldPort, 4, nullptr);
+    }
+
+    TunnelAddress address_of(const Device& device) {
+        const auto group = GroupLookup::owned_by(owner_.client(), owner_.key());
+        for (const auto& other : owner_.client().get_group_devices(group.value()).value) {
+            if (PublicKey::parse(other.mgmt_pubkey) == device.key()) {
+                return TunnelAddress::parse(other.tunnel_ip).value();
+            }
+        }
+        throw std::runtime_error("the device is not in the group");
+    }
+
+    /// A player in the group who goes straight to `server`.
+    NexusTransport visit(Device& player, Device& server, std::chrono::seconds timeout) {
+        return NexusTransport::connect(player.session.join(), address_of(server),
+                                       WorldDoor::kWorldPort,
+                                       {owner_.key(), player.session.device_key()}, timeout);
+    }
+    Device& player_in_group() {
+        auto& player = join_as("player");
+        EXPECT_TRUE(player.client().accept_invite(keeper_.answer({Wish::PlayerCode})).ok);
+        return player;
+    }
+
+    /// The way of the app itself, with a person who must not become known.
+    NexusTransport enter_as_an_app(const std::string& name) {
+        WorldDoor door{network_.settings(),
+                       {"127.0.0.1", server_.port(), owner_.key()},
+                       {somebody(), name, directory_ / (name + ".json"), 0, {}}};
+        return door.open(somebody());
+    }
+
+    [[nodiscard]] std::string certificate_for(const Device& device, const lnsdk::Identity& by,
+                                              Purpose purpose, std::chrono::hours ago = {}) {
+        return OwnerCertificate::make(by, device.key(), purpose,
+                                      std::chrono::system_clock::now() - ago);
+    }
+
+    std::string certificate_;
+    lnsdk::Identity key_ = somebody();
+    CodeDesk desk_{[this] { return std::optional{keeper_.answer({Wish::PlayerCode})}; }, {}};
+    DeskServer server_{desk_,
+                       key_,
+                       keeper_.answer({Wish::DeskCertificate, key_.public_key()}),
+                       {"127.0.0.1", 0},
+                       {}};
+};
+
+TEST_F(StrangerTest, WhoIsThereFirstGetsNoPlayerAndKeepsNobodyOut) {
+    auto& bad = stranger();
+    auto trap = open_trap(bad);
+    auto world = open_world();
+    const test::RunningServer trapping{trap};
+    const test::RunningServer serving{world};
+    for (const auto* name : {"one", "two", "three"}) {
+        EXPECT_EQ(enter_as_an_app(name).peer_count(), 1U);
+        const auto memory = NetworkMemory::read(directory_ / (std::string{name} + ".json"));
+        EXPECT_EQ(memory.world, world_.key().text());
+    }
+    EXPECT_EQ(trapping.others(), 0) << "a stranger heard something from a player";
+    EXPECT_EQ(keeper_.put_out().strangers, std::set{bad.key()});
+    EXPECT_TRUE(keeper_.put_out().strangers.empty());
+}
+
+TEST_F(StrangerTest, WhoIsThereSecondGetsNoPlayerAndIsPutOut) {
+    auto world = open_world();
+    auto& bad = stranger();
+    EXPECT_EQ(keeper_.put_out().strangers, std::set{bad.key()});
+    const test::RunningServer serving{world};
+    EXPECT_EQ(enter_as_an_app("player").peer_count(), 1U);
+    EXPECT_TRUE(eventually([&] { return bad.client().get_mesh_peers().empty(); }));
+}
+
+TEST_F(StrangerTest, NothingThatAStrangerCanShowIsAProof) {
+    auto& bad = stranger();
+    auto& player = player_in_group();
+    auto trap = open_trap(bad);
+    const auto of_owner = [&](Purpose purpose, std::chrono::hours ago) {
+        return certificate_for(bad, owner_.identity, purpose, ago);
+    };
+    const std::pair<const char*, std::string> certificates[] = {
+        {"copied", certificate_of_world()},
+        {"expired", of_owner(Purpose::World, OwnerCertificate::time_for(Purpose::World))},
+        {"of a desk", of_owner(Purpose::Desk, {})},
+        {"of another owner", certificate_for(bad, bad.identity, Purpose::World)},
+        {"none", ""},
+        {"nonsense", "nonsense"}};
+    for (const auto& [name, certificate] : certificates) {
+        const test::RunningServer trapping{trap, [&](const auto& question) {
+            return WorldSignature::make(bad.identity, certificate, question, player.key().bytes());
+        }};
+        EXPECT_THROW(static_cast<void>(visit(player, bad, kTimeout)), std::runtime_error) << name;
+        EXPECT_EQ(trapping.questions(), 1) << name;
+        EXPECT_EQ(trapping.others(), 0) << name;
+    }
+    const test::RunningServer trapping{trap, [&](const auto& question) {
+        return WorldSignature::make(bad.identity, of_owner(Purpose::World, {}), question,
+                                    player.key().bytes());
+    }};
+    EXPECT_NO_THROW(static_cast<void>(visit(player, bad, kTimeout))) << "only these were wrong";
+}
+
+TEST_F(StrangerTest, WhoPassesTheQuestionOnGetsAnAnswerForThemselves) {
+    auto& bad = stranger();
+    auto& player = player_in_group();
+    auto trap = open_trap(bad);
+    const WorldBadge badge{world_.identity, certificate_of_world()};
+    {
+        const test::RunningServer between{trap, [&](const auto& question) {
+            return badge.show(question, bad.key().bytes());
+        }};
+        EXPECT_THROW(static_cast<void>(visit(player, bad, kTimeout)), std::runtime_error);
+        EXPECT_EQ(between.questions(), 1);
+    }
+    // The real server signs for the device that the tunnel names, whatever it says.
+    auto world = open_world();
+    const test::RunningServer serving{world};
+    EXPECT_THROW(static_cast<void>(NexusTransport::connect(
+                     bad.session.join(), address_of(world_), WorldDoor::kWorldPort,
+                     {owner_.key(), player.key().bytes()}, kTimeout)),
+                 std::runtime_error);
+    EXPECT_NO_THROW(static_cast<void>(visit(player, world_, kTimeout)));
+}
+
+}  // namespace
+}  // namespace vw::nexus

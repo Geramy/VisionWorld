@@ -4,6 +4,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <stdexcept>
 #include <utility>
 
@@ -32,11 +33,6 @@ std::optional<std::string> GroupOwner::invite_world() {
     return invite({"read"});
 }
 
-std::optional<std::size_t> GroupOwner::count_worlds() {
-    const auto found = worlds();
-    return found.ok ? std::optional{found.value.size()} : std::nullopt;
-}
-
 std::optional<std::string> GroupOwner::invite(const std::vector<std::string>& permissions) {
     const auto made = client_->create_link_token(kInviteSeconds, group_, permissions);
     if (!made.ok) {
@@ -48,36 +44,58 @@ std::optional<std::string> GroupOwner::invite(const std::vector<std::string>& pe
                : std::nullopt;
 }
 
-lnsdk::Result<std::vector<lnsdk::NetworkDevice>> GroupOwner::worlds() {
-    auto devices = client_->get_group_devices(group_);
-    std::erase_if(devices.value, [this](const auto& device) {
-        return device.member || PublicKey::parse(device.mgmt_pubkey) == identity_;
-    });
-    return devices;
+std::optional<std::vector<GroupOwner::Placed>> GroupOwner::placed() {
+    const auto devices = client_->get_group_devices(group_);
+    const auto entries = client_->get_group_members(group_);
+    if (!devices.ok || !entries.ok) {
+        return std::nullopt;
+    }
+    std::set<PublicKey> connecting;
+    for (const auto& entry : entries.value) {
+        const auto key = PublicKey::parse(entry.management_pubkey);
+        if (key && std::ranges::any_of(entry.permissions, [](const auto& permission) {
+                return permission.starts_with("connect");
+            })) {
+            connecting.insert(*key);
+        }
+    }
+    std::vector<Placed> placed;
+    for (const auto& device : devices.value) {
+        const auto key = PublicKey::parse(device.mgmt_pubkey);
+        if (key && !device.member && *key != identity_) {
+            placed.push_back({*key, device.node_id, connecting.contains(*key)});
+        }
+    }
+    return placed;
 }
 
-std::set<PublicKey> GroupOwner::remove(const BanList& list) {
-    std::set<PublicKey> removed;
+bool GroupOwner::remove(const Placed& device) {
+    return client_->delete_node(device.node).ok;
+}
+
+GroupOwner::Removal GroupOwner::remove(const BanList& list) {
+    Removal removal;
     if (list.is_empty()) {
-        return removed;
+        return removal;
     }
-    const auto remove_if_banned = [&](const std::string& key, auto&& remove) {
-        const auto device = PublicKey::parse(key);
-        if (device && *device != identity_ && list.has(*device) && remove().ok) {
-            removed.insert(*device);
-        }
+    const auto note = [&](const PublicKey& key, bool is_done) {
+        (is_done ? removal.done : removal.failed).insert(key);
     };
-    for (const auto& world : worlds().value) {
-        remove_if_banned(world.mgmt_pubkey, [&] { return client_->delete_node(world.node_id); });
+    for (const auto& device : placed().value_or(std::vector<Placed>{})) {
+        if (list.has(device.key)) {
+            note(device.key, remove(device));
+        }
     }
     for (const auto& member : client_->get_group_members(group_).value) {
-        const auto& key = member.management_pubkey;
-        remove_if_banned(key, [&] { return client_->remove_group_member(group_, key); });
+        const auto key = PublicKey::parse(member.management_pubkey);
+        if (key && *key != identity_ && list.has(*key)) {
+            note(*key, client_->remove_group_member(group_, member.management_pubkey).ok);
+        }
     }
-    if (!removed.empty()) {
+    if (!removal.done.empty()) {
         client_->refresh_mesh_peers();
     }
-    return removed;
+    return removal;
 }
 
 }  // namespace vw::nexus

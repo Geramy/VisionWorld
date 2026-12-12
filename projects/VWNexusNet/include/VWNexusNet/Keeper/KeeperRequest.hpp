@@ -16,10 +16,12 @@ struct KeeperRequest {
     enum class Wish : std::uint8_t {
         /// A code that makes a player a member of the group.
         PlayerCode = 1,
-        /// An invite that places a world server in the group.
+        /// An invite that places the world server with `key` in the group.
         WorldPlace = 2,
         /// A certificate for `key`, which the desk shows to apps.
-        DeskCertificate = 3
+        DeskCertificate = 3,
+        /// A certificate for `key` of a world server in the group.
+        WorldCertificate = 4
     };
 
     static constexpr std::size_t kBytes = 1 + std::tuple_size_v<PublicKey::Bytes>;

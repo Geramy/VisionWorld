@@ -1,6 +1,6 @@
 #include <VWNexusNet/Desk/DeskServer.hpp>
+#include <VWNexusNet/Identity/OwnerCertificate.hpp>
 
-#include <VWNexusNet/Desk/DeskCertificate.hpp>
 #include <VWNexusNet/Desk/DeskClient.hpp>
 #include <VWNexusNet/Desk/DeskRequest.hpp>
 
@@ -14,6 +14,8 @@
 
 namespace vw::nexus {
 namespace {
+
+using Purpose = OwnerCertificate::Purpose;
 
 class DeskServerTest : public ::testing::Test {
 protected:
@@ -39,8 +41,8 @@ protected:
     /// What `signer` gives for the key of the desk.
     [[nodiscard]] std::string certificate(const lnsdk::Identity& signer,
                                           std::chrono::hours ago = {}) const {
-        return DeskCertificate::make(signer, PublicKey{key_.public_key()},
-                                     std::chrono::system_clock::now() - ago);
+        return OwnerCertificate::make(signer, PublicKey{key_.public_key()}, Purpose::Desk,
+                                      std::chrono::system_clock::now() - ago);
     }
 
     lnsdk::Identity owner_ = somebody();
@@ -67,7 +69,7 @@ TEST_F(DeskServerTest, ItsKeyAloneIsNotEnough) {
     server_.show(certificate(key_));
     EXPECT_THROW(static_cast<void>(DeskClient::ask_for_invite(desk_of(owner_), kTimeout)),
                  std::runtime_error);
-    server_.show(certificate(owner_, DeskCertificate::kTime));
+    server_.show(certificate(owner_, OwnerCertificate::time_for(Purpose::Desk)));
     EXPECT_THROW(static_cast<void>(DeskClient::ask_for_invite(desk_of(owner_), kTimeout)),
                  std::runtime_error)
         << "its time is over";
@@ -76,8 +78,9 @@ TEST_F(DeskServerTest, ItsKeyAloneIsNotEnough) {
 }
 
 TEST_F(DeskServerTest, KeepsItsCertificateWhenTheNextIsNone) {
-    const auto for_another = DeskCertificate::make(owner_, PublicKey{owner_.public_key()},
-                                                   std::chrono::system_clock::now());
+    const auto for_another = OwnerCertificate::make(owner_, PublicKey{owner_.public_key()},
+                                                    Purpose::Desk,
+                                                    std::chrono::system_clock::now());
     for (const auto& wrong : {std::string{}, std::string{"nonsense"}, for_another}) {
         EXPECT_THROW(server_.show(wrong), std::runtime_error);
     }

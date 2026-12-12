@@ -13,6 +13,7 @@ constexpr const char* kGenesisKey = "genesis_pubkey";
 constexpr const char* kEpoch = "tier1_epoch";
 constexpr const char* kChain = "tier1_chain";
 constexpr const char* kHasJoined = "has_joined";
+constexpr const char* kWorld = "world";
 
 }  // namespace
 
@@ -22,7 +23,7 @@ NetworkMemory NetworkMemory::read(const std::filesystem::path& file) {
     try {
         return {saved.at(kServer).get<std::string>(), saved.at(kGenesisKey).get<std::string>(),
                 saved.at(kEpoch).get<std::uint64_t>(), saved.at(kChain).get<std::string>(),
-                saved.at(kHasJoined).get<bool>()};
+                saved.at(kHasJoined).get<bool>(), saved.value(kWorld, std::string{})};
     } catch (const nlohmann::json::exception&) {
         return {};
     }
@@ -33,7 +34,8 @@ void NetworkMemory::write(const std::filesystem::path& file) const {
                                {kGenesisKey, genesis_key},
                                {kEpoch, epoch},
                                {kChain, chain},
-                               {kHasJoined, has_joined}};
+                               {kHasJoined, has_joined},
+                               {kWorld, world}};
     auto next = file;
     next += ".new";
     std::ofstream output{next};

@@ -59,6 +59,8 @@ add_library(VWShared
     src/Packets/Terrain/VWTerrainChunkPacket.cpp
     src/Packets/Terrain/VWTerrainGonePacket.cpp
     src/Packets/Transport/VWUdpTicketPacket.cpp
+    src/Packets/Transport/VWWorldProofPacket.cpp
+    src/Packets/Transport/VWWorldQuestionPacket.cpp
     src/Packets/Weather/VWCloudWeatherPacket.cpp
     src/Terrain/HeightCodec.cpp
     src/Terrain/OverviewTile.cpp
@@ -120,6 +122,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Terrain/VWLandOverviewPacketTest.cpp
         tests/Packets/Terrain/VWTerrainChunkPacketTest.cpp
         tests/Packets/Transport/TransportPacketsTest.cpp
+        tests/Packets/Transport/WorldProofPacketsTest.cpp
         tests/Packets/Weather/VWCloudWeatherPacketTest.cpp
         tests/Terrain/HeightCodecTest.cpp
         tests/Terrain/OverviewTileIdTest.cpp
