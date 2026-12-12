@@ -112,7 +112,7 @@ void PeoplePass::form_groups() {
         if (!people_[i].is_in_view) {
             continue;
         }
-        const auto level = std::min(crowd_.level(i), models_[i]->level_count() - 1);
+        const auto level = std::min(crowd_.detail(i).now, models_[i]->level_count() - 1);
         const bool is_fading = presences_[i] < 1.0F;
         auto group = std::ranges::find_if(groups_, [&](const Group& other) {
             return other.model == models_[i] && other.level == level && other.is_fading == is_fading;

@@ -1,5 +1,9 @@
 #include <VWClientCore/Body/Crowd.hpp>
 
+#include <algorithm>
+#include <cstddef>
+#include <utility>
+
 namespace vw::client {
 
 using namespace body;
@@ -14,6 +18,12 @@ constexpr float kLooksMatterMetres = 14.0F;
 constexpr std::uint32_t kFramesPerLook = 12;
 /// Apart from the traits of how somebody moves.
 constexpr std::uint32_t kWaitTrait = 900;
+/// A view that fills costs time at once. When it empties, finer levels can wait.
+constexpr float kEmptiesSeconds = 3.0F;
+/// How long someone takes from one level to the next.
+constexpr float kChangeSeconds = 0.3F;
+/// Both levels are drawn until then, so never for many at a time.
+constexpr std::ptrdiff_t kMostChanging = 6;
 
 }  // namespace
 
@@ -32,11 +42,9 @@ void Crowd::meet(std::span<const Person> people, const Vector3& viewer) {
             // Not everybody in the same frame.
             const auto waited = trait(static_cast<std::uint64_t>(person.player), kWaitTrait) * kUnseenSeconds;
             found = known_.emplace(person.player, Member{motion, person.shape, waited}).first;
-            found->second.level = DetailLevel::at(person.metres_away, i);
         }
         auto& member = found->second;
         member.last_seen = frame_;
-        member.level = DetailLevel::next(member.level, person.metres_away, i);
         member.eyes = person.place.feet +
                       Vector3{0.0F, person.shape->eye_height() * person.place.scale, 0.0F};
         members_.push_back(&member);
@@ -45,6 +53,35 @@ void Crowd::meet(std::span<const Person> people, const Vector3& viewer) {
     for (std::size_t i = 0; i < people.size(); ++i) {
         if ((frame_ + i) % kFramesPerLook == 0) {
             find_somebody(i, people, viewer);
+        }
+    }
+}
+
+void Crowd::choose_levels(std::span<const Person> people, float seconds) {
+    const auto now = static_cast<float>(std::ranges::count(people, true, &Person::is_in_view));
+    const auto fewer = in_view_ + (now - in_view_) * std::min(seconds / kEmptiesSeconds, 1.0F);
+    in_view_ = people.empty() ? 0.0F : std::max(now, fewer);
+    const auto limits = DetailLimits::with_in_view(in_view_);
+    auto changing = std::ranges::count_if(members_, [](const Member* member) { return member->detail.share < 1.0F; });
+    std::size_t rank = 0;
+    for (std::size_t i = 0; i < people.size(); ++i) {
+        auto& [level, before, share] = members_[i]->detail;
+        const bool was_in_view = std::exchange(members_[i]->was_in_view, people[i].is_in_view);
+        if (!people[i].is_in_view) {
+            share = 1.0F;
+            continue;
+        }
+        const auto next = was_in_view ? DetailLevel::next(level, people[i].metres_away, rank, limits)
+                                      : DetailLevel::at(people[i].metres_away, rank, limits);
+        ++rank;
+        share = was_in_view ? std::min(share + seconds / kChangeSeconds, 1.0F) : 1.0F;
+        if (next == level || share < 1.0F || (was_in_view && changing >= kMostChanging)) {
+            continue;
+        }
+        before = std::exchange(level, next);
+        if (was_in_view) {
+            share = 0.0F;
+            ++changing;
         }
     }
 }

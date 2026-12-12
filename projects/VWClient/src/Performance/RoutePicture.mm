@@ -8,6 +8,7 @@
 #include <cmath>
 #include <string>
 #include <thread>
+#include <utility>
 
 namespace vw::client {
 namespace {
@@ -52,12 +53,19 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
     clouds_.update(commands, uniforms.clouds);
     if (parts.has(FramePart::People)) {
         // Nobody looks at the pictures while they move, so all may share the memory.
-        avatars_.prepare(commands, people, WorldGround{},
-                         {.eye = uniforms.views[0].eye_position,
-                          .bounds = ViewBounds{uniforms.views},
-                          .scene = uniforms,
-                          .slot = 0,
-                          .shown_at = shown_at});
+        const auto prepare = [&](std::span<const AvatarPose> who) {
+            avatars_.prepare(commands, who, WorldGround{},
+                             {.eye = uniforms.views[0].eye_position,
+                              .bounds = ViewBounds{uniforms.views},
+                              .scene = uniforms,
+                              .slot = 0,
+                              .shown_at = shown_at});
+        };
+        if (std::exchange(last_stop_, &stop) != &stop) {
+            // Other people, not the same ones who jumped here from the stop before.
+            prepare({});
+        }
+        prepare(people);
     }
     if (has_hud) {
         hud_.prepare(commands, stop, uniforms, people, terrain_);

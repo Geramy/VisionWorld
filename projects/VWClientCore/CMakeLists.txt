@@ -125,6 +125,7 @@ if(VW_BUILD_TESTS)
         tests/Body/BodyMotionTest.cpp
         tests/Body/BoneFramesTest.cpp
         tests/Body/CastTest.cpp
+        tests/Body/CrowdLevelTest.cpp
         tests/Body/CrowdTest.cpp
         tests/Body/DetailLevelTest.cpp
         tests/Body/FormFileTest.cpp

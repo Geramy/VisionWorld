@@ -49,6 +49,7 @@ private:
     GroundNoise ground_noise_;
     TerrainPass terrain_;
     AvatarPass avatars_;
+    const RouteStop* last_stop_ = nullptr;
     SkyPass sky_;
     WaterPass water_;
     NamePass names_;

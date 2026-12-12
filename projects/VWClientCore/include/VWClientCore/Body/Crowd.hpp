@@ -32,6 +32,7 @@ public:
     void advance(std::span<const Person> people, const avatar::Vector3& viewer,
                  const IGround<Ground>& ground, float seconds) {
         meet(people, viewer);
+        choose_levels(people, seconds);
         for (std::size_t i = 0; i < people.size(); ++i) {
             const auto& person = people[i];
             auto& member = *members_[i];
@@ -49,7 +50,7 @@ public:
     [[nodiscard]] const avatar::BodyPose& pose(std::size_t index) const {
         return members_[index]->motion.pose();
     }
-    [[nodiscard]] DetailLevel::Number level(std::size_t index) const { return members_[index]->level; }
+    [[nodiscard]] const DetailChange& detail(std::size_t index) const { return members_[index]->detail; }
 
 private:
     /// How long people out of view stand still. In this time nobody gets further than one step.
@@ -59,7 +60,8 @@ private:
         BodyMotion motion;
         const BodyShape* shape;
         float waited_seconds;
-        DetailLevel::Number level = 0;
+        DetailChange detail{};
+        bool was_in_view = false;
         /// Whom they might look at: someone, or the player themselves for a 0.
         PlayerId near{};
         bool is_near_somebody = false;
@@ -68,12 +70,17 @@ private:
     };
 
     void meet(std::span<const Person> people, const avatar::Vector3& viewer);
+    /// Who comes into view has the right level at once. Who is seen changes slowly, and only
+    /// a few do so at a time.
+    void choose_levels(std::span<const Person> people, float seconds);
     void find_somebody(std::size_t index, std::span<const Person> people, const avatar::Vector3& viewer);
     [[nodiscard]] std::optional<avatar::Vector3> seen_by(std::size_t index,
                                                          const avatar::Vector3& viewer) const;
 
     std::map<PlayerId, Member> known_;
     std::vector<Member*> members_;
+    /// The most that were in view of late.
+    float in_view_ = 0.0F;
     std::uint32_t frame_ = 0;
 };
 
