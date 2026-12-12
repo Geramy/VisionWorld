@@ -15,7 +15,10 @@ struct MapDiscFragment {
 };
 
 static float4 on_screen(float3 world, ushort view, constant VWSceneUniforms& scene) {
-    return scene.views[view].projection_from_world * float4(world, 1.0);
+    float4 position = scene.views[view].projection_from_world * float4(world, 1.0);
+    // Far away for the system, as in Sign.metal.
+    position.z = 0.0;
+    return position;
 }
 
 static float2 corner_of(uint id) {

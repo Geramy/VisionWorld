@@ -1,8 +1,10 @@
 #include <VWClient/Map/MapPass.hpp>
 
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClient/Render/ViewPlace.hpp>
 #include <VWClientCore/Map/MapLook.hpp>
 #include <VWClientCore/Movement/Heading.hpp>
+#include <VWClientCore/View/HeadFollower.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -41,9 +43,8 @@ MapPass::MapPass(const PipelineFactory& factory, id<MTLDevice> device)
                                            Blending::Transparent)),
       mark_pipeline_(factory.make_pipeline(@"map_mark_vertex", @"map_mark_fragment",
                                            Blending::Transparent)),
-      depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
-      land_(device),
-      follower_(MapLook::kPlace) {
+      depth_(factory.make_depth_state(DepthUse::CoverAll)),
+      land_(device) {
     [NSUserDefaults.standardUserDefaults registerDefaults:@{kSetting : @YES}];
 }
 
@@ -53,12 +54,16 @@ void MapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
     if (!is_shown_) {
         return;
     }
-    const auto seconds = seconds_until(moment.shown_at);
-    hang(follower_.follow(pose_of(moment.room_from_head), seconds), moment.world_from_room);
+    const auto world_from_head = simd_mul(moment.world_from_room, moment.room_from_head);
+    const auto place =
+        ViewPlace::at(world_from_head, MapLook::kYaw, MapLook::kPitch, MapLook::kMetres);
+    disc_.centre = place.centre;
+    disc_.right = place.right * MapLook::kRadiusMetres;
+    disc_.up = place.up * MapLook::kRadiusMetres;
 
-    const auto head = pose_of(simd_mul(moment.world_from_room, moment.room_from_head));
+    const auto head = pose_of(world_from_head);
     const MapLens lens{{head.x, head.z}, head.yaw, MapLook::kReachMetres};
-    if (sheet_.update({head.x, head.z}, lens.reach(), false, seconds)) {
+    if (sheet_.update({head.x, head.z}, lens.reach(), false, seconds_until(moment.shown_at))) {
         land_.draw(commands, moment, land, sheet_.middle());
     }
     lay_sheet(lens);
@@ -69,17 +74,6 @@ float MapPass::seconds_until(double shown_at) {
     const auto seconds = shown_at - std::exchange(shown_at_, shown_at);
     constexpr double kLongestFrame = 0.1;
     return static_cast<float>(std::clamp(seconds, 0.0, kLongestFrame));
-}
-
-void MapPass::hang(const FollowedPlace& place, const simd_float4x4& world_from_room) {
-    const auto turn = simd_mul(simd_quaternion(place.yaw, simd_float3{0, 1, 0}),
-                               simd_quaternion(place.pitch, simd_float3{1, 0, 0}));
-    const auto in_world = [&](simd_float3 direction) {
-        return simd_mul(world_from_room, simd_make_float4(simd_act(turn, direction), 0)).xyz;
-    };
-    disc_.centre = simd_mul(world_from_room, simd_float4{place.x, place.y, place.z, 1}).xyz;
-    disc_.right = in_world(simd_float3{MapLook::kRadiusMetres, 0, 0});
-    disc_.up = in_world(simd_float3{0, MapLook::kRadiusMetres, 0});
 }
 
 void MapPass::lay_sheet(const MapLens& lens) {

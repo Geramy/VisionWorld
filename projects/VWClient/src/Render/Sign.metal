@@ -17,7 +17,11 @@ vertex SignFragment sign_vertex(uint id [[vertex_id]], ushort view [[amplificati
                                 constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const float2 corner = float2(id & 1, id >> 1) * 2.0 - 1.0;
     const float3 world = sign.centre + sign.right * corner.x + sign.up * corner.y;
-    return {scene.views[view].projection_from_world * float4(world, 1.0),
+    float4 position = scene.views[view].projection_from_world * float4(world, 1.0);
+    // The system corrects each frame for how the head really moved, and shifts near things
+    // most. What is fixed in the view must stay, so it counts as far away.
+    position.z = 0.0;
+    return {position,
             float2(0.5 + 0.5 * corner.x, 0.5 - 0.5 * corner.y), sign.opacity, 0, 0};
 }
 

@@ -1,57 +1,35 @@
 #include <VWClient/Render/SignPass.hpp>
 
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClient/Render/ViewPlace.hpp>
 
 #include <algorithm>
-#include <cmath>
 #include <utility>
 
 namespace vw::client {
 namespace {
 
-constexpr HeadFollower::Settings kBelowTheMiddle{.pitch = -0.2F,
-                                                 .metres = 1.5F,
-                                                 .still_pitch = -0.1F,
-                                                 .still_radius = 0.3F,
-                                                 .lowest = -0.5F,
-                                                 .highest = 0.3F};
-
-HeadPose pose_of(const simd_float4x4& room_from_head) {
-    const auto place = room_from_head.columns[3];
-    const auto ahead = -room_from_head.columns[2];
-    return {place.x, place.y, place.z, std::atan2(-ahead.x, -ahead.z),
-            std::asin(std::clamp(ahead.y, -1.0F, 1.0F))};
-}
+/// Below the middle of the view, in radians.
+constexpr float kPitch = -0.2F;
+constexpr float kMetres = 1.5F;
 
 }  // namespace
 
 SignPass::SignPass(const PipelineFactory& factory, id<MTLDevice> device, SignNews& news)
     : device_(device),
       pipeline_(factory.make_pipeline(@"sign_vertex", @"sign_fragment", Blending::Transparent)),
-      depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
-      news_(news),
-      follower_(kBelowTheMiddle) {}
+      depth_(factory.make_depth_state(DepthUse::CoverAll)),
+      news_(news) {}
 
-void SignPass::encode(id<MTLRenderCommandEncoder> encoder, const simd_float4x4& room_from_head,
-                      const simd_float4x4& world_from_room) {
+void SignPass::encode(id<MTLRenderCommandEncoder> encoder, const simd_float4x4& world_from_head) {
     const auto seconds = seconds_passed();
     take_news();
     fade(seconds);
-    const auto place = follower_.follow(pose_of(room_from_head), seconds);
     if (picture_ == nil || opacity_ <= 0.0F) {
         return;
     }
-    const auto c = std::cos(place.yaw);
-    const auto s = std::sin(place.yaw);
-    const simd_float3 to_viewer{s * std::cos(place.pitch), -std::sin(place.pitch),
-                                c * std::cos(place.pitch)};
-    const simd_float3 right{c, 0, -s};
-    const auto up = simd_cross(to_viewer, right);
-    const auto in_world = [&](simd_float3 v, float w) {
-        return simd_mul(world_from_room, simd_make_float4(v, w)).xyz;
-    };
-    const VWSign sign{in_world(simd_float3{place.x, place.y, place.z}, 1), in_world(right * half_size_.x, 0),
-                      in_world(up * half_size_.y, 0), opacity_};
+    const auto place = ViewPlace::at(world_from_head, 0.0F, kPitch, kMetres);
+    const VWSign sign{place.centre, place.right * half_size_.x, place.up * half_size_.y, opacity_};
     [encoder setRenderPipelineState:pipeline_];
     [encoder setDepthStencilState:depth_];
     [encoder setVertexBytes:&sign length:sizeof(sign) atIndex:VWBufferIndexSign];

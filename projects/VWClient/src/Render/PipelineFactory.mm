@@ -40,8 +40,9 @@ id<MTLRenderPipelineState> PipelineFactory::make_pipeline(NSString* vertex, NSSt
 id<MTLDepthStencilState> PipelineFactory::make_depth_state(DepthUse use) const {
     MTLDepthStencilDescriptor* descriptor = [MTLDepthStencilDescriptor new];
     // Depth is reversed: 1 is near and 0 is infinitely far.
-    descriptor.depthCompareFunction = MTLCompareFunctionGreaterEqual;
-    descriptor.depthWriteEnabled = use == DepthUse::TestAndWrite;
+    descriptor.depthCompareFunction =
+        use == DepthUse::CoverAll ? MTLCompareFunctionAlways : MTLCompareFunctionGreaterEqual;
+    descriptor.depthWriteEnabled = use != DepthUse::TestOnly;
     return [device_ newDepthStencilStateWithDescriptor:descriptor];
 }
 

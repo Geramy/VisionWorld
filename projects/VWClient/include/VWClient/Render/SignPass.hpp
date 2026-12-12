@@ -2,7 +2,6 @@
 
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Sign/SignPicture.hpp>
-#include <VWClientCore/View/HeadFollower.hpp>
 
 #include <simd/simd.h>
 
@@ -10,15 +9,13 @@
 
 namespace vw::client {
 
-/// Draws a small sign that hangs below the middle of the view and comes along when
-/// the head turns.
+/// Draws a small sign at a fixed place below the middle of the view.
 class SignPass {
 public:
     /// `news` must outlive this.
     SignPass(const PipelineFactory& factory, id<MTLDevice> device, SignNews& news);
 
-    void encode(id<MTLRenderCommandEncoder> encoder, const simd_float4x4& room_from_head,
-                const simd_float4x4& world_from_room);
+    void encode(id<MTLRenderCommandEncoder> encoder, const simd_float4x4& world_from_head);
 
 private:
     /// Since the last frame.
@@ -30,7 +27,6 @@ private:
     id<MTLRenderPipelineState> pipeline_;
     id<MTLDepthStencilState> depth_;
     SignNews& news_;
-    HeadFollower follower_;
     id<MTLTexture> picture_;
     simd_float2 half_size_{};
     bool is_wanted_ = false;

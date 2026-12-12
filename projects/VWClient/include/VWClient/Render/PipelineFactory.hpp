@@ -6,7 +6,12 @@
 namespace vw::client {
 
 enum class Blending { Opaque, Transparent };
-enum class DepthUse { TestAndWrite, TestOnly };
+enum class DepthUse {
+    TestAndWrite,
+    TestOnly,
+    /// For what is fixed in the view: over everything else, and written without a test.
+    CoverAll
+};
 
 /// Builds the GPU pipelines, all matching the formats of one layer.
 class PipelineFactory {

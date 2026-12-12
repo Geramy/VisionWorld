@@ -76,7 +76,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
                        moment.metres_per_second);
     map_.encode(encoder);
-    sign_.encode(encoder, room_from_head, world_from_room);
+    sign_.encode(encoder, world_from_head);
     hold_ring_.encode(encoder, moment.hold, room_from_head, world_from_room);
     [encoder endEncoding];
     capture_.encode(commands, drawable);

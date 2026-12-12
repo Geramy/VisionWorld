@@ -91,8 +91,8 @@ the map. On a game
 controller the left stick walks and the right one turns. The simulator has no hands to
 pinch with, so `-ScriptedWalk YES` plays a walk down the hill.
 
-A small round map hangs to the upper right. It shows 160 m of land around the player
-with the direction of their head up, and the people nearby. `-ShowMap NO` hides it.
+A small round map stays in the upper right of the view. It shows 160 m of land around
+the player with the direction of their head up, and the people nearby. `-ShowMap NO` hides it.
 
 `startup.log` in the app's Documents folder says how each launch went: when the
 window became active, whether the world opened, when it first drew and how connecting
