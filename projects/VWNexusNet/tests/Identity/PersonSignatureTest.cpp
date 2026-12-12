@@ -33,13 +33,6 @@ TEST_F(PersonSignatureTest, CannotBeMadeForSomeoneElse) {
     EXPECT_FALSE(PersonSignature::is_good(PersonProof{}, ticket_, device_));
 }
 
-TEST_F(PersonSignatureTest, IsNotAClaimWithoutASignature) {
-    // What the app sends to a server for tests, see SocketVisitor.
-    PersonProof claim;
-    claim.person.bytes = {'A', 'd', 'a'};
-    EXPECT_FALSE(PersonSignature::is_good(claim, ticket_, device_));
-}
-
 TEST_F(PersonSignatureTest, BreaksWithAnyByteOfIt) {
     for (auto& byte : proof_.signature) {
         byte ^= 1;

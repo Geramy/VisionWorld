@@ -15,7 +15,8 @@ constexpr std::uint32_t kInviteSeconds = 60;
 
 }  // namespace
 
-GroupOwner::GroupOwner(NexusClient client, const PublicKey& identity) : client_(std::move(client)) {
+GroupOwner::GroupOwner(NexusClient client, const PublicKey& identity)
+    : client_(std::move(client)), identity_(identity) {
     auto group = GroupLookup::owned_by(*client_, identity);
     if (!group) {
         throw std::runtime_error("this identity has no group of its own");
@@ -23,9 +24,21 @@ GroupOwner::GroupOwner(NexusClient client, const PublicKey& identity) : client_(
     group_ = *std::move(group);
 }
 
-std::optional<std::string> GroupOwner::issue_invite() {
-    const auto made =
-        client_->create_link_token(kInviteSeconds, group_, {"read", "connect_private"});
+std::optional<std::string> GroupOwner::invite_player() {
+    return invite({"read", "connect_private"});
+}
+
+std::optional<std::string> GroupOwner::invite_world() {
+    return invite({"read"});
+}
+
+std::optional<std::size_t> GroupOwner::count_worlds() {
+    const auto found = worlds();
+    return found.ok ? std::optional{found.value.size()} : std::nullopt;
+}
+
+std::optional<std::string> GroupOwner::invite(const std::vector<std::string>& permissions) {
+    const auto made = client_->create_link_token(kInviteSeconds, group_, permissions);
     if (!made.ok) {
         return std::nullopt;
     }
@@ -35,18 +48,31 @@ std::optional<std::string> GroupOwner::issue_invite() {
                : std::nullopt;
 }
 
-std::vector<PublicKey> GroupOwner::remove(const BanList& list) {
-    std::vector<PublicKey> removed;
+lnsdk::Result<std::vector<lnsdk::NetworkDevice>> GroupOwner::worlds() {
+    auto devices = client_->get_group_devices(group_);
+    std::erase_if(devices.value, [this](const auto& device) {
+        return device.member || PublicKey::parse(device.mgmt_pubkey) == identity_;
+    });
+    return devices;
+}
+
+std::set<PublicKey> GroupOwner::remove(const BanList& list) {
+    std::set<PublicKey> removed;
     if (list.is_empty()) {
         return removed;
     }
-    const auto members = client_->get_group_members(group_);
-    for (const auto& member : members.value) {
-        const auto device = PublicKey::parse(member.management_pubkey);
-        if (device && list.has(*device) &&
-            client_->remove_group_member(group_, member.management_pubkey).ok) {
-            removed.push_back(*device);
+    const auto remove_if_banned = [&](const std::string& key, auto&& remove) {
+        const auto device = PublicKey::parse(key);
+        if (device && *device != identity_ && list.has(*device) && remove().ok) {
+            removed.insert(*device);
         }
+    };
+    for (const auto& world : worlds().value) {
+        remove_if_banned(world.mgmt_pubkey, [&] { return client_->delete_node(world.node_id); });
+    }
+    for (const auto& member : client_->get_group_members(group_).value) {
+        const auto& key = member.management_pubkey;
+        remove_if_banned(key, [&] { return client_->remove_group_member(group_, key); });
     }
     if (!removed.empty()) {
         client_->refresh_mesh_peers();

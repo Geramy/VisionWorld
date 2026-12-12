@@ -33,7 +33,8 @@ std::vector<TunnelAddress> WorldGroup::enter(lnsdk::LemonadeNexusClient& client,
     }
     while (true) {
         group = group ? group : GroupLookup::owned_by(client, desk.owner);
-        auto servers = group ? servers_of(client, *group) : std::vector<TunnelAddress>{};
+        auto servers = group ? servers_of(client, *group, desk.owner)
+                             : std::vector<TunnelAddress>{};
         if (!servers.empty()) {
             client.refresh_mesh_peers();
             return servers;
@@ -47,7 +48,8 @@ std::vector<TunnelAddress> WorldGroup::enter(lnsdk::LemonadeNexusClient& client,
 }
 
 std::vector<TunnelAddress> WorldGroup::servers_of(lnsdk::LemonadeNexusClient& client,
-                                                  const std::string& group) {
+                                                  const std::string& group,
+                                                  const PublicKey& owner) {
     const auto devices = client.get_group_devices(group);
     if (!devices.ok) {
         throw std::runtime_error("cannot ask for the servers of the world: " + devices.error);
@@ -55,7 +57,8 @@ std::vector<TunnelAddress> WorldGroup::servers_of(lnsdk::LemonadeNexusClient& cl
     std::vector<TunnelAddress> servers;
     for (const auto& device : devices.value) {
         const auto address = TunnelAddress::parse(device.tunnel_ip);
-        if (address && !device.member && !device.is_self && device.can_connect) {
+        const auto is_owner = PublicKey::parse(device.mgmt_pubkey) == owner;
+        if (address && !device.member && !is_owner && device.can_connect) {
             servers.push_back(*address);
         }
     }

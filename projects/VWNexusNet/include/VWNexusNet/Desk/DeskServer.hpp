@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 
@@ -35,10 +36,20 @@ public:
         std::chrono::milliseconds visit_time{8'000};
     };
 
-    /// Port 0 picks a free one. `desk` must outlive this. Throws
-    /// std::runtime_error when it cannot listen.
-    DeskServer(CodeDesk& desk, const lnsdk::Identity& owner, const std::string& address,
-               std::uint16_t port, const Limits& limits);
+    struct Door {
+        std::string address;
+        /// 0 picks a free one.
+        std::uint16_t port;
+    };
+
+    /// `certificate` is for `identity`, see TlsIdentity. `desk` must outlive this.
+    /// Throws std::runtime_error when it cannot listen.
+    DeskServer(CodeDesk& desk, const lnsdk::Identity& identity, const std::string& certificate,
+               const Door& door, const Limits& limits);
+
+    /// Shows another certificate to everyone who comes from now on. Throws
+    /// std::runtime_error when that is none, and keeps the old one.
+    void show(const std::string& certificate);
 
     [[nodiscard]] std::uint16_t port() const { return listener_.port(); }
 
@@ -48,7 +59,8 @@ private:
     };
     using Tls = std::unique_ptr<ssl_ctx_st, Free>;
 
-    [[nodiscard]] static Tls tls_of(const lnsdk::Identity& owner);
+    [[nodiscard]] static Tls tls_of(const lnsdk::Identity& identity,
+                                    const std::string& certificate);
 
     void work(const std::stop_token& stop);
     /// Until a connection has something to say, or for a moment.
@@ -60,6 +72,8 @@ private:
     [[nodiscard]] bool has_room(const std::string& from, std::size_t most);
 
     Limits limits_;
+    lnsdk::Identity identity_;
+    std::mutex tls_mutex_;
     Tls tls_;
     net::TcpListener listener_;
     ::nexus::network::RateLimiter arrivals_;

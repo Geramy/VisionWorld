@@ -4,20 +4,23 @@
 
 #include <LemonadeNexusSDK/Identity.hpp>
 
+#include <string>
+
 struct ssl_ctx_st;
 struct ssl_st;
 
 namespace vw::nexus {
 
-/// TLS without a certificate authority: the server's certificate holds its
-/// identity, and the app knows the one to expect.
+/// TLS with a DeskCertificate instead of one from a certificate authority.
 class TlsIdentity {
 public:
-    /// Makes a server show `identity`. False when OpenSSL refuses.
-    [[nodiscard]] static bool show(ssl_ctx_st* server, const lnsdk::Identity& identity);
+    /// Makes a server show `certificate`, which has to be for `identity`. False when
+    /// it is not, or OpenSSL refuses.
+    [[nodiscard]] static bool show(ssl_ctx_st* server, const lnsdk::Identity& identity,
+                                   const std::string& certificate);
 
-    /// Whether the other side of a finished handshake proved to be `expected`.
-    [[nodiscard]] static bool is_shown(ssl_st* connection, const PublicKey& expected);
+    /// Whether the other side of a finished handshake proved to be the desk of `owner`.
+    [[nodiscard]] static bool is_shown(ssl_st* connection, const PublicKey& owner);
 
     /// Leaves out every version of TLS that shows the certificate to others.
     [[nodiscard]] static bool require_tls13(ssl_ctx_st* context);

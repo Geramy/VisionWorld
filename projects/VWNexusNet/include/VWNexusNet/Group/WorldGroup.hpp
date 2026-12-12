@@ -21,9 +21,11 @@ public:
                                                           std::chrono::seconds timeout);
 
 private:
-    /// The devices placed in the group. Players are only members of it.
+    /// The devices placed in the group, except that of its owner. Players are only
+    /// members of it.
     [[nodiscard]] static std::vector<TunnelAddress> servers_of(lnsdk::LemonadeNexusClient& client,
-                                                               const std::string& group);
+                                                               const std::string& group,
+                                                               const PublicKey& owner);
 };
 
 }  // namespace vw::nexus

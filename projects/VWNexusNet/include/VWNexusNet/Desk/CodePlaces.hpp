@@ -25,8 +25,9 @@ public:
     };
 
     struct Limits {
-        /// Nexus holds 64, see kLinkTokenMaxPerOwner there.
-        std::size_t places = 64;
+        /// Nexus holds 64, see kLinkTokenMaxPerOwner there, and the keeper of the
+        /// group leaves some of them for world servers.
+        std::size_t places = 60;
         std::size_t places_of_each = 3;
         /// While more than this many are taken, whoever has had one gets no second.
         std::size_t crowded = 32;

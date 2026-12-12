@@ -4,7 +4,11 @@
 #include <VWNexusNet/Identity/PublicKey.hpp>
 #include <VWNexusNet/Net/NexusClient.hpp>
 
+#include <LemonadeNexusSDK/Types.hpp>
+
+#include <cstddef>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -19,13 +23,25 @@ public:
 
     /// A Nexus invite for one player, or nothing when the network refuses. Players
     /// reach the devices placed in the group, and not each other.
-    [[nodiscard]] std::optional<std::string> issue_invite();
+    [[nodiscard]] std::optional<std::string> invite_player();
 
-    /// Ends the membership of everyone on `list`. Returns who they were.
-    std::vector<PublicKey> remove(const BanList& list);
+    /// An invite that places a device in the group, if it is the first thing that the
+    /// device joins the network with. Players take it for a world server from then on.
+    [[nodiscard]] std::optional<std::string> invite_world();
+
+    /// The world servers in the group. Nothing when the network does not say.
+    [[nodiscard]] std::optional<std::size_t> count_worlds();
+
+    /// Puts out the players and world servers on `list`. Returns who they were.
+    std::set<PublicKey> remove(const BanList& list);
 
 private:
+    [[nodiscard]] std::optional<std::string> invite(const std::vector<std::string>& permissions);
+    /// All devices placed in the group, except the one of this identity.
+    [[nodiscard]] lnsdk::Result<std::vector<lnsdk::NetworkDevice>> worlds();
+
     NexusClient client_;
+    PublicKey identity_;
     std::string group_;
 };
 

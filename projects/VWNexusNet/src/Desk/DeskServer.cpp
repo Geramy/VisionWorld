@@ -23,23 +23,32 @@ void DeskServer::Free::operator()(ssl_ctx_st* tls) const {
     SSL_CTX_free(tls);
 }
 
-DeskServer::Tls DeskServer::tls_of(const lnsdk::Identity& owner) {
+DeskServer::Tls DeskServer::tls_of(const lnsdk::Identity& identity,
+                                   const std::string& certificate) {
     Tls tls{SSL_CTX_new(TLS_server_method())};
-    if (!tls || !TlsIdentity::require_tls13(tls.get()) || !TlsIdentity::show(tls.get(), owner) ||
+    if (!tls || !TlsIdentity::require_tls13(tls.get()) ||
+        !TlsIdentity::show(tls.get(), identity, certificate) ||
         SSL_CTX_set_num_tickets(tls.get(), 0) != 1) {
         throw std::runtime_error("cannot set up TLS");
     }
     return tls;
 }
 
-DeskServer::DeskServer(CodeDesk& desk, const lnsdk::Identity& owner, const std::string& address,
-                       std::uint16_t port, const Limits& limits)
+DeskServer::DeskServer(CodeDesk& desk, const lnsdk::Identity& identity,
+                       const std::string& certificate, const Door& door, const Limits& limits)
     : limits_(limits),
-      tls_(tls_of(owner)),
-      listener_(net::SocketAddress::resolve(address, port).front()),
+      identity_(identity),
+      tls_(tls_of(identity, certificate)),
+      listener_(net::SocketAddress::resolve(door.address, door.port).front()),
       arrivals_({limits.visits_of_each_per_minute, limits.visits_of_each_per_minute}),
       clerk_(desk),
       thread_([this](const std::stop_token& stop) { work(stop); }) {}
+
+void DeskServer::show(const std::string& certificate) {
+    auto tls = tls_of(identity_, certificate);
+    const std::scoped_lock lock{tls_mutex_};
+    tls_ = std::move(tls);
+}
 
 void DeskServer::work(const std::stop_token& stop) {
     // OpenSSL writes to connections that may be closed already.
@@ -98,6 +107,8 @@ void DeskServer::let_in(net::Socket socket, const net::SocketAddress& address) {
     auto from = Neighbourhood::of(address);
     if (arrivals_.allow(from) && has_room(from, limits_.visits_of_each) &&
         has_room({}, limits_.visits)) {
+        // A visit keeps what it needs of tls_ when that changes.
+        const std::scoped_lock lock{tls_mutex_};
         visits_.try_emplace(next_visit_++, std::move(socket), tls_.get(), std::move(from),
                             std::chrono::steady_clock::now() + limits_.visit_time);
     }

@@ -1,5 +1,6 @@
 #include "SlowGuests.hpp"
 
+#include <VWNexusNet/Desk/DeskCertificate.hpp>
 #include <VWNexusNet/Desk/DeskClient.hpp>
 #include <VWNexusNet/Desk/DeskServer.hpp>
 
@@ -24,7 +25,12 @@ protected:
     }
 
     void open(const DeskServer::Limits& limits) {
-        server_.emplace(desk_, owner_, "127.0.0.1", std::uint16_t{0}, limits);
+        open(desk_, limits);
+    }
+    void open(CodeDesk& desk, const DeskServer::Limits& limits) {
+        const auto certificate = DeskCertificate::make(owner_, PublicKey{owner_.public_key()},
+                                                       std::chrono::system_clock::now());
+        server_.emplace(desk, owner_, certificate, DeskServer::Door{"127.0.0.1", 0}, limits);
     }
 
     [[nodiscard]] std::string ask() {
@@ -94,7 +100,7 @@ TEST_F(SlowGuestsTest, OneAddressCannotComeTooOften) {
 TEST_F(SlowGuestsTest, NewcomersWaitForAPlaceInsteadOfBeingSentAway) {
     CodeDesk crowded{[] { return std::optional<std::string>{"12345678"}; },
                      {.places = 1, .places_of_each = 9, .crowded = 9, .time = std::chrono::seconds{1}}};
-    server_.emplace(crowded, owner_, "127.0.0.1", std::uint16_t{0}, DeskServer::Limits{});
+    open(crowded, {});
     EXPECT_EQ(ask(), "12345678");
     const auto started_at = Clock::now();
     EXPECT_EQ(ask(), "12345678");
@@ -110,7 +116,7 @@ TEST_F(SlowGuestsTest, ANetworkThatTakesLongHoldsNobodyElseUp) {
                       return "87654321";
                   },
                   {}};
-    server_.emplace(slow, owner_, "127.0.0.1", std::uint16_t{0}, DeskServer::Limits{});
+    open(slow, {});
     std::jthread first{[this] { EXPECT_EQ(ask(), "87654321"); }};
     std::this_thread::sleep_for(std::chrono::milliseconds{200});
     auto client = httplib::SSLClient{"127.0.0.1", server_->port()};

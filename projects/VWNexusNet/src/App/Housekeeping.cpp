@@ -8,6 +8,7 @@
 #include <exception>
 #include <mutex>
 #include <string>
+#include <utility>
 
 namespace vw::nexus {
 namespace {
@@ -16,10 +17,12 @@ constexpr std::chrono::seconds kPause{5};
 
 }  // namespace
 
-Housekeeping::Housekeeping(NexusSession& session, GroupDesk& desk)
-    : thread_([&session, &desk](const std::stop_token& stop) { run(stop, session, desk); }) {}
+Housekeeping::Housekeeping(NexusSession& session, Duty duty)
+    : thread_([&session, duty = std::move(duty)](const std::stop_token& stop) {
+          run(stop, session, duty);
+      }) {}
 
-void Housekeeping::run(const std::stop_token& stop, NexusSession& session, GroupDesk& desk) {
+void Housekeeping::run(const std::stop_token& stop, NexusSession& session, const Duty& duty) {
     std::mutex mutex;
     std::condition_variable_any stopped;
     std::string problem;
@@ -31,15 +34,12 @@ void Housekeeping::run(const std::stop_token& stop, NexusSession& session, Group
                 std::fflush(stdout);
             }));
         try {
-            for (const auto& banned : desk.apply_bans()) {
-                std::printf("Banned: %s\n", banned.fingerprint().c_str());
-                std::fflush(stdout);
-            }
+            duty();
             problem.clear();
         } catch (const std::exception& error) {
             if (problem != error.what()) {
                 problem = error.what();
-                std::printf("Nobody new is banned: %s\n", problem.c_str());
+                std::printf("%s\n", problem.c_str());
                 std::fflush(stdout);
             }
         }

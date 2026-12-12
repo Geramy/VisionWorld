@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Plays a server with bots that start with nothing but the address and the key of
-its desk, as separate programs in a stand-in Nexus network on this machine.
+its desk. The keeper of the group, the desk and the server are separate programs, as
+on a real server, in a stand-in Nexus network on this machine.
 
-Usage: nexus_check.py <vw_test_network> <vw_server_nexus> <vw_bot_nexus>
+Usage: nexus_check.py <vw_test_network> <vw_keeper> <vw_desk> <vw_server_nexus>
+                      <vw_bot_nexus>
 """
 
+import getpass
 import json
 import re
 import subprocess
@@ -44,7 +47,18 @@ def directory(root, name):
     return str(path)
 
 
-def check(root, network_program, server_program, bot_program):
+def secrets_in(root, output):
+    """Which programs have their secret in what they all printed."""
+    found = []
+    for file in Path(root).rglob("*.json"):
+        if file.name in ("identity.json", "desk.json"):
+            saved = json.loads(file.read_text(encoding="utf-8"))
+            if any(str(value) in output for name, value in saved.items() if "priv" in name):
+                found.append(file.parent.name)
+    return found
+
+
+def check(root, network_program, keeper_program, desk_program, server_program, bot_program):
     problems = []
 
     def visit(name, data, desk, arguments, expected):
@@ -53,36 +67,48 @@ def check(root, network_program, server_program, bot_program):
         if subprocess.run(command, timeout=120, check=False).returncode != expected:
             problems.append(f"{name} did not go as it should")
 
+    def play(desk_output, key):
+        port = re.search(r"port (\d+)", desk_output).group(1)
+        desk = ["--desk", f"127.0.0.1:{port}", "--desk-key", key]
+        player = directory(root, "player")
+        visit("new players", player, desk, ["--count", "20", "--seconds", "5"], 0)
+        nobody = ["--desk", "127.0.0.1:1", "--desk-key", key]
+        visit("the same device without the desk", player, nobody, ["--seconds", "3"], 0)
+        another_key = "A" * 42 + "E"
+        visit("an app that expects another world", directory(root, "other"),
+              ["--desk", f"127.0.0.1:{port}", "--desk-key", another_key], [], 2)
+
     with Program([network_program, directory(root, "network")], "--nexus") as network:
         network_options = network.output.split()
+        socket = str(Path(root) / "keeper.sock")
+        me = getpass.getuser()
         server_data = directory(root, "server")
-        server = Program(
-            [server_program, "--data", server_data, "--tunnel-port", "0", "--desk-port", "0",
-             "--desk-listen", "127.0.0.1", "--connections-per-device", "24",
-             *network_options], "Listening")
-        with server:
-            port = re.search(r"port (\d+)", server.output).group(1)
-            key = re.search(r"Public key: (\S+)", server.output).group(1)
-            desk = ["--desk", f"127.0.0.1:{port}", "--desk-key", key]
-            player = directory(root, "player")
-            visit("new players", player, desk, ["--count", "20", "--seconds", "5"], 0)
-            nobody = ["--desk", "127.0.0.1:1", "--desk-key", key]
-            visit("the same device without the desk", player, nobody, ["--seconds", "3"], 0)
-            another_key = "A" * 42 + "E"
-            visit("an app that expects another server", directory(root, "other"),
-                  ["--desk", f"127.0.0.1:{port}", "--desk-key", another_key], [], 2)
+        keeper = Program([keeper_program, "--data", directory(root, "keeper"), "--socket", socket,
+                          "--desk-user", me, "--world-user", me, *network_options], "Keeping")
+        desk = Program([desk_program, "--data", directory(root, "desk"), "--keeper", socket,
+                        "--listen", "127.0.0.1", "--port", "0"], "Listening")
+        server = Program([server_program, "--data", server_data, "--keeper", socket,
+                          "--tunnel-port", "0", "--connections-per-device", "24",
+                          *network_options], "Listening")
+        # The server gets its place once the keeper is there, whoever starts first.
+        with keeper, server, desk:
+            play(desk.output, re.search(r"Public key: (\S+)", keeper.output).group(1))
 
+        programs = {"the keeper": keeper, "the desk": desk, "the server": server}
         network_key = json.loads(
             (Path(server_data) / "network.json").read_text(encoding="utf-8"))["genesis_pubkey"]
         if f"In the network with the key {network_key}\n" not in server.output:
             problems.append("the server did not say which network it is in")
-        if server.process.returncode != 0 or "Stopped" not in server.output:
-            problems.append("the server did not stop cleanly")
-        if "Players: 20" not in server.output or not server.output.rstrip().endswith("Stopped"):
+        for name, program in programs.items():
+            if program.process.returncode != 0 or not program.output.rstrip().endswith("Stopped"):
+                problems.append(f"{name} did not stop cleanly")
+        if "Players: 20" not in server.output:
             problems.append("the server did not count the players")
-        secret = json.loads((Path(server_data) / "identity.json").read_text(encoding="utf-8"))
-        if any(str(value) in server.output for name, value in secret.items() if "priv" in name):
-            problems.append("the server printed its secret")
+        output = "".join(program.output for program in programs.values())
+        # The stand-in network counts its invites up from here.
+        if re.search(r"\b100000\d\d\b", output):
+            problems.append("an invite was printed")
+        problems += [f"the secret of {name} was printed" for name in secrets_in(root, output)]
 
     for problem in problems:
         print(f"FAIL: {problem}")
@@ -91,4 +117,4 @@ def check(root, network_program, server_program, bot_program):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as temporary:
-        sys.exit(check(temporary, *sys.argv[1:4]))
+        sys.exit(check(temporary, *sys.argv[1:6]))

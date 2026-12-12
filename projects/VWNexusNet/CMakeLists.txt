@@ -8,7 +8,6 @@ add_library(VWNexusNet
     src/Desk/DeskServer.cpp
     src/Desk/DeskSettings.cpp
     src/Desk/DeskVisit.cpp
-    src/Desk/GroupDesk.cpp
     src/Desk/Neighbourhood.cpp
     src/Desk/TlsIdentity.cpp
     src/Group/BanList.cpp
@@ -21,6 +20,7 @@ add_library(VWNexusNet
     src/Identity/PersonSecret.cpp
     src/Identity/PersonSignature.cpp
     src/Identity/PublicKey.cpp
+    src/Keeper/GroupKeeper.cpp
     src/Keeper/KeeperClient.cpp
     src/Keeper/KeeperRequest.cpp
     src/Keeper/KeeperRights.cpp
@@ -54,6 +54,12 @@ endif()
 add_executable(vw_server_nexus src/App/WorldServerMain.cpp)
 target_link_libraries(vw_server_nexus PRIVATE VW::NexusNet VW::Server VW::CompilerOptions)
 
+add_executable(vw_keeper src/App/KeeperMain.cpp)
+target_link_libraries(vw_keeper PRIVATE VW::NexusNet VW::CompilerOptions)
+
+add_executable(vw_desk src/App/DeskMain.cpp)
+target_link_libraries(vw_desk PRIVATE VW::NexusNet VW::CompilerOptions)
+
 add_executable(vw_bot_nexus src/App/NexusBotMain.cpp)
 target_link_libraries(vw_bot_nexus PRIVATE VW::NexusNet VW::Bot VW::CompilerOptions)
 
@@ -80,6 +86,7 @@ if(VW_BUILD_TESTS)
         tests/Desk/SlowGuestsTest.cpp
         tests/Group/BanListTest.cpp
         tests/Group/WorldGroupTest.cpp
+        tests/Group/WorldPlacementTest.cpp
         tests/Identity/FileIdentityTest.cpp
         tests/Identity/PersonKeyringTest.cpp
         tests/Identity/PersonSecretTest.cpp
@@ -97,6 +104,7 @@ if(VW_BUILD_TESTS)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_test(NAME Nexus.ServerAndBots
         COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/Network/nexus_check.py"
-                "$<TARGET_FILE:vw_test_network>" "$<TARGET_FILE:vw_server_nexus>"
+                "$<TARGET_FILE:vw_test_network>" "$<TARGET_FILE:vw_keeper>"
+                "$<TARGET_FILE:vw_desk>" "$<TARGET_FILE:vw_server_nexus>"
                 "$<TARGET_FILE:vw_bot_nexus>")
 endif()

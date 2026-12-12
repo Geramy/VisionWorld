@@ -1,5 +1,6 @@
 #include <VWNexusNet/Desk/DeskServer.hpp>
 
+#include <VWNexusNet/Desk/DeskCertificate.hpp>
 #include <VWNexusNet/Desk/DeskClient.hpp>
 #include <VWNexusNet/Desk/DeskRequest.hpp>
 
@@ -35,10 +36,18 @@ protected:
         return client;
     }
 
+    /// What `signer` gives for the key of the desk.
+    [[nodiscard]] std::string certificate(const lnsdk::Identity& signer,
+                                          std::chrono::hours ago = {}) const {
+        return DeskCertificate::make(signer, PublicKey{key_.public_key()},
+                                     std::chrono::system_clock::now() - ago);
+    }
+
     lnsdk::Identity owner_ = somebody();
+    lnsdk::Identity key_ = somebody();
     int codes_ = 0;
     CodeDesk desk_{[this] { return std::optional{"1000000" + std::to_string(++codes_)}; }, {}};
-    DeskServer server_{desk_, owner_, "127.0.0.1", 0, {}};
+    DeskServer server_{desk_, key_, certificate(owner_), {"127.0.0.1", 0}, {}};
 };
 
 TEST_F(DeskServerTest, GivesACodeToWhoeverKnowsItsKey) {
@@ -50,6 +59,29 @@ TEST_F(DeskServerTest, AnAppTakesNoCodeFromAnotherServer) {
     EXPECT_THROW(static_cast<void>(DeskClient::ask_for_invite(desk_of(somebody()), kTimeout)),
                  std::runtime_error);
     EXPECT_EQ(codes_, 0);
+}
+
+TEST_F(DeskServerTest, ItsKeyAloneIsNotEnough) {
+    EXPECT_THROW(static_cast<void>(DeskClient::ask_for_invite(desk_of(key_), kTimeout)),
+                 std::runtime_error);
+    server_.show(certificate(key_));
+    EXPECT_THROW(static_cast<void>(DeskClient::ask_for_invite(desk_of(owner_), kTimeout)),
+                 std::runtime_error);
+    server_.show(certificate(owner_, DeskCertificate::kTime));
+    EXPECT_THROW(static_cast<void>(DeskClient::ask_for_invite(desk_of(owner_), kTimeout)),
+                 std::runtime_error)
+        << "its time is over";
+    server_.show(certificate(owner_));
+    EXPECT_EQ(DeskClient::ask_for_invite(desk_of(owner_), kTimeout), "10000001");
+}
+
+TEST_F(DeskServerTest, KeepsItsCertificateWhenTheNextIsNone) {
+    const auto for_another = DeskCertificate::make(owner_, PublicKey{owner_.public_key()},
+                                                   std::chrono::system_clock::now());
+    for (const auto& wrong : {std::string{}, std::string{"nonsense"}, for_another}) {
+        EXPECT_THROW(server_.show(wrong), std::runtime_error);
+    }
+    EXPECT_EQ(DeskClient::ask_for_invite(desk_of(owner_), kTimeout), "10000001");
 }
 
 TEST_F(DeskServerTest, RefusesWhoeverAsksTooOften) {

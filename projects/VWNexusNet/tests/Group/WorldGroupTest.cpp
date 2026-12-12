@@ -1,19 +1,15 @@
 #include <VWNexusNet/Group/WorldGroup.hpp>
 
-#include "StandInNetwork.hpp"
+#include "TestWorld.hpp"
 
-#include <VWNexusNet/Desk/GroupDesk.hpp>
+#include <VWNexusNet/Desk/DeskServer.hpp>
 #include <VWNexusNet/Group/GroupLookup.hpp>
 #include <VWNexusNet/Net/DeviceDirectory.hpp>
-#include <VWNexusNet/Net/NexusSession.hpp>
 #include <VWNexusNet/Net/NexusTransport.hpp>
 #include <VWShared/Net/TcpListener.hpp>
 
-#include <gtest/gtest.h>
-
 #include <fstream>
-#include <list>
-#include <thread>
+#include <set>
 #include <vector>
 
 namespace vw::nexus {
@@ -23,66 +19,46 @@ using Clock = std::chrono::steady_clock;
 
 constexpr std::uint16_t kWorldPort = 7777;
 
-/// A world server and players, each with a real SDK client.
-class WorldGroupTest : public ::testing::Test {
+/// Players who find the world as an app does, with a desk to ask.
+class WorldGroupTest : public test::TestWorld {
 protected:
-    static constexpr std::chrono::seconds kTimeout{20};
-
-    WorldGroupTest() { std::filesystem::create_directories(directory_); }
-    ~WorldGroupTest() override { std::filesystem::remove_all(directory_); }
-
-    struct Player {
-        [[nodiscard]] PublicKey key() const { return PublicKey{identity.public_key()}; }
-        [[nodiscard]] lnsdk::LemonadeNexusClient& client() { return *session.join(); }
-
-        lnsdk::Identity identity;
-        NexusSession session;
-    };
-
-    Player& join_as(const std::string& name) {
-        const auto identity = somebody();
-        const NexusSession::Device device{identity, name, directory_ / (name + ".json")};
-        return players_.emplace_back(Player{identity, {network_.settings(), device}});
-    }
-
-    std::vector<TunnelAddress> enter(Player& player) {
-        return WorldGroup::enter(player.client(), desk_at(desk_.port()), kTimeout);
+    std::vector<TunnelAddress> enter(Device& player) {
+        return WorldGroup::enter(player.client(), desk_at(server_.port()), kTimeout);
     }
 
     [[nodiscard]] DeskSettings desk_at(std::uint16_t port) const {
-        return {"127.0.0.1", port, PublicKey{owner_.public_key()}};
+        return {"127.0.0.1", port, owner_.key()};
     }
 
-    template <typename Condition>
-    static bool eventually(Condition&& condition) {
-        const auto deadline = Clock::now() + kTimeout;
-        while (!condition()) {
-            if (Clock::now() > deadline) {
-                return false;
+    [[nodiscard]] std::string certificate() {
+        return keeper_.answer({KeeperRequest::Wish::DeskCertificate, key_.public_key()});
+    }
+
+    /// Who `device` can reach, once there are `count` of them.
+    static std::set<PublicKey> peers_of(Device& device, std::size_t count) {
+        std::set<PublicKey> keys;
+        static_cast<void>(eventually([&] {
+            keys.clear();
+            for (const auto& peer : device.client().get_mesh_peers()) {
+                keys.insert(PublicKey::parse(peer.mgmt_pubkey).value());
             }
-            std::this_thread::sleep_for(std::chrono::milliseconds{50});
-        }
-        return true;
+            return keys.size() == count;
+        }));
+        return keys;
     }
 
-    static lnsdk::Identity somebody() {
-        lnsdk::Identity identity;
-        identity.generate();
-        return identity;
-    }
-
-    std::filesystem::path directory_ =
-        std::filesystem::path{::testing::TempDir()} /
-        ::testing::UnitTest::GetInstance()->current_test_info()->name();
-    test::StandInNetwork network_{(std::filesystem::create_directories(directory_), directory_)};
-    std::list<Player> players_;
-    lnsdk::Identity owner_ = somebody();
-    NexusSession world_{network_.settings(), {owner_, "world", directory_ / "world.json"}};
-    GroupDesk desk_{world_.join(), owner_, {"127.0.0.1", 0, directory_ / "bans.txt", {}}};
+    lnsdk::Identity key_ = somebody();
+    CodeDesk desk_{[this] {
+                       auto code = keeper_.answer({KeeperRequest::Wish::PlayerCode});
+                       return code.empty() ? std::nullopt : std::optional{std::move(code)};
+                   },
+                   {}};
+    DeskServer server_{desk_, key_, certificate(), {"127.0.0.1", 0}, {}};
+    const NexusClient client_ = world_.session.join();
 };
 
 TEST_F(WorldGroupTest, ANewPlayerFindsTheWorldAndConnects) {
-    auto server = NexusTransport::listen(world_.join(), kWorldPort, 4);
+    auto server = NexusTransport::listen(client_, kWorldPort, 4);
     auto& player = join_as("player");
     const auto servers = enter(player);
     ASSERT_EQ(servers.size(), 1U);
@@ -110,7 +86,7 @@ TEST_F(WorldGroupTest, TheServerKnowsWhichDeviceAPlayerIsOn) {
     constexpr std::uint16_t kPort = 7778;
     auto& first = join_as("first");
     auto& second = join_as("second");
-    const auto& client = world_.join();
+    const auto& client = client_;
     net::TcpListener listener{net::SocketAddress::from_ipv4(0x7F000001, 0)};
     const NexusDatagrams datagrams{client, kPort};
     DeviceDirectory devices{client};
@@ -140,8 +116,8 @@ TEST_F(WorldGroupTest, TheServerKnowsWhichDeviceAPlayerIsOn) {
 }
 
 TEST_F(WorldGroupTest, APersonIsKnownOnEveryDeviceAndNobodyCanPassForThem) {
-    auto server = NexusTransport::listen(world_.join(), kWorldPort, 4);
-    const auto connect = [&](Player& player, const lnsdk::Identity& person) {
+    auto server = NexusTransport::listen(client_, kWorldPort, 4);
+    const auto connect = [&](Device& player, const lnsdk::Identity& person) {
         const auto servers = enter(player);
         std::jthread serving{[&](const std::stop_token& stop) {
             while (!stop.stop_requested()) {
@@ -191,25 +167,22 @@ TEST_F(WorldGroupTest, PlayersReachTheWorldAndNotEachOther) {
     for (auto* player : {&first, &second}) {
         static_cast<void>(enter(*player));
     }
-    EXPECT_TRUE(eventually([&] { return world_.join()->get_mesh_peers().size() == 2; }));
+    EXPECT_EQ(peers_of(world_, 3), (std::set{owner_.key(), first.key(), second.key()}));
     for (auto* player : {&first, &second}) {
-        EXPECT_TRUE(eventually([&] { return !player->client().get_mesh_peers().empty(); }));
-        const auto peers = player->client().get_mesh_peers();
-        ASSERT_EQ(peers.size(), 1U);
-        EXPECT_EQ(PublicKey::parse(peers.front().mgmt_pubkey), PublicKey{owner_.public_key()});
+        EXPECT_EQ(peers_of(*player, 2), (std::set{owner_.key(), world_.key()}));
     }
 }
 
 TEST_F(WorldGroupTest, ABannedPlayerIsPutOut) {
     auto& banned = join_as("banned");
     auto& welcome = join_as("welcome");
-    const PublicKey owner{owner_.public_key()};
+    const auto owner = owner_.key();
     for (auto* player : {&banned, &welcome}) {
         static_cast<void>(enter(*player));
     }
-    EXPECT_TRUE(desk_.apply_bans().empty());
+    EXPECT_TRUE(keeper_.apply_bans().empty());
     std::ofstream{directory_ / "bans.txt"} << banned.key().fingerprint() << '\n';
-    EXPECT_EQ(desk_.apply_bans(), std::vector{banned.key()});
+    EXPECT_EQ(keeper_.apply_bans(), std::set{banned.key()});
     EXPECT_FALSE(GroupLookup::owned_by(banned.client(), owner));
     EXPECT_TRUE(GroupLookup::owned_by(welcome.client(), owner));
     EXPECT_TRUE(eventually([&] { return banned.client().get_mesh_peers().empty(); }));

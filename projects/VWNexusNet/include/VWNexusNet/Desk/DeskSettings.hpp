@@ -17,7 +17,7 @@ struct DeskSettings {
 
     std::string host;
     std::uint16_t port;
-    /// Of the identity that owns the group of the world. The desk must hold it.
+    /// Of the identity that owns the group of the world. It signs the key of the desk.
     PublicKey owner;
 };
 
