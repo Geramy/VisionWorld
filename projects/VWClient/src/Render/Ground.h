@@ -56,7 +56,7 @@ inline GroundSurface ground_layer(GroundTextures textures, VWGround ground, floa
             continue;
         }
         const float per_metre = metal::exp2(-3.0 * float(level)) / kGroundTileMetres;
-        const float period = metal::max(float(VWGroundPeriodMetres) * 0.5 * per_metre, 1.0);
+        const float period = float(VWGroundPeriodMetres) * per_metre;
         float3 color = 0.0;
         for (const GroundView view : views) {
             if (view.share <= 0.0) {

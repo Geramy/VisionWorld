@@ -63,9 +63,10 @@ inline float2 patch_shift(float number) {
     return metal::fract(float2(0.7549, 0.5698) * number);
 }
 
-/// `tiles` is the place in tiles. The pattern repeats after `period` pairs of tiles.
+/// `tiles` is the place in tiles. The patches are much smaller than a tile and
+/// repeat after `period` tiles.
 inline GroundPatches ground_patches(float2 tiles, float period) {
-    const float number = repeating_noise(tiles * 0.5, period) * 9.0;
+    const float number = repeating_noise(tiles, period) * 20.0;
     const float nearest_even = 2.0 * metal::round(number * 0.5);
     const float nearest_odd = 2.0 * metal::floor(number * 0.5) + 1.0;
     return {{patch_shift(nearest_even), patch_shift(nearest_odd)},
