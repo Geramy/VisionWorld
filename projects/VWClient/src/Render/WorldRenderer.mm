@@ -94,7 +94,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
                     {.eye = eye, .bounds = bounds, .slot = uniforms_.slot(), .shown_at = shown_at(drawable)});
     sky_.encode(encoder);
     water_.encode(encoder);
-    names_.encode(encoder, avatars_.placed(), world_from_head, uniforms_.slot());
+    names_.encode(encoder, avatars_.placed(), world_from_head, bounds, uniforms_.slot());
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
                        moment.edges_darkened, moment.darkness);
     use_space(encoder, FlatSpaces::room(drawable, room_from_head));
