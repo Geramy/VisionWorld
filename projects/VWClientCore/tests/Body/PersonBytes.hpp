@@ -23,7 +23,7 @@ struct PersonBytes {
     std::uint32_t kind = 1;
     PersonFile::Level level{.points = {0, 3}, .first_start = 0, .moved_count = 1,
                             .solid = {0, 3}, .cut = {3, 0}, .soft = {3, 0}};
-    std::vector<PersonFile::Point> points = std::vector(3, PersonFile::Point{.weights = {200, 55, 0, 0}});
+    std::vector<PersonFile::Point> points = std::vector(3, plain_point());
     std::vector<std::uint32_t> starts{0, 1};
     std::vector<PersonFile::Move> moves{{.offset = {100, 0, 0}, .shape = 3}};
     std::vector<std::uint16_t> indices{0, 1, 2};
@@ -52,6 +52,12 @@ struct PersonBytes {
     }
 
 private:
+    static PersonFile::Point plain_point() {
+        PersonFile::Point point{};
+        point.weights = {200, 55, 0, 0};
+        return point;
+    }
+
     static BodyShape::Places standing() {
         BodyShape::Places places;
         for (std::size_t i = 0; i < places.size(); ++i) {
