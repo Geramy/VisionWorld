@@ -13,14 +13,11 @@ public:
 
     explicit OperatorCommands(const Commands& base) : base_(base) {}
 
-    /// Makes a new person for a device that nobody has. Find them with
-    /// `People::person_with` once it is stored.
-    [[nodiscard]] Result admit(const DeviceKey& device) const;
-    /// Gives a person one more device. Whoever calls it must have proof that it is
-    /// the same person.
-    [[nodiscard]] Result link(const DeviceKey& device, PersonId person) const;
-    /// For a device that was lost or stolen.
-    [[nodiscard]] Result unlink(const DeviceKey& device) const;
+    /// Someone arrives and has proven both keys. `People::person_with` then knows them,
+    /// for a new person once it is stored. Ask `AdmissionRules::is_worth_noting` first.
+    [[nodiscard]] Result admit(const PersonKey& key, const DeviceKey& device) const;
+    /// For someone whose key was stolen or lost.
+    [[nodiscard]] Result replace_key(PersonId person, const PersonKey& key) const;
 
     [[nodiscard]] Result enrol(PersonId person) const;
     [[nodiscard]] Result suspend(PersonId person, const std::optional<Term>& term) const;

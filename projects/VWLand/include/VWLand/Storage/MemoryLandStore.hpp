@@ -23,6 +23,7 @@ private:
     Shelf<LandArea> areas_;
     Shelf<Region> regions_;
     Shelf<Person> people_;
+    Shelf<Identity> identities_;
     Shelf<Device> devices_;
     Shelf<Friendship> friendships_;
     Shelf<Group> groups_;

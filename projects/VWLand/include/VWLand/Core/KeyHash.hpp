@@ -8,12 +8,15 @@
 
 namespace vw::land {
 
-/// Hashes ids, the public keys of devices, and keys that can write themselves as one number with `packed()`.
+/// Hashes ids, the public keys of people and devices, and keys that can write themselves
+/// as one number with `packed()`.
 struct KeyHash {
     template <typename Key>
     [[nodiscard]] std::size_t operator()(const Key& key) const {
         if constexpr (std::is_enum_v<Key>) {
             return mixed(static_cast<std::uint64_t>(key));
+        } else if constexpr (requires { key.bytes; }) {
+            return (*this)(key.bytes);
         } else {
             return mixed(key.packed());
         }

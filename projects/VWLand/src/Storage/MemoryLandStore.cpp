@@ -9,6 +9,7 @@ std::optional<LandChanges> MemoryLandStore::do_load(std::uint16_t server) const 
     all.land = {.cities = cities_.everything(), .areas = areas_.everything()};
     all.regions = regions_.everything();
     all.people = {.people = people_.everything(),
+                  .identities = identities_.everything(),
                   .devices = devices_.everything(),
                   .friendships = friendships_.everything(),
                   .groups = groups_.everything()};
@@ -23,6 +24,7 @@ Saving MemoryLandStore::do_save(const LandChanges& changes) {
     areas_.apply(changes.land.areas);
     regions_.apply(changes.regions);
     people_.apply(changes.people.people);
+    identities_.apply(changes.people.identities);
     devices_.apply(changes.people.devices);
     friendships_.apply(changes.people.friendships);
     groups_.apply(changes.people.groups);

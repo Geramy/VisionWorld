@@ -1,7 +1,6 @@
 #include <VWLand/People/PeopleRules.hpp>
 
 #include <algorithm>
-#include <cstddef>
 #include <utility>
 
 namespace vw::land {
@@ -28,41 +27,16 @@ Outcome<PeopleChanges> PeopleRules::enrol(PersonId person) const {
     return with({.id = person, .suspended = {}});
 }
 
-Outcome<PeopleChanges> PeopleRules::link(const DeviceKey& device, PersonId person) const {
-    if (!people_.people().contains(person)) {
-        return Refusal::NoSuchPerson;
-    }
-    if (people_.devices().contains(device)) {
-        return Refusal::Taken;
-    }
-    std::size_t count = 0;
-    people_.devices().for_each([&](const Device& known) { count += known.person == person ? 1 : 0; });
-    if (count >= Device::kMaxPerPerson) {
-        return Refusal::TooMany;
-    }
-    PeopleChanges changes;
-    changes.devices.put.push_back({.device = device, .person = person});
-    return changes;
-}
-
-Outcome<PeopleChanges> PeopleRules::unlink(const DeviceKey& device) const {
-    if (!people_.devices().contains(device)) {
-        return Refusal::NoSuchDevice;
-    }
-    PeopleChanges changes;
-    changes.devices.gone.push_back(device);
-    return changes;
-}
-
 Outcome<PeopleChanges> PeopleRules::remove(PersonId person) const {
     if (!people_.people().contains(person)) {
         return Refusal::NoSuchPerson;
     }
     PeopleChanges changes;
     changes.people.gone.push_back(person);
-    people_.devices().for_each([&](const Device& device) {
-        if (device.person == person) {
-            changes.devices.gone.push_back(device.device);
+    changes.devices.gone = people_.devices_of(person);
+    people_.identities().for_each([&](const Identity& identity) {
+        if (identity.person == person) {
+            changes.identities.gone.push_back(identity.proof);
         }
     });
     people_.friendships().for_each([&](const Friendship& friendship) {

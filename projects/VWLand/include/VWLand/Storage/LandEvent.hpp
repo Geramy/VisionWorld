@@ -22,9 +22,8 @@ enum class Deed : std::uint8_t {
     AccountAdded = 11,
     AccountSuspended = 12,
     AccountRemoved = 13,
-    DeviceLinked = 14,
-    /// Names the person, as the device has no number.
-    DeviceUnlinked = 15,
+    Admitted = 14,
+    KeyReplaced = 15,
 };
 
 /// A line of the log of who did what. The log only grows.

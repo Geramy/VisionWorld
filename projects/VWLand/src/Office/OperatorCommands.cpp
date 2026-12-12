@@ -1,6 +1,7 @@
 #include <VWLand/Office/OperatorCommands.hpp>
 
 #include <VWLand/Areas/LandRules.hpp>
+#include <VWLand/People/AdmissionRules.hpp>
 #include <VWLand/People/PeopleRules.hpp>
 #include <VWLand/Regions/RegionRules.hpp>
 
@@ -43,23 +44,18 @@ OperatorCommands::Result OperatorCommands::done(Outcome<PeopleChanges> outcome, 
     return base_.logged(std::move(changes), deed, person);
 }
 
-OperatorCommands::Result OperatorCommands::admit(const DeviceKey& device) const {
-    if (base_.books.people.devices().contains(device)) {
-        return Refusal::Taken;
-    }
-    const auto person = base_.ids.take<PersonId>();
-    auto result = enrol(person);
-    result->people.devices.put.push_back({.device = device, .person = person});
-    return result;
+OperatorCommands::Result OperatorCommands::admit(const PersonKey& key,
+                                                 const DeviceKey& device) const {
+    const auto known = base_.books.people.person_with(key);
+    const auto person = known ? *known : base_.ids.take<PersonId>();
+    return done(AdmissionRules{base_.books.people, base_.now}.admit(key, device, person),
+                known ? Deed::Admitted : Deed::AccountAdded, person);
 }
 
-OperatorCommands::Result OperatorCommands::link(const DeviceKey& device, PersonId person) const {
-    return done(PeopleRules{base_.books.people}.link(device, person), Deed::DeviceLinked, person);
-}
-
-OperatorCommands::Result OperatorCommands::unlink(const DeviceKey& device) const {
-    const auto person = base_.books.people.person_with(device).value_or(PersonId{});
-    return done(PeopleRules{base_.books.people}.unlink(device), Deed::DeviceUnlinked, person);
+OperatorCommands::Result OperatorCommands::replace_key(PersonId person,
+                                                       const PersonKey& key) const {
+    return done(AdmissionRules{base_.books.people, base_.now}.replace_key(person, key),
+                Deed::KeyReplaced, person);
 }
 
 OperatorCommands::Result OperatorCommands::enrol(PersonId person) const {

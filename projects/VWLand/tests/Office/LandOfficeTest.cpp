@@ -92,38 +92,6 @@ TEST_F(LandOfficeTest, ACityThatChangesHandsLeavesItsState) {
     EXPECT_TRUE(area(parcel_)->is_owned_by(kCat));
 }
 
-TEST_F(LandOfficeTest, ADeviceIsFoundAgainAsTheSamePerson) {
-    DeviceKey first{};
-    first.back() = 1;
-    DeviceKey second{};
-    second.back() = 2;
-    ASSERT_TRUE(operate(&OperatorCommands::admit, first));
-    const auto person = office_.books().people.person_with(first);
-    ASSERT_TRUE(person);
-    EXPECT_FALSE(operate(&OperatorCommands::admit, first)) << "they are here already";
-    EXPECT_EQ(office_.books().people.person_with(second), std::nullopt);
-
-    ASSERT_TRUE(operate(&OperatorCommands::link, second, *person));
-    EXPECT_EQ(office_.books().people.person_with(second), person);
-    EXPECT_EQ(operate(&OperatorCommands::link, second, kAnn).refusal(), Refusal::Taken);
-    ASSERT_TRUE(operate(&OperatorCommands::unlink, first));
-    EXPECT_EQ(operate(&OperatorCommands::unlink, first).refusal(), Refusal::NoSuchDevice);
-    EXPECT_TRUE(office_.books().people.exists(*person));
-
-    ASSERT_TRUE(operate(&OperatorCommands::remove, *person));
-    EXPECT_EQ(office_.books().people.devices().size(), 0U);
-}
-
-TEST_F(LandOfficeTest, APersonHasFewDevices) {
-    DeviceKey device{};
-    for (std::size_t i = 0; i < Device::kMaxPerPerson; ++i) {
-        ++device.front();
-        ASSERT_TRUE(operate(&OperatorCommands::link, device, kAnn));
-    }
-    ++device.front();
-    EXPECT_EQ(operate(&OperatorCommands::link, device, kAnn).refusal(), Refusal::TooMany);
-}
-
 TEST_F(LandOfficeTest, SuspendedPeopleAskForNothing) {
     ASSERT_TRUE(operate(&OperatorCommands::suspend, kAnn, Term{}));
     EXPECT_EQ(run(kAnn, &AreaCommands::transfer, parcel_, kBob), Refusal::Suspended);

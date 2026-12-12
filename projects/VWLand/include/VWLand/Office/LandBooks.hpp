@@ -24,6 +24,7 @@ struct LandBooks {
                      .areas = land.areas().undo_of(changes.land.areas)};
         undo.regions = regions.regions().undo_of(changes.regions);
         undo.people = {.people = people.people().undo_of(changes.people.people),
+                       .identities = people.identities().undo_of(changes.people.identities),
                        .devices = people.devices().undo_of(changes.people.devices),
                        .friendships = people.friendships().undo_of(changes.people.friendships),
                        .groups = people.groups().undo_of(changes.people.groups)};
