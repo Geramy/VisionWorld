@@ -7,6 +7,7 @@
 #include <VWClient/Render/FrameLoop.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
 #include <VWClientCore/Net/TroubleWatch.hpp>
+#include <VWShared/Avatar/Skeleton.hpp>
 
 #include <memory>
 
@@ -38,6 +39,7 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     /// Each visit gets its own, so one that is still ending does not mix with the next.
     std::shared_ptr<Report> _report;
     std::shared_ptr<vw::client::HandReader> _hands;
+    std::shared_ptr<vw::client::EyeLevel> _eye_level;
     std::shared_ptr<vw::client::SignNews> _sign_news;
     std::shared_ptr<const vw::client::SignPicture> _sign;
     vw::client::TroubleWatch _trouble;
@@ -48,6 +50,8 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
         _door = vw::client::ServerSetting::door();
         _report = std::make_shared<Report>();
         _hands = std::make_shared<vw::client::HandReader>();
+        _eye_level = std::make_shared<vw::client::EyeLevel>(
+            vw::avatar::Skeleton::kEyeHeightMetres);
         _sign_news = std::make_shared<vw::client::SignNews>();
     }
     return self;
@@ -56,15 +60,24 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
 - (BOOL)runInLayer:(cp_layer_renderer_t)layer {
     const auto report = std::make_shared<Report>();
     const auto hands = std::make_shared<vw::client::HandReader>();
+    const auto eye_level = std::make_shared<vw::client::EyeLevel>(
+            vw::avatar::Skeleton::kEyeHeightMetres);
     const auto sign_news = std::make_shared<vw::client::SignNews>();
     @synchronized(self) {
         _report = report;
         _hands = hands;
+        _eye_level = eye_level;
         _sign_news = sign_news;
         _sign_news->publish(_sign);
     }
     vw::client::WorldConnection connection{_door, report};
-    return vw::client::FrameLoop{layer, *hands, connection, *sign_news}.run();
+    return vw::client::FrameLoop{layer, *hands, *eye_level, connection, *sign_news}.run();
+}
+
+- (void)setMyHeight {
+    @synchronized(self) {
+        _eye_level->measure_again();
+    }
 }
 
 + (void)log:(NSString*)line {

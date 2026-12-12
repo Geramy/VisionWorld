@@ -2,6 +2,7 @@
 
 #include <TargetConditionals.h>
 
+#include <VWClientCore/Jump/NeckHeight.hpp>
 #include <VWClientCore/Movement/Heading.hpp>
 
 #include <numbers>
@@ -28,11 +29,19 @@ simd_float4x4 look_direction() {
     return simd_matrix4x4(simd_mul(yaw, pitch));
 }
 
-PlayerStance stance_of(const simd_float4x4& room_from_head) {
+Direction up_of(const simd_float4x4& room_from_head) {
     const auto up = room_from_head.columns[1];
-    const auto forward = -room_from_head.columns[2];
+    return {up.x, up.y, up.z};
+}
+
+Direction forward_of(const simd_float4x4& room_from_head) {
+    const auto back = room_from_head.columns[2];
+    return {-back.x, -back.y, -back.z};
+}
+
+PlayerStance stance_of(const simd_float4x4& room_from_head) {
     return {room_from_head.columns[3].x, room_from_head.columns[3].z,
-            Heading::of({forward.x, forward.y, forward.z}, {up.x, up.y, up.z})};
+            Heading::of(forward_of(room_from_head), up_of(room_from_head))};
 }
 
 }  // namespace
@@ -70,6 +79,8 @@ simd_float4x4 HeadTracker::place(cp_drawable_t drawable) {
     room_from_head.columns[3].y += kMissingEyeHeight;
     room_from_head = simd_mul(room_from_head, look_direction_);
     stance_ = stance_of(room_from_head);
+    neck_height_ = NeckHeight::of(room_from_head.columns[3].y, forward_of(room_from_head),
+                                  up_of(room_from_head));
     return room_from_head;
 }
 

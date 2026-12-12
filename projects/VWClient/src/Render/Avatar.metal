@@ -120,7 +120,7 @@ static Surface surface_at(float3 rest, float arm, uint look) {
     color = mix(color, float3(0.10, 0.10, 0.10), shoe * above(-rest.y, -0.025));
 
     const float front = step(rest.z, -0.06);
-    const float eye = front * (1.0 - above(length((float2(side, rest.y) - float2(0.040, 1.640)) /
+    const float eye = front * (1.0 - above(length((float2(side, rest.y) - float2(0.040, VW_FIGURE_EYE_HEIGHT)) /
                                                   float2(0.0115, 0.0165)), 1.0));
     return {mix(color, float3(0.012), eye), mix(0.05, 0.6, eye)};
 }

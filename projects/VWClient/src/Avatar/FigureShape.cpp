@@ -1,5 +1,8 @@
 #include <VWClient/Avatar/FigureShape.hpp>
 
+#include <VWClient/Render/ShaderTypes.h>
+#include <VWShared/Avatar/Skeleton.hpp>
+
 #include <algorithm>
 #include <cmath>
 
@@ -28,7 +31,9 @@ constexpr Limb kChest{{0.0F, 1.16F, 0.0F}, {0.0F, 1.34F, 0.0F}, 0.138F, 0.172F};
 constexpr float kTorsoFlatness = 0.70F;
 
 constexpr Limb kNeck{{0.0F, 1.40F, 0.005F}, {0.0F, 1.55F, -0.005F}, 0.052F, 0.048F};
-constexpr simd_float3 kHeadCentre{0.0F, 1.635F, -0.008F};
+// Shaders cannot read the skeleton.
+static_assert(VW_FIGURE_EYE_HEIGHT == avatar::Skeleton::kEyeHeightMetres);
+constexpr simd_float3 kHeadCentre{0.0F, VW_FIGURE_EYE_HEIGHT - 0.005F, -0.008F};
 constexpr simd_float3 kHeadRadii{0.114F, 0.138F, 0.122F};
 
 float distance_to_limb(simd_float3 point, const Limb& limb) {

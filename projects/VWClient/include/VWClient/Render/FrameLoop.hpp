@@ -10,6 +10,7 @@
 #include <VWClient/Terrain/PreviewGround.hpp>
 #include <VWClient/Weather/CloudView.hpp>
 #include <VWClientCore/Movement/Walker.hpp>
+#include <VWClientCore/View/EyeLevel.hpp>
 #include <VWClientCore/World/AvatarMotion.hpp>
 
 #include <optional>
@@ -20,8 +21,8 @@ namespace vw::client {
 class FrameLoop {
 public:
     /// All of them must outlive the loop.
-    FrameLoop(cp_layer_renderer_t layer, HandReader& hands, WorldConnection& connection,
-              SignNews& sign);
+    FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye_level,
+              WorldConnection& connection, SignNews& sign);
 
     /// Returns when the immersive space has closed. False when that was before
     /// anything was drawn.
@@ -35,6 +36,7 @@ private:
     /// Moves everything on to the moment when the frame is seen.
     void move_world(cp_frame_timing_t timing);
     void move_player(float seconds);
+    void level_eyes(float seconds);
     void move_others(float seconds);
 
     cp_layer_renderer_t layer_;
@@ -45,6 +47,7 @@ private:
     WorldRenderer renderer_;
     FrameMeter meter_;
     PlayerControls controls_;
+    EyeLevel& eye_level_;
     ScriptedWalk script_;
     MotionLog motion_;
     PreviewGround ground_;

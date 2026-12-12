@@ -37,6 +37,9 @@ struct VWTerrainVertex {
     simd_float3 normal;
 };
 
+/// How high the eyes of a life-size figure are, in metres.
+#define VW_FIGURE_EYE_HEIGHT 1.640F
+
 /// One point of a figure that stands at the origin and faces -z.
 struct VWFigureVertex {
     simd_float3 position;

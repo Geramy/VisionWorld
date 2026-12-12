@@ -11,6 +11,7 @@ add_library(VWClientCore
     src/Net/ServerAddress.cpp
     src/Net/TroubleWatch.cpp
     src/Timing/FrameTally.cpp
+    src/View/EyeLevel.cpp
     src/View/HeadFollower.cpp
     src/Weather/SharedSky.cpp
     src/Timing/ServerClock.cpp
@@ -41,6 +42,7 @@ if(VW_BUILD_TESTS)
         tests/Net/TroubleWatchTest.cpp
         tests/Threads/LatestValueTest.cpp
         tests/Timing/FrameTallyTest.cpp
+        tests/View/EyeLevelTest.cpp
         tests/View/HeadFollowerTest.cpp
         tests/Weather/SharedSkyTest.cpp
         tests/Timing/ServerClockTest.cpp

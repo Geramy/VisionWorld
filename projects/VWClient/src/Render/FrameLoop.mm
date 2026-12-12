@@ -1,8 +1,10 @@
 #include <VWClient/Render/FrameLoop.hpp>
 
 #include <VWClient/Debug/StartupLog.hpp>
+#include <VWClientCore/Jump/NeckHeight.hpp>
 
 #include <algorithm>
+#include <format>
 
 namespace vw::client {
 namespace {
@@ -21,11 +23,12 @@ const char* name_of(cp_layer_renderer_state state) {
 
 }  // namespace
 
-FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, WorldConnection& connection,
-                     SignNews& sign)
+FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye_level,
+                     WorldConnection& connection, SignNews& sign)
     : layer_(layer),
       renderer_(layer, cp_layer_renderer_get_device(layer), sign),
       controls_(hands),
+      eye_level_(eye_level),
       script_(hands, head_),
       motion_(hands),
       connection_(connection) {}
@@ -97,7 +100,9 @@ void FrameLoop::run_frame() {
 }
 
 bool FrameLoop::draw(cp_frame_t frame) {
-    WorldMoment moment{walker_.room(), walker_.metres_per_second(), others_.poses(),
+    auto room = walker_.room();
+    room.set_height(room.height() + eye_level_.lift());
+    WorldMoment moment{room, walker_.metres_per_second(), others_.poses(),
                        CloudView::of(sky_, origin_), origin_};
     if (!meter_.shows_people()) {
         moment.others = {};
@@ -126,6 +131,7 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     shown_at_ = shown_at;
     script_.advance(seconds);
     move_player(seconds);
+    level_eyes(seconds);
     move_others(seconds);
     sky_.advance(seconds);
 }
@@ -142,6 +148,19 @@ void FrameLoop::move_player(float seconds) {
     const auto input = controls_.read(*in_room, seconds);
     walker_.step(input, *in_room, seconds);
     motion_.write(shown_at_, seconds, *in_room, input, walker_.room());
+}
+
+void FrameLoop::level_eyes(float seconds) {
+    const auto& neck = head_.neck_height();
+    if (!neck) {
+        return;
+    }
+    const bool is_moving = walker_.metres_per_second() > 0.0F;
+    eye_level_.follow(NeckHeight::eyes_over(*neck), is_moving, seconds);
+    if (const auto eyes = eye_level_.take_measured()) {
+        StartupLog::write(std::format("The player's eyes are at {:.2f} m and the avatar's at {:.2f} m",
+                                      *eyes, eye_level_.avatars_eyes()));
+    }
 }
 
 void FrameLoop::move_others(float seconds) {

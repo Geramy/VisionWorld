@@ -16,6 +16,10 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 /// it on a thread of its own. NO when the space closed before anything was drawn.
 - (BOOL)runInLayer:(cp_layer_renderer_t)layer NS_SWIFT_NAME(run(in:));
 
+/// Measures how high the player's eyes are, as soon as they keep still for a second, and
+/// brings them level with their avatar's. Each visit begins with that. Any thread may ask.
+- (void)setMyHeight;
+
 /// Adds a line to the start-up log. Any thread may call it.
 + (void)log:(NSString*)line;
 
