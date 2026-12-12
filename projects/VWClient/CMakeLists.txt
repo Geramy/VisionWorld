@@ -18,6 +18,8 @@ add_library(VWClient STATIC
     src/Input/PlayerControls.mm
     src/Input/StickReader.mm
     src/Menu/WindowKeeping.mm
+    src/Map/MapPass.mm
+    src/Map/MapSheetPass.mm
     src/Net/ConnectionReport.cpp
     src/Net/WorldConnection.cpp
     src/Render/AvatarPass.mm

@@ -1,5 +1,8 @@
 add_library(VWClientCore
     src/Menu/WindowKeeper.cpp
+    src/Map/MapLens.cpp
+    src/Map/MapMarks.cpp
+    src/Map/MapSheet.cpp
     src/Movement/Heading.cpp
     src/Movement/PinchControls.cpp
     src/Movement/PinchTracker.cpp
@@ -23,6 +26,9 @@ target_link_libraries(VWClientCore PUBLIC VW::Shared PRIVATE VW::CompilerOptions
 if(VW_BUILD_TESTS)
     add_executable(VWClientCoreTests
         tests/Menu/WindowKeeperTest.cpp
+        tests/Map/MapLensTest.cpp
+        tests/Map/MapMarksTest.cpp
+        tests/Map/MapSheetTest.cpp
         tests/Movement/HeadingTest.cpp
         tests/Movement/PinchControlsTest.cpp
         tests/Movement/PinchTrackerTest.cpp

@@ -12,6 +12,10 @@ public:
 
     void encode(id<MTLRenderCommandEncoder> encoder) const;
 
+    /// Only the triangles, for someone with a pipeline of their own. The points come
+    /// in VWBufferIndexVertices.
+    void draw(id<MTLRenderCommandEncoder> encoder) const;
+
 private:
     id<MTLRenderPipelineState> pipeline_;
     id<MTLDepthStencilState> depth_;

@@ -15,6 +15,10 @@ TerrainPass::TerrainPass(const PipelineFactory& factory, id<MTLDevice> device,
 void TerrainPass::encode(id<MTLRenderCommandEncoder> encoder) const {
     [encoder setRenderPipelineState:pipeline_];
     [encoder setDepthStencilState:depth_];
+    draw(encoder);
+}
+
+void TerrainPass::draw(id<MTLRenderCommandEncoder> encoder) const {
     [encoder setVertexBuffer:vertices_ offset:0 atIndex:VWBufferIndexVertices];
     [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                         indexCount:index_count_

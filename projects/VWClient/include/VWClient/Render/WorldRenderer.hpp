@@ -3,6 +3,7 @@
 #include <VWClient/Debug/FrameCapture.hpp>
 #include <VWClient/Debug/FrameMeter.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
+#include <VWClient/Map/MapPass.hpp>
 #include <VWClient/Render/AvatarPass.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
@@ -43,6 +44,7 @@ private:
     SkyPass sky_;
     WaterPass water_;
     EdgeShadePass edge_shade_;
+    MapPass map_;
     SignPass sign_;
     FrameCapture capture_;
     std::chrono::steady_clock::time_point started_at_ = std::chrono::steady_clock::now();

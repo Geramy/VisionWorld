@@ -1,0 +1,58 @@
+#include <VWClientCore/Map/MapMarks.hpp>
+
+#include <gtest/gtest.h>
+
+#include <cmath>
+#include <vector>
+
+namespace vw::client {
+namespace {
+
+AvatarPose person_at(float x, float z) {
+    AvatarPose pose;
+    pose.offset = wire::Vec3{x, 0, z};
+    return pose;
+}
+
+TEST(MapMarksTest, PutsPeopleWhereTheyStand) {
+    MapMarks marks;
+    const std::vector people{person_at(150, 100)};
+    const auto placed = marks.place(MapLens{{100, 100}, 0, 100}, people);
+    ASSERT_EQ(placed.size(), 3U);
+    EXPECT_EQ(placed[0].kind, MapMark::Kind::Person);
+    EXPECT_NEAR(placed[0].place.right, 0.5F, 1e-5F);
+    EXPECT_NEAR(placed[0].place.up, 0, 1e-5F);
+}
+
+TEST(MapMarksTest, KeepsPeopleBeyondTheMapAtItsRimInTheRightDirection) {
+    MapMarks marks;
+    const std::vector people{person_at(300, -400)};
+    const auto person = marks.place(MapLens{{0, 0}, 0, 100}, people)[0];
+    EXPECT_NEAR(std::hypot(person.place.right, person.place.up), MapMarks::kRim, 1e-5F);
+    EXPECT_NEAR(person.place.right / person.place.up, 0.75F, 1e-5F);
+    EXPECT_FLOAT_EQ(person.size, MapMarks::kDistantSize);
+}
+
+TEST(MapMarksTest, SomeoneCrossingTheRimMovesAndShrinksWithoutAJump) {
+    MapMarks marks;
+    const MapLens lens{{0, 0}, 1.0F, 100};
+    const std::vector inside{person_at(91.99F, 0)};
+    const std::vector outside{person_at(92.01F, 0)};
+    const auto before = marks.place(lens, inside)[0];
+    const auto after = marks.place(lens, outside)[0];
+    EXPECT_NEAR(after.place.right, before.place.right, 1e-3F);
+    EXPECT_NEAR(after.place.up, before.place.up, 1e-3F);
+    EXPECT_NEAR(after.size, before.size, 1e-3F);
+}
+
+TEST(MapMarksTest, ACrowdIsCutOffButThePlayerStaysOnTop) {
+    MapMarks marks;
+    const std::vector people(500, person_at(1, 1));
+    const auto placed = marks.place(MapLens{{0, 0}, 0, 100}, people);
+    EXPECT_EQ(placed.size(), MapMarks::kMaxPeople + 2);
+    EXPECT_LE(placed.size_bytes(), 4096U);
+    EXPECT_EQ(placed.back().kind, MapMark::Kind::Self);
+}
+
+}  // namespace
+}  // namespace vw::client

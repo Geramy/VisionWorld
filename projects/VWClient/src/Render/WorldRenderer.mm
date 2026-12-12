@@ -22,6 +22,11 @@ std::size_t view_count(cp_drawable_t drawable) {
     return std::min(cp_drawable_get_view_count(drawable), kMaxViews);
 }
 
+double shown_at(cp_drawable_t drawable) {
+    return cp_time_to_cf_time_interval(
+        cp_frame_timing_get_presentation_time(cp_drawable_get_frame_timing(drawable)));
+}
+
 }  // namespace
 
 WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, SignNews& sign)
@@ -34,6 +39,7 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
       sky_(pipelines_),
       water_(pipelines_),
       edge_shade_(pipelines_),
+      map_(pipelines_, device),
       sign_(pipelines_, device, sign),
       capture_(device) {}
 
@@ -46,7 +52,16 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     const auto world_from_room = world_from(moment.room);
     const auto room_from_head = head.place(drawable);
     const auto world_from_head = simd_mul(world_from_room, room_from_head);
-    uniforms_.write(make_uniforms(drawable, world_from_head, moment));
+    const auto uniforms = make_uniforms(drawable, world_from_head, moment);
+    uniforms_.write(uniforms);
+    map_.prepare(commands,
+                 {.others = moment.others,
+                  .sea_level = uniforms.sea_level,
+                  .ground_offset = uniforms.ground_offset,
+                  .world_from_room = world_from_room,
+                  .room_from_head = room_from_head,
+                  .shown_at = shown_at(drawable)},
+                 terrain_);
 
     id<MTLRenderCommandEncoder> encoder =
         [commands renderCommandEncoderWithDescriptor:make_pass(drawable)];
@@ -59,6 +74,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     water_.encode(encoder);
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
                        moment.metres_per_second);
+    map_.encode(encoder);
     sign_.encode(encoder, room_from_head, world_from_room);
     [encoder endEncoding];
     capture_.encode(commands, drawable);
