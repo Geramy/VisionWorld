@@ -81,6 +81,14 @@ at that page; `home` is the first. `-DrillMenu inventory -DrillInventory list` f
 inventory with a few things first; instead of `list` it can also be `note`, `rights`,
 `choose`, `carry`, `rename` or `delete`, to see that step. `startup.log` then ends with "Drill: done".
 
+## The video of the Persona
+
+`-PersonaTest YES` asks for the camera and then looks at the video of the wearer's own Persona:
+at the entrance and for a minute in the world. `startup.log` gets how many pictures came, whether
+a face was found in them and its colors as numbers. No picture is kept or sent. Only an app
+that was built with `-DVW_PERSONA_TEST=ON` has this test, and `tools/deploy/check_app.py`
+refuses such an app for players.
+
 ## What the app writes down
 
 In its Documents folder:

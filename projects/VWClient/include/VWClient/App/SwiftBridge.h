@@ -7,3 +7,4 @@
 #include <VWClient/Groups/Groups.h>
 #include <VWClient/Menu/MenuTrail.h>
 #include <VWClient/Menu/WindowKeeping.h>
+#include <VWClient/Persona/PersonaProbe.h>

@@ -39,6 +39,9 @@ final class Entrance {
             engine: engine, menu: menu, press: { [weak self] in self?.pressMenu($0) },
             open: { [weak self] in self?.openMenu($0) })
         controller = ControllerMenuButton { [weak self] in self?.toggleMenu() }
+        #if VW_PERSONA_TEST
+            Task { await PersonaTrial().run(self) }
+        #endif
         Task {
             while true {
                 lookAfterThePlayer()

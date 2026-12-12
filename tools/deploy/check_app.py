@@ -75,6 +75,10 @@ def problems(app, private):
     # The name under which the app keeps who the player is on a test server, see TestServer.mm.
     if any(holds(path, "TestServerPerson") for path in app.rglob("*") if path.is_file()):
         yield "It has the field for a test server, which only development builds may have."
+    if any(holds(path, "PersonaProbe") for path in app.rglob("*") if path.is_file()):
+        yield "It has the test of the Persona video, see VW_PERSONA_TEST."
+    if "NSCameraUsageDescription" in info:
+        yield "It asks for the camera, which docs/Privacy.md says it does not use."
     if not any(resources.rglob("*.vwperson")):
         yield "It has no people, see VW_PEOPLE_DIR."
     for path in sorted(app.rglob("*")):

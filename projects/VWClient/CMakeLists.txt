@@ -134,6 +134,14 @@ target_link_libraries(VWClient
 
 vw_add_world_door(VWClient)
 
+# What the app then says when it asks for the camera is in VisionWorldApp.cmake.
+option(VW_PERSONA_TEST "Try the video of the wearer's Persona with -PersonaTest YES. Never for players, check_app.py refuses it" OFF)
+if(VW_PERSONA_TEST)
+    target_sources(VWClient PRIVATE src/Persona/FaceSight.mm src/Persona/PersonaProbe.mm)
+    target_link_libraries(VWClient PUBLIC "-framework AVFoundation" "-framework CoreMedia"
+        "-framework CoreVideo" "-framework Vision")
+endif()
+
 # Only Xcode can build, sign and install the app itself.
 if(CMAKE_GENERATOR STREQUAL "Xcode")
     include(VisionWorldApp.cmake)
