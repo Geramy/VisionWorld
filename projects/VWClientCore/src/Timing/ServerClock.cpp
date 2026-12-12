@@ -34,12 +34,15 @@ void ServerClock::sent_move(std::uint32_t sequence, TimePoint now) {
     }
 }
 
-void ServerClock::heard_move(std::uint32_t sequence, TimePoint now) {
-    const auto seconds = seconds_since_start(now);
+void ServerClock::heard_move(std::uint32_t sequence, std::uint32_t tick, TimePoint now) {
+    if (tick_rate_hz_ == 0.0) {
+        return;
+    }
     // The difference stays correct when the counter wraps around.
     while (!sent_.empty() && static_cast<std::int32_t>(sequence - sent_.front().sequence) >= 0) {
         if (sent_.front().sequence == sequence) {
-            round_trip_.add(seconds - sent_.front().at_seconds, seconds);
+            advance_.add(static_cast<double>(tick) / tick_rate_hz_ - sent_.front().at_seconds,
+                         seconds_since_start(now));
         }
         sent_.pop_front();
     }
@@ -62,8 +65,7 @@ double ServerClock::correction_seconds(double now_seconds) const {
 }
 
 double ServerClock::measured_lead() const {
-    const auto one_way = round_trip_.is_empty() ? 0.0 : round_trip_.value() / 2.0;
-    return one_way - lag_.value();
+    return advance_.is_empty() ? -lag_.value() : (advance_.value() - lag_.value()) / 2.0;
 }
 
 }  // namespace vw::client

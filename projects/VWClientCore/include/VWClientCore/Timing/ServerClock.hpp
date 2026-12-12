@@ -17,9 +17,10 @@ public:
     /// The server's time when a datagram left it.
     void heard_tick(std::uint32_t tick, std::uint16_t tick_rate_hz, TimePoint now);
 
-    /// Together these measure how long a move takes there and back.
+    /// Together these measure how long a move takes to the server. `tick` is when the
+    /// server had it, which holds however late this program reads the answer.
     void sent_move(std::uint32_t sequence, TimePoint now);
-    void heard_move(std::uint32_t sequence, TimePoint now);
+    void heard_move(std::uint32_t sequence, std::uint32_t tick, TimePoint now);
 
     /// Empty before the first tick was heard.
     [[nodiscard]] std::optional<double> tick_at(TimePoint now) const;
@@ -44,9 +45,10 @@ private:
 
     std::optional<TimePoint> start_;
     double tick_rate_hz_ = 0.0;
-    /// How far the server seemed behind when its datagrams arrived.
+    /// How far the server seemed behind when its datagrams arrived, and ahead when it
+    /// had a move. Both hold the delay of one way, so the truth lies between them.
     RecentMinimum lag_;
-    RecentMinimum round_trip_;
+    RecentMinimum advance_;
     std::deque<SentMove> sent_;
     /// The lead in use, and when it was last corrected.
     double lead_ = 0.0;

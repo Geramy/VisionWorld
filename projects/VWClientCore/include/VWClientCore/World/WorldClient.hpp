@@ -36,17 +36,29 @@ public:
 
     void leave() { transport_.send(server_, packets::VWLeavePacket{}); }
 
-    /// Takes in what the server sent since the last call. Call it often, and with the
-    /// time of this very call, as that is how the client learns the server's time.
-    void receive() { receive(std::chrono::steady_clock::now()); }
+    /// Takes in what the server sent since the last call. Call it often, as that is how
+    /// the client learns the server's time.
+    void receive() { receive(&std::chrono::steady_clock::now); }
+    /// With another time than that of the system, for tests.
     void receive(TimePoint now) {
-        now_ = now;
+        receive([now] { return now; });
+    }
+    template <std::invocable Clock>
+    void receive(const Clock& clock) {
+        auto has_read = false;
         transport_.poll([&](PeerId from, packets::Channel channel, ByteView frame) {
+            // Not before: the transport has read everything by now, and a pause of the
+            // program would make datagrams seem to arrive too early.
+            if (!std::exchange(has_read, true)) {
+                now_ = clock();
+            }
             if (from == server_) {
                 packets::ClientDispatcher::dispatch(channel, frame,
                                                     [&](const auto& packet) { handle(packet); });
             }
         });
+        // For the moves that follow, as taking all that in may have lasted a while.
+        now_ = clock();
     }
 
     /// Does nothing before the server has let the player in, and while they wait to
@@ -196,7 +208,7 @@ private:
                                             &wire::AvatarState::player_id);
         const auto is_newest = packet.server_tick() == newest_tick_;
         if (is_newest && self != avatars.end()) {
-            clock_.heard_move(self->sequence(), now_);
+            clock_.heard_move(self->sequence(), newest_tick_, now_);
             correction_count_ += own_->reconcile(*self) ? 1 : 0;
         }
     }

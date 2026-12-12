@@ -74,8 +74,7 @@ private:
 
     void step() {
         for (auto& bot : bots_) {
-            // Not one time for all: a bot learns the server's time from when things come.
-            bot.step(Clock::now());
+            bot.step(&Clock::now);
             bot.transport().flush();
         }
     }

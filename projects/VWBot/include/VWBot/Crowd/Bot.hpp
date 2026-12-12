@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <concepts>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -36,11 +37,16 @@ public:
     Bot& operator=(const Bot&) = delete;
 
     void step(TimePoint now) {
+        step([now] { return now; });
+    }
+    template <std::invocable Clock>
+    void step(const Clock& clock) {
+        const TimePoint now = clock();
         const auto seconds = std::chrono::duration<float>(now - last_step_at_).count();
         last_step_at_ = now;
 
         const auto was_joined = client_.is_joined();
-        client_.receive(now);
+        client_.receive(clock);
         if (!client_.is_joined()) {
             return;
         }
