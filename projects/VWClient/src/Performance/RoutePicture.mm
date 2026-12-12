@@ -43,6 +43,9 @@ void RoutePicture::wait_for_people() const {
 
 void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, FrameParts parts,
                           double shown_at) {
+    if (stop.darkness >= 1.0F) {
+        parts = FrameParts::none().with(FramePart::DarkEdges);
+    }
     const auto uniforms = RouteView::uniforms(stop, parts, size_);
     const auto people = people_at(stop);
     const bool has_hud = stop.has_hud && parts.has(FramePart::Hud);

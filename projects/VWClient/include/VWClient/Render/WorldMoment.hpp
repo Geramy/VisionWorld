@@ -33,6 +33,8 @@ struct WorldMoment {
     /// At the side of the view.
     std::span<const ButtonLook> buttons{};
     std::optional<OptionsMoment> options{};
+
+    [[nodiscard]] bool shows_world() const { return darkness < 1.0F; }
 };
 
 }  // namespace vw::client

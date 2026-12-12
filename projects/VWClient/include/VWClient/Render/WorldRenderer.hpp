@@ -24,6 +24,7 @@
 #include <VWClient/Render/SceneUniformRing.hpp>
 #include <VWClient/Render/SkyPass.hpp>
 #include <VWClient/Render/TerrainPass.hpp>
+#include <VWClient/Render/ViewBounds.hpp>
 #include <VWClient/Render/WaterPass.hpp>
 #include <VWClient/Render/WorldMoment.hpp>
 
@@ -54,6 +55,9 @@ private:
     [[nodiscard]] VWSceneUniforms make_uniforms(cp_drawable_t drawable,
                                                 const simd_float4x4& world_from_head,
                                                 const WorldMoment& moment) const;
+    /// Everything that the dark of a journey hides.
+    void draw_world(id<MTLRenderCommandEncoder> encoder, const WorldMoment& moment,
+                    const simd_float4x4& world_from_head, const ViewBounds& bounds);
     /// Names fade behind the map and the buttons.
     void cover_plates(const simd_float4x4& world_from_room);
     /// Tells the headset what can be pinched.

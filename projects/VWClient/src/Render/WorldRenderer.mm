@@ -1,6 +1,7 @@
 #include <VWClient/Render/WorldRenderer.hpp>
 
 #include <VWClient/Hud/FlatSpaces.hpp>
+#include <VWClient/Render/FarDepth.h>
 
 #include <algorithm>
 #include <array>
@@ -89,39 +90,25 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     side_buttons_.prepare(hud_, moment.buttons, moment.large_map.is_open());
     map_.prepare(commands, map_moment, terrain_, hud_);
     large_map_.prepare(commands, map_moment, terrain_, map_.land());
-    const auto eye = world_from_head.columns[3].xyz;
     const ViewBounds bounds{{uniforms.views, view_count(drawable)}};
-    avatars_.prepare(commands, moment.others, moment.ground,
-                     {.eye = eye,
-                      .bounds = bounds,
-                      .scene = uniforms,
-                      .slot = uniforms_.slot(),
-                      .shown_at = shown_at(drawable)});
+    if (moment.shows_world()) {
+        avatars_.prepare(commands, moment.others, moment.ground,
+                         {.eye = world_from_head.columns[3].xyz,
+                          .bounds = bounds,
+                          .scene = uniforms,
+                          .slot = uniforms_.slot(),
+                          .shown_at = shown_at(drawable)});
+    }
 
-    id<MTLRenderCommandEncoder> encoder =
-        [commands renderCommandEncoderWithDescriptor:make_pass(drawable)];
+    MTLRenderPassDescriptor* pass = make_pass(drawable);
+    pass.depthAttachment.clearDepth = moment.shows_world() ? 0.0F : VW_FAR_DEPTH;
+    id<MTLRenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
     set_views(encoder, drawable);
     uniforms_.bind(encoder);
-    ground_textures_.bind(encoder);
-    clouds_.bind(encoder);
-    ground_noise_.bind(encoder);
-    if (const auto* land = moment.ground.server_land()) {
-        land_.encode(encoder, *land, eye, bounds);
-    } else {
-        terrain_.encode(encoder);
-    }
-    avatars_.encode(encoder);
-    sky_.encode(encoder);
-    water_.encode(encoder);
-    if (moment.options) {
-        borders_.encode(encoder, moment.options->borders);
-    }
     cover_plates(world_from_room);
-    names_.encode(encoder, avatars_.placed(),
-                  {.world_from_head = world_from_head,
-                   .bounds = bounds,
-                   .cover = plate_cover_,
-                   .slot = uniforms_.slot()});
+    if (moment.shows_world()) {
+        draw_world(encoder, moment, world_from_head, bounds);
+    }
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
                        moment.edges_darkened, moment.darkness);
     use_space(encoder, FlatSpaces::room(drawable, room_from_head));
@@ -141,6 +128,29 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     cp_drawable_encode_present(drawable, commands);
     meter.watch(commands, cp_drawable_get_frame_timing(drawable));
     [commands commit];
+}
+
+void WorldRenderer::draw_world(id<MTLRenderCommandEncoder> encoder, const WorldMoment& moment,
+                               const simd_float4x4& world_from_head, const ViewBounds& bounds) {
+    ground_textures_.bind(encoder);
+    clouds_.bind(encoder);
+    ground_noise_.bind(encoder);
+    if (const auto* land = moment.ground.server_land()) {
+        land_.encode(encoder, *land, world_from_head.columns[3].xyz, bounds);
+    } else {
+        terrain_.encode(encoder);
+    }
+    avatars_.encode(encoder);
+    sky_.encode(encoder);
+    water_.encode(encoder);
+    if (moment.options) {
+        borders_.encode(encoder, moment.options->borders);
+    }
+    names_.encode(encoder, avatars_.placed(),
+                  {.world_from_head = world_from_head,
+                   .bounds = bounds,
+                   .cover = plate_cover_,
+                   .slot = uniforms_.slot()});
 }
 
 void WorldRenderer::cover_plates(const simd_float4x4& world_from_room) {
