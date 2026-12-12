@@ -84,6 +84,15 @@ TEST_F(LoopbackTransportTest, DropsTheOldestMovesWhenTheReceiverIsSlow) {
     EXPECT_EQ(sequences.back(), kLimit + 9);
 }
 
+TEST_F(LoopbackTransportTest, OneWhoSendsTooMuchCostsNobodyElseTheirMoves) {
+    auto other = network_.attach(PeerId{3});
+    ASSERT_TRUE(other.send(kServer, move(1'000)));
+    for (std::uint32_t i = 0; i < LoopbackTransport::kMaxQueuedUnreliable + 10; ++i) {
+        ASSERT_TRUE(headset_.send(kServer, move(i)));
+    }
+    EXPECT_EQ(received_moves().front(), 1'000U);
+}
+
 TEST_F(LoopbackTransportTest, RefusesUnknownPeersAndOversizedFrames) {
     EXPECT_FALSE(headset_.send(PeerId{99}, move(1)));
     EXPECT_FALSE(headset_.send(kServer, VWHelloPacket{1, std::string(packets::kMaxReliableFrameBytes, 'a')}));

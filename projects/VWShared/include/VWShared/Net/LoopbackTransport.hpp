@@ -17,7 +17,7 @@ namespace vw::net {
 /// One peer of a LoopbackNetwork, which creates it.
 class LoopbackTransport : public ITransport<LoopbackTransport> {
 public:
-    /// When this many unreliable frames wait, the oldest is dropped.
+    /// When this many unreliable frames of one sender wait, its oldest is dropped.
     static constexpr std::size_t kMaxQueuedUnreliable = 64;
 
 private:

@@ -1,0 +1,174 @@
+#pragma once
+
+#include "../Ownership/TrustingTransport.hpp"
+#include "TimedStore.hpp"
+
+#include <VWBot/Crowd/Bot.hpp>
+#include <VWServer/World/WorldServer.hpp>
+#include <VWShared/Net/LoopbackNetwork.hpp>
+
+#include <algorithm>
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <list>
+#include <map>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
+
+namespace vw::bot {
+
+/// A world with bots in one process, in real time. It measures how long the steps of the
+/// world take, without those of the bots, and how long people wait for an answer.
+template <typename Inner>
+class LandLoad {
+public:
+    using Store = TimedStore<Inner>;
+    using Transport = TrustingTransport<net::LoopbackTransport>;
+
+    LandLoad(std::shared_ptr<Store> store, std::uint8_t bots, bool are_guests)
+        : store_(store), world_(transport_, rules(), std::move(store)) {
+        for (std::uint8_t number = 1; number <= bots; ++number) {
+            bots_.emplace_back(
+                Transport{network_.attach(PeerId{number}), are_guests ? std::uint8_t{0} : number},
+                kServer, "Bot", AnyBehaviour::named("mixed", number), Clock::now());
+        }
+        // The land around them takes a while to arrive.
+        pass(std::chrono::seconds{20});
+        check_that_all_are_here();
+        steps_.clear();
+        static_cast<void>(store_->take_times());
+    }
+
+    /// Everybody walks. `changes_per_second` of them do something with their land.
+    void walk(std::chrono::seconds time, std::uint32_t changes_per_second) {
+        const auto ends_at = Clock::now() + time;
+        for (std::uint32_t i = 0; Clock::now() < ends_at; ++i) {
+            if (changes_per_second > 0 && i % (kStepsPerSecond / changes_per_second) == 0) {
+                claim(1);
+            }
+            step();
+        }
+        check_that_all_are_here();
+        report("walking");
+    }
+
+    /// Each claims a city after the one before has theirs, then `at_once` at the same time.
+    void claim_cities(std::uint32_t one_by_one, std::uint32_t at_once) {
+        for (std::uint32_t i = 0; i < one_by_one; ++i) {
+            claim(1);
+            wait_for_answers();
+        }
+        report("one claim after the other");
+        claim(at_once);
+        wait_for_answers();
+        report("many claims at once");
+    }
+
+private:
+    using Clock = std::chrono::steady_clock;
+    using Milliseconds = std::chrono::duration<double, std::milli>;
+
+    /// Who asked, and the number of the request.
+    using Asked = std::pair<const void*, std::uint32_t>;
+
+    static constexpr PeerId kServer{1000};
+    static constexpr std::uint16_t kStepsPerSecond = 30;
+
+    [[nodiscard]] static server::WorldRules rules() {
+        server::WorldRules rules{.max_players = 300, .max_guests = 300, .connections_per_device = 0};
+        rules.ownership.free_cities = {.per_person = 0, .per_device = 0, .per_hour = 0};
+        return rules;
+    }
+
+    /// A world that lost its bots would look fast.
+    void check_that_all_are_here() const {
+        if (const auto here = world_.player_count(); here != bots_.size()) {
+            throw std::runtime_error{"Only " + std::to_string(here) + " bots are in the world"};
+        }
+    }
+    void pass(std::chrono::seconds time) {
+        for (const auto ends_at = Clock::now() + time; Clock::now() < ends_at;) {
+            step();
+        }
+    }
+
+    void step() {
+        std::this_thread::sleep_until(clock_.next_step_at());
+        static_cast<void>(clock_.take_due_steps(Clock::now()));
+        const auto start = Clock::now();
+        world_.step(start);
+        steps_.push_back(Clock::now() - start);
+        for (auto& bot : bots_) {
+            bot.step(&Clock::now);
+            for (const auto& answer : bot.client().known_land().take_answers()) {
+                const auto asked = asked_.extract(Asked{&bot, answer.request()});
+                if (answer.refusal()) {
+                    ++refusals_;
+                } else if (asked) {
+                    waits_.push_back(Clock::now() - asked.mapped());
+                }
+            }
+        }
+    }
+
+    void claim(std::uint32_t count) {
+        for (std::uint32_t i = 0; i < count; ++i) {
+            next_ = next_ == bots_.end() || std::next(next_) == bots_.end() ? bots_.begin()
+                                                                            : std::next(next_);
+            const land::CityPlace place{-1'000 - claims_ / 1'000, ++claims_ % 1'000};
+            const auto request =
+                next_->client().ask_land(land::LandRequest{land::ClaimCity{place, "Claimed"}});
+            asked_[Asked{&*next_, request}] = Clock::now();
+        }
+    }
+    void wait_for_answers() {
+        for (const auto gives_up_at = Clock::now() + std::chrono::minutes{2};
+             !asked_.empty() && Clock::now() < gives_up_at;) {
+            step();
+        }
+    }
+
+    void report(const char* what) {
+        std::printf("%s\n", what);
+        print("  step of the world", steps_);
+        print("  from request to answer", waits_);
+        print("  storing one change", store_->take_times());
+        std::printf("  %zu refused, %zu not answered\n", refusals_, asked_.size());
+        std::fflush(stdout);
+        steps_.clear();
+        waits_.clear();
+        refusals_ = 0;
+    }
+    static void print(const char* what, std::vector<Clock::duration> times) {
+        if (times.empty()) {
+            return;
+        }
+        std::ranges::sort(times);
+        const auto at = [&](std::size_t percent) {
+            return Milliseconds{times[(times.size() - 1) * percent / 100]}.count();
+        };
+        std::printf("%-26s %6zu times, median %8.3f ms, 99%% within %8.3f ms, longest %8.3f ms\n",
+                    what, times.size(), at(50), at(99), at(100));
+    }
+
+    net::LoopbackNetwork network_;
+    Transport transport_{network_.attach(kServer)};
+    std::shared_ptr<Store> store_;
+    server::WorldServer<Transport, Store> world_;
+    std::list<Bot<Transport>> bots_;
+    TickClock clock_{kStepsPerSecond, Clock::now()};
+
+    typename std::list<Bot<Transport>>::iterator next_ = bots_.end();
+    std::int32_t claims_ = 0;
+    std::map<Asked, Clock::time_point> asked_;
+    std::vector<Clock::duration> steps_;
+    std::vector<Clock::duration> waits_;
+    std::size_t refusals_ = 0;
+};
+
+}  // namespace vw::bot

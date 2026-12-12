@@ -70,6 +70,7 @@ public:
     void leave() { client_.leave(); }
 
     [[nodiscard]] const client::WorldClient<Transport>& client() const { return client_; }
+    [[nodiscard]] client::WorldClient<Transport>& client() { return client_; }
     [[nodiscard]] Transport& transport() { return transport_; }
 
     [[nodiscard]] BotReport report() const {

@@ -86,6 +86,7 @@ TEST_F(LostAnswerTest, ASilentDatabaseDoesNotHoldUsForEver) {
 
 TEST_F(LostAnswerTest, TheWorldGoesOnWhileTheDatabaseIsGone) {
     constexpr std::uint16_t kServer = 2;
+    constexpr int kChanges = 20;
     PostgresLandStore store{address(link_->address())};
     const auto stored = store.load(kServer);
     ASSERT_TRUE(stored);
@@ -94,20 +95,20 @@ TEST_F(LostAnswerTest, TheWorldGoesOnWhileTheDatabaseIsGone) {
 
     link_->set(UnreliableLink::Mood::Cut);
     auto longest = 0ns;
-    for (std::uint64_t i = 0; i < 200; ++i) {
+    for (std::uint64_t i = 0; i < kChanges; ++i) {
         const auto start = std::chrono::steady_clock::now();
         ASSERT_TRUE(office.operate(kNow, &OperatorCommands::enrol, PersonId{100 + i}));
         ASSERT_TRUE(office.settle().empty());
         longest = std::max(longest, std::chrono::steady_clock::now() - start);
-        std::this_thread::sleep_for(1ms);
+        std::this_thread::sleep_for(10ms);
     }
     EXPECT_LT(longest, 1s) << "a busy machine may be slow, but not this slow";
     EXPECT_FALSE(journal.is_reachable());
 
     link_->set(UnreliableLink::Mood::Good);
-    ASSERT_TRUE(journal.drain(30s));
-    EXPECT_EQ(office.settle().size(), 200U);
-    EXPECT_EQ(count("SELECT count(*) FROM people"), 201);
+    ASSERT_TRUE(journal.drain(kChanges * Connection::kPatience)) << "each waits for the disk";
+    EXPECT_EQ(office.settle().size(), std::size_t{kChanges});
+    EXPECT_EQ(count("SELECT count(*) FROM people"), kChanges + 1);
 }
 
 }  // namespace

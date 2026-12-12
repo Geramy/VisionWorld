@@ -16,8 +16,8 @@ bool LoopbackTransport::do_send(PeerId to, packets::Channel channel, ByteBuffer 
     }
 
     if (channel == packets::Channel::Unreliable) {
-        const auto is_unreliable = [](const Message& message) {
-            return message.channel == packets::Channel::Unreliable;
+        const auto is_unreliable = [this](const Message& message) {
+            return message.from == self_ && message.channel == packets::Channel::Unreliable;
         };
         if (std::ranges::count_if(*outbox, is_unreliable) >=
             static_cast<std::ptrdiff_t>(kMaxQueuedUnreliable)) {
