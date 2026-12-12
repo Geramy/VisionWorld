@@ -1,4 +1,5 @@
 add_library(VWServer
+    src/App/ServerOptions.cpp
     src/Interest/AvatarSchedule.cpp
     src/Interest/AvatarUpdates.cpp
     src/Interest/InterestCell.cpp
@@ -26,6 +27,7 @@ target_link_libraries(vw_server PRIVATE VW::Server VW::CompilerOptions)
 
 if(VW_BUILD_TESTS)
     add_executable(VWServerTests
+        tests/App/ServerOptionsTest.cpp
         tests/Interest/AvatarUpdatesTest.cpp
         tests/Interest/InterestGridTest.cpp
         tests/Land/LandGeneratorTest.cpp

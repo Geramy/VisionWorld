@@ -28,8 +28,9 @@ test suite runs the same check as `Headless.ServerAndBots`.
 
 Clients connect over TCP and UDP on the same port, 7777 unless you pass `--port`.
 These plain sockets have no encryption or sign-in: that comes from the WireGuard
-tunnel they run through. The server listens only to its own machine unless you
-pass `--listen` with the tunnel's address.
+tunnel they run through. So `vw_server` listens only to its own machine. To try a
+headset in your own network, add `--listen 0.0.0.0 --unencrypted-test yes`; everyone
+there can then read and change everything that is sent.
 
 ## Play inside the Nexus network
 
@@ -82,9 +83,7 @@ In the world, pinch with the left hand and push it forward to walk where you loo
 further is faster. Pull back or push clearly sideways to walk backwards or sideways.
 The entrance window swaps the hands and switches off the darker edges. On a game
 controller the left stick walks and the right one turns. The simulator has no hands to
-pinch with, so `-ScriptedWalk YES` plays a walk from the hill to the beach. With
-`-LogMotion YES` the app writes to `motion.csv` in its Documents folder, for each
-frame, where hand and head were and how far the player moved.
+pinch with, so `-ScriptedWalk YES` plays a walk from the hill to the beach.
 
 A small round map hangs to the upper right. It shows 160 m of land around the player
 with the direction of their head up, and the people nearby. `-ShowMap NO` hides it.

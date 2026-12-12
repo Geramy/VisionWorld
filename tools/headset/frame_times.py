@@ -128,8 +128,9 @@ def wait_for_report(place, folder, old, old_crashes):
 def measure(place, options, folder):
     programs = Path(options.build) / "projects"
     host = place.host()
-    server = subprocess.Popen([programs / "VWServer/vw_server", "--listen", host, "--port", str(options.port)],
-                              stdout=subprocess.DEVNULL)
+    server = subprocess.Popen(
+        [programs / "VWServer/vw_server", "--listen", host, "--port", str(options.port),
+         "--unencrypted-test", "yes"], stdout=subprocess.DEVNULL)
     started = [server]
     try:
         time.sleep(1)

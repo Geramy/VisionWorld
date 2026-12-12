@@ -14,7 +14,8 @@ int main(int argc, char** argv) {
         vw::OpenFileLimit::raise();
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         const auto options = vw::server::ServerOptions::from(
-            {arguments, {"listen", "port", "max-players", "connections-per-device"}});
+            {arguments,
+             {"listen", "port", "max-players", "connections-per-device", "unencrypted-test"}});
         const vw::server::WorldRules rules{
             .max_players = options.max_players,
             .connections_per_device = options.connections_per_device};
