@@ -68,7 +68,7 @@ TEST_F(PermissionOrderTest, AGroupComesBeforeFriends) {
 }
 
 TEST_F(PermissionOrderTest, FriendsComeBeforeNeighboursAndThoseBeforeEveryone) {
-    ASSERT_EQ(run(rules_.claim(kBob, {1, 0}, "Bob's")), std::nullopt);
+    ASSERT_EQ(run(rules_.claim({kBob, {1, 0}, "Bob's", {}, {}})), std::nullopt);
     const auto bobs = map_.area_at({1, 0, wire::Vec3{0, 0, 0}})->id;
     give(parcel_, Everyone{}, kBuild);
     EXPECT_EQ(ask(kBob, Action::Build), yes(Reason::GivenToEveryone, parcel_));
@@ -89,7 +89,8 @@ TEST_F(PermissionOrderTest, WhatNobodyGaveIsRefused) {
                 << "friendship alone gives nothing";
         }
     }
-    EXPECT_EQ(ask(PersonId{99}, Action::Enter).reason, Reason::NoSuchPerson);
+    EXPECT_EQ(ask(PersonId{99}, Action::Build).reason, Reason::NoSuchPerson);
+    EXPECT_EQ(ask(PersonId{99}, Action::Enter), yes(Reason::GivenToEveryone, parcel_));
 }
 
 TEST_F(PermissionOrderTest, NoActionIncludesAnother) {

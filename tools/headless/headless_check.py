@@ -19,19 +19,22 @@ VISITS = [
 class Server:
     """A server on a free port, stopped when the block ends."""
 
-    def __init__(self, program):
-        self.program = program
+    def __init__(self, program, *arguments, environment=None):
+        self.command = [program, *arguments]
+        self.environment = environment
 
     def __enter__(self):
+        # With a buffer, the lines after the first could get lost between here and the end.
         self.process = subprocess.Popen(
-            [self.program, "--port", "0"], stdout=subprocess.PIPE, text=True)
-        self.port = re.search(r":(\d+)$", self.process.stdout.readline().strip()).group(1)
+            self.command, stdout=subprocess.PIPE, bufsize=0, env=self.environment)
+        first = self.process.stdout.readline().decode().strip()
+        self.port = re.search(r":(\d+)$", first).group(1)
         return self
 
     def __exit__(self, *_):
         self.process.terminate()
         try:
-            self.output, _ = self.process.communicate(timeout=10)
+            self.output = self.process.communicate(timeout=10)[0].decode()
         except subprocess.TimeoutExpired:
             self.process.kill()
             raise
@@ -43,7 +46,7 @@ def visit(bot, port, arguments):
 
 def main(server_program, bot_program):
     problems = []
-    with Server(server_program) as server:
+    with Server(server_program, "--port", "0") as server:
         for name, arguments, expected in VISITS:
             print(f"-- {name}", flush=True)
             if visit(bot_program, server.port, arguments) != expected:

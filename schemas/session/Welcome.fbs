@@ -6,6 +6,8 @@ table Welcome {
   player_id:uint64;
   tick_rate_hz:uint16;
   spawn:WorldPosition (required);
+  /// 0 for a guest, who did not prove who they are.
+  person_id:uint64;
 }
 
 root_type Welcome;

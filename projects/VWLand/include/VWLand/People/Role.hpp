@@ -1,18 +1,12 @@
 #pragma once
 
-#include <VWLand/Access/ActionSet.hpp>
+#include <VWShared/Land/ActionSet.hpp>
+#include <VWShared/Land/RoleId.hpp>
 
 #include <cstdint>
 #include <string>
 
 namespace vw::land {
-
-enum class RoleId : std::uint32_t {
-    /// May do everything, also give away what the group owns. Others cannot remove it.
-    Head = 0,
-    /// What newcomers get.
-    Member = 1,
-};
 
 /// What some members of a group may do.
 struct Role {

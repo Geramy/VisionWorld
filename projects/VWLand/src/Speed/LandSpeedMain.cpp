@@ -22,7 +22,7 @@ void fill(LandMap& map, IdSource& ids) {
             const CityPlace place{.x = x - kCitiesPerSide / 2, .z = z - kCitiesPerSide / 2};
             const auto city = ids.take<AreaId>();
             AreaChanges changes;
-            changes.cities.put.push_back({city, place, "City", PersonId{++person}, {}});
+            changes.cities.put.push_back({city, place, "City", PersonId{++person}, {}, {}, {}});
             const auto step = (x + z) % 4 == 0 ? 2 : Tile::kPerSide;
             for (std::int32_t low_z = 0; low_z < Tile::kPerSide; low_z += step) {
                 for (std::int32_t low_x = 0; low_x < Tile::kPerSide; low_x += step) {
@@ -105,7 +105,7 @@ void run() {
 
     People people;
     for (std::uint64_t i = 1; i <= map.cities().size(); ++i) {
-        people.apply({.people = {.put = {{.id = PersonId{i}, .suspended = {}}}, .gone = {}},
+        people.apply({.people = {.put = {{.id = PersonId{i}, .name = {}, .suspended = {}}}, .gone = {}},
                       .identities = {},
                       .devices = {},
                       .friendships = {},

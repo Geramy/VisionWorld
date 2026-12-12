@@ -24,7 +24,7 @@ protected:
         store_ = std::make_unique<PostgresLandStore>(address(link_->address()));
         ASSERT_TRUE(store_->load(1));
         LandChanges ann;
-        ann.people.people.put.push_back({.id = kAnn, .suspended = {}});
+        ann.people.people.put.push_back({.id = kAnn, .name = {}, .suspended = {}});
         ASSERT_EQ(store_->save(ann), Saving::Saved);
     }
 

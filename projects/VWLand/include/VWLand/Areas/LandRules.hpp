@@ -1,6 +1,8 @@
 #pragma once
 
 #include <VWLand/Areas/AreaChanges.hpp>
+#include <VWLand/Areas/Claim.hpp>
+#include <VWLand/Areas/FreeCities.hpp>
 #include <VWLand/Areas/LandMap.hpp>
 #include <VWLand/Core/IdSource.hpp>
 #include <VWLand/Core/Outcome.hpp>
@@ -19,8 +21,8 @@ public:
     LandRules(const LandMap& map, IdSource& ids) : map_(map), ids_(ids) {}
 
     /// Takes a whole city that nobody owns. Vacant parcels in it come along.
-    [[nodiscard]] Outcome<AreaChanges> claim(PersonId by, const CityPlace& place,
-                                             const std::string& name) const;
+    [[nodiscard]] Outcome<AreaChanges> claim(const Claim& claim,
+                                             const FreeCities& limits = {}) const;
 
     /// Makes `piece` a parcel of its own, last in the changes. It has the same owner.
     [[nodiscard]] Outcome<AreaChanges> split(const LandOwner& by, AreaId area,
@@ -48,6 +50,8 @@ public:
     [[nodiscard]] AreaChanges vacate(const std::vector<LandOwner>& gone) const;
 
 private:
+    [[nodiscard]] std::optional<Refusal> limit_on(const Claim& claim,
+                                                  const FreeCities& limits) const;
     [[nodiscard]] Outcome<const LandArea*> owned(const LandOwner& by, AreaId area) const;
     /// Empty `to` stands for a stranger with no land nearby.
     [[nodiscard]] bool can_change_hands(const LandArea& area,

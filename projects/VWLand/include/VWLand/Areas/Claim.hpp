@@ -1,0 +1,23 @@
+#pragma once
+
+#include <VWShared/Core/DeviceKey.hpp>
+#include <VWShared/Core/Ids.hpp>
+#include <VWShared/Land/CityPlace.hpp>
+#include <VWShared/Land/Term.hpp>
+
+#include <optional>
+#include <string>
+
+namespace vw::land {
+
+/// Someone wants a city.
+struct Claim {
+    PersonId by{};
+    CityPlace place;
+    std::string name;
+    /// The headset they wear, if that is known.
+    std::optional<DeviceKey> device;
+    Time now;
+};
+
+}  // namespace vw::land

@@ -54,6 +54,24 @@ TEST_F(WorldVisitTest, PutsTheRoomWhereTheServerLetThePlayerIn) {
     EXPECT_FLOAT_EQ(move->yaw(), 0.5F);
 }
 
+TEST_F(WorldVisitTest, KnowsWhetherTheAppOrTheServerHasToBeUpdated) {
+    const auto refuse = [&](std::uint32_t server_version) {
+        server_.send(kVisitor, packets::VWVersionRefusedPacket{server_version});
+        static_cast<void>(visit_.receive());
+    };
+    EXPECT_FALSE(visit_.is_app_too_old());
+    EXPECT_FALSE(visit_.is_server_too_old());
+
+    refuse(kProtocolVersion + 1);
+    EXPECT_TRUE(visit_.is_app_too_old());
+    EXPECT_FALSE(visit_.is_server_too_old());
+
+    refuse(kProtocolVersion - 1);
+    EXPECT_FALSE(visit_.is_app_too_old());
+    EXPECT_TRUE(visit_.is_server_too_old());
+    EXPECT_FALSE(visit_.is_joined());
+}
+
 TEST_F(WorldVisitTest, ReportsTheOthersWithoutThePlayer) {
     server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
     server_.send(kVisitor, packets::VWPlayerJoinedPacket{PlayerId{2}, "Grace"});

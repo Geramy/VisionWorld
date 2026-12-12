@@ -1,9 +1,12 @@
 #pragma once
 
+#include <VWLand/Areas/FreeCities.hpp>
 #include <VWLand/Core/IdSource.hpp>
 #include <VWLand/Core/Outcome.hpp>
 #include <VWLand/Office/LandBooks.hpp>
+#include <VWShared/Core/DeviceKey.hpp>
 
+#include <optional>
 #include <utility>
 
 namespace vw::land {
@@ -27,7 +30,9 @@ struct Commands {
 
     const LandBooks& books;
     IdSource& ids;
+    const FreeCities& free_cities;
     PersonId by{};
+    std::optional<DeviceKey> device;
     Time now;
 };
 

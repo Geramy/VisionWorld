@@ -26,29 +26,46 @@ Outcome<const LandArea*> LandRules::owned(const LandOwner& by, AreaId area) cons
     return found->is_owned_by(by) ? Outcome<const LandArea*>{found} : Refusal::NotYours;
 }
 
-Outcome<AreaChanges> LandRules::claim(PersonId by, const CityPlace& place,
-                                      const std::string& name) const {
-    const auto* ground = map_.ground_at(place);
+std::optional<Refusal> LandRules::limit_on(const Claim& claim, const FreeCities& limits) const {
+    const auto is_used_up = [](std::size_t count, std::size_t limit) {
+        return limit > 0 && count >= limit;
+    };
+    if (is_used_up(map_.founded_by(claim.by), limits.per_person) ||
+        (claim.device && is_used_up(map_.founded_on(*claim.device), limits.per_device))) {
+        return Refusal::HasFreeCity;
+    }
+    return is_used_up(map_.founded_since(claim.now - FreeCities::kWindow), limits.per_hour)
+               ? std::optional{Refusal::NoFreeCitiesNow}
+               : std::nullopt;
+}
+
+Outcome<AreaChanges> LandRules::claim(const Claim& claim, const FreeCities& limits) const {
+    const auto* ground = map_.ground_at(claim.place);
     const auto* left_behind =
         ground == nullptr ? nullptr : map_.areas().find(ground->areas().front()->city);
     if (left_behind != nullptr && left_behind->owner) {
         return Refusal::Taken;
     }
-    if (map_.founded_by(by) > 0) {
-        return Refusal::HasFreeCity;
+    if (const auto refusal = limit_on(claim, limits)) {
+        return *refusal;
     }
-    if (!is_name(name)) {
+    if (!is_name(claim.name)) {
         return Refusal::BadName;
     }
     AreaChanges changes;
     const auto id = left_behind == nullptr ? ids_.take<AreaId>() : left_behind->id;
-    changes.cities.put.push_back(
-        {.id = id, .place = place, .name = name, .founder = by, .limits = {}});
+    changes.cities.put.push_back({.id = id,
+                                  .place = claim.place,
+                                  .name = claim.name,
+                                  .founder = claim.by,
+                                  .limits = {},
+                                  .founded_on = claim.device,
+                                  .founded_at = claim.now});
     if (left_behind == nullptr) {
         changes.areas.put.push_back({.id = id,
                                      .city = id,
-                                     .place = place,
-                                     .owner = by,
+                                     .place = claim.place,
+                                     .owner = claim.by,
                                      .tiles = TileSet::whole_city(),
                                      .offer = {}});
         return changes;
@@ -56,7 +73,7 @@ Outcome<AreaChanges> LandRules::claim(PersonId by, const CityPlace& place,
     for (const auto* area : ground->areas()) {
         if (!area->owner) {
             changes.areas.put.push_back(*area);
-            changes.areas.put.back().owner = by;
+            changes.areas.put.back().owner = claim.by;
         }
     }
     return changes;

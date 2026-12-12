@@ -1,0 +1,50 @@
+#pragma once
+
+#include <VWLand/Storage/MemoryLandStore.hpp>
+#ifdef VW_HAS_DATABASE
+#include <VWStorage/Land/PostgresLandStore.hpp>
+#endif
+
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+#include <stdexcept>
+#include <string>
+
+namespace vw::server {
+
+/// Chooses what keeps the land when a server stops.
+struct LandKeeping {
+    /// Calls `serve` with a store: the database that VW_DATABASE_FILE or VW_DATABASE
+    /// names, or else memory. Prints which. Throws std::runtime_error for a database that
+    /// is named but cannot be used, rather than let people build on sand.
+    template <typename Serve>
+    static void with_store(Serve&& serve) {
+#ifdef VW_HAS_DATABASE
+        if (const auto address = storage::DatabaseAddress::from_environment()) {
+            say("Land is kept in the database");
+            serve(std::make_shared<storage::PostgresLandStore>(*address, report));
+            return;
+        }
+#else
+        if (std::getenv("VW_DATABASE_FILE") != nullptr || std::getenv("VW_DATABASE") != nullptr) {
+            throw std::runtime_error{"This server was built without libpq, so it has no database"};
+        }
+#endif
+        say("NO DATABASE: land is kept in memory, and is gone when this server stops. "
+            "Set VW_DATABASE_FILE to keep it");
+        serve(std::make_shared<land::MemoryLandStore>());
+    }
+
+private:
+    static void say(const char* text) {
+        std::puts(text);
+        std::fflush(stdout);
+    }
+
+    static void report(const std::string& problem) {
+        say(problem.empty() ? "The database answers again" : ("Database: " + problem).c_str());
+    }
+};
+
+}  // namespace vw::server

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <VWLand/Areas/LandOwner.hpp>
+#include <VWShared/Land/LandOwner.hpp>
 
 #include <cstdint>
 #include <optional>

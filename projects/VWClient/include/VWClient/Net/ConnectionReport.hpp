@@ -13,6 +13,9 @@ enum class ConnectionState : std::uint32_t {
     NoAnswer,
     Busy,
     Lost,
+    /// Only an update of the app helps.
+    AppTooOld,
+    ServerTooOld,
 };
 
 /// How the visit to a server is going.

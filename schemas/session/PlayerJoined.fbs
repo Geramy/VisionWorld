@@ -3,6 +3,8 @@ namespace vw.wire;
 table PlayerJoined {
   player_id:uint64;
   display_name:string (required);
+  /// 0 for a guest.
+  person_id:uint64;
 }
 
 root_type PlayerJoined;

@@ -26,7 +26,7 @@ protected:
     }
 
     AreaId claim(PersonId by, const CityPlace& place = {}) {
-        EXPECT_EQ(run(rules_.claim(by, place, "City")), std::nullopt);
+        EXPECT_EQ(run(rules_.claim({by, place, "City", {}, {}})), std::nullopt);
         return map_.ground_at(place)->areas().front()->city;
     }
 

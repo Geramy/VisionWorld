@@ -35,11 +35,12 @@ TEST_F(PostgresLandStoreTest, ARestartKeepsEverything) {
     device.fill(0xAB);
     const PersonKey key{device};
     ASSERT_TRUE(world.operate(&OperatorCommands::replace_key, kAnn, key));
-    ASSERT_TRUE(world.operate(&OperatorCommands::admit, key, device));
+    ASSERT_TRUE(world.operate(&OperatorCommands::admit, Arrival{key, device, "Ann"}));
     ASSERT_TRUE(world.operate(&OperatorCommands::suspend, kCat,
                               std::optional{Term{kNow + std::chrono::hours{1}}}));
 
-    const auto city = world.claim(kAnn, {-2, 7});
+    const auto city = world.claim({kAnn, device}, {-2, 7});
+    EXPECT_EQ(world.books().land.founded_on(device), 1U);
     const auto second = world.claim(kBob, {-1, 7});
     ASSERT_NE(city, AreaId{});
     EXPECT_GT(static_cast<std::uint64_t>(city), std::uint64_t{1} << 63U) << "the highest ids fit";

@@ -1,0 +1,27 @@
+namespace vw.wire;
+
+/// The sector that a city covers.
+struct CityPlace {
+  x:int32;
+  z:int32;
+}
+
+/// A person or a group.
+struct LandOwner {
+  id:uint64;
+  is_group:bool;
+}
+
+/// Whom a right is given to. See vw::packets::LandWire for the kinds.
+struct Subject {
+  /// The person, group, city, state or country, or 0.
+  id:uint64;
+  role:uint32;
+  kind:uint8;
+}
+
+/// One bit for each of the 64 x 64 tiles of 16 m in a city, and one number for each
+/// row. Rows go along z and bits along x, both from the corner where they are lowest.
+struct Tiles {
+  rows:[uint64:64];
+}

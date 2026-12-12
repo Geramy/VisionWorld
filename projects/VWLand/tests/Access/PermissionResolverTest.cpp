@@ -143,7 +143,7 @@ TEST_F(PermissionResolverTest, LimitsOfTheCityBindTheOwnerToo) {
 }
 
 TEST_F(PermissionResolverTest, AStateGivesNoPowerOverTheLandOfItsMembers) {
-    ASSERT_EQ(run(rules_.claim(kBob, {1, 0}, "Bob's")), std::nullopt);
+    ASSERT_EQ(run(rules_.claim({kBob, {1, 0}, "Bob's", {}, {}})), std::nullopt);
     const auto bobs = map_.area_at({1, 0, wire::Vec3{0, 0, 0}})->id;
     regions_.apply(*region_rules_.found(kBob, bobs, "State"));
     const AreaId state{ids_.last()};
@@ -161,6 +161,16 @@ TEST_F(PermissionResolverTest, EveryReasonHasWords) {
     for (auto i = 0; i <= static_cast<int>(Reason::BeyondCityLimits); ++i) {
         EXPECT_NE(describe(static_cast<Reason>(i)), "unknown");
     }
+}
+
+TEST_F(PermissionResolverTest, GuestsEnterWhereEveryoneMay) {
+    const PersonId guest{};
+    EXPECT_EQ(ask(guest, Action::Enter), yes(Reason::GivenToEveryone, parcel_)) << "new land";
+    give(parcel_, Everyone{}, {});
+    EXPECT_EQ(ask(guest, Action::Enter), no(Reason::NotGiven, parcel_));
+    give(parcel_, Everyone{}, {Action::Enter, Action::Copy});
+    EXPECT_EQ(ask(guest, Action::Enter), yes(Reason::GivenToEveryone, parcel_));
+    EXPECT_EQ(ask(guest, Action::Copy).reason, Reason::NoSuchPerson);
 }
 
 }  // namespace

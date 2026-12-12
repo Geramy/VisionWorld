@@ -4,6 +4,7 @@
 
 #include <libpq-fe.h>
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -32,6 +33,9 @@ public:
     [[nodiscard]] std::string text(int row, int column) const;
     /// For bytea. It holds as long as these rows do.
     [[nodiscard]] ByteView bytes(int row, int column) const;
+
+    /// For bytea that holds a public key.
+    [[nodiscard]] std::array<std::uint8_t, 32> key(int row, int column) const;
 
     /// An id, kept as the signed number with the same bits.
     template <typename Id>

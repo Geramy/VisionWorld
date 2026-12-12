@@ -2,8 +2,11 @@
 
 PostgreSQL 16 or newer keeps who owns land, who may do what there, and people with
 their devices, friends and groups. `projects/VWStorage` talks to it through libpq, and is
-built only where libpq is installed. Everything else also works without a database:
-`MemoryLandStore` then keeps land until the program ends.
+built only where libpq is installed.
+
+A server keeps land in the database that `VW_DATABASE_FILE` or `VW_DATABASE` names. With
+neither it keeps land in memory and says so in its log: all of it is gone when the server
+stops. If the database is named but cannot be loaded, the server does not start.
 
 ## Tables
 
@@ -37,20 +40,22 @@ version it was built for. Stop it, make a backup, update, and start the new one.
   waits, and nobody else can get the same land.
 - While the database is gone, the world goes on. Up to 1,000 changes wait in order; then
   new ones are refused as `Busy`. A server that stops before the database is back loses
-  those that wait, of which nobody was told that they were done. Call
-  `ThreadedJournal::drain` before stopping.
+  those that wait, of which nobody was told that they were done. It waits 10 s for that.
 - If a change cannot be stored, it and all that were built on it are undone, and their
   senders are told `NotStored`.
 
 ## Several servers
 
-Each needs its own number. The versions of rows make sure that of two servers that
+Each needs its own `--server-number`. The versions of rows make sure that of two servers that
 change the same city, group or person only the first succeeds. The other gets
 `Overtaken`, loads everything again and can be asked once more. If two run with the same
 number, the one that started last wins and the older can store nothing any more.
 
 Not solved yet: a server learns what another changed only when it is overtaken or
 starts again. Until it hears of changes by itself, give each city to one server.
+
+The limit on free cities for each headset and each hour counts what the server knows, so
+two servers together can give out a few more.
 
 ## Reaching it without a password
 

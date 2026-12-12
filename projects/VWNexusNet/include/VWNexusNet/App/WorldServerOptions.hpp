@@ -3,6 +3,7 @@
 #include <VWNexusNet/Desk/DeskSettings.hpp>
 #include <VWNexusNet/Net/NetworkSettings.hpp>
 
+#include <VWServer/Ownership/OwnershipOptions.hpp>
 #include <VWServer/World/WorldRules.hpp>
 
 #include <cstdint>
@@ -23,7 +24,8 @@ struct WorldServerOptions {
             line.text("data", ""),
             line.text("name", "vision-world"),
             {.max_players = line.number<std::uint16_t>("max-players", 256),
-             .connections_per_device = line.number<std::uint16_t>("connections-per-device", 4)},
+             .connections_per_device = line.number<std::uint16_t>("connections-per-device", 4),
+             .ownership = server::OwnershipOptions::from(line)},
             line.number<std::uint16_t>("tunnel-port", 51820),
             line.text("desk-listen", "0.0.0.0"),
             line.number<std::uint16_t>("desk-port", DeskSettings::kUsualPort),

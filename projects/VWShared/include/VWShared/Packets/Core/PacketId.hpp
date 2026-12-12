@@ -14,12 +14,27 @@ enum class PacketId : std::uint8_t {
     PlayerJoined = 0x04,
     PlayerLeft = 0x05,
     PersonProof = 0x06,
+    VersionRefused = 0x07,
 
     // Movement
     Move = 0x10,
     Avatars = 0x11,
     TravelRequest = 0x12,
     TravelAnswer = 0x13,
+
+    // Groups
+    GroupRequest = 0x50,
+    OwnGroups = 0x51,
+
+    // Land
+    LandRequest = 0x70,
+    LandAnswer = 0x71,
+    OwnLand = 0x72,
+    City = 0x73,
+    LandRights = 0x74,
+    EntryRefused = 0x75,
+    LandQuestion = 0x76,
+    LandFacts = 0x77,
 
     // Terrain
     TerrainChunk = 0xA0,

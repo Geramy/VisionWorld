@@ -12,10 +12,12 @@ class VWPlayerJoinedPacket : public IVWTcpPacket<VWPlayerJoinedPacket> {
 public:
     static constexpr PacketId kId = PacketId::PlayerJoined;
 
-    VWPlayerJoinedPacket(PlayerId player, std::string display_name);
+    VWPlayerJoinedPacket(PlayerId player, std::string display_name, PersonId person = {});
 
     [[nodiscard]] PlayerId player() const { return player_; }
     [[nodiscard]] const std::string& display_name() const { return display_name_; }
+    /// Nobody for a guest.
+    [[nodiscard]] PersonId person() const { return person_; }
 
 private:
     friend class IVWPacket<VWPlayerJoinedPacket>;
@@ -25,6 +27,7 @@ private:
 
     PlayerId player_;
     std::string display_name_;
+    PersonId person_;
 };
 
 }  // namespace vw::packets

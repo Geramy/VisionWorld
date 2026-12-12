@@ -24,7 +24,7 @@ Outcome<PeopleChanges> PeopleRules::enrol(PersonId person) const {
     if (people_.people().contains(person)) {
         return Refusal::AlreadyMember;
     }
-    return with({.id = person, .suspended = {}});
+    return with({.id = person, .name = {}, .suspended = {}});
 }
 
 Outcome<PeopleChanges> PeopleRules::remove(PersonId person) const {
@@ -66,10 +66,13 @@ Outcome<PeopleChanges> PeopleRules::remove(PersonId person) const {
 }
 
 Outcome<PeopleChanges> PeopleRules::suspend(PersonId person, const std::optional<Term>& term) const {
-    if (!people_.people().contains(person)) {
+    const auto* known = people_.people().find(person);
+    if (known == nullptr) {
         return Refusal::NoSuchPerson;
     }
-    return with({.id = person, .suspended = term});
+    auto changed = *known;
+    changed.suspended = term;
+    return with(changed);
 }
 
 Outcome<PeopleChanges> PeopleRules::befriend(PersonId by, PersonId other) const {

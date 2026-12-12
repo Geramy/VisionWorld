@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWServer/World/Footing.hpp>
+#include <VWServer/World/PlayerSession.hpp>
 #include <VWShared/Core/TickClock.hpp>
 
 #include <chrono>
@@ -23,6 +24,10 @@ public:
     [[nodiscard]] static std::optional<Footing> after(const Footing& before, TimePoint moved_at,
                                                       float height, float land, float scale,
                                                       TimePoint now);
+
+    /// The same for a move over land of height `land`. Keeps the new footing.
+    [[nodiscard]] static bool allow(PlayerSession& session, const wire::Move& move, float land,
+                                    TimePoint now);
 };
 
 }  // namespace vw::server

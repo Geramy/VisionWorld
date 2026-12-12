@@ -41,7 +41,7 @@ public:
     }
 
     template <typename Command, typename... Given>
-    land::Outcome<land::LandChanges> ask(PersonId by, Command command, const Given&... given) {
+    land::Outcome<land::LandChanges> ask(const land::Asker& by, Command command, const Given&... given) {
         return settled(office_->run(by, kNow, command, given...));
     }
 
@@ -51,7 +51,7 @@ public:
     }
 
     /// Returns the new city, or no id when that was refused.
-    AreaId claim(PersonId by, const land::CityPlace& place) {
+    AreaId claim(const land::Asker& by, const land::CityPlace& place) {
         const auto outcome = ask(by, &land::AreaCommands::claim, place, "City");
         return outcome ? outcome->land.cities.put.front().id : AreaId{};
     }

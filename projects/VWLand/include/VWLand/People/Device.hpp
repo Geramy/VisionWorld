@@ -1,8 +1,8 @@
 #pragma once
 
-#include <VWLand/Core/Term.hpp>
 #include <VWShared/Core/DeviceKey.hpp>
 #include <VWShared/Core/Ids.hpp>
+#include <VWShared/Land/Term.hpp>
 
 #include <cstddef>
 

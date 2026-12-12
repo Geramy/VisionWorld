@@ -23,6 +23,9 @@ public:
     /// A small number that no one else in the world has at the same time.
     [[nodiscard]] std::size_t slot() const { return slot_; }
     [[nodiscard]] const std::string& display_name() const { return display_name_; }
+    /// Nobody for a guest, who did not prove who they are.
+    [[nodiscard]] PersonId person() const { return person_; }
+    void set_person(PersonId person) { person_ = person; }
     [[nodiscard]] const wire::AvatarState& avatar() const { return avatar_; }
     [[nodiscard]] TimePoint last_moved_at() const { return last_moved_at_; }
     [[nodiscard]] TimePoint last_heard_at() const { return last_heard_at_; }
@@ -54,6 +57,7 @@ private:
     PeerId peer_;
     std::size_t slot_;
     std::string display_name_;
+    PersonId person_{};
     wire::AvatarState avatar_;
     TimePoint last_moved_at_;
     float travel_budget_ = 0.0F;

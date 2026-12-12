@@ -28,6 +28,7 @@ wire::WorldPosition beside(const wire::WorldPosition& person, const wire::WorldP
 packets::VWTravelAnswerPacket TravelDesk::answer(PlayerSession& traveller,
                                                  const packets::VWTravelRequestPacket& request,
                                                  const SessionTable& sessions, LandStore& land,
+                                                 const StandingPlace::MayEnter& may_enter,
                                                  TimePoint now) const {
     const auto reply = [&](TravelResult result) {
         return packets::VWTravelAnswerPacket{request.request(), result,
@@ -43,16 +44,21 @@ packets::VWTravelAnswerPacket TravelDesk::answer(PlayerSession& traveller,
     if (!goal) {
         return reply(TravelResult::PersonNotHere);
     }
-    const auto place = StandingPlace{land, sessions}.near(*goal, traveller);
+    const auto place = StandingPlace{land, sessions, may_enter}.near(*goal, traveller);
     if (!place) {
-        return reply(TravelResult::NowhereToStand);
-    }
-    if (!may_enter(traveller, *place)) {
-        return reply(TravelResult::NotAllowed);
+        return reply(may_enter(*goal) ? TravelResult::NowhereToStand : TravelResult::NotAllowed);
     }
     traveller.put_at(*place, request.last_sequence(), now);
     traveller.wait_to_travel_until(now + rules_.time_between_travels);
     return reply(TravelResult::Granted);
+}
+
+void TravelDesk::put_out(PlayerSession& who, const std::optional<wire::WorldPosition>& way_out,
+                         const SessionTable& sessions, LandStore& land,
+                         const StandingPlace::MayEnter& may_enter, TimePoint now) const {
+    const auto place = StandingPlace{land, sessions, may_enter}.near(
+        way_out.value_or(rules_.spawn), who);
+    who.put_at(place.value_or(rules_.spawn), who.avatar().sequence(), now);
 }
 
 std::optional<wire::WorldPosition> TravelDesk::goal_of(

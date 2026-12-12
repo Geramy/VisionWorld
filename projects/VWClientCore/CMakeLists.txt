@@ -46,6 +46,7 @@ add_library(VWClientCore
     src/Names/TagLook.cpp
     src/Net/ServerAddress.cpp
     src/Net/TroubleWatch.cpp
+    src/Ownership/KnownLand.cpp
     src/Timing/FrameTally.cpp
     src/View/EdgeFade.cpp
     src/View/EyeLevel.cpp
@@ -107,6 +108,7 @@ if(VW_BUILD_TESTS)
         tests/Net/BackoffTest.cpp
         tests/Net/ServerAddressTest.cpp
         tests/Net/TroubleWatchTest.cpp
+        tests/Ownership/KnownLandTest.cpp
         tests/Threads/LatestValueTest.cpp
         tests/Timing/FrameTallyTest.cpp
         tests/View/EdgeFadeTest.cpp

@@ -1,7 +1,9 @@
 #include <VWStorage/Postgres/Rows.hpp>
 
+#include <algorithm>
 #include <bit>
 #include <cstdlib>
+#include <cstring>
 
 namespace vw::storage {
 
@@ -29,6 +31,13 @@ float Rows::real(int row, int column) const {
 std::string Rows::text(int row, int column) const {
     const auto all = bytes(row, column);
     return {reinterpret_cast<const char*>(all.data()), all.size()};
+}
+
+std::array<std::uint8_t, 32> Rows::key(int row, int column) const {
+    std::array<std::uint8_t, 32> key{};
+    const auto all = bytes(row, column);
+    std::memcpy(key.data(), all.data(), std::min(all.size(), key.size()));
+    return key;
 }
 
 ByteView Rows::bytes(int row, int column) const {

@@ -1,0 +1,46 @@
+namespace vw.wire;
+
+table FoundGroup {
+  name:string (required);
+}
+
+table InvitePerson {
+  group:uint64;
+  person:uint64;
+}
+
+table JoinGroup {
+  group:uint64;
+}
+
+table RemoveMember {
+  group:uint64;
+  person:uint64;
+}
+
+table AssignRole {
+  group:uint64;
+  person:uint64;
+  role:uint32;
+}
+
+table DissolveGroup {
+  group:uint64;
+}
+
+union GroupDeed {
+  FoundGroup,
+  InvitePerson,
+  JoinGroup,
+  RemoveMember,
+  AssignRole,
+  DissolveGroup,
+}
+
+table GroupRequest {
+  /// Comes back in the answer. Land requests and group requests share one count.
+  request:uint32;
+  deed:GroupDeed (required);
+}
+
+root_type GroupRequest;

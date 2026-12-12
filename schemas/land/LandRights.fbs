@@ -1,0 +1,12 @@
+namespace vw.wire;
+
+struct LandRights {
+  /// 0 for land that nobody has claimed.
+  area:uint64;
+  /// One bit for each vw::land::Action.
+  actions:uint8;
+}
+
+struct EntryRefused {
+  area:uint64;
+}

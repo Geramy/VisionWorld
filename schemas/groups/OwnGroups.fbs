@@ -1,0 +1,16 @@
+namespace vw.wire;
+
+table OwnGroup {
+  group:uint64;
+  name:string (required);
+  /// 0 for a head, 1 for a member, then the roles that the group made.
+  role:uint32;
+  /// The player was invited and is not a member yet.
+  is_invitation:bool;
+}
+
+table OwnGroups {
+  groups:[OwnGroup] (required);
+}
+
+root_type OwnGroups;

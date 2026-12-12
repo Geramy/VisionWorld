@@ -57,6 +57,11 @@ Outcome<PeopleChanges> GroupRules::found(PersonId by, const std::string& name) c
     if (!is_name(name)) {
         return Refusal::BadName;
     }
+    const auto is_headed = [&](GroupId id) { return people_.groups().find(id)->is_head(by); };
+    if (std::ranges::count_if(people_.groups_of(by), is_headed) >=
+        std::ptrdiff_t{Group::kMaxPerHead}) {
+        return Refusal::TooMany;
+    }
     Group group;
     group.id = ids_.take<GroupId>();
     group.name = name;
@@ -79,6 +84,9 @@ Outcome<PeopleChanges> GroupRules::invite(PersonId by, GroupId group, PersonId p
     }
     if (changed->members.contains(person) || !changed->invited.insert(person).second) {
         return Refusal::AlreadyMember;
+    }
+    if (changed->invited.size() > Group::kMaxInvited) {
+        return Refusal::TooMany;
     }
     return with(std::move(*changed));
 }

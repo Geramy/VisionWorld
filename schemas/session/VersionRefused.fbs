@@ -1,0 +1,6 @@
+namespace vw.wire;
+
+/// Never change this one: apps of any age have to understand it.
+struct VersionRefused {
+  server_version:uint32;
+}

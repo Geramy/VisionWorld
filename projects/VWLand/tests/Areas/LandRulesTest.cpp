@@ -1,5 +1,6 @@
 #include "LandFixture.hpp"
 
+#include <chrono>
 #include <cmath>
 #include <string>
 
@@ -9,29 +10,52 @@ namespace {
 using LandRulesTest = LandFixture;
 
 TEST_F(LandRulesTest, TheFirstClaimWinsAndTheSecondChangesNothing) {
-    const auto first = rules_.claim(kAnn, {4, 4}, "Ann's");
-    const auto second = rules_.claim(kBob, {4, 4}, "Bob's");
+    const auto first = rules_.claim({kAnn, {4, 4}, "Ann's", {}, {}});
+    const auto second = rules_.claim({kBob, {4, 4}, "Bob's", {}, {}});
     EXPECT_EQ(run(first), std::nullopt);
     ASSERT_TRUE(second) << "nobody had the land when Bob asked";
 
-    EXPECT_EQ(run(rules_.claim(kBob, {4, 4}, "Bob's")), Refusal::Taken);
+    EXPECT_EQ(run(rules_.claim({kBob, {4, 4}, "Bob's", {}, {}})), Refusal::Taken);
     EXPECT_TRUE(map_.area_at({4, 4, wire::Vec3{1, 0, 1}})->is_owned_by(kAnn));
     EXPECT_EQ(map_.cities().size(), 1U);
-    EXPECT_EQ(run(rules_.claim(kBob, {4, 5}, "Bob's")), std::nullopt) << "next door is free";
+    EXPECT_EQ(run(rules_.claim({kBob, {4, 5}, "Bob's", {}, {}})), std::nullopt)
+        << "next door is free";
 }
 
 TEST_F(LandRulesTest, OnlyOneCityIsFree) {
     const auto city = claim(kAnn);
-    EXPECT_EQ(run(rules_.claim(kAnn, {9, 9}, "Second")), Refusal::HasFreeCity);
+    EXPECT_EQ(run(rules_.claim({kAnn, {9, 9}, "Second", {}, {}})), Refusal::HasFreeCity);
     EXPECT_EQ(run(rules_.transfer(kAnn, city, kBob)), std::nullopt);
-    EXPECT_EQ(run(rules_.claim(kAnn, {9, 9}, "Second")), Refusal::HasFreeCity)
+    EXPECT_EQ(run(rules_.claim({kAnn, {9, 9}, "Second", {}, {}})), Refusal::HasFreeCity)
         << "giving the first away does not earn another";
-    EXPECT_EQ(run(rules_.claim(kBob, {9, 9}, "Own")), std::nullopt);
+    EXPECT_EQ(run(rules_.claim({kBob, {9, 9}, "Own", {}, {}})), std::nullopt);
+}
+
+TEST_F(LandRulesTest, AHeadsetHasOneFreeCityWhoeverWearsIt) {
+    const DeviceKey headset{1};
+    ASSERT_EQ(run(rules_.claim({kAnn, {0, 0}, "Ann's", headset, {}})), std::nullopt);
+    EXPECT_EQ(run(rules_.claim({kBob, {1, 0}, "Bob's", headset, {}})), Refusal::HasFreeCity);
+    EXPECT_EQ(run(rules_.claim({kBob, {1, 0}, "Bob's", headset, {}}, {.per_device = 2})),
+              std::nullopt);
+    EXPECT_EQ(run(rules_.claim({kCat, {2, 0}, "Cat's", DeviceKey{2}, {}})), std::nullopt);
+    EXPECT_EQ(map_.founded_on(headset), 2U);
+}
+
+TEST_F(LandRulesTest, FewCitiesAreClaimedInOneHour) {
+    const auto at = [](int minutes) { return Time{std::chrono::minutes{minutes}}; };
+    const FreeCities limits{.per_person = 0, .per_device = 0, .per_hour = 2};
+    ASSERT_EQ(run(rules_.claim({kAnn, {0, 0}, "One", {}, at(100)}, limits)), std::nullopt);
+    ASSERT_EQ(run(rules_.claim({kAnn, {1, 0}, "Two", {}, at(130)}, limits)), std::nullopt);
+    EXPECT_EQ(run(rules_.claim({kBob, {2, 0}, "Three", {}, at(159)}, limits)),
+              Refusal::NoFreeCitiesNow);
+    EXPECT_EQ(run(rules_.claim({kBob, {2, 0}, "Three", {}, at(160)}, limits)), std::nullopt);
+    EXPECT_EQ(run(rules_.claim({kBob, {3, 0}, "Four", {}, at(189)}, limits)),
+              Refusal::NoFreeCitiesNow);
 }
 
 TEST_F(LandRulesTest, CitiesNeedAName) {
-    EXPECT_EQ(run(rules_.claim(kAnn, {}, "")), Refusal::BadName);
-    EXPECT_EQ(run(rules_.claim(kAnn, {}, std::string(65, 'a'))), Refusal::BadName);
+    EXPECT_EQ(run(rules_.claim({kAnn, {}, "", {}, {}})), Refusal::BadName);
+    EXPECT_EQ(run(rules_.claim({kAnn, {}, std::string(65, 'a'), {}, {}})), Refusal::BadName);
 }
 
 TEST_F(LandRulesTest, GivesLandToPeopleAndGroups) {
@@ -114,7 +138,7 @@ TEST_F(LandRulesTest, LandOfAVanishedOwnerStaysUntilSomeoneClaimsTheCity) {
     EXPECT_TRUE(area(of_bob).is_owned_by(kBob));
     EXPECT_EQ(run(rules_.transfer(kAnn, of_ann, kBob)), Refusal::NotYours);
 
-    ASSERT_EQ(run(rules_.claim(kCat, {}, "Again")), std::nullopt);
+    ASSERT_EQ(run(rules_.claim({kCat, {}, "Again", {}, {}})), std::nullopt);
     EXPECT_TRUE(area(city).is_owned_by(kCat));
     EXPECT_TRUE(area(of_ann).is_owned_by(kCat));
     EXPECT_TRUE(area(of_bob).is_owned_by(kBob));

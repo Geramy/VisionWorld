@@ -1,0 +1,9 @@
+namespace vw.wire;
+
+struct LandAnswer {
+  /// The land or group that was made, or 0.
+  made:uint64;
+  request:uint32;
+  /// 0 when it is done, or else one more than the vw::land::Refusal.
+  refusal:uint8;
+}

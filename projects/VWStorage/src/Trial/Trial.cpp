@@ -16,6 +16,9 @@ using Clock = std::chrono::steady_clock;
 
 constexpr std::int32_t kCitiesPerRow = 1'000;
 
+/// As many cities as the database can take.
+constexpr land::FreeCities kNoLimits{.per_person = 0, .per_device = 0, .per_hour = 0};
+
 /// Enough to never run dry, and few enough to see the database come back.
 constexpr std::int64_t kMostWaiting = 100;
 
@@ -38,7 +41,7 @@ land::LandChanges city(std::int64_t number, std::int32_t parcels) {
     const CityPlace place{.x = static_cast<std::int32_t>(number % 64) - 32,
                           .z = static_cast<std::int32_t>(number / 64) - 32};
     LandChanges changes;
-    changes.people.people.put.push_back({.id = owner, .suspended = {}});
+    changes.people.people.put.push_back({.id = owner, .name = {}, .suspended = {}});
     changes.land.cities.put.push_back(
         {.id = id, .place = place, .name = "City", .founder = owner, .limits = {}});
     auto rest = TileSet::whole_city();
@@ -80,7 +83,7 @@ int Trial::storm(std::int64_t count) {
     std::signal(SIGTERM, [](int) { should_stop = 1; });
     const auto stored = load();
     Journal journal{store_, kServer};
-    Office office{journal, stored, kServer};
+    Office office{journal, stored, kServer, kNoLimits};
     auto next = static_cast<std::int64_t>(stored.people.people.put.size());
     const auto end = next + count;
     std::int64_t waiting = 0;
@@ -90,7 +93,8 @@ int Trial::storm(std::int64_t count) {
         if (waiting < kMostWaiting && next < end && should_stop == 0) {
             DeviceKey device{};
             std::memcpy(device.data(), &next, sizeof(next));
-            if (office.operate(now(), &land::OperatorCommands::admit, PersonKey{device}, device)) {
+            if (office.operate(now(), &land::OperatorCommands::admit,
+                               land::Arrival{PersonKey{device}, device, "Trial"})) {
                 ++waiting;
             }
             ++next;

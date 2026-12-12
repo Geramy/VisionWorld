@@ -1,6 +1,6 @@
 #pragma once
 
-#include <VWLand/Core/Refusal.hpp>
+#include <VWShared/Land/Refusal.hpp>
 
 #include <utility>
 #include <variant>

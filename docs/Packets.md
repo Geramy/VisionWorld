@@ -24,9 +24,9 @@ packet.
 | `Chat` | `0x20`-`0x2F` | Text messages | |
 | `Voice` | `0x30`-`0x3F` | Live audio, mute state | |
 | `Friends` | `0x40`-`0x4F` | Requests, presence, blocking | |
-| `Groups` | `0x50`-`0x5F` | Groups, roles, states, countries | |
+| `Groups` | `0x50`-`0x5F` | Groups, roles, states, countries | yes |
 | `Meetings` | `0x60`-`0x6F` | Rooms, seats, invites, leader controls | |
-| `Land` | `0x70`-`0x7F` | Cities, parcels, requests to terraform, land rights | |
+| `Land` | `0x70`-`0x7F` | Cities, parcels, requests to terraform, land rights | yes |
 | `Objects` | `0x80`-`0x9F` | Placing, editing, sizing, object rights | |
 | `Terrain` | `0xA0`-`0xA7` | The shape of the land and water | yes |
 | `Weather` | `0xA8`-`0xAF` | Clouds and wind | yes |

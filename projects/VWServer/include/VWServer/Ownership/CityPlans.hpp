@@ -1,0 +1,70 @@
+#pragma once
+
+#include <VWLand/Office/LandBooks.hpp>
+#include <VWShared/Core/TickClock.hpp>
+#include <VWShared/Land/CityPlace.hpp>
+#include <VWShared/Packets/Land/VWCityPacket.hpp>
+
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <map>
+#include <optional>
+#include <unordered_map>
+
+namespace vw::server {
+
+/// What everyone near a city may know about it. Each plan is made once, however many
+/// look at it, and again after a change but not more often than once a second.
+class CityPlans {
+public:
+    /// The last plan that someone got.
+    struct Told {
+        std::optional<land::CityPlace> place;
+        std::uint64_t edition = 0;
+    };
+
+    explicit CityPlans(const land::LandBooks& books);
+
+    /// Something happened. `books` already knows about it.
+    void note(const land::LandChanges& changes, const land::LandBooks& books);
+    /// Another server changed things, and nobody knows which.
+    void start_over(const land::LandBooks& books);
+
+    /// The plan to send next to someone at `centre`, or null when they know all. Takes it
+    /// as told.
+    [[nodiscard]] const packets::VWCityPacket* next_for(std::array<Told, 9>& told,
+                                                        const land::CityPlace& centre,
+                                                        const land::LandBooks& books,
+                                                        TimePoint now);
+
+    [[nodiscard]] static land::CityPlan plan_of(const land::CityPlace& place,
+                                                const land::LandBooks& books);
+
+private:
+    static constexpr std::chrono::seconds kTimeBetweenEditions{1};
+    /// Plans that nobody looked at for this long are thrown away.
+    static constexpr std::chrono::seconds kTimeToKeep{60};
+
+    struct Sheet {
+        packets::VWCityPacket packet;
+        std::uint64_t edition = 0;
+        TimePoint made_at;
+        TimePoint wanted_at;
+        bool is_old = false;
+    };
+
+    [[nodiscard]] const Sheet& sheet_of(const land::CityPlace& place, const land::LandBooks& books,
+                                        TimePoint now);
+    void renew(const land::CityPlace& place);
+    void renew_cities_of(const land::LandOwner& owner, const land::LandBooks& books);
+    void forget_unwanted(TimePoint now);
+
+    std::map<land::CityPlace, Sheet> sheets_;
+    /// Changes name cities by id, also those that are no more.
+    std::unordered_map<AreaId, land::CityPlace, land::KeyHash> places_;
+    std::uint64_t last_edition_ = 0;
+    TimePoint cleared_at_{};
+};
+
+}  // namespace vw::server

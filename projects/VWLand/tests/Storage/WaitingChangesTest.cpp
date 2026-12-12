@@ -130,7 +130,7 @@ TEST_F(WaitingChangesTest, WhatCannotBeStoredIsUndoneWithAllThatFollowed) {
 
 TEST_F(WaitingChangesTest, WhoeverIsOvertakenSeesWhatTheOtherDid) {
     LandChanges theirs;
-    theirs.people.people.put.push_back({.id = PersonId{77}, .suspended = {}});
+    theirs.people.people.put.push_back({.id = PersonId{77}, .name = {}, .suspended = {}});
     store_.mood = Saving::Unreachable;
     ASSERT_TRUE(claim(kAnn, {}));
     ASSERT_TRUE(claim(kBob, {1, 0}));

@@ -2,23 +2,10 @@
 
 #include <VWStorage/Land/LandFormat.hpp>
 
-#include <algorithm>
-#include <array>
 #include <chrono>
-#include <cstring>
 #include <unordered_map>
 
 namespace vw::storage {
-namespace {
-
-std::array<std::uint8_t, 32> key_in(const Rows& rows, int row, int column) {
-    std::array<std::uint8_t, 32> key{};
-    const auto bytes = rows.bytes(row, column);
-    std::memcpy(key.data(), bytes.data(), std::min(bytes.size(), key.size()));
-    return key;
-}
-
-}  // namespace
 
 void PeopleLoader::load(land::PeopleChanges& all) {
     load_people(all.people);
@@ -30,10 +17,10 @@ void PeopleLoader::load(land::PeopleChanges& all) {
 
 void PeopleLoader::load_people(land::Changes<land::Person>& all) {
     const auto rows =
-        connection_.run("SELECT person, is_suspended, suspended_until, version FROM people");
+        connection_.run("SELECT person, is_suspended, suspended_until, version, name FROM people");
     all.put.reserve(static_cast<std::size_t>(rows.size()));
     for (int i = 0; i < rows.size(); ++i) {
-        land::Person person{.id = rows.id<PersonId>(i, 0), .suspended = {}};
+        land::Person person{.id = rows.id<PersonId>(i, 0), .name = rows.text(i, 4), .suspended = {}};
         if (rows.boolean(i, 1)) {
             person.suspended = LandFormat::term_of(
                 rows.is_null(i, 2) ? std::nullopt : std::optional{rows.integer(i, 2)});
@@ -47,7 +34,7 @@ void PeopleLoader::load_identities(land::Changes<land::Identity>& all) {
     const auto rows = connection_.run("SELECT proof, person FROM identities");
     all.put.reserve(static_cast<std::size_t>(rows.size()));
     for (int i = 0; i < rows.size(); ++i) {
-        all.put.push_back({.proof = {key_in(rows, i, 0)}, .person = rows.id<PersonId>(i, 1)});
+        all.put.push_back({.proof = {rows.key(i, 0)}, .person = rows.id<PersonId>(i, 1)});
     }
 }
 
@@ -55,7 +42,7 @@ void PeopleLoader::load_devices(land::Changes<land::Device>& all) {
     const auto rows = connection_.run("SELECT device, person, last_seen FROM devices");
     all.put.reserve(static_cast<std::size_t>(rows.size()));
     for (int i = 0; i < rows.size(); ++i) {
-        all.put.push_back({.device = key_in(rows, i, 0),
+        all.put.push_back({.device = rows.key(i, 0),
                            .person = rows.id<PersonId>(i, 1),
                            .last_seen = land::Time{std::chrono::seconds{rows.integer(i, 2)}}});
     }

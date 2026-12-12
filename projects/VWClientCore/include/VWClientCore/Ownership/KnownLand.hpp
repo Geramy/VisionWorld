@@ -1,0 +1,116 @@
+#pragma once
+
+#include <VWShared/Core/Ids.hpp>
+#include <VWShared/Land/CityPlan.hpp>
+#include <VWShared/Land/OwnArea.hpp>
+#include <VWShared/Land/OwnGroup.hpp>
+#include <VWShared/Packets/Groups/VWGroupRequestPacket.hpp>
+#include <VWShared/Packets/Groups/VWOwnGroupsPacket.hpp>
+#include <VWShared/Packets/Land/VWCityPacket.hpp>
+#include <VWShared/Packets/Land/VWEntryRefusedPacket.hpp>
+#include <VWShared/Packets/Land/VWLandAnswerPacket.hpp>
+#include <VWShared/Packets/Land/VWLandFactsPacket.hpp>
+#include <VWShared/Packets/Land/VWLandQuestionPacket.hpp>
+#include <VWShared/Packets/Land/VWLandRequestPacket.hpp>
+#include <VWShared/Packets/Land/VWLandRightsPacket.hpp>
+#include <VWShared/Packets/Land/VWOwnLandPacket.hpp>
+#include <VWShared/Packets/Session/VWPlayerJoinedPacket.hpp>
+#include <VWShared/Packets/Session/VWPlayerLeftPacket.hpp>
+#include <VWShared/Packets/Session/VWWelcomePacket.hpp>
+
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <optional>
+#include <utility>
+#include <vector>
+
+namespace vw::client {
+
+/// What the server has told this player about who owns land.
+class KnownLand {
+public:
+    using Areas = std::shared_ptr<const std::vector<land::OwnArea>>;
+
+    void operator()(const packets::VWOwnLandPacket& packet);
+    void operator()(const packets::VWCityPacket& packet);
+    void operator()(const packets::VWOwnGroupsPacket& packet);
+    void operator()(const packets::VWLandRightsPacket& packet) { rights_ = packet; }
+    void operator()(const packets::VWEntryRefusedPacket& packet) { closed_land_ = packet.area(); }
+    void operator()(const packets::VWLandAnswerPacket& packet) { answers_.push_back(packet); }
+    void operator()(const packets::VWLandFactsPacket& packet) { facts_ = packet; }
+
+    void operator()(const packets::VWWelcomePacket& packet) {
+        people_[packet.player()] = packet.person();
+    }
+    void operator()(const packets::VWPlayerJoinedPacket& packet) {
+        people_[packet.player()] = packet.person();
+    }
+    void operator()(const packets::VWPlayerLeftPacket& packet) { people_.erase(packet.player()); }
+
+    /// Whom to name in a request. Empty for guests and for those out of sight.
+    [[nodiscard]] std::optional<PersonId> person_of(PlayerId player) const;
+
+    /// All land of the player and their groups, in the whole world. Never null. A change
+    /// brings a new list, so one that was taken stays as it is.
+    [[nodiscard]] const Areas& own_land() const { return own_land_; }
+    /// Grows with every change to own_land().
+    [[nodiscard]] std::uint64_t own_land_change_count() const { return own_land_changes_; }
+
+    /// Null for a place that the server has not told about, which it does for the city
+    /// the player is in and the eight around it.
+    [[nodiscard]] std::shared_ptr<const land::CityPlan> city_at(const land::CityPlace& place) const;
+    /// Grows with every change to what city_at() returns.
+    [[nodiscard]] std::uint64_t city_change_count() const { return city_changes_; }
+
+    [[nodiscard]] const std::vector<land::OwnGroup>& groups() const { return groups_; }
+
+    /// What the player may do where they stand. Empty until the server says it.
+    [[nodiscard]] const std::optional<packets::VWLandRightsPacket>& rights() const {
+        return rights_;
+    }
+
+    /// The land that did not let the player in, once for each time it is mentioned.
+    [[nodiscard]] std::optional<AreaId> take_closed_land() {
+        return std::exchange(closed_land_, std::nullopt);
+    }
+
+    /// A packet that asks for something, with a number that the answer will have.
+    [[nodiscard]] packets::VWLandRequestPacket request_for(land::LandRequest deed) {
+        return {++request_count_, std::move(deed)};
+    }
+    [[nodiscard]] packets::VWGroupRequestPacket request_for(land::GroupRequest deed) {
+        return {++request_count_, std::move(deed)};
+    }
+    /// The same for a question about the land at a place, which must be valid.
+    [[nodiscard]] packets::VWLandQuestionPacket request_for(const wire::WorldPosition& place) {
+        return {++request_count_, land::CityPlace::containing(place),
+                land::Tile::containing(place)};
+    }
+    /// What the server last said about a place that the player asked about, once. Who owns
+    /// it and where its borders are is in city_at().
+    [[nodiscard]] std::optional<packets::VWLandFactsPacket> take_facts() {
+        return std::exchange(facts_, std::nullopt);
+    }
+    /// The answers that came since the last call.
+    [[nodiscard]] std::vector<packets::VWLandAnswerPacket> take_answers() {
+        return std::exchange(answers_, {});
+    }
+
+private:
+    std::map<PlayerId, PersonId> people_;
+    Areas own_land_ = std::make_shared<const std::vector<land::OwnArea>>();
+    /// The parts so far of a list that is still arriving.
+    std::vector<land::OwnArea> arriving_;
+    std::uint64_t own_land_changes_ = 0;
+    std::map<land::CityPlace, std::shared_ptr<const land::CityPlan>> cities_;
+    std::uint64_t city_changes_ = 0;
+    std::vector<land::OwnGroup> groups_;
+    std::optional<packets::VWLandRightsPacket> rights_;
+    std::optional<AreaId> closed_land_;
+    std::vector<packets::VWLandAnswerPacket> answers_;
+    std::optional<packets::VWLandFactsPacket> facts_;
+    std::uint32_t request_count_ = 0;
+};
+
+}  // namespace vw::client

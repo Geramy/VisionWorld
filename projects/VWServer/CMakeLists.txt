@@ -10,6 +10,9 @@ add_library(VWServer
     src/Land/LandStore.cpp
     src/Land/LandStreamer.cpp
     src/Land/LandView.cpp
+    src/Ownership/BorderGuard.cpp
+    src/Ownership/CityPlans.cpp
+    src/Ownership/OwnLand.cpp
     src/Presence/ArrivalLimit.cpp
     src/Presence/Doorkeeper.cpp
     src/Presence/PresenceNews.cpp
@@ -24,7 +27,12 @@ add_library(VWServer
 )
 add_library(VW::Server ALIAS VWServer)
 target_include_directories(VWServer PUBLIC include)
-target_link_libraries(VWServer PUBLIC VW::Shared PRIVATE VW::CompilerOptions)
+target_link_libraries(VWServer PUBLIC VW::Shared VW::Land PRIVATE VW::CompilerOptions)
+
+if(PostgreSQL_FOUND)
+    target_link_libraries(VWServer PUBLIC VW::Storage)
+    target_compile_definitions(VWServer PUBLIC VW_HAS_DATABASE)
+endif()
 
 add_executable(vw_server src/main.cpp)
 target_link_libraries(vw_server PRIVATE VW::Server VW::CompilerOptions)
@@ -38,6 +46,10 @@ if(VW_BUILD_TESTS)
         tests/Land/LandOverviewsTest.cpp
         tests/Land/LandStoreTest.cpp
         tests/Land/LandStreamerTest.cpp
+        tests/Ownership/BordersTest.cpp
+        tests/Ownership/LandInspectorTest.cpp
+        tests/Ownership/LandNewsTest.cpp
+        tests/Ownership/OwnershipDeskTest.cpp
         tests/Presence/ArrivalLimitTest.cpp
         tests/Presence/ChurnTest.cpp
         tests/Presence/DoorkeeperTest.cpp

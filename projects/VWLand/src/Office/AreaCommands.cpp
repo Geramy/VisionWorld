@@ -30,7 +30,12 @@ AreaCommands::Result AreaCommands::done(AccessRules::Result outcome, AreaId area
 }
 
 AreaCommands::Result AreaCommands::claim(const CityPlace& place, const std::string& name) const {
-    auto outcome = rules_.claim(base_.by, place, name);
+    auto outcome = rules_.claim({.by = base_.by,
+                                 .place = place,
+                                 .name = name,
+                                 .device = base_.device,
+                                 .now = base_.now},
+                                base_.free_cities);
     const auto city = outcome ? outcome->cities.put.front().id : AreaId{};
     auto result = done(std::move(outcome), Deed::Claimed, city);
     if (result) {

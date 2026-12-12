@@ -16,13 +16,15 @@ std::optional<VWWelcomePacket> VWWelcomePacket::do_parse(ByteView payload) {
     if (table.tick_rate_hz() == 0 || !is_valid(*table.spawn())) {
         return std::nullopt;
     }
-    return VWWelcomePacket{PlayerId{table.player_id()}, table.tick_rate_hz(), *table.spawn()};
+    return VWWelcomePacket{PlayerId{table.player_id()}, table.tick_rate_hz(), *table.spawn(),
+                           PersonId{table.person_id()}};
 }
 
 void VWWelcomePacket::do_write(ByteBuffer& out) const {
     flatbuffers::FlatBufferBuilder builder;
     const auto root = wire::CreateWelcome(builder, static_cast<std::uint64_t>(player_),
-                                          tick_rate_hz_, &spawn_);
+                                          tick_rate_hz_, &spawn_,
+                                          static_cast<std::uint64_t>(person_));
     TablePayload<wire::Welcome>::append(builder, root, out);
 }
 

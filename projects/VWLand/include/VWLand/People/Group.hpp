@@ -24,6 +24,10 @@ struct Group {
     using Key = GroupId;
 
     static constexpr std::size_t kMaxRoles = 10;
+    /// Who have not answered yet.
+    static constexpr std::size_t kMaxInvited = 500;
+    /// Of one person.
+    static constexpr std::size_t kMaxPerHead = 50;
 
     [[nodiscard]] GroupId key() const { return id; }
     /// Null when the person is not a member.

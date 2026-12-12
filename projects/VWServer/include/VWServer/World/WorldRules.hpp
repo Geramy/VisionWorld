@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWSchemas/common/Space_generated.h>
+#include <VWServer/Ownership/OwnershipRules.hpp>
 #include <VWShared/Packets/Core/FrameLimits.hpp>
 #include <VWShared/Weather/CloudWeather.hpp>
 
@@ -66,6 +67,8 @@ struct WorldRules {
     /// How many chunks of land the server makes in one tick, so that making them
     /// cannot hold up the world.
     std::size_t new_land_per_tick = 2;
+
+    OwnershipRules ownership{};
 };
 
 }  // namespace vw::server

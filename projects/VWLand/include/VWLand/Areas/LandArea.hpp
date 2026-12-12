@@ -1,9 +1,9 @@
 #pragma once
 
-#include <VWLand/Areas/LandOwner.hpp>
 #include <VWLand/Areas/Offer.hpp>
-#include <VWLand/Geometry/CityPlace.hpp>
-#include <VWLand/Geometry/TileSet.hpp>
+#include <VWShared/Land/CityPlace.hpp>
+#include <VWShared/Land/LandOwner.hpp>
+#include <VWShared/Land/TileSet.hpp>
 
 #include <optional>
 

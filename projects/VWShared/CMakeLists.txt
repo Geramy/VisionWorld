@@ -7,6 +7,7 @@ add_library(VWShared
     src/Core/TickClock.cpp
     src/Core/WorldPosition.cpp
     src/Hud/HudPoints.cpp
+    src/Land/TileSet.cpp
     src/Net/Datagram.cpp
     src/Net/Entrance.cpp
     src/Net/FrameReader.cpp
@@ -22,6 +23,17 @@ add_library(VWShared
     src/Net/UdpSocket.cpp
     src/Net/UdpTicket.cpp
     src/Net/WaitingRoom.cpp
+    src/Packets/Groups/VWGroupRequestPacket.cpp
+    src/Packets/Groups/VWOwnGroupsPacket.cpp
+    src/Packets/Land/LandWire.cpp
+    src/Packets/Land/VWCityPacket.cpp
+    src/Packets/Land/VWEntryRefusedPacket.cpp
+    src/Packets/Land/VWLandAnswerPacket.cpp
+    src/Packets/Land/VWLandFactsPacket.cpp
+    src/Packets/Land/VWLandQuestionPacket.cpp
+    src/Packets/Land/VWLandRequestPacket.cpp
+    src/Packets/Land/VWLandRightsPacket.cpp
+    src/Packets/Land/VWOwnLandPacket.cpp
     src/Packets/Movement/VWAvatarsPacket.cpp
     src/Packets/Session/VWHelloPacket.cpp
     src/Packets/Movement/VWMovePacket.cpp
@@ -30,6 +42,7 @@ add_library(VWShared
     src/Packets/Session/VWPersonProofPacket.cpp
     src/Packets/Session/VWPlayerJoinedPacket.cpp
     src/Packets/Session/VWPlayerLeftPacket.cpp
+    src/Packets/Session/VWVersionRefusedPacket.cpp
     src/Packets/Session/VWWelcomePacket.cpp
     src/Packets/Terrain/VWLandOverviewPacket.cpp
     src/Packets/Terrain/VWLandOverviewRequestPacket.cpp
@@ -60,6 +73,7 @@ if(VW_BUILD_TESTS)
         tests/Core/WorldPositionTest.cpp
         tests/Movement/JumpArcTest.cpp
         tests/Hud/HudPointsTest.cpp
+        tests/Land/TileSetTest.cpp
         tests/Net/FrameReaderTest.cpp
         tests/Net/LoopbackTransportTest.cpp
         tests/Net/SocketAddressTest.cpp
@@ -68,11 +82,19 @@ if(VW_BUILD_TESTS)
         tests/Net/SocketTransportTest.cpp
         tests/Net/WaitingRoomTest.cpp
         tests/Packets/Core/PacketDispatcherTest.cpp
+        tests/Packets/Groups/VWGroupRequestPacketTest.cpp
+        tests/Packets/Groups/VWOwnGroupsPacketTest.cpp
+        tests/Packets/Land/VWCityPacketTest.cpp
+        tests/Packets/Land/VWLandAnswerPacketTest.cpp
+        tests/Packets/Land/VWLandFactsPacketTest.cpp
+        tests/Packets/Land/VWLandRequestPacketTest.cpp
+        tests/Packets/Land/VWOwnLandPacketTest.cpp
         tests/Packets/Session/VWHelloPacketTest.cpp
         tests/Packets/Movement/VWAvatarsPacketTest.cpp
         tests/Packets/Movement/VWMovePacketTest.cpp
         tests/Packets/Movement/VWTravelPacketsTest.cpp
         tests/Packets/Session/VWPersonProofPacketTest.cpp
+        tests/Packets/Session/VWVersionRefusedPacketTest.cpp
         tests/Packets/Session/VWPlayerPresencePacketsTest.cpp
         tests/Packets/Session/VWWelcomePacketTest.cpp
         tests/Packets/Terrain/VWLandOverviewPacketTest.cpp

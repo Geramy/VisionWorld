@@ -44,11 +44,10 @@ OperatorCommands::Result OperatorCommands::done(Outcome<PeopleChanges> outcome, 
     return base_.logged(std::move(changes), deed, person);
 }
 
-OperatorCommands::Result OperatorCommands::admit(const PersonKey& key,
-                                                 const DeviceKey& device) const {
-    const auto known = base_.books.people.person_with(key);
+OperatorCommands::Result OperatorCommands::admit(const Arrival& arrival) const {
+    const auto known = base_.books.people.person_with(arrival.key);
     const auto person = known ? *known : base_.ids.take<PersonId>();
-    return done(AdmissionRules{base_.books.people, base_.now}.admit(key, device, person),
+    return done(AdmissionRules{base_.books.people, base_.now}.admit(arrival, person),
                 known ? Deed::Admitted : Deed::AccountAdded, person);
 }
 

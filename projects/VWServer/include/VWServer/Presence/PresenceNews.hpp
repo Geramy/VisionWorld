@@ -55,7 +55,8 @@ private:
                 transport.send(viewer.peer(), packets::VWPlayerLeftPacket{change.player});
             } else {
                 transport.send(viewer.peer(), packets::VWPlayerJoinedPacket{
-                                                  change.player, change.arrived->display_name()});
+                                                  change.player, change.arrived->display_name(),
+                                                  change.arrived->person()});
             }
         }
     }

@@ -27,6 +27,16 @@ class Check:
         self.notes = notes
         self.promises = notes / "promises"
         self.promises.touch()
+        self.worlds = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        """A world that goes on after a failed check would never end."""
+        for world in self.worlds:
+            world.kill()
+            world.wait()
 
     def environment(self, database):
         """The address is in a file that only we can read."""
@@ -51,8 +61,10 @@ class Check:
     def storm(self):
         """A world that makes cities as fast as it can, and writes down each stored one."""
         with open(self.promises, "a", encoding="utf-8") as promises:
-            return subprocess.Popen([self.programs / "vw_storage_trial", "storm", "1000000"],
-                                    stdout=promises, env=self.environment("storm"))
+            world = subprocess.Popen([self.programs / "vw_storage_trial", "storm", "1000000"],
+                                     stdout=promises, env=self.environment("storm"))
+        self.worlds.append(world)
+        return world
 
     def wait_for_cities(self, count):
         start = len(self.promises.read_text().splitlines())
@@ -87,8 +99,7 @@ class Check:
         self.verify()
 
 
-def check(server, options, notes):
-    this = Check(server, options.programs, notes)
+def check(this, options):
     print("-- update the tables, twice", flush=True)
     this.make_tables("storm")
     this.run("vw_database", "update", MIGRATIONS)
@@ -104,8 +115,8 @@ def check(server, options, notes):
         world.wait()
         this.verify()
 
-    this.outage("is killed and gone", server.kill, server.start, options.gone)
-    this.outage("is frozen", server.freeze, server.thaw, options.gone)
+    this.outage("is killed and gone", this.server.kill, this.server.start, options.gone)
+    this.outage("is frozen", this.server.freeze, this.server.thaw, options.gone)
 
     print("-- loading", flush=True)
     this.make_tables("loading")
@@ -128,7 +139,8 @@ def main():
         return SKIPPED
     print(f"Using {server.name}", flush=True)
     with tempfile.TemporaryDirectory() as notes, server:
-        check(server, options, Path(notes))
+        with Check(server, options.programs, Path(notes)) as this:
+            check(this, options)
     print("All is well")
     return 0
 

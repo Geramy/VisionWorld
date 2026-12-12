@@ -33,6 +33,9 @@ public:
     }
 
     void operator()(const packets::VWWelcomePacket& packet) { player = packet.player(); }
+    void operator()(const packets::VWVersionRefusedPacket& packet) {
+        needed_version = packet.server_version();
+    }
     void operator()(const packets::VWPlayerJoinedPacket& packet) { names[packet.player()] = packet.display_name(); }
     void operator()(const packets::VWPlayerLeftPacket& packet) { names.erase(packet.player()); }
     void operator()(const packets::VWAvatarsPacket& packet) {
@@ -47,6 +50,13 @@ public:
 
     void operator()(const packets::VWCloudWeatherPacket&) { ++skies; }
     void operator()(const packets::VWLandOverviewPacket&) {}
+    void operator()(const packets::VWLandAnswerPacket&) {}
+    void operator()(const packets::VWOwnLandPacket&) {}
+    void operator()(const packets::VWCityPacket&) {}
+    void operator()(const packets::VWLandRightsPacket&) {}
+    void operator()(const packets::VWEntryRefusedPacket&) {}
+    void operator()(const packets::VWLandFactsPacket&) {}
+    void operator()(const packets::VWOwnGroupsPacket&) {}
     void operator()(const packets::VWTravelAnswerPacket& packet) { travel = packet.result(); }
 
     PlayerId player{};
@@ -55,6 +65,7 @@ public:
     TerrainMap land;
     int skies = 0;
     std::optional<packets::TravelResult> travel;
+    std::optional<std::uint32_t> needed_version;
 
 private:
     net::LoopbackTransport transport_;
@@ -175,8 +186,16 @@ TEST_F(WorldServerTest, RemovesAPlayerWhoGoesSilent) {
     EXPECT_FALSE(grace_.avatars.contains(ada_.player));
 }
 
-TEST_F(WorldServerTest, IgnoresOtherVersionsAndPeersWhoHaveNotJoined) {
-    ada_.send(packets::VWHelloPacket{kProtocolVersion + 1, "Old"});
+TEST_F(WorldServerTest, TellsOtherVersionsWhyTheyCannotJoin) {
+    ada_.send(packets::VWHelloPacket{kProtocolVersion - 1, "Old"});
+    grace_.send(packets::VWHelloPacket{kProtocolVersion + 1, "New"});
+    step();
+    EXPECT_EQ(world_.player_count(), 0U);
+    EXPECT_EQ(ada_.needed_version, kProtocolVersion);
+    EXPECT_EQ(grace_.needed_version, kProtocolVersion);
+}
+
+TEST_F(WorldServerTest, IgnoresPeersWhoHaveNotJoined) {
     grace_.send(move(1, 0));
     step();
     EXPECT_EQ(world_.player_count(), 0U);

@@ -1,9 +1,9 @@
 #pragma once
 
-#include <VWLand/Access/Action.hpp>
-#include <VWLand/Core/Term.hpp>
 #include <VWShared/Core/Ids.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Land/Action.hpp>
+#include <VWShared/Land/Term.hpp>
 
 namespace vw::land {
 

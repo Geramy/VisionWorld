@@ -1,7 +1,7 @@
 #pragma once
 
-#include <VWLand/Access/Grant.hpp>
-#include <VWLand/Access/Subject.hpp>
+#include <VWShared/Land/Grant.hpp>
+#include <VWShared/Land/Subject.hpp>
 
 #include <cstddef>
 #include <map>

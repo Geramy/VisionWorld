@@ -1,9 +1,12 @@
 #pragma once
 
 #include <VWLand/Areas/CityLimits.hpp>
-#include <VWLand/Geometry/CityPlace.hpp>
+#include <VWShared/Core/DeviceKey.hpp>
 #include <VWShared/Core/Ids.hpp>
+#include <VWShared/Land/CityPlace.hpp>
+#include <VWShared/Land/Term.hpp>
 
+#include <optional>
 #include <string>
 
 namespace vw::land {
@@ -22,6 +25,9 @@ struct City {
     /// Who claimed it, also after giving it away.
     PersonId founder{};
     CityLimits limits;
+    /// The headset it was claimed on, if that was known.
+    std::optional<DeviceKey> founded_on{};
+    Time founded_at{};
 };
 
 }  // namespace vw::land

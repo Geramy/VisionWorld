@@ -21,8 +21,15 @@ if(VW_BUILD_TESTS)
         tests/Crowd/BotReportTest.cpp
         tests/Crowd/BotTest.cpp
         tests/Land/LandCheckTest.cpp
+        tests/Ownership/LandStoryTest.cpp
     )
     target_link_libraries(VWBotTests
         PRIVATE VW::Bot VW::Server VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWBotTests)
+
+    # Believes everyone, so it must never be installed.
+    add_executable(vw_trusting_server tests/Ownership/TrustingServerMain.cpp)
+    target_link_libraries(vw_trusting_server PRIVATE VW::Server VW::CompilerOptions)
+    add_executable(vw_land_story tests/Ownership/LandStoryMain.cpp)
+    target_link_libraries(vw_land_story PRIVATE VW::Bot VW::CompilerOptions)
 endif()

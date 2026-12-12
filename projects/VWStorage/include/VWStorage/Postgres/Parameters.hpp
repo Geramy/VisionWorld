@@ -2,9 +2,11 @@
 
 #include <VWShared/Core/Bytes.hpp>
 
+#include <array>
 #include <concepts>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -27,6 +29,7 @@ public:
     void add(float value);
     void add(const std::string& value) { add_text(value); }
     void add(ByteView value);
+    void add(const std::array<std::uint8_t, 32>& key) { add(std::as_bytes(std::span{key})); }
 
     /// Ids go through as the signed number with the same bits.
     template <typename Number>

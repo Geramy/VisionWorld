@@ -1,0 +1,33 @@
+include "common/Land.fbs";
+
+namespace vw.wire;
+
+struct CityArea {
+  area:uint64;
+  /// The number of its owner in the list of owners, or 0xFFFF for none.
+  owner:uint16;
+  is_road:bool;
+}
+
+struct CityOwner {
+  id:uint64;
+  is_group:bool;
+  /// How much of `names` is the name of this owner. They follow each other. 0 when
+  /// there was no room for it or the owner has none.
+  name_bytes:uint8;
+}
+
+table City {
+  place:CityPlace (required);
+  /// 0 when nobody has claimed the land. Then the rest is missing.
+  city:uint64;
+  name:string;
+  areas:[CityArea];
+  owners:[CityOwner];
+  names:[ubyte];
+  /// The number of the area that each tile belongs to, row after row along z, from the
+  /// lowest x and z. Missing when there is one area only.
+  tiles:[uint16];
+}
+
+root_type City;

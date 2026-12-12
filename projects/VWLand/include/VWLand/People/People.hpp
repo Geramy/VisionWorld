@@ -1,10 +1,11 @@
 #pragma once
 
-#include <VWLand/Areas/LandOwner.hpp>
 #include <VWLand/Core/Shelf.hpp>
 #include <VWLand/People/PeopleChanges.hpp>
+#include <VWShared/Land/LandOwner.hpp>
 
 #include <optional>
+#include <set>
 #include <unordered_map>
 #include <vector>
 
@@ -22,6 +23,8 @@ public:
     /// Empty for someone who was never here.
     [[nodiscard]] std::optional<PersonId> person_with(const PersonKey& key) const;
     [[nodiscard]] std::vector<DeviceKey> devices_of(PersonId person) const;
+    /// Those they are in and those they are invited to.
+    [[nodiscard]] const std::set<GroupId>& groups_of(PersonId person) const;
     [[nodiscard]] bool are_friends(PersonId one, PersonId other) const;
     [[nodiscard]] bool exists(const LandOwner& owner) const;
 
@@ -32,6 +35,7 @@ public:
 
 private:
     void forget(const DeviceKey& device);
+    void forget_people_of(GroupId group);
 
     Shelf<Person> people_;
     Shelf<Identity> identities_;
@@ -39,6 +43,7 @@ private:
     std::unordered_map<PersonId, std::vector<DeviceKey>, KeyHash> devices_of_;
     Shelf<Friendship> friendships_;
     Shelf<Group> groups_;
+    std::unordered_map<PersonId, std::set<GroupId>, KeyHash> groups_of_;
 };
 
 }  // namespace vw::land

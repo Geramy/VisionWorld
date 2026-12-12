@@ -45,8 +45,11 @@ public:
 
     [[nodiscard]] const std::set<AreaId>& owned_by(const LandOwner& owner) const;
 
-    /// How many cities this person claimed.
+    /// How many cities this person claimed, or someone on this headset.
     [[nodiscard]] std::size_t founded_by(PersonId person) const;
+    [[nodiscard]] std::size_t founded_on(const DeviceKey& device) const;
+    /// How many were claimed after `time`.
+    [[nodiscard]] std::size_t founded_since(Time time) const;
 
     void apply(const AreaChanges& changes);
 
@@ -54,12 +57,15 @@ private:
     void put(const LandArea& area);
     void remove(AreaId area);
     void forget_owner(AreaId area);
+    void forget_founding(AreaId city);
 
     Shelf<City> cities_;
     Shelf<LandArea> areas_;
     /// Points into `areas_`.
     std::unordered_map<CityPlace, CityGround, KeyHash> grounds_;
     std::unordered_map<PersonId, std::size_t, KeyHash> founded_;
+    std::unordered_map<DeviceKey, std::size_t, KeyHash> founded_on_;
+    std::multiset<Time> founded_at_;
     std::map<LandOwner, std::set<AreaId>> owned_;
 };
 

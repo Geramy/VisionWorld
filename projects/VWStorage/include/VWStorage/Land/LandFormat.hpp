@@ -1,10 +1,10 @@
 #pragma once
 
-#include <VWLand/Access/Subject.hpp>
-#include <VWLand/Areas/LandOwner.hpp>
-#include <VWLand/Core/Term.hpp>
-#include <VWLand/Geometry/TileSet.hpp>
 #include <VWShared/Core/Bytes.hpp>
+#include <VWShared/Land/LandOwner.hpp>
+#include <VWShared/Land/Subject.hpp>
+#include <VWShared/Land/Term.hpp>
+#include <VWShared/Land/TileSet.hpp>
 
 #include <chrono>
 #include <cstddef>

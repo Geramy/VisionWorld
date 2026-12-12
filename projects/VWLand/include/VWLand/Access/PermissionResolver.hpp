@@ -11,7 +11,8 @@
 
 namespace vw::land {
 
-/// Decides who may do what where. The first rule that says something decides, in
+/// Decides who may do what where. Someone without an account is a guest, who may enter
+/// where everyone may and nothing else. The first rule that says something decides, in
 /// the order of `Reason`; what no rule allows is refused.
 class PermissionResolver {
 public:
@@ -34,6 +35,7 @@ private:
     [[nodiscard]] Answer explain_at(const LandArea* area, const Request& request) const;
     /// Empty when the request may be looked at.
     [[nodiscard]] std::optional<Reason> stopped_before(const Request& request) const;
+    [[nodiscard]] std::optional<Reason> stopped(PersonId person, Action action, Time now) const;
     [[nodiscard]] bool is_within_limits(const LandArea& area, const Request& request) const;
     [[nodiscard]] std::optional<Reason> given(const LandArea& area, PersonId person,
                                               Action action, Time now) const;

@@ -24,6 +24,10 @@ std::string ConnectionReport::in_words() const {
             return "Many people are arriving. You will be let in soon.";
         case ConnectionState::Lost:
             return "The connection was lost. Connecting again.";
+        case ConnectionState::AppTooOld:
+            return "Vision World has changed. Please update the app to come in.";
+        case ConnectionState::ServerTooOld:
+            return "Vision World is being updated. You will be let in soon.";
     }
     return {};
 }

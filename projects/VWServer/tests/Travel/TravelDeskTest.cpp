@@ -21,7 +21,7 @@ protected:
     }
 
     packets::VWTravelAnswerPacket ask(const VWTravelRequestPacket& request) {
-        return desk_.answer(ada_, request, sessions_, land_, now_);
+        return desk_.answer(ada_, request, sessions_, land_, may_enter_, now_);
     }
     packets::VWTravelAnswerPacket ask_for(const wire::WorldPosition& place) {
         return ask(VWTravelRequestPacket::to_place(1, 0, place));
@@ -57,6 +57,7 @@ protected:
     }
 
     WorldRules rules_;
+    StandingPlace::MayEnter may_enter_ = [](const auto&) { return true; };
     LandGenerator generator_{rules_.land_seed, rules_.spawn};
     LandStore land_{generator_};
     TravelDesk desk_{rules_};
@@ -92,6 +93,17 @@ TEST_F(TravelDeskTest, RefusesTheSeaAndStaysWhereThePlayerWas) {
     EXPECT_EQ(answer.result(), TravelResult::NowhereToStand);
     EXPECT_EQ(flat_distance(ada_.avatar().position(), rules_.spawn), 0.0F);
     EXPECT_FALSE(land_.has_ready(TerrainChunkId::containing(sea))) << "making land takes long";
+}
+
+TEST_F(TravelDeskTest, StopsAtTheBorderOfClosedLand) {
+    const auto border = from_spawn(40, 0);
+    may_enter_ = [&](const auto& place) { return offset_between(border, place).x() < 0.0F; };
+    EXPECT_EQ(ask_for(from_spawn(400, 0)).result(), TravelResult::NotAllowed);
+    EXPECT_EQ(flat_distance(ada_.avatar().position(), rules_.spawn), 0.0F);
+
+    now_ += 10s;
+    ASSERT_EQ(ask_for(border).result(), TravelResult::Granted) << "right beside it is fine";
+    EXPECT_TRUE(may_enter_(ada_.avatar().position()));
 }
 
 TEST_F(TravelDeskTest, HasAWaitBetweenTravelsAndAShortOneAfterANo) {

@@ -50,7 +50,8 @@ std::optional<wire::WorldPosition> StandingPlace::at(const wire::WorldPosition& 
         place.sector_x(), place.sector_z(),
         wire::Vec3{local.x(), land_.height_at(place), local.z()}};
     if (ground.local().y() < kSeaLevelMetres ||
-        is_steep(ground, kStepMetres * who.avatar().scale()) || is_taken(ground, who)) {
+        is_steep(ground, kStepMetres * who.avatar().scale()) || is_taken(ground, who) ||
+        !may_enter_(ground)) {
         return std::nullopt;
     }
     return ground;

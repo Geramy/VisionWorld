@@ -49,14 +49,18 @@ Answer PermissionResolver::explain(const Request& request, float half_x, float h
 }
 
 std::optional<Reason> PermissionResolver::stopped_before(const Request& request) const {
-    const auto* person = people_.people().find(request.person);
-    if (person == nullptr) {
-        return Reason::NoSuchPerson;
-    }
     if (!is_valid(request.where) || !std::isfinite(request.above_ground_metres)) {
         return Reason::NoSuchPlace;
     }
-    return person->is_suspended(request.now) ? std::optional{Reason::Suspended} : std::nullopt;
+    return stopped(request.person, request.action, request.now);
+}
+
+std::optional<Reason> PermissionResolver::stopped(PersonId id, Action action, Time now) const {
+    const auto* person = people_.people().find(id);
+    if (person == nullptr) {
+        return action == Action::Enter ? std::nullopt : std::optional{Reason::NoSuchPerson};
+    }
+    return person->is_suspended(now) ? std::optional{Reason::Suspended} : std::nullopt;
 }
 
 Answer PermissionResolver::explain_at(const LandArea* area, const Request& request) const {
@@ -98,12 +102,8 @@ Answer PermissionResolver::explain_on(const LandArea& area, PersonId person, Act
     const auto allow = [&](Reason reason) { return Answer{true, reason, area.id}; };
     const auto refuse = [&](Reason reason) { return Answer{false, reason, area.id}; };
 
-    const auto* account = people_.people().find(person);
-    if (account == nullptr) {
-        return refuse(Reason::NoSuchPerson);
-    }
-    if (account->is_suspended(now)) {
-        return refuse(Reason::Suspended);
+    if (const auto reason = stopped(person, action, now)) {
+        return refuse(*reason);
     }
     if (area.is_road && action == Action::Enter) {
         return allow(Reason::PublicRoad);

@@ -27,4 +27,12 @@ std::optional<Footing> HeightRules::after(const Footing& before, TimePoint moved
                              : std::nullopt;
 }
 
+bool HeightRules::allow(PlayerSession& session, const wire::Move& move, float land,
+                        TimePoint now) {
+    const auto footing = after(session.footing(), session.last_moved_at(),
+                               move.position().local().y(), land, session.avatar().scale(), now);
+    session.set_footing(footing.value_or(session.footing()));
+    return footing.has_value();
+}
+
 }  // namespace vw::server

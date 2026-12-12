@@ -33,6 +33,28 @@ TEST_F(GroupRulesTest, MembersAreInvitedAndAgree) {
     EXPECT_TRUE(group(club_).has_in_role(kDan, RoleId::Member));
 }
 
+TEST_F(GroupRulesTest, EveryoneIsFoundWithTheirGroups) {
+    using Groups = std::set<GroupId>;
+    EXPECT_EQ(people_.groups_of(kAnn), Groups{club_});
+    EXPECT_TRUE(people_.groups_of(kDan).empty());
+    ASSERT_EQ(run(group_rules_.invite(kAnn, club_, kDan)), std::nullopt);
+    EXPECT_EQ(people_.groups_of(kDan), Groups{club_}) << "an invitation counts too";
+    const auto second = found_group(kDan);
+    EXPECT_EQ(people_.groups_of(kDan), (Groups{club_, second}));
+    ASSERT_EQ(run(group_rules_.remove(kAnn, club_, kDan)), std::nullopt);
+    EXPECT_EQ(people_.groups_of(kDan), Groups{second});
+    ASSERT_EQ(run(group_rules_.dissolve(kDan, second)), std::nullopt);
+    EXPECT_TRUE(people_.groups_of(kDan).empty());
+}
+
+TEST_F(GroupRulesTest, NobodyFoundsGroupsWithoutEnd) {
+    for (std::size_t i = 0; i < Group::kMaxPerHead; ++i) {
+        ASSERT_EQ(run(group_rules_.found(kDan, "Group")), std::nullopt);
+    }
+    EXPECT_EQ(run(group_rules_.found(kDan, "Group")), Refusal::TooMany);
+    EXPECT_EQ(run(group_rules_.found(kBob, "Group")), std::nullopt);
+}
+
 TEST_F(GroupRulesTest, AnInvitationCanBeTakenBack) {
     ASSERT_EQ(run(group_rules_.invite(kAnn, club_, kDan)), std::nullopt);
     ASSERT_EQ(run(group_rules_.remove(kBob, club_, kDan)), std::nullopt);

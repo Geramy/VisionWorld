@@ -1,0 +1,67 @@
+include "common/Land.fbs";
+
+namespace vw.wire;
+
+table ClaimCity {
+  place:CityPlace (required);
+  name:string (required);
+}
+
+table SplitArea {
+  area:uint64;
+  piece:Tiles (required);
+}
+
+table MergeAreas {
+  area:uint64;
+  other:uint64;
+}
+
+table GiveArea {
+  area:uint64;
+  to:LandOwner (required);
+}
+
+table SetRoad {
+  area:uint64;
+  is_road:bool;
+}
+
+table GiveRight {
+  area:uint64;
+  to:Subject (required);
+  /// One bit for each vw::land::Action. None takes all rights away.
+  actions:uint8;
+  /// Seconds since 1970, or 0 for good.
+  until:int64;
+}
+
+table BanPerson {
+  area:uint64;
+  person:uint64;
+  until:int64;
+}
+
+table UnbanPerson {
+  area:uint64;
+  person:uint64;
+}
+
+union LandDeed {
+  ClaimCity,
+  SplitArea,
+  MergeAreas,
+  GiveArea,
+  SetRoad,
+  GiveRight,
+  BanPerson,
+  UnbanPerson,
+}
+
+table LandRequest {
+  /// Comes back in the answer.
+  request:uint32;
+  deed:LandDeed (required);
+}
+
+root_type LandRequest;

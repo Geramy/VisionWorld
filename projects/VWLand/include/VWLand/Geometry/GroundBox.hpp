@@ -1,6 +1,6 @@
 #pragma once
 
-#include <VWLand/Geometry/Tile.hpp>
+#include <VWShared/Land/Tile.hpp>
 
 #include <cstdint>
 #include <optional>

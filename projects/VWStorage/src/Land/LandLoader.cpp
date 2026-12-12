@@ -28,8 +28,8 @@ void LandLoader::load(land::LandChanges& all) {
 
 void LandLoader::load_cities(land::AreaChanges& all) {
     const auto rows = connection_.run(
-        "SELECT city, x, z, name, founder, lowest_ground, highest_ground, highest_build, version "
-        "FROM cities");
+        "SELECT city, x, z, name, founder, lowest_ground, highest_ground, highest_build, version, "
+        "founded_on, founded_at FROM cities");
     all.cities.put.reserve(static_cast<std::size_t>(rows.size()));
     for (int i = 0; i < rows.size(); ++i) {
         all.cities.put.push_back(
@@ -40,7 +40,9 @@ void LandLoader::load_cities(land::AreaChanges& all) {
              .founder = rows.id<PersonId>(i, 4),
              .limits = {.lowest_ground_metres = rows.real(i, 5),
                         .highest_ground_metres = rows.real(i, 6),
-                        .highest_build_metres = rows.real(i, 7)}});
+                        .highest_build_metres = rows.real(i, 7)},
+             .founded_on = rows.is_null(i, 9) ? std::nullopt : std::optional{rows.key(i, 9)},
+             .founded_at = land::Time{land::Time::duration{rows.integer(i, 10)}}});
         versions_.cities.know(rows.id<AreaId>(i, 0), rows.integer(i, 8));
     }
 }

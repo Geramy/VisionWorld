@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWLand/Office/Commands.hpp>
+#include <VWLand/People/Arrival.hpp>
 
 #include <optional>
 
@@ -13,9 +14,9 @@ public:
 
     explicit OperatorCommands(const Commands& base) : base_(base) {}
 
-    /// Someone arrives and has proven both keys. `People::person_with` then knows them,
+    /// Someone arrives. `People::person_with` then knows them,
     /// for a new person once it is stored. Ask `AdmissionRules::is_worth_noting` first.
-    [[nodiscard]] Result admit(const PersonKey& key, const DeviceKey& device) const;
+    [[nodiscard]] Result admit(const Arrival& arrival) const;
     /// For someone whose key was stolen or lost.
     [[nodiscard]] Result replace_key(PersonId person, const PersonKey& key) const;
 

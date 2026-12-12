@@ -47,6 +47,10 @@ void WorldConnection::run(const std::stop_token& stop, AppDoor& door) {
         std::chrono::milliseconds before_next = kPauseAfterVisit;
         try {
             visit(stop, door.open());
+            if (logged_state_ == ConnectionState::AppTooOld) {
+                show_nobody();
+                return;
+            }
             backoff.reset();
         } catch (const WorldBusy& error) {
             StartupLog::write(error.what());
@@ -96,6 +100,11 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
         }
         if (const auto place = visit.take_correction()) {
             corrections_.publish(*place);
+        }
+        if (visit.is_app_too_old() || visit.is_server_too_old()) {
+            report(visit.is_app_too_old() ? ConnectionState::AppTooOld
+                                          : ConnectionState::ServerTooOld);
+            return;
         }
         if (!transport.take_departed().empty()) {
             report(ConnectionState::Lost);

@@ -1,10 +1,13 @@
 #pragma once
 
+#include <VWServer/Ownership/OwnershipOptions.hpp>
 #include <VWShared/Core/CommandLine.hpp>
 
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <string>
+#include <string_view>
 
 namespace vw::server {
 
@@ -15,6 +18,11 @@ struct ServerOptions {
         "          [--connections-per-device 4]  or 0 for any number, as on 127.0.0.1\n"
         "          [--unencrypted-test yes]  lets others on the network see everything";
 
+    static constexpr std::initializer_list<std::string_view> kNames{
+        "listen", "port", "max-players", "connections-per-device", "unencrypted-test",
+        OwnershipOptions::kPerPerson, OwnershipOptions::kPerDevice, OwnershipOptions::kPerHour,
+        OwnershipOptions::kServer};
+
     /// Throws std::invalid_argument for an address that others can reach, unless this
     /// is a test.
     [[nodiscard]] static ServerOptions from(const CommandLine& line);
@@ -23,6 +31,7 @@ struct ServerOptions {
     std::uint16_t port;
     std::uint16_t max_players;
     std::uint16_t connections_per_device;
+    OwnershipRules ownership{};
 };
 
 }  // namespace vw::server

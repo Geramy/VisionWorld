@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <iterator>
 #include <limits>
 
 namespace vw::land {
@@ -51,6 +52,34 @@ std::size_t LandMap::founded_by(PersonId person) const {
     return found == founded_.end() ? 0 : found->second;
 }
 
+std::size_t LandMap::founded_on(const DeviceKey& device) const {
+    const auto found = founded_on_.find(device);
+    return found == founded_on_.end() ? 0 : found->second;
+}
+
+std::size_t LandMap::founded_since(Time time) const {
+    return static_cast<std::size_t>(
+        std::distance(founded_at_.upper_bound(time), founded_at_.end()));
+}
+
+void LandMap::forget_founding(AreaId id) {
+    const auto* city = cities_.find(id);
+    if (city == nullptr) {
+        return;
+    }
+    const auto count_down = [](auto& counts, const auto& key) {
+        const auto found = counts.find(key);
+        if (--found->second == 0) {
+            counts.erase(found);
+        }
+    };
+    count_down(founded_, city->founder);
+    if (city->founded_on) {
+        count_down(founded_on_, *city->founded_on);
+    }
+    founded_at_.erase(founded_at_.find(city->founded_at));
+}
+
 const std::set<AreaId>& LandMap::owned_by(const LandOwner& owner) const {
     static const std::set<AreaId> kNothing;
     const auto found = owned_.find(owner);
@@ -86,15 +115,14 @@ void LandMap::remove(AreaId id) {
 }
 
 void LandMap::apply(const AreaChanges& changes) {
-    const auto forget_founder = [this](AreaId id) {
-        if (const auto* city = cities_.find(id)) {
-            --founded_[city->founder];
-        }
-    };
     for (const auto& city : changes.cities.put) {
-        forget_founder(city.id);
+        forget_founding(city.id);
         cities_.put(city);
         ++founded_[city.founder];
+        if (city.founded_on) {
+            ++founded_on_[*city.founded_on];
+        }
+        founded_at_.insert(city.founded_at);
     }
     for (const auto& area : changes.areas.put) {
         put(area);
@@ -104,7 +132,7 @@ void LandMap::apply(const AreaChanges& changes) {
     }
     for (const auto id : changes.cities.gone) {
         if (const auto* city = cities_.find(id)) {
-            forget_founder(id);
+            forget_founding(id);
             grounds_.erase(city->place);
             cities_.remove(id);
         }

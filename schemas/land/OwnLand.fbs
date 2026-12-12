@@ -1,0 +1,21 @@
+include "common/Land.fbs";
+
+namespace vw.wire;
+
+table OwnArea {
+  area:uint64;
+  city:uint64;
+  place:CityPlace (required);
+  /// The group that owns it, or 0 for the player.
+  group:uint64;
+  /// Missing when it is the whole city.
+  tiles:Tiles;
+}
+
+table OwnLand {
+  is_first:bool;
+  is_last:bool;
+  areas:[OwnArea] (required);
+}
+
+root_type OwnLand;

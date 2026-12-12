@@ -7,17 +7,20 @@
 
 #include <chrono>
 #include <cstdio>
+#include <memory>
 #include <thread>
+#include <utility>
 
 namespace vw::server {
 
 /// Runs a world in real time.
 class ServeLoop {
 public:
-    /// Until the program is asked to stop. Prints how many players there are.
-    template <typename Transport>
-    static void run(Transport& transport, const WorldRules& rules) {
-        WorldServer world{transport, rules};
+    /// Until the program is asked to stop. Prints how many players there are. `store`
+    /// keeps who owns the land.
+    template <typename Transport, typename Store>
+    static void run(Transport& transport, const WorldRules& rules, std::shared_ptr<Store> store) {
+        WorldServer world{transport, rules, std::move(store)};
         TickClock clock{rules.tick_rate_hz, std::chrono::steady_clock::now()};
         auto players = world.player_count();
         while (!StopSignal::received()) {
@@ -35,8 +38,14 @@ public:
                 std::fflush(stdout);
             }
         }
+        if (!world.ownership().finish(kTimeToStore)) {
+            std::puts("The database did not answer, so the last changes to land are lost");
+        }
         std::puts("Stopped");
     }
+
+private:
+    static constexpr std::chrono::seconds kTimeToStore{10};
 };
 
 }  // namespace vw::server

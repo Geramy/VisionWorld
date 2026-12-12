@@ -1,5 +1,6 @@
 #include <VWLand/People/People.hpp>
 
+#include <algorithm>
 #include <vector>
 
 namespace vw::land {
@@ -22,6 +23,29 @@ void People::forget(const DeviceKey& device) {
             devices_of_.erase(found);
         }
     }
+}
+
+const std::set<GroupId>& People::groups_of(PersonId person) const {
+    static const std::set<GroupId> kNone;
+    const auto found = groups_of_.find(person);
+    return found == groups_of_.end() ? kNone : found->second;
+}
+
+void People::forget_people_of(GroupId id) {
+    const auto* group = groups_.find(id);
+    if (group == nullptr) {
+        return;
+    }
+    const auto forget_one = [&](PersonId person) {
+        const auto found = groups_of_.find(person);
+        if (found != groups_of_.end() && found->second.erase(id) > 0 && found->second.empty()) {
+            groups_of_.erase(found);
+        }
+    };
+    for (const auto& [person, membership] : group->members) {
+        forget_one(person);
+    }
+    std::ranges::for_each(group->invited, forget_one);
 }
 
 bool People::are_friends(PersonId one, PersonId other) const {
@@ -56,6 +80,18 @@ void People::apply(const PeopleChanges& changes) {
     }
     devices_.apply(changes.devices);
     friendships_.apply(changes.friendships);
+    for (const auto id : changes.groups.gone) {
+        forget_people_of(id);
+    }
+    for (const auto& group : changes.groups.put) {
+        forget_people_of(group.id);
+        for (const auto& [person, membership] : group.members) {
+            groups_of_[person].insert(group.id);
+        }
+        for (const auto person : group.invited) {
+            groups_of_[person].insert(group.id);
+        }
+    }
     groups_.apply(changes.groups);
 }
 

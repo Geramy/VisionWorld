@@ -120,10 +120,10 @@ TEST_F(SharedDatabaseTest, APersonIsNotRemovedFromUnderAGroup) {
 
 TEST_F(SharedDatabaseTest, ANewcomerAtTwoServersIsOnePerson) {
     const PersonKey key{{5}};
-    ASSERT_TRUE(first_->operate(&OperatorCommands::admit, key, DeviceKey{6}));
-    EXPECT_EQ(second_->operate(&OperatorCommands::admit, key, DeviceKey{7}).refusal(),
+    ASSERT_TRUE(first_->operate(&OperatorCommands::admit, Arrival{key, DeviceKey{6}, "Ann"}));
+    EXPECT_EQ(second_->operate(&OperatorCommands::admit, Arrival{key, DeviceKey{7}, "Ann"}).refusal(),
               Refusal::Overtaken);
-    ASSERT_TRUE(second_->operate(&OperatorCommands::admit, key, DeviceKey{7}));
+    ASSERT_TRUE(second_->operate(&OperatorCommands::admit, Arrival{key, DeviceKey{7}, "Ann"}));
     EXPECT_EQ(second_->books().people.person_with(key), first_->books().people.person_with(key));
     EXPECT_EQ(count("SELECT count(*) FROM devices"), 2);
 }

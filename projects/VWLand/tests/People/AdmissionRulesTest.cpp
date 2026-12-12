@@ -10,8 +10,8 @@ PersonKey person_key(std::uint8_t number) { return {{number}}; }
 class AdmissionRulesTest : public OfficeFixture {
 protected:
     std::optional<Refusal> arrive(std::uint8_t key, std::uint8_t device, Time now = kNow) {
-        const auto ticket = office_.operate(now, &OperatorCommands::admit, person_key(key),
-                                            DeviceKey{device});
+        const auto ticket = office_.operate(now, &OperatorCommands::admit,
+                                            Arrival{person_key(key), DeviceKey{device}, name_});
         if (!ticket) {
             return ticket.refusal();
         }
@@ -26,6 +26,8 @@ protected:
     [[nodiscard]] PersonId holder(std::uint8_t device) const {
         return people().devices().find(DeviceKey{device})->person;
     }
+
+    std::string name_ = "Ann";
 };
 
 TEST_F(AdmissionRulesTest, ThePersonKeyIsThePersonOnAnyDevice) {
@@ -45,12 +47,30 @@ TEST_F(AdmissionRulesTest, ThePersonKeyIsThePersonOnAnyDevice) {
 TEST_F(AdmissionRulesTest, AVisitIsWrittenDownOnceADay) {
     ASSERT_EQ(arrive(1, 10), std::nullopt);
     const auto is_worth_noting = [&](std::uint8_t key, std::uint8_t device, Time now) {
-        return AdmissionRules{people(), now}.is_worth_noting(person_key(key), DeviceKey{device});
+        return AdmissionRules{people(), now}.is_worth_noting(
+            {person_key(key), DeviceKey{device}, name_});
     };
     EXPECT_FALSE(is_worth_noting(1, 10, kNow + std::chrono::hours{23}));
     EXPECT_TRUE(is_worth_noting(1, 10, kNow + std::chrono::hours{24}));
     EXPECT_TRUE(is_worth_noting(1, 11, kNow));
     EXPECT_TRUE(is_worth_noting(2, 10, kNow));
+}
+
+TEST_F(AdmissionRulesTest, ANewNameIsKept) {
+    ASSERT_EQ(arrive(1, 10), std::nullopt);
+    const auto person = who(1);
+    name_ = "Anna";
+    EXPECT_TRUE(AdmissionRules(people(), kNow).is_worth_noting({person_key(1), DeviceKey{10}, name_}));
+    ASSERT_EQ(arrive(1, 10), std::nullopt);
+    EXPECT_EQ(people().people().find(person)->name, "Anna");
+
+    name_ = "A\nB";
+    EXPECT_FALSE(AdmissionRules(people(), kNow).is_worth_noting({person_key(1), DeviceKey{10}, name_}));
+    ASSERT_EQ(arrive(2, 20), std::nullopt) << "comes in without a name";
+    EXPECT_EQ(people().people().find(who(2))->name, "");
+
+    ASSERT_TRUE(operate(&OperatorCommands::suspend, person, std::optional{Term{}}));
+    EXPECT_EQ(people().people().find(person)->name, "Anna");
 }
 
 TEST_F(AdmissionRulesTest, ManyReinstallsLockNobodyOut) {
@@ -75,7 +95,7 @@ TEST_F(AdmissionRulesTest, ASuspendedPersonDoesNotComeBackAsAStranger) {
     EXPECT_EQ(arrive(1, 11), std::nullopt) << "still known, also after a reinstall";
     EXPECT_TRUE(people().people().find(who(1))->is_suspended(kNow));
 
-    EXPECT_FALSE(AdmissionRules(people(), kNow).is_worth_noting(person_key(2), DeviceKey{10}));
+    EXPECT_FALSE(AdmissionRules(people(), kNow).is_worth_noting({person_key(2), DeviceKey{10}, name_}));
     EXPECT_EQ(arrive(2, 10), std::nullopt) << "others may use the headset";
     EXPECT_EQ(holder(10), suspended) << "but it stays written down";
     EXPECT_EQ(arrive(3, 10, kNow + std::chrono::hours{2}), std::nullopt) << "until it is over";

@@ -2,17 +2,9 @@
 
 #include <VWStorage/Land/LandFormat.hpp>
 
-#include <array>
-#include <cstddef>
-#include <span>
 #include <vector>
 
 namespace vw::storage {
-namespace {
-
-ByteView bytes_of(const std::array<std::uint8_t, 32>& key) { return std::as_bytes(std::span{key}); }
-
-}  // namespace
 
 void PeopleWriter::write(const land::PeopleChanges& changes) {
     for (const auto& person : changes.people.put) {
@@ -44,34 +36,35 @@ void PeopleWriter::write(const land::PeopleChanges& changes) {
 
 void PeopleWriter::write(const land::Person& person) {
     rows_.put(versions_.people, person.id,
-              "INSERT INTO people (person, is_suspended, suspended_until) VALUES ($1, $2, $3) "
-              "RETURNING version",
-              "UPDATE people SET is_suspended = $2, suspended_until = $3, version = version + 1 "
-              "WHERE person = $1 AND version = $4 RETURNING version",
+              "INSERT INTO people (person, is_suspended, suspended_until, name) "
+              "VALUES ($1, $2, $3, $4) RETURNING version",
+              "UPDATE people SET is_suspended = $2, suspended_until = $3, name = $4, "
+              "version = version + 1 WHERE person = $1 AND version = $5 RETURNING version",
               Parameters{person.id, person.suspended.has_value(),
-                         LandFormat::column_of(person.suspended.value_or(land::Term{}))});
+                         LandFormat::column_of(person.suspended.value_or(land::Term{})),
+                         person.name});
 }
 
 void PeopleWriter::write(const land::Changes<land::Identity>& identities) {
     for (const auto& proof : identities.gone) {
-        connection_.run("DELETE FROM identities WHERE proof = $1", Parameters{bytes_of(proof.bytes)});
+        connection_.run("DELETE FROM identities WHERE proof = $1", Parameters{proof.bytes});
     }
     for (const auto& identity : identities.put) {
         // Fails when another server already knows this key, or another key of the person.
         connection_.run("INSERT INTO identities (proof, person) VALUES ($1, $2)",
-                        Parameters{bytes_of(identity.proof.bytes), identity.person});
+                        Parameters{identity.proof.bytes, identity.person});
     }
 }
 
 void PeopleWriter::write(const land::Changes<land::Device>& devices) {
     for (const auto& device : devices.gone) {
-        connection_.run("DELETE FROM devices WHERE device = $1", Parameters{bytes_of(device)});
+        connection_.run("DELETE FROM devices WHERE device = $1", Parameters{device});
     }
     for (const auto& device : devices.put) {
         connection_.run("INSERT INTO devices (device, person, last_seen) VALUES ($1, $2, $3) "
                         "ON CONFLICT (device) DO UPDATE SET person = excluded.person, "
                         "last_seen = excluded.last_seen",
-                        Parameters{bytes_of(device.device), device.person,
+                        Parameters{device.device, device.person,
                                    device.last_seen.time_since_epoch().count()});
     }
 }

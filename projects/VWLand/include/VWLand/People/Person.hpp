@@ -1,9 +1,10 @@
 #pragma once
 
-#include <VWLand/Core/Term.hpp>
 #include <VWShared/Core/Ids.hpp>
+#include <VWShared/Land/Term.hpp>
 
 #include <optional>
+#include <string>
 
 namespace vw::land {
 
@@ -16,6 +17,8 @@ struct Person {
     [[nodiscard]] bool operator==(const Person&) const = default;
 
     PersonId id{};
+    /// What they called themselves when they were here last. Others may have the same.
+    std::string name;
     /// Set to keep everyone else safe. It beats every right, also that of an owner.
     std::optional<Term> suspended;
 };

@@ -1,5 +1,14 @@
 vw_add_schemas(VWSchemas
+    common/Land.fbs
     common/Space.fbs
+    groups/GroupRequest.fbs
+    groups/OwnGroups.fbs
+    land/City.fbs
+    land/LandAnswer.fbs
+    land/LandFacts.fbs
+    land/LandRequest.fbs
+    land/LandRights.fbs
+    land/OwnLand.fbs
     movement/Avatars.fbs
     movement/Move.fbs
     movement/Travel.fbs
@@ -8,6 +17,7 @@ vw_add_schemas(VWSchemas
     session/PersonProof.fbs
     session/PlayerJoined.fbs
     session/PlayerLeft.fbs
+    session/VersionRefused.fbs
     session/Welcome.fbs
     terrain/LandOverview.fbs
     terrain/TerrainChunk.fbs
