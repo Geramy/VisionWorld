@@ -41,7 +41,7 @@ def make(maker, places, wishes, folder):
     materials, made_from = {}, {}
     for part in parts:
         look = part.material
-        key = (str(look.color_file), look.color, str(look.paint), look.see_through)
+        key = (str(look.color_file or part.name), look.color, str(look.paint), look.see_through)
         if key not in materials:
             materials[key] = add_material(
                 part.name, look.color, pictures.color(part), pictures.normal(part),

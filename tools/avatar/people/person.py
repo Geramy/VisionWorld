@@ -5,9 +5,10 @@ import numpy as np
 
 from .assets import Material, load_fitted, load_material
 from .figure import BODY_POINTS, Figures
-from .parts import Part, normals_of, split_at, stiff
+from .parts import Part, normals_of, split_at
 from .rest_pose import RestPose
 from .skinning import limited, load_weights
+from .teeth import rows_of_teeth
 
 LOWER_MOUTH = ((13380, 13606), (14992, 15060))  # The tongue and the lower teeth.
 # Friendlier than MakeHuman's own rest, which looks stern.
@@ -114,11 +115,12 @@ class Person:
         folder = self.maker.sources.asset(kind, name)
         fitted = load_fitted(folder)
         weights = limited(self._weights(title, fitted))
-        if title == "Teeth":
-            weights = stiff(weights, fitted.faces)
         if title == "Hair":
             weights = self._hanging(fitted, weights)
         points = self.posing.move(fitted.place(self.figure), weights)
+        if title == "Teeth":
+            self.parts.append(rows_of_teeth(points, self.maker.names))
+            return None
         if material:
             look = load_material(self.maker.sources.asset(kind, "materials") / f"{material}.mhmat")
         else:

@@ -23,8 +23,6 @@ from people.scene import Scene, add_material, clear, save_glb  # noqa: E402
 from people.sources import Sources  # noqa: E402
 from people.thinning import thin  # noqa: E402
 
-# The whole skin is there, so less is left for the teeth.
-AT_MOST = {**NEAR_AT_MOST, "Teeth": 1200}
 COLORS = {"Head": (0.62, 0.42, 0.32), "Body": (0.62, 0.42, 0.32), "Brows": (0.08, 0.05, 0.03),
           "Lashes": (0.03, 0.02, 0.02)}
 LOOK = {"eyebrows": "eyebrow001", "eyelashes": "eyelashes02"}
@@ -64,7 +62,7 @@ def main():
         see_through = part.material.see_through
         material = add_material(part.name, color, pictures.color(part), None, 0 if see_through else None,
                                 0.1 if part.name == "Eyes" else 0.6)
-        thing = scene.add_part(thin(part, AT_MOST.get(part.name, 10 ** 6)), material)
+        thing = scene.add_part(thin(part, NEAR_AT_MOST.get(part.name, 10 ** 6)), material)
         if part.name == "Body":
             dress(thing)
     save_glb(folder / "template.glb")

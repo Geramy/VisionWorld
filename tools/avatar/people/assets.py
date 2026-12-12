@@ -15,6 +15,7 @@ class Material:
     normal_file: Path = None
     see_through: bool = False
     paint: tuple = None  # Replaces the color and keeps light and dark.
+    pixels: np.ndarray = None  # A picture that comes from no file.
     iris: tuple = None  # Darkens the colored part of an eye.
 
 

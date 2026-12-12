@@ -14,6 +14,9 @@ class Pictures:
         self.made = {}
 
     def color(self, part):
+        if part.material.pixels is not None:
+            self.made[part.name] = self.keep(f"{part.name}-color", part.material.pixels, see_through=False)
+            return self.made[part.name]
         picture = self._copy(part.material.color_file, SIZES.get(part.name, CLOTHES_SIZE),
                              part.material.see_through, "color", part)
         self.made[part.name] = picture
