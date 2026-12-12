@@ -3,15 +3,15 @@
 #include <chrono>
 #include <cstdint>
 
-namespace vw::server {
+namespace vw {
 
 using TimePoint = std::chrono::steady_clock::time_point;
 using Duration = std::chrono::steady_clock::duration;
 
-/// Decides when the world takes its next fixed step.
+/// Decides when a fixed-rate loop takes its next step.
 class TickClock {
 public:
-    /// A server that falls further behind than this skips the lost steps instead
+    /// A loop that falls further behind than this skips the lost steps instead
     /// of racing to catch up.
     static constexpr std::uint32_t kMaxStepsAtOnce = 4;
 
@@ -27,4 +27,4 @@ private:
     TimePoint next_;
 };
 
-}  // namespace vw::server
+}  // namespace vw

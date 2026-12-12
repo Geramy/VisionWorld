@@ -11,6 +11,7 @@ else()
 endif()
 
 include(CompilerOptions)
+include(libraries/enet)
 include(libraries/flatbuffers)
 include(FlatBufferSchemas)
 
@@ -22,10 +23,17 @@ endif()
 
 add_subdirectory(schemas)
 add_subdirectory(projects/VWShared)
+add_subdirectory(projects/VWLocalNet)
+add_subdirectory(projects/VWClientCore)
 
 # The server runs on Linux and macOS, the client only on Apple Vision Pro.
 if(CMAKE_SYSTEM_NAME STREQUAL "visionOS")
     add_subdirectory(projects/VWClient)
 else()
     add_subdirectory(projects/VWServer)
+    add_subdirectory(projects/VWBot)
+    if(VW_BUILD_TESTS)
+        find_package(Python3 REQUIRED COMPONENTS Interpreter)
+        add_subdirectory(tools/headless)
+    endif()
 endif()

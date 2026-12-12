@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Plays a real server with real bots, as separate programs over the network.
+
+Usage: headless_check.py <vw_server> <vw_bot>
+"""
+
+import re
+import subprocess
+import sys
+
+VISITS = [
+    ("a mixed crowd", ["--count", "20", "--seconds", "5"], 0),
+    ("cheaters", ["--count", "3", "--seconds", "5", "--behaviour", "teleport"], 0),
+]
+
+
+class Server:
+    """A server on a free port, stopped when the block ends."""
+
+    def __init__(self, program):
+        self.program = program
+
+    def __enter__(self):
+        self.process = subprocess.Popen(
+            [self.program, "--port", "0"], stdout=subprocess.PIPE, text=True)
+        self.port = re.search(r":(\d+)$", self.process.stdout.readline().strip()).group(1)
+        return self
+
+    def __exit__(self, *_):
+        self.process.terminate()
+        try:
+            self.output, _ = self.process.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            raise
+
+
+def visit(bot, port, arguments):
+    return subprocess.run([bot, "--port", port, *arguments], timeout=60, check=False).returncode
+
+
+def main(server_program, bot_program):
+    problems = []
+    with Server(server_program) as server:
+        for name, arguments, expected in VISITS:
+            print(f"-- {name}", flush=True)
+            if visit(bot_program, server.port, arguments) != expected:
+                problems.append(f"{name} did not go as it should")
+    if server.process.returncode != 0 or "Stopped" not in server.output:
+        problems.append("the server did not stop cleanly")
+    if "Players: 0" not in server.output:
+        problems.append("the server kept players who had left")
+
+    print("-- nobody home", flush=True)
+    if visit(bot_program, server.port, ["--count", "1", "--seconds", "1"]) != 2:
+        problems.append("bots did not notice that the server was gone")
+
+    for problem in problems:
+        print(f"FAIL: {problem}")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(*sys.argv[1:3]))

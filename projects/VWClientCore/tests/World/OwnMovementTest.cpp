@@ -1,0 +1,47 @@
+#include <VWClientCore/World/OwnMovement.hpp>
+
+#include <VWShared/Core/WorldPosition.hpp>
+
+#include <gtest/gtest.h>
+
+#include <numbers>
+
+namespace vw::client {
+namespace {
+
+const wire::WorldPosition kStart{0, 0, wire::Vec3{512, 0, 512}};
+
+wire::AvatarState server_says(std::uint32_t sequence) {
+    return {1, sequence, kStart, {}, 0, 1};
+}
+
+TEST(OwnMovementTest, MovesAtOnceAndFacesTheWayItGoes) {
+    OwnMovement own{kStart};
+    const auto move = own.move_by({-2, 0, 0}, 0.5F, 10);
+    EXPECT_EQ(move.sequence(), 1U);
+    EXPECT_FLOAT_EQ(move.velocity().x(), -4.0F);
+    EXPECT_FLOAT_EQ(move.yaw(), std::numbers::pi_v<float> / 2);
+    EXPECT_FLOAT_EQ(offset_between(kStart, own.position()).x(), -2.0F);
+
+    const auto still = own.move_by({}, 0.5F, 20);
+    EXPECT_FLOAT_EQ(still.yaw(), move.yaw());
+}
+
+TEST(OwnMovementTest, GoesBackOnlyWhenTheServerKeepsDisagreeing) {
+    OwnMovement own{kStart};
+    for (std::uint32_t i = 0; i < OwnMovement::kMaxUnconfirmedMoves; ++i) {
+        static_cast<void>(own.move_by({1, 0, 0}, 1, 0));
+    }
+    EXPECT_FALSE(own.reconcile(server_says(0)));
+
+    static_cast<void>(own.move_by({1, 0, 0}, 1, 0));
+    EXPECT_TRUE(own.reconcile(server_says(0)));
+    EXPECT_FLOAT_EQ(length(offset_between(kStart, own.position())), 0.0F);
+
+    // The next moves deserve the same patience.
+    static_cast<void>(own.move_by({1, 0, 0}, 1, 0));
+    EXPECT_FALSE(own.reconcile(server_says(0)));
+}
+
+}  // namespace
+}  // namespace vw::client

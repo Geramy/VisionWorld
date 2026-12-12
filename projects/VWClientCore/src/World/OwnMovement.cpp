@@ -1,0 +1,34 @@
+#include <VWClientCore/World/OwnMovement.hpp>
+
+#include <VWShared/Core/WorldPosition.hpp>
+
+#include <algorithm>
+#include <cmath>
+
+namespace vw::client {
+
+wire::Move OwnMovement::move_by(const wire::Vec3& offset, float seconds,
+                                std::uint32_t client_time_ms) {
+    position_ = moved_by(position_, offset);
+    if (offset.x() != 0.0F || offset.z() != 0.0F) {
+        yaw_ = std::atan2(-offset.x(), -offset.z());
+    }
+    const auto per_second = seconds > 0.0F ? 1.0F / seconds : 0.0F;
+    const wire::Vec3 velocity{offset.x() * per_second, offset.y() * per_second,
+                              offset.z() * per_second};
+    return {++sequence_, client_time_ms, position_, velocity, yaw_};
+}
+
+bool OwnMovement::reconcile(const wire::AvatarState& from_server) {
+    // The differences stay correct when the counter wraps around.
+    const auto unconfirmed =
+        std::min(sequence_ - from_server.sequence(), sequence_ - corrected_at_);
+    if (unconfirmed <= kMaxUnconfirmedMoves) {
+        return false;
+    }
+    position_ = from_server.position();
+    corrected_at_ = sequence_;
+    return true;
+}
+
+}  // namespace vw::client

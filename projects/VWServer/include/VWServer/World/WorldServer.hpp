@@ -29,6 +29,9 @@ public:
     /// One fixed step of the world.
     void step(TimePoint now) {
         receive(now);
+        for (const auto peer : transport_.take_departed()) {
+            remove(peer);
+        }
         remove_silent_players(now);
         ++tick_;
         send_avatars();

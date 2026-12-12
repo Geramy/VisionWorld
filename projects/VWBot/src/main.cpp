@@ -1,0 +1,29 @@
+#include <VWBot/App/BotOptions.hpp>
+#include <VWBot/Crowd/Crowd.hpp>
+#include <VWShared/Core/StopSignal.hpp>
+
+#include <cstdio>
+#include <exception>
+#include <span>
+
+/// Returns 0 when every bot was content, 1 when one was not, 2 when they could
+/// not start.
+int main(int argc, char** argv) {
+    try {
+        vw::StopSignal::listen();
+        const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
+        const auto options = vw::bot::BotOptions::from(
+            {arguments, {"host", "port", "count", "seconds", "behaviour"}});
+        if (options.count == 0) {
+            throw std::invalid_argument("--count must be at least 1");
+        }
+        vw::bot::Crowd crowd{options};
+        crowd.run();
+        return crowd.report() ? 0 : 1;
+    } catch (const std::invalid_argument& error) {
+        std::fprintf(stderr, "%s\nUsage: %s\n", error.what(), vw::bot::BotOptions::kUsage);
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "%s\n", error.what());
+    }
+    return 2;
+}

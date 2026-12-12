@@ -1,6 +1,6 @@
-#include <VWServer/App/TickClock.hpp>
+#include <VWShared/Core/TickClock.hpp>
 
-namespace vw::server {
+namespace vw {
 
 TickClock::TickClock(std::uint16_t rate_hz, TimePoint start)
     : step_(Duration{std::chrono::seconds{1}} / rate_hz), next_(start + step_) {}
@@ -19,4 +19,4 @@ std::uint32_t TickClock::take_due_steps(TimePoint now) {
     return static_cast<std::uint32_t>(due);
 }
 
-}  // namespace vw::server
+}  // namespace vw

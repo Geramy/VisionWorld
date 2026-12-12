@@ -12,6 +12,22 @@ cmake --build --preset debug
 ctest --preset debug
 ```
 
+## Run a server with bots
+
+```sh
+build/debug/projects/VWServer/vw_server
+build/debug/projects/VWBot/vw_bot --count 20 --seconds 0
+```
+
+Bots are players without a headset. They use the same client code as the app.
+`--behaviour` picks `stand`, `wander`, `circle`, `teleport` (a cheater that the
+server must refuse) or `mixed`. `vw_bot` fails when a bot cannot join, misses
+updates, is moved back without cheating, or cheats and gets away with it. The
+test suite runs the same check as `Headless.ServerAndBots`.
+
+This connection is for development: it has no encryption or sign-in. The server
+listens only to its own machine unless you pass `--listen`.
+
 ## Run on Apple Vision Pro
 
 Needs Xcode and `flatc` 25.12.19 on the `PATH`.

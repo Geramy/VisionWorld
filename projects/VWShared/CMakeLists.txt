@@ -1,4 +1,7 @@
 add_library(VWShared
+    src/Core/CommandLine.cpp
+    src/Core/StopSignal.cpp
+    src/Core/TickClock.cpp
     src/Core/WorldPosition.cpp
     src/Net/LoopbackNetwork.cpp
     src/Net/LoopbackTransport.cpp
@@ -16,6 +19,8 @@ target_compile_features(VWShared PUBLIC cxx_std_20)
 
 if(VW_BUILD_TESTS)
     add_executable(VWSharedTests
+        tests/Core/CommandLineTest.cpp
+        tests/Core/TickClockTest.cpp
         tests/Core/WorldPositionTest.cpp
         tests/Net/LoopbackTransportTest.cpp
         tests/Packets/Core/PacketDispatcherTest.cpp

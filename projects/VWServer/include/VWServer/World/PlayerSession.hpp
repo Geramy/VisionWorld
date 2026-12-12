@@ -2,7 +2,7 @@
 
 #include <VWSchemas/movement/Avatars_generated.h>
 #include <VWSchemas/movement/Move_generated.h>
-#include <VWServer/App/TickClock.hpp>
+#include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Core/Ids.hpp>
 
 #include <string>

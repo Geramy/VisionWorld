@@ -1,0 +1,41 @@
+#pragma once
+
+#include <VWBot/Behaviours/CircleBehaviour.hpp>
+#include <VWBot/Behaviours/StandBehaviour.hpp>
+#include <VWBot/Behaviours/TeleportBehaviour.hpp>
+#include <VWBot/Behaviours/WanderBehaviour.hpp>
+
+#include <cstdint>
+#include <string_view>
+#include <variant>
+
+namespace vw::bot {
+
+/// The behaviour a bot was started with, chosen by name.
+class AnyBehaviour {
+public:
+    static constexpr std::string_view kNames = "mixed, stand, wander, circle or teleport";
+
+    /// `number` sets apart bots of the same kind. "mixed" deals out the honest
+    /// behaviours in turn. Throws std::invalid_argument for an unknown name.
+    [[nodiscard]] static AnyBehaviour named(std::string_view name, std::uint32_t number);
+
+    [[nodiscard]] wire::Vec3 step(float seconds) {
+        return std::visit([&](auto& behaviour) { return behaviour.step(seconds); }, behaviour_);
+    }
+
+    [[nodiscard]] bool breaks_rules() const {
+        return std::visit([](const auto& behaviour) { return behaviour.breaks_rules(); },
+                          behaviour_);
+    }
+
+private:
+    using Variant =
+        std::variant<StandBehaviour, WanderBehaviour, CircleBehaviour, TeleportBehaviour>;
+
+    explicit AnyBehaviour(Variant behaviour) : behaviour_(behaviour) {}
+
+    Variant behaviour_;
+};
+
+}  // namespace vw::bot

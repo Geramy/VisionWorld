@@ -9,6 +9,7 @@
 #include <concepts>
 #include <cstddef>
 #include <utility>
+#include <vector>
 
 namespace vw::net {
 
@@ -16,6 +17,7 @@ namespace vw::net {
 /// Derived provides:
 ///   bool do_send(PeerId to, packets::Channel channel, ByteBuffer frame);
 ///   std::size_t do_poll(handler);
+///   std::vector<PeerId> do_take_departed();
 template <typename Derived>
 class ITransport {
 public:
@@ -37,6 +39,10 @@ public:
     std::size_t poll(Handler&& handler) {
         return self().do_poll(handler);
     }
+
+    /// The peers found to be gone since the last call, whether they closed the
+    /// connection or fell silent. Nothing more will come from them.
+    [[nodiscard]] std::vector<PeerId> take_departed() { return self().do_take_departed(); }
 
 protected:
     ITransport() = default;

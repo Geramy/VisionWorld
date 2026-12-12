@@ -1,8 +1,8 @@
-#include <VWServer/App/TickClock.hpp>
+#include <VWShared/Core/TickClock.hpp>
 
 #include <gtest/gtest.h>
 
-namespace vw::server {
+namespace vw {
 namespace {
 
 using namespace std::chrono_literals;
@@ -28,4 +28,4 @@ TEST(TickClockTest, CatchesUpAfterAShortDelayButNotALongOne) {
 }
 
 }  // namespace
-}  // namespace vw::server
+}  // namespace vw

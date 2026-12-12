@@ -12,7 +12,10 @@ projects/<Project>/tests/<Subject>/<Name>Test.cpp
 | Project | Holds |
 |---|---|
 | `VWShared` | Everything the client and server must agree on: ids, packets, transport, world rules |
+| `VWLocalNet` | An unprotected UDP transport for development. Released apps must not link it |
+| `VWClientCore` | A player's side of the game without graphics, used by the app and the bots |
 | `VWServer` | The Linux application server |
+| `VWBot` | Players without a headset, for tests |
 | `VWClient` | The Apple Vision Pro app |
 
 ## Files stay small

@@ -7,6 +7,7 @@
 #include <map>
 #include <memory>
 #include <utility>
+#include <vector>
 
 namespace vw::net {
 
@@ -41,6 +42,9 @@ private:
         }
         return received.size();
     }
+
+    /// Peers in one process do not vanish.
+    [[nodiscard]] static std::vector<PeerId> do_take_departed() { return {}; }
 
     PeerId self_;
     std::shared_ptr<Queue> inbox_;

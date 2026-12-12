@@ -1,0 +1,37 @@
+#pragma once
+
+#include <VWSchemas/movement/Avatars_generated.h>
+#include <VWSchemas/movement/Move_generated.h>
+
+#include <cstdint>
+
+namespace vw::client {
+
+/// Where this player believes they are. They move at once, without waiting for
+/// the server, and go back if the server keeps disagreeing.
+class OwnMovement {
+public:
+    /// Moves the server may leave unconfirmed, for delay and lost packets: one
+    /// second at 30 moves a second.
+    static constexpr std::uint32_t kMaxUnconfirmedMoves = 30;
+
+    explicit OwnMovement(const wire::WorldPosition& start) : position_(start) {}
+
+    /// Moves by `offset` metres over `seconds`, and returns what to tell the server.
+    [[nodiscard]] wire::Move move_by(const wire::Vec3& offset, float seconds,
+                                     std::uint32_t client_time_ms);
+
+    /// Takes the server's view of this player. True when it moved them back.
+    bool reconcile(const wire::AvatarState& from_server);
+
+    [[nodiscard]] const wire::WorldPosition& position() const { return position_; }
+
+private:
+    wire::WorldPosition position_;
+    std::uint32_t sequence_ = 0;
+    /// Earlier moves say nothing about the place the server put the player.
+    std::uint32_t corrected_at_ = 0;
+    float yaw_ = 0.0F;
+};
+
+}  // namespace vw::client
