@@ -10,6 +10,10 @@ before `VWHelloPacket`. A headset has a key of its own, which the tunnel proves.
 without a proof is a guest: they see and walk, and own nothing. Plain sockets prove
 nothing, so there everyone is a guest.
 
+To try owning land without a tunnel there is `vw_trusting_server`, a program of the tests.
+It believes whatever name the app or a bot gives (`SocketVisitor`), and so it listens only
+on this machine or a home network, and uses a database only when nobody else can reach it.
+
 `VWWelcomePacket` and `VWPlayerJoinedPacket` carry the `PersonId` that requests name.
 
 ## Asking

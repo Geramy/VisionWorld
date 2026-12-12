@@ -115,6 +115,7 @@ if(VW_BUILD_TESTS)
         tests/Names/TagLookTest.cpp
         tests/Net/BackoffTest.cpp
         tests/Net/ServerAddressTest.cpp
+        tests/Net/SocketVisitorTest.cpp
         tests/Net/TroubleWatchTest.cpp
         tests/Ownership/KnownLandTest.cpp
         tests/Ownership/LandLinkTest.cpp

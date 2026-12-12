@@ -30,5 +30,20 @@ TEST(SocketAddressTest, NamesTheMachine) {
     EXPECT_FALSE(SocketAddress::resolve("fd00::9", 7777).front().is_loopback());
 }
 
+TEST(SocketAddressTest, KnowsWhatTheInternetCannotReach) {
+    const auto is_private = [](const char* address) {
+        return SocketAddress::resolve(address, 7777).front().is_private();
+    };
+    for (const auto* address : {"127.0.0.1", "10.0.0.1", "172.16.0.1", "172.31.255.254",
+                                "192.168.1.20", "169.254.1.1", "::1", "fd00::9", "fc00::9",
+                                "fe80::1"}) {
+        EXPECT_TRUE(is_private(address)) << address;
+    }
+    for (const auto* address : {"0.0.0.0", "::", "8.8.8.8", "11.0.0.1", "172.15.0.1", "172.32.0.1",
+                                "192.169.0.1", "2001:db8::1", "ff02::1"}) {
+        EXPECT_FALSE(is_private(address)) << address;
+    }
+}
+
 }  // namespace
 }  // namespace vw::net

@@ -99,6 +99,19 @@ bool SocketAddress::is_loopback() const {
     return family() == AF_INET6 && IN6_IS_ADDR_LOOPBACK(&address);
 }
 
+bool SocketAddress::is_private() const {
+    if (is_loopback()) {
+        return true;
+    }
+    if (const auto address = ipv4()) {
+        return *address >> 24U == 10 || *address >> 20U == 0xAC1 || *address >> 16U == 0xC0A8 ||
+               *address >> 16U == 0xA9FE;
+    }
+    const auto address = ipv6_of(storage_);
+    return family() == AF_INET6 &&
+           (IN6_IS_ADDR_LINKLOCAL(&address) || (address.s6_addr[0] & 0xFEU) == 0xFC);
+}
+
 std::uint16_t SocketAddress::port() const {
     auto copy = storage_;
     return ntohs(port_of(copy));

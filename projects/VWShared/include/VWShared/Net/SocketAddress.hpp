@@ -43,6 +43,8 @@ public:
     [[nodiscard]] bool is_same_host(const SocketAddress& other) const;
     /// True for this machine itself.
     [[nodiscard]] bool is_loopback() const;
+    /// True for this machine and for addresses that the internet does not know, as in a home.
+    [[nodiscard]] bool is_private() const;
     [[nodiscard]] SocketAddress with_port(std::uint16_t port) const;
 
 private:

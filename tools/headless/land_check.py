@@ -29,16 +29,30 @@ def play(story, server, part):
     return [] if done.returncode == 0 else [f"{part} did not go as it should"]
 
 
+def refusal_of(program, environment, *arguments):
+    """What the server says when it does not start, or nothing when it does."""
+    done = subprocess.run([program, "--port", "0", *arguments], env=environment, timeout=60,
+                          capture_output=True, text=True, check=False)
+    return done.stderr if done.returncode == 2 else ""
+
+
 def in_memory(program, story):
-    with Server(program, environment=without_database()) as server:
+    with Server(program, "--port", "0", environment=without_database()) as server:
         problems = play(story, server, "build") + play(story, server, "verify")
     if "NO DATABASE" not in server.output:
         problems.append("the server did not say that it forgets the land")
 
     print("-- a database that is not there", flush=True)
     nowhere = {**without_database(), "VW_DATABASE": "host=/nowhere"}
-    if subprocess.run([program], env=nowhere, timeout=60, check=False).returncode != 2:
+    if "Cannot load" not in refusal_of(program, nowhere):
         problems.append("the server started without the database that it was told to use")
+
+    print("-- places for a server that believes everyone", flush=True)
+    anywhere = ["--unencrypted-test", "yes", "--listen"]
+    if "home network" not in refusal_of(program, without_database(), *anywhere, "0.0.0.0"):
+        problems.append("the server that believes everyone let the world in")
+    if "uses a database only" not in refusal_of(program, nowhere, *anywhere, "10.1.2.3"):
+        problems.append("the server that believes everyone let the network change stored land")
     return problems
 
 
@@ -58,14 +72,14 @@ def in_database(program, story, tools):
         subprocess.run([Path(tools) / "vw_database", "update", ROOT / "projects/VWStorage/migrations"],
                        env=environment, check=True)
 
-        with Server(program, environment=environment) as server:
+        with Server(program, "--port", "0", environment=environment) as server:
             problems = play(story, server, "build") + play(story, server, "verify")
         print("-- after the server was stopped", flush=True)
-        with Server(program, environment=environment) as server:
+        with Server(program, "--port", "0", environment=environment) as server:
             problems += play(story, server, "verify")
             server.process.kill()
         print("-- after the server was killed", flush=True)
-        with Server(program, environment=environment) as server:
+        with Server(program, "--port", "0", environment=environment) as server:
             problems += play(story, server, "verify")
         if postgres.password in server.output:
             problems.append("the server printed the password")

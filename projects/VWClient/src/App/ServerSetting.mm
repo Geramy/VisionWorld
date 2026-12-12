@@ -13,7 +13,9 @@ ServerSetting::Door ServerSetting::door() {
     if (addresses.empty()) {
         return {nullptr, ConnectionState::BadAddress};
     }
-    return {std::make_shared<SocketDoor>(std::move(addresses))};
+    // For vw_trusting_server; every other server sends an app away that has this.
+    const auto test_person = LaunchSetting::text("TestPerson", "");
+    return {std::make_shared<SocketDoor>(std::move(addresses), test_person)};
 }
 
 }  // namespace vw::client

@@ -1,19 +1,20 @@
 #include <VWClient/Net/SocketDoor.hpp>
 
 #include <stdexcept>
-#include <string>
 #include <utility>
 
 namespace vw::client {
 
-SocketDoor::SocketDoor(std::vector<ServerAddress> addresses) : addresses_(std::move(addresses)) {}
+SocketDoor::SocketDoor(std::vector<ServerAddress> addresses, std::string test_person)
+    : addresses_(std::move(addresses)), test_person_(std::move(test_person)) {}
 
 SocketDoor::Transport SocketDoor::open() {
     constexpr std::chrono::seconds kTimeout{2};
     std::string problem;
     for (const auto& address : addresses_) {
         try {
-            return Transport::connect(address.host, address.port, kTimeout);
+            return {net::SocketTransport::connect(address.host, address.port, kTimeout),
+                    test_person_};
         } catch (const std::runtime_error& error) {
             problem = error.what();
         }

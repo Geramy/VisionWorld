@@ -99,6 +99,12 @@ commas between several to try them in order. Until there is a real server it is
 `127.0.0.1`, which in the simulator is the Mac. Development builds, so all but
 `Release`, also take `-ServerAddress 192.168.1.20` as a launch argument.
 
+Over plain sockets everyone is a guest and owns no land. To try owning land, start
+`build/debug/projects/VWBot/vw_trusting_server` instead of `vw_server`, with the same
+options, and the app with `-TestPerson Ada`. That server believes every name, so it
+listens only on this machine or in a home network, where it forgets the land when it
+stops. Any other server turns such an app away.
+
 In the world, pinch with either hand and move it a little, as if you scrolled: up or
 away to walk where you look, down or towards you to walk backwards, clearly sideways to
 walk sideways. Walking begins at 8 mm, and 4.5 cm are a normal walk. Let go to stop.

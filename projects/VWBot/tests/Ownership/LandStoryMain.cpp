@@ -1,9 +1,7 @@
 #include <VWBot/Ownership/LandStory.hpp>
 
-#include "TrustingTransport.hpp"
-
+#include <VWClientCore/Net/SocketVisitor.hpp>
 #include <VWShared/Core/CommandLine.hpp>
-#include <VWShared/Net/SocketTransport.hpp>
 
 #include <chrono>
 #include <cstdio>
@@ -13,13 +11,13 @@
 
 namespace {
 
-using Transport = vw::bot::TrustingTransport<vw::net::SocketTransport>;
+using Transport = vw::client::SocketVisitor;
 
 struct Player {
-    Player(std::uint16_t port, std::uint8_t person, const char* name)
+    Player(std::uint16_t port, const char* name)
         : transport(vw::net::SocketTransport::connect("127.0.0.1", port, std::chrono::seconds{5}),
-                    person),
-          client(transport, vw::net::SocketTransport::kServer) {
+                    name),
+          client(transport, Transport::kServer) {
         client.join(name);
     }
 
@@ -36,8 +34,8 @@ int main(int argc, char** argv) {
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         const vw::CommandLine line{arguments, {"port", "part"}};
         const auto port = line.number<std::uint16_t>("port", 0);
-        Player ann{port, 1, "Ann"};
-        Player bob{port, 2, "Bob"};
+        Player ann{port, "Ann"};
+        Player bob{port, "Bob"};
         const auto pass = [&] {
             constexpr std::chrono::milliseconds kStep{20};
             std::this_thread::sleep_for(kStep);
