@@ -27,7 +27,7 @@ POSES = {
                  "leftLowerArm": Quaternion(), "rightLowerArm": Quaternion()}, 0.0),
     "sitting": (SITTING, -0.42),
     "step": ({"leftUpperLeg": turn((1, 0, 0), -38), "leftLowerLeg": turn((1, 0, 0), 12),
-              "rightUpperLeg": turn((1, 0, 0), 28), "rightLowerLeg": turn((1, 0, 0), 22),
+              "rightUpperLeg": turn((1, 0, 0), 28), "rightLowerLeg": turn((1, 0, 0), 60),
               "rightFoot": turn((1, 0, 0), 15),
               "leftUpperArm": turn((1, 0, 0), 25) @ turn((0, 0, 1), -72),
               "rightUpperArm": turn((1, 0, 0), -25) @ turn((0, 0, 1), 72)}, -0.07),

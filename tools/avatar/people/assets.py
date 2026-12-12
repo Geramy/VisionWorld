@@ -1,5 +1,6 @@
 """Clothes, hair, eyes and skins of MakeHuman, fitted to a figure."""
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -40,6 +41,15 @@ class Fitted:
         return mixed / mixed.sum(axis=1, keepdims=True)
 
 
+OTHER_LICENCES = re.compile(r"GPL|GNU|CC.BY", re.IGNORECASE)
+
+
+def check_text(file, text):
+    """The list of a pack may say CC0 while the file itself says something else."""
+    if OTHER_LICENCES.search(text) and "released as CC0" not in text:
+        raise ValueError(f"{file.name} names another licence than CC0")
+
+
 def check_licence(folder):
     """Only what its maker gave away for any use."""
     for file in (folder.parents[1] / "packs").glob("*.json"):
@@ -51,7 +61,9 @@ def check_licence(folder):
 def load_fitted(folder):
     check_licence(folder)
     file = next(folder.glob("*.mhclo"))
-    lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
+    text = file.read_text(encoding="utf-8", errors="replace")
+    check_text(file, text)
+    lines = text.splitlines()
     scales, rows, hidden, part, mesh = {}, [], [], "head", None
     for line in lines:
         words = line.split()
@@ -98,7 +110,9 @@ def numbers(words):
 
 def load_material(path):
     material = Material()
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    text = path.read_text(encoding="utf-8", errors="replace")
+    check_text(path, text)
+    for line in text.splitlines():
         words = line.split()
         if len(words) < 2:
             continue

@@ -35,8 +35,9 @@ class Pictures:
             save_pixels(picture, pixels)
         return picture
 
-    def shade(self, picture, part, amounts, color):
-        """Paints `color` over the skin, as much as `amounts` says for each point."""
+    def shade(self, picture, part, amounts, color, grain=0.0):
+        """Paints `color` over the skin, as much as `amounts` says for each point.
+        `grain` breaks it up like short hair."""
         pixels = pixels_of(picture)
         high, wide = pixels.shape[:2]
         mask = np.zeros((high, wide), np.float32)
@@ -46,6 +47,7 @@ class Pictures:
                 values = amounts[[point for point, _ in points]]
                 if values.max() > 0:
                     fill(mask, part.uvs[[uv for _, uv in points]] * [wide, high], values)
+        mask *= 1 - grain * np.random.default_rng(1).random(mask.shape, np.float32)
         mask = mask[:, :, None] * 0.75
         pixels[:, :, :3] = pixels[:, :, :3] * (1 - mask) + np.array(color, np.float32) * mask
         save_pixels(picture, pixels)

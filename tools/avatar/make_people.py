@@ -12,6 +12,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 
 from definition import Definition  # noqa: E402
+from people.beard import beard_on  # noqa: E402
 from people.covering import hair_over, layer  # noqa: E402
 from people.levels import further, near  # noqa: E402
 from people.person import Maker  # noqa: E402
@@ -50,7 +51,7 @@ def make(maker, places, wishes, folder):
         else:
             pictures.made[part.name] = pictures.made[next(name for name, m in made_from.items() if m == key)]
         made_from[part.name] = key
-    shade_scalp(parts, pictures, definition)
+    shade_skin(parts, pictures, definition, wishes)
     pixels = {name: pixels_of(picture) for name, picture in pictures.made.items() if picture}
     ring = [part.points[np.isin(part.numbers, maker.ring)] for part in parts if part.name == "Head"][0]
     levels = list(definition.levels())
@@ -68,9 +69,13 @@ def make(maker, places, wishes, folder):
     print(wishes["name"], "triangles:", *sizes)
 
 
-def shade_scalp(parts, pictures, definition):
-    """Darkens the skin under the hair, so that it begins softly and not like a wig."""
+def shade_skin(parts, pictures, definition, wishes):
+    """Paints a short beard, and darkens the skin under the hair, so that it begins softly
+    and not like a wig."""
     parts = {part.name: part for part in parts}
+    if "stubble" in wishes:
+        pictures.shade(pictures.made["Head"], parts["Head"], beard_on(parts["Head"], definition.landmarks),
+                       wishes["stubble"], grain=0.5)
     if "Hair" in parts:
         hair = pixels_of(pictures.made["Hair"])
         high, wide = hair.shape[:2]

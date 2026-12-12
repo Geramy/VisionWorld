@@ -5,6 +5,7 @@ import numpy as np
 
 from .assets import Material, load_fitted, load_material
 from .figure import BODY_POINTS, Figures
+from .hanging import hair_weights, skirt_weights
 from .parts import Part, normals_of, split_at
 from .rest_pose import RestPose
 from .skinning import limited, load_weights
@@ -14,7 +15,6 @@ LOWER_MOUTH = ((13380, 13606), (14992, 15060))  # The tongue and the lower teeth
 # Friendlier than MakeHuman's own rest, which looks stern.
 RELAXED = {"mouth/mouth-angles-up": 0.5, "faceunits/mouthSmileLeft": 0.16, "faceunits/mouthSmileRight": 0.16,
            "eyebrows/eyebrows-trans-up": 0.3, "eyebrows/eyebrows-angle-up": 0.2}
-LEFT_BEHIND = 0.8  # How much of the longest hair stays with the shoulders.
 # Some face units are so strong that they crease, others hardly show. Judged by eye.
 STRENGTHS = {"mouthSmile": 0.7, "browDown": 1.4, "noseSneer": 1.6, "cheekSquint": 1.5, "mouthStretch": 1.3,
              "mouthDimple": 1.4}
@@ -116,7 +116,9 @@ class Person:
         fitted = load_fitted(folder)
         weights = limited(self._weights(title, fitted))
         if title == "Hair":
-            weights = self._hanging(fitted, weights)
+            weights = hair_weights(self, self.posing.move(fitted.place(self.figure), weights), weights)
+        if title in self.wishes.get("skirts", ()):
+            weights = skirt_weights(self, self.posing.move(fitted.place(self.figure), weights), weights)
         points = self.posing.move(fitted.place(self.figure), weights)
         if title == "Teeth":
             self.parts.append(rows_of_teeth(points, self.maker.names))
@@ -135,18 +137,6 @@ class Person:
         self.parts.append(Part(title, points, normals_of(points, fitted.faces), fitted.faces, fitted.uvs,
                                weights, look, moved))
         return fitted
-
-    def _hanging(self, fitted, weights):
-        """Hair below the chin lies on the shoulders and follows the head only in part."""
-        marks = self.maker.definition.landmarks
-        chin = self.skin()[marks["chin"]["point"], 1]
-        shoulders = self.bones["leftUpperArm"][1]
-        points = self.posing.move(fitted.place(self.figure), weights)
-        share = np.clip((chin - points[:, 1]) / (chin - shoulders), 0, 1)[:, None] * LEFT_BEHIND
-        still = np.zeros_like(weights)
-        still[:, self.maker.names.index("neck")] = 0.5
-        still[:, self.maker.names.index("upperChest")] = 0.5
-        return weights * (1 - share) + still * share
 
     def _material_file(self, folder, kind, name, variant):
         if variant:
