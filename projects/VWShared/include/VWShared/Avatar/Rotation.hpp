@@ -24,8 +24,12 @@ struct Rotation {
     [[nodiscard]] constexpr Rotation inverse() const { return {-x, -y, -z, w}; }
 
     [[nodiscard]] constexpr Vector3 turn(const Vector3& v) const {
-        const auto turned = *this * Rotation{v.x, v.y, v.z, 0.0F} * inverse();
-        return {turned.x, turned.y, turned.z};
+        // The same as *this * v * inverse() with half the work, as the length is 1.
+        const Vector3 twice{2.0F * (y * v.z - z * v.y), 2.0F * (z * v.x - x * v.z),
+                            2.0F * (x * v.y - y * v.x)};
+        return {v.x + w * twice.x + y * twice.z - z * twice.y,
+                v.y + w * twice.y + z * twice.x - x * twice.z,
+                v.z + w * twice.z + x * twice.y - y * twice.x};
     }
 };
 

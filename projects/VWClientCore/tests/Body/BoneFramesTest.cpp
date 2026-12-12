@@ -11,8 +11,9 @@ using avatar::Vector3;
 class BoneFramesTest : public testing::Test {
 protected:
     /// Where a point that belongs to one bone ends up in the world.
-    [[nodiscard]] Vector3 moved(Bone bone, const Vector3& point, const BodyPlace& place = {}) {
-        BoneFrames::write(pose_, shape_, place, true, frames_);
+    [[nodiscard]] Vector3 moved(Bone bone, const Vector3& point, const BodyPlace& place = {},
+                                bool with_hands = true) {
+        BoneFrames::write(pose_, shape_, place, with_hands, frames_);
         const auto& rows = frames_[static_cast<std::size_t>(bone)].rows;
         const auto row = [&](std::size_t i) {
             return rows[i] * point.x + rows[i + 1] * point.y + rows[i + 2] * point.z + rows[i + 3];
@@ -42,6 +43,16 @@ TEST_F(BoneFramesTest, BonesTakeAlongWhatHangsOnThem) {
                 shoulder.x > 0 ? Vector3{-(shoulder.x + hand.y - shoulder.y), shoulder.y - hand.x + shoulder.x, -hand.z}
                                : Vector3{});
     expect_near(BoneFrames::place_of(Bone::RightHand, pose_, shape_), shape_.place(Bone::RightHand));
+}
+
+TEST_F(BoneFramesTest, WithoutHandsTheFingersFollowTheHand) {
+    const auto finger = shape_.place(Bone::LeftIndexDistal);
+    const BodyPlace place{.feet = {3.0F, 1.0F, 2.0F}, .yaw = 0.7F, .scale = 1.5F};
+    pose_.turn(Bone::LeftLowerArm, body::about_z(-0.8F));
+    const auto straight = moved(Bone::LeftIndexDistal, finger, place);
+    pose_.turn(Bone::LeftIndexProximal, body::about_z(-1.0F));
+    EXPECT_GT(body::length(moved(Bone::LeftIndexDistal, finger, place) - straight), 0.01F);
+    expect_near(moved(Bone::LeftIndexDistal, finger, place, false), straight);
 }
 
 TEST_F(BoneFramesTest, FaceShapesMoveTheJawAndTheEyes) {
