@@ -23,8 +23,9 @@ public:
                                                 std::size_t max_clients,
                                                 const LinkTimes& times = {});
 
-    /// Connects to a server, which is then the peer kServer. Throws
-    /// std::runtime_error when it does not answer in time.
+    /// Connects to a server, which is then the peer kServer. Blocks for up to `timeout`,
+    /// and longer when `address` is a name that takes long to look up. Throws
+    /// std::runtime_error when the server does not answer in time.
     [[nodiscard]] static SocketTransport connect(const std::string& address, std::uint16_t port,
                                                  std::chrono::milliseconds timeout,
                                                  const LinkTimes& times = {});

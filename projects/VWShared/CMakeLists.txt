@@ -7,6 +7,7 @@ add_library(VWShared
     src/Core/TickClock.cpp
     src/Core/WorldPosition.cpp
     src/Net/Datagram.cpp
+    src/Net/Entrance.cpp
     src/Net/FrameReader.cpp
     src/Net/LinkHandshake.cpp
     src/Net/LinkTable.cpp
@@ -19,6 +20,7 @@ add_library(VWShared
     src/Net/TcpListener.cpp
     src/Net/UdpSocket.cpp
     src/Net/UdpTicket.cpp
+    src/Net/WaitingRoom.cpp
     src/Packets/Movement/VWAvatarsPacket.cpp
     src/Packets/Session/VWHelloPacket.cpp
     src/Packets/Movement/VWMovePacket.cpp
@@ -56,6 +58,7 @@ if(VW_BUILD_TESTS)
         tests/Net/SocketTransportHostileTest.cpp
         tests/Net/SocketTransportLossTest.cpp
         tests/Net/SocketTransportTest.cpp
+        tests/Net/WaitingRoomTest.cpp
         tests/Packets/Core/PacketDispatcherTest.cpp
         tests/Packets/Session/VWHelloPacketTest.cpp
         tests/Packets/Movement/VWAvatarsPacketTest.cpp

@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <utility>
 
 namespace vw::net {
@@ -51,6 +52,12 @@ public:
                 handler(from, ByteView{buffer}.first(*size));
             }
         }
+    }
+
+    /// The host at the other end of a TCP connection to the same port. Empty for this
+    /// machine, as its programs cannot be told apart.
+    [[nodiscard]] std::string host_of(const SocketAddress& tcp_peer) const {
+        return tcp_peer.is_loopback() ? std::string{} : tcp_peer.host();
     }
 
     [[nodiscard]] std::uint16_t port() const { return socket_.local_address().port(); }

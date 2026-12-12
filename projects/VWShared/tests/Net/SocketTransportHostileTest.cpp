@@ -1,6 +1,7 @@
 #include "RawClient.hpp"
 #include "SocketTransportFixture.hpp"
 
+#include <VWShared/Net/WaitingRoom.hpp>
 #include <VWShared/Packets/Session/VWLeavePacket.hpp>
 
 namespace vw::net {
@@ -153,11 +154,36 @@ TEST_F(SocketTransportHostileTest, TurnsAwayWhoNeverShowsTheTicket) {
 
 TEST_F(SocketTransportHostileTest, LetsOthersInWhileManyDoNotShowTheirTicket) {
     std::vector<RawClient> crowd;
-    for (std::size_t i = 0; i + 1 < SocketTransport::kMaxJoining; ++i) {
+    for (std::size_t i = 0; i < WaitingRoom::kMaxWaiting; ++i) {
         crowd.emplace_back(server_.port());
+        server_.poll([](PeerId, packets::Channel, ByteView) {});
     }
-    serve_a_while();
+    const auto began_at = std::chrono::steady_clock::now();
     EXPECT_EQ(connect().peer_count(), 1U);
+    EXPECT_LT(std::chrono::steady_clock::now() - began_at, 2s);
+    EXPECT_TRUE(serve_until([&] { return crowd.front().is_closed_by_server(); }));
+    ticket_for(crowd.back());
+    EXPECT_FALSE(crowd.back().is_closed_by_server());
+}
+
+TEST_F(SocketTransportHostileTest, OneHostHoldsOnlyAFewConnectionsWithoutATicket) {
+    // The server sees those who come to an IPv6 address over IPv4 as another host.
+    server_ = listen("::");
+    std::vector<RawClient> crowd;
+    for (std::size_t i = 0; i < WaitingRoom::kMaxFromOneHost + 3; ++i) {
+        crowd.emplace_back(server_.port());
+        server_.poll([](PeerId, packets::Channel, ByteView) {});
+    }
+    for (std::size_t i = 0; i < 3; ++i) {
+        EXPECT_TRUE(serve_until([&] { return crowd[i].is_closed_by_server(); })) << i;
+    }
+    for (std::size_t i = 3; i < crowd.size(); ++i) {
+        let_in(crowd[i]);
+        if (server_.peer_count() == 4) {
+            break;
+        }
+    }
+    EXPECT_EQ(server_.peer_count(), 4U);
 }
 
 }  // namespace

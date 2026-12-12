@@ -1,17 +1,15 @@
 #pragma once
 
 #include <VWShared/Net/Datagram.hpp>
+#include <VWShared/Net/Entrance.hpp>
 #include <VWShared/Net/ITransport.hpp>
 #include <VWShared/Net/LinkTable.hpp>
 #include <VWShared/Net/LinkTimes.hpp>
 #include <VWShared/Net/Message.hpp>
-#include <VWShared/Net/TcpListener.hpp>
 #include <VWShared/Packets/Transport/VWKeepAlivePacket.hpp>
-#include <VWShared/Packets/Transport/VWUdpTicketPacket.hpp>
 
 #include <chrono>
 #include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <set>
 #include <stdexcept>
@@ -28,14 +26,12 @@ namespace vw::net {
 ///   void send(const SocketAddress& to, ByteView datagram);
 ///   void receive(handler);    // calls handler(const SocketAddress&, ByteView)
 ///   void wait(std::chrono::milliseconds timeout) const;
+///   std::string host_of(const SocketAddress& tcp_peer) const;    // empty: cannot tell
 ///   static constexpr bool kKnowsDevices;    // if so, also device_of() as in NexusDatagrams
 template <typename Derived, typename Datagrams>
 class LinkTransport : public ITransport<Derived> {
 public:
     static constexpr PeerId kServer{0};
-
-    /// Connections that have not shown their ticket yet, besides `max_clients`.
-    static constexpr std::size_t kMaxJoining = 64;
 
     /// Sends what is queued now. Otherwise it leaves with the next poll().
     void flush() {
@@ -55,7 +51,7 @@ protected:
     LinkTransport(Datagrams datagrams, TcpListener listener, std::size_t max_clients,
                   const LinkTimes& times)
         : datagrams_(std::move(datagrams)),
-          listener_(std::move(listener)),
+          entrance_(std::move(listener)),
           max_clients_(max_clients),
           times_(times) {}
 
@@ -146,12 +142,14 @@ private:
         return link == nullptr ? 0 : link->tcp().unsent_bytes();
     }
 
-    [[nodiscard]] bool is_server() const { return listener_.has_value(); }
+    [[nodiscard]] bool is_server() const { return entrance_.has_value(); }
 
     /// Moves everything that has arrived into the inbox, and finds out who is gone.
     void receive() {
         const auto now = Clock::now();
-        accept_clients(now);
+        if (entrance_) {
+            entrance_->take_in(links_, datagrams_, now);
+        }
         receive_tcp();
         datagrams_.receive([&](const SocketAddress& from, ByteView bytes) {
             take_datagram(from, bytes, now);
@@ -159,20 +157,6 @@ private:
         links_.drop_if([&](PeerId, const PeerLink& link) { return link.is_silent(now, times_); });
         show_presence(now);
         flush();
-    }
-
-    void accept_clients(TimePoint now) {
-        // Those who find no place wait in the system's queue.
-        while (is_server() && links_.size() < max_clients_ + kMaxJoining) {
-            auto tcp = listener_->accept();
-            if (!tcp) {
-                return;
-            }
-            const auto ticket = UdpTicket::random();
-            if (tcp->queue(packets::VWUdpTicketPacket{ticket}.to_frame())) {
-                links_.add(PeerId{next_client_++}, PeerLink{std::move(*tcp), ticket, now});
-            }
-        }
     }
 
     void receive_tcp() {
@@ -235,15 +219,13 @@ private:
     }
 
     Datagrams datagrams_;
-    std::optional<TcpListener> listener_;
+    std::optional<Entrance> entrance_;
     std::size_t max_clients_;
     LinkTimes times_;
     LinkTable links_;
     std::vector<Message> inbox_;
     /// Dropped from outside since the last poll(), which may still hold their frames.
     std::set<PeerId> refused_;
-    /// Never reused, so a newcomer cannot be taken for someone who left.
-    std::uint64_t next_client_ = 1;
     TimePoint next_keep_alive_{};
 };
 

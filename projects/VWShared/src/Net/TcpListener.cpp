@@ -15,11 +15,6 @@ TcpListener::TcpListener(const SocketAddress& address)
     }
 }
 
-std::optional<TcpConnection> TcpListener::accept() {
-    auto arrived = accept_socket();
-    return arrived ? std::optional<TcpConnection>{std::move(arrived->first)} : std::nullopt;
-}
-
 std::optional<std::pair<Socket, SocketAddress>> TcpListener::accept_socket() {
     while (true) {
         auto descriptor = -1;
