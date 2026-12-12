@@ -2,29 +2,86 @@
 
 #include <VWBot/App/BotOptions.hpp>
 #include <VWBot/Crowd/Bot.hpp>
-#include <VWShared/Net/SocketTransport.hpp>
+#include <VWBot/Crowd/CrowdReport.hpp>
+#include <VWBot/Weather/SkyCheck.hpp>
+#include <VWShared/Core/StopSignal.hpp>
 
+#include <algorithm>
+#include <chrono>
 #include <list>
+#include <string>
+#include <thread>
+#include <vector>
 
 namespace vw::bot {
 
 /// Several bots visiting one server, each over its own connection.
+template <typename Transport>
 class Crowd {
 public:
-    /// Connects every bot. Throws std::runtime_error when the server does not answer.
-    explicit Crowd(const BotOptions& options);
+    /// Connects every bot with a call of `connect()`, which may throw
+    /// std::runtime_error.
+    template <typename Connect>
+    Crowd(const BotOptions& options, Connect&& connect) : options_(options) {
+        for (std::uint32_t number = 0; number < options_.count; ++number) {
+            auto behaviour = AnyBehaviour::named(options_.behaviour, number);
+            bots_.emplace_back(connect(), Transport::kServer, "Bot " + std::to_string(number + 1),
+                               std::move(behaviour), Clock::now());
+            // Those already connected keep playing while the rest arrive.
+            step();
+        }
+    }
 
     /// Runs until the time is up or the program is asked to stop, then leaves.
-    void run();
+    void run() {
+        const auto ends_at = Clock::now() + std::chrono::seconds{options_.seconds};
+        TickClock clock{kStepsPerSecond, Clock::now()};
+        while (!StopSignal::received() && (options_.seconds == 0 || Clock::now() < ends_at)) {
+            std::this_thread::sleep_until(clock.next_step_at());
+            if (clock.take_due_steps(Clock::now()) > 0) {
+                step();
+            }
+        }
+        for (auto& bot : bots_) {
+            bot.leave();
+            bot.transport().flush();
+        }
+    }
 
     /// Prints what happened. True when every bot had the visit it should have had.
-    [[nodiscard]] bool report() const;
+    [[nodiscard]] bool report() const {
+        const auto now = Clock::now();
+        const auto& first = bots_.front().client();
+        const auto first_sky = first.weather_at(now);
+        std::vector<BotReport> reports;
+        for (const auto& bot : bots_) {
+            auto& report = reports.emplace_back(bot.report());
+            report.land.differences =
+                LandCheck::count_differences(bot.client().land(), first.land());
+            report.sky_metres_apart =
+                SkyCheck::metres_apart(first_sky, bot.client().weather_at(now));
+        }
+        // Travellers may have lost sight of the first before the last arrives.
+        return CrowdReport::print(
+            reports, options_.behaviour == "travel"
+                         ? 0
+                         : std::min(bots_.size() - 1, packets::VWAvatarsPacket::kMaxInView));
+    }
 
 private:
-    void step();
+    using Clock = std::chrono::steady_clock;
+    static constexpr std::uint16_t kStepsPerSecond = 30;
+
+    void step() {
+        for (auto& bot : bots_) {
+            // Not one time for all: a bot learns the server's time from when things come.
+            bot.step(Clock::now());
+            bot.transport().flush();
+        }
+    }
 
     BotOptions options_;
-    std::list<Bot<net::SocketTransport>> bots_;
+    std::list<Bot<Transport>> bots_;
 };
 
 }  // namespace vw::bot

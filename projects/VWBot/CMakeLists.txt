@@ -3,7 +3,7 @@ add_library(VWBot
     src/Behaviours/CircleBehaviour.cpp
     src/Behaviours/WanderBehaviour.cpp
     src/Crowd/BotReport.cpp
-    src/Crowd/Crowd.cpp
+    src/Crowd/CrowdReport.cpp
     src/Land/LandCheck.cpp
     src/Land/LandReport.cpp
     src/Weather/SkyCheck.cpp

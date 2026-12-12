@@ -2,10 +2,18 @@
 #include <VWBot/Crowd/Crowd.hpp>
 #include <VWShared/Core/OpenFileLimit.hpp>
 #include <VWShared/Core/StopSignal.hpp>
+#include <VWShared/Net/SocketTransport.hpp>
 
+#include <chrono>
 #include <cstdio>
 #include <exception>
 #include <span>
+
+namespace {
+
+constexpr std::chrono::seconds kConnectTimeout{5};
+
+}  // namespace
 
 /// Returns 0 when every bot was content, 1 when one was not, 2 when they could
 /// not start.
@@ -19,7 +27,9 @@ int main(int argc, char** argv) {
         if (options.count == 0) {
             throw std::invalid_argument("--count must be at least 1");
         }
-        vw::bot::Crowd crowd{options};
+        vw::bot::Crowd<vw::net::SocketTransport> crowd{options, [&options] {
+            return vw::net::SocketTransport::connect(options.host, options.port, kConnectTimeout);
+        }};
         crowd.run();
         return crowd.report() ? 0 : 1;
     } catch (const std::invalid_argument& error) {
