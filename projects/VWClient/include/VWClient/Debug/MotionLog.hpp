@@ -21,7 +21,7 @@ public:
     /// `shown_at` is when the frame reaches the player's eyes, `seconds` after the
     /// one before.
     void write(double shown_at, float seconds, const PlayerStance& head, const BodyHeights& body,
-               const WalkInput& input, const RoomPlacement& room);
+               const WalkInput& input, const RoomPlacement& room, float view_height);
 
 private:
     struct Close {

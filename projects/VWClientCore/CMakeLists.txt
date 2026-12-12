@@ -20,6 +20,7 @@ add_library(VWClientCore
     src/Movement/PinchTracker.cpp
     src/Movement/RoomPlacement.cpp
     src/Movement/StickControls.cpp
+    src/Movement/ViewHeight.cpp
     src/Net/ServerAddress.cpp
     src/Net/TroubleWatch.cpp
     src/Timing/FrameTally.cpp
@@ -60,6 +61,7 @@ if(VW_BUILD_TESTS)
         tests/Movement/PinchTrackerTest.cpp
         tests/Movement/RoomPlacementTest.cpp
         tests/Movement/StickControlsTest.cpp
+        tests/Movement/ViewHeightTest.cpp
         tests/Movement/WalkerTest.cpp
         tests/Net/BackoffTest.cpp
         tests/Net/ServerAddressTest.cpp

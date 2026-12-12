@@ -1,9 +1,11 @@
 #pragma once
 
+#include <VWClientCore/Movement/EvenGround.hpp>
 #include <VWClientCore/Movement/Footing.hpp>
 #include <VWClientCore/Movement/IGround.hpp>
 #include <VWClientCore/Movement/Pace.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
+#include <VWClientCore/Movement/ViewHeight.hpp>
 #include <VWClientCore/Movement/WalkInput.hpp>
 #include <VWShared/Movement/JumpArc.hpp>
 
@@ -26,7 +28,7 @@ public:
     static constexpr float kTurn = std::numbers::pi_v<float> / 6.0F;
 
     /// `ground` must outlive the walker.
-    explicit Walker(const Ground& ground) : ground_(ground), footing_(ground) {}
+    explicit Walker(const Ground& ground) : footing_(ground), even_ground_(ground) {}
 
     /// Moves on by one frame. `in_room` is where the player's own feet took them.
     void step(const WalkInput& input, const PlayerStance& in_room, float seconds) {
@@ -34,7 +36,7 @@ public:
         seconds = std::min(seconds, kLongestFrame);
         turn(input.turns_right, in_room);
         if (input.jump.jumps && !takeoff_) {
-            takeoff_ = Takeoff{room_.height()};
+            takeoff_ = Takeoff{room_.height(), view_.metres()};
         }
         if (!takeoff_) {
             // They keep going where they look, at the same speed.
@@ -68,7 +70,10 @@ public:
         metres_up_ = 0.0F;
     }
 
+    /// Where the player's feet are.
     [[nodiscard]] const RoomPlacement& room() const { return room_; }
+    /// The height of the room as the player sees it.
+    [[nodiscard]] float view_height() const { return view_.metres(); }
     /// How far a jump has the feet above the ground.
     [[nodiscard]] float metres_up() const { return metres_up_; }
     [[nodiscard]] float metres_per_second() const { return std::hypot(velocity_.x, velocity_.z); }
@@ -78,6 +83,7 @@ private:
 
     struct Takeoff {
         float height;
+        float view;
         float seconds = 0.0F;
     };
 
@@ -118,19 +124,13 @@ private:
     }
 
     void walk(const PlayerStance& place, float seconds) {
-        const auto speed = metres_per_second();
-        if (speed <= 0.0F) {
+        if (metres_per_second() <= 0.0F) {
             return;
         }
-        // The same speed along the slope covers less of the map.
-        const auto ground = ground_.at(place.x, place.z);
-        const auto slope =
-            (ground.rise_x * velocity_.x + ground.rise_z * velocity_.z) / speed;
-        const auto scale = takeoff_ ? seconds : seconds / std::hypot(1.0F, slope);
         const auto step = footing_.allowed(place.x, place.z,
-                                           {velocity_.x * scale, velocity_.z * scale});
+                                           {velocity_.x * seconds, velocity_.z * seconds});
         room_.move_by(step.x, step.z);
-        velocity_ = {step.x / scale, step.z / scale};
+        velocity_ = {step.x / seconds, step.z / seconds};
     }
 
     /// Along the arc until it meets the ground. The player's own hop already lifts
@@ -143,27 +143,33 @@ private:
         const bool has_landed = feet <= ground && takeoff_->seconds > JumpArc::seconds(scale_) / 2;
         metres_up_ = has_landed ? 0.0F : std::max(feet - ground, 0.0F);
         room_.set_height(ground + metres_up_ - own_metres_up);
+        view_.fly(takeoff_->view + feet - takeoff_->height - own_metres_up,
+                  JumpArc::speed_at(takeoff_->seconds, scale_));
         if (has_landed) {
             takeoff_.reset();
         }
     }
 
-    /// Bumps in the ground are felt gently. Nobody falls where no land has arrived.
+    /// Nobody falls where no land has arrived.
     void follow_ground(const PlayerStance& in_room, float seconds) {
-        constexpr float kSmoothSeconds = 0.15F;
         const auto place = room_.to_world(in_room);
         const auto height = footing_.height_at(place.x, place.z);
         if (!height) {
             return;
         }
-        const auto share = is_on_ground_ ? 1.0F - std::exp(-seconds / kSmoothSeconds) : 1.0F;
-        room_.set_height(std::lerp(room_.height(), *height, share));
+        room_.set_height(*height);
+        const auto even = even_ground_.height_at(place.x, place.z).value_or(*height);
+        if (!is_on_ground_) {
+            view_.put(*height);
+        }
+        view_.follow(*height, even, scale_, seconds);
         is_on_ground_ = true;
     }
 
-    const Ground& ground_;
     Footing<Ground> footing_;
+    EvenGround<Ground> even_ground_;
     RoomPlacement room_;
+    ViewHeight view_;
     Pace pace_;
     Vector velocity_;
     std::optional<Takeoff> takeoff_;

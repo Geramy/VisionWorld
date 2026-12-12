@@ -24,6 +24,11 @@ public:
         return (speed(scale) - 0.5F * kGravity * seconds) * seconds;
     }
 
+    /// How fast they rise then, in metres a second.
+    [[nodiscard]] static float speed_at(float seconds, float scale) {
+        return speed(scale) - kGravity * seconds;
+    }
+
 private:
     [[nodiscard]] static float speed(float scale) {
         return std::sqrt(2.0F * kGravity * height(scale));

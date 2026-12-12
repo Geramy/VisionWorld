@@ -112,7 +112,7 @@ void FrameLoop::run_frame() {
 
 bool FrameLoop::draw(cp_frame_t frame) {
     auto room = walker_.room();
-    room.set_height(room.height() + eye_level_.lift());
+    room.set_height(walker_.view_height() + eye_level_.lift());
     WorldMoment moment{room, walker_.metres_per_second(), others_.poses(), ground_,
                        CloudView::of(sky_, origin_), origin_, hold_.ring()};
     if (!meter_.shows_people()) {
@@ -179,7 +179,8 @@ void FrameLoop::move_player(float seconds) {
     walker_.set_pace(ComfortSettings::pace());
     const auto input = controls_.read(*in_room, seconds);
     walker_.step(input, *in_room, seconds);
-    motion_.write(shown_at_, seconds, *in_room, controls_.body(), input, walker_.room());
+    motion_.write(shown_at_, seconds, *in_room, controls_.body(), input, walker_.room(),
+                  walker_.view_height());
 }
 
 void FrameLoop::level_eyes(float seconds) {
