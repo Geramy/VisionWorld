@@ -24,7 +24,7 @@ add_custom_command(OUTPUT "${library}"
     VERBATIM)
 add_custom_target(VWFrameTimesShaders DEPENDS "${library}")
 
-add_executable(vw_frame_times src/main.mm
+add_executable(vw_frame_times src/main.mm src/Race/ShaderRace.mm
     "${client}/src/Avatar/FigureMesh.cpp"
     "${client}/src/Avatar/FigureShape.cpp"
     "${client}/src/Comfort/ComfortSettings.mm"
@@ -47,7 +47,7 @@ add_executable(vw_frame_times src/main.mm
     "${client}/src/Terrain/PreviewTerrain.cpp"
 )
 add_dependencies(vw_frame_times VWFrameTimesShaders)
-target_include_directories(vw_frame_times PRIVATE "${client}/include")
+target_include_directories(vw_frame_times PRIVATE include "${client}/include")
 target_compile_options(vw_frame_times PRIVATE -fobjc-arc)
 target_compile_definitions(vw_frame_times PRIVATE
     VW_SHADERS="${library}" VW_GROUND="${client}/resources/textures")

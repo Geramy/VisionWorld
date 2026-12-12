@@ -162,7 +162,7 @@ std::vector<AvatarPose> RoutePicture::people_at(const RouteStop& stop) {
     return people;
 }
 
-void RoutePicture::save(id<MTLCommandQueue> queue, NSURL* file) const {
+std::vector<std::uint8_t> RoutePicture::read(id<MTLCommandQueue> queue) const {
     const auto row_bytes = size_.width * 4;
     id<MTLBuffer> pixels = [queue.device newBufferWithLength:row_bytes * size_.height
                                                      options:MTLResourceStorageModeShared];
@@ -180,11 +180,16 @@ void RoutePicture::save(id<MTLCommandQueue> queue, NSURL* file) const {
     [blit endEncoding];
     [commands commit];
     [commands waitUntilCompleted];
+    const auto* bytes = static_cast<const std::uint8_t*>(pixels.contents);
+    return {bytes, bytes + pixels.length};
+}
 
+void RoutePicture::save(id<MTLCommandQueue> queue, NSURL* file) const {
+    auto pixels = read(queue);
     const auto colors = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     constexpr auto kLayout = static_cast<std::uint32_t>(kCGImageAlphaNoneSkipFirst) |
                              static_cast<std::uint32_t>(kCGBitmapByteOrder32Little);
-    const auto context = CGBitmapContextCreate(pixels.contents, size_.width, size_.height, 8, row_bytes,
+    const auto context = CGBitmapContextCreate(pixels.data(), size_.width, size_.height, 8, size_.width * 4,
                                                colors, kLayout);
     const auto image = CGBitmapContextCreateImage(context);
     const auto out = CGImageDestinationCreateWithURL((__bridge CFURLRef)file, CFSTR("public.png"), 1, nullptr);

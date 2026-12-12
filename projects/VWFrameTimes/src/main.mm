@@ -1,4 +1,5 @@
 #include <VWClient/Performance/RouteTimer.hpp>
+#include <VWFrameTimes/Race/ShaderRace.hpp>
 
 #include <cstdio>
 #include <cstdlib>
@@ -16,6 +17,33 @@ NSString* option(NSString* name, NSString* fallback) {
     return value != nil ? value : fallback;
 }
 
+id<MTLLibrary> load(id<MTLDevice> device, NSString* file) {
+    NSError* error = nil;
+    id<MTLLibrary> library = [device newLibraryWithURL:[NSURL fileURLWithPath:file] error:&error];
+    if (library == nil) {
+        std::fprintf(stderr, "%s\n", error.description.UTF8String);
+        std::exit(EXIT_FAILURE);
+    }
+    return library;
+}
+
+/// "land" draws only that. Anything else draws the whole picture.
+FrameParts parts_to_race(NSString* name) {
+    if ([name isEqualToString:@"land"]) {
+        return FrameParts::only(FramePart::Land);
+    }
+    return FrameParts::all();
+}
+
+std::string race(id<MTLDevice> device, id<MTLLibrary> now, NSString* others) {
+    std::vector<vw::frame_times::ShaderRace::Entry> entries{{"now", now}};
+    for (NSString* file in [others componentsSeparatedByString:@","]) {
+        entries.push_back({file.lastPathComponent.stringByDeletingPathExtension.UTF8String, load(device, file)});
+    }
+    vw::frame_times::ShaderRace contest{device, [NSURL fileURLWithPath:@VW_GROUND], kPicture, entries};
+    return contest.run(option(@"Turns", @"12").intValue, parts_to_race(option(@"Parts", @"all")));
+}
+
 void save_pictures(RouteTimer& timer, NSString* folder) {
     for (const auto& stop : kRoute) {
         id<MTLCommandBuffer> commands = [timer.queue() commandBuffer];
@@ -29,16 +57,15 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 
 }  // namespace
 
-/// vw_frame_times [-Pictures folder] [-Turns 5] [-Shaders world.metallib]
+/// vw_frame_times [-Turns 5] [-Shaders world.metallib] [-Pictures folder]
+/// vw_frame_times -Against one.metallib,two.metallib [-Parts land]
 int main() {
     @autoreleasepool {
         id<MTLDevice> device = MTLCreateSystemDefaultDevice();
-        NSError* error = nil;
-        NSURL* shaders = [NSURL fileURLWithPath:option(@"Shaders", @VW_SHADERS)];
-        id<MTLLibrary> library = [device newLibraryWithURL:shaders error:&error];
-        if (library == nil) {
-            std::fprintf(stderr, "%s\n", error.description.UTF8String);
-            return EXIT_FAILURE;
+        id<MTLLibrary> library = load(device, option(@"Shaders", @VW_SHADERS));
+        if (NSString* others = option(@"Against", nil)) {
+            std::printf("%s", race(device, library, others).c_str());
+            return EXIT_SUCCESS;
         }
         RouteTimer timer{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
         if (NSString* folder = option(@"Pictures", nil)) {

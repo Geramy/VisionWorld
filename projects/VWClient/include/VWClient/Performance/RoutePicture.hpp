@@ -11,6 +11,7 @@
 #include <VWClient/Render/TerrainPass.hpp>
 #include <VWClient/Render/WaterPass.hpp>
 
+#include <cstdint>
 #include <vector>
 
 namespace vw::client {
@@ -29,7 +30,9 @@ public:
 
     void encode(id<MTLCommandBuffer> commands, const RouteStop& stop, FrameParts parts);
 
-    /// What the left eye saw last, as an image file.
+    /// What the left eye saw last: blue, green, red and alpha of every pixel.
+    [[nodiscard]] std::vector<std::uint8_t> read(id<MTLCommandQueue> queue) const;
+    /// The same as an image file.
     void save(id<MTLCommandQueue> queue, NSURL* file) const;
 
 private:
