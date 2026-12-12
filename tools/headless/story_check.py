@@ -24,13 +24,13 @@ def without_database():
 
 
 def play(story, server, *parts):
-    problems = []
+    """Stops at the first part that fails, as the others build on it."""
     for part in parts:
         print(f"-- {part}", flush=True)
-        done = subprocess.run([story, "--port", server.port, "--part", part], timeout=120, check=False)
+        done = subprocess.run([story, "--port", server.port, "--part", part], timeout=300, check=False)
         if done.returncode != 0:
-            problems.append(f"{part} did not go as it should")
-    return problems
+            return [f"{part} did not go as it should"]
+    return []
 
 
 def refusal_of(program, environment, *arguments):

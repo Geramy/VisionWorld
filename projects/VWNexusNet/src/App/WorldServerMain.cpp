@@ -46,10 +46,9 @@ void serve(const WorldServerOptions& options) {
     auto transport = NexusTransport::listen(client, WorldDoor::kWorldPort,
                                             options.rules.max_connections());
     const Housekeeping housekeeping{session};
-    std::printf("Listening in the tunnel\n");
-    std::fflush(stdout);
     vw::server::LandKeeping::with_store([&](auto store) {
-        vw::server::ServeLoop::run(transport, options.rules, std::move(store));
+        vw::server::ServeLoop::run(transport, options.rules, std::move(store),
+                                   "Listening in the tunnel");
     });
 }
 

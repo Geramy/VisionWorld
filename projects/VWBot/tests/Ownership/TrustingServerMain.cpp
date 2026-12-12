@@ -14,6 +14,7 @@
 #include <exception>
 #include <span>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace {
@@ -50,12 +51,13 @@ int main(int argc, char** argv) {
                                            .ownership = options.ownership};
         auto sockets = vw::net::SocketTransport::listen(options.listen_address, options.port,
                                                         rules.max_connections());
-        std::printf("Listening on %s:%u\n", options.listen_address.c_str(), sockets.port());
+        const auto ready = "Listening on " + options.listen_address + ":" +
+                           std::to_string(sockets.port());
         std::puts("FOR TESTS ONLY: believes everyone who says who they are");
         std::fflush(stdout);
         vw::bot::TrustingTransport transport{std::move(sockets)};
         vw::server::LandKeeping::with_store([&](auto store) {
-            vw::server::ServeLoop::run(transport, rules, std::move(store));
+            vw::server::ServeLoop::run(transport, rules, std::move(store), ready);
         });
         return 0;
     } catch (const std::exception& error) {

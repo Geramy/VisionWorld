@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <exception>
 #include <span>
+#include <string>
 #include <utility>
 
 int main(int argc, char** argv) {
@@ -23,10 +24,10 @@ int main(int argc, char** argv) {
             .ownership = options.ownership};
         auto transport = vw::net::SocketTransport::listen(options.listen_address, options.port,
                                                           rules.max_connections());
-        std::printf("Listening on %s:%u\n", options.listen_address.c_str(), transport.port());
-        std::fflush(stdout);
+        const auto ready = "Listening on " + options.listen_address + ":" +
+                           std::to_string(transport.port());
         vw::server::LandKeeping::with_store([&](auto store) {
-            vw::server::ServeLoop::run(transport, rules, std::move(store));
+            vw::server::ServeLoop::run(transport, rules, std::move(store), ready);
         });
         return 0;
     } catch (const std::exception& error) {

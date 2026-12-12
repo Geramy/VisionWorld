@@ -12,7 +12,7 @@ VISITS = [
     ("a mixed crowd", ["--count", "20", "--seconds", "10"], 0),
     ("a crowd that needs several packets", ["--count", "50", "--seconds", "10"], 0),
     ("travellers who need new land", ["--count", "10", "--seconds", "10", "--behaviour", "travel"], 0),
-    ("cheaters", ["--count", "3", "--seconds", "10", "--behaviour", "teleport"], 0),
+    ("cheaters", ["--count", "3", "--seconds", "20", "--behaviour", "teleport"], 0),
 ]
 
 
@@ -27,14 +27,19 @@ class Server:
         # With a buffer, the lines after the first could get lost between here and the end.
         self.process = subprocess.Popen(
             self.command, stdout=subprocess.PIPE, bufsize=0, env=self.environment)
-        first = self.process.stdout.readline().decode().strip()
-        self.port = re.search(r":(\d+)$", first).group(1)
-        return self
+        self.output = ""
+        for line in self.process.stdout:
+            self.output += line.decode()
+            if ready := re.match(r"Listening on .*:(\d+)$", line.decode()):
+                self.port = ready.group(1)
+                return self
+        self.process.wait()
+        raise RuntimeError("the server did not start")
 
     def __exit__(self, *_):
         self.process.terminate()
         try:
-            self.output = self.process.communicate(timeout=10)[0].decode()
+            self.output += self.process.communicate(timeout=10)[0].decode()
         except subprocess.TimeoutExpired:
             self.process.kill()
             raise

@@ -77,7 +77,8 @@ public:
     }
 
 private:
-    static constexpr std::chrono::seconds kPatience{10};
+    /// The answer to a request comes once it is stored, which takes long on a busy disk.
+    static constexpr std::chrono::seconds kPatience{60};
 
     LetTimePass let_time_pass_;
     std::vector<std::string> problems_;

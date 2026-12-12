@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstdio>
 #include <memory>
+#include <string>
 #include <thread>
 #include <utility>
 
@@ -16,14 +17,17 @@ namespace vw::server {
 /// Runs a world in real time.
 class ServeLoop {
 public:
-    /// Until the program is asked to stop. Prints how many players there are. `store`
-    /// keeps who owns the land.
+    /// Until the program is asked to stop. `store` keeps who owns the land. Prints `ready`
+    /// once people can come, and then how many players there are.
     template <typename Transport, typename Store>
-    static void run(Transport& transport, const WorldRules& rules, std::shared_ptr<Store> store) {
+    static void run(Transport& transport, const WorldRules& rules, std::shared_ptr<Store> store,
+                    const std::string& ready) {
         WorldServer world{transport, rules, std::move(store)};
         // So that nobody who comes has to wait for the land around the spawn.
         world.land().generator().prepare_around(rules.spawn);
         world.land().generator().wait_for(rules.spawn);
+        std::puts(ready.c_str());
+        std::fflush(stdout);
         TickClock clock{rules.tick_rate_hz, std::chrono::steady_clock::now()};
         auto players = world.player_count();
         while (!StopSignal::received()) {
