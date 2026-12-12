@@ -6,6 +6,7 @@ add_library(VWClientCore
     src/Movement/StickControls.cpp
     src/Net/ServerAddress.cpp
     src/Timing/FrameTally.cpp
+    src/View/HeadFollower.cpp
     src/Weather/SharedSky.cpp
     src/Timing/ServerClock.cpp
     src/Weather/ReceivedWeather.cpp
@@ -29,6 +30,7 @@ if(VW_BUILD_TESTS)
         tests/Net/ServerAddressTest.cpp
         tests/Threads/LatestValueTest.cpp
         tests/Timing/FrameTallyTest.cpp
+        tests/View/HeadFollowerTest.cpp
         tests/Weather/SharedSkyTest.cpp
         tests/Timing/ServerClockTest.cpp
         tests/Weather/ReceivedWeatherTest.cpp
