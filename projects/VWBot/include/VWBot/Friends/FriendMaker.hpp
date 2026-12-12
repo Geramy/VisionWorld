@@ -32,8 +32,8 @@ public:
             const auto found = waiting_since_.find(one.person);
             auto since = found == waiting_since_.end() ? now : found->second;
             if (now - since >= after_) {
-                client.ask_land(land::AskFriend{one.person});
-                client.ask_land(land::OpenToFriend{one.person, land::Openness::Visits});
+                client.ask(land::AskFriend{one.person});
+                client.ask(land::OpenToFriend{one.person, land::Openness::Visits});
                 // Once more later, should the server not have done it.
                 since = now;
             }
@@ -41,7 +41,7 @@ public:
         }
         waiting_since_ = std::move(still_waiting);
         // Nobody here reads the answers.
-        static_cast<void>(client.known_land().take_answers());
+        static_cast<void>(client.known().land.take_answers());
     }
 
 private:

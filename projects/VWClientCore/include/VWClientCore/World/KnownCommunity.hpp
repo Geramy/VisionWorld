@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClientCore/Chat/ReceivedChat.hpp>
 #include <VWClientCore/Friends/KnownFriends.hpp>
 #include <VWClientCore/Ownership/KnownLand.hpp>
 
@@ -11,7 +12,8 @@ namespace vw::client {
 struct KnownCommunity {
     template <typename Packet>
     static constexpr bool kTakes = std::invocable<KnownLand&, const Packet&> ||
-                                   std::invocable<KnownFriends&, const Packet&>;
+                                   std::invocable<KnownFriends&, const Packet&> ||
+                                   std::invocable<ReceivedChat&, const Packet&>;
 
     /// Gives a packet to each part that can use it.
     template <typename Packet>
@@ -24,6 +26,16 @@ struct KnownCommunity {
         };
         give(land);
         give(friends);
+        give(chat);
+    }
+
+    /// A packet that asks for `wish`, with a number that the answer will have.
+    [[nodiscard]] auto request_for(const auto& wish) {
+        if constexpr (std::same_as<decltype(wish), const ChatDraft&>) {
+            return chat.request_for(wish);
+        } else {
+            return land.request_for(wish);
+        }
     }
 
     [[nodiscard]] bool has_blocked(PlayerId player) const {
@@ -33,6 +45,7 @@ struct KnownCommunity {
 
     KnownLand land;
     KnownFriends friends;
+    ReceivedChat chat;
 };
 
 }  // namespace vw::client

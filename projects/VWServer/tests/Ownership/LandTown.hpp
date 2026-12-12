@@ -25,6 +25,7 @@ struct Heard {
     land::OwnFriends friends;
     std::map<PersonId, land::FriendPresence> presences;
     std::size_t friend_packets = 0;
+    std::vector<chat::Message> messages;
 
     void operator()(const packets::VWLandAnswerPacket& answer) {
         answers.insert_or_assign(answer.request(), answer);
@@ -51,6 +52,9 @@ struct Heard {
     void operator()(const packets::VWFriendPresencePacket& packet) {
         ++friend_packets;
         presences[packet.person()] = packet.presence();
+    }
+    void operator()(const packets::VWChatMessagePacket& packet) {
+        messages.push_back(packet.message());
     }
     void operator()(const auto&) {}
 };
@@ -164,8 +168,10 @@ protected:
 
 private:
     template <typename Deed>
-    using Request = std::conditional_t<std::is_constructible_v<land::LandRequest, const Deed&>,
-                                       packets::VWLandRequestPacket, packets::VWGroupRequestPacket>;
+    using Request = std::conditional_t<
+        std::is_constructible_v<land::LandRequest, const Deed&>, packets::VWLandRequestPacket,
+        std::conditional_t<std::is_constructible_v<land::FriendRequest, const Deed&>,
+                           packets::VWFriendRequestPacket, packets::VWGroupRequestPacket>>;
 
     std::uint32_t last_request_ = 0;
 };

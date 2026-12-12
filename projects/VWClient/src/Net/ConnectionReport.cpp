@@ -32,4 +32,16 @@ std::string ConnectionReport::in_words() const {
     return {};
 }
 
+LinkHealth ConnectionReport::health() const {
+    switch (state) {
+        case ConnectionState::NoServer:
+        case ConnectionState::Connected:
+            return LinkHealth::Fine;
+        case ConnectionState::Connecting:
+            return LinkHealth::Waiting;
+        default:
+            return LinkHealth::Broken;
+    }
+}
+
 }  // namespace vw::client

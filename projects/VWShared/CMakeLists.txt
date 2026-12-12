@@ -23,6 +23,10 @@ add_library(VWShared
     src/Net/UdpSocket.cpp
     src/Net/UdpTicket.cpp
     src/Net/WaitingRoom.cpp
+    src/Packets/Chat/AudienceWire.cpp
+    src/Packets/Chat/VWChatAnswerPacket.cpp
+    src/Packets/Chat/VWChatMessagePacket.cpp
+    src/Packets/Chat/VWChatSendPacket.cpp
     src/Packets/Friends/VWFriendPresencePacket.cpp
     src/Packets/Friends/VWFriendRequestPacket.cpp
     src/Packets/Friends/VWFriendsPacket.cpp
@@ -88,6 +92,9 @@ if(VW_BUILD_TESTS)
         tests/Net/SocketTransportLossTest.cpp
         tests/Net/SocketTransportTest.cpp
         tests/Net/WaitingRoomTest.cpp
+        tests/Packets/Chat/VWChatAnswerPacketTest.cpp
+        tests/Packets/Chat/VWChatMessagePacketTest.cpp
+        tests/Packets/Chat/VWChatSendPacketTest.cpp
         tests/Packets/Core/PacketDispatcherTest.cpp
         tests/Packets/Friends/VWFriendPresencePacketTest.cpp
         tests/Packets/Friends/VWFriendRequestPacketTest.cpp

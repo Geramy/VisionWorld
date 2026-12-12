@@ -6,6 +6,7 @@
 #import <simd/simd.h>
 
 #import <VWClient/App/OptionPage.h>
+#import <VWClient/Chat/Chat.h>
 #import <VWClient/Friends/Friends.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -49,6 +50,9 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 
 /// Friends, as they are now. Any thread may ask.
 @property(readonly) VWFriends* friends;
+
+/// What people write to each other. It stays between visits.
+@property(readonly) VWChat* chat;
 
 /// The names of all pages of the menu, as some have a button at the side of the view. Set it
 /// before the world opens.

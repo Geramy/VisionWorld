@@ -1,3 +1,4 @@
+#include <VWBot/Chat/ChatStory.hpp>
 #include <VWBot/Friends/FriendStory.hpp>
 #include <VWBot/Ownership/LandStory.hpp>
 
@@ -38,6 +39,7 @@ template <typename LetTimePass>
 Problems play(const std::string& part, Player& ann, Player& bob, const LetTimePass& pass) {
     vw::bot::LandStory<Transport> land{ann.client, bob.client, {.city = {0, 1}}, pass};
     vw::bot::FriendStory<Transport> friends{ann.client, bob.client, pass};
+    vw::bot::ChatStory<Transport> chat{ann.client, bob.client, pass};
     const std::map<std::string, std::function<Problems()>> parts{
         {"build", [&] { return land.build(); }},
         {"verify", [&] { return land.verify(); }},
@@ -45,6 +47,8 @@ Problems play(const std::string& part, Player& ann, Player& bob, const LetTimePa
         {"verify-friends", [&] { return friends.verify(); }},
         {"part", [&] { return friends.part(); }},
         {"verify-parted", [&] { return friends.verify_parted(); }},
+        {"talk", [&] { return chat.talk(); }},
+        {"talk-parted", [&] { return chat.talk_parted(); }},
     };
     const auto found = parts.find(part);
     if (found == parts.end()) {

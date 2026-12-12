@@ -42,8 +42,8 @@ def refusal_of(program, environment, *arguments):
 
 def in_memory(program, story):
     with Server(program, "--port", "0", environment=without_database()) as server:
-        problems = play(story, server, "build", "verify", "befriend", "verify-friends", "part",
-                        "verify-parted")
+        problems = play(story, server, "build", "talk", "verify", "befriend", "verify-friends",
+                        "part", "verify-parted", "talk-parted")
     if "NO DATABASE" not in server.output:
         problems.append("the server did not say that it forgets the land")
 
@@ -85,7 +85,7 @@ def in_database(program, story, tools):
             server.process.kill()
         print("-- after the server was killed", flush=True)
         with Server(program, "--port", "0", environment=environment) as server:
-            problems += play(story, server, "verify", "verify-parted")
+            problems += play(story, server, "verify", "verify-parted", "talk-parted")
         if postgres.password in server.output:
             problems.append("the server printed the password")
     return problems

@@ -121,12 +121,12 @@ public:
         return std::exchange(overview_, std::nullopt);
     }
 
+    [[nodiscard]] KnownCommunity& known() { return known_; }
     [[nodiscard]] const KnownCommunity& known() const { return known_; }
     [[nodiscard]] const KnownLand& known_land() const { return known_.land; }
-    [[nodiscard]] KnownLand& known_land() { return known_.land; }
-    /// Asks for a change, or about a place. Returns the number of the answer in known_land().
-    std::uint32_t ask_land(const auto& wish) {
-        const auto packet = known_.land.request_for(wish);
+    /// Asks for a change, about a place, or says something. Returns the number of the answer.
+    std::uint32_t ask(const auto& wish) {
+        const auto packet = known_.request_for(wish);
         transport_.send(server_, packet);
         return packet.request();
     }

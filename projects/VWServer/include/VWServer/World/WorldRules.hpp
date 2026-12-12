@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWSchemas/common/Space_generated.h>
+#include <VWServer/Chat/ChatRules.hpp>
 #include <VWServer/Ownership/OwnershipRules.hpp>
 #include <VWShared/Packets/Core/FrameLimits.hpp>
 #include <VWShared/Weather/CloudWeather.hpp>
@@ -69,6 +70,7 @@ struct WorldRules {
     std::size_t new_land_per_tick = 2;
 
     OwnershipRules ownership{};
+    ChatRules chat{};
 
     /// How many people someone may ask to be friends in a row, and after that one in so long.
     std::size_t friend_requests_in_a_row = 10;

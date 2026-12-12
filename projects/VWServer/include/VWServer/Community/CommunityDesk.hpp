@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWServer/Chat/ChatDesk.hpp>
 #include <VWServer/Friends/FriendsDesk.hpp>
 #include <VWServer/Ownership/OwnershipDesk.hpp>
 #include <VWServer/Travel/TravelPermits.hpp>
@@ -20,7 +21,7 @@ class CommunityDesk {
 public:
     /// `ownership` must outlive this.
     CommunityDesk(OwnershipDesk<Store>& ownership, const WorldRules& rules)
-        : ownership_(ownership), friends_(rules) {}
+        : ownership_(ownership), friends_(rules), chat_(rules.chat) {}
 
     void left(PeerId peer) { friends_.left(peer); }
 
@@ -36,6 +37,15 @@ public:
         }
     }
 
+    /// Takes what a player in the world writes to others.
+    template <typename Transport>
+    void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
+              const packets::VWChatSendPacket& packet, const SessionTable& sessions,
+              TimePoint now) {
+        transport.send(from.peer(),
+                       chat_.hear(from, packet, sessions, ownership_.books().people, now));
+    }
+
     /// One step of the world, after that of the ownership desk, which returned `orders`.
     template <typename Transport>
     void step(net::ITransport<Transport>& transport, const SessionTable& sessions,
@@ -44,6 +54,7 @@ public:
             friends_.note(changes, ownership_.books());
         }
         friends_.step(transport, sessions, ownership_.books());
+        chat_.step(transport);
     }
 
     /// Says who lets a player come to them from anywhere.
@@ -66,6 +77,7 @@ private:
 
     OwnershipDesk<Store>& ownership_;
     FriendsDesk friends_;
+    ChatDesk chat_;
 };
 
 }  // namespace vw::server

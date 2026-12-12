@@ -26,9 +26,9 @@ public:
             return;
         }
         for (const auto& deed : link_.take_wishes()) {
-            asked_.insert(client.ask_land(deed));
+            asked_.insert(client.ask(deed));
         }
-        for (const auto& answer : client.known_land().take_answers_to(asked_)) {
+        for (const auto& answer : client.known().land.take_answers_to(asked_)) {
             hear(answer);
         }
         const auto& friends = client.known().friends;

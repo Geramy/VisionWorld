@@ -88,11 +88,11 @@ public:
     void exchange_with(Client& client) {
         while (const auto wish = wishes_.take()) {
             const auto request =
-                std::visit([&](const auto& wanted) { return client.ask_land(wanted); },
+                std::visit([&](const auto& wanted) { return client.ask(wanted); },
                            wish->wanted);
             asked_[request] = wish->number;
         }
-        auto& known = client.known_land();
+        auto& known = client.known().land;
         if (const auto packet = known.take_facts()) {
             if (const auto number = number_of(packet->request())) {
                 static_cast<void>(facts_.post({*number, packet->facts()}));

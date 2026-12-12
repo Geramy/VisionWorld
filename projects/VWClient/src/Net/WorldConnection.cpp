@@ -2,6 +2,7 @@
 
 #include <VWClient/Debug/ArrivalLog.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
+#include <VWClientCore/Chat/ChatErrand.hpp>
 #include <VWClientCore/Friends/FriendsErrand.hpp>
 #include <VWClientCore/Net/Backoff.hpp>
 #include <VWClientCore/Net/WorldBusy.hpp>
@@ -34,11 +35,13 @@ std::uint32_t milliseconds_between(TimePoint from, TimePoint to) {
 
 WorldConnection::WorldConnection(const ServerSetting::Door& door, std::string display_name,
                                  SharedReport report, std::shared_ptr<TravelLink> travels,
-                                 std::shared_ptr<FriendsLink> friends)
+                                 std::shared_ptr<FriendsLink> friends,
+                                 std::shared_ptr<ChatLink> chat)
     : display_name_(std::move(display_name)),
       report_(std::move(report)),
       travels_(std::move(travels)),
-      friends_(std::move(friends)) {
+      friends_(std::move(friends)),
+      chat_(std::move(chat)) {
     if (!door.door) {
         this->report(door.reason_if_alone);
         return;
@@ -76,6 +79,7 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
     constexpr auto kServer = AppDoor::Transport::kServer;
     WorldVisit visit{transport, kServer, visit_number_, display_name_};
     FriendsErrand friends{*friends_};
+    ChatErrand chat{*chat_};
     const auto started_at = Clock::now();
     auto moved_at = started_at;
     ArrivalLog arrivals;
@@ -105,6 +109,7 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
         }
         travels_->set_asking(visit.is_travelling());
         visit.run(friends);
+        visit.run(chat);
         if (auto land = visit.take_land()) {
             lands_.publish(*std::move(land));
         }

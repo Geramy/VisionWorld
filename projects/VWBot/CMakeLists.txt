@@ -2,6 +2,7 @@ add_library(VWBot
     src/Behaviours/AnyBehaviour.cpp
     src/Behaviours/CircleBehaviour.cpp
     src/Behaviours/WanderBehaviour.cpp
+    src/Chat/SmallTalk.cpp
     src/Crowd/BotReport.cpp
     src/Crowd/CrowdReport.cpp
     src/Crowd/ElbowRoom.cpp
@@ -21,6 +22,8 @@ if(VW_BUILD_TESTS)
     add_executable(VWBotTests
         tests/App/BotOptionsTest.cpp
         tests/Behaviours/AnyBehaviourTest.cpp
+        tests/Chat/ChatStoryTest.cpp
+        tests/Chat/SmallTalkTest.cpp
         tests/Crowd/BotReportTest.cpp
         tests/Crowd/BotTest.cpp
         tests/Crowd/ElbowRoomTest.cpp

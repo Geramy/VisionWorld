@@ -1,4 +1,5 @@
 #include <VWClientCore/Ownership/LandDesk.hpp>
+#include <VWClientCore/World/KnownCommunity.hpp>
 
 #include <gtest/gtest.h>
 
@@ -10,10 +11,10 @@ namespace {
 
 /// Stands in for a WorldClient. The test plays the server.
 struct Client {
-    std::uint32_t ask_land(const auto& wish) { return last = land.request_for(wish).request(); }
-    KnownLand& known_land() { return land; }
+    std::uint32_t ask(const auto& wish) { return last = all.land.request_for(wish).request(); }
+    KnownCommunity& known() { return all; }
 
-    KnownLand land;
+    KnownCommunity all;
     std::uint32_t last = 0;
 };
 
@@ -37,11 +38,11 @@ TEST_F(LandDeskTest, TakesTheAnswerToTheLastQuestionOnly) {
     const auto first = client.last;
     desk.ask(kPlace);
     exchange();
-    client.land(packets::VWLandFactsPacket{first, {.state = land::LandState::Road}});
+    client.all.land(packets::VWLandFactsPacket{first, {.state = land::LandState::Road}});
     exchange();
     EXPECT_FALSE(desk.take_news());
 
-    client.land(packets::VWLandFactsPacket{client.last, {.state = land::LandState::Closed}});
+    client.all.land(packets::VWLandFactsPacket{client.last, {.state = land::LandState::Closed}});
     exchange();
     const auto news = desk.take_news();
     ASSERT_TRUE(news);
@@ -57,8 +58,8 @@ TEST_F(LandDeskTest, SaysWhatBecameOfEachRequest) {
     const auto first = client.last;
     desk.request(road);
     exchange();
-    client.land(packets::VWLandAnswerPacket::refused(client.last, land::Refusal::NotYours));
-    client.land(packets::VWLandAnswerPacket::done(first, 9));
+    client.all.land(packets::VWLandAnswerPacket::refused(client.last, land::Refusal::NotYours));
+    client.all.land(packets::VWLandAnswerPacket::done(first, 9));
     exchange();
     desk.take_answers();
     ASSERT_EQ(outcomes.size(), 2U);

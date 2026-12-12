@@ -1,0 +1,21 @@
+#include <VWClientCore/Chat/ChatWords.hpp>
+
+namespace vw::client {
+
+std::string ChatWords::about(chat::Refusal why) {
+    switch (why) {
+        case chat::Refusal::GuestsOnlyRead:
+            return "Guests can only read.";
+        case chat::Refusal::TooOften:
+            return "Not sent: you write very fast. Wait a moment.";
+        case chat::Refusal::NotFriends:
+            return "Not sent: you are not friends.";
+        case chat::Refusal::NotInGroup:
+            return "Not sent: you are not in this group.";
+        case chat::Refusal::Busy:
+            return "Not sent. Try again in a moment.";
+    }
+    return "Not sent.";
+}
+
+}  // namespace vw::client

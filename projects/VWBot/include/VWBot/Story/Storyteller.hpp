@@ -52,10 +52,10 @@ public:
     template <typename Deed>
     std::optional<packets::VWLandAnswerPacket> answer_to(Client& who, const Deed& deed,
                                                          const std::string& what) {
-        const auto request = who.ask_land(deed);
+        const auto request = who.ask(deed);
         std::optional<packets::VWLandAnswerPacket> answer;
         expect(what + " is answered", [&] {
-            for (const auto& one : who.known_land().take_answers()) {
+            for (const auto& one : who.known().land.take_answers()) {
                 if (one.request() == request) {
                     answer = one;
                 }

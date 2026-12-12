@@ -10,6 +10,7 @@ add_library(VWClient STATIC
     src/App/LaunchSetting.mm
     src/Avatar/FigureMesh.cpp
     src/Avatar/FigureShape.cpp
+    src/Chat/Chat.mm
     src/Comfort/ComfortSettings.mm
     src/Debug/ArrivalLog.cpp
     src/Debug/FrameCapture.mm

@@ -79,15 +79,15 @@ public:
             return plan && plan->name == kCity && is_owner(*plan, kBobs, bob_) &&
                    is_owner(*plan, kClosed, ann_);
         });
-        const auto question = bob_.ask_land(wire::WorldPosition{
+        const auto question = bob_.ask(wire::WorldPosition{
             scene_.city.x, scene_.city.z, wire::Vec3{16 * 16.0F + 8.0F, 0.0F, 24 * 16.0F + 8.0F}});
         expect("Bob learns that the parcel is closed", [&] {
-            const auto answer = bob_.known_land().take_facts();
+            const auto answer = bob_.known().land.take_facts();
             return answer && answer->request() == question &&
                    answer->facts().state == land::LandState::Closed;
         });
         expect_border(bob_, "Bob stays out of the closed parcel", false);
-        expect("Bob hears why", [&] { return bob_.known_land().take_closed_land().has_value(); });
+        expect("Bob hears why", [&] { return bob_.known().land.take_closed_land().has_value(); });
         travel(ann_, kBesideClosed);
         expect_border(ann_, "Ann enters her closed parcel", true);
         verify_rights();
@@ -167,10 +167,10 @@ private:
 
     std::optional<packets::VWLandAccessPacket> access_of(Client& who, AreaId area,
                                                          const std::string& name) {
-        const auto question = who.ask_land(area);
+        const auto question = who.ask(area);
         std::optional<packets::VWLandAccessPacket> answer;
         expect(name + " hears about the rights", [&] {
-            answer = who.known_land().take_access();
+            answer = who.known().land.take_access();
             return answer && answer->request() == question;
         });
         return answer;

@@ -1,0 +1,119 @@
+import SwiftUI
+
+/// The messages with one friend, one group or everyone nearby, and a field to write in.
+struct ConversationView: View {
+    let audience: VWAudience
+    let isGuest: Bool
+    let lines: [VWChatLine]
+
+    @Environment(Entrance.self) private var entrance
+    @State private var typed = ""
+
+    /// As MessageText has it.
+    private static let mostCharacters = 500
+    /// Keeps clear of the round corners of the window.
+    private static let margin: CGFloat = 28
+
+    var body: some View {
+        VStack(spacing: 0) {
+            messages
+            Divider()
+            if isGuest {
+                Text("You are here as a guest and can only read. Leave the world and enter it again to be yourself. If that does not help, restart the headset and unlock it first.")
+                    .foregroundStyle(.secondary)
+                    .padding(Self.margin)
+            } else {
+                field
+            }
+        }
+        .onAppear(perform: read)
+        .onChange(of: lines.last?.number, read)
+    }
+
+    private var messages: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 16) {
+                ForEach(lines, id: \.number) { ChatLineView(line: $0) }
+            }
+            .padding(.horizontal, Self.margin)
+            .padding(.vertical)
+        }
+        .defaultScrollAnchor(.bottom)
+        .overlay {
+            if lines.isEmpty {
+                ContentUnavailableView(
+                    "No messages yet", systemImage: "bubble.left",
+                    description: Text("People within 25 metres read what you write here. It is not kept."))
+            }
+        }
+    }
+
+    private var field: some View {
+        HStack(alignment: .bottom) {
+            // The system's keyboard has a key for speaking instead.
+            TextField("Message", text: $typed, axis: .vertical)
+                .lineLimit(1...4)
+                .font(.title3)
+                .textFieldStyle(.plain)
+                .padding(.horizontal, 20)
+                .frame(minHeight: 60)
+                .background(.black.opacity(0.35), in: .rect(cornerRadius: 24))
+                .onSubmit(send)
+            if typed.count > Self.mostCharacters - 50 {
+                Text("\(Self.mostCharacters - typed.unicodeScalars.count)")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            Button("Send", systemImage: "arrow.up", action: send)
+                .labelStyle(.iconOnly)
+                .controlSize(.large)
+                .disabled(!canSend)
+        }
+        .padding([.horizontal, .bottom], Self.margin)
+        .padding(.top)
+    }
+
+    private var canSend: Bool {
+        !typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && typed.unicodeScalars.count <= Self.mostCharacters
+    }
+
+    private func send() {
+        if canSend, entrance.engine.chat.write(typed, to: audience) {
+            typed = ""
+        }
+    }
+
+    private func read() {
+        entrance.engine.chat.read(with: audience)
+    }
+}
+
+private struct ChatLineView: View {
+    let line: VWChatLine
+
+    private var isOwn: Bool { line.from == 0 }
+
+    var body: some View {
+        VStack(alignment: isOwn ? .trailing : .leading, spacing: 4) {
+            HStack {
+                // Others chose the names and texts, so none of it is read as markup.
+                isOwn ? Text("You") : Text(verbatim: line.name)
+                if let sentAt = line.sentAt {
+                    Text(sentAt, style: .time).fontWeight(.regular)
+                }
+            }
+            .font(.headline)
+            .foregroundStyle(.secondary)
+            Text(verbatim: line.text)
+                .font(.title3)
+            if let problem = line.problem {
+                Label(LocalizedStringKey(problem), systemImage: "exclamationmark.circle")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
+        .accessibilityElement(children: .combine)
+    }
+}

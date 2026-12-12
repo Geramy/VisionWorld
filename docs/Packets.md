@@ -21,7 +21,7 @@ packet.
 |---|---|---|---|
 | `Session` | `0x01`-`0x0F` | Joining, leaving, version checks | yes |
 | `Movement` | `0x10`-`0x1F` | Position, hands, scale, flying | yes |
-| `Chat` | `0x20`-`0x2F` | Text messages | |
+| `Chat` | `0x20`-`0x2F` | Text messages | yes |
 | `Voice` | `0x30`-`0x3F` | Live audio, mute state | |
 | `Friends` | `0x40`-`0x4F` | Requests, presence, blocking | yes |
 | `Groups` | `0x50`-`0x5F` | Groups, roles, states, countries | yes |

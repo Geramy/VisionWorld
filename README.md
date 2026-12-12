@@ -112,7 +112,8 @@ app away.
 
 `vw_bot --people Grace,Alan,Katherine --agree-after 2` brings people with these names to
 that server. They agree two seconds after you ask them to be friends, and let you come to
-them. Do not give one of them your own name, as the same name is the same person.
+them. With `--answer-after 2` the one closest to you also answers now and then when you write
+to those nearby. Do not give one of them your own name, as the same name is the same person.
 
 In the world, pinch with either hand and move it a little, as if you scrolled: up or
 away to walk where you look, down or towards you to walk backwards, clearly sideways to

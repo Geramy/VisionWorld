@@ -1,0 +1,16 @@
+include "chat/ChatAudience.fbs";
+
+namespace vw.wire;
+
+table ChatMessage {
+  id:uint64;
+  /// In a message from a friend it names that friend.
+  audience:ChatAudience (required);
+  from:uint64;
+  /// What the server knows the sender by.
+  name:string (required);
+  sent_at_ms:int64;
+  text:string (required);
+}
+
+root_type ChatMessage;

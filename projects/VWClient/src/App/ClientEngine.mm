@@ -2,6 +2,7 @@
 
 #include <VWClient/App/AppText.hpp>
 #include <VWClient/App/ServerSetting.hpp>
+#include <VWClient/Chat/ChatBridge.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClient/Friends/FriendsBridge.hpp>
 #include <VWClient/Input/HandReader.hpp>
@@ -25,22 +26,6 @@
 
 using Report = std::atomic<vw::client::ConnectionReport>;
 
-namespace {
-
-vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
-    switch (state) {
-        case vw::client::ConnectionState::NoServer:
-        case vw::client::ConnectionState::Connected:
-            return vw::client::LinkHealth::Fine;
-        case vw::client::ConnectionState::Connecting:
-            return vw::client::LinkHealth::Waiting;
-        default:
-            return vw::client::LinkHealth::Broken;
-    }
-}
-
-}  // namespace
-
 @implementation VWClientEngine {
     /// Stays between visits, as finding the server may take long.
     vw::client::ServerSetting::Door _door;
@@ -51,6 +36,7 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     std::shared_ptr<vw::client::SignNews> _sign_news;
     std::shared_ptr<vw::client::TravelLink> _travels;
     std::shared_ptr<vw::client::FriendsLink> _friends;
+    std::shared_ptr<vw::client::ChatLink> _chat;
     std::shared_ptr<const vw::client::SignPicture> _sign;
     vw::client::TroubleWatch _trouble;
     vw::client::MenuLink _menu;
@@ -69,6 +55,7 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
         _sign_news = std::make_shared<vw::client::SignNews>();
         _travels = std::make_shared<vw::client::TravelLink>();
         _friends = std::make_shared<vw::client::FriendsLink>();
+        _chat = std::make_shared<vw::client::ChatLink>();
     }
     return self;
 }
@@ -101,7 +88,7 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     }
     const auto name = vw::client::DisplayName::from(
             vw::client::text_from([NSUserDefaults.standardUserDefaults stringForKey:@"DisplayName"]));
-    vw::client::WorldConnection connection{_door, name, report, travels, friends};
+    vw::client::WorldConnection connection{_door, name, report, travels, friends, _chat};
     return vw::client::FrameLoop{layer,      *hands, *eye_level, connection,
                                  *sign_news, _menu,  options->link()}
         .run();
@@ -179,6 +166,10 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     }
 }
 
+- (VWChat*)chat {
+    return [[VWChat alloc] initWithLink:_chat];
+}
+
 - (void)countWhatWaits {
     @synchronized(self) {
         _menu.counts.set("friends",
@@ -212,7 +203,7 @@ vw::client::LinkHealth health_of(vw::client::ConnectionState state) {
     }
     const auto report = [self report];
     const auto now = NSProcessInfo.processInfo.systemUptime;
-    const bool is_worth_telling = _trouble.is_worth_telling(health_of(report.state), now);
+    const bool is_worth_telling = _trouble.is_worth_telling(report.health(), now);
     return is_worth_telling ? @(report.in_words().c_str()) : nil;
 }
 

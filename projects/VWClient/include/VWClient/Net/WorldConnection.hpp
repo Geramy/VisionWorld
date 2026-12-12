@@ -3,6 +3,7 @@
 #include <VWClient/App/ServerSetting.hpp>
 #include <VWClient/Net/AppDoor.hpp>
 #include <VWClient/Net/ConnectionReport.hpp>
+#include <VWClientCore/Chat/ChatLink.hpp>
 #include <VWClientCore/Friends/FriendsLink.hpp>
 #include <VWClientCore/Land/LandSnapshot.hpp>
 #include <VWClientCore/Map/LandSurvey.hpp>
@@ -32,7 +33,8 @@ public:
     /// Others see `display_name`; see DisplayName.
     WorldConnection(const ServerSetting::Door& door, std::string display_name,
                     SharedReport report, std::shared_ptr<TravelLink> travels,
-                    std::shared_ptr<FriendsLink> friends);
+                    std::shared_ptr<FriendsLink> friends,
+                    std::shared_ptr<ChatLink> chat);
 
     /// While the server thinks about a wish to travel.
     [[nodiscard]] bool is_asking_to_travel() const { return travels_->is_asking(); }
@@ -76,6 +78,7 @@ private:
     std::shared_ptr<TravelLink> travels_;
     std::shared_ptr<FriendsLink> friends_;
     LandLink land_link_;
+    std::shared_ptr<ChatLink> chat_;
     LatestValue<AvatarSnapshot> avatars_;
     LatestValue<LandSnapshot> lands_;
     LatestValue<std::optional<MapView>> map_views_;

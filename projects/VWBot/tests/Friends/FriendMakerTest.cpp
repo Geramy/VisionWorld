@@ -9,7 +9,7 @@ namespace {
 class FriendMakerTest : public StoryWorld {
 protected:
     void ask_and_wait(FriendMaker maker, std::chrono::milliseconds time) {
-        ann().ask_land(land::AskFriend{bobs_id()});
+        ann().ask(land::AskFriend{bobs_id()});
         for (auto now = TimePoint{}; now < TimePoint{time};) {
             now += pass();
             maker.run(bob(), now);

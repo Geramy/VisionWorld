@@ -17,7 +17,8 @@ struct BotOptions {
         "vw_bot [--host 127.0.0.1] [--port 7777] [--count 5] [--seconds 10, or 0 until Ctrl-C]\n"
         "       [--behaviour mixed|stand|wander|circle|jump|travel|teleport]\n"
         "       [--people Grace,Alan: who they are, which only vw_trusting_server believes]\n"
-        "       [--agree-after 0, or seconds until they agree to be friends]";
+        "       [--agree-after 0, or seconds until they agree to be friends]\n"
+        "       [--answer-after 0, or seconds until the nearest one answers a message]";
 
     [[nodiscard]] static BotOptions from(const CommandLine& line) {
         const auto people = names_in(line.text("people", ""));
@@ -28,7 +29,8 @@ struct BotOptions {
                 line.number<std::uint32_t>("seconds", 10),
                 line.text("behaviour", "mixed"),
                 people,
-                std::chrono::seconds{line.number<std::uint32_t>("agree-after", 0)}};
+                std::chrono::seconds{line.number<std::uint32_t>("agree-after", 0)},
+                std::chrono::seconds{line.number<std::uint32_t>("answer-after", 0)}};
     }
 
     /// Bots count from 0.
@@ -47,6 +49,7 @@ struct BotOptions {
     std::string behaviour;
     std::vector<std::string> people;
     std::chrono::seconds agree_after;
+    std::chrono::seconds answer_after;
 
 private:
     [[nodiscard]] static std::vector<std::string> names_in(const std::string& list) {

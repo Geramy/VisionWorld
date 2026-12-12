@@ -105,7 +105,7 @@ private:
         steps_.push_back(Clock::now() - start);
         for (auto& bot : bots_) {
             bot.step(&Clock::now);
-            for (const auto& answer : bot.client().known_land().take_answers()) {
+            for (const auto& answer : bot.client().known().land.take_answers()) {
                 const auto asked = asked_.extract(Asked{&bot, answer.request()});
                 if (answer.refusal()) {
                     ++refusals_;
@@ -122,7 +122,7 @@ private:
                                                                             : std::next(next_);
             const land::CityPlace place{-1'000 - claims_ / 1'000, ++claims_ % 1'000};
             const auto request =
-                next_->client().ask_land(land::LandRequest{land::ClaimCity{place, "Claimed"}});
+                next_->client().ask(land::LandRequest{land::ClaimCity{place, "Claimed"}});
             asked_[Asked{&*next_, request}] = Clock::now();
         }
     }

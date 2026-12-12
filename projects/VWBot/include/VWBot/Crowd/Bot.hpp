@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWBot/Behaviours/AnyBehaviour.hpp>
+#include <VWBot/Chat/SmallTalk.hpp>
 #include <VWBot/Crowd/BotReport.hpp>
 #include <VWBot/Crowd/ElbowRoom.hpp>
 #include <VWBot/Crowd/Gait.hpp>
@@ -28,12 +29,13 @@ template <typename Transport>
 class Bot {
 public:
     Bot(Transport transport, PeerId server, std::string name, AnyBehaviour behaviour, TimePoint now,
-        FriendMaker friends = FriendMaker{})
+        FriendMaker friends = FriendMaker{}, SmallTalk talk = SmallTalk{})
         : transport_(std::move(transport)),
           client_(transport_, server),
           name_(std::move(name)),
           behaviour_(std::move(behaviour)),
           friends_(std::move(friends)),
+          talk_(std::move(talk)),
           started_at_(now),
           last_step_at_(now) {
         client_.join(name_);
@@ -60,6 +62,7 @@ public:
             joined_at_ = now;
         }
         friends_.run(client_, now);
+        talk_.run(client_, now);
         most_others_seen_ = std::max(most_others_seen_, client_.others().in_view().size());
         total_age_ticks_ += client_.others().average_age_ticks();
         ++steps_in_world_;
@@ -154,6 +157,7 @@ private:
     ElbowRoom elbow_room_;
     Gait gait_;
     FriendMaker friends_;
+    SmallTalk talk_;
     TimePoint started_at_;
     TimePoint last_step_at_;
     TimePoint joined_at_{};

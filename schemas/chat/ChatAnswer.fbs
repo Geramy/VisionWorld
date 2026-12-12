@@ -1,0 +1,13 @@
+namespace vw.wire;
+
+table ChatAnswer {
+  request:uint32;
+  /// The id of the new message. 0 when it was refused.
+  message:uint64;
+  /// Milliseconds since 1970, by the server's clock.
+  sent_at_ms:int64;
+  /// A chat::Refusal. Means nothing unless `message` is 0.
+  refusal:uint8;
+}
+
+root_type ChatAnswer;

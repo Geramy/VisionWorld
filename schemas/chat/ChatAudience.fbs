@@ -1,0 +1,19 @@
+namespace vw.wire;
+
+/// Everyone who stands close enough.
+table ChatNearby {
+}
+
+table ChatFriend {
+  person:uint64;
+}
+
+table ChatGroup {
+  group:uint64;
+}
+
+union ChatAudience {
+  ChatNearby,
+  ChatFriend,
+  ChatGroup,
+}

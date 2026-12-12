@@ -66,6 +66,8 @@ add_library(VWClientCore
     src/Net/ServerAddress.cpp
     src/Net/TroubleWatch.cpp
     src/Friends/FriendDeeds.cpp
+    src/Chat/ChatLog.cpp
+    src/Chat/ChatWords.cpp
     src/Friends/FriendWords.cpp
     src/Friends/KnownFriends.cpp
     src/Ownership/KnownLand.cpp
@@ -163,6 +165,8 @@ if(VW_BUILD_TESTS)
         tests/Net/SocketVisitorTest.cpp
         tests/Net/TroubleWatchTest.cpp
         tests/Friends/FriendDeedsTest.cpp
+        tests/Chat/ChatErrandTest.cpp
+        tests/Chat/ChatLogTest.cpp
         tests/Friends/FriendWordsTest.cpp
         tests/Friends/FriendsErrandTest.cpp
         tests/Friends/FriendsLinkTest.cpp

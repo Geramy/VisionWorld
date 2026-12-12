@@ -26,7 +26,8 @@ public:
             auto behaviour = AnyBehaviour::named(options_.behaviour, number);
             bots_.emplace_back(connect(), Transport::kServer, options_.name_of(number),
                                std::move(behaviour), Clock::now(),
-                               FriendMaker{options_.agree_after});
+                               FriendMaker{options_.agree_after},
+                               SmallTalk{options_.answer_after});
             // Those already connected keep playing while the rest arrive.
             step();
         }

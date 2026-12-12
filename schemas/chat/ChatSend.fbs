@@ -1,0 +1,13 @@
+include "chat/ChatAudience.fbs";
+
+namespace vw.wire;
+
+table ChatSend {
+  /// Comes back in the ChatAnswer.
+  request:uint32;
+  audience:ChatAudience (required);
+  /// At most 500 characters, in the form that PlainText gives it.
+  text:string (required);
+}
+
+root_type ChatSend;
