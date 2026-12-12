@@ -9,7 +9,7 @@ namespace {
 
 static_assert(sizeof(PersonFile::Point) == sizeof(VWPersonPoint) &&
               sizeof(PersonFile::Move) == sizeof(VWPersonMove));
-static_assert(PersonFile::kMaxSurfaces <= VWPeopleTextures);
+static_assert(PersonFile::kMaxPieces + 1 == VWPeoplePieces);
 
 simd_float3 simd_of(const avatar::Vector3& v) {
     return {v.x, v.y, v.z};
@@ -27,12 +27,14 @@ PersonModel::PersonModel(id<MTLDevice> device, const PersonFile& file, FindTextu
       starts_(upload(device, file.starts())),
       // A buffer cannot be empty.
       moves_(upload(device, file.moves().empty() ? std::vector<PersonFile::Move>(1) : file.moves())),
-      indices_(upload(device, file.indices())) {
+      indices_(upload(device, file.indices())),
+      pieces_(file.pieces()) {
     for (const auto& surface : file.surfaces()) {
         surfaces_.push_back({.kind = surface.kind,
                              .color = texture(surface.color, find),
                              .slope = texture(surface.slope, find),
-                             .roughness = surface.roughness});
+                             .roughness = surface.roughness,
+                             .piece = surface.piece});
     }
 }
 
@@ -41,6 +43,11 @@ unsigned int PersonModel::texture(const std::string& name, FindTexture find) {
         return VWPeopleNoTexture;
     }
     id<MTLTexture> found = find(@(name.c_str()));
+    // Pieces of clothing may share one.
+    const auto known = std::ranges::find(textures_, found);
+    if (found != nil && known != textures_.end()) {
+        return static_cast<unsigned int>(known - textures_.begin());
+    }
     if (found == nil || textures_.size() == VWPeopleTextures) {
         is_whole_ = false;
         return VWPeopleNoTexture;
@@ -53,10 +60,20 @@ float PersonModel::scale() const {
     return avatar::Skeleton::kEyeHeightMetres / shape_.eye_height();
 }
 
+void PersonModel::dye(const Outfit& outfit, std::span<simd_float3, VWPeoplePieces> dyes) const {
+    dyes[0] = simd_float3{1, 1, 1};
+    for (std::size_t i = 0; i < pieces_.size(); ++i) {
+        dyes[i + 1] = simd_of(pieces_[i].dyes[outfit.pick(i, pieces_[i].dye_count)]);
+    }
+}
+
 void PersonModel::bind(id<MTLRenderCommandEncoder> encoder) const {
     [encoder setVertexBuffer:points_ offset:0 atIndex:VWPeopleBufferPoints];
     [encoder setVertexBuffer:starts_ offset:0 atIndex:VWPeopleBufferStarts];
     [encoder setVertexBuffer:moves_ offset:0 atIndex:VWPeopleBufferMoves];
+    [encoder setVertexBytes:surfaces_.data()
+                     length:surfaces_.size() * sizeof(VWPersonSurface)
+                    atIndex:VWPeopleBufferSurfaces];
     [encoder setFragmentBytes:surfaces_.data()
                        length:surfaces_.size() * sizeof(VWPersonSurface)
                       atIndex:VWPeopleBufferSurfaces];

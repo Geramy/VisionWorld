@@ -1,6 +1,6 @@
 """Puts all parts of one person together: a few levels, each with one list of points."""
 import io
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from PIL import Image
@@ -25,6 +25,7 @@ class Material:
     slope: str = ""
     rough: float = 1.0
     kind: int = 0
+    piece: int = 0  # Counted from 1, and 0 for what comes in one color only.
 
 
 @dataclass
@@ -63,6 +64,10 @@ class Reader:
         self.places = np.zeros((len(names), 3))
         self.places[self.bone_of_joint] = rest[:, :3, 3]
         self.materials = []
+        # Each piece of clothing that comes in several colors, by the number of its material.
+        dyes = [material.get("extras", {}).get("vwColors") for material in glb.list("materials")]
+        self.piece_of = {number: 1 + i for i, number in enumerate(i for i, d in enumerate(dyes) if is_one_piece(d))}
+        self.pieces = [dyes[number] for number in self.piece_of]
         self.brows = self._see_through_points()
 
     def _see_through_points(self):
@@ -123,7 +128,24 @@ class Reader:
         return Mesh(points, numbers(glb, at["NORMAL"]).astype(float), uvs,
                     self.bone_of_joint[numbers(glb, at["JOINTS_0"]).astype(int)],
                     numbers(glb, at["WEIGHTS_0"]).astype(float), tints,
-                    np.full(len(points), material), order, moves)
+                    self._pieces(part, material, len(points)), order, moves)
+
+    def _pieces(self, part, material, count):
+        """The material of each point. A coarse level has one for all clothes, which is split here."""
+        pieces = np.full(count, self.piece_of.get(part["material"], 0))
+        if "_PIECE" in part["attributes"]:
+            pieces = numbers(self.glb, part["attributes"]["_PIECE"]).astype(int)
+            if pieces.max() > len(self.pieces):
+                raise ValueError("A point belongs to a piece of clothing that does not exist")
+        found = np.zeros(count, int)
+        for piece in np.unique(pieces):
+            found[pieces == piece] = self._number(replace(material, piece=int(piece)))
+        return found
+
+    def _number(self, material):
+        if material not in self.materials:
+            self.materials.append(material)
+        return self.materials.index(material)
 
     def _bytes(self, texture):
         image = self.glb.list("images")[self.glb.list("textures")[texture["index"]]["source"]]
@@ -168,9 +190,12 @@ class Reader:
                 file, *_ = self.textures.add(self._bytes(record["normalTexture"]), "slope", low, high,
                                              metres * 0.5, False)
                 found.slope = file.removesuffix(".ktx")
-        if found not in self.materials:
-            self.materials.append(found)
-        return moved.clip(0, 1), self.materials.index(found)
+        return moved.clip(0, 1), found
+
+
+def is_one_piece(dyes):
+    """Whether these are the colors of one piece, and not a list of them for each piece."""
+    return bool(dyes) and not isinstance(dyes[0][0], list)
 
 
 def metres_of_picture(points, uvs, triangles):

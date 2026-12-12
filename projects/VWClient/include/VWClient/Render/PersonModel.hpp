@@ -1,10 +1,12 @@
 #pragma once
 
 #include <VWClient/Render/PeopleShaderTypes.h>
+#include <VWClientCore/Body/Outfit.hpp>
 #include <VWClientCore/Body/PersonFile.hpp>
 
 #import <Metal/Metal.h>
 
+#include <span>
 #include <vector>
 
 namespace vw::client {
@@ -24,6 +26,8 @@ public:
     /// Makes the eyes as high as those of the standard body, as nobody's height is known
     /// to the server yet.
     [[nodiscard]] float scale() const;
+
+    void dye(const Outfit& outfit, std::span<simd_float3, VWPeoplePieces> dyes) const;
 
     /// For the draw() calls that follow.
     void bind(id<MTLRenderCommandEncoder> encoder) const;
@@ -47,6 +51,7 @@ private:
     id<MTLBuffer> moves_;
     id<MTLBuffer> indices_;
     std::vector<VWPersonSurface> surfaces_;
+    std::vector<PersonFile::Piece> pieces_;
     std::vector<id<MTLTexture>> textures_;
     bool is_whole_ = true;
 };

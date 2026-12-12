@@ -52,6 +52,7 @@ vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[insta
                                     const device VWPersonMove* moves [[buffer(VWPeopleBufferMoves)]],
                                     const device float* faces [[buffer(VWPeopleBufferFaces)]],
                                     constant VWPersonBody& body [[buffer(VWPeopleBufferBody)]],
+                                    constant VWPersonSurface* surfaces [[buffer(VWPeopleBufferSurfaces)]],
                                     constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const device auto& in = points[id];
     const device auto& person = people[instance];
@@ -78,7 +79,7 @@ vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[insta
     out.world = world;
     out.normal = float3(dot(rows[0].xyz, normal), dot(rows[1].xyz, normal), dot(rows[2].xyz, normal));
     out.uv = float2(in.uv[0], in.uv[1]) / 65535.0;
-    out.tint = tint * tint;
+    out.tint = tint * tint * person.dyes[surfaces[in.surface].piece];
     out.shade = float(in.shade) / 255.0;
     out.surface = in.surface;
     out.presence = person.presence;

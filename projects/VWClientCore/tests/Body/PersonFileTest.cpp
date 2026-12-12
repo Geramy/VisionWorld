@@ -16,6 +16,8 @@ TEST(PersonFileTest, ReadsWhatThePackingToolWrites) {
     EXPECT_EQ(file->indices().size(), 3U);
     EXPECT_EQ(file->surfaces()[0].color, "0123456789abcdef");
     EXPECT_EQ(file->surfaces()[0].slope, "");
+    EXPECT_EQ(file->surfaces()[0].piece, 1U);
+    EXPECT_FLOAT_EQ(file->pieces()[0].dyes[1].z, 1.5F);
     EXPECT_FLOAT_EQ(file->shape().eye_height(), BodyShape{}.eye_height());
 }
 
@@ -53,11 +55,17 @@ constexpr auto kNotANumber = std::numeric_limits<float>::quiet_NaN();
 
 INSTANTIATE_TEST_SUITE_P(
     Damages, PersonFileDamageTest,
-    testing::Values(Damage{"OtherVersion", [](auto& p) { p.version = 2; }},
+    testing::Values(Damage{"OtherVersion", [](auto& p) { p.version = 1; }},
                     Damage{"OtherSkeleton", [](auto& p) { p.bones = 64; }},
                     Damage{"NameWithAPath", [](auto& p) { p.color = "../../etc/passwd"; }},
                     Damage{"UnknownSurface", [](auto& p) { p.kind = 4; }},
                     Damage{"RoughnessIsNotANumber", [](auto& p) { p.roughness = kNotANumber; }},
+                    Damage{"UnknownPiece", [](auto& p) { p.piece = 2; }},
+                    Damage{"PieceWithoutDye", [](auto& p) { p.pieces[0].dye_count = 0; }},
+                    Damage{"TooManyDyes", [](auto& p) { p.pieces[0].dye_count = 9; }},
+                    Damage{"TooManyPieces", [](auto& p) { p.pieces.resize(9, p.pieces[0]); }},
+                    Damage{"DyeIsNotANumber", [](auto& p) { p.pieces[0].dyes[7].y = kNotANumber; }},
+                    Damage{"DyeThatGlows", [](auto& p) { p.pieces[0].dyes[0].x = 100.0F; }},
                     Damage{"SizeIsNotANumber", [](auto& p) { p.size.y = kNotANumber; }},
                     Damage{"HugeBody", [](auto& p) { p.size.y = 1.0e9F; }},
                     Damage{"BoneIsNotANumber", [](auto& p) { p.places[40].x = kNotANumber; }},

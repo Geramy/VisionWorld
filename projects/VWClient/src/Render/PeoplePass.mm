@@ -122,7 +122,9 @@ void PeoplePass::write(std::size_t slot) {
             out = {.place = {person.place.feet.x, person.place.feet.y, person.place.feet.z},
                    .first_bone = static_cast<unsigned int>(number * VWPeopleBones),
                    .first_face = static_cast<unsigned int>(std::min(face, kMaxFaces - 1) * VWPeopleFaceShapes),
-                   .presence = space_.presence_at(person.metres_away)};
+                   .presence = space_.presence_at(person.metres_away),
+                   .dyes = {}};
+            models_[index]->dye(shelf_.outfit_of(person.player), out.dyes);
             BoneFrames::write(pose, *person.shape, person.place, group.level <= kLastLevelWithHands,
                               std::span<BoneFrames::Frame, VWPeopleBones>{bones + number * VWPeopleBones,
                                                                           VWPeopleBones});

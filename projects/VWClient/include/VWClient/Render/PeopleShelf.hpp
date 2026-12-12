@@ -25,6 +25,7 @@ public:
 
     /// See Cast. `models()` must not be empty.
     [[nodiscard]] const PersonModel& model_of(PlayerId player) const;
+    [[nodiscard]] Outfit outfit_of(PlayerId player) const { return shared_->cast.outfit(player); }
 
 private:
     struct Shared {

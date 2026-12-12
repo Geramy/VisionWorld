@@ -4,11 +4,14 @@ import struct
 
 import numpy as np
 
-MARK, VERSION = b"VWPERSON", 1
+MARK, VERSION = b"VWPERSON", 2
 POINT = np.dtype([("place", "<u2", 3), ("material", "<u2"), ("normal", "<i2", 2), ("uv", "<u2", 2),
                   ("bones", "u1", 4), ("weights", "u1", 4), ("tint", "u1", 3), ("shade", "u1")])
 MOVE = np.dtype([("offset", "<i2", 3), ("shape", "<u2")])
 SMALLEST_MOVE = 0.0001
+MOST_PIECES = MOST_DYES = 8
+# So many places for pictures the app has for one person.
+MOST_PICTURES = 19
 
 
 def whole_weights(weights):
@@ -28,8 +31,13 @@ def folded(normals):
 
 
 class PersonFile:
-    def __init__(self, places, materials, meshes):
-        self.places, self.materials = places, materials
+    def __init__(self, places, materials, pieces, meshes):
+        if len(pieces) > MOST_PIECES or any(len(dyes) > MOST_DYES for dyes in pieces):
+            raise ValueError("Too many pieces of clothing with colors, or too many colors")
+        pictures = {name for material in materials for name in (material.color, material.slope) if name}
+        if len(pictures) > MOST_PICTURES:
+            raise ValueError(f"{len(pictures)} pictures, but at most {MOST_PICTURES} fit")
+        self.places, self.materials, self.pieces = places, materials, pieces
         every = np.vstack([mesh.points for mesh in meshes])
         self.low, self.size = every.min(axis=0), np.ptp(every, axis=0)
         largest = [np.abs(offsets).max() for mesh in meshes for offsets in mesh.moves.values()]
@@ -76,11 +84,16 @@ class PersonFile:
 
     def bytes(self):
         sections = [np.concatenate(rows) for rows in (self.points, self.starts, self.moves, self.indices)]
-        counts = [len(self.places), len(self.materials), len(self.levels)] + [len(rows) for rows in sections]
-        head = MARK + struct.pack("<8I", VERSION, *counts)
+        counts = [len(self.places), len(self.materials), len(self.levels)] + [len(rows) for rows in sections] + [len(self.pieces)]
+        head = MARK + struct.pack("<9I", VERSION, *counts)
         head += struct.pack("<7f", *self.low, *self.size, self.move_size)
         head += self.places.astype("<f4").tobytes()
         for material in self.materials:
-            head += struct.pack("<16s16sfI", material.color.encode(), material.slope.encode(), material.rough, material.kind)
+            head += struct.pack("<16s16sfII", material.color.encode(), material.slope.encode(), material.rough,
+                                material.kind, material.piece)
+        for dyes in self.pieces:
+            every = np.ones((MOST_DYES, 3), "<f4")
+            every[:len(dyes)] = dyes
+            head += struct.pack("<I", len(dyes)) + every.tobytes()
         head += np.array(self.levels, "<u4").tobytes()
         return head + b"".join(rows.tobytes() for rows in sections)

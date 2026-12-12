@@ -84,6 +84,7 @@ if(VW_BUILD_TESTS)
         tests/Body/DetailLevelTest.cpp
         tests/Body/GazeTest.cpp
         tests/Body/LegReachTest.cpp
+        tests/Body/OutfitTest.cpp
         tests/Body/PersonFileTest.cpp
         tests/Body/PersonalSpaceTest.cpp
         tests/Menu/MenuStateTest.cpp

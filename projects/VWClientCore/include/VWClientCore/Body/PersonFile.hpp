@@ -17,9 +17,11 @@ namespace vw::client {
 /// without looking at it again.
 class PersonFile {
 public:
-    static constexpr std::uint32_t kVersion = 1;
-    static constexpr std::size_t kMaxSurfaces = 24;
+    static constexpr std::uint32_t kVersion = 2;
+    static constexpr std::size_t kMaxSurfaces = 48;
     static constexpr std::size_t kSurfaceKinds = 4;
+    static constexpr std::size_t kMaxPieces = 8;
+    static constexpr std::size_t kMaxDyes = 8;
 
     /// Empty when the file is damaged or of another version.
     static std::optional<PersonFile> read(std::span<const std::byte> bytes);
@@ -49,6 +51,14 @@ public:
         std::string slope;
         float roughness;
         std::uint32_t kind;
+        /// The piece of clothing that this belongs to, counted from 1, or 0 for none.
+        std::uint32_t piece;
+    };
+    /// A piece of clothing that comes in several colors: red, green and blue, which its
+    /// texture is multiplied by.
+    struct Piece {
+        std::uint32_t dye_count;
+        std::array<avatar::Vector3, kMaxDyes> dyes;
     };
     struct Range {
         std::uint32_t first;
@@ -72,6 +82,7 @@ public:
     [[nodiscard]] const avatar::Vector3& size() const { return size_; }
     [[nodiscard]] float move_size() const { return move_size_; }
     [[nodiscard]] const std::vector<Surface>& surfaces() const { return surfaces_; }
+    [[nodiscard]] const std::vector<Piece>& pieces() const { return pieces_; }
     /// The finest first.
     [[nodiscard]] const std::vector<Level>& levels() const { return levels_; }
     [[nodiscard]] const std::vector<Point>& points() const { return points_; }
@@ -92,6 +103,7 @@ private:
     avatar::Vector3 size_;
     float move_size_ = 0.0F;
     std::vector<Surface> surfaces_;
+    std::vector<Piece> pieces_;
     std::vector<Level> levels_;
     std::vector<Point> points_;
     std::vector<std::uint32_t> starts_;

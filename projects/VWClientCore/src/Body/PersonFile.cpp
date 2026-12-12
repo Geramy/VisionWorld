@@ -15,13 +15,15 @@ using avatar::Vector3;
 
 static_assert(std::endian::native == std::endian::little);
 static_assert(sizeof(PersonFile::Point) == 28 && sizeof(PersonFile::Move) == 8 &&
-              sizeof(PersonFile::Level) == 40);
+              sizeof(PersonFile::Level) == 40 && sizeof(PersonFile::Piece) == 100);
 
 constexpr std::string_view kMark = "VWPERSON";
 constexpr std::uint32_t kMaxLevels = 8;
 constexpr std::uint32_t kMaxPointsOfLevel = 0x10000;
 constexpr std::uint32_t kMaxMany = 4'000'000;
 constexpr float kMaxMetres = 10.0F;
+/// Above 1, as a dark texture may be made lighter.
+constexpr float kBrightestDye = 4.0F;
 constexpr std::size_t kNameLength = 16;
 
 /// Takes one thing after another and remembers when there was not enough.
@@ -65,12 +67,12 @@ private:
 };
 
 struct Counts {
-    std::uint32_t bones, surfaces, levels, points, starts, moves, indices;
+    std::uint32_t bones, surfaces, levels, points, starts, moves, indices, pieces;
 };
 struct SurfaceRecord {
     std::array<char, kNameLength> color, slope;
     float roughness;
-    std::uint32_t kind;
+    std::uint32_t kind, piece;
 };
 
 /// Names become names of files, so nothing but these letters may be in them.
@@ -85,6 +87,14 @@ std::optional<std::string> name_of(const std::array<char, kNameLength>& letters)
 bool is_near(const Vector3& place) {
     return std::abs(place.x) < kMaxMetres && std::abs(place.y) < kMaxMetres &&
            std::abs(place.z) < kMaxMetres;
+}
+
+bool is_sound(const PersonFile::Piece& piece) {
+    const auto is_share = [](float share) { return share >= 0.0F && share <= kBrightestDye; };
+    return piece.dye_count > 0 && piece.dye_count <= piece.dyes.size() &&
+           std::ranges::all_of(piece.dyes, [&](const Vector3& dye) {
+               return is_share(dye.x) && is_share(dye.y) && is_share(dye.z);
+           });
 }
 
 bool is_inside(const PersonFile::Range& range, std::size_t count) {
@@ -108,8 +118,9 @@ std::optional<PersonFile> PersonFile::read(std::span<const std::byte> bytes) {
     const auto counts = reader.take<Counts>();
     if (!reader.is_good() || !std::ranges::equal(mark, kMark) || version != kVersion ||
         counts.bones != Skeleton::kBones.size() || counts.surfaces > kMaxSurfaces ||
-        counts.levels == 0 || counts.levels > kMaxLevels || counts.points > kMaxMany ||
-        counts.starts > kMaxMany || counts.moves > kMaxMany || counts.indices > kMaxMany) {
+        counts.pieces > kMaxPieces || counts.levels == 0 || counts.levels > kMaxLevels ||
+        counts.points > kMaxMany || counts.starts > kMaxMany || counts.moves > kMaxMany ||
+        counts.indices > kMaxMany) {
         return std::nullopt;
     }
     PersonFile file;
@@ -123,11 +134,13 @@ std::optional<PersonFile> PersonFile::read(std::span<const std::byte> bytes) {
         const auto color = name_of(record.color);
         const auto slope = name_of(record.slope);
         const bool is_possible = record.roughness >= 0.0F && record.roughness <= 1.0F;
-        if (!color || !slope || !is_possible || record.kind >= kSurfaceKinds) {
+        if (!color || !slope || !is_possible || record.kind >= kSurfaceKinds ||
+            record.piece > counts.pieces) {
             return std::nullopt;
         }
-        file.surfaces_.push_back({*color, *slope, record.roughness, record.kind});
+        file.surfaces_.push_back({*color, *slope, record.roughness, record.kind, record.piece});
     }
+    file.pieces_ = reader.take_many<Piece>(counts.pieces);
     file.levels_ = reader.take_many<Level>(counts.levels);
     file.points_ = reader.take_many<Point>(counts.points);
     file.starts_ = reader.take_many<std::uint32_t>(counts.starts);
@@ -142,6 +155,7 @@ bool PersonFile::is_sound() const {
     const auto is_length = [](float metres) { return metres > 0.0F && metres < kMaxMetres; };
     return is_near(low_) && is_length(size_.x) && is_length(size_.y) && is_length(size_.z) &&
            is_length(move_size_) && shape_.can_walk() &&
+           std::ranges::all_of(pieces_, [](const Piece& piece) { return vw::client::is_sound(piece); }) &&
            std::ranges::all_of(points_,
                                [this](const Point& point) {
                                    return point.surface < surfaces_.size() &&

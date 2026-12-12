@@ -38,7 +38,7 @@ def main():
         reader = Reader(Glb(file.read_bytes()), definition, textures, surface)
         meshes = [reader.level(number) for number in range(len(LEVELS))]
         shade(meshes, Skin(definition, reader.places))
-        packed = PersonFile(reader.places, reader.materials, meshes).bytes()
+        packed = PersonFile(reader.places, reader.materials, reader.pieces, meshes).bytes()
         (options.output / f"{file.stem}.vwperson").write_bytes(packed)
         counts = [[len(triangles) for triangles in mesh.triangles] for mesh in meshes]
         print(f"{file.stem}: {file.stat().st_size / 1e6:.2f} MB is now {len(packed) / 1e6:.2f} MB, triangles {counts}")
