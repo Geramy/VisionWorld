@@ -11,7 +11,9 @@ private struct SettingsPage: View {
 
     // Remembered between launches.
     @AppStorage("WalkWithRightHand") private var walksWithRightHand = false
-    @AppStorage("DarkenEdges") private var darkensEdges = true
+    @AppStorage("WalkingSpeed") private var walkingSpeed = "normal"
+    @AppStorage("Running") private var canRun = false
+    @AppStorage("DarkEdges") private var darkEdges = "normal"
     @AppStorage("ShowMap") private var showsMap = true
 
     var body: some View {
@@ -29,9 +31,21 @@ private struct SettingsPage: View {
                 Text("The other hand then opens the menu.")
             }
             Section {
-                Toggle("Darken the edges while moving", isOn: $darkensEdges)
+                Picker("Walking speed", selection: $walkingSpeed) {
+                    Text("Slow").tag("slow")
+                    Text("Normal").tag("normal")
+                    Text("Fast").tag("fast")
+                }
+                Toggle("Running", isOn: $canRun)
+                Picker("Darken the edges while moving", selection: $darkEdges) {
+                    Text("Off").tag("off")
+                    Text("Normal").tag("normal")
+                    Text("Strong").tag("strong")
+                }
+            } header: {
+                Text("Comfort")
             } footer: {
-                Text("This keeps many people from feeling sick.")
+                Text("Slow walking and dark edges keep many people from feeling sick.")
             }
             Section {
                 Toggle("Show the map", isOn: $showsMap)

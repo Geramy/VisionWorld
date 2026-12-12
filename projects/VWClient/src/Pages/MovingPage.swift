@@ -8,6 +8,7 @@ extension MenuPage {
 
 private struct MovingPage: View {
     @AppStorage("WalkWithRightHand") private var walksWithRightHand = false
+    @AppStorage("Running") private var canRun = false
 
     var body: some View {
         List {
@@ -17,7 +18,10 @@ private struct MovingPage: View {
                         ? "Pinch with your right hand and push it forward. You walk where you look."
                         : "Pinch with your left hand and push it forward. You walk where you look.",
                     symbol: "hand.pinch")
-                row("Push further to run. Pull back to walk backwards.", symbol: "hare")
+                row("Push further to walk faster. Pull back to walk backwards.", symbol: "figure.walk.motion")
+                if canRun {
+                    row("Push much further to run.", symbol: "hare")
+                }
                 row("Turn your head or your body to turn.", symbol: "arrow.triangle.turn.up.right.diamond")
             }
             Section("Open and close this menu") {
@@ -29,6 +33,9 @@ private struct MovingPage: View {
             }
             Section("Game controller") {
                 row("The left stick walks and the right one turns. The menu button opens this menu.", symbol: "gamecontroller")
+                if canRun {
+                    row("Press the left stick down while walking to run.", symbol: "l.joystick.press.down")
+                }
             }
             Section("Leave") {
                 row("Choose Leave in the menu, or press the Digital Crown.", symbol: "digitalcrown.press")
