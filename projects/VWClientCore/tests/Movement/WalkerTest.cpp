@@ -71,14 +71,14 @@ TEST_F(WalkerTest, NobodyGoesFasterThanPeopleWalkUnlessTheyWantTo) {
         return walker.metres_per_second();
     };
     const auto calm = Pace::of(WalkingSpeed::Normal, false);
-    EXPECT_NEAR(speed_at(calm, {.forward = 0.5F}), 0.7F, 0.01F);
-    EXPECT_NEAR(speed_at(calm, {.forward = 1.0F, .run = 1.0F}), 1.4F, 0.01F);
+    EXPECT_NEAR(speed_at(calm, {.forward = 0.5F}), 0.9F, 0.01F);
+    EXPECT_NEAR(speed_at(calm, {.forward = 1.0F, .run = 1.0F}), 1.8F, 0.01F);
 
     const auto runner = Pace::of(WalkingSpeed::Normal, true);
-    EXPECT_NEAR(speed_at(runner, {.forward = 1.0F}), 1.4F, 0.01F);
-    EXPECT_NEAR(speed_at(runner, {.forward = -1.0F, .run = 1.0F}), 2.8F, 0.01F);
+    EXPECT_NEAR(speed_at(runner, {.forward = 1.0F}), 1.8F, 0.01F);
+    EXPECT_NEAR(speed_at(runner, {.forward = -1.0F, .run = 1.0F}), 3.6F, 0.01F);
 
-    EXPECT_NEAR(speed_at(calm, {.forward = 1.0F}, 3.0F), 4.2F, 0.03F);
+    EXPECT_NEAR(speed_at(calm, {.forward = 1.0F}, 3.0F), 5.4F, 0.03F);
     EXPECT_LT(Pace::of(WalkingSpeed::Slow, false).walk, calm.walk);
     EXPECT_GT(Pace::of(WalkingSpeed::Fast, false).walk, calm.walk);
 }

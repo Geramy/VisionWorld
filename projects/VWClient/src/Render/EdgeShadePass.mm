@@ -8,7 +8,7 @@
 namespace vw::client {
 namespace {
 
-constexpr float kFullAtMetresPerSecond = 1.2F;
+constexpr float kFullAtMetresPerSecond = Pace::kNormalWalk;
 /// 22 and 48 degrees, and 14 and 34.
 constexpr VWEdgeShade kNormal{{}, 0.72F, 0.927F, 0.669F};
 constexpr VWEdgeShade kStrong{{}, 0.9F, 0.970F, 0.829F};
