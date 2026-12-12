@@ -2,7 +2,7 @@
   "version": 1,
   "name": "VW skeleton",
   "height": 1.75,
-  "eyeHeight": 1.6384,
+  "eyeHeight": 1.64,
   "bones": [
     {"name": "hips", "parent": null, "position": [0.0, 0.9234, 0.0], "part": "torso", "source": "estimated", "required": true, "vrm": true, "arkit": null, "mixamo": "Hips", "length": null},
     {"name": "spine", "parent": "hips", "position": [0.0, 1.0073, -0.0408], "part": "torso", "source": "estimated", "required": true, "vrm": true, "arkit": null, "mixamo": "Spine", "length": "torso"},
