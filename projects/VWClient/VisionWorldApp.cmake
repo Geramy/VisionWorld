@@ -11,8 +11,10 @@ set(VW_PEOPLE_DIR "" CACHE PATH
     "What tools/avatar/pack_people.py wrote. Without it the others are simple figures")
 if(VW_PEOPLE_DIR)
     file(GLOB app_people CONFIGURE_DEPENDS ${VW_PEOPLE_DIR}/*.vwperson ${VW_PEOPLE_DIR}/*.ktx)
-else()
-    message(STATUS "VW_PEOPLE_DIR is not set, so the others will be simple figures")
+endif()
+if(NOT app_people MATCHES "\\.vwperson")
+    message(WARNING "No people in this app: VW_PEOPLE_DIR is \"${VW_PEOPLE_DIR}\" and has no "
+        ".vwperson files. The others will be simple figures.")
 endif()
 
 add_executable(VisionWorld MACOSX_BUNDLE ${app_sources} ${app_shaders} ${app_textures}

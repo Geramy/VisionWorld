@@ -58,7 +58,9 @@ void PeopleShelf::load(Shared& shared, id<MTLDevice> device, NSURL* folder) {
         }
         StartupLog::write(std::string{"This person cannot be drawn: "} + url.lastPathComponent.UTF8String);
     }
-    StartupLog::write("People to draw: " + std::to_string(shared.models.size()));
+    StartupLog::write(shared.models.empty()
+                          ? "No people in this app, so the others are simple figures. See VW_PEOPLE_DIR"
+                          : "People to draw: " + std::to_string(shared.models.size()));
     shared.is_ready = true;
 }
 
