@@ -27,6 +27,9 @@ TOUCHES = 0.01  # It may lie a little outside the skirt.
 # Legs go on under a skirt, because it lifts at every step: over this share of the way from
 # the hem to the hips, and so far under the cloth, in metres.
 LEG_SHARE, LEG_BELOW = 0.75, 0.018
+# A thicker leg sweeps further when it turns in a skirt, so this share of what the skirt
+# gains stays free, from this far above the hem.
+FREE_SHARE, FREE_ABOVE = 0.35, 0.06
 # Looking out from a point in this many directions, so few may miss the clothes before
 # somebody could see it.
 DIRECTIONS, SLIPS = 96, 0.04
@@ -95,10 +98,10 @@ def cover(skin, clothes, over=OVER, legs=(), below=BELOW, margin=MARGIN, kept=()
         gone &= ~wide | (skin.points[:, 1] > hem + LEG_SHARE * (skin.points[wide, 1].max() - hem))
     faces = [face for face in skin.faces if not all(gone[point] for point, _ in face)]
     skin = replace(skin, points=skin.points - skin.normals * depth[:, None], faces=faces)
-    return replace(skin, slides=taken_along(skin, clothes, tree, set(kept), wide=wide)).without_unused()
+    return replace(skin, slides=taken_along(skin, clothes, tree, set(kept), wide=wide, hem=hem)).without_unused()
 
 
-def taken_along(skin, clothes, tree, free=(), over=OVER, wide=None):
+def taken_along(skin, clothes, tree, free=(), over=OVER, wide=None, hem=0.0):
     """The slides of `skin`, but what is right below cloth keeps its distance to it, so that
     it never comes through. `tree` has the faces of all `clothes`, and points with the
     numbers in `free` stay as they are. The `wide` ones hang free in a skirt. They move on
@@ -107,7 +110,7 @@ def taken_along(skin, clothes, tree, free=(), over=OVER, wide=None):
     slides = {slide: offsets.copy() for slide, offsets in skin.slides.items()}
     for index, point in enumerate(skin.points):
         place, _, number, away = tree.find_nearest(point)
-        hangs = away > over and wide is not None and wide[index]
+        hangs = wide is not None and wide[index]
         if away > (SKIRT if hangs else over) or (skin.numbers is not None and skin.numbers[index] in free):
             continue
         part, face = faces[number]
@@ -119,7 +122,9 @@ def taken_along(skin, clothes, tree, free=(), over=OVER, wide=None):
         for slide, offsets in slides.items():
             moved = part.slides[slide][corners]
             if hangs:
-                offsets[index] -= above * max((offsets[index] - shares @ moved) @ above, 0)
+                gained = shares @ moved @ above
+                room = FREE_SHARE * max(gained, 0) * np.clip((point[1] - hem) / FREE_ABOVE, 0, 1)
+                offsets[index] -= above * max(offsets[index] @ above - gained + room, 0)
             else:
                 offsets[index] = shares @ moved + (normal_of(part.points[corners] + moved) - above) * deep
     return slides

@@ -36,6 +36,10 @@ A file may hold only a body, only a head, or both. For a body alone, delete the 
 - Put it into the T-pose, apply the pose as the rest pose, and scale it to metres.
 - The neck needs the ring of the template if other heads shall fit. Without it, the body only fits the head it came with. The check says so.
 
+## What bends by itself
+
+A body with weights alone gets thin where it bends: the seat of somebody who sits, knees, elbows and shoulders. You need not do anything about it. `pack_people.py` works out what is missing from your points and weights, for clothes as well. It only works with smooth weights: a point next to a joint belongs to both bones.
+
 ## What moves badly
 
-There is no cloth that swings. Coats and long hair follow the bones. For skirts there are [four bones of their own](Skeleton.md#helpers-for-skirts), which keep the cloth around both legs.
+Arms that are raised far pull the sides of the chest with them. There is no cloth that swings. Coats and long hair follow the bones. For skirts there are [four bones of their own](Skeleton.md#helpers-for-skirts), which keep the cloth around both legs.

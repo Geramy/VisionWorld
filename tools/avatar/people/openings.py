@@ -1,17 +1,19 @@
 """Looks for places where a person in motion shows what clothes should hide. Runs inside
 Blender."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 from checking.model import Mesh
+from packing.joints import Joints, shares
 
 from .covering import OVER, SKIRT
 from .levels import TILES
 from .posing import placed_bones
 
+LAST_WITH_SHAPES = 1  # The app does the same.
 # Cloth slides. What lies this close to what is seen at rest may come out, in metres.
 SLIDES = 0.04
 # Cloth gives this many times its length, and more only over this many metres.
@@ -31,6 +33,7 @@ class Surface:
     weights: np.ndarray
     triangles: np.ndarray
     kinds: np.ndarray  # Of each triangle.
+    shapes: dict = field(default_factory=dict)  # What keeps joints from shrinking.
 
     def middles(self):
         return self.points[self.triangles].mean(axis=1)
@@ -66,6 +69,13 @@ class Person:
                         if helper["name"] in self.names]
         meshes = [Mesh(glb, node) for node in nodes if "mesh" in node]
         self.levels = [self._surface(glb, [mesh for mesh in meshes if mesh.level == level]) for level in range(3)]
+        places = {name: np.array(place) for name, place, _ in self.bones}
+        order = definition.drawn(places)
+        joints = Joints(definition, np.array([places[name] for name in order]))
+        numbers = np.array([order.index(name) for name in self.names])
+        for surface in self.levels[:LAST_WITH_SHAPES + 1]:
+            most = np.argsort(-surface.weights, axis=1)[:, :4]
+            surface.shapes = joints.shapes(surface.points, numbers[most], np.take_along_axis(surface.weights, most, 1))
 
     def _bones(self, glb):
         skin = glb.list("skins")[0]
@@ -103,7 +113,9 @@ class Person:
         placed = placed_bones(self.bones, turns, hips)
         whole = np.array([np.array(placed[name][1]) for name in self.names])
         shift = np.array([np.array(placed[name][0]) - np.array(placed[name][1]) @ rests[name] for name in self.names])
-        points = np.einsum("pb,bij,pj->pi", surface.weights, whole, surface.points) + surface.weights @ shift
+        amounts = shares(turns) if surface.shapes else {}
+        rest = surface.points + sum(amounts[name] * offsets for name, offsets in surface.shapes.items())
+        points = np.einsum("pb,bij,pj->pi", surface.weights, whole, rest) + surface.weights @ shift
         return Surface(points, surface.weights, surface.triangles, surface.kinds)
 
 
