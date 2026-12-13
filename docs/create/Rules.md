@@ -41,7 +41,7 @@ Skins cannot be naked: underwear is a layer of its own above the skin, and no sk
 | Block you. They no longer read you, and you are not told | **Works today** |
 | Report you, or something you wrote. Those who run the world read it | **Works today** |
 | Take away what you placed on their land. It goes back into your inventory and is never deleted | **Works today** |
-| See a plain box in place of your imported things, after blocking you | **Coming** with imports |
+| See a plain box in place of what you imported, after blocking you | **Works today** |
 | Report a single thing or a skin | **Coming** |
 | See everybody only in our own looks | **Coming** with skins |
 
@@ -50,7 +50,7 @@ Skins cannot be naked: underwear is a layer of its own above the skin, and no sk
 - Hide everything that one person has built. Nothing is lost by that, and it can be shown again.
 - Send a single thing back to its owner.
 - Take an imported file away for good. Then everybody sees a box in its place, and nobody can import
-  the same file again. This comes with imports.
+  the same file again.
 - Keep somebody out for some days or for good.
 
 Whoever is the first to import a file is kept on record with the day, so it can be found out who

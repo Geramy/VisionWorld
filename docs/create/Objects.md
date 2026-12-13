@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Our five shapes, placed and painted by hand | **Works today** |
-| Looking at your own `.glb` in the world, in its true size. Only you see it | **Works today** |
-| Bringing it into the world, where everybody sees it | **Coming with the next update** |
+| Looking at your own `.glb` in the world, in its true size, before anybody else sees it | **Works today** |
+| Bringing it into the world, where everybody sees it. A model of up to 50,000 triangles can be placed | **Works from the version of 13 December 2026** |
 | Simpler versions made by the app, glow from a picture | **Coming** |
 | True shape for walking into it, movement, other formats than `.glb` | **Coming later** |
 
@@ -130,7 +130,8 @@ versions your thing is drawn with all its triangles even from far away.
    size.
 
 Where you may place it is the owner of the land's to say; see [Things on
-land](../Things.md#who-may).
+land](../Things.md#who-may). What happens to the file in detail, and how it is kept, is in [Things
+from files](../Imports.md).
 
 ## Limits of one file
 
@@ -151,7 +152,8 @@ fast](Fast.md#what-to-aim-for) has what to aim for.
 
 <!-- end -->
 
-So that everybody can see a place smoothly, the land has a limit as well:
+So that everybody can see a place smoothly, the land has a limit as well. All things on a square
+share it, so one model of 50,000 triangles fills a square alone:
 
 <!-- table: square-of-land -->
 
@@ -162,8 +164,8 @@ So that everybody can see a place smoothly, the land has a limit as well:
 
 <!-- end -->
 
-We are measuring what a headset can really draw, and these numbers may change with it. There is no
-limit on how many things you bring, in a day or in all.
+Larger models can be allowed once the app makes simpler versions by itself. There is no limit on how
+many things you bring, in a day or in all.
 
 ## If the app refuses the file
 
@@ -173,6 +175,8 @@ limit on how many things you bring, in a day or in all.
 | The model needs other files | Choose `.glb` and not `.gltf` with files beside it |
 | The model is compressed | Turn "Compression" off when you export. Draco and Meshopt are not read |
 | The model has too many triangles | [Make it lighter](Fast.md#triangles) |
+| Too detailed to be placed | Give it 50,000 triangles or fewer. [How](Fast.md#triangles) |
+| Its pictures fill too many pages | Use fewer or smaller pictures, or [one that repeats](Fast.md#size-of-pictures) |
 | A picture of the model is too large | Make the picture smaller. More than 1024 points cannot be seen yet |
 | Some of its pictures are missing | Put the pictures into the file. Pictures as KTX2 are not read |
 | It is larger than 100 m | Press the button with the right unit |

@@ -14,7 +14,7 @@ The times are rough guesses for somebody who knows their 3D or painting program.
 | You want to make | You need | It takes | Does it work today? |
 |---|---|---|---|
 | Something from our [five shapes](Objects.md#our-own-shapes) | Only the app | Minutes | **Works today** |
-| [An object](Objects.md): a chair, a lamp, a car | Blender or another 3D program that saves `.glb` | An hour to a few days | **Coming with the next update.** The app already shows your file to you alone |
+| [An object](Objects.md): a chair, a lamp, a car | Blender or another 3D program that saves `.glb` | An hour to a few days | **Works from the version of 13 December 2026**, up to [50,000 triangles](Objects.md#limits-of-one-file) |
 | [A skin](Skins.md): face, hands and body, tattoos, make-up | Any painting program | An evening | **Coming** |
 | [Clothes, hats, glasses](Wearing.md) | Blender | A day or more | **Coming.** You can choose among ours today |
 | [A whole avatar](Avatars.md) | Blender, and Python for the check | Some days | **Coming.** The template and the check are there today |
