@@ -6,10 +6,10 @@ namespace vw::client {
 
 HudLayout HudLayout::with_row(float side) {
     constexpr auto kDegree = HudSpots::kDegree;
-    // Near the lower edge of what somebody sees who looks straight ahead: a headset shows 50
-    // degrees below the middle, and messages need room there too.
-    constexpr float kUsualPitch = -35 * kDegree;
-    constexpr float kLowestPitch = -39 * kDegree;
+    // At the bottom of the view, as low as eyes get without the head, which takes the row along.
+    // A headset shows 50 degrees below the middle.
+    constexpr float kUsualPitch = -30 * kDegree;
+    constexpr float kLowestPitch = -34 * kDegree;
     constexpr float kHalfHeight = 1.5F * kDegree;
 
     HudLayout layout;

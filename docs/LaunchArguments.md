@@ -40,7 +40,7 @@ Development builds only.
 | `-HideButtons NO` | The row of buttons is bright all the time, also while you do not use it |
 | `-ButtonsAtSides YES` | The buttons in a column at the left and the map in a corner, as `-MapPoint` says |
 | `-ButtonsOnRight YES` | With that, the buttons at the other side |
-| `-HudSide 39` | How far out everything at the sides ends, in degrees from the middle: 33 is usual, 22 the least. It ends earlier where not both eyes would see all of it. The row at the bottom hangs lower in the same measure: 35 degrees for 33, and 39 at most |
+| `-HudSide 39` | How far out everything at the sides ends, in degrees from the middle: 33 is usual, 22 the least. It ends earlier where not both eyes would see all of it. The row at the bottom hangs lower in the same measure: 30 degrees for 33, and 34 at most |
 
 ## Without hands
 

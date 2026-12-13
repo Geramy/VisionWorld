@@ -30,8 +30,10 @@ size and how visible it is from `RestLook::of(hud.awake())`.
 
 ## The row
 
-`HudLayout::with_row` says where it hangs: 35 degrees below the horizon. `HudFollow` takes it
-along with the head. `HudWake` wakes it while it is pinched, for three seconds afterwards, and
+`HudLayout::with_row` says where it hangs: at the bottom of the view, 30 degrees below its
+middle, which eyes reach without the head. `HudFollow` keeps it there whichever way the player
+looks, also up and down: nods of 7 degrees and turns of 8 move nothing, after larger ones it
+comes along softly. `HudWake` wakes it while it is pinched, for three seconds afterwards, and
 while a message hangs there; moving the head never does. Messages with `wakes_row` hang below
 it at `HudPoint::BottomCenter`. While options are open, the buttons are gone and the rest of the
 row keeps its place.

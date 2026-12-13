@@ -36,7 +36,7 @@ protected:
     /// How high the row is in the view, in degrees.
     [[nodiscard]] float height() const { return follow_.way().pitch / kDegree - pitch_ + kRow; }
 
-    static constexpr float kRow = -20;
+    static constexpr float kRow = -30;
     HudFollow follow_;
     float fastest_ = 0.0F;
     float yaw_ = 0.0F;
@@ -51,20 +51,35 @@ TEST_F(HudFollowTest, SmallTurnsMoveNothing) {
     EXPECT_EQ(fastest_, 0.0F);
 }
 
-TEST_F(HudFollowTest, LookingDownAtTheRowBringsItToTheMiddle) {
-    auto last = height();
-    for (auto pitch = 0.0F; pitch >= kRow; pitch -= 1.0F) {
-        look(0, pitch, 0.5F);
-        EXPECT_GE(height(), last) << pitch;
-        last = height();
+TEST_F(HudFollowTest, StaysAtTheBottomOfTheViewWhereverOneLooks) {
+    for (const auto pitch : {40.0F, -40.0F, 0.0F, 75.0F, -75.0F}) {
+        look(0, pitch, 3);
+        EXPECT_NEAR(height(), kRow, 0.5F) << pitch;
     }
-    EXPECT_NEAR(height(), 0, 0.1F);
+}
+
+TEST_F(HudFollowTest, NeverLeavesTheViewOnTheWay) {
+    for (const auto pitch : {40.0F, -40.0F}) {
+        look(0, pitch, 0.02F);
+        for (int i = 0; i < 100; ++i) {
+            EXPECT_GE(height(), -44.1F) << "a headset shows 50 degrees";
+            EXPECT_LE(height(), -15.9F) << "and the middle stays free";
+            look(0, pitch, 0.02F);
+        }
+    }
+}
+
+TEST_F(HudFollowTest, DoesNotRunAwayFromAGlance) {
+    look(0, -6, 2);
+    EXPECT_FLOAT_EQ(height(), kRow + 6) << "a small nod moves nothing";
+    look(0, 0, 1);
+    look(0, -14, 0.3F);
+    EXPECT_GT(height(), kRow + 10) << "a larger one hardly does while the eyes get there";
 }
 
 TEST_F(HudFollowTest, TheOutermostButtonDoesNotRunAway) {
-    look(0, -20, 1);
-    for (const auto yaw : {14.0F, -14.0F}) {
-        look(yaw, -20, 3);
+    for (const auto yaw : {7.0F, -7.0F}) {
+        look(yaw, -6, 3);
         EXPECT_NEAR(aside(), -yaw, 0.01F) << "still where it was in the room";
     }
 }
@@ -90,49 +105,10 @@ TEST_F(HudFollowTest, NeverSwingsPast) {
     }
 }
 
-TEST_F(HudFollowTest, AGlanceUpMovesNothing) {
-    look(0, 40, 1);
-    look(0, 0, 0.1F);
-    EXPECT_FLOAT_EQ(height(), kRow);
-}
-
-TEST_F(HudFollowTest, WhoLiesBackHasItBelowTheirView) {
-    look(0, 55, 4);
-    EXPECT_NEAR(height(), kRow, 1);
-    look(0, 58, 2);
-    EXPECT_NEAR(height(), kRow - 3, 1) << "still for small nods";
-}
-
-TEST_F(HudFollowTest, WhoLiesBackCanLookAtItToo) {
-    look(0, 55, 4);
-    look(0, 35, 3);
-    EXPECT_NEAR(height(), 0, 3.5F) << "does not run away";
-    look(14, 35, 3);
-    EXPECT_NEAR(aside(), -14, 0.1F);
-}
-
-TEST_F(HudFollowTest, SettlesWithSomeoneWhoLiesDifferentlyNow) {
-    look(0, 70, 4);
-    look(0, 30, 60);
-    EXPECT_LT(height(), kRow + 13);
-}
-
-TEST_F(HudFollowTest, GoesDownAgainWithSomeoneWhoGetsUp) {
-    look(0, 55, 4);
-    look(0, 0, 2.5F);
-    EXPECT_NEAR(height(), kRow, 0.5F);
-}
-
 TEST_F(HudFollowTest, WhoLiesFromTheBeginningHasItAtOnce) {
     follow_ = {};
     look(0, 70, 0.1F);
     EXPECT_NEAR(height(), kRow, 0.1F);
-}
-
-TEST_F(HudFollowTest, WhoLooksAtTheirFeetDoesNotLoseIt) {
-    look(0, -70, 2);
-    EXPECT_GT(height(), 0);
-    EXPECT_LT(height(), 10);
 }
 
 TEST_F(HudFollowTest, TurnsTheShortWayRound) {
