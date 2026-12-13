@@ -11,6 +11,7 @@ add_library(VWShared
     src/Hud/HudPoints.cpp
     src/Land/CityUses.cpp
     src/Land/TileSet.cpp
+    src/Neighbours/LoopbackPeerLink.cpp
     src/Net/Datagram.cpp
     src/Net/Entrance.cpp
     src/Net/FrameReader.cpp
@@ -70,6 +71,7 @@ add_library(VWShared
     src/Packets/Transport/VWUdpTicketPacket.cpp
     src/Packets/Transport/VWWorldProofPacket.cpp
     src/Packets/Transport/VWWorldQuestionPacket.cpp
+    src/Packets/Voice/VWVoicePacket.cpp
     src/Packets/Weather/VWCloudWeatherPacket.cpp
     src/Terrain/ChunkSight.cpp
     src/Terrain/HeightCodec.cpp
@@ -102,6 +104,7 @@ if(VW_BUILD_TESTS)
         tests/Movement/JumpArcTest.cpp
         tests/Hud/HudPointsTest.cpp
         tests/Land/TileSetTest.cpp
+        tests/Neighbours/LoopbackPeerLinkTest.cpp
         tests/Net/FrameReaderTest.cpp
         tests/Net/LoopbackTransportTest.cpp
         tests/Net/SocketAddressTest.cpp
@@ -140,6 +143,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Terrain/VWTerrainChunkPacketTest.cpp
         tests/Packets/Transport/TransportPacketsTest.cpp
         tests/Packets/Transport/WorldProofPacketsTest.cpp
+        tests/Packets/Voice/VWVoicePacketTest.cpp
         tests/Packets/Weather/VWCloudWeatherPacketTest.cpp
         tests/Terrain/HeightCodecTest.cpp
         tests/Terrain/OverviewTileIdTest.cpp

@@ -38,6 +38,7 @@
 #include <VWShared/Packets/Terrain/VWLandOverviewRequestPacket.hpp>
 #include <VWShared/Packets/Terrain/VWTerrainChunkPacket.hpp>
 #include <VWShared/Packets/Terrain/VWTerrainGonePacket.hpp>
+#include <VWShared/Packets/Voice/VWVoicePacket.hpp>
 #include <VWShared/Packets/Weather/VWCloudWeatherPacket.hpp>
 
 namespace vw::packets {
@@ -64,5 +65,8 @@ using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacke
                                           VWFriendsPacket, VWFriendPresencePacket,
                                           VWChatAnswerPacket, VWChatMessagePacket,
                                           VWChatLostPacket>;
+
+/// What a headset accepts straight from another one; see IPeerLink.
+using PeerDispatcher = PacketDispatcher<VWVoicePacket>;
 
 }  // namespace vw::packets

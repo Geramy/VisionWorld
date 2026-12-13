@@ -1,0 +1,13 @@
+namespace vw.wire;
+
+/// Stands before the sound of one 20 ms step. A struct has a fixed layout and cannot gain
+/// fields. A new layout needs a new packet id.
+struct VoiceFrame {
+  /// Counts steps of 20 ms since the microphone was switched on, silent ones too. Starts
+  /// again at 0 after 65535.
+  step:uint16;
+  /// Another number each time the microphone is switched on.
+  stream:uint8;
+  /// 1 when the step before was silent and so was not sent, otherwise 0.
+  begins:uint8;
+}
