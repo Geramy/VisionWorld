@@ -1,7 +1,6 @@
 """What a run of vw_frame_times says about every shader: the dearest ones, and what changed between two runs."""
 
 import csv
-import statistics
 from dataclasses import dataclass, field
 
 WHOLE = "(whole)"
@@ -79,19 +78,6 @@ def ranking(run):
         lines.append("  ".join(f"{name:>14}" for name in names) + "  shader")
         for shader, counts in sorted(run.counts.items(), key=lambda each: -each[1][names[0]]):
             lines.append("  ".join(f"{counts[name]:14}" for name in names) + f"  {shader}")
-    return "\n".join(lines)
-
-
-def raced(before, now):
-    """Whole pictures of two versions, from several runs of each: the middle run, and the fastest and slowest."""
-    lines = [f"{'ms a picture':14} {'before':>24} {'now':>24}"]
-    for view, _ in before[0].times:
-        sides = [sorted(number(run.times[view, WHOLE], "picture ms") for run in runs) for runs in (before, now)]
-        one, other = (statistics.median(times) for times in sides)
-        is_clear = sides[0][0] > sides[1][-1] or sides[1][0] > sides[0][-1]
-        lines.append(f"{view:14} " + " ".join(f"{middle:8.3f} ({times[0]:.3f}-{times[-1]:.3f})"
-                                             for middle, times in zip((one, other), sides))
-                     + f"  {100 * (other / one - 1):+.1f} %" + ("" if is_clear else ", within the spread"))
     return "\n".join(lines)
 
 

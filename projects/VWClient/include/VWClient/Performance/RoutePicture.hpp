@@ -49,6 +49,9 @@ public:
     /// From the next picture on.
     void choose(const GraphicsChoice& graphics) { graphics_ = graphics; }
 
+    /// Where the next pictures write down how long corners and pixels took.
+    void stamp(const PassStamps& stamps) { stamps_ = stamps; }
+
     [[nodiscard]] const EyeTargets& targets() const { return targets_; }
 
     /// They are read on another thread, and simple figures stand in for them until then. After
@@ -61,6 +64,7 @@ private:
 
     Size size_;
     EyeTargets targets_;
+    PassStamps stamps_;
     PipelineFactory pipelines_;
     GroundTextures ground_textures_;
     GroundTextures even_ground_;

@@ -6,9 +6,7 @@
   shaders.py PROGRAM --counts --before ...    compares only counts of instructions, so the Mac may be busy
   shaders.py before.csv after.csv             compares two runs that were kept
 
-  shaders.py PROGRAM --race OLD_PROGRAM       whole pictures only, the two programs taking turns
-
-PROGRAM is vw_frame_times. See docs/Shaders.md.
+PROGRAM is vw_frame_times. race.py says what a change does to whole pictures. See docs/Shaders.md.
 """
 
 import argparse
@@ -16,13 +14,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-from shader_table import Run, changes, raced, ranking
+from shader_table import Run, changes, ranking
 
 
-def measured(options, program=None, is_whole=False):
-    command = [program or options.program, "-EachShader", "YES", "-Turns", str(options.turns)]
+def measured(options):
+    command = [options.program, "-EachShader", "YES", "-Turns", str(options.turns)]
     command += ["-View", options.view] if options.view else []
-    command += ["-Whole", "YES"] if is_whole else []
     command += ["-Counts", "YES"] if options.counts else []
     done = subprocess.run(command, capture_output=True, text=True)
     if done.returncode != 0:
@@ -39,15 +36,7 @@ def main():
     parser.add_argument("--view", help="only this view, such as town")
     parser.add_argument("--turns", type=int, default=40)
     parser.add_argument("--counts", action="store_true", help="count instructions and take no times")
-    parser.add_argument("--race", metavar="OLD_PROGRAM", help="compare whole pictures with this older program")
-    parser.add_argument("--rounds", type=int, default=6, help="how often each program of a race has its turn")
     options = parser.parse_args()
-    if options.race:
-        rounds = [[Run.read(measured(options, program, is_whole=True)) for program in (options.race, options.program)]
-                  for _ in range(options.rounds)]
-        print(raced([before for before, _ in rounds], [now for _, now in rounds]))
-        return
-
     if options.after:
         before, text = options.program, Path(options.after).read_text()
     elif options.program.endswith(".csv"):

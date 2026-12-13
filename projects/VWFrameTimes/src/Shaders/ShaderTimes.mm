@@ -67,19 +67,6 @@ std::vector<std::vector<double>> ShaderTimes::race(const std::vector<Encode>& pi
     return times;
 }
 
-ShaderTimes::Row ShaderTimes::measure_whole(const std::string& view, const Replay& picture, int turns) const {
-    const auto draw = [&picture](Look look) -> Encode {
-        return [&picture, look](auto commands) { picture.encode(commands, [look](const auto&) { return look; }); };
-    };
-    const auto times = race({draw(Look::Usual), draw(Look::Painted)}, turns, kInARow);
-    const auto whole = middle(times[0]);
-    return {.view = view,
-            .shader = "(whole)",
-            .spread = FrameTally::percentile(times[0], 0.5) - FrameTally::percentile(times[0], 0.1),
-            .look = whole - middle(times[1]),
-            .whole = whole};
-}
-
 std::vector<ShaderTimes::Row> ShaderTimes::measure(const std::string& view, const Replay& picture, int turns) const {
     const auto works = picture.works();
     const auto all = [](Look look) { return [look](const auto&) { return look; }; };

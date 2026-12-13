@@ -9,6 +9,7 @@
 #include <VWFrameTimes/Check/WornCheck.hpp>
 #include <VWFrameTimes/Graphics/StepTimes.hpp>
 #include <VWFrameTimes/Models/ModelTimes.hpp>
+#include <VWFrameTimes/Race/HeadsetPace.hpp>
 #include <VWFrameTimes/Race/ShaderRace.hpp>
 #include <VWFrameTimes/Shaders/ShaderReport.hpp>
 #include <VWFrameTimes/Work/RouteWork.hpp>
@@ -64,6 +65,15 @@ std::string race(id<MTLDevice> device, id<MTLLibrary> now, NSString* others) {
     }
     vw::frame_times::ShaderRace contest{device, [NSURL fileURLWithPath:@VW_GROUND], picture_size(), entries};
     return contest.run(option(@"Turns", @"12").intValue, parts_to_draw(option(@"Parts", @"all")));
+}
+
+std::vector<std::string> views_to_draw() {
+    std::vector<std::string> views;
+    NSString* names = option(@"View", @"");
+    for (NSString* name in names.length > 0 ? [names componentsSeparatedByString:@","] : @[]) {
+        views.emplace_back(name.UTF8String);
+    }
+    return views;
 }
 
 int check(id<MTLDevice> device, id<MTLLibrary> library, NSString* reference) {
@@ -122,7 +132,8 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 /// vw_frame_times -CheckWorn YES [-Pictures folder]
 /// vw_frame_times -CountWork YES [-Parts land|people]
 /// vw_frame_times -Steps YES [-Turns 5] [-Pictures folder]
-/// vw_frame_times -EachShader YES [-Turns 30] [-View town] [-Whole YES]
+/// vw_frame_times -EachShader YES [-Turns 30] [-View town]
+/// vw_frame_times -Pace 120 [-View "town,open land"]
 /// vw_frame_times -EachShader YES -Counts YES
 /// vw_frame_times -Models YES [-Turns 5] [-Pictures folder]
 int main() {
@@ -165,6 +176,11 @@ int main() {
             std::printf("%s", work.run(parts_to_draw(option(@"Parts", @"all"))).c_str());
             return EXIT_SUCCESS;
         }
+        if (NSString* pictures = option(@"Pace", nil)) {
+            vw::frame_times::HeadsetPace pace{device, library, [NSURL fileURLWithPath:@VW_GROUND], picture_size()};
+            std::printf("%s", pace.run(views_to_draw(), pictures.intValue).c_str());
+            return EXIT_SUCCESS;
+        }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"Steps"]) {
             vw::frame_times::StepTimes steps{device, library, [NSURL fileURLWithPath:@VW_GROUND], picture_size()};
             NSString* folder = option(@"Pictures", nil);
@@ -178,8 +194,7 @@ int main() {
                 std::printf("%s", report.facts().c_str());
                 return EXIT_SUCCESS;
             }
-            const auto times = report.run(option(@"Turns", @"30").intValue, option(@"View", @"").UTF8String,
-                                          [NSUserDefaults.standardUserDefaults boolForKey:@"Whole"]);
+            const auto times = report.run(option(@"Turns", @"30").intValue, option(@"View", @"").UTF8String);
             std::printf("%s\n%s", times.c_str(), report.facts().c_str());
             return EXIT_SUCCESS;
         }

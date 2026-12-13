@@ -38,7 +38,7 @@ add_shaders(measured "${CMAKE_CURRENT_SOURCE_DIR}/src/Measured" Sky Terrain Wate
 
 add_executable(vw_frame_times src/main.mm src/Check/CloudCheck.mm src/Check/GlassesPlay.mm src/Check/GroundCheck.mm src/Check/GroundShadowCheck.mm src/Check/MeasuredPicture.mm src/Check/MemoryCheck.mm src/Check/PaceCheck.mm
     src/Check/ShadowCheck.mm src/Check/SkyCheck.mm src/Check/StandInGlasses.mm src/Check/WornCheck.mm
-    src/Debug/StartupLog.mm src/Race/ShaderRace.mm src/Work/CountedCommands.mm src/Work/Instructions.cpp src/Work/RouteWork.mm
+    src/Debug/StartupLog.mm src/Race/HeadsetPace.mm src/Race/ShaderRace.mm src/Work/CountedCommands.mm src/Work/Instructions.cpp src/Work/RouteWork.mm
     src/Graphics/StepTimes.mm
     src/Shaders/BookOfAll.mm src/Shaders/CommandRecorder.mm src/Shaders/PipelineBook.mm src/Shaders/RecordedCall.mm src/Shaders/Replay.mm src/Shaders/ShaderReport.mm
     src/Shaders/ShaderFacts.mm src/Shaders/ShaderTimes.mm
@@ -47,6 +47,7 @@ add_executable(vw_frame_times src/main.mm src/Check/CloudCheck.mm src/Check/Glas
     "${client}/src/Avatar/FigureShape.cpp"
     "${client}/src/App/WatchedSetting.mm"
     "${client}/src/Comfort/ComfortSettings.mm"
+    "${client}/src/Debug/PassTimes.mm"
     "${client}/src/Graphics/GraphicsSettings.mm"
     "${client}/src/Hud/HoldRingPass.mm"
     "${client}/src/Hud/PlayerHud.mm"
@@ -183,6 +184,8 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME Performance.EveryShader
     COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/performance/every_shader.py"
             $<TARGET_FILE:vw_frame_times> "${client}/src")
+add_test(NAME Performance.PaceOfAHeadset COMMAND vw_frame_times -Pace 3 -View "far land" -AsHeadset YES)
+set_tests_properties(Performance.PaceOfAHeadset PROPERTIES PASS_REGULAR_EXPRESSION "\nfar land,[0-9]")
 add_test(NAME Drawing.SkyBesidePeople COMMAND vw_frame_times -CheckSky YES)
 add_test(NAME Drawing.ShadowsOnTheGround COMMAND vw_frame_times -CheckGroundShadows YES)
 add_test(NAME Drawing.KeptClouds COMMAND vw_frame_times -CheckClouds YES)

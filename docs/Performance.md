@@ -46,6 +46,27 @@ vw_frame_times -AsHeadset YES -EachShader YES -View crowd
 Show every win in this view: people straight ahead have far more pixels there. The even view stays for the
 Mac and phones. The numbers come from the `startup.log` of a headset with an M5; `HeadsetEyes` says
 which of them are guessed. Pictures saved with it look bent, as the one that a headset draws into does.
+
+## Is it faster?
+
+A change that shall save time of the graphics chip counts when whole pictures of both versions say so:
+
+```sh
+cp -R build/release/projects/VWFrameTimes old      # before the change
+cmake --build --preset release --target vw_frame_times
+tools/performance/race.py build/release/projects/VWFrameTimes/vw_frame_times old/vw_frame_times
+```
+
+Both take turns for 8 rounds, about 4 minutes. They draw as a headset does: its view, and 90 pictures a second.
+Other work fills most of the time between them, or the large chip of a Mac would rest and fall to a low speed, at
+which other things are dear. `--view town crowd` takes other views.
+
+A change is **sure** when chance alone would give such a row of rounds less than once in a hundred times. With
+8 rounds, all of them have to agree.
+
+After each picture the chip does a fixed piece of work, and all times are given as if that took 0.12 ms, as on an
+M5 Max at full speed. So they can be compared with each other, also from day to day on the same kind of chip.
+
 ## Corners or pixels
 
 The whole time of the graphics chip does not say what limits it. So `startup.log` also has, for every minute

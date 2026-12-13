@@ -2,7 +2,7 @@
 import unittest
 
 from every_shader import shaders_in
-from shader_table import Run, changes, gain, price, raced, ranking
+from shader_table import Run, changes, gain, price, ranking
 
 HEAD = ("view,shader,draws,corners,seen pixels,covered pixels,ms for 1M pixels,spread,ms for 1M even pixels,"
         "ms for 1M corners,look ms,without ms,picture ms\n")
@@ -52,14 +52,6 @@ class ShaderTableTest(unittest.TestCase):
         found = changes(Run.read(TEXT), Run.read(TEXT.replace("4,500000,3000000", "4,400000,2000000")))
         self.assertIn("3,000,000 -> 2,000,000 pixels seen", found)
         self.assertIn("500,000 -> 400,000 corners", found)
-
-    def test_a_race_says_whether_the_runs_overlap(self):
-        def runs(*times):
-            return [Run.read(f'{HEAD}town,"(whole)",0,0,0,0,0,0,0,0,0,0,{time}\n') for time in times]
-
-        self.assertTrue(raced(runs(1.0, 1.1, 0.9), runs(0.5, 0.6, 0.4)).endswith("-50.0 %"))
-        self.assertTrue(raced(runs(1.0, 1.1, 0.9), runs(0.95, 1.2, 0.8)).endswith("-5.0 %, within the spread"))
-
 
     def test_finds_the_names_of_shaders_in_a_file(self):
         text = ("kernel void count(uint a) {}\nvertex Corner\nland_vertex (uint b) {}\n// fragment shader\n"

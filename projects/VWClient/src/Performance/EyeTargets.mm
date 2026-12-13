@@ -54,7 +54,8 @@ float EyeTargets::points_high() const {
     return static_cast<float>(rates_ != nil ? rates_.screenSize.height : size_.height);
 }
 
-id<MTLRenderCommandEncoder> EyeTargets::begin(id<MTLCommandBuffer> commands, const VWSceneUniforms& uniforms) const {
+id<MTLRenderCommandEncoder> EyeTargets::begin(id<MTLCommandBuffer> commands, const VWSceneUniforms& uniforms,
+                                                const PassStamps& stamps) const {
     MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
     pass.colorAttachments[0].texture = color_;
     pass.colorAttachments[0].loadAction = MTLLoadActionClear;
@@ -68,6 +69,7 @@ id<MTLRenderCommandEncoder> EyeTargets::begin(id<MTLCommandBuffer> commands, con
     pass.stencilAttachment.storeAction = MTLStoreActionDontCare;
     pass.renderTargetArrayLength = kEyes;
     pass.rasterizationRateMap = rates_;
+    stamps.attach(pass);
 
     id<MTLRenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
     const auto screen = rates_ != nil ? rates_.screenSize : MTLSizeMake(size_.width, size_.height, 0);

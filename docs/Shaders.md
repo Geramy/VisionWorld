@@ -11,12 +11,11 @@ app=build/release/projects/VWFrameTimes/vw_frame_times
 tools/performance/shaders.py $app                        # the list, the dearest first
 tools/performance/shaders.py $app --keep before.csv      # the same, and keep the numbers
 tools/performance/shaders.py $app --before before.csv    # after a change: what is dearer or cheaper now
-tools/performance/shaders.py $app --race old/vw_frame_times   # whole pictures of two versions, in turns
 tools/performance/shaders.py $app --counts --before before.csv   # counts only: no quiet Mac needed
 ```
 
-For a race, copy `world.metallib`, `people` and the program from the build folder to another one before the
-change.
+Whether a change makes whole pictures shorter, only a race shows: [Is it faster?](Performance.md#is-it-faster)
+A shader may win alone and the picture not at all.
 
 `--view town` takes only one view. `--turns 100` measures longer and is steadier. Let nothing else use the
 graphics chip meanwhile, or the spread grows.

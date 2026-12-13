@@ -14,8 +14,7 @@ public:
     ShaderReport(id<MTLDevice> device, id<MTLLibrary> library, NSURL* resources, client::EyeTargets::Size size);
 
     /// A line for each shader in each view, with commas between. `only` is the name of one view, or empty.
-    /// With `is_whole` only a line for each view, which is quick.
-    [[nodiscard]] std::string run(int turns, const std::string& only, bool is_whole) const;
+    [[nodiscard]] std::string run(int turns, const std::string& only) const;
     /// Counts of instructions, registers and reads of each shader; see ShaderFacts.
     [[nodiscard]] std::string facts() const;
 

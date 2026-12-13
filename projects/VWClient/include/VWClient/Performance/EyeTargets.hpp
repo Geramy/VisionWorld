@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClient/Debug/PassTimes.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 
@@ -32,7 +33,8 @@ public:
 
     /// Both eyes at once, with `uniforms` in place. The caller ends the encoding.
     [[nodiscard]] id<MTLRenderCommandEncoder> begin(id<MTLCommandBuffer> commands,
-                                                    const VWSceneUniforms& uniforms) const;
+                                                    const VWSceneUniforms& uniforms,
+                                                    const PassStamps& stamps = {}) const;
 
     /// What the left eye saw last: blue, green, red and alpha of every pixel.
     [[nodiscard]] std::vector<std::uint8_t> read(id<MTLCommandQueue> queue) const;

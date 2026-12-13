@@ -96,7 +96,7 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
     if (has_hud) {
         hud_.prepare(commands, stop, uniforms, people, scene_.built_in());
     }
-    id<MTLRenderCommandEncoder> encoder = targets_.begin(commands, uniforms);
+    id<MTLRenderCommandEncoder> encoder = targets_.begin(commands, uniforms, stamps_);
     PlateCover nothing;
     scene_.encode(encoder, scene, sight, nothing);
     if (parts.has(FramePart::DarkEdges) && stop.is_walking) {
