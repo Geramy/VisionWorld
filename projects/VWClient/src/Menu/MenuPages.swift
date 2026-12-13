@@ -10,6 +10,7 @@ enum MenuPages {
         .settings,
         .moving,
         .about,
+        .notices,
         .claim,
         .rename,
     ]

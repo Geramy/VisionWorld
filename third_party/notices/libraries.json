@@ -1,0 +1,108 @@
+{
+ "shipped": [
+  {
+   "name": "FlatBuffers",
+   "version": "25.12.19",
+   "licence": "Apache-2.0",
+   "address": "https://github.com/google/flatbuffers",
+   "text": "flatbuffers.txt",
+   "used_in": "everywhere",
+   "pinned_in": "cmake/libraries/flatbuffers.cmake",
+   "pin": "7e163021e59cca4f8e1e35a7c828b5c6b7915953"
+  },
+  {
+   "name": "Opus",
+   "version": "1.6.1",
+   "licence": "BSD-3-Clause",
+   "address": "https://github.com/xiph/opus",
+   "text": "opus.txt",
+   "used_in": "everywhere",
+   "pinned_in": "cmake/libraries/opus.cmake",
+   "pin": "22244de5a79bd1d6d623c32e72bf1954b56235be"
+  },
+  {
+   "name": "Lemonade Nexus",
+   "version": "70da552e",
+   "licence": "MIT",
+   "address": "https://github.com/lemonade-sdk/lemonade-nexus",
+   "text": "lemonade-nexus.txt",
+   "used_in": "nexus",
+   "pinned_in": "third_party/lemonade-nexus/build.sh",
+   "pin": "70da552ec5133eff52b0a72e98499c67d87f649d"
+  },
+  {
+   "name": "OpenSSL",
+   "version": "3.5.9",
+   "licence": "Apache-2.0",
+   "address": "https://github.com/openssl/openssl",
+   "text": "openssl.txt",
+   "used_in": "nexus",
+   "pinned_in": "third_party/lemonade-nexus/build.sh",
+   "pin": "openssl-3.5.9"
+  },
+  {
+   "name": "Rust standard library",
+   "version": "1.89.0",
+   "licence": "MIT OR Apache-2.0",
+   "address": "https://github.com/rust-lang/rust",
+   "text": "rust.txt",
+   "used_in": "nexus",
+   "pinned_in": "third_party/lemonade-nexus/build.sh",
+   "pin": "RUST=1.89.0"
+  },
+  {
+   "name": "libsodium",
+   "version": "1.0.20",
+   "licence": "ISC",
+   "address": "https://github.com/jedisct1/libsodium",
+   "text": "libsodium.txt",
+   "used_in": "nexus",
+   "pinned_in": "third_party/lemonade-nexus/build.sh",
+   "pin": "70da552ec5133eff52b0a72e98499c67d87f649d"
+  },
+  {
+   "name": "JSON for Modern C++",
+   "version": "3.12.0",
+   "licence": "MIT",
+   "address": "https://github.com/nlohmann/json",
+   "text": "nlohmann-json.txt",
+   "used_in": "nexus",
+   "pinned_in": "third_party/lemonade-nexus/build.sh",
+   "pin": "70da552ec5133eff52b0a72e98499c67d87f649d"
+  },
+  {
+   "name": "cpp-httplib",
+   "version": "0.61.0",
+   "licence": "MIT",
+   "address": "https://github.com/yhirose/cpp-httplib",
+   "text": "cpp-httplib.txt",
+   "used_in": "nexus",
+   "pinned_in": "third_party/lemonade-nexus/build.sh",
+   "pin": "70da552ec5133eff52b0a72e98499c67d87f649d"
+  },
+  {
+   "name": "spdlog",
+   "version": "1.16.0",
+   "licence": "MIT",
+   "address": "https://github.com/gabime/spdlog",
+   "text": "spdlog.txt",
+   "used_in": "nexus",
+   "pinned_in": "third_party/lemonade-nexus/build.sh",
+   "pin": "70da552ec5133eff52b0a72e98499c67d87f649d"
+  },
+  {
+   "name": "{fmt}",
+   "version": "as in spdlog 1.16.0",
+   "licence": "MIT",
+   "address": "https://github.com/fmtlib/fmt",
+   "text": "fmt.txt",
+   "used_in": "nexus",
+   "pinned_in": "third_party/lemonade-nexus/build.sh",
+   "pin": "70da552ec5133eff52b0a72e98499c67d87f649d"
+  }
+ ],
+ "not_shipped": {
+  "cmake/libraries/googletest.cmake": "Only in our tests",
+  "cmake/libraries/loom.cmake": "A compiler that we only run"
+ }
+}

@@ -108,6 +108,7 @@ come from the app itself, in Apple's simulator.*
 - [Code style](docs/CodeStyle.md)
 - [Launch arguments and checks](docs/LaunchArguments.md)
 - [Send the app to TestFlight](docs/TestFlight.md)
+- [What others wrote, with their licences](docs/Notices.md)
 - [Packets](docs/Packets.md)
 - [Owning land](docs/Land.md)
 - [Scanning things](docs/Scanning.md)

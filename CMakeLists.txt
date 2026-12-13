@@ -42,6 +42,7 @@ if(VW_BUILD_TESTS)
     enable_testing()
     include(libraries/googletest)
     add_subdirectory(tools/structure)
+    add_subdirectory(tools/notices)
 endif()
 
 add_subdirectory(schemas)

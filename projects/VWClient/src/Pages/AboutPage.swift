@@ -25,6 +25,11 @@ private struct AboutPage: View {
                         ? "These pages open in Safari, and you leave the world."
                         : "These pages open in Safari.")
             }
+            Section {
+                NavigationLink(value: MenuPage.notices.id) {
+                    MenuRow(title: MenuPage.notices.title, symbol: MenuPage.notices.symbol)
+                }
+            }
         }
     }
 

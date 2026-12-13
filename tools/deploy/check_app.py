@@ -42,6 +42,8 @@ def problems(app, private):
         yield "It has no icon."
     if not (resources / "PrivacyInfo.xcprivacy").is_file():
         yield "It has no privacy file."
+    if not (resources / "Notices.json").is_file():
+        yield "It has no licences of what others wrote, see cmake/Notices.cmake."
     if not isinstance(info.get("ITSAppUsesNonExemptEncryption"), bool):
         yield "It does not say whether it uses encryption of its own."
     if not info.get("CFBundleDisplayName"):

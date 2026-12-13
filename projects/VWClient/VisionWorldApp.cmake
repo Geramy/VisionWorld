@@ -1,5 +1,6 @@
 enable_language(Swift)
 include(AppStore)
+include(Notices)
 
 set(VW_BUNDLE_ID "com.visionworld.client" CACHE STRING "Bundle identifier of the app")
 set(VW_APPLE_TEAM "" CACHE STRING "Apple developer team that signs the app")
@@ -50,3 +51,4 @@ set_target_properties(VisionWorld PROPERTIES
     XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY 7
 )
 vw_prepare_for_store(VisionWorld)
+vw_add_notices(VisionWorld)
