@@ -37,9 +37,10 @@ class Textures:
         for old in folder.glob("*.ktx"):
             old.unlink()
 
-    def add(self, data, use, low, high, metres, see_through):
+    def add(self, data, use, low, high, metres, see_through, finish=None):
         """Stores the part of a picture between two (u, v) corners. `metres` is how long
         one whole picture is on the person, divided by how far away it is looked at.
+        `finish` may change the pixels, between two corners (u, v).
         Returns the file name and the corners that were really cut."""
         picture = Image.open(io.BytesIO(data)).convert("RGBA" if see_through else "RGB")
         size = np.array(picture.size)
@@ -51,6 +52,8 @@ class Textures:
         while side > SMALLEST[use] and side / 2 >= (last - first).max():
             side //= 2  # There is nothing finer in the picture.
         pixels = picture.resize((side, side), Image.LANCZOS, box=(*first, *last))
+        if finish:
+            pixels = Image.fromarray(finish(np.asarray(pixels), first / size, last / size))
         name = hashlib.sha256(pixels.tobytes() + use.encode()).hexdigest()[:16] + ".ktx"
         self.uses += 1
         if name not in self.sizes:

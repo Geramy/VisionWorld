@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image
 
 from packing.clear_pixels import with_color_everywhere
+from packing.fine_skin import with_fine_color
 from packing.mesh import CUT, SMALLEST_MOVE, SOFT, SOLID, Mesh, joined, round_normals, without_unused
 from packing.skin_marks import as_tints, is_face
 
@@ -202,8 +203,12 @@ class Reader:
             see_through = record.get("alphaMode", "OPAQUE") != "OPAQUE"
             if see_through:
                 picture = with_color_everywhere(picture)
+            finish = None
+            if name == "Head" and away == FACE_NEAREST:
+                def finish(pixels, first, last):
+                    return with_fine_color(pixels, first, last, metres * away)
             file, first, last = self.textures.add(picture, "color", low, high,
-                                                  metres * (STRANDS if found.kind == HAIR else 1), see_through)
+                                                  metres * (STRANDS if found.kind == HAIR else 1), see_through, finish)
             found.color, moved = file.removesuffix(".ktx"), (uvs - first) / (last - first)
             if "normalTexture" in record:
                 slope = self._bytes(record["normalTexture"])

@@ -20,7 +20,7 @@ namespace vw::client {
 class PictureLibrary {
 public:
     static constexpr NSUInteger kFinest = 2048;
-#if TARGET_OS_OSX
+#if TARGET_OS_OSX || TARGET_OS_VISION
     static constexpr NSUInteger kUsual = kFinest;
 #else
     static constexpr NSUInteger kUsual = 1024;

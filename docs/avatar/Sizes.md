@@ -43,7 +43,7 @@ Our own eight people keep to these numbers. What they cost was measured on a Mac
 
 <!-- end -->
 
-The headset, iPhone and iPad keep pictures of at most 1024 x 1024 in memory, the Mac up to 2048 x 2048. `pack_people.py` writes the larger size of a color into a file of its own, `NAME-2048.ktx`, if your picture has that much.
+iPhone and iPad keep pictures of at most 1024 x 1024 in memory, the headset and the Mac up to 2048 x 2048. `pack_people.py` writes the larger size of a color into a file of its own, `NAME-2048.ktx`, if your picture has that much.
 
 Only the first version is needed. Without the others a body may be left out of a big crowd. Put all of them into one file. `Body_LOD3` has no picture; its points carry the colors.
 
@@ -64,6 +64,8 @@ The two nearest people within 1.6 m are drawn with more care, and so are your ow
 - **Skin**: pores, fine lines and a little more or less blood, from one small picture that the app makes when it starts and repeats every 4.5 cm. It knows from the `uv` of your body how large the pores must be.
 - **Eyes**: the iris lies behind a clear front, and the upper lid shades it.
 - **Hair**: the ends of the strands fade out instead of being cut.
+
+Pictures of faces get pores, small spots and uneven blood already in `pack_people.py` (`packing/fine_skin.py`), least where your picture has such detail itself.
 
 None of it changes the mean color of somebody.
 
