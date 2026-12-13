@@ -28,18 +28,6 @@ constexpr auto kCloseUpMetres = VW_CLOSE_UP_METRES;
 constexpr auto kBlockedPresence = 0.2F;
 
 constexpr std::size_t kPersonBytes = sizeof(VWPerson) * PeoplePass::kMaxPeople;
-constexpr std::size_t kBoneBytes = sizeof(VWPersonBone) * VWPeopleBones * PeoplePass::kMaxPeople;
-constexpr std::size_t kShapeBytes = sizeof(float) * VWPeopleShapes * kMaxShaped;
-
-id<MTLBuffer> make_ring(id<MTLDevice> device, std::size_t bytes) {
-    return [device newBufferWithLength:bytes * SceneUniformRing::kFramesInFlight
-                               options:MTLResourceStorageModeShared];
-}
-
-template <typename T>
-T* at(id<MTLBuffer> buffer, std::size_t bytes) {
-    return reinterpret_cast<T*>(static_cast<std::byte*>(buffer.contents) + bytes);
-}
 
 void write_shapes(const avatar::BodyPose& pose, float* shares) {
     for (std::size_t shape = 0; shape < avatar::Skeleton::kFaceShapes.size(); ++shape) {
@@ -58,8 +46,6 @@ PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, NSU
       soft_(factory.make_paintable(@"person_vertex", @"person_soft_fragment", Blending::Transparent)),
       write_depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
       test_depth_(factory.make_depth_state(DepthUse::TestOnly)),
-      bones_(make_ring(device, kBoneBytes)),
-      shapes_(make_ring(device, kShapeBytes)),
       sunlight_(device, factory.library()),
       shelf_(device, factory.library(), folder),
       relief_(device, factory.library()) {
@@ -151,19 +137,23 @@ PeoplePass::Finish PeoplePass::finish_of(std::size_t person, std::size_t others)
     return is_close ? Finish::CloseUp : Finish::Plain;
 }
 
-void PeoplePass::prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, std::size_t slot,
+void PeoplePass::prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, FrameMemory& memory,
                          bool has_fine_details) {
-    slot_ = slot;
+    slot_ = memory.slot();
     has_fine_details_ = has_fine_details;
     form_groups();
-    const auto count = write(slot);
-    sunlight_.update(commands, persons_[slot], count, scene);
+    const auto count = write(memory);
+    sunlight_.update(commands, persons_[slot_], count, scene);
 }
 
-std::size_t PeoplePass::write(std::size_t slot) {
-    auto* const persons = at<VWPerson>(persons_[slot], 0);
-    auto* const bones = at<BoneFrames::Frame>(bones_, slot * kBoneBytes);
-    auto* const shapes = at<float>(shapes_, slot * kShapeBytes);
+std::size_t PeoplePass::write(FrameMemory& memory) {
+    auto* const persons = static_cast<VWPerson*>(persons_[slot_].contents);
+    const auto all_bones = memory.take<BoneFrames::Frame>(people_.size() * VWPeopleBones);
+    const auto all_shapes = memory.take<float>(std::min(people_.size(), kMaxShaped) * VWPeopleShapes);
+    bones_ = all_bones.place;
+    shapes_ = all_shapes.place;
+    auto* const bones = all_bones.values.data();
+    auto* const shapes = all_shapes.values.data();
     std::size_t number = 0;
     std::size_t shaped = 0;
     for (auto& group : groups_) {
@@ -207,8 +197,8 @@ std::size_t PeoplePass::write(std::size_t slot) {
 
 void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const {
     [encoder setVertexBuffer:persons_[slot_] offset:0 atIndex:VWPeopleBufferPeople];
-    [encoder setVertexBuffer:bones_ offset:slot_ * kBoneBytes atIndex:VWPeopleBufferBones];
-    [encoder setVertexBuffer:shapes_ offset:slot_ * kShapeBytes atIndex:VWPeopleBufferShapes];
+    bones_.bind_to_vertices(encoder, VWPeopleBufferBones);
+    shapes_.bind_to_vertices(encoder, VWPeopleBufferShapes);
     shelf_.bind_pictures(encoder);
     relief_.bind(encoder);
 

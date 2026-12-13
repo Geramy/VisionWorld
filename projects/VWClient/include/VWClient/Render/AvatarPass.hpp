@@ -38,8 +38,7 @@ public:
         simd_float3 eye;
         const ViewBounds& bounds;
         const VWSceneUniforms& scene;
-        /// The memory that this frame may write; see SceneUniformRing.
-        std::size_t slot;
+        FrameMemory& memory;
         /// When the player sees the frame, in seconds.
         double shown_at;
         /// Null while the player does not change their look.
@@ -81,7 +80,7 @@ private:
     id<MTLRenderPipelineState> shadow_pipeline_;
     id<MTLDepthStencilState> figure_depth_;
     id<MTLDepthStencilState> shadow_depth_;
-    id<MTLBuffer> avatars_;
+    FrameMemory::Place avatars_;
     std::array<FigureLevel, 3> levels_;
     PeoplePass people_;
     SceneFollower scene_;
@@ -90,7 +89,6 @@ private:
     /// As they came, and in which order they go into `placed_`.
     std::vector<PlacedAvatar> unsorted_;
     std::vector<PlacedAvatar*> nearest_first_;
-    std::size_t slot_ = 0;
     bool has_people_ = false;
     bool has_body_ = false;
 };

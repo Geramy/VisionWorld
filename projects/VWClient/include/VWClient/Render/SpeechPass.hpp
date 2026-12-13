@@ -22,8 +22,8 @@ public:
 
     /// `people` come nearest first. Call it before names are drawn, as they fade behind this.
     void place(std::span<const PlacedAvatar> people, SpeechBoard& board, const PlateSight& sight);
-    void encode(id<MTLRenderCommandEncoder> encoder, std::size_t slot) {
-        plates_.encode(encoder, slot);
+    void encode(id<MTLRenderCommandEncoder> encoder, FrameMemory& memory) {
+        plates_.encode(encoder, memory);
     }
 
 private:

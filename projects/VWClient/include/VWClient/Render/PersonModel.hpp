@@ -35,7 +35,7 @@ public:
     /// For those who are drawn without a body of their own.
     [[nodiscard]] Build build_of(const avatar::AvatarLook& look) const { return build_.of(look); }
 
-    /// Before the first dye().
+    /// Before the first dye() and bind().
     void learn_colors(const PersonFile& file, const PointColors& points);
     [[nodiscard]] const PersonColors& colors() const { return colors_; }
 
@@ -62,6 +62,7 @@ private:
     id<MTLBuffer> moves_;
     id<MTLBuffer> indices_;
     std::vector<VWPersonSurface> surfaces_;
+    id<MTLBuffer> drawn_surfaces_;
     PersonColors colors_;
     BuildRule build_;
     bool is_whole_ = true;

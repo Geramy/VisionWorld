@@ -25,6 +25,7 @@ RoutePicture::RoutePicture(id<MTLDevice> device, id<MTLLibrary> library, NSURL* 
       even_ground_(GroundTextures::even(device)),
       server_land_(RouteLand::make(device)),
       far_land_(RouteLand::make_with_far_land(device)),
+      memory_(device),
       scene_(pipelines_, device),
       edge_shade_(pipelines_),
       hud_(pipelines_, device, size),
@@ -52,19 +53,19 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
         .ground_textures = parts.has(FramePart::GroundPictures) ? ground_textures_ : even_ground_,
         .parts = stop.has_hud ? parts : parts.without(FramePart::Names)};
     const ViewBounds bounds{uniforms.views};
-    // Nobody looks at the pictures while they move, so all may share the memory.
     const ScenePasses::Sight sight{.uniforms = uniforms,
                                    .bounds = bounds,
                                    .world_from_head = RouteView::world_from_head(stop),
                                    .eye = uniforms.views[0].eye_position,
                                    .pixels_high = static_cast<float>(size_.height),
                                    .eye_count = 2,
-                                   .slot = 0,
+                                   .memory = memory_,
                                    .shown_at = shown_at};
     if (std::exchange(last_stop_, &stop) != &stop) {
         // Other people, not the same ones who jumped here from the stop before.
         // Their work is none of what is measured.
         id<MTLCommandBuffer> before = [commands.commandQueue commandBuffer];
+        memory_.begin_frame(before);
         scene_.prepare(before, scene, sight);
         while (!scene_.keep_ground(before, scene, sight)) {
         }
@@ -80,6 +81,10 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
         scene.scene = RouteTown::scene();
     }
     scene.people = people;
+    // Several pictures may lie in the same commands, and then they share one frame's memory.
+    if (std::exchange(last_commands_, commands) != commands) {
+        memory_.begin_frame(commands);
+    }
     scene_.prepare(commands, scene, sight);
     if (has_hud) {
         hud_.prepare(commands, stop, uniforms, people, scene_.built_in());

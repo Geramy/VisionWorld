@@ -15,28 +15,22 @@ static_assert(sizeof(VWThing) == sizeof(SceneInstance) &&
               offsetof(VWThing, color) == offsetof(SceneInstance, color));
 
 ThingPass::ThingPass(const PipelineFactory& factory, id<MTLDevice> device)
-    : device_(device),
-      pipeline_(factory.make_pipeline(@"thing_vertex", @"thing_fragment", Blending::Opaque)),
+    : pipeline_(factory.make_pipeline(@"thing_vertex", @"thing_fragment", Blending::Opaque)),
       depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
       meshes_(device),
-      shadows_(factory, device) {}
+      shadows_(factory) {}
 
 void ThingPass::prepare(const ThingsMoment& things, const Scene& scene, const SceneView& view,
-                        std::size_t slot) {
-    slot_ = slot;
+                        FrameMemory& memory) {
     scene_.follow(things, scene.origin());
     list_.look(view);
     const auto count = list_.count();
     if (count == 0) {
         return;
     }
-    auto& buffer = buffers_[slot_];
-    if (buffer.length < count * sizeof(SceneInstance)) {
-        constexpr std::size_t kFewest = 256;
-        buffer = [device_ newBufferWithLength:std::max(kFewest, count * 2) * sizeof(SceneInstance)
-                                      options:MTLResourceStorageModeShared];
-    }
-    list_.write({static_cast<SceneInstance*>(buffer.contents), count});
+    const auto drawn = memory.take<SceneInstance>(count);
+    list_.write(drawn.values);
+    drawn_ = drawn.place;
 }
 
 void ThingPass::encode(id<MTLRenderCommandEncoder> encoder) const {
@@ -47,7 +41,7 @@ void ThingPass::encode(id<MTLRenderCommandEncoder> encoder) const {
     [encoder setDepthStencilState:depth_];
     [encoder setFrontFacingWinding:MTLWindingCounterClockwise];
     [encoder setCullMode:MTLCullModeBack];
-    [encoder setVertexBuffer:buffers_[slot_] offset:0 atIndex:VWBufferIndexThings];
+    drawn_.bind_to_vertices(encoder, VWBufferIndexThings);
     for (const auto& group : list_.groups()) {
         const auto* shape = scene_.shape_of(group.model);
         if (shape == nullptr) {

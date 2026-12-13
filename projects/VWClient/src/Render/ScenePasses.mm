@@ -53,7 +53,7 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
                          {.eye = sight.eye,
                           .bounds = sight.bounds,
                           .scene = sight.uniforms,
-                          .slot = sight.slot,
+                          .memory = sight.memory,
                           .shown_at = sight.shown_at,
                           .own = scene.own_figure,
                           .body = scene.own_body,
@@ -61,8 +61,10 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
                           .has_fine_details = scene.parts.has(FramePart::FineDetails)});
     }
     const bool has_things = scene.things != nullptr && scene.parts.has(FramePart::Things);
-    things_.prepare(has_things ? *scene.things : ThingsMoment{}, scene.scene, view_from(sight), sight.slot);
-    things_.prepare_shadows(scene.ground, {sight.uniforms.sun_direction, sight.eye, sight.bounds});
+    things_.prepare(has_things ? *scene.things : ThingsMoment{}, scene.scene, view_from(sight),
+                    sight.memory);
+    things_.prepare_shadows(scene.ground, {sight.uniforms.sun_direction, sight.eye, sight.bounds},
+                            sight.memory);
 }
 
 bool ScenePasses::keep_ground(id<MTLCommandBuffer> commands, const Scene& scene, const Sight& sight) {
@@ -111,13 +113,13 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
     goal_mark_.encode(encoder, scene.goal_mark);
     preview_.encode_see_through(encoder, preview_sight);
     if (scene.parts.has(FramePart::Names)) {
-        const PlateSight plates{sight.world_from_head, sight.bounds, cover, sight.slot};
+        const PlateSight plates{sight.world_from_head, sight.bounds, cover, sight.memory};
         if (scene.speech != nullptr) {
             speech_.place(avatars_.placed(), *scene.speech, plates);
         }
         names_.encode(encoder, avatars_.placed(), plates);
         if (scene.speech != nullptr) {
-            speech_.encode(encoder, sight.slot);
+            speech_.encode(encoder, sight.memory);
         }
     }
 }

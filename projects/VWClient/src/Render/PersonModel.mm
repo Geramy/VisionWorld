@@ -59,6 +59,7 @@ void PersonModel::learn_colors(const PersonFile& file, const PointColors& points
     for (auto& surface : surfaces_) {
         surface.usual = simd_of(colors_.average(surface.part).value_or(avatar::Vector3{1, 1, 1}));
     }
+    drawn_surfaces_ = upload(starts_.device, surfaces_);
 }
 
 void PersonModel::dye(VWPerson& person, const Outfit& outfit) const {
@@ -79,12 +80,8 @@ void PersonModel::dye(VWPerson& person, const avatar::AvatarLook& look) const {
 void PersonModel::bind(id<MTLRenderCommandEncoder> encoder) const {
     [encoder setVertexBuffer:starts_ offset:0 atIndex:VWPeopleBufferStarts];
     [encoder setVertexBuffer:moves_ offset:0 atIndex:VWPeopleBufferMoves];
-    [encoder setVertexBytes:surfaces_.data()
-                     length:surfaces_.size() * sizeof(VWPersonSurface)
-                    atIndex:VWPeopleBufferSurfaces];
-    [encoder setFragmentBytes:surfaces_.data()
-                       length:surfaces_.size() * sizeof(VWPersonSurface)
-                      atIndex:VWPeopleBufferSurfaces];
+    [encoder setVertexBuffer:drawn_surfaces_ offset:0 atIndex:VWPeopleBufferSurfaces];
+    [encoder setFragmentBuffer:drawn_surfaces_ offset:0 atIndex:VWPeopleBufferSurfaces];
 }
 
 void PersonModel::bind_level(id<MTLRenderCommandEncoder> encoder, const PersonBody& body, std::size_t level,

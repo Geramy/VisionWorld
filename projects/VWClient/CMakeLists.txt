@@ -127,7 +127,7 @@ add_library(VWClient STATIC
     src/Render/PointColors.mm
     src/Render/PipelineFactory.mm
     src/Render/ScenePasses.mm
-    src/Render/SceneUniformRing.mm
+    src/Render/FrameMemory.mm
     src/Render/SkinRelief.mm
     src/Render/SkyPass.mm
     src/Render/SpeechPass.mm

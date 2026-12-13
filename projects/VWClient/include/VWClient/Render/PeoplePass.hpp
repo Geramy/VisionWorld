@@ -4,7 +4,7 @@
 #include <VWClient/Render/PeopleSunlight.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/PlacedAvatar.hpp>
-#include <VWClient/Render/SceneUniformRing.hpp>
+#include <VWClient/Render/FrameMemory.hpp>
 #include <VWClient/Render/SkinRelief.hpp>
 #include <VWClient/Render/ViewBounds.hpp>
 #include <VWClientCore/Body/Crowd.hpp>
@@ -45,9 +45,8 @@ public:
         crowd_.advance(people_, {eye.x, eye.y, eye.z}, ground, seconds_until(shown_at));
     }
 
-    /// After advance() and before the picture. `slot` is the memory that this frame may
-    /// write; see SceneUniformRing.
-    void prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, std::size_t slot,
+    /// After advance() and before the picture.
+    void prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, FrameMemory& memory,
                  bool has_fine_details);
     void encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const;
 
@@ -90,7 +89,7 @@ private:
     /// `others` are in view and nearer than this person.
     [[nodiscard]] Finish finish_of(std::size_t person, std::size_t others) const;
     /// How many it wrote.
-    [[nodiscard]] std::size_t write(std::size_t slot);
+    [[nodiscard]] std::size_t write(FrameMemory& memory);
     void draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineState> pipeline,
               PersonModel::Part part, Finish finish) const;
 
@@ -102,9 +101,9 @@ private:
     id<MTLDepthStencilState> write_depth_;
     id<MTLDepthStencilState> test_depth_;
     /// One for each frame on its way, as the graphics chip also writes into them.
-    std::array<id<MTLBuffer>, SceneUniformRing::kFramesInFlight> persons_;
-    id<MTLBuffer> bones_;
-    id<MTLBuffer> shapes_;
+    std::array<id<MTLBuffer>, FrameMemory::kFramesInFlight> persons_;
+    FrameMemory::Place bones_;
+    FrameMemory::Place shapes_;
     PeopleSunlight sunlight_;
     PeopleShelf shelf_;
     SkinRelief relief_;

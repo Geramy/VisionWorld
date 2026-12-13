@@ -24,7 +24,7 @@ void NamePass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const Place
             plates_.add(*written, place, sight);
         }
     }
-    plates_.encode(encoder, sight.slot);
+    plates_.encode(encoder, sight.memory);
 }
 
 PlatePass::Place NamePass::place_above(const PlacedAvatar& person, simd_float3 eye) {

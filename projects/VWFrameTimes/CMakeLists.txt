@@ -36,7 +36,7 @@ add_shaders(world "${client}/src" ${shaders})
 set(measured_flags -DVWTextureIndexGroundColor=0 -DVWTextureIndexGroundSlope=1)
 add_shaders(measured "${CMAKE_CURRENT_SOURCE_DIR}/src/Measured" Sky Terrain Water)
 
-add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check/PaceCheck.mm src/Check/SkyCheck.mm
+add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check/MemoryCheck.mm src/Check/PaceCheck.mm src/Check/SkyCheck.mm
     src/Debug/StartupLog.mm src/Race/ShaderRace.mm src/Work/CountedCommands.mm src/Work/RouteWork.mm
     "${client}/src/Avatar/FigureMesh.cpp"
     "${client}/src/Avatar/FigureShape.cpp"
@@ -77,6 +77,7 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Render/GroundTextures.mm"
     "${client}/src/Render/FarLandChoice.mm"
     "${client}/src/Render/FarLandPass.mm"
+    "${client}/src/Render/FrameMemory.mm"
     "${client}/src/Render/KeptGroundPictures.mm"
     "${client}/src/Render/LandPass.mm"
     "${client}/src/Render/NamePass.mm"
@@ -126,6 +127,7 @@ foreach(file IN LISTS people)
 endforeach()
 
 add_test(NAME Drawing.SkyBesidePeople COMMAND vw_frame_times -CheckSky YES)
+add_test(NAME Drawing.MemoryOfFrames COMMAND vw_frame_times -CheckMemory YES)
 
 # Only with `ctest -C Performance`: it needs the graphics chip for itself, and an optimised build.
 add_test(NAME Performance.Route CONFIGURATIONS Performance

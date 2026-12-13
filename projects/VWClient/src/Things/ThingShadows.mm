@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <span>
+#include <utility>
 
 namespace vw::client {
 namespace {
@@ -23,16 +25,14 @@ float strength_of(simd_float3 place, float reach, simd_float3 eye) {
 
 }  // namespace
 
-ThingShadows::ThingShadows(const PipelineFactory& factory, id<MTLDevice> device)
-    : device_(device),
-      pipeline_(factory.make_pipeline(@"thing_shadow_vertex", @"thing_shadow_fragment",
+ThingShadows::ThingShadows(const PipelineFactory& factory)
+    : pipeline_(factory.make_pipeline(@"thing_shadow_vertex", @"thing_shadow_fragment",
                                       Blending::Transparent)),
       depth_(factory.make_depth_state(DepthUse::TestOnly)) {}
 
 void ThingShadows::prepare(const SceneList& list, const ThingScene& things, const WorldGround& ground,
-                           const Sight& sight, std::size_t slot) {
+                           const Sight& sight, FrameMemory& memory) {
     constexpr float kLowestSun = 0.05F;
-    slot_ = slot;
     shadows_.clear();
     if (sight.sun.y < kLowestSun) {
         return;
@@ -46,13 +46,7 @@ void ThingShadows::prepare(const SceneList& list, const ThingScene& things, cons
     if (shadows_.empty()) {
         return;
     }
-    auto& buffer = buffers_[slot_];
-    if (buffer.length < shadows_.size() * sizeof(VWThingShadow)) {
-        constexpr std::size_t kFewest = 128;
-        buffer = [device_ newBufferWithLength:std::max(kFewest, shadows_.size() * 2) * sizeof(VWThingShadow)
-                                      options:MTLResourceStorageModeShared];
-    }
-    std::ranges::copy(shadows_, static_cast<VWThingShadow*>(buffer.contents));
+    drawn_ = memory.write(std::span{std::as_const(shadows_)});
 }
 
 void ThingShadows::add(const NearThing& thing, things::Shape shape, const WorldGround& ground,
@@ -89,8 +83,7 @@ void ThingShadows::encode(id<MTLRenderCommandEncoder> encoder) const {
     }
     [encoder setRenderPipelineState:pipeline_];
     [encoder setDepthStencilState:depth_];
-    [encoder setVertexBuffer:buffers_[slot_] offset:0 atIndex:VWBufferIndexThings];
-    [encoder setFragmentBuffer:buffers_[slot_] offset:0 atIndex:VWBufferIndexThings];
+    drawn_.bind(encoder, VWBufferIndexThings);
     [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip
                 vertexStart:0
                 vertexCount:4

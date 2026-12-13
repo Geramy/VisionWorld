@@ -6,6 +6,7 @@
 #include <VWClient/Performance/RouteSigns.hpp>
 #include <VWClient/Performance/RouteStop.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
+#include <VWClient/Render/FrameMemory.hpp>
 #include <VWClient/Render/FrameParts.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
@@ -45,8 +46,10 @@ private:
     WorldGround built_in_;
     WorldGround server_land_;
     WorldGround far_land_;
+    FrameMemory memory_;
     ScenePasses scene_;
     const RouteStop* last_stop_ = nullptr;
+    id<MTLCommandBuffer> last_commands_ = nil;
     ThingsMoment town_;
     EdgeShadePass edge_shade_;
     RouteHud hud_;

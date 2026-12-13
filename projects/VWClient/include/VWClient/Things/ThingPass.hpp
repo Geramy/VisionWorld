@@ -1,7 +1,7 @@
 #pragma once
 
 #include <VWClient/Render/PipelineFactory.hpp>
-#include <VWClient/Render/SceneUniformRing.hpp>
+#include <VWClient/Render/FrameMemory.hpp>
 #include <VWClient/Things/ThingMeshes.hpp>
 #include <VWClient/Things/ThingShadows.hpp>
 #include <VWClientCore/Scene/SceneList.hpp>
@@ -10,7 +10,6 @@
 
 #import <Metal/Metal.h>
 
-#include <array>
 #include <cstddef>
 
 namespace vw::client {
@@ -20,28 +19,25 @@ class ThingPass {
 public:
     ThingPass(const PipelineFactory& factory, id<MTLDevice> device);
 
-    /// `slot` is that of SceneUniformRing.
     void prepare(const ThingsMoment& things, const Scene& scene, const SceneView& view,
-                 std::size_t slot);
+                 FrameMemory& memory);
     /// What they keep from the sun, for things that were prepared before.
-    void prepare_shadows(const WorldGround& ground, const ThingShadows::Sight& sight) {
-        shadows_.prepare(list_, scene_, ground, sight, slot_);
+    void prepare_shadows(const WorldGround& ground, const ThingShadows::Sight& sight,
+                         FrameMemory& memory) {
+        shadows_.prepare(list_, scene_, ground, sight, memory);
     }
     /// After the land and before all that stands on it.
     void encode_shadows(id<MTLRenderCommandEncoder> encoder) const { shadows_.encode(encoder); }
     void encode(id<MTLRenderCommandEncoder> encoder) const;
 
 private:
-    id<MTLDevice> device_;
     id<MTLRenderPipelineState> pipeline_;
     id<MTLDepthStencilState> depth_;
     ThingMeshes meshes_;
     SceneList list_;
     ThingScene scene_{list_};
     ThingShadows shadows_;
-    /// One for each frame in flight. They grow with what is built.
-    std::array<id<MTLBuffer>, SceneUniformRing::kFramesInFlight> buffers_{};
-    std::size_t slot_ = 0;
+    FrameMemory::Place drawn_;
 };
 
 }  // namespace vw::client

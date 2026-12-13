@@ -32,7 +32,7 @@ are from a Mac with an M5 Max (40 cores) that draws two eyes of 1888 x 1792 pixe
 
 | Part | Exists | Comes |
 |---|---|---|
-| **Pictures and buffers** | `PictureLibrary`: pictures of one size and format lie in one array, and a small record (shelf, layer) names each. `SceneUniformRing`: three frames on their way | Packs for everything that is placed, with the place and size inside the picture in the record. One ring buffer with offsets instead of one for each pass |
+| **Pictures and buffers** | `PictureLibrary`: pictures of one size and format lie in one array, and a small record (shelf, layer) names each. `FrameMemory`: what the processor writes anew for each frame lies in one buffer, and every pass takes a part of it. Three frames are on their way, each with its own | Packs for everything that is placed, with the place and size inside the picture in the record |
 | **Scene** | `PieceShape`, `LandScene`, `Crowd` | A list of drawn things: model, place relative to the eye, bounds, pack. The planet's radius is 1440 km, so nothing holds a place from its middle in 32 bits |
 | **What is seen** | `ViewBounds` for both eyes, levels by distance | Levels by the size of a triangle in pixels. The horizon for far land |
 | **Passes** | One pass for the world, one for what the eyes can choose, small calculations before | Each says what it reads and writes. Buffers that the chip writes exist once for each frame on its way |

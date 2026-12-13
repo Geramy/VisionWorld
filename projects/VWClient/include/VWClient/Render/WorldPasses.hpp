@@ -12,7 +12,7 @@
 #include <VWClient/Render/EdgeShadePass.hpp>
 #include <VWClient/Render/EyePicture.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
-#include <VWClient/Render/SceneUniformRing.hpp>
+#include <VWClient/Render/FrameMemory.hpp>
 #include <VWClient/Render/ScenePasses.hpp>
 #include <VWClient/Render/WorldMoment.hpp>
 #include <VWClient/Waypoints/WaypointPass.hpp>
@@ -33,7 +33,7 @@ public:
 
     /// Waits until there is memory for one more frame. Call it before looking where the head
     /// is, which should be as late as possible.
-    void begin_frame(id<MTLCommandBuffer> commands) { uniforms_.begin_frame(commands); }
+    void begin_frame(id<MTLCommandBuffer> commands) { memory_.begin_frame(commands); }
     void draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
               const simd_float4x4& room_from_head, const WorldMoment& moment);
 
@@ -61,7 +61,7 @@ private:
     /// Names fade behind the map and the buttons.
     void cover_plates(const simd_float4x4& world_from_room);
 
-    SceneUniformRing uniforms_;
+    FrameMemory memory_;
     GroundTextures ground_textures_;
     ScenePasses scene_;
     WaypointPass waypoints_;

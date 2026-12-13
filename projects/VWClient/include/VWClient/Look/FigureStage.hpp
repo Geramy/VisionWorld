@@ -3,7 +3,7 @@
 #include <VWClient/Land/WorldGround.hpp>
 #include <VWClient/Render/AvatarPass.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
-#include <VWClient/Render/SceneUniformRing.hpp>
+#include <VWClient/Render/FrameMemory.hpp>
 #include <VWClient/View/ScreenPicture.hpp>
 #include <VWClientCore/Look/DressingRoom.hpp>
 #include <VWClientCore/Look/FigureCamera.hpp>
@@ -32,7 +32,7 @@ private:
     id<MTLCommandQueue> queue_;
     PipelineFactory pipelines_;
     ScreenPicture picture_;
-    SceneUniformRing uniforms_;
+    FrameMemory memory_;
     AvatarPass people_;
     WorldGround ground_;
     Turntable table_;

@@ -368,6 +368,7 @@ if(VW_BUILD_TESTS)
         tests/Ownership/LandWordsTest.cpp
         tests/Threads/LatestValueTest.cpp
         tests/Threads/MailboxTest.cpp
+        tests/Scene/MemoryPartsTest.cpp
         tests/Scene/SceneLevelTest.cpp
         tests/Scene/SceneListTest.cpp
         tests/Speech/FaceRoomTest.cpp

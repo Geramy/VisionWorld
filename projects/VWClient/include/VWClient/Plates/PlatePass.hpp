@@ -56,15 +56,12 @@ public:
     /// Call it for the nearest first. Fades the plate behind what covers it.
     void add(const Written& written, const Place& place, const PlateSight& sight);
 
-    void encode(id<MTLRenderCommandEncoder> encoder, std::size_t slot);
+    void encode(id<MTLRenderCommandEncoder> encoder, FrameMemory& memory);
 
 private:
-    [[nodiscard]] std::size_t bytes_per_frame() const { return supply_.most_plates * sizeof(VWPlate); }
-
     Supply supply_;
     id<MTLRenderPipelineState> pipeline_;
     id<MTLDepthStencilState> depth_;
-    id<MTLBuffer> buffer_;
     PlateInk ink_;
     NameShelf shelf_;
     std::vector<VWPlate> plates_;

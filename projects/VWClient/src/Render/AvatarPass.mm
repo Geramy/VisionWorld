@@ -1,6 +1,5 @@
 #include <VWClient/Render/AvatarPass.hpp>
 
-#include <VWClient/Render/SceneUniformRing.hpp>
 #include <VWShared/Movement/StandingHeight.hpp>
 
 #include <algorithm>
@@ -10,8 +9,6 @@
 
 namespace vw::client {
 namespace {
-
-constexpr std::size_t kBytesPerFrame = sizeof(VWAvatar) * AvatarPass::kMaxAvatars;
 
 /// Mixes the bits, because neighbours often have consecutive ids.
 std::uint32_t look_of(PlayerId player) {
@@ -32,8 +29,6 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
                                              Blending::Transparent)),
       figure_depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
       shadow_depth_(factory.make_depth_state(DepthUse::TestOnly)),
-      avatars_([device newBufferWithLength:kBytesPerFrame * SceneUniformRing::kFramesInFlight
-                                   options:MTLResourceStorageModeShared]),
       levels_{FigureLevel{device, 0.02F, 8.0F}, FigureLevel{device, 0.04F, 30.0F},
               FigureLevel{device, 0.06F, std::numeric_limits<float>::infinity()}},
       people_(factory, device, people_folder()),
@@ -41,7 +36,6 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
 
 void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,
                          const WorldGround& ground, const Moment& moment) {
-    slot_ = moment.slot;
     if (const auto move = scene_.follow(ground.scene().scene())) {
         people_.carry(*move);
     }
@@ -49,13 +43,14 @@ void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPo
     has_people_ = people_.is_ready();
     has_body_ = has_people_ && moment.body != nullptr;
     place(poses, ground, moment);
-    auto* const bytes = static_cast<std::byte*>(avatars_.contents) + slot_ * kBytesPerFrame;
-    std::ranges::transform(placed_, reinterpret_cast<VWAvatar*>(bytes), &PlacedAvatar::avatar);
+    const auto avatars = moment.memory.take<VWAvatar>(placed_.size());
+    avatars_ = avatars.place;
+    std::ranges::transform(placed_, avatars.values.begin(), &PlacedAvatar::avatar);
     if (has_people_) {
         dress_nearest();
         people_.advance(std::span{std::as_const(placed_)}, ground, moment.eye, moment.bounds,
                         moment.shown_at);
-        people_.prepare(commands, moment.scene, slot_, moment.has_fine_details);
+        people_.prepare(commands, moment.scene, moment.memory, moment.has_fine_details);
         for (std::size_t i = 0; i < placed_.size(); ++i) {
             placed_[i].top = people_.top_of(i).value_or(placed_[i].top);
         }
@@ -66,7 +61,7 @@ void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) co
     if (placed_.empty()) {
         return;
     }
-    [encoder setVertexBuffer:avatars_ offset:slot_ * kBytesPerFrame atIndex:VWBufferIndexAvatars];
+    avatars_.bind_to_vertices(encoder, VWBufferIndexAvatars);
     draw_shadows(encoder);
     if (has_people_) {
         people_.encode(encoder, is_painted);

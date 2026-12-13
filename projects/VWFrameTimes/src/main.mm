@@ -1,4 +1,5 @@
 #include <VWClient/Performance/RouteTimer.hpp>
+#include <VWFrameTimes/Check/MemoryCheck.hpp>
 #include <VWFrameTimes/Check/PaceCheck.hpp>
 #include <VWFrameTimes/Check/SkyCheck.hpp>
 #include <VWFrameTimes/Race/ShaderRace.hpp>
@@ -84,6 +85,7 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 /// vw_frame_times -Against one.metallib,two.metallib [-Parts land|people]
 /// vw_frame_times -Check reference.txt
 /// vw_frame_times -CheckSky YES
+/// vw_frame_times -CheckMemory YES
 /// vw_frame_times -CountWork YES [-Parts land|people]
 int main() {
     @autoreleasepool {
@@ -95,6 +97,9 @@ int main() {
         }
         if (NSString* reference = option(@"Check", nil)) {
             return check(device, library, reference);
+        }
+        if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckMemory"]) {
+            return vw::frame_times::MemoryCheck{device}.run() ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckSky"]) {
             vw::frame_times::SkyCheck sky{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};

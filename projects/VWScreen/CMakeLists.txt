@@ -108,7 +108,7 @@ add_library(VWScreen STATIC
     "${client}/Render/PipelineFactory.mm"
     "${client}/Render/PointColors.mm"
     "${client}/Render/ScenePasses.mm"
-    "${client}/Render/SceneUniformRing.mm"
+    "${client}/Render/FrameMemory.mm"
     "${client}/Render/SkinRelief.mm"
     "${client}/Render/SkyPass.mm"
     "${client}/Render/SpeechPass.mm"

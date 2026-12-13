@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <numbers>
+#include <span>
 #include <utility>
 
 namespace vw::client {
@@ -25,7 +26,7 @@ FigureStage::FigureStage(id<MTLDevice> device, id<MTLLibrary> shaders, std::shar
       queue_([device newCommandQueue]),
       pipelines_(device, shaders, ScreenPicture::kFormats),
       picture_(device),
-      uniforms_(device),
+      memory_(device),
       people_(pipelines_, device) {}
 
 void FigureStage::draw(id<CAMetalDrawable> drawable, double shown_at, FigureCamera::Part part) {
@@ -53,8 +54,7 @@ void FigureStage::draw(id<CAMetalDrawable> drawable, double shown_at, FigureCame
     const auto scene = uniforms(picture, view, ground);
 
     id<MTLCommandBuffer> commands = [queue_ commandBuffer];
-    uniforms_.begin_frame(commands);
-    uniforms_.write(scene);
+    memory_.begin_frame(commands);
     if (is_seen) {
         const ShownFigure figure{.pose = {.player = ShownFigure::kId,
                                           .offset = {0.0F, ground, 0.0F},
@@ -66,7 +66,7 @@ void FigureStage::draw(id<CAMetalDrawable> drawable, double shown_at, FigureCame
                         {.eye = scene.views[0].eye_position,
                          .bounds = bounds,
                          .scene = scene,
-                         .slot = uniforms_.slot(),
+                         .memory = memory_,
                          .shown_at = shown_at,
                          .own = &figure});
         if (!people_.placed().empty()) {
@@ -78,7 +78,7 @@ void FigureStage::draw(id<CAMetalDrawable> drawable, double shown_at, FigureCame
     pass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0);
     id<MTLRenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
     picture.set_views(encoder);
-    uniforms_.bind(encoder);
+    memory_.write(std::span{&scene, 1}).bind(encoder, VWBufferIndexScene);
     if (is_seen) {
         people_.encode(encoder, false);
     }

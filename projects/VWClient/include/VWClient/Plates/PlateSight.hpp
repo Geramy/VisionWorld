@@ -1,11 +1,10 @@
 #pragma once
 
+#include <VWClient/Render/FrameMemory.hpp>
 #include <VWClient/Render/ViewBounds.hpp>
 #include <VWClientCore/View/PlateCover.hpp>
 
 #include <simd/simd.h>
-
-#include <cstddef>
 
 namespace vw::client {
 
@@ -16,8 +15,7 @@ struct PlateSight {
     const ViewBounds& bounds;
     /// In the world, like the plates. Plates with long texts add themselves.
     PlateCover& cover;
-    /// The memory that this frame may write; see SceneUniformRing.
-    std::size_t slot;
+    FrameMemory& memory;
 
     /// The point between both eyes.
     [[nodiscard]] simd_float3 eye() const { return world_from_head.columns[3].xyz; }

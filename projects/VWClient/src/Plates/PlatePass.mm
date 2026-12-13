@@ -1,9 +1,8 @@
 #include <VWClient/Plates/PlatePass.hpp>
 
-#include <VWClient/Render/SceneUniformRing.hpp>
-
 #include <algorithm>
-#include <cstring>
+#include <span>
+#include <utility>
 
 namespace vw::client {
 namespace {
@@ -19,10 +18,8 @@ PlatePass::PlatePass(const PipelineFactory& factory, id<MTLDevice> device, const
     : supply_(supply),
       pipeline_(factory.make_pipeline(@"plate_vertex", @"plate_fragment", Blending::Transparent)),
       depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
-      buffer_([device newBufferWithLength:bytes_per_frame() * SceneUniformRing::kFramesInFlight
-                                  options:MTLResourceStorageModeShared]),
       ink_(device, supply.paper, supply.pictures),
-      shelf_(supply.pictures, SceneUniformRing::kFramesInFlight) {}
+      shelf_(supply.pictures, FrameMemory::kFramesInFlight) {}
 
 void PlatePass::begin_frame() {
     shelf_.begin_frame();
@@ -89,19 +86,15 @@ void PlatePass::add(const Written& written, const Place& place, const PlateSight
                        .glow = place.glow});
 }
 
-void PlatePass::encode(id<MTLRenderCommandEncoder> encoder, std::size_t slot) {
+void PlatePass::encode(id<MTLRenderCommandEncoder> encoder, FrameMemory& memory) {
     if (plates_.empty()) {
         return;
     }
     // Furthest first, so near plates cover far ones.
     std::ranges::reverse(plates_);
-    const auto offset = slot * bytes_per_frame();
-    std::memcpy(static_cast<std::byte*>(buffer_.contents) + offset, plates_.data(),
-                plates_.size() * sizeof(VWPlate));
-
     [encoder setRenderPipelineState:pipeline_];
     [encoder setDepthStencilState:depth_];
-    [encoder setVertexBuffer:buffer_ offset:offset atIndex:VWBufferIndexPlates];
+    memory.write(std::span{std::as_const(plates_)}).bind_to_vertices(encoder, VWBufferIndexPlates);
     [encoder setFragmentTexture:ink_.pictures() atIndex:VWTextureIndexPicture];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip
                 vertexStart:0
