@@ -15,6 +15,7 @@ add_library(VWServer
     src/Land/LandStore.cpp
     src/Land/LandStreamer.cpp
     src/Land/LandView.cpp
+    src/Neighbours/NeighbourPicker.cpp
     src/Ownership/AccessReader.cpp
     src/Ownership/BorderGuard.cpp
     src/Ownership/CityPlans.cpp
@@ -59,6 +60,7 @@ if(VW_BUILD_TESTS)
         tests/Land/LandOverviewsTest.cpp
         tests/Land/LandStoreTest.cpp
         tests/Land/LandStreamerTest.cpp
+        tests/Neighbours/NeighbourPickerTest.cpp
         tests/Ownership/BordersTest.cpp
         tests/Ownership/CityUsesTest.cpp
         tests/Ownership/LandInspectorTest.cpp
