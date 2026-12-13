@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace vw::client {
@@ -34,7 +35,11 @@ public:
     void place(Cell cell, const SceneStand& stand) { entry_of(cell).stand = stand; }
     /// Puts other things into it. Best within 1 km of it, as their places are in float.
     void fill(Cell cell, std::span<const SceneThing> things);
-    /// The thing at that place among those that the cell was filled with. Until the next fill().
+    /// The same for a cell that stays where it is. Blocks whose things are still the same go on
+    /// as they are, and so does what others keep for them.
+    void change(Cell cell, std::span<const SceneThing> things);
+    /// The thing at that place among those that the cell was filled with. Until the next fill() or
+    /// change().
     void hide(Cell cell, std::size_t place, bool is_hidden);
     /// The number may be given to a new cell.
     void remove(Cell cell);
@@ -55,11 +60,12 @@ public:
     /// something out for a block may keep it under its number, which is below block_count(), for
     /// as long as ThingBlock::filled() and stood() are the same.
     template <typename Use>
-    void each_block_near(float metres, const Use& use) const {
+    void each_block_near(float metres, const Use& use) {
         for (const auto& looked : looked_) {
             for (const auto number : cells_[looked.cell].blocks) {
-                if (const auto& block = blocks_[number]; block.is_near(looked.sight, metres)) {
-                    use(number, block, looked.sight);
+                if (auto& block = blocks_[number]; block.is_near(looked.sight, metres)) {
+                    block.stand_at(looked.sight.stand);
+                    use(number, std::as_const(block), looked.sight);
                 }
             }
         }

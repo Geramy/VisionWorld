@@ -11,7 +11,30 @@ using avatar::Vector3;
 
 constexpr float kHidden = -std::numeric_limits<float>::infinity();
 
+/// As it stands in its cell.
+SceneInstance as_instance(const SceneThing& thing) {
+    return {thing.place, thing.record, thing.turn, thing.size, thing.color};
+}
+
 }  // namespace
+
+bool ThingBlock::holds(std::span<const SceneThing> things) const {
+    if (things.size() != count_) {
+        return false;
+    }
+    for (std::size_t i = 0; i < count_; ++i) {
+        const auto& thing = things[i];
+        if (models_[i] != thing.model || !(instances_[i] == as_instance(thing))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void ThingBlock::empty() {
+    count_ = 0;
+    ++owner_;
+}
 
 void ThingBlock::fill(std::span<const SceneThing> things, const SceneModels& models,
                       std::uint32_t number) {
@@ -35,7 +58,7 @@ void ThingBlock::fill(std::span<const SceneThing> things, const SceneModels& mod
         longest_side_[i] = std::max({box.x, box.y, box.z});
         scale_[i] = std::max({size.x, size.y, size.z});
         models_[i] = thing.model;
-        instances_[i] = {thing.place, thing.record, thing.turn, size, thing.color};
+        instances_[i] = as_instance(thing);
     }
     choice_.forget();
     fit_around_all();

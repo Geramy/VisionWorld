@@ -29,7 +29,7 @@ public:
 
     /// After `list` has looked, with the things that `things` put there. Those out of view count
     /// too, as their shadows may be in view.
-    void prepare(const SceneList& list, const ThingScene& things, const WorldGround& ground,
+    void prepare(SceneList& list, const ThingScene& things, const WorldGround& ground,
                  const Sight& sight, FrameMemory& memory);
     /// After the land and before all that stands on it.
     void encode(id<MTLRenderCommandEncoder> encoder) const;

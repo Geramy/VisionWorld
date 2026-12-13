@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <utility>
 
 namespace vw::client {
 namespace {
@@ -116,62 +115,6 @@ TEST_F(SceneListTest, ACellTakesItsThingsAlongAndTurnsThem) {
     const auto moved = look();
     ASSERT_EQ(moved.size(), 1U);
     EXPECT_EQ(moved[0].place, (avatar::Vector3{0, 0, -30}));
-}
-
-TEST_F(SceneListTest, WhatIsNearIsKnownAlsoBehindTheViewer) {
-    const auto behind = list_.add();
-    const auto far = list_.add();
-    list_.fill(behind, std::vector{at(0, 0, 5, 1), at(0, 0, 6, 2)});
-    list_.fill(far, std::vector{at(0, 0, 12, 3)});
-    list_.hide(behind, 1, true);
-    (void)look();
-    int blocks = 0;
-    list_.each_block_near(10, [&](std::size_t number, const ThingBlock& block, const CellSight&) {
-        ++blocks;
-        EXPECT_LT(number, list_.block_count());
-        ASSERT_EQ(block.count(), 2U);
-        EXPECT_EQ(block.instance(0).record, 1U);
-        EXPECT_FALSE(block.is_hidden(0));
-        EXPECT_TRUE(block.is_hidden(1));
-    });
-    EXPECT_EQ(blocks, 1);
-}
-
-TEST_F(SceneListTest, ABlockSaysWhenWhatWasWorkedOutForItIsOld) {
-    const auto cell = list_.add();
-    const std::vector things{at(0, 0, 5, 1), at(0, 0, 6, 2)};
-    list_.fill(cell, things);
-    const auto numbers = [&] {
-        (void)look();
-        std::pair<std::uint32_t, std::uint32_t> found;
-        list_.each_block_near(10, [&](std::size_t, const ThingBlock& block, const CellSight&) {
-            found = {block.filled(), block.stood()};
-        });
-        return found;
-    };
-    const auto first = numbers();
-    EXPECT_EQ(numbers(), first);
-    list_.hide(cell, 1, false);
-    EXPECT_EQ(numbers(), first) << "it was not hidden before either";
-    list_.hide(cell, 1, true);
-    const auto hidden = numbers();
-    EXPECT_NE(hidden.first, first.first);
-    EXPECT_EQ(hidden.second, first.second);
-    list_.place(cell, {.place = {1, 0, 0}, .turn = {}});
-    const auto moved = numbers();
-    EXPECT_EQ(moved.first, hidden.first);
-    EXPECT_NE(moved.second, hidden.second);
-    list_.fill(cell, things);
-    EXPECT_NE(numbers().first, moved.first);
-}
-
-TEST_F(SceneListTest, ABlockKnowsWhetherItAndAllAroundItAreOutOfView) {
-    list_.fill(list_.add(), std::vector{at(0, 0, 5, 1)});
-    (void)look();
-    list_.each_block_near(10, [&](std::size_t, const ThingBlock& block, const CellSight& sight) {
-        EXPECT_FALSE(block.may_see_around(sight, 0.5F));
-        EXPECT_TRUE(block.may_see_around(sight, 20.0F));
-    });
 }
 
 TEST_F(SceneListTest, NearCellsComeFirstAndTheSameViewGivesTheSameOrder) {

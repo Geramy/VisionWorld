@@ -26,6 +26,23 @@ void SceneList::fill(Cell cell, std::span<const SceneThing> things) {
     }
 }
 
+void SceneList::change(Cell cell, std::span<const SceneThing> things) {
+    auto& entry = entry_of(cell);
+    set_blocks(entry, (things.size() + ThingBlock::kThings - 1) / ThingBlock::kThings);
+    for (const auto number : entry.blocks) {
+        auto& block = blocks_[number];
+        const auto its = things.first(std::min(things.size(), ThingBlock::kThings));
+        if (block.holds(its)) {
+            for (std::size_t place = 0; place < its.size(); ++place) {
+                block.hide(place, false, ++fill_count_);
+            }
+        } else {
+            block.fill(its, models_, ++fill_count_);
+        }
+        things = things.subspan(its.size());
+    }
+}
+
 void SceneList::hide(Cell cell, std::size_t place, bool is_hidden) {
     const auto& entry = entry_of(cell);
     blocks_[entry.blocks[place / ThingBlock::kThings]].hide(place % ThingBlock::kThings, is_hidden, ++fill_count_);
@@ -39,6 +56,7 @@ void SceneList::remove(Cell cell) {
 
 void SceneList::set_blocks(CellEntry& entry, std::size_t count) {
     while (entry.blocks.size() > count) {
+        blocks_[entry.blocks.back()].empty();
         free_blocks_.push_back(entry.blocks.back());
         entry.blocks.pop_back();
     }
@@ -88,11 +106,15 @@ void SceneList::look(const SceneView& view) {
     for (const auto& [metres_squared, cell, sight] : looked_) {
         for (const auto number : cells_[cell].blocks) {
             auto& block = blocks_[number];
+            const auto seen = block.seen_from(sight);
+            if (seen == ThingBlock::View::Outside) {
+                continue;
+            }
             block.stand_at(sight.stand);
-            switch (block.seen_from(sight)) {
-                case ThingBlock::View::Outside: break;
-                case ThingBlock::View::Partly: add_seen(number, block.choice(sight, models_), sight); break;
-                case ThingBlock::View::Inside: add_seen(number, block.choice(sight, models_)); break;
+            if (seen == ThingBlock::View::Partly) {
+                add_seen(number, block.choice(sight, models_), sight);
+            } else {
+                add_seen(number, block.choice(sight, models_));
             }
         }
     }
