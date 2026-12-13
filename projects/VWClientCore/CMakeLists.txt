@@ -132,6 +132,10 @@ add_library(VWClientCore
     src/Inventory/KnownInventory.cpp
     src/Ownership/KnownLand.cpp
     src/Ownership/LandWords.cpp
+    src/Scene/SceneList.cpp
+    src/Scene/SceneModels.cpp
+    src/Scene/SceneView.cpp
+    src/Scene/ThingBlock.cpp
     src/Speech/FaceRoom.cpp
     src/Speech/Speech.cpp
     src/Speech/SpeechBoard.cpp
@@ -141,6 +145,7 @@ add_library(VWClientCore
     src/Things/ThingDesk.cpp
     src/Things/ThingGrip.cpp
     src/Things/ThingOptions.cpp
+    src/Things/ThingScene.cpp
     src/Things/ThingSight.cpp
     src/Timing/ArrivalTally.cpp
     src/Timing/FrameTally.cpp
@@ -313,6 +318,8 @@ if(VW_BUILD_TESTS)
         tests/Ownership/LandWordsTest.cpp
         tests/Threads/LatestValueTest.cpp
         tests/Threads/MailboxTest.cpp
+        tests/Scene/SceneLevelTest.cpp
+        tests/Scene/SceneListTest.cpp
         tests/Speech/FaceRoomTest.cpp
         tests/Speech/SpeechBoardTest.cpp
         tests/Speech/SpeechTest.cpp
@@ -322,6 +329,7 @@ if(VW_BUILD_TESTS)
         tests/Things/ThingDeskTest.cpp
         tests/Things/ThingGripTest.cpp
         tests/Things/ThingOptionsTest.cpp
+        tests/Things/ThingSceneTest.cpp
         tests/Things/ThingSightTest.cpp
         tests/Things/ThingsLinkTest.cpp
         tests/Timing/ArrivalTallyTest.cpp
@@ -357,6 +365,9 @@ if(VW_BUILD_TESTS)
     target_link_libraries(VWClientCoreTests
         PRIVATE VW::ClientCore VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWClientCoreTests)
+
+    add_executable(vw_scene_speed tests/Speed/SceneSpeedMain.cpp)
+    target_link_libraries(vw_scene_speed PRIVATE VW::ClientCore VW::CompilerOptions)
 endif()
 
 vw_show_folders()

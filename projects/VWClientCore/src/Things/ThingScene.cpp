@@ -1,0 +1,143 @@
+#include <VWClientCore/Things/ThingScene.hpp>
+
+#include <VWClientCore/Things/ShapeMesh.hpp>
+#include <VWShared/Things/CityFrame.hpp>
+
+#include <algorithm>
+#include <cmath>
+
+namespace vw::client {
+namespace {
+
+using avatar::Vector3;
+
+Vector3 cross(const Vector3& a, const Vector3& b) {
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+}
+
+/// Square metres of the usual triangle.
+float triangle_area(const ShapeMesh& mesh) {
+    const auto& corners = mesh.corners();
+    const auto place = [&](std::size_t corner) { return mesh.points()[corners[corner]].place; };
+    float area = 0.0F;
+    for (std::size_t i = 0; i + 2 < corners.size(); i += 3) {
+        const auto twice = cross(place(i + 1) - place(i), place(i + 2) - place(i));
+        area += std::hypot(twice.x, twice.y, twice.z) / 2.0F;
+    }
+    return area / static_cast<float>(corners.size() / 3);
+}
+
+things::ThingPlace corner_of(const things::ThingSquare& square) {
+    constexpr auto kSteps = static_cast<std::int32_t>(things::ThingPlace::kStepsPerMetre) *
+                            things::ThingSquare::kSizeMetres;
+    return {.x = square.x * kSteps, .y = 0, .z = square.z * kSteps};
+}
+
+}  // namespace
+
+ThingScene::ThingScene(SceneList& list) : list_(list) {
+    std::ranges::transform(things::kShapes, models_.begin(), [&](const things::ShapeFacts& facts) {
+        return list_.models().add(model_of(facts.shape));
+    });
+}
+
+SceneModel ThingScene::model_of(things::Shape shape) {
+    static_assert(ShapeMesh::kLevels <= SceneModel::kMostLevels);
+    SceneModel model;
+    std::size_t triangles = 0;
+    for (std::size_t level = 0; level < ShapeMesh::kLevels; ++level) {
+        const ShapeMesh mesh{shape, level};
+        // Flat shapes are the same in all levels.
+        if (mesh.corners().size() == triangles) {
+            break;
+        }
+        triangles = mesh.corners().size();
+        model.triangle_areas[level] = triangle_area(mesh);
+        model.levels = level + 1;
+    }
+    return model;
+}
+
+const things::ShapeFacts* ThingScene::shape_of(std::uint32_t model) const {
+    const auto found = std::ranges::find(models_, model);
+    return found == models_.end()
+               ? nullptr
+               : &things::kShapes[static_cast<std::size_t>(found - models_.begin())];
+}
+
+void ThingScene::follow(const ThingsMoment& things) {
+    const bool hides_others = things.hidden != hidden_;
+    if (hides_others) {
+        hidden_ = things.hidden;
+    }
+    std::erase_if(squares_, [&](const auto& entry) {
+        const bool is_gone = !things.squares.contains(entry.first);
+        if (is_gone) {
+            list_.remove(entry.second.cell);
+        }
+        return is_gone;
+    });
+    for (const auto& [key, known] : things.squares) {
+        const auto [entry, is_new] = squares_.try_emplace(key);
+        auto& square = entry->second;
+        if (is_new) {
+            square.cell = list_.add();
+        }
+        const bool is_other = square.things != known;
+        if (is_other) {
+            square.things = known;
+            fill(key, square);
+        }
+        if (is_other ? !hidden_.empty() : hides_others) {
+            hide(square);
+        }
+    }
+    if (things.own != own_) {
+        own_ = things.own;
+        show_own(own_);
+    }
+}
+
+SceneThing ThingScene::scene_thing(const things::Thing& thing, const Vector3& place) const {
+    const auto shape = std::ranges::find(things::kShapes, thing.form.shape, &things::ShapeFacts::shape);
+    return {.model = models_[static_cast<std::size_t>(shape - things::kShapes.begin())],
+            .place = place,
+            .turn = thing.pose.turn.rotation(),
+            .size = thing.form.size.metres(),
+            .record = static_cast<std::uint32_t>(thing.form.material),
+            .color = thing.form.color};
+}
+
+void ThingScene::fill(const things::ThingSquare& key, const Square& square) {
+    const auto corner = corner_of(key);
+    filling_.clear();
+    for (const auto& thing : *square.things) {
+        const auto& at = thing.pose.place;
+        const things::ThingPlace inside{.x = at.x - corner.x, .y = at.y, .z = at.z - corner.z};
+        filling_.push_back(scene_thing(thing, inside.metres()));
+    }
+    list_.fill(square.cell, things::CityFrame{key.city}.world(corner), filling_);
+}
+
+void ThingScene::hide(const Square& square) {
+    for (std::size_t i = 0; i < square.things->size(); ++i) {
+        list_.hide(square.cell, i, std::ranges::binary_search(hidden_, (*square.things)[i].id));
+    }
+}
+
+void ThingScene::show_own(const std::vector<CityThing>& own) {
+    while (own_cells_.size() < own.size()) {
+        own_cells_.push_back(list_.add());
+    }
+    for (std::size_t i = 0; i < own_cells_.size(); ++i) {
+        filling_.clear();
+        wire::WorldPosition corner;
+        if (i < own.size()) {
+            corner = things::CityFrame{own[i].city}.world(own[i].thing.pose.place);
+            filling_.push_back(scene_thing(own[i].thing, {}));
+        }
+        list_.fill(own_cells_[i], corner, filling_);
+    }
+}
+
+}  // namespace vw::client
