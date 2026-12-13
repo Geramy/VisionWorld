@@ -29,8 +29,11 @@ public:
         MTLPixelFormat gaze = MTLPixelFormatInvalid;
         /// Only for a measuring run, as it makes more pipelines.
         bool can_paint = false;
-        /// See GroundMask.
-        static constexpr MTLPixelFormat kGround = MTLPixelFormatStencil8;
+
+        /// Of the GroundMask. A simulator cannot keep it apart from the depth.
+        [[nodiscard]] static constexpr MTLPixelFormat ground_beside(MTLPixelFormat depth) {
+            return depth == MTLPixelFormatDepth32Float_Stencil8 ? depth : MTLPixelFormatStencil8;
+        }
     };
 
     PipelineFactory(id<MTLDevice> device, id<MTLLibrary> library, Formats formats);

@@ -30,7 +30,7 @@ id<MTLTexture> make_texture(id<MTLDevice> device, MTLPixelFormat format, EyeTarg
 
 EyeTargets::EyeTargets(id<MTLDevice> device, Size size)
     : size_(size), color_(make_texture(device, kColor, size)), depth_(make_texture(device, kDepth, size)),
-      ground_(GroundMask{device}.fitting(color_)) {}
+      ground_(GroundMask{device}.fitting(depth_)) {}
 
 PipelineFactory::Formats EyeTargets::formats() {
     return {.color = kColor, .depth = kDepth, .view_count = kEyes};

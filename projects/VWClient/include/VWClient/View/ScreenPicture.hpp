@@ -5,13 +5,18 @@
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClientCore/Touch/ScreenEye.hpp>
 
+#include <TargetConditionals.h>
+
 namespace vw::client {
 
 /// Says in plain Metal what a screen wants drawn.
 class ScreenPicture {
 public:
+    /// A simulator cannot keep a GroundMask apart from the depth.
     static constexpr PipelineFactory::Formats kFormats{.color = MTLPixelFormatBGRA8Unorm_sRGB,
-                                                       .depth = MTLPixelFormatDepth32Float,
+                                                       .depth = TARGET_OS_SIMULATOR
+                                                                    ? MTLPixelFormatDepth32Float_Stencil8
+                                                                    : MTLPixelFormatDepth32Float,
                                                        .view_count = 1};
 
     explicit ScreenPicture(id<MTLDevice> device) : device_(device), ground_(device) {}

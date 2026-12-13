@@ -9,7 +9,7 @@ id<MTLRenderPipelineState> PipelineFactory::make_pipeline(NSString* vertex, NSSt
                                                           Blending blending) const {
     MTLRenderPipelineDescriptor* descriptor = describe(vertex, fragment);
     descriptor.depthAttachmentPixelFormat = formats_.depth;
-    descriptor.stencilAttachmentPixelFormat = Formats::kGround;
+    descriptor.stencilAttachmentPixelFormat = Formats::ground_beside(formats_.depth);
 
     MTLRenderPipelineColorAttachmentDescriptor* color = descriptor.colorAttachments[0];
     color.pixelFormat = formats_.color;

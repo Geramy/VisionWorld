@@ -11,8 +11,8 @@ class GroundMask {
 public:
     explicit GroundMask(id<MTLDevice> device) : device_(device) {}
 
-    /// As large as `color`, with as many layers.
-    [[nodiscard]] id<MTLTexture> fitting(id<MTLTexture> color);
+    /// As large as `depth`, with as many layers, or `depth` itself where that has room for it.
+    [[nodiscard]] id<MTLTexture> fitting(id<MTLTexture> depth);
 
 private:
     id<MTLDevice> device_;

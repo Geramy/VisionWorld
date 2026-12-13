@@ -38,7 +38,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, OwnBody& bod
     cp_drawable_set_depth_range(drawable, kDepthRange);
     const auto room_from_head = head.place(drawable);
     auto picture = LayerReader::picture_of(drawable);
-    picture.ground = ground_.fitting(picture.color);
+    picture.ground = ground_.fitting(picture.depth);
     hud_fit_.apply(world_.hud(), drawable);
     watchers.stages.end(FrameStage::Head);
     if (moment.shows_world() && moment.sees_own_body) {
