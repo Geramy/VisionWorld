@@ -134,6 +134,7 @@ add_library(VWClientCore
     src/Options/VisitorsOption.cpp
     src/Options/VoiceOptions.cpp
     src/Net/AwayLink.cpp
+    src/Net/DoorSteps.cpp
     src/Net/ServerAddress.cpp
     src/Net/TroubleWatch.cpp
     src/Friends/FriendDeeds.cpp
@@ -333,6 +334,7 @@ if(VW_BUILD_TESTS)
         tests/Options/VoiceOptionsTest.cpp
         tests/Net/AwayLinkTest.cpp
         tests/Net/BackoffTest.cpp
+        tests/Net/DoorGuardTest.cpp
         tests/Net/ServerAddressTest.cpp
         tests/Net/SocketVisitorTest.cpp
         tests/Net/TroubleWatchTest.cpp

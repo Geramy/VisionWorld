@@ -2,13 +2,11 @@
 
 #include <VWClient/Debug/ArrivalLog.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
+#include <VWClient/Net/WayBack.hpp>
 #include <VWClientCore/Chat/ChatErrand.hpp>
 #include <VWClientCore/Friends/FriendsErrand.hpp>
 #include <VWClientCore/Inventory/InventoryErrand.hpp>
 #include <VWClientCore/Look/LookErrand.hpp>
-#include <VWClientCore/Net/NetworkAway.hpp>
-#include <VWClientCore/Net/ReturnPause.hpp>
-#include <VWClientCore/Net/WorldBusy.hpp>
 #include <VWClientCore/Neighbours/NeighbourErrand.hpp>
 #include <VWClientCore/Ownership/RightsErrand.hpp>
 #include <VWClientCore/World/PoseSender.hpp>
@@ -75,12 +73,12 @@ std::vector<Remark> WorldConnection::take_remarks() {
 }
 
 void WorldConnection::run(const std::stop_token& stop, AppDoor& door) {
-    for (ReturnPause wait; !stop.stop_requested();) {
+    for (WayBack way_back; !stop.stop_requested();) {
         away_->wait_until_awake(stop);
         std::chrono::milliseconds before_next{};
         try {
             AwayLink::Stay stay{*away_};
-            auto transport = door.open();
+            auto transport = door.open(stop);
             const auto entered_at = Clock::now();
             visit(stop, stay, transport);
             if (friends_->removal() == Removal::Underway) {
@@ -97,22 +95,14 @@ void WorldConnection::run(const std::stop_token& stop, AppDoor& door) {
                 show_nobody();
                 return;
             }
-            before_next = stay.was_called_off() ? wait.after_break()
-                                                : wait.after_visit(Clock::now() - entered_at);
-        } catch (const WorldBusy& error) {
-            StartupLog::write(error.what());
-            report(ConnectionState::Busy);
-            before_next = wait.after_busy();
-        } catch (const NetworkAway& error) {
-            if (logged_state_ != ConnectionState::NoAnswer) {
-                StartupLog::write(error.what());
+            before_next = way_back.after_visit(Clock::now() - entered_at, stay.was_called_off());
+        } catch (const std::runtime_error&) {
+            if (stop.stop_requested()) {
+                return;
             }
-            report(ConnectionState::NoAnswer);
-            before_next = ReturnPause::after_no_network();
-        } catch (const std::runtime_error& error) {
-            StartupLog::write(error.what());
-            report(ConnectionState::NoAnswer);
-            before_next = wait.after_failure();
+            const auto next = way_back.after_problem(*logged_state_);
+            report(next.state);
+            before_next = next.pause;
         }
         show_nobody();
         away_->pause(stop, before_next);

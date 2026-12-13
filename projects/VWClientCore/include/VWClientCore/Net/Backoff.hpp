@@ -11,9 +11,11 @@ public:
     static constexpr std::chrono::seconds kFirst{1};
     static constexpr std::chrono::seconds kLongest{60};
 
+    explicit Backoff(std::chrono::seconds longest = kLongest) : longest_(longest) {}
+
     [[nodiscard]] std::chrono::seconds next() {
         const auto pause = next_;
-        next_ = std::min(next_ * 2, kLongest);
+        next_ = std::min(next_ * 2, longest_);
         return pause;
     }
 
@@ -21,6 +23,7 @@ public:
     void reset() { next_ = kFirst; }
 
 private:
+    std::chrono::seconds longest_;
     std::chrono::seconds next_ = kFirst;
 };
 

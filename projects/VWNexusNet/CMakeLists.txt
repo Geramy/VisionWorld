@@ -125,6 +125,7 @@ if(VW_BUILD_TESTS)
         tests/Keeper/KeeperServerTest.cpp
         tests/Keeper/LateWritingTest.cpp
         tests/Keeper/WorldRegisterTest.cpp
+        tests/Net/DeadSocketTest.cpp
         tests/Net/DeviceDirectoryTest.cpp
         tests/Net/LoginChallengeTest.cpp
         tests/Net/NetworkMemoryTest.cpp
@@ -146,6 +147,11 @@ if(VW_BUILD_TESTS)
                 "$<TARGET_FILE:vw_bot_nexus>")
     add_test(NAME Nexus.PlayersComeBack
         COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/Network/returning_check.py"
+                "$<TARGET_FILE:vw_test_network>" "$<TARGET_FILE:vw_keeper>"
+                "$<TARGET_FILE:vw_desk>" "$<TARGET_FILE:vw_server_nexus>"
+                "$<TARGET_FILE:vw_test_player>")
+    add_test(NAME Nexus.PlayersNeverGetStuck
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/Network/stuck_check.py"
                 "$<TARGET_FILE:vw_test_network>" "$<TARGET_FILE:vw_keeper>"
                 "$<TARGET_FILE:vw_desk>" "$<TARGET_FILE:vw_server_nexus>"
                 "$<TARGET_FILE:vw_test_player>")

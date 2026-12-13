@@ -3,6 +3,8 @@
 #include <VWNexusNet/Desk/DeskClient.hpp>
 #include <VWNexusNet/Group/GroupLookup.hpp>
 
+#include <VWClientCore/Net/WorldClosed.hpp>
+
 #include <stdexcept>
 #include <thread>
 
@@ -13,6 +15,8 @@ using Clock = std::chrono::steady_clock;
 
 /// The servers of the network take a moment to tell each other what is new.
 constexpr std::chrono::milliseconds kPause{500};
+/// So that somebody who waits hears that the network goes on answering.
+constexpr int kLooksPerStep = 8;
 
 }  // namespace
 
@@ -26,8 +30,10 @@ std::vector<WorldGroup::Candidate> WorldGroup::enter(lnsdk::LemonadeNexusClient&
         }
     };
     const auto deadline = Clock::now() + timeout;
+    say("Asking for the group of the world");
     auto group = GroupLookup::owned_by(client, desk.owner);
     if (!group) {
+        say("Asking the desk for an invite");
         const auto invite = DeskClient::ask_for_invite(desk, timeout);
         say("The desk gave an invite");
         for (auto accepted = client.accept_invite(invite); !accepted.ok;
@@ -39,7 +45,10 @@ std::vector<WorldGroup::Candidate> WorldGroup::enter(lnsdk::LemonadeNexusClient&
         }
         say("The network took the invite");
     }
-    while (true) {
+    for (int looks = 1;; ++looks) {
+        if (looks % kLooksPerStep == 0) {
+            say("Still looking for the servers of the world");
+        }
         group = group ? group : GroupLookup::owned_by(client, desk.owner);
         auto servers = group ? placed_in(client, *group, desk.owner)
                              : std::vector<Candidate>{};
@@ -49,8 +58,10 @@ std::vector<WorldGroup::Candidate> WorldGroup::enter(lnsdk::LemonadeNexusClient&
             return servers;
         }
         if (Clock::now() + kPause > deadline) {
-            throw std::runtime_error(group ? "no server of the world is in its group"
-                                           : "the network does not let this device into the world");
+            if (group) {
+                throw client::WorldClosed("no server of the world is in its group");
+            }
+            throw std::runtime_error("the network does not let this device into the world");
         }
         std::this_thread::sleep_for(kPause);
     }

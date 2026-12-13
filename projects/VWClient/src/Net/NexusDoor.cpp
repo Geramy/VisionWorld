@@ -7,7 +7,10 @@
 #include <VWNexusNet/Identity/SharedKeychain.hpp>
 
 #include <chrono>
+#include <filesystem>
+#include <memory>
 #include <stdexcept>
+#include <string_view>
 
 namespace vw::client {
 namespace {
@@ -31,26 +34,29 @@ std::optional<lnsdk::Identity> person() {
     }
 }
 
+std::shared_ptr<nexus::WorldDoor> make_door(const NexusDoor::Settings& settings,
+                                            const std::shared_ptr<DoorSteps>& steps) {
+    std::filesystem::create_directories(settings.directory);
+    const auto identity = nexus::KeychainIdentity::load_or_create(settings.directory);
+    nexus::NexusSession::Device device{identity, "vision-world-player",
+                                       settings.directory / "network.json"};
+    device.on_step = [steps](std::string_view step) { steps->tell(step); };
+    return std::make_shared<nexus::WorldDoor>(settings.network, settings.desk, device);
+}
+
 }  // namespace
 
-NexusDoor::Transport NexusDoor::open() {
-    const std::scoped_lock lock{mutex_};
-    if (!world_) {
-        std::filesystem::create_directories(settings_.directory);
-        const auto identity = nexus::KeychainIdentity::load_or_create(settings_.directory);
-        nexus::NexusSession::Device device{identity, "vision-world-player",
-                                           settings_.directory / "network.json"};
-        device.on_step = StartupLog::write;
-        world_.emplace(settings_.network, settings_.desk, device);
-        sleeper_ = &*world_;
-    }
-    return world_->open(person());
+NexusDoor::NexusDoor(const Settings& settings)
+    : world_([settings](const auto& steps) { return make_door(settings, steps); },
+             StartupLog::write) {}
+
+NexusDoor::Transport NexusDoor::open(const std::stop_token& stop) {
+    return world_.open(stop, [](nexus::WorldDoor& door) { return door.open(person()); });
 }
 
 void NexusDoor::sleep() {
-    if (auto* world = sleeper_.load()) {
-        world->sleep();
-    }
+    constexpr std::chrono::milliseconds kPatience{500};
+    world_.sleep(kPatience);
 }
 
 bool NexusDoor::forget_person() {

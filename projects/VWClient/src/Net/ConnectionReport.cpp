@@ -31,6 +31,12 @@ std::string ConnectionReport::in_words() const {
                        ? "Connected. One other person is nearby."
                        : "Connected. " + std::to_string(others_in_view) +
                              " other people are nearby.";
+        case ConnectionState::StillConnecting:
+            return "Still connecting, trying again.";
+        case ConnectionState::NoNetwork:
+            return "The world cannot be reached. Is there internet here?";
+        case ConnectionState::WorldClosed:
+            return "The world is closed at the moment. You will be let in as soon as it opens.";
         case ConnectionState::NoAnswer:
             return "Can't reach the world. Trying again.";
         case ConnectionState::Busy:
@@ -62,6 +68,7 @@ LinkHealth ConnectionReport::health() const {
         case ConnectionState::Connected:
             return LinkHealth::Fine;
         case ConnectionState::Connecting:
+        case ConnectionState::StillConnecting:
             return LinkHealth::Waiting;
         default:
             return LinkHealth::Broken;

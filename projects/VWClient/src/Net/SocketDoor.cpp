@@ -8,7 +8,7 @@ namespace vw::client {
 SocketDoor::SocketDoor(std::vector<ServerAddress> addresses, std::string test_person)
     : addresses_(std::move(addresses)), test_person_(std::move(test_person)) {}
 
-SocketDoor::Transport SocketDoor::open() {
+SocketDoor::Transport SocketDoor::open(const std::stop_token& /*stop*/) {
     constexpr std::chrono::seconds kTimeout{2};
     std::string problem;
     for (const auto& address : addresses_) {

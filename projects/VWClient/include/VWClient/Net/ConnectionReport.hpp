@@ -13,6 +13,10 @@ enum class ConnectionState : std::uint16_t {
     BadAddress,
     Connecting,
     Connected,
+    /// The first way in got stuck.
+    StillConnecting,
+    NoNetwork,
+    WorldClosed,
     NoAnswer,
     Busy,
     Lost,

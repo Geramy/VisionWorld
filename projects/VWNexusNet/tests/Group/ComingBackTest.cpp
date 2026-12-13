@@ -59,7 +59,8 @@ TEST_F(ComingBackTest, GoesStraightToTheServerThatItKnows) {
     const test::RunningServer serving{world};
     static_cast<void>(door_.open());
     expect_back();
-    EXPECT_EQ(steps_, std::vector<std::string>{"A world server answered"});
+    EXPECT_EQ(steps_, (std::vector<std::string>{"Waking the tunnel", "Asking a world server",
+                                                "A world server answered"}));
 }
 
 TEST_F(ComingBackTest, NeedsNobodyToSayThatItIsAwake) {

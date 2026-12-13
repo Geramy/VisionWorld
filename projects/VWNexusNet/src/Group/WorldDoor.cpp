@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Net/NetworkAway.hpp>
 #include <VWClientCore/Net/WorldBusy.hpp>
+#include <VWClientCore/Net/WorldClosed.hpp>
 #include <VWShared/Core/Protocol.hpp>
 #include <VWShared/Net/SocketAddress.hpp>
 #include <VWShared/Net/TcpConnection.hpp>
@@ -48,14 +49,16 @@ NexusTransport WorldDoor::open(const std::optional<lnsdk::Identity>& person) {
 
 // Straight to the server of the last visit, without asking Nexus for anything.
 std::optional<NexusTransport> WorldDoor::go_back() {
-    const auto began = std::chrono::steady_clock::now();
-    for (int tries = 0; last_ && tries < kMostTriesBack; ++tries) {
+    auto began = std::chrono::steady_clock::now();
+    for (int tries = 0; tries < kMostTriesBack; ++tries) {
         if (tries > 0) {
             std::this_thread::sleep_for(kBetweenTriesBack);
         }
-        if (!session_.go_on()) {
+        // Also for somebody who was never inside: the tunnel may sleep all the same.
+        if (!session_.go_on() || !last_) {
             return std::nullopt;
         }
+        const auto tried_at = std::chrono::steady_clock::now();
         if (auto transport = try_tunnel()) {
             if (transport->protocol() == kProtocolVersion) {
                 return transport;
@@ -63,38 +66,39 @@ std::optional<NexusTransport> WorldDoor::go_back() {
             last_.reset();
             return std::nullopt;
         }
-        if (std::chrono::steady_clock::now() - began >= kLongestWayBack) {
+        const auto now = std::chrono::steady_clock::now();
+        if (stood_still(tried_at)) {
+            began = now;
+        } else if (now - began >= kLongestWayBack) {
             break;
         }
     }
-    if (last_) {
-        session_.start_again();
-        last_.reset();
-    }
+    session_.start_again();
+    last_.reset();
     return std::nullopt;
 }
 
 std::optional<NexusTransport> WorldDoor::try_tunnel() {
-    while (true) {
-        const auto began = std::chrono::steady_clock::now();
-        try {
-            return connect(*last_, kBackTimeout);
-        } catch (const std::runtime_error& error) {
-            // The app stood still in between, which says nothing about the tunnel.
-            if (std::chrono::steady_clock::now() - began >= kBackTimeout + kStoodStill) {
-                static_cast<void>(session_.go_on());
-                continue;
-            }
-            // The tunnel stays, for when the network is back.
+    const auto began = std::chrono::steady_clock::now();
+    try {
+        return connect(*last_, kBackTimeout);
+    } catch (const std::runtime_error& error) {
+        session_.tell(std::string{"Not back at once: "} + error.what());
+        // That says nothing about the tunnel. Otherwise it stays for when the network is back.
+        if (!stood_still(began)) {
             expect_network();
-            session_.tell(std::string{"Not back at once: "} + error.what());
-            return std::nullopt;
         }
+        return std::nullopt;
     }
+}
+
+bool WorldDoor::stood_still(std::chrono::steady_clock::time_point tried_at) {
+    return std::chrono::steady_clock::now() - tried_at >= kBackTimeout + kStoodStill;
 }
 
 // A join with Nexus takes up to 20 s to fail, and the network would be back long before.
 void WorldDoor::expect_network() {
+    session_.tell("Looking whether the network is there");
     if (!can_reach(desk_) && ++tries_without_network_ < kMostTriesWithoutNetwork) {
         throw client::NetworkAway("the network is away");
     }
@@ -129,7 +133,7 @@ NexusTransport WorldDoor::go_in() {
     if (std::exchange(has_failed_, !has_failed_)) {
         session_.start_again();
     }
-    throw std::runtime_error(problem);
+    throw client::WorldClosed(problem);
 }
 
 // A tunnel that was open before can be a dead one that nothing heals.
@@ -141,6 +145,8 @@ std::vector<WorldGroup::Candidate> WorldDoor::find_servers() {
     if (session_.is_open()) {
         try {
             return enter();
+        } catch (const client::WorldBusy&) {
+            throw;
         } catch (const std::runtime_error& error) {
             expect_network();
             session_.tell(error.what());
@@ -159,7 +165,9 @@ std::vector<WorldGroup::Candidate> WorldDoor::find_servers() {
 
 NexusTransport WorldDoor::connect(const WorldGroup::Candidate& server,
                                   std::chrono::milliseconds timeout) {
-    auto transport = NexusTransport::connect(session_.join(), server.address, kWorldPort,
+    const auto& client = session_.join();
+    session_.tell("Asking a world server");
+    auto transport = NexusTransport::connect(client, server.address, kWorldPort,
                                              {desk_.owner, session_.device_key()}, timeout,
                                              net::LinkTimes::of_a_player());
     session_.tell("A world server answered");

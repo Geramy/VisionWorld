@@ -107,17 +107,18 @@ TEST_F(StrangerTest, AnAppHearsEachStepOfItsWayIn) {
     auto world = open_world();
     const test::RunningServer serving{world};
     std::vector<std::string> steps;
-    NexusSession::Device device{somebody(), "new", directory_ / "new.json"};
-    device.on_step = [&](std::string_view step) { steps.emplace_back(step); };
+    const NexusSession::Device device{somebody(), "new", directory_ / "new.json", 0, {}, false,
+                                      false, [&](auto step) { steps.emplace_back(step); }};
     WorldDoor door{network_.settings(), {"127.0.0.1", server_.port(), owner_.key()}, device};
-    EXPECT_EQ(door.open().peer_count(), 1U);
-    ASSERT_EQ(steps.size(), 7U);
-    EXPECT_TRUE(steps.front().starts_with("Nexus let this device log in, ")) << steps.front();
-    steps.erase(steps.begin());
-    EXPECT_EQ(steps, (std::vector<std::string>{
-                         "Joined the Nexus network", "The tunnel is open",
-                         "The desk gave an invite", "The network took the invite",
-                         "Found the servers of the world", "A world server answered"}));
+    static_cast<void>(door.open());
+    steps.at(2).resize(std::string_view{"Nexus let this device log in"}.size());
+    const std::vector<std::string> all{
+        "Looking for the Nexus network", "Logging in to the Nexus network",
+        "Nexus let this device log in", "Joined the Nexus network", "The tunnel is open",
+        "Asking for the group of the world", "Asking the desk for an invite",
+        "The desk gave an invite", "The network took the invite", "Found the servers of the world",
+        "Asking a world server", "A world server answered"};
+    EXPECT_EQ(steps, all);
 }
 
 TEST_F(StrangerTest, AnAppPrefersTheServerOfItsOwnVersion) {

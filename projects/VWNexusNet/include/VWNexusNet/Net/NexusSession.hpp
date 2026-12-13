@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -55,8 +56,8 @@ public:
     const NexusClient& join();
 
     /// Around the time that the system stops the app, as iOS does soon after a player has left
-    /// it: it takes the sockets away, and without new ones the tunnel stays silent. Both
-    /// return at once, for any thread. go_on() wakes it as well.
+    /// it: it takes the sockets away, and without new ones the tunnel stays silent. For any
+    /// thread, and never held up by another call here. go_on() wakes it as well.
     void sleep();
     void wake();
 
@@ -82,6 +83,8 @@ public:
     void tell(std::string_view step) const;
 
 private:
+    [[nodiscard]] std::shared_ptr<const NexusClient> sleeper() const;
+    void set_sleeper(std::shared_ptr<const NexusClient> sleeper);
     [[nodiscard]] NexusClient find_network();
     [[nodiscard]] bool is_shared() const;
     void recognise_network();
@@ -97,9 +100,10 @@ private:
     NetworkMemory memory_;
     /// Null until a server of the network is known.
     NexusClient client_;
-    /// The same for other threads than the one that joins.
-    std::mutex sleeper_mutex_;
-    NexusClient sleeper_;
+    /// The same for other threads than the one that joins, in a box so that those who hold it
+    /// do not count in is_shared(). The lock is never held during a call of the SDK.
+    mutable std::mutex sleeper_mutex_;
+    std::shared_ptr<const NexusClient> sleeper_;
     bool is_recognised_ = false;
     std::chrono::steady_clock::time_point opened_at_;
     bool has_looked_again_ = false;

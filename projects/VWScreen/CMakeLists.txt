@@ -77,6 +77,7 @@ add_library(VWScreen STATIC
     "${client}/Net/ConnectionReport.cpp"
     "${client}/Net/PathWatch.mm"
     "${client}/Net/SleepWatch.mm"
+    "${client}/Net/WayBack.cpp"
     "${client}/Net/WorldConnection.cpp"
     "${client}/Options/MakeOptionPage.mm"
     "${client}/Options/Offer.mm"

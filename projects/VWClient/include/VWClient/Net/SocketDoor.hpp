@@ -3,6 +3,7 @@
 #include <VWClientCore/Net/ServerAddress.hpp>
 #include <VWClientCore/Net/SocketVisitor.hpp>
 
+#include <stop_token>
 #include <string>
 #include <vector>
 
@@ -18,7 +19,7 @@ public:
 
     /// Tries the addresses in order. Throws std::runtime_error when none answers.
     /// For any thread.
-    [[nodiscard]] Transport open();
+    [[nodiscard]] Transport open(const std::stop_token& stop = {});
 
     /// A NexusDoor does something then. Here nothing is open between visits.
     void sleep() {}

@@ -22,9 +22,11 @@ class Program:
     def __init__(self, arguments, ready):
         self.arguments = arguments
         self.ready = ready
+        self.input = None
 
     def __enter__(self):
-        self.process = subprocess.Popen(self.arguments, stdout=subprocess.PIPE, text=True)
+        self.process = subprocess.Popen(self.arguments, stdin=self.input, stdout=subprocess.PIPE,
+                                        text=True)
         self.output = ""
         for line in self.process.stdout:
             self.output += line

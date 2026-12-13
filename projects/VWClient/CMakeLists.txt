@@ -90,6 +90,7 @@ add_library(VWClient STATIC
     src/Net/ConnectionReport.cpp
     src/Net/PathWatch.mm
     src/Net/SleepWatch.mm
+    src/Net/WayBack.cpp
     src/Net/WorldConnection.cpp
     src/Options/MakeOptionPage.mm
     src/Options/Offer.mm

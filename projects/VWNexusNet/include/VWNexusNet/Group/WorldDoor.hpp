@@ -19,6 +19,8 @@ namespace vw::nexus {
 /// code or an address.
 class WorldDoor {
 public:
+    using Transport = NexusTransport;
+
     static constexpr std::uint16_t kWorldPort = 7777;
 
     WorldDoor(const NetworkSettings& network, const DeskSettings& desk,
@@ -50,8 +52,11 @@ private:
     static constexpr std::chrono::milliseconds kBetweenTriesBack{200};
 
     [[nodiscard]] std::optional<NexusTransport> go_back();
-    /// Null when the server does not answer in time. Throws client::NetworkAway.
+    /// Null when the server does not answer in time, or the app stood still meanwhile. Throws
+    /// client::NetworkAway.
     [[nodiscard]] std::optional<NexusTransport> try_tunnel();
+    /// Whether the app did, since it began to try the tunnel.
+    [[nodiscard]] static bool stood_still(std::chrono::steady_clock::time_point tried_at);
     /// Throws client::NetworkAway when nothing answers, not even the desk.
     void expect_network();
     [[nodiscard]] NexusTransport go_in();

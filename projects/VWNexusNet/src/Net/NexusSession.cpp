@@ -34,9 +34,9 @@ NexusSession::NexusSession(const NetworkSettings& settings, const Device& device
 
 const NexusClient& NexusSession::join() {
     if (!client_) {
+        tell("Looking for the Nexus network");
         client_ = find_network();
-        const std::scoped_lock lock{sleeper_mutex_};
-        sleeper_ = client_;
+        set_sleeper(std::make_shared<const NexusClient>(client_));
     }
     if (is_open()) {
         remember_servers();
@@ -45,6 +45,7 @@ const NexusClient& NexusSession::join() {
     }
     client_->disable_mesh();
     client_->set_session_token("");
+    tell("Logging in to the Nexus network");
     recognise_network();
     require(client_->authenticate_ed25519(), "the Nexus network does not know this device");
     const auto checked = client_->tier1_verified_age().value_or(std::chrono::milliseconds{});
@@ -76,17 +77,25 @@ const NexusClient& NexusSession::join() {
 }
 
 void NexusSession::sleep() {
-    const std::scoped_lock lock{sleeper_mutex_};
-    if (sleeper_) {
-        sleeper_->suspend();
+    if (const auto client = sleeper()) {
+        (*client)->suspend();
     }
 }
 
 void NexusSession::wake() {
-    const std::scoped_lock lock{sleeper_mutex_};
-    if (sleeper_) {
-        sleeper_->resume();
+    if (const auto client = sleeper()) {
+        (*client)->resume();
     }
+}
+
+std::shared_ptr<const NexusClient> NexusSession::sleeper() const {
+    const std::scoped_lock lock{sleeper_mutex_};
+    return sleeper_;
+}
+
+void NexusSession::set_sleeper(std::shared_ptr<const NexusClient> sleeper) {
+    const std::scoped_lock lock{sleeper_mutex_};
+    sleeper_ = std::move(sleeper);
 }
 
 bool NexusSession::go_on() {
@@ -94,6 +103,7 @@ bool NexusSession::go_on() {
         return false;
     }
     if (!is_shared()) {
+        tell("Waking the tunnel");
         wake();
     }
     return true;
@@ -104,10 +114,7 @@ void NexusSession::start_again() {
         return;
     }
     tell("Joining the Nexus network anew");
-    {
-        const std::scoped_lock lock{sleeper_mutex_};
-        sleeper_.reset();
-    }
+    set_sleeper(nullptr);
     client_->disable_mesh();
     client_.reset();
     is_recognised_ = false;
