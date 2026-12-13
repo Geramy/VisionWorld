@@ -1,16 +1,14 @@
 #pragma once
 
 #include <VWShared/Core/Bytes.hpp>
+#include <VWShared/Net/ArrivedDatagrams.hpp>
 #include <VWShared/Net/DatagramBatch.hpp>
 #include <VWShared/Net/Socket.hpp>
 #include <VWShared/Packets/Core/FrameLimits.hpp>
 
-#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
-#include <span>
 #include <string>
 #include <utility>
 
@@ -42,19 +40,19 @@ public:
     /// bytes are valid only during the call.
     template <typename Handler>
     void receive(Handler&& handler) {
-        // One byte more than allowed shows which ones are too long.
-        std::array<std::byte, packets::kMaxDatagramBytes + 1> buffer;
-        for (std::size_t count = 0; count < kMaxReceivedAtOnce; ++count) {
-            std::optional<std::size_t> size;
-            const auto from = SocketAddress::filled_by([&](sockaddr* address, socklen_t* length) {
-                size = receive_one(buffer, address, length);
-            });
-            if (!size) {
+        ArrivedDatagrams arrived;
+        for (std::size_t total = 0; total < kMaxReceivedAtOnce;) {
+            const auto count = arrived.take(socket_.descriptor());
+            for (std::size_t i = 0; i < count; ++i) {
+                const auto bytes = arrived.bytes(i);
+                if (bytes.size() <= packets::kMaxDatagramBytes) {
+                    handler(arrived.from(i), bytes);
+                }
+            }
+            if (count < ArrivedDatagrams::kMost) {
                 return;
             }
-            if (*size <= packets::kMaxDatagramBytes) {
-                handler(from, ByteView{buffer}.first(*size));
-            }
+            total += count;
         }
     }
 
@@ -71,10 +69,6 @@ public:
 
 private:
     explicit UdpSocket(Socket socket);
-
-    /// The size of the next datagram, if there is one.
-    [[nodiscard]] std::optional<std::size_t> receive_one(std::span<std::byte> buffer,
-                                                         sockaddr* from, socklen_t* length);
 
     Socket socket_;
     DatagramBatch batch_;

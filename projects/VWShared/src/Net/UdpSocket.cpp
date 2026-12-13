@@ -35,20 +35,6 @@ void UdpSocket::send(const SocketAddress& to, ByteView datagram) {
     }
 }
 
-std::optional<std::size_t> UdpSocket::receive_one(std::span<std::byte> buffer, sockaddr* from,
-                                                  socklen_t* length) {
-    while (true) {
-        const auto size =
-            ::recvfrom(socket_.descriptor(), buffer.data(), buffer.size(), 0, from, length);
-        if (size >= 0) {
-            return static_cast<std::size_t>(size);
-        }
-        if (errno != EINTR) {
-            return std::nullopt;
-        }
-    }
-}
-
 void UdpSocket::wait(std::chrono::milliseconds timeout) const {
     socket_.wait_for(POLLIN, timeout);
 }

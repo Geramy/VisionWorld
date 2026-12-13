@@ -172,7 +172,7 @@ private:
     }
 
     void receive_tcp() {
-        links_.drop_if([this](PeerId peer, PeerLink& link) {
+        links_.drop_readable_if([this](PeerId peer, PeerLink& link) {
             // A client has nothing to say before it is let in.
             const auto is_expected = link.is_ready() || !is_server();
             auto spoke_early = false;
