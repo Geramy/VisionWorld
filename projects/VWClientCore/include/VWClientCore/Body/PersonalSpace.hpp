@@ -20,6 +20,12 @@ public:
         return presence < kLeastPresence ? 0.0F : presence;
     }
 
+    /// The same for their hands and their face, which may come much closer than their body.
+    [[nodiscard]] constexpr float presence_beside(float metres_away) const {
+        constexpr auto kBodyFurther = 0.35F;
+        return size_ == Size::Off ? presence_at(metres_away + 0.1F) : presence_at(metres_away + kBodyFurther);
+    }
+
 private:
     /// People fade by leaving out pixels. Fewer than these look like dirt and not like somebody.
     static constexpr float kLeastPresence = 0.1F;

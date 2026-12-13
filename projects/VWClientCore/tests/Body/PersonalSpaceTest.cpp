@@ -42,5 +42,15 @@ TEST(PersonalSpaceTest, NobodyIsOnlyAFewStrayPixels) {
     }
 }
 
+TEST(PersonalSpaceTest, HandsMayComeCloserThanBodies) {
+    for (const auto size : {PersonalSpace::Size::Off, PersonalSpace::Size::Normal, PersonalSpace::Size::Large}) {
+        const PersonalSpace space{size};
+        EXPECT_EQ(space.presence_beside(0.02F), 0.0F);
+        EXPECT_GE(space.presence_beside(0.5F), space.presence_at(0.5F));
+        EXPECT_EQ(space.presence_beside(1.1F), 1.0F);
+    }
+    EXPECT_EQ(PersonalSpace{PersonalSpace::Size::Normal}.presence_beside(0.5F), 1.0F);
+}
+
 }  // namespace
 }  // namespace vw::client

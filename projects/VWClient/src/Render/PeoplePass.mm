@@ -7,6 +7,7 @@
 #include <VWClientCore/Body/JointShapes.hpp>
 
 #include <algorithm>
+#include <limits>
 
 namespace vw::client {
 namespace {
@@ -47,6 +48,22 @@ void write_shapes(const avatar::BodyPose& pose, float* shares) {
 float metres_to(const VWAvatar& avatar, simd_float3 eye) {
     const auto up = std::clamp(eye.y - avatar.position.y, 0.0F, avatar::Skeleton::kEyeHeightMetres * avatar.scale);
     return simd_distance(avatar.position + simd_float3{0, up, 0}, eye) / avatar.scale;
+}
+
+/// From the eye to the nearest of their face and hands, in the same way. Others decide where
+/// these are, so nothing keeps them from coming to the player's own face.
+float metres_to_reach(const Crowd::Person& person, simd_float3 eye) {
+    auto nearest = std::numeric_limits<float>::max();
+    const auto look_at = [&](const avatar::Vector3& part) {
+        nearest = std::min(nearest, body::length(part - person.place.to_body({eye.x, eye.y, eye.z})));
+    };
+    look_at(person.tracked->eyes);
+    for (const auto& hand : {person.tracked->left, person.tracked->right}) {
+        if (hand) {
+            look_at(hand->wrist);
+        }
+    }
+    return nearest;
 }
 
 bool may_see(const ViewBounds& bounds, const Crowd::Person& person) {
@@ -100,7 +117,10 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
                            .tracked = person.tracked ? &*person.tracked : nullptr});
         looks_.push_back({person.look.get(), person.turned.value_or(0.0F), !person.is_own});
         auto& added = people_.back();
-        const auto presence = added.is_on_show ? 1.0F : space_.presence_at(added.metres_away);
+        auto presence = added.is_on_show ? 1.0F : space_.presence_at(added.metres_away);
+        if (!added.is_on_show && added.tracked != nullptr) {
+            presence = std::min(presence, space_.presence_beside(metres_to_reach(added, eye)));
+        }
         presences_.push_back(person.is_blocked ? std::min(presence, kBlockedPresence) : presence);
         added.is_in_view = presence > 0.0F && may_see(bounds, added);
     }

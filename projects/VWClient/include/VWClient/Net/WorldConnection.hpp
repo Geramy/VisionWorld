@@ -15,6 +15,7 @@
 #include <VWClientCore/World/AvatarSnapshot.hpp>
 #include <VWClientCore/World/PlayerStance.hpp>
 #include <VWClientCore/World/TravelLink.hpp>
+#include <VWShared/Avatar/TrackedBody.hpp>
 #include <VWShared/Weather/CloudWeather.hpp>
 
 #include <atomic>
@@ -67,6 +68,9 @@ public:
     void player_stands(std::uint32_t visit, const PlayerStance& stance) {
         stances_.publish({visit, stance});
     }
+    /// How the player holds their head and hands. While it is empty or nobody calls this,
+    /// nothing is sent.
+    void player_holds(const std::optional<avatar::TrackedBody>& body) { held_.publish(body); }
 
 private:
     struct PlaceOfPlayer {
@@ -98,6 +102,7 @@ private:
     LatestValue<CloudWeather> weathers_;
     LatestValue<wire::Vec3> corrections_;
     LatestValue<PlaceOfPlayer> stances_;
+    LatestValue<std::optional<avatar::TrackedBody>> held_;
     /// Only the network thread uses these.
     std::optional<PlaceOfPlayer> stance_;
     std::uint32_t visit_number_ = 0;

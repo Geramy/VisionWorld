@@ -16,6 +16,8 @@ The left hand walks, and the right hand is a mouse whose pointer is your eyes.
 - **Your arms:** look down, and you see the body of your avatar, with its hands where yours are.
   The headset asks for permission to track hands, which this and the swing need and which helps to
   tell your hands apart.
+  People near you see you move your hands and your head. "Show others my hands" in the settings
+  turns that off.
 - **Game controller:** the left stick walks, the right one turns, the menu button opens the menu.
 
 The settings have the speed, running, how dark the edges of the view get on the move, and:

@@ -21,6 +21,7 @@ private struct SettingsPage: View {
     @AppStorage("JumpBySwinging") private var jumpsBySwinging = true
     @AppStorage("PersonalSpace") private var personalSpace = "off"
     @AppStorage("OwnArms") private var showsOwnArms = true
+    @AppStorage("ShareHands") private var sharesHands = true
     @AppStorage("ShowMap") private var showsMap = true
     /// One of the names in HudPoints.
     @AppStorage("MapPoint") private var mapPoint = "top_right"
@@ -111,6 +112,11 @@ private struct SettingsPage: View {
                 Toggle("Show my avatar's arms", isOn: $showsOwnArms)
             } footer: {
                 Text("You see the body of your avatar when you look down, and its hands where your own are. This needs your permission to track your hands.")
+            }
+            Section {
+                Toggle("Show others my hands", isOn: $sharesHands)
+            } footer: {
+                Text("People near you see your avatar move its arms, hands and head like you. When this is off, none of that is sent, and they only see where you stand and which way you face.")
             }
             #endif
             Section {

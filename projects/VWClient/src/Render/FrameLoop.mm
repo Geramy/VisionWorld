@@ -70,6 +70,7 @@ void FrameLoop::run_frame() {
     }
 
     play_.tell_server();
+    play_.tell_server(own_body_.shared());
 }
 
 bool FrameLoop::draw(cp_frame_t frame) {
@@ -107,7 +108,7 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     body_.controls().notice_absence(shown_at_);
     play_.advance(seconds, seen);
     own_body_.belongs_to(play_.me());
-    own_body_.advance(play_.walker().walks_towards(), play_.usual_eyes(), seconds);
+    own_body_.advance(play_.walker().walks_towards(), play_.usual_eyes(), play_.eye_lift(), seconds);
     if (const auto& stance = body_.stance()) {
         const auto& walker = play_.walker();
         motion_.write(shown_at_, seconds, *stance, body_.controls().body(), play_.input(),

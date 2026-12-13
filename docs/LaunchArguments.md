@@ -34,6 +34,7 @@ Development builds only.
 | `-MapFolded NO` | Start with the whole round map |
 | `-MapPoint top_left` | With `-ButtonsAtSides YES`, another corner for the map, as `HudPoints` names them |
 | `-OwnArms NO` | Your real hands instead of those of your avatar |
+| `-ShareHands NO` | Others do not learn how you hold your head and hands |
 | `-ShowClock YES` | Add the time |
 | `-GazeOnButtons NO` | The headset does not light up the round button or the small map that you look at |
 | `-GazeHighlight NO` | It lights up nothing at all, options neither |

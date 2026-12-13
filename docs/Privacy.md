@@ -23,16 +23,19 @@ will do.
 ## Your hands, your head and your room
 
 - **Hands:** the app asks for permission to track them, for three things: to know which of your
-  hands pinches, as one walks and the other one chooses, to show you your avatar's arms and hands
-  where your own are, and to let you jump by swinging both hands up. For that it reads where the
-  joints of your hands and your elbows are, many times a second. None of it is stored, and it never
-  leaves the device. If you say no and the headset does not name your hands either, choose "Walk
-  with: Either hand" in the settings. With that choice, and with "Show my avatar's arms" and "Jump
-  by swinging both hands up" off as you enter the world, the app tracks no hands.
+  hands pinches, as one walks and the other one chooses, to move your avatar's arms and hands like
+  yours, and to let you jump by swinging both hands up. For that it reads where the joints of your
+  hands and your elbows are, many times a second. In a world with others, it sends where your wrists
+  are, which way your forearms point and how your fingers are bent, so that people near you see your
+  avatar move like you. Switch "Show others my hands" off, and none of that is sent. If you say no to
+  the permission and the headset does not name your hands either, choose "Walk with: Either hand" in
+  the settings. Everything else works without it.
 - **Eyes:** visionOS does not tell apps where you look. When you pinch, the app learns what
   you pinched at.
 - **Head:** the app has to know where your head is to draw the world around you. In a world with
-  others, it sends where you stand, how you move and which way you face, not how you hold your head.
+  others, it sends where you stand, how you move and which way you face. While "Show others my
+  hands" is on, it also sends how you hold your head: how high it is, how it leans and where it is
+  turned.
 - **Your room:** the app does not look at it. It uses no camera.
 - **Your microphone:** it is off, and only development builds can use it so far, to try out
   voices. Such a trial lasts a minute. A figure repeats what you said two seconds later, then
@@ -48,6 +51,7 @@ without it:
 | The name you typed | Everyone near you, your friends, and those who see whose land it is | Until you ask us to remove it |
 | The look you chose for your figure | Those near you | Until you ask us to remove it |
 | Where you are in the world, how you move and which way you face | Those near you | Only while you are there |
+| How you hold your head, your hands and your fingers, while "Show others my hands" is on | Those near you, but nobody whom you blocked or who blocked you | Not at all. It is passed on at once |
 | What you write to those nearby | Everyone within 25 m | Not at all. It is passed on at once |
 | What you write to a friend or a group | Your friend, or everyone in the group | Until they have read it, at most 30 days. Not in backups |
 | Friends, requests and blocks | You and the other person. Nobody is told that they were blocked | Until you end them |
@@ -72,9 +76,9 @@ give it to others.
 ## In Apple's words
 
 The App Store shows what an app collects, under names that are the same for all apps. Passing
-something on at once does not count there, so your place in the world and what you say to those
-nearby are only in the table above. This does count, only to make the app work, linked to your name
-in the world, and never to follow you elsewhere:
+something on at once does not count there, so your place in the world, how you hold your head and
+your hands, and what you say to those nearby are only in the table above. This does count, only to
+make the app work, linked to your name in the world, and never to follow you elsewhere:
 
 | Apple's name | Here it is |
 |---|---|

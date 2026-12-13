@@ -97,6 +97,9 @@ public:
         }
     }
 
+    /// How they hold themselves. Empty when nobody is to know.
+    void tell_server(const std::optional<avatar::TrackedBody>& body) { connection_.player_holds(body); }
+
     /// Where the player is in the world.
     [[nodiscard]] wire::WorldPosition here() const {
         const auto place = walker_.room().to_world(body_.stance().value_or(PlayerStance{}));
@@ -112,6 +115,8 @@ public:
     [[nodiscard]] PlayerId me() const { return me_; }
     /// How high the player usually has their eyes in their room.
     [[nodiscard]] float usual_eyes() const { return eyes_.usual(); }
+    /// How much higher the eyes of their avatar are.
+    [[nodiscard]] float eye_lift() const { return eyes_.lift(); }
     [[nodiscard]] std::span<const AvatarPose> people() const { return others_.poses(); }
     [[nodiscard]] const LargeMap& large_map() const { return maps_.large_map(); }
     [[nodiscard]] std::optional<OptionsMoment> options() const { return options_.moment(); }

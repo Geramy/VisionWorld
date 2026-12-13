@@ -71,9 +71,11 @@ void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& gro
     placed_.clear();
     const auto add = [&](const AvatarPose& pose) -> PlacedAvatar& {
         const auto avatar = place_on_land(pose, ground);
-        return placed_.emplace_back(avatar, simd_distance(avatar.position, moment.eye) / avatar.scale,
-                                    avatar.position + simd_float3{0, kFigureMetres * avatar.scale, 0},
-                                    pose.name, pose.player, pose.is_blocked, pose.look);
+        auto& placed = placed_.emplace_back(avatar, simd_distance(avatar.position, moment.eye) / avatar.scale,
+                                            avatar.position + simd_float3{0, kFigureMetres * avatar.scale, 0},
+                                            pose.name, pose.player, pose.is_blocked, pose.look);
+        placed.tracked = pose.tracked;
+        return placed;
     };
     std::ranges::for_each(poses, add);
     if (moment.own != nullptr) {

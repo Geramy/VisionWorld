@@ -8,6 +8,7 @@
 #include <VWClientCore/Look/LookErrand.hpp>
 #include <VWClientCore/Net/Backoff.hpp>
 #include <VWClientCore/Net/WorldBusy.hpp>
+#include <VWClientCore/World/PoseSender.hpp>
 #include <VWClientCore/World/WorldVisit.hpp>
 #include <VWShared/Core/TickClock.hpp>
 
@@ -98,6 +99,7 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
     const auto started_at = Clock::now();
     auto moved_at = started_at;
     ArrivalLog arrivals;
+    PoseSender poses;
     std::uint32_t polls = 0;
     // A wish from before the connection was there is too old.
     static_cast<void>(travels_->take_wish());
@@ -166,6 +168,11 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
             visit.stand(stance_->stance, std::chrono::duration<float>(now - moved_at).count(),
                         milliseconds_between(started_at, now));
             moved_at = now;
+        }
+        if (const auto* held = held_.take()) {
+            if (const auto* body = poses.next(*held, std::chrono::duration<double>(now - started_at).count())) {
+                visit.hold(*body, milliseconds_between(started_at, now));
+            }
         }
         transport.flush();
     }

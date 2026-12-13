@@ -9,6 +9,12 @@ bool is_set_to(NSString* setting, NSString* value) {
     return [[NSUserDefaults.standardUserDefaults stringForKey:setting] isEqualToString:value];
 }
 
+/// For what is on until somebody turns it off.
+bool is_not_off(NSString* setting) {
+    NSUserDefaults* settings = NSUserDefaults.standardUserDefaults;
+    return [settings objectForKey:setting] == nil || [settings boolForKey:setting];
+}
+
 }  // namespace
 
 WalkingWith ComfortSettings::walks_with() {
@@ -57,6 +63,14 @@ PersonalSpace ComfortSettings::personal_space() {
     return PersonalSpace{is_set_to(kSpace, @"normal")  ? PersonalSpace::Size::Normal
                          : is_set_to(kSpace, @"large") ? PersonalSpace::Size::Large
                                                        : PersonalSpace::Size::Off};
+}
+
+bool ComfortSettings::shows_own_arms() {
+    return is_not_off(@"OwnArms");
+}
+
+bool ComfortSettings::shares_hands() {
+    return is_not_off(@"ShareHands");
 }
 
 }  // namespace vw::client

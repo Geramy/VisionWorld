@@ -13,8 +13,8 @@ enum class DarkEdges { Off, Normal, Strong };
 /// choices. All of them may change at any time, and also work as launch arguments:
 /// "-WalkWith left", "right" or "either", "-WalkingSpeed slow", "normal" or "fast",
 /// "-Running YES", "-DarkEdges off", "normal" or "strong", "-PersonalSpace off", "normal" or
-/// "large", and "-SteerByHand YES", which "-WalkingGesture small", "normal" or "large" and
-/// "-WalkOnAfterFlick YES" belong to.
+/// "large", "-OwnArms NO", "-ShareHands NO", and "-SteerByHand YES", which "-WalkingGesture
+/// small", "normal" or "large" and "-WalkOnAfterFlick YES" belong to.
 class ComfortSettings {
 public:
     [[nodiscard]] static WalkingWith walks_with();
@@ -26,6 +26,10 @@ public:
     [[nodiscard]] static bool walks_on();
     [[nodiscard]] static DarkEdges dark_edges();
     [[nodiscard]] static PersonalSpace personal_space();
+    /// Whether the player sees the arms and hands of their avatar as their own.
+    [[nodiscard]] static bool shows_own_arms();
+    /// Whether others may know how the player holds their head and hands.
+    [[nodiscard]] static bool shares_hands();
 };
 
 }  // namespace vw::client

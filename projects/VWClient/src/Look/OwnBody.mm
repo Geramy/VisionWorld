@@ -1,5 +1,6 @@
 #include <VWClient/Look/OwnBody.hpp>
 
+#include <VWClient/Comfort/ComfortSettings.hpp>
 #include <VWClient/Look/SavedLook.hpp>
 
 #import <Foundation/Foundation.h>
@@ -11,8 +12,6 @@
 
 namespace vw::client {
 namespace {
-
-NSString* const kWanted = @"OwnArms";
 
 /// "-ActHands 0" does everything in turn in the simulator, and 1 to 5 one thing; see ActedBody.
 std::optional<ActedBody> acted() {
@@ -36,17 +35,14 @@ BodyUnderHead::Head head_of(const simd_float4x4& room_from_head) {
 OwnBody::OwnBody(HandTracker& hands, DressingRoom& room)
     : hands_(hands), room_(room), acted_(acted()), look_(SavedLook::read().look) {}
 
-bool OwnBody::is_wanted() {
-    [NSUserDefaults.standardUserDefaults registerDefaults:@{kWanted : @YES}];
-    return [NSUserDefaults.standardUserDefaults boolForKey:kWanted];
-}
-
-void OwnBody::advance(const std::optional<float>& walks_towards, float usual_eyes, float seconds) {
+void OwnBody::advance(const std::optional<float>& walks_towards, float usual_eyes, float lift,
+                      float seconds) {
     walks_towards_ = walks_towards;
     usual_eyes_ = usual_eyes;
+    lift_ = lift;
     // Some frames are never drawn.
     seconds_ += seconds;
-    if (is_wanted()) {
+    if (ComfortSettings::shows_own_arms() || ComfortSettings::shares_hands()) {
         hands_.start();
     }
     choose_look();
@@ -65,31 +61,43 @@ void OwnBody::choose_look() {
 std::optional<OwnFigure> OwnBody::figure(const simd_float4x4& room_from_head, double shown_at,
                                          const RoomPlacement& room) {
     const auto seconds = std::exchange(seconds_, 0.0F);
-    const auto people = room_.people();
-    if (!is_wanted() || !(hands_.is_running() || acted_) || people == nullptr || people->empty()) {
-        room_.wear_hands(false);
-        return std::nullopt;
-    }
     const auto head = head_of(room_from_head);
     const auto hands = hands_.at(shown_at);
     real_.advance(head, hands, seconds);
-    room_.wear_hands(!real_.are_missed());
     body_.advance({.head = head,
                    .usual_eyes = usual_eyes_,
                    .walks_towards = walks_towards_ ? std::optional{*walks_towards_ - room.yaw()} : std::nullopt,
                    .seconds = seconds});
-    auto body = body_.body(head, hands, 0.0F);
     if (acted_) {
         acted_->advance(seconds);
-        const auto made_up = acted_->body(0.0F);
-        body.left = made_up.left;
-        body.right = made_up.right;
     }
     const auto at = room.to_world(body_.stance());
-    body.yaw = at.yaw;
+    const auto held = [&](float lift) {
+        auto body = body_.body(head, hands, lift);
+        if (acted_) {
+            const auto made_up = acted_->body(0.0F);
+            body.left = made_up.left;
+            body.right = made_up.right;
+        }
+        body.yaw = at.yaw;
+        return body;
+    };
+    shared_ = held(lift_);
+
+    const auto people = room_.people();
+    const bool can_see = hands_.is_running() || acted_;
+    if (!ComfortSettings::shows_own_arms() || !can_see || people == nullptr || people->empty()) {
+        room_.wear_hands(false);
+        return std::nullopt;
+    }
+    room_.wear_hands(!real_.are_missed());
     return OwnFigure{.pose = {.player = player_, .offset = {at.x, room.height(), at.z}, .yaw = at.yaw},
                      .look = look_,
-                     .body = body};
+                     .body = held(0.0F)};
+}
+
+std::optional<avatar::TrackedBody> OwnBody::shared() const {
+    return ComfortSettings::shares_hands() ? shared_ : std::nullopt;
 }
 
 }  // namespace vw::client
