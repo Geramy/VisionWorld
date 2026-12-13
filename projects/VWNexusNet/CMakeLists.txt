@@ -100,6 +100,7 @@ if(VW_BUILD_TESTS)
         tests/Identity/WorldSignatureTest.cpp
         tests/Keeper/CertificateAgeTest.cpp
         tests/Keeper/KeeperServerTest.cpp
+        tests/Keeper/LateWritingTest.cpp
         tests/Keeper/WorldRegisterTest.cpp
         tests/Net/DeviceDirectoryTest.cpp
         tests/Net/LoginChallengeTest.cpp

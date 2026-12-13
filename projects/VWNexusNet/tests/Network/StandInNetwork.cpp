@@ -106,8 +106,11 @@ void StandInNetwork::add_public_routes() {
         answer(response, {{"authenticated", true}, {"user_id", "x"}, {"session_token", "new"}});
     });
     public_->Post("/api/join", [this](const auto& request, auto& response) {
-        const auto body = Json::parse(request.body);
+        auto body = Json::parse(request.body);
         signatures_ += body.contains("signature") ? 1 : 0;
+        if (late_.holds(body, response)) {
+            return;
+        }
         if (const auto joined = join(body)) {
             answer(response, *joined);
         } else {

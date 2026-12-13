@@ -1,5 +1,6 @@
 #pragma once
 
+#include "LateWrites.hpp"
 #include "StandInTree.hpp"
 
 #include <VWNexusNet/Net/NetworkSettings.hpp>
@@ -35,6 +36,7 @@ public:
     /// What devices have to sign at a login from now on. Nexus takes 32 bytes.
     void challenge_with(std::size_t bytes) { challenge_bytes_ = bytes; }
     [[nodiscard]] int count_signatures() const { return signatures_; }
+    [[nodiscard]] LateWrites& late() { return late_; }
 
 private:
     using Json = nlohmann::json;
@@ -53,6 +55,7 @@ private:
 
     std::atomic<std::size_t> challenge_bytes_ = 32;
     std::atomic<int> signatures_ = 0;
+    LateWrites late_;
     std::mutex mutex_;
     std::condition_variable changed_;
     std::uint64_t revision_ = 1;
