@@ -26,6 +26,7 @@ Run any of them without options to see these.
 | `vw_desk` | Gives new players their invite |
 | `vw_server_nexus` | Runs the world |
 | `vw_bot_nexus` | Starts as a new app does |
+| `vw_town_nexus` | Builds [a small town](Things.md#a-town-that-a-tool-builds) as a player would, or takes it away |
 | `vw_test_network` | Stands in for the network on this machine; `Nexus.ServerAndBots` uses it |
 
 ## The app

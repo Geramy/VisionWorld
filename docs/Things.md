@@ -72,6 +72,29 @@ stand, 60 things in a row and then 5 each second.
 `VWThingsPacket` tells everyone within 512 m what stands in a square of 128 m: all of it when
 they come, and afterwards only what changed. A change is told once it is stored.
 
+## A town that a tool builds
+
+`TownPlan` works out a small town of about 2,700 things: a gate, streets with lanterns, 31 houses that one can
+walk into, a square with a fountain and a market, trees, and a place to look at the sea. It stands in the west
+of the city east of the start, 520 m from where people arrive. They walk there, or jump there on the large map.
+
+`TownBuilder` joins like a player, claims the city, and places the town piece by piece with the same requests,
+rights and limits as everybody. So it takes about nine minutes. It compares what stands with the plan first:
+started twice, it changes nothing, and after a change of the plan it only does the difference.
+
+```sh
+build/release/projects/VWBot/vw_trusting_server --each-second 1000 &
+build/release/projects/VWBot/vw_town --port 7777 --each-second 1000 --do build
+build/release/projects/VWBot/vw_town --port 7777 --each-second 1000 --do remove    # all its things
+build/release/projects/VWBot/vw_town --port 7777 --each-second 1000 --do leave     # and the city, too
+```
+
+In a world of the Nexus network it is `vw_town_nexus`, with `--desk`, `--desk-key` and `--data FOLDER`. **Keep
+that folder:** in it is the person who owns the town, and nobody else can change it or take it away. Whatever others
+put into the city stays, and the builder does not touch it.
+
+The plan is in metres inside a city, so it can stand in any other that is level enough.
+
 ## Not there yet
 
 Things that fall or are thrown, and a look at someone's thing while they still move it.
