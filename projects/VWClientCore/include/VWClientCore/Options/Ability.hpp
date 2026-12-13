@@ -14,6 +14,8 @@ enum class Ability : std::uint8_t {
     Map,
     /// Something that a person built.
     Thing,
+    /// The sign of a place that may be far away.
+    Waypoint,
 };
 
 }  // namespace vw::client

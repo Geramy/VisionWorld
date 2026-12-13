@@ -122,7 +122,7 @@ void OptionsDesk::follow(const Scene& scene, float seconds) {
 }
 
 void OptionsDesk::ask_about_land(const Target& target) {
-    if (!target.abilities.empty() && !has(target, Ability::Person)) {
+    if (!target.abilities.empty() && !has(target, Ability::Person) && !has(target, Ability::Waypoint)) {
         land_.ask(target.place);
     } else {
         land_.forget();
@@ -158,9 +158,8 @@ void OptionsDesk::tell(std::string words) const {
     }
 }
 
-void OptionsDesk::show(const HeldPlace& held, const Scene& scene) {
+void OptionsDesk::show(Offer offer, const Scene& scene) {
     look_around(scene);
-    auto offer = Offer::of(held, scene, link_.options);
     ask_about_land(offer.target);
     if (!offer.options.empty()) {
         open(std::move(offer), scene);

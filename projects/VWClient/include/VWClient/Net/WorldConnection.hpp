@@ -77,6 +77,8 @@ public:
     [[nodiscard]] LandLink& land_link() { return land_link_; }
     /// For voices, which have a thread of their own.
     [[nodiscard]] const std::shared_ptr<NeighbourLink>& neighbours() const { return neighbours_; }
+    /// What the server told about friends and groups.
+    [[nodiscard]] FriendsLink::View friends() const { return friends_->view(); }
     [[nodiscard]] ThingsLink& things_link() { return things_link_; }
     /// Where they are in what they see of this visit; see AvatarSnapshot.
     void player_stands(std::uint32_t visit, const WorldStance& stance) {

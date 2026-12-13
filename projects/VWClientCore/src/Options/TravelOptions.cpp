@@ -19,6 +19,11 @@ void TravelOptions::add(OptionList& options, const std::function<void(const Targ
                                   .symbol = "figure.walk.arrival",
                                   .applies = is_far,
                                   .act = go});
+    options.add(Ability::Waypoint, {.id = "go-there",
+                                    .name = "Go there",
+                                    .symbol = "figure.walk.arrival",
+                                    .applies = is_far,
+                                    .act = go});
 }
 
 }  // namespace vw::client

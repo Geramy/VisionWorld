@@ -3,6 +3,7 @@
 #include <VWClient/Performance/EyeTargets.hpp>
 #include <VWClient/Performance/RouteHud.hpp>
 #include <VWClient/Performance/RouteLand.hpp>
+#include <VWClient/Performance/RouteSigns.hpp>
 #include <VWClient/Performance/RouteStop.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
 #include <VWClient/Render/FrameParts.hpp>
@@ -49,6 +50,7 @@ private:
     ThingsMoment town_;
     EdgeShadePass edge_shade_;
     RouteHud hud_;
+    RouteSigns signs_;
 };
 
 }  // namespace vw::client

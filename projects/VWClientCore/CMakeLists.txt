@@ -135,6 +135,7 @@ add_library(VWClientCore
     src/Options/TravelOptions.cpp
     src/Options/VisitorsOption.cpp
     src/Options/VoiceOptions.cpp
+    src/Options/WaypointOptions.cpp
     src/Net/AwayLink.cpp
     src/Net/DoorSteps.cpp
     src/Net/ServerAddress.cpp
@@ -183,6 +184,14 @@ add_library(VWClientCore
     src/View/PagePlace.cpp
     src/View/PlateCover.cpp
     src/View/RoundTarget.cpp
+    src/Waypoints/EdgeArrow.cpp
+    src/Waypoints/HiddenWaypoints.cpp
+    src/Waypoints/LandWaypoints.cpp
+    src/Waypoints/WaypointChoice.cpp
+    src/Waypoints/WaypointPress.cpp
+    src/Waypoints/WaypointSight.cpp
+    src/Waypoints/WaypointStand.cpp
+    src/Waypoints/WaypointWords.cpp
     src/Weather/SharedSky.cpp
     src/Timing/NearPhysics.cpp
     src/Timing/PlayOut.cpp
@@ -336,6 +345,7 @@ if(VW_BUILD_TESTS)
         tests/Options/TravelOptionsTest.cpp
         tests/Options/VisitorsOptionTest.cpp
         tests/Options/VoiceOptionsTest.cpp
+        tests/Options/WaypointOptionsTest.cpp
         tests/Net/AwayLinkTest.cpp
         tests/Net/BackoffTest.cpp
         tests/Net/DoorGuardTest.cpp
@@ -389,6 +399,12 @@ if(VW_BUILD_TESTS)
         tests/View/JourneyTest.cpp
         tests/View/PagePlaceTest.cpp
         tests/View/PlateCoverTest.cpp
+        tests/Waypoints/EdgeArrowTest.cpp
+        tests/Waypoints/HiddenWaypointsTest.cpp
+        tests/Waypoints/LandWaypointsTest.cpp
+        tests/Waypoints/WaypointChoiceTest.cpp
+        tests/Waypoints/WaypointPressTest.cpp
+        tests/Waypoints/WaypointStandTest.cpp
         tests/Weather/SharedSkyTest.cpp
         tests/Timing/NearPhysicsTest.cpp
         tests/Timing/ServerClockTest.cpp

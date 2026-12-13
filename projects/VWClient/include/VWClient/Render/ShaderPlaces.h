@@ -46,6 +46,7 @@ enum VWBufferIndex {
     VWBufferIndexPlates,
     /// For corners a piece of land, and for pixels where its kept pictures lie.
     VWBufferIndexLand,
+    /// What a sign or a waypoint looks like. Each binds its own.
     VWBufferIndexSign,
     VWBufferIndexHoldRing,
     VWBufferIndexRoundButton,

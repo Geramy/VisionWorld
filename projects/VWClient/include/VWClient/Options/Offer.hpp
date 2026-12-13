@@ -5,6 +5,7 @@
 #include <VWClientCore/Movement/HeldPinches.hpp>
 #include <VWClientCore/Options/OptionList.hpp>
 #include <VWClientCore/Options/Target.hpp>
+#include <VWClientCore/Waypoints/HeldWaypoint.hpp>
 
 #include <cstdint>
 #include <string>
@@ -19,6 +20,9 @@ struct Offer {
                                   const OptionList& options);
     /// For a place that the player held on a map.
     [[nodiscard]] static Offer of(const HeldPlace& held, const OptionsScene& scene,
+                                  const OptionList& options);
+    /// For a place whose sign they pinched.
+    [[nodiscard]] static Offer of(const HeldWaypoint& held, const OptionsScene& scene,
                                   const OptionList& options);
 
     [[nodiscard]] bool is_worth_showing() const { return !options.empty() || target.land; }

@@ -5,7 +5,8 @@ set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
 set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/FarLand Render/GroundNoise
     Render/KeepGround
     Render/Painted Render/People Render/PeopleCloseUp Render/Plate Render/PointColors Render/SkinRelief Render/Sky Render/Terrain Render/Water Land/Border Hud/HoldRing
-    Hud/Sign Map/Map Map/MapLand Map/MapCities Map/OwnLand Models/Model Things/Thing Things/ThingShadow)
+    Hud/Sign Map/Map Map/MapLand Map/MapCities Map/OwnLand Models/Model Things/Thing Things/ThingShadow
+    Waypoints/Waypoint)
 
 # world.metallib holds the app's shaders. measured.metallib holds those of the build that a
 # headset has measured, and must never change.
@@ -62,6 +63,7 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Performance/RouteHud.mm"
     "${client}/src/Performance/RouteLand.mm"
     "${client}/src/Performance/RoutePicture.mm"
+    "${client}/src/Performance/RouteSigns.mm"
     "${client}/src/Performance/RouteTimer.mm"
     "${client}/src/Performance/RouteTown.mm"
     "${client}/src/Performance/RouteView.mm"
@@ -99,6 +101,7 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Things/ThingPass.mm"
     "${client}/src/Things/ThingShadows.mm"
     "${client}/src/Things/ThrownShadows.mm"
+    "${client}/src/Waypoints/WaypointPass.mm"
 )
 add_dependencies(vw_frame_times VWFrameTimes-world VWFrameTimes-measured)
 target_include_directories(vw_frame_times PRIVATE include "${client}/include")

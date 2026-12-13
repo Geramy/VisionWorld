@@ -27,7 +27,8 @@ RoutePicture::RoutePicture(id<MTLDevice> device, id<MTLLibrary> library, NSURL* 
       far_land_(RouteLand::make_with_far_land(device)),
       scene_(pipelines_, device),
       edge_shade_(pipelines_),
-      hud_(pipelines_, device, size) {
+      hud_(pipelines_, device, size),
+      signs_(pipelines_, device) {
     wait_for_people();
 }
 
@@ -88,6 +89,9 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
     scene_.encode(encoder, scene, sight, nothing);
     if (parts.has(FramePart::DarkEdges) && stop.is_walking) {
         edge_shade_.encode(encoder, -RouteView::turned(stop).columns[2].xyz, kFullyDarkened, stop.darkness);
+    }
+    if (stop.has_waypoints && parts.has(FramePart::Hud)) {
+        signs_.encode(encoder, stop);
     }
     if (has_hud) {
         hud_.encode(encoder, stop);

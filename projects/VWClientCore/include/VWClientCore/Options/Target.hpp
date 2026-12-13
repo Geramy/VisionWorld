@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Options/Ability.hpp>
 #include <VWClientCore/Ownership/LandNews.hpp>
+#include <VWClientCore/Waypoints/Waypoint.hpp>
 #include <VWSchemas/common/Space_generated.h>
 #include <VWShared/Core/Ids.hpp>
 
@@ -23,9 +24,11 @@ struct Target {
     /// For people only.
     PlayerId player{};
     std::string name{};
-    /// For maps only, and whether the player has marked that place.
+    /// For maps only.
     bool is_on_large_map = false;
+    /// For maps and waypoints: whether the player has marked that place.
     bool is_marked = false;
+    Waypoint::Id waypoint{};
     /// For things only.
     ThingId thing{};
     bool is_own_thing = false;

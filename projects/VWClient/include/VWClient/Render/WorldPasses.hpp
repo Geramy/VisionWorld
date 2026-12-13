@@ -15,6 +15,7 @@
 #include <VWClient/Render/SceneUniformRing.hpp>
 #include <VWClient/Render/ScenePasses.hpp>
 #include <VWClient/Render/WorldMoment.hpp>
+#include <VWClient/Waypoints/WaypointPass.hpp>
 
 #include <chrono>
 #include <optional>
@@ -63,6 +64,7 @@ private:
     SceneUniformRing uniforms_;
     GroundTextures ground_textures_;
     ScenePasses scene_;
+    WaypointPass waypoints_;
     PlateCover plate_cover_;
     EdgeShadePass edge_shade_;
     PlayerHud hud_;

@@ -43,8 +43,13 @@ public:
     /// What the hands hold now does not count, and nothing stays open.
     void pause();
 
-    /// What can be done with a place that the player held on a map.
-    void show(const HeldPlace& held, const Scene& scene);
+    /// What can be done with a place that the player held on a map, or whose sign they pinched.
+    template <typename Held>
+    void show(const std::optional<Held>& held, const Scene& scene) {
+        if (held) {
+            show(Offer::of(*held, scene, link_.options), scene);
+        }
+    }
 
     void close() { open_.reset(); }
 
@@ -101,6 +106,7 @@ private:
     void hear_of_land(const Scene& scene, float seconds);
     void tell(std::string words) const;
     void ask_about_land(const Target& target);
+    void show(Offer offer, const Scene& scene);
     void open(Offer offer, const Scene& scene);
     void show_page();
     /// Lights the borders of the land, and of the pieces that can be chosen.

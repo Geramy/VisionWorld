@@ -38,6 +38,8 @@ Development builds only.
 | `-OwnArms NO` | Your real hands instead of those of your avatar |
 | `-ShareHands NO` | Others do not learn how you hold your head and hands |
 | `-ShowClock YES` | Add the time |
+| `-ShowWaypoints NO` | No signs to your places |
+| `-WaypointsToFriends NO`, `-WaypointsToLand`, `-WaypointsToCities`, `-WaypointsToGroups`, `-WaypointsToStart` | None of that kind |
 | `-GazeOnButtons NO` | The headset does not light up the round button or the small map that you look at |
 | `-GazeHighlight NO` | It lights up nothing at all, options neither |
 | `-HideButtons NO` | The menu's button is bright all the time, also while you do not use it |

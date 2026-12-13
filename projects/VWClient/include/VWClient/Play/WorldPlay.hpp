@@ -14,12 +14,12 @@
 #include <VWClient/Speech/PeopleTalk.hpp>
 #include <VWClient/Things/BuildPlay.hpp>
 #include <VWClient/Voice/VoiceDesk.hpp>
+#include <VWClient/Waypoints/WaypointDesk.hpp>
 #include <VWClient/Weather/CloudView.hpp>
 #include <VWClientCore/Import/PreviewDesk.hpp>
 #include <VWClientCore/Look/Showroom.hpp>
 #include <VWClientCore/Movement/WalkFacts.hpp>
 #include <VWClientCore/Movement/Walker.hpp>
-#include <VWClientCore/Options/MapOptions.hpp>
 #include <VWClientCore/View/EdgeFade.hpp>
 #include <VWClientCore/World/AvatarMotion.hpp>
 #include <VWClientCore/World/Whereabouts.hpp>
@@ -44,20 +44,17 @@ public:
         : body_(body),
           hands_(hands),
           connection_(connection),
-          maps_(hands, connection),
+          maps_(hands, connection, options.options),
           eyes_(eye_level),
           menu_(menu),
           side_menu_(hands, menu, Body::kButtons),
           options_(hands, options, connection.land_link()),
           building_(hands, options, connection.things_link()),
           preview_(previews),
+          waypoints_(connection, *menu.waypoints, maps_, options.options),
           land_(device, connection, {land, nature::UsualWorld::start()}),
           voices_(std::make_unique<VoiceDesk>(*menu.voice, connection.neighbours(), options.options)),
-          showroom_(*menu.dressing_room) {
-        MapOptions::add(options.options,
-                        {.open_large_map = [this] { maps_.open_large_map(); },
-                         .set_mark = [this](const auto& place) { maps_.set_mark(place); }});
-    }
+          showroom_(*menu.dressing_room) {}
 
     /// Moves everything on by one frame. `seen` is what the player touches.
     void advance(float seconds, const WorldPasses& seen) {
@@ -65,6 +62,7 @@ public:
         options_.press();
         update_maps(seconds, seen);
         side_menu_.update(seen.side_buttons(), seen.small_map(), seen.head(), seconds);
+        waypoints_.press(hands_.claims(), menu_.is_open, seconds);
         building_.update({seen_room(), seen.head(), whereabouts_.scene()}, ground_, menu_.is_open, seconds);
         body_.set_paused(menu_.is_open);
         change_land();
@@ -74,6 +72,7 @@ public:
                         ground_);
         move_player(seconds);
         offer_options(seconds, seen);
+        waypoints_.update({seen_room(), seen.head(), whereabouts_.scene(), ground_, options().has_value()}, seconds);
         eyes_.follow(body_.neck_height(), walker_.is_moving(), seconds);
         others_.add(whereabouts_.take_news(), whereabouts_.scene());
         others_.advance(seconds);
@@ -96,6 +95,7 @@ public:
                            showroom_.figure(seen_room()), body_.goal_mark(ground_), preview_.moment()};
         moment.things = &building_.things();
         moment.in_the_way = &building_.in_the_way();
+        moment.waypoints = waypoints_.shown();
         if (moment.large_map.new_tiles == nullptr) {
             moment.large_map.new_tiles = land_.take_overview();
         }
@@ -211,9 +211,8 @@ private:
         const OptionsDesk::Scene scene{seen_room(), seen.head(), here(), others_.poses(), ground_,
                                        whereabouts_.scene(), seen.small_map(), seen.side_buttons(),
                                        seen.board_fit(), &building_.things()};
-        if (const auto held = maps_.take_held()) {
-            options_.show(*held, scene);
-        }
+        options_.show(maps_.take_held(), scene);
+        options_.show(waypoints_.take_held(), scene);
         if (menu_.is_open) {
             options_.pause();
         } else {
@@ -231,6 +230,7 @@ private:
     OptionsDesk options_;
     BuildPlay building_;
     PreviewDesk preview_;
+    WaypointDesk waypoints_;
     WorldGround ground_{Scene{nature::UsualWorld::start()}};
     Walker<WorldGround, ThingsInTheWay> walker_{ground_, building_.in_the_way()};
     WalkInput input_;

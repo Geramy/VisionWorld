@@ -1,14 +1,18 @@
 #include <VWClient/Map/MapDesk.hpp>
 
 #include <VWClient/Map/MapSettings.hpp>
+#include <VWClientCore/Options/MapOptions.hpp>
 
 #include <utility>
 #include <vector>
 
 namespace vw::client {
 
-MapDesk::MapDesk(HandReader& hands, WorldConnection& connection)
-    : hands_(hands), connection_(connection), mark_(MapSettings::mark()) {}
+MapDesk::MapDesk(HandReader& hands, WorldConnection& connection, OptionList& options)
+    : hands_(hands), connection_(connection), mark_(MapSettings::mark()) {
+    MapOptions::add(options, {.open_large_map = [this] { open_large_map(); },
+                              .set_mark = [this](const auto& place) { set_mark(place); }});
+}
 
 void MapDesk::update(const std::optional<RoundTarget>& small,
                      std::span<const std::optional<RoundTarget>> buttons, const Player& player,

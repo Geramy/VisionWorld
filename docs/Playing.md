@@ -69,6 +69,23 @@ look out for, such as a file in millimetres that would be as large as a hill.
 Pinch the thing and drag: it moves, turns or changes its size, as you chose on the page. "Take
 it away" leaves nothing behind. Keeping it and showing it to others comes later.
 
+## Waypoints
+
+Signs in the world show where your land, your cities, the land of your groups and your friends are,
+with the name and how far away. They look as large from 5 km as from 100 m, and you see them
+through hills, with a dashed line and a little paler. Nothing hangs over land that you stand on.
+
+- **On and off:** "Waypoints" in the menu. The page of that name chooses which kinds you see; on a
+  screen the switch is there too.
+- **Places close to each other** have their signs one above the other. Those in the same direction
+  share one, with the nearest name and how many more. Turn your head towards it to read them all.
+- **Friends:** the sign leads to the city they are in, if they let you see it, and not to the person.
+- **Look at a sign and pinch** to go there, to be led there, to see the place on the map or to hide
+  the sign. "Show hidden signs again" is on the page.
+- **Being led:** the sign has a thick rim, and while it is out of sight it waits at the edge of your
+  view, with an arrow for where to turn. It ends when you are there. The same goes for a place that
+  you marked on a map.
+
 ## Options
 
 Pinch with the right hand and hold still for half a second on the ground, a person or a map. Rows appear beside

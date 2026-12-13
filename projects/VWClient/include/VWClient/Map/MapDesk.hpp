@@ -7,6 +7,7 @@
 #include <VWClientCore/Hud/RoundButton.hpp>
 #include <VWClientCore/Map/HeldPlace.hpp>
 #include <VWClientCore/Map/LargeMap.hpp>
+#include <VWClientCore/Options/OptionList.hpp>
 #include <VWClientCore/Ownership/KnownLand.hpp>
 
 #include <cstdint>
@@ -29,8 +30,8 @@ public:
         float yaw;
     };
 
-    /// Both must outlive this.
-    MapDesk(HandReader& hands, WorldConnection& connection);
+    /// All must outlive this. Adds what can be done with a place on a map to `options`.
+    MapDesk(HandReader& hands, WorldConnection& connection, OptionList& options);
 
     /// Call once a frame, before anyone else reads the pinches. `small` is the small map or
     /// its button while there is one, and `buttons` are other round ones near it.
@@ -52,7 +53,14 @@ public:
 
     [[nodiscard]] const LargeMap& large_map() const { return map_; }
     /// In front of where the player was at the last update().
-    void open_large_map() { map_.open(player_.head, player_.here); }
+    void open_large_map() { open_large_map(player_.here); }
+    /// With `middle` in its middle.
+    void open_large_map(const wire::WorldPosition& middle) { map_.open(player_.head, middle); }
+
+    /// What they marked.
+    [[nodiscard]] const std::optional<wire::WorldPosition>& mark() const { return mark_; }
+    /// Of the player and their groups.
+    [[nodiscard]] const std::vector<land::OwnArea>& own_land() const { return *own_land_; }
 
     /// Both maps show it, also after the next launch. Empty takes it away.
     void set_mark(const std::optional<wire::WorldPosition>& place);

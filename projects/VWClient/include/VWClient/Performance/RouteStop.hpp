@@ -34,6 +34,8 @@ struct RouteStop {
     bool is_built_up = false;
     /// Instead of `people`: one person this far away, who looks at the player. 0 for nobody.
     float face_metres = 0.0F;
+    /// As many signs of waypoints as there may be.
+    bool has_waypoints = false;
 };
 
 inline constexpr std::array kRoute{
@@ -68,6 +70,8 @@ inline constexpr std::array kRoute{
               .land = RouteStop::Land::Server},
     RouteStop{.name = "face", .x = 0, .z = 0, .yaw = 0, .pitch = 0, .people = 0, .is_walking = false,
               .face_metres = 0.45F},
+    RouteStop{.name = "waypoints", .x = 0, .z = 0, .yaw = 0, .pitch = -8, .people = 20, .is_walking = true,
+              .has_waypoints = true},
 };
 
 }  // namespace vw::client

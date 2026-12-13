@@ -30,6 +30,7 @@ WorldPasses::WorldPasses(const PipelineFactory& factory, id<MTLDevice> device, S
     : uniforms_(device),
       ground_textures_(device),
       scene_(factory, device),
+      waypoints_(factory, device),
       edge_shade_(factory),
       map_(factory),
       large_map_(factory, device),
@@ -86,6 +87,7 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
     cover_plates(world_from_room);
     if (moment.shows_world()) {
         scene_.encode(encoder, scene, sight, plate_cover_);
+        waypoints_.encode(encoder, moment.waypoints, world_from_head);
     }
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
                        moment.edges_darkened, moment.darkness);

@@ -45,6 +45,9 @@ final class PlayerCare {
         engine.onOptions { [weak engine] page in
             engine?.showOptions(OptionsPainter.paint(page), page: page)
         }
+        engine.onWaypoint { [weak engine] sign in
+            engine?.showWaypoint(WaypointPainter.paint(sign), sign: sign)
+        }
         engine.onPageNeeded { page in
             Task { @MainActor in open(page) }
         }

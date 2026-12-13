@@ -23,6 +23,10 @@ TEST(TravelOptionsTest, TakesThePlayerToFarThingsOnly) {
     EXPECT_TRUE(options.act("go-to", target));
     EXPECT_EQ(went, 20.0F);
 
+    target = {.abilities = {Ability::Waypoint}, .metres_away = 5'000.0F};
+    EXPECT_TRUE(options.act("go-there", target));
+    EXPECT_EQ(went, 5'000.0F);
+
     target.metres_away = 1.0F;
     EXPECT_TRUE(options.for_target(target).empty());
 }

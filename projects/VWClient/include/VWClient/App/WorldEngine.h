@@ -4,6 +4,7 @@
 #import <Foundation/Foundation.h>
 
 #import <VWClient/App/OptionPage.h>
+#import <VWClient/App/WaypointSign.h>
 #import <VWClient/Chat/Chat.h>
 #import <VWClient/Friends/Friends.h>
 #import <VWClient/Import/Import.h>
@@ -104,6 +105,13 @@ NS_ASSUME_NONNULL_BEGIN
 /// Hangs a small sign in the world, or takes it away. Main thread only.
 - (void)showSign:(nullable CGImageRef)picture metresWide:(float)metres;
 
+@end
+
+@interface VWWorldEngine (Waypoints)
+/// The action gets each sign of a waypoint that must be painted, on the main thread.
+- (void)onWaypoint:(void (^)(VWWaypointSign*))action NS_SWIFT_NAME(onWaypoint(_:));
+/// Hangs what is painted on it in the world. Main thread only.
+- (void)showWaypoint:(nullable CGImageRef)picture sign:(VWWaypointSign*)sign;
 @end
 
 NS_ASSUME_NONNULL_END

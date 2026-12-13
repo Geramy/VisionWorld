@@ -138,6 +138,11 @@ add_library(VWScreen STATIC
     "${client}/Voice/VoiceButtons.mm"
     "${client}/Voice/VoiceDesk.mm"
     "${client}/Voice/VoiceDevice.mm"
+    "${client}/Waypoints/WaypointDesk.mm"
+    "${client}/Waypoints/WaypointPass.mm"
+    "${client}/Waypoints/WaypointPlaces.mm"
+    "${client}/Waypoints/WaypointSettings.mm"
+    "${client}/Waypoints/WaypointSign.mm"
     "${client}/Weather/CloudView.mm"
     "${client}/Welcome/FirstStepsGuide.mm"
 )

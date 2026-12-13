@@ -2,6 +2,7 @@
 
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClient/Map/MapSettings.hpp>
+#include <VWClient/Waypoints/WaypointSettings.hpp>
 #include <VWVoice/Codec/Loudness.hpp>
 
 #include <format>
@@ -73,6 +74,8 @@ void SideMenu::press(const SideButtons::Shown& button) {
     StartupLog::write(std::format("Pressed the button {}", SideButtons::kAll[button.number].name));
     if (button.page == SideButtons::kMap) {
         MapSettings::set_folded(!MapSettings::is_folded());
+    } else if (button.page == SideButtons::kWaypoints) {
+        WaypointSettings::set_shown(!WaypointSettings::are_shown());
     } else {
         menu_.on_asked(button.page);
     }
@@ -85,7 +88,8 @@ void SideMenu::update_looks() {
         looks_[i].pressed = is_bar ? bar_.pressed(i) : row_.pressed(i);
         looks_[i].count = menu_.counts.of(shown_[i].page);
         waiting += looks_[i].count;
-        looks_[i].is_on = shown_[i].page == SideButtons::kMap && !MapSettings::is_folded();
+        looks_[i].is_on = (shown_[i].page == SideButtons::kMap && !MapSettings::is_folded()) ||
+                          (shown_[i].page == SideButtons::kWaypoints && WaypointSettings::are_shown());
         looks_[i].out = is_bar && i > 0 ? bar_.out() : 1.0F;
     }
     if (is_bar) {

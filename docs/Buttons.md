@@ -47,6 +47,9 @@ makes it light, with a dark symbol and a short line below that. The bar stays op
 The microphone hangs beside the first button all the time, small while the bar is folded. A press
 switches it and folds nothing.
 
+"Waypoints" shows and hides the signs to places. It has a page too, for the kinds of places, but the
+button itself only switches; see `WaypointSettings`.
+
 "Map" unfolds the small round map above the right end of the bar, and folds it again. That is
 remembered, and at first it is folded.
 

@@ -158,6 +158,11 @@ add_library(VWClient STATIC
     src/Voice/VoiceButtons.mm
     src/Voice/VoiceDesk.mm
     src/Voice/VoiceDevice.mm
+    src/Waypoints/WaypointDesk.mm
+    src/Waypoints/WaypointPass.mm
+    src/Waypoints/WaypointPlaces.mm
+    src/Waypoints/WaypointSettings.mm
+    src/Waypoints/WaypointSign.mm
     src/Weather/CloudView.mm
     src/Welcome/FirstStepsGuide.mm
 )

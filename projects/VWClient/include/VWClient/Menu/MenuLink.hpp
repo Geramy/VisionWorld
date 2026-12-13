@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Voice/VoiceLink.hpp>
+#include <VWClient/Waypoints/WaypointLink.hpp>
 #include <VWClientCore/Look/DressingRoom.hpp>
 #include <VWClientCore/Menu/PageCounts.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
@@ -29,6 +30,7 @@ struct MenuLink {
     /// Where the player's head is in their room, from the drawing thread.
     std::shared_ptr<LatestValue<HeadPose>> head = std::make_shared<LatestValue<HeadPose>>();
     std::shared_ptr<VoiceLink> voice = std::make_shared<VoiceLink>();
+    std::shared_ptr<WaypointLink> waypoints = std::make_shared<WaypointLink>();
     std::shared_ptr<DressingRoom> dressing_room = std::make_shared<DressingRoom>();
     /// By the player since the app began. Only the drawing thread adds to it.
     std::shared_ptr<std::atomic<float>> metres_walked = std::make_shared<std::atomic<float>>(0.0F);

@@ -8,6 +8,7 @@
 #include <VWClient/Render/FrameParts.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClient/Voice/MicrophoneLook.hpp>
+#include <VWClient/Waypoints/ShownWaypoint.hpp>
 #include <VWClientCore/Import/PreviewDesk.hpp>
 #include <VWClientCore/Look/OwnFigure.hpp>
 #include <VWClientCore/Look/ShownFigure.hpp>
@@ -58,6 +59,8 @@ struct WorldMoment {
     const ThingsMoment* things = nullptr;
     /// The same for whoever stands on it. Null for nothing.
     const ThingsInTheWay* in_the_way = nullptr;
+    /// Signs that point to places, the furthest first.
+    std::span<const ShownWaypoint> waypoints{};
     /// What to draw while nothing hides the world.
     FrameParts parts = FrameParts::all();
     /// Drawn with one even color, in a measuring run; see PaintablePipeline.

@@ -31,6 +31,8 @@ struct SideButtons {
 
     /// No page, but the round map in the view.
     static constexpr std::string_view kMap = "map";
+    /// A page with more about them, but the button itself shows and hides them.
+    static constexpr std::string_view kWaypoints = "waypoints";
 
     static constexpr std::array kAll{
         Button{"menu", "line.3.horizontal", {""}, "", false, false},
@@ -40,7 +42,7 @@ struct SideButtons {
         Button{"inventory", "backpack.fill", {"inventory", "inventory"}, "Inventory", false, false},
         Button{"build", "hammer.fill", {"build", "build"}, "Build", false, false},
         Button{"open_map", "map.fill", {kMap, kMap}, "Map", true, true},
-        Button{"waypoints", "signpost.right.fill", {"waypoints", "waypoints"}, "Waypoints", true, true},
+        Button{"waypoints", "signpost.right.fill", {kWaypoints, kWaypoints}, "Waypoints", true, true},
         Button{"settings", "gearshape.fill", {"settings", "settings"}, "Settings", true, false},
         Button{"more", "ellipsis", {""}, "More", true, false},
     };
