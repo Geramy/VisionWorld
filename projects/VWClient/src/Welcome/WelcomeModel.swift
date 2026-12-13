@@ -5,7 +5,7 @@ import Observation
 /// anybody can come back to them.
 @MainActor @Observable
 final class WelcomeModel {
-    enum Step: String, CaseIterable { case look }
+    enum Step: String, CaseIterable { case look, voice }
 
     static let wasWelcomed = "WasWelcomed"
 

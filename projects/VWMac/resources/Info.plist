@@ -19,7 +19,7 @@
     <key>NSLocalNetworkUsageDescription</key>
     <string>Nexus Vision World connects to its server, so you can meet the people there.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>While you switch your microphone on, the people near you hear you. Nothing is recorded.</string>
+    <string>While you switch your microphone on, the people near you hear you. Before that you can hear yourself once. Nothing is kept.</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
 </dict>

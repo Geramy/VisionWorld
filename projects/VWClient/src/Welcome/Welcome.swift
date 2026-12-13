@@ -14,6 +14,7 @@ struct Welcome: View {
     var body: some View {
         switch model.step {
         case .look: LookStep(finish: finish)
+        case .voice: VoiceStep(finish: finish)
         case nil: EmptyView()
         }
     }

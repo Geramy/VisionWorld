@@ -8,6 +8,7 @@ add_library(VWVoice
     src/People/Speaker.cpp
     src/Playout/ArrivalSpread.cpp
     src/Playout/JitterBuffer.cpp
+    src/Trial/SpokenSentence.cpp
     src/Trial/TrialPartner.cpp
     src/Trial/VoiceTrial.cpp
 )
@@ -27,6 +28,7 @@ if(VW_BUILD_TESTS)
         tests/People/EarshotTest.cpp
         tests/People/HeardPlacesTest.cpp
         tests/Playout/JitterBufferTest.cpp
+        tests/Trial/SpokenSentenceTest.cpp
         tests/Trial/VoiceTrialTest.cpp
     )
     target_link_libraries(VWVoiceTests PRIVATE VW::Voice VW::CompilerOptions GTest::gtest_main)

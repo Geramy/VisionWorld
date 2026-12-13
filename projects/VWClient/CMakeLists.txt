@@ -136,6 +136,8 @@ add_library(VWClient STATIC
     src/Things/ThrownShadows.mm
     src/View/DrawingThread.mm
     src/View/ScreenPicture.mm
+    src/Voice/OwnEcho.mm
+    src/Voice/OwnEchoButton.mm
     src/Voice/SoundSession.mm
     src/Voice/TalkDesk.mm
     src/Voice/TrialSpeech.mm

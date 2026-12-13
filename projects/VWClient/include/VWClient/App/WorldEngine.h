@@ -10,6 +10,7 @@
 #import <VWClient/Look/AvatarEditor.h>
 #import <VWClient/Rights/Rights.h>
 #import <VWClient/Things/BuildChoice.h>
+#import <VWClient/Voice/OwnEchoButton.h>
 #import <VWClient/Voice/VoiceButtons.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -51,6 +52,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// Changes how the player looks.
 @property(readonly) VWAvatarEditor* avatarEditor;
 @property(readonly) VWVoiceButtons* voice;
+@property(readonly) VWOwnEcho* ownEcho;
 
 /// The names of all pages of the menu, as some have a button at the side of the view. Set it
 /// before the world opens.

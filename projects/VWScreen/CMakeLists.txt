@@ -117,6 +117,8 @@ add_library(VWScreen STATIC
     "${client}/Things/ThrownShadows.mm"
     "${client}/View/DrawingThread.mm"
     "${client}/View/ScreenPicture.mm"
+    "${client}/Voice/OwnEcho.mm"
+    "${client}/Voice/OwnEchoButton.mm"
     "${client}/Voice/SoundSession.mm"
     "${client}/Voice/TalkDesk.mm"
     "${client}/Voice/TrialSpeech.mm"

@@ -14,6 +14,7 @@
 #include <VWClient/Options/MakeOptionPage.hpp>
 #include <VWClient/Rights/RightsBridge.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
+#include <VWClient/Voice/OwnEchoBridge.hpp>
 #include <VWClient/Voice/VoiceButtonsBridge.hpp>
 #include <VWClientCore/Names/DisplayName.hpp>
 #include <VWClientCore/Net/TroubleWatch.hpp>
@@ -59,6 +60,7 @@
         _paths.emplace([away = _away] { away->renew(); });
         _avatarEditor = [[VWAvatarEditor alloc] initWithRoom:_menu.dressing_room looks:_looks];
         _voice = [[VWVoiceButtons alloc] initWithLink:_menu.voice];
+        _ownEcho = [[VWOwnEcho alloc] initWithLink:_menu.voice];
     }
     return self;
 }

@@ -44,7 +44,9 @@ will do.
 - **Your room:** the app does not look at it. It uses no camera.
 - **Your microphone:** it is off until you press its button, at every start, and goes off when
   you take the headset off. The first time, the system asks you. When you switch it off, the
-  app lets go of it at once, so it hears nothing.
+  app lets go of it at once, so it hears nothing. In the welcome you can say one sentence, if
+  you want, and hear it once. It stays in the memory of your device, is forgotten right after
+  that, and nobody else hears it.
 
 ## What goes to the world
 
