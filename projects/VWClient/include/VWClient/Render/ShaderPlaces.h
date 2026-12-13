@@ -3,7 +3,7 @@
 // Shared by C++ and Metal. Every place for a buffer or a texture in the pass that draws the
 // world. What is bound once for the whole picture must never be replaced by a later pass, so
 // each entry says how many places it takes and the next one follows after it. The shaders
-// have their samplers in their own code and need no places for them.
+// have their samplers in their own code, except for those that the player's choice changes.
 
 /// The simulator has no more, for buffers and for textures. A headset has more.
 #define VW_PLACES_ALLOWED 31
@@ -38,6 +38,8 @@ enum VWTextureIndex {
 };
 
 #undef VW_TEXTURES
+
+enum VWSamplerIndex { VWSamplerIndexGround };
 
 enum VWBufferIndex {
     VWBufferIndexVertices,

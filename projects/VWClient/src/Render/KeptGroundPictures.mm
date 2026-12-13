@@ -19,11 +19,11 @@ constexpr std::size_t kTilesPerFrame = 16;
 /// After this the widest picture repeats.
 constexpr double kPeriodMetres = KeptTile::metres_of(KeptTile::kRings - 1) * KeptTile::kPerSide;
 
-id<MTLTexture> make_rings(id<MTLDevice> device, NSUInteger count = VWKeptRings) {
+id<MTLTexture> make_rings(id<MTLDevice> device, NSUInteger points, NSUInteger count) {
     MTLTextureDescriptor* descriptor =
         [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
-                                                           width:VWKeptPoints
-                                                          height:VWKeptPoints
+                                                           width:points
+                                                          height:points
                                                        mipmapped:NO];
     descriptor.textureType = MTLTextureType2DArray;
     descriptor.arrayLength = count;
@@ -39,16 +39,26 @@ float rest_of(double place, double period) {
 }  // namespace
 
 KeptGroundPictures::KeptGroundPictures(id<MTLDevice> device, id<MTLLibrary> library)
-    : shares_(make_rings(device)),
-      tiles_(make_rings(device, VWKeptTileRings)) {
+    : device_(device) {
     NSError* error = nil;
     pipeline_ = [device newComputePipelineStateWithFunction:[library newFunctionWithName:@"keep_ground"]
                                                       error:&error];
     NSCAssert(pipeline_ != nil, @"There is no pipeline for the pictures of the ground: %@", error);
 }
 
+void KeptGroundPictures::begin_anew(int points_per_tile) {
+    points_ = points_per_tile;
+    const auto points = static_cast<NSUInteger>(points_ * KeptTile::kPerSide);
+    shares_ = make_rings(device_, points, VWKeptRings);
+    tiles_ = make_rings(device_, points, VWKeptTileRings);
+    ground_ = {};
+}
+
 bool KeptGroundPictures::update(id<MTLCommandBuffer> commands, const DrawnLand& land,
                                 const Scene& scene, simd_float3 eye, const Look& look) {
+    if (points_ != look.points_per_tile) {
+        begin_anew(look.points_per_tile);
+    }
     place(scene.origin(), eye);
     if (patches_ != land.patches) {
         patches_ = land.patches;
@@ -91,22 +101,22 @@ void KeptGroundPictures::place(const wire::WorldPosition& origin, simd_float3 ey
 
 void KeptGroundPictures::make(id<MTLComputeCommandEncoder> encoder, const KeptTile& tile,
                               const LandPatch& patch) const {
-    constexpr auto kPoints = static_cast<NSUInteger>(KeptTile::kPoints);
+    const auto points = static_cast<NSUInteger>(points_);
     constexpr NSUInteger kGroup = 8;
     const auto size = KeptTile::metres_of(tile.ring);
     const auto in_pattern = [&](std::int64_t number) {
         return rest_of(static_cast<double>(number) * size, double{VWGroundPeriodMetres});
     };
     const VWKeptTile made{
-        .at = {static_cast<unsigned int>(tile.column() * kPoints), static_cast<unsigned int>(tile.row() * kPoints)},
+        .at = {static_cast<unsigned int>(tile.column() * points), static_cast<unsigned int>(tile.row() * points)},
         .ring = static_cast<unsigned int>(tile.ring),
-        .metres_per_point = static_cast<float>(KeptTile::metres_per_point(tile.ring)),
+        .metres_per_point = static_cast<float>(size / points_),
         .in_chunk = {static_cast<float>(tile.x_in_chunk()), static_cast<float>(tile.z_in_chunk())},
         .place = {in_pattern(tile.x), in_pattern(tile.z)},
         .sea_height = kSeaLevelMetres};
     [encoder setBuffer:patch.points offset:0 atIndex:VWBufferIndexVertices];
     [encoder setBytes:&made length:sizeof(made) atIndex:VWBufferIndexLand];
-    [encoder dispatchThreadgroups:MTLSizeMake(kPoints / kGroup, kPoints / kGroup, 1)
+    [encoder dispatchThreadgroups:MTLSizeMake(points / kGroup, points / kGroup, 1)
             threadsPerThreadgroup:MTLSizeMake(kGroup, kGroup, 1)];
 }
 

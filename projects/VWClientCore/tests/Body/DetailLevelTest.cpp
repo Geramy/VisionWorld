@@ -34,6 +34,15 @@ TEST(DetailLevelTest, FewerAreFineAsTheViewFills) {
     }
 }
 
+TEST(DetailLevelTest, NeverMorePeopleThanThereIsRoomForMovingFaces) {
+    constexpr std::size_t kMostShaped = 64;
+    const auto limits = DetailLimits{}.times(2.5F);
+    EXPECT_GT(limits.most_people[0], DetailLimits{}.most_people[0]);
+    // Two more may keep their level; see DetailLevel::next().
+    EXPECT_LE(limits.most_people[1] + 2, kMostShaped);
+    EXPECT_EQ(DetailLimits{}.times(0.5F).most_people[0], 5U);
+}
+
 TEST(DetailLevelTest, DoesNotFlickerBetweenTwo) {
     EXPECT_EQ(DetailLevel::next(0, 4.1F, 0), 0U);
     EXPECT_EQ(DetailLevel::next(1, 3.9F, 0), 1U);

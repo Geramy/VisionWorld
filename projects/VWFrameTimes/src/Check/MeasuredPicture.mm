@@ -6,6 +6,7 @@
 
 namespace vw::frame_times {
 
+using client::Blending;
 using client::EyeTargets;
 
 namespace {
@@ -24,8 +25,9 @@ MeasuredPicture::MeasuredPicture(id<MTLDevice> device, id<MTLLibrary> library,
       ground_color_(load(device, @"ground-color.ktx")),
       ground_slope_(load(device, @"ground-slope.ktx")),
       terrain_(pipelines_, device, client::PreviewTerrain{}),
-      sky_(pipelines_),
-      water_(pipelines_) {}
+      sky_(pipelines_.make_pipeline(@"sky_vertex", @"sky_fragment", Blending::Opaque)),
+      water_(pipelines_.make_pipeline(@"water_vertex", @"water_fragment", Blending::Transparent)),
+      depth_(pipelines_.make_depth_state(client::DepthUse::TestAndWrite)) {}
 
 void MeasuredPicture::encode(id<MTLCommandBuffer> commands) const {
     const auto uniforms = client::RouteView::uniforms(client::kRoute.front(), client::FrameParts::all(), size_);
@@ -34,8 +36,11 @@ void MeasuredPicture::encode(id<MTLCommandBuffer> commands) const {
     [encoder setFragmentTexture:ground_color_ atIndex:0];
     [encoder setFragmentTexture:ground_slope_ atIndex:1];
     terrain_.encode(encoder);
-    sky_.encode(encoder, false);
-    water_.encode(encoder, false);
+    [encoder setDepthStencilState:depth_];
+    [encoder setRenderPipelineState:sky_];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder setRenderPipelineState:water_];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
     [encoder endEncoding];
 }
 

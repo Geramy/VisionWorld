@@ -1,10 +1,12 @@
 #include <VWClient/Render/WorldPasses.hpp>
 
+#include <VWClient/Graphics/GraphicsSettings.hpp>
 #include <VWClient/Hud/FlatSpaces.hpp>
 #include <VWClient/Render/FarDepth.h>
 
 #include <algorithm>
 #include <span>
+#include <utility>
 
 namespace vw::client {
 namespace {
@@ -48,7 +50,9 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
                        const simd_float4x4& room_from_head, const WorldMoment& moment) {
     const auto world_from_room = world_from(moment.room);
     const auto world_from_head = simd_mul(world_from_room, room_from_head);
-    const auto uniforms = make_uniforms(picture, world_from_head, moment);
+    const auto graphics = GraphicsSettings::now();
+    auto uniforms = make_uniforms(picture, world_from_head, moment);
+    uniforms.ground_blur = graphics.ground_blur();
 
     const ViewBounds bounds{{uniforms.views, picture.eye_count}};
     const ScenePasses::Scene scene{
@@ -66,7 +70,8 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
         .preview = moment.preview ? &*moment.preview : nullptr,
         .scene = moment.scene,
         .parts = moment.shows_world() ? moment.parts : FrameParts::none(),
-        .painted = moment.painted};
+        .painted = moment.painted,
+        .graphics = graphics};
     const ScenePasses::Sight sight{.uniforms = uniforms,
                                    .bounds = bounds,
                                    .world_from_head = world_from_head,
@@ -84,7 +89,7 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
     pass.depthAttachment.clearDepth = moment.shows_world() ? 0.0F : VW_FAR_DEPTH;
     id<MTLRenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
     picture.set_views(encoder);
-    memory_.write(std::span{&uniforms, 1}).bind(encoder, VWBufferIndexScene);
+    memory_.write(std::span{&std::as_const(uniforms), 1}).bind(encoder, VWBufferIndexScene);
     cover_plates(world_from_room);
     if (moment.shows_world()) {
         scene_.encode(encoder, scene, sight, plate_cover_);

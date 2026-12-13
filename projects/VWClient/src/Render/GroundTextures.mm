@@ -4,6 +4,8 @@
 
 #import <MetalKit/MetalKit.h>
 
+#include <bit>
+
 namespace vw::client {
 namespace {
 
@@ -29,7 +31,26 @@ id<MTLTexture> make_even(id<MTLDevice> device, std::uint32_t pixel) {
     return texture;
 }
 
+constexpr unsigned kUsualReads = 4;
+
+id<MTLSamplerState> make_sampler(id<MTLDevice> device, NSUInteger reads) {
+    MTLSamplerDescriptor* descriptor = [MTLSamplerDescriptor new];
+    descriptor.minFilter = MTLSamplerMinMagFilterLinear;
+    descriptor.magFilter = MTLSamplerMinMagFilterLinear;
+    descriptor.mipFilter = MTLSamplerMipFilterLinear;
+    descriptor.sAddressMode = MTLSamplerAddressModeRepeat;
+    descriptor.tAddressMode = MTLSamplerAddressModeRepeat;
+    descriptor.maxAnisotropy = reads;
+    return [device newSamplerStateWithDescriptor:descriptor];
+}
+
 }  // namespace
+
+GroundTextures::GroundTextures(id<MTLDevice> device, id<MTLTexture> detail) : detail_(detail) {
+    for (std::size_t i = 0; i < samplers_.size(); ++i) {
+        samplers_[i] = make_sampler(device, NSUInteger{1} << i);
+    }
+}
 
 id<MTLTexture> GroundTextures::load(id<MTLDevice> device, NSURL* folder, NSString* name) {
     NSURL* file = [folder URLByAppendingPathComponent:name];
@@ -45,19 +66,22 @@ id<MTLTexture> GroundTextures::load(id<MTLDevice> device, NSURL* folder, NSStrin
 }
 
 GroundTextures::GroundTextures(id<MTLDevice> device, NSURL* folder)
-    : detail_(load(device, folder, @"ground-detail.ktx")) {}
+    : GroundTextures(device, load(device, folder, @"ground-detail.ktx")) {}
 
 GroundTextures GroundTextures::even(id<MTLDevice> device) {
     // In the order alpha, blue, green, red: level, no hue, a quarter as the average brightness, level.
-    return GroundTextures{make_even(device, 0x8080'4080)};
+    return GroundTextures{device, make_even(device, 0x8080'4080)};
 }
 
-void GroundTextures::bind(id<MTLRenderCommandEncoder> encoder) const {
+void GroundTextures::bind(id<MTLRenderCommandEncoder> encoder, int reads) const {
     [encoder setFragmentTexture:detail_ atIndex:VWTextureIndexGroundDetail];
+    [encoder setFragmentSamplerState:samplers_[static_cast<std::size_t>(std::countr_zero(static_cast<unsigned>(reads)))]
+                             atIndex:VWSamplerIndexGround];
 }
 
 void GroundTextures::bind(id<MTLComputeCommandEncoder> encoder) const {
     [encoder setTexture:detail_ atIndex:VWTextureIndexGroundDetail];
+    [encoder setSamplerState:samplers_[static_cast<std::size_t>(std::countr_zero(kUsualReads))] atIndex:VWSamplerIndexGround];
 }
 
 }  // namespace vw::client

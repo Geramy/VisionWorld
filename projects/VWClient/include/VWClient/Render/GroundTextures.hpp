@@ -2,6 +2,8 @@
 
 #import <Metal/Metal.h>
 
+#include <array>
+
 namespace vw::client {
 
 /// The detail of grass, earth, rock, sand and snow that the land is covered with: brightness,
@@ -17,14 +19,17 @@ public:
     /// Nothing to see: the land has only the average colours. Tells what the pictures cost.
     [[nodiscard]] static GroundTextures even(id<MTLDevice> device);
 
-    /// For everything that draws land after this.
-    void bind(id<MTLRenderCommandEncoder> encoder) const;
+    /// For everything that draws land after this. `reads` is that of GraphicsChoice.
+    void bind(id<MTLRenderCommandEncoder> encoder, int reads) const;
+    /// With the usual number of reads.
     void bind(id<MTLComputeCommandEncoder> encoder) const;
 
 private:
-    explicit GroundTextures(id<MTLTexture> detail) : detail_(detail) {}
+    GroundTextures(id<MTLDevice> device, id<MTLTexture> detail);
 
     id<MTLTexture> detail_;
+    /// For 1, 2, 4, 8 and 16 reads.
+    std::array<id<MTLSamplerState>, 5> samplers_;
 };
 
 }  // namespace vw::client

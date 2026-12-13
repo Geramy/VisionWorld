@@ -28,6 +28,8 @@ final class WorldView: NSView {
         layer = metal
         addTrackingArea(NSTrackingArea(
             rect: .zero, options: [.activeInKeyWindow, .inVisibleRect, .mouseMoved], owner: self))
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(settingsChanged), name: UserDefaults.didChangeNotification, object: nil)
     }
 
     required init?(coder: NSCoder) { nil }
@@ -66,10 +68,17 @@ final class WorldView: NSView {
         fit()
     }
 
+    /// How sharp the picture is may have changed. Any thread may change a setting.
+    @objc nonisolated private func settingsChanged() {
+        Task { @MainActor in fit() }
+    }
+
     private func fit() {
         guard let window, bounds.width > 0, bounds.height > 0 else { return }
         metal.contentsScale = window.backingScaleFactor
-        metal.drawableSize = convertToBacking(bounds).size
+        let pixels = convertToBacking(bounds).size
+        let finer = VWGraphics.screenScale
+        metal.drawableSize = CGSize(width: (pixels.width * finer).rounded(), height: (pixels.height * finer).rounded())
         let safe = safeAreaInsets
         engine.show(size: bounds.size, left: safe.left, right: safe.right, top: safe.top, bottom: safe.bottom)
     }

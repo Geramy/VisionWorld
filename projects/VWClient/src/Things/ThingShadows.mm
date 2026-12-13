@@ -34,7 +34,7 @@ void ThingShadows::prepare(const SceneList& list, const ThingScene& things, cons
                            const Sight& sight, FrameMemory& memory) {
     constexpr float kLowestSun = 0.05F;
     shadows_.clear();
-    if (sight.sun.y < kLowestSun) {
+    if (!sight.is_wanted || sight.sun.y < kLowestSun) {
         return;
     }
     thrown_.follow(ground, sight.sun, list.room());

@@ -232,6 +232,7 @@ if(VW_BUILD_TESTS)
         tests/Body/BuildRuleTest.cpp
         tests/Body/CrowdTest.cpp
         tests/Body/DetailLevelTest.cpp
+        tests/Graphics/GraphicsChoiceTest.cpp
         tests/Body/FormFileTest.cpp
         tests/Body/FingerBendsTest.cpp
         tests/Body/GazeTest.cpp

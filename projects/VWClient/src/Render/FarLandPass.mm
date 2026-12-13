@@ -18,11 +18,11 @@ FarLandPass::FarLandPass(const PipelineFactory& factory, id<MTLDevice> device)
     }
 }
 
-void FarLandPass::encode(id<MTLRenderCommandEncoder> encoder, const FarLandChoice::Land& land, simd_float3 eye,
-                         const ViewBounds& bounds, bool is_painted) {
+void FarLandPass::encode(id<MTLRenderCommandEncoder> encoder, const FarLandChoice::Land& land,
+                         const LandSight& sight, bool is_painted) {
     shown_.clear();
-    for (const auto& tile : choice_.tiles_for(land, eye)) {
-        if (const auto shown = show(tile, bounds)) {
+    for (const auto& tile : choice_.tiles_for(land, sight.eye, sight.nearness)) {
+        if (const auto shown = show(tile, sight.bounds)) {
             shown_.push_back(*shown);
         }
     }

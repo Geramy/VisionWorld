@@ -6,6 +6,7 @@
 #include <VWClient/Debug/Scripts.hpp>
 #include <VWClient/Input/HeadsetBody.hpp>
 #include <VWClient/Play/WorldPlay.hpp>
+#include <VWClient/Render/LayerSharpness.hpp>
 #include <VWClient/Render/LayerState.hpp>
 #include <VWClient/Render/WorldRenderer.hpp>
 #include <VWClient/Voice/VoiceLink.hpp>
@@ -35,6 +36,7 @@ private:
     cp_layer_renderer_t layer_;
     VoiceLink& voice_;
     LayerState state_;
+    LayerSharpness sharpness_;
     bool has_drawn_ = false;
     HeadsetBody body_;
     WorldRenderer renderer_;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClient/Graphics/GraphicsSettings.hpp>
 #include <VWClient/Performance/EyeTargets.hpp>
 #include <VWClient/Performance/RouteHud.hpp>
 #include <VWClient/Performance/RouteLand.hpp>
@@ -30,11 +31,16 @@ public:
     void encode(id<MTLCommandBuffer> commands, const RouteStop& stop, FrameParts parts,
                 double shown_at = 0.0);
 
+    /// From the next picture on.
+    void choose(const GraphicsChoice& graphics) { graphics_ = graphics; }
+
     [[nodiscard]] const EyeTargets& targets() const { return targets_; }
 
-private:
-    /// They are read on another thread, and simple figures stand in for them until then.
+    /// They are read on another thread, and simple figures stand in for them until then. After
+    /// choose() draw once before.
     void wait_for_people() const;
+
+private:
     [[nodiscard]] const WorldGround& ground_of(const RouteStop& stop) const;
     [[nodiscard]] static std::vector<AvatarPose> people_at(const RouteStop& stop);
 
@@ -48,6 +54,7 @@ private:
     WorldGround far_land_;
     FrameMemory memory_;
     ScenePasses scene_;
+    GraphicsChoice graphics_ = GraphicsSettings::usual();
     const RouteStop* last_stop_ = nullptr;
     id<MTLCommandBuffer> last_commands_ = nil;
     ThingsMoment town_;

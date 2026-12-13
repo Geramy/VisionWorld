@@ -61,7 +61,7 @@ void Crowd::choose_levels(std::span<const Person> people, float seconds) {
     const auto now = static_cast<float>(std::ranges::count(people, true, &Person::is_in_view));
     const auto fewer = in_view_ + (now - in_view_) * std::min(seconds / kEmptiesSeconds, 1.0F);
     in_view_ = people.empty() ? 0.0F : std::max(now, fewer);
-    const auto limits = DetailLimits::with_in_view(in_view_);
+    const auto limits = DetailLimits::with_in_view(in_view_).times(nearness_);
     auto changing = std::ranges::count_if(members_, [](const Member* member) { return member->detail.share < 1.0F; });
     std::size_t rank = 0;
     for (std::size_t i = 0; i < people.size(); ++i) {
@@ -71,8 +71,9 @@ void Crowd::choose_levels(std::span<const Person> people, float seconds) {
             share = 1.0F;
             continue;
         }
-        const auto next = was_in_view ? DetailLevel::next(level, people[i].metres_away, rank, limits)
-                                      : DetailLevel::at(people[i].metres_away, rank, limits);
+        const auto metres = people[i].metres_away / nearness_;
+        const auto next = was_in_view ? DetailLevel::next(level, metres, rank, limits)
+                                      : DetailLevel::at(metres, rank, limits);
         ++rank;
         share = was_in_view ? std::min(share + seconds / kChangeSeconds, 1.0F) : 1.0F;
         if (next == level || share < 1.0F || (was_in_view && changing >= kMostChanging)) {

@@ -26,24 +26,26 @@ FarLandChoice::Box box_of(const PieceShape& shape, const FarMesh::Reach& reach) 
 
 }  // namespace
 
-const std::vector<FarLandChoice::Tile>& FarLandChoice::tiles_for(const Land& land, simd_float3 eye) {
-    if (land.number == land_number_ && simd_distance(eye, eye_) < kStepMetres) {
+const std::vector<FarLandChoice::Tile>& FarLandChoice::tiles_for(const Land& land, simd_float3 eye,
+                                                                 float nearness) {
+    if (land.number == land_number_ && nearness == nearness_ && simd_distance(eye, eye_) < kStepMetres) {
         return tiles_;
     }
     land_number_ = land.number;
     eye_ = eye;
+    nearness_ = nearness;
     tiles_.clear();
     for (const auto& [id, patch] : land.far.patches) {
         const auto shape = land.places.shape_of(id);
         if (is_in_sight(id, shape, eye)) {
-            tiles_.push_back(tile_for(id, *patch, shape, land, eye));
+            tiles_.push_back(tile_for(id, *patch, shape, land, eye, nearness));
         }
     }
     return tiles_;
 }
 
 FarLandChoice::Tile FarLandChoice::tile_for(const OverviewTileId& id, const FarPatch& patch, const PieceShape& shape,
-                                            const Land& land, simd_float3 eye) {
+                                            const Land& land, simd_float3 eye, float nearness) {
     const auto is_covered = [&](std::int64_t x, std::int64_t z) {
         if (id.level == OverviewTileId::kNear) {
             return land.near.patches.contains(TerrainChunkId{x, z});
@@ -64,7 +66,7 @@ FarLandChoice::Tile FarLandChoice::tile_for(const OverviewTileId& id, const FarP
         const auto metres = static_cast<float>(distance_from(eye, part));
         if (metres < FarSight::metres_of(id.level) &&
             !is_covered(id.x * kBlocksPerSide + column, id.z * kBlocksPerSide + row)) {
-            tile.blocks.push_back({block, FarSight::cell_at(id.level, metres), box_of(part, patch.blocks[block])});
+            tile.blocks.push_back({block, FarSight::cell_at(id.level, metres / nearness), box_of(part, patch.blocks[block])});
         }
     }
     return tile;

@@ -9,10 +9,12 @@
 #include <VWClient/Render/ViewBounds.hpp>
 #include <VWClientCore/Body/Crowd.hpp>
 #include <VWClientCore/Body/PersonalSpace.hpp>
+#include <VWClientCore/Graphics/GraphicsChoice.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 
 #include <array>
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <span>
 #include <vector>
@@ -27,14 +29,18 @@ public:
     PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, const PictureLibrary::Source& source);
 
     /// False until the people have been read from the app, and for ever when it has none.
-    [[nodiscard]] bool is_ready() const { return !shelf_.models().empty(); }
+    [[nodiscard]] bool is_ready() const { return !shelf_->models().empty(); }
 
-    /// True when is_ready() will not change any more.
-    [[nodiscard]] bool has_looked() const { return shelf_.has_finished(); }
+    /// True when is_ready() will not change any more, and no other pictures are on their way.
+    [[nodiscard]] bool has_looked() const { return shelf_->has_finished() && (!next_shelf_ || next_shelf_->has_finished()); }
 
-    [[nodiscard]] PeopleNotes notes() const { return shelf_.notes(); }
+    [[nodiscard]] PeopleNotes notes() const { return shelf_->notes(); }
 
     void carry(const SceneMove& move) { crowd_.carry(move); }
+
+    /// How finely they are drawn from now on; see GraphicsChoice. Pictures in another size are
+    /// read on another thread, and until then the old ones stay.
+    void choose(const GraphicsChoice& graphics, bool has_fine_details);
 
     /// Moves everybody on to the moment `shown_at`, in seconds. `people` are the nearest
     /// first, `eye` is the player's, and `bounds` is what both eyes see.
@@ -46,8 +52,7 @@ public:
     }
 
     /// After advance() and before the picture.
-    void prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, FrameMemory& memory,
-                 bool has_fine_details);
+    void prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, FrameMemory& memory);
     void encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const;
 
     /// The highest point of somebody's hair, in the order of advance(). Empty for those out of view.
@@ -105,10 +110,15 @@ private:
     FrameMemory::Place bones_;
     FrameMemory::Place shapes_;
     PeopleSunlight sunlight_;
-    PeopleShelf shelf_;
+    id<MTLLibrary> library_;
+    PictureLibrary::Source source_;
+    /// Takes the place of shelf_ as soon as it is full. Its pictures have another size.
+    std::unique_ptr<PeopleShelf> next_shelf_;
+    std::unique_ptr<PeopleShelf> shelf_;
     SkinRelief relief_;
     Crowd crowd_;
-    bool has_fine_details_ = true;
+    /// So many at a time are drawn with the finest light and relief.
+    std::size_t close_up_people_ = 2;
     PersonalSpace space_{PersonalSpace::Size::Off};
     std::vector<Crowd::Person> people_;
     std::vector<const PersonModel*> models_;

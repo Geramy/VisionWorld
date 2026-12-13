@@ -1,5 +1,6 @@
 #include <VWClient/Look/FigureStage.hpp>
 
+#include <VWClient/Graphics/GraphicsSettings.hpp>
 #include <VWClientCore/Look/ShownFigure.hpp>
 
 #include <algorithm>
@@ -68,7 +69,8 @@ void FigureStage::draw(id<CAMetalDrawable> drawable, double shown_at, FigureCame
                          .scene = scene,
                          .memory = memory_,
                          .shown_at = shown_at,
-                         .own = &figure});
+                         .own = &figure,
+                         .graphics = GraphicsSettings::now()});
         if (!people_.placed().empty()) {
             top_ = people_.placed().front().top.y - ground;
         }

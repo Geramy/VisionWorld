@@ -31,6 +31,8 @@ final class WorldView: UIView {
         for name in [UIApplication.willResignActiveNotification, UIApplication.didBecomeActiveNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(changeActivity), name: name, object: nil)
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(settingsChanged), name: UserDefaults.didChangeNotification, object: nil)
         let scroll = UIPanGestureRecognizer(target: self, action: #selector(scrolled))
         scroll.allowedScrollTypesMask = .all
         scroll.allowedTouchTypes = []
@@ -64,11 +66,17 @@ final class WorldView: UIView {
         fit()
     }
 
+    /// How sharp the picture is may have changed. Any thread may change a setting.
+    @objc nonisolated private func settingsChanged() {
+        Task { @MainActor in fit() }
+    }
+
     private func fit() {
         guard let window, bounds.width > 0, bounds.height > 0 else { return }
         let scale = window.traitCollection.displayScale
         metal.contentsScale = scale
-        metal.drawableSize = CGSize(width: bounds.width * scale, height: bounds.height * scale)
+        let pixels = scale * VWGraphics.screenScale
+        metal.drawableSize = CGSize(width: (bounds.width * pixels).rounded(), height: (bounds.height * pixels).rounded())
         let safe = safeAreaInsets
         engine.show(size: bounds.size, left: safe.left, right: safe.right, top: safe.top, bottom: safe.bottom)
     }

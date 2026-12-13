@@ -20,6 +20,31 @@ are from a Mac with an M5 Max (40 cores) that draws two eyes of 1888 x 1792 pixe
   3.4 to 4.9 ms at 90 pictures a second. So a time from a headset is no measure of work. The goal is
   **room**: how many times the picture fits into one frame. It should be 1.5 with 20 people.
 
+## What people can choose
+
+Settings > Graphics has a slider for each kind below. "Automatic" uses the usual step everywhere and
+leaves out fine details when the chip runs out of time. An own choice stays on the device, and nothing
+is made plainer in secret: when pictures come late, the app offers one step lower. A step that nobody
+could tell from the one before is not there, so there is no slider for things. The numbers of each
+step are in `GraphicsChoice`.
+
+Measured with `vw_frame_times -Steps YES` on an M5 Max that did other work as well, so small
+differences mean little. "Changed" is how many of 1000 pixels are another color than at the usual step.
+
+| Kind | View | Plainest | Usual | Finer | Changed, plainest and finest |
+|---|---|---|---|---|---|
+| Ground | Standing on it | 0.52 ms, 217 MB | 0.59 ms, 252 MB | 0.58 ms | 305, 206 |
+| Water | A shore | 0.52 ms | 0.55 ms | 0.55 ms | 17, 15 |
+| Sky | Only sky | 0.47 ms, 184 MB | 0.49 ms, 205 MB | | 59 |
+| Shadows | A town | 0.66 ms | 0.71 ms | | 35 |
+| Distance | A crowd | 0.61 ms | 0.72 ms | 0.89 ms | 16, 8 |
+| Distance | Far hills | 0.66 ms | 0.76 ms | 1.00 ms | 17, 17 |
+| Sharpness | Open land | 0.39 ms, 178 MB | 0.63 ms, 205 MB | 0.81 and 1.19 ms, 237 and 276 MB | |
+| Sharpness | A town | 0.46 ms | 0.81 ms | 1.15 and 1.51 ms | |
+
+Sharpness is 0.7, 1, 1.25 or 1.5 times the pixels along each side. On a headset the system decides
+how many pixels that is, and more than usual has to be asked for before somebody enters the world.
+
 ## What Compositor Services gives and asks for
 
 - One layered picture for both eyes, a depth picture that must be stored, as the system moves the

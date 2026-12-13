@@ -19,6 +19,7 @@
 #include <VWClient/Render/ViewBounds.hpp>
 #include <VWClient/Render/WaterPass.hpp>
 #include <VWClient/Things/ThingPass.hpp>
+#include <VWClientCore/Graphics/GraphicsChoice.hpp>
 #include <VWClientCore/View/PlateCover.hpp>
 #include <VWClientCore/World/Scene.hpp>
 
@@ -57,6 +58,7 @@ public:
         client::Scene scene{};
         FrameParts parts = FrameParts::all();
         FrameParts painted = FrameParts::none();
+        GraphicsChoice graphics{};
     };
     /// From where and when it is seen.
     struct Sight {

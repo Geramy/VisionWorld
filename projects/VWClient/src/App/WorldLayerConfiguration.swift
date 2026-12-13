@@ -17,6 +17,13 @@ struct WorldLayerConfiguration: CompositorLayerConfiguration {
             configuration.trackingAreasUsage = [.renderTarget, .shaderRead]
         }
 
+        // More pixels take more memory, so only someone who wants them gets room for them.
+        let usual = capabilities.defaultRenderQuality.rawValue
+        let quality = VWGraphics.layerQuality(usual: usual)
+        if quality > usual {
+            configuration.maxRenderQuality = .init(quality)
+        }
+
         // Both eyes in one pass on a headset. The simulator draws a single view.
         let options: LayerRenderer.Capabilities.SupportedLayoutsOptions =
             capabilities.supportsFoveation ? [.foveationEnabled] : []

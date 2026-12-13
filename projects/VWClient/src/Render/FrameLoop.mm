@@ -56,6 +56,7 @@ void FrameLoop::run_frame() {
         return;
     }
 
+    sharpness_.follow(layer_);
     watchers_.meter.start_work();
     watchers_.stages.begin();
     cp_frame_start_update(frame);

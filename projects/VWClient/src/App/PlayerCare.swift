@@ -80,7 +80,7 @@ final class PlayerCare {
         engine.isMenuOpen = isMenuOpen
         engine.countWhatWaits()
         let trouble = engine.trouble(isInWorld: isInWorld)
-        if let text = engine.takeNotice() ?? engine.voice.takeNotice() {
+        if let text = engine.takeNotice() ?? engine.voice.takeNotice() ?? VWGraphics.takeNotice() {
             notice = Notice(text: text, ends: .now + .seconds(4))
         }
         engine.importing.tend()

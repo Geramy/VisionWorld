@@ -1,12 +1,14 @@
 #pragma once
 
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClientCore/Graphics/GraphicsKind.hpp>
 
 #import <Metal/Metal.h>
 
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace vw::client {
 
@@ -18,8 +20,9 @@ public:
     CloudPictures(id<MTLDevice> device, id<MTLLibrary> library);
 
     /// Before anything in `commands` draws the sky. Does nothing in most frames: a picture
-    /// holds for at least 40 s of ordinary weather.
-    void update(id<MTLCommandBuffer> commands, const VWClouds& clouds);
+    /// holds for at least 40 s of ordinary weather. With GraphicsStep::Low the finest pictures
+    /// are not there, which are most of the memory.
+    void update(id<MTLCommandBuffer> commands, const VWClouds& clouds, GraphicsStep step);
 
     /// For everything that draws the sky or mirrors it after this.
     void bind(id<MTLRenderCommandEncoder> encoder) const;
@@ -39,10 +42,14 @@ private:
         std::optional<Moment> drawn;
     };
 
+    void make(bool has_finest);
+
+    id<MTLDevice> device_;
     id<MTLComputePipelineState> pipeline_;
+    bool has_finest_ = true;
     /// One for each layer of clouds, with one level for each step: the coarsest step last.
     std::array<id<MTLTexture>, VWCloudLayers> layers_;
-    std::array<Picture, VWLowCloudSteps + VWHighCloudSteps> pictures_;
+    std::vector<Picture> pictures_;
 };
 
 }  // namespace vw::client

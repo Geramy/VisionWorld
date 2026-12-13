@@ -23,6 +23,8 @@ constant float kGroundSoftness = 1.5;
 
 struct GroundTextures {
     metal::texture2d_array<float> detail [[texture(VWTextureIndexGroundDetail)]];
+    /// Reads more often or less for a pixel that looks along the ground, as the player chose.
+    metal::sampler tiled [[sampler(VWSamplerIndexGround)]];
     GroundNoisePictures noise;
 };
 
@@ -93,8 +95,6 @@ inline GroundDetail ground_detail(VWGround ground, float4 read) {
 
 /// As it is stored; see ground_detail().
 inline float4 read_stored(GroundTextures textures, VWGround ground, GroundSpot spot, GroundPatches patches) {
-    constexpr metal::sampler tiled(metal::address::repeat, metal::filter::linear, metal::mip_filter::linear,
-                                   metal::max_anisotropy(4));
     const metal::gradient2d change(spot.across * kGroundSoftness, spot.down * kGroundSoftness);
     const float shares[] = {1.0 - patches.second_share, patches.second_share};
     float4 read = 0.0;
@@ -104,7 +104,7 @@ inline float4 read_stored(GroundTextures textures, VWGround ground, GroundSpot s
             continue;
         }
         const float2 place = spot.place + patches.shift[i];
-        read += shares[i] * textures.detail.sample(tiled, place, ground, change);
+        read += shares[i] * textures.detail.sample(textures.tiled, place, ground, change);
     }
     return read;
 }

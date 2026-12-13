@@ -2,7 +2,7 @@
 
 #include <VWClient/Land/DrawnLand.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
-#include <VWClient/Render/ViewBounds.hpp>
+#include <VWClient/Render/LandSight.hpp>
 #include <VWClientCore/Land/LandMesh.hpp>
 #include <VWClientCore/Land/LandScene.hpp>
 
@@ -20,7 +20,7 @@ public:
     enum class Look { WorkedOut, Kept, Painted };
 
     void encode(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land,
-                const LandScene& scene, simd_float3 eye, const ViewBounds& bounds, Look look) const;
+                const LandScene& scene, const LandSight& sight, Look look) const;
 
 private:
     struct Level {

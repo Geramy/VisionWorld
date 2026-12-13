@@ -51,10 +51,9 @@ vertex FarLandFragment far_land_vertex(uint id [[vertex_id]], ushort view [[ampl
 
 /// One look at the widest tiles of a ground, which show further away than any near land.
 static GroundDetail far_detail(GroundTextures textures, VWGround ground, float2 place, float strength) {
-    constexpr sampler tiled(address::repeat, filter::linear, mip_filter::linear, max_anisotropy(4));
     constexpr float kTilesPerMetre = 1.0 / 512.0;
     const float2 spot = place * kTilesPerMetre;
-    const GroundDetail detail = ground_detail(ground, textures.detail.sample(tiled, spot, ground));
+    const GroundDetail detail = ground_detail(ground, textures.detail.sample(textures.tiled, spot, ground));
     return {mix(float3(1.0), detail.color, strength), detail.slope * strength};
 }
 

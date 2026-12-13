@@ -18,6 +18,7 @@ enum MenuPages {
         .importing,
         .waypoints,
         .settings,
+        .graphics,
         .moving,
         .about,
         .notices,
