@@ -21,6 +21,10 @@ projects/<Project>/tests/<Subject>/<Name>Test.cpp
 | `VWClient` | The Apple Vision Pro app |
 | `VWFrameTimes` | Draws the app's world on a Mac to measure what each part of it costs the graphics chip |
 
+The [README](../README.md) is an overview for people who have never seen the project: goals,
+features and links. Instructions go into a page of their own in `docs/`, and the README gets
+one bullet that links to it.
+
 ## Files stay small
 
 `tools/structure/structure_check.py` runs with the tests and fails when:

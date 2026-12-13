@@ -1,0 +1,87 @@
+# Launch arguments and checks
+
+Set them in the scheme in Xcode, or behind `devicectl device process launch`.
+
+## Where to go and who to be
+
+Development builds only.
+
+| Argument | |
+|---|---|
+| `-ServerAddress 192.168.1.20` | The server to join |
+| `-TestPerson Ada` | Who you are on a [server that believes names](Build.md#a-world-that-knows-people) |
+| `-EnterOnLaunch YES` | Enter the world at once, and keep trying until it works |
+
+## Moving
+
+| Argument | |
+|---|---|
+| `-WalkingGesture small`, `large` | How far the hand moves |
+| `-WalkingSpeed slow`, `fast` | How fast you walk |
+| `-Running YES` | A much longer push runs |
+| `-DarkEdges off`, `strong` | How the edges of the view darken on the move |
+| `-JumpByHopping NO`, `-JumpBySwinging NO` | Switch off a way to jump |
+
+## What is in view
+
+| Argument | |
+|---|---|
+| `-ShowMap NO`, `-ShowHud NO` | Hide the map, or all but warnings and the menu's button |
+| `-MapFolded NO` | Start with the whole round map |
+| `-MapPoint top_left` | Another corner for the map, as `HudPoints` names them |
+| `-ShowClock YES` | Add the time |
+| `-ButtonsOnRight YES` | The round buttons at the other side |
+| `-HudSide 39` | How far out everything at the sides ends, in degrees from the middle: 33 is usual, 22 the least. It ends earlier where not both eyes would see all of it |
+
+## Without hands
+
+The simulator has no hands to pinch with. These play them.
+
+| Argument | |
+|---|---|
+| `-ScriptedWalk YES` | Walks down the hill |
+| `-ScriptedMap YES` | Plays the round and the large map |
+| `-ScriptedHold 8` | Holds every eight seconds and chooses the first row |
+| `-ScriptedHoldRow 2` | Chooses another row |
+| `-ScriptedHoldDown 7`, `-ScriptedHoldLeft 10` | Looks that many degrees down or aside |
+| `-ScriptedHoldPerson YES` | Holds at someone |
+| `-ScriptedButton 6` | Pinches a side button every six seconds, each twice, and pulls away from it in between, which must do nothing |
+| `-HeadPitch 30`, `-HeadYaw 90` | Looks up and to the left. Negative numbers do not work, so 270 looks right |
+| `-CloudTime 1800000000` | The clouds of that moment, in seconds since 1970 |
+
+## Entering and leaving
+
+`-DrillVisits 10 -DrillSeconds 3` enters and leaves ten times by itself. With `-DrillEnding
+system` the system closes the world each time, and `-DrillMenu settings` also opens the menu
+at that page; `home` is the first. `startup.log` then ends with "Drill: done".
+
+## What the app writes down
+
+In its Documents folder:
+
+| File | |
+|---|---|
+| `startup.log` | When the window became active, whether the world opened, when it first drew, how connecting went, how much each eye sees, and how evenly the frames came: after 20 seconds, every minute and on leaving |
+| `motion.csv` | With `-LogMotion YES`: where hand and head were in each frame, and how far the player moved |
+| Pictures | With `-EnterOnLaunch YES -SaveFrames 3`: colour and depth of three frames for each eye |
+
+```sh
+xcrun devicectl device copy from --domain-type appDataContainer \
+    --domain-identifier com.visionworld.client \
+    --source Documents --destination <folder> --device <id>
+```
+
+## Checks
+
+- `tools/headset/frame_times.py --device <id>` measures the installed app for about a minute
+  and a half, with and without clouds and people. It needs `cmake --build --preset release`
+  first. `--simulator <id>` works too.
+- `tools/headset/check_drawing.py <simulator> <app>` runs the app with Metal's own checks on.
+  Run it after a change to drawing code.
+
+## Adding to the app
+
+- **A page of the menu** is one file in `projects/VWClient/src/Pages` and one line in
+  `MenuPages.swift`. Its round button appears when `SideButtons` names it.
+- **An option** is one `options.add` with what it is for, when it applies and what it does; see
+  `TravelOptions.cpp`.

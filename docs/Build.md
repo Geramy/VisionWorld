@@ -1,0 +1,56 @@
+# Build and test
+
+Needs CMake 3.28, Ninja, Python 3 and a C++20 compiler, on macOS or Linux.
+
+```sh
+cmake --preset debug
+cmake --build --preset debug
+ctest --preset debug
+```
+
+For the app, see [Run it on Apple Vision Pro](VisionPro.md).
+
+## A world with bots
+
+```sh
+build/debug/projects/VWServer/vw_server
+build/debug/projects/VWBot/vw_bot --count 20 --seconds 0
+```
+
+Bots are players without a headset. They use the same client code as the app.
+
+| `--behaviour` | What they do |
+|---|---|
+| `stand`, `wander`, `circle` | Stay, stroll, or walk in a circle |
+| `travel` | Walk away from everyone |
+| `teleport` | Cheat, which the server must refuse |
+| `mixed` | Some of each |
+
+`vw_bot` fails when a bot cannot join, misses updates, does not see the others, is moved
+back without cheating, cheats and gets away with it, or gets no land to stand on. The test
+suite runs the same check as `Headless.ServerAndBots`.
+
+## The server's address
+
+- Clients connect over TCP and UDP on the same port, 7777 unless you pass `--port`.
+- These plain sockets have no encryption or sign-in. That comes from the WireGuard tunnel of
+  the [Nexus network](Nexus.md), so `vw_server` listens only to its own machine.
+- To try a headset in your own network, add `--listen 0.0.0.0 --unencrypted-test yes`.
+  Everyone there can then read and change everything that is sent.
+
+## A world that knows people
+
+Over plain sockets everyone is a guest, who owns no land and has no friends. To try both,
+start `build/debug/projects/VWBot/vw_trusting_server` instead, with the same options, and
+the app with `-TestPerson Ada`.
+
+That server believes every name. So it listens only on this machine or in a home network,
+where it forgets land and friends when it stops.
+
+```sh
+build/debug/projects/VWBot/vw_bot --people Grace,Alan,Katherine --agree-after 2 --answer-after 2
+```
+
+These people agree two seconds after you ask them to be friends, and let you come to them.
+The one closest to you also answers now and then when you write to those nearby. Do not give
+one of them your own name, as the same name is the same person.
