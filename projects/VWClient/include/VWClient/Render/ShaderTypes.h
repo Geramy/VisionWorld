@@ -47,6 +47,9 @@ struct VWFigureVertex {
     float arm;
 };
 
+/// The soft shadow of a person is drawn as so many strips across.
+enum VWSpot { VWSpotBands = 6 };
+
 /// One player in one frame.
 struct VWAvatar {
     /// Where the feet are, and which way the ground faces there.

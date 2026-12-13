@@ -55,6 +55,7 @@ done since is counted on a Mac, in instructions, which follow the time of a head
 | Settings > Graphics, on Automatic | The same instructions as before, within 1 % | The same pictures as before | Not measured | 32 bytes a picture |
 | The same, every slider at its end | Not measured | From 0.11 ms less to 0.25 ms more for each slider: [Drawing](Drawing.md) | Not measured | Soft ground 35 MB less, soft sky 20 MB less; pictures of eight people 22, 43 or 75 MB |
 | Dark edges of the view while you move | Nothing is drawn while you stand | 5.0 million pixels with 20 instructions, before 6.8 million with 42. Alone 0.004 ms, before 0.02 | — | — |
+| Soft spots below people | — | 54 instructions for a pixel, before 71, and only where the ground gets darker. Open land with 20 people 0.685 to 0.676 ms, within the spread; a town 0.988 to 0.968 | — | — |
 | One imported model, near | 0.0008 ms | 0.05 ms with 10,000 triangles, 0.17 with 300,000. All: [Making it fast](create/Fast.md) | Not measured | 0.7 MB for each page of 1024, 2.8 MB for 2048 |
 | Voice, direct or through the server | Not measured | — | Not measured | — |
 | Pages and the large map come in front of the head | One comparison of angles ten times a second for a page, once a picture for the open map. Time not measured | — | A few numbers | — |

@@ -178,7 +178,7 @@ void AvatarPass::draw_shadows(id<MTLRenderCommandEncoder> encoder) const {
     [encoder setDepthBias:16 slopeScale:2 clamp:0];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle
                 vertexStart:0
-                vertexCount:6
+                vertexCount:6 * VWSpotBands
               instanceCount:placed_.size()];
     [encoder setDepthBias:0 slopeScale:0 clamp:0];
 }
