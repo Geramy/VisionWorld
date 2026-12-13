@@ -11,8 +11,10 @@ struct ThingFragment {
     float3 world;
     float3 normal;
     float sunlight;
-    float3 color [[flat]];
-    uint material [[flat]];
+    /// Of its material under its paint, the same all over it.
+    float3 own [[flat]];
+    /// Its place in kLooks.
+    uint look [[flat]];
     uint view [[flat]];
     uint layer [[render_target_array_index]];
     uint viewport [[viewport_array_index]];
@@ -22,26 +24,6 @@ struct ThingFragment {
 static float3 linear(uint color) {
     const float3 shown = float3(color >> 16 & 0xFF, color >> 8 & 0xFF, color & 0xFF) / 255.0;
     return shown * shown;
-}
-
-vertex ThingFragment thing_vertex(uint id [[vertex_id]], uint instance [[instance_id]],
-                                  ushort view [[amplification_id]],
-                                  const device VWThingPoint* points [[buffer(VWBufferIndexVertices)]],
-                                  const device VWThing* things [[buffer(VWBufferIndexThings)]],
-                                  constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
-    const device auto& in = points[id];
-    const device auto& thing = things[instance];
-    const float3 size = thing.size;
-    const float3 world = thing.place + turned(thing.turn, in.place * size);
-    return {scene.views[view].projection_from_world * float4(world, 1.0),
-            world,
-            normalize(turned(thing.turn, in.normal / size)),
-            sunlight_at(world, scene.sun_direction, scene.clouds),
-            linear(thing.color),
-            thing.material,
-            view,
-            0,
-            0};
 }
 
 struct MaterialLook {
@@ -71,16 +53,36 @@ static float3 painted(float3 material, float3 paint) {
     return mix(paint * kMostThatPaintGivesBack, material, is_bare);
 }
 
+vertex ThingFragment thing_vertex(uint id [[vertex_id]], uint instance [[instance_id]],
+                                  ushort view [[amplification_id]],
+                                  const device VWThingPoint* points [[buffer(VWBufferIndexVertices)]],
+                                  const device VWThing* things [[buffer(VWBufferIndexThings)]],
+                                  constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+    const device auto& in = points[id];
+    const device auto& thing = things[instance];
+    const float3 size = thing.size;
+    const uint look = min(thing.material - 1, kLookCount - 1);
+    const float3 world = thing.place + turned(thing.turn, in.place * size);
+    return {scene.views[view].projection_from_world * float4(world, 1.0),
+            world,
+            normalize(turned(thing.turn, in.normal / size)),
+            sunlight_at(world, scene.sun_direction, scene.clouds),
+            painted(kLooks[look].color, linear(thing.color)),
+            look,
+            view,
+            0,
+            0};
+}
+
 [[early_fragment_tests]]
 fragment float4 thing_fragment(ThingFragment in [[stage_in]],
                                constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
-    constant auto& look = kLooks[min(in.material - 1, kLookCount - 1)];
+    constant auto& look = kLooks[in.look];
     const float3 sun = scene.sun_direction;
     const float3 from_eye = in.world - scene.views[in.view].eye_position;
     const float3 to_eye = -normalize(from_eye);
     const float3 normal = normalize(in.normal);
 
-    const float3 own = painted(look.color, in.color);
     const float3 from_ground = kLightFromGround * (0.5 - 0.5 * normal.y);
     const float edge = pow(1.0 - saturate(dot(normal, to_eye)), 5.0);
     const float mirrors = look.mirrors + (1.0 - look.mirrors) * edge * (1.0 - look.roughness);
@@ -89,8 +91,8 @@ fragment float4 thing_fragment(ThingFragment in [[stage_in]],
                            smoothstep(-look.roughness - 0.02, look.roughness + 0.02, mirrored.y));
     const float glint = pow(saturate(dot(normal, normalize(sun + to_eye))), mix(400.0, 8.0, look.roughness)) *
                         mix(2.0, 0.1, look.roughness) * in.sunlight;
-    float3 color = own * (daylight(normal, sun, in.sunlight) + from_ground) * (1.0 - mirrors);
+    float3 color = in.own * (daylight(normal, sun, in.sunlight) + from_ground) * (1.0 - mirrors);
     // Metal dyes what it mirrors.
-    color += (sky * mirrors + glint) * mix(float3(1.0), own, saturate(look.mirrors));
+    color += (sky * mirrors + glint) * mix(float3(1.0), in.own, saturate(look.mirrors));
     return float4(through_air(color, from_eye, sun), 1.0);
 }
