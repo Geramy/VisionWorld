@@ -32,12 +32,12 @@ void ThingBlock::fill(std::span<const SceneThing> things, const SceneModels& mod
         z_[i] = at.z;
         radius_[i] = std::hypot(box.x, box.y, box.z) / 2.0F;
         reach_[i] = radius_[i];
-        length_[i] = std::max({box.x, box.y, box.z});
+        longest_side_[i] = std::max({box.x, box.y, box.z});
         scale_[i] = std::max({size.x, size.y, size.z});
         models_[i] = thing.model;
-        levels_[i] = SceneModels::kNoLevel;
         instances_[i] = {thing.place, thing.record, thing.turn, size, thing.color};
     }
+    choice_.forget();
     fit_around_all();
     place_all();
 }
@@ -83,53 +83,38 @@ void ThingBlock::hide(std::size_t place, bool is_hidden, std::uint32_t number) {
     if (is_hidden != this->is_hidden(place)) {
         reach_[place] = is_hidden ? kHidden : radius_[place];
         filled_ = number;
+        choice_.expire();
     }
 }
 
-std::size_t ThingBlock::find_seen(const CellSight& sight, Places& seen) const {
-    if (sight.depth(middle_.x, middle_.y, middle_.z) < -whole_) {
-        return 0;
-    }
+void ThingBlock::mark_seen(const CellSight& sight, Marks& seen) const {
     const auto look = sight;
-    const auto share = look.pixels / kSmallestPixels;
-    alignas(64) Marks is_seen;
     for (std::size_t i = 0; i < kThings; ++i) {
-        const auto depth = look.depth(x_[i], y_[i], z_[i]) + reach_[i];
-        const auto x = x_[i] - look.viewer.x;
-        const auto y = y_[i] - look.viewer.y;
-        const auto z = z_[i] - look.viewer.z;
-        const auto covers = length_[i] * share;
-        const auto is_large = covers * covers - (x * x + y * y + z * z);
-        is_seen[i] = std::min(depth, is_large) >= 0.0F ? 1 : 0;
+        seen[i] = look.depth(x_[i], y_[i], z_[i]) + radius_[i] >= 0.0F ? 1 : 0;
     }
-    return gather(is_seen, seen);
+}
+
+const ThingChoice& ThingBlock::choice(const CellSight& sight, const SceneModels& models) {
+    const ThingChoice::Viewer viewer{sight.viewer, sight.pixels};
+    if (choice_.is_good(viewer)) {
+        return choice_;
+    }
+    choice_.begin(viewer);
+    for (std::size_t i = 0; i < count_; ++i) {
+        if (!is_hidden(i)) {
+            const auto metres = std::hypot(x_[i] - viewer.place.x, y_[i] - viewer.place.y, z_[i] - viewer.place.z);
+            choice_.take(static_cast<std::uint8_t>(i),
+                         {models_[i], metres, radius_[i], longest_side_[i], scale_[i]}, models);
+        }
+    }
+    choice_.finish();
+    return choice_;
 }
 
 bool ThingBlock::is_near(const CellSight& sight, float metres) const {
     const auto way = middle_ - sight.viewer;
     const auto furthest = whole_ + metres;
     return way.x * way.x + way.y * way.y + way.z * way.z <= furthest * furthest;
-}
-
-std::size_t ThingBlock::gather(const Marks& marks, Places& places) const {
-    std::size_t count = 0;
-    for (std::size_t i = 0; i < count_; ++i) {
-        places[count] = static_cast<std::uint8_t>(i);
-        count += static_cast<std::size_t>(marks[i]);
-    }
-    return count;
-}
-
-std::uint32_t ThingBlock::choose_mesh(std::size_t place, const CellSight& sight,
-                                      const SceneModels& models) {
-    const auto x = x_[place] - sight.viewer.x;
-    const auto y = y_[place] - sight.viewer.y;
-    const auto z = z_[place] - sight.viewer.z;
-    constexpr float kNearest = 0.1F;
-    const auto metres = std::max(std::sqrt(x * x + y * y + z * z) - radius_[place], kNearest);
-    auto& level = levels_[place];
-    level = models.level(models_[place], scale_[place] * sight.pixels / metres, level);
-    return models.mesh(models_[place], level);
 }
 
 }  // namespace vw::client

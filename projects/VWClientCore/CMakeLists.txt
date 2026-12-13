@@ -169,6 +169,7 @@ add_library(VWClientCore
     src/Scene/SceneModels.cpp
     src/Scene/SceneView.cpp
     src/Scene/ThingBlock.cpp
+    src/Scene/ThingChoice.cpp
     src/Speech/FaceRoom.cpp
     src/Speech/Speech.cpp
     src/Speech/SpeechBoard.cpp
@@ -402,6 +403,7 @@ if(VW_BUILD_TESTS)
         tests/Scene/MemoryPartsTest.cpp
         tests/Scene/SceneLevelTest.cpp
         tests/Scene/SceneListTest.cpp
+        tests/Scene/ThingChoiceTest.cpp
         tests/Speech/FaceRoomTest.cpp
         tests/Speech/SpeechBoardTest.cpp
         tests/Speech/SpeechTest.cpp

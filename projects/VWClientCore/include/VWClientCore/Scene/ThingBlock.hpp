@@ -4,6 +4,7 @@
 #include <VWClientCore/Scene/SceneInstance.hpp>
 #include <VWClientCore/Scene/SceneModels.hpp>
 #include <VWClientCore/Scene/SceneThing.hpp>
+#include <VWClientCore/Scene/ThingChoice.hpp>
 
 #include <array>
 #include <cstddef>
@@ -16,9 +17,11 @@ namespace vw::client {
 /// side, so the processor works on several at once.
 class ThingBlock {
 public:
-    static constexpr std::size_t kThings = 64;
-    /// Places of things in the block.
-    using Places = std::array<std::uint8_t, kThings>;
+    static constexpr std::size_t kThings = ThingChoice::kMost;
+    using Places = ThingChoice::Places;
+    /// One for each place, which is 1 or 0.
+    using Marks = std::array<std::uint8_t, kThings>;
+    enum class View { Outside, Partly, Inside };
 
     /// Takes as many as it has room for. `number` is another one each time.
     void fill(std::span<const SceneThing> things, const SceneModels& models, std::uint32_t number);
@@ -38,8 +41,15 @@ public:
     /// Another one after each change of where it stands.
     [[nodiscard]] std::uint32_t stood() const { return stood_; }
 
-    /// Writes down which things an eye may see that are not too small, and returns how many.
-    [[nodiscard]] std::size_t find_seen(const CellSight& sight, Places& seen) const;
+    /// How much of it one of the eyes has in view.
+    [[nodiscard]] View seen_from(const CellSight& sight) const {
+        const auto depth = sight.depth(middle_.x, middle_.y, middle_.z);
+        return depth < -whole_ ? View::Outside : depth < whole_ ? View::Partly : View::Inside;
+    }
+    /// For a block that is partly in view: marks the things that an eye may see.
+    void mark_seen(const CellSight& sight, Marks& seen) const;
+    /// What to draw of it, whether it is in view or not. Almost always it is known already.
+    [[nodiscard]] const ThingChoice& choice(const CellSight& sight, const SceneModels& models);
 
     /// False when all things are further away than that.
     [[nodiscard]] bool is_near(const CellSight& sight, float metres) const;
@@ -48,22 +58,11 @@ public:
         return sight.depth(middle_.x, middle_.y, middle_.z) >= -(whole_ + metres);
     }
 
-    /// The mesh that a thing in view is drawn with.
-    [[nodiscard]] std::uint32_t choose_mesh(std::size_t place, const CellSight& sight,
-                                            const SceneModels& models);
-
     /// As it stands in the scene.
     [[nodiscard]] const SceneInstance& instance(std::size_t place) const { return placed_[place]; }
 
 private:
-    /// What covers fewer pixels from side to side is left out.
-    static constexpr float kSmallestPixels = 1.5F;
-
     using Row = std::array<float, kThings>;
-    using Marks = std::array<std::int32_t, kThings>;
-
-    /// Writes down the places with a mark, and returns how many there are.
-    [[nodiscard]] std::size_t gather(const Marks& marks, Places& places) const;
 
     void fit_around_all();
     void place_all();
@@ -75,12 +74,11 @@ private:
     alignas(64) Row radius_{};
     /// As seen; less than nothing for what is hidden, and for places without a thing.
     alignas(64) Row reach_{};
-    /// The longest side.
-    alignas(64) Row length_{};
+    Row longest_side_{};
     /// How much larger than its model it is.
     Row scale_{};
     std::array<std::uint32_t, kThings> models_{};
-    std::array<std::uint8_t, kThings> levels_{};
+    ThingChoice choice_;
     /// As they stand in the cell.
     std::array<SceneInstance, kThings> instances_{};
     /// The same in the scene. Few pictures change them.
