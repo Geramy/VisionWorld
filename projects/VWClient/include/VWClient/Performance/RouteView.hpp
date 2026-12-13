@@ -16,6 +16,8 @@ public:
     [[nodiscard]] static simd_float4x4 turned(const RouteStop& stop);
     [[nodiscard]] static simd_float4x4 world_from_head(const RouteStop& stop);
     [[nodiscard]] static float ground_height(const RouteStop& stop);
+    /// How much higher the land lies there than PreviewTerrain says.
+    [[nodiscard]] static float lift(const RouteStop& stop);
 
     /// 0 is the left eye.
     [[nodiscard]] static simd_float4x4 head_from_eye(std::size_t eye);

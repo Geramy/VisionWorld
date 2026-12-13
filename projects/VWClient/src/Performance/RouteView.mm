@@ -1,7 +1,7 @@
 #include <VWClient/Performance/RouteView.hpp>
 
 #include <VWClient/Performance/HeadsetEyes.hpp>
-#include <VWClient/Terrain/PreviewTerrain.hpp>
+#include <VWClient/Performance/RouteLand.hpp>
 
 #include <cmath>
 #include <iterator>
@@ -30,8 +30,12 @@ simd_float4x4 RouteView::projection(EyeTargets::Size size, std::size_t eye) {
     return {{{across, 0, 0, 0}, {0, across * shape, 0, 0}, {0, 0, 0, -1}, {0, 0, kNear, 0}}};
 }
 
+float RouteView::lift(const RouteStop& stop) {
+    return stop.land == RouteStop::Land::BuiltIn ? 0.0F : RouteLand::kLiftMetres;
+}
+
 float RouteView::ground_height(const RouteStop& stop) {
-    return PreviewTerrain::surface_at(stop.x, stop.z).position.y;
+    return PreviewTerrain::surface_at(stop.x, stop.z).position.y + lift(stop);
 }
 
 simd_float4x4 RouteView::world_from_head(const RouteStop& stop) {
@@ -50,7 +54,7 @@ simd_float4x4 RouteView::head_from_eye(std::size_t eye) {
 VWSceneUniforms RouteView::uniforms(const RouteStop& stop, FrameParts parts, EyeTargets::Size size) {
     VWSceneUniforms uniforms{};
     uniforms.sun_direction = simd_normalize(simd_float3{0.45F, 0.55F, -0.35F});
-    uniforms.sea_level = PreviewTerrain::kSeaLevel;
+    uniforms.sea_level = PreviewTerrain::kSeaLevel + lift(stop);
     uniforms.time_seconds = 3.0F;
     uniforms.ground_offset = {512.0F, 512.0F};
     uniforms.clouds = {.pattern = {{12000.0F, 31000.0F}, {2000.0F, 5000.0F}},

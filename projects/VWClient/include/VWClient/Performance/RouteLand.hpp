@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Land/WorldGround.hpp>
+#include <VWClient/Terrain/PreviewTerrain.hpp>
 #include <VWClientCore/World/Scene.hpp>
 
 namespace vw::client {
@@ -9,6 +10,10 @@ namespace vw::client {
 /// them when its generator changes, and times could not be compared any more.
 class RouteLand {
 public:
+    /// Where the sea lies on the built-in land, in the metres of its heights. The server counts its
+    /// heights from the sea, so all its land on the route is that much higher.
+    static constexpr float kLiftMetres = -PreviewTerrain::kSeaLevel;
+
     /// Begins in the middle of the route.
     [[nodiscard]] static Scene scene();
 

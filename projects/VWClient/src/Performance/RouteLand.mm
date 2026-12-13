@@ -2,7 +2,6 @@
 
 #include <VWClient/Land/FarLandMaker.hpp>
 #include <VWClient/Render/Upload.hpp>
-#include <VWClient/Terrain/PreviewTerrain.hpp>
 #include <VWClientCore/Land/BareRock.hpp>
 #include <VWClientCore/Land/FarSight.hpp>
 #include <VWClientCore/Land/LandMesh.hpp>
@@ -23,13 +22,17 @@ wire::Vec3 on_route(const globe::PieceId& piece, std::size_t sample) {
     return RouteLand::scene().from(position_of(globe::Place::above(direction, 0.0)));
 }
 
+float near_height(float x, float z) {
+    return PreviewTerrain::height_at(x, z) + RouteLand::kLiftMetres;
+}
+
 std::shared_ptr<const TerrainChunk> make_chunk(const globe::PieceId& id) {
     std::vector<std::int32_t> heights;
     heights.reserve(TerrainChunk::kSampleCount);
     for (std::size_t i = 0; i < TerrainChunk::kSampleCount; ++i) {
         const auto place = on_route(id, i);
         heights.push_back(
-            static_cast<std::int32_t>(std::lround(PreviewTerrain::height_at(place.x(), place.z()) * 100.0F)));
+            static_cast<std::int32_t>(std::lround(near_height(place.x(), place.z()) * 100.0F)));
     }
     return std::make_shared<const TerrainChunk>(id, 1, std::move(heights));
 }
@@ -50,7 +53,7 @@ std::shared_ptr<const OverviewTile> make_tile(const globe::PieceId& id) {
     for (std::size_t i = 0; i < TerrainChunk::kSampleCount; ++i) {
         const auto place = on_route(id, i);
         heights.push_back(static_cast<std::int32_t>(
-            std::lround(far_height(place.x(), place.z()) / OverviewTile::height_unit(id.level))));
+            std::lround((far_height(place.x(), place.z()) + RouteLand::kLiftMetres) / OverviewTile::height_unit(id.level))));
     }
     return std::make_shared<const OverviewTile>(id, 1, std::move(heights));
 }

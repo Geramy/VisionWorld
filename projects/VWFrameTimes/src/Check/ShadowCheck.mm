@@ -84,7 +84,7 @@ bool ShadowCheck::run() const {
     const auto scene = client::RouteLand::scene();
     const auto town = client::RouteTown::around(
         scene, [&](float x, float z) { return ground.at(x, z).height; }, 0.0F, 0.0F, 128.0F);
-    const avatar::Vector3 viewer{0.0F, 2.0F, 0.0F};
+    const avatar::Vector3 viewer{0.0F, 2.0F + client::RouteLand::kLiftMetres, 0.0F};
 
     Maker keeper;
     const auto before = keeper.shadows(town, scene, ground, viewer);
