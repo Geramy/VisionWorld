@@ -28,6 +28,7 @@ add_library(VWScreen STATIC
     "${client}/Debug/ScriptedMicrophone.mm"
     "${client}/Debug/ScriptedSpeech.mm"
     "${client}/Debug/SmoothnessLog.mm"
+    "${client}/Debug/MemoryUse.mm"
     "${client}/Debug/StackUse.cpp"
     "${client}/Debug/StartupLog.mm"
     "${client}/Friends/Friends.mm"
@@ -197,4 +198,22 @@ if(VW_BUILD_TESTS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
         tests/Welcome/WelcomeModelTest.swift "${client}/Welcome/WelcomeModel.swift")
     target_compile_options(VWWelcomeTest PRIVATE -parse-as-library)
     add_test(NAME WelcomeModelTest COMMAND VWWelcomeTest)
+endif()
+
+# A whole visit without a window, with all that the Mac app does below its pages.
+if(TARGET VWFrameTimes-world)
+    get_target_property(times vw_frame_times BINARY_DIR)
+    add_executable(vw_visit src/Measure/MetalList.mm src/Measure/UnseenVisit.mm src/Measure/VisitMain.mm
+        ../VWFrameTimes/src/Debug/StartupLog.mm)
+    add_dependencies(vw_visit VWFrameTimes-world)
+    target_compile_options(vw_visit PRIVATE -fobjc-arc)
+    target_compile_definitions(vw_visit PRIVATE VW_SHADERS="${times}/world.metallib")
+    target_link_libraries(vw_visit PRIVATE VWScreen VW::CompilerOptions "-framework AppKit")
+    # Where the app looks for them, too.
+    file(CREATE_LINK "${times}/people" "${CMAKE_CURRENT_BINARY_DIR}/people" SYMBOLIC)
+    file(GLOB textures CONFIGURE_DEPENDS "${client}/../resources/textures/*.ktx")
+    foreach(file IN LISTS textures)
+        get_filename_component(name "${file}" NAME)
+        file(CREATE_LINK "${file}" "${CMAKE_CURRENT_BINARY_DIR}/${name}" SYMBOLIC)
+    endforeach()
 endif()
