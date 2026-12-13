@@ -4,7 +4,7 @@
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <algorithm>
-#include <functional>
+#include <array>
 
 namespace vw::server {
 namespace {
@@ -14,23 +14,21 @@ static_assert(PoseUpdates::kMaxPerTick <= packets::VWPosesPacket::kMaxPoses);
 /// Nobody learns how someone held themselves longer ago than this.
 constexpr std::uint32_t kOldTicks = avatar::CoarsePoseWire::kMostAge;
 
-constexpr float squared(float value) {
-    return value * value;
-}
-
+/// Who is further away than one of these has a slower pace.
+constexpr std::array kPaceMetres{8.0F, 20.0F};
 /// How many ticks may pass between two poses, when there is room for all.
-float wanted_ticks(float distance_squared) {
-    if (distance_squared <= squared(8.0F)) {
-        return 3.0F;
-    }
-    return distance_squared <= squared(20.0F) ? 5.0F : 10.0F;
-}
+constexpr std::array kPaceTicks{3.0F, 5.0F, 10.0F};
+
+const auto kRings = InterestGrid::rings_for(PoseUpdates::kViewMetres);
 
 }  // namespace
 
 void PoseUpdates::hear(const PlayerSession& from, const avatar::TrackedBody& body, std::uint32_t tick) {
     if (from.slot() >= held_.size()) {
         held_.resize(from.slot() + 1);
+    }
+    if (!holds(from) || tick - held_[from.slot()].heard > kOldTicks) {
+        new_speakers_.emplace_back(from.slot(), from.player());
     }
     // Not written in this tick, so that it is when it is first sent.
     held_[from.slot()] = {.player = from.player(), .heard = tick, .written = tick - 1, .body = body, .pose = {}};
@@ -48,84 +46,83 @@ void PoseUpdates::forget_old(std::uint32_t tick) {
             held = {};
         }
     }
-    // Whatever was sent longer ago than that is as good as never sent.
-    for (auto& row : last_sent_) {
-        while (!row.empty() && tick - row.back() > kOldTicks) {
-            row.pop_back();
+}
+
+void PoseUpdates::bring_in(const InterestGrid& grid, const InterestGrid::Group& group) {
+    const auto is_near = [&](const PlayerSession& session) {
+        return grid.cell_of(session).rings_to(group.cell) <= kRings;
+    };
+    std::vector<const PlayerSession*> newcomers;
+    for (const auto* arrival : grid.arrivals()) {
+        if (holds(*arrival) && is_near(*arrival)) {
+            newcomers.push_back(arrival);
         }
-        if (row.capacity() > 2 * row.size()) {
-            row.shrink_to_fit();
+    }
+    for (const auto& [slot, player] : new_speakers_) {
+        const auto* speaker = grid.find(slot, player);
+        if (speaker != nullptr && is_near(*speaker)) {
+            newcomers.push_back(speaker);
+        }
+    }
+    std::vector<const PlayerSession*> all;
+    for (const auto* viewer : group.members) {
+        if (viewer->slot() >= listeners_.size()) {
+            listeners_.resize(viewer->slot() + 1);
+        }
+        auto& listener = listeners_[viewer->slot()];
+        const auto is_new = listener.player != viewer->player() || grid.has_jumped(*viewer);
+        if (is_new) {
+            listener = {viewer->player(), Turns<kPaces>{kPaceTicks}};
+        }
+        if (all.empty() && (is_new || grid.has_arrived(*viewer))) {
+            all = grid.within(group.cell, kRings);
+            std::erase_if(all, [&](const auto* session) { return !holds(*session); });
+        }
+        for (const auto* from : is_new || grid.has_arrived(*viewer) ? all : newcomers) {
+            if (from == viewer) {
+                continue;
+            }
+            if (grid.has_jumped(*from)) {
+                listener.turns.hurry(from->player());
+            }
+            listener.turns.add(from->slot(), from->player());
         }
     }
 }
 
-void PoseUpdates::find_due(const PlayerSession& viewer, std::span<const PlayerSession* const> around,
-                           std::uint32_t tick) {
-    due_.clear();
-    for (const auto* from : around) {
-        if (from == &viewer || from->slot() >= held_.size()) {
-            continue;
-        }
-        const auto& held = held_[from->slot()];
-        if (held.player != from->player() || tick - held.heard > kOldTicks) {
-            continue;
-        }
-        const auto distance_squared = squared(
-            metres_between(viewer.avatar().position(), from->avatar().position()));
-        if (distance_squared > squared(kViewMetres)) {
-            continue;
-        }
-        const auto sent = last_sent(viewer, *from);
-        const bool is_news = sent == 0 || static_cast<std::int32_t>(held.heard - sent) >= 0;
-        const auto urgency = static_cast<float>(tick - sent) / wanted_ticks(distance_squared);
-        if (is_news && (sent == 0 || urgency >= 1.0F)) {
-            due_.push_back({urgency, from});
-        }
-    }
-}
-
-void PoseUpdates::leave_out_blocked(const PlayerSession& viewer, const land::People& people,
-                                    std::uint32_t tick) {
-    std::erase_if(due_, [&](const Due& due) {
-        const bool is_blocked = people.has_blocked(viewer.person(), due.from->person()) ||
-                                people.has_blocked(due.from->person(), viewer.person());
-        if (is_blocked) {
-            last_sent(viewer, *due.from) = tick;
-        }
-        return is_blocked;
-    });
-}
-
-std::vector<wire::CoarsePose> PoseUpdates::write_due(const PlayerSession& viewer, std::uint32_t tick) {
-    if (due_.size() > kMaxPerTick) {
-        const auto last = due_.begin() + kMaxPerTick;
-        std::ranges::nth_element(due_, last, std::ranges::greater{}, &Due::urgency);
-        due_.erase(last, due_.end());
-    }
+std::vector<wire::CoarsePose> PoseUpdates::choose(const InterestGrid& grid, const PlayerSession& viewer,
+                                                  const land::People& people, std::uint32_t tick) {
+    using Next = Turns<kPaces>::Next;
     std::vector<wire::CoarsePose> poses;
-    poses.reserve(due_.size());
-    for (const auto& due : due_) {
-        last_sent(viewer, *due.from) = tick;
-        auto& held = held_[due.from->slot()];
-        // The same for everybody who gets it now.
-        if (held.written != tick) {
-            held.pose = avatar::CoarsePoseWire::write(held.player, tick - held.heard, held.body);
-            held.written = tick;
+    poses.reserve(kMaxPerTick);
+    listeners_[viewer.slot()].turns.go(tick, kMaxPerTick, [&](const TurnQueue::Entry& entry) -> Next {
+        const auto* from = grid.find(entry.slot, entry.player);
+        if (from == nullptr || !holds(*from) || tick - held_[entry.slot].heard > kOldTicks ||
+            grid.cell_of(*from).rings_to(grid.cell_of(viewer)) > kRings) {
+            return {Next::What::Gone};
         }
-        poses.push_back(held.pose);
-    }
+        auto& held = held_[entry.slot];
+        if (entry.last != 0 && static_cast<std::int32_t>(held.heard - entry.last) < 0) {
+            return {Next::What::Waits};
+        }
+        const auto distance = metres_between(viewer.avatar().position(), from->avatar().position());
+        if (distance > kViewMetres || people.has_blocked(viewer.person(), from->person()) ||
+            people.has_blocked(from->person(), viewer.person())) {
+            return {Next::What::Again, kPaces - 1, false};
+        }
+        poses.push_back(written(held, tick));
+        return {Next::What::Again, static_cast<std::size_t>(std::ranges::count_if(
+                                       kPaceMetres, [&](float metres) { return distance > metres; }))};
+    });
     return poses;
 }
 
-std::uint32_t& PoseUpdates::last_sent(const PlayerSession& viewer, const PlayerSession& from) {
-    if (viewer.slot() >= last_sent_.size()) {
-        last_sent_.resize(viewer.slot() + 1);
+const wire::CoarsePose& PoseUpdates::written(Held& held, std::uint32_t tick) {
+    if (held.written != tick) {
+        held.pose = avatar::CoarsePoseWire::write(held.player, tick - held.heard, held.body);
+        held.written = tick;
     }
-    auto& of_viewer = last_sent_[viewer.slot()];
-    if (from.slot() >= of_viewer.size()) {
-        of_viewer.resize(from.slot() + 1);
-    }
-    return of_viewer[from.slot()];
+    return held.pose;
 }
 
 }  // namespace vw::server
