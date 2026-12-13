@@ -21,10 +21,13 @@ TWO_BYTES_A_LETTER = re.compile(rb"(?:[\x20-\x7e]\0){7,}")
 # What our own texts give as an example, and the ranges of the tunnel in the Nexus SDK.
 HARMLESS = {b"192.168.1.20", b"10.64.0.0/10", b"10.128.0.0/9"}
 
+# Where the page About finds its documents. The name of the account in it is public.
+OWN_PAGES = b"https://github.com/Geramy/VisionWorld/"
+
 
 def holds(path, text):
     """Whether a file holds the text as a word, in either of the ways in which apps keep texts."""
-    data = path.read_bytes()
+    data = path.read_bytes().replace(OWN_PAGES, b" ")
     around = rb"(?<![A-Za-z0-9])%s(?![A-Za-z0-9])"
     return any(re.search(around % re.escape(text.encode(code)), data)
                for code in ("utf-8", "utf-16-le"))
