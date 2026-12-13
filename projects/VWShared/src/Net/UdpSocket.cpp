@@ -23,7 +23,9 @@ UdpSocket UdpSocket::bound_to(const SocketAddress& address) {
     return UdpSocket{std::move(socket)};
 }
 
-UdpSocket::UdpSocket(Socket socket) : socket_(std::move(socket)) {
+UdpSocket::UdpSocket(Socket socket)
+    : socket_(std::move(socket)),
+      outbox_([descriptor = socket_.descriptor()](DatagramBatch& batch) { batch.send(descriptor); }) {
     socket_.set_option(SOL_SOCKET, SO_RCVBUF, kBufferBytes);
     socket_.set_option(SOL_SOCKET, SO_SNDBUF, kBufferBytes);
 }

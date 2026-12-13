@@ -112,8 +112,7 @@ void DatagramBatch::send(int descriptor) {
         }
         ++sent;
     }
-    datagrams_.clear();
-    bytes_.clear();
+    clear();
 }
 
 #else
@@ -124,8 +123,7 @@ void DatagramBatch::send(int descriptor) {
     for (const auto& datagram : datagrams_) {
         send_one(descriptor, datagram);
     }
-    datagrams_.clear();
-    bytes_.clear();
+    clear();
 }
 
 #endif
@@ -139,6 +137,18 @@ void DatagramBatch::add(const SocketAddress& to, ByteView head, ByteView body) {
     datagrams_.push_back({to, bytes_.size(), head.size() + body.size()});
     bytes_.insert(bytes_.end(), head.begin(), head.end());
     bytes_.insert(bytes_.end(), body.begin(), body.end());
+}
+
+void DatagramBatch::append(const DatagramBatch& other) {
+    for (const auto& datagram : other.datagrams_) {
+        datagrams_.push_back({datagram.to, bytes_.size() + datagram.from, datagram.size});
+    }
+    bytes_.insert(bytes_.end(), other.bytes_.begin(), other.bytes_.end());
+}
+
+void DatagramBatch::clear() {
+    datagrams_.clear();
+    bytes_.clear();
 }
 
 void DatagramBatch::sort() {

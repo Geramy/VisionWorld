@@ -30,9 +30,11 @@ add_library(VWShared
     src/Net/LinkHandshake.cpp
     src/Net/LinkTable.cpp
     src/Net/LoopbackNetwork.cpp
+    src/Net/Outbox.cpp
     src/Net/PeerLink.cpp
     src/Net/ReadySockets.cpp
     src/Net/LoopbackTransport.cpp
+    src/Net/SendingThread.cpp
     src/Net/Socket.cpp
     src/Net/SocketAddress.cpp
     src/Net/SocketTransport.cpp

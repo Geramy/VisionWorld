@@ -22,7 +22,18 @@ public:
 
     /// `head` and then `body` make one datagram.
     void add(const SocketAddress& to, ByteView head, ByteView body);
+    /// All of the other after its own.
+    void append(const DatagramBatch& other);
     [[nodiscard]] std::size_t size() const { return datagrams_.size(); }
+    void clear();
+
+    /// Calls `visit(const SocketAddress& to, ByteView datagram)` for each, in their order.
+    template <typename Visit>
+    void for_each(Visit&& visit) const {
+        for (const auto& datagram : datagrams_) {
+            visit(datagram.to, ByteView{bytes_}.subspan(datagram.from, datagram.size));
+        }
+    }
 
     /// Sends all through the socket and is empty then. Those for one address leave in the
     /// order in which they came. Whatever the system has no room for is lost.
