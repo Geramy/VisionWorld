@@ -79,6 +79,16 @@ struct VWPlate {
     float glow;
 };
 
+enum VWEdgeShadeRings {
+    /// Rings between the clear middle and the darkest edge. With so many the steps are below one of 255.
+    VWEdgeShadeSteps = 16,
+    VWEdgeShadeSides = 64,
+    /// The corners of one ring, and of the disc in the middle, which comes first.
+    VWEdgeShadeRingCorners = VWEdgeShadeSides * 6,
+    /// With that disc and all that lies beyond the darkest edge.
+    VWEdgeShadeCorners = (VWEdgeShadeSteps + 2) * VWEdgeShadeRingCorners,
+};
+
 /// How dark the edges of the view are, from 0 to 1, around where the head faces.
 struct VWEdgeShade {
     simd_float3 forward;
