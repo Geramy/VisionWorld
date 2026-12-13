@@ -2,16 +2,18 @@ The world is open now: you meet other people, and what you claim, build and keep
 
 Please try:
 - Type your name and press Enter. Are you in the world within a few seconds?
+- NEW, most important: go to another app for a few minutes and come back, several times. Are you back where you stood within seconds? It used to stay at "Connecting to the others".
+- A short welcome shows you your own figure and lets you hear how you sound, then a sign says how to walk. Is it clear? The settings bring it back.
 - Pair with your Apple Vision Pro: on the headset, open My phone in the menu and choose "Pair a phone". Here, open My glasses, touch "Pair with your glasses" and type the number that the headset shows. Then choose Yes on the headset. Both must be on the same Wi-Fi. Open the app again later: does it say that your glasses are here?
 - Open the menu and then Avatar, and choose how you want to look.
 - Walk: push with your left thumb on the left half of the screen. Drag on the right half to look around, and touch the arrow to jump.
-- Talk: switch your microphone on with its round button. People within 25 meters hear you. Are they easy to understand?
+- Talk: switch your microphone on with its round button. It used to switch itself off at once. Does it stay on, and are others easy to understand within 25 meters?
 - Write on the Chat page, and ask somebody to be your friend: hold a finger on them.
 - Hold a finger on free ground, claim it, and build something with the hammer.
 - Keep a note or a place in your inventory, and give a friend something.
+- Open a .glb file with the app, or choose Things in the inventory and then Import. It stands before you, only for you. Can you move, turn and resize it?
 - Turn the device, and on an iPad change the size of the window. Can you still reach every button?
 - Does the device get hot, or does the picture stutter? Tell us which device it is.
-- Go to another app for a few minutes and come back. Are you back where you stood?
 - Enter with another device while you are in the world. Does it go on where you stood, and does the first device say so?
 - Report: hold a finger on somebody and choose Report or Block. To try it, report a friend who knows, and write that it is a trial. We read every report.
 
