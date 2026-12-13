@@ -136,6 +136,27 @@ TEST_F(FileErrandTest, FetchesOneFileAfterTheOther) {
     EXPECT_EQ(questions_.size(), 2U);
 }
 
+TEST_F(FileErrandTest, HearsWhatTheWorldLost) {
+    const auto wood = file(1);
+    server_.send(kAnnsHeadset, VWFileQuestionPacket{Sha256::of(*wood), 0});
+    pass();
+    EXPECT_EQ(link_.take_asked(), Sha256::of(*wood));
+    link_.help(Sha256::of(*wood), wood);
+    pass();
+    EXPECT_EQ(offers_.size(), 1U);
+}
+
+TEST_F(FileErrandTest, GoesOnWhileTheWorldLooksForAFile) {
+    const auto wood = file(1);
+    link_.fetch({Sha256::of(*wood), static_cast<std::uint32_t>(wood->size())});
+    pass();
+    answer(wood, FileState::Sought);
+    pass();
+    const auto fetched = link_.take_fetched();
+    ASSERT_TRUE(fetched);
+    EXPECT_TRUE(fetched->is_sought);
+}
+
 TEST_F(FileErrandTest, BelievesNoLies) {
     const auto wood = file(1);
     link_.fetch({Sha256::of(*wood), 20'000});

@@ -9,6 +9,7 @@ add_library(VWServer
     src/Chat/Sealer.cpp
     src/Files/FileCheck.cpp
     src/Files/FileRules.cpp
+    src/Files/FileSeeker.cpp
     src/Files/ReadyFiles.cpp
     src/Friends/FriendBook.cpp
     src/Friends/FriendsDesk.cpp
@@ -64,6 +65,11 @@ if(PostgreSQL_FOUND)
     target_compile_definitions(VWServer PUBLIC VW_HAS_DATABASE)
 endif()
 
+if(TARGET VW::Bucket)
+    target_link_libraries(VWServer PUBLIC VW::Bucket)
+    target_compile_definitions(VWServer PUBLIC VW_HAS_BUCKET)
+endif()
+
 add_executable(vw_server src/main.cpp)
 target_link_libraries(vw_server PRIVATE VW::Server VW::CompilerOptions)
 
@@ -77,6 +83,8 @@ if(VW_BUILD_TESTS)
         tests/Chat/SealerTest.cpp
         tests/Files/BringingModelsTest.cpp
         tests/Files/FileDeskTest.cpp
+        tests/Files/FileSeekerTest.cpp
+        tests/Files/LostFilesTest.cpp
         tests/Friends/FriendsDeskTest.cpp
         tests/Looks/LookDeskTest.cpp
         tests/Interest/AvatarUpdatesTest.cpp

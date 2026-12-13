@@ -7,7 +7,8 @@
 
 namespace vw::packets {
 
-/// A player wants a file from here on. The answer are VWFilePiecePackets.
+/// A player wants a file from here on. The answer are VWFilePiecePackets. When the server asks,
+/// the world has lost the file, and whoever has it offers it with a VWFileOfferPacket.
 class VWFileQuestionPacket : public IVWTcpPacket<VWFileQuestionPacket> {
 public:
     static constexpr PacketId kId = PacketId::FileQuestion;

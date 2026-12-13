@@ -24,7 +24,8 @@ public:
     KeptFiles(std::shared_ptr<FileLink> link, const std::filesystem::path& folder,
               std::uint64_t free_for_others, std::uint64_t room = std::numeric_limits<std::uint64_t>::max());
 
-    /// Takes what has arrived. Call it every now and then.
+    /// Takes what has arrived, and gives the world what it lost and this device has. Call it
+    /// every now and then.
     void tend(TimePoint now);
 
     /// Null while it is on its way. Then ask again later.
@@ -33,6 +34,7 @@ public:
 private:
     /// A file may come a moment after the thing that needs it.
     static constexpr std::chrono::seconds kBeforeNextTry{20};
+    static constexpr std::chrono::seconds kWhileSought{1};
 
     void keep(const FileLink::Fetched& file);
 
@@ -40,7 +42,7 @@ private:
     files::DiskShelf shelf_;
     /// What the disk would not take, until somebody asks for it.
     std::map<files::FileHash, FileLink::Content> in_hand_;
-    std::map<files::FileHash, TimePoint> missing_since_;
+    std::map<files::FileHash, TimePoint> ask_again_;
 };
 
 }  // namespace vw::client

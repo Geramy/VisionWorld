@@ -153,7 +153,7 @@ public:
         friends_.step(transport, sessions, ownership_.books());
         chat_.step(transport, sessions, ownership_.books().people, now);
         inventories_.step(transport, ownership_.books().people, now);
-        files_.step(transport, ownership_.records());
+        files_.step(transport, ownership_.records(), sessions, now);
         models_.step(ownership_.records(), inventories_, files_, now);
         neighbours_.step(transport, sessions, ownership_.books().people, now);
     }

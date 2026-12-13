@@ -8,6 +8,7 @@ Keeping MemoryShelf::do_keep(const FileHash& hash, ByteView content) {
         return Keeping::Full;
     }
     files_.try_emplace(hash, content.begin(), content.end());
+    locked_.erase(hash);
     return Keeping::Kept;
 }
 
@@ -26,6 +27,20 @@ void MemoryShelf::do_remove(const FileHash& hash) {
     const std::scoped_lock lock{mutex_};
     list_.remove(hash);
     files_.erase(hash);
+    locked_.erase(hash);
+}
+
+void MemoryShelf::do_lock_away(const FileHash& hash) {
+    const std::scoped_lock lock{mutex_};
+    if (auto file = files_.extract(hash)) {
+        locked_[hash] = {std::move(file.mapped()), ShelfList::now()};
+        list_.remove(hash);
+    }
+}
+
+void MemoryShelf::do_clear_locked(ShelfList::Time before) {
+    const std::scoped_lock lock{mutex_};
+    std::erase_if(locked_, [&](const auto& one) { return one.second.since < before; });
 }
 
 std::uint64_t MemoryShelf::do_used() const {

@@ -36,6 +36,9 @@ public:
         for (const auto& piece : client.known().files.take_pieces()) {
             hear(piece);
         }
+        for (const auto& question : client.known().files.take_questions()) {
+            link_.ask(question.hash());
+        }
         send(client);
         fetch(client);
     }
@@ -51,8 +54,10 @@ private:
     };
 
     void hear(const Answer& answer) {
-        if (incoming_ && incoming_->hash() == answer.hash() && answer.state() == files::FileState::Unknown) {
-            link_.settle({answer.hash(), nullptr});
+        const bool is_sought = answer.state() == files::FileState::Sought;
+        if (incoming_ && incoming_->hash() == answer.hash() &&
+            (is_sought || answer.state() == files::FileState::Unknown)) {
+            link_.settle({answer.hash(), nullptr, is_sought});
             incoming_.reset();
         } else if (outgoing_ && outgoing_->file.hash == answer.hash()) {
             if (answer.state() == files::FileState::Wanted) {

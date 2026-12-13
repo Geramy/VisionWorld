@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef VW_HAS_BUCKET
+#include <VWBucket/Http/HttpBucket.hpp>
+#include <VWFiles/Bucket/BucketShelf.hpp>
+#endif
 #include <VWFiles/Shelf/DiskShelf.hpp>
 #include <VWFiles/Shelf/MemoryShelf.hpp>
 #include <VWInventory/Storage/MemoryInventoryStore.hpp>
@@ -39,7 +43,7 @@ struct LandKeeping {
             constexpr auto kNoEnd = std::numeric_limits<std::uint64_t>::max();
             const auto room = gigabytes("VW_FILES_GB").value_or(kNoEnd);
             const auto free = gigabytes("VW_FILES_KEEP_FREE_GB").value_or(kUsualFreeBytes);
-            with_files(std::make_shared<files::DiskShelf>(folder, room, free), serve);
+            with_bucket(std::make_unique<files::DiskShelf>(folder, room, free), serve);
         } else {
             say("Files that people import are kept in memory. Set VW_FILES_DIRECTORY to keep them");
             with_files(std::make_shared<files::MemoryShelf>(), serve);
@@ -53,6 +57,26 @@ private:
     [[nodiscard]] static std::optional<std::uint64_t> gigabytes(const char* setting) {
         const auto* number = std::getenv(setting);
         return number != nullptr ? std::optional{std::uint64_t{std::stoull(number)} << 30U} : std::nullopt;
+    }
+
+    /// Puts the bucket that VW_BUCKET_FILE names behind the disk.
+    template <typename Serve>
+    static void with_bucket(std::unique_ptr<files::DiskShelf> disk, Serve&& serve) {
+#ifdef VW_HAS_BUCKET
+        if (const auto settings = bucket::BucketSettings::from_environment()) {
+            say("Files go on to the bucket, and the disk keeps copies");
+            with_files(std::make_shared<files::BucketShelf<bucket::HttpBucket>>(
+                           std::make_shared<bucket::HttpBucket>(*settings), std::move(disk),
+                           [](const std::string& news) { say(news.c_str()); }),
+                       serve);
+            return;
+        }
+#else
+        if (std::getenv("VW_BUCKET_FILE") != nullptr) {
+            throw std::runtime_error{"This server was built without the Nexus SDK, so it has no bucket"};
+        }
+#endif
+        with_files(std::shared_ptr{std::move(disk)}, serve);
     }
 
     template <typename Files, typename Serve>

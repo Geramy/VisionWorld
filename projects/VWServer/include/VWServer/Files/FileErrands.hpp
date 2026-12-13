@@ -20,6 +20,8 @@ using FileContent = std::shared_ptr<const ByteBuffer>;
 struct KeepFile {
     files::IncomingFile file;
     files::FileKind kind;
+    /// The world lost it. Its pages may be lost as well, and come after it.
+    bool is_sought = false;
 };
 struct ReadFile {
     files::FileHash hash;

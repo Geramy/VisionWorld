@@ -24,6 +24,8 @@ enum class Keeping : std::uint8_t {
 ///   std::optional<ByteBuffer> do_read(const FileHash& hash);
 ///   std::optional<std::uint64_t> do_size(const FileHash& hash) const;
 ///   void do_remove(const FileHash& hash);
+///   void do_lock_away(const FileHash& hash);
+///   void do_clear_locked(std::chrono::sys_seconds before);
 ///   std::uint64_t do_used() const;
 ///   void do_touch(const FileHash& hash);
 ///   std::vector<FileHash> do_untouched_since(std::chrono::sys_seconds time) const;
@@ -33,14 +35,18 @@ class IFileShelf {
 public:
     /// A file that is there already is kept once.
     [[nodiscard]] Keeping keep(ByteView content) {
-        const auto hash = Sha256::of(content);
-        return size(hash) ? Keeping::Kept : self().do_keep(hash, content);
+        return self().do_keep(Sha256::of(content), content);
     }
 
     /// Empty when it is not there, or is no longer what its name says.
     [[nodiscard]] std::optional<ByteBuffer> read(const FileHash& hash) {
         auto content = self().do_read(hash);
-        return content && Sha256::of(*content) == hash ? std::move(content) : std::nullopt;
+        if (content && Sha256::of(*content) != hash) {
+            // So that it can be kept again.
+            self().do_remove(hash);
+            content.reset();
+        }
+        return content;
     }
 
     /// In bytes. Empty when it is not there.
@@ -48,7 +54,14 @@ public:
         return self().do_size(hash);
     }
 
+    /// For good.
     void remove(const FileHash& hash) { self().do_remove(hash); }
+
+    /// Nobody gets it any more, but it is there until `clear_locked`. Whoever keeps the same
+    /// file again brings it back.
+    void lock_away(const FileHash& hash) { self().do_lock_away(hash); }
+    /// Removes for good what was locked away before this time.
+    void clear_locked(std::chrono::sys_seconds before) { self().do_clear_locked(before); }
 
     /// Says that somebody needs it now.
     void touch(const FileHash& hash) { self().do_touch(hash); }

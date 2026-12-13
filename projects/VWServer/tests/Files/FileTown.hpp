@@ -70,6 +70,7 @@ class FileTown : public testing::Test {
 protected:
     struct Heard {
         std::vector<VWFileAnswerPacket> answers;
+        std::vector<VWFileQuestionPacket> questions;
         ByteBuffer file;
     };
 
@@ -94,7 +95,7 @@ protected:
     }
 
     void step() {
-        desk_->step(server_, office_);
+        desk_->step(server_, office_, inside_, now_);
         if (const auto stored = std::exchange(office_.waiting, {})) {
             office_.all.apply(*stored);
             desk_->note(server_, stored, office_.all);
@@ -115,10 +116,10 @@ protected:
     /// Steps the world until the player hears something, as the thread takes its time.
     Heard hear(net::LoopbackTransport& player) {
         Heard heard;
-        for (int i = 0; i < 2'000 && heard.answers.empty() && heard.file.empty(); ++i) {
+        for (int i = 0; i < 2'000 && heard.answers.empty() && heard.questions.empty() && heard.file.empty(); ++i) {
             step();
             player.poll([&](PeerId, Channel channel, ByteView frame) {
-                PacketDispatcher<VWFileAnswerPacket, VWFilePiecePacket>::dispatch(
+                PacketDispatcher<VWFileAnswerPacket, VWFilePiecePacket, VWFileQuestionPacket>::dispatch(
                     channel, frame, [&](const auto& packet) { take(heard, packet); });
             });
             std::this_thread::sleep_for(std::chrono::milliseconds{1});
@@ -132,6 +133,8 @@ protected:
     }
 
     TestOffice office_;
+    /// Who is inside, under their peers.
+    std::map<PeerId, int> inside_{{kAnn, 0}, {kBob, 0}};
     FileRules rules_;
     std::shared_ptr<files::MemoryShelf> shelf_ = std::make_shared<files::MemoryShelf>(100'000);
     std::optional<FileDesk<files::MemoryShelf>> desk_;
@@ -145,6 +148,7 @@ protected:
 
 private:
     static void take(Heard& heard, const VWFileAnswerPacket& packet) { heard.answers.push_back(packet); }
+    static void take(Heard& heard, const VWFileQuestionPacket& packet) { heard.questions.push_back(packet); }
     static void take(Heard& heard, const VWFilePiecePacket& packet) {
         EXPECT_EQ(packet.from(), heard.file.size());
         heard.file.insert(heard.file.end(), packet.bytes().begin(), packet.bytes().end());

@@ -10,6 +10,8 @@ namespace {
 namespace fs = std::filesystem;
 
 constexpr std::string_view kHalfWritten = ".part";
+/// The name of the folder for what was locked away. No hash begins like this.
+constexpr std::string_view kLocked = "locked";
 
 bool write(const fs::path& file, ByteView content) {
     std::ofstream out{file, std::ios::binary | std::ios::trunc};
@@ -31,7 +33,12 @@ DiskShelf::DiskShelf(fs::path folder, std::uint64_t room, std::uint64_t free_for
     fs::create_directories(folder_);
     // What is there already stays, also when there is less room than before.
     ShelfList found{std::numeric_limits<std::uint64_t>::max()};
-    for (const auto& entry : fs::recursive_directory_iterator{folder_}) {
+    for (auto entries = fs::recursive_directory_iterator{folder_};
+         entries != fs::recursive_directory_iterator{}; ++entries) {
+        const auto& entry = *entries;
+        if (entry.is_directory() && entry.path().filename() == kLocked) {
+            entries.disable_recursion_pending();
+        }
         if (!entry.is_regular_file()) {
             continue;
         }
@@ -51,6 +58,10 @@ fs::path DiskShelf::path_of(const FileHash& hash) const {
     return folder_ / name.substr(0, 2) / name;
 }
 
+fs::path DiskShelf::locked_path_of(const FileHash& hash) const {
+    return folder_ / kLocked / FileName::of(hash);
+}
+
 bool DiskShelf::has_space_for(std::uint64_t bytes) const {
     std::error_code error;
     const auto space = fs::space(folder_, error);
@@ -59,6 +70,9 @@ bool DiskShelf::has_space_for(std::uint64_t bytes) const {
 }
 
 Keeping DiskShelf::do_keep(const FileHash& hash, ByteView content) {
+    if (do_size(hash)) {
+        return Keeping::Kept;
+    }
     if (!has_space_for(content.size())) {
         return Keeping::Full;
     }
@@ -76,6 +90,7 @@ Keeping DiskShelf::do_keep(const FileHash& hash, ByteView content) {
     if (!error && write(half, content)) {
         fs::rename(half, file, error);
         if (!error) {
+            fs::remove(locked_path_of(hash), error);
             return Keeping::Kept;
         }
     }
@@ -88,13 +103,16 @@ Keeping DiskShelf::do_keep(const FileHash& hash, ByteView content) {
 std::optional<ByteBuffer> DiskShelf::do_read(const FileHash& hash) {
     const auto size = do_size(hash);
     std::ifstream in{path_of(hash), std::ios::binary};
-    if (!size || !in) {
+    if (!size) {
         return std::nullopt;
     }
     ByteBuffer content(static_cast<std::size_t>(*size));
     in.read(reinterpret_cast<char*>(content.data()), static_cast<std::streamsize>(content.size()));
-    return in.gcount() == static_cast<std::streamsize>(content.size()) ? std::optional{std::move(content)}
-                                                                       : std::nullopt;
+    if (in.gcount() != static_cast<std::streamsize>(content.size())) {
+        do_remove(hash);
+        return std::nullopt;
+    }
+    return content;
 }
 
 std::optional<std::uint64_t> DiskShelf::do_size(const FileHash& hash) const {
@@ -105,8 +123,29 @@ std::optional<std::uint64_t> DiskShelf::do_size(const FileHash& hash) const {
 void DiskShelf::do_remove(const FileHash& hash) {
     std::error_code ignored;
     fs::remove(path_of(hash), ignored);
+    fs::remove(locked_path_of(hash), ignored);
     const std::scoped_lock lock{mutex_};
     list_.remove(hash);
+}
+
+void DiskShelf::do_lock_away(const FileHash& hash) {
+    const auto away = locked_path_of(hash);
+    std::error_code error;
+    fs::create_directories(away.parent_path(), error);
+    // Its time says since when it is there.
+    fs::last_write_time(path_of(hash), fs::file_time_type::clock::now(), error);
+    fs::rename(path_of(hash), away, error);
+    const std::scoped_lock lock{mutex_};
+    list_.remove(hash);
+}
+
+void DiskShelf::do_clear_locked(ShelfList::Time before) {
+    std::error_code error;
+    for (const auto& entry : fs::directory_iterator{folder_ / kLocked, error}) {
+        if (written_at(entry) < before) {
+            fs::remove(entry.path(), error);
+        }
+    }
 }
 
 std::uint64_t DiskShelf::do_used() const {

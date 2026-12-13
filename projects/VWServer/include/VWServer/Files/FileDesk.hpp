@@ -1,10 +1,11 @@
 #pragma once
 
-#include <VWLand/Office/ModelUse.hpp>
 #include <VWServer/Files/FileRules.hpp>
+#include <VWServer/Files/FileSeeker.hpp>
 #include <VWServer/Files/FileSender.hpp>
 #include <VWServer/Files/FileThread.hpp>
 #include <VWServer/Files/FileVisitor.hpp>
+#include <VWServer/Files/NeededFiles.hpp>
 #include <VWServer/World/PlayerSession.hpp>
 #include <VWShared/Net/ITransport.hpp>
 #include <VWShared/Packets/Files/VWFileAnswerPacket.hpp>
@@ -14,7 +15,6 @@
 
 #include <algorithm>
 #include <chrono>
-#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -30,10 +30,7 @@ template <typename Shelf>
 class FileDesk {
 public:
     FileDesk(std::shared_ptr<Shelf> shelf, const FileRules& rules)
-        : rules_(rules),
-          sender_(rules),
-          shelf_(shelf),
-          thread_(std::move(shelf)) {}
+        : rules_(rules), sender_(rules), shelf_(shelf), thread_(std::move(shelf)) {}
 
     template <typename Transport>
     void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
@@ -47,7 +44,7 @@ public:
         }
         const auto state = state_of(visitor, offer, books);
         if (state == State::Wanted) {
-            visitor.arriving.emplace(files::IncomingFile{offer.hash(), offer.size()}, offer.kind());
+            visitor.arriving.emplace(files::IncomingFile{offer.hash(), offer.size()}, kind_of(offer));
         }
         transport.send(from.peer(), Answer{offer.hash(), state});
     }
@@ -66,9 +63,10 @@ public:
             return;
         }
         arriving_bytes_ += piece.bytes().size();
+        seeker_.is_coming(piece.hash(), now_);
         if (file.is_complete()) {
             visitor.settling.insert(piece.hash());
-            thread_.add(KeepFile{std::move(file), visitor.arriving->kind});
+            thread_.add(KeepFile{std::move(file), visitor.arriving->kind, seeker_.sought(piece.hash()).has_value()});
             visitor.arriving.reset();
         }
     }
@@ -84,14 +82,18 @@ public:
     void note(net::ITransport<Transport>& transport, const std::optional<land::LandChanges>& changes,
               const land::LandBooks& books) {
         if (!changes) {
-            for (const auto& file : std::exchange(recording_, {})) {
-                settle(transport, file, State::Busy);
-            }
+            std::ranges::for_each(std::exchange(recording_, {}),
+                                  [&](const auto& file) { settle(transport, file, State::Busy); });
             return;
+        }
+        if (!changes->models.put.empty() || !changes->models.gone.empty()) {
+            needed_.models_changed();
         }
         for (const auto& model : changes->models.put) {
             if (model.is_taken_away) {
-                take_away(model, books);
+                RemoveFiles gone{needed_.only_of(model, books)};
+                std::ranges::for_each(gone.files, [&](const auto& file) { sender_.forget(file); });
+                thread_.add(std::move(gone));
             }
             if (recording_.erase(model.key()) > 0) {
                 settle(transport, model.key(), State::Kept);
@@ -116,14 +118,20 @@ public:
     /// One step of the world. `office` writes down what is imported:
     ///   std::optional<land::Refusal> import_model(PersonId by, const things::ModelFacts& facts,
     ///                                            const land::ModelRules& rules);
+    /// `sessions` has everyone inside under their peer.
     template <typename Transport, typename Office>
-    void step(net::ITransport<Transport>& transport, Office& office) {
+    void step(net::ITransport<Transport>& transport, Office& office, const auto& sessions, TimePoint now) {
+        now_ = now;
         for (const auto& news : thread_.take_news()) {
             std::visit([&](const auto& one) { take_news(transport, one, office); }, news);
         }
         for (const auto& file : sender_.step(transport)) {
             thread_.add(file);
         }
+        for (const auto& [file, peer] : sender_.take_given()) {
+            seeker_.has(file, peer);
+        }
+        seeker_.step(transport, sessions, now);
     }
 
 private:
@@ -151,16 +159,21 @@ private:
         if (model != nullptr && model->is_taken_away) {
             return State::TakenAway;
         }
-        if (shelf_->size(offer.hash())) {
+        if (shelf_->size(offer.hash()) && !seeker_.sought(offer.hash())) {
             return State::Kept;
         }
-        if (offer.size() == 0 || offer.size() > rules_.max_bytes(offer.kind())) {
+        if (offer.size() == 0 || offer.size() > rules_.max_bytes(kind_of(offer))) {
             return State::TooLarge;
         }
         if (visitor.person == PersonId{}) {
             return State::TooMuch;
         }
         return arriving_bytes_ + offer.size() > rules_.max_arriving_bytes ? State::Busy : State::Wanted;
+    }
+
+    /// Whoever brings what was sought does not know what it is.
+    [[nodiscard]] files::FileKind kind_of(const packets::VWFileOfferPacket& offer) const {
+        return seeker_.sought(offer.hash()).value_or(offer.kind());
     }
 
     void stop_arriving(FileVisitor& visitor) {
@@ -184,6 +197,9 @@ private:
     void take_news(net::ITransport<Transport>& transport, const FileSettled& settled, auto& office) {
         arriving_bytes_ -= settled.size;
         const auto& file = settled.hash;
+        if (settled.state == State::Kept) {
+            seeker_.found(file);
+        }
         if (settled.state != State::Kept || !settled.model || office.books().models.contains(file)) {
             settle(transport, file, settled.state);
             return;
@@ -206,28 +222,23 @@ private:
     }
 
     template <typename Transport>
-    void take_news(net::ITransport<Transport>& transport, const FileWasRead& read, auto&) {
-        sender_.take(transport, read);
+    void take_news(net::ITransport<Transport>& transport, const FileWasRead& read, auto& office) {
+        const auto kind = read.content ? std::nullopt : needed_.kind_of(read.hash, office.books());
+        if (kind) {
+            seeker_.seek(read.hash, *kind, now_);
+        }
+        sender_.take(transport, read, seeker_.sought(read.hash) ? State::Sought : State::Unknown);
     }
 
     template <typename Transport>
     void take_news(net::ITransport<Transport>&, const FilesRemoved&, auto&) {}
 
-    /// Others keep the pages that they share with it.
-    void take_away(const land::ImportedModel& model, const land::LandBooks& books) {
-        const auto needed = land::ModelUse{books}.files();
-        RemoveFiles gone{{model.key()}};
-        for (const auto& page : model.pages) {
-            if (!needed.contains(page.file)) {
-                gone.files.push_back(page.file);
-            }
-        }
-        std::ranges::for_each(gone.files, [&](const auto& file) { sender_.forget(file); });
-        thread_.add(std::move(gone));
-    }
-
     FileRules rules_;
     FileSender sender_;
+    FileSeeker seeker_;
+    NeededFiles needed_;
+    /// Of the last step.
+    TimePoint now_{};
     /// Are checked, and wait to be written down.
     std::set<files::FileHash> recording_;
     std::uint64_t arriving_bytes_ = 0;

@@ -81,6 +81,7 @@ std::string_view ImportUpload::words_for(FileState end) {
         case FileState::Kept:
         case FileState::Wrong:
         case FileState::Unknown:
+        case FileState::Sought:
             break;
     }
     return "The world cannot read it.";

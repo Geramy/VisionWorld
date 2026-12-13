@@ -1,5 +1,6 @@
 add_library(VWFiles
     src/Arrival/IncomingFile.cpp
+    src/Bucket/BucketBooks.cpp
     src/Shelf/DiskShelf.cpp
     src/Shelf/FileName.cpp
     src/Shelf/MemoryShelf.cpp
@@ -12,6 +13,8 @@ target_link_libraries(VWFiles PUBLIC VW::Shared PRIVATE VW::CompilerOptions)
 if(VW_BUILD_TESTS)
     add_executable(VWFilesTests
         tests/Arrival/IncomingFileTest.cpp
+        tests/Bucket/BucketBooksTest.cpp
+        tests/Bucket/BucketShelfTest.cpp
         tests/Shelf/FileShelfTest.cpp
     )
     target_link_libraries(VWFilesTests

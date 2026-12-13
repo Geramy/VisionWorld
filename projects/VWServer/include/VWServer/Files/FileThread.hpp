@@ -50,6 +50,9 @@ public:
     }
 
 private:
+    /// Nothing that people brought is gone for good before this time.
+    static constexpr std::chrono::hours kLockedFor{30 * 24};
+
     void work() {
         std::unique_lock lock{mutex_};
         while (true) {
@@ -75,7 +78,7 @@ private:
         }
         if (errand.kind == files::FileKind::Model) {
             settled.model = FileCheck::model_in(*content);
-            settled.state = state_of(settled.model);
+            settled.state = errand.is_sought && settled.model ? FileState::Kept : state_of(settled.model);
         } else if (FileCheck::is_page(*content)) {
             settled.state = FileState::Kept;
         }
@@ -109,15 +112,16 @@ private:
         return files::FileState::Kept;
     }
     FilesRemoved run(const RemoveFiles& errand) {
-        std::ranges::for_each(errand.files, [&](const auto& file) { shelf_->remove(file); });
+        std::ranges::for_each(errand.files, [&](const auto& file) { shelf_->lock_away(file); });
         return {};
     }
     FilesRemoved run(const SweepFiles& errand) {
         for (const auto& file : shelf_->untouched_since(errand.untouched_since)) {
             if (!errand.needed.contains(file)) {
-                shelf_->remove(file);
+                shelf_->lock_away(file);
             }
         }
+        shelf_->clear_locked(files::ShelfList::now() - kLockedFor);
         return {};
     }
     [[nodiscard]] FileWasRead run(const ReadFile& errand) {

@@ -48,8 +48,35 @@ std::optional<FileLink::Sending> FileLink::next_to_send() const {
 void FileLink::note(const files::FileHash& hash, const Progress& progress) {
     const std::scoped_lock lock{mutex_};
     const auto found = std::ranges::find(sending_, hash, [](const Sent& one) { return one.file.hash; });
-    if (found != sending_.end()) {
+    if (found != sending_.end() && found->is_help && progress.end) {
+        sending_.erase(found);
+    } else if (found != sending_.end()) {
         found->progress = progress;
+    }
+}
+
+void FileLink::ask(const files::FileHash& hash) {
+    const std::scoped_lock lock{mutex_};
+    if (helps_ && std::ranges::find(asked_, hash) == asked_.end()) {
+        asked_.push_back(hash);
+    }
+}
+
+std::optional<files::FileHash> FileLink::take_asked() {
+    const std::scoped_lock lock{mutex_};
+    if (asked_.empty()) {
+        return std::nullopt;
+    }
+    const auto hash = asked_.front();
+    asked_.pop_front();
+    return hash;
+}
+
+void FileLink::help(const files::FileHash& hash, Content content) {
+    const std::scoped_lock lock{mutex_};
+    // It may be on its way already, as something that this person imports.
+    if (std::ranges::find(sending_, hash, [](const Sent& one) { return one.file.hash; }) == sending_.end()) {
+        sending_.push_back({.file = {hash, files::FileKind::Page, std::move(content)}, .progress = {}, .is_help = true});
     }
 }
 

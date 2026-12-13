@@ -62,6 +62,34 @@ TEST_F(KeptFilesTest, AsksAgainLaterForWhatTheWorldDidNotHave) {
     EXPECT_TRUE(link_->next_to_fetch());
 }
 
+TEST_F(KeptFilesTest, AsksAgainSoonWhileTheWorldLooksForIt) {
+    const auto wood = file(1);
+    auto files = open();
+    EXPECT_FALSE(files.find(wish_for(wood), now_));
+    link_->settle({Sha256::of(*wood), nullptr, true});
+    files.tend(now_);
+    EXPECT_FALSE(files.find(wish_for(wood), now_ + 1s));
+    EXPECT_TRUE(link_->next_to_fetch());
+}
+
+TEST_F(KeptFilesTest, GivesTheWorldWhatItLost) {
+    const auto wood = file(1);
+    auto files = open();
+    bring(wood);
+    link_->ask(Sha256::of(*wood));
+    link_->ask(Sha256::of(*file(2)));
+    files.tend(now_);
+    const auto help = link_->next_to_send();
+    ASSERT_TRUE(help);
+    EXPECT_EQ(*help->content, *wood);
+    link_->note(help->hash, {.sent = 0, .end = files::FileState::Kept});
+    EXPECT_FALSE(link_->next_to_send()) << "it does not have the other";
+    link_->set_helps(false);
+    link_->ask(Sha256::of(*wood));
+    files.tend(now_);
+    EXPECT_FALSE(link_->next_to_send());
+}
+
 TEST_F(KeptFilesTest, GivesWhatTheDiskHasNoRoomFor) {
     const auto wood = file(1);
     auto files = open(1000);

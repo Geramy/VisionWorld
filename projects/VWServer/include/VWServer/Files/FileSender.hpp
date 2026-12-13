@@ -38,7 +38,8 @@ public:
     }
 
     template <typename Transport>
-    void take(net::ITransport<Transport>& transport, const FileWasRead& read) {
+    void take(net::ITransport<Transport>& transport, const FileWasRead& read,
+              files::FileState without = files::FileState::Unknown) {
         reading_.erase(read.hash);
         if (read.content) {
             ready_.add(read.hash, read.content);
@@ -46,7 +47,7 @@ public:
         }
         for (auto& [peer, wanted] : wanted_) {
             if (std::erase_if(wanted, [&](const auto& one) { return one.hash == read.hash; }) > 0) {
-                transport.send(peer, packets::VWFileAnswerPacket{read.hash, files::FileState::Unknown});
+                transport.send(peer, packets::VWFileAnswerPacket{read.hash, without});
             }
         }
     }
@@ -67,6 +68,9 @@ public:
         }
         return missing;
     }
+
+    /// Who has got which file since the last call.
+    [[nodiscard]] auto take_given() { return std::exchange(given_, {}); }
 
     void left(PeerId peer) { wanted_.erase(peer); }
     void forget(const files::FileHash& file) { ready_.remove(file); }
@@ -95,6 +99,7 @@ private:
             transport.send(peer, piece);
         }
         if (next.from >= content->size()) {
+            given_.emplace_back(next.hash, peer);
             wanted.pop_front();
         }
         return true;
@@ -109,6 +114,7 @@ private:
     /// Are on their way from the disk.
     std::set<files::FileHash> reading_;
     std::map<PeerId, std::deque<Wanted>> wanted_;
+    std::vector<std::pair<files::FileHash, PeerId>> given_;
 };
 
 }  // namespace vw::server

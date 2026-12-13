@@ -22,6 +22,8 @@ private:
     [[nodiscard]] std::optional<ByteBuffer> do_read(const FileHash& hash);
     [[nodiscard]] std::optional<std::uint64_t> do_size(const FileHash& hash) const;
     void do_remove(const FileHash& hash);
+    void do_lock_away(const FileHash& hash);
+    void do_clear_locked(ShelfList::Time before);
     [[nodiscard]] std::uint64_t do_used() const;
     void do_touch(const FileHash& hash);
     [[nodiscard]] std::vector<FileHash> do_untouched_since(ShelfList::Time time) const;
@@ -29,6 +31,11 @@ private:
     mutable std::mutex mutex_;
     ShelfList list_;
     std::map<FileHash, ByteBuffer> files_;
+    struct Locked {
+        ByteBuffer content;
+        ShelfList::Time since;
+    };
+    std::map<FileHash, Locked> locked_;
 };
 
 }  // namespace vw::files

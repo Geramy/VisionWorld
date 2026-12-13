@@ -97,6 +97,7 @@ using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacke
                                           VWInventoryPagePacket, VWInventoryContentPacket,
                                           VWGiftsPacket,
                                           VWFileAnswerPacket, VWFilePiecePacket,
+                                          VWFileQuestionPacket,
                                           VWNeighboursPacket, VWPassOnPacket>;
 
 /// What a headset accepts straight from another one; see IPeerLink.

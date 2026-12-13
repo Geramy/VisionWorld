@@ -32,8 +32,10 @@ enum class FileState : std::uint8_t {
     Unknown = 7,
     /// Those who run the world removed it.
     TakenAway = 8,
+    /// The world asks the devices of others for it. Ask again soon.
+    Sought = 9,
 };
 
-inline constexpr FileState kLastFileState = FileState::TakenAway;
+inline constexpr FileState kLastFileState = FileState::Sought;
 
 }  // namespace vw::files

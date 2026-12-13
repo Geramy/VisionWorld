@@ -23,12 +23,15 @@ private:
     [[nodiscard]] std::optional<ByteBuffer> do_read(const FileHash& hash);
     [[nodiscard]] std::optional<std::uint64_t> do_size(const FileHash& hash) const;
     void do_remove(const FileHash& hash);
+    void do_lock_away(const FileHash& hash);
+    void do_clear_locked(ShelfList::Time before);
     [[nodiscard]] std::uint64_t do_used() const;
     void do_touch(const FileHash& hash);
     [[nodiscard]] std::vector<FileHash> do_untouched_since(ShelfList::Time time) const;
 
     /// No folder gets too long: the first two letters are a folder of their own.
     [[nodiscard]] std::filesystem::path path_of(const FileHash& hash) const;
+    [[nodiscard]] std::filesystem::path locked_path_of(const FileHash& hash) const;
     [[nodiscard]] bool has_space_for(std::uint64_t bytes) const;
 
     std::filesystem::path folder_;
