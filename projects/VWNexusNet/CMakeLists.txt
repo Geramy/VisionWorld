@@ -73,6 +73,7 @@ if(VW_BUILD_TESTS)
     add_library(VWStandInNetwork
         tests/Network/StandInNetwork.cpp
         tests/Network/StandInTree.cpp
+        tests/Network/StandInTreeRoutes.cpp
     )
     target_include_directories(VWStandInNetwork PUBLIC tests/Network)
     target_link_libraries(VWStandInNetwork PUBLIC VW::NexusNet PRIVATE VW::CompilerOptions)
@@ -89,6 +90,7 @@ if(VW_BUILD_TESTS)
         tests/Desk/SlowGuests.cpp
         tests/Desk/SlowGuestsTest.cpp
         tests/Group/BanListTest.cpp
+        tests/Group/GroupLookupTest.cpp
         tests/Group/StrangerTest.cpp
         tests/Group/WorldGroupTest.cpp
         tests/Group/WorldPlacementTest.cpp

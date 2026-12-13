@@ -1,6 +1,7 @@
 #include <VWNexusNet/App/CoreFile.hpp>
 #include <VWNexusNet/App/Housekeeping.hpp>
 #include <VWNexusNet/App/KeeperOptions.hpp>
+#include <VWNexusNet/Group/GroupLookup.hpp>
 #include <VWNexusNet/Identity/FileIdentity.hpp>
 #include <VWNexusNet/Keeper/GroupKeeper.hpp>
 #include <VWNexusNet/Keeper/KeeperServer.hpp>
@@ -51,6 +52,16 @@ void put_out(GroupKeeper& keeper, std::set<PublicKey>& unknown, std::set<PublicK
     }
 }
 
+/// For the owner to look into. It stops nothing.
+void count_others(lnsdk::LemonadeNexusClient& client, const PublicKey& owner) {
+    try {
+        std::printf("Other groups with the key of the keeper: %zu\n",
+                    GroupLookup::others(client, owner));
+    } catch (const std::exception& error) {
+        std::printf("Other groups with the key of the keeper are not known: %s\n", error.what());
+    }
+}
+
 /// A program that asks must not be able to stop this one.
 std::string answer(GroupKeeper& keeper, const KeeperRequest& request) {
     std::string answer;
@@ -83,7 +94,11 @@ void keep(const KeeperOptions& options) {
     }
     std::printf("In the network with the key %s\n", session.network_key().c_str());
     GroupKeeper keeper{
-        client, identity, {options.data / "bans.txt", options.data / "worlds.txt", options.worlds}};
+        client,
+        identity,
+        {options.data / "bans.txt", options.data / "worlds.txt", options.data / "group.txt",
+         options.worlds}};
+    count_others(*client, PublicKey{identity.public_key()});
     const KeeperServer server{options.socket, options.rights, [&keeper](const auto& request) {
         return answer(keeper, request);
     }};

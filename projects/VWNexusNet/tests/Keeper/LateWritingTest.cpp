@@ -79,7 +79,8 @@ TEST_F(LateWritingTest, TheKeeperMakesItsGroupOnlyOnce) {
 TEST_F(LateWritingTest, TheWorldServerComesIntoTheGroupOfTheKeeper) {
     Program owner{network_, directory_ / "keeper"};
     GroupKeeper keeper{owner.join(), owner.identity,
-                       {directory_ / "bans.txt", directory_ / "worlds.txt", 1}};
+                       {directory_ / "bans.txt", directory_ / "worlds.txt",
+                        directory_ / "group.txt", 1}};
     const auto key = PublicKey{
         FileIdentity::load_or_create(directory_ / "world" / "identity.json").public_key()};
     Program world{network_, directory_ / "world", [&] {

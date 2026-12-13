@@ -38,6 +38,7 @@ to the one before when no player gets in. Land that is in no database is lost ea
 | **`/var/lib/vision-world-keeper/identity.json`** | **The group of all players is gone. Every app needs a new version and every player joins again.** | **The thief owns the group.** Make a new one and a new app. |
 | `/var/lib/vision-world-keeper/bans.txt` | Banned players can come back. | Nothing secret in it. |
 | `/var/lib/vision-world-keeper/worlds.txt` | Nothing, the world server names itself again. | It has public keys only. |
+| `/var/lib/vision-world-keeper/group.txt` | Nothing, the keeper writes it again. | It only names the group. The keeper stops if the network shows another one in its place. |
 | The database, see [Database.md](Database.md) | All land and who owns it. | Who owns what becomes known. |
 
 The first file never changes: copy it once, right after the first start, to a place that is

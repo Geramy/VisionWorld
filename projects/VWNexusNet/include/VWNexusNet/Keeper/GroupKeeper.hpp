@@ -25,6 +25,8 @@ public:
         std::filesystem::path bans;
         /// Where the WorldRegister is.
         std::filesystem::path register_file;
+        /// Says which group it is, from the first start on.
+        std::filesystem::path group;
         /// So many world servers may be in the group.
         std::size_t worlds = 1;
     };

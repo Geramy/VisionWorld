@@ -34,7 +34,7 @@ std::string within(CodePlaces& places, Issue&& issue) {
 GroupKeeper::GroupKeeper(const NexusClient& client, const lnsdk::Identity& owner, Options options)
     : options_(std::move(options)),
       identity_(owner),
-      owner_(client, PublicKey{owner.public_key()}),
+      owner_(client, PublicKey{owner.public_key()}, options_.group),
       player_codes_(kPlayerCodes),
       world_places_(kWorldPlaces),
       worlds_(options_.register_file, options_.worlds) {}

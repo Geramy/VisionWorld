@@ -4,6 +4,7 @@
 #include <VWNexusNet/Identity/PublicKey.hpp>
 #include <VWNexusNet/Net/NexusClient.hpp>
 
+#include <filesystem>
 #include <optional>
 #include <set>
 #include <string>
@@ -15,8 +16,10 @@ namespace vw::nexus {
 /// identity made the group. The servers that run the world need not be the same.
 class GroupOwner {
 public:
-    /// Throws std::runtime_error when `identity` has no group of its own.
-    GroupOwner(NexusClient client, const PublicKey& identity);
+    /// The file `memory` holds which group it is. Throws std::runtime_error when
+    /// `identity` has none, or not that one any more.
+    GroupOwner(NexusClient client, const PublicKey& identity,
+               const std::filesystem::path& memory);
 
     /// A Nexus invite for one player, or nothing when the network refuses. Players
     /// reach the devices placed in the group, and not each other.

@@ -54,7 +54,8 @@ protected:
     }
 
     [[nodiscard]] GroupKeeper::Options options_with(std::size_t worlds) const {
-        return {directory_ / "bans.txt", directory_ / "worlds.txt", worlds};
+        return {directory_ / "bans.txt", directory_ / "worlds.txt", directory_ / "group.txt",
+                worlds};
     }
 
     static lnsdk::Identity somebody() {

@@ -46,6 +46,7 @@ private:
 
     void add_public_routes();
     void add_private_routes();
+    void add_tree_routes();
     [[nodiscard]] std::optional<Json> join(const Json& request);
     [[nodiscard]] Json prove(const std::string& nonce) const;
     /// Waits until the groups differ from what the device knows, as Nexus does.

@@ -134,7 +134,8 @@ std::optional<StandInNetwork::Json> StandInNetwork::join(const Json& request) {
     const std::scoped_lock lock{mutex_};
     const auto* const device = tree_.join(
         request.at("public_key"), request.at("mesh_pubkey"),
-        request.value("hostname", std::string{}), request.value("link_token", std::string{}));
+        request.value("hostname", std::string{}), request.value("link_token", std::string{}),
+        request.value("is_inference", false));
     if (device == nullptr) {
         return std::nullopt;
     }
@@ -202,35 +203,7 @@ void StandInNetwork::add_private_routes() {
         return std::optional<Json>{{{"success", true}, {"peers_revision", revision},
                                     {"devices_revision", revision}}};
     }, false));
-    private_->Get("/api/tree/memberships", for_device([this](Device& device, auto&, auto&) {
-        return std::optional{tree_.memberships_of(device)};
-    }, false));
-    private_->Get("/api/tree/devices/(.+)", for_device([this](Device& device, auto&, auto& id) {
-        return std::optional{tree_.devices_in(id, device)};
-    }, false));
-    private_->Get("/api/tree/node/(.+)", for_device([this](Device&, auto&, auto& id) {
-        return std::optional{tree_.members_of(id)};
-    }, false));
-    private_->Post("/api/tree/node/assignments/(.+)",
-                   for_device([this](Device& device, const Json& body, auto& id) {
-        return tree_.assign(device, id, body.at("pubkey"), body.at("permissions"))
-                   ? std::optional<Json>{{{"success", true}, {"node_id", id}}}
-                   : std::nullopt;
-    }, true));
-    private_->Post("/api/tree/node/delete/(.+)",
-                   for_device([this](Device& device, auto&, auto& id) {
-        return tree_.remove(device, id) ? std::optional<Json>{{{"success", true}}} : std::nullopt;
-    }, true));
-    private_->Post("/api/link/token", for_device([this](Device& device, const Json& body, auto&) {
-        const auto code = tree_.invite(device, body.at("target_node_id"), body.at("permissions"));
-        return code ? std::optional<Json>{{{"link_token", *code}}} : std::nullopt;
-    }, false));
-    private_->Post("/api/link/accept", for_device([this](Device& device, const Json& body, auto&) {
-        const auto group = tree_.accept(device, body.at("link_token"));
-        return group ? std::optional<Json>{{{"success", true}, {"node_id", *group},
-                                            {"status", "member"}}}
-                     : std::nullopt;
-    }, true));
+    add_tree_routes();
 }
 
 StandInNetwork::Json StandInNetwork::peers(const std::string& id,

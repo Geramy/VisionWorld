@@ -16,14 +16,11 @@ constexpr std::uint32_t kInviteSeconds = 60;
 
 }  // namespace
 
-GroupOwner::GroupOwner(NexusClient client, const PublicKey& identity)
-    : client_(std::move(client)), identity_(identity) {
-    auto group = GroupLookup::owned_by(*client_, identity);
-    if (!group) {
-        throw std::runtime_error("this identity has no group of its own");
-    }
-    group_ = *std::move(group);
-}
+GroupOwner::GroupOwner(NexusClient client, const PublicKey& identity,
+                       const std::filesystem::path& memory)
+    : client_(std::move(client)),
+      identity_(identity),
+      group_(GroupLookup::known(*client_, identity, memory)) {}
 
 std::optional<std::string> GroupOwner::invite_player() {
     return invite({"read", "connect_private"});

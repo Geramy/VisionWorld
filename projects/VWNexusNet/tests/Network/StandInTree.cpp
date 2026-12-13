@@ -5,7 +5,8 @@
 namespace vw::nexus::test {
 
 StandInTree::Device* StandInTree::join(const std::string& key, const std::string& tunnel_key,
-                                       const std::string& name, const std::string& invite) {
+                                       const std::string& name, const std::string& invite,
+                                       bool is_tier3) {
     for (auto& device : devices_) {
         if (device.key == key) {
             device.tunnel_key = tunnel_key;
@@ -26,7 +27,7 @@ StandInTree::Device* StandInTree::join(const std::string& key, const std::string
         permissions.emplace_back("read");
     }
     return &devices_.emplace_back(Device{"device-" + number, key, tunnel_key, "10.64.0." + number,
-                                         group, name, "", Json::array()});
+                                         group, name, "", Json::array(), is_tier3});
 }
 
 StandInTree::Device* StandInTree::find(const std::string& id) {
@@ -36,7 +37,7 @@ StandInTree::Device* StandInTree::find(const std::string& id) {
 
 std::optional<std::string> StandInTree::invite(const Device& by, const std::string& group,
                                                const std::vector<std::string>& permissions) {
-    if (!holds(by.key, group, "admin")) {
+    if (!administers(by.key, group)) {
         return std::nullopt;
     }
     const auto code = std::to_string(next_invite_++);
@@ -56,7 +57,8 @@ std::optional<std::string> StandInTree::accept(const Device& device, const std::
 
 bool StandInTree::assign(const Device& by, const std::string& group, const std::string& key,
                          const std::vector<std::string>& permissions) {
-    if (!holds(by.key, group, "admin")) {
+    if (!administers(by.key, group) || (by.key == key && holds(key, group, "admin")) ||
+        (!permissions.empty() && !has_joined_in(key, group))) {
         return false;
     }
     if (permissions.empty()) {
@@ -68,8 +70,11 @@ bool StandInTree::assign(const Device& by, const std::string& group, const std::
 }
 
 bool StandInTree::remove(const Device& by, const std::string& id) {
+    if (const auto group = groups_.find(id); group != groups_.end()) {
+        return administers(by.key, id) && groups_.erase(id) == 1;
+    }
     const auto found = std::ranges::find(devices_, id, &Device::id);
-    if (found == devices_.end() || (by.id != id && !holds(by.key, found->group, "admin"))) {
+    if (found == devices_.end() || (by.id != id && !administers(by.key, found->group))) {
         return false;
     }
     groups_.at(found->group).members.erase(found->key);
@@ -80,11 +85,15 @@ bool StandInTree::remove(const Device& by, const std::string& id) {
 StandInTree::Json StandInTree::memberships_of(const Device& device) const {
     auto list = Json::array();
     for (const auto& [id, group] : groups_) {
-        if (const auto member = group.members.find(device.key); member != group.members.end()) {
-            list.push_back({{"node_id", id},
-                            {"owner_pubkey", group.owner},
-                            {"role", id == device.group ? "home" : "member"},
-                            {"permissions", member->second}});
+        const auto member = group.members.find(device.key);
+        if (member != group.members.end() || group.owner == device.key || id == device.group) {
+            list.push_back(
+                {{"node_id", id},
+                 {"parent_id", group.parent},
+                 {"owner_pubkey", group.owner},
+                 {"role", is_in(device.group, id) ? "home" : "member"},
+                 {"permissions",
+                  member == group.members.end() ? Permissions{} : member->second}});
         }
     }
     return {{"memberships", list}};
@@ -93,8 +102,11 @@ StandInTree::Json StandInTree::memberships_of(const Device& device) const {
 StandInTree::Json StandInTree::devices_in(const std::string& group, const Device& asking) const {
     auto list = Json::array();
     for (const auto& device : devices_) {
-        const auto is_member = device.group != group;
-        if (!holds(asking.key, group, "read") || (is_member && !holds(device.key, group, "read"))) {
+        // Nexus also walks into the groups inside it that the asking one may read.
+        const auto is_beneath = is_in(device.group, group);
+        const auto is_member = !is_beneath;
+        if (is_beneath ? !reads(asking.key, device.group) || !reads(asking.key, group)
+                       : !reads(asking.key, group) || !connects(device.key, group)) {
             continue;
         }
         list.push_back({{"node_id", device.id},
@@ -102,7 +114,9 @@ StandInTree::Json StandInTree::devices_in(const std::string& group, const Device
                         {"tunnel_ip", device.tunnel_ip + "/32"},
                         {"mgmt_pubkey", device.key},
                         {"parent_id", device.group},
-                        {"group_id", group},
+                        {"group_id", is_beneath ? device.group : group},
+                        {"is_inference", device.is_tier3},
+                        {"admin", administers(device.key, is_beneath ? device.group : group)},
                         {"member", is_member},
                         {"is_self", device.id == asking.id},
                         {"can_connect", reaches(asking, device)}});
@@ -135,9 +149,65 @@ StandInTree::Json StandInTree::members_of(const std::string& group) const {
     return {{"id", group}, {"type", "customer"}, {"assignments", list}};
 }
 
+bool StandInTree::make_group(const Device& by, const std::string& id, const std::string& parent,
+                             const std::string& name, const std::string& owner) {
+    if (!holds(by.key, parent, "add_child") || groups_.contains(id)) {
+        return false;
+    }
+    groups_[id] = {owner, {}, parent, name};
+    return true;
+}
+
+StandInTree::Json StandInTree::groups_in(const std::string& parent) const {
+    auto list = Json::array();
+    for (const auto& [id, group] : groups_) {
+        if (group.parent == parent) {
+            list.push_back({{"id", id},
+                            {"parent_id", parent},
+                            {"type", "customer"},
+                            {"hostname", group.name}});
+        }
+    }
+    return list;
+}
+
 bool StandInTree::reaches(const Device& device, const Device& other) const {
-    return device.id != other.id && (device.group == other.group ||
-                                     holds(device.key, other.group, "connect_private"));
+    return device.id != other.id &&
+           (device.group == other.group || connects(device.key, other.group));
+}
+
+bool StandInTree::is_in(const std::string& group, const std::string& other) const {
+    const auto found = groups_.find(group);
+    return group == other ||
+           (found != groups_.end() && is_in(found->second.parent, other));
+}
+
+bool StandInTree::has_joined_in(const std::string& key, const std::string& group) const {
+    // Nexus looks from the group on which the one who assigns is an admin.
+    const auto found = groups_.find(group);
+    const auto top = found != groups_.end() && groups_.contains(found->second.parent)
+                         ? found->second.parent
+                         : group;
+    return std::ranges::any_of(devices_, [&](const auto& device) {
+        return device.key == key && is_in(device.group, top);
+    });
+}
+
+bool StandInTree::administers(const std::string& key, const std::string& group) const {
+    const auto found = groups_.find(group);
+    return found != groups_.end() &&
+           (holds(key, group, "admin") || administers(key, found->second.parent));
+}
+
+bool StandInTree::connects(const std::string& key, const std::string& group) const {
+    const auto found = groups_.find(group);
+    if (found == groups_.end()) {
+        return false;
+    }
+    const auto member = found->second.members.find(key);
+    return (member != found->second.members.end() &&
+            std::ranges::find(member->second, "connect_private") != member->second.end()) ||
+           connects(key, found->second.parent);
 }
 
 bool StandInTree::holds(const std::string& key, const std::string& group,
