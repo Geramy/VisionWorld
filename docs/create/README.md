@@ -15,9 +15,9 @@ The times are rough guesses for somebody who knows their 3D or painting program.
 |---|---|---|---|
 | Something from our [five shapes](Objects.md#our-own-shapes) | Only the app | Minutes | **Works today** |
 | [An object](Objects.md): a chair, a lamp, a car | Blender or another 3D program that saves `.glb` | An hour to a few days | **Coming with the next update.** The app already shows your file to you alone |
-| A skin: face, hands and body, tattoos, make-up | Any painting program | An evening | **Coming** |
-| [Clothes, hats, glasses](../avatar/AttachThings.md) | Blender | A day or more | **Coming.** You can choose among ours today |
-| [A whole avatar](../avatar/MakeABody.md) | Blender, and Python for the check | Some days | **Coming.** The template and the check are there today |
+| [A skin](Skins.md): face, hands and body, tattoos, make-up | Any painting program | An evening | **Coming** |
+| [Clothes, hats, glasses](Wearing.md) | Blender | A day or more | **Coming.** You can choose among ours today |
+| [A whole avatar](Avatars.md) | Blender, and Python for the check | Some days | **Coming.** The template and the check are there today |
 | [A script](../scripting/ScriptGuide.md): a door, a lift, a small game | A text editor | Minutes to hours | **Designed, not running yet** |
 
 "Coming" means that we have decided how it will work and that you can prepare. What you make by

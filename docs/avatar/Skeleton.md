@@ -2,6 +2,8 @@
 
 Every person in Vision World has the same skeleton: the same bones with the same names. So every body, head, hat and movement fits every other one.
 
+New here? Begin with [Make a whole avatar](../create/Avatars.md). These pages are the reference behind it.
+
 - [MakeABody.md](MakeABody.md): a body, step by step in Blender
 - [MakeAHead.md](MakeAHead.md): a head for any body
 - [FaceShapes.md](FaceShapes.md): the 52 movements of the face

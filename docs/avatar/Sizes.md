@@ -19,7 +19,9 @@ The check accepts bodies inside these limits. A giant or a mouse is not made in 
 
 ## Versions for each distance
 
-**PROPOSAL.** These numbers are a plan. They have not been measured on a headset, and may change until that is done.
+Our own eight people keep to these numbers. What they cost was measured on a Mac, see [Making it fast](../create/Fast.md#versions-for-each-distance), but not on a headset yet, so the numbers may change.
+
+"Largest picture" is what the file may have. `pack_people.py` brings every picture down to at most 1024 x 1024 today, and cuts it to the part that is used.
 
 <!-- table: levels -->
 

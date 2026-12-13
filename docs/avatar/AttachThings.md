@@ -2,7 +2,7 @@
 
 Hats, glasses, watches and tools hang on named points. Every body has the same points, so a hat fits everybody. The names are also the ones that scripts use: `object:attachTo(player, "head_top")`.
 
-The names and places are final. Attaching itself is not built yet; this page says how it will work.
+The names and places are final. Hanging things of your own on them is not built yet; this page says how it will work. Our own hats and glasses are worn already, but as clothes that follow the head.
 
 Everybody sees what hangs on a body point. Points of the HUD, such as `top_left`, are something else: only the wearer sees what is there, and others never do.
 
