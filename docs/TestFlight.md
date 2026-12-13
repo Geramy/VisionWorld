@@ -39,8 +39,8 @@ every app of the project. Nothing here submits an app to the App Store.
 
 ## By itself, with Xcode Cloud
 
-Every change on `main` is built and tested on GitHub's machines, the server on Linux and the app
-on a Mac; see the [runs](https://github.com/Geramy/VisionWorld/actions). The branch `testflight`
+Every change on `main` is built and tested on GitHub's machines, the server on Linux and the
+apps for the headset, the iPhone, the iPad and the Mac on a Mac; see the [runs](https://github.com/Geramy/VisionWorld/actions). The branch `testflight`
 follows `main`: it moves to the newest commit that passed, at most every six hours, and not for
 text or tests alone.
 
