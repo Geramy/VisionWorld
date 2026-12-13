@@ -1,5 +1,7 @@
 #include <VWClientCore/Ownership/RightsErrand.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Ownership/LandWords.hpp>
 #include <VWClientCore/World/WorldVisit.hpp>
 #include <VWShared/Net/LoopbackNetwork.hpp>
@@ -25,7 +27,7 @@ protected:
 
     RightsErrandTest() {
         server_.send(kPlayer, packets::VWWelcomePacket{
-                                  PlayerId{5}, 30, {0, 0, wire::Vec3{512, 0, 512}}, PersonId{1}});
+                                  PlayerId{5}, 30, kCities.place(0, 0, {512, 0, 512}), PersonId{1}});
         pass();
     }
 

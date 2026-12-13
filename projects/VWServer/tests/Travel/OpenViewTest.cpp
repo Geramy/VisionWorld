@@ -3,6 +3,7 @@
 #include <VWServer/World/SessionTable.hpp>
 #include <VWServer/World/WorldRules.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Terrain/LandSpot.hpp>
 
 #include <gtest/gtest.h>
 
@@ -25,7 +26,7 @@ protected:
     }
 
     WorldRules rules_;
-    LandStore land_{nature::LandGenerator{rules_.land_seed, rules_.spawn}};
+    LandStore land_{rules_.land};
     SessionTable sessions_;
 };
 
@@ -34,7 +35,7 @@ TEST_F(OpenViewTest, DoesNotLookAtAWall) {
     const auto free_yaw = OpenView{land_, sessions_.crowd()}.from(ada);
     const auto x = -20.0F * std::sin(free_yaw);
     const auto z = -20.0F * std::cos(free_yaw);
-    land_.reshape(TerrainChunkId::containing(moved_by(ada.avatar().position(), {x, 0, z})),
+    land_.reshape(LandSpot::at(moved_by(ada.avatar().position(), {x, 0, z})).piece,
                   std::vector<std::int32_t>(TerrainChunk::kSampleCount, 5'000));
     EXPECT_LT(towards(ada, x, z), 0.95F);
 }

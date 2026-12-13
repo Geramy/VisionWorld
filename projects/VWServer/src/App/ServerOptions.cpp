@@ -15,7 +15,7 @@ ServerOptions ServerOptions::from(const CommandLine& line) {
     ServerOptions options{line.text("listen", "127.0.0.1"),
                           line.number<std::uint16_t>("port", 7777),
                           line.number<std::uint16_t>("max-players", 256), 0,
-                          OwnershipOptions::from(line)};
+                          OwnershipOptions::from(line), PlanetOptions::from(line)};
     const auto addresses = net::SocketAddress::resolve(options.listen_address, options.port);
     // All programs on this machine have the same address.
     const auto is_local = std::ranges::all_of(addresses, &net::SocketAddress::is_loopback);
@@ -28,6 +28,15 @@ ServerOptions ServerOptions::from(const CommandLine& line) {
                                     ". Use vw_server_nexus, or --unencrypted-test yes for a test");
     }
     return options;
+}
+
+WorldRules ServerOptions::rules() const {
+    WorldRules rules{.spawn = planet.start,
+                     .max_players = max_players,
+                     .connections_per_device = connections_per_device,
+                     .ownership = ownership};
+    rules.land = planet.land;
+    return rules;
 }
 
 }  // namespace vw::server

@@ -1,7 +1,7 @@
 #pragma once
 
+#include <VWShared/Globe/PieceId.hpp>
 #include <VWShared/Packets/Core/IVWTcpPacket.hpp>
-#include <VWShared/Terrain/TerrainChunkId.hpp>
 
 namespace vw::packets {
 
@@ -11,9 +11,9 @@ class VWTerrainGonePacket : public IVWTcpPacket<VWTerrainGonePacket> {
 public:
     static constexpr PacketId kId = PacketId::TerrainGone;
 
-    explicit VWTerrainGonePacket(const TerrainChunkId& chunk) : chunk_(chunk) {}
+    explicit VWTerrainGonePacket(const globe::PieceId& chunk) : chunk_(chunk) {}
 
-    [[nodiscard]] const TerrainChunkId& chunk() const { return chunk_; }
+    [[nodiscard]] const globe::PieceId& chunk() const { return chunk_; }
 
 private:
     friend class IVWPacket<VWTerrainGonePacket>;
@@ -21,7 +21,7 @@ private:
     [[nodiscard]] static std::optional<VWTerrainGonePacket> do_parse(ByteView payload);
     void do_write(ByteBuffer& out) const;
 
-    TerrainChunkId chunk_;
+    globe::PieceId chunk_;
 };
 
 }  // namespace vw::packets

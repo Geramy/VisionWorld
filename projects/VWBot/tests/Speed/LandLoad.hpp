@@ -1,5 +1,6 @@
 #pragma once
 
+#include "SpeedTowns.hpp"
 #include "../Ownership/TrustingTransport.hpp"
 #include "TimedStore.hpp"
 
@@ -89,6 +90,7 @@ private:
 
     static constexpr PeerId kServer{1000};
     static constexpr std::uint16_t kStepsPerSecond = 30;
+    static constexpr std::uint32_t kMapMetres = 16'000;
 
     [[nodiscard]] static server::WorldRules rules() {
         server::WorldRules rules{.max_players = 300, .max_guests = 300, .connections_per_device = 0};
@@ -133,7 +135,7 @@ private:
         std::uint32_t number = 0;
         for (auto& bot : bots_) {
             if (++number <= open_maps_ && (step + number) % kSteps == 0) {
-                static_cast<void>(bot.client().ask(land::CitySquare::around({60, 10})));
+                static_cast<void>(bot.client().ask(client::CityQuestion{SpeedTowns::view(), kMapMetres}));
             }
         }
     }
@@ -179,7 +181,7 @@ private:
         for (std::uint32_t i = 0; i < count; ++i) {
             next_ = next_ == bots_.end() || std::next(next_) == bots_.end() ? bots_.begin()
                                                                             : std::next(next_);
-            const land::CityPlace place{-1'000 - claims_ / 1'000, ++claims_ % 1'000};
+            const auto place = SpeedTowns::unclaimed(claims_++);
             const auto request =
                 next_->client().ask(land::LandRequest{land::ClaimCity{place, "Claimed"}});
             asked_[Asked{&*next_, request}] = Clock::now();

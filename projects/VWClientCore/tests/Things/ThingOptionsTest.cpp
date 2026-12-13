@@ -1,5 +1,7 @@
 #include <VWClientCore/Things/ThingOptions.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <gtest/gtest.h>
 
 #include <string>
@@ -52,8 +54,9 @@ TEST_F(ThingOptionsTest, WhatWasImportedLooksAsItWasMade) {
 
 TEST_F(ThingOptionsTest, EveryShapeCanBeBuilt) {
     const Target target{.abilities = {Ability::Ground},
-                        .place = {0, 0, wire::Vec3{100, 3, 100}},
-                        .land = LandNews{.facts = {.actions = land::ActionSet::all()}}};
+                        .place = kCities.place(0, 0, {100, 3, 100}),
+                        .land = LandNews{.facts = {.city = kCities.at(0, 0),
+                                                    .actions = land::ActionSet::all()}}};
     const auto steps = options.for_target(target).front().steps(target);
     ASSERT_EQ(steps.size(), things::kShapes.size());
     for (const auto& step : steps) {

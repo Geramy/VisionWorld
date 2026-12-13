@@ -41,7 +41,7 @@ public:
         for (const auto ends_at = now_ + time; now_ < ends_at; now_ += 1ms) {
             if (now_ >= next_step_at_) {
                 next_step_at_ = now_ + (++steps_ % 30 == 0 ? slow_step_ : kStep);
-                world_.land().generator().finish();
+                world_.land().maker().finish();
                 world_.step(now_);
                 sky_metres_apart_ = std::max(sky_metres_apart_,
                                              SkyCheck::metres_apart(near_.sky(), far_.sky()));

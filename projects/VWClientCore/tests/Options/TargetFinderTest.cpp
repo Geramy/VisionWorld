@@ -1,5 +1,7 @@
 #include <VWClientCore/Options/TargetFinder.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <gtest/gtest.h>
 
 #include <numbers>
@@ -25,7 +27,7 @@ private:
     [[nodiscard]] float do_sea_level() const { return 0.0F; }
 };
 
-const wire::WorldPosition kOrigin{2, 3, wire::Vec3{1000.0F, 0.0F, 100.0F}};
+const wire::WorldPosition kOrigin = kCities.place(2, 3, {1000.0F, 0.0F, 100.0F});
 
 /// Looks from 1.7 m above the floor.
 Target looking(float x, float y, float z, std::span<const AvatarPose> people = {},

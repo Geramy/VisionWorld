@@ -46,7 +46,7 @@ public:
     const std::vector<Tile>& tiles_for(const Land& land, simd_float3 eye);
 
 private:
-    [[nodiscard]] static Tile tile_for(const OverviewTileId& id, const FarPatch& patch, const PieceShape& shape,
+    [[nodiscard]] static Tile tile_for(const globe::PieceId& id, const FarPatch& patch, const PieceShape& shape,
                                        const Land& land, simd_float3 eye);
 
     std::uint64_t land_number_ = 0;

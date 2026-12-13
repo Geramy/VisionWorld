@@ -8,7 +8,7 @@
 
 namespace vw::client {
 
-/// Shows in a picture of land from above which cities are free and which belong to others.
+/// Shows in a picture of land from above which cities have land left and which belong to others.
 class MapCitiesPass {
 public:
     explicit MapCitiesPass(id<MTLLibrary> library);

@@ -17,6 +17,8 @@ build/debug/projects/VWServer/vw_server
 build/debug/projects/VWBot/vw_bot --count 20 --seconds 0
 ```
 
+The world is a smooth ball then; [The planet](Planet.md) says how to run the real one.
+
 Bots are players without a headset. They use the same client code as the app.
 
 | `--behaviour` | What they do |
@@ -72,3 +74,5 @@ yet. Ida puts a table there, and Max fetches all that it takes to draw it:
 ```sh
 build/debug/projects/VWBot/vw_story --part import --names Ida,Max --city-x 3 --city-z 4
 ```
+
+The last two numbers count cities to the east and to the south of where Ida arrives.

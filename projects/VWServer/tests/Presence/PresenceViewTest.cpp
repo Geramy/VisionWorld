@@ -1,3 +1,5 @@
+#include "../World/Cities.hpp"
+
 #include <VWServer/Presence/PresenceNews.hpp>
 
 #include <VWShared/Core/WorldPosition.hpp>
@@ -15,12 +17,16 @@ constexpr float kView = 256.0F;
 
 class PresenceViewTest : public testing::Test {
 protected:
+    static wire::WorldPosition at(float metres) {
+        return moved_by(kCities.place(0, 0, {}), {metres, 0, 0});
+    }
+
     const PlayerSession& add(std::uint64_t peer, float metres) {
-        return sessions_.join(PeerId{peer}, "Someone", moved_by({}, {metres, 0, 0}), {});
+        return sessions_.join(PeerId{peer}, "Someone", at(metres), {});
     }
 
     void move_to(PeerId peer, float metres) {
-        sessions_.find(peer)->accept({1, 0, moved_by({}, {metres, 0, 0}), {}, 0}, {});
+        sessions_.find(peer)->accept({1, 0, at(metres), {}, 0}, {});
     }
 
     std::vector<PresenceView::Change> update(std::size_t limit = 100) {

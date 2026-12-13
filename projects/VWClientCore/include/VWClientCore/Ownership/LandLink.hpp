@@ -7,6 +7,7 @@
 #include <VWShared/Land/GroupRequest.hpp>
 #include <VWShared/Land/LandFacts.hpp>
 #include <VWShared/Land/LandRequest.hpp>
+#include <VWShared/Things/CityFrame.hpp>
 
 #include <cstdint>
 #include <map>
@@ -51,11 +52,19 @@ public:
     /// Who owns what in a city near the player, as it is now. Null for other cities. The
     /// plan never changes; a newer one takes its place.
     [[nodiscard]] std::shared_ptr<const land::CityPlan> city_at(const land::CityPlace& place) {
-        if (const auto* newest = cities_.take()) {
-            known_cities_ = *newest;
-        }
+        refresh_cities();
         const auto found = known_cities_.find(place);
         return found == known_cities_.end() ? nullptr : found->second;
+    }
+    /// The same for the one that this place lies in. Null on free ground.
+    [[nodiscard]] std::shared_ptr<const land::CityPlan> city_under(const wire::WorldPosition& place) {
+        refresh_cities();
+        for (const auto& [city, plan] : known_cities_) {
+            if (things::CityFrame{city}.tile_under(place)) {
+                return plan;
+            }
+        }
+        return nullptr;
     }
 
     /// All land of the player and their groups, in the whole world. Null when it has not
@@ -105,6 +114,12 @@ public:
     }
 
 private:
+    void refresh_cities() {
+        if (const auto* newest = cities_.take()) {
+            known_cities_ = *newest;
+        }
+    }
+
     struct Numbered {
         std::uint32_t number = 0;
         Wish wanted;

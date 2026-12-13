@@ -2,6 +2,7 @@
 
 #include <VWSchemas/terrain/LandOverview_generated.h>
 #include <VWShared/Packets/Core/StructPayload.hpp>
+#include <VWShared/Packets/Terrain/PieceWire.hpp>
 
 namespace vw::packets {
 
@@ -10,14 +11,11 @@ std::optional<VWLandOverviewRequestPacket> VWLandOverviewRequestPacket::do_parse
     if (!request) {
         return std::nullopt;
     }
-    const auto& tile = request->tile();
-    return VWLandOverviewRequestPacket{{.level = tile.level(), .x = tile.x(), .z = tile.z()},
-                                       request->known_version()};
+    return VWLandOverviewRequestPacket{PieceWire::read(request->tile()), request->known_version()};
 }
 
 void VWLandOverviewRequestPacket::do_write(ByteBuffer& out) const {
-    StructPayload<wire::OverviewRequest>::append({{tile_.level, tile_.x, tile_.z}, known_version_},
-                                                 out);
+    StructPayload<wire::OverviewRequest>::append({PieceWire::write(tile_), known_version_}, out);
 }
 
 }  // namespace vw::packets

@@ -5,6 +5,7 @@
 #include <VWShared/Land/Subject.hpp>
 #include <VWShared/Land/Term.hpp>
 #include <VWShared/Land/TileSet.hpp>
+#include <VWStorage/Postgres/Rows.hpp>
 
 #include <chrono>
 #include <cstddef>
@@ -32,6 +33,17 @@ struct LandFormat {
     [[nodiscard]] static SubjectRow row_of(const land::Subject& subject);
     /// The kind must be one that `row_of` gives.
     [[nodiscard]] static land::Subject subject_of(const SubjectRow& row);
+
+    /// Where a city lies: the columns middle_x, middle_y, middle_z, ahead_x, ahead_y and
+    /// ahead_z from `column` on.
+    [[nodiscard]] static land::CityPlace city_place(const Rows& rows, int row, int column) {
+        const auto ahead = [&](int axis) {
+            return static_cast<std::int32_t>(rows.integer(row, column + 3 + axis));
+        };
+        return {.middle = {rows.integer(row, column), rows.integer(row, column + 1),
+                           rows.integer(row, column + 2)},
+                .ahead = {.x = ahead(0), .y = ahead(1), .z = ahead(2)}};
+    }
 
     /// Seconds since 1970. Empty for good.
     [[nodiscard]] static std::optional<std::int64_t> column_of(const land::Term& term) {

@@ -22,9 +22,11 @@ class Catchment {
 public:
     static constexpr double kCellMetres = 32.0;
 
-    /// Null when `should_stop` became true meanwhile. Takes about a second.
+    /// Null when `should_stop` became true meanwhile. Takes a few seconds. Larger cells give other
+    /// land, much sooner.
     [[nodiscard]] static std::shared_ptr<const Catchment> make(const PlanetPlan& plan, const Channels& channels,
                                                                const PlanSurface& surface, std::uint32_t area,
+                                                               double cell_metres,
                                                                const std::atomic<bool>& should_stop);
 
     /// The ground of the plan there, worn and with the beds of rivers.
@@ -37,10 +39,11 @@ public:
     [[nodiscard]] std::size_t bytes() const { return change_.size() * sizeof(float) + rivers_.bytes(); }
 
 private:
-    Catchment(const WindingMap& map, Grid<float> change, Rivers rivers)
-        : map_(map), change_(std::move(change)), rivers_(std::move(rivers)) {}
+    Catchment(const WindingMap& map, double cell_metres, Grid<float> change, Rivers rivers)
+        : map_(map), cell_metres_(cell_metres), change_(std::move(change)), rivers_(std::move(rivers)) {}
 
     WindingMap map_;
+    double cell_metres_;
     /// Metres that the ground lies higher than in the plan.
     Grid<float> change_;
     Rivers rivers_;

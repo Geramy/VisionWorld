@@ -1,5 +1,7 @@
 #pragma once
 
+#include "SpeedTowns.hpp"
+
 #include <VWLand/Office/LandOffice.hpp>
 #include <VWLand/Storage/DirectJournal.hpp>
 
@@ -86,7 +88,7 @@ public:
                                static_cast<float>(i % 10) * 3.0F;
                 const auto z = static_cast<float>(tile.z * 16 + 1) +
                                static_cast<float>(i / 10) * 3.0F;
-                const auto* area = map.area_at({0, 0, wire::Vec3{x, 0.0F, z}});
+                const auto* area = map.area_at(SpeedTowns::kNear.place(0, 0, {x, 0.0F, z}));
                 changes.things.put.push_back(
                     {.thing = {.id = ids_.take<ThingId>(),
                                .pose = {.place = things::ThingPlace::at({x, kHeight, z})},

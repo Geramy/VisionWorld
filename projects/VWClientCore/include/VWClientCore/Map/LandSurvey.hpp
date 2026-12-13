@@ -19,7 +19,7 @@ namespace vw::client {
 /// The map goes first.
 class LandSurvey {
 public:
-    using Tiles = std::map<OverviewTileId, std::shared_ptr<const OverviewTile>>;
+    using Tiles = std::map<globe::PieceId, std::shared_ptr<const OverviewTile>>;
 
     /// Beyond this, finer tiles would show nothing that an eye can tell apart.
     static constexpr float kNearReachMetres = 2'200.0F;
@@ -27,7 +27,7 @@ public:
     static constexpr std::size_t kMaxTiles = 128;
 
     struct Question {
-        OverviewTileId tile;
+        globe::PieceId tile;
         /// The version at hand, or 0.
         std::uint32_t known_version = 0;
     };
@@ -49,16 +49,16 @@ public:
     [[nodiscard]] std::uint64_t change_count() const { return change_count_; }
 
 private:
-    [[nodiscard]] bool is_seen(const OverviewTileId& tile) const;
+    [[nodiscard]] bool is_seen(const globe::PieceId& tile) const;
     void make_room();
 
-    std::vector<OverviewTileId> wanted_;
+    std::vector<globe::PieceId> wanted_;
     bool is_open_ = false;
-    std::optional<OverviewTileId> standing_on_;
-    std::vector<OverviewTileId> around_;
+    std::optional<globe::PieceId> standing_on_;
+    std::vector<globe::PieceId> around_;
     Tiles tiles_;
     /// Tiles answered since the map opened, also those that do not exist.
-    std::map<OverviewTileId, std::uint64_t> answered_;
+    std::map<globe::PieceId, std::uint64_t> answered_;
     std::uint64_t answer_count_ = 0;
     std::uint64_t change_count_ = 0;
 };

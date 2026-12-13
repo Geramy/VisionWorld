@@ -1,3 +1,5 @@
+#include "Cities.hpp"
+
 #include <VWClientCore/World/AvatarMotion.hpp>
 #include <VWClientCore/World/OtherPlayers.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
@@ -22,7 +24,7 @@ constexpr float kFrameSeconds = 1.0F / 90.0F;
 constexpr float kMetresPerSecond = 1.4F;
 /// So little from one frame to the next that a walk looks even, also round sharp corners.
 constexpr float kMaxChangeOfSpeed = 0.7F;
-const wire::WorldPosition kOrigin{0, 0, wire::Vec3{512, 0, 512}};
+const wire::WorldPosition kOrigin = kCities.place(0, 0, {512, 0, 512});
 
 /// How the network treats the picture of one tick. Empty when it loses it.
 using Network = std::function<std::optional<double>(std::uint32_t tick, double chance)>;

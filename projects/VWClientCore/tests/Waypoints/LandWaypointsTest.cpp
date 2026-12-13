@@ -1,4 +1,7 @@
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Waypoints/LandWaypoints.hpp>
+#include <VWShared/Things/CityFrame.hpp>
 
 #include <gtest/gtest.h>
 
@@ -7,12 +10,12 @@ namespace {
 
 constexpr AreaId kCity{7};
 constexpr GroupId kClub{3};
-const wire::WorldPosition kElsewhere{0, 0, wire::Vec3{1, 0, 1}};
+const wire::WorldPosition kElsewhere = kCities.place(0, 0, {1, 0, 1});
 
 class LandWaypointsTest : public testing::Test {
 protected:
     static land::OwnArea area(AreaId id, const land::TileSet& tiles) {
-        return {.area = id, .city = kCity, .place = {.x = 2, .z = -1}, .group = std::nullopt, .tiles = tiles};
+        return {.area = id, .city = kCity, .place = kCities.at(2, -1), .group = std::nullopt, .tiles = tiles};
     }
 };
 
@@ -44,9 +47,9 @@ TEST_F(LandWaypointsTest, LieOnTheLandItself) {
     const std::vector areas{area(AreaId{8}, bent)};
     const auto waypoints = LandWaypoints::to(areas, {}, {}, kElsewhere);
     ASSERT_EQ(waypoints.size(), 1U);
-    EXPECT_EQ(waypoints[0].place.sector_x(), 2);
-    EXPECT_EQ(waypoints[0].place.sector_z(), -1);
-    EXPECT_TRUE(bent.contains(land::Tile::containing(waypoints[0].place)));
+    const auto tile = things::CityFrame{kCities.at(2, -1)}.tile_under(waypoints[0].place);
+    ASSERT_TRUE(tile);
+    EXPECT_TRUE(bent.contains(*tile));
 }
 
 TEST_F(LandWaypointsTest, AreGoneWhereThePlayerStands) {
@@ -54,11 +57,11 @@ TEST_F(LandWaypointsTest, AreGoneWhereThePlayerStands) {
     const std::vector areas{area(kCity, land::TileSet::whole_city() - corner), area(AreaId{8}, corner),
                             area(AreaId{9}, {})};
     const auto count_from = [&](float x, float z) {
-        return LandWaypoints::to(areas, {}, {}, {2, -1, wire::Vec3{x, 0, z}}).size();
+        return LandWaypoints::to(areas, {}, {}, kCities.place(2, -1, {x, 0, z})).size();
     };
     EXPECT_EQ(count_from(1'000, 1'000), 1U);
     EXPECT_EQ(count_from(10, 10), 1U);
-    EXPECT_EQ(LandWaypoints::to(areas, {}, {}, {2, 0, wire::Vec3{512, 0, 1}}).size(), 2U);
+    EXPECT_EQ(LandWaypoints::to(areas, {}, {}, kCities.place(2, 0, {512, 0, 1})).size(), 2U);
 }
 
 }  // namespace

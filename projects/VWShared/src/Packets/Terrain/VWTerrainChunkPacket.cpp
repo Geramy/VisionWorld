@@ -2,6 +2,7 @@
 
 #include <VWSchemas/terrain/TerrainChunk_generated.h>
 #include <VWShared/Packets/Core/TablePayload.hpp>
+#include <VWShared/Packets/Terrain/PieceWire.hpp>
 
 #include <utility>
 
@@ -20,10 +21,10 @@ std::optional<VWTerrainChunkPacket> VWTerrainChunkPacket::do_parse(ByteView payl
         return std::nullopt;
     }
     const auto& table = parsed->table();
-    const TerrainChunkId id{.x = table.id()->x(), .z = table.id()->z()};
+    const auto id = PieceWire::read(*table.id());
     PackedLand packed{*table.heights(), table.water()};
     auto land = packed.unpack(TerrainChunk::kWaterSamplesPerSide);
-    if (!id.is_valid() || !land) {
+    if (!id.is_valid() || id.level != globe::PieceId::kFinest || !land) {
         return std::nullopt;
     }
     return VWTerrainChunkPacket{
@@ -36,7 +37,7 @@ void VWTerrainChunkPacket::do_write(ByteBuffer& out) const {
     flatbuffers::FlatBufferBuilder builder{packed_size() + 64};
     const auto heights = packed_.write_heights(builder);
     const auto water = packed_.write_water(builder);
-    const wire::TerrainChunkId id{chunk_->id().x, chunk_->id().z};
+    const auto id = PieceWire::write(chunk_->id());
     TablePayload<wire::TerrainChunk>::append(
         builder, wire::CreateTerrainChunk(builder, &id, chunk_->version(), heights, water), out);
 }

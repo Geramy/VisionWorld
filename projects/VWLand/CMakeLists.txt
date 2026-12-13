@@ -4,12 +4,12 @@ add_library(VWLand
     src/Access/Answer.cpp
     src/Access/PermissionResolver.cpp
     src/Areas/CityGround.cpp
+    src/Areas/CityIndex.cpp
     src/Areas/LandMap.cpp
     src/Areas/LandRules.cpp
     src/Areas/LandWithoutOwner.cpp
     src/Areas/PublicAccess.cpp
     src/Core/Name.cpp
-    src/Geometry/GroundBox.cpp
     src/Mail/MemoryMailStore.cpp
     src/Office/AreaCommands.cpp
     src/Office/LandLedger.cpp
@@ -43,6 +43,7 @@ if(VW_BUILD_TESTS)
         tests/Access/AccessRulesTest.cpp
         tests/Access/PermissionOrderTest.cpp
         tests/Access/PermissionResolverTest.cpp
+        tests/Areas/CityIndexTest.cpp
         tests/Areas/LandMapTest.cpp
         tests/Areas/LandRulesTest.cpp
         tests/Areas/LandSplittingTest.cpp

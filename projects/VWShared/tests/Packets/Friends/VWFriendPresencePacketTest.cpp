@@ -1,5 +1,6 @@
 #include "../Core/RoundTrip.hpp"
 
+#include <VWShared/Land/CityGrid.hpp>
 #include <VWShared/Packets/Friends/VWFriendPresencePacket.hpp>
 
 #include <vector>
@@ -7,13 +8,15 @@
 namespace vw::packets {
 namespace {
 
+const land::CityGrid kCities;
+
 TEST(VWFriendPresencePacketTest, ArrivesAsItWas) {
     const std::vector<land::FriendPresence> all{
         {},
         {.is_online = true, .city = {}, .city_name = {}, .player = {}},
-        {.is_online = true, .city = land::CityPlace{-3, 9}, .city_name = "Ulm", .player = {}},
+        {.is_online = true, .city = kCities.at(-3, 9), .city_name = "Ulm", .player = {}},
         {.is_online = true,
-         .city = land::CityPlace{0, 0},
+         .city = kCities.at(0, 0),
          .city_name = {},
          .player = PlayerId{12}},
     };

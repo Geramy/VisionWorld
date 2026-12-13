@@ -70,8 +70,8 @@ void PoseUpdates::find_due(const PlayerSession& viewer, std::span<const PlayerSe
         if (held.player != from->player() || tick - held.heard > kOldTicks) {
             continue;
         }
-        const auto offset = offset_between(viewer.avatar().position(), from->avatar().position());
-        const auto distance_squared = squared(offset.x()) + squared(offset.y()) + squared(offset.z());
+        const auto distance_squared = squared(
+            metres_between(viewer.avatar().position(), from->avatar().position()));
         if (distance_squared > squared(kViewMetres)) {
             continue;
         }

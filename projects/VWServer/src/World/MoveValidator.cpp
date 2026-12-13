@@ -20,7 +20,7 @@ std::optional<float> MoveValidator::budget_after(const PlayerSession& session,
     const auto seconds = std::chrono::duration<float>(now - session.last_moved_at()).count();
     const auto budget =
         std::min(session.travel_budget() + speed * seconds, speed * kMaxSavedSeconds + slack);
-    const auto distance = length(offset_between(session.avatar().position(), move.position()));
+    const auto distance = metres_between(session.avatar().position(), move.position());
     return distance <= budget ? std::optional{budget - distance} : std::nullopt;
 }
 

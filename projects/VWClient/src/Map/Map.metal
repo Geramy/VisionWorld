@@ -28,19 +28,6 @@ vertex MapDiscFragment map_disc_vertex(uint id [[vertex_id]], ushort view [[ampl
             disc.sheet_centre + disc.sheet_right * place.x + disc.sheet_up * place.y, 0, 0};
 }
 
-/// How much of a pixel is covered by the lines between cities.
-static float city_lines(float2 place, constant VWMapDisc& disc) {
-    if (disc.squares == 0.0) {
-        return 0.0;
-    }
-    const float2 squares = disc.in_square + float2(place.x, -place.y) * disc.squares;
-    const float2 pixel = fwidth(squares);
-    const float2 distance = abs(fract(squares + 0.5) - 0.5) / pixel;
-    // Close together they would hide the land.
-    const float faint = smoothstep(0.1, 0.02, max(pixel.x, pixel.y));
-    return (1.0 - smoothstep(0.4, 1.4, min(distance.x, distance.y))) * mix(0.12, 0.6, faint);
-}
-
 fragment float4 map_disc_fragment(MapDiscFragment in [[stage_in]],
                                   constant VWMapDisc& disc [[buffer(VWMapBufferIndexDisc)]],
                                   texture2d<float> picture [[texture(VWTextureIndexPicture)]]) {
@@ -48,7 +35,6 @@ fragment float4 map_disc_fragment(MapDiscFragment in [[stage_in]],
     constexpr float3 kUnknown = float3(0.045, 0.055, 0.065);
     const float4 land = picture.sample(smooth, in.sheet);
     float3 color = land.rgb + kUnknown * (1.0 - land.a);
-    color = mix(color, float3(0.9), city_lines(in.place, disc));
     // Plain, it looks like the round buttons.
     color = mix(float3(0.012, 0.015, 0.02), color, disc.land);
 

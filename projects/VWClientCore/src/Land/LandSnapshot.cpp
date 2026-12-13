@@ -2,19 +2,17 @@
 
 #include <VWShared/Core/WorldPosition.hpp>
 
+#include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Globe/PiecesAround.hpp>
+
+#include <algorithm>
+
 namespace vw::client {
 
 bool LandSnapshot::reaches(const wire::WorldPosition& place, float metres) const {
-    const auto first = TerrainChunkId::containing(moved_by(place, {-metres, 0, -metres}));
-    const auto last = TerrainChunkId::containing(moved_by(place, {metres, 0, metres}));
-    for (auto id = first; id.z <= last.z; ++id.z) {
-        for (id.x = first.x; id.x <= last.x; ++id.x) {
-            if (!chunks.find(id)) {
-                return false;
-            }
-        }
-    }
-    return true;
+    return std::ranges::all_of(
+        globe::PiecesAround::within(double{metres}, place_of(place), globe::PieceId::kFinest),
+        [&](const auto& near) { return chunks.find(near.piece) != nullptr; });
 }
 
 }  // namespace vw::client

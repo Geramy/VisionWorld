@@ -1,3 +1,5 @@
+#include "Cities.hpp"
+
 #include <VWServer/World/CrowdMap.hpp>
 
 #include <VWServer/World/SessionTable.hpp>
@@ -10,7 +12,7 @@
 namespace vw::server {
 namespace {
 
-const wire::WorldPosition kCorner{-1, 0, wire::Vec3{1023.5F, 0, 0.5F}};
+const wire::WorldPosition kCorner = kCities.place(-1, 0, {1023.5F, 0, 0.5F});
 
 TEST(CrowdMapTest, FindsTheSameAsALookAtEverybody) {
     SessionTable sessions;
@@ -34,7 +36,7 @@ TEST(CrowdMapTest, FindsTheSameAsALookAtEverybody) {
             auto expected = 0U;
             for (const auto& [peer, session] : sessions) {
                 const auto way = offset_between(place, session.avatar().position());
-                expected += std::hypot(way.x(), way.z()) < reach ? 1U : 0U;
+                expected += std::hypot(way.x(), way.z()) < reach && std::abs(way.y()) < reach + 4.0F ? 1U : 0U;
             }
             EXPECT_EQ(sessions.crowd().near(place, reach).size(), expected);
         }

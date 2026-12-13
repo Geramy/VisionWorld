@@ -1,3 +1,4 @@
+#include "../Story/StoryCity.hpp"
 #include "../Story/StoryWorld.hpp"
 
 #include <VWBot/Ownership/LandStory.hpp>
@@ -8,15 +9,13 @@ namespace {
 
 class ThingStoryTest : public StoryWorld {
 protected:
-    static constexpr land::CityPlace kCity{.x = 0, .z = 1};
-
     [[nodiscard]] ThingStory<Transport> story() {
-        return {ann(), bob(), kCity, [this] { return pass(); }};
+        return {ann(), bob(), StoryCity::of(ann()), [this] { return pass(); }};
     }
 };
 
 TEST_F(ThingStoryTest, WhatPeopleBuildIsSeenAndStillThereAfterARestart) {
-    LandStory<Transport> land{ann(), bob(), {.city = kCity}, [this] { return pass(); }};
+    LandStory<Transport> land{ann(), bob(), {.city = StoryCity::of(ann())}, [this] { return pass(); }};
     ASSERT_EQ(land.build(), std::vector<std::string>{});
     EXPECT_EQ(story().build(), std::vector<std::string>{});
     start();

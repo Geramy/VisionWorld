@@ -2,6 +2,7 @@
 
 #include <VWNature/Planet/Turns.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -85,6 +86,14 @@ std::vector<Places::Place> Places::read(std::string_view text) {
         found.push_back(std::move(*read));
     }
     return found;
+}
+
+const Places::Place& Places::first_start(const std::vector<Place>& places) {
+    const auto start = std::ranges::find(places, Kind::Start, &Place::kind);
+    if (start == places.end()) {
+        throw std::runtime_error("There is no start among the places on the planet.");
+    }
+    return *start;
 }
 
 globe::Vector Places::direction_at(double degrees_north, double degrees_east) {

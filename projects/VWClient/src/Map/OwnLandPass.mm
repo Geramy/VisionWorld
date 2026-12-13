@@ -2,9 +2,12 @@
 
 #include <VWClient/Map/MapPictures.hpp>
 #include <VWClientCore/Map/TileBounds.hpp>
+#include <VWClientCore/World/Scene.hpp>
+#include <VWShared/Things/CityFrame.hpp>
 
 #include <cmath>
 #include <cstring>
+#include <numbers>
 
 namespace vw::client {
 
@@ -34,24 +37,33 @@ void OwnLandPass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const la
     constexpr auto kTile = static_cast<float>(land::Tile::kSizeMetres);
     [encoder setRenderPipelineState:pipeline_];
     [encoder setVertexBytes:&sheet length:sizeof(sheet) atIndex:VWMapBufferIndexSheet];
+    const Scene scene{middle};
     for (const auto& area : areas) {
         const auto bounds = TileBounds::of(area.tiles);
         if (!bounds) {
             continue;
         }
-        const auto city = offset_between(
-            middle, wire::WorldPosition{area.place.x, area.place.z, wire::Vec3{0, 0, 0}});
+        const things::CityFrame city{area.place};
+        const auto on_map = [&](float x, float z) {
+            const auto place = scene.from(city.on_ground(x, z));
+            return simd_float2{place.x(), place.z()};
+        };
+        constexpr auto kSide = static_cast<float>(land::CityPlace::kSizeMetres);
+        const auto corner = on_map(0.0F, 0.0F);
         const auto& [lowest, highest] = *bounds;
-        VWMapArea shape{.city = {city.x(), city.z()},
+        VWMapArea shape{.city = corner,
+                        .along_x = (on_map(kSide, 0.0F) - corner) / kSide,
+                        .along_z = (on_map(0.0F, kSide) - corner) / kSide,
                         .lowest = simd_float2{static_cast<float>(lowest.x), static_cast<float>(lowest.z)} * kTile,
                         .highest = simd_float2{static_cast<float>(highest.x + 1),
                                                static_cast<float>(highest.z + 1)} * kTile,
                         .tile = kTile,
                         .pixel = sheet.metres / pixels,
                         .is_shared = area.group.has_value()};
-        const auto from_middle = simd_abs(shape.city + (shape.lowest + shape.highest) / 2) -
-                                 (shape.highest - shape.lowest) / 2;
-        if (simd_reduce_max(from_middle) > sheet.metres / 2) {
+        const auto centre = (shape.lowest + shape.highest) / 2;
+        const auto from_middle = simd_length(shape.city + shape.along_x * centre.x + shape.along_z * centre.y) -
+                                 simd_length(shape.highest - shape.lowest) / 2;
+        if (from_middle > sheet.metres * std::numbers::sqrt2_v<float> / 2) {
             continue;
         }
         std::memcpy(shape.rows, area.tiles.rows().data(), sizeof(shape.rows));

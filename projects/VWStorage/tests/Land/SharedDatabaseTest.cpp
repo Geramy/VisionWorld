@@ -40,17 +40,20 @@ protected:
 };
 
 TEST_F(SharedDatabaseTest, OnlyOneGetsAPlace) {
-    EXPECT_NE(first_->claim(kAnn, {4, 4}), AreaId{});
-    const auto late = second_->ask(kBob, &AreaCommands::claim, CityPlace{4, 4}, "Mine");
+    EXPECT_NE(first_->claim(kAnn, kCities.at(4, 4)), AreaId{});
+    const auto late = second_->ask(kBob, &AreaCommands::claim, kCities.at(4, 4), "Mine");
     EXPECT_EQ(late.refusal(), Refusal::Overtaken);
-    EXPECT_TRUE(second_->books().land.area_at({4, 4, wire::Vec3{1, 0, 1}})->is_owned_by(kAnn))
+    EXPECT_TRUE(second_->books().land.area_at(kCities.place(4, 4, {1, 0, 1}))->is_owned_by(kAnn))
         << "and the second now knows whose it is";
-    EXPECT_NE(second_->claim(kBob, {5, 4}), AreaId{});
+    const auto across =
+        CityPlace::facing_north(kCities.place(4, 4, {900.0F, 0.0F, 900.0F}));
+    EXPECT_EQ(second_->claim(kBob, across), AreaId{}) << "some of it is Ann's";
+    EXPECT_NE(second_->claim(kBob, kCities.at(5, 4)), AreaId{});
 }
 
 TEST_F(SharedDatabaseTest, NobodyGetsTwoFreeCities) {
-    EXPECT_NE(first_->claim(kAnn, {0, 0}), AreaId{});
-    EXPECT_EQ(second_->claim(kAnn, {1, 0}), AreaId{});
+    EXPECT_NE(first_->claim(kAnn, kCities.at(0, 0)), AreaId{});
+    EXPECT_EQ(second_->claim(kAnn, kCities.at(1, 0)), AreaId{});
     EXPECT_EQ(count("SELECT count(*) FROM cities"), 1);
 }
 
@@ -94,7 +97,7 @@ TEST_F(SharedDatabaseTest, TheSameHoldsForAllThatTwoCanChange) {
     only_one([&](LandWorld& world) {
         return world.operate(&OperatorCommands::suspend, kBob, std::optional{Term{}});
     });
-    const auto other = first_->claim(kCat, {1, 0});
+    const auto other = first_->claim(kCat, kCities.at(1, 0));
     second_ = std::make_unique<LandWorld>(address(), 2);
     only_one([&](LandWorld& world) {
         return world.ask(kAnn, &RegionCommands::invite, state->regions.put.front().id,
@@ -104,7 +107,7 @@ TEST_F(SharedDatabaseTest, TheSameHoldsForAllThatTwoCanChange) {
 
 TEST_F(SharedDatabaseTest, OtherCitiesDoNotGetInTheWay) {
     const auto city = shared_city();
-    ASSERT_NE(second_->claim(kBob, {1, 0}), AreaId{});
+    ASSERT_NE(second_->claim(kBob, kCities.at(1, 0)), AreaId{});
     EXPECT_TRUE(first_->ask(kAnn, &AreaCommands::ban, city, kBob, Term{}));
 }
 

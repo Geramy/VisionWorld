@@ -1,5 +1,7 @@
 #include <VWClientCore/Things/ThingSight.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <gtest/gtest.h>
 
 namespace vw::client {
@@ -8,21 +10,24 @@ namespace {
 using things::Thing;
 
 /// The player's eyes, at the origin, are 10 m from the north edge of city (3, 4).
-const wire::WorldPosition kOrigin{3, 4, wire::Vec3{500, 0, 10}};
+const wire::WorldPosition kOrigin = kCities.place(3, 4, {500, 0, 10});
 
 Sightline look(const wire::Vec3& direction) {
     return {Ray{{0, 1.5F, 0}, direction}, RoomPlacement{}};
 }
 
+/// `middle` counts from the level of the sea.
 CityThing box(std::uint64_t id, const land::CityPlace& city, const avatar::Vector3& middle) {
+    const things::CityFrame frame{city};
+    const auto place = frame.local(frame.on_ground(middle.x, middle.z, middle.y));
     return {.city = city,
-            .thing = {.id = ThingId{id}, .pose = {.place = things::ThingPlace::at(middle)}}};
+            .thing = {.id = ThingId{id}, .pose = {.place = things::ThingPlace::at(place)}}};
 }
 
 TEST(ThingSightTest, FindsTheNearestAlsoInTheNextCity) {
     ThingsMoment things;
-    things.own = {box(1, {3, 3}, {500, 1.5F, 1'000}), box(2, {3, 3}, {500, 1.5F, 1'020}),
-                  box(3, {3, 4}, {500, 1.5F, 30})};
+    things.own = {box(1, kCities.at(3, 3), {500, 1.5F, 1'000}), box(2, kCities.at(3, 3), {500, 1.5F, 1'020}),
+                  box(3, kCities.at(3, 4), {500, 1.5F, 30})};
     const auto north = ThingSight::nearest(look({0, 0, -1}), Scene{kOrigin}, things, 100);
     ASSERT_TRUE(north);
     EXPECT_EQ(north->thing, things.own[1]);
@@ -36,7 +41,7 @@ TEST(ThingSightTest, FindsTheNearestAlsoInTheNextCity) {
 }
 
 TEST(ThingSightTest, SeesTheShapeAsItIsTurnedAndSized) {
-    auto plank = box(1, {3, 4}, {500, 1.5F, 20});
+    auto plank = box(1, kCities.at(3, 4), {500, 1.5F, 20});
     plank.thing.form.size = {4'000, 100, 100};
     ThingsMoment things;
     things.own = {plank};
@@ -51,7 +56,7 @@ TEST(ThingSightTest, SeesTheShapeAsItIsTurnedAndSized) {
 
 TEST(ThingSightTest, LeavesOutWhatTheServerDoesNotKnowYet) {
     ThingsMoment things;
-    things.own = {box(0, {3, 4}, {500, 1.5F, 20})};
+    things.own = {box(0, kCities.at(3, 4), {500, 1.5F, 20})};
     EXPECT_FALSE(ThingSight::nearest(look({0, 0, 1}), Scene{kOrigin}, things, 100));
 }
 

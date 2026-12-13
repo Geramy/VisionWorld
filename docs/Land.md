@@ -16,6 +16,21 @@ on this machine or a home network, and uses a database only when nobody else can
 
 `VWWelcomePacket` and `VWPlayerJoinedPacket` carry the `PersonId` that requests name.
 
+## Where a city lies
+
+The planet has no grid of cities. A city is a square of 1,024 m that somebody founds where they
+stand, anywhere on the ball, also at a pole. Inside, it is flat: streets and walls are straight,
+and its tiles of 16 m are the same everywhere. The planet bends 9 cm away from it at the middle
+of a side.
+
+- On free ground it looks north, with its founder in the middle.
+- Beside a city it closes up to that one without a gap, so streets can go on.
+- Where the rest of the ground is too narrow for a square, nobody can found one
+  (`NoRoomForCity`).
+
+`CityPlacing` is the only place that knows this rule. `CityPlace` names a city by its middle and
+the way it looks, and `CityIndex` finds the cities near a place.
+
 ## Asking
 
 | From the app | |
@@ -24,7 +39,7 @@ on this machine or a home network, and uses a database only when nobody else can
 | `VWGroupRequestPacket` | Found a group, invite, join, remove, change a role, dissolve |
 | `VWLandQuestionPacket` | What can I do with the land at this place? |
 | `VWLandAccessQuestionPacket` | Who may do what on this land, and who is banned? |
-| `VWCityUsesQuestionPacket` | Which of these 40 by 40 cities are free? |
+| `VWCityUsesQuestionPacket` | Which cities lie within so many metres of this place? |
 
 A request has a number, and gets one `VWLandAnswerPacket` with that number once it is
 stored, or at once with the reason why not. The server takes 60 requests in a row from a
@@ -52,9 +67,9 @@ A question about access gets a `VWLandAccessPacket`. Only the owner and those wi
 right to manage get the list; others get a refusal. It is not sent again by itself, so ask
 after each change.
 
-A question about many cities gets a `VWCityUsesPacket` with one byte for each: free, partly
-free (its owner left, and the rest can be claimed), owned, or kept for all. It is for the large map, which asks again every five seconds
-while it is open (`CitySurvey`). The app adds its own land from `VWOwnLandPacket`
+A question about many cities gets a `VWCityUsesPacket` with the place of each and one byte: partly
+free (its owner left, and the rest can be claimed), owned, or kept for all. All other ground is
+free. It is for the large map, which asks again every five seconds while it is open (`CitySurvey`). The app adds its own land from `VWOwnLandPacket`
 (`CityMap`).
 
 The server tells on its own, whenever it changes:
@@ -63,7 +78,7 @@ The server tells on its own, whenever it changes:
 |---|---|
 | `VWOwnLandPacket` | All land of the player and their groups, anywhere |
 | `VWOwnGroupsPacket` | Their groups and invitations |
-| `VWCityPacket` | Who owns what in the city they are in and the eight around it, at most once a second for each |
+| `VWCityPacket` | Who owns what in the cities within 2,200 m, at most once a second for each |
 | `VWLandRightsPacket` | What they may do where they stand |
 | `VWEntryRefusedPacket` | The land does not let them in |
 

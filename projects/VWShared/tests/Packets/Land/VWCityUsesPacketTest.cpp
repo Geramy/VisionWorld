@@ -1,5 +1,6 @@
 #include <VWShared/Packets/Land/VWCityUsesPacket.hpp>
 
+#include <VWShared/Land/CityGrid.hpp>
 #include <VWShared/Packets/Land/VWCityUsesQuestionPacket.hpp>
 
 #include "../Core/RoundTrip.hpp"
@@ -13,63 +14,50 @@
 namespace vw::packets {
 namespace {
 
-using namespace land;
+const land::CityGrid kCities;
 
-constexpr auto kLast = std::numeric_limits<std::int32_t>::max();
-constexpr auto kFirst = std::numeric_limits<std::int32_t>::min();
+using namespace land;
 
 TEST(VWCityUsesPacketTest, KeepsEveryCity) {
     auto uses = std::make_shared<CityUses>();
-    uses->square = CitySquare::around({-3, 900});
-    for (std::size_t i = 0; i < uses->uses.size(); ++i) {
-        uses->uses[i] = CityUse{static_cast<std::uint8_t>(i % 4)};
+    for (std::int32_t i = 0; i < static_cast<std::int32_t>(CityUses::kMostCities); ++i) {
+        uses->cities.push_back({.place = kCities.at(i % 40, i / 40),
+                                .use = CityUse{static_cast<std::uint8_t>(i % 4)}});
     }
     const VWCityUsesPacket packet{7, uses};
     const auto parsed = round_trip(packet);
     ASSERT_TRUE(parsed);
     EXPECT_EQ(parsed->request(), 7U);
     EXPECT_EQ(*parsed->uses(), *uses);
-    EXPECT_LT(packet.to_frame().size(), 1'700U);
-    expect_harmless(packet);
+    EXPECT_LT(packet.to_frame().size(), 25'000U);
 }
 
 TEST(VWCityUsesPacketTest, RefusesWhatMakesNoSense) {
-    const CityUses fine{.square = CitySquare::around({})};
+    const CityUses fine{.cities = {{.place = kCities.at(3, 4), .use = CityUse::Owned}}};
     auto unknown = fine;
-    unknown.uses.back() = CityUse{9};
-    auto beyond = fine;
-    beyond.square.corner.x = kLast;
-    EXPECT_TRUE(round_trip(VWCityUsesPacket{1, std::make_shared<CityUses>(fine)}));
+    unknown.cities.back().use = CityUse{9};
+    auto nowhere = fine;
+    nowhere.cities.back().place = {};
+    auto too_many = fine;
+    too_many.cities.resize(CityUses::kMostCities + 1, fine.cities.back());
+    const VWCityUsesPacket packet{1, std::make_shared<CityUses>(fine)};
+    EXPECT_TRUE(round_trip(packet));
+    EXPECT_TRUE(round_trip(VWCityUsesPacket{1, std::make_shared<CityUses>()}));
     EXPECT_FALSE(round_trip(VWCityUsesPacket{1, std::make_shared<CityUses>(unknown)}));
-    EXPECT_FALSE(round_trip(VWCityUsesPacket{1, std::make_shared<CityUses>(beyond)}));
+    EXPECT_FALSE(round_trip(VWCityUsesPacket{1, std::make_shared<CityUses>(nowhere)}));
+    EXPECT_FALSE(round_trip(VWCityUsesPacket{1, std::make_shared<CityUses>(too_many)}));
+    expect_harmless(packet);
 }
 
-TEST(VWCityUsesPacketTest, AsksAboutASquareInTheWorld) {
-    const auto square = CitySquare::around({5, -6});
-    const auto parsed = round_trip(VWCityUsesQuestionPacket{7, square});
+TEST(VWCityUsesPacketTest, AsksAboutTheSurroundingsOfAPlace) {
+    const auto around = kCities.place(5, -6, {1, 2, 3});
+    const auto parsed = round_trip(VWCityUsesQuestionPacket{7, around, CityUses::kMostMetres});
     ASSERT_TRUE(parsed);
     EXPECT_EQ(parsed->request(), 7U);
-    EXPECT_EQ(parsed->square(), square);
-    EXPECT_FALSE(round_trip(VWCityUsesQuestionPacket{7, {{.x = 0, .z = kLast}}}));
-}
-
-TEST(CitySquareTest, HasItsPlacesInOrder) {
-    const auto square = CitySquare::around({5, -6});
-    EXPECT_EQ(square.index_of(square.corner), 0U);
-    for (const auto i : std::initializer_list<std::size_t>{0, 39, 40, 1'599}) {
-        EXPECT_EQ(square.index_of(square.place_at(i)), i);
-    }
-    EXPECT_FALSE(square.index_of({square.corner.x - 1, square.corner.z}));
-    EXPECT_FALSE(square.index_of({square.corner.x, square.corner.z + CitySquare::kPerSide}));
-    EXPECT_FALSE(square.index_of({kLast, kFirst}));
-}
-
-TEST(CitySquareTest, StaysInTheWorldAtItsEdges) {
-    for (const CityPlace place : {CityPlace{kFirst, kLast}, CityPlace{kLast, kFirst}}) {
-        const auto square = CitySquare::around(place);
-        EXPECT_TRUE(square.is_valid());
-        EXPECT_TRUE(square.index_of(place));
-    }
+    EXPECT_EQ(parsed->around(), around);
+    EXPECT_EQ(parsed->metres(), CityUses::kMostMetres);
+    EXPECT_FALSE(round_trip(VWCityUsesQuestionPacket{7, around, CityUses::kMostMetres + 1}));
+    EXPECT_FALSE(round_trip(VWCityUsesQuestionPacket{7, {}, 100}));
 }
 
 }  // namespace

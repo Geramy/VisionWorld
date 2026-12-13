@@ -110,7 +110,7 @@ def running_world(root, programs):
         desk = Program([desk_program, "--data", directory(root, "desk"), "--keeper", socket,
                         "--listen", "127.0.0.1", "--port", "0"], "Listening")
         server = Program([server_program, "--data", directory(root, "server"), "--keeper", socket,
-                          "--tunnel-port", "0", *options], "Listening")
+                          "--tunnel-port", "0", "--planet", "", *options], "Listening")
         with keeper, server, desk:
             port = re.search(r"port (\d+)", desk.output).group(1)
             key = re.search(r"Public key: (\S+)", keeper.output).group(1)

@@ -18,7 +18,7 @@ protected:
 constexpr Grant kBuild{{Action::Build}, {}};
 
 TEST_F(LandOfficeTest, OfTwoClaimsInOneTickTheFirstWins) {
-    const CityPlace place{-5, -5};
+    const auto place = kCities.at(-5, -5);
     EXPECT_EQ(run(kBob, &AreaCommands::claim, place, "Bob's"), std::nullopt);
     EXPECT_EQ(run(kCat, &AreaCommands::claim, place, "Cat's"), Refusal::Taken);
     EXPECT_EQ(office_.books().land.owned_by(kCat).size(), 0U);
@@ -33,7 +33,7 @@ TEST_F(LandOfficeTest, ACityKeepsTheGroundItWasClaimedWith) {
     const auto stored = store_.load(1);
     ASSERT_TRUE(stored);
     LandOffice later{journal_, *stored, 1, {}, 2};
-    ASSERT_TRUE(later.run(kBob, kNow, &AreaCommands::claim, CityPlace{-5, -5}, "Bob's"));
+    ASSERT_TRUE(later.run(kBob, kNow, &AreaCommands::claim, kCities.at(-5, -5), "Bob's"));
     for (const auto& settled : later.settle()) {
         ASSERT_TRUE(settled.outcome);
         EXPECT_EQ(settled.outcome->land.cities.put.front().ground, 2U);
@@ -130,7 +130,7 @@ TEST_F(LandOfficeTest, RightsEndOnLandThatIsLetGo) {
 TEST_F(LandOfficeTest, SuspendedPeopleAskForNothing) {
     ASSERT_TRUE(operate(&OperatorCommands::suspend, kAnn, Term{}));
     EXPECT_EQ(run(kAnn, &AreaCommands::transfer, parcel_, kBob), Refusal::Suspended);
-    EXPECT_EQ(run(PersonId{99}, &AreaCommands::claim, CityPlace{1, 1}, "X"), Refusal::NoSuchPerson);
+    EXPECT_EQ(run(PersonId{99}, &AreaCommands::claim, kCities.at(1, 1), "X"), Refusal::NoSuchPerson);
     ASSERT_TRUE(operate(&OperatorCommands::suspend, kAnn, std::nullopt));
     EXPECT_EQ(run(kAnn, &AreaCommands::transfer, parcel_, kBob), std::nullopt);
 }

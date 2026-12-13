@@ -11,7 +11,7 @@
 namespace vw::client {
 
 /// How tiles of far land are drawn. A tile is cut into blocks, each as large as one piece
-/// of the next finer land: a chunk, or a tile of OverviewTileId::kNear. So what is there
+/// of the next finer land: a chunk, or a tile of OverviewTile::kNear. So what is there
 /// more finely can be left out.
 class FarMesh {
 public:

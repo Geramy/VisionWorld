@@ -21,8 +21,11 @@ std::optional<VWThingsPacket> VWThingsPacket::do_parse(ByteView payload) {
     if (!are_aligned(table.things(), table.gone())) {
         return std::nullopt;
     }
-    News news{.square = things::ThingSquare::from_index(LandWire::read(*table.city()),
-                                                        table.square()),
+    const auto city = LandWire::read(*table.city());
+    if (!city) {
+        return std::nullopt;
+    }
+    News news{.square = things::ThingSquare::from_index(*city, table.square()),
               .starts_over = table.starts_over()};
     std::vector<things::ModelForm> models;
     if (table.models() != nullptr) {

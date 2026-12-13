@@ -18,6 +18,9 @@ std::optional<VWFriendPresencePacket> VWFriendPresencePacket::do_parse(ByteView 
                                   .player = {}};
     if (row.city() != nullptr) {
         presence.city = LandWire::read(*row.city());
+        if (!presence.city) {
+            return std::nullopt;
+        }
     }
     if (row.city_name() != nullptr) {
         presence.city_name = row.city_name()->str();

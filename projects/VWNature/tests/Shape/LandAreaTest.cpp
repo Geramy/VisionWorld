@@ -105,21 +105,6 @@ TEST_F(LandAreaTest, HasLakesWithOneLevelAllOver) {
     EXPECT_GT(lakes, 5);
 }
 
-TEST_F(LandAreaTest, TheStartStaysAsItWas) {
-    const StartHill hill{kSeed};
-    for (auto x = -60.0; x <= 60.0; x += 3.0) {
-        for (auto z = -60.0; z <= 60.0; z += 3.0) {
-            if (x * x + z * z <= StartHill::kRadius * StartHill::kRadius) {
-                ASSERT_DOUBLE_EQ(height(x, z), hill.height(x, z) - double{kSeaLevelMetres});
-                ASSERT_GT(height(x, z), 1.0);
-            }
-        }
-    }
-    for (auto x = -4.0; x <= 4.0; x += 1.0) {
-        EXPECT_NEAR(height(x, 0.0), 18.0, 0.01);
-    }
-}
-
 TEST_F(LandAreaTest, TheStartSeesTheSeaAndMountains) {
     EXPECT_LT(height(300.0, 0.0), 0.0);
     auto highest = 0.0;

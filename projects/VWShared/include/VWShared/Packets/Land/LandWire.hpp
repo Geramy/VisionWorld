@@ -27,10 +27,14 @@ struct LandWire {
     };
 
     [[nodiscard]] static wire::CityPlace write(const land::CityPlace& place) {
-        return {place.x, place.z};
+        return {position_of(place.middle), place.ahead.x, place.ahead.y, place.ahead.z};
     }
-    [[nodiscard]] static land::CityPlace read(const wire::CityPlace& place) {
-        return {.x = place.x(), .z = place.z()};
+    /// Empty for numbers that are no square on the ground.
+    [[nodiscard]] static std::optional<land::CityPlace> read(const wire::CityPlace& place) {
+        const land::CityPlace read{
+            .middle = place_of(place.middle()),
+            .ahead = {.x = place.ahead_x(), .y = place.ahead_y(), .z = place.ahead_z()}};
+        return read.is_valid() ? std::optional{read} : std::nullopt;
     }
 
     [[nodiscard]] static wire::LandOwner write(const land::LandOwner& owner);

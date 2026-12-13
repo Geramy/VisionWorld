@@ -63,18 +63,18 @@ void fill_land(LandWorld& world) {
     ASSERT_TRUE(world.ask(kGone, &PeopleCommands::found_group, kWord));
     ASSERT_NE(world.claim(kGone, {}), AreaId{});
 
-    const auto bobs = world.claim(kBob, {1, 0});
+    const auto bobs = world.claim(kBob, kCities.at(1, 0));
     ASSERT_TRUE(world.ask(kBob, &AreaCommands::give, bobs, kGone, Grant{{Action::Build}, {}}));
     ASSERT_TRUE(world.ask(kBob, &AreaCommands::offer, bobs, Offer{.credits = 9, .buyer = kGone}));
     const auto build = [&] {
-        return world.ask(kGone, &ThingCommands::place, CityPlace{1, 0}, things::ThingForm{},
+        return world.ask(kGone, &ThingCommands::place, kCities.at(1, 0), things::ThingForm{},
                          things::ThingPose{.place = things::ThingPlace::at({10, 2, 3})}, 3.0F);
     };
     ASSERT_TRUE(build());
     const auto sent_home = build();
     ASSERT_TRUE(sent_home);
     ASSERT_TRUE(world.ask(kBob, &ThingCommands::remove, sent_home->things.put.front().key()));
-    const auto cats = world.claim(kCat, {2, 0});
+    const auto cats = world.claim(kCat, kCities.at(2, 0));
     ASSERT_TRUE(world.ask(kCat, &AreaCommands::ban, cats, kGone, Term{}));
 }
 

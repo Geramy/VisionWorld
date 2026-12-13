@@ -116,6 +116,8 @@ std::string_view in_words(land::Refusal refusal) {
                    "need, or try again tomorrow.";
         case Refusal::TakenAway:
             return "This was removed from the world.";
+        case Refusal::NoRoomForCity:
+            return "There is no room for a city here. Go further away from the others.";
     }
     return "That did not work.";
 }

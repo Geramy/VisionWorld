@@ -100,7 +100,9 @@ enum class Refusal : std::uint8_t {
     ImportedEnough,
     /// Those who run the world took this file away.
     TakenAway,
+    /// Other cities are too close for another one.
+    NoRoomForCity,
 };
-inline constexpr auto kLastRefusal = Refusal::TakenAway;
+inline constexpr auto kLastRefusal = Refusal::NoRoomForCity;
 
 }  // namespace vw::land

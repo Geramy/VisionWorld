@@ -56,6 +56,7 @@ add_library(VWScreen STATIC
     "${client}/Land/BorderPass.mm"
     "${client}/Land/FarLandMaker.mm"
     "${client}/Land/LandLoader.mm"
+    "${client}/Land/PlacedPatch.mm"
     "${client}/Land/WorldGround.mm"
     "${client}/Look/AvatarEditor.mm"
     "${client}/Look/FigureDisplay.mm"

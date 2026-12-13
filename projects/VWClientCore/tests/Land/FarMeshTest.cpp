@@ -13,25 +13,27 @@ constexpr auto kSide = FarMesh::kPointsPerSide;
 
 class FarMeshTest : public testing::Test {
 protected:
-    /// Land that rises by `slope` to the east, 8 metres apart.
-    static OverviewTile hill(float slope) {
+    static constexpr globe::PieceId kTile{.patch = 3, .level = OverviewTile::kNear, .column = 70, .row = 900};
+
+    /// Land that rises by 4 m from column to column.
+    static OverviewTile hill() {
         std::vector<std::int32_t> heights;
         for (std::size_t i = 0; i < TerrainChunk::kSampleCount; ++i) {
-            const auto metres = static_cast<float>(i % kSide) * 8.0F * slope;
+            const auto metres = static_cast<float>(i % kSide) * 4.0F;
             heights.push_back(static_cast<std::int32_t>(
-                std::lround(metres / OverviewTile::height_unit(OverviewTileId::kNear))));
+                std::lround(metres / OverviewTile::height_unit(OverviewTile::kNear))));
         }
-        return {{.level = OverviewTileId::kNear}, 1, std::move(heights)};
+        return {kTile, 1, std::move(heights)};
     }
 
     static bool hangs(std::uint16_t point) { return (point & FarMesh::kHangs) != 0; }
 };
 
 TEST_F(FarMeshTest, TheSlopeIsRightUpToTheEdge) {
-    const auto points = FarMesh::points(hill(0.5F));
+    const auto points = FarMesh::points(hill());
     ASSERT_EQ(points.size(), kSide * kSide);
     for (const auto& point : points) {
-        ASSERT_NEAR(point.rise_x, 0.5F, 1e-3F);
+        ASSERT_NEAR(point.rise_x, 4.0 / kTile.cell_metres(), 1e-3);
         ASSERT_NEAR(point.rise_z, 0.0F, 1e-3F);
     }
 }
@@ -80,7 +82,7 @@ TEST_F(FarMeshTest, DrawsEachBlockOnceAndLeavesOutTheRest) {
 }
 
 TEST_F(FarMeshTest, KnowsHowHighEachBlockReaches) {
-    const auto reaches = FarMesh::reaches(hill(0.5F));
+    const auto reaches = FarMesh::reaches(hill());
     EXPECT_NEAR(reaches[0].lowest, 0.0F, 0.1F);
     EXPECT_NEAR(reaches[0].highest, 64.0F, 0.1F);
     EXPECT_NEAR(reaches[63].lowest, 448.0F, 0.1F);

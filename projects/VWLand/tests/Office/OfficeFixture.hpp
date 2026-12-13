@@ -6,6 +6,7 @@
 #include <VWLand/Office/RegionCommands.hpp>
 #include <VWLand/Storage/DirectJournal.hpp>
 #include <VWLand/Storage/MemoryLandStore.hpp>
+#include <VWShared/Land/CityGrid.hpp>
 
 #include <gtest/gtest.h>
 
@@ -13,6 +14,7 @@
 
 namespace vw::land {
 
+inline const CityGrid kCities;
 inline constexpr PersonId kAnn{1};
 inline constexpr PersonId kBob{2};
 inline constexpr PersonId kCat{3};
@@ -45,7 +47,7 @@ protected:
         return outcome ? std::nullopt : std::optional{outcome.refusal()};
     }
 
-    AreaId claim(PersonId by, const CityPlace& place = {}) {
+    AreaId claim(PersonId by, const CityPlace& place = kCities.at(0, 0)) {
         const auto outcome = ask(by, &AreaCommands::claim, place, "City");
         EXPECT_TRUE(outcome);
         return outcome->land.cities.put.front().id;

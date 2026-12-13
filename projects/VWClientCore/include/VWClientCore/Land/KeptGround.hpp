@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Land/KeptTile.hpp>
+#include <VWShared/Terrain/LandSpot.hpp>
 
 #include <algorithm>
 #include <array>
@@ -19,19 +20,23 @@ public:
     /// What a tile was made from. Another one means that the land has changed.
     using Source = std::shared_ptr<const void>;
 
-    /// Where the player is, in metres from the origin of the world.
-    void move_to(double x, double z);
+    /// Where the player is. Land on another patch of the ball is left out, as its cells do not go on
+    /// from those here.
+    void move_to(const LandSpot& player);
+
+    /// Nothing counts as made any more.
+    void forget();
 
     /// The land may have changed: look at every tile again.
     void look_again() { is_settled_ = false; }
 
     /// The next tiles to make, at most `most`: what is missing before what has changed, and wide
     /// rings before fine ones, so there is always something to see. They count as made from now
-    /// on. `source_of` gives the source of a chunk, or null while its land is unknown.
+    /// on. `source_of` gives the source of a piece, or null while its land is unknown.
     template <typename SourceOf>
     [[nodiscard]] std::span<const KeptTile> renew(std::size_t most, const SourceOf& source_of);
 
-    /// Up to here from the player, along x and along z, all of a ring can be shown.
+    /// So many cells from the player, along x and along z, all of a ring can be shown.
     [[nodiscard]] double reach(std::size_t ring) const { return reach_[ring]; }
 
 private:
@@ -46,7 +51,7 @@ private:
         KeptTile tile;
         Source source;
         bool is_missing;
-        double metres;
+        double cells;
     };
 
     /// Calls `use` with each tile that belongs around the player.
@@ -63,6 +68,7 @@ private:
     void sort_wanted(std::size_t most);
     void measure_reach();
 
+    std::uint8_t patch_ = 0;
     double x_ = 0.0;
     double z_ = 0.0;
     /// The first tile of each ring along x and z.
@@ -94,13 +100,13 @@ std::span<const KeptTile> KeptGround::renew(std::size_t most, const SourceOf& so
     if (!is_settled_) {
         wanted_.clear();
         missing_.clear();
-        // Neighbours mostly lie on the same chunk.
-        TerrainChunkId chunk{};
-        Source source = source_of(chunk);
+        // Neighbours mostly lie on the same piece.
+        globe::PieceId piece{};
+        Source source = source_of(piece);
         each_tile([&](const KeptTile& tile) {
-            if (tile.chunk() != chunk) {
-                chunk = tile.chunk();
-                source = source_of(chunk);
+            if (tile.piece(patch_) != piece) {
+                piece = tile.piece(patch_);
+                source = source_of(piece);
             }
             const bool is_missing = !is_there(tile);
             if (source == nullptr && is_missing) {

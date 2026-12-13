@@ -1,6 +1,9 @@
 #include <VWClientCore/World/WorldClient.hpp>
 
+#include "Cities.hpp"
+
 #include <VWShared/Net/LoopbackNetwork.hpp>
+#include <VWShared/Terrain/LandSpot.hpp>
 
 #include <gtest/gtest.h>
 
@@ -12,7 +15,7 @@ namespace {
 
 constexpr PeerId kServer{1000};
 constexpr PeerId kVisitor{1};
-const wire::WorldPosition kSpawn{0, 0, wire::Vec3{512, 0, 512}};
+const wire::WorldPosition kSpawn = kCities.place(0, 0, {512, 0, 512});
 
 class WorldClientTest : public testing::Test {
 protected:
@@ -50,7 +53,7 @@ TEST_F(WorldClientTest, StandsStillUntilTheServerAnswersAndThenAtTheNewPlace) {
         });
         return ids;
     };
-    const wire::WorldPosition place{3, 0, wire::Vec3{1, 2, 3}};
+    const wire::WorldPosition place = kCities.place(3, 0, {1, 2, 3});
     const auto answer = [&](std::uint32_t request, TravelResult result) {
         server_.send(kVisitor, packets::VWTravelAnswerPacket{request, result, place});
         client_.receive();
@@ -67,11 +70,11 @@ TEST_F(WorldClientTest, StandsStillUntilTheServerAnswersAndThenAtTheNewPlace) {
     answer(1, TravelResult::TooSoon);
     EXPECT_EQ(client_.take_travel_answer()->result(), TravelResult::TooSoon);
     EXPECT_FALSE(client_.take_travel_answer());
-    EXPECT_EQ(client_.own()->position().sector_x(), 0);
+    EXPECT_EQ(client_.own()->position(), kSpawn);
 
     client_.travel_to(PlayerId{2});
     answer(2, TravelResult::Granted);
-    EXPECT_EQ(client_.own()->position().sector_x(), 3);
+    EXPECT_EQ(client_.own()->position(), place);
     EXPECT_FALSE(client_.is_travelling());
     client_.move_by({1, 0, 0}, 0.1F, 0);
     EXPECT_EQ(heard().size(), 2U);
@@ -79,7 +82,7 @@ TEST_F(WorldClientTest, StandsStillUntilTheServerAnswersAndThenAtTheNewPlace) {
 }
 
 TEST_F(WorldClientTest, AsksAboutFarLandOneTileAtATime) {
-    const OverviewTileId tile{.level = OverviewTileId::kFar, .x = 2, .z = -5};
+    const globe::PieceId tile{.patch = 1, .level = OverviewTile::kFar, .column = 2, .row = 5};
     const auto questions = [&] {
         auto count = 0;
         server_.poll([&](PeerId, packets::Channel, ByteView) { ++count; });
@@ -110,7 +113,7 @@ TEST_F(WorldClientTest, IgnoresWhatIsFarTooLate) {
 TEST_F(WorldClientTest, KeepsLandUntilTheServerTakesItBack) {
     const auto tell_height = [&](std::uint32_t version, std::int32_t centimetres) {
         server_.send(kVisitor, packets::VWTerrainChunkPacket{std::make_shared<const TerrainChunk>(
-                                   TerrainChunkId::containing(kSpawn), version,
+                                   LandSpot::at(kSpawn, globe::PieceId::kFinest).piece, version,
                                    std::vector<std::int32_t>(TerrainChunk::kSampleCount, centimetres))});
         client_.receive();
     };
@@ -123,7 +126,7 @@ TEST_F(WorldClientTest, KeepsLandUntilTheServerTakesItBack) {
     tell_height(2, 200);
     EXPECT_EQ(client_.repeated_land_count(), 1U);
 
-    server_.send(kVisitor, packets::VWTerrainGonePacket{TerrainChunkId::containing(kSpawn)});
+    server_.send(kVisitor, packets::VWTerrainGonePacket{LandSpot::at(kSpawn, globe::PieceId::kFinest).piece});
     client_.receive();
     EXPECT_FALSE(client_.land().height_at(kSpawn));
     EXPECT_EQ(client_.land_change_count(), 4U);

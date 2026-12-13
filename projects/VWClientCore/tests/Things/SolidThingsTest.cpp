@@ -1,5 +1,7 @@
 #include <VWClientCore/Things/SolidThings.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -12,10 +14,10 @@
 namespace vw::client {
 namespace {
 
-constexpr land::CityPlace kCity{.x = 5, .z = -3};
-constexpr things::ThingSquare kHere{.city = kCity, .x = 0, .z = 0};
+const land::CityPlace kCity = kCities.at(5, -3);
+const things::ThingSquare kHere{.city = kCity, .x = 0, .z = 0};
 
-/// The player entered the world 100 m into the city.
+/// The player entered the world 500 m into the city.
 class SolidThingsTest : public testing::Test {
 protected:
     /// `x` and `z` are from the player, `bottom` above the sea.
@@ -24,7 +26,7 @@ protected:
         things_.push_back({.id = ThingId{id},
                            .form = form,
                            .pose = {.place = things::ThingPlace::at(
-                                        {100.0F + x, bottom + half, 100.0F + z})}});
+                                        {500.0F + x, bottom + half, 500.0F + z})}});
     }
     void remove(std::uint64_t id) {
         std::erase_if(things_, [&](const auto& thing) { return thing.id == ThingId{id}; });
@@ -55,7 +57,7 @@ protected:
     }
 
     ThingsMoment moment_;
-    Scene scene_{{5, -3, wire::Vec3{100.0F, 0.0F, 100.0F}}};
+    Scene scene_ = Scene{kCities.place(5, -3, {512.0F, 0.0F, 512.0F})}.moved_to(kCities.place(5, -3, {500.0F, 0.0F, 500.0F}));
     SolidThings solid_;
 
 private:

@@ -2,24 +2,20 @@
 
 #include <VWSchemas/land/CityUses_generated.h>
 #include <VWShared/Packets/Core/StructPayload.hpp>
-#include <VWShared/Packets/Land/LandWire.hpp>
 
 namespace vw::packets {
 
 std::optional<VWCityUsesQuestionPacket> VWCityUsesQuestionPacket::do_parse(ByteView payload) {
     const auto question = StructPayload<wire::CityUsesQuestion>::read_exact(payload);
-    if (!question) {
-        return std::nullopt;
-    }
-    const land::CitySquare square{LandWire::read(question->corner())};
-    return square.is_valid()
-               ? std::optional{VWCityUsesQuestionPacket{question->request(), square}}
+    return question && is_valid(question->around()) &&
+                   question->metres() <= land::CityUses::kMostMetres
+               ? std::optional{VWCityUsesQuestionPacket{question->request(), question->around(),
+                                                        question->metres()}}
                : std::nullopt;
 }
 
 void VWCityUsesQuestionPacket::do_write(ByteBuffer& out) const {
-    StructPayload<wire::CityUsesQuestion>::append({request_, LandWire::write(square_.corner)},
-                                                  out);
+    StructPayload<wire::CityUsesQuestion>::append({around_, request_, metres_}, out);
 }
 
 }  // namespace vw::packets

@@ -1,7 +1,8 @@
 #include <VWClientCore/Land/HomeLand.hpp>
 
 #include <VWShared/Core/WorldPosition.hpp>
-#include <VWShared/Terrain/ChunkSight.hpp>
+#include <VWShared/Terrain/LandSight.hpp>
+#include <VWShared/Terrain/LandSpot.hpp>
 
 #include <memory>
 #include <utility>
@@ -10,11 +11,10 @@
 namespace vw::client {
 
 bool HomeLand::step() {
-    const auto middle = TerrainChunkId::containing(here_);
+    const auto middle = LandSpot::at(here_).piece;
     if (finished_around_ != middle) {
-        for (const auto& step : ChunkSight::steps()) {
-            const TerrainChunkId id{middle.x + step.x, middle.z + step.z};
-            if (id.is_valid() && !chunks_.find(id)) {
+        for (const auto& id : LandSight::around(middle)) {
+            if (!chunks_.find(id)) {
                 return make_chunk(id);
             }
         }
@@ -24,20 +24,20 @@ bool HomeLand::step() {
     return make_tile();
 }
 
-bool HomeLand::make_chunk(const TerrainChunkId& id) {
-    if (!generator_.is_ready(id)) {
+bool HomeLand::make_chunk(const globe::PieceId& id) {
+    if (!maker_.is_ready(id)) {
         return false;
     }
-    chunks_.put(std::make_shared<const TerrainChunk>(generator_.generate(id)));
+    chunks_.put(std::make_shared<const TerrainChunk>(maker_.chunk(id)));
     return true;
 }
 
-void HomeLand::finish_chunks(const TerrainChunkId& middle) {
+void HomeLand::finish_chunks(const globe::PieceId& middle) {
     finished_around_ = middle;
     has_new_chunks_ = true;
-    std::vector<TerrainChunkId> behind;
+    std::vector<globe::PieceId> behind;
     for (const auto& [id, chunk] : chunks_) {
-        if (!ChunkSight::keeps(id, middle)) {
+        if (!LandSight::keeps(id, middle)) {
             behind.push_back(id);
         }
     }
@@ -48,10 +48,10 @@ void HomeLand::finish_chunks(const TerrainChunkId& middle) {
 
 bool HomeLand::make_tile() {
     const auto question = survey_.next();
-    if (!question || !generator_.is_ready(question->tile)) {
+    if (!question || !maker_.is_ready(question->tile, nature::Need::Later)) {
         return false;
     }
-    const auto made = generator_.generate(question->tile);
+    const auto made = maker_.tile(question->tile);
     survey_.take(packets::VWLandOverviewPacket{std::make_shared<const OverviewTile>(
         made.id(), kTileVersion,
         std::vector<std::int32_t>{made.heights().begin(), made.heights().end()}, made.water())});

@@ -45,7 +45,7 @@ protected:
                            things::ThingPose{.place = things::ThingPlace::at({10, 2, 3})}, 3.0F);
     }
 
-    static constexpr CityPlace kPlace{.x = -2, .z = 7};
+    static inline const CityPlace kPlace = kCities.at(-2, 7);
     std::unique_ptr<LandWorld> world_;
 };
 

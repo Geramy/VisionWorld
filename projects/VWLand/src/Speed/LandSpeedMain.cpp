@@ -1,3 +1,4 @@
+#include <VWShared/Land/CityGrid.hpp>
 #include <VWLand/Access/PermissionResolver.hpp>
 #include <VWLand/Areas/LandMap.hpp>
 #include <VWLand/Core/IdSource.hpp>
@@ -11,6 +12,7 @@
 namespace vw::land {
 namespace {
 
+const CityGrid kCities;
 constexpr std::int32_t kCitiesPerSide = 64;
 constexpr std::size_t kQuestions = 1U << 20U;
 
@@ -19,7 +21,7 @@ void fill(LandMap& map, IdSource& ids) {
     std::uint64_t person = 0;
     for (std::int32_t z = 0; z < kCitiesPerSide; ++z) {
         for (std::int32_t x = 0; x < kCitiesPerSide; ++x) {
-            const CityPlace place{.x = x - kCitiesPerSide / 2, .z = z - kCitiesPerSide / 2};
+            const auto place = kCities.at(x - kCitiesPerSide / 2, z - kCitiesPerSide / 2);
             const auto city = ids.take<AreaId>();
             AreaChanges changes;
             changes.cities.put.push_back({city, place, "City", PersonId{++person}, {}, {}, {}});
@@ -56,18 +58,18 @@ AccessList long_list(AreaId area) {
 std::vector<wire::WorldPosition> random_positions() {
     std::mt19937 random{1};
     // Straight from the engine, as the library's distributions differ between systems.
-    const auto sector = [&] {
+    const auto city = [&] {
         return static_cast<std::int32_t>(random() % (kCitiesPerSide + 2)) - kCitiesPerSide / 2 - 1;
     };
     const auto metres = [&] { return static_cast<float>(random() % 16'384) / 16.0F; };
     std::vector<wire::WorldPosition> positions;
     positions.reserve(kQuestions);
     for (std::size_t i = 0; i < kQuestions; ++i) {
-        const auto sector_x = sector();
-        const auto sector_z = sector();
+        const auto city_x = city();
+        const auto city_z = city();
         const auto x = metres();
         const auto z = metres();
-        positions.emplace_back(sector_x, sector_z, wire::Vec3{x, 0.0F, z});
+        positions.push_back(kCities.place(city_x, city_z, {x, 0.0F, z}));
     }
     return positions;
 }
@@ -99,9 +101,6 @@ void run() {
     };
     measure("owner, random places", everywhere, owner);
     measure("owner, the same place", one_place, owner);
-    measure("areas under a 10 m box", everywhere, [&](const wire::WorldPosition& position) {
-        return map.under(*GroundBox::around(position, 5.0F, 5.0F)).areas.size();
-    });
 
     People people;
     for (std::uint64_t i = 1; i <= map.cities().size(); ++i) {

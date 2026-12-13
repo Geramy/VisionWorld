@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClientCore/Ownership/CityQuestion.hpp>
 #include <VWShared/Core/Ids.hpp>
 #include <VWShared/Land/CityPlan.hpp>
 #include <VWShared/Land/OwnArea.hpp>
@@ -75,8 +76,8 @@ public:
     /// Grows with every change to own_land().
     [[nodiscard]] std::uint64_t own_land_change_count() const { return own_land_changes_; }
 
-    /// Null for a place that the server has not told about, which it does for the city
-    /// the player is in and the eight around it.
+    /// Null for a city that the server has not told about, which it does for those near the
+    /// player. All other ground there is free.
     [[nodiscard]] std::shared_ptr<const land::CityPlan> city_at(const land::CityPlace& place) const;
     [[nodiscard]] const Cities& cities() const { return cities_; }
     /// Grows with every change to what city_at() returns.
@@ -119,16 +120,15 @@ public:
     }
     /// The same for a question about the land at a place, which must be valid.
     [[nodiscard]] packets::VWLandQuestionPacket request_for(const wire::WorldPosition& place) {
-        return {++request_count_, land::CityPlace::containing(place),
-                land::Tile::containing(place)};
+        return {++request_count_, place};
     }
     /// The same for a question about who may do what on a piece of land.
     [[nodiscard]] packets::VWLandAccessQuestionPacket request_for(AreaId area) {
         return {++request_count_, area};
     }
-    /// The same for a question about which cities are free.
-    [[nodiscard]] packets::VWCityUsesQuestionPacket request_for(const land::CitySquare& square) {
-        return {++request_count_, square};
+    /// The same for a question about the cities so many metres around a place.
+    [[nodiscard]] packets::VWCityUsesQuestionPacket request_for(const CityQuestion& question) {
+        return {++request_count_, question.around, question.metres};
     }
     /// What the server last said about a place that the player asked about, once. Who owns
     /// it and where its borders are is in city_at().
@@ -139,7 +139,7 @@ public:
     [[nodiscard]] std::optional<packets::VWLandAccessPacket> take_access() {
         return std::exchange(access_, std::nullopt);
     }
-    /// The last answer about which cities are free, once. Null when none came.
+    /// The last answer about which cities there are, once. Null when none came.
     [[nodiscard]] std::shared_ptr<const land::CityUses> take_city_uses() {
         return std::exchange(city_uses_, nullptr);
     }

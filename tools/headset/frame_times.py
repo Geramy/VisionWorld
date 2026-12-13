@@ -24,6 +24,7 @@ from pathlib import Path
 
 APP = "com.visionworld.client"
 LONGEST_SECONDS = 300
+PLANET = "assets-built/planet"
 MAC_CRASHES = Path.home() / "Library/Logs/DiagnosticReports"
 
 
@@ -132,12 +133,12 @@ def wait_for_report(place, folder, old, old_crashes):
 
 
 @contextlib.contextmanager
-def world(build, host, port, bots):
+def world(build, host, port, bots, planet=PLANET):
     """A server of its own with `bots` people in it."""
     programs = Path(build) / "projects"
     server = subprocess.Popen(
         [programs / "VWServer/vw_server", "--listen", host, "--port", str(port),
-         "--unencrypted-test", "yes"], stdout=subprocess.DEVNULL)
+         "--unencrypted-test", "yes", "--planet", planet], stdout=subprocess.DEVNULL)
     started = [server]
     try:
         time.sleep(1)
@@ -154,7 +155,7 @@ def world(build, host, port, bots):
 
 
 def measure(place, options, folder):
-    with world(options.build, place.host(), options.port, options.bots) as address:
+    with world(options.build, place.host(), options.port, options.bots, options.planet) as address:
         old = place.read("frame-times.txt", folder)
         old_crashes = place.crashes(folder)
         place.launch(["-EnterOnLaunch", "YES", "-ServerAddress", address, "-MeasureFrames", "YES"])
@@ -169,6 +170,8 @@ def main():
     parser.add_argument("--bots", type=int, default=50, help="how many others to meet (50)")
     parser.add_argument("--port", type=int, default=7802)
     parser.add_argument("--build", default="build/release", help="where vw_server and vw_bot were built")
+    parser.add_argument("--planet", default=PLANET,
+                        help="holds planet.plan and places.txt; \"\" for a smooth ball")
     options = parser.parse_args()
 
     place = Headset(options.device) if options.device else Simulator(options.simulator)

@@ -10,7 +10,7 @@ namespace vw::client {
 static_assert(sizeof(FrameLoop) < 128 * 1024);
 
 FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye_level,
-                     WorldConnection& connection, const nature::LandGenerator& land,
+                     WorldConnection& connection, const nature::LandMaker& land,
                      SignNews& sign, const MenuLink& menu, OptionsLink& options,
                      PreviewLink& previews, MeterNews& meter)
     : layer_(layer),

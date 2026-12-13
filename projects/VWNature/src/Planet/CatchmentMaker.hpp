@@ -25,7 +25,7 @@ namespace vw::nature {
 class CatchmentMaker {
 public:
     CatchmentMaker(const PlanetPlan& plan, const Channels& channels, const PlanSurface& surface,
-                   std::uint32_t area);
+                   std::uint32_t area, double cell_metres);
 
     /// Empty when `should_stop` became true meanwhile.
     [[nodiscard]] std::optional<Relief> make(const std::atomic<bool>& should_stop);
@@ -54,6 +54,7 @@ private:
     const Channels& channels_;
     const PlanSurface& surface_;
     std::uint32_t area_;
+    double cell_metres_;
     std::vector<std::uint32_t> cells_;
     WindingMap map_;
     double corner_x_ = 0.0;

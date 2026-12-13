@@ -32,8 +32,10 @@ public:
     static constexpr std::uint32_t kWaterStep = 4;
     static constexpr double kStepsPerMetre = 100.0;
 
-    /// The bytes of a PlanFile. Throws std::runtime_error if they are none.
-    explicit PlanetGround(std::span<const std::byte> plan_file, std::size_t max_areas = kMaxAreas);
+    /// The bytes of a PlanFile. Throws std::runtime_error if they are none. `worn_cell` is for
+    /// tests: water wears land in larger cells much sooner, but into other land.
+    explicit PlanetGround(std::span<const std::byte> plan_file, std::size_t max_areas = kMaxAreas,
+                          double worn_cell = Catchment::kCellMetres);
 
     [[nodiscard]] const Planet& planet() const { return planet_; }
 

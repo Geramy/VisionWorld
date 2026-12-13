@@ -1,0 +1,9 @@
+namespace vw.wire;
+
+/// A piece of the planet's surface; see vw::globe::PieceId.
+struct PieceId {
+  patch:uint8;
+  level:uint8;
+  column:uint32;
+  row:uint32;
+}

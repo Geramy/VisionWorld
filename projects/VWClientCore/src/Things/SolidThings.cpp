@@ -1,5 +1,6 @@
 #include <VWClientCore/Things/SolidThings.hpp>
 
+#include <VWClientCore/World/FrameTurn.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Things/CityFrame.hpp>
 
@@ -32,16 +33,8 @@ SolidThings::SolidThings()
     : world_(std::make_unique<physics::WorldState>(catalogue(), physics::Settings{})),
       in_the_way_(*world_) {}
 
-void SolidThings::measure_from(const Scene& scene) {
-    if (squares_.empty() || length(pole_.from(scene.origin())) > kFurthestMetres) {
-        clear();
-        pole_ = scene;
-    }
-    in_the_way_.begin_at(pole_.from(scene.origin()));
-}
-
 void SolidThings::follow(const ThingsMoment& things, const Scene& scene) {
-    measure_from(scene);
+    in_the_way_.see_from(scene);
     std::erase_if(squares_, [&](auto& one) {
         const bool is_gone = !things.squares.contains(one.first);
         if (is_gone) {
@@ -64,11 +57,6 @@ void SolidThings::follow(const ThingsMoment& things, const Scene& scene) {
         square.is_complete = square.is_complete || fill(key, square);
         is_complete_ = is_complete_ && square.is_complete;
     }
-}
-
-void SolidThings::clear() {
-    std::ranges::for_each(squares_, [this](auto& one) { clear(one.second); });
-    squares_.clear();
 }
 
 void SolidThings::clear(Square& square) {
@@ -115,13 +103,14 @@ std::optional<physics::BodyId> SolidThings::put(const land::CityPlace& city,
     if (free_.empty()) {
         free_.push_back(physics::BodyId{numbers_++});
     }
-    const auto turn = thing.pose.turn.rotation();
-    const auto place = pole_.from(things::CityFrame{city}.world(thing.pose.place));
+    const things::CityFrame frame{city};
+    const auto [x, y, z, w] = thing.pose.turn.rotation();
+    const auto turn = FrameTurn::of(frame.axes()) * physics::Turn{x, y, z, w};
     const physics::BodyCard card{.body = free_.back(),
                                  .kind = loose::PlacedShapes::kBuilt,
                                  .tag = static_cast<std::uint64_t>(thing.id)};
-    if (world_->put(solid->at(card, ThingsInTheWay::near_pole(place),
-                              {turn.x, turn.y, turn.z, turn.w})) != physics::Refusal::None) {
+    const auto place = place_of(frame.world(thing.pose.place));
+    if (world_->put(solid->at(card, place, turn.normalized())) != physics::Refusal::None) {
         return std::nullopt;
     }
     free_.pop_back();

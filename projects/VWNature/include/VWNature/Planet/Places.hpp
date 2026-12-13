@@ -25,6 +25,11 @@ struct Places {
     /// between them. Lines that begin with # do not count. Throws std::runtime_error with
     /// the number of a line that cannot be read.
     [[nodiscard]] static std::vector<Place> read(std::string_view text);
+    /// Those of resources/places.txt, as this program was built.
+    [[nodiscard]] static const std::vector<Place>& usual();
+    /// Where newcomers arrive: the first start among some places. Throws std::runtime_error if
+    /// there is none.
+    [[nodiscard]] static const Place& first_start(const std::vector<Place>& places);
 
     [[nodiscard]] static globe::Vector direction_at(double degrees_north, double degrees_east);
 };

@@ -1,5 +1,7 @@
 #include <VWClientCore/Ownership/RequestWords.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Ownership/LandWords.hpp>
 
 #include <gtest/gtest.h>
@@ -8,7 +10,7 @@ namespace vw::client {
 namespace {
 
 TEST(RequestWordsTest, SaysWhatIsDoneOrWhyNot) {
-    const land::LandRequest claim = land::ClaimCity{.place = {2, 5}, .name = "Harbour"};
+    const land::LandRequest claim = land::ClaimCity{.place = kCities.at(2, 5), .name = "Harbour"};
     EXPECT_EQ(what_became_of(claim, std::nullopt), "Harbour is yours now.");
     EXPECT_EQ(what_became_of(claim, land::Refusal::Taken), in_words(land::Refusal::Taken));
     const land::LandRequest rename = land::RenameCity{.area = AreaId{1}, .name = "Bay"};

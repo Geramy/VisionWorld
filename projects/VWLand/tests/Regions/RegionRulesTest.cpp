@@ -8,9 +8,9 @@ namespace {
 class RegionRulesTest : public LandFixture {
 protected:
     void SetUp() override {
-        ann_ = claim(kAnn, {0, 0});
-        bob_ = claim(kBob, {5, 0});
-        cat_ = claim(kCat, {-9, 0});
+        ann_ = claim(kAnn, kCities.at(0, 0));
+        bob_ = claim(kBob, kCities.at(5, 0));
+        cat_ = claim(kCat, kCities.at(-9, 0));
     }
 
     std::optional<Refusal> run(const Outcome<Changes<Region>>& outcome) {

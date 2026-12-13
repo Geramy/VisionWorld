@@ -26,7 +26,7 @@ public:
 
 private:
     [[nodiscard]] std::vector<Waypoint> all(const wire::WorldPosition& here) const;
-    void add_friends(std::vector<Waypoint>& places, const land::CityPlace& here) const;
+    void add_friends(std::vector<Waypoint>& places, const wire::WorldPosition& here) const;
     /// The goal is where the mark is. Adds the mark itself where nothing else is.
     [[nodiscard]] std::optional<Waypoint::Id> find_goal(std::vector<Waypoint>& places);
 

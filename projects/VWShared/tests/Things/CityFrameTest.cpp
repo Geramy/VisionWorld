@@ -5,32 +5,28 @@
 namespace vw::things {
 namespace {
 
-TEST(CityFrameTest, GoesToTheWorldAndBack) {
-    const CityFrame frame{{.x = -70'000, .z = 12}};
-    const auto place = ThingPlace::at({1'023.5F, -12.25F, 0.125F});
+const auto kHere = position_of(globe::Place::above(globe::Vector{0.4, -0.2, 0.9}.normalized(), 30.0));
 
-    const auto world = frame.world(place);
-
-    EXPECT_TRUE(is_valid(world));
-    EXPECT_EQ(world.sector_x(), -70'000);
-    EXPECT_EQ(ThingPlace::at(frame.local(world)), place);
+TEST(CityFrameTest, KnowsWhereAThingIsInTheWorld) {
+    const CityFrame frame{land::CityPlace::facing_north(kHere)};
+    const auto there = frame.world(ThingPlace::at({1'012, 3.5F, 12}));
+    const auto way = offset_between(kHere, there);
+    EXPECT_NEAR(way.x(), 500.0F, 0.01F);
+    EXPECT_NEAR(way.z(), -500.0F, 0.01F);
+    // The frame is flat, and the sea falls away from it.
+    EXPECT_NEAR(height_of(there), 3.5F + 2 * 500.0F * 500.0F / 2 / 1.44e6F, 0.001F);
+    const auto back = frame.local(there);
+    EXPECT_NEAR(back.x, 1'012.0F, 1e-3F);
+    EXPECT_NEAR(back.y, 3.5F, 1e-3F);
+    EXPECT_NEAR(back.z, 12.0F, 1e-3F);
 }
 
-TEST(CityFrameTest, MeasuresWhatLiesInTheNextCity) {
-    const CityFrame frame{{.x = 4, .z = 4}};
-
-    const auto local = frame.local({5, 3, wire::Vec3{1.0F, 2.0F, 1'000.0F}});
-
-    EXPECT_FLOAT_EQ(local.x, 1'025.0F);
-    EXPECT_FLOAT_EQ(local.y, 2.0F);
-    EXPECT_FLOAT_EQ(local.z, -24.0F);
-}
-
-TEST(CityFrameTest, APlaceStaysInItsCity) {
-    EXPECT_TRUE(ThingPlace::at({0.0F, 0.0F, 1'023.9F}).is_valid());
-    EXPECT_FALSE(ThingPlace::at({-0.1F, 0.0F, 5.0F}).is_valid());
-    EXPECT_FALSE(ThingPlace::at({5.0F, 0.0F, 1'024.0F}).is_valid());
-    EXPECT_FALSE(ThingPlace::at({5.0F, 9'000.0F, 5.0F}).is_valid());
+TEST(CityFrameTest, KnowsTheTileUnderSomebodyWhoFlies) {
+    const CityFrame frame{land::CityPlace::facing_north(kHere)};
+    EXPECT_EQ(frame.tile_under(frame.on_ground(15.9F, 0.1F, 900.0F)), (land::Tile{0, 0}));
+    EXPECT_EQ(frame.tile_under(frame.on_ground(16.1F, 1'023.9F, -50.0F)), (land::Tile{1, 63}));
+    EXPECT_FALSE(frame.tile_under(frame.on_ground(-0.1F, 5.0F)));
+    EXPECT_FALSE(frame.tile_under(frame.on_ground(5.0F, 1'024.1F, 900.0F)));
 }
 
 }  // namespace

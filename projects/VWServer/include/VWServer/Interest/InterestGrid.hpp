@@ -10,8 +10,8 @@
 
 namespace vw::server {
 
-/// Sorts players by the ground they stand on, so that finding who is near looks
-/// only at the squares around.
+/// Sorts players by where they are, so that finding who is near looks only at the cells
+/// around.
 class InterestGrid {
 public:
     /// Everyone in one cell.

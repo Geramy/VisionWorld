@@ -42,14 +42,12 @@ void SharedSky::advance(double seconds) {
     catch_up(seconds);
 }
 
-double SharedSky::pattern_x(std::size_t layer, const wire::WorldPosition& origin) const {
-    return wrapped(static_cast<double>(origin.sector_x()) * kSectorSizeMetres +
-                       origin.local().x() - shown_.layers[layer].drift_x, kMetres);
+double SharedSky::pattern_x(std::size_t layer, const Scene::Flat& begins) const {
+    return wrapped(begins.east - shown_.layers[layer].drift_x, kMetres);
 }
 
-double SharedSky::pattern_z(std::size_t layer, const wire::WorldPosition& origin) const {
-    return wrapped(static_cast<double>(origin.sector_z()) * kSectorSizeMetres +
-                       origin.local().z() - shown_.layers[layer].drift_z, kMetres);
+double SharedSky::pattern_z(std::size_t layer, const Scene::Flat& begins) const {
+    return wrapped(begins.south - shown_.layers[layer].drift_z, kMetres);
 }
 
 bool SharedSky::is_far_off() const {

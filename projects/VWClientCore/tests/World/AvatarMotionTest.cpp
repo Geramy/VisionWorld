@@ -1,5 +1,7 @@
 #include <VWClientCore/World/AvatarMotion.hpp>
 
+#include "Cities.hpp"
+
 #include <VWClientCore/Body/BodyMath.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
@@ -19,8 +21,8 @@ constexpr int kFramesPerTick = 3;
 constexpr float kFrameSeconds = 1.0F / (kTicksPerSecond * kFramesPerTick);
 constexpr float kMetresPerTick = 0.1F;
 
-/// Near a corner, so walkers cross into another sector.
-const wire::WorldPosition kOrigin{4, -7, wire::Vec3{1023.0F, 0, 1.0F}};
+/// Near a corner, so walkers cross into another city.
+const wire::WorldPosition kOrigin = kCities.place(4, -7, {1023.0F, 0, 1.0F});
 
 class AvatarMotionTest : public testing::Test {
 protected:

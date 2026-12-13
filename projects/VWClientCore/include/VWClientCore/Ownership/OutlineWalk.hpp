@@ -3,6 +3,7 @@
 #include <VWClientCore/Ownership/AreaOutline.hpp>
 #include <VWClientCore/World/Scene.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Things/CityFrame.hpp>
 
 #include <algorithm>
 #include <cstdint>
@@ -29,7 +30,7 @@ public:
     [[nodiscard]] static std::vector<Step> of(std::span<const AreaOutline::Line> lines,
                                               const land::CityPlace& city, const Ground& ground,
                                               const Scene& scene) {
-        const auto corner = scene.from({city.x, city.z, wire::Vec3{0, 0, 0}});
+        const things::CityFrame frame{city};
         std::vector<Step> steps;
         for (const auto& [from, to] : lines) {
             const auto metres = std::max(std::abs(to.x - from.x), std::abs(to.z - from.z));
@@ -37,8 +38,9 @@ public:
             const auto at = [&](std::int32_t step) {
                 const auto x = from.x + (to.x - from.x) * step / count;
                 const auto z = from.z + (to.z - from.z) * step / count;
-                return point(ground, corner.x() + static_cast<float>(x),
-                             corner.z() + static_cast<float>(z));
+                const auto place =
+                    scene.from(frame.on_ground(static_cast<float>(x), static_cast<float>(z)));
+                return point(ground, place.x(), place.z());
             };
             auto last = at(0);
             for (std::int32_t step = 1; step <= count; ++step) {

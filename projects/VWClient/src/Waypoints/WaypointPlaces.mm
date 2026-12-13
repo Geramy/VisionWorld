@@ -1,9 +1,10 @@
 #include <VWClient/Waypoints/WaypointPlaces.hpp>
 
 #include <VWClient/Waypoints/WaypointSettings.hpp>
+#include <VWClientCore/Land/LandAhead.hpp>
 #include <VWClientCore/Waypoints/LandWaypoints.hpp>
-#include <VWNature/Land/UsualWorld.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Things/CityFrame.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -33,26 +34,25 @@ std::vector<Waypoint> WaypointPlaces::all(const wire::WorldPosition& here) const
         }
     }
     auto places = LandWaypoints::to(own_land, connection_.friends()->groups, cities, here);
-    add_friends(places, land::CityPlace::containing(here));
+    add_friends(places, here);
     places.push_back({.id = {WaypointKind::Start},
                       .name = "Start",
-                      .place = nature::UsualWorld::start(),
+                      .place = LandAhead::start(),
                       .reach_metres = 30.0F});
     return places;
 }
 
-void WaypointPlaces::add_friends(std::vector<Waypoint>& places, const land::CityPlace& here) const {
-    constexpr auto kMiddle = kSectorSizeMetres / 2.0F;
+void WaypointPlaces::add_friends(std::vector<Waypoint>& places, const wire::WorldPosition& here) const {
     const auto view = connection_.friends();
     for (const auto& known : view->friends.all().friends) {
         const auto presence = view->friends.presence_of(known.person);
         if (known.state == land::FriendState::Friends && presence.is_online && presence.city &&
-            presence.city != here) {
+            !things::CityFrame{*presence.city}.tile_under(here)) {
             // The server tells only the city.
             places.push_back({.id = {WaypointKind::Friend, static_cast<std::uint64_t>(known.person)},
                               .name = known.name,
                               .city = presence.city_name,
-                              .place = {presence.city->x, presence.city->z, wire::Vec3{kMiddle, 0, kMiddle}}});
+                              .place = position_of(presence.city->middle)});
         }
     }
 }

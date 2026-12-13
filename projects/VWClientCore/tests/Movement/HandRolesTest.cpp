@@ -1,3 +1,5 @@
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Hud/RoundButton.hpp>
 #include <VWClientCore/Map/LargeMap.hpp>
 #include <VWClientCore/Movement/PinchClaims.hpp>
@@ -185,7 +187,7 @@ TEST_F(HandRolesTest, TheWalkingHandNeitherChoosesNorClosesOptions) {
 
 TEST_F(HandRolesTest, TheWalkingHandOnlyHelpsToSpreadTheLargeMap) {
     LargeMap map;
-    map.open({.y = 1.5F}, {});
+    map.open({.y = 1.5F}, kCities.place(0, 0, {}));
     hold(Hand::Left);
     map.update(claims_, kFrameSeconds);
     EXPECT_FALSE(may_walk()) << "it looks at the map";
@@ -203,7 +205,7 @@ TEST_F(HandRolesTest, TheWalkingHandOnlyHelpsToSpreadTheLargeMap) {
 
 TEST_F(HandRolesTest, TheWalkingHandWalksPastTheLargeMapWithoutClosingIt) {
     LargeMap map;
-    map.open({.y = 1.5F}, {});
+    map.open({.y = 1.5F}, kCities.place(0, 0, {}));
     hold(Hand::Left, kAside);
     map.update(claims_, kFrameSeconds);
     EXPECT_TRUE(may_walk());

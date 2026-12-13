@@ -9,23 +9,19 @@
 namespace vw::server {
 namespace {
 
-/// How many chunks lie along one side of a tile.
-std::int64_t chunks_along(const OverviewTileId& tile) {
-    return tile.step_metres();
-}
-
 /// Takes over the heights of a chunk that someone changed, its edges included.
-void lay_over(std::vector<std::int32_t>& heights, const OverviewTileId& tile,
+void lay_over(std::vector<std::int32_t>& heights, const globe::PieceId& tile,
               const TerrainChunk& chunk) {
-    const auto step = static_cast<std::size_t>(tile.step_metres());
-    const auto per_chunk = static_cast<std::size_t>(TerrainChunkId::kSizeMetres) / step;
-    const auto side = chunks_along(tile);
-    const auto left = static_cast<std::size_t>(chunk.id().x - tile.x * side) * per_chunk;
-    const auto top = static_cast<std::size_t>(chunk.id().z - tile.z * side) * per_chunk;
-    for (std::size_t z = 0; z <= per_chunk; ++z) {
-        for (std::size_t x = 0; x <= per_chunk; ++x) {
-            const auto metres = chunk.sample(x * step, z * step);
-            heights[(top + z) * OverviewTile::kSamplesPerSide + left + x] =
+    // Each piece is cut in two along both sides for the next finer level.
+    const auto chunks_along = 1U << (chunk.id().level - tile.level);
+    const auto step = std::size_t{chunks_along};
+    const auto per_chunk = std::size_t{globe::PieceId::kCells} / step;
+    const auto left = std::size_t{chunk.id().column - tile.column * chunks_along} * per_chunk;
+    const auto top = std::size_t{chunk.id().row - tile.row * chunks_along} * per_chunk;
+    for (std::size_t row = 0; row <= per_chunk; ++row) {
+        for (std::size_t column = 0; column <= per_chunk; ++column) {
+            const auto metres = chunk.sample(column * step, row * step);
+            heights[(top + row) * OverviewTile::kSamplesPerSide + left + column] =
                 static_cast<std::int32_t>(
                     std::lround(metres / OverviewTile::height_unit(tile.level)));
         }
@@ -34,16 +30,16 @@ void lay_over(std::vector<std::int32_t>& heights, const OverviewTileId& tile,
 
 }  // namespace
 
-std::uint32_t LandOverviews::version_of(const OverviewTileId& id) const {
-    return nature::LandGenerator::kFirstVersion + store_.changed().under(id).change_count;
+std::uint32_t LandOverviews::version_of(const globe::PieceId& id) const {
+    return nature::LandMaker::kFirstVersion + store_.changed().under(id).change_count;
 }
 
-bool LandOverviews::has_ready(const OverviewTileId& id) const {
+bool LandOverviews::has_ready(const globe::PieceId& id) const {
     const auto found = tiles_.find(id);
     return found != tiles_.end() && found->second.packet.land()->version() == version_of(id);
 }
 
-const packets::VWLandOverviewPacket& LandOverviews::get(const OverviewTileId& id) {
+const packets::VWLandOverviewPacket& LandOverviews::get(const globe::PieceId& id) {
     if (!has_ready(id)) {
         tiles_.erase(id);
         drop_longest_unused();
@@ -54,8 +50,8 @@ const packets::VWLandOverviewPacket& LandOverviews::get(const OverviewTileId& id
     return overview.packet;
 }
 
-packets::VWLandOverviewPacket LandOverviews::make(const OverviewTileId& id) const {
-    const auto untouched = store_.generator().generate(id);
+packets::VWLandOverviewPacket LandOverviews::make(const globe::PieceId& id) const {
+    const auto untouched = store_.maker().tile(id);
     std::vector<std::int32_t> heights{untouched.heights().begin(), untouched.heights().end()};
     for (const auto& [place, chunk] : store_.changed().under(id).chunks) {
         lay_over(heights, id, *chunk);

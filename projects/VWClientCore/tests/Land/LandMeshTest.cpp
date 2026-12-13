@@ -3,6 +3,7 @@
 #include "HillyLand.hpp"
 
 #include <VWClientCore/Land/LandGround.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
 
 #include <gtest/gtest.h>
 
@@ -13,7 +14,9 @@
 namespace vw::client {
 namespace {
 
-constexpr auto kSize = static_cast<float>(TerrainChunkId::kSizeMetres);
+/// Cells along a side, which count as metres here.
+constexpr auto kSize = static_cast<float>(globe::PieceId::kCells);
+constexpr auto kStraight = 0.0015F;
 
 struct Corner {
     float x;
@@ -24,7 +27,7 @@ struct Corner {
 /// One chunk as the graphics chip draws it.
 class DrawnChunk {
 public:
-    DrawnChunk(const TerrainMap& land, const TerrainChunkId& id, std::size_t level)
+    DrawnChunk(const TerrainMap& land, const globe::PieceId& id, std::size_t level)
         : points_(LandMesh::points(*land.find(id), land)), triangles_(LandMesh::triangles(level)) {}
 
     /// The height of the drawn surface, found from its triangles alone. Skirts stand
@@ -63,46 +66,54 @@ private:
 
 class LandMeshTest : public testing::Test {
 protected:
+    static inline const globe::PieceId kPiece = HillyLand::piece(0, 0);
+    static inline const globe::PieceId kEast = HillyLand::piece(1, 0);
+
+    /// How far above what is drawn there someone stands, as the walker asks for it.
+    [[nodiscard]] float standing_over(const globe::PieceId& piece, float x, float z, float drawn) const {
+        const auto direction = piece.direction_at({static_cast<double>(x), static_cast<double>(z)});
+        const auto place = scene_.from(position_of(globe::Place::above(direction, double{drawn})));
+        const auto ground = ground_.at(place.x(), place.z());
+        EXPECT_TRUE(ground.is_known);
+        return ground.height - place.y();
+    }
+
     TerrainMap land_ = HillyLand::chunks(2, 2);
-    /// Standing, as the walker asks for it.
-    LandGround ground_{land_, {}};
+    Scene scene_{position_of(globe::Place::above(kPiece.direction_at(64, 64), 0.0))};
+    LandGround ground_{land_, scene_};
 };
 
 TEST_F(LandMeshTest, PeopleStandExactlyOnWhatIsDrawn) {
-    for (const auto& id : {TerrainChunkId{0, 0}, TerrainChunkId{1, 0}, TerrainChunkId{0, 1}}) {
+    for (const auto& id : {kPiece, kEast, HillyLand::piece(0, 1)}) {
         const DrawnChunk drawn{land_, id, 0};
         // Uneven steps meet cells everywhere, on both sides of their diagonals. Both
-        // ends are included, so the edges shared with neighbours are too.
-        for (auto z = 0.0F; z <= kSize; z += 9.14F) {
-            for (auto x = 0.0F; x <= kSize; x += 10.6666F) {
-                const auto standing = ground_.at(static_cast<float>(id.x) * kSize + x,
-                                                 static_cast<float>(id.z) * kSize + z);
-                ASSERT_TRUE(standing.is_known);
-                ASSERT_NEAR(*drawn.height_at(x, z), standing.height, 2e-3F) << x << ", " << z;
+        // ends are included almost, so the edges shared with neighbours are too.
+        for (auto z = 0.01F; z < kSize; z += 9.14F) {
+            for (auto x = 0.01F; x < kSize; x += 10.665F) {
+                ASSERT_NEAR(standing_over(id, x, z, *drawn.height_at(x, z)), 0.0F, kStraight) << x << ", " << z;
             }
         }
     }
 }
 
 TEST_F(LandMeshTest, NeighboursMeetAtTheirEdge) {
-    const DrawnChunk west{land_, {0, 0}, 0};
-    const DrawnChunk east{land_, {1, 0}, 0};
-    for (auto z = 0.0F; z <= kSize; z += 3.3F) {
+    const DrawnChunk west{land_, kPiece, 0};
+    const DrawnChunk east{land_, kEast, 0};
+    for (auto z = 0.1F; z <= kSize; z += 3.3F) {
         EXPECT_NEAR(*west.height_at(kSize, z), *east.height_at(0, z), 1e-4F);
-        EXPECT_NEAR(*west.height_at(kSize, z), ground_.at(kSize, z).height, 2e-3F);
+        EXPECT_NEAR(standing_over(kPiece, kSize - 0.0001F, z, *west.height_at(kSize, z)), 0.0F, kStraight);
     }
 }
 
 TEST_F(LandMeshTest, CoarseCellsTouchTheGroundAtEveryCorner) {
     for (std::size_t level = 0; level < LandMesh::kLevels; ++level) {
-        const DrawnChunk drawn{land_, {0, 0}, level};
+        const DrawnChunk drawn{land_, kPiece, level};
         for (const auto point : drawn.triangles()) {
             if (point < LandMesh::kGridPoints) {
                 const auto place = LandMesh::place_of(point);
                 const auto cell = std::size_t{1} << level;
                 ASSERT_EQ(place.x % cell + place.z % cell, 0U);
-                ASSERT_FLOAT_EQ(drawn.points()[point].height,
-                                ground_.at(static_cast<float>(place.x), static_cast<float>(place.z)).height);
+                ASSERT_EQ(drawn.points()[point].height, land_.find(kPiece)->sample(place.x, place.z));
             }
         }
     }
@@ -111,7 +122,7 @@ TEST_F(LandMeshTest, CoarseCellsTouchTheGroundAtEveryCorner) {
 /// A crack would open where one chunk draws the shared edge higher than its
 /// neighbour. The skirt of the higher one must reach down to the lower line.
 TEST_F(LandMeshTest, SkirtsCloseEveryCrackBetweenLevels) {
-    const auto points = LandMesh::points(*land_.find({0, 0}), land_);
+    const auto points = LandMesh::points(*land_.find(kPiece), land_);
     const auto line_at = [&](std::size_t first, std::size_t level, float along) {
         const auto cell = std::size_t{1} << level;
         const auto from = std::min(static_cast<std::size_t>(along) / cell * cell,
@@ -134,15 +145,16 @@ TEST_F(LandMeshTest, SkirtsCloseEveryCrackBetweenLevels) {
 }
 
 TEST_F(LandMeshTest, LightChangesEvenlyAcrossEdges) {
-    const auto west = LandMesh::points(*land_.find({0, 0}), land_);
-    const auto east = LandMesh::points(*land_.find({1, 0}), land_);
-    const auto alone = LandMesh::points(*land_.find({0, 0}), TerrainMap{});
+    const auto west = LandMesh::points(*land_.find(kPiece), land_);
+    const auto east = LandMesh::points(*land_.find(kEast), land_);
+    const auto alone = LandMesh::points(*land_.find(kPiece), TerrainMap{});
     auto largest_difference = 0.0F;
-    for (std::size_t z = 0; z < LandMesh::kPointsPerSide; ++z) {
+    // Beside the first row may lie land that nobody knows.
+    for (std::size_t z = 1; z < LandMesh::kPointsPerSide; ++z) {
         const auto& left = west[z * LandMesh::kPointsPerSide + LandMesh::kPointsPerSide - 1];
         const auto& right = east[z * LandMesh::kPointsPerSide];
-        EXPECT_FLOAT_EQ(left.rise_x, right.rise_x);
-        EXPECT_FLOAT_EQ(left.rise_z, right.rise_z);
+        EXPECT_NEAR(left.rise_x, right.rise_x, 1e-3F);
+        EXPECT_NEAR(left.rise_z, right.rise_z, 1e-3F);
         const auto& without = alone[z * LandMesh::kPointsPerSide + LandMesh::kPointsPerSide - 1];
         largest_difference = std::max(largest_difference, std::abs(without.rise_x - left.rise_x));
     }

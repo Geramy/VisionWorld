@@ -5,7 +5,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <limits>
+#include <vector>
 
 namespace vw::server {
 namespace {
@@ -33,34 +35,32 @@ protected:
     }
 
     void expect_good_ground(const wire::WorldPosition& place) {
-        EXPECT_EQ(height_of(place), land_.height_at(place));
+        EXPECT_NEAR(height_of(place), land_.height_at(place), 0.001F);
         EXPECT_GE(height_of(place), kSeaLevelMetres);
         const auto east = land_.height_at(moved_by(place, {0.5F, 0, 0}));
         EXPECT_LE(std::abs(east - height_of(place)), 0.4F);
     }
 
-    /// A place of the first few kilometres for which `is_wanted(height, slope)` is true.
-    template <typename Wanted>
-    wire::WorldPosition find(Wanted&& is_wanted) {
-        for (float x = -3000; x < 3000; x += 50) {
-            for (float z = -3000; z < 3000; z += 50) {
-                const auto place = from_spawn(x, z);
-                const auto here = land_.height_at(place);
-                const auto there = land_.height_at(moved_by(place, {0.5F, 0.0F, 0.0F}));
-                if (is_wanted(here, std::abs(there - here) / 0.5F)) {
-                    return place;
-                }
-            }
+    /// Gives a piece of land far from the start the heights that `centimetres(column)` tells,
+    /// and returns the place in its middle.
+    template <typename Heights>
+    wire::WorldPosition shape(Heights&& centimetres) {
+        const auto piece = globe::PieceId::containing(place_of(from_spawn(2'000, -3'000)).up(),
+                                                      globe::PieceId::kFinest);
+        std::vector<std::int32_t> heights;
+        for (std::size_t i = 0; i < TerrainChunk::kSampleCount; ++i) {
+            heights.push_back(centimetres(static_cast<std::int32_t>(i % TerrainChunk::kSamplesPerSide)));
         }
-        ADD_FAILURE() << "no such place";
-        return rules_.spawn;
+        land_.reshape(piece, std::move(heights));
+        return position_of(globe::Place::above(piece.direction_at(kMiddle, kMiddle), 0.0));
     }
+
+    static constexpr std::int32_t kMiddle = 64;
 
     WorldRules rules_;
     StandingPlace::MayEnter may_enter_ = [](const auto&) { return true; };
     TravelPermits::MayVisit may_visit_ = [](const auto&) { return false; };
-    nature::LandGenerator generator_{rules_.land_seed, rules_.spawn};
-    LandStore land_{generator_};
+    LandStore land_{rules_.land};
     TravelDesk desk_{rules_};
     SessionTable sessions_;
     TimePoint now_{1h};
@@ -68,32 +68,34 @@ protected:
 };
 
 TEST_F(TravelDeskTest, StandsOnTheGroundAtTheNewPlace) {
-    const auto wanted = find([](float height, float slope) { return height > 5 && slope < 0.1F; });
+    const auto wanted = shape([](std::int32_t column) { return 700 + 5 * column; });
     const auto answer = ask(VWTravelRequestPacket::to_place(7, 0, wanted));
     ASSERT_EQ(answer.result(), TravelResult::Granted);
     EXPECT_EQ(answer.request(), 7U);
-    EXPECT_LT(flat_distance(answer.position(), wanted), 8.5F);
+    EXPECT_LT(flat_distance(answer.position(), wanted), 0.01F);
+    EXPECT_NEAR(height_of(answer.position()), 10.2F, 0.01F);
     expect_good_ground(answer.position());
     EXPECT_EQ(length(offset_between(ada_.avatar().position(), answer.position())), 0.0F);
 }
 
 TEST_F(TravelDeskTest, StepsAsideFromASteepPlaceAndNeverStandsOnOne) {
-    const auto steep = find([](float, float slope) { return slope > 1.2F; });
+    const auto steep = shape([](std::int32_t column) {
+        return 1'000 + 150 * std::clamp(column - (kMiddle - 4), 0, 8);
+    });
     const auto answer = ask_for(steep);
-    if (answer.result() == TravelResult::Granted) {
-        EXPECT_GT(flat_distance(answer.position(), steep), 1.0F);
-        expect_good_ground(answer.position());
-    } else {
-        EXPECT_EQ(answer.result(), TravelResult::NowhereToStand);
-    }
+    ASSERT_EQ(answer.result(), TravelResult::Granted);
+    EXPECT_GT(flat_distance(answer.position(), steep), 3.0F);
+    expect_good_ground(answer.position());
+
+    now_ += 10s;
+    const auto only_steep = shape([](std::int32_t column) { return 150 * column; });
+    EXPECT_EQ(ask_for(only_steep).result(), TravelResult::NowhereToStand);
 }
 
 TEST_F(TravelDeskTest, RefusesTheSeaAndStaysWhereThePlayerWas) {
-    const auto sea = find([](float height, float) { return height < kSeaLevelMetres - 20; });
-    const auto answer = ask_for(sea);
-    EXPECT_EQ(answer.result(), TravelResult::NowhereToStand);
+    const auto sea = shape([](std::int32_t) { return -3'000; });
+    EXPECT_EQ(ask_for(sea).result(), TravelResult::NowhereToStand);
     EXPECT_EQ(flat_distance(ada_.avatar().position(), rules_.spawn), 0.0F);
-    EXPECT_FALSE(land_.has_ready(TerrainChunkId::containing(sea))) << "making land takes long";
 }
 
 TEST_F(TravelDeskTest, StopsAtTheBorderOfClosedLand) {
@@ -147,7 +149,7 @@ TEST_F(TravelDeskTest, FindsNobodyWhoCouldNotBeSeen) {
 }
 
 TEST_F(TravelDeskTest, GoesAnyDistanceToSomeoneWhoLetsThem) {
-    const auto flat = find([](float height, float slope) { return height > 5 && slope < 0.1F; });
+    const auto flat = from_spawn(40'000, -70'000);
     const auto& grace = sessions_.join(PeerId{2}, "Grace", flat, now_);
     may_visit_ = [&](const PlayerSession& host) { return host.player() == grace.player(); };
     const auto answer = ask(VWTravelRequestPacket::to_person(1, 0, grace.player()));
@@ -167,12 +169,12 @@ TEST_F(TravelDeskTest, MovesAboutTheOldPlaceNoLongerCount) {
     EXPECT_TRUE(validator.budget_after(ada_, next, now_ + 30ms));
 }
 
-TEST_F(TravelDeskTest, SurvivesTheEdgeOfTheWorld) {
-    constexpr auto kLast = std::numeric_limits<std::int32_t>::max();
-    constexpr auto kFirst = std::numeric_limits<std::int32_t>::min();
-    for (const auto& place : {wire::WorldPosition{kLast, kLast, wire::Vec3{1023.9F, 0, 1023.9F}},
-                              wire::WorldPosition{kFirst, kFirst, wire::Vec3{0, 0, 0}}}) {
-        (void)ask_for(place);
+TEST_F(TravelDeskTest, RefusesPlacesThatAreNotOnThePlanet) {
+    constexpr auto kLast = std::numeric_limits<std::int64_t>::max();
+    constexpr auto kFirst = std::numeric_limits<std::int64_t>::min();
+    for (const auto& place : {wire::WorldPosition{kLast, kLast, kLast}, wire::WorldPosition{0, 0, 0},
+                              wire::WorldPosition{kFirst, kFirst, kFirst}}) {
+        EXPECT_EQ(ask_for(place).result(), TravelResult::NowhereToStand);
         now_ += 10s;
     }
 }

@@ -1,6 +1,7 @@
 #include <VWShared/Net/LoopbackNetwork.hpp>
 
 #include <VWShared/Core/Protocol.hpp>
+#include <VWShared/Land/CityGrid.hpp>
 #include <VWShared/Packets/Core/PacketSets.hpp>
 
 #include <gtest/gtest.h>
@@ -18,9 +19,10 @@ using packets::VWWelcomePacket;
 
 constexpr PeerId kHeadset{1};
 constexpr PeerId kServer{2};
+const auto kPlace = land::CityGrid{}.place(0, 0, {});
 
 VWMovePacket move(std::uint32_t sequence) {
-    return VWMovePacket{wire::Move{sequence, 0, {}, {}, 0}};
+    return VWMovePacket{wire::Move{sequence, 0, kPlace, {}, 0}};
 }
 
 class LoopbackTransportTest : public testing::Test {
@@ -44,7 +46,7 @@ public:
 
     void operator()(const VWHelloPacket& hello) {
         if (hello.protocol_version() == kProtocolVersion) {
-            transport_.send(from_, VWWelcomePacket{PlayerId{5}, 30, {}});
+            transport_.send(from_, VWWelcomePacket{PlayerId{5}, 30, kPlace});
         }
     }
     void operator()(const auto&) {}

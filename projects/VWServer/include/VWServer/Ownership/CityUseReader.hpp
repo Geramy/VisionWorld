@@ -12,11 +12,11 @@ public:
     CityUseReader(const land::LandMap& land, const land::CityPlace& kept_for_all)
         : land_(land), kept_for_all_(kept_for_all) {}
 
-    /// Only for a valid square.
-    [[nodiscard]] land::CityUses read(const land::CitySquare& square) const;
+    /// The cities with their middles at most so many metres from a valid place.
+    [[nodiscard]] land::CityUses read(const wire::WorldPosition& around, double metres) const;
 
 private:
-    [[nodiscard]] land::CityUse use_of(const land::CityPlace& place) const;
+    [[nodiscard]] land::CityUse use_of(const land::CitySite& site) const;
 
     const land::LandMap& land_;
     land::CityPlace kept_for_all_;

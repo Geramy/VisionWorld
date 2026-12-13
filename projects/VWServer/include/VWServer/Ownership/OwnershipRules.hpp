@@ -1,7 +1,7 @@
 #pragma once
 
 #include <VWLand/Areas/FreeCities.hpp>
-#include <VWNature/Land/LandGenerator.hpp>
+#include <VWNature/Planet/LandMaker.hpp>
 #include <VWServer/Things/BuildingRules.hpp>
 
 #include <chrono>
@@ -16,7 +16,7 @@ struct OwnershipRules {
 
     /// The shape of the natural ground that this server makes. To be raised when the same
     /// place gets another height, as claimed cities keep the shape they were claimed with.
-    std::uint16_t ground = nature::LandGenerator::kShape;
+    std::uint16_t ground = nature::LandMaker::kShape;
 
     /// Each server that shares a database needs a number of its own.
     std::uint16_t server = 1;

@@ -1,10 +1,12 @@
 #include <VWClientCore/Land/LandMesh.hpp>
 
+#include <VWShared/Core/WorldPosition.hpp>
+
 #include <algorithm>
 #include <array>
 #include <iterator>
 #include <limits>
-#include <memory>
+#include <optional>
 
 namespace vw::client {
 namespace {
@@ -12,54 +14,54 @@ namespace {
 constexpr auto kSide = static_cast<std::int64_t>(LandMesh::kPointsPerSide);
 constexpr auto kLast = kSide - 1;
 
-/// A chunk with the four around it, as far as they are known.
+/// A chunk with the land beside it, as far as that is known.
 class Surroundings {
 public:
     Surroundings(const TerrainChunk& chunk, const TerrainMap& land)
-        : chunk_(chunk),
-          west_(land.find({chunk.id().x - 1, chunk.id().z})),
-          east_(land.find({chunk.id().x + 1, chunk.id().z})),
-          north_(land.find({chunk.id().x, chunk.id().z - 1})),
-          south_(land.find({chunk.id().x, chunk.id().z + 1})) {}
+        : chunk_(chunk), land_(land), cell_metres_(static_cast<float>(chunk.id().cell_metres())) {}
 
-    /// Over four metres, because heights are whole centimetres and shorter slopes
+    /// Over four cells, because heights are whole centimetres and shorter slopes
     /// would show the steps.
     [[nodiscard]] float rise_x(std::int64_t x, std::int64_t z) const {
-        const auto from = west_ ? x - kReach : std::max(x - kReach, std::int64_t{0});
-        const auto to = east_ ? x + kReach : std::min(x + kReach, kLast);
-        return (height(to, z) - height(from, z)) / static_cast<float>(to - from);
+        return rise(x, [&](std::int64_t at) { return height(at, z); });
     }
     [[nodiscard]] float rise_z(std::int64_t x, std::int64_t z) const {
-        const auto from = north_ ? z - kReach : std::max(z - kReach, std::int64_t{0});
-        const auto to = south_ ? z + kReach : std::min(z + kReach, kLast);
-        return (height(x, to) - height(x, from)) / static_cast<float>(to - from);
+        return rise(z, [&](std::int64_t at) { return height(x, at); });
     }
 
 private:
     static constexpr std::int64_t kReach = 2;
 
-    static float sample(const TerrainChunk& chunk, std::int64_t x, std::int64_t z) {
-        return chunk.sample(static_cast<std::size_t>(x), static_cast<std::size_t>(z));
+    template <typename HeightAt>
+    [[nodiscard]] float rise(std::int64_t at, const HeightAt& height_at) const {
+        auto from = at - kReach;
+        auto to = at + kReach;
+        auto low = height_at(from);
+        auto high = height_at(to);
+        if (!low) {
+            from = 0;
+            low = height_at(from);
+        }
+        if (!high) {
+            to = kLast;
+            high = height_at(to);
+        }
+        return (*high - *low) / (static_cast<float>(to - from) * cell_metres_);
     }
 
-    [[nodiscard]] float height(std::int64_t x, std::int64_t z) const {
-        if (x < 0) {
-            return sample(*west_, x + kLast, z);
+    [[nodiscard]] std::optional<float> height(std::int64_t x, std::int64_t z) const {
+        if (x >= 0 && x <= kLast && z >= 0 && z <= kLast) {
+            return chunk_.sample(static_cast<std::size_t>(x), static_cast<std::size_t>(z));
         }
-        if (x > kLast) {
-            return sample(*east_, x - kLast, z);
-        }
-        if (z < 0) {
-            return sample(*north_, x, z + kLast);
-        }
-        return z > kLast ? sample(*south_, x, z - kLast) : sample(chunk_, x, z);
+        // The rows and columns of the land beside need not go on in the same direction.
+        const auto direction =
+            chunk_.id().direction_at({static_cast<double>(x), static_cast<double>(z)});
+        return land_.height_at(position_of(globe::Place::above(direction, 0.0)));
     }
 
     const TerrainChunk& chunk_;
-    std::shared_ptr<const TerrainChunk> west_;
-    std::shared_ptr<const TerrainChunk> east_;
-    std::shared_ptr<const TerrainChunk> north_;
-    std::shared_ptr<const TerrainChunk> south_;
+    const TerrainMap& land_;
+    float cell_metres_;
 };
 
 std::size_t grid_point(const LandMesh::Place& place) {

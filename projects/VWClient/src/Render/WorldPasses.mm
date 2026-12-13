@@ -168,7 +168,11 @@ VWSceneUniforms WorldPasses::make_uniforms(const EyePicture& picture,
     uniforms.sea_level = moment.ground.sea_level();
     uniforms.time_seconds = running.count();
     uniforms.clouds = moment.clouds;
-    uniforms.ground_offset = {moment.scene.origin().local().x(), moment.scene.origin().local().z()};
+    const auto in_pattern = [](double metres) {
+        constexpr double kPeriod = VWGroundPeriodMetres;
+        return static_cast<float>(metres - std::floor(metres / kPeriod) * kPeriod);
+    };
+    uniforms.ground_offset = {in_pattern(moment.scene.begins().east), in_pattern(moment.scene.begins().south)};
 
     for (std::size_t i = 0; i < picture.eye_count; ++i) {
         const auto& eye = picture.eyes[i];

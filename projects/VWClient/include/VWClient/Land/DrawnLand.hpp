@@ -25,7 +25,7 @@ struct LandPatch {
 /// They always change together.
 struct DrawnLand {
     LandSnapshot land;
-    std::map<TerrainChunkId, std::shared_ptr<const LandPatch>> patches;
+    std::map<globe::PieceId, std::shared_ptr<const LandPatch>> patches;
 };
 
 }  // namespace vw::client

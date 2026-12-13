@@ -27,7 +27,7 @@ protected:
 
     /// Waits, as the steps here take no time.
     void work_out_land(const wire::WorldPosition& place) {
-        world_.land().generator().wait_for(place);
+        world_.land().maker().wait_for(place);
     }
 
     void join_both() {
@@ -43,7 +43,8 @@ protected:
     }
 
     packets::VWMovePacket move(std::uint32_t sequence, float metres) {
-        return packets::VWMovePacket{{sequence, 0, moved_by(rules_.spawn, {metres, 0, 0}), {}, 0}};
+        const auto place = moved_by(rules_.spawn, {metres, 0, 0});
+        return packets::VWMovePacket{{sequence, 0, at_height(place, world_.land().height_at(place)), {}, 0}};
     }
 
     net::LoopbackNetwork network_;

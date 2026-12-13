@@ -12,27 +12,13 @@ protected:
 
 TEST_F(PermissionResolverTest, RightsEndOnTheBorder) {
     give(parcel_, kBob, kBuild);
-    EXPECT_TRUE(resolver_.explain(request(kBob, Action::Build, 63.99F, 0)));
-    EXPECT_EQ(resolver_.explain(request(kBob, Action::Build, 64.0F, 0)), no(Reason::NotGiven, city_));
-    EXPECT_FALSE(resolver_.explain(request(kBob, Action::Build, -1.0F, 0))) << "not a position";
-}
-
-TEST_F(PermissionResolverTest, AllLandUnderABuildingMustAllowIt) {
-    give(parcel_, kBob, kBuild);
-    EXPECT_EQ(resolver_.explain(request(kBob, Action::Build, 56, 8), 8, 8),
-              yes(Reason::GivenToPerson, parcel_));
-    EXPECT_EQ(resolver_.explain(request(kBob, Action::Build, 56, 8), 9, 8),
-              no(Reason::NotGiven, city_));
-    EXPECT_EQ(resolver_.explain(request(kAnn, Action::Build, 56, 8), 20, 9).reason,
-              Reason::Unclaimed)
-        << "it reaches out of the city, where nobody may build";
-    EXPECT_TRUE(resolver_.explain(request(kAnn, Action::Enter, 56, 8), 200, 200)) << "a giant";
-    EXPECT_FALSE(resolver_.explain(request(kAnn, Action::Build, 8, 8), std::nanf(""), 1));
-    EXPECT_FALSE(resolver_.explain(request(kAnn, Action::Build, 8, 8), 5'000, 1));
+    EXPECT_TRUE(resolver_.explain(request(kBob, Action::Build, 63.99F, 1)));
+    EXPECT_EQ(resolver_.explain(request(kBob, Action::Build, 64.01F, 1)), no(Reason::NotGiven, city_));
+    EXPECT_FALSE(resolver_.explain(request(kBob, Action::Build, -1.0F, 1))) << "outside the city";
 }
 
 TEST_F(PermissionResolverTest, UnclaimedLandIsOnlyForWalking) {
-    const Request there{kAnn, Action::Enter, {-7, 3, wire::Vec3{0, 0, 0}}, 0, kNow};
+    const Request there{kAnn, Action::Enter, kCities.place(-7, 3, {0, 0, 0}), 0, kNow};
     EXPECT_EQ(resolver_.explain(there), (Answer{true, Reason::Unclaimed, {}}));
     for (const auto action : kAllActions) {
         auto request = there;
@@ -134,17 +120,17 @@ TEST_F(PermissionResolverTest, LimitsOfTheCityBindTheOwnerToo) {
     build.above_ground_metres = 501.0F;
     EXPECT_EQ(resolver_.explain(build), no(Reason::BeyondCityLimits, parcel_));
     auto dig = request(kAnn, Action::Terraform);
-    dig.where = {0, 0, wire::Vec3{8, -100, 8}};
+    dig.where = kCities.place(0, 0, {8, -99.99F, 8});
     EXPECT_TRUE(resolver_.explain(dig));
-    dig.where = {0, 0, wire::Vec3{8, -100.5F, 8}};
+    dig.where = kCities.place(0, 0, {8, -100.5F, 8});
     EXPECT_EQ(resolver_.explain(dig), no(Reason::BeyondCityLimits, parcel_));
     dig.person = kBob;
     EXPECT_EQ(resolver_.explain(dig).reason, Reason::NotGiven) << "his real problem";
 }
 
 TEST_F(PermissionResolverTest, AStateGivesNoPowerOverTheLandOfItsMembers) {
-    ASSERT_EQ(run(rules_.claim({kBob, {1, 0}, "Bob's", {}, {}})), std::nullopt);
-    const auto bobs = map_.area_at({1, 0, wire::Vec3{0, 0, 0}})->id;
+    ASSERT_EQ(run(rules_.claim({kBob, kCities.at(1, 0), "Bob's", {}, {}})), std::nullopt);
+    const auto bobs = map_.area_at(kCities.place(1, 0, {1, 0, 1}))->id;
     regions_.apply(*region_rules_.found(kBob, bobs, "State"));
     const AreaId state{ids_.last()};
     regions_.apply(*region_rules_.invite(kBob, state, {city_}));

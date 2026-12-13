@@ -2,6 +2,7 @@
 
 // Shared by C++ and Metal, so both sides agree on every byte.
 
+#include <VWClient/Render/LandTypes.h>
 #include <VWClient/Render/ShaderPlaces.h>
 
 #include <simd/simd.h>
@@ -17,7 +18,7 @@ enum VWGround {
     VWGroundSnow = 5,
 };
 
-/// After this the pattern of the ground repeats. It is the size of a sector.
+/// After this the pattern of the ground repeats.
 enum VWGroundPeriod { VWGroundPeriodMetres = 1024 };
 
 /// The noises of the ground that GroundNoise works out beforehand.
@@ -33,36 +34,6 @@ struct VWTerrainVertex {
     simd_float3 position;
     simd_float3 normal;
 };
-
-/// The grid of a chunk of the server's land; see LandMesh.
-enum VWLandGrid { VWLandPointsPerSide = 129 };
-
-/// One point of near or far land. Its number tells its place.
-struct VWLandVertex {
-    float height;
-    float rise_x;
-    float rise_z;
-};
-
-/// How a piece of land lies in the scene; see PieceShape, which explains the names.
-struct VWLandPiece {
-    simd_float3 corner;
-    simd_float3 column;
-    simd_float3 row;
-    simd_float3 column_bend;
-    simd_float3 row_bend;
-    simd_float3 twist;
-    simd_float3 up;
-    simd_float3 up_column;
-    simd_float3 up_row;
-    /// The level of the sea, as the heights of the piece count it.
-    float sea_height;
-    /// From point to point, on average.
-    float metres_apart;
-};
-
-/// This bit in the number of a point makes it hang below the land.
-enum VWFarSkirt { VWFarSkirtHangs = 0x8000 };
 
 /// How high the eyes of a life-size figure are, in metres.
 #define VW_FIGURE_EYE_HEIGHT 1.640F

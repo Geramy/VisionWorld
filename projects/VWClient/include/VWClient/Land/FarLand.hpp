@@ -1,7 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Land/FarMesh.hpp>
-#include <VWShared/Terrain/OverviewTileId.hpp>
+#include <VWShared/Globe/PieceId.hpp>
 
 #import <Metal/Metal.h>
 
@@ -27,7 +27,7 @@ struct FarPatch {
 
 /// Land that is seen from afar and ready to draw.
 struct FarLand {
-    std::map<OverviewTileId, std::shared_ptr<const FarPatch>> patches;
+    std::map<globe::PieceId, std::shared_ptr<const FarPatch>> patches;
 };
 
 }  // namespace vw::client

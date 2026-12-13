@@ -1,17 +1,27 @@
 include "common/Land.fbs";
+include "common/Space.fbs";
 
 namespace vw.wire;
 
 struct CityUsesQuestion {
+  /// The middle of the map.
+  around:WorldPosition;
   /// Comes back in the answer.
   request:uint32;
-  /// The city with the lowest x and z.
-  corner:CityPlace;
+  /// How far the map reaches.
+  metres:uint32;
 }
 
-struct CityUses {
-  request:uint32;
-  corner:CityPlace;
-  /// One vw::land::CityUse for each of 40 by 40 cities, row after row along z.
-  uses:[ubyte:1600];
+struct CityOnMap {
+  place:CityPlace;
+  /// A vw::land::CityUse.
+  use:uint8;
 }
+
+table CityUses {
+  request:uint32;
+  /// Everything else is free.
+  cities:[CityOnMap];
+}
+
+root_type CityUses;

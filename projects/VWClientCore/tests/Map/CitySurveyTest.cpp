@@ -1,3 +1,5 @@
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Map/CityMap.hpp>
 #include <VWClientCore/Map/CitySurvey.hpp>
 
@@ -13,16 +15,11 @@ namespace {
 
 using land::CityUse;
 
-const wire::WorldPosition kHere{5, -3, wire::Vec3{900, 0, 100}};
+const wire::WorldPosition kHere = kCities.place(5, -3, {900, 0, 100});
 
 class CitySurveyTest : public testing::Test {
 protected:
-    static CitySurvey::Uses all(const land::CitySquare& square, CityUse use) {
-        auto uses = std::make_shared<land::CityUses>();
-        uses->square = square;
-        uses->uses.fill(use);
-        return uses;
-    }
+    static CitySurvey::Uses nothing() { return std::make_shared<const land::CityUses>(); }
 
     CitySurvey survey_;
     TimePoint now_{std::chrono::hours{1}};
@@ -31,7 +28,10 @@ protected:
 TEST_F(CitySurveyTest, AsksOnlyWhileTheMapIsOpen) {
     EXPECT_FALSE(survey_.next(now_));
     survey_.look_at(MapView{kHere});
-    EXPECT_EQ(survey_.next(now_), land::CitySquare::around({5, -3}));
+    const auto question = survey_.next(now_);
+    ASSERT_TRUE(question);
+    EXPECT_EQ(question->around, kHere);
+    EXPECT_GT(static_cast<float>(question->metres), MapView{kHere}.reach() + 724.0F) << "corners of cities count too";
     survey_.look_at(std::nullopt);
     EXPECT_FALSE(survey_.next(now_ + std::chrono::minutes{1}));
 }
@@ -41,10 +41,9 @@ TEST_F(CitySurveyTest, AsksAgainWhenNoAnswerComesAndWhenItIsOld) {
     ASSERT_TRUE(survey_.next(now_));
     EXPECT_FALSE(survey_.next(now_));
     now_ += CitySurvey::kTimeToWait;
-    const auto square = survey_.next(now_);
-    ASSERT_TRUE(square);
+    ASSERT_TRUE(survey_.next(now_));
 
-    survey_.take(all(*square, CityUse::Free), now_);
+    survey_.take(nothing(), now_);
     now_ += CitySurvey::kTimeToWait;
     EXPECT_FALSE(survey_.next(now_));
     now_ += CitySurvey::kTimeToTrust;
@@ -53,39 +52,39 @@ TEST_F(CitySurveyTest, AsksAgainWhenNoAnswerComesAndWhenItIsOld) {
 
 TEST_F(CitySurveyTest, OneAnswerCoversTheWidestMap) {
     for (const auto x : {0.0F, 1'023.0F}) {
-        const MapView widest{{5, -3, wire::Vec3{x, 0, x}}, MapView::kFurthestMetres};
+        const MapView widest{kCities.place(5, -3, {x, 0, x}), MapView::kFurthestMetres};
         CitySurvey survey;
         survey.look_at(widest);
-        const auto square = survey.next(now_);
-        ASSERT_TRUE(square);
-        survey.take(all(*square, CityUse::Free), now_);
+        ASSERT_TRUE(survey.next(now_));
+        survey.take(nothing(), now_);
         EXPECT_FALSE(survey.next(now_ + CitySurvey::kTimeToWait));
     }
 }
 
 TEST_F(CitySurveyTest, AsksAtOnceWhenTheMapIsPulledBeyondWhatIsKnown) {
     survey_.look_at(MapView{kHere});
-    survey_.take(all(*survey_.next(now_), CityUse::Free), now_);
+    ASSERT_TRUE(survey_.next(now_));
+    survey_.take(nothing(), now_);
     now_ += CitySurvey::kTimeToWait;
-    survey_.look_at(MapView{{6, -3, wire::Vec3{0, 0, 0}}});
+    survey_.look_at(MapView{kCities.place(6, -3, {0, 0, 0})});
     EXPECT_FALSE(survey_.next(now_));
-    survey_.look_at(MapView{{60, -3, wire::Vec3{0, 0, 0}}});
-    EXPECT_EQ(survey_.next(now_), land::CitySquare::around({60, -3}));
+    survey_.look_at(MapView{kCities.place(60, -3, {0, 0, 0})});
+    EXPECT_TRUE(survey_.next(now_));
 }
 
 TEST_F(CitySurveyTest, TheMapShowsOwnLandAboveAll) {
-    const auto square = land::CitySquare::around({0, 0});
+    const land::CityUses uses{.cities = {{kCities.at(0, 0), CityUse::KeptForAll},
+                                         {kCities.at(2, 1), CityUse::Owned},
+                                         {kCities.at(1, 2), CityUse::Owned},
+                                         {kCities.at(5, 5), CityUse::PartlyFree}}};
     std::vector<land::OwnArea> own(2);
-    own[0].place = {90, 9};
-    own[1].place = {2, 1};
-    const CityMap map{*all(square, CityUse::Owned), own};
-    EXPECT_EQ(map.look_of({2, 1}), CityLook::Own);
-    EXPECT_EQ(map.look_of({1, 2}), CityLook::Taken);
-    EXPECT_EQ(map.look_of({90, 9}), CityLook::Unknown) << "too far away";
-
-    EXPECT_EQ(map.first(), square.corner);
-    ASSERT_EQ(map.looks().size(), std::size_t{CityMap::kPerSide} * CityMap::kPerSide);
-    EXPECT_EQ(map.looks()[21 * CityMap::kPerSide + 22], CityLook::Own) << "rows go along z";
+    own[0].place = kCities.at(9, 9);
+    own[1].place = kCities.at(2, 1);
+    const std::vector<CityMap::City> expected{{kCities.at(0, 0), CityLook::KeptForAll},
+                                              {kCities.at(2, 1), CityLook::Own},
+                                              {kCities.at(1, 2), CityLook::Taken},
+                                              {kCities.at(5, 5), CityLook::PartlyFree}};
+    EXPECT_EQ(CityMap::of(uses, own).cities, expected);
 }
 
 }  // namespace

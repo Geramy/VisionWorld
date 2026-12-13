@@ -1,5 +1,6 @@
 #include <VWClientCore/Things/ThingDesk.hpp>
 
+#include "../World/Cities.hpp"
 #include "BuildersClient.hpp"
 
 #include <gtest/gtest.h>
@@ -83,7 +84,7 @@ protected:
 TEST_F(BuildHistoryTest, TakesBackTheNewestFirst) {
     paint(kBox, 5);
     paint(kBox, 6);
-    desk.place(wire::WorldPosition{0, 0, wire::Vec3{120, 7, 130}}, {.shape = things::Shape::Cone});
+    desk.place(kCities.place(0, 0, {120, 7, 130}), kCities.at(0, 0), {.shape = things::Shape::Cone});
     serve();
     ASSERT_EQ(shown.size(), 2U);
 

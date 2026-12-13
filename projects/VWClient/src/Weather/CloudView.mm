@@ -15,8 +15,8 @@ CloudWeather CloudView::weather_now() {
 VWClouds CloudView::of(const SharedSky& sky, const Scene& scene) {
     VWClouds clouds{};
     for (std::size_t i = 0; i < CloudWeather::kLayers; ++i) {
-        clouds.pattern[i] = {static_cast<float>(sky.pattern_x(i, scene.origin())),
-                             static_cast<float>(sky.pattern_z(i, scene.origin()))};
+        clouds.pattern[i] = {static_cast<float>(sky.pattern_x(i, scene.begins())),
+                             static_cast<float>(sky.pattern_z(i, scene.begins()))};
     }
     clouds.change = static_cast<float>(sky.shown().change);
     clouds.cover = sky.cover();

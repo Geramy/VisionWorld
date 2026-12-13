@@ -154,6 +154,7 @@ add_library(VWClientCore
     src/Inventory/EntryOrder.cpp
     src/Inventory/InventoryLink.cpp
     src/Inventory/InventoryWords.cpp
+    src/Inventory/SavedPlace.cpp
     src/Inventory/KnownInventory.cpp
     src/Ownership/KnownLand.cpp
     src/Ownership/LandWords.cpp
@@ -192,6 +193,7 @@ add_library(VWClientCore
     src/Waypoints/EdgeArrow.cpp
     src/Waypoints/HiddenWaypoints.cpp
     src/Waypoints/LandWaypoints.cpp
+    src/Waypoints/WayToPlace.cpp
     src/Waypoints/WaypointChoice.cpp
     src/Waypoints/WaypointPress.cpp
     src/Waypoints/WaypointSight.cpp
@@ -373,6 +375,7 @@ if(VW_BUILD_TESTS)
         tests/Inventory/EntryOrderTest.cpp
         tests/Inventory/InventoryErrandTest.cpp
         tests/Inventory/InventoryWordsTest.cpp
+        tests/Inventory/SavedPlaceTest.cpp
         tests/Ownership/KnownLandTest.cpp
         tests/Ownership/LandLinkTest.cpp
         tests/Ownership/LandWordsTest.cpp
@@ -413,6 +416,7 @@ if(VW_BUILD_TESTS)
         tests/Waypoints/EdgeArrowTest.cpp
         tests/Waypoints/HiddenWaypointsTest.cpp
         tests/Waypoints/LandWaypointsTest.cpp
+        tests/Waypoints/WayToPlaceTest.cpp
         tests/Waypoints/WaypointChoiceTest.cpp
         tests/Waypoints/WaypointPressTest.cpp
         tests/Waypoints/WaypointStandTest.cpp
@@ -422,6 +426,7 @@ if(VW_BUILD_TESTS)
         tests/Timing/SpareTimeTest.cpp
         tests/Weather/ReceivedWeatherTest.cpp
         tests/Welcome/FirstStepsTest.cpp
+        tests/World/AroundTheWorldTest.cpp
         tests/World/AvatarMotionTest.cpp
         tests/World/EvenMotionTest.cpp
         tests/World/FadingErrorTest.cpp

@@ -25,7 +25,7 @@ public:
     /// Call it once a frame. Puts what is new into place, a part of it in each frame.
     void follow(const ThingsMoment& things, const Scene& scene);
     /// The scene begins somewhere else. The things stay, so whoever stands on one does too.
-    void carry(const SceneMove& move) { measure_from(move.now()); }
+    void carry(const SceneMove& move) { in_the_way_.see_from(move.now()); }
 
     /// For whoever walks. It stays the same one.
     [[nodiscard]] const ThingsInTheWay& in_the_way() const { return in_the_way_; }
@@ -50,11 +50,6 @@ private:
         bool is_complete = false;
     };
 
-    /// From further away, places in a scene get rough.
-    static constexpr float kFurthestMetres = 8'000.0F;
-
-    void measure_from(const Scene& scene);
-    void clear();
     void clear(Square& square);
     /// Takes away what is not there any more. What stays is never gone in between, as
     /// somebody may stand on it.
@@ -69,8 +64,6 @@ private:
     std::unique_ptr<physics::WorldState> world_;
     ThingsInTheWay in_the_way_;
     loose::PlacedShapes shapes_;
-    /// The north pole of the physics.
-    Scene pole_;
     std::map<things::ThingSquare, Square> squares_;
     std::vector<physics::BodyId> free_;
     std::uint32_t numbers_ = 0;

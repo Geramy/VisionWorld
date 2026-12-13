@@ -16,7 +16,7 @@ bool NearbyChat::say(chat::Message message, const PlayerSession& speaker,
     for (const auto& [peer, session] : sessions) {
         const auto who = session.person();
         if (peer != speaker.peer() &&
-            length(offset_between(here, session.avatar().position())) <= rules_.nearby_metres &&
+            metres_between(here, session.avatar().position()) <= rules_.nearby_metres &&
             !people.has_blocked(who, speaker.person()) &&
             !people.has_blocked(speaker.person(), who)) {
             readers.emplace_back(peer, who);

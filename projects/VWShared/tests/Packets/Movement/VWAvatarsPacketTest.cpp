@@ -1,12 +1,14 @@
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 
+#include <VWShared/Land/CityGrid.hpp>
+
 #include <gtest/gtest.h>
 
 namespace vw::packets {
 namespace {
 
 wire::AvatarState avatar(std::uint64_t id, float scale = 1.0F) {
-    return {id, 3, {}, {}, 0.5F, scale};
+    return {id, 3, land::CityGrid{}.place(0, 0, {}), {}, 0.5F, scale};
 }
 
 std::optional<VWAvatarsPacket> round_trip(const VWAvatarsPacket& packet) {

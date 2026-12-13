@@ -1,3 +1,4 @@
+#include "../Story/StoryCity.hpp"
 #include "../Story/StoryWorld.hpp"
 
 #include <VWBot/Ownership/LandStory.hpp>
@@ -8,7 +9,7 @@ namespace {
 class LandStoryTest : public StoryWorld {
 protected:
     [[nodiscard]] LandStory<Transport> story() {
-        return {ann(), bob(), {.city = {0, 1}}, [this] { return pass(); }};
+        return {ann(), bob(), {.city = StoryCity::of(ann())}, [this] { return pass(); }};
     }
 };
 

@@ -121,7 +121,7 @@ Option build_option(ThingDesk& desk) {
                                      .name = std::string{name},
                                      .symbol = std::string{symbol},
                                      .act = [&desk, shape](const Target& target) {
-                                         desk.place(target.place, {.shape = shape});
+                                         desk.place(target.place, target.land->facts.city, {.shape = shape});
                                      }});
                 }
                 return steps;

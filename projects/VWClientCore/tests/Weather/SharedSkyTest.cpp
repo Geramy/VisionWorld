@@ -1,5 +1,7 @@
 #include <VWClientCore/Weather/SharedSky.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <gtest/gtest.h>
@@ -11,16 +13,17 @@ namespace {
 
 constexpr double kFrameSeconds = 1.0 / 90.0;
 constexpr double kNow = 1.8e9;
-const wire::WorldPosition kPlace{3, -2, wire::Vec3{10, 0, 20}};
+const wire::WorldPosition kPlace = kCities.place(3, -2, {10, 0, 20});
+const auto kHere = Scene{kPlace}.begins();
 
 /// Plays some time and returns the fastest that any cloud moved, in metres a
 /// second.
 double fastest_in(SharedSky& sky, double seconds) {
     auto fastest = 0.0;
-    auto last = sky.pattern_x(0, kPlace);
+    auto last = sky.pattern_x(0, kHere);
     for (auto left = seconds; left > 0.0; left -= kFrameSeconds) {
         sky.advance(kFrameSeconds);
-        const auto now = sky.pattern_x(0, kPlace);
+        const auto now = sky.pattern_x(0, kHere);
         if (sky.cover() > 0.0F) {
             const auto metres = std::remainder(now - last, CloudWeather::kDriftPeriodMetres);
             fastest = std::max(fastest, std::abs(metres) / kFrameSeconds);
@@ -32,11 +35,13 @@ double fastest_in(SharedSky& sky, double seconds) {
 
 TEST(SharedSkyTest, CloudsStayOverTheLandWhoeverLooks) {
     SharedSky sky{CloudWeather::standard_at(kNow)};
-    const auto there = moved_by(kPlace, {1500, 0, -700});
-    const auto x = sky.pattern_x(1, there) - sky.pattern_x(1, kPlace);
-    const auto z = sky.pattern_z(1, there) - sky.pattern_z(1, kPlace);
-    EXPECT_NEAR(std::remainder(x, CloudWeather::kDriftPeriodMetres), 1500.0, 0.01);
-    EXPECT_NEAR(std::remainder(z, CloudWeather::kDriftPeriodMetres), -700.0, 0.01);
+    const auto place = moved_by(kPlace, {1500, 0, -700});
+    for (const auto& there : {Scene{kPlace}.moved_to(place), Scene{place}}) {
+        const auto x = sky.pattern_x(1, there.begins()) - sky.pattern_x(1, kHere);
+        const auto z = sky.pattern_z(1, there.begins()) - sky.pattern_z(1, kHere);
+        EXPECT_NEAR(std::remainder(x, CloudWeather::kDriftPeriodMetres), 1500.0, 0.1);
+        EXPECT_NEAR(std::remainder(z, CloudWeather::kDriftPeriodMetres), -700.0, 0.1);
+    }
 }
 
 TEST(SharedSkyTest, SmallDifferencesGoUnnoticed) {

@@ -51,7 +51,7 @@ public:
           doorkeeper_(rules),
           avatar_updates_(rules),
           presence_news_(rules),
-          land_(nature::LandGenerator{rules.land_seed, rules.spawn}),
+          land_(rules.land),
           land_streamer_(rules, land_),
           travel_desk_(rules),
           weather_(rules.weather, rules.tick_rate_hz),

@@ -52,7 +52,7 @@ void OverviewPass::encode(id<MTLRenderCommandEncoder> encoder, const MapView& vi
     [encoder setFragmentBytes:&sheet length:sizeof(sheet) atIndex:VWMapBufferIndexSheet];
     const LandScene scene{Scene{view.middle()}};
     for (const auto& [id, loaded] : loaded_ | std::views::reverse) {
-        const auto is_far = id.level == OverviewTileId::kFar;
+        const auto is_far = id.level == OverviewTile::kFar;
         if (!is_far && view.reach() > LandSurvey::kNearReachMetres) {
             continue;
         }
@@ -64,7 +64,7 @@ void OverviewPass::encode(id<MTLRenderCommandEncoder> encoder, const MapView& vi
         }
         // Slopes measured over a longer way are gentler, but should look the same.
         const VWMapTile tile{
-            PlacedPiece::of(shape, static_cast<float>(id.step_metres()), kSeaLevelMetres),
+            PlacedPiece::of(shape, static_cast<float>(id.cell_metres()), kSeaLevelMetres),
             is_far ? 7.0F : 4.0F,
             is_far ? std::clamp(view.reach() / kCalmMetres - 1.0F, 0.0F, 2.5F) : 0.0F};
         [encoder setVertexBytes:&tile length:sizeof(tile) atIndex:VWMapBufferIndexTile];

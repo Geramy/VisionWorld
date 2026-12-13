@@ -2,18 +2,22 @@
 
 #include "../Ownership/LandTown.hpp"
 
+#include <VWShared/Things/CityFrame.hpp>
+
 namespace vw::server {
 
 /// Ann's city with Ann in it, and Bob beside her.
 class BuildingTown : public LandTown {
 protected:
-    static constexpr land::CityPlace kCity{.x = 3, .z = -2};
+    static constexpr std::int32_t kColumn = 3;
+    static constexpr std::int32_t kRow = -2;
+    static inline const land::CityPlace kCity = kCities.at(kColumn, kRow);
 
     void SetUp() override {
         LandTown::SetUp();
         for (const auto peer : {kAnn, kBob}) {
             ASSERT_TRUE(enter(peer));
-            stand(peer, ground_at(kCity.x, kCity.z, 300, 300));
+            stand(peer, ground_at(kColumn, kRow, 300, 300));
         }
         claim(kAnn, kCity);
         step();
@@ -21,8 +25,9 @@ protected:
 
     /// Standing on the ground.
     [[nodiscard]] things::ThingPose standing_at(float x, float z) {
-        const auto height = height_of(ground_at(kCity.x, kCity.z, x, z));
-        return {.place = things::ThingPlace::at({x, height + 0.5F, z})};
+        auto middle = things::CityFrame{kCity}.local(ground_at(kColumn, kRow, x, z));
+        middle.y += 0.5F;
+        return {.place = things::ThingPlace::at(middle)};
     }
 
     packets::VWLandAnswerPacket build(PeerId peer, const things::ThingRequest& deed) {

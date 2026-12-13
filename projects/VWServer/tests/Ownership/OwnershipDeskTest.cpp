@@ -9,7 +9,7 @@ using namespace land;
 
 using OwnershipDeskTest = LandTown;
 
-const CityPlace kPlace{3, 4};
+const CityPlace kPlace = kCities.at(3, 4);
 const TileSet kCorner = TileSet::rectangle({0, 0}, 4, 4);
 
 TEST_F(OwnershipDeskTest, LandGivenToAPersonAndAGroupIsStillTheirsAfterARestart) {
@@ -51,13 +51,13 @@ TEST_F(OwnershipDeskTest, FreeCitiesAreCountedForTheHeadsetToo) {
     ASSERT_TRUE(enter(kAnn));
     claim(kAnn, kPlace);
     ASSERT_TRUE(enter(kBob, PersonKey{{2}}, DeviceKey{1}));
-    EXPECT_EQ(ask(kBob, ClaimCity{{7, 7}, "Second"}).refusal(), Refusal::HasFreeCity);
+    EXPECT_EQ(ask(kBob, ClaimCity{kCities.at(7, 7), "Second"}).refusal(), Refusal::HasFreeCity);
 }
 
 TEST_F(OwnershipDeskTest, TheCityWithTheSpawnIsKeptForAll) {
     ASSERT_TRUE(enter(kAnn));
-    EXPECT_EQ(ask(kAnn, ClaimCity{{0, 0}, "Mine"}).refusal(), Refusal::KeptForAll);
-    EXPECT_FALSE(ask(kAnn, ClaimCity{{0, 1}, "Mine"}).refusal());
+    EXPECT_EQ(ask(kAnn, ClaimCity{kCities.at(0, 0), "Mine"}).refusal(), Refusal::KeptForAll);
+    EXPECT_FALSE(ask(kAnn, ClaimCity{kCities.at(0, 1), "Mine"}).refusal());
 }
 
 TEST_F(OwnershipDeskTest, AskingWithoutEndIsRefusedAlsoAfterComingBack) {

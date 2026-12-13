@@ -2,6 +2,7 @@
 
 #include <VWLand/Areas/PublicAccess.hpp>
 #include <VWLand/Core/Name.hpp>
+#include <VWShared/Land/CityPlacing.hpp>
 
 #include <algorithm>
 #include <utility>
@@ -44,6 +45,10 @@ Outcome<AreaChanges> LandRules::claim(const Claim& claim, const FreeCities& limi
         ground == nullptr ? nullptr : map_.areas().find(ground->areas().front()->city);
     if (left_behind != nullptr && left_behind->owner) {
         return left_behind->is_owned_by(claim.by) ? Refusal::AlreadyOwner : Refusal::Taken;
+    }
+    const auto middle = position_of(claim.place.middle);
+    if (ground == nullptr && !CityPlacing::is_free(claim.place, map_.places_near(middle))) {
+        return Refusal::NoRoomForCity;
     }
     if (const auto refusal = limit_on(claim, limits)) {
         return *refusal;

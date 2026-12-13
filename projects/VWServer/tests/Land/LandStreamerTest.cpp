@@ -1,6 +1,10 @@
+#include "../../../VWNature/tests/Planet/SmallPlanet.hpp"
+
 #include <VWServer/Land/LandStreamer.hpp>
 
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Terrain/LandSight.hpp>
+#include <VWShared/Terrain/LandSpot.hpp>
 
 #include <gtest/gtest.h>
 
@@ -10,13 +14,14 @@
 namespace vw::server {
 namespace {
 
+using globe::PieceId;
 using packets::VWTerrainChunkPacket;
 
 /// Notes what is sent, and can pretend that a player's connection is slow.
 class LandNotebook : public net::ITransport<LandNotebook> {
 public:
-    std::vector<TerrainChunkId> received;
-    std::map<TerrainChunkId, std::uint32_t> kept;
+    std::vector<PieceId> received;
+    std::map<PieceId, std::uint32_t> kept;
     std::vector<packets::VWLandOverviewPacket> overviews;
     std::size_t bytes = 0;
     std::size_t waiting = 0;
@@ -44,56 +49,56 @@ class LandStreamerTest : public testing::Test {
 protected:
     void SetUp() override {
         sessions_.join(kPeer, "Ada", rules_.spawn, {});
-        store_.generator().wait_for(rules_.spawn);
     }
 
     void go_to(const wire::WorldPosition& place) {
         sessions_.find(kPeer)->accept({++moves_, 0, place, {}, 0}, {});
     }
 
-    void ask(const OverviewTileId& tile, std::uint32_t known_version = 0) {
+    void ask(const PieceId& tile, std::uint32_t known_version = 0) {
         streamer_.ask(*sessions_.find(kPeer), {tile, known_version});
     }
 
     void run(int ticks) {
         for (int i = 0; i < ticks; ++i) {
             streamer_.stream(notebook_, sessions_);
-            store_.generator().finish();
+            store_.maker().finish();
         }
     }
 
     static constexpr PeerId kPeer{1};
-    static constexpr std::size_t kChunksInSight = 69;
 
     WorldRules rules_;
     SessionTable sessions_;
-    LandStore store_{nature::LandGenerator{1, rules_.spawn}};
+    LandStore store_{nature::LandMaker{}};
     LandStreamer streamer_{rules_, store_};
     LandNotebook notebook_;
     std::uint32_t moves_ = 0;
+    const PieceId centre_ = LandSpot::at(rules_.spawn).piece;
+    const std::size_t in_sight_ = LandSight::around(centre_).size();
+    /// A tile of the map around the spawn.
+    const PieceId tile_ = centre_.within(OverviewTile::kFar);
 };
 
 TEST_F(LandStreamerTest, SendsTheNearestFirstAndEverythingOnce) {
     run(300);
-    ASSERT_EQ(notebook_.received.size(), kChunksInSight);
-    EXPECT_EQ(notebook_.kept.size(), kChunksInSight);
-    const auto centre = TerrainChunkId::containing(rules_.spawn);
-    EXPECT_TRUE(std::ranges::is_sorted(notebook_.received, {}, [&](const TerrainChunkId& id) {
-        return (id.x - centre.x) * (id.x - centre.x) + (id.z - centre.z) * (id.z - centre.z);
-    }));
+    ASSERT_EQ(notebook_.received.size(), in_sight_);
+    EXPECT_EQ(notebook_.kept.size(), in_sight_);
+    EXPECT_EQ(notebook_.received, LandSight::around(centre_));
+    EXPECT_EQ(notebook_.received.front(), centre_);
 }
 
-TEST_F(LandStreamerTest, FollowsAPlayerAcrossSectors) {
+TEST_F(LandStreamerTest, FollowsAPlayer) {
     auto place = rules_.spawn;
     for (int i = 0; i < 300; ++i) {
         place = moved_by(place, {10, 0, 3});
         go_to(place);
         run(10);
-        ASSERT_TRUE(notebook_.kept.contains(TerrainChunkId::containing(place)));
+        ASSERT_TRUE(notebook_.kept.contains(LandSpot::at(place).piece));
     }
     run(100);
-    EXPECT_GE(notebook_.kept.size(), kChunksInSight);
-    EXPECT_LE(notebook_.kept.size(), 110U) << "land left behind is forgotten";
+    EXPECT_GE(notebook_.kept.size(), in_sight_);
+    EXPECT_LE(notebook_.kept.size(), 2 * in_sight_) << "land left behind is forgotten";
     auto received = notebook_.received;
     std::ranges::sort(received);
     EXPECT_TRUE(std::ranges::adjacent_find(received) == received.end()) << "sent twice";
@@ -114,11 +119,12 @@ TEST_F(LandStreamerTest, WalkingToAndFroSendsNothingAgain) {
 
 TEST_F(LandStreamerTest, SendsChangedLandAgain) {
     run(300);
-    store_.reshape({3, 3}, std::vector<std::int32_t>(TerrainChunk::kSampleCount, 100));
+    const auto changed = centre_.neighbours()[1];
+    store_.reshape(changed, std::vector<std::int32_t>(TerrainChunk::kSampleCount, 100));
     run(5);
-    ASSERT_EQ(notebook_.received.size(), kChunksInSight + 1);
-    EXPECT_EQ(notebook_.received.back(), (TerrainChunkId{3, 3}));
-    EXPECT_EQ(notebook_.kept.at({3, 3}), nature::LandGenerator::kFirstVersion + 1);
+    ASSERT_EQ(notebook_.received.size(), in_sight_ + 1);
+    EXPECT_EQ(notebook_.received.back(), changed);
+    EXPECT_EQ(notebook_.kept.at(changed), nature::LandMaker::kFirstVersion + 1);
 }
 
 TEST_F(LandStreamerTest, KeepsToTheRateAndWaitsForSlowConnections) {
@@ -148,13 +154,13 @@ TEST_F(LandStreamerTest, ANewcomerInAnOldSlotGetsAllLand) {
     sessions_.leave(kPeer);
     sessions_.join(PeerId{2}, "Grace", rules_.spawn, {});
     run(300);
-    EXPECT_EQ(notebook_.received.size(), 2 * kChunksInSight);
+    EXPECT_EQ(notebook_.received.size(), 2 * in_sight_);
 }
 
 TEST_F(LandStreamerTest, AnswersOneQuestionAboutFarLandOnceTheNearLandIsThere) {
-    const OverviewTileId tile{.level = OverviewTileId::kFar, .x = 1, .z = -1};
+    const auto& tile = tile_;
     ask(tile);
-    ask({.level = OverviewTileId::kNear});
+    ask(tile.beyond(globe::PatchNet::Side::FirstRow));
     run(5);
     EXPECT_TRUE(notebook_.overviews.empty());
     run(300);
@@ -174,17 +180,28 @@ TEST_F(LandStreamerTest, AnswersOneQuestionAboutFarLandOnceTheNearLandIsThere) {
 }
 
 TEST_F(LandStreamerTest, AnswersWhenTheLandIsWorkedOutAndNotBefore) {
-    const OverviewTileId far_away{.level = OverviewTileId::kNear, .x = 40, .z = 0};
-    run(300);
-    ask(far_away);
-    run(1);
+    const auto maker = nature::SmallPlanet::land();
+    const auto far_away = LandSpot::at(
+        nature::SmallPlanet::place_where(maker, [](float metres) { return metres > 200.0F; }), OverviewTile::kNear);
+    LandStore store{maker};
+    LandStreamer streamer{rules_, store};
+    const auto run_until_worked_out = [&](int ticks) {
+        for (int i = 0; i < ticks; ++i) {
+            streamer.stream(notebook_, sessions_);
+            maker.finish();
+        }
+    };
+    run_until_worked_out(300);
+    streamer.ask(*sessions_.find(kPeer), {far_away.piece, 0});
+    run_until_worked_out(1);
     EXPECT_TRUE(notebook_.overviews.empty());
-    run(1);
+    // First the area, then the piece of it.
+    run_until_worked_out(2);
     EXPECT_EQ(notebook_.overviews.size(), 1U);
 }
 
 TEST_F(LandStreamerTest, AQuestionDoesNotOutliveItsPlayer) {
-    ask({});
+    ask(tile_);
     sessions_.leave(kPeer);
     sessions_.join(PeerId{2}, "Grace", rules_.spawn, {});
     run(300);
@@ -193,8 +210,9 @@ TEST_F(LandStreamerTest, AQuestionDoesNotOutliveItsPlayer) {
 
 TEST_F(LandStreamerTest, ManyQuestionsKeepToTheRate) {
     run(300);
-    for (std::int64_t i = 0; i < 300; ++i) {
-        ask({.level = OverviewTileId::kNear, .x = i / 30 - 5, .z = i % 30 - 15});
+    const auto first = centre_.within(OverviewTile::kNear);
+    for (std::uint32_t i = 0; i < 300; ++i) {
+        ask({.patch = first.patch, .level = first.level, .column = first.column + i / 30, .row = first.row + i % 30});
         run(1);
     }
     std::size_t bytes = 0;

@@ -23,11 +23,12 @@ std::optional<things::ThingRequest> read(const wire::ThingRequest& request) {
     switch (request.deed_type()) {
         case wire::ThingDeed::PlaceThing: {
             const auto& place = *request.deed_as_PlaceThing();
+            const auto city = LandWire::read(*place.city());
             const auto body = body_of(place);
-            return body ? std::optional{things::PlaceThing{.city = LandWire::read(*place.city()),
-                                                           .form = body->form,
-                                                           .pose = body->pose}}
-                        : std::nullopt;
+            return city && body ? std::optional{things::PlaceThing{.city = *city,
+                                                                   .form = body->form,
+                                                                   .pose = body->pose}}
+                                : std::nullopt;
         }
         case wire::ThingDeed::ChangeThing: {
             const auto& change = *request.deed_as_ChangeThing();

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../World/Cities.hpp"
+
 #include <VWServer/Ownership/OwnershipDesk.hpp>
 #include <VWShared/Packets/Core/PacketSets.hpp>
 
@@ -208,17 +210,17 @@ protected:
     /// On the ground.
     [[nodiscard]] wire::WorldPosition ground_at(std::int32_t x, std::int32_t z, float local_x,
                                                 float local_z) {
-        const wire::WorldPosition place{x, z, wire::Vec3{local_x, 0.0F, local_z}};
-        return {x, z, wire::Vec3{local_x, ground_.height_at(place), local_z}};
+        const auto place = kCities.place(x, z, {local_x, 0.0F, local_z});
+        return at_height(place, ground_.height_at(place));
     }
 
-    static inline const wire::WorldPosition kSpawn{0, 0, wire::Vec3{512, 0, 512}};
+    static inline const wire::WorldPosition kSpawn = kCities.place(0, 0, {512, 0, 512});
 
     OwnershipRules rules_;
     std::shared_ptr<land::MemoryLandStore> store_ = std::make_shared<land::MemoryLandStore>();
     HearingTransport transport_;
     SessionTable sessions_;
-    LandStore ground_{nature::LandGenerator{1, kSpawn}};
+    LandStore ground_{nature::LandMaker{}};
     TimePoint now_{std::chrono::hours{1}};
     std::unique_ptr<Desk> desk_;
 

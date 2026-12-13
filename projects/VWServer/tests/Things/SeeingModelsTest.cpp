@@ -1,5 +1,7 @@
 #include "../Ownership/LandTown.hpp"
 
+#include <VWShared/Things/CityFrame.hpp>
+
 namespace vw::server {
 namespace {
 
@@ -8,19 +10,21 @@ using namespace things;
 /// Bob imported something that stands in Ann's city, where Cat looks at it.
 class SeeingModelsTest : public LandTown {
 protected:
-    static constexpr land::CityPlace kCity{.x = 3, .z = -2};
+    static constexpr int kColumn = 3;
+    static constexpr int kRow = -2;
+    static inline const land::CityPlace kCity = kCities.at(kColumn, kRow);
 
     void SetUp() override {
         LandTown::SetUp();
         for (const auto peer : {kAnn, kBob, kCat}) {
             ASSERT_TRUE(enter(peer));
-            stand(peer, ground_at(kCity.x, kCity.z, 300, 300));
+            stand(peer, ground_at(kColumn, kRow, 300, 300));
         }
         claim(kAnn, kCity);
         facts_.form.file.fill(7);
         ASSERT_FALSE(desk_->records().import_model(person(kBob), facts_, {}));
         step();
-        const auto height = ground_at(kCity.x, kCity.z, 305, 300).local().y();
+        const auto height = things::CityFrame{kCity}.local(ground_at(kColumn, kRow, 305, 300)).y;
         const PlaceThing place{kCity,
                                {.size = facts_.form.made, .model = facts_.form},
                                {.place = ThingPlace::at({305, height + 0.5F, 300})}};

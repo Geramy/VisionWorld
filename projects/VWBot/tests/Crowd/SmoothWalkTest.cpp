@@ -54,7 +54,7 @@ TEST(SmoothWalkTest, ACrowdChangesSpeedAndDirectionLittleByLittle) {
     auto biggest_turn = 0.0F;
     auto walked = 0.0F;
     for (const auto ends_at = now + std::chrono::seconds{30}; now < ends_at; now += kStep) {
-        world.land().generator().finish();
+        world.land().maker().finish();
         world.step(now);
         auto pace = paces.begin();
         for (auto& bot : bots) {

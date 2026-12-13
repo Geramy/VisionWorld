@@ -1,5 +1,7 @@
 #include <VWClientCore/Map/LargeMap.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <gtest/gtest.h>
@@ -10,7 +12,7 @@ namespace vw::client {
 namespace {
 
 constexpr HeadPose kHead{.x = 0.2F, .y = 1.6F, .z = -0.1F, .yaw = 0.7F, .pitch = -0.2F};
-const wire::WorldPosition kHere{0, -1, wire::Vec3{500, 0, 500}};
+const wire::WorldPosition kHere = kCities.place(0, -1, {500, 0, 500});
 
 class LargeMapTest : public testing::Test {
 protected:

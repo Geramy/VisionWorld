@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Land/WorldGround.hpp>
+#include <VWClientCore/World/Scene.hpp>
 
 namespace vw::client {
 
@@ -8,7 +9,10 @@ namespace vw::client {
 /// them when its generator changes, and times could not be compared any more.
 class RouteLand {
 public:
-    /// Patches of 128 m with a height for every metre.
+    /// Begins in the middle of the route.
+    [[nodiscard]] static Scene scene();
+
+    /// Patches of about 128 m with a height for every metre.
     [[nodiscard]] static WorldGround make(id<MTLDevice> device);
 
     /// The same, and behind it land as far as 11 km, with mountains up to 350 m high from

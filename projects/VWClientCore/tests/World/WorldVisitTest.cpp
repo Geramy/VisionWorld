@@ -1,8 +1,11 @@
 #include <VWClientCore/World/WorldVisit.hpp>
 
+#include "Cities.hpp"
+
 #include <VWClientCore/Land/FarSight.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Net/LoopbackNetwork.hpp>
+#include <VWShared/Terrain/LandSpot.hpp>
 
 #include <gtest/gtest.h>
 
@@ -15,7 +18,7 @@ namespace {
 
 constexpr PeerId kServer{1000};
 constexpr PeerId kVisitor{1};
-const wire::WorldPosition kSpawn{0, 0, wire::Vec3{512, 0, 512}};
+const wire::WorldPosition kSpawn = kCities.place(0, 0, {512, 0, 512});
 
 class WorldVisitTest : public testing::Test {
 protected:
@@ -60,9 +63,9 @@ TEST_F(WorldVisitTest, PutsTheRoomWhereTheServerLetThePlayerIn) {
     const auto move = last_move();
     ASSERT_TRUE(move);
     const auto walked = offset_between(kSpawn, move->position());
-    EXPECT_FLOAT_EQ(walked.x(), -3.0F);
-    EXPECT_FLOAT_EQ(walked.z(), 2.0F);
-    EXPECT_FLOAT_EQ(move->velocity().x(), -40.0F);
+    EXPECT_NEAR(walked.x(), -3.0F, 0.001F);
+    EXPECT_NEAR(walked.z(), 2.0F, 0.001F);
+    EXPECT_NEAR(move->velocity().x(), -40.0F, 0.01F);
     EXPECT_FLOAT_EQ(move->yaw(), 0.5F);
 }
 
@@ -139,7 +142,7 @@ TEST_F(WorldVisitTest, StandsOnTheServersLand) {
 
     const auto send_flat = [this](std::int32_t centimetres) {
         server_.send(kVisitor, packets::VWTerrainChunkPacket{std::make_shared<const TerrainChunk>(
-                                   TerrainChunkId::containing(kSpawn), 1,
+                                   LandSpot::at(at(1, 2).place, globe::PieceId::kFinest).piece, 1,
                                    std::vector(TerrainChunk::kSampleCount, centimetres))});
         static_cast<void>(visit_.receive());
     };
@@ -151,17 +154,17 @@ TEST_F(WorldVisitTest, StandsOnTheServersLand) {
     EXPECT_FALSE(visit_.take_land());
 
     visit_.stand(at(1, 2), 0.1F, 10);
-    EXPECT_FLOAT_EQ(height_of(last_move()->position()), 4.5F);
+    EXPECT_NEAR(height_of(last_move()->position()), 4.5F, 0.001F);
     visit_.stand(at(1, 2, 0, 0.5F), 0.1F, 15);
-    EXPECT_FLOAT_EQ(height_of(last_move()->position()), 5.0F) << "in a jump";
+    EXPECT_NEAR(height_of(last_move()->position()), 5.0F, 0.001F) << "in a jump";
     // No land has arrived to the west.
     visit_.stand(at(-1, 2), 0.1F, 20);
-    EXPECT_FLOAT_EQ(height_of(last_move()->position()), 4.5F);
+    EXPECT_NEAR(height_of(last_move()->position()), 4.5F, 0.001F);
 
     // Out of their depth they float.
     send_flat(-5000);
     visit_.stand(at(1, 2), 0.1F, 30);
-    EXPECT_FLOAT_EQ(height_of(last_move()->position()), kSeaLevelMetres - 1.0F);
+    EXPECT_NEAR(height_of(last_move()->position()), kSeaLevelMetres - 1.0F, 0.001F);
 }
 
 TEST_F(WorldVisitTest, GetsTheFarLandAroundThePlayerOneTileAfterTheOther) {
@@ -205,14 +208,13 @@ TEST_F(WorldVisitTest, TellsOnceWhereTheServerPutThePlayer) {
     static_cast<void>(visit_.receive());
     const auto correction = visit_.take_correction();
     ASSERT_TRUE(correction);
-    EXPECT_FLOAT_EQ(length(offset_between(allowed, *correction)), 0.0F);
+    EXPECT_NEAR(length(offset_between(allowed, *correction)), 0.0F, 0.001F);
     EXPECT_FALSE(visit_.take_correction());
 }
 
 TEST_F(WorldVisitTest, BeginsAnewWhereTheyTravelTo) {
-    const wire::WorldPosition far{40, -3, wire::Vec3{100, 5, 200}};
+    const wire::WorldPosition far = kCities.place(40, -3, {100, 5, 200});
     enter();
-
     visit_.travel_to(far);
     EXPECT_TRUE(visit_.is_travelling());
     server_.send(kVisitor, packets::VWTravelAnswerPacket{1, packets::TravelResult::Granted, far});
@@ -221,14 +223,13 @@ TEST_F(WorldVisitTest, BeginsAnewWhereTheyTravelTo) {
     EXPECT_FALSE(visit_.is_travelling());
     EXPECT_EQ(visit_.take_travel_answer(), packets::TravelResult::Granted);
     EXPECT_FALSE(visit_.take_travel_answer());
-    EXPECT_EQ(visit_.number(), 8U);
     ASSERT_TRUE(snapshot);
     EXPECT_EQ(snapshot->visit, 8U);
-    EXPECT_EQ(snapshot->start.sector_x(), 40);
+    EXPECT_EQ(snapshot->start, far);
     EXPECT_EQ(visit_.take_land()->visit, 8U);
 
     visit_.stand({.place = moved_by(far, {2, 0, 0})}, 0.1F, 10);
-    EXPECT_FLOAT_EQ(last_move()->position().local().x(), 102.0F);
+    EXPECT_NEAR(offset_between(far, last_move()->position()).x(), 2.0F, 0.001F);
 }
 
 TEST_F(WorldVisitTest, HasTheServersSky) {

@@ -8,7 +8,7 @@ using namespace land;
 /// What owners do with land they hold, beside splitting and giving.
 class OwnersRowsTest : public LandTown {
 protected:
-    static constexpr CityPlace kPlace{3, 4};
+    static inline const CityPlace kPlace = kCities.at(3, 4);
     static constexpr std::chrono::seconds kAMoment{2};
 
     void SetUp() override {
@@ -99,9 +99,14 @@ TEST_F(OwnersRowsTest, ThoseWhoAskTooOftenHearIt) {
 }
 
 TEST_F(OwnersRowsTest, FactsSayWhatCanBeRenamedAndLetGo) {
+    constexpr auto kTile = static_cast<float>(Tile::kSizeMetres);
     const auto options = [&](PeerId peer, const Tile& tile) {
         now_ += std::chrono::seconds{1};
-        return desk_->ask(peer, packets::VWLandQuestionPacket{1, kPlace, tile}, now_)
+        return desk_->ask(peer, 
+                          packets::VWLandQuestionPacket{1, things::CityFrame{kPlace}.on_ground(
+                                                               (static_cast<float>(tile.x) + 0.5F) * kTile,
+                                                               (static_cast<float>(tile.z) + 0.5F) * kTile)},
+                          now_)
             ->facts()
             .options;
     };

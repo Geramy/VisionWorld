@@ -9,7 +9,7 @@ WaterMesh::WaterMesh(const TerrainChunk& chunk) {
     if (!chunk.water()) {
         return;
     }
-    const Scale scale{static_cast<float>(TerrainChunk::kWaterStepMetres), 0.01F,
+    const Scale scale{static_cast<float>(TerrainChunk::kWaterStepMetres * chunk.id().cell_metres()), 0.01F,
                       TerrainChunk::kWaterStepMetres};
     for (std::size_t z = 0; z + 1 < TerrainChunk::kWaterSamplesPerSide; ++z) {
         for (std::size_t x = 0; x + 1 < TerrainChunk::kWaterSamplesPerSide; ++x) {
@@ -22,13 +22,14 @@ WaterMesh::WaterMesh(const OverviewTile& tile) {
     if (!tile.water()) {
         return;
     }
-    const Scale scale{static_cast<float>(tile.id().step_metres()),
-                      OverviewTile::height_unit(tile.id().level), 1};
+    constexpr auto kPerBlock = FarMesh::kCellsPerBlock / TerrainChunk::kWaterStepMetres;
+    const Scale scale{static_cast<float>(TerrainChunk::kWaterStepMetres * tile.id().cell_metres()),
+                      OverviewTile::height_unit(tile.id().level), TerrainChunk::kWaterStepMetres};
     for (std::size_t block = 0; block < FarMesh::kBlocks; ++block) {
-        const auto left = block % FarMesh::kBlocksPerSide * FarMesh::kCellsPerBlock;
-        const auto top = block / FarMesh::kBlocksPerSide * FarMesh::kCellsPerBlock;
-        for (auto z = top; z < top + FarMesh::kCellsPerBlock; ++z) {
-            for (auto x = left; x < left + FarMesh::kCellsPerBlock; ++x) {
+        const auto left = block % FarMesh::kBlocksPerSide * kPerBlock;
+        const auto top = block / FarMesh::kBlocksPerSide * kPerBlock;
+        for (auto z = top; z < top + kPerBlock; ++z) {
+            for (auto x = left; x < left + kPerBlock; ++x) {
                 add_cell(tile, scale, x, z);
             }
         }

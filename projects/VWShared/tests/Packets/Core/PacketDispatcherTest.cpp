@@ -1,3 +1,4 @@
+#include <VWShared/Land/CityGrid.hpp>
 #include <VWShared/Packets/Core/PacketSets.hpp>
 
 #include <gtest/gtest.h>
@@ -6,6 +7,8 @@
 
 namespace vw::packets {
 namespace {
+
+const auto kPlace = land::CityGrid{}.place(0, 0, {});
 
 class RecordingHandler {
 public:
@@ -47,7 +50,7 @@ protected:
 
     RecordingHandler handler_;
     const ByteBuffer hello_ = VWHelloPacket{1, "Ada"}.to_frame();
-    const ByteBuffer move_ = VWMovePacket{wire::Move{9, 0, {}, {}, 0}}.to_frame();
+    const ByteBuffer move_ = VWMovePacket{wire::Move{9, 0, kPlace, {}, 0}}.to_frame();
 };
 
 TEST_F(PacketDispatcherTest, CallsTheHandlerForTheRightPacket) {
@@ -60,7 +63,7 @@ TEST_F(PacketDispatcherTest, CallsTheHandlerForTheRightPacket) {
 TEST_F(PacketDispatcherTest, RejectsWithoutCallingTheHandler) {
     auto malformed = move_;
     malformed.pop_back();
-    const auto welcome = VWWelcomePacket{PlayerId{1}, 30, {}}.to_frame();
+    const auto welcome = VWWelcomePacket{PlayerId{1}, 30, kPlace}.to_frame();
 
     EXPECT_EQ(dispatch(Channel::Unreliable, {}), DispatchResult::Empty);
     EXPECT_EQ(dispatch(Channel::Reliable, {std::byte{200}}), DispatchResult::Unknown);

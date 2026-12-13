@@ -28,28 +28,6 @@ Answer PermissionResolver::explain(const Request& request) const {
     return explain_at(land_.area_at(request.where), request);
 }
 
-Answer PermissionResolver::explain(const Request& request, float half_x, float half_z) const {
-    if (const auto reason = stopped_before(request)) {
-        return {false, *reason, {}};
-    }
-    const auto box = GroundBox::around(request.where, half_x, half_z);
-    if (!box) {
-        return {false, Reason::NoSuchPlace, {}};
-    }
-    const auto under = land_.under(*box);
-    for (const auto* area : under.areas) {
-        if (const auto answer = explain_at(area, request); !answer) {
-            return answer;
-        }
-    }
-    if (under.has_unclaimed) {
-        if (const auto answer = explain_at(nullptr, request); !answer) {
-            return answer;
-        }
-    }
-    return explain_at(land_.area_at(request.where), request);
-}
-
 std::optional<Reason> PermissionResolver::stopped_before(const Request& request) const {
     if (!is_valid(request.where) || !std::isfinite(request.above_ground_metres)) {
         return Reason::NoSuchPlace;

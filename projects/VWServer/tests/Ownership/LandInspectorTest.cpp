@@ -10,11 +10,17 @@ using land::Refusal;
 
 class LandInspectorTest : public LandTown {
 protected:
-    static constexpr land::CityPlace kCity{3, 3};
+    static inline const land::CityPlace kCity = kCities.at(3, 3);
+
+    static wire::WorldPosition in(const land::CityPlace& city, const land::Tile& tile) {
+        constexpr auto kSize = static_cast<float>(land::Tile::kSizeMetres);
+        return things::CityFrame{city}.on_ground((static_cast<float>(tile.x) + 0.5F) * kSize,
+                                                 (static_cast<float>(tile.z) + 0.5F) * kSize);
+    }
 
     land::LandFacts ask_about(PeerId peer, const land::CityPlace& city, const land::Tile& tile) {
         now_ += std::chrono::seconds{1};
-        const auto answer = desk_->ask(peer, packets::VWLandQuestionPacket{1, city, tile}, now_);
+        const auto answer = desk_->ask(peer, packets::VWLandQuestionPacket{1, in(city, tile)}, now_);
         EXPECT_TRUE(answer);
         return answer ? answer->facts() : land::LandFacts{};
     }
@@ -37,14 +43,14 @@ TEST_F(LandInspectorTest, SaysWhetherFreeLandCanBeClaimed) {
     EXPECT_EQ(free.options, options({LandOption::Claim}));
     EXPECT_EQ(free.claim_refusal, std::nullopt);
 
-    const auto spawn = ask_about(kAnn, {0, 0}, {});
+    const auto spawn = ask_about(kAnn, kCities.at(0, 0), {});
     EXPECT_TRUE(spawn.options.empty());
     EXPECT_EQ(spawn.claim_refusal, Refusal::KeptForAll);
     EXPECT_EQ(ask_about(kBob, kCity, {}).claim_refusal, Refusal::NoSuchPerson) << "a guest";
 
     EXPECT_FALSE(ask(kAnn, land::ClaimCity{.place = kCity, .name = "City"}).refusal())
         << "what it says is true";
-    EXPECT_EQ(ask_about(kAnn, {4, 4}, {}).claim_refusal, Refusal::HasFreeCity);
+    EXPECT_EQ(ask_about(kAnn, kCities.at(4, 4), {}).claim_refusal, Refusal::HasFreeCity);
 }
 
 TEST_F(LandInspectorTest, OffersOwnersWhatTheyCanDoAndOthersNothing) {
@@ -90,7 +96,7 @@ TEST_F(LandInspectorTest, TellsClosedLandAndRoadsApart) {
 
 TEST_F(LandInspectorTest, KeepsQuietWhenSomeoneNeverStopsAsking) {
     ASSERT_TRUE(enter(kAnn));
-    const packets::VWLandQuestionPacket question{1, kCity, {}};
+    const packets::VWLandQuestionPacket question{1, in(kCity, {})};
     for (std::size_t i = 0; i < rules_.questions_in_a_row; ++i) {
         EXPECT_TRUE(desk_->ask(kAnn, question, now_));
     }

@@ -1,7 +1,7 @@
 #include <VWClientCore/Things/ThingScene.hpp>
 
 #include <VWClientCore/Things/ShapeMesh.hpp>
-#include <VWShared/Core/WorldPosition.hpp>
+#include <VWClientCore/World/FrameTurn.hpp>
 #include <VWShared/Things/CityFrame.hpp>
 
 #include <algorithm>
@@ -67,13 +67,15 @@ const things::ShapeFacts* ThingScene::shape_of(std::uint32_t model) const {
 }
 
 SceneStand ThingScene::stand_of(const land::CityPlace& city, const things::ThingPlace& corner) const {
-    const auto place = offset_between(origin_, things::CityFrame{city}.world(corner));
-    return {.place = {place.x(), place.y(), place.z()}, .turn = {}};
+    const things::CityFrame frame{city};
+    const auto place = scene_.from(frame.world(corner));
+    const auto turn = FrameTurn::between(scene_.frame(), frame.axes());
+    return {.place = {place.x(), place.y(), place.z()}, .turn = {turn.x, turn.y, turn.z, turn.w}};
 }
 
-void ThingScene::follow(const ThingsMoment& things, const wire::WorldPosition& origin) {
-    const bool is_moved = length(offset_between(origin_, origin)) != 0.0F;
-    origin_ = origin;
+void ThingScene::follow(const ThingsMoment& things, const Scene& scene) {
+    const bool is_moved = !(scene_ == scene);
+    scene_ = scene;
     const bool hides_others = things.hidden != hidden_;
     if (hides_others) {
         hidden_ = things.hidden;

@@ -115,7 +115,7 @@ private:
     }
 
     [[nodiscard]] wire::WorldPosition at(float ahead) const {
-        return {city_.x, city_.z, wire::Vec3{kEast, 0.0F, kSouth - ahead}};
+        return things::CityFrame{city_}.on_ground(kEast, kSouth - ahead);
     }
     [[nodiscard]] things::ThingForm form() const { return {.size = table_.form.made, .model = table_.form}; }
     [[nodiscard]] things::ThingPose pose() const {

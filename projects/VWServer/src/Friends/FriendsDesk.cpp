@@ -37,8 +37,8 @@ bool FriendsDesk::can_see(const PlayerSession& asker, PersonId other,
                           const SessionTable& sessions) const {
     return std::ranges::any_of(sessions, [&](const auto& entry) {
         return entry.second.person() == other &&
-               length(offset_between(asker.avatar().position(),
-                                     entry.second.avatar().position())) <= view_distance_;
+               metres_between(asker.avatar().position(),
+                                     entry.second.avatar().position()) <= view_distance_;
     });
 }
 

@@ -53,7 +53,7 @@ private:
         auto& view = view_of(player);
         view.look_from(player, store_);
         if (view.has_moved()) {
-            store_.generator().prepare_around(player.avatar().position());
+            store_.maker().prepare_around(player.avatar().position());
         }
         for (const auto& chunk : view.take_left_behind()) {
             transport.send(player.peer(), packets::VWTerrainGonePacket{chunk});

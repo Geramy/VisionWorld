@@ -225,19 +225,17 @@ bool ThingWalls::let_on(PlayerSession& who, const wire::Move& move, TimePoint no
 
 ThingWalls::Way ThingWalls::look_at(const land::LandBooks& books, const Step& step,
                                     const MayPass& may_pass) const {
-    const auto here = land::CityPlace{.x = step.to.sector_x(), .z = step.to.sector_z()};
-    const auto there = land::CityPlace{.x = step.from.sector_x(), .z = step.from.sector_z()};
+    const auto* here = books.land.sites().at(step.to);
+    const auto* there = books.land.sites().at(step.from);
     auto worst = Way::Free;
-    for (const auto& place : {here, there}) {
-        const auto* areas = books.land.ground_at(place);
-        if (areas == nullptr) {
+    for (const auto* site : {here, there}) {
+        if (site == nullptr) {
             continue;
         }
-        const auto city = areas->areas().front()->city;
+        const auto city = site->ground.areas().front()->city;
         if (!books.things.cells_of(city).empty()) {
-            const things::CityFrame frame{place};
-            worst = std::max(worst, look_in(books.things, city, frame.local(step.from),
-                                            frame.local(step.to), step, may_pass));
+            worst = std::max(worst, look_in(books.things, city, site->frame.local(step.from),
+                                            site->frame.local(step.to), step, may_pass));
         }
         if (here == there) {
             break;

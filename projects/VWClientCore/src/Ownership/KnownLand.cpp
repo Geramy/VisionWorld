@@ -18,13 +18,18 @@ void KnownLand::operator()(const packets::VWOwnLandPacket& packet) {
 
 void KnownLand::operator()(const packets::VWCityPacket& packet) {
     const auto& place = packet.plan()->place;
-    // The server tells about nine cities at a time and sends again what comes back into
-    // view, so what is further than that from any of them would only grow old.
+    // The server tells about cities within a reach and sends again what comes back into
+    // view, so what cannot be in the same reach would only grow old.
+    constexpr auto kTogether = 2.0 * land::CityPlan::kToldWithinMetres + 500.0;
     std::erase_if(cities_, [&](const auto& known) {
-        return std::abs(std::int64_t{known.first.x} - place.x) > 2 ||
-               std::abs(std::int64_t{known.first.z} - place.z) > 2;
+        return (known.first.middle - place.middle).length() > kTogether;
     });
-    cities_.insert_or_assign(place, packet.plan());
+    if (packet.plan()->is_claimed()) {
+        cities_.insert_or_assign(place, packet.plan());
+    } else {
+        // Its owners let it go.
+        cities_.erase(place);
+    }
     ++city_changes_;
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Land/DrawnLand.hpp>
+#include <VWClient/Land/PlacedPatch.hpp>
 #include <VWClient/Render/GroundNoise.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
 #include <VWClient/Render/KeptGroundTypes.h>
@@ -22,25 +23,38 @@ public:
         const GroundTextures& textures;
         const GroundNoise& noise;
     };
-    /// Before the picture. Makes a few tiles in each frame, so it never costs much. True when
+    struct Place {
+        const Scene& scene;
+        simd_float3 eye;
+        /// As in VWSceneUniforms.
+        simd_float2 ground_offset;
+    };
+    /// Before the picture. `placed` is all of `land`. Makes a few tiles in each frame, so it never costs much. True when
     /// nothing is left to do.
-    bool update(id<MTLCommandBuffer> commands, const DrawnLand& land, const Scene& scene,
-                simd_float3 eye, const Look& look);
+    bool update(id<MTLCommandBuffer> commands, const DrawnLand& land,
+                std::span<const PlacedPatch> placed, const Place& place, const Look& look);
+
+    /// What VWLandPiece says about a piece.
+    [[nodiscard]] simd_float2 corner_of(const globe::PieceId& piece) const;
 
     /// For the land that is drawn after this.
     void bind(id<MTLRenderCommandEncoder> encoder) const;
 
 private:
-    void place(const wire::WorldPosition& origin, simd_float3 eye);
-    void make(id<MTLComputeCommandEncoder> encoder, const KeptTile& tile, const LandPatch& patch) const;
+    void move_to(const Place& place);
+    void make(id<MTLComputeCommandEncoder> encoder, const KeptTile& tile, const PlacedPatch& patch,
+              simd_float2 ground_offset) const;
 
     id<MTLComputePipelineState> pipeline_;
     id<MTLTexture> shares_;
     id<MTLTexture> tiles_;
     KeptGround ground_;
+    /// Where the player is. The corners of the others count from this one.
+    globe::PieceId here_{};
+    Scene scene_;
     VWKeptGround shown_{};
     /// Only to see that it has changed.
-    std::map<TerrainChunkId, std::shared_ptr<const LandPatch>> patches_;
+    std::map<globe::PieceId, std::shared_ptr<const LandPatch>> patches_;
 };
 
 }  // namespace vw::client

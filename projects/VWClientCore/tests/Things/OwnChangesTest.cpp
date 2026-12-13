@@ -1,5 +1,7 @@
 #include <VWClientCore/Things/OwnChanges.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <gtest/gtest.h>
 
 namespace vw::client {
@@ -7,8 +9,8 @@ namespace {
 
 using things::Thing;
 
-constexpr land::CityPlace kCity{.x = 1, .z = 2};
-constexpr things::ThingSquare kSquare{.city = kCity, .x = 0, .z = 0};
+const land::CityPlace kCity = kCities.at(1, 2);
+const things::ThingSquare kSquare{.city = kCity, .x = 0, .z = 0};
 
 Thing thing(std::uint64_t id, std::uint32_t color) {
     return {.id = ThingId{id}, .form = {.color = color}};

@@ -30,6 +30,10 @@ the old server comes back with its old tables. Make a backup before.
 - Times are whole seconds since 1970. An empty end means for good.
 - `tiles` is 512 bytes: a bit for each 16 m tile, row after row along z, the lowest x in
   the lowest bit.
+- `cities` says where a city lies on the planet: its middle at the level of the sea, in
+  1/65536 m from the planet's centre, and the direction in which its -z points. No two lie
+  on the same ground. `CityPlacing` decides that, and a server asks it once more inside the
+  transaction that founds a city, for what another server may have given away.
 - The numbers of `Action`, `Deed`, `RoleId`, `RegionKind` and the kinds of subject are
   stored, so never change what one means.
 - `things` keeps the place of a thing in its city, not in the world: 1/65536 m from the

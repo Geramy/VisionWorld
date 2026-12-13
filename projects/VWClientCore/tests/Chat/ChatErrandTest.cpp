@@ -1,3 +1,5 @@
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Chat/ChatErrand.hpp>
 #include <VWClientCore/World/WorldVisit.hpp>
 #include <VWShared/Net/LoopbackNetwork.hpp>
@@ -18,7 +20,7 @@ class ChatErrandTest : public testing::Test {
 protected:
     void SetUp() override {
         server_.send(kAnnsHeadset,
-                     packets::VWWelcomePacket{PlayerId{5}, 30, {0, 0, wire::Vec3{512, 0, 512}},
+                     packets::VWWelcomePacket{PlayerId{5}, 30, kCities.place(0, 0, {512, 0, 512}),
                                               PersonId{1}});
         pass();
     }

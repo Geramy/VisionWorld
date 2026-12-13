@@ -8,7 +8,6 @@ namespace {
 CityLook look_for(land::CityUse use) {
     switch (use) {
         case land::CityUse::Free:
-            return CityLook::Free;
         case land::CityUse::PartlyFree:
             return CityLook::PartlyFree;
         case land::CityUse::Owned:
@@ -16,24 +15,18 @@ CityLook look_for(land::CityUse use) {
         case land::CityUse::KeptForAll:
             return CityLook::KeptForAll;
     }
-    return CityLook::Unknown;
+    return CityLook::Taken;
 }
 
 }  // namespace
 
-CityMap::CityMap(const land::CityUses& uses, const std::vector<land::OwnArea>& own_land)
-    : square_(uses.square) {
-    std::ranges::transform(uses.uses, looks_.begin(), look_for);
-    for (const auto& area : own_land) {
-        if (const auto index = square_.index_of(area.place)) {
-            looks_[*index] = CityLook::Own;
-        }
+CityMap CityMap::of(const land::CityUses& uses, const std::vector<land::OwnArea>& own_land) {
+    CityMap map;
+    for (const auto& city : uses.cities) {
+        const auto is_own = std::ranges::find(own_land, city.place, &land::OwnArea::place) != own_land.end();
+        map.cities.push_back({city.place, is_own ? CityLook::Own : look_for(city.use)});
     }
-}
-
-CityLook CityMap::look_of(const land::CityPlace& place) const {
-    const auto index = square_.index_of(place);
-    return index ? looks_[*index] : CityLook::Unknown;
+    return map;
 }
 
 }  // namespace vw::client

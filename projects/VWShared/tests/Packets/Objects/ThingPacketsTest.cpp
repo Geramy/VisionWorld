@@ -1,6 +1,7 @@
 #include <VWShared/Packets/Objects/VWThingRequestPacket.hpp>
 #include <VWShared/Packets/Objects/VWThingsPacket.hpp>
 
+#include <VWShared/Land/CityGrid.hpp>
 #include <VWShared/Packets/Core/FrameLimits.hpp>
 
 #include "../Core/RoundTrip.hpp"
@@ -10,9 +11,11 @@
 namespace vw::packets {
 namespace {
 
+const land::CityGrid kCities;
+
 using namespace things;
 
-constexpr land::CityPlace kCity{.x = std::numeric_limits<std::int32_t>::min(), .z = 7};
+const land::CityPlace kCity = kCities.at(-30, 7);
 
 Thing some_thing(std::uint64_t id) {
     return {.id = ThingId{id},

@@ -2,8 +2,8 @@
 
 #include <VWClientCore/Land/PieceShape.hpp>
 #include <VWClientCore/World/Scene.hpp>
-#include <VWShared/Terrain/OverviewTileId.hpp>
-#include <VWShared/Terrain/TerrainChunkId.hpp>
+#include <VWShared/Terrain/OverviewTile.hpp>
+#include <VWShared/Globe/PieceId.hpp>
 
 namespace vw::client {
 
@@ -12,8 +12,8 @@ class LandScene {
 public:
     explicit LandScene(const Scene& scene) : scene_(scene) {}
 
-    [[nodiscard]] PieceShape shape_of(const TerrainChunkId& chunk) const;
-    [[nodiscard]] PieceShape shape_of(const OverviewTileId& tile) const;
+    /// Of near land as well as of a tile seen from afar.
+    [[nodiscard]] PieceShape shape_of(const globe::PieceId& piece) const;
 
     [[nodiscard]] const Scene& scene() const { return scene_; }
 

@@ -88,9 +88,6 @@ void LargeMapPass::hang(const MapMoment& moment) {
     disc_.sheet_right = {0.5F, 0.0F};
     disc_.sheet_up = {0.0F, -0.5F};
     disc_.land = 1.0F;
-    disc_.squares = view.reach() / kSectorSizeMetres;
-    disc_.in_square =
-        simd_float2{view.middle().local().x(), view.middle().local().z()} / kSectorSizeMetres;
 
     const auto from_head = simd_mul(moment.world_from_room, moment.room_from_head);
     const auto up = from_head.columns[1];

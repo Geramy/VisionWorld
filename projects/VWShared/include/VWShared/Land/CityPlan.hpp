@@ -16,6 +16,9 @@ namespace vw::land {
 /// Who owns what in a city, as everyone may see it.
 struct CityPlan {
     static constexpr std::size_t kMaxAreas = 1'024;
+    /// The server tells about the cities with middles as near as this: all that lie at least
+    /// in part within 1400 m.
+    static constexpr double kToldWithinMetres = 2'200.0;
 
     struct Owner {
         [[nodiscard]] bool operator==(const Owner&) const = default;

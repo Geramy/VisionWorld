@@ -11,7 +11,8 @@ namespace vw::client {
 /// What a thing lies on: the ground, or the top of another thing.
 class ThingRest {
 public:
-    /// The height of the ground or the water above it, in metres. Null where it is unknown.
+    /// The height of the ground or the water above it there, in metres from the level of the
+    /// sea. Null where it is unknown.
     using Ground = std::function<std::optional<float>(const wire::WorldPosition&)>;
 
     /// Closer than this to what is below, a thing lies on it.
@@ -21,7 +22,7 @@ public:
     ThingRest(const ThingsMoment& things, const Ground& ground)
         : things_(things), ground_(ground) {}
 
-    /// The height of what is below `thing`. What reaches higher than its lower side, by more
+    /// The height of what is below `thing`, in the frame of its city. What reaches higher than its lower side, by more
     /// than kNearMetres, is beside it. Null where nobody knows the ground.
     [[nodiscard]] std::optional<float> below(const CityThing& thing) const;
 

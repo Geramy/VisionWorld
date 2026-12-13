@@ -70,7 +70,7 @@ private:
 }  // namespace
 
 std::vector<LandVertex> FarMesh::points(const OverviewTile& tile) {
-    const auto step = static_cast<float>(tile.id().step_metres());
+    const auto step = static_cast<float>(tile.id().cell_metres());
     std::vector<LandVertex> points;
     points.reserve(kSide * kSide);
     for (std::size_t z = 0; z < kSide; ++z) {

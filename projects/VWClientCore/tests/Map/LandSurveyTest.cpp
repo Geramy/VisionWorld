@@ -1,7 +1,10 @@
 #include <VWClientCore/Map/LandSurvey.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Land/FarSight.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Terrain/LandSpot.hpp>
 
 #include <gtest/gtest.h>
 
@@ -12,11 +15,15 @@
 namespace vw::client {
 namespace {
 
-const wire::WorldPosition kHere{-1, 0, wire::Vec3{900, 0, 100}};
+const wire::WorldPosition kHere = kCities.place(-1, 0, {900, 0, 100});
+
+wire::WorldPosition east_of_here(int kilometres) {
+    return moved_by(kHere, {static_cast<float>(kilometres) * 1'000.0F, 0, 0});
+}
 
 class LandSurveyTest : public testing::Test {
 protected:
-    static packets::VWLandOverviewPacket land(const OverviewTileId& tile, std::uint32_t version) {
+    static packets::VWLandOverviewPacket land(const globe::PieceId& tile, std::uint32_t version) {
         return packets::VWLandOverviewPacket{std::make_shared<const OverviewTile>(
             tile, version, std::vector<std::int32_t>(TerrainChunk::kSampleCount))};
     }
@@ -48,12 +55,12 @@ TEST_F(LandSurveyTest, AsksForCoarseTilesFirstAndForTheMiddleBeforeTheRim) {
     survey_.look_at(MapView{kHere, 1'200.0F});
     const auto asked = answer_all();
     const auto first_near = std::ranges::find(
-        asked, OverviewTileId::kNear, [](const auto& question) { return question.tile.level; });
+        asked, OverviewTile::kNear, [](const auto& question) { return question.tile.level; });
     ASSERT_NE(first_near, asked.end());
-    EXPECT_EQ(first_near->tile, OverviewTileId::containing(OverviewTileId::kNear, kHere));
+    EXPECT_EQ(first_near->tile, LandSpot::at(kHere, OverviewTile::kNear).piece);
     EXPECT_EQ(first_near - asked.begin(), 4) << "four coarse tiles meet near here";
     EXPECT_TRUE(std::all_of(first_near, asked.end(), [](const auto& question) {
-        return question.tile.level == OverviewTileId::kNear;
+        return question.tile.level == OverviewTile::kNear;
     }));
     EXPECT_EQ(survey_.tiles().size(), asked.size());
 }
@@ -99,9 +106,9 @@ TEST_F(LandSurveyTest, AsksForWhatThePlayerSeesAfterWhatTheMapShows) {
     survey_.stand_at(kHere);
     survey_.look_at(MapView{kHere, 1'200.0F});
     const auto asked = answer_all();
-    const auto map_only = FarSight::tiles_within(1'200.0F, kHere, OverviewTileId::kNear).size() + 4;
-    EXPECT_EQ(asked[map_only - 1].tile.level, OverviewTileId::kNear);
-    EXPECT_EQ(asked[map_only].tile.level, OverviewTileId::kFar);
+    const auto map_only = FarSight::tiles_within(1'200.0F, kHere, OverviewTile::kNear).size() + 4;
+    EXPECT_EQ(asked[map_only - 1].tile.level, OverviewTile::kNear);
+    EXPECT_EQ(asked[map_only].tile.level, OverviewTile::kFar);
     EXPECT_EQ(asked.size(), FarSight::tiles_around(kHere).size());
 
     survey_.stand_at(moved_by(kHere, {-5, 0, 0}));
@@ -114,7 +121,7 @@ TEST_F(LandSurveyTest, KeepsWhatThePlayerSeesWhileTheMapIsFarAway) {
     survey_.stand_at(kHere);
     answer_all();
     for (auto x = 0; x < 20; ++x) {
-        survey_.look_at(MapView{{100 + x * 5, 0, wire::Vec3{512, 0, 512}}, 2'200.0F});
+        survey_.look_at(MapView{east_of_here(100 + x * 5), 2'200.0F});
         answer_all();
     }
     for (const auto& tile : FarSight::tiles_around(kHere)) {
@@ -125,12 +132,12 @@ TEST_F(LandSurveyTest, KeepsWhatThePlayerSeesWhileTheMapIsFarAway) {
 
 TEST_F(LandSurveyTest, ForgetsTilesFarFromWhereTheMapIs) {
     for (auto x = 0; x < 40; ++x) {
-        survey_.look_at(MapView{{x * 3, 0, wire::Vec3{512, 0, 512}}, 1'500.0F});
+        survey_.look_at(MapView{east_of_here(x * 3), 1'500.0F});
         answer_all();
         EXPECT_LE(survey_.tiles().size(), LandSurvey::kMaxTiles);
     }
-    EXPECT_TRUE(survey_.tiles().contains({OverviewTileId::kNear, 39 * 3, 0}));
-    EXPECT_FALSE(survey_.tiles().contains({OverviewTileId::kNear, 0, 0}));
+    EXPECT_TRUE(survey_.tiles().contains(LandSpot::at(east_of_here(39 * 3), OverviewTile::kNear).piece));
+    EXPECT_FALSE(survey_.tiles().contains(LandSpot::at(kHere, OverviewTile::kNear).piece));
 }
 
 }  // namespace

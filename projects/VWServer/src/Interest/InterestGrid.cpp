@@ -8,7 +8,8 @@
 namespace vw::server {
 
 InterestGrid::InterestGrid(float view_distance_metres)
-    : rings_(static_cast<std::int64_t>(std::ceil(view_distance_metres / InterestCell::kSizeMetres))) {}
+    : rings_(static_cast<std::int64_t>(std::ceil(
+          view_distance_metres / static_cast<float>(InterestCell::kSizeMetres)))) {}
 
 void InterestGrid::rebuild(const SessionTable& sessions) {
     std::vector<std::pair<InterestCell, const PlayerSession*>> placed;
@@ -34,14 +35,13 @@ void InterestGrid::rebuild(const SessionTable& sessions) {
 std::vector<const PlayerSession*> InterestGrid::around(const InterestCell& centre,
                                                        std::size_t enough) const {
     std::vector<std::pair<std::int64_t, const Group*>> near;
-    for (auto z = centre.z - rings_; z <= centre.z + rings_; ++z) {
-        auto group = std::ranges::lower_bound(groups_, InterestCell{z, centre.x - rings_}, {},
-                                              &Group::cell);
-        for (; group != groups_.end() && group->cell <= InterestCell{z, centre.x + rings_}; ++group) {
-            const auto ring = std::max(std::abs(z - centre.z), std::abs(group->cell.x - centre.x));
-            near.emplace_back(ring, &*group);
-        }
-    }
+    for_each_around(
+        centre, rings_, groups_.end(),
+        [&](const InterestCell& cell) {
+            return std::ranges::lower_bound(groups_, cell, {}, &Group::cell);
+        },
+        [](const auto& group) { return group->cell; },
+        [&](const Group& group) { near.emplace_back(group.cell.rings_to(centre), &group); });
     std::ranges::stable_sort(near, {}, &std::pair<std::int64_t, const Group*>::first);
 
     std::vector<const PlayerSession*> found;

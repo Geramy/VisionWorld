@@ -1,3 +1,4 @@
+#include "Cities.hpp"
 #include "../Body/PlaneGround.hpp"
 
 #include <VWClientCore/Body/BodyMotion.hpp>
@@ -20,7 +21,7 @@ constexpr float kFrameSeconds = 1.0F / 90.0F;
 constexpr std::uint16_t kTicksPerSecond = 30;
 constexpr PlayerStance kInRoom{0.5F, -0.25F, 0.0F};
 constexpr PlayerId kGrace{2};
-const wire::WorldPosition kStart{7, -3, wire::Vec3{1000, 0, 5}};
+const wire::WorldPosition kStart = kCities.place(7, -3, {1000, 0, 5});
 
 /// A run across the world with a friend beside, seen in one scene all the way or in one that
 /// moves along.
@@ -61,7 +62,8 @@ public:
 private:
     [[nodiscard]] PlayerStance here() const { return walker_.room().to_world(kInRoom); }
     [[nodiscard]] wire::WorldPosition in_world(float x, float z) const {
-        return whereabouts_.scene().at({x, 0, z});
+        // On the sea, as the plane of a scene rises above it.
+        return at_height(whereabouts_.scene().at({x, 0, z}), 0.0F);
     }
     [[nodiscard]] wire::WorldPosition in_world(const wire::Vec3& place) const {
         return in_world(place.x(), place.z());
@@ -164,9 +166,10 @@ TEST(SceneMoveTest, FollowersHearOfEachMoveOnce) {
     EXPECT_FALSE(follower.follow(Scene{kStart}));
     const auto move = follower.follow(Scene{moved_by(kStart, {32, 0, -64})});
     ASSERT_TRUE(move);
-    EXPECT_FLOAT_EQ((*move)(wire::Vec3{1, 2, 3}).x(), -31.0F);
-    EXPECT_FLOAT_EQ((*move)(wire::Vec3{1, 2, 3}).y(), 2.0F);
-    EXPECT_FLOAT_EQ((*move)(wire::Vec3{1, 2, 3}).z(), 67.0F);
+    // The axes lean a little, as the ball is round.
+    EXPECT_NEAR((*move)(wire::Vec3{1, 2, 3}).x(), -31.0F, 0.001F);
+    EXPECT_NEAR((*move)(wire::Vec3{1, 2, 3}).y(), 2.0F, 0.002F);
+    EXPECT_NEAR((*move)(wire::Vec3{1, 2, 3}).z(), 67.0F, 0.001F);
     EXPECT_FALSE(follower.follow(Scene{moved_by(kStart, {32, 0, -64})}));
 }
 

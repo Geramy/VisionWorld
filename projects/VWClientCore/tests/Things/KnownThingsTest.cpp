@@ -1,5 +1,7 @@
 #include <VWClientCore/Things/KnownThings.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <gtest/gtest.h>
 
 namespace vw::client {
@@ -8,8 +10,8 @@ namespace {
 using packets::VWThingsPacket;
 using things::Thing;
 
-constexpr things::ThingSquare kHere{.city = {.x = 1, .z = 2}, .x = 3, .z = 4};
-constexpr things::ThingSquare kThere{.city = {.x = 1, .z = 2}, .x = 4, .z = 4};
+const things::ThingSquare kHere{.city = kCities.at(1, 2), .x = 3, .z = 4};
+const things::ThingSquare kThere{.city = kCities.at(1, 2), .x = 4, .z = 4};
 
 Thing thing(std::uint64_t id, std::uint32_t color = 0) {
     return {.id = ThingId{id}, .form = {.color = color}};

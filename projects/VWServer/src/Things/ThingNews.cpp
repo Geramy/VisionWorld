@@ -13,15 +13,17 @@ namespace {
 
 using things::ThingSquare;
 
-/// From the place to the nearest point of the square, over the ground.
-float metres_to(const wire::WorldPosition& place, const ThingSquare& square) {
-    constexpr auto kSize = static_cast<float>(ThingSquare::kSizeMetres);
-    const wire::WorldPosition corner{square.city.x, square.city.z,
-                                     wire::Vec3{static_cast<float>(square.x) * kSize, 0.0F,
-                                                static_cast<float>(square.z) * kSize}};
-    const auto to_corner = offset_between(place, corner);
-    const auto beyond = [](float from) { return std::max({from, -from - kSize, 0.0F}); };
-    return std::hypot(beyond(to_corner.x()), beyond(to_corner.z()));
+/// From the middle of a city to the furthest that lies in it.
+constexpr auto kToCornerMetres = 725.0;
+
+/// From a spot in the city to the nearest point of the square, over the ground.
+float metres_to(const things::CityFrame::Spot& spot, const ThingSquare& square) {
+    constexpr auto kSize = static_cast<double>(ThingSquare::kSizeMetres);
+    const auto beyond = [](double from, std::int32_t index) {
+        const auto inside = from - index * kSize;
+        return std::max({-inside, inside - kSize, 0.0});
+    };
+    return static_cast<float>(std::hypot(beyond(spot.x, square.x), beyond(spot.z, square.z)));
 }
 
 /// Those whose things were hidden, or are shown again.
@@ -38,18 +40,13 @@ std::set<PersonId> hidden_or_shown(const land::LandChanges& changes) {
 }  // namespace
 
 std::vector<ThingSquare> ThingNews::squares_around(const wire::WorldPosition& place,
-                                                   float sight_metres) {
-    constexpr auto kSize = static_cast<float>(ThingSquare::kSizeMetres);
-    const auto reach = static_cast<int>(std::ceil(sight_metres / kSize));
+                                                   float sight_metres, const land::LandMap& land) {
     std::vector<std::pair<float, ThingSquare>> found;
-    for (int z = -reach; z <= reach; ++z) {
-        for (int x = -reach; x <= reach; ++x) {
-            const auto there = moved_by(place, wire::Vec3{static_cast<float>(x) * kSize, 0.0F,
-                                                          static_cast<float>(z) * kSize});
-            const ThingSquare square{.city = land::CityPlace::containing(there),
-                                     .x = static_cast<std::int32_t>(there.local().x() / kSize),
-                                     .z = static_cast<std::int32_t>(there.local().z() / kSize)};
-            if (const auto metres = metres_to(place, square); metres <= sight_metres) {
+    for (const auto* site : land.sites().within(place, double{sight_metres} + kToCornerMetres)) {
+        const auto spot = site->frame.spot_under(place);
+        for (std::int32_t i = 0; i < ThingSquare::kPerCity; ++i) {
+            const auto square = ThingSquare::from_index(site->place, i);
+            if (const auto metres = metres_to(spot, square); metres <= sight_metres) {
                 found.emplace_back(metres, square);
             }
         }
@@ -106,15 +103,21 @@ void ThingNews::start_over() {
 
 bool ThingNews::knows_all(const ThingView& view, const wire::WorldPosition& place) const {
     return view.complete_at && view.complete_edition == edition_ &&
-           length(offset_between(*view.complete_at, place)) < kStepMetres;
+           metres_between(*view.complete_at, place) < kStepMetres;
 }
 
-std::vector<ThingSquare> ThingNews::left_behind(ThingView& view,
-                                                const wire::WorldPosition& place) const {
+std::vector<ThingSquare> ThingNews::left_behind(ThingView& view, const wire::WorldPosition& place,
+                                                const land::LandMap& land) const {
     std::vector<ThingSquare> left;
+    const land::CitySite* site = nullptr;
     std::erase_if(view.squares, [&](const auto& entry) {
         const auto& [square, told] = entry;
-        const auto is_far = metres_to(place, square) > sight_metres_ + kMarginMetres;
+        // They are in the order of their cities.
+        if (site == nullptr || site->place != square.city) {
+            site = land.sites().find(square.city);
+        }
+        const auto is_far = site == nullptr || metres_to(site->frame.spot_under(place), square) >
+                                                   sight_metres_ + kMarginMetres;
         if (is_far && told.has_things) {
             left.push_back(square);
         }

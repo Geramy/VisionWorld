@@ -82,10 +82,11 @@ void LandLoader::show_far(const LandSurvey::Tiles& arrived) {
 
 std::shared_ptr<const DrawnLand> LandLoader::prepare(const LandSnapshot& land) {
     auto drawn = std::make_shared<DrawnLand>();
-    std::map<TerrainChunkId, Made> made;
+    std::map<globe::PieceId, Made> made;
     for (const auto& [id, chunk] : land.chunks) {
-        Sources sources{chunk, land.chunks.find({id.x - 1, id.z}), land.chunks.find({id.x + 1, id.z}),
-                        land.chunks.find({id.x, id.z - 1}), land.chunks.find({id.x, id.z + 1})};
+        const auto beside = id.neighbours();
+        Sources sources{chunk, land.chunks.find(beside[0]), land.chunks.find(beside[1]),
+                        land.chunks.find(beside[2]), land.chunks.find(beside[3])};
         const auto before = made_.find(id);
         const bool is_same = before != made_.end() && before->second.sources == sources;
         auto patch = is_same ? before->second.patch : make_patch(*chunk, land.chunks);

@@ -105,7 +105,7 @@ protected:
 
     void live(std::chrono::milliseconds time) {
         for (const auto ends_at = now_ + time; now_ < ends_at; now_ += 20ms) {
-            world_.land().generator().finish();
+            world_.land().maker().finish();
             world_.step(now_);
             for (auto& person : people_) {
                 person.live(now_);

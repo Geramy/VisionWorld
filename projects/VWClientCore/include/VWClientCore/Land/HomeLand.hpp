@@ -2,7 +2,7 @@
 
 #include <VWClientCore/Land/LandSnapshot.hpp>
 #include <VWClientCore/Map/LandSurvey.hpp>
-#include <VWNature/Land/LandGenerator.hpp>
+#include <VWNature/Planet/LandMaker.hpp>
 
 #include <cstdint>
 #include <optional>
@@ -10,7 +10,7 @@
 
 namespace vw::client {
 
-/// The land around a player who has no server: untouched, as the generator makes it, near
+/// The land around a player who has no server: untouched, as the planet has it, near
 /// and far like that of a server. Not for the drawing thread, as one step takes some
 /// milliseconds.
 class HomeLand {
@@ -19,8 +19,8 @@ public:
     static constexpr std::uint32_t kTileVersion = 0;
 
     /// `here` is where the player is at first.
-    HomeLand(nature::LandGenerator generator, const wire::WorldPosition& here)
-        : generator_(std::move(generator)), here_(here) {}
+    HomeLand(nature::LandMaker maker, const wire::WorldPosition& here)
+        : maker_(std::move(maker)), here_(here) {}
 
     void stand_at(const wire::WorldPosition& here) { here_ = here; }
 
@@ -34,15 +34,15 @@ public:
     [[nodiscard]] std::optional<LandSurvey::Tiles> take_tiles();
 
 private:
-    [[nodiscard]] bool make_chunk(const TerrainChunkId& id);
-    void finish_chunks(const TerrainChunkId& middle);
+    [[nodiscard]] bool make_chunk(const globe::PieceId& id);
+    void finish_chunks(const globe::PieceId& middle);
     [[nodiscard]] bool make_tile();
 
-    nature::LandGenerator generator_;
+    nature::LandMaker maker_;
     wire::WorldPosition here_;
     TerrainMap chunks_;
     /// Where the player was when all chunks in sight were there.
-    std::optional<TerrainChunkId> finished_around_;
+    std::optional<globe::PieceId> finished_around_;
     bool has_new_chunks_ = false;
     LandSurvey survey_;
     std::uint64_t taken_changes_ = 0;

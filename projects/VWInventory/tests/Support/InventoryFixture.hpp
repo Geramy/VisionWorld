@@ -2,11 +2,13 @@
 
 #include <VWInventory/Rules/InventoryRules.hpp>
 #include <VWSchemas/inventory/PlaceMark_generated.h>
+#include <VWShared/Globe/Place.hpp>
 #include <VWShared/Inventory/HomeFolders.hpp>
 #include <VWShared/Packets/Core/StructPayload.hpp>
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -22,9 +24,11 @@ inline constexpr land::Time kNow{std::chrono::seconds{1'000'000}};
     return {bytes.begin(), bytes.end()};
 }
 
-[[nodiscard]] inline ByteBuffer place(float x) {
+/// Straight above the point where longitude 0 meets the equator.
+[[nodiscard]] inline ByteBuffer place(double metres_from_centre, float yaw = 1.0F) {
     ByteBuffer bytes;
-    packets::StructPayload<wire::PlaceMark>::append({{0, 0, wire::Vec3{x, 5.0F, 7.0F}}, 1.0F}, bytes);
+    const auto steps = static_cast<std::int64_t>(metres_from_centre * globe::Place::kStepsPerMetre);
+    packets::StructPayload<wire::PlaceMark>::append({{0, 0, steps}, yaw}, bytes);
     return bytes;
 }
 

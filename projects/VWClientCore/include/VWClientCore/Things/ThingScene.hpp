@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Scene/SceneList.hpp>
 #include <VWClientCore/Things/ThingsMoment.hpp>
+#include <VWClientCore/World/Scene.hpp>
 
 #include <array>
 #include <cstddef>
@@ -19,8 +20,8 @@ public:
     /// Adds a model for each of things::kShapes. `list` must outlive this.
     explicit ThingScene(SceneList& list);
 
-    /// Before SceneList::look. `origin` is where the scene begins.
-    void follow(const ThingsMoment& things, const wire::WorldPosition& origin);
+    /// Before SceneList::look.
+    void follow(const ThingsMoment& things, const Scene& scene);
 
     /// From now on `model` is drawn for what was imported with that file, and a box no longer.
     void show(const things::ModelForm& form, std::uint32_t model);
@@ -46,7 +47,7 @@ private:
     void show_own(const std::vector<CityThing>& own);
 
     SceneList& list_;
-    wire::WorldPosition origin_;
+    Scene scene_;
     std::array<std::uint32_t, things::kShapes.size()> models_{};
     /// What was imported, by its file. Empty while the device does not have it.
     std::map<Sha256::Digest, std::optional<std::uint32_t>> imported_;

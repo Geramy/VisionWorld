@@ -39,6 +39,7 @@ if(VW_BUILD_TESTS)
         tests/Crowd/ElbowRoomTest.cpp
         tests/Crowd/GaitTest.cpp
         tests/Crowd/HandActorTest.cpp
+        tests/Crowd/OverThePoleTest.cpp
         tests/Crowd/PictureLogTest.cpp
         tests/Crowd/SmoothWalkTest.cpp
         tests/Friends/FriendMakerTest.cpp

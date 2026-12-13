@@ -70,8 +70,8 @@ void AvatarSchedule::find_in_view(const PlayerSession& viewer,
                                   std::span<const PlayerSession* const> around) {
     candidates_.clear();
     for (const auto* session : around) {
-        const auto offset = offset_between(viewer.avatar().position(), session->avatar().position());
-        const auto distance_squared = squared(offset.x()) + squared(offset.y()) + squared(offset.z());
+        const auto distance_squared = squared(
+            metres_between(viewer.avatar().position(), session->avatar().position()));
         if (session != &viewer && distance_squared <= squared(view_distance_)) {
             candidates_.push_back({distance_squared, 0.0F, session});
         }

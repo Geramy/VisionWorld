@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWShared/Globe/PieceId.hpp>
 #include <VWShared/Packets/Core/IVWTcpPacket.hpp>
 #include <VWShared/Packets/Terrain/PackedLand.hpp>
 #include <VWShared/Terrain/OverviewTile.hpp>
@@ -16,10 +17,10 @@ public:
 
     explicit VWLandOverviewPacket(std::shared_ptr<const OverviewTile> land);
     /// Says that there is no such tile, or that the player has the newest.
-    explicit VWLandOverviewPacket(const OverviewTileId& tile) : tile_(tile) {}
+    explicit VWLandOverviewPacket(const globe::PieceId& tile) : tile_(tile) {}
 
     /// The tile that was asked for, which may not exist.
-    [[nodiscard]] const OverviewTileId& tile() const { return tile_; }
+    [[nodiscard]] const globe::PieceId& tile() const { return tile_; }
     /// Null when there is nothing new.
     [[nodiscard]] const std::shared_ptr<const OverviewTile>& land() const { return land_; }
 
@@ -34,7 +35,7 @@ private:
     [[nodiscard]] static std::optional<VWLandOverviewPacket> do_parse(ByteView payload);
     void do_write(ByteBuffer& out) const;
 
-    OverviewTileId tile_;
+    globe::PieceId tile_;
     std::shared_ptr<const OverviewTile> land_;
     PackedLand packed_;
 };

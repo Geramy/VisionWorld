@@ -1,3 +1,5 @@
+#include "../World/Cities.hpp"
+
 #include <VWServer/Neighbours/NeighbourPicker.hpp>
 
 #include <VWShared/Core/WorldPosition.hpp>
@@ -20,7 +22,7 @@ using Pair = NeighbourPicker::Pair;
 constexpr auto kAnyone = [](PlayerId, PlayerId) { return true; };
 
 Candidate at(std::uint64_t player, float x, bool may_speak = true) {
-    return {PlayerId{player}, moved_by({0, 0, wire::Vec3{1'000, 0, 0}}, wire::Vec3{x, 0, 0}),
+    return {PlayerId{player}, moved_by(kCities.place(0, 0, {1'000, 0, 0}), wire::Vec3{x, 0, 0}),
             may_speak};
 }
 
@@ -35,9 +37,9 @@ std::map<PlayerId, std::size_t> count_links(const NeighbourPicker::Pairs& pairs)
     return links;
 }
 
-TEST(NeighbourPickerTest, LinksThoseWhoAreNearAlsoAcrossSectors) {
+TEST(NeighbourPickerTest, LinksThoseWhoAreNearAlsoAcrossBorders) {
     NeighbourPicker picker;
-    // The border of a sector lies between 1 and 2.
+    // The border between two cities lies between 1 and 2.
     const std::vector crowd{at(1, 0), at(2, 39), at(3, 100)};
     EXPECT_EQ(picker.pick(crowd, kAnyone), NeighbourPicker::Pairs{pair(1, 2)});
 }

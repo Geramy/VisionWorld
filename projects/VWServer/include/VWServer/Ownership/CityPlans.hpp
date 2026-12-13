@@ -5,7 +5,6 @@
 #include <VWShared/Land/CityPlace.hpp>
 #include <VWShared/Packets/Land/VWCityPacket.hpp>
 
-#include <array>
 #include <chrono>
 #include <cstdint>
 #include <map>
@@ -18,11 +17,8 @@ namespace vw::server {
 /// look at it, and again after a change but not more often than once a second.
 class CityPlans {
 public:
-    /// The last plan that someone got.
-    struct Told {
-        std::optional<land::CityPlace> place;
-        std::uint64_t edition = 0;
-    };
+    /// The edition of the last plan that someone got of each city near them.
+    using Told = std::map<land::CityPlace, std::uint64_t>;
 
     explicit CityPlans(const land::LandBooks& books);
 
@@ -31,10 +27,10 @@ public:
     /// Another server changed things, and nobody knows which.
     void start_over(const land::LandBooks& books);
 
-    /// The plan to send next to someone at `centre`, or null when they know all. Takes it
-    /// as told.
-    [[nodiscard]] const packets::VWCityPacket* next_for(std::array<Told, 9>& told,
-                                                        const land::CityPlace& centre,
+    /// The plan to send next to someone at `place`, or null when they know all. Takes it
+    /// as told. Of a city that is no more they hear that its land is free.
+    [[nodiscard]] const packets::VWCityPacket* next_for(Told& told,
+                                                        const wire::WorldPosition& place,
                                                         const land::LandBooks& books,
                                                         TimePoint now);
 
@@ -45,6 +41,8 @@ private:
     static constexpr std::chrono::seconds kTimeBetweenEditions{1};
     /// Plans that nobody looked at for this long are thrown away.
     static constexpr std::chrono::seconds kTimeToKeep{60};
+    /// Whoever walks to and fro over the limit does not hear the same again and again.
+    static constexpr double kMarginMetres = 200.0;
 
     struct Sheet {
         packets::VWCityPacket packet;

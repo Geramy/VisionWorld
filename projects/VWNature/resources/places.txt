@@ -1,8 +1,8 @@
 # The names on the planet and where people start. Change them freely: the land stays as it is.
 # What it is, its name, degrees north, degrees east, with a tab between them.
 # The first start is the one for everybody who has no other.
-start	Cradle Shore	27.03	-39.91
-start	Warm Bay	25.00	-22.16
+start	Cradle Shore	27.0539	-40.1030
+start	Warm Bay	24.92	-21.95
 start	Highwater	35.11	-6.28
 continent	Norrava	45.1	23.2
 continent	Tamarra	9.8	-161.4

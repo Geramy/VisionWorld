@@ -20,7 +20,7 @@ protected:
         for (const auto peer : {kAnn, kBob, kCat}) {
             ASSERT_TRUE(enter(peer));
         }
-        stand(kCat, {7, 7, wire::Vec3{100, 0, 100}});
+        stand(kCat, kCities.place(7, 7, {100, 0, 100}));
         pass();
     }
 
@@ -103,7 +103,11 @@ TEST_F(FriendsDeskTest, FriendsSeeAsMuchAsTheyAreLet) {
     EXPECT_FALSE(community_->welcome_for(*sessions_.find(kAnn))(*sessions_.find(kBob)));
     EXPECT_EQ(ask(kBob, OpenToFriends{Openness::City}), std::nullopt);
     EXPECT_EQ(heard(kBob).friends.openness, Openness::City);
-    EXPECT_EQ(presence(kAnn, kBob).city, (CityPlace{0, 0}));
+    const auto& country = presence(kAnn, kBob).city;
+    ASSERT_TRUE(country);
+    const auto away = metres_between(position_of(country->middle), sessions_.find(kBob)->avatar().position());
+    EXPECT_LT(away, 1'000.0F) << "a square of open country";
+    EXPECT_GT(away, 5.0F) << "that does not say where they stand";
     EXPECT_EQ(presence(kAnn, kBob).city_name, "");
     EXPECT_EQ(presence(kAnn, kBob).player, std::nullopt);
     EXPECT_EQ(presence(kBob, kAnn).city, std::nullopt) << "Ann shows nothing";
@@ -113,10 +117,10 @@ TEST_F(FriendsDeskTest, FriendsSeeAsMuchAsTheyAreLet) {
     EXPECT_TRUE(community_->welcome_for(*sessions_.find(kAnn))(*sessions_.find(kBob)));
     EXPECT_FALSE(community_->welcome_for(*sessions_.find(kCat))(*sessions_.find(kBob)));
 
-    claim(kCat, {5, 5});
-    stand(kBob, {5, 5, wire::Vec3{9, 0, 9}});
+    claim(kCat, kCities.at(5, 5));
+    stand(kBob, kCities.place(5, 5, {9, 0, 9}));
     pass();
-    EXPECT_EQ(presence(kAnn, kBob).city, (CityPlace{5, 5}));
+    EXPECT_EQ(presence(kAnn, kBob).city, (kCities.at(5, 5)));
     EXPECT_EQ(presence(kAnn, kBob).city_name, "City");
 
     EXPECT_EQ(ask(kBob, OpenToFriend{person(kAnn), Openness::Nothing}), std::nullopt);

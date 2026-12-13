@@ -49,7 +49,7 @@ TEST_F(BuildingTest, WhoeverComesSeesWhatIsThereAndForgetsItWhenTheyLeave) {
     const auto id = place(kAnn, standing_at(305, 300));
     ASSERT_TRUE(enter(kCat));
     EXPECT_EQ(seen(kCat, id), nullptr) << "they arrive in another city";
-    stand(kCat, ground_at(kCity.x, kCity.z, 600, 300));
+    stand(kCat, ground_at(kColumn, kRow, 600, 300));
     step();
     EXPECT_NE(seen(kCat, id), nullptr);
     stand(kCat, kSpawn);
@@ -67,7 +67,7 @@ TEST_F(BuildingTest, ManyThingsArriveInParts) {
         now_ += std::chrono::seconds{1};
     }
     ASSERT_TRUE(enter(kCat));
-    stand(kCat, ground_at(kCity.x, kCity.z, 600, 300));
+    stand(kCat, ground_at(kColumn, kRow, 600, 300));
     for (int i = 0; i < 8; ++i) {
         step();
     }
@@ -81,7 +81,7 @@ TEST_F(BuildingTest, ManyThingsArriveInParts) {
 TEST_F(BuildingTest, TheLandDecidesWhoMayBuild) {
     const PlaceThing wish{.city = kCity, .pose = standing_at(305, 300)};
     EXPECT_EQ(build(kBob, wish).refusal(), land::Refusal::NotAllowedHere);
-    const auto* area = desk_->books().land.area_at(ground_at(kCity.x, kCity.z, 1, 1));
+    const auto* area = desk_->books().land.area_at(ground_at(kColumn, kRow, 1, 1));
     ask(kAnn, land::GiveRight{.area = area->id,
                               .to = person(kBob),
                               .grant = {{land::Action::Build}, {}}});
@@ -93,18 +93,18 @@ TEST_F(BuildingTest, PeopleStandOnWhatWasBuilt) {
     auto pose = standing_at(320, 300);
     pose.place.y += static_cast<std::int32_t>(2.5F * ThingPlace::kStepsPerMetre);
     place(kAnn, pose, hall);
-    const auto land = height_of(ground_at(kCity.x, kCity.z, 320, 300));
+    const auto land = height_of(ground_at(kColumn, kRow, 320, 300));
     const auto stands_at = [&](float x, float above) {
-        const wire::WorldPosition feet{kCity.x, kCity.z, wire::Vec3{x, land + above, 300.0F}};
+        const auto feet = kCities.place(kColumn, kRow, {x, land + above, 300.0F});
         return ThingFooting::at(desk_->books(), feet, ground_).value_or(-1.0F) - land;
     };
     EXPECT_NEAR(stands_at(301.0F, 6.0F), 6.0F, 0.01F) << "19 m from its middle";
     EXPECT_NEAR(stands_at(301.0F, 8.0F), 6.0F, 0.01F) << "in a jump";
     EXPECT_NEAR(stands_at(301.0F, 0.0F), 0.0F, 0.01F) << "inside";
-    const auto beside = height_of(ground_at(kCity.x, kCity.z, 299, 300)) - land;
+    const auto beside = height_of(ground_at(kColumn, kRow, 299, 300)) - land;
     EXPECT_NEAR(stands_at(299.0F, 6.0F), beside, 0.01F) << "beside it";
     carry_out(land::HideThings{person(kAnn), true});
-    const auto below = height_of(ground_at(kCity.x, kCity.z, 301, 300)) - land;
+    const auto below = height_of(ground_at(kColumn, kRow, 301, 300)) - land;
     EXPECT_NEAR(stands_at(301.0F, 6.0F), below, 0.01F) << "on something hidden";
 }
 
@@ -112,7 +112,7 @@ TEST_F(BuildingTest, NotTooHighNorTooFarAway) {
     auto pose = standing_at(305, 300);
     pose.place.y += 490 * 65'536;
     EXPECT_EQ(build(kAnn, PlaceThing{kCity, {}, pose}).refusal(), land::Refusal::TooFarAway);
-    stand(kAnn, moved_by(ground_at(kCity.x, kCity.z, 300, 300), {0.0F, 450.0F, 0.0F}));
+    stand(kAnn, moved_by(ground_at(kColumn, kRow, 300, 300), {0.0F, 450.0F, 0.0F}));
     EXPECT_FALSE(build(kAnn, PlaceThing{kCity, {}, pose}).refusal());
     pose.place.y += 10 * 65'536;
     EXPECT_EQ(build(kAnn, PlaceThing{kCity, {}, pose}).refusal(), land::Refusal::TooHigh);
@@ -133,7 +133,7 @@ TEST_F(BuildingTest, ThingsAreThereAfterARestart) {
     const auto id = place(kAnn, standing_at(305, 300));
     open();
     ASSERT_TRUE(enter(kBob));
-    stand(kBob, ground_at(kCity.x, kCity.z, 300, 300));
+    stand(kBob, ground_at(kColumn, kRow, 300, 300));
     step();
     EXPECT_NE(seen(kBob, id), nullptr);
 }
@@ -148,7 +148,7 @@ TEST_F(BuildingTest, NobodySeesHiddenThingsUntilTheyAreShownAgain) {
         EXPECT_EQ(seen(peer, far), nullptr);
     }
     ASSERT_TRUE(enter(kCat));
-    stand(kCat, ground_at(kCity.x, kCity.z, 400, 300));
+    stand(kCat, ground_at(kColumn, kRow, 400, 300));
     step();
     EXPECT_EQ(seen(kCat, id), nullptr) << "nor does whoever comes later";
 

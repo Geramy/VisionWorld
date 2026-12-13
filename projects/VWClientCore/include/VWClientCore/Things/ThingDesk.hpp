@@ -34,8 +34,10 @@ public:
     /// `link` must outlive this.
     ThingDesk(ThingsLink& link, Tell tell) : link_(link), tell_(std::move(tell)) {}
 
-    /// Puts a new thing on the ground at `spot`.
-    void place(const wire::WorldPosition& spot, const things::ThingForm& form, float yaw = 0.0F);
+    /// Puts a new thing on the ground at `spot`, which lies in that city. `yaw` counts from the
+    /// city's own north.
+    void place(const wire::WorldPosition& spot, const land::CityPlace& city, const things::ThingForm& form,
+               float yaw = 0.0F);
     void remove(ThingId id);
     /// `change` gets its form.
     template <typename Change>

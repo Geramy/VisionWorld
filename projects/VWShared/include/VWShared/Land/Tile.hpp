@@ -15,12 +15,6 @@ struct Tile {
     static constexpr std::int32_t kPerSide = CityPlace::kSizeMetres / kSizeMetres;
     static constexpr std::size_t kPerCity = std::size_t{kPerSide} * kPerSide;
 
-    /// The position must be valid.
-    [[nodiscard]] static Tile containing(const wire::WorldPosition& position) {
-        return {.x = static_cast<std::int32_t>(position.local().x()) / kSizeMetres,
-                .z = static_cast<std::int32_t>(position.local().z()) / kSizeMetres};
-    }
-
     [[nodiscard]] std::size_t index() const {
         return static_cast<std::size_t>(z) * kPerSide + static_cast<std::size_t>(x);
     }

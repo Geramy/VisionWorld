@@ -56,6 +56,7 @@ vw_add_schemas(VWSchemas
     session/VersionRefused.fbs
     session/Welcome.fbs
     terrain/LandOverview.fbs
+    terrain/PieceId.fbs
     terrain/TerrainChunk.fbs
     transport/UdpTicket.fbs
     transport/WorldProof.fbs

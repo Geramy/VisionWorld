@@ -13,7 +13,7 @@ protected:
         LandTown::SetUp();
         ASSERT_TRUE(enter(kAnn));
         ASSERT_TRUE(enter(kBob));
-        const auto city = claim(kAnn, {3, 4});
+        const auto city = claim(kAnn, kCities.at(3, 4));
         parcel_ = AreaId{ask(kAnn, SplitArea{city, TileSet::rectangle({0, 0}, 4, 4)}).made()};
         ASSERT_FALSE(ask(kAnn, GiveRight{parcel_, Everyone{}, {}}).refusal());
         inside_ = ground_at(3, 4, 60, 8);

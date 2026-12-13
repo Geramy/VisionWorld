@@ -1,5 +1,7 @@
 #include <VWClientCore/Movement/WalkGoal.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Body/BodyMath.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
@@ -10,7 +12,7 @@
 namespace vw::client {
 namespace {
 
-const wire::WorldPosition kOrigin{0, 0, wire::Vec3{1000, 0, 5}};
+const wire::WorldPosition kOrigin = kCities.place(0, 0, {1000, 0, 5});
 
 /// From eyes above the origin. Degrees go to the left and up.
 Sightline look(float left, float up) {
@@ -25,8 +27,8 @@ TEST(WalkGoalTest, IsThePlaceThatTheEyesSaw) {
     const Target ground{.abilities = {Ability::Ground}, .place = moved_by(kOrigin, {30, 4, -40})};
     const auto goal = WalkGoal::of(ground, look(0, -3), 0.0F, Scene{kOrigin});
     ASSERT_TRUE(goal.place);
-    EXPECT_FLOAT_EQ(goal.place->x, 30.0F);
-    EXPECT_FLOAT_EQ(goal.place->z, -40.0F);
+    EXPECT_NEAR(goal.place->x, 30.0F, 0.001F);
+    EXPECT_NEAR(goal.place->z, -40.0F, 0.001F);
     EXPECT_EQ(goal.player, PlayerId{});
 }
 

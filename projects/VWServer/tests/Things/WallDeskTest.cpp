@@ -12,7 +12,7 @@ TEST_F(WallDeskTest, AWallStopsWhoeverKnowsItAndCannotMoveIt) {
     open();
     for (const auto peer : {kAnn, kBob}) {
         ASSERT_TRUE(enter(peer));
-        stand(peer, ground_at(kCity.x, kCity.z, 300, 300));
+        stand(peer, ground_at(kColumn, kRow, 300, 300));
     }
     step();
     auto pose = standing_at(305, 300);
@@ -20,9 +20,9 @@ TEST_F(WallDeskTest, AWallStopsWhoeverKnowsItAndCannotMoveIt) {
     place(kAnn, pose, {.size = {200, 3'000, 30'000}});
     std::uint32_t moves = 0;
     const auto passes = [&](PeerId peer) {
-        stand(peer, ground_at(kCity.x, kCity.z, 304, 300));
+        stand(peer, ground_at(kColumn, kRow, 304, 300));
         auto& who = *sessions_.find(peer);
-        const wire::Move move{++moves, 0, ground_at(kCity.x, kCity.z, 306, 300), {}, 0.0F};
+        const wire::Move move{++moves, 0, ground_at(kColumn, kRow, 306, 300), {}, 0.0F};
         return desk_->may_be(who, move, ground_, now_ + std::chrono::milliseconds{33});
     };
     EXPECT_FALSE(passes(kBob));

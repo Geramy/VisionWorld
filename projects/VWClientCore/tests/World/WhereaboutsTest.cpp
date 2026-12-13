@@ -1,5 +1,7 @@
 #include <VWClientCore/World/Whereabouts.hpp>
 
+#include "Cities.hpp"
+
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <gtest/gtest.h>
@@ -9,8 +11,8 @@ namespace {
 
 constexpr float kFrame = 1.0F / 90.0F;
 
-AvatarSnapshot news_of(std::uint32_t visit, std::int32_t sector) {
-    return {.visit = visit, .tick_rate_hz = 30, .start = {sector, 0, wire::Vec3{1, 2, 3}},
+AvatarSnapshot news_of(std::uint32_t visit, std::int32_t column) {
+    return {.visit = visit, .tick_rate_hz = 30, .start = kCities.place(column, 0, {1, 2, 3}),
             .avatars = {}};
 }
 
@@ -24,19 +26,19 @@ protected:
         static_cast<void>(here_.take_news());
     }
 
-    Whereabouts here_{wire::WorldPosition{0, 0, wire::Vec3{512, 0, 512}}};
+    Whereabouts here_{kCities.place(0, 0, {512, 0, 512})};
 };
 
 TEST_F(WhereaboutsTest, BeginsWhereTheServerLetThemIn) {
     EXPECT_EQ(here_.visit(), 1U);
-    EXPECT_EQ(here_.scene().origin().sector_x(), 5);
-    EXPECT_EQ(height_of(here_.scene().origin()), 0.0F) << "heights in the scene are those of the world";
+    EXPECT_TRUE(is_at(here_.scene().origin(), kCities.place(5, 0, {1, 0, 3})));
+    EXPECT_NEAR(height_of(here_.scene().origin()), 0.0F, 0.001F) << "heights in the scene are those of the world";
 }
 
 TEST_F(WhereaboutsTest, ShowsTheOtherPlaceOnlyOnceItIsDark) {
     here_.hear(news_of(2, 9));
     EXPECT_FALSE(here_.advance(false, true, kFrame));
-    EXPECT_EQ(here_.scene().origin().sector_x(), 5);
+    EXPECT_TRUE(is_at(here_.scene().origin(), kCities.place(5, 0, {1, 0, 3})));
     EXPECT_FALSE(here_.take_news()) << "these people are elsewhere";
 
     int frames = 1;
@@ -44,7 +46,7 @@ TEST_F(WhereaboutsTest, ShowsTheOtherPlaceOnlyOnceItIsDark) {
         ASSERT_LT(++frames, 90);
     }
     EXPECT_EQ(here_.visit(), 2U);
-    EXPECT_EQ(here_.scene().origin().sector_x(), 9);
+    EXPECT_TRUE(is_at(here_.scene().origin(), kCities.place(9, 0, {1, 0, 3})));
     EXPECT_TRUE(here_.take_news());
 }
 

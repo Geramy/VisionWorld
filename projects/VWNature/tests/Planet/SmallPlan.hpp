@@ -10,8 +10,9 @@ namespace vw::nature {
 
 /// A planet with coarse cells, some continents and a few rivers.
 struct SmallPlan {
-    [[nodiscard]] static PlanetPlan make() {
-        PlanetPlan plan{32};
+    /// With more rings, every river has less land around it, which is worked out sooner.
+    [[nodiscard]] static PlanetPlan make(std::uint32_t rings_to_equator = 32) {
+        PlanetPlan plan{rings_to_equator};
         plan.seed = 7;
         const SpaceNoise noise{5};
         const auto& rings = plan.rings;

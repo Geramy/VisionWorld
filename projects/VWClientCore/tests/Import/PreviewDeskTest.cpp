@@ -2,6 +2,8 @@
 
 #include <VWClientCore/Movement/IGround.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <gtest/gtest.h>
 
 #include <cmath>
@@ -51,7 +53,7 @@ protected:
     Slope ground_;
     PreviewLink link_;
     PinchClaims claims_;
-    PreviewScene scene_{.room = {}, .head = {.y = 1.6F}, .scene = Scene{{3, 4, wire::Vec3{100, 0, 100}}}};
+    PreviewScene scene_{.room = {}, .head = {.y = 1.6F}, .scene = Scene{kCities.place(3, 4, {100, 0, 100})}};
     PreviewDesk desk_{link_};
 };
 

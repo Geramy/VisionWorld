@@ -1,3 +1,5 @@
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Friends/FriendsErrand.hpp>
 #include <VWClientCore/World/WorldVisit.hpp>
 #include <VWShared/Net/LoopbackNetwork.hpp>
@@ -27,7 +29,7 @@ protected:
     }
     void enter(PersonId person) {
         server_.send(kAnnsHeadset, packets::VWWelcomePacket{
-                                       PlayerId{5}, 30, {0, 0, wire::Vec3{512, 0, 512}}, person});
+                                       PlayerId{5}, 30, kCities.place(0, 0, {512, 0, 512}), person});
         pass();
     }
 
@@ -69,7 +71,7 @@ TEST_F(FriendsErrandTest, LeavesAnswersAboutLandToWhoeverAsked) {
     enter(kAnn);
     LandLink land;
     land.begin_visit();
-    land.ask(wire::WorldPosition{0, 0, wire::Vec3{8, 0, 8}});
+    land.ask(kCities.place(0, 0, {8, 0, 8}));
     land.ask(land::DissolveGroup{.group = GroupId{3}});
     visit_.exchange_land(land);
     link_.wish(land::AskFriend{PersonId{2}});

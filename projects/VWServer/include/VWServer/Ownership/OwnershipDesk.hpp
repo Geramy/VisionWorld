@@ -50,12 +50,12 @@ public:
     };
 
     /// Throws std::runtime_error when the store does not tell what there is. Nobody can
-    /// have the city with the spawn.
+    /// have a city with the spawn in it.
     OwnershipDesk(std::shared_ptr<Store> store, const OwnershipRules& rules,
                   const wire::WorldPosition& spawn)
         : rules_(rules),
           records_(std::move(store), rules),
-          requests_(records_, rules, land::CityPlace::containing(spawn)),
+          requests_(records_, rules, land::CityPlace::facing_north(spawn)),
           things_(records_, rules.building),
           news_(records_.books()),
           thing_news_(rules.building, kTurnsPerSecond) {}

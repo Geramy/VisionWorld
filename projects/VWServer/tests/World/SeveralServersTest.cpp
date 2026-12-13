@@ -94,11 +94,11 @@ TEST_F(LandOfAnotherTest, LetsNobodyWalkOnIt) {
         return offset_between(rules_.spawn, ada_.avatars.at(ada_.player).position()).x();
     };
     walk_to(1, 19.0F);
-    EXPECT_FLOAT_EQ(metres(), 19.0F);
+    EXPECT_NEAR(metres(), 19.0F, 0.001F);
     walk_to(2, 21.0F);
-    EXPECT_FLOAT_EQ(metres(), 19.0F);
+    EXPECT_NEAR(metres(), 19.0F, 0.001F);
     walk_to(3, 18.0F);
-    EXPECT_FLOAT_EQ(metres(), 18.0F);
+    EXPECT_NEAR(metres(), 18.0F, 0.001F);
 }
 
 TEST_F(LandOfAnotherTest, LetsNobodyTravelThere) {

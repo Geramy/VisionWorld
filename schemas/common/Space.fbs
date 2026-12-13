@@ -6,10 +6,10 @@ struct Vec3 {
   z:float32;
 }
 
-/// A place in a world: a 1024 m sector plus metres inside it, so precision does
-/// not fall with distance from the origin.
+/// A place in the world: whole steps of 1/65536 metre from the middle of the planet, in
+/// its axes. y points to the north pole and z to where longitude 0 meets the equator.
 struct WorldPosition {
-  sector_x:int32;
-  sector_z:int32;
-  local:Vec3;
+  x:int64;
+  y:int64;
+  z:int64;
 }

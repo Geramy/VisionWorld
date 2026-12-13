@@ -70,8 +70,8 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
 bool ScenePasses::keep_ground(id<MTLCommandBuffer> commands, const Scene& scene, const Sight& sight) {
     const auto* land = scene.ground.server_land();
     return land == nullptr || !scene.parts.has(FramePart::KeptGround) ||
-           kept_ground_.update(commands, *land, scene.ground.scene().scene(), sight.eye,
-                               {scene.ground_textures, ground_noise_});
+           kept_ground_.update(commands, *land, scene.ground.placed_land(),
+                               {scene.scene, sight.eye, sight.uniforms.ground_offset}, {scene.ground_textures, ground_noise_});
 }
 
 void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene,
@@ -82,7 +82,8 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
     if (scene.parts.has(FramePart::Land)) {
         if (const auto* land = scene.ground.server_land()) {
             kept_ground_.bind(encoder);
-            land_.encode(encoder, *land, scene.ground.scene(), sight.eye, sight.bounds, look_of_land(scene));
+            land_.encode(encoder, scene.ground.placed_land(), sight.eye, sight.bounds, look_of_land(scene),
+                         kept_ground_);
             if (const auto* far = scene.ground.far_land()) {
                 far_land_.encode(encoder, {*far, *land, scene.ground.scene(), scene.ground.land_number()}, sight.eye,
                                  sight.bounds, scene.painted.has(FramePart::FarLand));
@@ -104,9 +105,8 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
     if (scene.parts.has(FramePart::Water)) {
         const bool is_painted = scene.painted.has(FramePart::Water);
         water_.encode(encoder, is_painted);
-        if (const auto* land = scene.ground.server_land()) {
-            water_.encode_rivers(encoder, *land, scene.ground.scene(), far_land_.shown(),
-                                 sight.bounds, is_painted);
+        if (scene.ground.server_land() != nullptr) {
+            water_.encode_rivers(encoder, scene.ground.placed_land(), far_land_.shown(), sight.bounds, is_painted);
         }
     }
     borders_.encode(encoder, scene.borders);

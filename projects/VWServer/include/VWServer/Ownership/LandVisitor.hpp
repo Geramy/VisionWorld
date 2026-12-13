@@ -10,7 +10,6 @@
 #include <VWShared/Land/OwnGroup.hpp>
 #include <VWShared/Packets/Land/VWLandRightsPacket.hpp>
 
-#include <array>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -24,7 +23,7 @@ struct LandVisitor {
     std::optional<DeviceKey> device{};
 
     /// The cities around them.
-    std::array<CityPlans::Told, 9> cities{};
+    CityPlans::Told cities{};
     std::optional<packets::VWLandRightsPacket> rights{};
 
     /// How many changes there had been when these were looked up.

@@ -101,7 +101,7 @@ std::optional<wire::WorldPosition> TravelDesk::goal_of(
     const auto& mine = traveller.avatar();
     const auto& theirs = found->second.avatar();
     // Nobody is found by trying numbers, only where one could see them anyway.
-    if (length(offset_between(mine.position(), theirs.position())) >
+    if (metres_between(mine.position(), theirs.position()) >
             rules_.view_distance_metres &&
         !permits.may_visit(found->second)) {
         return std::nullopt;

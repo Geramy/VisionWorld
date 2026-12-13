@@ -126,7 +126,7 @@ public:
         }
         has_new_cities_ = false;
         own_land_mapped_ = land.own_land_change_count();
-        return CityMap{*city_survey_.uses(), *land.own_land()};
+        return CityMap::of(*city_survey_.uses(), *land.own_land());
     }
 
     /// The far land that is there now. Empty when nothing came since the last call.

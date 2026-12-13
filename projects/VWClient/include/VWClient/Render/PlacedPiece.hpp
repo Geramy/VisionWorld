@@ -1,7 +1,6 @@
 #pragma once
 
 #include <VWClient/Render/ShaderTypes.h>
-#include <VWClient/Render/ViewBounds.hpp>
 #include <VWClientCore/Land/PieceShape.hpp>
 
 namespace vw::client {
@@ -26,13 +25,6 @@ struct PlacedPiece {
                 .up_row = vector_of(shape.up_row),
                 .sea_height = sea_height,
                 .metres_apart = metres_apart};
-    }
-
-    /// Whether an eye may see any of it between two heights.
-    [[nodiscard]] static bool is_in_view(const ViewBounds& bounds, const PieceShape& shape,
-                                         float lowest, float highest) {
-        const auto [low, high] = shape.box(lowest, highest);
-        return bounds.may_see(vector_of(low), vector_of(high));
     }
 };
 

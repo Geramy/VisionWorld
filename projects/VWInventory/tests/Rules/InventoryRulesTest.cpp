@@ -27,7 +27,7 @@ TEST_F(InventoryRulesTest, KeepsWhatPeopleMake) {
     EXPECT_EQ(at(list).content, ContentHash::of(text("Other words")));
     EXPECT_EQ(at(list).changed_at, now_);
     EXPECT_EQ(at(list).made_at, kNow);
-    ASSERT_EQ(run(&Rules::keep, EntryId{6}, EntryKind::Place, "Beach", place(3)), std::nullopt);
+    ASSERT_EQ(run(&Rules::keep, EntryId{6}, EntryKind::Place, "Beach", place(1'440'003)), std::nullopt);
 }
 
 TEST_F(InventoryRulesTest, RefusesBadNamesAndContents) {
@@ -43,8 +43,8 @@ TEST_F(InventoryRulesTest, RefusesBadNamesAndContents) {
     EXPECT_EQ(keep(EntryKind::Note, text(std::string(4096, 'a'))), std::nullopt);
     EXPECT_EQ(keep(EntryKind::Note, text("\xFF")), Refusal::BadContent);
     EXPECT_EQ(keep(EntryKind::Place, text("somewhere")), Refusal::BadContent);
-    EXPECT_EQ(keep(EntryKind::Place, place(-1)), Refusal::BadContent);
-    EXPECT_EQ(keep(EntryKind::Place, place(std::numeric_limits<float>::quiet_NaN())),
+    EXPECT_EQ(keep(EntryKind::Place, place(1)), Refusal::BadContent);
+    EXPECT_EQ(keep(EntryKind::Place, place(1'440'003, std::numeric_limits<float>::quiet_NaN())),
               Refusal::BadContent);
     EXPECT_EQ(keep(EntryKind::Thing, {}), Refusal::BadContent) << "only an import makes things";
     EXPECT_EQ(keep(EntryKind::Folder, {}), Refusal::BadContent);

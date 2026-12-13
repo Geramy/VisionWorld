@@ -2,6 +2,7 @@
 
 #include <VWClient/Land/DrawnLand.hpp>
 #include <VWClient/Land/FarLand.hpp>
+#include <VWClient/Land/PlacedPatch.hpp>
 #include <VWClient/Terrain/PreviewGround.hpp>
 #include <VWClientCore/Land/LandGround.hpp>
 #include <VWClientCore/Land/LandScene.hpp>
@@ -9,6 +10,8 @@
 
 #include <cstdint>
 #include <memory>
+#include <span>
+#include <vector>
 
 namespace vw::client {
 
@@ -48,6 +51,9 @@ public:
     /// The server's land or the app's own. Null while there is none.
     [[nodiscard]] const DrawnLand* server_land() const { return shown_.get(); }
 
+    /// The pieces of server_land() in this scene.
+    [[nodiscard]] std::span<const PlacedPatch> placed_land() const { return placed_; }
+
     /// Where the pieces of both lie.
     [[nodiscard]] LandScene scene() const { return LandScene{scene_}; }
     /// Another one after each change of scene().
@@ -74,8 +80,12 @@ private:
     void show_in(const Scene& scene) {
         scene_ = scene;
         ++scene_number_;
+        place_land();
+    }
+    void place_land() {
         ++land_number_;
-        ground_ = shown_ ? LandGround{shown_->land.chunks, scene} : LandGround{};
+        ground_ = shown_ ? LandGround{shown_->land.chunks, scene_} : LandGround{};
+        placed_ = shown_ ? PlacedPatch::all_of(*shown_, scene()) : std::vector<PlacedPatch>{};
     }
 
     std::uint32_t visit_ = 0;
@@ -86,6 +96,7 @@ private:
     std::shared_ptr<const DrawnLand> shown_;
     /// Of what is shown.
     LandGround ground_;
+    std::vector<PlacedPatch> placed_;
     std::shared_ptr<const DrawnLand> waiting_;
     std::shared_ptr<const FarLand> far_;
 };

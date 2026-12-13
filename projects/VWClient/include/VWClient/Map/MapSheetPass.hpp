@@ -1,13 +1,15 @@
 #pragma once
 
+#include <VWClient/Land/PlacedPatch.hpp>
 #include <VWClient/Map/MapMoment.hpp>
 #include <VWClient/Map/MapShaderTypes.h>
 #include <VWClient/Map/OwnLandPass.hpp>
 #include <VWClient/Render/TerrainPass.hpp>
-#include <VWClientCore/Land/LandScene.hpp>
 #include <VWClientCore/Map/MapLens.hpp>
 
 #import <Metal/Metal.h>
+
+#include <span>
 
 namespace vw::client {
 
@@ -33,7 +35,7 @@ public:
     [[nodiscard]] id<MTLTexture> picture() const { return picture_; }
 
 private:
-    void draw_chunks(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land, const LandScene& scene,
+    void draw_chunks(id<MTLRenderCommandEncoder> encoder, std::span<const PlacedPatch> land,
                      const VWMapSheet& sheet) const;
 
     id<MTLRenderPipelineState> land_pipeline_;

@@ -10,7 +10,7 @@ namespace {
 constexpr PlayerId kNobody{};
 
 bool is_within(const PlayerSession& a, const PlayerSession& b, float metres) {
-    return length(offset_between(a.avatar().position(), b.avatar().position())) <= metres;
+    return metres_between(a.avatar().position(), b.avatar().position()) <= metres;
 }
 
 }  // namespace

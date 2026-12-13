@@ -68,6 +68,7 @@ release() {
   mkdir -p "/releases/$1"
   install "$PROGRAMS/vw_bot_nexus" "$PROGRAMS/vw_server_nexus" "/releases/$1/"
   echo "$2" > "/releases/$1/protocol"
+  cp -r "$PROGRAMS/planet" "/releases/$1/"
   echo "$1" >> "/releases/$1/vw_server_nexus"
 }
 # broken <name> <what its world server says> <seconds until it ends> <option for cc>...
@@ -114,6 +115,7 @@ expect() {
 }
 
 install -m 0755 /releases/first/vw_server_nexus "$PROGRAM"
+cp -r /releases/first/planet /usr/local/share/vision-world/
 systemctl restart vision-world
 expect "an unknown protocol" 1 "Nothing was replaced" 2 first /releases/second
 echo 1 > /usr/local/share/vision-world/protocol

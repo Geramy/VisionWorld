@@ -68,7 +68,7 @@ TEST_F(MoveValidatorTest, ALatePacketDoesNotHoldUpSomeoneAtTopSpeed) {
 
 TEST_F(MoveValidatorTest, RefusesNumbersThatAreNone) {
     constexpr auto kNone = std::numeric_limits<float>::quiet_NaN();
-    const wire::WorldPosition nowhere{0, 0, wire::Vec3{kNone, kNone, kNone}};
+    const wire::WorldPosition nowhere{};
     EXPECT_FALSE(validator_.budget_after(session_, {1, 0, nowhere, {}, 0}, kStart + 100ms));
     EXPECT_FALSE(allows(0, 100ms, 1, kNone));
 }

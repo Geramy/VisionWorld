@@ -5,6 +5,8 @@
 #include <VWClient/Terrain/PreviewTerrain.hpp>
 #include <VWClientCore/Land/FarSight.hpp>
 #include <VWClientCore/Land/LandMesh.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Globe/PiecesAround.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -12,18 +14,21 @@
 namespace vw::client {
 namespace {
 
-constexpr auto kMiddle = PreviewTerrain::kSizeMetres / 2;
-const wire::WorldPosition kMiddleOfRoute{0, 0, wire::Vec3{kMiddle, 0.0F, kMiddle}};
-constexpr auto kChunksPerSide = static_cast<std::int64_t>(PreviewTerrain::kSizeMetres) / TerrainChunkId::kSizeMetres;
+/// Where the route's own land stands under the pieces that a server would send.
+wire::Vec3 on_route(const globe::PieceId& piece, std::size_t sample) {
+    constexpr auto kSide = static_cast<std::uint32_t>(TerrainChunk::kSamplesPerSide);
+    const auto number = static_cast<std::uint32_t>(sample);
+    const auto direction = piece.direction_at(number % kSide, number / kSide);
+    return RouteLand::scene().from(position_of(globe::Place::above(direction, 0.0)));
+}
 
-std::shared_ptr<const TerrainChunk> make_chunk(TerrainChunkId id) {
+std::shared_ptr<const TerrainChunk> make_chunk(const globe::PieceId& id) {
     std::vector<std::int32_t> heights;
     heights.reserve(TerrainChunk::kSampleCount);
     for (std::size_t i = 0; i < TerrainChunk::kSampleCount; ++i) {
-        const auto place = LandMesh::place_of(i);
-        const auto x = static_cast<float>(id.x * TerrainChunkId::kSizeMetres) + static_cast<float>(place.x) - kMiddle;
-        const auto z = static_cast<float>(id.z * TerrainChunkId::kSizeMetres) + static_cast<float>(place.z) - kMiddle;
-        heights.push_back(static_cast<std::int32_t>(std::lround(PreviewTerrain::height_at(x, z) * 100.0F)));
+        const auto place = on_route(id, i);
+        heights.push_back(
+            static_cast<std::int32_t>(std::lround(PreviewTerrain::height_at(place.x(), place.z()) * 100.0F)));
     }
     return std::make_shared<const TerrainChunk>(id, 1, std::move(heights));
 }
@@ -37,34 +42,32 @@ float far_height(float x, float z) {
                      kHigher * PreviewTerrain::height_at(x / kWider, -450.0F - std::abs(z) / kWider), away);
 }
 
-std::shared_ptr<const OverviewTile> make_tile(const OverviewTileId& id, const wire::WorldPosition& middle) {
-    constexpr auto kSide = OverviewTile::kSamplesPerSide;
-    const auto corner = offset_between(middle, id.corner());
-    const auto step = static_cast<float>(id.step_metres());
+std::shared_ptr<const OverviewTile> make_tile(const globe::PieceId& id) {
+    static_assert(OverviewTile::kSamplesPerSide == TerrainChunk::kSamplesPerSide);
     std::vector<std::int32_t> heights;
-    heights.reserve(kSide * kSide);
-    for (std::size_t i = 0; i < kSide * kSide; ++i) {
-        const auto height = far_height(corner.x() + static_cast<float>(i % kSide) * step,
-                                       corner.z() + static_cast<float>(i / kSide) * step);
-        heights.push_back(static_cast<std::int32_t>(std::lround(height / OverviewTile::height_unit(id.level))));
+    heights.reserve(TerrainChunk::kSampleCount);
+    for (std::size_t i = 0; i < TerrainChunk::kSampleCount; ++i) {
+        const auto place = on_route(id, i);
+        heights.push_back(static_cast<std::int32_t>(
+            std::lround(far_height(place.x(), place.z()) / OverviewTile::height_unit(id.level))));
     }
     return std::make_shared<const OverviewTile>(id, 1, std::move(heights));
 }
 
 std::shared_ptr<const FarLand> make_far(id<MTLDevice> device) {
     LandSurvey::Tiles tiles;
-    for (const auto& id : FarSight::tiles_around(kMiddleOfRoute)) {
-        tiles.emplace(id, make_tile(id, kMiddleOfRoute));
+    for (const auto& id : FarSight::tiles_around(RouteLand::scene().origin())) {
+        tiles.emplace(id, make_tile(id));
     }
     return FarLandMaker{device}.make(tiles);
 }
 
 std::shared_ptr<const DrawnLand> make_near(id<MTLDevice> device) {
+    constexpr double kReach = PreviewTerrain::kSizeMetres / 2;
     LandSnapshot land{.visit = 0, .chunks = {}};
-    for (std::int64_t z = 0; z < kChunksPerSide; ++z) {
-        for (std::int64_t x = 0; x < kChunksPerSide; ++x) {
-            land.chunks.put(make_chunk({x, z}));
-        }
+    for (const auto& near : globe::PiecesAround::within(kReach, place_of(RouteLand::scene().origin()),
+                                                        globe::PieceId::kFinest)) {
+        land.chunks.put(make_chunk(near.piece));
     }
     auto drawn = std::make_shared<DrawnLand>();
     for (const auto& [id, chunk] : land.chunks) {
@@ -82,11 +85,16 @@ std::shared_ptr<const DrawnLand> make_near(id<MTLDevice> device) {
 
 }  // namespace
 
+Scene RouteLand::scene() {
+    // Where the pieces are as large as they get, and meet with right angles.
+    return Scene{position_of(globe::Place::above({0.0, 0.0, 1.0}, 0.0))};
+}
+
 WorldGround RouteLand::make(id<MTLDevice> device) {
     WorldGround ground;
-    ground.leave_for(0, Scene{kMiddleOfRoute});
+    ground.leave_for(0, scene());
     ground.offer(make_near(device));
-    ground.update(kMiddleOfRoute);
+    ground.update(scene().origin());
     return ground;
 }
 

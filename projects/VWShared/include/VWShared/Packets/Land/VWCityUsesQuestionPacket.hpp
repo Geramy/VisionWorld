@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Land/CityUses.hpp>
 #include <VWShared/Packets/Core/IVWTcpPacket.hpp>
 
@@ -14,12 +15,14 @@ class VWCityUsesQuestionPacket : public IVWTcpPacket<VWCityUsesQuestionPacket> {
 public:
     static constexpr PacketId kId = PacketId::CityUsesQuestion;
 
-    /// The square must be valid.
-    VWCityUsesQuestionPacket(std::uint32_t request, const land::CitySquare& square)
-        : request_(request), square_(square) {}
+    /// Not more than land::CityUses::kMostMetres.
+    VWCityUsesQuestionPacket(std::uint32_t request, const wire::WorldPosition& around,
+                             std::uint32_t metres)
+        : request_(request), around_(around), metres_(metres) {}
 
     [[nodiscard]] std::uint32_t request() const { return request_; }
-    [[nodiscard]] const land::CitySquare& square() const { return square_; }
+    [[nodiscard]] const wire::WorldPosition& around() const { return around_; }
+    [[nodiscard]] std::uint32_t metres() const { return metres_; }
 
 private:
     friend class IVWPacket<VWCityUsesQuestionPacket>;
@@ -28,7 +31,8 @@ private:
     void do_write(ByteBuffer& out) const;
 
     std::uint32_t request_;
-    land::CitySquare square_;
+    wire::WorldPosition around_;
+    std::uint32_t metres_;
 };
 
 }  // namespace vw::packets

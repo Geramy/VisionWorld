@@ -10,6 +10,8 @@ struct TerrainFragment {
     float4 position [[position]];
     float3 world;
     float3 normal;
+    /// Where it lies in the kept pictures of the ground; see VWLandPiece.
+    float2 cells;
     /// Clouds are so wide that each corner of a triangle can have its own value.
     float sunlight;
     uint view [[flat]];
@@ -22,7 +24,7 @@ vertex TerrainFragment terrain_vertex(uint id [[vertex_id]], ushort view [[ampli
                                       constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const device auto& in = vertices[id];
     return {scene.views[view].projection_from_world * float4(in.position, 1.0),
-            in.position, in.normal,
+            in.position, in.normal, 0.0,
             sunlight_at(in.position, scene.sun_direction, scene.clouds), view, 0, 0};
 }
 
@@ -43,9 +45,11 @@ vertex TerrainFragment land_vertex(uint id [[vertex_id]], ushort view [[amplific
                                    constant VWLandPiece& piece [[buffer(VWBufferIndexLand)]],
                                    constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const device auto& in = points[id];
-    const PiecePoint point = piece_point(piece, land_place(id) / float(VWLandPointsPerSide - 1), in.height,
+    const float2 cells = land_place(id);
+    const PiecePoint point = piece_point(piece, cells / float(VWLandPointsPerSide - 1), in.height,
                                          float2(in.rise_x, in.rise_z));
     return {scene.views[view].projection_from_world * float4(point.world, 1.0), point.world, point.normal,
+            piece.kept_corner + cells,
             sunlight_at(point.world, scene.sun_direction, scene.clouds), view, 0, 0};
 }
 
@@ -65,7 +69,7 @@ fragment float4 kept_land_fragment(TerrainFragment in [[stage_in]], GroundTextur
     const float3 from_eye = in.world - scene.views[in.view].eye_position;
     const GroundPlace place{in.world, float3(scene.ground_offset.x, 0.0, scene.ground_offset.y), dfdx(in.world),
                             dfdy(in.world)};
-    const auto ground = kept_ground(textures, pictures, kept, place, in.world.y - scene.sea_level,
+    const auto ground = kept_ground(textures, pictures, kept, {in.cells, dfdx(in.cells), dfdy(in.cells)}, place, in.world.y - scene.sea_level,
                                     normalize(in.normal), length(from_eye));
     const float3 color = ground.color * daylight(ground.normal, scene.sun_direction, in.sunlight);
     return float4(through_air(color, from_eye, scene.sun_direction), 1.0);

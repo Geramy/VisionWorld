@@ -8,9 +8,9 @@
 # The directory holds vw_server_nexus, vw_bot_nexus, and a file "protocol" with the
 # protocol version of both. If the world needs newer tables, it also holds vw_database and
 # the directory "migrations": the tables are brought up to date while the world stands
-# still, and are as before if it has to go back. The options say where the bot asks to be
-# let in: --desk and --desk-key, and those that begin with --nexus- where the world server
-# has them too.
+# still, and are as before if it has to go back. The same goes for the planet in the
+# directory "planet". The options say where the bot asks to be let in: --desk and
+# --desk-key, and those that begin with --nexus- where the world server has them too.
 #
 # Apps of another protocol cannot come in, so a change of protocol needs --new-protocol.
 # Everybody in the world is thrown out for some seconds, and land that is in no database
@@ -21,6 +21,7 @@ readonly WORLD=vision-world
 readonly PROGRAM=/usr/local/bin/vw_server_nexus
 readonly PROTOCOL=/usr/local/share/vision-world/protocol
 readonly TABLES=/usr/local/share/vision-world/migrations
+readonly PLANET=/usr/local/share/vision-world/planet
 readonly DATABASE=/etc/vision-world/database
 # Holds the tables as they were, with all that people own: for root only, gone at the end.
 readonly KEPT=/var/lib/vision-world-replace
@@ -58,7 +59,10 @@ if [[ "$running" != "$next" && "$is_new_protocol" == no ]]; then
   fail "Nothing was replaced: the world has protocol $running and this is $next." \
     "With --new-protocol only apps of $next can come in."
 fi
-if cmp --silent "$directory/vw_server_nexus" "$PROGRAM" && systemctl --quiet is-active "$WORLD"; then
+is_same_planet() {
+  [[ ! -d "$directory/planet" ]] || diff --recursive --brief "$directory/planet" "$PLANET" > /dev/null 2>&1
+}
+if cmp --silent "$directory/vw_server_nexus" "$PROGRAM" && is_same_planet && systemctl --quiet is-active "$WORLD"; then
   echo "The world is current."
   exit 0
 fi
@@ -149,8 +153,15 @@ a_player_comes_in() {
   return 1
 }
 
+bring_planet_back() {
+  [[ -e "$PLANET.new-began" ]] || return 0
+  rm -rf "$PLANET" "$PLANET.new-began"
+  [[ ! -d "$PLANET.old" ]] || mv "$PLANET.old" "$PLANET"
+}
+
 go_back() {
   trap - EXIT
+  bring_planet_back
   echo "Going back to the world before. The log of the new one ends with:" >&2
   log_of_this_start | tail -15 >&2
   mv "$PROGRAM" "$PROGRAM.failed"
@@ -170,6 +181,13 @@ install -m 0755 "$directory/vw_server_nexus" "$PROGRAM.new"
 cp --preserve=all "$PROGRAM" "$PROGRAM.old"
 trap go_back EXIT
 trap 'exit 130' INT TERM HUP
+if ! is_same_planet; then
+  rm -rf "$PLANET.old"
+  touch "$PLANET.new-began"
+  [[ ! -d "$PLANET" ]] || mv "$PLANET" "$PLANET.old"
+  install -d -m 0755 "$PLANET"
+  install -m 0644 "$directory"/planet/* "$PLANET/"
+fi
 mv "$PROGRAM.new" "$PROGRAM"
 began="$(date +%s%3N)"
 if [[ "$is_for_newer_tables" == yes ]]; then
@@ -180,6 +198,7 @@ start_world
 open_after="$(($(date +%s%3N) - began))"
 a_player_comes_in "$@"
 trap - EXIT
+rm -rf "$PLANET.new-began" "$PLANET.old"
 echo "$next" > "$PROTOCOL"
 if [[ "$is_for_newer_tables" == yes ]]; then
   install -m 0755 "$KEPT/new/vw_database" /usr/local/bin/vw_database

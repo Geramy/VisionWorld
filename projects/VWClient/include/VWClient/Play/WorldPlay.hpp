@@ -23,7 +23,7 @@
 #include <VWClientCore/View/EdgeFade.hpp>
 #include <VWClientCore/World/AvatarMotion.hpp>
 #include <VWClientCore/World/Whereabouts.hpp>
-#include <VWNature/Land/UsualWorld.hpp>
+#include <VWClientCore/Land/LandAhead.hpp>
 
 #include <concepts>
 #include <memory>
@@ -39,7 +39,7 @@ class WorldPlay {
 public:
     /// All of them must outlive this.
     WorldPlay(Body& body, HandReader& hands, EyeLevel& eye_level, WorldConnection& connection,
-              const nature::LandGenerator& land, const MenuLink& menu, OptionsLink& options,
+              const nature::LandMaker& land, const MenuLink& menu, OptionsLink& options,
               PreviewLink& previews, id<MTLDevice> device)
         : body_(body),
           hands_(hands),
@@ -52,7 +52,7 @@ public:
           building_(hands, options, connection, device),
           preview_(previews),
           waypoints_(connection, *menu.waypoints, maps_, options.options),
-          land_(device, connection, {land, nature::UsualWorld::start()}),
+          land_(device, connection, {land, LandAhead::start()}),
           voices_(std::make_unique<VoiceDesk>(*menu.voice, connection.neighbours(), options.options)),
           showroom_(*menu.dressing_room) {}
 
@@ -230,7 +230,7 @@ private:
     BuildPlay building_;
     PreviewDesk preview_;
     WaypointDesk waypoints_;
-    WorldGround ground_{Scene{nature::UsualWorld::start()}};
+    WorldGround ground_{Scene{LandAhead::start()}};
     Walker<WorldGround, ThingsInTheWay> walker_{ground_, building_.in_the_way()};
     WalkInput input_;
     WalkFacts walk_facts_;
@@ -243,7 +243,7 @@ private:
     Showroom showroom_;
     SharedSky sky_{CloudView::weather_now()};
     /// Until a server says otherwise, where players usually start.
-    Whereabouts whereabouts_{nature::UsualWorld::start()};
+    Whereabouts whereabouts_{LandAhead::start()};
 };
 
 }  // namespace vw::client

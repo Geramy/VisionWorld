@@ -28,9 +28,13 @@ std::optional<VWOwnLandPacket> VWOwnLandPacket::do_parse(ByteView payload) {
     std::vector<land::OwnArea> areas;
     areas.reserve(land->table().areas()->size());
     for (const auto* area : *land->table().areas()) {
+        const auto place = LandWire::read(*area->place());
+        if (!place) {
+            return std::nullopt;
+        }
         areas.push_back({.area = AreaId{area->area()},
                          .city = AreaId{area->city()},
-                         .place = LandWire::read(*area->place()),
+                         .place = *place,
                          .group = area->group() == 0 ? std::nullopt
                                                      : std::optional{GroupId{area->group()}},
                          .tiles = area->tiles() == nullptr ? land::TileSet::whole_city()

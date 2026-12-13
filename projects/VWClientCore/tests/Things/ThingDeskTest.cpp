@@ -1,6 +1,9 @@
 #include <VWClientCore/Things/ThingDesk.hpp>
 
+#include "../World/Cities.hpp"
 #include "BuildersClient.hpp"
+
+#include <VWShared/Things/CityFrame.hpp>
 
 #include <gtest/gtest.h>
 
@@ -13,6 +16,14 @@ namespace vw::client {
 namespace {
 
 using things::Thing;
+
+const things::CityFrame city{kCities.at(0, 0)};
+
+/// How high above the sea the ground has to be there to be at that height in the city.
+float level(const wire::WorldPosition& place, float height) {
+    const auto there = city.local(place);
+    return height_of(city.world(avatar::Vector3{there.x, height, there.z}));
+}
 
 class ThingDeskTest : public testing::Test {
 protected:
@@ -49,7 +60,7 @@ protected:
     PinchClaims claims;
     ThingDesk::Scene scene{.room = {},
                            .head = {.y = 1.6F},
-                           .scene = client::Scene{{0, 0, wire::Vec3{100, 0, 100}}}};
+                           .scene = client::Scene{kCities.place(0, 0, {100, 0, 100})}};
 };
 
 TEST_F(ThingDeskTest, AHandMovesWhatItHolds) {
@@ -97,13 +108,14 @@ TEST_F(ThingDeskTest, ALongPinchThatDoesNotMoveIsNoTap) {
 }
 
 TEST_F(ThingDeskTest, PlacesOnTheGround) {
-    desk.place(wire::WorldPosition{0, 0, wire::Vec3{120, 7, 130}}, {.shape = things::Shape::Cone});
+    desk.place(kCities.place(0, 0, {120, 7, 130}), kCities.at(0, 0), {.shape = things::Shape::Cone});
     frame({});
     frame({});
     ASSERT_EQ(client.asked.size(), 1U);
     const auto& placed = std::get<things::PlaceThing>(client.asked[0]);
     EXPECT_EQ(placed.form.shape, things::Shape::Cone);
-    EXPECT_EQ(placed.pose.place, things::ThingPlace::at({120, 7.5F, 130}));
+    const auto middle = things::CityFrame{kCities.at(0, 0)}.on_ground(120, 130, 7.5F);
+    EXPECT_LT(metres_between(things::CityFrame{kCities.at(0, 0)}.world(placed.pose.place.metres()), middle), 0.005F);
     EXPECT_EQ(desk.moment().own.size(), 1U);
 }
 
@@ -122,7 +134,7 @@ TEST_F(ThingDeskTest, PaintsAndRemoves) {
 TEST_F(ThingDeskTest, WhatLiesOnTheGroundFollowsIt) {
     // It climbs one metre for each metre to the east of 100.
     scene.ground = [](const wire::WorldPosition& place) {
-        return std::optional{1.5F + std::max(place.local().x() - 100.5F, 0.0F)};
+        return std::optional{level(place, 1.5F + std::max(city.local(place).x - 100.5F, 0.0F))};
     };
     desk.take(kBox, GripWay::Move);
     frame({});
@@ -138,7 +150,7 @@ TEST_F(ThingDeskTest, WhatLiesOnTheGroundFollowsIt) {
 }
 
 TEST_F(ThingDeskTest, WhatHangsInTheAirStaysThere) {
-    scene.ground = [](const wire::WorldPosition&) { return std::optional{0.0F}; };
+    scene.ground = [](const wire::WorldPosition& place) { return std::optional{level(place, 0.0F)}; };
     desk.take(kBox, GripWay::Move);
     frame({});
     frame(pinch(1, 0.0F));

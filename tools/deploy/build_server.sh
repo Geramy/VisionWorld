@@ -10,6 +10,8 @@ set -euo pipefail
 
 [[ "${1:-}" =~ ^(amd64|arm64)$ && $# -ge 2 ]] || { sed -n '2,8s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 root="$(cd "$(dirname "$0")/../.." && pwd)"
+planet="${VW_PLANET_DIR:-$root/assets-built/planet}/planet.plan"
+[[ -s "$planet" ]] || { echo "There is no $planet. tools/planet makes it." >&2; exit 1; }
 mkdir -p "$2"
 output="$(cd "$2" && pwd)"
 
@@ -62,4 +64,6 @@ sed -n "s/.*kProtocolVersion = \([0-9]*\);.*/\1/p" \
   /source/projects/VWShared/include/VWShared/Core/Protocol.hpp > /output/protocol
 [[ -s /output/protocol ]] || { echo "Found no protocol version." >&2; exit 1; }
 '
-echo "Built for linux/$1 in $output: the programs, the tables of the database, and the protocol"
+mkdir -p "$output/planet"
+cp "$planet" "$root/projects/VWNature/resources/places.txt" "$output/planet/"
+echo "Built for linux/$1 in $output: the programs, the planet, the tables of the database, and the protocol"

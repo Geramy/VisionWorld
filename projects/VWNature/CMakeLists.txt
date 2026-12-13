@@ -1,5 +1,9 @@
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS resources/places.txt)
+file(READ resources/places.txt VW_PLACES)
+configure_file(src/Planet/UsualPlaces.cpp.in UsualPlaces.cpp @ONLY)
+
 add_library(VWNature
-    src/Land/LandGenerator.cpp
+    "${CMAKE_CURRENT_BINARY_DIR}/UsualPlaces.cpp"
     src/Land/LandNoise.cpp
     src/Planet/AreaBorder.cpp
     src/Planet/ArmList.cpp
@@ -11,6 +15,7 @@ add_library(VWNature
     src/Planet/ChannelCourse.cpp
     src/Planet/Channels.cpp
     src/Planet/LakeLevels.cpp
+    src/Planet/LandMaker.cpp
     src/Planet/Places.cpp
     src/Planet/PlanFile.cpp
     src/Planet/PlanSurface.cpp
@@ -50,7 +55,6 @@ target_compile_options(VWNature PRIVATE "$<$<CONFIG:Debug>:-O2>")
 
 if(VW_BUILD_TESTS)
     add_executable(VWNatureTests
-        tests/Land/LandGeneratorTest.cpp
         tests/Planet/BeachesTest.cpp
         tests/Planet/ChannelsTest.cpp
         tests/Planet/LakeLevelsTest.cpp
@@ -58,6 +62,7 @@ if(VW_BUILD_TESTS)
         tests/Planet/PlanetGroundTest.cpp
         tests/Planet/PlanetTest.cpp
         tests/Planet/RingsTest.cpp
+        tests/Planet/StartsTest.cpp
         tests/Planet/TurnsTest.cpp
         tests/Shape/AreaLibraryTest.cpp
         tests/Shape/DrainageTest.cpp

@@ -22,12 +22,12 @@ constexpr auto kStepsIntoBanks = 1.5;
 
 }  // namespace
 
-PlanetGround::PlanetGround(std::span<const std::byte> plan_file, std::size_t max_areas)
+PlanetGround::PlanetGround(std::span<const std::byte> plan_file, std::size_t max_areas, double worn_cell)
     : planet_(plan_file),
       channels_(planet_.plan(), planet_.surface().lakes()),
       keeper_(
-          [this](std::uint32_t id, const std::atomic<bool>& should_stop) {
-              return Catchment::make(planet_.plan(), channels_, planet_.surface(), id, should_stop);
+          [this, worn_cell](std::uint32_t id, const std::atomic<bool>& should_stop) {
+              return Catchment::make(planet_.plan(), channels_, planet_.surface(), id, worn_cell, should_stop);
           },
           max_areas) {}
 

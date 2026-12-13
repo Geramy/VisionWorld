@@ -1,12 +1,13 @@
 #include <VWClient/Render/WaterPass.hpp>
 
-#include <VWClient/Render/PlacedPiece.hpp>
-#include <VWClientCore/Land/LandScene.hpp>
+#include <VWClient/Render/SeaShape.h>
 #include <VWClientCore/Land/WaterMesh.hpp>
+#include <VWShared/Globe/Ball.hpp>
 
 namespace vw::client {
 
 static_assert(sizeof(WaterPoint) == 3 * sizeof(float));
+static_assert(double{VWPlanetRadiusMetres} == globe::Ball::kRadiusMetres);
 
 WaterPass::WaterPass(const PipelineFactory& factory)
     : pipeline_(factory.make_paintable(@"water_vertex", @"water_fragment", Blending::Transparent)),
@@ -16,11 +17,12 @@ WaterPass::WaterPass(const PipelineFactory& factory)
 void WaterPass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const {
     [encoder setRenderPipelineState:pipeline_.get(is_painted)];
     [encoder setDepthStencilState:depth_];
-    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0
+                vertexCount:6 * VWSeaRings * VWSeaSpokes];
 }
 
-void WaterPass::encode_rivers(id<MTLRenderCommandEncoder> encoder, const DrawnLand& near,
-                              const LandScene& scene, std::span<const FarLandPass::Shown> far,
+void WaterPass::encode_rivers(id<MTLRenderCommandEncoder> encoder, std::span<const PlacedPatch> near,
+                              std::span<const FarLandPass::Shown> far,
                               const ViewBounds& bounds, bool is_painted) const {
     [encoder setRenderPipelineState:river_pipeline_.get(is_painted)];
     [encoder setDepthStencilState:depth_];
@@ -29,18 +31,13 @@ void WaterPass::encode_rivers(id<MTLRenderCommandEncoder> encoder, const DrawnLa
             encode_far_rivers(encoder, tile);
         }
     }
-    for (const auto& [chunk, patch] : near.patches) {
-        if (patch->water == nil) {
+    for (const auto& placed : near) {
+        if (placed.patch->water == nil || !placed.is_in_view(bounds)) {
             continue;
         }
-        const auto shape = scene.shape_of(chunk);
-        if (!PlacedPiece::is_in_view(bounds, shape, patch->lowest, patch->highest)) {
-            continue;
-        }
-        const auto piece = PlacedPiece::of(shape, 1.0F, kSeaLevelMetres);
-        [encoder setVertexBuffer:patch->water offset:0 atIndex:VWBufferIndexVertices];
-        [encoder setVertexBytes:&piece length:sizeof(piece) atIndex:VWBufferIndexLand];
-        [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:patch->water_points];
+        [encoder setVertexBuffer:placed.patch->water offset:0 atIndex:VWBufferIndexVertices];
+        [encoder setVertexBytes:&placed.piece length:sizeof(placed.piece) atIndex:VWBufferIndexLand];
+        [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:placed.patch->water_points];
     }
 }
 

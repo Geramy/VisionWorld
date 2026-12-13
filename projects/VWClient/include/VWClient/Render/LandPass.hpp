@@ -1,12 +1,13 @@
 #pragma once
 
-#include <VWClient/Land/DrawnLand.hpp>
+#include <VWClient/Land/PlacedPatch.hpp>
+#include <VWClient/Render/KeptGroundPictures.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/ViewBounds.hpp>
 #include <VWClientCore/Land/LandMesh.hpp>
-#include <VWClientCore/Land/LandScene.hpp>
 
 #include <array>
+#include <span>
 
 namespace vw::client {
 
@@ -19,8 +20,9 @@ public:
     /// For Painted see PaintablePipeline.
     enum class Look { WorkedOut, Kept, Painted };
 
-    void encode(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land,
-                const LandScene& scene, simd_float3 eye, const ViewBounds& bounds, Look look) const;
+    /// `kept` is asked for where each piece lies in the pictures.
+    void encode(id<MTLRenderCommandEncoder> encoder, std::span<const PlacedPatch> land, simd_float3 eye,
+                const ViewBounds& bounds, Look look, const KeptGroundPictures& kept) const;
 
 private:
     struct Level {

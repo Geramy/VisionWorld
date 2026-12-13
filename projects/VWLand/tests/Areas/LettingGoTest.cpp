@@ -46,7 +46,7 @@ TEST_F(LettingGoTest, OthersKeepTheirParcelsInACityThatIsLetGo) {
     EXPECT_TRUE(area(parcel).is_owned_by(kBob));
     EXPECT_EQ(map_.founded_by(kAnn), 1U) << "or anyone could have city after city";
 
-    ASSERT_EQ(run(rules_.claim({kCat, {}, "Cat's", {}, {}})), std::nullopt);
+    ASSERT_EQ(run(rules_.claim({kCat, kCities.at(0, 0), "Cat's", {}, {}})), std::nullopt);
     EXPECT_TRUE(area(city).is_owned_by(kCat));
     EXPECT_TRUE(area(parcel).is_owned_by(kBob));
 }

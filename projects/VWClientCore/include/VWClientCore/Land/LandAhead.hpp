@@ -1,6 +1,10 @@
 #pragma once
 
-#include <VWNature/Land/UsualWorld.hpp>
+#include <VWNature/Planet/LandMaker.hpp>
+#include <VWNature/Planet/Places.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
+
+#include <utility>
 
 namespace vw::client {
 
@@ -8,12 +12,18 @@ namespace vw::client {
 /// there when the player enters, and stays for their next visit.
 class LandAhead {
 public:
-    LandAhead() { generator_.prepare_around(nature::UsualWorld::start()); }
+    explicit LandAhead(nature::LandMaker land = nature::LandMaker{}) : land_(std::move(land)) {
+        land_.prepare_around(start());
+    }
 
-    [[nodiscard]] const nature::LandGenerator& generator() const { return generator_; }
+    /// Where newcomers arrive, and where a player without a server begins.
+    [[nodiscard]] static wire::WorldPosition start() {
+        return position_of(globe::Place::above(nature::Places::first_start(nature::Places::usual()).direction, 0.0));
+    }
+    [[nodiscard]] const nature::LandMaker& land() const { return land_; }
 
 private:
-    nature::LandGenerator generator_ = nature::UsualWorld::land();
+    nature::LandMaker land_;
 };
 
 }  // namespace vw::client

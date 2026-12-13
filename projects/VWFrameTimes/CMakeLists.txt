@@ -47,6 +47,7 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Hud/SignPass.mm"
     "${client}/src/Land/BorderPass.mm"
     "${client}/src/Land/FarLandMaker.mm"
+    "${client}/src/Land/PlacedPatch.mm"
     "${client}/src/Land/WorldGround.mm"
     "${client}/src/Map/LargeMapPass.mm"
     "${client}/src/Map/MapCitiesPass.mm"

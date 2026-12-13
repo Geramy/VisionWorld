@@ -1,20 +1,20 @@
 include "common/Land.fbs";
+include "common/Space.fbs";
 
 namespace vw.wire;
 
 struct LandQuestion {
+  place:WorldPosition;
   /// Comes back in the answer.
   request:uint32;
-  city:CityPlace;
-  /// x + 64 z.
-  tile:uint16;
 }
 
 struct LandFacts {
   /// 0 for land that nobody has claimed.
   area:uint64;
-  request:uint32;
   city:CityPlace;
+  request:uint32;
+  /// x + 64 z.
   tile:uint16;
   /// One bit for each vw::land::LandOption.
   options:uint16;

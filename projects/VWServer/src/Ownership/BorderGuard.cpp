@@ -1,8 +1,9 @@
 #include <VWServer/Ownership/BorderGuard.hpp>
 
-#include <VWShared/Land/Tile.hpp>
+#include <VWShared/Things/CityFrame.hpp>
 
 #include <array>
+#include <cmath>
 
 namespace vw::server {
 namespace {
@@ -11,14 +12,6 @@ constexpr std::array kActions{land::Action::Enter,     land::Action::Build,
                               land::Action::Terraform, land::Action::MoveObjects,
                               land::Action::Copy,      land::Action::Transfer,
                               land::Action::Manage};
-
-wire::WorldPosition middle_of_tile(const wire::WorldPosition& place) {
-    const auto tile = land::Tile::containing(place);
-    const auto middle = [](std::int32_t index) {
-        return (static_cast<float>(index) + 0.5F) * float{land::Tile::kSizeMetres};
-    };
-    return {place.sector_x(), place.sector_z(), wire::Vec3{middle(tile.x), 0.0F, middle(tile.z)}};
-}
 
 }  // namespace
 
@@ -43,13 +36,20 @@ land::ActionSet BorderGuard::rights_on(const land::LandArea& area) const {
 }
 
 std::optional<wire::WorldPosition> BorderGuard::way_out(const wire::WorldPosition& from) const {
-    const auto start = middle_of_tile(from);
+    constexpr auto kTile = static_cast<float>(land::Tile::kSizeMetres);
+    const auto* site = permissions_.land().sites().at(from);
+    const things::CityFrame frame{site == nullptr ? land::CityPlace::facing_north(from) : site->place};
+    const auto [x, z] = frame.spot_under(from);
+    const auto middle = [](double metres) {
+        return (std::floor(static_cast<float>(metres) / kTile) + 0.5F) * kTile;
+    };
     for (std::int32_t ring = 1; ring <= land::Tile::kPerSide; ++ring) {
-        const auto metres = static_cast<float>(ring * land::Tile::kSizeMetres);
-        for (const auto x : {0.0F, -1.0F, 1.0F}) {
-            for (const auto z : {0.0F, -1.0F, 1.0F}) {
-                const auto place = moved_by(start, {x * metres, 0.0F, z * metres});
-                if ((x != 0.0F || z != 0.0F) && is_valid(place) && !closed_at(place, 0.0F)) {
+        const auto metres = static_cast<float>(ring) * kTile;
+        for (const auto across : {0.0F, -1.0F, 1.0F}) {
+            for (const auto along : {0.0F, -1.0F, 1.0F}) {
+                const auto place =
+                    frame.on_ground(middle(x) + across * metres, middle(z) + along * metres);
+                if ((across != 0.0F || along != 0.0F) && !closed_at(place, 0.0F)) {
                     return place;
                 }
             }

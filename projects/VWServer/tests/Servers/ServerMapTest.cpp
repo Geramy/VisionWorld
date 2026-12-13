@@ -7,7 +7,7 @@
 namespace vw::server {
 namespace {
 
-const wire::WorldPosition kMiddle{40, -7, wire::Vec3{100.0F, 50.0F, 100.0F}};
+const auto kMiddle = position_of(globe::Place::above({0.6, 0.0, -0.8}, 50.0));
 
 wire::WorldPosition from_middle(float x, float y, float z) { return moved_by(kMiddle, {x, y, z}); }
 
@@ -17,6 +17,8 @@ TEST(ServerMapTest, AllLandBelongsToTheMainServerUnlessGivenAway) {
     EXPECT_EQ(map.server_of(kMiddle), 3);
     EXPECT_EQ(map.server_of(from_middle(1'999.0F, 0, 0)), 3);
     EXPECT_EQ(map.server_of(from_middle(0, 0, -2'001.0F)), ServerMap::kMain);
+    EXPECT_EQ(map.server_of(position_of(globe::Place::above({-0.6, 0.0, 0.8}, 50.0))), ServerMap::kMain)
+        << "the other side of the planet";
 }
 
 TEST(ServerMapTest, TheAirAboveBelongsToTheLand) {

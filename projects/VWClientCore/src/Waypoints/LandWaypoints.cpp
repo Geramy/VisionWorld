@@ -1,5 +1,7 @@
 #include <VWClientCore/Waypoints/LandWaypoints.hpp>
 
+#include <VWShared/Things/CityFrame.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -66,11 +68,11 @@ std::string name_of(const land::OwnArea& area, std::span<const land::OwnGroup> g
 std::vector<Waypoint> LandWaypoints::to(std::span<const land::OwnArea> areas,
                                         std::span<const land::OwnGroup> groups,
                                         const CityNames& cities, const wire::WorldPosition& here) {
-    const auto own_city = land::CityPlace::containing(here);
-    const auto own_tile = land::Tile::containing(here);
     std::vector<Waypoint> waypoints;
     for (const auto& area : areas) {
-        const bool is_here = area.place == own_city && area.tiles.contains(own_tile);
+        const things::CityFrame city{area.place};
+        const auto own_tile = city.tile_under(here);
+        const bool is_here = own_tile && area.tiles.contains(*own_tile);
         if (is_here || area.tiles.empty()) {
             continue;
         }
@@ -78,7 +80,7 @@ std::vector<Waypoint> LandWaypoints::to(std::span<const land::OwnArea> areas,
         waypoints.push_back({.id = {kind_of(area), static_cast<std::uint64_t>(area.area)},
                              .name = name_of(area, groups, cities),
                              .city = {},
-                             .place = {area.place.x, area.place.z, wire::Vec3{middle.x, 0.0F, middle.z}}});
+                             .place = city.on_ground(middle.x, middle.z)});
     }
     return waypoints;
 }

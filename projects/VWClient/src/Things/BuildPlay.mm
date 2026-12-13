@@ -1,10 +1,13 @@
 #include <VWClient/Things/BuildPlay.hpp>
 
+#include <VWClientCore/Ownership/LandWords.hpp>
 #include <VWClientCore/Things/ThingOptions.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Things/CityFrame.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <utility>
 
 namespace vw::client {
@@ -12,6 +15,7 @@ namespace vw::client {
 BuildPlay::BuildPlay(HandReader& hands, OptionsLink& options, WorldConnection& connection, id<MTLDevice> device)
     : hands_(hands),
       options_(options),
+      land_(connection.land_link()),
       desk_(connection.things_link(), [&options](std::string words) { options.on_land_news(std::move(words)); }),
       models_(std::make_unique<ImportedModels>(device, connection.files())) {
     ThingOptions::add(options.options, desk_);
@@ -26,18 +30,28 @@ void BuildPlay::update(const ThingDesk::Scene& scene, const WorldGround& ground,
     on_land.ground = [&scene, &ground](const wire::WorldPosition& place) {
         const auto there = scene.scene.from(place);
         const auto here = ground.at(there.x(), there.z());
-        return here.is_known ? std::optional{std::max(here.height, ground.water_at(there.x(), there.z()))}
+        const auto height = std::max(here.height, ground.water_at(there.x(), there.z()));
+        return here.is_known ? std::optional{height_of(scene.scene.at({there.x(), height, there.z()}))}
                              : std::nullopt;
     };
     while (const auto wish = options_.to_build.take()) {
-        const auto spot = wish->spot.value_or(BuildWish::Spot{ahead(scene, ground), 0.0F});
-        desk_.place(spot.place, wish->form, spot.yaw);
+        build(scene.scene, *wish, wish->spot ? wish->spot->place : ahead(scene, ground));
     }
     while (options_.steps_back.take()) {
         desk_.take_back();
     }
     desk_.update(hands_.claims(), on_land, seconds);
     solid_.follow(desk_.moment(), scene.scene);
+}
+
+void BuildPlay::build(const Scene& scene, const BuildWish& wish, const wire::WorldPosition& spot) {
+    if (const auto city = land_.city_under(spot)) {
+        const auto& axes = things::CityFrame{city->place}.axes();
+        desk_.place(spot, city->place, wish.form, wish.spot ? scene.yaw_in(axes, wish.spot->yaw) : 0.0F);
+    } else {
+        // Nobody builds on free ground.
+        options_.on_land_news(std::string{in_words(land::Refusal::NotAllowedHere)});
+    }
 }
 
 wire::WorldPosition BuildPlay::ahead(const ThingDesk::Scene& scene, const WorldGround& ground) {

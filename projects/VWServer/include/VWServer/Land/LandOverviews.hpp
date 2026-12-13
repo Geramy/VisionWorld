@@ -9,7 +9,7 @@
 
 namespace vw::server {
 
-/// The land seen from far above, for maps. Made from the seed and from what people
+/// The land seen from far above, for maps. Made from the plan and from what people
 /// changed, and kept while there is room.
 class LandOverviews {
 public:
@@ -20,18 +20,18 @@ public:
         : store_(store), max_tiles_(max_tiles) {}
 
     /// Grows with every change to the land under the tile.
-    [[nodiscard]] std::uint32_t version_of(const OverviewTileId& id) const;
+    [[nodiscard]] std::uint32_t version_of(const globe::PieceId& id) const;
 
-    [[nodiscard]] bool has_ready(const OverviewTileId& id) const;
+    [[nodiscard]] bool has_ready(const globe::PieceId& id) const;
 
     /// True when get() does not have to wait until areas are worked out. Otherwise has them
     /// worked out, so ask again later.
-    [[nodiscard]] bool is_ready(const OverviewTileId& id) const {
-        return has_ready(id) || store_.generator().is_ready(id);
+    [[nodiscard]] bool is_ready(const globe::PieceId& id) const {
+        return has_ready(id) || store_.maker().is_ready(id, nature::Need::Later);
     }
 
     /// Only for a valid tile. The reference stays valid until the next call.
-    [[nodiscard]] const packets::VWLandOverviewPacket& get(const OverviewTileId& id);
+    [[nodiscard]] const packets::VWLandOverviewPacket& get(const globe::PieceId& id);
 
 private:
     struct Overview {
@@ -39,12 +39,12 @@ private:
         std::uint64_t last_use = 0;
     };
 
-    [[nodiscard]] packets::VWLandOverviewPacket make(const OverviewTileId& id) const;
+    [[nodiscard]] packets::VWLandOverviewPacket make(const globe::PieceId& id) const;
     void drop_longest_unused();
 
     const LandStore& store_;
     std::size_t max_tiles_;
-    std::map<OverviewTileId, Overview> tiles_;
+    std::map<globe::PieceId, Overview> tiles_;
     std::uint64_t use_count_ = 0;
 };
 

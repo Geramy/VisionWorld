@@ -76,8 +76,8 @@ TEST_F(LandSplittingTest, MergesNeighboursOfOneOwner) {
 }
 
 TEST_F(LandSplittingTest, ParcelsStayInsideOneCity) {
-    const auto west = claim(kAnn, {0, 0});
-    const auto east = claim(kBob, {1, 0});
+    const auto west = claim(kAnn, kCities.at(0, 0));
+    const auto east = claim(kBob, kCities.at(1, 0));
     ASSERT_EQ(run(rules_.transfer(kBob, east, kAnn)), std::nullopt);
     EXPECT_EQ(run(rules_.merge(kAnn, west, east)), Refusal::DifferentCities);
 }
@@ -91,7 +91,7 @@ TEST_F(LandSplittingTest, ManyRandomCutsNeverLoseLand) {
     claim(kAnn);
     int done = 0;
     for (int i = 0; i < 400; ++i) {
-        const auto& areas = map_.ground_at({})->areas();
+        const auto& areas = map_.ground_at(kCities.at(0, 0))->areas();
         const auto& one = *areas[below(areas.size())];
         const auto& other = *areas[below(areas.size())];
         const Tile corner{.x = even(32), .z = even(32)};

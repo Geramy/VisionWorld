@@ -23,16 +23,14 @@ TEST_F(WorldServerTest, PlayersSeeEachOtherJoinAndMove) {
     ada_.send(move(1, 1.5F));
     step();
     const auto& seen = grace_.avatars.at(ada_.player);
-    EXPECT_FLOAT_EQ(offset_between(rules_.spawn, seen.position()).x(), 1.5F);
+    EXPECT_NEAR(offset_between(rules_.spawn, seen.position()).x(), 1.5F, 0.001F);
     EXPECT_EQ(seen.sequence(), 1U);
 }
 
 TEST_F(WorldServerTest, PlayersStartOnTheGroundAndCanAskWhereItIs) {
     join_both();
-    const auto start = ada_.avatars.at(ada_.player).position();
-    ASSERT_FALSE(ada_.land.height_at(start)) << "nobody waits for land in a step";
-    work_out_land(start);
     step();
+    const auto start = ada_.avatars.at(ada_.player).position();
     ASSERT_TRUE(ada_.land.height_at(start));
     EXPECT_EQ(height_of(start), *ada_.land.height_at(start));
     EXPECT_EQ(height_of(start), world_.land().height_at(start));

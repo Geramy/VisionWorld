@@ -1,10 +1,8 @@
 #include <VWClient/Map/MapSheetPass.hpp>
 
 #include <VWClient/Map/MapPictures.hpp>
-#include <VWClient/Render/PlacedPiece.hpp>
 #include <VWClient/Render/Upload.hpp>
 #include <VWClientCore/Land/LandMesh.hpp>
-#include <VWClientCore/Land/LandScene.hpp>
 #include <VWClientCore/Map/MapSheet.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
@@ -60,8 +58,8 @@ void MapSheetPass::draw(id<MTLCommandBuffer> commands, const MapMoment& moment,
 void MapSheetPass::encode_land(id<MTLRenderCommandEncoder> encoder, const MapMoment& moment,
                                const TerrainPass& built_in, const VWMapSheet& sheet) const {
     [encoder setVertexBytes:&sheet length:sizeof(sheet) atIndex:VWMapBufferIndexSheet];
-    if (const auto* land = moment.world.ground.server_land()) {
-        draw_chunks(encoder, *land, moment.world.ground.scene(), sheet);
+    if (moment.world.ground.server_land() != nullptr) {
+        draw_chunks(encoder, moment.world.ground.placed_land(), sheet);
     } else {
         [encoder setRenderPipelineState:built_in_pipeline_];
         built_in.draw(encoder);
@@ -74,20 +72,17 @@ void MapSheetPass::encode_own_land(id<MTLRenderCommandEncoder> encoder, const Ma
     own_land_.encode(encoder, moment.world.large_map.own_land, sheet, middle, pixels);
 }
 
-void MapSheetPass::draw_chunks(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land, const LandScene& scene,
+void MapSheetPass::draw_chunks(id<MTLRenderCommandEncoder> encoder, std::span<const PlacedPatch> land,
                                const VWMapSheet& sheet) const {
-    const auto reach = double{sheet.metres} / 2.0;
+    const auto reach = sheet.metres / 2.0F;
     [encoder setRenderPipelineState:land_pipeline_];
-    for (const auto& [chunk, patch] : land.patches) {
-        const auto shape = scene.shape_of(chunk);
-        const auto [low, high] = shape.box(patch->lowest, patch->highest);
-        if (low.x - double{sheet.middle.x} >= reach || double{sheet.middle.x} - high.x >= reach ||
-            low.z - double{sheet.middle.y} >= reach || double{sheet.middle.y} - high.z >= reach) {
+    for (const auto& placed : land) {
+        if (placed.low.x - sheet.middle.x >= reach || sheet.middle.x - placed.high.x >= reach ||
+            placed.low.z - sheet.middle.y >= reach || sheet.middle.y - placed.high.z >= reach) {
             continue;
         }
-        const auto piece = PlacedPiece::of(shape, 1.0F, kSeaLevelMetres);
-        [encoder setVertexBuffer:patch->points offset:0 atIndex:VWBufferIndexVertices];
-        [encoder setVertexBytes:&piece length:sizeof(piece) atIndex:VWMapBufferIndexPiece];
+        [encoder setVertexBuffer:placed.patch->points offset:0 atIndex:VWBufferIndexVertices];
+        [encoder setVertexBytes:&placed.piece length:sizeof(placed.piece) atIndex:VWMapBufferIndexPiece];
         [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                             indexCount:index_count_
                              indexType:MTLIndexTypeUInt32

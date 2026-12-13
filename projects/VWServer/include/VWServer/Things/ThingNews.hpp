@@ -42,10 +42,10 @@ public:
         if (knows_all(view, place)) {
             return;
         }
-        for (const auto& square : left_behind(view, place)) {
+        for (const auto& square : left_behind(view, place, books.land)) {
             transport.send(peer, packets::VWThingsPacket{{.square = square, .starts_over = true}});
         }
-        for (const auto& square : squares_around(place, sight_metres_)) {
+        for (const auto& square : squares_around(place, sight_metres_, books.land)) {
             auto& told = view.squares[square];
             const auto newest = edition_of(square);
             if (told.edition == newest) {
@@ -64,9 +64,9 @@ public:
         view.complete_edition = edition_;
     }
 
-    /// The squares that `place` sees, the nearest first.
+    /// The squares of claimed cities that `place` sees, the nearest first.
     [[nodiscard]] static std::vector<things::ThingSquare> squares_around(
-        const wire::WorldPosition& place, float sight_metres);
+        const wire::WorldPosition& place, float sight_metres, const land::LandMap& land);
 
 private:
     using News = packets::VWThingsPacket::News;
@@ -86,9 +86,11 @@ private:
     };
 
     [[nodiscard]] bool knows_all(const ThingView& view, const wire::WorldPosition& place) const;
-    /// Forgets squares that are too far away, and returns those that had things.
-    [[nodiscard]] std::vector<things::ThingSquare> left_behind(
-        ThingView& view, const wire::WorldPosition& place) const;
+    /// Forgets squares that are too far away or in no city any more, and returns those that
+    /// had things.
+    [[nodiscard]] std::vector<things::ThingSquare> left_behind(ThingView& view,
+                                                               const wire::WorldPosition& place,
+                                                               const land::LandMap& land) const;
     [[nodiscard]] std::uint64_t edition_of(const things::ThingSquare& square) const;
     /// What someone who was told that much has to hear.
     [[nodiscard]] std::vector<News> news_of(const things::ThingSquare& square,

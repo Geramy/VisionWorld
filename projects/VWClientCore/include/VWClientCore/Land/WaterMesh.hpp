@@ -11,7 +11,8 @@
 
 namespace vw::client {
 
-/// A place on the surface of the water, in metres from the corner of its land.
+/// A place on the surface of the water, in cells of average size from the corner of its land,
+/// each counted as its metres.
 struct WaterPoint {
     float x;
     float height;

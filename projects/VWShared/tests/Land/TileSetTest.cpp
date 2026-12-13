@@ -7,11 +7,6 @@
 namespace vw::land {
 namespace {
 
-TEST(TileTest, ABorderBelongsToTheHigherTile) {
-    EXPECT_EQ(Tile::containing({0, 0, wire::Vec3{15.999F, 0, 0}}), (Tile{0, 0}));
-    EXPECT_EQ(Tile::containing({0, 0, wire::Vec3{16.0F, 0, 1023.99F}}), (Tile{1, 63}));
-}
-
 TEST(TileSetTest, RectanglesAreClippedToTheCity) {
     EXPECT_EQ(TileSet::rectangle({62, 63}, 5, 5).size(), 2U);
     EXPECT_EQ(TileSet::rectangle({-1, -1}, 3, 3).size(), 4U);

@@ -9,13 +9,15 @@ add_library(VWShared
     src/Core/Sha256.cpp
     src/Core/StopSignal.cpp
     src/Core/TickClock.cpp
+    src/Core/WaysFrom.cpp
     src/Core/WorldPosition.cpp
     src/Globe/LocalFrame.cpp
     src/Globe/PieceId.cpp
     src/Globe/PiecesAround.cpp
     src/Globe/Place.cpp
     src/Hud/HudPoints.cpp
-    src/Land/CityUses.cpp
+    src/Land/CityPlace.cpp
+    src/Land/CityPlacing.cpp
     src/Land/TileSet.cpp
     src/Neighbours/LoopbackPeerLink.cpp
     src/Net/Datagram.cpp
@@ -108,13 +110,11 @@ add_library(VWShared
     src/Packets/Voice/VWVoicePacket.cpp
     src/Packets/Voice/VWVoiceStatePacket.cpp
     src/Packets/Weather/VWCloudWeatherPacket.cpp
-    src/Terrain/ChunkSight.cpp
     src/Terrain/HeightCodec.cpp
+    src/Terrain/LandSight.cpp
     src/Terrain/OverviewTile.cpp
-    src/Terrain/OverviewTileId.cpp
     src/Terrain/RiceCode.cpp
     src/Terrain/TerrainChunk.cpp
-    src/Terrain/TerrainChunkId.cpp
     src/Terrain/TerrainMap.cpp
     src/Terrain/WaterCodec.cpp
     src/Terrain/WaterSheet.cpp
@@ -153,6 +153,7 @@ if(VW_BUILD_TESTS)
         tests/Globe/PlaceTest.cpp
         tests/Movement/JumpArcTest.cpp
         tests/Hud/HudPointsTest.cpp
+        tests/Land/CityPlacingTest.cpp
         tests/Land/TileSetTest.cpp
         tests/Neighbours/LoopbackPeerLinkTest.cpp
         tests/Net/DatagramSourceTest.cpp
@@ -210,10 +211,8 @@ if(VW_BUILD_TESTS)
         tests/Packets/Voice/VWVoicePacketTest.cpp
         tests/Packets/Voice/VWVoiceStatePacketTest.cpp
         tests/Packets/Weather/VWCloudWeatherPacketTest.cpp
-        tests/Terrain/ChunkSightTest.cpp
         tests/Terrain/HeightCodecTest.cpp
-        tests/Terrain/OverviewTileIdTest.cpp
-        tests/Terrain/TerrainChunkIdTest.cpp
+        tests/Terrain/LandSightTest.cpp
         tests/Terrain/TerrainMapTest.cpp
         tests/Terrain/WaterCodecTest.cpp
         tests/Text/LetterCaseTest.cpp

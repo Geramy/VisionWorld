@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWServer/Ownership/AccessReader.hpp>
+#include <VWServer/Ownership/CityRoom.hpp>
 #include <VWServer/Ownership/CityUseReader.hpp>
 #include <VWServer/Ownership/LandDeeds.hpp>
 #include <VWServer/Ownership/LandInspector.hpp>
@@ -37,7 +38,7 @@ public:
     RequestDesk(LandRecords<Store>& records, const OwnershipRules& rules,
                 const land::CityPlace& kept_for_all)
         : records_(records),
-          kept_for_all_(kept_for_all),
+          room_(records.books().land, kept_for_all),
           request_limit_(rules.requests_in_a_row, rules.time_per_request),
           question_limit_(rules.questions_in_a_row, rules.time_per_question) {}
 
@@ -69,7 +70,7 @@ public:
         }
         const LandInspector inspector{records_.office(), asker(visitor), records_.real_time()};
         return packets::VWLandFactsPacket{
-            packet.request(), inspector.look_at(packet.city(), packet.tile(), kept_for_all_)};
+            packet.request(), inspector.look_at(packet.place(), room_)};
     }
     [[nodiscard]] std::optional<packets::VWLandAccessPacket> ask(
         PeerId peer, LandVisitor& visitor, const packets::VWLandAccessQuestionPacket& packet,
@@ -88,9 +89,10 @@ public:
         if (!question_limit_.allows(number(peer), now)) {
             return std::nullopt;
         }
-        const CityUseReader reader{records_.books().land, kept_for_all_};
+        const CityUseReader reader{records_.books().land, room_.kept_for_all()};
         return packets::VWCityUsesPacket{
-            packet.request(), std::make_shared<const land::CityUses>(reader.read(packet.square()))};
+            packet.request(), std::make_shared<const land::CityUses>(
+                                  reader.read(packet.around(), packet.metres()))};
     }
 
     /// Empty when no player asked for what was settled.
@@ -133,8 +135,8 @@ private:
                                                             LandVisitor& visitor,
                                                             TimePoint now) const {
         if (const auto* claim = std::get_if<land::ClaimCity>(&deed)) {
-            return claim->place == kept_for_all_ ? std::optional{land::Refusal::KeptForAll}
-                                                 : std::nullopt;
+            return room_.is_kept(claim->place) ? std::optional{land::Refusal::KeptForAll}
+                                               : std::nullopt;
         }
         const auto* let_go = std::get_if<land::LetGo>(&deed);
         if (let_go == nullptr) {
@@ -156,7 +158,7 @@ private:
     }
 
     LandRecords<Store>& records_;
-    land::CityPlace kept_for_all_;
+    CityRoom room_;
     ArrivalLimit request_limit_;
     ArrivalLimit question_limit_;
     WaitingRequests<typename Deeds::Made> waiting_;

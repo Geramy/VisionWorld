@@ -1,5 +1,6 @@
 #include <VWShared/Packets/Land/VWOwnLandPacket.hpp>
 
+#include <VWShared/Land/CityGrid.hpp>
 #include <VWShared/Packets/Core/FrameLimits.hpp>
 
 #include "../Core/RoundTrip.hpp"
@@ -7,11 +8,13 @@
 namespace vw::packets {
 namespace {
 
+const land::CityGrid kCities;
+
 std::vector<land::OwnArea> parcels(std::size_t count) {
     return std::vector<land::OwnArea>(
         count, {.area = AreaId{5},
                 .city = AreaId{4},
-                .place = {-7, 8},
+                .place = kCities.at(-7, 8),
                 .group = GroupId{3},
                 .tiles = land::TileSet::whole_city() - land::TileSet::rectangle({1, 2}, 3, 4)});
 }
@@ -20,7 +23,7 @@ TEST(VWOwnLandPacketTest, KeepsCitiesAndParcels) {
     auto areas = parcels(1);
     areas.push_back({.area = AreaId{9},
                      .city = AreaId{9},
-                     .place = {1, 1},
+                     .place = kCities.at(1, 1),
                      .group = std::nullopt,
                      .tiles = land::TileSet::whole_city()});
     const auto parts = VWOwnLandPacket::parts_of(areas);

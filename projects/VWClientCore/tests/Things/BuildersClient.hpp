@@ -2,6 +2,8 @@
 
 #include <VWClientCore/World/KnownCommunity.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -14,7 +16,7 @@ namespace vw::client {
 struct BuildersClient {
     static constexpr PlayerId kPlayer{1};
     static constexpr PersonId kPerson{50};
-    static constexpr things::ThingSquare kSquare{.city = {.x = 0, .z = 0}, .x = 0, .z = 0};
+    static inline const things::ThingSquare kSquare{.city = kCities.at(0, 0), .x = 0, .z = 0};
 
     std::uint32_t ask(const things::ThingRequest& deed) {
         asked.push_back(deed);

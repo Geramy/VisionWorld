@@ -39,13 +39,16 @@ protected:
         return net::SocketTransport::connect("127.0.0.1", relay_->port(), 5s, kImpatient);
     }
 
+    /// Where newcomers arrive.
+    static wire::WorldPosition world_place() { return server::WorldRules{}.spawn; }
+
     /// Plays until something happens. False when it does not.
     static bool play_until(net::SocketTransport& transport,
                            client::WorldVisit<net::SocketTransport>& visit,
                            const std::function<bool()>& done) {
         for (const auto give_up_at = Clock::now() + 10s; Clock::now() < give_up_at;) {
             static_cast<void>(visit.receive());
-            visit.stand({}, 0.03F, 0);
+            visit.stand({.place = world_place()}, 0.03F, 0);
             transport.flush();
             if (done()) {
                 return true;

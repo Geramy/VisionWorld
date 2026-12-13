@@ -1,3 +1,4 @@
+#include "../Story/StoryCity.hpp"
 #include "../Story/StoryWorld.hpp"
 
 #include <VWBot/Things/ModelStory.hpp>
@@ -8,7 +9,7 @@ namespace {
 using ModelStoryTest = StoryWorld;
 
 TEST_F(ModelStoryTest, WhatSomebodyImportedIsSeenByOthers) {
-    ModelStory<Transport> story{ann(), bob(), {.x = 0, .z = 1}, [this] { return pass(); }};
+    ModelStory<Transport> story{ann(), bob(), StoryCity::of(ann()), [this] { return pass(); }};
     EXPECT_EQ(story.import(), std::vector<std::string>{});
 }
 

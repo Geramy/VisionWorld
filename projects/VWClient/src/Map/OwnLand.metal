@@ -26,7 +26,7 @@ vertex MapAreaFragment map_area_vertex(uint id [[vertex_id]],
     const float2 place = is_small(area)
                              ? middle + (corner - 0.5) * (kSmallest + 2.0) * area.pixel
                              : mix(area.lowest, area.highest, corner);
-    const float2 on_sheet = (area.city + place) / (0.5 * sheet.metres);
+    const float2 on_sheet = (area.city + area.along_x * place.x + area.along_z * place.y) / (0.5 * sheet.metres);
     return {float4(on_sheet.x, -on_sheet.y, 0.5, 1.0), place};
 }
 

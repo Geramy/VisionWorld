@@ -1,7 +1,6 @@
 #include <VWServer/Things/ThingFooting.hpp>
 
 #include <VWLand/Things/ThingCell.hpp>
-#include <VWShared/Things/CityFrame.hpp>
 #include <VWShared/Things/Footprint.hpp>
 #include <VWShared/Things/ThingSize.hpp>
 
@@ -34,17 +33,18 @@ std::optional<float> ThingFooting::at(const land::LandBooks& books, const wire::
     if (!land || height <= *land + kOnLandMetres) {
         return land;
     }
-    const land::CityPlace place{.x = feet.sector_x(), .z = feet.sector_z()};
-    const auto* areas = books.land.ground_at(place);
-    if (areas == nullptr) {
+    const auto* site = books.land.sites().at(feet);
+    if (site == nullptr) {
         return land;
     }
-    const auto city = areas->areas().front()->city;
+    const auto city = site->ground.areas().front()->city;
     if (books.things.cells_of(city).empty()) {
         return land;
     }
-    const auto here = things::CityFrame{place}.local(feet);
-    auto best = *land;
+    const auto here = site->frame.local(feet);
+    // As high in the city as the land is there.
+    const auto lowest = here.y - (height - *land);
+    auto best = lowest;
     const CellSpan rows{here.z};
     const CellSpan columns{here.x};
     for (auto z = rows.first; z <= rows.last; ++z) {
@@ -58,12 +58,12 @@ std::optional<float> ThingFooting::at(const land::LandBooks& books, const wire::
                 const bool is_on_it = here.x >= box.low.x - kBesideMetres &&
                                       here.x <= box.high.x + kBesideMetres &&
                                       here.z >= box.low.z - kBesideMetres &&
-                                      here.z <= box.high.z + kBesideMetres && height >= box.low.y;
-                best = is_on_it ? std::max(best, std::min(height, box.high.y)) : best;
+                                      here.z <= box.high.z + kBesideMetres && here.y >= box.low.y;
+                best = is_on_it ? std::max(best, std::min(here.y, box.high.y)) : best;
             }
         }
     }
-    return best;
+    return *land + (best - lowest);
 }
 
 }  // namespace vw::server

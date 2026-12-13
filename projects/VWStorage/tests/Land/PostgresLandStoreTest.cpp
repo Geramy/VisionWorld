@@ -39,9 +39,9 @@ TEST_F(PostgresLandStoreTest, ARestartKeepsEverything) {
     ASSERT_TRUE(world.operate(&OperatorCommands::suspend, kCat,
                               std::optional{Term{kNow + std::chrono::hours{1}}}));
 
-    const auto city = world.claim({kAnn, device}, {-2, 7});
+    const auto city = world.claim({kAnn, device}, kCities.at(-2, 7));
     EXPECT_EQ(world.books().land.founded_on(device), 1U);
-    const auto second = world.claim(kBob, {-1, 7});
+    const auto second = world.claim(kBob, kCities.at(-1, 7));
     ASSERT_NE(city, AreaId{});
     EXPECT_GT(static_cast<std::uint64_t>(city), std::uint64_t{1} << 63U) << "the highest ids fit";
     const auto cut = world.ask(kAnn, &AreaCommands::split, city, TileSet::rectangle({0, 0}, 4, 4));
@@ -123,7 +123,7 @@ TEST_F(PostgresLandStoreTest, WhatIsTakenAwayStaysAway) {
     EXPECT_EQ(again.books().people.friendships().size(), 0U);
     EXPECT_EQ(again.books().people.groups().size(), 0U);
     EXPECT_EQ(again.books().people.blocks().size(), 0U);
-    EXPECT_NE(again.claim(kBob, {1, 0}), AreaId{}) << "and work goes on";
+    EXPECT_NE(again.claim(kBob, kCities.at(1, 0)), AreaId{}) << "and work goes on";
 }
 
 TEST_F(PostgresLandStoreTest, AGiftWithoutCopyOutlivesWhoItWaitedFor) {
@@ -146,7 +146,7 @@ TEST_F(PostgresLandStoreTest, IdsGoOnAfterARestart) {
         first = world.claim(kAnn, {});
     }
     LandWorld again{address(), 5};
-    EXPECT_GT(again.claim(kBob, {1, 0}), first);
+    EXPECT_GT(again.claim(kBob, kCities.at(1, 0)), first);
 }
 
 TEST_F(PostgresLandStoreTest, TheLogOnlyGrows) {

@@ -50,8 +50,9 @@ public:
         });
         go_far(bob_);
         story_.expect("Ann sees which city Bob went to", [&] {
-            return ann_.known().friends.presence_of(bob()).city ==
-                   land::CityPlace::containing(bob_.own()->position());
+            const auto city = ann_.known().friends.presence_of(bob()).city;
+            return city && metres_between(position_of(city->middle), bob_.own()->position()) <
+                               static_cast<float>(land::CityPlace::kSizeMetres);
         });
         if (travel(ann_, bob_.player()) != packets::TravelResult::Granted) {
             story_.complain("Ann may not come to Bob");
@@ -97,13 +98,13 @@ private:
         return answer ? std::optional{answer->result()} : std::nullopt;
     }
 
-    /// Some of these are sea or too steep, depending on the land. The first is flat.
+    /// Some of these may be sea or too steep, depending on the land.
     void go_far(Client& who) {
-        constexpr std::array<land::CityPlace, 6> kCities{
-            {{-1, 2}, {0, 2}, {2, 0}, {2, -1}, {0, -2}, {-2, 0}}};
-        for (const auto& city : kCities) {
-            const auto result =
-                travel(who, wire::WorldPosition{city.x, city.z, wire::Vec3{512, 0, 512}});
+        const auto start = who.own()->position();
+        for (const auto& way : {wire::Vec3{-1'024, 0, 2'048}, wire::Vec3{0, 0, 2'048},
+                                wire::Vec3{2'048, 0, 0}, wire::Vec3{2'048, 0, -1'024},
+                                wire::Vec3{0, 0, -2'048}, wire::Vec3{-2'048, 0, 0}}) {
+            const auto result = travel(who, moved_by(start, way));
             if (result == packets::TravelResult::Granted) {
                 return;
             }

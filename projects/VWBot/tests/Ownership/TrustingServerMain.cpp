@@ -46,9 +46,7 @@ int main(int argc, char** argv) {
         const auto options = vw::server::ServerOptions::from(
             {arguments, vw::server::ServerOptions::kNames});
         check_is_harmless(options);
-        const vw::server::WorldRules rules{.max_players = options.max_players,
-                                           .connections_per_device = options.connections_per_device,
-                                           .ownership = options.ownership};
+        const auto rules = options.rules();
         auto sockets = vw::net::SocketTransport::listen(options.listen_address, options.port,
                                                         rules.max_connections());
         const auto ready = "Listening on " + options.listen_address + ":" +

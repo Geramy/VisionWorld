@@ -1,5 +1,7 @@
 #include <VWClientCore/Friends/KnownFriends.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <gtest/gtest.h>
 
 namespace vw::client {
@@ -33,7 +35,7 @@ TEST(KnownFriendsTest, ForgetsWhereSomeoneIsWhoIsNoLongerAFriend) {
     known(friends({{kAnn, "Ann", FriendState::Friends, {}}}));
     const auto before = known.change_count();
     known(packets::VWFriendPresencePacket{
-        kAnn, {.is_online = true, .city = land::CityPlace{1, 2}, .city_name = "Ulm", .player = {}}});
+        kAnn, {.is_online = true, .city = kCities.at(1, 2), .city_name = "Ulm", .player = {}}});
     EXPECT_GT(known.change_count(), before);
     EXPECT_EQ(known.presence_of(kAnn).city_name, "Ulm");
     known(friends({{kAnn, "Anna", FriendState::Friends, {}}}));

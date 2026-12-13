@@ -1,6 +1,6 @@
 #include <VWServer/Travel/OpenView.hpp>
 
-#include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Core/WaysFrom.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -24,6 +24,7 @@ float OpenView::from(const PlayerSession& who) const {
     const auto& feet = who.avatar().position();
     const auto eye = moved_by(feet, {0.0F, kEyeMetres * who.avatar().scale(), 0.0F});
     const auto people = crowd_.near(feet, kNearMetres);
+    const WaysFrom ways{feet};
 
     auto best = std::numeric_limits<float>::max();
     auto best_yaw = 0.0F;
@@ -33,7 +34,7 @@ float OpenView::from(const PlayerSession& who) const {
         const wire::Vec3 way{-std::sin(yaw), 0.0F, -std::cos(yaw)};
         auto hidden = rise(eye, way);
         for (const auto& person : people) {
-            const auto offset = offset_between(feet, person.position);
+            const auto offset = ways.to(person.position);
             const auto metres = std::hypot(offset.x(), offset.z());
             const auto ahead = offset.x() * way.x() + offset.z() * way.z();
             if (person.player != who.player() && ahead > kAhead * metres) {
@@ -52,9 +53,6 @@ float OpenView::rise(const wire::WorldPosition& eye, const wire::Vec3& way) cons
     auto steepest = -std::numeric_limits<float>::max();
     for (const auto metres : {5.0F, 20.0F, 60.0F, 150.0F}) {
         const auto there = moved_by(eye, {way.x() * metres, 0.0F, way.z() * metres});
-        if (!TerrainChunkId::containing(there).is_valid()) {
-            continue;
-        }
         if (const auto height = land_.known_height_at(there)) {
             steepest = std::max(steepest, (std::max(*height, kSeaLevelMetres) - height_of(eye)) /
                                               metres);

@@ -1,6 +1,6 @@
 #include <VWServer/World/CrowdMap.hpp>
 
-#include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Core/WaysFrom.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -8,19 +8,10 @@
 
 namespace vw::server {
 
-CrowdMap::Cell CrowdMap::cell_of(const wire::WorldPosition& position) {
-    constexpr auto kCellsPerSector = static_cast<std::int64_t>(kSectorSizeMetres / kCellMetres);
-    const auto along = [](std::int32_t sector, float local) {
-        return sector * kCellsPerSector + static_cast<std::int64_t>(std::floor(local / kCellMetres));
-    };
-    return {along(position.sector_x(), position.local().x()),
-            along(position.sector_z(), position.local().z())};
-}
-
 void CrowdMap::put(const PlayerSession& session) {
     const auto& avatar = session.avatar();
     const Person person{session.player(), avatar.position(), avatar.scale()};
-    const auto cell = cell_of(person.position);
+    const auto cell = Cell::containing(person.position);
     largest_scale_ = std::max(largest_scale_, person.scale);
 
     const auto known = cell_by_player_.find(person.player);
@@ -49,18 +40,21 @@ void CrowdMap::remove(const PlayerSession& session) {
 
 std::vector<CrowdMap::Person> CrowdMap::near(const wire::WorldPosition& place,
                                              float metres) const {
-    const auto [x, z] = cell_of(place);
-    const auto rings = static_cast<std::int64_t>(std::ceil(metres / kCellMetres));
+    const auto height = metres + kJumpMetres;
+    const auto rings =
+        static_cast<std::int64_t>(std::ceil(height / static_cast<float>(Cell::kSizeMetres)));
+    const WaysFrom ways{place};
     std::vector<Person> found;
-    for (auto column = x - rings; column <= x + rings; ++column) {
-        for (auto cell = cells_.lower_bound({column, z - rings});
-             cell != cells_.end() && cell->first <= Cell{column, z + rings}; ++cell) {
-            std::ranges::copy_if(cell->second, std::back_inserter(found), [&](const auto& person) {
-                const auto way = offset_between(place, person.position);
-                return std::hypot(way.x(), way.z()) < metres;
+    for_each_around(
+        Cell::containing(place), rings, cells_.end(),
+        [&](const Cell& cell) { return cells_.lower_bound(cell); },
+        [](const auto& cell) { return cell->first; },
+        [&](const auto& cell) {
+            std::ranges::copy_if(cell.second, std::back_inserter(found), [&](const auto& person) {
+                const auto way = ways.to(person.position);
+                return std::hypot(way.x(), way.z()) < metres && std::abs(way.y()) < height;
             });
-        }
-    }
+        });
     return found;
 }
 

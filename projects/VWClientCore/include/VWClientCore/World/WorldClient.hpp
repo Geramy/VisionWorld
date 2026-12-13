@@ -113,7 +113,7 @@ public:
 
     /// Asks how a piece of the world looks from far above. `known_version` is the one at
     /// hand, or 0. Does nothing while an earlier question waits for its answer.
-    void ask_overview(const OverviewTileId& tile, std::uint32_t known_version) {
+    void ask_overview(const globe::PieceId& tile, std::uint32_t known_version) {
         if (own_ && !awaits_overview_) {
             awaits_overview_ = true;
             transport_.send(server_, packets::VWLandOverviewRequestPacket{tile, known_version});

@@ -1,3 +1,5 @@
+#include "StoryCity.hpp"
+
 #include <VWBot/Chat/ChatStory.hpp>
 #include <VWBot/Chat/MailStory.hpp>
 #include <VWBot/Friends/FriendStory.hpp>
@@ -86,7 +88,8 @@ Problems play(const std::string& part, Player& ann, Player& bob, const vw::land:
 
 /// Plays Ann and Bob against a TrustingServerMain: `--port N --part build`,
 /// or another part of a story. In a world where others are, `--names Ida,Max` are the names
-/// of both, and `--city-x 3 --city-z 4` a city that nobody has.
+/// of both, and `--city-x 3 --city-z 4` a place that nobody has, so many cities to the east and to the
+/// south of where they arrive.
 /// Returns 0 when all is as it should be.
 int main(int argc, char** argv) {
     try {
@@ -98,8 +101,6 @@ int main(int argc, char** argv) {
         const auto comma = names.find(',');
         Player ann{host, port, names.substr(0, comma)};
         Player bob{host, port, names.substr(comma + 1)};
-        const vw::land::CityPlace city{static_cast<std::int32_t>(line.number("city-x", 0U)),
-                                         static_cast<std::int32_t>(line.number("city-z", 1U))};
         const auto pass = [&] {
             constexpr std::chrono::milliseconds kStep{20};
             std::this_thread::sleep_for(kStep);
@@ -109,9 +110,13 @@ int main(int argc, char** argv) {
             bob.transport.flush();
             return kStep;
         };
-        for (int i = 0; i < 250 && !(ann.client.is_joined() && bob.client.is_joined()); ++i) {
+        // The rights at the start come after the land that Ann has, which says where her city is.
+        const auto know_enough = [&] { return ann.client.known_land().rights() && bob.client.known_land().rights(); };
+        for (int i = 0; i < 1'500 && !know_enough(); ++i) {
             pass();
         }
+        const auto city = vw::bot::StoryCity::of(ann.client, static_cast<std::int32_t>(line.number("city-x", 0U)),
+                                                 static_cast<std::int32_t>(line.number("city-z", 2U)));
         const auto problems = play(line.text("part", "build"), ann, bob, city, pass);
         for (const auto& problem : problems) {
             std::printf("%s\n", problem.c_str());

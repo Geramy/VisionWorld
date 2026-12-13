@@ -9,8 +9,8 @@
 
 namespace vw::packets {
 
-/// Who owns what in a city near the player. It comes for the city they are in and the
-/// eight around it, and again whenever something changes there. Copies share the plan.
+/// Who owns what in a city near the player. It comes for every city within
+/// CityPlan::kToldWithinMetres, and again whenever something changes there. Copies share the plan.
 class VWCityPacket : public IVWTcpPacket<VWCityPacket> {
 public:
     static constexpr PacketId kId = PacketId::City;

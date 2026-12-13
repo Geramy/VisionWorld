@@ -1,5 +1,7 @@
 #include <VWClientCore/Friends/FriendWords.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <gtest/gtest.h>
 
 namespace vw::client {
@@ -10,7 +12,7 @@ TEST(FriendWordsTest, SaysNoMoreThanTheFriendAllows) {
     EXPECT_EQ(FriendWords::about(presence), "Not here now");
     presence.is_online = true;
     EXPECT_EQ(FriendWords::about(presence), "In the world");
-    presence.city = land::CityPlace{3, 4};
+    presence.city = kCities.at(3, 4);
     EXPECT_EQ(FriendWords::about(presence), "In the open country");
     presence.city_name = "Ulm";
     EXPECT_EQ(FriendWords::about(presence), "In Ulm");

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWServer/World/PlayerSession.hpp>
+#include <VWShared/Core/SpaceCell.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -24,19 +25,18 @@ public:
     void put(const PlayerSession& session);
     void remove(const PlayerSession& session);
 
-    /// Everybody closer than `metres` to `place`, as seen from above.
+    /// Everybody closer than `metres` to `place` as seen from above, unless they are high up in
+    /// the air or far below.
     [[nodiscard]] std::vector<Person> near(const wire::WorldPosition& place, float metres) const;
 
     /// At least as large as everybody who is or was here.
     [[nodiscard]] float largest_scale() const { return largest_scale_; }
 
 private:
-    static constexpr float kCellMetres = 4.0F;
+    using Cell = SpaceCell<4>;
 
-    /// Squares of the ground, counted from the world's origin.
-    using Cell = std::pair<std::int64_t, std::int64_t>;
-
-    [[nodiscard]] static Cell cell_of(const wire::WorldPosition& position);
+    /// Whoever jumps is still in the way.
+    static constexpr float kJumpMetres = 4.0F;
 
     std::map<Cell, std::vector<Person>> cells_;
     std::map<PlayerId, Cell> cell_by_player_;

@@ -1,3 +1,5 @@
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Ownership/LandDesk.hpp>
 #include <VWClientCore/Ownership/RequestWords.hpp>
 #include <VWClientCore/World/KnownCommunity.hpp>
@@ -20,7 +22,7 @@ struct Client {
     std::uint32_t last = 0;
 };
 
-const wire::WorldPosition kPlace{2, 5, wire::Vec3{40, 0, 8}};
+const wire::WorldPosition kPlace = kCities.place(2, 5, {40, 0, 8});
 
 class LandDeskTest : public ::testing::Test {
 protected:
@@ -51,7 +53,7 @@ TEST_F(LandDeskTest, TakesTheAnswerToTheLastQuestionOnly) {
 }
 
 TEST_F(LandDeskTest, SaysWhatBecameOfEachRequest) {
-    const land::LandRequest claim = land::ClaimCity{.place = {2, 5}, .name = "Harbour"};
+    const land::LandRequest claim = land::ClaimCity{.place = kCities.at(2, 5), .name = "Harbour"};
     const land::LandRequest road = land::SetRoad{.area = AreaId{9}, .is_road = true};
     desk.request(claim);
     exchange();

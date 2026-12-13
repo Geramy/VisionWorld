@@ -1,3 +1,5 @@
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Files/FileErrand.hpp>
 #include <VWClientCore/World/WorldVisit.hpp>
 #include <VWShared/Net/LoopbackNetwork.hpp>
@@ -23,7 +25,7 @@ FileLink::Content file(int content) {
 class FileErrandTest : public testing::Test {
 protected:
     FileErrandTest() {
-        server_.send(kAnnsHeadset, VWWelcomePacket{PlayerId{5}, 30, {0, 0, wire::Vec3{512, 0, 512}}, PersonId{1}});
+        server_.send(kAnnsHeadset, VWWelcomePacket{PlayerId{5}, 30, kCities.place(0, 0, {512, 0, 512}), PersonId{1}});
     }
 
     void pass(int times = 1) {

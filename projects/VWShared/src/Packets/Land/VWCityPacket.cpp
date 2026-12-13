@@ -56,12 +56,13 @@ bool read_areas(const wire::City& city, land::CityPlan& plan) {
 
 std::optional<VWCityPacket> VWCityPacket::do_parse(ByteView payload) {
     const auto parsed = TablePayload<wire::City>::parse(payload);
-    if (!parsed) {
+    const auto place = parsed ? LandWire::read(*parsed->table().place()) : std::nullopt;
+    if (!place) {
         return std::nullopt;
     }
     const auto& city = parsed->table();
     auto plan = std::make_shared<land::CityPlan>();
-    plan->place = LandWire::read(*city.place());
+    plan->place = *place;
     plan->city = AreaId{city.city()};
     if (city.city() == 0) {
         return VWCityPacket{std::move(plan)};

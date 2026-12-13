@@ -9,7 +9,7 @@ namespace vw::land {
 /// An office where people put things on their land.
 class ThingsFixture : public OfficeFixture {
 protected:
-    static constexpr CityPlace kCity{.x = 2, .z = -3};
+    inline static const CityPlace kCity = kCities.at(2, -3);
 
     [[nodiscard]] static things::ThingPose at(float x, float z) {
         return {.place = things::ThingPlace::at({x, 10.0F, z})};

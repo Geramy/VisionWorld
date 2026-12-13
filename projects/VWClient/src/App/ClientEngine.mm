@@ -22,7 +22,7 @@
                                            visit->looks, visit->inventory, visit->rights,
                                            visit->files,  visit->away};
     return vw::client::FrameLoop{layer,        visit->hands, *visit->eye_level,
-                                 connection,   visit->land->generator(), *visit->sign,
+                                 connection,   visit->land->land(), *visit->sign,
                                  self.menu,    visit->options->link(), *visit->previews,
                                  *visit->meter}
         .run();

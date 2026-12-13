@@ -7,6 +7,7 @@
 #include <VWLand/Office/PeopleCommands.hpp>
 #include <VWLand/Office/RegionCommands.hpp>
 #include <VWLand/Storage/DirectJournal.hpp>
+#include <VWShared/Land/CityGrid.hpp>
 #include <VWStorage/Land/PostgresLandStore.hpp>
 
 #include <memory>
@@ -15,6 +16,7 @@
 
 namespace vw::storage {
 
+inline const land::CityGrid kCities;
 inline constexpr PersonId kAnn{1};
 inline constexpr PersonId kBob{2};
 inline constexpr PersonId kCat{3};

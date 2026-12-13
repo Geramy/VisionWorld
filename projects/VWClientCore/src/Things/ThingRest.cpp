@@ -64,9 +64,12 @@ std::optional<float> ThingRest::ground_below(const CityThing& thing) const {
         return std::nullopt;
     }
     const auto own = footprint_of(thing.thing);
-    const auto at = [&](float x, float z) {
-        return ground_(things::CityFrame{thing.city}.world(
-            things::ThingPlace::at({x, own.low.y, z})));
+    const things::CityFrame city{thing.city};
+    // The city is flat and the planet is not, so the same height is lower at its sides.
+    const auto at = [&](float x, float z) -> std::optional<float> {
+        const auto place = city.world(Vector3{x, own.low.y, z});
+        const auto height = ground_(place);
+        return height ? std::optional{city.local(at_height(place, *height)).y} : std::nullopt;
     };
     const auto middle = at((own.low.x + own.high.x) / 2, (own.low.z + own.high.z) / 2);
     if (!middle) {

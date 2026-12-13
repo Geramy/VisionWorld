@@ -1,5 +1,7 @@
 #include "Trial.hpp"
 
+#include <VWShared/Land/CityGrid.hpp>
+
 #include <algorithm>
 #include <chrono>
 #include <csignal>
@@ -14,7 +16,13 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 
-constexpr std::int32_t kCitiesPerRow = 1'000;
+/// Far enough from each other that the rows do not meet where the planet bends.
+land::CityPlace square(std::int64_t number) {
+    constexpr std::int64_t kPerRow = 500;
+    static const land::CityGrid kGrid;
+    return kGrid.at(static_cast<std::int32_t>(number % kPerRow - kPerRow / 2) * 2,
+                    static_cast<std::int32_t>(number / kPerRow % kPerRow - kPerRow / 2) * 2);
+}
 
 /// As many cities as the database can take.
 constexpr land::FreeCities kNoLimits{.per_person = 0, .per_device = 0, .per_hour = 0};
@@ -43,8 +51,7 @@ land::LandChanges city(std::int64_t number, std::int32_t parcels, std::int32_t t
     const auto base = static_cast<std::uint64_t>(number) * 1'000 + 1;
     const PersonId owner{base};
     const AreaId id{base};
-    const CityPlace place{.x = static_cast<std::int32_t>(number % 64) - 32,
-                          .z = static_cast<std::int32_t>(number / 64) - 32};
+    const auto place = square(number);
     LandChanges changes;
     changes.people.people.put.push_back({.id = owner, .name = {}, .suspended = {}});
     changes.land.cities.put.push_back(
@@ -123,11 +130,11 @@ int Trial::storm(std::int64_t count) {
             }
             if (!settled.outcome->people.identities.put.empty()) {
                 const auto person = settled.outcome->people.identities.put.front().person;
-                const auto number = static_cast<std::int32_t>(static_cast<std::uint64_t>(person) &
+                const auto number = static_cast<std::int64_t>(static_cast<std::uint64_t>(person) &
                                                               0xFFFF'FFFFU);
                 const auto claimed = office.run(
                     person, now(), &land::AreaCommands::claim,
-                    land::CityPlace{number % kCitiesPerRow, number / kCitiesPerRow}, "Storm");
+                    square(number), "Storm");
                 waiting += claimed ? 1 : 0;
             }
             for (const auto& made : settled.outcome->land.cities.put) {

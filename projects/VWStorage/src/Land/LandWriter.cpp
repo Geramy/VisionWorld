@@ -1,6 +1,7 @@
 #include <VWStorage/Land/LandWriter.hpp>
 
 #include <VWStorage/Land/LandFormat.hpp>
+#include <VWShared/Land/CityPlacing.hpp>
 #include <VWStorage/Things/ThingWriter.hpp>
 
 #include <algorithm>
@@ -86,20 +87,43 @@ void LandWriter::write_cities(const land::LandChanges& changes) {
             rows_.touch(versions_.people, city->founder,
                         "UPDATE people SET version = version + 1 WHERE person = $1 "
                         "AND version = $2 RETURNING version");
+            expect_free(city->place);
         }
         rows_.put(versions_.cities, id,
-                  "INSERT INTO cities (city, x, z, name, founder, lowest_ground, highest_ground, "
-                  "highest_build, founded_on, founded_at, ground) "
-                  "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING version",
-                  "UPDATE cities SET x = $2, z = $3, name = $4, founder = $5, lowest_ground = $6, "
-                  "highest_ground = $7, highest_build = $8, founded_on = $9, founded_at = $10, "
-                  "ground = $11, version = version + 1 WHERE city = $1 AND version = $12 "
-                  "RETURNING version",
-                  Parameters{id, city->place.x, city->place.z, city->name, city->founder,
-                             city->limits.lowest_ground_metres, city->limits.highest_ground_metres,
-                             city->limits.highest_build_metres, city->founded_on,
-                             city->founded_at.time_since_epoch().count(),
-                             static_cast<std::int64_t>(city->ground)});
+                  "INSERT INTO cities (city, name, founder, lowest_ground, highest_ground, "
+                  "highest_build, founded_on, founded_at, ground, middle_x, middle_y, middle_z, "
+                  "ahead_x, ahead_y, ahead_z) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, "
+                  "$11, $12, $13, $14, $15) RETURNING version",
+                  "UPDATE cities SET name = $2, founder = $3, lowest_ground = $4, "
+                  "highest_ground = $5, highest_build = $6, founded_on = $7, founded_at = $8, "
+                  "ground = $9, middle_x = $10, middle_y = $11, middle_z = $12, ahead_x = $13, "
+                  "ahead_y = $14, ahead_z = $15, version = version + 1 WHERE city = $1 "
+                  "AND version = $16 RETURNING version",
+                  Parameters{id, city->name, city->founder, city->limits.lowest_ground_metres,
+                             city->limits.highest_ground_metres, city->limits.highest_build_metres,
+                             city->founded_on, city->founded_at.time_since_epoch().count(),
+                             static_cast<std::int64_t>(city->ground), city->place.middle.x,
+                             city->place.middle.y, city->place.middle.z, city->place.ahead.x,
+                             city->place.ahead.y, city->place.ahead.z});
+    }
+}
+
+void LandWriter::expect_free(const land::CityPlace& place) {
+    // Nobody else may found a city between this look and the end of the transaction.
+    constexpr std::int64_t kFounding = 0x43'49'54'59;
+    connection_.run("SELECT pg_advisory_xact_lock($1::bigint)", Parameters{kFounding});
+    const auto& middle = place.middle;
+    constexpr auto kReach = static_cast<std::int64_t>(land::CityPlacing::kReachMetres *
+                                                      globe::Place::kStepsPerMetre);
+    const auto rows = connection_.run(
+        "SELECT middle_x, middle_y, middle_z, ahead_x, ahead_y, ahead_z FROM cities "
+        "WHERE middle_x BETWEEN $1 - $4::bigint AND $1 + $4 AND middle_y BETWEEN $2 - $4 AND $2 + $4 "
+        "AND middle_z BETWEEN $3 - $4 AND $3 + $4",
+        Parameters{middle.x, middle.y, middle.z, kReach});
+    for (int i = 0; i < rows.size(); ++i) {
+        if (land::CityPlacing::overlap(place, LandFormat::city_place(rows, i, 0))) {
+            throw DatabaseError{DatabaseError::Kind::Overtaken, "Another server gave this land away"};
+        }
     }
 }
 

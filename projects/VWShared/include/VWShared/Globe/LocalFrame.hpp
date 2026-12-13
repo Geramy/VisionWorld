@@ -13,6 +13,9 @@ public:
     /// points along the meridian of longitude 180 at the north pole and 0 at the south pole.
     [[nodiscard]] static LocalFrame facing_north(const Place& origin);
 
+    /// -z points along `ahead` as far as that is level. It must not point straight up or down.
+    [[nodiscard]] static LocalFrame facing(const Place& origin, const Vector& ahead);
+
     /// The same frame moved to touch the planet elsewhere, without turning it more than the
     /// ground bends on the straight way there. What is drawn in the one can be drawn in
     /// the other without a jump, see from().

@@ -1,0 +1,11 @@
+// Made by CMake from resources/places.txt.
+#include <VWNature/Planet/Places.hpp>
+
+namespace vw::nature {
+
+const std::vector<Places::Place>& Places::usual() {
+    static const auto kPlaces = read(R"places(@VW_PLACES@)places");
+    return kPlaces;
+}
+
+}  // namespace vw::nature

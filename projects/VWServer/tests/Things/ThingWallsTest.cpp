@@ -2,6 +2,7 @@
 #include "HonestWalker.hpp"
 
 #include <VWServer/Things/ThingWalls.hpp>
+#include <VWShared/Things/CityFrame.hpp>
 #include <VWShared/Things/ThingTurn.hpp>
 
 #include <cmath>
@@ -14,7 +15,9 @@ namespace {
 using namespace things;
 using Way = ThingWalls::Way;
 
-constexpr land::CityPlace kCity{.x = 3, .z = -2};
+constexpr std::int32_t kColumn = 3;
+constexpr std::int32_t kRow = -2;
+const land::CityPlace kCity = kCities.at(kColumn, kRow);
 constexpr float kLand = 20.0F;
 
 /// Ann's city, with things that the books just have.
@@ -23,7 +26,7 @@ protected:
     void SetUp() override {
         LandTown::SetUp();
         ASSERT_TRUE(enter(kAnn));
-        stand(kAnn, ground_at(kCity.x, kCity.z, 300, 300));
+        stand(kAnn, ground_at(kColumn, kRow, 300, 300));
         claim(kAnn, kCity);
         step();
         const auto& land = desk_->books().land;
@@ -53,7 +56,7 @@ protected:
     void put_wall() { put(Shape::Box, {10.0F, 3.0F, 0.2F}, {300.0F, 1.5F, 300.0F}); }
 
     [[nodiscard]] static wire::WorldPosition at(const avatar::Vector3& place) {
-        return {kCity.x, kCity.z, wire::Vec3{place.x, kLand + place.y, place.z}};
+        return things::CityFrame{kCity}.world(avatar::Vector3{place.x, kLand + place.y, place.z});
     }
     [[nodiscard]] Way go(const avatar::Vector3& from, const avatar::Vector3& to,
                          float seconds = 0.03F, bool may_pass = false) const {

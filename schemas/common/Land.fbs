@@ -1,9 +1,15 @@
+include "common/Space.fbs";
+
 namespace vw.wire;
 
-/// The sector that a city covers.
+/// A square of 1024 m on the planet.
 struct CityPlace {
-  x:int32;
-  z:int32;
+  /// At the level of the sea.
+  middle:WorldPosition;
+  /// Where its -z points: a direction in the axes of the planet, 2^30 long.
+  ahead_x:int32;
+  ahead_y:int32;
+  ahead_z:int32;
 }
 
 /// A person or a group.

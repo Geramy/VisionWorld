@@ -1,7 +1,9 @@
 #include <VWClient/Render/KeptGroundPictures.hpp>
 
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Terrain/LandSpot.hpp>
 
+#include <algorithm>
 #include <cmath>
 
 namespace vw::client {
@@ -9,15 +11,15 @@ namespace {
 
 static_assert(static_cast<std::size_t>(VWKeptRings) == KeptTile::kRings &&
               VWKeptPoints == KeptTile::kPoints * KeptTile::kPerSide);
-static_assert(double{VW_KEPT_REACH_METRES} ==
-              KeptTile::metres_of(0) * static_cast<double>(KeptTile::kPerSide - 1) / 2);
+static_assert(double{VW_KEPT_REACH_CELLS} ==
+              KeptTile::cells_of(0) * static_cast<double>(KeptTile::kPerSide - 1) / 2);
 
 /// A player who runs needs about one. After a jump everything is there in under two seconds,
 /// and the widest ring in the first quarter of one.
 constexpr std::size_t kTilesPerFrame = 16;
 
 /// After this the widest picture repeats.
-constexpr double kPeriodMetres = KeptTile::metres_of(KeptTile::kRings - 1) * KeptTile::kPerSide;
+constexpr double kPeriodCells = KeptTile::cells_of(KeptTile::kRings - 1) * KeptTile::kPerSide;
 
 id<MTLTexture> make_rings(id<MTLDevice> device, NSUInteger count = VWKeptRings) {
     MTLTextureDescriptor* descriptor =
@@ -48,14 +50,14 @@ KeptGroundPictures::KeptGroundPictures(id<MTLDevice> device, id<MTLLibrary> libr
 }
 
 bool KeptGroundPictures::update(id<MTLCommandBuffer> commands, const DrawnLand& land,
-                                const Scene& scene, simd_float3 eye, const Look& look) {
-    place(scene.origin(), eye);
+                                std::span<const PlacedPatch> placed, const Place& place, const Look& look) {
+    move_to(place);
     if (patches_ != land.patches) {
         patches_ = land.patches;
         ground_.look_again();
     }
-    const auto tiles = ground_.renew(kTilesPerFrame, [&](const TerrainChunkId& chunk) -> KeptGround::Source {
-        const auto found = patches_.find(chunk);
+    const auto tiles = ground_.renew(kTilesPerFrame, [&](const globe::PieceId& piece) -> KeptGround::Source {
+        const auto found = patches_.find(piece);
         return found == patches_.end() ? nullptr : found->second;
     });
     for (std::size_t ring = 0; ring < KeptTile::kRings; ++ring) {
@@ -72,40 +74,55 @@ bool KeptGroundPictures::update(id<MTLCommandBuffer> commands, const DrawnLand& 
     [encoder setTexture:shares_ atIndex:VWTextureIndexKeptShares];
     [encoder setTexture:tiles_ atIndex:VWTextureIndexKeptTiles];
     for (const auto& tile : tiles) {
-        make(encoder, tile, *patches_.at(tile.chunk()));
+        make(encoder, tile, *std::ranges::find(placed, tile.piece(here_.patch), &PlacedPatch::id), place.ground_offset);
     }
     [encoder endEncoding];
     return false;
 }
 
-void KeptGroundPictures::place(const wire::WorldPosition& origin, simd_float3 eye) {
-    const auto from_origin = [](std::int32_t sector, float local) {
-        return static_cast<double>(sector) * double{kSectorSizeMetres} + double{local};
-    };
-    const auto x = from_origin(origin.sector_x(), origin.local().x());
-    const auto z = from_origin(origin.sector_z(), origin.local().z());
-    ground_.move_to(x + double{eye.x}, z + double{eye.z});
-    shown_.middle = {eye.x, eye.z};
-    shown_.offset = {rest_of(x, kPeriodMetres), rest_of(z, kPeriodMetres)};
+void KeptGroundPictures::move_to(const Place& place) {
+    if (!(place.scene == scene_)) {
+        // After a journey the pattern of the ground begins elsewhere.
+        constexpr auto kSeenMetres = 0.01;
+        const auto expected = scene_.moved_to(place.scene.origin()).begins();
+        const auto& begins = place.scene.begins();
+        if (std::hypot(begins.east - expected.east, begins.south - expected.south) > kSeenMetres) {
+            ground_.forget();
+        }
+        scene_ = place.scene;
+    }
+    const auto spot = LandSpot::at(place.scene.at({place.eye.x, place.eye.y, place.eye.z}));
+    ground_.move_to(spot);
+    here_ = spot.piece;
+    constexpr auto kCells = double{globe::PieceId::kCells};
+    shown_.middle = {spot.column, spot.row};
+    shown_.offset = {rest_of(here_.column * kCells, kPeriodCells), rest_of(here_.row * kCells, kPeriodCells)};
 }
 
-void KeptGroundPictures::make(id<MTLComputeCommandEncoder> encoder, const KeptTile& tile,
-                              const LandPatch& patch) const {
+simd_float2 KeptGroundPictures::corner_of(const globe::PieceId& piece) const {
+    if (piece.patch != here_.patch) {
+        constexpr auto kOutOfReach = 1.0e6F;
+        return {kOutOfReach, kOutOfReach};
+    }
+    const auto cells = [](std::uint32_t there, std::uint32_t here) {
+        return static_cast<float>((std::int64_t{there} - std::int64_t{here}) * std::int64_t{globe::PieceId::kCells});
+    };
+    return {cells(piece.column, here_.column), cells(piece.row, here_.row)};
+}
+
+void KeptGroundPictures::make(id<MTLComputeCommandEncoder> encoder, const KeptTile& tile, const PlacedPatch& placed,
+                              simd_float2 ground_offset) const {
     constexpr auto kPoints = static_cast<NSUInteger>(KeptTile::kPoints);
     constexpr NSUInteger kGroup = 8;
-    const auto size = KeptTile::metres_of(tile.ring);
-    const auto in_pattern = [&](std::int64_t number) {
-        return rest_of(static_cast<double>(number) * size, double{VWGroundPeriodMetres});
-    };
     const VWKeptTile made{
         .at = {static_cast<unsigned int>(tile.column() * kPoints), static_cast<unsigned int>(tile.row() * kPoints)},
         .ring = static_cast<unsigned int>(tile.ring),
-        .metres_per_point = static_cast<float>(KeptTile::metres_per_point(tile.ring)),
-        .in_chunk = {static_cast<float>(tile.x_in_chunk()), static_cast<float>(tile.z_in_chunk())},
-        .place = {in_pattern(tile.x), in_pattern(tile.z)},
-        .sea_height = kSeaLevelMetres};
-    [encoder setBuffer:patch.points offset:0 atIndex:VWBufferIndexVertices];
-    [encoder setBytes:&made length:sizeof(made) atIndex:VWBufferIndexLand];
+        .cells_per_point = static_cast<float>(KeptTile::cells_per_point(tile.ring)),
+        .in_piece = {static_cast<float>(tile.x_in_piece()), static_cast<float>(tile.z_in_piece())},
+        .ground_offset = ground_offset};
+    [encoder setBuffer:placed.patch->points offset:0 atIndex:VWKeptBufferPoints];
+    [encoder setBytes:&placed.piece length:sizeof(placed.piece) atIndex:VWKeptBufferPiece];
+    [encoder setBytes:&made length:sizeof(made) atIndex:VWKeptBufferTile];
     [encoder dispatchThreadgroups:MTLSizeMake(kPoints / kGroup, kPoints / kGroup, 1)
             threadsPerThreadgroup:MTLSizeMake(kGroup, kGroup, 1)];
 }

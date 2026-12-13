@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClientCore/World/Scene.hpp>
 #include <VWSchemas/common/Space_generated.h>
 #include <VWShared/Weather/CloudWeather.hpp>
 
@@ -35,10 +36,10 @@ public:
     [[nodiscard]] const CloudWeather& shown() const { return shown_; }
     [[nodiscard]] float cover() const { return shown_.cover * static_cast<float>(strength_); }
 
-    /// Where `origin` lies in the pattern of a layer, in metres from 0 to
+    /// Where a scene begins in the pattern of a layer, in metres from 0 to
     /// CloudWeather::kDriftPeriodMetres.
-    [[nodiscard]] double pattern_x(std::size_t layer, const wire::WorldPosition& origin) const;
-    [[nodiscard]] double pattern_z(std::size_t layer, const wire::WorldPosition& origin) const;
+    [[nodiscard]] double pattern_x(std::size_t layer, const Scene::Flat& begins) const;
+    [[nodiscard]] double pattern_z(std::size_t layer, const Scene::Flat& begins) const;
 
 private:
     [[nodiscard]] bool is_far_off() const;

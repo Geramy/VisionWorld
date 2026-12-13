@@ -12,7 +12,7 @@
 
 namespace vw::land {
 
-/// A whole sector that was claimed. Whoever owns the area with the same id holds
+/// A whole city that was claimed. Whoever owns the area with the same id holds
 /// the city; its parcels have owners of their own.
 struct City {
     using Key = AreaId;

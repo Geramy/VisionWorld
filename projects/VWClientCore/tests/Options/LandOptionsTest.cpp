@@ -1,5 +1,6 @@
 #include <VWClientCore/Options/LandOptions.hpp>
 
+#include "../World/Cities.hpp"
 #include "../Ownership/DividedCity.hpp"
 
 #include <gtest/gtest.h>
@@ -53,11 +54,11 @@ TEST_F(LandOptionsTest, ShowsNothingThatTheServerDoesNotAllow) {
 
 TEST_F(LandOptionsTest, ClaimsTheCityThatWasPointedAt) {
     Target target{.abilities = {Ability::Map}};
-    target.land = LandNews{.facts = {.city = {4, -2}}};
+    target.land = LandNews{.facts = {.city = kCities.at(4, -2)}};
     target.land->facts.options.add(land::LandOption::Claim);
     EXPECT_EQ(rows_for(target), std::vector<std::string>{"claim"});
     EXPECT_TRUE(options.act("claim", target));
-    EXPECT_EQ(nameless, land::LandRequest(land::ClaimCity{.place = {4, -2}, .name = {}}));
+    EXPECT_EQ(nameless, land::LandRequest(land::ClaimCity{.place = kCities.at(4, -2), .name = {}}));
 }
 
 TEST_F(LandOptionsTest, CutsOffAPieceInTwoSteps) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Map/MapView.hpp>
+#include <VWClientCore/Ownership/CityQuestion.hpp>
 #include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Land/CityUses.hpp>
 
@@ -10,7 +11,7 @@
 
 namespace vw::client {
 
-/// Asks which cities are free while the large map is open, and again now and then, as
+/// Asks which cities there are while the large map is open, and again now and then, as
 /// others claim land meanwhile.
 class CitySurvey {
 public:
@@ -24,7 +25,7 @@ public:
     void look_at(const std::optional<MapView>& view) { view_ = view; }
 
     /// What to ask now, which is then taken as asked.
-    [[nodiscard]] std::optional<land::CitySquare> next(TimePoint now);
+    [[nodiscard]] std::optional<CityQuestion> next(TimePoint now);
 
     void take(Uses answer, TimePoint now);
 
@@ -35,6 +36,8 @@ private:
     [[nodiscard]] bool knows_all() const;
 
     std::optional<MapView> view_;
+    /// What the last answer was about.
+    std::optional<CityQuestion> asked_;
     Uses uses_;
     std::optional<TimePoint> asked_at_;
     std::optional<TimePoint> answered_at_;

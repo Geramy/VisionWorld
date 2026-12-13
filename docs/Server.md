@@ -21,7 +21,8 @@ server on this machine named, and removes other devices that stand in its place.
 
 ## Installing
 
-1. `tools/deploy/build_server.sh amd64 <directory>` builds the programs.
+1. `tools/deploy/build_server.sh amd64 <directory>` builds the programs, and takes along
+   [the planet](Planet.md), which has to lie in `assets-built/planet`.
 2. `tools/deploy/install_server.sh <directory> --prepare` on the server installs them and
    starts nothing. The first time, write `--only-from <address>` behind it, or
    `--only-from everybody`. The script keeps that until it hears something else.

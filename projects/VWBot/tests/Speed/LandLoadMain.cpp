@@ -1,3 +1,4 @@
+#include "SpeedTowns.hpp"
 #include "LandLoad.hpp"
 #include "TownPlanner.hpp"
 
@@ -31,11 +32,10 @@ void run(const std::shared_ptr<Inner>& inner, const vw::CommandLine& line) {
     vw::bot::TownPlanner planner{*inner};
     planner.settle(bots);
     for (std::int32_t i = 0; cut > 0 && i < 9; ++i) {
-        planner.build({i % 3 - 1, i / 3 - 1}, static_cast<std::int32_t>(cut));
+        planner.build(vw::bot::SpeedTowns::kNear.at(i % 3 - 1, i / 3 - 1), static_cast<std::int32_t>(cut));
     }
     for (std::uint32_t i = 0; i < cities; ++i) {
-        planner.build({static_cast<std::int32_t>(10 + i % 100), static_cast<std::int32_t>(i / 100)},
-                      vw::land::Tile::kPerSide);
+        planner.build(vw::bot::SpeedTowns::far(static_cast<std::int32_t>(i)), vw::land::Tile::kPerSide);
     }
     planner.furnish(line.number<std::uint32_t>("things", 0));
     std::printf("%u bots, %u cities far away, %zu pieces of land\n", bots, cities,

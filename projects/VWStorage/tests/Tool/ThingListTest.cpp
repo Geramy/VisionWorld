@@ -2,6 +2,7 @@
 #include "../Support/TestDatabase.hpp"
 
 #include <VWLand/Office/ThingCommands.hpp>
+#include <VWShared/Land/CityGrid.hpp>
 #include <VWStorage/Tool/ThingList.hpp>
 
 #include <string>
@@ -18,7 +19,7 @@ TEST_F(ThingListTest, SaysWhatAPersonPutWhere) {
     make_tables();
     LandWorld world{address(), 0};
     world.enrol_everyone();
-    constexpr CityPlace kPlace{.x = -2, .z = 7};
+    const auto kPlace = CityGrid{}.at(-2, 7);
     world.claim(kAnn, kPlace);
     const things::ThingForm form{
         .shape = things::Shape::Ramp, .color = 0xFF'00'10, .size = {1'500, 20, 64'000}};
@@ -34,7 +35,7 @@ TEST_F(ThingListTest, SaysWhatAPersonPutWhere) {
     EXPECT_EQ(list.lines_about(kAnn),
               (std::vector<std::string>{"1 things, for everyone to see",
                                         id + ": ramp #ff0010, 1.50 x 0.02 x 64.00 m, in City "
-                                             "(city -2, 7) at 12, 40, -3 m up"}));
+                                             "(-0.2852, -0.0815) at 12, 40, -3 m up"}));
     ASSERT_TRUE(world.operate(&OperatorCommands::hide_things, kAnn, true));
     EXPECT_EQ(list.lines_about(kAnn).front(), "1 things, hidden");
     EXPECT_EQ(list.lines_about(kBob), (std::vector<std::string>{"0 things, for everyone to see"}));

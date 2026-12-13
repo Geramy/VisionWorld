@@ -1,5 +1,7 @@
 #include <VWClientCore/Options/MapOptions.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <gtest/gtest.h>
 
 namespace vw::client {
@@ -21,11 +23,11 @@ TEST(MapOptionsTest, MarksAPlaceAndTakesTheMarkAway) {
     OptionList options;
     std::optional<wire::WorldPosition> mark;
     MapOptions::add(options, {.open_large_map = [] {}, .set_mark = [&](const auto& place) { mark = place; }});
-    Target target{.abilities = {Ability::Map}, .place = {3, 4, {}}};
+    Target target{.abilities = {Ability::Map}, .place = kCities.place(3, 4, {})};
     EXPECT_FALSE(options.act("unmark", target));
     EXPECT_TRUE(options.act("mark", target));
     ASSERT_TRUE(mark);
-    EXPECT_EQ(mark->sector_x(), 3);
+    EXPECT_EQ(*mark, target.place);
     target.is_marked = true;
     EXPECT_FALSE(options.act("mark", target));
     EXPECT_TRUE(options.act("unmark", target));

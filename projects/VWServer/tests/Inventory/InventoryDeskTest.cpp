@@ -37,14 +37,14 @@ TEST_F(InventoryDeskTest, KeepsANoteAndReadsItBack) {
 }
 
 TEST_F(InventoryDeskTest, APlaceIsWhereTheServerSeesThePlayer) {
-    stand(kAnn, {3, 4, wire::Vec3{5, 6, 7}});
+    const auto here = kCities.place(3, 4, {5, 6, 7});
+    stand(kAnn, here);
     const auto place = make(kAnn, KeepThisPlace{kPlaces, "Beach"});
     read(kAnn, 7, place);
     const auto mark =
         packets::StructPayload<wire::PlaceMark>::read_exact(heard(kAnn).contents.at(7));
     ASSERT_TRUE(mark);
-    EXPECT_EQ(mark->position().sector_x(), 3);
-    EXPECT_EQ(mark->position().local().z(), 7.0F);
+    EXPECT_EQ(mark->position(), here);
 }
 
 TEST_F(InventoryDeskTest, SaysWhyNot) {

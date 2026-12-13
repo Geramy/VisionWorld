@@ -36,7 +36,7 @@ protected:
         return {.place = things::ThingPlace::at({x, y, z})};
     }
 
-    static constexpr CityPlace kPlace{.x = -2, .z = 7};
+    inline static const CityPlace kPlace = kCities.at(-2, 7);
     std::unique_ptr<LandWorld> world_;
     AreaId city_{};
 };

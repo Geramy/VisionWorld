@@ -1,9 +1,7 @@
 #include <VWClient/Render/LandPass.hpp>
 
-#include <VWClient/Render/PlacedPiece.hpp>
 #include <VWClient/Render/Upload.hpp>
 #include <VWClientCore/Land/LandDetail.hpp>
-#include <VWClientCore/Land/LandScene.hpp>
 
 namespace vw::client {
 
@@ -19,19 +17,19 @@ LandPass::LandPass(const PipelineFactory& factory, id<MTLDevice> device)
     }
 }
 
-void LandPass::encode(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land,
-                      const LandScene& scene, simd_float3 eye, const ViewBounds& bounds, Look look) const {
+void LandPass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const PlacedPatch> land, simd_float3 eye,
+                      const ViewBounds& bounds, Look look, const KeptGroundPictures& kept) const {
     [encoder setRenderPipelineState:look == Look::Kept ? kept_ : worked_out_.get(look == Look::Painted)];
     [encoder setDepthStencilState:depth_];
-    for (const auto& [chunk, patch] : land.patches) {
-        const auto shape = scene.shape_of(chunk);
-        if (!PlacedPiece::is_in_view(bounds, shape, patch->lowest, patch->highest)) {
+    for (const auto& placed : land) {
+        if (!placed.is_in_view(bounds)) {
             continue;
         }
         const auto& level =
-            levels_[LandDetail::level_at(shape.distance_from({eye.x, eye.y, eye.z}))];
-        const auto piece = PlacedPiece::of(shape, 1.0F, kSeaLevelMetres);
-        [encoder setVertexBuffer:patch->points offset:0 atIndex:VWBufferIndexVertices];
+            levels_[LandDetail::level_at(placed.shape.distance_from({eye.x, eye.y, eye.z}))];
+        [encoder setVertexBuffer:placed.patch->points offset:0 atIndex:VWBufferIndexVertices];
+        auto piece = placed.piece;
+        piece.kept_corner = kept.corner_of(placed.id);
         [encoder setVertexBytes:&piece length:sizeof(piece) atIndex:VWBufferIndexLand];
         [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                             indexCount:level.index_count

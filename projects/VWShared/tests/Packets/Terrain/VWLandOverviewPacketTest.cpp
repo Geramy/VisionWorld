@@ -19,7 +19,7 @@ std::vector<std::int32_t> some_heights() {
 }
 
 TEST(VWLandOverviewPacketTest, KeepsEveryHeight) {
-    const OverviewTileId id{.level = OverviewTileId::kFar, .x = -3, .z = 2};
+    const globe::PieceId id{.patch = 5, .level = OverviewTile::kFar, .column = 255, .row = 2};
     const VWLandOverviewPacket packet{std::make_shared<const OverviewTile>(id, 7, some_heights())};
     const auto frame = packet.to_frame();
     const auto parsed = VWLandOverviewPacket::parse(ByteView{frame}.subspan(1));
@@ -31,7 +31,7 @@ TEST(VWLandOverviewPacketTest, KeepsEveryHeight) {
 }
 
 TEST(VWLandOverviewPacketTest, CanSayThatThereIsNothingNew) {
-    const OverviewTileId beyond{.level = 9, .x = std::numeric_limits<std::int64_t>::max(), .z = 0};
+    const globe::PieceId beyond{.patch = 9, .level = 99, .column = std::numeric_limits<std::uint32_t>::max(), .row = 0};
     const auto frame = VWLandOverviewPacket{beyond}.to_frame();
     const auto parsed = VWLandOverviewPacket::parse(ByteView{frame}.subspan(1));
     ASSERT_TRUE(parsed);
@@ -42,7 +42,7 @@ TEST(VWLandOverviewPacketTest, CanSayThatThereIsNothingNew) {
 
 TEST(VWLandOverviewPacketTest, RejectsBrokenLand) {
     const VWLandOverviewPacket packet{std::make_shared<const OverviewTile>(
-        OverviewTileId{}, 1, std::vector<std::int32_t>(TerrainChunk::kSampleCount, 5))};
+        globe::PieceId{.level = OverviewTile::kFar}, 1, std::vector<std::int32_t>(TerrainChunk::kSampleCount, 5))};
     const auto frame = packet.to_frame();
     const auto payload = ByteView{frame}.subspan(1);
     ASSERT_TRUE(VWLandOverviewPacket::parse(payload));
@@ -51,13 +51,13 @@ TEST(VWLandOverviewPacketTest, RejectsBrokenLand) {
         EXPECT_FALSE(VWLandOverviewPacket::parse(payload.first(size))) << size;
     }
     const VWLandOverviewPacket nowhere{std::make_shared<const OverviewTile>(
-        OverviewTileId{.level = 4}, 1, some_heights())};
+        globe::PieceId{.level = OverviewTile::kFar, .column = 1U << OverviewTile::kFar}, 1, some_heights())};
     const auto bad_frame = nowhere.to_frame();
     EXPECT_FALSE(VWLandOverviewPacket::parse(ByteView{bad_frame}.subspan(1)));
 }
 
 TEST(VWLandOverviewRequestPacketTest, NamesATileAndTheKnownVersion) {
-    const OverviewTileId id{.level = OverviewTileId::kNear, .x = -12, .z = 34};
+    const globe::PieceId id{.patch = 3, .level = OverviewTile::kNear, .column = 12, .row = 34};
     const auto frame = VWLandOverviewRequestPacket{id, 5}.to_frame();
     const auto payload = ByteView{frame}.subspan(1);
     const auto parsed = VWLandOverviewRequestPacket::parse(payload);

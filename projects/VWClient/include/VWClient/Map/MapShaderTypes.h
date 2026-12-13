@@ -30,10 +30,6 @@ struct VWMapDisc {
     simd_float2 self_up;
     /// 1 shows the land and 0 a plain dark disc.
     float land;
-    /// Cities are drawn as squares: how many there are from the centre to the rim, or 0,
-    /// and where in its square the centre is.
-    float squares;
-    simd_float2 in_square;
     float opacity;
 };
 
@@ -50,8 +46,11 @@ struct VWMapTile {
 
 /// Land of the player inside a city. All lengths are in metres.
 struct VWMapArea {
-    /// The corner of the city with the lowest x and z, from the middle of the sheet.
+    /// The corner of the city with the lowest x and z, from the middle of the sheet, and
+    /// where its x and z lead, each 1 long.
     simd_float2 city;
+    simd_float2 along_x;
+    simd_float2 along_z;
     /// The smallest rectangle around the land, from that corner.
     simd_float2 lowest;
     simd_float2 highest;
@@ -68,24 +67,22 @@ struct VWMapArea {
 
 /// The same as CityLook.
 enum VWMapCityLook {
-    VWMapCityUnknown = 0,
-    VWMapCityFree = 1,
-    VWMapCityPartlyFree = 2,
-    VWMapCityTaken = 3,
-    VWMapCityOwn = 4,
-    VWMapCityForAll = 5,
+    VWMapCityPartlyFree = 1,
+    VWMapCityTaken = 2,
+    VWMapCityOwn = 3,
+    VWMapCityForAll = 4,
 };
 
-enum { VWMapCitiesPerSide = 40 };
-
-/// Who may claim what: a square of cities.
-struct VWMapCities {
-    /// Of the first city, with the lowest x and z, from the middle of the sheet.
+/// Who has a city.
+struct VWMapCity {
+    /// The corner with the lowest x and z, in metres from the middle of the sheet, and the
+    /// ways from there to its two neighbours.
     simd_float2 corner;
-    float metres;
-    float pixel;
-    /// Row by row towards +z; a VWMapCityLook each.
-    unsigned char looks[VWMapCitiesPerSide * VWMapCitiesPerSide];
+    simd_float2 along_x;
+    simd_float2 along_z;
+    /// How wide it is in pixels.
+    float pixels;
+    unsigned int look;
 };
 
 /// The kinds of MapMark, in the same order.

@@ -68,8 +68,8 @@ TEST_F(PermissionOrderTest, AGroupComesBeforeFriends) {
 }
 
 TEST_F(PermissionOrderTest, FriendsComeBeforeNeighboursAndThoseBeforeEveryone) {
-    ASSERT_EQ(run(rules_.claim({kBob, {1, 0}, "Bob's", {}, {}})), std::nullopt);
-    const auto bobs = map_.area_at({1, 0, wire::Vec3{0, 0, 0}})->id;
+    ASSERT_EQ(run(rules_.claim({kBob, kCities.at(1, 0), "Bob's", {}, {}})), std::nullopt);
+    const auto bobs = map_.area_at(kCities.place(1, 0, {1, 0, 1}))->id;
     give(parcel_, Everyone{}, kBuild);
     EXPECT_EQ(ask(kBob, Action::Build), yes(Reason::GivenToEveryone, parcel_));
     give(parcel_, Neighbours{bobs}, kBuild);

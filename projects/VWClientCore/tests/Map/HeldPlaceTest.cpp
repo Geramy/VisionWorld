@@ -1,5 +1,7 @@
 #include <VWClientCore/Map/HeldPlace.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Map/MapLook.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
@@ -11,7 +13,7 @@ namespace vw::client {
 namespace {
 
 constexpr float kReach = MapLook::kReachMetres;
-const wire::WorldPosition kHere{0, 0, wire::Vec3{1'000, 0, 100}};
+const wire::WorldPosition kHere = kCities.place(0, 0, {1'000, 0, 100});
 /// Straight ahead, a metre away, and 0.2 m in radius.
 const RoundTarget kMap{{0, 0, -1}, {0.2F, 0, 0}, {0, 0.2F, 0}};
 
@@ -28,7 +30,7 @@ wire::Vec3 from_here(const HeldPlace& held) {
 
 TEST(HeldPlaceTest, TheSmallMapTurnsWithThePlayer) {
     const auto north = HeldPlace::on_small(kMap, look_at(0.5F, 0), false, kHere, 0, {});
-    EXPECT_NEAR(from_here(north).x(), kReach / 2, 0.1F) << "east, in the next sector";
+    EXPECT_NEAR(from_here(north).x(), kReach / 2, 0.1F) << "east";
     EXPECT_NEAR(from_here(north).z(), 0, 0.1F);
     EXPECT_FALSE(north.is_on_large_map);
 

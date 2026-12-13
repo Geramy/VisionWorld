@@ -1,6 +1,8 @@
 #include <VWServer/Friends/FriendBook.hpp>
 
 #include <VWShared/Land/CityPlace.hpp>
+#include <VWShared/Terrain/LandSpot.hpp>
+#include <VWShared/Terrain/OverviewTile.hpp>
 
 #include <algorithm>
 
@@ -44,13 +46,16 @@ land::FriendPresence FriendBook::presence_for(PersonId who, PersonId other,
     presence.is_online = true;
     const auto openness = books_.people.openness_of(other, who);
     if (openness >= land::Openness::City) {
-        const auto city = land::CityPlace::containing(session->avatar().position());
-        const auto* claimed = books_.land.ground_at(city);
-        const auto* record = claimed == nullptr
-                                 ? nullptr
-                                 : books_.land.cities().find(claimed->areas().front()->city);
-        presence.city = city;
-        presence.city_name = record == nullptr ? std::string{} : record->name;
+        const auto& position = session->avatar().position();
+        if (const auto* site = books_.land.sites().at(position)) {
+            presence.city = site->place;
+            presence.city_name =
+                books_.land.cities().find(site->ground.areas().front()->city)->name;
+        } else {
+            // About as large as a city, so that it does not say where exactly they are.
+            presence.city = land::CityPlace::facing_north(
+                middle_of(LandSpot::at(position, OverviewTile::kNear).piece));
+        }
     }
     if (openness >= land::Openness::Visits) {
         presence.player = session->player();

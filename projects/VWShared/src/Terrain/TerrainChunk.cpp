@@ -6,7 +6,7 @@
 
 namespace vw {
 
-TerrainChunk::TerrainChunk(const TerrainChunkId& id, std::uint32_t version,
+TerrainChunk::TerrainChunk(const globe::PieceId& id, std::uint32_t version,
                            std::vector<std::int32_t> heights,
                            std::shared_ptr<const WaterSheet> water)
     : id_(id), version_(version), heights_(std::move(heights)), water_(std::move(water)) {

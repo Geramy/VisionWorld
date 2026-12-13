@@ -2,6 +2,7 @@
 
 #include <VWClient/Waypoints/WaypointSettings.hpp>
 #include <VWClientCore/Options/WaypointOptions.hpp>
+#include <VWClientCore/Waypoints/WayToPlace.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <algorithm>
@@ -16,19 +17,21 @@ constexpr float kDegree = HudSpots::kDegree;
 constexpr float kFadeSeconds = 0.3F;
 constexpr float kPlacesEvery = 0.5F;
 constexpr float kChoiceEvery = 0.25F;
+/// Higher and deeper there is no land around a player.
+constexpr float kNearMetres = 10'000.0F;
 
 simd_float3 simd(const wire::Vec3& v) { return {v.x(), v.y(), v.z()}; }
 wire::Vec3 vec(simd_float3 v) { return {v.x, v.y, v.z}; }
 
-/// From the eyes to a place. The only one who knows how places in the world lie in what is drawn.
+/// From the eyes to a place.
 simd_float3 way_to(const wire::WorldPosition& place, const WaypointDesk::Scene& scene) {
-    const auto eyes = scene.eyes();
-    auto way = simd(scene.world.from(place)) - eyes;
-    const auto ground = scene.ground.at(eyes.x + way.x, eyes.z + way.z);
-    const auto height = ground.is_known ? std::max(ground.height, scene.ground.sea_level())
-                                        : std::max(place.local().y(), scene.ground.sea_level());
-    way.y = height - eyes.y;
-    return way;
+    const auto there = scene.world.from(place);
+    const auto ground = scene.ground.at(there.x(), there.z());
+    // Far away, below the land that is known here, lies other land.
+    const bool is_near = ground.is_known && std::abs(there.y()) < kNearMetres;
+    return simd(WayToPlace::from(vec(scene.eyes()), place, scene.world,
+                                 is_near ? std::optional{std::max(ground.height, scene.ground.sea_level())}
+                                         : std::nullopt));
 }
 
 /// Only near the player is it known how high the land is.

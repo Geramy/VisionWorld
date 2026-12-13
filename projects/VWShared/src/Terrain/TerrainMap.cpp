@@ -1,6 +1,7 @@
 #include <VWShared/Terrain/TerrainMap.hpp>
 
-#include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Terrain/LandSpot.hpp>
+
 
 #include <algorithm>
 #include <utility>
@@ -12,27 +13,27 @@ void TerrainMap::put(std::shared_ptr<const TerrainChunk> chunk) {
     chunks_.insert_or_assign(id, std::move(chunk));
 }
 
-std::shared_ptr<const TerrainChunk> TerrainMap::find(const TerrainChunkId& id) const {
+std::shared_ptr<const TerrainChunk> TerrainMap::find(const globe::PieceId& id) const {
     const auto found = chunks_.find(id);
     return found == chunks_.end() ? nullptr : found->second;
 }
 
 std::optional<float> TerrainMap::height_at(const wire::WorldPosition& position) const {
-    const auto found = chunks_.find(TerrainChunkId::containing(position));
+    const auto spot = LandSpot::at(position);
+    const auto found = chunks_.find(spot.piece);
     if (found == chunks_.end()) {
         return std::nullopt;
     }
-    const auto inside = offset_between(found->first.corner(), position);
-    return found->second->height_at(inside.x(), inside.z());
+    return found->second->height_at(spot.column, spot.row);
 }
 
 float TerrainMap::water_at(const wire::WorldPosition& position) const {
-    const auto found = chunks_.find(TerrainChunkId::containing(position));
+    const auto spot = LandSpot::at(position);
+    const auto found = chunks_.find(spot.piece);
     if (found == chunks_.end()) {
         return kSeaLevelMetres;
     }
-    const auto inside = offset_between(found->first.corner(), position);
-    return std::max(found->second->water_at(inside.x(), inside.z()).value_or(kSeaLevelMetres),
+    return std::max(found->second->water_at(spot.column, spot.row).value_or(kSeaLevelMetres),
                     kSeaLevelMetres);
 }
 

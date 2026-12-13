@@ -9,28 +9,34 @@ using land::CityUse;
 
 class CityUsesTest : public LandTown {
 protected:
-    static constexpr land::CityPlace kCity{3, 3};
-    static constexpr land::CityPlace kSpawn{0, 0};
+    static inline const land::CityPlace kCity = kCities.at(3, 3);
 
     std::optional<CityUse> use_of(const land::CityPlace& city, PeerId asking = kAnn) {
         now_ += std::chrono::seconds{1};
         const auto answer = desk_->ask(
-            asking, packets::VWCityUsesQuestionPacket{1, land::CitySquare::around(kSpawn)}, now_);
-        return answer ? answer->uses()->at(city) : std::nullopt;
+            asking, packets::VWCityUsesQuestionPacket{1, kSpawn, 8'000}, now_);
+        EXPECT_TRUE(answer);
+        for (const auto& one : answer->uses()->cities) {
+            if (one.place == city) {
+                return one.use;
+            }
+        }
+        return std::nullopt;
     }
 };
 
 TEST_F(CityUsesTest, ShowsToEveryoneWhatIsTaken) {
     ASSERT_TRUE(enter(kAnn));
     ASSERT_TRUE(enter(kBob, std::nullopt, DeviceKey{7}));
-    EXPECT_EQ(use_of(kCity), CityUse::Free);
-    EXPECT_EQ(use_of(kSpawn), CityUse::KeptForAll);
+    EXPECT_EQ(use_of(kCity), std::nullopt) << "free ground";
+    EXPECT_EQ(use_of(kCities.at(0, 0)), CityUse::KeptForAll);
 
     claim(kAnn, kCity);
     EXPECT_EQ(use_of(kCity), CityUse::Owned);
     EXPECT_EQ(use_of(kCity, kBob), CityUse::Owned) << "a guest";
-    EXPECT_EQ(use_of({4, 3}), CityUse::Free);
-    EXPECT_EQ(use_of({30, 3}), std::nullopt) << "too far away";
+    ASSERT_TRUE(enter(kCat));
+    claim(kCat, kCities.at(30, 3));
+    EXPECT_EQ(use_of(kCities.at(30, 3)), std::nullopt) << "too far away";
 }
 
 TEST_F(CityUsesTest, ShowsWhatIsLeftWhenAnOwnerLetsGo) {
@@ -51,12 +57,12 @@ TEST_F(CityUsesTest, ShowsWhatIsLeftWhenAnOwnerLetsGo) {
     let_go(kAnn, city);
     EXPECT_EQ(use_of(kCity), CityUse::PartlyFree);
     let_go(kBob, piece);
-    EXPECT_EQ(use_of(kCity), CityUse::Free);
+    EXPECT_EQ(use_of(kCity), std::nullopt);
 }
 
 TEST_F(CityUsesTest, KeepsQuietWhenSomeoneNeverStopsAsking) {
     ASSERT_TRUE(enter(kAnn));
-    const packets::VWCityUsesQuestionPacket question{1, land::CitySquare::around(kSpawn)};
+    const packets::VWCityUsesQuestionPacket question{1, kSpawn, 8'000};
     for (std::size_t i = 0; i < rules_.questions_in_a_row; ++i) {
         EXPECT_TRUE(desk_->ask(kAnn, question, now_));
     }

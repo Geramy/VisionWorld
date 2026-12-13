@@ -1,5 +1,6 @@
 #include <VWClientCore/Movement/ThingsInTheWay.hpp>
 #include <VWClientCore/Movement/Walker.hpp>
+#include <VWClientCore/World/FrameTurn.hpp>
 #include <VWPhysics/World/WorldState.hpp>
 
 #include <gtest/gtest.h>
@@ -16,6 +17,8 @@ constexpr physics::KindId kBlock{1};
 constexpr physics::ShapeId kUnit{1};
 constexpr physics::MaterialId kStone{1};
 constexpr WalkInput kForwards{.forward = 1.0F};
+/// Where nothing is turned as the planet is.
+const Scene kScene{position_of(globe::Place::above({0.6, 0.64, -0.48}, 0.0))};
 
 /// Hills with a lake, or level.
 class Land : public IGround<Land> {
@@ -48,6 +51,8 @@ private:
 
 class WalkerAmongThingsTest : public testing::Test {
 protected:
+    WalkerAmongThingsTest() { things_.see_from(kScene); }
+
     static constexpr PlayerStance kInRoom{0.5F, 0.0F, 0.0F};
 
     /// `size` from side to side, and `bottom` above the level of the sea.
@@ -59,7 +64,8 @@ protected:
         kind.scale = size;
         ASSERT_EQ(world_.put({.card = {physics::BodyId{next_++}, kBlock},
                               .made = kind,
-                              .place = ThingsInTheWay::near_pole({x, bottom + 0.5F * size.y, z})}),
+                              .place = place_of(kScene.at({x, bottom + 0.5F * size.y, z})),
+                              .turn = FrameTurn::of(kScene.frame())}),
                   physics::Refusal::None);
     }
 

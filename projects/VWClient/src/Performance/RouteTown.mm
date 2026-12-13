@@ -1,9 +1,12 @@
 #include <VWClient/Performance/RouteTown.hpp>
 
+#include <VWClient/Performance/RouteLand.hpp>
 #include <VWClient/Terrain/PreviewTerrain.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Land/CityGrid.hpp>
 #include <VWShared/Things/CityFrame.hpp>
 
+#include <cmath>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -30,7 +33,7 @@ things::ThingForm form_of(std::uint32_t number) {
 }  // namespace
 
 Scene RouteTown::scene() {
-    return Scene{{0, 0, wire::Vec3{512.0F, 0.0F, 512.0F}}};
+    return RouteLand::scene();
 }
 
 ThingsMoment RouteTown::around(const RouteStop& stop, float metres) {
@@ -39,6 +42,10 @@ ThingsMoment RouteTown::around(const RouteStop& stop, float metres) {
     constexpr std::uint32_t kPerRow = 10;
     std::map<things::ThingSquare, std::vector<things::Thing>> squares;
     std::uint32_t count = 0;
+    const land::CityGrid cities{land::CityPlace::facing_north(scene().origin())};
+    const auto column_of = [](float along) {
+        return static_cast<std::int32_t>(std::floor(along / land::CityPlace::kSizeMetres + 0.5F));
+    };
     for (float z = -metres; z < metres; z += kTileMetres) {
         for (float x = -metres; x < metres; x += kTileMetres) {
             for (std::uint32_t i = 0; i < kPerTile; ++i) {
@@ -46,7 +53,7 @@ ThingsMoment RouteTown::around(const RouteStop& stop, float metres) {
                 const auto at_z = stop.z + z + static_cast<float>(i / kPerRow) * kGap;
                 const auto ground = PreviewTerrain::surface_at(at_x, at_z).position.y;
                 const auto place = scene().at({at_x, ground + 0.5F, at_z});
-                const auto city = land::CityPlace::containing(place);
+                const auto city = cities.at(column_of(at_x), column_of(at_z));
                 const things::ThingPose pose{
                     .place = things::ThingPlace::at(things::CityFrame{city}.local(place)),
                     .turn = things::ThingTurn::about_up(static_cast<float>(i))};

@@ -1,5 +1,6 @@
 #include <VWShared/Packets/Land/VWCityPacket.hpp>
 
+#include <VWShared/Land/CityGrid.hpp>
 #include <VWShared/Packets/Core/FrameLimits.hpp>
 
 #include "../Core/RoundTrip.hpp"
@@ -9,11 +10,13 @@
 namespace vw::packets {
 namespace {
 
+const land::CityGrid kCities;
+
 using land::CityPlan;
 
 /// `count` parcels of which each has an owner with a long name.
 CityPlan plan_with(std::uint16_t count) {
-    CityPlan plan{.place = {3, -4}, .city = AreaId{1}, .name = "City", .areas = {}, .owners = {},
+    CityPlan plan{.place = kCities.at(3, -4), .city = AreaId{1}, .name = "City", .areas = {}, .owners = {},
                   .tiles = {}};
     for (std::uint16_t i = 0; i < count; ++i) {
         plan.owners.push_back({.who = i % 2 == 0 ? land::LandOwner{PersonId{i + 1U}}
@@ -50,11 +53,11 @@ TEST(VWCityPacketTest, IsShortForAWholeCityAndForFreeLand) {
     EXPECT_EQ(*arrived(whole)->plan(), whole);
     EXPECT_EQ(arrived(whole)->plan()->at({.x = 63, .z = 63}).id, AreaId{1});
 
-    const CityPlan nobody{.place = {5, 5}, .city = {}, .name = {}, .areas = {}, .owners = {},
+    const CityPlan nobody{.place = kCities.at(5, 5), .city = {}, .name = {}, .areas = {}, .owners = {},
                           .tiles = {}};
     EXPECT_EQ(*arrived(nobody)->plan(), nobody);
     EXPECT_FALSE(arrived(nobody)->plan()->is_claimed());
-    EXPECT_LT(VWCityPacket{std::make_shared<const CityPlan>(nobody)}.to_frame().size(), 64U);
+    EXPECT_LT(VWCityPacket{std::make_shared<const CityPlan>(nobody)}.to_frame().size(), 96U);
 }
 
 TEST(VWCityPacketTest, LeavesNamesOutRatherThanNotFit) {

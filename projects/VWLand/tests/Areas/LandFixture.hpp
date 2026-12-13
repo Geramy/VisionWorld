@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWLand/Areas/LandRules.hpp>
+#include <VWShared/Land/CityGrid.hpp>
 
 #include <gtest/gtest.h>
 
@@ -8,6 +9,7 @@
 
 namespace vw::land {
 
+inline const CityGrid kCities;
 inline constexpr PersonId kAnn{1};
 inline constexpr PersonId kBob{2};
 inline constexpr PersonId kCat{3};
@@ -25,7 +27,7 @@ protected:
         return std::nullopt;
     }
 
-    AreaId claim(PersonId by, const CityPlace& place = {}) {
+    AreaId claim(PersonId by, const CityPlace& place = kCities.at(0, 0)) {
         EXPECT_EQ(run(rules_.claim({by, place, "City", {}, {}})), std::nullopt);
         return map_.ground_at(place)->areas().front()->city;
     }
@@ -38,8 +40,9 @@ protected:
     [[nodiscard]] const LandArea& area(AreaId id) const { return *map_.areas().find(id); }
 
     /// The area at metres from the corner of a city.
-    [[nodiscard]] std::optional<AreaId> at(float x, float z, const CityPlace& place = {}) const {
-        const auto* found = map_.area_at({place.x, place.z, wire::Vec3{x, 0.0F, z}});
+    [[nodiscard]] std::optional<AreaId> at(float x, float z,
+                                           const CityPlace& place = kCities.at(0, 0)) const {
+        const auto* found = map_.area_at(things::CityFrame{place}.on_ground(x, z));
         return found == nullptr ? std::nullopt : std::optional{found->id};
     }
 

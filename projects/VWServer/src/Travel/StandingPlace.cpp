@@ -1,6 +1,6 @@
 #include <VWServer/Travel/StandingPlace.hpp>
 
-#include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Core/WaysFrom.hpp>
 
 #include <algorithm>
 #include <array>
@@ -30,7 +30,7 @@ bool StandingPlace::is_known(const LandStore& land, const wire::WorldPosition& w
     for (const auto& way : {wire::Vec3{far, 0, far}, wire::Vec3{-far, 0, far},
                             wire::Vec3{far, 0, -far}, wire::Vec3{-far, 0, -far}}) {
         const auto place = moved_by(wanted, way);
-        if (TerrainChunkId::containing(place).is_valid() && !land.known_height_at(place)) {
+        if (!land.known_height_at(place)) {
             return false;
         }
     }
@@ -39,6 +39,9 @@ bool StandingPlace::is_known(const LandStore& land, const wire::WorldPosition& w
 
 std::optional<wire::WorldPosition> StandingPlace::near(const wire::WorldPosition& wanted,
                                                        const PlayerSession& who, float reach) {
+    if (!is_valid(wanted)) {
+        return std::nullopt;
+    }
     if (const auto place = at(wanted, who)) {
         return place;
     }
@@ -61,7 +64,7 @@ std::optional<wire::WorldPosition> StandingPlace::near(const wire::WorldPosition
 
 std::optional<wire::WorldPosition> StandingPlace::at(const wire::WorldPosition& place,
                                                      const PlayerSession& who) {
-    if (!TerrainChunkId::containing(place).is_valid() || is_taken(place, who)) {
+    if (is_taken(place, who)) {
         return std::nullopt;
     }
     const auto height = land_.known_height_at(place);
@@ -81,9 +84,6 @@ bool StandingPlace::is_steep(const wire::WorldPosition& ground, float step) {
                                           wire::Vec3{0, 0, step}, wire::Vec3{0, 0, -step}};
     return std::ranges::any_of(steps, [&](const wire::Vec3& way) {
         const auto beside = moved_by(ground, way);
-        if (!TerrainChunkId::containing(beside).is_valid()) {
-            return true;
-        }
         const auto height = land_.known_height_at(beside);
         return !height || std::abs(*height - height_of(ground)) > kSteepest * step;
     });
@@ -92,8 +92,9 @@ bool StandingPlace::is_steep(const wire::WorldPosition& ground, float step) {
 bool StandingPlace::is_taken(const wire::WorldPosition& place, const PlayerSession& who) const {
     const auto scale = who.avatar().scale();
     const auto people = crowd_.near(place, kRoomMetres * std::max(scale, crowd_.largest_scale()));
+    const WaysFrom ways{place};
     return std::ranges::any_of(people, [&](const CrowdMap::Person& other) {
-        const auto way = offset_between(place, other.position);
+        const auto way = ways.to(other.position);
         return other.player != who.player() &&
                std::hypot(way.x(), way.z()) < kRoomMetres * std::max(scale, other.scale);
     });

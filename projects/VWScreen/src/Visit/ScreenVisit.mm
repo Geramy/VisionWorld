@@ -18,7 +18,7 @@ ScreenVisit::ScreenVisit(id<MTLDevice> device, id<MTLLibrary> shaders, Visit& vi
       world_(pipelines_, device, *visit.sign, visit.options->link()),
       picture_(device),
       body_(visit.hands),
-      play_(body_, visit.hands, *visit.eye_level, connection_, visit.land->generator(), menu,
+      play_(body_, visit.hands, *visit.eye_level, connection_, visit.land->land(), menu,
             visit.options->link(), *visit.previews, device) {}
 
 id<MTLCommandBuffer> ScreenVisit::encode(id<MTLTexture> color, double shown_at) {

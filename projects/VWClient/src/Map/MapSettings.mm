@@ -13,8 +13,8 @@ NSString* const kShow = @"ShowMap";
 /// Not "MapFolded", which older versions saved, also by themselves: everyone starts with the
 /// button once.
 NSString* const kUnfold = @"MapUnfolded";
-/// The sector, then the place in it.
-NSString* const kMark = @"MapMark";
+/// The three numbers of a globe::Place. "MapMark" had a place on the flat world.
+NSString* const kMark = @"MapMarkOnPlanet";
 
 NSUserDefaults* settings() {
     static NSUserDefaults* const settings = [] {
@@ -41,15 +41,14 @@ void MapSettings::set_folded(bool is_folded) {
 
 std::optional<wire::WorldPosition> MapSettings::mark() {
     NSArray* numbers = [settings() arrayForKey:kMark];
-    if (numbers.count != 5) {
+    if (numbers.count != 3) {
         return std::nullopt;
     }
     const auto number = [&](NSUInteger i) -> NSNumber* {
-        return [numbers[i] isKindOfClass:NSNumber.class] ? numbers[i] : @(NAN);
+        return [numbers[i] isKindOfClass:NSNumber.class] ? numbers[i] : @0;
     };
-    const wire::WorldPosition place{
-        number(0).intValue, number(1).intValue,
-        wire::Vec3{number(2).floatValue, number(3).floatValue, number(4).floatValue}};
+    const wire::WorldPosition place{number(0).longLongValue, number(1).longLongValue,
+                                    number(2).longLongValue};
     return is_valid(place) ? std::optional{place} : std::nullopt;
 }
 
@@ -58,11 +57,7 @@ void MapSettings::set_mark(const std::optional<wire::WorldPosition>& place) {
         [settings() removeObjectForKey:kMark];
         return;
     }
-    const auto& local = place->local();
-    [settings() setObject:@[
-        @(place->sector_x()), @(place->sector_z()), @(local.x()), @(local.y()), @(local.z())
-    ]
-                   forKey:kMark];
+    [settings() setObject:@[ @(place->x()), @(place->y()), @(place->z()) ] forKey:kMark];
 }
 
 }  // namespace vw::client

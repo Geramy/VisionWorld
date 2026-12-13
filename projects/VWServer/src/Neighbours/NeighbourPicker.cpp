@@ -24,7 +24,7 @@ std::vector<NeighbourPicker::ClosePair> NeighbourPicker::close_pairs(
         for (std::size_t j = i + 1; j < candidates.size(); ++j) {
             const auto& one = candidates[i];
             const auto& other = candidates[j];
-            const auto metres = length(offset_between(one.position, other.position));
+            const auto metres = metres_between(one.position, other.position);
             if (metres > kKeepsWithinMetres) {
                 continue;
             }

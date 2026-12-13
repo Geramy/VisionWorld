@@ -1,25 +1,20 @@
+include "terrain/PieceId.fbs";
+
 namespace vw.wire;
 
-/// Overview tiles of one level count squares from the world's origin.
-struct OverviewTileId {
-  level:uint8;
-  x:int64;
-  z:int64;
-}
-
 struct OverviewRequest {
-  tile:OverviewTileId;
+  tile:PieceId;
   /// The one that the player has, or 0.
   known_version:uint32;
 }
 
 table LandOverview {
-  tile:OverviewTileId (required);
+  tile:PieceId (required);
   version:uint32;
   /// 129 by 129 heights, as vw::HeightCodec writes them. Without them there is no
   /// such tile, or the player has the newest.
   heights:[uint8];
-  /// 129 by 129 levels, as vw::WaterCodec writes them. Missing where no river or lake is.
+  /// 33 by 33 levels, as vw::WaterCodec writes them. Missing where no river or lake is.
   water:[uint8];
 }
 

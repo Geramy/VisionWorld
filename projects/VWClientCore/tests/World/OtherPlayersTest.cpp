@@ -1,5 +1,7 @@
 #include <VWClientCore/World/OtherPlayers.hpp>
 
+#include "Cities.hpp"
+
 #include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 
@@ -13,7 +15,7 @@ namespace {
 constexpr PlayerId kSelf{1};
 constexpr PlayerId kGrace{2};
 constexpr std::uint16_t kTicksPerSecond = 30;
-const wire::WorldPosition kPlace{0, 0, wire::Vec3{1023, 0, 5}};
+const wire::WorldPosition kPlace = kCities.place(0, 0, {1023, 0, 5});
 
 class OtherPlayersTest : public testing::Test {
 protected:
@@ -76,7 +78,7 @@ TEST_F(OtherPlayersTest, KeepsWhatItTrulyHeardLately) {
     hear(11, 1.0F);
     ASSERT_EQ(others_.recent().size(), 3U);
     EXPECT_EQ(others_.recent().back().tick, 11U);
-    EXPECT_EQ(offset_between(kPlace, others_.recent().back().avatar.position()).x(), 1.0F);
+    EXPECT_FLOAT_EQ(offset_between(kPlace, others_.recent().back().avatar.position()).x(), 1.0F);
 
     advance(19);
     EXPECT_EQ(others_.recent().size(), 2U);

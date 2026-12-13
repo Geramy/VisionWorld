@@ -58,8 +58,9 @@ TEST_F(OrderShelfTest, TheLastWordAboutAPersonCounts) {
 }
 
 TEST_F(OrderShelfTest, OrdersAboutThingsAreKeptApartFromThoseAboutPeople) {
-    connection_->run("INSERT INTO cities (city, x, z, name, founder, lowest_ground, "
-                     "highest_ground, highest_build) VALUES (4, 0, 0, '', 2, 0, 0, 0)", {});
+    connection_->run("INSERT INTO cities (city, middle_x, middle_y, middle_z, ahead_x, ahead_y, "
+                     "ahead_z, name, founder, lowest_ground, highest_ground, highest_build) "
+                     "VALUES (4, 1, 0, 0, 0, 1, 0, '', 2, 0, 0, 0)", {});
     connection_->run("INSERT INTO things VALUES (7, 4, 2, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, "
                      "0, 0, 0, 1)", {});
     OrderShelf shelf{*connection_};

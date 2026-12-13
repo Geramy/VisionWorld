@@ -2,6 +2,7 @@
 #include <VWShared/Packets/Movement/VWTravelRequestPacket.hpp>
 
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Land/CityGrid.hpp>
 
 #include <gtest/gtest.h>
 
@@ -10,7 +11,9 @@
 namespace vw::packets {
 namespace {
 
-const wire::WorldPosition kPlace{-3, 7, wire::Vec3{10.5F, 2.0F, 1000.0F}};
+const land::CityGrid kCities;
+
+const wire::WorldPosition kPlace = kCities.place(-3, 7, {10.5F, 2.0F, 1000.0F});
 
 template <typename Packet>
 std::optional<Packet> round_trip(const Packet& packet) {
@@ -24,7 +27,7 @@ TEST(VWTravelPacketsTest, AsksForAPlaceOrAPerson) {
     EXPECT_FALSE(place->person());
     EXPECT_EQ(place->request(), 5U);
     EXPECT_EQ(place->last_sequence(), 70U);
-    EXPECT_EQ(length(offset_between(place->place(), kPlace)), 0.0F);
+    EXPECT_EQ(place->place(), kPlace);
 
     const auto person = round_trip(VWTravelRequestPacket::to_person(6, 71, PlayerId{9}));
     ASSERT_TRUE(person);
@@ -36,14 +39,13 @@ TEST(VWTravelPacketsTest, AnswersWithAPlaceOrAReason) {
     ASSERT_TRUE(yes);
     EXPECT_EQ(yes->request(), 5U);
     EXPECT_EQ(yes->result(), TravelResult::Granted);
-    EXPECT_EQ(length(offset_between(yes->position(), kPlace)), 0.0F);
-    EXPECT_EQ(round_trip(VWTravelAnswerPacket{6, TravelResult::PersonNotHere, {}})->result(),
+    EXPECT_EQ(yes->position(), kPlace);
+    EXPECT_EQ(round_trip(VWTravelAnswerPacket{6, TravelResult::PersonNotHere, kPlace})->result(),
               TravelResult::PersonNotHere);
 }
 
 TEST(VWTravelPacketsTest, RejectsImpossibleValues) {
-    const wire::WorldPosition nowhere{
-        0, 0, wire::Vec3{std::numeric_limits<float>::infinity(), 0.0F, 0.0F}};
+    const wire::WorldPosition nowhere{std::numeric_limits<std::int64_t>::max(), 0, 0};
     EXPECT_FALSE(round_trip(VWTravelRequestPacket::to_place(1, 1, nowhere)));
     EXPECT_FALSE(round_trip(VWTravelAnswerPacket{1, TravelResult{200}, kPlace}));
     const auto frame = VWTravelRequestPacket::to_place(1, 1, kPlace).to_frame();

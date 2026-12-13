@@ -99,7 +99,7 @@ def check(root, network_program, keeper_program, desk_program, server_program, b
         desk = Program([desk_program, "--data", directory(root, "desk"), "--keeper", socket,
                         "--listen", "127.0.0.1", "--port", "0"], "Listening")
         server = Program([server_program, "--data", server_data, "--keeper", socket,
-                          "--tunnel-port", "0", "--connections-per-device", "24",
+                          "--tunnel-port", "0", "--planet", "", "--connections-per-device", "24",
                           *network_options], "Listening")
         # The server gets its place once the keeper is there, whoever starts first.
         with keeper, server, desk:

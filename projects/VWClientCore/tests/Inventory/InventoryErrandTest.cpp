@@ -1,3 +1,5 @@
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Inventory/InventoryErrand.hpp>
 #include <VWClientCore/World/WorldVisit.hpp>
 #include <VWShared/Net/LoopbackNetwork.hpp>
@@ -37,7 +39,7 @@ protected:
         }
     }
     void enter(PersonId person = PersonId{1}) {
-        tell(packets::VWWelcomePacket{PlayerId{5}, 30, {0, 0, wire::Vec3{512, 0, 512}}, person});
+        tell(packets::VWWelcomePacket{PlayerId{5}, 30, kCities.place(0, 0, {512, 0, 512}), person});
         pass();
         pass();
     }

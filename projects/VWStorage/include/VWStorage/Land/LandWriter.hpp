@@ -21,6 +21,8 @@ private:
     /// The cities of everything that changes, also of rights on areas that do not.
     [[nodiscard]] std::set<AreaId> touched_cities(const land::LandChanges& changes);
     void write_cities(const land::LandChanges& changes);
+    /// Throws when a city that this server does not know of lies there.
+    void expect_free(const land::CityPlace& place);
     void write(const land::LandArea& area);
     void write(const land::AccessList& list);
     void write(const land::Changes<land::Region>& regions);

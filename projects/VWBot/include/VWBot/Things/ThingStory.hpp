@@ -77,7 +77,7 @@ private:
 
     void go_there() {
         for (auto* who : {&ann_, &bob_}) {
-            story_.travel(*who, {city_.x, city_.z, wire::Vec3{kEntrance.x, 0.0F, kEntrance.z}});
+            story_.travel(*who, above(kEntrance));
         }
         for (const auto& spot : {kAnns, kMoved, kBobs}) {
             story_.expect("there is ground to build on",
@@ -86,12 +86,12 @@ private:
     }
 
     [[nodiscard]] wire::WorldPosition above(const Spot& spot) const {
-        return {city_.x, city_.z, wire::Vec3{spot.x, 0.0F, spot.z}};
+        return things::CityFrame{city_}.on_ground(spot.x, spot.z);
     }
     /// With its middle so far above the ground.
     [[nodiscard]] things::ThingPose at(const Spot& spot, float metres_up) const {
         const auto height = ann_.land().height_at(above(spot)).value_or(0.0F) + metres_up;
-        const wire::WorldPosition place{city_.x, city_.z, wire::Vec3{spot.x, height, spot.z}};
+        const auto place = at_height(above(spot), height);
         return {.place = things::ThingPlace::at(things::CityFrame{city_}.local(place))};
     }
     [[nodiscard]] things::ThingPose turned_at(const Spot& spot) const {

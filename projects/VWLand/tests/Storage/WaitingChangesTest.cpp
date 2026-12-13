@@ -67,12 +67,12 @@ protected:
 
 TEST_F(WaitingChangesTest, AChangeIsTrueOnceItIsStored) {
     store_.mood = Saving::Unreachable;
-    const auto ticket = claim(kAnn, {});
+    const auto ticket = claim(kAnn, kCities.at(0, 0));
     ASSERT_TRUE(ticket);
     EXPECT_TRUE(office_.settle().empty());
     EXPECT_EQ(cities(), 0U) << "players do not see it yet";
-    EXPECT_EQ(claim(kBob, {}).refusal(), Refusal::Taken) << "but nobody else can have it";
-    EXPECT_EQ(claim(kAnn, {}).refusal(), Refusal::AlreadyOwner) << "and nobody gets it twice";
+    EXPECT_EQ(claim(kBob, kCities.at(0, 0)).refusal(), Refusal::Taken) << "but nobody else can have it";
+    EXPECT_EQ(claim(kAnn, kCities.at(0, 0)).refusal(), Refusal::AlreadyOwner) << "and nobody gets it twice";
 
     store_.mood = Saving::Saved;
     const auto settled = settle(1);
@@ -84,7 +84,7 @@ TEST_F(WaitingChangesTest, AChangeIsTrueOnceItIsStored) {
 
 TEST_F(WaitingChangesTest, ChangesWaitWhileNobodyAnswersAndThenGoInOrder) {
     store_.mood = Saving::Unreachable;
-    ASSERT_TRUE(claim(kAnn, {}));
+    ASSERT_TRUE(claim(kAnn, kCities.at(0, 0)));
     ASSERT_TRUE(office_.run(kAnn, kNow, &PeopleCommands::befriend, kBob));
     ASSERT_TRUE(office_.run(kBob, kNow, &PeopleCommands::befriend, kAnn)) << "answers the draft";
     while (store_.attempts < 6) {
@@ -105,15 +105,15 @@ TEST_F(WaitingChangesTest, OnlySoManyWait) {
     for (std::uint64_t i = 0; i < 5; ++i) {
         ASSERT_TRUE(office_.operate(kNow, &OperatorCommands::enrol, PersonId{100 + i}));
     }
-    EXPECT_EQ(claim(kAnn, {}).refusal(), Refusal::Busy);
+    EXPECT_EQ(claim(kAnn, kCities.at(0, 0)).refusal(), Refusal::Busy);
     store_.mood = Saving::Saved;
     ASSERT_EQ(settle(5).size(), 5U);
-    EXPECT_TRUE(claim(kAnn, {}));
+    EXPECT_TRUE(claim(kAnn, kCities.at(0, 0)));
 }
 
 TEST_F(WaitingChangesTest, WhatCannotBeStoredIsUndoneWithAllThatFollowed) {
     store_.mood = Saving::Unreachable;
-    ASSERT_TRUE(claim(kAnn, {}));
+    ASSERT_TRUE(claim(kAnn, kCities.at(0, 0)));
     ASSERT_TRUE(office_.run(kAnn, kNow, &PeopleCommands::befriend, kBob));
     store_.mood = Saving::Impossible;
     const auto settled = settle(2);
@@ -123,18 +123,18 @@ TEST_F(WaitingChangesTest, WhatCannotBeStoredIsUndoneWithAllThatFollowed) {
     EXPECT_EQ(cities(), 0U);
 
     store_.mood = Saving::Saved;
-    ASSERT_TRUE(claim(kBob, {})) << "the place is free again";
-    ASSERT_TRUE(claim(kAnn, {1, 0})) << "and Ann has not used her free city";
+    ASSERT_TRUE(claim(kBob, kCities.at(0, 0))) << "the place is free again";
+    ASSERT_TRUE(claim(kAnn, kCities.at(1, 0))) << "and Ann has not used her free city";
     EXPECT_EQ(settle(2).size(), 2U);
-    EXPECT_TRUE(office_.books().land.area_at({0, 0, wire::Vec3{1, 0, 1}})->is_owned_by(kBob));
+    EXPECT_TRUE(office_.books().land.area_at(kCities.place(0, 0, {1, 0, 1}))->is_owned_by(kBob));
 }
 
 TEST_F(WaitingChangesTest, WhoeverIsOvertakenSeesWhatTheOtherDid) {
     LandChanges theirs;
     theirs.people.people.put.push_back({.id = PersonId{77}, .name = {}, .suspended = {}});
     store_.mood = Saving::Unreachable;
-    ASSERT_TRUE(claim(kAnn, {}));
-    ASSERT_TRUE(claim(kBob, {1, 0}));
+    ASSERT_TRUE(claim(kAnn, kCities.at(0, 0)));
+    ASSERT_TRUE(claim(kBob, kCities.at(1, 0)));
     // The journal's thread only reads the store once the mood changes.
     ASSERT_EQ(store_.kept.save(theirs), Saving::Saved);
     store_.mood = Saving::Overtaken;
@@ -146,16 +146,16 @@ TEST_F(WaitingChangesTest, WhoeverIsOvertakenSeesWhatTheOtherDid) {
     EXPECT_EQ(cities(), 0U);
 
     store_.mood = Saving::Saved;
-    ASSERT_TRUE(claim(kAnn, {}));
+    ASSERT_TRUE(claim(kAnn, kCities.at(0, 0)));
     EXPECT_TRUE(settle(1).front().outcome);
 }
 
 TEST_F(WaitingChangesTest, StoppingStoresWhatWaitsWhenItCan) {
-    ASSERT_TRUE(claim(kAnn, {}));
+    ASSERT_TRUE(claim(kAnn, kCities.at(0, 0)));
     EXPECT_TRUE(journal_.drain(20s));
     EXPECT_EQ(store_.kept.load(1)->land.cities.put.size(), 1U);
     store_.mood = Saving::Unreachable;
-    ASSERT_TRUE(claim(kBob, {1, 0}));
+    ASSERT_TRUE(claim(kBob, kCities.at(1, 0)));
     EXPECT_FALSE(journal_.drain(20ms)) << "and does not wait for ever when it cannot";
 }
 

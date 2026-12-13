@@ -1,10 +1,19 @@
 #include <VWClientCore/Map/CitySurvey.hpp>
 
+#include <VWShared/Core/WorldPosition.hpp>
+
 #include <utility>
 
 namespace vw::client {
+namespace {
 
-std::optional<land::CitySquare> CitySurvey::next(TimePoint now) {
+/// From the middle of a city to the furthest that lies in it.
+constexpr auto kToCornerMetres = 725.0F;
+static_assert(MapView::kFurthestMetres * 1.25F + kToCornerMetres < land::CityUses::kMostMetres);
+
+}  // namespace
+
+std::optional<CityQuestion> CitySurvey::next(TimePoint now) {
     if (!view_ || (asked_at_ && now - *asked_at_ < kTimeToWait)) {
         return std::nullopt;
     }
@@ -12,7 +21,11 @@ std::optional<land::CitySquare> CitySurvey::next(TimePoint now) {
         return std::nullopt;
     }
     asked_at_ = now;
-    return land::CitySquare::around(land::CityPlace::containing(view_->middle()));
+    // A little more than the map shows, so that it can move.
+    constexpr auto kMore = 1.25F;
+    asked_ = CityQuestion{view_->middle(),
+                          static_cast<std::uint32_t>(view_->reach() * kMore + kToCornerMetres)};
+    return asked_;
 }
 
 void CitySurvey::take(Uses answer, TimePoint now) {
@@ -21,11 +34,8 @@ void CitySurvey::take(Uses answer, TimePoint now) {
 }
 
 bool CitySurvey::knows_all() const {
-    const auto knows = [this](const MapPoint& point) {
-        return uses_->square.index_of(land::CityPlace::containing(view_->place_at(point)))
-            .has_value();
-    };
-    return uses_ && knows({-1, 1}) && knows({1, -1});
+    return uses_ && metres_between(asked_->around, view_->middle()) + view_->reach() + kToCornerMetres <=
+                        static_cast<float>(asked_->metres);
 }
 
 }  // namespace vw::client

@@ -10,6 +10,11 @@ LocalFrame LocalFrame::facing_north(const Place& origin) {
     return {origin, east.length() > kAtPole ? east.normalized() : Vector{1.0, 0.0, 0.0}, up};
 }
 
+LocalFrame LocalFrame::facing(const Place& origin, const Vector& ahead) {
+    const auto up = origin.up();
+    return {origin, ahead.cross(up).normalized(), up};
+}
+
 LocalFrame LocalFrame::carried_to(const Place& origin) const {
     const auto up = origin.up();
     const auto bend = up_.cross(up);

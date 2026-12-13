@@ -22,7 +22,7 @@ TEST_F(VanishedOwnerTest, LandStaysFrozenUntilSomeoneClaimsTheCity) {
               Refusal::NotYours);
     EXPECT_TRUE(may(kBob, Action::Build, bobs));
 
-    ASSERT_EQ(run(kCat, &AreaCommands::claim, CityPlace{}, "Cat's"), std::nullopt);
+    ASSERT_EQ(run(kCat, &AreaCommands::claim, kCities.at(0, 0), "Cat's"), std::nullopt);
     EXPECT_TRUE(area(anns)->is_owned_by(kCat));
     EXPECT_TRUE(may(kBob, Action::Enter, anns)) << "old rights are gone";
     EXPECT_TRUE(area(bobs)->is_owned_by(kBob));
@@ -51,7 +51,7 @@ TEST_F(VanishedOwnerTest, LandOfAGroupPassesToItsNextHead) {
 
 TEST_F(VanishedOwnerTest, NobodysLandNamesThemAnyMore) {
     const auto open = claim(kBob);
-    const auto closed = claim(kCat, {1, 0});
+    const auto closed = claim(kCat, kCities.at(1, 0));
     const Grant building{{Action::Build}, {}};
     ASSERT_EQ(run(kBob, &AreaCommands::give, open, kAnn, building), std::nullopt);
     ASSERT_EQ(run(kBob, &AreaCommands::give, open, kCat, building), std::nullopt);
@@ -71,8 +71,8 @@ TEST_F(VanishedOwnerTest, NobodysLandNamesThemAnyMore) {
 
 TEST_F(VanishedOwnerTest, AllTheirCitiesLeaveTheirStates) {
     const auto one = claim(kAnn);
-    const auto two = claim(kBob, {1, 0});
-    const auto three = claim(kCat, {2, 0});
+    const auto two = claim(kBob, kCities.at(1, 0));
+    const auto three = claim(kCat, kCities.at(2, 0));
     ASSERT_EQ(run(kBob, &AreaCommands::transfer, two, kAnn), std::nullopt);
     const auto founded = ask(kAnn, &RegionCommands::found, one, "State");
     ASSERT_TRUE(founded);

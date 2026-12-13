@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWSchemas/common/Space_generated.h>
+#include <VWShared/Globe/PieceId.hpp>
 #include <VWShared/Terrain/TerrainChunk.hpp>
 
 #include <cstddef>
@@ -16,10 +17,10 @@ class TerrainMap {
 public:
     /// Replaces the chunk that was there.
     void put(std::shared_ptr<const TerrainChunk> chunk);
-    void remove(const TerrainChunkId& id) { chunks_.erase(id); }
+    void remove(const globe::PieceId& id) { chunks_.erase(id); }
 
     /// Null when that land is unknown.
-    [[nodiscard]] std::shared_ptr<const TerrainChunk> find(const TerrainChunkId& id) const;
+    [[nodiscard]] std::shared_ptr<const TerrainChunk> find(const globe::PieceId& id) const;
 
     /// Metres above height 0. Empty when that land is unknown.
     [[nodiscard]] std::optional<float> height_at(const wire::WorldPosition& position) const;
@@ -33,7 +34,7 @@ public:
     [[nodiscard]] auto end() const { return chunks_.end(); }
 
 private:
-    std::map<TerrainChunkId, std::shared_ptr<const TerrainChunk>> chunks_;
+    std::map<globe::PieceId, std::shared_ptr<const TerrainChunk>> chunks_;
 };
 
 }  // namespace vw

@@ -1,3 +1,5 @@
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Land/LandGround.hpp>
 #include <VWClientCore/Land/LandSnapshot.hpp>
 
@@ -8,13 +10,18 @@
 namespace vw::client {
 namespace {
 
+/// So many cells from the corner of the first piece.
+wire::WorldPosition place_in(double column, double row) {
+    return position_of(globe::Place::above(HillyLand::piece(0, 0).direction_at({column, row}), 0.0));
+}
+
 TEST(LandGroundTest, CountsFromWhereTheSceneBeginsAndHeightsAsInTheWorld) {
-    const Scene scene{{0, 0, wire::Vec3{100, 3, 50}}};
+    const Scene scene{kCities.place(0, 0, {100, 3, 50})};
     const auto land = HillyLand::chunks(2, 1);
     const LandGround ground{land, scene};
     // Across the edge of the chunk.
     for (const auto x : {10.4F, 27.9F, 28.0F, 28.1F, 60.0F}) {
-        const auto expected = land.height_at({0, 0, wire::Vec3{100 + x, 0, 45.5F}});
+        const auto expected = land.height_at(kCities.place(0, 0, {100 + x, 0, 45.5F}));
         EXPECT_NEAR(ground.at(x, -4.5F).height, *expected, 1e-3F) << x;
     }
     EXPECT_FLOAT_EQ(ground.sea_level(), kSeaLevelMetres);
@@ -30,17 +37,22 @@ TEST(LandGroundTest, KnowsWhichWayItClimbs) {
 
 TEST(LandGroundTest, KnowsWhereNoLandHasArrived) {
     const auto land = HillyLand::chunks(1, 1);
-    const LandGround ground{land, {}};
-    EXPECT_TRUE(ground.at(127.9F, 5.0F).is_known);
-    EXPECT_FALSE(ground.at(128.1F, 5.0F).is_known);
+    const Scene scene{place_in(64, 64)};
+    const LandGround ground{land, scene};
+    const auto is_known_at = [&](double column, double row) {
+        const auto place = scene.from(place_in(column, row));
+        return ground.at(place.x(), place.z()).is_known;
+    };
+    EXPECT_TRUE(is_known_at(127.9, 5.0));
+    EXPECT_FALSE(is_known_at(128.1, 5.0));
     EXPECT_FALSE(LandGround{}.at(0, 0).is_known);
 }
 
 TEST(LandGroundTest, KnowsHowFarTheLandReaches) {
     const LandSnapshot land{.visit = 1, .chunks = HillyLand::chunks(1, 1)};
-    EXPECT_TRUE(land.reaches({0, 0, wire::Vec3{60, 0, 60}}, 30.0F));
-    EXPECT_FALSE(land.reaches({0, 0, wire::Vec3{110, 0, 60}}, 30.0F));
-    EXPECT_FALSE(land.reaches({0, 0, wire::Vec3{60, 0, 10}}, 30.0F));
+    EXPECT_TRUE(land.reaches(place_in(60, 60), 30.0F));
+    EXPECT_FALSE(land.reaches(place_in(110, 60), 30.0F));
+    EXPECT_FALSE(land.reaches(place_in(60, 10), 30.0F));
 }
 
 }  // namespace

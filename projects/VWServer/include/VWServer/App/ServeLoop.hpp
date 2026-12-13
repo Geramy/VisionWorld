@@ -26,8 +26,8 @@ public:
         WorldServer world{transport, rules, std::move(stores.land), std::move(stores.mail),
                           std::move(stores.inventories), std::move(stores.files)};
         // So that nobody who comes has to wait for the land around the spawn.
-        world.land().generator().prepare_around(rules.spawn);
-        world.land().generator().wait_for(rules.spawn);
+        world.land().maker().prepare_around(rules.spawn);
+        world.land().maker().wait_for(rules.spawn);
         std::puts(ready.c_str());
         std::fflush(stdout);
         TickClock clock{rules.tick_rate_hz, std::chrono::steady_clock::now()};

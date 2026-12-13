@@ -52,6 +52,12 @@ public:
     AreaKeeper(const AreaKeeper&) = delete;
     AreaKeeper& operator=(const AreaKeeper&) = delete;
 
+    /// True when find() and get() give it at once. Does not ask for it.
+    [[nodiscard]] bool has(const Id& id) {
+        const std::scoped_lock lock{mutex_};
+        return areas_.contains(id);
+    }
+
     /// Null while the area is not ready. Asks for it then, and never waits.
     [[nodiscard]] std::shared_ptr<const Area> find(const Id& id, Need need) {
         const std::scoped_lock lock{mutex_};

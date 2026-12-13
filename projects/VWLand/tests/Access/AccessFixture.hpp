@@ -40,7 +40,7 @@ protected:
 
     [[nodiscard]] static Request request(PersonId person, Action action, float x = 8.0F,
                                          float z = 8.0F) {
-        return {person, action, {0, 0, wire::Vec3{x, 0.0F, z}}, 0.0F, kNow};
+        return {person, action, kCities.place(0, 0, {x, 0.0F, z}), 0.0F, kNow};
     }
 
     /// On the parcel.

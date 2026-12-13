@@ -2,6 +2,7 @@
 
 #include <VWSchemas/terrain/LandOverview_generated.h>
 #include <VWShared/Packets/Core/TablePayload.hpp>
+#include <VWShared/Packets/Terrain/PieceWire.hpp>
 
 #include <utility>
 
@@ -20,13 +21,12 @@ std::optional<VWLandOverviewPacket> VWLandOverviewPacket::do_parse(ByteView payl
         return std::nullopt;
     }
     const auto& table = parsed->table();
-    const OverviewTileId id{
-        .level = table.tile()->level(), .x = table.tile()->x(), .z = table.tile()->z()};
+    const auto id = PieceWire::read(*table.tile());
     if (table.heights() == nullptr) {
         return VWLandOverviewPacket{id};
     }
     PackedLand packed{*table.heights(), table.water()};
-    auto land = packed.unpack(OverviewTile::kSamplesPerSide);
+    auto land = packed.unpack(TerrainChunk::kWaterSamplesPerSide);
     if (!id.is_valid() || !land) {
         return std::nullopt;
     }
@@ -38,7 +38,7 @@ std::optional<VWLandOverviewPacket> VWLandOverviewPacket::do_parse(ByteView payl
 
 void VWLandOverviewPacket::do_write(ByteBuffer& out) const {
     flatbuffers::FlatBufferBuilder builder{packed_size() + 64};
-    const wire::OverviewTileId id{tile_.level, tile_.x, tile_.z};
+    const auto id = PieceWire::write(tile_);
     const auto heights = packed_.write_heights(builder);
     const auto water = packed_.write_water(builder);
     TablePayload<wire::LandOverview>::append(

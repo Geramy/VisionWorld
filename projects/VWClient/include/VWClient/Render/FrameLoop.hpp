@@ -17,7 +17,7 @@ class FrameLoop {
 public:
     /// All of them must outlive the loop.
     FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye_level,
-              WorldConnection& connection, const nature::LandGenerator& land, SignNews& sign,
+              WorldConnection& connection, const nature::LandMaker& land, SignNews& sign,
               const MenuLink& menu, OptionsLink& options, PreviewLink& previews,
               MeterNews& meter);
 

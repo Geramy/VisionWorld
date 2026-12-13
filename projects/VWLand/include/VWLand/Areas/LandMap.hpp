@@ -1,9 +1,8 @@
 #pragma once
 
 #include <VWLand/Areas/AreaChanges.hpp>
-#include <VWLand/Areas/CityGround.hpp>
+#include <VWLand/Areas/CityIndex.hpp>
 #include <VWLand/Core/Shelf.hpp>
-#include <VWLand/Geometry/GroundBox.hpp>
 
 #include <cstddef>
 #include <map>
@@ -16,12 +15,6 @@ namespace vw::land {
 /// Who owns which land. It holds what the rules decided and decides nothing itself.
 class LandMap {
 public:
-    /// What lies under a box.
-    struct Under {
-        std::vector<const LandArea*> areas;
-        bool has_unclaimed = false;
-    };
-
     LandMap() = default;
     LandMap(const LandMap&) = delete;
     LandMap& operator=(const LandMap&) = delete;
@@ -29,16 +22,19 @@ public:
     /// Null where nobody claimed the land, and for a position that is not valid.
     /// Takes the same short time however much land there is.
     [[nodiscard]] const LandArea* area_at(const wire::WorldPosition& position) const {
-        const auto* ground = is_valid(position) ? ground_at(CityPlace::containing(position)) : nullptr;
-        return ground == nullptr ? nullptr : ground->at(Tile::containing(position));
+        const auto* site = is_valid(position) ? sites_.at(position) : nullptr;
+        return site == nullptr ? nullptr : site->area_at(position);
     }
-
-    [[nodiscard]] Under under(const GroundBox& box) const;
 
     [[nodiscard]] const CityGround* ground_at(const CityPlace& place) const {
-        const auto found = grounds_.find(place);
-        return found == grounds_.end() ? nullptr : &found->second;
+        const auto* site = sites_.find(place);
+        return site == nullptr ? nullptr : &site->ground;
     }
+
+    /// Where the claimed cities are.
+    [[nodiscard]] const CityIndex& sites() const { return sites_; }
+    /// The places of all cities that a new one at `position` could get in the way of.
+    [[nodiscard]] std::vector<CityPlace> places_near(const wire::WorldPosition& position) const;
 
     [[nodiscard]] const Shelf<City>& cities() const { return cities_; }
     [[nodiscard]] const Shelf<LandArea>& areas() const { return areas_; }
@@ -62,7 +58,7 @@ private:
     Shelf<City> cities_;
     Shelf<LandArea> areas_;
     /// Points into `areas_`.
-    std::unordered_map<CityPlace, CityGround, KeyHash> grounds_;
+    CityIndex sites_;
     std::unordered_map<PersonId, std::size_t, KeyHash> founded_;
     std::unordered_map<DeviceKey, std::size_t, KeyHash> founded_on_;
     std::multiset<Time> founded_at_;

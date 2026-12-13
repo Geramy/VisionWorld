@@ -1,5 +1,7 @@
 #include <VWClientCore/Ownership/KnownLand.hpp>
 
+#include "../World/Cities.hpp"
+
 #include <gtest/gtest.h>
 
 namespace vw::client {
@@ -7,9 +9,9 @@ namespace {
 
 TEST(KnownLandTest, AsksAboutThePlaceThatIsPointedAt) {
     KnownLand known;
-    const auto question = known.request_for(wire::WorldPosition{2, -1, wire::Vec3{17, 5, 1000}});
-    EXPECT_EQ(question.city(), (land::CityPlace{2, -1}));
-    EXPECT_EQ(question.tile(), (land::Tile{1, 62}));
+    const auto place = kCities.place(2, -1, {17, 5, 1000});
+    const auto question = known.request_for(place);
+    EXPECT_EQ(question.place(), place);
 
     EXPECT_FALSE(known.take_facts());
     known(packets::VWLandFactsPacket{question.request(), {.state = land::LandState::Road}});
@@ -19,9 +21,13 @@ TEST(KnownLandTest, AsksAboutThePlaceThatIsPointedAt) {
     EXPECT_FALSE(known.take_facts());
 }
 
-packets::VWCityPacket free_city(std::int32_t x, std::int32_t z) {
+packets::VWCityPacket city(std::int32_t x, std::int32_t z, bool is_claimed = true) {
     land::CityPlan plan;
-    plan.place = {x, z};
+    if (is_claimed) {
+        plan.city = AreaId{1};
+        plan.areas.push_back({.id = plan.city, .owner = {}, .is_road = false});
+    }
+    plan.place = kCities.at(x, z);
     return packets::VWCityPacket{std::make_shared<const land::CityPlan>(plan)};
 }
 
@@ -45,13 +51,21 @@ TEST(KnownLandTest, OwnLandChangesOnceAllPartsAreThere) {
 
 TEST(KnownLandTest, ForgetsCitiesThatAreFarAway) {
     KnownLand known;
-    known(free_city(0, 0));
-    known(free_city(2, 1));
-    EXPECT_NE(known.city_at({0, 0}), nullptr);
-    known(free_city(3, 1));
-    EXPECT_EQ(known.city_at({0, 0}), nullptr);
-    EXPECT_NE(known.city_at({2, 1}), nullptr);
+    known(city(0, 0));
+    known(city(4, 0));
+    EXPECT_NE(known.city_at(kCities.at(0, 0)), nullptr);
+    known(city(6, 0));
+    EXPECT_EQ(known.city_at(kCities.at(0, 0)), nullptr);
+    EXPECT_NE(known.city_at(kCities.at(4, 0)), nullptr);
     EXPECT_EQ(known.city_change_count(), 3U);
+}
+
+TEST(KnownLandTest, ForgetsACityThatIsNoMore) {
+    KnownLand known;
+    known(city(0, 0));
+    known(city(0, 0, false));
+    EXPECT_EQ(known.city_at(kCities.at(0, 0)), nullptr);
+    EXPECT_EQ(known.city_change_count(), 2U);
 }
 
 TEST(KnownLandTest, KnowsWhoThePlayersAre) {

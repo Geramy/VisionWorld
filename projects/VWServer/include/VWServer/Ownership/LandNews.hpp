@@ -46,8 +46,7 @@ public:
             tell_own(transport, peer, visitor, books);
         }
         while (has_room()) {
-            const auto* plan = plans_.next_for(visitor.cities, land::CityPlace::containing(place),
-                                               books, now);
+            const auto* plan = plans_.next_for(visitor.cities, place, books, now);
             if (plan == nullptr) {
                 break;
             }

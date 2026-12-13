@@ -18,10 +18,7 @@ int main(int argc, char** argv) {
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         const auto options = vw::server::ServerOptions::from(
             {arguments, vw::server::ServerOptions::kNames});
-        const vw::server::WorldRules rules{
-            .max_players = options.max_players,
-            .connections_per_device = options.connections_per_device,
-            .ownership = options.ownership};
+        const auto rules = options.rules();
         auto transport = vw::net::SocketTransport::listen(options.listen_address, options.port,
                                                           rules.max_connections());
         const auto ready = "Listening on " + options.listen_address + ":" +

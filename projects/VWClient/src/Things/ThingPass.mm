@@ -36,7 +36,7 @@ void ThingPass::prepare(const Built& built, const Scene& scene, const SceneView&
     if (built.models != nullptr) {
         take_in(*built.models);
     }
-    scene_.follow(built.things, scene.origin());
+    scene_.follow(built.things, scene);
     if (built.models != nullptr) {
         built.models->want(scene_.take_unknown());
     }

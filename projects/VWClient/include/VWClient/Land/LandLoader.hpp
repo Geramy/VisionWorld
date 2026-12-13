@@ -62,7 +62,7 @@ private:
     LatestValue<LandSurvey::Tiles> overviews_;
     LatestValue<wire::WorldPosition> places_;
     /// Only the loader's thread uses these.
-    std::map<TerrainChunkId, Made> made_;
+    std::map<globe::PieceId, Made> made_;
     FarLandMaker far_maker_;
     /// Empty once the server has sent land.
     std::optional<HomeLand> home_;

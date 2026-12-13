@@ -70,9 +70,9 @@ Passwords and the pages of the system never go to the phone.
 - **Large map:** hold on the round one and choose "Big map". Pull the land with one hand,
   spread or squeeze it with two, from 300 m to 16 km. Pinch the cross or beside it to close.
 - **Your land:** violet on both maps. Land of your groups is yellow.
-- **Other cities,** on the large map: a light green frame means that nobody has the city
-  yet, and dark land belongs to others. With dark stripes inside the green frame, some
-  pieces belong to others and the rest is free. Blue land is for everyone.
+- **Other cities,** on the large map: dark land belongs to others. With dark stripes
+  inside a green frame, some pieces belong to others and the rest is free. Blue land is for
+  everyone. Where nothing is marked, nobody has founded a city yet.
 - On both you can mark a place.
 
 ## Things of your own
@@ -168,7 +168,8 @@ The server keeps it all, so each of your devices shows the same. Guests have no 
 
 The land you look at lights up at its borders, and the rows say whose it is.
 
-- Claim free land by giving it a name. A city is one kilometre long and wide.
+- Claim free land by giving it a name. A city is one kilometre long and wide,
+  with you in its middle, or side by side with the city next to you.
 - Split off pieces of 32 to 256 m, join pieces that lie side by side, or make one a road,
   which everyone may walk. The borders of every choice light up before you choose.
 - Choose who may come to your land: everyone, only your friends, or nobody else. With

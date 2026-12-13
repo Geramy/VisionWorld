@@ -1,6 +1,7 @@
 #include <VWClientCore/Map/LandSurvey.hpp>
 
 #include <VWClientCore/Land/FarSight.hpp>
+#include <VWShared/Terrain/LandSpot.hpp>
 
 #include <algorithm>
 
@@ -15,15 +16,15 @@ void LandSurvey::look_at(const std::optional<MapView>& view) {
     if (!view) {
         return;
     }
-    wanted_ = FarSight::tiles_within(view->reach(), view->middle(), OverviewTileId::kFar);
+    wanted_ = FarSight::tiles_within(view->reach(), view->middle(), OverviewTile::kFar);
     if (view->reach() <= kNearReachMetres) {
-        const auto near = FarSight::tiles_within(view->reach(), view->middle(), OverviewTileId::kNear);
+        const auto near = FarSight::tiles_within(view->reach(), view->middle(), OverviewTile::kNear);
         wanted_.insert(wanted_.end(), near.begin(), near.end());
     }
 }
 
 void LandSurvey::stand_at(const wire::WorldPosition& here) {
-    const auto tile = OverviewTileId::containing(OverviewTileId::kNear, here);
+    const auto tile = LandSpot::at(here, OverviewTile::kNear).piece;
     if (standing_on_ != tile) {
         standing_on_ = tile;
         around_ = FarSight::tiles_around(here);
@@ -33,7 +34,7 @@ void LandSurvey::stand_at(const wire::WorldPosition& here) {
 std::optional<LandSurvey::Question> LandSurvey::next() const {
     for (const auto* tiles : {&wanted_, &around_}) {
         const auto open = std::ranges::find_if(
-            *tiles, [&](const OverviewTileId& tile) { return !answered_.contains(tile); });
+            *tiles, [&](const globe::PieceId& tile) { return !answered_.contains(tile); });
         if (open != tiles->end()) {
             const auto known = tiles_.find(*open);
             return Question{*open, known == tiles_.end() ? 0 : known->second->version()};
@@ -51,7 +52,7 @@ void LandSurvey::take(const packets::VWLandOverviewPacket& answer) {
     }
 }
 
-bool LandSurvey::is_seen(const OverviewTileId& tile) const {
+bool LandSurvey::is_seen(const globe::PieceId& tile) const {
     return std::ranges::find(wanted_, tile) != wanted_.end() ||
            std::ranges::find(around_, tile) != around_.end();
 }

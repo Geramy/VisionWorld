@@ -13,8 +13,9 @@ Deed read(const wire::LandRequest& request) {
     switch (request.deed_type()) {
         case wire::LandDeed::ClaimCity: {
             const auto& claim = *request.deed_as_ClaimCity();
-            return land::ClaimCity{.place = LandWire::read(*claim.place()),
-                                   .name = claim.name()->str()};
+            const auto place = LandWire::read(*claim.place());
+            return place ? Deed{land::ClaimCity{.place = *place, .name = claim.name()->str()}}
+                         : std::nullopt;
         }
         case wire::LandDeed::SplitArea: {
             const auto& split = *request.deed_as_SplitArea();

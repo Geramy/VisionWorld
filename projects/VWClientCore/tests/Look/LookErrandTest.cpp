@@ -1,3 +1,5 @@
+#include "../World/Cities.hpp"
+
 #include <VWClientCore/Look/LookErrand.hpp>
 #include <VWClientCore/World/WorldVisit.hpp>
 #include <VWShared/Net/LoopbackNetwork.hpp>
@@ -34,7 +36,7 @@ protected:
     }
     void enter(PersonId person = PersonId{1}) {
         server_.send(kHeadset, packets::VWWelcomePacket{
-                                   kAnn, 30, {0, 0, wire::Vec3{512, 0, 512}}, person});
+                                   kAnn, 30, kCities.place(0, 0, {512, 0, 512}), person});
         pass();
     }
     void server_says(const LookLink::Look& look) {

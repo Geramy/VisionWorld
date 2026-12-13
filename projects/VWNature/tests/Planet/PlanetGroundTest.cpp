@@ -133,8 +133,8 @@ TEST_F(PlanetGroundTest, AreasMeetWithoutAStep) {
             continue;
         }
         ++borders;
-        const auto one = Catchment::make(planet.plan(), channels, surface, here, should_stop);
-        const auto other = Catchment::make(planet.plan(), channels, surface, next, should_stop);
+        const auto one = Catchment::make(planet.plan(), channels, surface, here, Catchment::kCellMetres, should_stop);
+        const auto other = Catchment::make(planet.plan(), channels, surface, next, Catchment::kCellMetres, should_stop);
         const auto direction = map.direction_at(x + 10.0, 0.0);
         const auto spot = surface.spot(direction, 1.0);
         EXPECT_NEAR(one->height(direction, spot), other->height(direction, spot), 0.5);

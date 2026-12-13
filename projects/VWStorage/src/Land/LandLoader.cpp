@@ -28,23 +28,23 @@ void LandLoader::load(land::LandChanges& all) {
 
 void LandLoader::load_cities(land::AreaChanges& all) {
     const auto rows = connection_.run(
-        "SELECT city, x, z, name, founder, lowest_ground, highest_ground, highest_build, version, "
-        "founded_on, founded_at, ground FROM cities");
+        "SELECT city, name, founder, lowest_ground, highest_ground, highest_build, version, "
+        "founded_on, founded_at, ground, middle_x, middle_y, middle_z, ahead_x, ahead_y, ahead_z "
+        "FROM cities");
     all.cities.put.reserve(static_cast<std::size_t>(rows.size()));
     for (int i = 0; i < rows.size(); ++i) {
         all.cities.put.push_back(
             {.id = rows.id<AreaId>(i, 0),
-             .place = {.x = static_cast<std::int32_t>(rows.integer(i, 1)),
-                       .z = static_cast<std::int32_t>(rows.integer(i, 2))},
-             .name = rows.text(i, 3),
-             .founder = rows.id<PersonId>(i, 4),
-             .limits = {.lowest_ground_metres = rows.real(i, 5),
-                        .highest_ground_metres = rows.real(i, 6),
-                        .highest_build_metres = rows.real(i, 7)},
-             .founded_on = rows.is_null(i, 9) ? std::nullopt : std::optional{rows.key(i, 9)},
-             .founded_at = land::Time{land::Time::duration{rows.integer(i, 10)}},
-             .ground = static_cast<std::uint16_t>(rows.integer(i, 11))});
-        versions_.cities.know(rows.id<AreaId>(i, 0), rows.integer(i, 8));
+             .place = LandFormat::city_place(rows, i, 10),
+             .name = rows.text(i, 1),
+             .founder = rows.id<PersonId>(i, 2),
+             .limits = {.lowest_ground_metres = rows.real(i, 3),
+                        .highest_ground_metres = rows.real(i, 4),
+                        .highest_build_metres = rows.real(i, 5)},
+             .founded_on = rows.is_null(i, 7) ? std::nullopt : std::optional{rows.key(i, 7)},
+             .founded_at = land::Time{land::Time::duration{rows.integer(i, 8)}},
+             .ground = static_cast<std::uint16_t>(rows.integer(i, 9))});
+        versions_.cities.know(rows.id<AreaId>(i, 0), rows.integer(i, 6));
     }
 }
 

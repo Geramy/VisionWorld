@@ -19,7 +19,6 @@
 namespace vw::nature {
 namespace {
 
-constexpr auto kCell = Catchment::kCellMetres;
 constexpr auto kCoarse = AreaBorder::kStride;
 
 struct Round {
@@ -45,11 +44,12 @@ globe::Vector middle_of(const Rings& rings, const std::vector<std::uint32_t>& ce
 }  // namespace
 
 CatchmentMaker::CatchmentMaker(const PlanetPlan& plan, const Channels& channels, const PlanSurface& surface,
-                               std::uint32_t area)
+                               std::uint32_t area, double cell_metres)
     : plan_(plan),
       channels_(channels),
       surface_(surface),
       area_(area),
+      cell_metres_(cell_metres),
       cells_(channels.cells_of(area)),
       map_(middle_of(plan.rings, cells_), surface.noise()) {
     auto left = 1.0e9;
@@ -64,25 +64,25 @@ CatchmentMaker::CatchmentMaker(const PlanetPlan& plan, const Channels& channels,
         far = std::max(far, place.z);
     }
     const auto around = 1.3 * surface.plan_cell_metres();
-    constexpr auto kStep = kCell * static_cast<double>(kCoarse);
-    corner_x_ = std::floor((left - around) / kStep) * kStep;
-    corner_z_ = std::floor((near - around) / kStep) * kStep;
+    const auto step = cell_metres_ * static_cast<double>(kCoarse);
+    corner_x_ = std::floor((left - around) / step) * step;
+    corner_z_ = std::floor((near - around) / step) * step;
     const auto wide = std::max(right + around - corner_x_, far + around - corner_z_);
-    side_ = (static_cast<std::size_t>(wide / kStep) + 2) * kCoarse + 1;
+    side_ = (static_cast<std::size_t>(wide / step) + 2) * kCoarse + 1;
     courses_ = ChannelCourse{plan, channels, surface}.draw(cells_, map_, corner_x_, corner_z_);
 }
 
 void CatchmentMaker::lay_out() {
-    directions_ = map_.directions(corner_x_, corner_z_, side_, kCell);
+    directions_ = map_.directions(corner_x_, corner_z_, side_, cell_metres_);
     steepest_ = Steepness::lay_out(surface_, directions_);
-    border_.emplace(plan_.rings, channels_, surface_, area_, side_, kCell);
+    border_.emplace(plan_.rings, channels_, surface_, area_, side_, cell_metres_);
     border_->lay_out([this](std::size_t x, std::size_t z) { return direction_at(x, z); });
     planned_ = Grid<float>{side_, Relief::kWall};
     still_ = Grid<float>{side_};
     for (std::size_t z = 0; z < side_; ++z) {
         for (std::size_t x = 0; x < side_; ++x) {
             if (static_cast<double>(border_->at(x, z)) > -kBeyond) {
-                const auto spot = surface_.spot(direction_at(x, z), kCell);
+                const auto spot = surface_.spot(direction_at(x, z), cell_metres_);
                 planned_[planned_.index(x, z)] = static_cast<float>(spot.ground);
                 still_[still_.index(x, z)] = static_cast<float>(spot.still);
             }
@@ -102,7 +102,7 @@ void CatchmentMaker::add_humps() {
             if (ground_[cell] <= still_[cell] || std::max({ground_[cell], up, down, left, right}) >= Relief::kWall) {
                 continue;
             }
-            const auto slope = exact::length(double{right - left}, double{up - down}) / (2.0 * kCell);
+            const auto slope = exact::length(double{right - left}, double{up - down}) / (2.0 * cell_metres_);
             const auto direction = direction_at(x, z);
             const auto point = direction * (globe::Ball::kRadiusMetres / kLongest);
             const auto high = kLongest * (0.004 + 0.42 * std::min(slope, 0.5));
@@ -114,7 +114,7 @@ void CatchmentMaker::add_humps() {
 
 Relief CatchmentMaker::relief_of(std::size_t stride) const {
     const auto side = (side_ - 1) / stride + 1;
-    Relief relief{kCell * static_cast<double>(stride), corner_x_, corner_z_, side};
+    Relief relief{cell_metres_ * static_cast<double>(stride), corner_x_, corner_z_, side};
     for (std::size_t z = 0; z < side; ++z) {
         for (std::size_t x = 0; x < side; ++x) {
             const auto cell = relief.heights.index(x, z);
@@ -179,7 +179,7 @@ void CatchmentMaker::keep_ridges() {
 
 std::optional<Relief> CatchmentMaker::make(const std::atomic<bool>& should_stop) {
     lay_out();
-    ground_ = Valleys::draw(planned_, still_, steepest_, kCell, courses_);
+    ground_ = Valleys::draw(planned_, still_, steepest_, cell_metres_, courses_);
     worn_ground_ = ground_;
     add_humps();
     keep_ridges();
@@ -209,7 +209,7 @@ Grid<float> CatchmentMaker::settle(Relief& relief) const {
             worn[cell] = relief.heights[cell];
         }
     }
-    Beaches::lay(worn, kCell);
+    Beaches::lay(worn, cell_metres_);
     Grid<float> change{side_};
     for (std::size_t cell = 0; cell < change.size(); ++cell) {
         if (planned_[cell] >= Relief::kWall) {

@@ -66,6 +66,7 @@ add_library(VWClient STATIC
     src/Land/BorderPass.mm
     src/Land/FarLandMaker.mm
     src/Land/LandLoader.mm
+    src/Land/PlacedPatch.mm
     src/Land/WorldGround.mm
     src/Look/AvatarEditor.mm
     src/Look/FigureDisplay.mm

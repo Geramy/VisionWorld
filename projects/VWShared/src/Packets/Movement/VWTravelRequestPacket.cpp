@@ -7,8 +7,10 @@ namespace vw::packets {
 
 std::optional<VWTravelRequestPacket> VWTravelRequestPacket::do_parse(ByteView payload) {
     const auto travel = StructPayload<wire::TravelRequest>::read_exact(payload);
-    return travel && is_valid(travel->place()) ? std::optional{VWTravelRequestPacket{*travel}}
-                                               : std::nullopt;
+    // Whoever goes to a person names no place.
+    return travel && (travel->player_id() != 0 || is_valid(travel->place()))
+               ? std::optional{VWTravelRequestPacket{*travel}}
+               : std::nullopt;
 }
 
 void VWTravelRequestPacket::do_write(ByteBuffer& out) const {

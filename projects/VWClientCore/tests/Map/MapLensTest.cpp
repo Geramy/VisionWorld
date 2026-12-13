@@ -1,35 +1,19 @@
 #include <VWClientCore/Map/MapLens.hpp>
 
+#include "../Land/HillyLand.hpp"
+
+#include <VWClientCore/World/Scene.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
-#include <VWShared/Terrain/TerrainMap.hpp>
 
 #include <gtest/gtest.h>
 
 #include <cmath>
-#include <cstdint>
-#include <memory>
 #include <numbers>
-#include <utility>
-#include <vector>
 
 namespace vw::client {
 namespace {
 
 constexpr float kDegree = std::numbers::pi_v<float> / 180.0F;
-
-/// Waves that go on across the edges of chunks.
-std::shared_ptr<const TerrainChunk> wavy_chunk(const TerrainChunkId& id) {
-    std::vector<std::int32_t> heights;
-    for (std::size_t i = 0; i < TerrainChunk::kSampleCount; ++i) {
-        const auto x = id.x * TerrainChunkId::kSizeMetres +
-                       static_cast<std::int64_t>(i % TerrainChunk::kSamplesPerSide);
-        const auto z = id.z * TerrainChunkId::kSizeMetres +
-                       static_cast<std::int64_t>(i / TerrainChunk::kSamplesPerSide);
-        heights.push_back(static_cast<std::int32_t>(
-            2000.0 * std::sin(static_cast<double>(x) * 0.07) * std::cos(static_cast<double>(z) * 0.05)));
-    }
-    return std::make_shared<const TerrainChunk>(id, 1, std::move(heights));
-}
 
 TEST(MapLensTest, NorthIsUpForSomeoneWhoFacesNorth) {
     const MapLens lens{{10, 20}, 0, 100};
@@ -73,24 +57,23 @@ TEST(MapLensTest, GoesToTheWorldAndBack) {
     }
 }
 
-/// The map and the ground use the same metres from the same origin, so a step across
-/// a sector's border, also into negative ones, is as long as any other.
-TEST(MapLensTest, ShowsTheSameLandAcrossSectorBorders) {
-    const wire::WorldPosition origin{-1, 0, wire::Vec3{1020, 0, 3}};
-    TerrainMap land;
-    for (const auto id : {TerrainChunkId{-1, 0}, TerrainChunkId{0, 0}, TerrainChunkId{-1, -1},
-                          TerrainChunkId{0, -1}}) {
-        land.put(wavy_chunk(id));
-    }
+/// The map and the ground use the same metres in the same scene, so a step from one piece of
+/// land to the next is as long as any other.
+TEST(MapLensTest, ShowsTheLandThatIsThere) {
+    const auto land = HillyLand::chunks(2, 2);
+    const auto place_in = [](const globe::PieceId& piece, double column, double row) {
+        return position_of(globe::Place::above(piece.direction_at({column, row}), 0.0));
+    };
+    const Scene scene{place_in(HillyLand::piece(1, 1), 3.0, 2.0)};
     const MapLens lens{{0, 0}, 0.7F, 40};
-    for (const wire::WorldPosition place : {wire::WorldPosition{0, 0, wire::Vec3{9, 0, 12}},
-                                            wire::WorldPosition{-1, -1, wire::Vec3{1000, 0, 1015}},
-                                            wire::WorldPosition{0, -1, wire::Vec3{2, 0, 1021}}}) {
-        const auto offset = offset_between(origin, place);
-        const auto seen = lens.to_world(lens.to_map({offset.x(), offset.z()}));
-        EXPECT_NEAR(seen.x, offset.x(), 1e-3F);
-        EXPECT_NEAR(seen.z, offset.z(), 1e-3F);
-        const auto height = land.height_at(moved_by(origin, {seen.x, 0, seen.z}));
+    for (const auto& place : {place_in(HillyLand::piece(1, 1), 9.0, 12.0),
+                              place_in(HillyLand::piece(0, 0), 110.0, 121.0),
+                              place_in(HillyLand::piece(1, 0), 2.0, 125.0)}) {
+        const auto in_scene = scene.from(place);
+        const auto seen = lens.to_world(lens.to_map({in_scene.x(), in_scene.z()}));
+        EXPECT_NEAR(seen.x, in_scene.x(), 1e-3F);
+        EXPECT_NEAR(seen.z, in_scene.z(), 1e-3F);
+        const auto height = land.height_at(scene.at({seen.x, 0, seen.z}));
         ASSERT_TRUE(height);
         EXPECT_NEAR(*height, *land.height_at(place), 0.05F);
     }

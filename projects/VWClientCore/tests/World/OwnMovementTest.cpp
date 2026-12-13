@@ -1,5 +1,7 @@
 #include <VWClientCore/World/OwnMovement.hpp>
 
+#include "Cities.hpp"
+
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <gtest/gtest.h>
@@ -9,7 +11,7 @@
 namespace vw::client {
 namespace {
 
-const wire::WorldPosition kStart{0, 0, wire::Vec3{512, 0, 512}};
+const wire::WorldPosition kStart = kCities.place(0, 0, {512, 0, 512});
 
 wire::AvatarState server_says(std::uint32_t sequence) {
     return {1, sequence, kStart, {}, 0, 1};

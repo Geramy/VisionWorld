@@ -1,3 +1,4 @@
+#include "../Story/StoryCity.hpp"
 #include "../Story/StoryWorld.hpp"
 
 #include <VWBot/Chat/MailStory.hpp>
@@ -27,7 +28,7 @@ TEST_F(RemovalStoryTest, AFriendGetsTheLandAndNothingElseIsLeft) {
     Storyteller<Transport> story{passing()};
     const auto before = story.person_of(ann());
     const auto city =
-        AreaId{story.ask(ann(), land::ClaimCity{.place = {0, 1}, .name = "Ann's City"}, "claim")};
+        AreaId{story.ask(ann(), land::ClaimCity{.place = StoryCity::of(ann()), .name = "Ann's City"}, "claim")};
     ASSERT_FALSE(mail_->waiting_for(story.person_of(bob()))->empty());
 
     EXPECT_EQ(removal().remove(true), Problems{});

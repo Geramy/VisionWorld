@@ -1,6 +1,6 @@
 #pragma once
 
-#include <VWNature/Land/UsualWorld.hpp>
+#include <VWNature/Planet/LandMaker.hpp>
 #include <VWSchemas/common/Space_generated.h>
 #include <VWServer/Chat/ChatRules.hpp>
 #include <VWServer/Files/FileRules.hpp>
@@ -31,7 +31,7 @@ struct WorldRules {
 
     std::uint16_t tick_rate_hz = 30;
     /// Players start on the ground here, whatever height this says.
-    wire::WorldPosition spawn = nature::UsualWorld::start();
+    wire::WorldPosition spawn = position_of(globe::Place::above({0.0, 0.0, 1.0}, 0.0));
 
     /// For a life-size avatar. A giant is faster by its scale.
     float max_speed_mps = 60.0F;
@@ -74,7 +74,8 @@ struct WorldRules {
     CloudWeather weather = CloudWeather::standard_at(
         std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count());
 
-    std::uint64_t land_seed = nature::UsualWorld::kSeed;
+    /// Without a plan of a planet it is a smooth ball.
+    nature::LandMaker land{};
 
     /// How fast each player may receive land.
     std::size_t land_bytes_per_second = 256 * 1024;

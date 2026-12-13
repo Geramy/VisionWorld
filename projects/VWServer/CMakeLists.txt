@@ -1,4 +1,5 @@
 add_library(VWServer
+    src/App/PlanetOptions.cpp
     src/App/ServerOptions.cpp
     src/Chat/ChatLimit.cpp
     src/Chat/KeyedHash.cpp
@@ -16,7 +17,6 @@ add_library(VWServer
     src/Interest/AvatarSchedule.cpp
     src/Interest/AvatarUpdates.cpp
     src/Interest/PoseUpdates.cpp
-    src/Interest/InterestCell.cpp
     src/Interest/InterestGrid.cpp
     src/Inventory/InventoryPages.cpp
     src/Land/ChangedLand.cpp
@@ -69,6 +69,7 @@ target_link_libraries(vw_server PRIVATE VW::Server VW::CompilerOptions)
 
 if(VW_BUILD_TESTS)
     add_executable(VWServerTests
+        tests/App/PlanetOptionsTest.cpp
         tests/App/ServerOptionsTest.cpp
         tests/Chat/ChatDeskTest.cpp
         tests/Chat/KeyedHashTest.cpp

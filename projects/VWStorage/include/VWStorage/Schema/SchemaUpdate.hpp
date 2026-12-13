@@ -15,7 +15,7 @@ namespace vw::storage {
 class SchemaUpdate {
 public:
     /// What this program works with: the number of the last file.
-    static constexpr std::int64_t kVersion = 13;
+    static constexpr std::int64_t kVersion = 14;
 
     explicit SchemaUpdate(Connection& connection) : connection_(connection) {}
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWBot/Story/Storyteller.hpp>
+#include <VWShared/Things/CityFrame.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Land/GroupRequest.hpp>
 #include <VWShared/Land/LandRequest.hpp>
@@ -81,8 +82,8 @@ public:
             return plan && plan->name == kCity && is_owner(*plan, kBobs, bob_) &&
                    is_owner(*plan, kClosed, ann_);
         });
-        const auto question = bob_.ask(wire::WorldPosition{
-            scene_.city.x, scene_.city.z, wire::Vec3{16 * 16.0F + 8.0F, 0.0F, 24 * 16.0F + 8.0F}});
+        const auto question = bob_.ask(
+            things::CityFrame{scene_.city}.on_ground(16 * 16.0F + 8.0F, 24 * 16.0F + 8.0F));
         expect("Bob learns that the parcel is closed", [&] {
             const auto answer = bob_.known().land.take_facts();
             return answer && answer->request() == question &&
@@ -191,7 +192,7 @@ private:
     }
 
     void travel(Client& who, const Spot& spot) {
-        story_.travel(who, {scene_.city.x, scene_.city.z, wire::Vec3{spot.x, 0.0F, spot.z}});
+        story_.travel(who, things::CityFrame{scene_.city}.on_ground(spot.x, spot.z));
     }
 
     /// Walks east for 20 m, 12 of them outside.
@@ -213,9 +214,9 @@ private:
         for (auto waited = std::chrono::milliseconds{}; waited < std::chrono::seconds{2};) {
             waited += step(0.0F);
         }
-        const auto tile = land::Tile::containing(who.own()->position());
-        if ((tile.x >= kClosed.x) != gets_in) {
-            story_.complain(what + ": it ended in column " + std::to_string(tile.x));
+        const auto metres = things::CityFrame{scene_.city}.local(who.own()->position()).x;
+        if ((metres >= static_cast<float>(kClosed.x * land::Tile::kSizeMetres)) != gets_in) {
+            story_.complain(what + ": it ended " + std::to_string(metres) + " m from the side");
         }
     }
 

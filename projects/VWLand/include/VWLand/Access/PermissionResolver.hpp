@@ -20,12 +20,11 @@ public:
                        const AccessBook& access)
         : land_(land), regions_(regions), people_(people), access_(access) {}
 
-    /// For something that happens at one point.
+    /// For something that happens at one point. What is wide, such as a building, has to ask
+    /// for all land below it.
     [[nodiscard]] Answer explain(const Request& request) const;
 
-    /// For something with a size, such as a building or a giant, which reaches
-    /// `half_x` and `half_z` metres around the point. All land below must allow it.
-    [[nodiscard]] Answer explain(const Request& request, float half_x, float half_z) const;
+    [[nodiscard]] const LandMap& land() const { return land_; }
 
     /// Whether the person has a right on an area, wherever on it.
     [[nodiscard]] Answer explain_on(const LandArea& area, PersonId person, Action action,

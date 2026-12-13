@@ -36,7 +36,7 @@ private:
     id<MTLDevice> device_;
     id<MTLRenderPipelineState> pipeline_;
     /// Coarse tiles come after fine ones here, but are drawn first.
-    std::map<OverviewTileId, Loaded> loaded_;
+    std::map<globe::PieceId, Loaded> loaded_;
 };
 
 }  // namespace vw::client

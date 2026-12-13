@@ -7,7 +7,7 @@ using LandStorageTest = OfficeFixture;
 using Office = LandOffice<DirectJournal<MemoryLandStore>>;
 
 TEST_F(LandStorageTest, TheWorldSurvivesARestart) {
-    const auto city = claim(kAnn, {-2, 7});
+    const auto city = claim(kAnn, kCities.at(-2, 7));
     const auto parcel = split(kAnn, city, TileSet::rectangle({0, 0}, 4, 4));
     const auto club = found_group(kBob);
     ASSERT_EQ(run(kAnn, &AreaCommands::offer, parcel, Offer{.credits = 9, .buyer = club}),
@@ -23,15 +23,15 @@ TEST_F(LandStorageTest, TheWorldSurvivesARestart) {
     const auto& books = again.books();
     EXPECT_EQ(*books.land.areas().find(parcel), *area(parcel));
     EXPECT_EQ(*books.land.cities().find(city), *office_.books().land.cities().find(city));
-    EXPECT_EQ(books.land.area_at({-2, 7, wire::Vec3{63, 0, 63}})->id, parcel);
-    EXPECT_EQ(books.land.area_at({-2, 7, wire::Vec3{64, 0, 63}})->id, city);
+    EXPECT_EQ(books.land.area_at(kCities.place(-2, 7, {63, 0, 63}))->id, parcel);
+    EXPECT_EQ(books.land.area_at(kCities.place(-2, 7, {64.01F, 0, 63}))->id, city);
     EXPECT_EQ(books.land.founded_by(kAnn), 1U);
     EXPECT_EQ(books.access.of(parcel), office_.books().access.of(parcel));
     EXPECT_EQ(books.people.groups().find(club)->members.size(), 1U);
     EXPECT_NE(books.regions.region_of(city), nullptr);
 
     ASSERT_TRUE(again.run(kBob, kNow, &PeopleCommands::befriend, kAnn));
-    ASSERT_TRUE(again.run(kBob, kNow, &AreaCommands::claim, CityPlace{}, "Next"));
+    ASSERT_TRUE(again.run(kBob, kNow, &AreaCommands::claim, kCities.at(0, 0), "Next"));
     const auto settled = again.settle();
     ASSERT_EQ(settled.size(), 2U);
     EXPECT_TRUE(again.books().people.are_friends(kAnn, kBob)) << "the request was kept";
@@ -45,7 +45,7 @@ TEST_F(LandStorageTest, ServersGoOnWithTheirOwnIds) {
     ASSERT_TRUE(other);
     EXPECT_EQ(other->last_id, 0U);
     Office second{journal_, *other, 2};
-    ASSERT_TRUE(second.run(kBob, kNow, &AreaCommands::claim, CityPlace{3, 3}, "B"));
+    ASSERT_TRUE(second.run(kBob, kNow, &AreaCommands::claim, kCities.at(3, 3), "B"));
     const auto id = second.settle().front().outcome->land.cities.put.front().id;
     EXPECT_EQ(IdSource::server_of(static_cast<std::uint64_t>(id)), 2U);
 }

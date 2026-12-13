@@ -47,8 +47,24 @@ Without the file the tests that need it are skipped.
 and the check sum. Two programs with the same mark have the same ground. `PlanFile::kRecipe` goes
 up whenever the same plan gives other ground.
 
+## Running it
+
+A server takes a folder with `planet.plan` and `places.txt`:
+
+```
+cp projects/VWNature/resources/places.txt assets-built/planet/
+build/release/projects/VWServer/vw_server --planet assets-built/planet
+```
+
+Newcomers arrive at the first start in `places.txt`. Without `--planet` the world is a smooth ball,
+which is what the tests use. `vw_server_nexus` reads `/usr/local/share/vision-world/planet`, where
+the scripts in `tools/deploy` put both files, and does not start without them.
+
+Apps load no such file. They get their land from the server, also what they show from afar.
+
 ## Names and places to start
 
 `projects/VWNature/resources/places.txt` holds the names of continents, seas, mountains, rivers and
 the places where people can start. The first start is the one for new people. Change the file at
-will: the land does not depend on it.
+will: the land does not depend on it. Programs are built with this file too, so that the app knows
+where the first start is. `StartsTest` checks that every start is dry and level.

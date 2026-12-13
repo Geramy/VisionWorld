@@ -6,6 +6,7 @@
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Options/OptionsLink.hpp>
 #include <VWClient/Render/WorldMoment.hpp>
+#include <VWClientCore/Ownership/LandLink.hpp>
 #include <VWClientCore/Things/SolidThings.hpp>
 #include <VWClientCore/Things/ThingDesk.hpp>
 
@@ -45,11 +46,13 @@ private:
     /// Near enough to look at from above, and not in the way.
     static constexpr float kAheadMetres = 3.0F;
 
+    void build(const Scene& scene, const BuildWish& wish, const wire::WorldPosition& spot);
     [[nodiscard]] static wire::WorldPosition ahead(const ThingDesk::Scene& scene,
                                                    const WorldGround& ground);
 
     HandReader& hands_;
     OptionsLink& options_;
+    LandLink& land_;
     ThingDesk desk_;
     SolidThings solid_;
     /// Elsewhere, as this lives on the small stack of the drawing thread.

@@ -12,6 +12,7 @@ struct BuildWish {
     struct Spot {
         /// Where the middle of its underside is.
         wire::WorldPosition place{};
+        /// In the scene.
         float yaw = 0.0F;
     };
 

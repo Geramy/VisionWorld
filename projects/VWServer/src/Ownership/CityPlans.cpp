@@ -3,25 +3,10 @@
 #include <VWServer/Ownership/LandNames.hpp>
 
 #include <algorithm>
-#include <cstdlib>
 #include <memory>
+#include <utility>
 
 namespace vw::server {
-namespace {
-
-/// Where the city with this offset from `centre` is, from 0 to 8, the middle one first.
-/// Empty beyond the edge of the world.
-std::optional<land::CityPlace> around(const land::CityPlace& centre, std::size_t index) {
-    static constexpr std::array<std::array<std::int32_t, 2>, 9> kOffsets{
-        {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}}};
-    const auto x = std::int64_t{centre.x} + kOffsets[index][0];
-    const auto z = std::int64_t{centre.z} + kOffsets[index][1];
-    const land::CityPlace place{.x = static_cast<std::int32_t>(x),
-                                .z = static_cast<std::int32_t>(z)};
-    return place.x == x && place.z == z ? std::optional{place} : std::nullopt;
-}
-
-}  // namespace
 
 CityPlans::CityPlans(const land::LandBooks& books) { start_over(books); }
 
@@ -67,31 +52,36 @@ void CityPlans::renew(const land::CityPlace& place) {
     }
 }
 
-const packets::VWCityPacket* CityPlans::next_for(std::array<Told, 9>& told,
-                                                 const land::CityPlace& centre,
+const packets::VWCityPacket* CityPlans::next_for(Told& told, const wire::WorldPosition& place,
                                                  const land::LandBooks& books, TimePoint now) {
     forget_unwanted(now);
-    const auto is_near = [&](const Told& known) {
-        return known.place && std::abs(std::int64_t{known.place->x} - centre.x) <= 1 &&
-               std::abs(std::int64_t{known.place->z} - centre.z) <= 1;
+    constexpr auto kReach = land::CityPlan::kToldWithinMetres;
+    const auto ground = globe::Place::above(place_of(place).up(), 0.0);
+    std::erase_if(told, [&](const auto& known) {
+        return (known.first.middle - ground).length() > kReach + kMarginMetres;
+    });
+    const auto is_news = [&](const land::CityPlace& city) {
+        const auto& sheet = sheet_of(city, books, now);
+        return std::exchange(told[city], sheet.edition) == sheet.edition ? nullptr : &sheet.packet;
     };
-    for (std::size_t i = 0; i < told.size(); ++i) {
-        const auto place = around(centre, i);
-        if (!place) {
-            continue;
+    for (const auto* site : books.land.sites().within(place, kReach)) {
+        if (const auto* news = is_news(site->place)) {
+            return news;
         }
-        const auto& sheet = sheet_of(*place, books, now);
-        auto known = std::ranges::find(told, place, &Told::place);
-        if (known != told.end() && known->edition == sheet.edition) {
-            continue;
-        }
-        if (known == told.end()) {
-            known = std::ranges::find_if_not(told, is_near);
-        }
-        *known = {.place = place, .edition = sheet.edition};
-        return &sheet.packet;
     }
-    return nullptr;
+    const auto gone = std::ranges::find_if(told, [&](const auto& known) {
+        return books.land.ground_at(known.first) == nullptr;
+    });
+    if (gone == told.end()) {
+        return nullptr;
+    }
+    const auto& sheet = sheet_of(gone->first, books, now);
+    // The sheet may be from before, as it is not renewed too often.
+    if (sheet.packet.plan()->is_claimed()) {
+        return nullptr;
+    }
+    told.erase(gone);
+    return &sheet.packet;
 }
 
 const CityPlans::Sheet& CityPlans::sheet_of(const land::CityPlace& place,
