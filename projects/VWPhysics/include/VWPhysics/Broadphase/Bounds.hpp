@@ -41,6 +41,8 @@ struct Bounds {
         return bounds;
     }
 
+    [[nodiscard]] bool operator==(const Bounds&) const = default;
+
     [[nodiscard]] Bounds joined(const Bounds& other) const {
         Bounds both = *this;
         for (int i = 0; i < 3; ++i) {

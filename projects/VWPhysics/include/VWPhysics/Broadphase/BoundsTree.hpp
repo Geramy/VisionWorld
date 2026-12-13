@@ -13,7 +13,8 @@ namespace vw::physics {
 /// Finds what is near something: boxes in boxes in boxes. Things that lie still cost nothing.
 /// New ones go where they enlarge the boxes least, and branches are turned around when that
 /// makes boxes smaller, after Kopta and others, Fast, Effective BVH Updates for Animated
-/// Scenes (2012).
+/// Scenes (2012). A box that changes stays in its place until it has left the one with
+/// which it was hung in. To leave it there for good would ruin the tree in minutes.
 class BoundsTree {
 public:
     static constexpr std::uint32_t kNone = 0xFFFF'FFFF;
@@ -76,11 +77,15 @@ private:
     void hang_in(std::uint32_t leaf);
     void take_out(std::uint32_t leaf);
     [[nodiscard]] std::uint32_t best_neighbour(const Bounds& bounds) const;
+    [[nodiscard]] Bounds around_children(std::uint32_t node) const;
     void refit_from(std::uint32_t node);
+    void grow_or_shrink_from(std::uint32_t node);
     void turn_branches(std::uint32_t node);
     void replace_child(std::uint32_t parent, std::uint32_t before, std::uint32_t after);
 
     std::vector<Node> nodes_;
+    /// The box with which each leaf was last hung in.
+    std::vector<Bounds> homes_;
     std::vector<std::uint32_t> free_;
     std::uint32_t root_ = kNone;
 };

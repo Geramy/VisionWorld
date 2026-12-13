@@ -10,6 +10,7 @@ std::uint32_t BoundsTree::take_node() {
         return node;
     }
     nodes_.emplace_back();
+    homes_.emplace_back();
     return static_cast<std::uint32_t>(nodes_.size() - 1);
 }
 
@@ -27,9 +28,19 @@ void BoundsTree::remove(std::uint32_t leaf) {
 }
 
 void BoundsTree::move(std::uint32_t leaf, const Bounds& bounds) {
+    if (bounds.meets(homes_[leaf])) {
+        nodes_[leaf].bounds = bounds;
+        grow_or_shrink_from(nodes_[leaf].parent);
+        return;
+    }
     take_out(leaf);
     nodes_[leaf].bounds = bounds;
     hang_in(leaf);
+}
+
+Bounds BoundsTree::around_children(std::uint32_t node) const {
+    const auto& children = nodes_[node].children;
+    return nodes_[children[0]].bounds.joined(nodes_[children[1]].bounds);
 }
 
 void BoundsTree::replace_child(std::uint32_t parent, std::uint32_t before, std::uint32_t after) {
@@ -66,6 +77,7 @@ std::uint32_t BoundsTree::best_neighbour(const Bounds& bounds) const {
 }
 
 void BoundsTree::hang_in(std::uint32_t leaf) {
+    homes_[leaf] = nodes_[leaf].bounds;
     if (root_ == kNone) {
         root_ = leaf;
         nodes_[leaf].parent = kNone;
@@ -99,9 +111,20 @@ void BoundsTree::take_out(std::uint32_t leaf) {
 
 void BoundsTree::refit_from(std::uint32_t node) {
     while (node != kNone) {
-        auto& now = nodes_[node];
-        now.bounds = nodes_[now.children[0]].bounds.joined(nodes_[now.children[1]].bounds);
+        nodes_[node].bounds = around_children(node);
         turn_branches(node);
+        node = nodes_[node].parent;
+    }
+}
+
+/// Further up nothing changes once a box stays as it was.
+void BoundsTree::grow_or_shrink_from(std::uint32_t node) {
+    while (node != kNone) {
+        const auto bounds = around_children(node);
+        if (bounds == nodes_[node].bounds) {
+            return;
+        }
+        nodes_[node].bounds = bounds;
         node = nodes_[node].parent;
     }
 }
@@ -139,8 +162,7 @@ void BoundsTree::turn_branches(std::uint32_t node) {
     nodes_[up].parent = node;
     nodes_[inner].children[best_grandchild] = down;
     nodes_[down].parent = inner;
-    nodes_[inner].bounds = nodes_[nodes_[inner].children[0]].bounds.joined(
-        nodes_[nodes_[inner].children[1]].bounds);
+    nodes_[inner].bounds = around_children(inner);
 }
 
 }  // namespace vw::physics
