@@ -20,14 +20,19 @@ come from the app itself, in Apple's simulator.*
 
 - **All around you.** The world fills the whole view, in real size and real depth. Look up and
   there are clouds, look down and there is your hillside.
-- **Your eyes and your hands.** Look at something and pinch. There is nothing to hold, and you
-  see your own hands in the world.
-- **Your own body.** Turn around to look back, lean in to see something closely, hop to jump.
+- **Your eyes and your hands.** Look at something and pinch. There is nothing to hold, and no
+  controller between you and the world.
+- **Your own body.** Turn around to look back, lean in to see something closely, hop to jump. Look
+  down, and the arms and hands of your avatar are where yours are.
 - **Calm and sharp.** 90 pictures a second for each eye, drawn most finely in the middle of your
   view.
 - **Drawn by our own engine.** Written in Metal for this one headset, not a phone app in a window.
 - **For both headsets, M2 and M5.** The M5 is there to show more: finer people, richer land. We
   develop on it today, and settings that suit the M2 are on their way.
+
+![Your own arm in a yellow pullover points ahead. Around you, people point and wave on a green hill](docs/pictures/hands.jpg)
+
+*Your avatar's arm, where your own is. Others see you point, and you see them.*
 
 ## Goals
 
@@ -51,6 +56,7 @@ come from the app itself, in Apple's simulator.*
 - **Your look:** choose who you are, your skin, hair and clothes, with a life-size figure beside you
 - **Maps:** a round map in the corner, a large one to pull and spread, and travel to a place or a person
 - **People:** bodies that walk, run, look around and blink, in clothes that bend with them
+- **Body language:** people near you see you wave, point, nod and move your fingers, as you really do
 - **Being together:** friends, and chat with everyone around you, with one friend or in a group. What people say nearby hangs above their heads
 - **Land of your own:** claim a city, name it, cut it into pieces, join them, or make a road for everyone
 - **An inventory like a disk:** folders in folders with your notes and places, to keep or give to friends
