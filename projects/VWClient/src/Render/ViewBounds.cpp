@@ -3,27 +3,29 @@
 #include <algorithm>
 
 namespace vw::client {
-namespace {
 
-bool may_see(const simd_float4x4& projection, simd_float3 low, simd_float3 high) {
-    // How many corners lie beyond each side of the view, and behind the eye.
-    simd_int4 outside{};
-    int behind = 0;
-    for (unsigned int corner = 0; corner < 8; ++corner) {
-        const simd_float4 point{(corner & 1) != 0 ? high.x : low.x, (corner & 2) != 0 ? high.y : low.y,
-                                (corner & 4) != 0 ? high.z : low.z, 1.0F};
-        const auto clip = simd_mul(projection, point);
-        outside += simd_int4{clip.x < -clip.w, clip.x > clip.w, clip.y < -clip.w, clip.y > clip.w};
-        behind += clip.w <= 0.0F ? 1 : 0;
+ViewBounds::ViewBounds(std::span<const VWViewUniforms> views) : eye_count_(std::min(views.size(), kMostEyes)) {
+    constexpr simd_float4 kAcross{1, -1, 0, 0};
+    constexpr simd_float4 kUp{0, 0, 1, -1};
+    for (std::size_t eye = 0; eye < eye_count_; ++eye) {
+        const auto& from_world = views[eye].projection_from_world;
+        const auto side = [&](int column) {
+            const auto& c = from_world.columns[column];
+            return kAcross * c.x + kUp * c.y + c.w;
+        };
+        eyes_[eye] = {side(0), side(1), side(2), side(3), simd_transpose(from_world).columns[3]};
     }
-    return std::max(simd_reduce_max(outside), behind) < 8;
 }
 
-}  // namespace
-
 bool ViewBounds::may_see(simd_float3 low, simd_float3 high) const {
-    return std::ranges::any_of(views_, [&](const VWViewUniforms& view) {
-        return client::may_see(view.projection_from_world, low, high);
+    const auto middle = (low + high) * 0.5F;
+    const auto half = (high - low) * 0.5F;
+    // The corner that is furthest inside decides, for each side on its own.
+    return std::any_of(eyes_.begin(), eyes_.begin() + eye_count_, [&](const Sides& eye) {
+        const auto furthest = eye.x * middle.x + eye.y * middle.y + eye.z * middle.z + eye.offset +
+                              simd_abs(eye.x) * half.x + simd_abs(eye.y) * half.y + simd_abs(eye.z) * half.z;
+        const auto ahead = simd_dot(eye.ahead.xyz, middle) + eye.ahead.w + simd_dot(simd_abs(eye.ahead.xyz), half);
+        return simd_reduce_min(furthest) >= 0.0F && ahead > 0.0F;
     });
 }
 
