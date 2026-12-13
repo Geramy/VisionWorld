@@ -17,7 +17,7 @@ namespace {
 class LandOptionsTest : public ::testing::Test {
 protected:
     LandOptionsTest() {
-        LandOptions::add(options, {.claim = [this](const auto& city) { claimed = city; },
+        LandOptions::add(options, {.ask_for_name = [this](const auto& wish) { nameless = wish; },
                                    .request = [this](const auto& wish) { requested = wish; }});
     }
 
@@ -37,7 +37,7 @@ protected:
     }
 
     OptionList options;
-    std::optional<land::CityPlace> claimed;
+    std::optional<land::LandRequest> nameless;
     std::optional<land::LandRequest> requested;
 };
 
@@ -54,7 +54,7 @@ TEST_F(LandOptionsTest, ClaimsTheCityThatWasPointedAt) {
     target.land->facts.options.add(land::LandOption::Claim);
     EXPECT_EQ(rows_for(target), std::vector<std::string>{"claim"});
     EXPECT_TRUE(options.act("claim", target));
-    EXPECT_EQ(claimed, (land::CityPlace{4, -2}));
+    EXPECT_EQ(nameless, land::LandRequest(land::ClaimCity{.place = {4, -2}, .name = {}}));
 }
 
 TEST_F(LandOptionsTest, CutsOffAPieceInTwoSteps) {
@@ -103,6 +103,32 @@ TEST_F(LandOptionsTest, MakesARoadAndEndsIt) {
     EXPECT_EQ(rows_for(road), std::vector<std::string>{"end-road"});
     EXPECT_TRUE(options.act("end-road", road));
     EXPECT_EQ(requested, land::LandRequest(land::SetRoad{.area = AreaId{9}, .is_road = false}));
+}
+
+TEST_F(LandOptionsTest, AsksForTheNewNameOfACity) {
+    auto target = own_land(land::LandState::Owned);
+    EXPECT_FALSE(options.act("rename", target));
+    target.land->facts.options.add(land::LandOption::Rename);
+    EXPECT_TRUE(options.act("rename", target));
+    EXPECT_EQ(nameless, land::LandRequest(land::RenameCity{.area = AreaId{9}, .name = {}}));
+}
+
+TEST_F(LandOptionsTest, LetsLandGoOnlyWhenItIsChosenTwice) {
+    auto target = own_land(land::LandState::Owned);
+    target.land->facts.options.add(land::LandOption::LetGo);
+    const auto options_there = options.for_target(target);
+    const auto let_go = std::ranges::find(options_there, "let-go", &Option::id);
+    ASSERT_NE(let_go, options_there.end());
+    let_go->act(target);
+    EXPECT_EQ(requested, land::LandRequest(land::LetGo{AreaId{9}})) << "the server warns them";
+
+    const auto steps = let_go->steps(target);
+    ASSERT_EQ(steps.size(), 2U);
+    requested.reset();
+    steps[0].act(target);
+    EXPECT_FALSE(requested) << steps[0].name;
+    steps[1].act(target);
+    EXPECT_EQ(requested, land::LandRequest(land::LetGo{AreaId{9}}));
 }
 
 }  // namespace

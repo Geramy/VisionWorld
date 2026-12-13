@@ -44,6 +44,7 @@ The land you look at lights up at its borders, and the rows say whose it is.
 
 - Claim free land by giving it a name. A city is one kilometre long and wide.
 - Split off pieces of 32 to 256 m, join pieces that lie side by side, or make one a road,
-  which everyone may walk.
+  which everyone may walk. The borders of every choice light up before you choose.
+- Give your city another name, or let land go for good, which asks twice.
 
 The server decides what you may do. [Owning land](Land.md) has the rules.

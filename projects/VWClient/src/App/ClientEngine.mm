@@ -43,7 +43,7 @@ using Report = std::atomic<vw::client::ConnectionReport>;
     vw::client::MenuLink _menu;
     std::shared_ptr<vw::client::OptionsHelper> _options;
     void (^_onOptions)(VWOptionPage*);
-    void (^_onClaim)(void);
+    void (^_onNameMissing)(NSString*);
 }
 
 - (instancetype)init {
@@ -71,13 +71,13 @@ using Report = std::atomic<vw::client::ConnectionReport>;
     const auto travels = std::make_shared<vw::client::TravelLink>();
     const auto friends = std::make_shared<vw::client::FriendsLink>();
     const auto on_options = _onOptions;
-    const auto on_claim = _onClaim;
+    const auto on_name = _onNameMissing;
     const auto options = vw::client::OptionsHelper::make(
         travels, friends,
         {.show_options = [on_options](const vw::client::OptionPage& page) {
              on_options(vw::client::make_option_page(page));
          },
-         .ask_for_name = [on_claim] { on_claim(); }});
+         .ask_for_name = [on_name](const std::string& page) { on_name(@(page.c_str())); }});
     @synchronized(self) {
         _options = options;
         _report = report;
@@ -100,12 +100,12 @@ using Report = std::atomic<vw::client::ConnectionReport>;
     _onOptions = action;
 }
 
-- (void)onClaim:(void (^)(void))action {
-    _onClaim = action;
+- (void)onNameMissing:(void (^)(NSString*))action {
+    _onNameMissing = action;
 }
 
-- (void)claimWithName:(NSString*)name {
-    [self options]->claim(name.UTF8String);
+- (void)nameCity:(NSString*)name {
+    [self options]->give_name(name.UTF8String);
 }
 
 - (void)showOptions:(CGImageRef)picture page:(VWOptionPage*)page {

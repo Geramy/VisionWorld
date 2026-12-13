@@ -44,7 +44,7 @@ The simulator has no hands to pinch with. These play them.
 | `-ScriptedFlick 8` | Flicks every eight seconds and stops half way, with `-WalkOnAfterFlick YES` |
 | `-ScriptedMap YES` | Plays the round and the large map |
 | `-ScriptedHold 8` | Holds every eight seconds and chooses the first row |
-| `-ScriptedHoldRow 2` | Chooses another row |
+| `-ScriptedHoldRow 2`, `"6 2"` | Chooses another row, or several one after the other |
 | `-ScriptedHoldDown 7`, `-ScriptedHoldLeft 10` | Looks that many degrees down or aside |
 | `-ScriptedHoldPerson YES` | Holds at someone |
 | `-ScriptedButton 6` | Pinches a side button every six seconds, each twice, and pulls away from it in between, which must do nothing |

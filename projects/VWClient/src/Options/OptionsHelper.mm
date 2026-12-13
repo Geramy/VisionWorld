@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Options/PeopleOptions.hpp>
 #include <VWClientCore/Options/TravelOptions.hpp>
+#include <VWClientCore/Ownership/CityName.hpp>
 #include <VWClientCore/Ownership/LandWords.hpp>
 #include <VWClientCore/World/TravelWords.hpp>
 
@@ -44,13 +45,14 @@ void OptionsHelper::add_travelling() {
 void OptionsHelper::add_land() {
     // The link is part of this, and must not keep it alive.
     const std::weak_ptr<OptionsHelper> weak = weak_from_this();
-    link_.on_claim = [weak, ask = views_.ask_for_name](const land::CityPlace& city) {
+    link_.on_name_missing = [weak, ask = views_.ask_for_name](const land::LandRequest& request) {
         if (const auto self = weak.lock()) {
             const std::scoped_lock lock{self->mutex_};
-            self->wanted_ = city;
+            self->wanted_ = request;
         }
+        const std::string page{CityName::page_for(request)};
         dispatch_async(dispatch_get_main_queue(), ^{
-          ask();
+          ask(page);
         });
     };
     link_.on_land_news = [weak](std::string words) {
@@ -61,9 +63,9 @@ void OptionsHelper::add_land() {
     };
 }
 
-void OptionsHelper::claim(std::string name) {
+void OptionsHelper::give_name(std::string name) {
     const std::scoped_lock lock{mutex_};
-    if (!link_.land_requests.post(land::ClaimCity{.place = wanted_, .name = std::move(name)})) {
+    if (!link_.land_requests.post(CityName::put_in(wanted_, std::move(name)))) {
         notice_ = in_words(land::Refusal::Busy);
     }
 }

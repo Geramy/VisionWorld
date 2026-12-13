@@ -16,7 +16,7 @@ namespace vw::client {
 
 OptionsDesk::OptionsDesk(HandReader& hands, OptionsLink& link, LandLink& land)
     : hands_(hands), link_(link), land_(land, link.on_land_news) {
-    LandOptions::add(link.options, {.claim = link.on_claim, .request = [this](const auto& request) {
+    LandOptions::add(link.options, {.ask_for_name = link.on_name_missing, .request = [this](const auto& request) {
                                         land_.request(request);
                                     }});
 }
@@ -212,6 +212,9 @@ void OptionsDesk::choose(std::size_t row) {
     }
     StartupLog::write(std::format("The player chose: {}", option.name));
     if (option.steps) {
+        if (option.act) {
+            option.act(open_->offer.target);
+        }
         show_steps(option);
         return;
     }

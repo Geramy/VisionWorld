@@ -10,6 +10,7 @@ enum MenuPages {
         .settings,
         .moving,
         .claim,
+        .rename,
     ]
 
     static var listed: [MenuPage] { all.filter(\.isListed) }

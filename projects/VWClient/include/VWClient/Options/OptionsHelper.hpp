@@ -3,7 +3,7 @@
 #include <VWClient/Options/OptionsLink.hpp>
 #include <VWClientCore/Friends/FriendDeeds.hpp>
 #include <VWClientCore/World/TravelLink.hpp>
-#include <VWShared/Land/CityPlace.hpp>
+#include <VWShared/Land/LandRequest.hpp>
 
 #include <functional>
 #include <memory>
@@ -19,8 +19,8 @@ public:
     /// What the app shows. Both are called on the main thread.
     struct Views {
         std::function<void(const OptionPage&)> show_options;
-        /// Asks for the name of a new city; see claim().
-        std::function<void()> ask_for_name;
+        /// Opens the page that asks for the name of a city; see give_name().
+        std::function<void(const std::string& page)> ask_for_name;
     };
 
     [[nodiscard]] static std::shared_ptr<OptionsHelper> make(std::shared_ptr<TravelLink> travels,
@@ -30,8 +30,8 @@ public:
     /// For the drawing thread.
     [[nodiscard]] OptionsLink& link() { return link_; }
 
-    /// These are for the main thread. Claims the city that the player chose last.
-    void claim(std::string name);
+    /// These are for the main thread. Claims or renames the city that the player chose last.
+    void give_name(std::string name);
     /// What became of something that they asked for, once, in English. Empty when there is
     /// nothing to say.
     [[nodiscard]] std::string take_notice();
@@ -51,7 +51,8 @@ private:
     Views views_;
     OptionsLink link_;
     std::mutex mutex_;
-    land::CityPlace wanted_;
+    /// Still without its name.
+    land::LandRequest wanted_;
     std::string notice_;
 };
 

@@ -65,6 +65,7 @@ add_library(VWClientCore
     src/Names/NameShelf.cpp
     src/Names/TagLook.cpp
     src/Ownership/AreaOutline.cpp
+    src/Ownership/CityName.cpp
     src/Ownership/LandDesk.cpp
     src/Ownership/LandNews.cpp
     src/Ownership/Neighbours.cpp
@@ -174,6 +175,7 @@ if(VW_BUILD_TESTS)
         tests/Names/NameShelfTest.cpp
         tests/Names/TagLookTest.cpp
         tests/Ownership/AreaOutlineTest.cpp
+        tests/Ownership/CityNameTest.cpp
         tests/Ownership/LandDeskTest.cpp
         tests/Ownership/LandNewsTest.cpp
         tests/Ownership/OutlineWalkTest.cpp

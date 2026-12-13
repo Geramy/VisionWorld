@@ -111,6 +111,48 @@ Option join_option(const std::function<void(const land::LandRequest&)>& request)
                 }};
 }
 
+Option rename_option(const std::function<void(const land::LandRequest&)>& ask_for_name) {
+    return {.id = "rename",
+            .name = "Rename the city",
+            .symbol = "pencil",
+            .place = OptionPlace::Owner,
+            .applies =
+                [](const Target& target) {
+                    return may(target, land::LandOption::Rename) && target.land->facts.area;
+                },
+            .act =
+                [ask_for_name](const Target& target) {
+                    ask_for_name(land::RenameCity{.area = *target.land->facts.area, .name = {}});
+                }};
+}
+
+/// The server does this when it is asked a second time, and says after the first what is lost.
+Option let_go_option(const std::function<void(const land::LandRequest&)>& request) {
+    const auto let_go = [request](const Target& target) {
+        request(land::LetGo{*target.land->facts.area});
+    };
+    return {.id = "let-go",
+            .name = "Let this land go",
+            .symbol = "hand.wave",
+            .place = OptionPlace::Owner,
+            .applies =
+                [](const Target& target) {
+                    return may(target, land::LandOption::LetGo) && target.land->facts.area;
+                },
+            .act = let_go,
+            .steps =
+                [let_go](const Target&) {
+                    return std::vector<Option>{{.id = "keep",
+                                                .name = "Keep it",
+                                                .symbol = "arrow.uturn.backward",
+                                                .act = [](const Target&) {}},
+                                               {.id = "let-go-for-good",
+                                                .name = "Let it go for good",
+                                                .symbol = "hand.wave",
+                                                .act = let_go}};
+                }};
+}
+
 }  // namespace
 
 void LandOptions::add(OptionList& options, const Actions& actions) {
@@ -121,13 +163,15 @@ void LandOptions::add(OptionList& options, const Actions& actions) {
                      .symbol = "flag",
                      .applies = [](const Target& target) { return may(target, land::LandOption::Claim); },
                      .act =
-                         [claim = actions.claim](const Target& target) {
-                             claim(target.land->facts.city);
+                         [ask = actions.ask_for_name](const Target& target) {
+                             ask(land::ClaimCity{.place = target.land->facts.city, .name = {}});
                          }});
         options.add(ability, split_option(actions.request));
         options.add(ability, join_option(actions.request));
         options.add(ability, road_option("Make it a road", false, actions.request));
         options.add(ability, road_option("End the road", true, actions.request));
+        options.add(ability, rename_option(actions.ask_for_name));
+        options.add(ability, let_go_option(actions.request));
     }
 }
 

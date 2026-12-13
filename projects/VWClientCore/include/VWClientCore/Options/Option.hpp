@@ -33,7 +33,7 @@ struct Option {
     std::function<bool(const Target&)> applies{};
     std::function<void(const Target&)> act{};
     /// What is to be chosen next, such as how large a piece. It takes the place of the
-    /// first list, and only `act` of the one chosen there is called.
+    /// first list. `act`, if there is one, is called before that.
     std::function<std::vector<Option>(const Target&)> steps{};
     /// The part of the city that this is about. Its border is shown before it is chosen.
     land::TileSet piece{};

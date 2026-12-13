@@ -48,8 +48,8 @@ final class Entrance {
         engine.onOptions { [weak self] page in
             self?.engine.showOptions(OptionsPainter.paint(page), page: page)
         }
-        engine.onClaim { [weak self] in
-            Task { @MainActor in self?.openMenu("claim") }
+        engine.onNameMissing { [weak self] page in
+            Task { @MainActor in self?.openMenu(page) }
         }
         Task {
             while true {

@@ -6,7 +6,6 @@
 #include <VWClientCore/Ownership/LandDesk.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
 #include <VWClientCore/Threads/Mailbox.hpp>
-#include <VWShared/Land/CityPlace.hpp>
 #include <VWShared/Land/LandRequest.hpp>
 
 #include <cstdint>
@@ -30,8 +29,8 @@ struct OptionsLink {
     /// Asks for a picture of the page. Called on the drawing thread.
     std::function<void(const OptionPage&)> on_page = [](const OptionPage&) {};
     LatestValue<OptionPicture> pictures;
-    /// Asks for a name for the new city, on the drawing thread.
-    std::function<void(const land::CityPlace&)> on_claim = [](const land::CityPlace&) {};
+    /// Asks for the name that the request lacks, on the drawing thread.
+    std::function<void(const land::LandRequest&)> on_name_missing = [](const land::LandRequest&) {};
     /// What the app wants to do with land.
     Mailbox<land::LandRequest> land_requests;
     /// What became of that, on the drawing thread.

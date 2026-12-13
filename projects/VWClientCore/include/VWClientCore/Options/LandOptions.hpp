@@ -1,7 +1,6 @@
 #pragma once
 
 #include <VWClientCore/Options/OptionList.hpp>
-#include <VWShared/Land/CityPlace.hpp>
 #include <VWShared/Land/LandRequest.hpp>
 
 #include <functional>
@@ -13,8 +12,8 @@ namespace vw::client {
 class LandOptions {
 public:
     struct Actions {
-        /// Asks for the name of the new city first.
-        std::function<void(const land::CityPlace&)> claim;
+        /// Asks for the name that is missing first.
+        std::function<void(const land::LandRequest&)> ask_for_name;
         std::function<void(const land::LandRequest&)> request;
     };
 
