@@ -50,16 +50,19 @@ public:
         NSUInteger first = 0;
     };
 
-    /// Nobody is in them any more. The memory stays for the next picture.
-    void clear();
+    /// Forgets everybody, also the models and bodies, which may be gone by the next picture. Only
+    /// the room in memory stays.
+    void clear() { count_ = 0; }
     void add(const Kind& kind, Shown shown);
-    [[nodiscard]] std::span<Group> all() { return groups_; }
+    [[nodiscard]] std::span<Group> all() { return std::span{groups_}.first(count_); }
 
     void draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineState> pipeline, PersonModel::Part part,
               Finish finish) const;
 
 private:
+    /// Those after the first `count_` are only room for later.
     std::vector<Group> groups_;
+    std::size_t count_ = 0;
 };
 
 }  // namespace vw::client

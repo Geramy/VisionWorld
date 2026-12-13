@@ -26,6 +26,8 @@ LOOSE = ("Clothes", "Hair", "Hat", "Glasses", "Sandals")  # What needs fewer tri
 HEM = 0.15  # Metres above the lowest point of a skirt that can belong to its hem.
 COARSE = ("far", "horizon")
 TRIES = 8
+# Where cloth has few points, a lining of many comes through it as soon as arms move.
+LINING_RINGS = {"middle": 3, "halfway": 1, "far": 1}
 BENDS = 0.03  # Cloth folds in the wrong places where it bends if few points are left there.
 LEAST = {("far", "Sandals"): 56}  # Or the soles break into splinters.
 # How far over the skin cloth covers it, how deep the skin goes, and how far it goes on: that of
@@ -144,7 +146,7 @@ def further(parts, level, definition, pictures, ring):
 
     size = level["texture"]
     wanted = level["triangles"] * 0.97
-    thinned = within(wanted, made, (1 if like in COARSE else 3) if size else 0)
+    thinned = within(wanted, made, LINING_RINGS.get(level["name"], 0))
     look = np.zeros((1024, 1024, 4), np.float32)
     for part in used:
         paint_tile(look, part, pictures.get(part.name))

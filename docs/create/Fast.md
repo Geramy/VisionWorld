@@ -31,7 +31,7 @@ file](Objects.md#limits-of-one-file) are far higher, and nobody should go near t
 | Car | 8,000 to 15,000 | 3 | Two of 1024 |
 | House, outside and inside | 5,000 to 15,000 | 3 | Two to four of 1024 that repeat |
 | A thing that stands there fifty times | Below 300 | 1 | One of 256, or colours only |
-| A person with clothes | 30,000, see [Sizes](../avatar/Sizes.md#versions-for-each-distance) | 3 | See [Sizes](../avatar/Sizes.md) |
+| A person with clothes | 30,000, see [Sizes](../avatar/Sizes.md#versions-for-each-distance) | 5 | See [Sizes](../avatar/Sizes.md) |
 
 A thing that people hold before their eyes may have more than its size suggests. A thing on a roof
 needs less.
@@ -172,7 +172,7 @@ The same chair, a hundred times:
 <!-- end -->
 
 
-People have four versions. This is what they cost when the whole crowd is further away. A part of
+People have six versions. This is what they cost when the whole crowd is further away. A part of
 the gain is that they also cover less of the view:
 
 <!-- table: measured-people -->

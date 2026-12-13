@@ -5,21 +5,17 @@
 
 namespace vw::client {
 
-void PeopleGroups::clear() {
-    // A body or skin of one's own may be gone by now.
-    std::erase_if(groups_, [](const Group& group) {
-        return group.kind.skin != nullptr || group.kind.body != &group.kind.model->body_or(nullptr);
-    });
-    for (auto& group : groups_) {
-        group.people.clear();
-    }
-}
-
 void PeopleGroups::add(const Kind& kind, Shown shown) {
-    auto group = std::ranges::find(groups_, kind, &Group::kind);
-    if (group == groups_.end()) {
-        groups_.push_back({.kind = kind, .people = {}});
-        group = std::prev(groups_.end());
+    const auto used = all();
+    auto group = std::ranges::find(used, kind, &Group::kind);
+    if (group == used.end()) {
+        if (count_ == groups_.size()) {
+            groups_.emplace_back();
+        }
+        groups_[count_].kind = kind;
+        groups_[count_].people.clear();
+        ++count_;
+        group = std::prev(all().end());
     }
     group->people.push_back(shown);
 }
@@ -27,8 +23,8 @@ void PeopleGroups::add(const Kind& kind, Shown shown) {
 void PeopleGroups::draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineState> pipeline,
                         PersonModel::Part part, Finish finish) const {
     [encoder setRenderPipelineState:pipeline];
-    for (const auto& [kind, people, first] : groups_) {
-        if (people.empty() || kind.finish != finish || (!kind.has_head && part != PersonModel::Part::Solid)) {
+    for (const auto& [kind, people, first] : std::span{groups_}.first(count_)) {
+        if (kind.finish != finish || (!kind.has_head && part != PersonModel::Part::Solid)) {
             continue;
         }
         kind.model->bind(encoder, kind.skin);
