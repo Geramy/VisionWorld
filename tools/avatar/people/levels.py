@@ -12,10 +12,11 @@ from .thinning import area, count, shared_out, thin
 
 # Inside the mouth and the eyes nobody looks closely, even from near by.
 NEAR_AT_MOST = {"Eyes": 1100, "Tongue": 240}
-WORTH = {"middle": {"Head": 2.6, "Body": 1.1, "Eyes": 0.25, "Teeth": 0.12, "Brows": 0.5, "Beard": 0.5},
+WORTH = {"middle": {"Head": 2.6, "Body": 1.1, "Eyes": 0.25, "Teeth": 0.12, "Brows": 0.5, "Beard": 0.5, "Hair": 1.7},
          "halfway": {"Head": 3.2, "Body": 1.0, "Eyes": 0.35, "Teeth": 0.12, "Brows": 0.2, "Beard": 0.5, "Hair": 2.2},
          "far": {"Head": 1.8, "Body": 1.0, "Eyes": 0.1, "Brows": 0.06, "Beard": 0.3},
-         "horizon": {"Head": 0.8, "Body": 0.8}}
+         "remote": {"Head": 1.5, "Body": 0.9, "Eyes": 0.1, "Beard": 0.3, "Hair": 2.4, "Hat": 1.4},
+         "horizon": {"Head": 0.8, "Body": 0.8, "Hair": 1.8}}
 # What lies flat in a skirt at rest bends at the knees.
 SKIRT_WORTH = {"middle": 3.0, "far": 2.5, "horizon": 2.0}
 # Square metres of cloth that are worth as much as hair, and the least and most for a piece.
