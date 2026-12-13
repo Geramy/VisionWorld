@@ -82,8 +82,8 @@ struct VWPersonSurface {
     VWPersonPicture slope;
     float roughness;
     unsigned int part;
-    /// How long the whole picture would be on the person.
-    float metres;
+    /// How long the whole picture would be on the person, along u and along v.
+    simd_float2 metres;
     /// The color of that part on average.
     simd_float3 usual;
 };

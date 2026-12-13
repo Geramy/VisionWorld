@@ -20,15 +20,16 @@ PersonBytes triangle(std::uint16_t across, std::uint16_t up) {
 }
 
 TEST(PictureLengthsTest, APictureThatIsOnlyPartlyUsedIsLonger) {
-    const auto whole = PersonFile::read(triangle(kWhole, kWhole).bytes()).value();
-    const auto half = PersonFile::read(triangle(kWhole / 2, kWhole / 2).bytes()).value();
-    EXPECT_NEAR(PictureLengths{whole}.of(0), 1.0F, 1e-3F);
-    EXPECT_NEAR(PictureLengths{half}.of(0), 2.0F, 1e-3F);
+    const auto file = PersonFile::read(triangle(kWhole, kWhole / 2).bytes()).value();
+    const auto metres = PictureLengths{file}.of(0);
+    EXPECT_NEAR(metres.along_u, 1.0F, 1e-3F);
+    EXPECT_NEAR(metres.along_v, 2.0F, 1e-3F);
 }
 
 TEST(PictureLengthsTest, WithoutAnyAreaItIsOneMetre) {
     const auto flat = PersonFile::read(triangle(0, 0).bytes()).value();
-    EXPECT_EQ(PictureLengths{flat}.of(0), 1.0F);
+    EXPECT_EQ(PictureLengths{flat}.of(0).along_u, 1.0F);
+    EXPECT_EQ(PictureLengths{flat}.of(0).along_v, 1.0F);
 }
 
 }  // namespace

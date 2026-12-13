@@ -27,12 +27,13 @@ PersonModel::PersonModel(id<MTLDevice> device, const PersonFile& file, PictureLi
     const auto parts = PersonColors::parts_of(file);
     const PictureLengths lengths{file};
     for (const auto& surface : file.surfaces()) {
+        const auto metres = lengths.of(surfaces_.size());
         surfaces_.push_back({.kind = surface.kind,
                              .color = picture(surface.color, library),
                              .slope = picture(surface.slope, library),
                              .roughness = surface.roughness,
                              .part = static_cast<unsigned int>(parts[surfaces_.size()]),
-                             .metres = lengths.of(surfaces_.size())});
+                             .metres = {metres.along_u, metres.along_v}});
     }
 }
 

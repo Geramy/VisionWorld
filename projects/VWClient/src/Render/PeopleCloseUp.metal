@@ -13,14 +13,35 @@ static float closeness(float metres) {
     return 1 - smoothstep(VW_CLOSE_UP_METRES * 0.6, VW_CLOSE_UP_METRES, metres);
 }
 
+/// What the marks of a place say about its relief. Light comes through cheeks a little and
+/// through ears much more, and noses and foreheads are oily.
+struct SkinZone {
+    /// How deep the pores are, where 1 is usual.
+    float pores;
+    /// How deep the lines between them are.
+    float lines;
+    float lips;
+
+    SkinZone(float3 marks)
+        : pores((0.65 + 0.5 * marks.y + 1.2 * marks.z * (1.0 - marks.z)) * (1.0 - 0.9 * marks.x)),
+          lines(1.05 + 0.15 * marks.y), lips(marks.x) {}
+
+    /// Lips have lines down and no pores.
+    float2 slope(float2 picture, float height) const {
+        const float in_pore = 1.0 - metal::smoothstep(0.30, 0.65, height);
+        return picture * metal::mix(lines, pores * 1.5, in_pore) * metal::mix(float2(1.0), float2(0.2, 1.0), lips);
+    }
+};
+
 static float3 skin_light(PersonSpot in, float3 color, PictureAxes axes, float metres, PersonLight light,
                          constant VWPersonSurface& surface, texture2d<float> relief) {
     const float4 picture = relief.sample(kRepeating, in.uv * (surface.metres / VW_SKIN_RELIEF_METRES));
     const float close = closeness(metres);
     const float3 marks = is_marked(surface) ? in.tint : float3(0.0);
-    // Lips are smoother than the skin around them.
-    const float2 slope = (picture.rg * 2.0 - 1.0) * close * (1.0 - 0.5 * marks.x) * (0.75 + 0.6 * marks.y);
-    const CloseUpSkin skin = {axes.tilted(slope * 0.62), mix(1.0, saturate(picture.b * 1.25) / kUsuallyOpen, close),
+    const SkinZone zone{marks};
+    const float2 slope = zone.slope(picture.rg * 2.0 - 1.0, picture.b) * close;
+    const CloseUpSkin skin = {axes.tilted(slope * 0.62),
+                              mix(1.0, saturate(picture.b * 1.25) / kUsuallyOpen, close * saturate(zone.pores)),
                               (picture.a - 0.5) * close, marks.x, marks.y, marks.z};
     return CloseUpLight{light}.skin(color, skin);
 }
