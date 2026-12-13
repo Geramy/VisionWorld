@@ -35,6 +35,21 @@ TEST(LandGroundTest, KnowsWhichWayItClimbs) {
     EXPECT_FLOAT_EQ(here.rise_z, (ground.at(60, 61).height - ground.at(60, 59).height) / 2);
 }
 
+TEST(LandGroundTest, TellsTheSameHeightWithoutTheSlope) {
+    const auto land = HillyLand::chunks(1, 1);
+    const LandGround ground{land, Scene{place_in(64, 64)}};
+    int known = 0;
+    for (float x = -80.0F; x < 80.0F; x += 7.3F) {
+        const auto whole = ground.at(x, 0.4F * x);
+        const auto height = ground.height_at(x, 0.4F * x);
+        EXPECT_EQ(height.has_value(), whole.is_known) << x;
+        EXPECT_FLOAT_EQ(height.value_or(whole.height), whole.height) << x;
+        known += whole.is_known ? 1 : 0;
+    }
+    EXPECT_GT(known, 10);
+    EXPECT_FALSE(LandGround{}.height_at(0, 0));
+}
+
 TEST(LandGroundTest, KnowsWhereNoLandHasArrived) {
     const auto land = HillyLand::chunks(1, 1);
     const Scene scene{place_in(64, 64)};

@@ -218,7 +218,7 @@ private:
         }
         room_.set_height(*height);
         const auto even =
-            is_on_thing_ ? *height : even_ground_.height_at(place.x, place.z).value_or(*height);
+            is_on_thing_ ? *height : even_ground_.height_at(place.x, place.z, *height);
         if (!is_on_ground_) {
             view_.put(*height);
         }

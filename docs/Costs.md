@@ -28,6 +28,16 @@ One visit on 13 December 2026 with 21 others around, the middle of two minutes: 
 | Drawing | 0.6 to 0.7 ms | In the sum above |
 | Handing over to the system | 0.11 ms | — |
 
+The round planet and the town raised moving the world to 0.3 to 0.42 ms in the next visit. What was
+done since is counted on a Mac, in instructions, which follow the time of a headset well:
+
+| Moving the world, one picture, nobody else there | On 13 December, before | Now |
+|---|---|---|
+| Standing on open land | 236 thousand | 17 thousand |
+| Walking on open land | 242 thousand | 27 thousand |
+| Standing in a town of 25,600 things | 263 thousand | 49 thousand |
+| Walking in that town | 274 thousand | 59 thousand |
+
 ## Features
 
 | Feature | CPU | GPU (Mac) | RAM | VRAM |
@@ -38,6 +48,7 @@ One visit on 13 December 2026 with 21 others around, the middle of two minutes: 
 | Pores on faces | — | Two people at 0.6 m: 0.454 ms with and without | — | — |
 | Wearing a skin you painted | Once when you choose it, beside the drawing: 0.6 to 0.9 s for a picture of 2048, 1.0 to 1.5 s for the largest one (8192, 60 MB); 0.02 to 0.03 s to put it on. Three runs each on a busy Mac. Nothing is made for people without one | Not measured | While it is made, at most 280 MB more with a picture of 2048 and 350 MB with the largest, graphics memory included | 3.1 MB for each skin, with a few small pictures for far away that are not counted. The same 3.1 MB on disk |
 | Seeing the painted skin of somebody else | As for your own, without choosing: 0.02 to 0.03 s once for each person, beside the drawing. Only the nearest 40 people wear one | Not measured | Not measured | 3.1 MB for each skin in view, and the same once over the network, then from the disk |
+| A view that glides over bumps | Walking: in the numbers above. It keeps the heights around the player, so whoever stands asks for none | — | 4 KB | — |
 | A town of 25,600 placed things | Not measured alone | 0.21 ms, as fine as their size in the view asks for | Not measured | Not measured |
 | Shadows of 692 things in that town | 0.56 million instructions for each picture; time not measured | 0.05 ms | Not measured | Not measured |
 | Settings > Graphics, on Automatic | The same instructions as before, within 1 % | The same pictures as before | Not measured | 32 bytes a picture |

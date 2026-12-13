@@ -8,20 +8,25 @@ and every later version is compared with it on a Mac, so that nobody has to put 
 | `headset.csv` | Times of one visit on a headset, for the whole picture and with parts left out |
 | `headset-route.csv` | The route of that same version, counted on a Mac |
 | `route.csv` | What each view of the route asks of both chips, counted on a Mac |
+| `moving.csv` | What moving the world on by one picture asks of the processor, without drawing and without other people, counted on a Mac |
 | `app.csv` | What one picture costs the whole app in a simulator |
 | `models.csv` | What imported models cost a Mac, by triangles, versions, layers, materials and pages. Its last column, for a headset, is calculated |
 
 ## Compare
 
 ```sh
-cmake --build --preset release --target vw_frame_times
-tools/performance/check.py --route build/release/projects/VWFrameTimes/vw_frame_times
+cmake --build --preset release --target vw_frame_times vw_moving_work
+tools/performance/check.py --route build/release/projects/VWFrameTimes/vw_frame_times \
+    --moving build/release/projects/VWFrameTimes/vw_moving_work
 ```
 
 It says nothing when all is well. Otherwise it names the views that ask for more, and what landed
 since. It counts instructions, draws, triangles and bytes and no times, so the Mac may be busy.
 The columns with `+-%` say how far the counts of one version lay apart when the baseline was made.
 More than that is too much, and so is a single draw more. What is worse has to be so in three runs.
+
+`vw_moving_work` moves the app's world on without a server: the player stands and walks, on open land
+and in a town of 25,600 things. It counts one thread only, so its numbers are the same in each run.
 
 With `--simulator <id>` it also counts a visit of three quarters of a minute with the installed app, built
 as `RelWithDebInfo`. That finds work outside the drawing, such as settings read too often.
@@ -41,7 +46,8 @@ as `RelWithDebInfo`. That finds work outside the drawing, such as settings read 
 When a version asks for more on purpose, or after a new Xcode or macOS, as compilers count too:
 
 ```sh
-tools/performance/check.py --renew --route build/release/projects/VWFrameTimes/vw_frame_times
+tools/performance/check.py --renew --route build/release/projects/VWFrameTimes/vw_frame_times \
+    --moving build/release/projects/VWFrameTimes/vw_moving_work
 ```
 
 It runs five times and writes the counts, their spread and the commit. Commit the file together

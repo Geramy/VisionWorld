@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -70,6 +71,10 @@ private:
     [[nodiscard]] GroundPoint do_at(float x, float z) const {
         return shown_ ? ground_.at(x, z) : built_in_.at(x, z);
     }
+    [[nodiscard]] std::optional<float> do_height_at(float x, float z) const {
+        return shown_ ? ground_.height_at(x, z) : built_in_.height_at(x, z);
+    }
+    [[nodiscard]] std::uint64_t do_number() const { return land_number_; }
     [[nodiscard]] float do_sea_level() const {
         return shown_ ? ground_.sea_level() : built_in_.sea_level();
     }
