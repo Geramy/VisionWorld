@@ -77,6 +77,9 @@ class PersonFile:
         rows["shape"] = shapes[columns]
         return np.concatenate([[0], np.cumsum(counts[:last].sum(axis=1))]).astype("<u4"), rows
 
+    def point_bytes(self):
+        return np.concatenate(self.points).tobytes()
+
     def bytes(self):
         sections = [np.concatenate(rows) for rows in (self.points, self.starts, self.moves, self.indices)]
         counts = [len(self.places), len(self.materials), len(self.levels)] + [len(rows) for rows in sections] + [len(self.pieces)]

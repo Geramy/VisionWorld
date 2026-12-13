@@ -1,5 +1,7 @@
 """Takes away the skin that clothes cover, and pulls in what would poke through them.
 Runs inside Blender."""
+from dataclasses import replace
+
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
@@ -9,10 +11,14 @@ from .parts import barycentric
 OVER, THROUGH = 0.045, 0.03
 BELOW = 0.004
 UNDER_CLOTH = 0.010  # Two pieces that lie on each other never bend quite alike.
+# A point is below cloth if the way to it is as straight as this cosine.
+BESIDE = 0.8
 # Skirts hang this far from the legs. Legs under them would come through at every step.
 SKIRT = 0.35
 # Hair further from the head than this hangs, and does not grow there.
 CLOSE_HAIR = 0.014
+# Hair this close to the head goes where the head goes, and hair twice as far does not.
+BY_THE_HEAD = 0.04
 # Rings of points that stay under the edge of the clothes.
 MARGIN = 2
 # How far cloth that is tucked into a skirt reaches down in it, in metres.
@@ -87,9 +93,63 @@ def cover(skin, clothes, over=OVER, legs=(), below=BELOW, margin=MARGIN, kept=()
         gone &= ~edge
     if wide.any():
         gone &= ~wide | (skin.points[:, 1] > hem + LEG_SHARE * (skin.points[wide, 1].max() - hem))
-    skin.points = skin.points - skin.normals * depth[:, None]
-    skin.faces = [face for face in skin.faces if not all(gone[point] for point, _ in face)]
-    return skin.without_unused()
+    faces = [face for face in skin.faces if not all(gone[point] for point, _ in face)]
+    skin = replace(skin, points=skin.points - skin.normals * depth[:, None], faces=faces)
+    return replace(skin, slides=taken_along(skin, clothes, tree, set(kept), wide=wide)).without_unused()
+
+
+def taken_along(skin, clothes, tree, free=(), over=OVER, wide=None):
+    """The slides of `skin`, but what is right below cloth keeps its distance to it, so that
+    it never comes through. `tree` has the faces of all `clothes`, and points with the
+    numbers in `free` stay as they are. The `wide` ones hang free in a skirt. They move on
+    their own, but never closer to it, as several sliders may add up."""
+    faces = [(part, face) for part in clothes for face in part.faces]
+    slides = {slide: offsets.copy() for slide, offsets in skin.slides.items()}
+    for index, point in enumerate(skin.points):
+        place, _, number, away = tree.find_nearest(point)
+        hangs = away > over and wide is not None and wide[index]
+        if away > (SKIRT if hangs else over) or (skin.numbers is not None and skin.numbers[index] in free):
+            continue
+        part, face = faces[number]
+        corners, shares = shares_in(np.array(place), [corner for corner, _ in face], part.points)
+        above = normal_of(part.points[corners])
+        deep = (point - place) @ above
+        if deep > 0 or -deep < BESIDE * away:  # Outside, or beyond the edge of the cloth.
+            continue
+        for slide, offsets in slides.items():
+            moved = part.slides[slide][corners]
+            if hangs:
+                offsets[index] -= above * max((offsets[index] - shares @ moved) @ above, 0)
+            else:
+                offsets[index] = shares @ moved + (normal_of(part.points[corners] + moved) - above) * deep
+    return slides
+
+
+def beside_head(hair, head):
+    """The slides of `hair`, but what hangs near the head moves with the skin there. Some
+    hair hangs on points so far away that a narrow face would leave a gap."""
+    away = np.linalg.norm(hair.points[:, None] - head.points, axis=2)
+    nearest = away.min(axis=1, keepdims=True)
+    shares = np.exp(-((away - nearest) / (BY_THE_HEAD / 2)) ** 2)
+    shares /= shares.sum(axis=1, keepdims=True)
+    close = np.clip(2 - nearest / BY_THE_HEAD, 0, 1)
+    return {slide: offsets + (shares @ head.slides[slide] - offsets) * close
+            for slide, offsets in hair.slides.items()}
+
+
+def normal_of(corners):
+    normal = np.cross(corners[1] - corners[0], corners[2] - corners[0])
+    return normal / max(np.linalg.norm(normal), 1e-12)
+
+
+def shares_in(place, face, points):
+    """The triangle of a face that a place lies in, and the share of each corner."""
+    found = []
+    for i in range(1, len(face) - 1):
+        corners = [face[0], face[i], face[i + 1]]
+        shares = np.maximum(barycentric(place, points[corners]), 0)
+        found.append((shares.sum(), i, corners, shares / shares.sum()))
+    return min(found)[2:]
 
 
 def without_tucked(piece, skirt):
@@ -100,8 +160,8 @@ def without_tucked(piece, skirt):
                        all(tree.ray_cast(point, look)[0] is not None for look in around) for point in piece.points])
     waist = piece.points[~inside]
     away = np.linalg.norm(piece.points[:, None] - waist, axis=2).min(axis=1)
-    piece.faces = [face for face in piece.faces if not all(away[point] > TUCKED for point, _ in face)]
-    return piece.without_unused()
+    faces = [face for face in piece.faces if not all(away[point] > TUCKED for point, _ in face)]
+    return replace(piece, faces=faces).without_unused()
 
 
 def legs_of(bones):
@@ -120,8 +180,16 @@ def layer(parts, ring, legs, skirts=()):
         outer.append(cover(piece, outer, below=UNDER_CLOTH))
     layers += outer
     hem = min((piece.points[:, 1].min() for piece in layers if piece.name in skirts), default=0.0)
-    return [cover(part, layers, legs=legs, kept=ring, hem=hem) if part.name == "Body" else part
-            for part in parts if part not in clothes] + layers
+    head = next(part for part in parts if part.name == "Head")
+    hair = [replace(part, slides=beside_head(part, head)) for part in parts if part.name == "Hair"]
+    found = []
+    for part in (part for part in parts if part not in clothes):
+        if part.name == "Body":
+            part = cover(part, layers, legs=legs, kept=ring, hem=hem)
+        elif part.name == "Head" and hair:
+            part = replace(part, slides=taken_along(part, hair, tree_of(hair), set(ring), CLOSE_HAIR))
+        found.append(hair[0] if part.name == "Hair" else part)
+    return found + layers
 
 
 def hair_over(skin, hair, solid, cheeks):

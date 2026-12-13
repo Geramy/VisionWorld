@@ -12,6 +12,7 @@ from .hems import even_edge, sewn, without_strip
 from .parts import Part, normals_of, split_at
 from .rest_pose import RestPose
 from .skinning import limited, load_weights
+from .sliding import Slides, carried
 from .skirts import HELPERS, middles, skirt_weights
 from .teeth import rows_of_teeth
 
@@ -62,6 +63,7 @@ class Person:
         top = self.posing.move(self.figure[skin], maker.weights[skin])[:, 1].max()
         self.posing.scale = wishes["height"] / top
         self.bones, self.names = self.posing.bones(), list(maker.names)
+        self.slides = Slides(maker, self.posing, wishes.get("macro") or {}, {**rest, **wishes.get("targets", {})})
         self.shaped = {name: self._shaped(name) for name in maker.definition.shapes}
         self.parts = []
         hidden = self._add_worn()
@@ -100,12 +102,13 @@ class Person:
             shapes[shape] = self.posing.move(shaped, maker.weights)[:BODY_POINTS] - points
             shapes[shape][maker.ring] = 0.0
             shapes[shape][np.abs(shapes[shape]).max(axis=1) < SMALLEST_MOVE] = 0.0
+        slides = self.slides.offsets(points, maker.weights[:BODY_POINTS], lambda figure: figure[:BODY_POINTS])
         body = [face for face in body if not all(hidden[point] for point, _ in face)]
         numbers = np.arange(BODY_POINTS)
         for title, part, part_shapes in (("Head", head, shapes), ("Body", body, {})):
             if part:
                 self.parts.append(Part(title, points, normals, part, maker.figures.uvs, maker.weights[:BODY_POINTS],
-                                       material, part_shapes, numbers).without_unused())
+                                       material, part_shapes, slides, numbers).without_unused())
 
     def _add_worn(self):
         hidden = np.zeros(BODY_POINTS, bool)
@@ -139,7 +142,9 @@ class Person:
             weights = hair_weights(self, self.posing.move(fitted.place(self.figure), weights), weights)
         points = self.posing.move(fitted.place(self.figure), weights)
         if title == "Teeth":
-            self.parts.append(rows_of_teeth(points, self.maker.names))
+            rows = rows_of_teeth(points, self.maker.names)
+            rows.slides = carried(self.slides.offsets(points, weights, fitted.place), points, rows.points)
+            self.parts.append(rows)
             return None
         if material:
             look = load_material(self.maker.sources.asset(kind, "materials") / f"{material}.mhmat")
@@ -152,6 +157,7 @@ class Person:
         for shape, shaped in self.shaped.items():
             if shapes or (title == "Tongue" and shape == "tongueOut"):
                 moved[shape] = self.posing.move(fitted.place(shaped), weights) - points
+        slides, fresh = self.slides.offsets(points, weights, fitted.place), points
         faces, repairs = fitted.faces, [kind for kind in REPAIRS if title in self.wishes.get(kind, ())]
         if "buttons" in repairs:
             points, weights, faces = round_buttons(points, weights, faces)
@@ -160,7 +166,8 @@ class Person:
             points = even_edge(points, faces)
         if "sewn" in repairs:
             points, weights, faces = sewn(points, weights, faces)
-        part = Part(title, points, normals_of(points, faces), faces, fitted.uvs, weights, look, moved)
+        part = Part(title, points, normals_of(points, faces), faces, fitted.uvs, weights, look, moved,
+                    carried(slides, fresh, points) if repairs else slides)
         self.parts.append(part.without_unused() if repairs else part)
         return fitted
 

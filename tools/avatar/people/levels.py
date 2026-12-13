@@ -113,6 +113,7 @@ def paint_tile(look, part, picture):
 def merge(parts, name, full, shapes):
     points, normals, faces, uvs, weights, first, first_uv = [], [], [], [], [], 0, 0
     moved = {shape: [] for shape in shapes}
+    slid = {slide: [] for part in parts for slide in part.slides}
     for part, whole in zip(parts, full):
         left, bottom, size = TILES[part.name]
         low, span = edges(whole)
@@ -123,9 +124,12 @@ def merge(parts, name, full, shapes):
         weights.append(part.weights)
         for shape in shapes:
             moved[shape].append(part.shapes.get(shape, np.zeros_like(part.points)))
+        for slide in slid:
+            slid[slide].append(part.slides.get(slide, np.zeros_like(part.points)))
         first, first_uv = first + len(part.points), first_uv + len(part.uvs)
     return Part(name, np.vstack(points), np.vstack(normals), faces, np.vstack(uvs), np.vstack(weights),
-                Material(see_through=True), {shape: np.vstack(offsets) for shape, offsets in moved.items()})
+                Material(see_through=True), 
+                *({name: np.vstack(offsets) for name, offsets in moves.items()} for moves in (moved, slid)))
 
 
 def onto(weights, definition, bones):

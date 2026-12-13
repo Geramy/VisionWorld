@@ -16,6 +16,7 @@ class Part:
     weights: np.ndarray  # one column for each bone of the skeleton
     material: Material
     shapes: dict = field(default_factory=dict)  # face shape -> offsets of all points
+    slides: dict = field(default_factory=dict)  # end of a slider -> offsets of all points
     numbers: np.ndarray = None  # the number of each point in the standard mesh
     colors: np.ndarray = None  # for parts without a picture
     pieces: np.ndarray = None  # the part that each point came from, counted from 1
@@ -27,7 +28,7 @@ class Part:
         return Part(self.name, self.points[used], self.normals[used],
                     [[(int(new[point]), uv) for point, uv in face] for face in self.faces], self.uvs,
                     self.weights[used], self.material,
-                    {name: offsets[used] for name, offsets in self.shapes.items()},
+                    *({name: offsets[used] for name, offsets in moves.items()} for moves in (self.shapes, self.slides)),
                     None if self.numbers is None else self.numbers[used])
 
 

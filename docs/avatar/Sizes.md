@@ -55,7 +55,11 @@ The simple versions use fewer bones and face shapes. Give the weights of the oth
 
 ## Sliders
 
-People change their body with these sliders, each from -1 to 1. The last column names the form of MakeHuman that does the same, for making bodies with it. `tools/avatar/people/sliders.json` has both ends. Each form was checked to exist, but nobody has judged yet how all of them look on our body.
+People change their body with these sliders, each from -1 to 1. The last column names the form of MakeHuman that does the same, for making bodies with it. `tools/avatar/people/sliders.json` has both ends, and how strong they are.
+
+A look counts from a ready person: with all sliders at 0 somebody stays as they were made. `height` is a factor of 0.83 to 1.17, so short people stay shorter than tall ones at the same slider.
+
+`make_people.py` works out what each slider does to the skin, the hair and all clothes of a person and puts it beside the `.glb` as `.slides.npz`. Cloth under other cloth, and skin under hair, keep their distance to what lies on them. `pack_people.py` turns it into a small `.vwform` file beside the `.vwperson`. The app reads both and builds the changed person from them, see `FormFile.hpp` in VWClientCore. A body without `.slides.npz` works as before, but only as it is: none of its sliders do anything.
 
 <!-- table: sliders -->
 
@@ -64,7 +68,7 @@ People change their body with these sliders, each from -1 to 1. The last column 
 | `height` | short | tall | The whole body, from 1.45 to 2.05 m | length of bones only |
 | `masculine` | feminine | masculine | The form of the whole body and face | `gender`, 0 to 1 |
 | `age` | young adult | old | Skin folds and posture; everybody is grown up | `age`, 0.5 to 1 |
-| `weight` | thin | heavy | Fat on the whole body and face | `weight`, 0 to 1 |
+| `weight` | thin | heavy | Fat on the whole body and face | `weight`, 0 to 1, `measure-waist-circ-incr`, `measure-hips-circ-incr`, `*-upperarm-fat-incr`, `*-lowerarm-fat-incr`, `*-upperleg-fat-incr`, `*-lowerleg-fat-incr`, `head-fat-incr`, `measure-neck-circ-incr`, `stomach-tone-decr` |
 | `muscle` | slim | muscular | Muscles on the whole body | `muscle`, 0 to 1 |
 | `head_size` | small | large | The whole head | length of bones only |
 | `neck_length` | short | long | The neck | length of bones only |
@@ -74,7 +78,7 @@ People change their body with these sliders, each from -1 to 1. The last column 
 | `chest_size` | flat | deep | The rib cage | `torso-scale-depth-incr`, `measure-underbust-circ-incr` |
 | `breast_size` | flat | large | The breasts | `cup`, 0 to 1 |
 | `breast_height` | low | high | Where the breasts sit | `breast-trans-up` |
-| `belly` | flat | round | The belly | `stomach-pregnant-incr`, `stomach-navel-out` |
+| `belly` | flat | round | The belly | `stomach-pregnant-incr` |
 | `waist_width` | narrow | wide | The waist | `measure-waist-circ-incr` |
 | `hip_width` | narrow | wide | The pelvis | `hip-scale-horiz-incr` |
 | `butt_size` | flat | large | The buttocks | `buttocks-volume-incr` |

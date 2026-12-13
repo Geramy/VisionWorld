@@ -21,6 +21,8 @@ from people.pictures import Pictures, average, pixels_of, save_pixels  # noqa: E
 from people.places import Places  # noqa: E402
 from people.scene import Scene, add_material, clear, save_glb  # noqa: E402
 from people.sideburns import cut, sideburns  # noqa: E402
+from people.sliding import save as save_slides  # noqa: E402
+from people.slots import colors_of, slots_of  # noqa: E402
 from people.sources import Sources  # noqa: E402
 from people.thinning import count  # noqa: E402
 
@@ -62,15 +64,20 @@ def make(maker, places, wishes, folder):
     detailed = near(parts, levels[0]["triangles"], maker.ring)
     for part in detailed:
         scene.add_part(part, materials[made_from[part.name]])
-    sizes = [sum(count(part) for part in detailed)]
+    sizes, meshes = [sum(count(part) for part in detailed)], list(detailed)
     for level in levels[1:]:
         simple, look = further(parts, level, definition, pixels, maker.ring)
         picture = pictures.keep(simple.name, look) if look is not None else None
         scene.add_part(simple, add_material(simple.name, color_image=picture, cutoff=0.5 if picture else None,
                                             rough=0.7, thin=True))
         sizes.append(count(simple))
+        meshes.append(simple)
+    names = [part.name for part in parts]
+    slots = slots_of(names, wishes)
+    save_slides(folder / f"{wishes['name']}.slides.npz", person.slides, meshes, names, slots,
+                colors_of(parts, slots, pictures, pixels, definition.landmarks))
     save_glb(folder / f"{wishes['name']}.glb")
-    number_pieces(folder / f"{wishes['name']}.glb", [part.name for part in parts])
+    number_pieces(folder / f"{wishes['name']}.glb", names)
     print(wishes["name"], "triangles:", *sizes)
 
 

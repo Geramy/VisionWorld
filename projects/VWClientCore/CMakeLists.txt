@@ -7,12 +7,15 @@ add_library(VWClientCore
     src/Body/DetailLevel.cpp
     src/Body/FootStep.cpp
     src/Body/Footwork.cpp
+    src/Body/FormFile.cpp
     src/Body/Gait.cpp
     src/Body/Gaze.cpp
+    src/Body/Growth.cpp
     src/Body/LegReach.cpp
     src/Body/PersonFile.cpp
     src/Body/JointShapes.cpp
     src/Body/SkirtBones.cpp
+    src/Body/SurfaceNormals.cpp
     src/Body/Trunk.cpp
     src/Look/LookEditor.cpp
     src/Look/LookWords.cpp
@@ -118,6 +121,7 @@ if(VW_BUILD_TESTS)
         tests/Body/CastTest.cpp
         tests/Body/CrowdTest.cpp
         tests/Body/DetailLevelTest.cpp
+        tests/Body/FormFileTest.cpp
         tests/Body/GazeTest.cpp
         tests/Body/LegReachTest.cpp
         tests/Body/OutfitTest.cpp

@@ -92,7 +92,8 @@ def carried_over(part, points, faces, uvs):
         numbers = np.where(same, part.numbers[closest], -1)
     return Part(part.name, points, normals / np.linalg.norm(normals, axis=1, keepdims=True), faces, uvs,
                 weights / weights.sum(axis=1, keepdims=True), part.material,
-                {name: mixed(offsets) for name, offsets in part.shapes.items()}, numbers)
+                *({name: mixed(offsets) for name, offsets in moves.items()} for moves in (part.shapes, part.slides)),
+                numbers)
 
 
 def shared_out(parts, wanted, worth):

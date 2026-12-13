@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Makes the people small and quick for the headset:
   python3 tools/avatar/pack_people.py <folder with .glb files> <output>
-The output holds one .vwperson for each person and the textures that they share. Give
+The output holds one .vwperson for each person and the textures that they share, and a
+.vwform for the sliders where make_people.py left a .slides.npz beside the .glb. Give
 the folder to CMake as VW_PEOPLE_DIR to put them into the app. The app never reads a
 .glb: what it would have to work out from one, such as how dark it is under a chin, is
 worked out here, once. Keep the originals for editing.
@@ -15,6 +16,7 @@ sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "gro
 
 from definition import Definition  # noqa: E402
 from glb import Glb  # noqa: E402
+from packing.form_file import Form, form_bytes, split_surfaces  # noqa: E402
 from packing.joints import Joints  # noqa: E402
 from packing.person_file import PersonFile  # noqa: E402
 from packing.person_mesh import CLOTH, HAIR, LEVELS, SKIN, WET, Reader, with_moved_first  # noqa: E402
@@ -51,8 +53,15 @@ def main():
             add_joint_shapes(mesh, joints, definition)
         meshes = [with_moved_first(mesh) for mesh in meshes]
         shade(meshes, Skin(definition, reader.places))
-        packed = PersonFile(reader.places[:len(definition.bones)], reader.materials, reader.pieces, meshes).bytes()
+        materials, sliders = reader.materials, file.with_suffix(".slides.npz")
+        form = Form(sliders, definition) if sliders.exists() else None
+        if form:
+            materials, slots = split_surfaces(form, meshes, materials)
+        person = PersonFile(reader.places[:len(definition.bones)], materials, reader.pieces, meshes)
+        packed = person.bytes()
         (options.output / f"{file.stem}.vwperson").write_bytes(packed)
+        if form:
+            (options.output / f"{file.stem}.vwform").write_bytes(form_bytes(form, meshes, slots, person.point_bytes()))
         counts = [[len(triangles) for triangles in mesh.triangles] for mesh in meshes]
         print(f"{file.stem}: {file.stat().st_size / 1e6:.2f} MB is now {len(packed) / 1e6:.2f} MB, triangles {counts}")
     print(f"{len(textures.sizes)} textures: {textures.finish() / 1e6:.2f} MB, used {textures.uses} times")

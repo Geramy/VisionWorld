@@ -1,9 +1,10 @@
+#include "ByteReader.hpp"
+
 #include <VWClientCore/Body/PersonFile.hpp>
 
 #include <algorithm>
 #include <bit>
 #include <cmath>
-#include <cstring>
 #include <numeric>
 #include <string_view>
 
@@ -25,46 +26,6 @@ constexpr float kMaxMetres = 10.0F;
 /// Above 1, as a dark texture may be made lighter.
 constexpr float kBrightestDye = 4.0F;
 constexpr std::size_t kNameLength = 16;
-
-/// Takes one thing after another and remembers when there was not enough.
-class Reader {
-public:
-    explicit Reader(std::span<const std::byte> bytes) : left_(bytes) {}
-
-    template <typename T>
-    T take() {
-        T value{};
-        take_into(&value, 1);
-        return value;
-    }
-    template <typename T>
-    std::vector<T> take_many(std::size_t count) {
-        if (count > left_.size() / sizeof(T)) {
-            is_good_ = false;
-            return {};
-        }
-        std::vector<T> values(count);
-        take_into(values.data(), count);
-        return values;
-    }
-    [[nodiscard]] bool is_finished() const { return is_good_ && left_.empty(); }
-    [[nodiscard]] bool is_good() const { return is_good_; }
-
-private:
-    template <typename T>
-    void take_into(T* target, std::size_t count) {
-        const auto size = count * sizeof(T);
-        if (size > left_.size()) {
-            is_good_ = false;
-        } else if (size > 0) {
-            std::memcpy(target, left_.data(), size);
-            left_ = left_.subspan(size);
-        }
-    }
-
-    std::span<const std::byte> left_;
-    bool is_good_ = true;
-};
 
 struct Counts {
     std::uint32_t bones, surfaces, levels, points, starts, moves, indices, pieces;
@@ -104,7 +65,7 @@ bool is_inside(const PersonFile::Range& range, std::size_t count) {
 }  // namespace
 
 std::optional<std::uint32_t> PersonFile::version_of(std::span<const std::byte> bytes) {
-    Reader reader{bytes};
+    ByteReader reader{bytes};
     const auto mark = reader.take<std::array<char, kMark.size()>>();
     const auto version = reader.take<std::uint32_t>();
     const bool is_one = reader.is_good() && std::ranges::equal(mark, kMark);
@@ -112,7 +73,7 @@ std::optional<std::uint32_t> PersonFile::version_of(std::span<const std::byte> b
 }
 
 std::optional<PersonFile> PersonFile::read(std::span<const std::byte> bytes) {
-    Reader reader{bytes};
+    ByteReader reader{bytes};
     const auto mark = reader.take<std::array<char, kMark.size()>>();
     const auto version = reader.take<std::uint32_t>();
     const auto counts = reader.take<Counts>();

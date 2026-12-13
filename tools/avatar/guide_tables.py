@@ -130,9 +130,9 @@ class Tables:
             found = makehuman.get(name)
             if not found:
                 return "length of bones only"
-            if "macro" in found:
-                return f"`{found['macro']}`, {found['from']} to {found['to']}"
-            return code(form.split("/")[1] for form in found["high"])
+            macro = [f"`{found['macro']}`, {found['from']} to {found['to']}"] if "macro" in found else []
+            forms = [code(form.split("/")[1] for form in found["high"])] if "high" in found else []
+            return ", ".join(macro + forms)
         return table(["Slider", "From", "To", "What it does", "MakeHuman form at the high end"],
                      [[f"`{slider['name']}`", slider["low"], slider["high"], slider["does"], made(slider["name"])]
                       for slider in self.d["sliders"]])
