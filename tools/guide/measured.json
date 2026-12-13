@@ -1,0 +1,17 @@
+{
+  "things": {
+    "about": "A town of 25,600 of our own shapes and 20 people, M5 Max, two eyes of 1888 x 1792 points, 50 calls for drawing in the whole picture, shortest times, 2026-12-12",
+    "rows": [
+      ["Every shape fine up to a fixed distance", "1,327,735", "0.42 to 0.43 ms"],
+      ["Each shape as fine as its size in the view asks for", "612,859", "0.21 to 0.22 ms"]
+    ]
+  },
+  "people": {
+    "about": "200 people, M5 Max, two eyes of 1888 x 1792 points, only people, triangles in their good order, shortest times, 2026-12-13",
+    "rows": [["1.5 m", "0.271 ms"], ["14 m", "0.089 ms"], ["41 m", "0.057 ms"]]
+  },
+  "pictures": {
+    "about": "The whole view of 3776 x 1792 points filled once, three reads of a picture in each, M5 Max, median, 2026-12-12",
+    "rows": [["20 times across the view", "0.105 ms"], ["100 times", "0.302 ms"], ["400 times", "0.319 ms"]]
+  }
+}
