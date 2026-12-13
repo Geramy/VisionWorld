@@ -36,4 +36,19 @@ EyePicture LayerReader::picture_of(cp_drawable_t drawable) {
     return picture;
 }
 
+std::size_t LayerReader::pixels_of(cp_drawable_t drawable) {
+    id<MTLTexture> picture = cp_drawable_get_color_texture(drawable, 0);
+    const auto eyes = cp_drawable_get_view_count(drawable);
+    if (cp_drawable_get_rasterization_rate_map_count(drawable) == 0) {
+        return picture.width * picture.height * eyes;
+    }
+    id<MTLRasterizationRateMap> rates = cp_drawable_get_rasterization_rate_map(drawable, 0);
+    std::size_t pixels = 0;
+    for (NSUInteger layer = 0; layer < rates.layerCount; ++layer) {
+        const auto size = [rates physicalSizeForLayer:layer];
+        pixels += size.width * size.height;
+    }
+    return pixels;
+}
+
 }  // namespace vw::client

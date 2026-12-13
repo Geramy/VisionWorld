@@ -19,6 +19,7 @@ add_library(VWClient STATIC
     src/Debug/ViewLog.mm
     src/Debug/MotionLog.mm
     src/Debug/PinchLog.mm
+    src/Debug/PassTimes.mm
     src/Debug/PhysicsMeasure.mm
     src/Debug/PictureFile.mm
     src/Debug/MicrophoneLog.cpp

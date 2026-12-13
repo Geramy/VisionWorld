@@ -1,9 +1,11 @@
 #pragma once
 
 #include <VWClient/Debug/FrameMeter.hpp>
+#include <VWClient/Debug/PassTimes.hpp>
 #include <VWClient/Debug/SmoothnessLog.hpp>
 #include <VWClient/Debug/StageWatch.hpp>
 #include <VWClient/Render/DetailKeeper.hpp>
+#include <VWClient/Render/LayerReader.hpp>
 #include <VWClient/Render/StartChoice.hpp>
 
 namespace vw::client {
@@ -15,8 +17,11 @@ struct FrameWatchers {
     StartChoice start;
     StageWatch stages;
     DetailKeeper details;
+    PassTimes passes;
+    cp_layer_renderer_t layer;
 
-    explicit FrameWatchers(MeterNews& news) : meter(news) {}
+    FrameWatchers(MeterNews& news, cp_layer_renderer_t drawn_on)
+        : meter(news), passes(cp_layer_renderer_get_device(drawn_on)), layer(drawn_on) {}
 
     /// Call before `commands` start. `is_dark` when they hide the world.
     void watch(id<MTLCommandBuffer> commands, cp_drawable_t drawable, bool is_dark) {
@@ -33,7 +38,12 @@ struct FrameWatchers {
             commands,
             {.deadline = deadline,
              .shown_at = cp_time_to_cf_time_interval(cp_frame_timing_get_presentation_time(timing)),
-             .is_dark = is_dark});
+             .is_dark = is_dark,
+             .pixels = LayerReader::pixels_of(drawable),
+             .quality = cp_layer_renderer_get_render_quality(layer)});
+        if (!is_dark) {
+            passes.watch(commands, smoothness.chip_times());
+        }
     }
 
     /// With so many other people around.

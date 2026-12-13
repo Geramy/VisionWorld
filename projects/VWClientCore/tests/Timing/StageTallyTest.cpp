@@ -6,7 +6,7 @@ namespace vw::client {
 namespace {
 
 TEST(StageTallyTest, SaysWhatEachStageTook) {
-    StageTally tally;
+    FrameStageTally tally;
     EXPECT_TRUE(tally.empty());
     for (int i = 0; i < 9; ++i) {
         tally.add({0.001, 0.002, 0.0, 0.0005, 0.003, 0.0001});
@@ -20,7 +20,14 @@ TEST(StageTallyTest, SaysWhatEachStageTook) {
 }
 
 TEST(StageTallyTest, SaysWhyOnePictureTookLong) {
-    EXPECT_EQ(StageTally::in_words({0.0002, 0.0, 0.0011, 0.0, 0.0431, 0.0}), "finding the head 1.1 ms, drawing 43.1 ms");
+    EXPECT_EQ(FrameStageTally::in_words({0.0002, 0.0, 0.0011, 0.0, 0.0431, 0.0}), "finding the head 1.1 ms, drawing 43.1 ms");
+}
+
+TEST(StageTallyTest, SaysWhatTheGraphicsChipDid) {
+    ChipStageTally tally;
+    tally.add({0.002, 0.005, 0.0, 0.0003});
+    EXPECT_EQ(tally.summary(), "corners of the world 2.00 ms (95% 2.00), its pixels 5.00 ms (95% 5.00), "
+                               "corners of the areas to look at 0.00 ms (95% 0.00), their pixels 0.30 ms (95% 0.30)");
 }
 
 }  // namespace

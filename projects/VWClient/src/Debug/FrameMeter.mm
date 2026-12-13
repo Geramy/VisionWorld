@@ -1,6 +1,7 @@
 #include <VWClient/Debug/FrameMeter.hpp>
 
 #include <VWClient/Debug/StartupLog.hpp>
+#include <VWClient/Render/LayerReader.hpp>
 
 #import <QuartzCore/QuartzCore.h>
 
@@ -32,22 +33,6 @@ const char* heat_of(NSProcessInfoThermalState state) {
             return "too hot";
     }
     return "unknown";
-}
-
-/// How many the chip fills, which is less than the size of the picture when the edges are coarser.
-std::size_t pixels_of(cp_drawable_t drawable) {
-    id<MTLTexture> picture = cp_drawable_get_color_texture(drawable, 0);
-    const auto eyes = cp_drawable_get_view_count(drawable);
-    if (cp_drawable_get_rasterization_rate_map_count(drawable) == 0) {
-        return picture.width * picture.height * eyes;
-    }
-    id<MTLRasterizationRateMap> rates = cp_drawable_get_rasterization_rate_map(drawable, 0);
-    std::size_t pixels = 0;
-    for (NSUInteger layer = 0; layer < rates.layerCount; ++layer) {
-        const auto size = [rates physicalSizeForLayer:layer];
-        pixels += size.width * size.height;
-    }
-    return pixels;
 }
 
 void save(const std::string& text) {
@@ -105,7 +90,7 @@ void FrameMeter::watch(id<MTLCommandBuffer> commands, cp_drawable_t drawable) {
     const auto timing = cp_drawable_get_frame_timing(drawable);
     const auto deadline = cp_time_to_cf_time_interval(cp_frame_timing_get_rendering_deadline(timing));
     const auto shown_at = cp_time_to_cf_time_interval(cp_frame_timing_get_presentation_time(timing));
-    const auto pixels = pixels_of(drawable);
+    const auto pixels = LayerReader::pixels_of(drawable);
     const auto shared = shared_;
     const auto place = turn_ - 1;
     [commands addCompletedHandler:^(id<MTLCommandBuffer> done) {

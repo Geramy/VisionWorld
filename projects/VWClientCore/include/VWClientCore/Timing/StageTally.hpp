@@ -18,21 +18,39 @@ enum class FrameStage : std::size_t {
     HandingOver,
 };
 
-/// In seconds, for each FrameStage.
-using StageTimes = std::array<double, 6>;
+using StageNames = std::array<const char*, 6>;
+inline constexpr StageNames kFrameStages{
+    "moving the world", "waiting for a picture to draw on", "finding the head", "own body", "drawing",
+    "handing over"};
+/// Corners of the next pass may overlap pixels of the one before.
+using ChipStageNames = std::array<const char*, 4>;
+inline constexpr ChipStageNames kChipStages{
+    "corners of the world", "its pixels", "corners of the areas to look at", "their pixels"};
 
-/// Adds up what each stage took, and says it in one line.
+/// Adds up what each of some named stages took, and says it in one line.
+template <const auto& kNames>
 class StageTally {
 public:
-    void add(const StageTimes& times);
+    /// In seconds, for each name.
+    using Times = std::array<double, kNames.size()>;
+
+    void add(const Times& times);
     [[nodiscard]] bool empty() const { return times_.front().empty(); }
     /// The time that half of the pictures and 95 % of them did not exceed.
     [[nodiscard]] std::string summary() const;
     /// The stages of one picture that took at least a millisecond.
-    [[nodiscard]] static std::string in_words(const StageTimes& times);
+    [[nodiscard]] static std::string in_words(const Times& times);
 
 private:
-    std::array<std::vector<double>, std::tuple_size_v<StageTimes>> times_;
+    std::array<std::vector<double>, kNames.size()> times_;
 };
+
+extern template class StageTally<kFrameStages>;
+extern template class StageTally<kChipStages>;
+
+using FrameStageTally = StageTally<kFrameStages>;
+using StageTimes = FrameStageTally::Times;
+using ChipStageTally = StageTally<kChipStages>;
+using ChipTimes = ChipStageTally::Times;
 
 }  // namespace vw::client

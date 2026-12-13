@@ -6,6 +6,7 @@
 #import <Metal/Metal.h>
 
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <mutex>
 
@@ -22,6 +23,10 @@ public:
         double shown_at;
         /// The world is hidden, so there is next to nothing to draw.
         bool is_dark = false;
+        /// For all eyes together.
+        std::size_t pixels = 0;
+        /// How finely the system wants it drawn, up to 1. 0 where it does not say.
+        float quality = 0.0F;
     };
 
     /// So many frames had them and so many did not; see DetailKeeper.
@@ -34,10 +39,16 @@ public:
         /// These are among the frames as well.
         FrameTally dark;
         Details details;
+        ChipStageTally chip;
+        /// Of the last picture.
+        std::size_t pixels = 0;
+        float quality = 0.0F;
     };
 
     /// Call before `commands` start.
     void watch(id<MTLCommandBuffer> commands, const Plan& plan) const;
+    /// What the graphics chip did for a picture. `this` may be gone when the result is called.
+    [[nodiscard]] std::function<void(const ChipTimes&)> chip_times() const;
     /// A frame the player sees at `shown_at`, in seconds, with so many other people around.
     /// `cpu_seconds` is the work of the drawing thread, or 0 when nobody measured it.
     void add(double shown_at, std::size_t people, double cpu_seconds = 0.0);
@@ -68,7 +79,7 @@ private:
     double shown_at_ = 0.0;
     std::size_t most_people_ = 0;
     const char* name_ = "";
-    StageTally stages_;
+    FrameStageTally stages_;
     bool has_started_ = false;
     bool is_first_ = true;
 };
