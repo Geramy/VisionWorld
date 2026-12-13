@@ -10,5 +10,7 @@ target_compile_options(vw_compiler_options INTERFACE
 if(VW_SANITIZE)
     target_compile_options(vw_compiler_options INTERFACE
         -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
-    target_link_options(vw_compiler_options INTERFACE -fsanitize=address,undefined)
+    target_link_options(vw_compiler_options INTERFACE
+        $<$<NOT:$<LINK_LANGUAGE:Swift>>:-fsanitize=address,undefined>
+        $<$<LINK_LANGUAGE:Swift>:-sanitize=address> $<$<LINK_LANGUAGE:Swift>:-sanitize=undefined>)
 endif()

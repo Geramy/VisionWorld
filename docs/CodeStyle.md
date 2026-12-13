@@ -20,6 +20,8 @@ projects/<Project>/tests/<Subject>/<Name>Test.cpp
 | `VWBot` | Players without a headset, for tests |
 | `VWClient` | The Apple Vision Pro app |
 | `VWFrameTimes` | Draws the app's world on a Mac to measure what each part of it costs the graphics chip |
+| `VWScanCore` | Scanning things without any camera: which sides are missing, real size, the finished file |
+| `VWScanMaker` | Makes models from photos on a Mac. See [Scanning things](Scanning.md) |
 
 The [README](../README.md) is an overview for people who have never seen the project: goals,
 features and links. Instructions go into a page of their own in `docs/`, and the README gets

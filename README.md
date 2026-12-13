@@ -86,6 +86,7 @@ come from the app itself, in Apple's simulator.*
 | `VWNexusNet` | Brings players and server together inside the Lemonade Nexus network |
 | `VWBot` | Players without a headset, for tests and for company |
 | `VWFrameTimes` | Measures how long the Mac takes to draw the headset's view |
+| `VWScanCore`, `VWScanMaker` | Turn photos of a real thing into a model in its real size |
 
 ## Documentation
 
@@ -104,6 +105,7 @@ come from the app itself, in Apple's simulator.*
 - [Launch arguments and checks](docs/LaunchArguments.md)
 - [Packets](docs/Packets.md)
 - [Owning land](docs/Land.md)
+- [Scanning things](docs/Scanning.md)
 - [Compute kernels in Loom](docs/Loom.md)
 - [The body of an avatar](docs/avatar/Skeleton.md)
 - [Scripts in the world](docs/scripting/ScriptGuide.md)
