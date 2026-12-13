@@ -113,6 +113,7 @@ def by_size(parts):
 def further(parts, level, definition, pictures, ring):
     """One mesh with one picture. Levels that are `like` the same one get the same picture."""
     like = level["like"]
+    is_plain = like in COARSE or level["name"] != like
     worth = WORTH.get(level["name"], WORTH[like])
     used = [part for part in parts
             if part.name in worth or part.name.startswith(LOOSE)]
@@ -138,7 +139,7 @@ def further(parts, level, definition, pictures, ring):
         for name in allowed:
             allowed[name] = max(allowed[name], LEAST.get((like, name), 12))
         return [thin(part, allowed[part.name], kept.get(part.name, ()),
-                     BENDS if like in COARSE and part.name.startswith("Clothes") else 0)
+                     BENDS if is_plain and part.name.startswith("Clothes") else 0)
                 for part in used]
 
     size = level["texture"]
