@@ -68,7 +68,8 @@ Refusal Catalogue::add(ShapeId id, std::span<const Real3> points) {
         return refusal;
     }
     const auto number = static_cast<std::uint32_t>(hulls_.size());
-    const Shape shape{hull.half, 1.0F, ShapeSort::Hull, hull.reach, number, 0};
+    const Shape shape{hull.half, 1.0F, ShapeSort::Hull, hull.reach, number,
+                      hull.cubic_metres};
     if (const auto refusal = check_size(shape, Shape::kLargestFixed); refusal != Refusal::None) {
         return refusal;
     }

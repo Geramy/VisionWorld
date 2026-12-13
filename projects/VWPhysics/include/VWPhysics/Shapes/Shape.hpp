@@ -21,22 +21,25 @@ struct Shape {
     float reach = 0.0F;
     /// Which of the world's hulls it is.
     std::uint32_t hull = 0;
-    std::uint32_t unused = 0;
+    float cubic_metres = 0.0F;
 
     /// Things are 2 cm to 20 m in size, so that they neither tunnel nor wobble.
     static constexpr float kSmallest = 0.01F;
     static constexpr float kLargest = 20.0F;
     /// What never moves may be larger: a wall, a hall.
     static constexpr float kLargestFixed = 64.0F;
+    /// Of a ball of radius 1.
+    static constexpr float kBallVolume = 4.18879020F;
 
     [[nodiscard]] static Shape ball(float radius) {
-        return {{}, radius, ShapeSort::Ball, radius, 0, 0};
+        return {{}, radius, ShapeSort::Ball, radius, 0, kBallVolume * radius * radius * radius};
     }
     [[nodiscard]] static Shape box(const Real3& half) {
-        return {half, 0.0F, ShapeSort::Box, half.length(), 0, 0};
+        return {half, 0.0F, ShapeSort::Box, half.length(), 0, 8.0F * half.x * half.y * half.z};
     }
     [[nodiscard]] static Shape capsule(float half_length, float radius) {
-        return {{0.0F, half_length, 0.0F}, radius, ShapeSort::Capsule, half_length + radius, 0, 0};
+        const auto volume = radius * radius * (kBallVolume * radius + 1.5F * kBallVolume * half_length);
+        return {{0.0F, half_length, 0.0F}, radius, ShapeSort::Capsule, half_length + radius, 0, volume};
     }
     /// Boxes may be longer one way than another, capsules may be longer along y only, and
     /// balls and hulls keep their form.
@@ -45,7 +48,8 @@ struct Shape {
             case ShapeSort::Ball: return ball(radius * scale.x);
             case ShapeSort::Capsule: return capsule(half.y * scale.y, radius * scale.x);
             case ShapeSort::Hull:
-                return {half * scale.x, radius * scale.x, sort, reach * scale.x, hull, 0};
+                return {half * scale.x, radius * scale.x, sort, reach * scale.x, hull,
+                        cubic_metres * scale.x * scale.x * scale.x};
             default: return box({half.x * scale.x, half.y * scale.y, half.z * scale.z});
         }
     }

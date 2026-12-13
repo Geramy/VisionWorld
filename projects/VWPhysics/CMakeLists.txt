@@ -36,6 +36,7 @@ add_library(VWPhysics
     src/Solver/TouchOrder.cpp
     src/Walking/Mover.cpp
     src/Walking/Slide.cpp
+    src/Water/Floating.cpp
     src/World/EventDesk.cpp
     src/World/Sleepers.cpp
     src/World/WorldQuick.cpp
@@ -79,6 +80,7 @@ if(VW_BUILD_TESTS)
         tests/Solver/TeamTest.cpp
         tests/Stages/BackEndTest.cpp
         tests/Walking/MoverTest.cpp
+        tests/Water/FloatingTest.cpp
         tests/World/AtRestTest.cpp
         tests/World/EventOrderTest.cpp
         tests/World/HullPileTest.cpp

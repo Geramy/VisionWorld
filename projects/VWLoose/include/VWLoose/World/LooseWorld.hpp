@@ -19,8 +19,8 @@ namespace vw::loose {
 
 /// All loose things around some people, and who holds them. The server and each device run
 /// the same one, so a device can show the next moments before the server has said anything.
-/// `Ground` is the part that knows the land.
-template <physics::GroundPart Ground>
+/// `Ground` is the part that knows the land, and `More` are others, as one for the water.
+template <physics::GroundPart Ground, physics::Part... More>
 class LooseWorld {
 public:
     /// A tick of the server is one step.
@@ -28,10 +28,10 @@ public:
     /// From the middle of somebody's body, for a hand that takes or holds a thing.
     static constexpr double kReachMetres = 1.5;
 
-    explicit LooseWorld(Ground ground, unsigned threads = 1)
+    explicit LooseWorld(Ground ground, unsigned threads = 1, More... more)
         : world_(LooseCatalogue::make(), physics::Settings{},
                  physics::Crew{physics::ProcessorBackEnd{threads}}, PlanetGravity{},
-                 std::move(ground), TouchRules{}) {}
+                 std::move(ground), TouchRules{}, std::move(more)...) {}
 
     [[nodiscard]] physics::Refusal put(const physics::Thing& thing) { return world_.put(thing); }
     void remove(physics::BodyId thing) {
@@ -43,6 +43,10 @@ public:
         return world_.look_at(thing);
     }
 
+    /// Puts a thing exactly so, as when the server knows better.
+    void correct(const physics::BodyView& view) {
+        world_.correct(view.card.body, view.place, view.turn, view.speed, view.spin);
+    }
     /// Newton seconds, as from a kick or a hit.
     void push(physics::BodyId thing, const physics::Real3& impulse) { world_.push(thing, impulse); }
 
@@ -207,7 +211,7 @@ private:
     using World = decltype(physics::PhysicsWorld{
         std::declval<physics::Catalogue>(), std::declval<physics::Settings>(),
         std::declval<physics::Crew<physics::ProcessorBackEnd>>(), std::declval<PlanetGravity>(),
-        std::declval<Ground>(), std::declval<TouchRules>()});
+        std::declval<Ground>(), std::declval<TouchRules>(), std::declval<More>()...});
 
     World world_;
     People people_;
