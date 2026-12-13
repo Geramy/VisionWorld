@@ -36,7 +36,7 @@ add_shaders(world "${client}/src" ${shaders})
 set(measured_flags -DVWTextureIndexGroundColor=0 -DVWTextureIndexGroundSlope=1)
 add_shaders(measured "${CMAKE_CURRENT_SOURCE_DIR}/src/Measured" Sky Terrain Water)
 
-add_executable(vw_frame_times src/main.mm src/Check/CloudCheck.mm src/Check/GlassesPlay.mm src/Check/GroundCheck.mm src/Check/GroundShadowCheck.mm src/Check/MeasuredPicture.mm src/Check/MemoryCheck.mm src/Check/PaceCheck.mm
+add_executable(vw_frame_times src/main.mm src/Check/CloudCheck.mm src/Check/FarCheck.mm src/Check/FarView.mm src/Check/GlassesPlay.mm src/Check/GroundCheck.mm src/Check/GroundShadowCheck.mm src/Check/MeasuredPicture.mm src/Check/MemoryCheck.mm src/Check/PaceCheck.mm
     src/Check/ShadowCheck.mm src/Check/SkyCheck.mm src/Check/StandInGlasses.mm src/Check/WornCheck.mm
     src/Debug/StartupLog.mm src/Race/ShaderRace.mm src/Work/CountedCommands.mm src/Work/Instructions.cpp src/Work/RouteWork.mm
     src/Graphics/StepTimes.mm

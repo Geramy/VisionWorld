@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <utility>
+#include <vector>
 
 namespace vw::client {
 namespace {
@@ -38,47 +40,46 @@ TEST_F(FarMeshTest, TheSlopeIsRightUpToTheEdge) {
     }
 }
 
-TEST_F(FarMeshTest, EveryBlockCoversItsOwnGroundAndNoMore) {
+TEST_F(FarMeshTest, TheGroundCoversTheWholeBlockOnceWithAnyCells) {
+    constexpr auto kBlockSide = static_cast<int>(FarMesh::kPointsPerBlockSide);
     for (const std::size_t cell : {1U, 2U, 4U, 8U, 16U}) {
-        const auto list = FarMesh::triangles(cell);
-        const auto per_block = FarMesh::indices_per_block(cell);
-        ASSERT_EQ(list.size(), per_block * FarMesh::kBlocks);
-        for (std::size_t block = 0; block < FarMesh::kBlocks; ++block) {
-            auto covered = 0;
-            for (auto i = block * per_block; i < (block + 1) * per_block; i += 3) {
-                const auto x = [&](std::size_t k) {
-                    return static_cast<int>((list[i + k] & ~FarMesh::kHangs) % kSide);
-                };
-                const auto z = [&](std::size_t k) {
-                    return static_cast<int>((list[i + k] & ~FarMesh::kHangs) / kSide);
-                };
-                for (std::size_t k = 0; k < 3; ++k) {
-                    const auto left = static_cast<int>(block % 8 * 16);
-                    const auto top = static_cast<int>(block / 8 * 16);
-                    ASSERT_TRUE(x(k) >= left && x(k) <= left + 16 && z(k) >= top && z(k) <= top + 16);
-                }
-                if (!hangs(list[i]) && !hangs(list[i + 1]) && !hangs(list[i + 2])) {
-                    covered += std::abs((x(1) - x(0)) * (z(2) - z(0)) - (x(2) - x(0)) * (z(1) - z(0)));
-                }
-            }
-            ASSERT_EQ(covered, 2 * 16 * 16);
+        const auto list = FarMesh::ground(cell);
+        const auto cells = FarMesh::kCellsPerBlock / cell;
+        ASSERT_EQ(list.size(), 6 * cells * cells);
+        auto covered = 0;
+        for (std::size_t i = 0; i < list.size(); i += 3) {
+            const auto x = [&](std::size_t k) { return list[i + k] % kBlockSide; };
+            const auto z = [&](std::size_t k) { return list[i + k] / kBlockSide; };
+            ASSERT_TRUE(z(0) < kBlockSide && z(1) < kBlockSide && z(2) < kBlockSide);
+            covered += std::abs((x(1) - x(0)) * (z(2) - z(0)) - (x(2) - x(0)) * (z(1) - z(0)));
         }
+        EXPECT_EQ(covered, 2 * 16 * 16);
     }
 }
 
-TEST_F(FarMeshTest, DrawsEachBlockOnceAndLeavesOutTheRest) {
-    std::array<std::size_t, FarMesh::kBlocks> cells{};
-    cells[0] = cells[1] = cells[2] = 2;
-    cells[3] = cells[63] = 4;
-    std::array<std::size_t, FarMesh::kBlocks> drawn{};
-    auto calls = 0;
-    FarMesh::each_run([&](std::size_t block) { return cells[block]; },
-                      [&](std::size_t cell, std::size_t first, std::size_t count) {
-                          std::fill_n(drawn.begin() + static_cast<std::ptrdiff_t>(first), count, cell);
-                          ++calls;
-                      });
-    EXPECT_EQ(drawn, cells);
-    EXPECT_EQ(calls, 3);
+TEST_F(FarMeshTest, ASkirtHangsAlongTheWholeSide) {
+    for (const std::size_t cell : {1U, 2U, 4U, 8U, 16U}) {
+        const auto list = FarMesh::skirt(cell);
+        ASSERT_EQ(list.size(), 6 * FarMesh::kCellsPerBlock / cell);
+        EXPECT_TRUE(std::ranges::all_of(list, [](auto point) { return (point & FarMesh::kAlongSide) != 0; }));
+        EXPECT_EQ(std::ranges::count_if(list, hangs) * 2, static_cast<std::ptrdiff_t>(list.size()));
+        const auto along = [](auto point) { return point & ~(FarMesh::kAlongSide | FarMesh::kHangs); };
+        EXPECT_EQ(along(list.front()), 0);
+        EXPECT_EQ(along(list.back()), 16);
+    }
+}
+
+TEST_F(FarMeshTest, DrawsBlocksInARowAtOnceAndLeavesOutTheRest) {
+    const auto runs = [](std::uint64_t blocks) {
+        std::vector<std::pair<std::size_t, std::size_t>> found;
+        FarMesh::each_run([&](std::size_t block) { return (blocks >> block & 1U) != 0; },
+                          [&](std::size_t first, std::size_t count) { found.emplace_back(first, count); });
+        return found;
+    };
+    using Runs = std::vector<std::pair<std::size_t, std::size_t>>;
+    EXPECT_EQ(runs(0), Runs{});
+    EXPECT_EQ(runs(~std::uint64_t{0}), (Runs{{0, 64}}));
+    EXPECT_EQ(runs((std::uint64_t{1} << 63U) | 0b10111U), (Runs{{0, 3}, {4, 1}, {63, 1}}));
 }
 
 TEST_F(FarMeshTest, KnowsHowHighEachBlockReaches) {

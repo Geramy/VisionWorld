@@ -1,5 +1,7 @@
 #include <VWClientCore/Land/FarDetail.hpp>
 
+#include <VWClientCore/Land/FarSight.hpp>
+
 #include <algorithm>
 #include <cmath>
 
@@ -17,68 +19,83 @@ float drawn(const Corner& corner, float u, float v) {
     return corner(1, 1) + (corner(0, 1) - corner(1, 1)) * (1.0F - u) + (corner(1, 0) - corner(1, 1)) * (1.0F - v);
 }
 
-/// How much grass there is so many metres above the sea; see GroundMix.h.
-float grass_at(float height) {
-    return std::clamp((height - kSeaLevelMetres - 2.0F) / 2.0F, 0.0F, 1.0F);
+/// The level of the sea, or of the river or lake there.
+float water_at(const OverviewTile& tile, std::size_t x, std::size_t z) {
+    const auto& water = tile.water();
+    if (water == nullptr) {
+        return kSeaLevelMetres;
+    }
+    const auto step = (kSide - 1) / (water->side() - 1);
+    const auto level = water->sample(x / step, z / step);
+    return level == WaterSheet::kNone ? kSeaLevelMetres
+                                      : static_cast<float>(level) * OverviewTile::height_unit(tile.id().level);
 }
 
-FarDetail::Loss loss_of(const std::vector<LandVertex>& points, std::size_t left, std::size_t top, std::size_t cell) {
-    FarDetail::Loss most;
-    for (std::size_t z = 0; z <= FarMesh::kCellsPerBlock; ++z) {
-        for (std::size_t x = 0; x <= FarMesh::kCellsPerBlock; ++x) {
+/// How many metres any place of a block is off with such cells, at most.
+float most_off(const OverviewTile& tile, std::size_t left, std::size_t top, std::size_t cell) {
+    /// On flat land a shore moves by many times the metres by which the land is off.
+    constexpr float kShore = 8.0F;
+    constexpr auto kLast = FarMesh::kCellsPerBlock;
+    float most = 0.0F;
+    for (std::size_t z = 0; z <= kLast; ++z) {
+        for (std::size_t x = 0; x <= kLast; ++x) {
             // The last line of points belongs to the cell before it.
-            const auto column = std::min(x / cell * cell, FarMesh::kCellsPerBlock - cell);
-            const auto row = std::min(z / cell * cell, FarMesh::kCellsPerBlock - cell);
-            const auto u = static_cast<float>(x - column) / static_cast<float>(cell);
-            const auto v = static_cast<float>(z - row) / static_cast<float>(cell);
-            const auto off = [&](const auto& what) {
-                const auto corner = [&](std::size_t east, std::size_t south) {
-                    return what(points[(top + row + south * cell) * kSide + left + column + east * cell]);
-                };
-                return std::abs(drawn(corner, u, v) - what(points[(top + z) * kSide + left + x]));
+            const auto column = std::min(x / cell * cell, kLast - cell);
+            const auto row = std::min(z / cell * cell, kLast - cell);
+            const auto corner = [&](std::size_t east, std::size_t south) {
+                return tile.sample(left + column + east * cell, top + row + south * cell);
             };
-            most.metres = std::max(most.metres, off([](const auto& point) { return point.height; }));
-            most.rise = std::max({most.rise, off([](const auto& point) { return point.rise_x; }),
-                                  off([](const auto& point) { return point.rise_z; })});
-            most.sand = std::max(most.sand, off([](const auto& point) { return grass_at(point.height); }));
+            const auto height = tile.sample(left + x, top + z);
+            const auto shown = drawn(corner, static_cast<float>(x - column) / static_cast<float>(cell),
+                                     static_cast<float>(z - row) / static_cast<float>(cell));
+            const auto water = water_at(tile, left + x, top + z);
+            const bool is_shore = (height > water) != (shown > water);
+            most = std::max(most, std::abs(shown - height) * (is_shore ? kShore : 1.0F));
         }
     }
     return most;
 }
 
+FarDetail::Block block_of(const OverviewTile& tile, std::size_t left, std::size_t top) {
+    /// Nobody sees half a pixel.
+    constexpr float kMostOff = 0.5F * FarDetail::kPixel;
+    /// The air between land and eye is worked out at the corners, so they must not lie too far apart.
+    constexpr float kAir = 6.0F;
+    FarDetail::Block block{};
+    for (std::size_t width = 1; width < block.size(); ++width) {
+        const auto cell = std::size_t{1} << width;
+        const auto wide = static_cast<float>(cell) * static_cast<float>(tile.id().cell_metres());
+        block[width] = std::max(most_off(tile, left, top, cell) / kMostOff, kAir * wide);
+    }
+    block[1] = std::min(block[1], FarSight::wide_from(tile.id().level));
+    return block;
+}
+
 }  // namespace
 
 std::array<FarDetail::Block, FarMesh::kBlocks> FarDetail::of(const OverviewTile& tile) {
-    const auto points = FarMesh::points(tile);
     std::array<Block, FarMesh::kBlocks> blocks{};
     for (std::size_t block = 0; block < FarMesh::kBlocks; ++block) {
-        const auto left = block % FarMesh::kBlocksPerSide * FarMesh::kCellsPerBlock;
-        const auto top = block / FarMesh::kBlocksPerSide * FarMesh::kCellsPerBlock;
-        for (std::size_t size = 1; size < kSizes; ++size) {
-            blocks[block][size] = loss_of(points, left, top, std::size_t{1} << size);
-        }
+        blocks[block] = block_of(tile, block % FarMesh::kBlocksPerSide * FarMesh::kCellsPerBlock,
+                                 block / FarMesh::kBlocksPerSide * FarMesh::kCellsPerBlock);
     }
     return blocks;
 }
 
-std::size_t FarDetail::cell_for(const Block& block, std::size_t finest, float cell_metres, float metres_away) {
-    /// So much of the distance is as wide as a pixel in the middle of the view of a headset.
-    constexpr float kPixel = 0.0006F;
-    /// Nobody sees the light within such small cells.
-    constexpr float kSmallPixels = 4.0F;
-    /// And this little changes it by less than one part in fifty.
-    constexpr float kRise = 0.03F;
-    constexpr float kSand = 0.1F;
-    auto widest = finest;
-    for (std::size_t size = 0; size < kSizes; ++size) {
-        const auto cell = std::size_t{1} << size;
-        const auto pixel = kPixel * metres_away;
-        const bool is_small = static_cast<float>(cell) * cell_metres < kSmallPixels * pixel;
-        if (cell > finest && block[size].metres < pixel && (is_small || (block[size].rise < kRise && block[size].sand < kSand))) {
-            widest = cell;
-        }
+std::size_t FarDetail::cell_for(const Block& block, float metres) {
+    auto width = block.size() - 1;
+    while (width > 0 && metres < block[width]) {
+        --width;
     }
-    return widest;
+    return std::size_t{1} << width;
+}
+
+float FarDetail::way_left(const Block& block, float metres) {
+    auto way = std::abs(metres - block[1]);
+    for (std::size_t width = 2; width < block.size(); ++width) {
+        way = std::min(way, std::abs(metres - block[width]));
+    }
+    return way;
 }
 
 }  // namespace vw::client

@@ -21,13 +21,9 @@ public:
         return level == OverviewTile::kNear ? kNearMetres : kFarMetres;
     }
 
-    /// How many cells of a tile each drawn one is wide at least, `metres` away. Where nobody sees
-    /// the difference they are wider; see FarDetail.
-    [[nodiscard]] static std::size_t cell_at(std::uint8_t level, float metres) {
-        if (level == OverviewTile::kNear) {
-            return metres < 1'000.0F ? 1 : 2;
-        }
-        return metres < 6'000.0F ? 1 : 2;
+    /// From here on cells may always be twice as wide as those of the tile; see FarDetail.
+    [[nodiscard]] static float wide_from(std::uint8_t level) {
+        return level == OverviewTile::kNear ? 1'000.0F : 6'000.0F;
     }
 
     /// The tiles in sight from `here`: first the coarse ones, so that there is soon

@@ -9,7 +9,6 @@ namespace vw::client {
 namespace {
 
 constexpr globe::PieceId kTile{.patch = 3, .level = OverviewTile::kNear, .column = 70, .row = 900};
-constexpr float kCellMetres = 8.0F;
 
 /// `height` gives metres for each column and row.
 OverviewTile land(const std::function<double(std::size_t, std::size_t)>& height) {
@@ -21,47 +20,48 @@ OverviewTile land(const std::function<double(std::size_t, std::size_t)>& height)
     return {kTile, 1, std::move(heights)};
 }
 
-std::size_t cell_of_first_block(const OverviewTile& tile, std::size_t finest, float metres_away) {
-    return FarDetail::cell_for(FarDetail::of(tile)[0], finest, kCellMetres, metres_away);
-}
-
 TEST(FarDetailTest, AnEvenSlopeNeedsOnlyTheWidestCells) {
-    const auto slope = land([](std::size_t x, std::size_t z) { return 2.0 * static_cast<double>(x + z); });
-    EXPECT_EQ(cell_of_first_block(slope, 1, 500.0F), 16U);
-    EXPECT_EQ(cell_of_first_block(slope, 2, 3'000.0F), 16U);
+    const auto slope = FarDetail::of(land([](std::size_t x, std::size_t z) { return 20.0 + 2.0 * static_cast<double>(x + z); }));
+    EXPECT_EQ(FarDetail::cell_for(slope[0], 1'000.0F), 16U);
+    // The air between land and eye is worked out at the corners.
+    EXPECT_LT(FarDetail::cell_for(slope[0], 400.0F), 16U);
+    EXPECT_EQ(FarDetail::cell_for(slope[0], 0.0F), 1U);
 }
 
-TEST(FarDetailTest, ASinglePeakKeepsItsHeightUntilItIsSmallerThanAPixel) {
-    const auto peak = land([](std::size_t x, std::size_t z) { return x == 5 && z == 7 ? 4.0 : 0.0; });
-    const auto loss = FarDetail::of(peak)[0];
-    EXPECT_FLOAT_EQ(loss[0].metres, 0.0F);
-    EXPECT_NEAR(loss[1].metres, 4.0F, 0.1F);
-    EXPECT_NEAR(loss[4].metres, 4.0F, 0.1F);
-    // 4 m are a pixel 6.7 km away.
-    EXPECT_EQ(cell_of_first_block(peak, 1, 6'000.0F), 1U);
-    EXPECT_GT(cell_of_first_block(peak, 1, 8'000.0F), 1U);
+TEST(FarDetailTest, ASinglePeakKeepsItsHeightUntilItIsSmallerThanHalfAPixel) {
+    const auto peak = FarDetail::of(land([](std::size_t x, std::size_t z) { return x == 5 && z == 7 ? 24.0 : 20.0; }));
+    // 4 m are half a pixel 14.5 km away.
+    EXPECT_NEAR(peak[0][2], 14'500.0F, 300.0F);
+    EXPECT_NEAR(peak[0][4], 14'500.0F, 300.0F);
+    // So wide they have always been.
+    EXPECT_EQ(FarDetail::cell_for(peak[0], 2'000.0F), 2U);
     // All other blocks are flat.
-    EXPECT_EQ(FarDetail::cell_for(FarDetail::of(peak)[1], 1, kCellMetres, 500.0F), 16U);
+    EXPECT_EQ(FarDetail::cell_for(peak[1], 1'000.0F), 16U);
 }
 
 TEST(FarDetailTest, APeakOnTheEdgeCountsForTheBlocksOnBothSides) {
-    const auto peak = land([](std::size_t x, std::size_t z) { return x == 16 && z == 7 ? 4.0 : 0.0; });
-    const auto loss = FarDetail::of(peak);
-    EXPECT_NEAR(loss[0][4].metres, 4.0F, 0.1F);
-    EXPECT_NEAR(loss[1][4].metres, 4.0F, 0.1F);
+    const auto peak = FarDetail::of(land([](std::size_t x, std::size_t z) { return x == 16 && z == 7 ? 24.0 : 20.0; }));
+    EXPECT_NEAR(peak[0][4], 14'500.0F, 300.0F);
+    EXPECT_NEAR(peak[1][4], 14'500.0F, 300.0F);
 }
 
-TEST(FarDetailTest, SmallWavesKeepTheirLightAsLongAsTheyAreSeen) {
-    // Too low to see their height, but steep enough for the light.
-    const auto waves = land([](std::size_t x, std::size_t) { return x % 4 < 2 ? 0.0 : 0.5; });
-    EXPECT_EQ(cell_of_first_block(waves, 1, 2'000.0F), 1U);
-    // From here two cells are narrower than four pixels.
-    EXPECT_EQ(cell_of_first_block(waves, 1, 7'000.0F), 2U);
+TEST(FarDetailTest, AShoreMovesLessThanTheLand) {
+    // A single place half a metre above the land around it, once far from the sea and once as an island.
+    const auto bump = [](double level) {
+        return FarDetail::of(land([=](std::size_t x, std::size_t z) { return x == 5 && z == 7 ? level + 0.5 : level; }))[0][4];
+    };
+    EXPECT_GT(bump(-0.25), 3.0F * bump(20.0));
 }
 
-TEST(FarDetailTest, NeverDrawsFinerThanTheDistanceAsksFor) {
-    const auto peak = land([](std::size_t x, std::size_t z) { return x == 5 && z == 7 ? 400.0 : 0.0; });
-    EXPECT_EQ(cell_of_first_block(peak, 2, 1'500.0F), 2U);
+TEST(FarDetailTest, KnowsHowFarItIsToTheNextChange) {
+    const FarDetail::Block block{0.0F, 1'000.0F, 3'000.0F, 2'500.0F, 9'000.0F};
+    EXPECT_EQ(FarDetail::cell_for(block, 900.0F), 1U);
+    EXPECT_EQ(FarDetail::cell_for(block, 1'100.0F), 2U);
+    EXPECT_EQ(FarDetail::cell_for(block, 2'600.0F), 8U);
+    EXPECT_EQ(FarDetail::cell_for(block, 9'000.0F), 16U);
+    EXPECT_FLOAT_EQ(FarDetail::way_left(block, 900.0F), 100.0F);
+    EXPECT_FLOAT_EQ(FarDetail::way_left(block, 2'600.0F), 100.0F);
+    EXPECT_FLOAT_EQ(FarDetail::way_left(block, 12'000.0F), 3'000.0F);
 }
 
 }  // namespace

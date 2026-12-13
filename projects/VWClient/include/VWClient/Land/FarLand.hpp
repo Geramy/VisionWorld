@@ -16,7 +16,9 @@ namespace vw::client {
 /// One tile of far land in the memory of the graphics chip; see FarMesh.
 struct FarPatch {
     std::uint32_t version;
-    id<MTLBuffer> points;
+    /// The height and the rise along x and z of every point; see VWFarTile. It is in the place of points in a buffer, as
+    /// pixels read it too.
+    id<MTLTexture> ground;
     std::array<FarMesh::Reach, FarMesh::kBlocks> blocks;
     /// Over all blocks.
     FarMesh::Reach whole;

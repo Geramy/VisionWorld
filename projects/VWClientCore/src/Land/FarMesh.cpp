@@ -1,7 +1,6 @@
 #include <VWClientCore/Land/FarMesh.hpp>
 
 #include <algorithm>
-#include <utility>
 
 namespace vw::client {
 namespace {
@@ -21,51 +20,11 @@ float rise(const Height& height, std::size_t i, float step) {
     return (height(i + 1) - height(i - 1)) / (2.0F * step);
 }
 
-std::uint16_t number(std::size_t x, std::size_t z) {
-    return static_cast<std::uint16_t>(z * kSide + x);
+void add(std::vector<std::uint16_t>& list, const std::array<std::size_t, 6>& corners) {
+    for (const auto corner : corners) {
+        list.push_back(static_cast<std::uint16_t>(corner));
+    }
 }
-
-class BlockList {
-public:
-    explicit BlockList(std::size_t cell) : cell_(cell) {}
-
-    void add_ground(std::size_t left, std::size_t top) {
-        for (auto z = top; z < top + FarMesh::kCellsPerBlock; z += cell_) {
-            for (auto x = left; x < left + FarMesh::kCellsPerBlock; x += cell_) {
-                const auto east = number(x + cell_, z);
-                const auto south = number(x, z + cell_);
-                add({number(x, z), south, east, east, south, number(x + cell_, z + cell_)});
-            }
-        }
-    }
-
-    void add_skirts(std::size_t left, std::size_t top) {
-        constexpr auto kSize = FarMesh::kCellsPerBlock;
-        for (std::size_t i = 0; i < kSize; i += cell_) {
-            const auto next = i + cell_;
-            hang(number(left + i, top), number(left + next, top));
-            hang(number(left + i, top + kSize), number(left + next, top + kSize));
-            hang(number(left, top + i), number(left, top + next));
-            hang(number(left + kSize, top + i), number(left + kSize, top + next));
-        }
-    }
-
-    [[nodiscard]] std::vector<std::uint16_t> take() { return std::move(list_); }
-
-private:
-    void add(const std::array<std::uint16_t, 6>& corners) {
-        list_.insert(list_.end(), corners.begin(), corners.end());
-    }
-    void hang(std::uint16_t from, std::uint16_t to) {
-        const auto low = [](std::uint16_t point) {
-            return static_cast<std::uint16_t>(point | FarMesh::kHangs);
-        };
-        add({from, low(from), to, to, low(from), low(to)});
-    }
-
-    std::size_t cell_;
-    std::vector<std::uint16_t> list_;
-};
 
 }  // namespace
 
@@ -100,16 +59,27 @@ std::array<FarMesh::Reach, FarMesh::kBlocks> FarMesh::reaches(const OverviewTile
     return reaches;
 }
 
-std::vector<std::uint16_t> FarMesh::triangles(std::size_t cell) {
-    static_assert(kPointsPerSide * kPointsPerSide <= kHangs);
-    BlockList list{cell};
-    for (std::size_t block = 0; block < kBlocks; ++block) {
-        const auto left = block % kBlocksPerSide * kCellsPerBlock;
-        const auto top = block / kBlocksPerSide * kCellsPerBlock;
-        list.add_ground(left, top);
-        list.add_skirts(left, top);
+std::vector<std::uint16_t> FarMesh::ground(std::size_t cell) {
+    static_assert(kPointsPerBlockSide * kPointsPerBlockSide <= kAlongSide);
+    std::vector<std::uint16_t> list;
+    for (std::size_t z = 0; z < kCellsPerBlock; z += cell) {
+        for (std::size_t x = 0; x < kCellsPerBlock; x += cell) {
+            const auto here = z * kPointsPerBlockSide + x;
+            const auto south = here + cell * kPointsPerBlockSide;
+            add(list, {here, south, here + cell, here + cell, south, south + cell});
+        }
     }
-    return list.take();
+    return list;
+}
+
+std::vector<std::uint16_t> FarMesh::skirt(std::size_t cell) {
+    std::vector<std::uint16_t> list;
+    for (std::size_t i = 0; i < kCellsPerBlock; i += cell) {
+        const auto from = i | kAlongSide;
+        const auto to = (i + cell) | kAlongSide;
+        add(list, {from, from | kHangs, to, to, from | kHangs, to | kHangs});
+    }
+    return list;
 }
 
 }  // namespace vw::client

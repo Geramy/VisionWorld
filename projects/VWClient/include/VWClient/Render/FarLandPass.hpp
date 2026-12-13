@@ -8,8 +8,7 @@
 
 #include <array>
 #include <cstddef>
-#include <map>
-#include <optional>
+#include <cstdint>
 #include <vector>
 
 namespace vw::client {
@@ -25,24 +24,28 @@ public:
 
     /// A tile of which something is in view.
     struct Shown {
-        VWLandPiece piece;
-        /// Stays valid as long as the land that was drawn.
-        const FarPatch* patch;
-        /// How wide the cells of each block are, or 0 where it is left out; see FarMesh.
-        std::array<std::size_t, FarMesh::kBlocks> cells;
+        /// Stays valid until the next encode().
+        const FarLandChoice::Tile* tile;
+        /// A bit for each block that is drawn.
+        std::uint64_t blocks;
+
+        [[nodiscard]] bool has(std::size_t block) const { return (blocks >> block & 1U) != 0; }
     };
     /// What encode() drew last, for the water on it.
     [[nodiscard]] const std::vector<Shown>& shown() const { return shown_; }
+    /// Of the triangles that encode() drew last, for both eyes together.
+    [[nodiscard]] std::size_t corners() const;
 
 private:
-    /// Empty when nothing of it is in view.
-    [[nodiscard]] static std::optional<Shown> show(const FarLandChoice::Tile& tile, const ViewBounds& bounds);
+    /// A bit for each.
+    [[nodiscard]] static std::uint64_t blocks_in_view(const FarLandChoice::Tile& tile, const ViewBounds& bounds);
     void encode_tile(id<MTLRenderCommandEncoder> encoder, const Shown& tile) const;
 
     PaintablePipeline pipeline_;
     id<MTLDepthStencilState> depth_;
-    /// By the size of the cells.
-    std::map<std::size_t, id<MTLBuffer>> triangles_;
+    /// For cells that are 1, 2, 4, 8 and 16 wide; see FarMesh.
+    std::array<id<MTLBuffer>, FarMesh::kWidths> ground_;
+    std::array<id<MTLBuffer>, FarMesh::kWidths> skirts_;
     FarLandChoice choice_;
     std::vector<Shown> shown_;
 };

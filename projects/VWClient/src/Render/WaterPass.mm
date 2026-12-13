@@ -34,7 +34,7 @@ void WaterPass::encode_rivers(id<MTLRenderCommandEncoder> encoder, std::span<con
     [encoder setRenderPipelineState:rivers_[static_cast<std::size_t>(step)].get(is_painted)];
     [encoder setDepthStencilState:depth_];
     for (const auto& tile : far) {
-        if (tile.patch->water != nil) {
+        if (tile.tile->patch->water != nil) {
             encode_far_rivers(encoder, tile);
         }
     }
@@ -50,11 +50,13 @@ void WaterPass::encode_rivers(id<MTLRenderCommandEncoder> encoder, std::span<con
 
 void WaterPass::encode_far_rivers(id<MTLRenderCommandEncoder> encoder,
                                   const FarLandPass::Shown& tile) {
-    const auto& starts = tile.patch->water_starts;
-    [encoder setVertexBuffer:tile.patch->water offset:0 atIndex:VWBufferIndexVertices];
-    [encoder setVertexBytes:&tile.piece length:sizeof(tile.piece) atIndex:VWBufferIndexLand];
-    FarMesh::each_run([&](std::size_t block) { return tile.cells[block] != 0 ? 1U : 0U; },
-                      [&](std::size_t /*cell*/, std::size_t first, std::size_t count) {
+    const auto& patch = *tile.tile->patch;
+    const auto& piece = tile.tile->shown.piece;
+    const auto& starts = patch.water_starts;
+    [encoder setVertexBuffer:patch.water offset:0 atIndex:VWBufferIndexVertices];
+    [encoder setVertexBytes:&piece length:sizeof(piece) atIndex:VWBufferIndexLand];
+    FarMesh::each_run([&](std::size_t block) { return tile.has(block); },
+                      [&](std::size_t first, std::size_t count) {
                           if (starts[first] == starts[first + count]) {
                               return;
                           }
