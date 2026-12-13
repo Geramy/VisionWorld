@@ -34,6 +34,11 @@ public:
         /// For the shelf of people: false leaves clothes that nobody wears on the disk until somebody
         /// near puts them on; see ClothesSet.
         bool brings_all_clothes = true;
+
+        [[nodiscard]] bool operator==(const Source& other) const {
+            return [folder isEqual:other.folder] && largest == other.largest &&
+                   brings_all_clothes == other.brings_all_clothes;
+        }
     };
     PictureLibrary(id<MTLDevice> device, const Source& source);
 

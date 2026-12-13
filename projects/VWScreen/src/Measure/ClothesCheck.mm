@@ -61,6 +61,8 @@ int ClothesCheck::run(id<MTLDevice> device, id<MTLLibrary> shaders, NSURL* peopl
     const auto* worn = &shelf.model_of(kSomebody, &dressed);
     is_right &= holds(worn != own && shelf.has_read_clothes(), "Then they are shown");
     is_right &= holds(&shelf.model_of(kSomebody, &plain) == own, "Others keep their own");
+    const PeopleShelf again{device, shaders, {.folder = people, .brings_all_clothes = false}};
+    is_right &= holds(again == shelf && &again.model_of(kSomebody, &dressed) == worn, "Nobody reads the same people twice");
     return is_right ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 

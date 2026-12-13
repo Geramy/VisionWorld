@@ -11,6 +11,7 @@
 
 #import <Metal/Metal.h>
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -63,7 +64,8 @@ private:
     id<MTLLibrary> shaders_;
     NSURL* folder_;
     /// So that each picture has another name.
-    std::uint64_t made_ = 0;
+    /// Of all tailors, as they may put their pictures into the same library.
+    static inline std::atomic<std::uint64_t> made_{0};
 };
 
 }  // namespace vw::client
