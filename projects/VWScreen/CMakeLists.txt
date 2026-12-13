@@ -55,6 +55,7 @@ add_library(VWScreen STATIC
     "${client}/Look/FigureStage.mm"
     "${client}/Look/SavedLook.mm"
     "${client}/Map/LargeMapPass.mm"
+    "${client}/Map/MapCitiesPass.mm"
     "${client}/Map/MapDesk.mm"
     "${client}/Map/MapDiscPass.mm"
     "${client}/Map/MapPass.mm"

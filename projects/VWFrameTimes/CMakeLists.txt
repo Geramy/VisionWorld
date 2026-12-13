@@ -4,7 +4,7 @@ enable_language(OBJCXX)
 set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
 set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/FarLand Render/GroundNoise
     Render/Painted Render/People Render/PeopleCloseUp Render/Plate Render/PointColors Render/SkinRelief Render/Sky Render/Terrain Render/Water Land/Border Hud/HoldRing
-    Hud/Sign Map/Map Map/MapLand Map/OwnLand Things/Thing Things/ThingShadow)
+    Hud/Sign Map/Map Map/MapLand Map/MapCities Map/OwnLand Things/Thing Things/ThingShadow)
 
 # world.metallib holds the app's shaders. measured.metallib holds those of the build that a
 # headset has measured, and must never change.
@@ -45,6 +45,7 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Land/FarLandMaker.mm"
     "${client}/src/Land/WorldGround.mm"
     "${client}/src/Map/LargeMapPass.mm"
+    "${client}/src/Map/MapCitiesPass.mm"
     "${client}/src/Map/MapDiscPass.mm"
     "${client}/src/Map/MapPass.mm"
     "${client}/src/Map/MapPictures.mm"

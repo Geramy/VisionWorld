@@ -54,6 +54,9 @@ bright.
 - **Large map:** hold on the round one and choose "Big map". Pull the land with one hand,
   spread or squeeze it with two, from 300 m to 16 km. Pinch the cross or beside it to close.
 - **Your land:** violet on both maps. Land of your groups is yellow.
+- **Other cities,** on the large map: a light green frame means that nobody has the city
+  yet, and dark land belongs to others. With dark stripes inside the green frame, some
+  pieces belong to others and the rest is free. Blue land is for everyone.
 - On both you can mark a place.
 
 ## Options

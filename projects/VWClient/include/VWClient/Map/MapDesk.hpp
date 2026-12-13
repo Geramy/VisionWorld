@@ -40,7 +40,8 @@ public:
 
     /// For one frame. Takes the land that arrived since the last call.
     [[nodiscard]] LargeMapMoment moment() {
-        return {map_, connection_.take_overview(), mark_, *own_land_, own_land_version_};
+        return {map_,  connection_.take_overview(), connection_.take_city_map(),
+                mark_, *own_land_,                  own_land_version_};
     }
 
     /// Fills while a pinch on one of the maps becomes a long one.

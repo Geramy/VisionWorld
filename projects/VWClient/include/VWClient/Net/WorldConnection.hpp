@@ -8,6 +8,7 @@
 #include <VWClientCore/Inventory/InventoryLink.hpp>
 #include <VWClientCore/Land/LandSnapshot.hpp>
 #include <VWClientCore/Look/LookLink.hpp>
+#include <VWClientCore/Map/CityMap.hpp>
 #include <VWClientCore/Map/LandSurvey.hpp>
 #include <VWClientCore/Neighbours/NeighbourLink.hpp>
 #include <VWClientCore/Net/AwayLink.hpp>
@@ -62,6 +63,11 @@ public:
     [[nodiscard]] const LandSurvey::Tiles* take_overview() { return overviews_.take(); }
     /// The same for the far land around the player, for another thread.
     [[nodiscard]] const LandSurvey::Tiles* take_far_land() { return far_lands_.take(); }
+    /// And for who may claim which city there.
+    [[nodiscard]] const CityMap* take_city_map() {
+        const auto* news = city_maps_.take();
+        return news != nullptr ? &news->value() : nullptr;
+    }
     /// The server's sky at about this moment. Null when it has not been heard of since
     /// the last call.
     [[nodiscard]] const CloudWeather* take_weather() { return weathers_.take(); }
@@ -112,6 +118,7 @@ private:
     LatestValue<std::optional<MapView>> map_views_;
     LatestValue<LandSurvey::Tiles> overviews_;
     LatestValue<LandSurvey::Tiles> far_lands_;
+    LatestValue<std::optional<CityMap>> city_maps_;
     LatestValue<CloudWeather> weathers_;
     LatestValue<wire::Vec3> corrections_;
     LatestValue<PlaceOfPlayer> stances_;

@@ -34,6 +34,12 @@ std::uint32_t milliseconds_between(TimePoint from, TimePoint to) {
         std::chrono::duration_cast<std::chrono::milliseconds>(to - from).count());
 }
 
+void pass_on(auto news, auto& link) {
+    if (news) {
+        link.publish(*std::move(news));
+    }
+}
+
 }  // namespace
 
 WorldConnection::WorldConnection(const ServerSetting::Door& door, std::string display_name,
@@ -115,9 +121,8 @@ void WorldConnection::run(const std::stop_token& stop, AppDoor& door) {
 
 void WorldConnection::visit(const std::stop_token& stop, AwayLink::Stay& stay,
                             AppDoor::Transport& transport) {
-    constexpr auto kServer = AppDoor::Transport::kServer;
     stay.begin();
-    WorldVisit visit{transport, kServer, visit_number_, display_name_};
+    WorldVisit visit{transport, AppDoor::Transport::kServer, visit_number_, display_name_};
     FriendsErrand friends{*friends_};
     ChatErrand chat{*chat_, speech_};
     LookErrand looks{*looks_};
@@ -168,25 +173,20 @@ void WorldConnection::visit(const std::stop_token& stop, AwayLink::Stay& stay,
         visit.run(rights);
         visit.run(neighbours);
         visit.run(things_link_);
-        if (auto land = visit.take_land()) {
-            lands_.publish(*std::move(land));
-        }
+        pass_on(visit.take_land(), lands_);
         if (auto overview = visit.take_overview()) {
             far_lands_.publish(*overview);
             overviews_.publish(*std::move(overview));
         }
+        pass_on(visit.take_city_map(), city_maps_);
         if (const auto* view = map_views_.take()) {
             visit.show_map(*view);
         }
         // Not more often, or the clouds would tremble with every late message.
         if (polls % kPollsPerSecond == 0) {
-            if (auto weather = visit.weather_at(now)) {
-                weathers_.publish(*std::move(weather));
-            }
+            pass_on(visit.weather_at(now), weathers_);
         }
-        if (const auto place = visit.take_correction()) {
-            corrections_.publish(*place);
-        }
+        pass_on(visit.take_correction(), corrections_);
         if (const auto& term = visit.door().suspension()) {
             report(ConnectionReport::suspended(*term));
             return;

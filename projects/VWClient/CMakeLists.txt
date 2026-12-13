@@ -71,6 +71,7 @@ add_library(VWClient STATIC
     src/Map/MapDesk.mm
     src/Map/LargeMapPass.mm
     src/Map/MapDesk.mm
+    src/Map/MapCitiesPass.mm
     src/Map/MapDiscPass.mm
     src/Map/MapPass.mm
     src/Map/MapPictures.mm

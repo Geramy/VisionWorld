@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClientCore/Map/CityMap.hpp>
 #include <VWClientCore/Map/LandSurvey.hpp>
 #include <VWClientCore/Map/LargeMap.hpp>
 #include <VWShared/Land/OwnArea.hpp>
@@ -15,6 +16,8 @@ struct LargeMapMoment {
     const LargeMap& map;
     /// The far land that has arrived. Null when nothing came since the last frame.
     const LandSurvey::Tiles* new_tiles;
+    /// Who may claim what, when that has changed since the last frame.
+    const CityMap* new_cities;
     /// The place that the player marked. The small map shows it too.
     std::optional<wire::WorldPosition> mark;
     /// All land of the player and their groups. Both maps show it, too.

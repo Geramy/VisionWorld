@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClient/Map/MapCitiesPass.hpp>
 #include <VWClient/Map/MapDiscPass.hpp>
 #include <VWClient/Map/MapMoment.hpp>
 #include <VWClient/Map/MapSheetPass.hpp>
@@ -46,6 +47,8 @@ private:
     id<MTLDevice> device_;
     MapDiscPass drawing_;
     OverviewPass overview_;
+    MapCitiesPass city_drawing_;
+    std::optional<CityMap> cities_;
     /// Only while the map is open.
     id<MTLTexture> picture_;
     std::optional<Drawn> drawn_;

@@ -66,6 +66,28 @@ struct VWMapArea {
     simd_uint2 own_rows[64];
 };
 
+/// The same as CityLook.
+enum VWMapCityLook {
+    VWMapCityUnknown = 0,
+    VWMapCityFree = 1,
+    VWMapCityPartlyFree = 2,
+    VWMapCityTaken = 3,
+    VWMapCityOwn = 4,
+    VWMapCityForAll = 5,
+};
+
+enum { VWMapCitiesPerSide = 40 };
+
+/// Who may claim what: a square of cities.
+struct VWMapCities {
+    /// Of the first city, with the lowest x and z, from the middle of the sheet.
+    simd_float2 corner;
+    float metres;
+    float pixel;
+    /// Row by row towards +z; a VWMapCityLook each.
+    unsigned char looks[VWMapCitiesPerSide * VWMapCitiesPerSide];
+};
+
 /// The kinds of MapMark, in the same order.
 enum VWMapMarkKind {
     VWMapMarkPerson = 0,

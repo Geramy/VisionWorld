@@ -17,7 +17,8 @@ constexpr MapMarks::Settings kMarks{
 }  // namespace
 
 LargeMapPass::LargeMapPass(const PipelineFactory& factory, id<MTLDevice> device)
-    : device_(device), drawing_(factory, DepthUse::TestAndWrite), overview_(factory.library()), marks_(kMarks) {}
+    : device_(device), drawing_(factory, DepthUse::TestAndWrite), overview_(factory.library()),
+      city_drawing_(factory.library()), marks_(kMarks) {}
 
 void LargeMapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
                            const TerrainPass& built_in, const MapSheetPass& near_land) {
@@ -25,6 +26,10 @@ void LargeMapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& momen
     if (large.new_tiles != nullptr) {
         overview_.load(*large.new_tiles);
         has_overview_ = !large.new_tiles->empty();
+        drawn_.reset();
+    }
+    if (large.new_cities != nullptr) {
+        cities_ = *large.new_cities;
         drawn_.reset();
     }
     if (!large.is_open()) {
@@ -64,6 +69,9 @@ void LargeMapPass::draw_land(id<MTLCommandBuffer> commands, const MapMoment& mom
         overview_.encode(encoder, view, sheet);
     } else {
         near_land.encode_land(encoder, moment, built_in, sheet);
+    }
+    if (cities_) {
+        city_drawing_.encode(encoder, *cities_, sheet, view.middle(), static_cast<float>(kPixels));
     }
     near_land.encode_own_land(encoder, moment, sheet, static_cast<float>(kPixels));
     [encoder endEncoding];

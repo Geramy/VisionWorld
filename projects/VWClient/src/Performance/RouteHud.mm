@@ -70,7 +70,7 @@ void RouteHud::prepare(id<MTLCommandBuffer> commands, const RouteStop& stop,
                             .clouds = uniforms.clouds,
                             .origin = origin,
                             .darkness = 0.0F,
-                            .large_map = {large_map, nullptr, std::nullopt}};
+                            .large_map = {large_map, nullptr, nullptr, std::nullopt}};
     const MapMoment moment{world, world_from_room, room_from_head_, uniforms.ground_offset};
     map_.prepare(commands, moment, terrain, hud_);
     large_map_.prepare(commands, moment, terrain, map_.land());
