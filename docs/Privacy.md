@@ -13,8 +13,8 @@ will do.
 - **Your settings**, and whom you muted. Your name and your look are there too, and go to the
   world when you enter it.
 - **A secret key**, made at random. It shows the world that you are the same person as last
-  time. It lies in the Keychain. The one for the permanent world can come to your other
-  devices through iCloud Keychain, if you use that.
+  time. It lies in the Keychain, and can come to your other devices through iCloud Keychain, if
+  you use that.
 - **The chat**, at most the last 100 messages of each conversation, until you close the app.
 - **A log** named `startup.log`: when the app started, its version and that of the system,
   how connecting went, how evenly the pictures came, how high your eyes are, and which
@@ -64,15 +64,18 @@ without it:
 | What you built, and where it stands | Everyone who comes near | Until you take it away |
 | The public half of your key and of that of your device, and when the device last came | The server | Until you remove it |
 | Your network address | The server, and the company whose machine it runs on | While you are connected, and some minutes longer, so that nobody can come in over and over |
-| In the permanent world: the public keys of your device and its last network address | The servers of Nexus, the network that carries the world, and the world's server. Other players do not see them | For now without an end, see [Getting rid of it](#getting-rid-of-it) |
+| The public keys of your device and its last network address | The servers of Nexus, the network that carries the world, and the world's server. Other players do not see them | For now without an end, see [Getting rid of it](#getting-rid-of-it) |
 
 Without a world to connect to, the app says that you are exploring on your own, and
 nothing of this leaves the device.
 
-So that nothing is lost when a machine breaks, the database of the permanent world is copied every
+So that nothing is lost when a machine breaks, the database of the world is copied every
 hour and every day. The copies are encrypted, and are deleted after 14 days at the latest. So what
 you remove is gone from them 14 days later. Only when no new copy can be made does the last one
 stay until that is repaired. Messages that wait to be read are in none.
+
+The way between your device and the server of the world is encrypted, so nobody in between, such
+as on an open Wi-Fi, can read it. The server itself has to read it to run the world.
 
 We use all this to run the world and to keep it safe, and for nothing else. We do not sell it or
 give it to others.
@@ -96,18 +99,6 @@ make the app work, linked to your name in the world, and never to follow you els
 
 A version without a world collects nothing.
 
-## The test world
-
-The first world that opens for everyone is a test. Two things are different there:
-
-- **It is not encrypted.** Whoever can listen on the way, such as on an open Wi-Fi, could read what
-  you write, or pretend to be you in this world. Write nothing there that is not meant for everyone.
-  Your microphone therefore stays off there.
-- **It keeps nothing for long.** Names, friends, inventories and land are only in the memory of the
-  server, and are gone each time it starts again.
-
-The permanent world will use an encrypted connection and a database.
-
 ## Getting rid of it
 
 - **On the device:** delete the app. That removes your name, settings, look and log. The keys in
@@ -115,7 +106,6 @@ The permanent world will use an encrypted connection and a database.
 - **Friends and blocks:** end them on the Friends page.
 - **Inventory:** delete what you want gone, then empty the trash.
 - **Land:** hold a pinch on it and choose "Let this land go".
-- **In the test world:** everything goes when it starts again.
 - **Everything at once:** choose "Remove my data" in the settings while you are in the world. It
   removes your name, look, key, friends, groups, blocks, inventory, reports, waiting messages and
   all that you built from the server, and your name, look and key from the device. A friend can get your land;
@@ -123,11 +113,11 @@ The permanent world will use an encrypted connection and a database.
   maker. Reports about you stay until we have dealt with them, at most 90 days.
   The copies of the database that are described above keep what you removed for up to 14 days
   more, and reports too.
-- **In the Nexus network**, which carries the permanent world, the entry of your device still stays
+- **In the Nexus network**, which carries the world, the entry of your device still stays
   then, with its last network address and without your name. The app cannot remove it yet. The
   servers of that network also keep a history of such entries, logs and copies, and no day is
   fixed yet on which those are deleted.
-- **In the permanent world** the server writes down who claimed, split or gave away which land, by a
+- **In the world** the server writes down who claimed, split or gave away which land, by a
   number and without a name. That list only grows, so that nobody can take land by
   rewriting it. If you cannot enter the world any more, [write to us](Support.md) to be removed.
 
