@@ -49,8 +49,7 @@ public:
           options_(hands, options, connection.land_link()),
           building_(hands, options, connection.things_link()),
           land_(device, connection, {land, nature::UsualWorld::start()}),
-          voices_(std::make_unique<VoiceDesk>(*menu.voice, connection.neighbours(),
-                                              options.options)),
+          voices_(std::make_unique<VoiceDesk>(*menu.voice, connection.neighbours(), options.options)),
           showroom_(*menu.dressing_room) {
         MapOptions::add(options.options,
                         {.open_large_map = [this] { maps_.open_large_map(); },
@@ -70,7 +69,10 @@ public:
         move_player(seconds);
         offer_options(seconds, seen);
         eyes_.follow(body_.neck_height(), walker_.is_moving(), seconds);
-        move_others(seconds);
+        if (const auto news = whereabouts_.take_news()) {
+            others_.add(*news);
+        }
+        others_.advance(seconds);
         voices_->update({others_.poses(), seen.head(), seen_room(), body_.stance(), ground_},
                          connection_.take_remarks());
         talk_.update(voices_->take_remarks(), voices_->people(), seconds);
@@ -175,10 +177,7 @@ private:
     void update_maps(float seconds, const WorldPasses& seen) {
         if (const auto& in_room = body_.stance()) {
             maps_.update(seen.small_map(), seen.side_buttons(),
-                         {.head = seen.head(),
-                          .here = here(),
-                          .yaw = walker_.room().to_world(*in_room).yaw},
-                         seconds);
+                         {.head = seen.head(), .here = here(), .yaw = walker_.room().to_world(*in_room).yaw}, seconds);
         }
     }
 
@@ -208,9 +207,8 @@ private:
     }
 
     void offer_options(float seconds, const WorldPasses& seen) {
-        const OptionsDesk::Scene scene{seen_room(),     seen.head(), here(),
-                                       others_.poses(), ground_,     whereabouts_.origin(),
-                                       seen.small_map(), seen.side_buttons(),
+        const OptionsDesk::Scene scene{seen_room(), seen.head(), here(), others_.poses(), ground_,
+                                       whereabouts_.origin(), seen.small_map(), seen.side_buttons(),
                                        seen.board_fit(), &building_.things()};
         if (const auto held = maps_.take_held()) {
             options_.show(*held, scene);
@@ -220,13 +218,6 @@ private:
         } else {
             options_.watch(body_.walking_pinch(), scene, seconds);
         }
-    }
-
-    void move_others(float seconds) {
-        if (const auto news = whereabouts_.take_news()) {
-            others_.add(*news);
-        }
-        others_.advance(seconds);
     }
 
     Body& body_;
