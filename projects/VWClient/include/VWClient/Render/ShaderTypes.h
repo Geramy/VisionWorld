@@ -37,17 +37,27 @@ struct VWTerrainVertex {
 /// The grid of a chunk of the server's land; see LandMesh.
 enum VWLandGrid { VWLandPointsPerSide = 129 };
 
-/// One point of that land. Its number tells its place.
+/// One point of near or far land. Its number tells its place.
 struct VWLandVertex {
     float height;
     float rise_x;
     float rise_z;
 };
 
-/// A tile of far land; see FarMesh. Its points are VWLandVertex, too.
-struct VWFarTile {
+/// How a piece of land lies in the scene; see PieceShape, which explains the names.
+struct VWLandPiece {
     simd_float3 corner;
-    /// From point to point.
+    simd_float3 column;
+    simd_float3 row;
+    simd_float3 column_bend;
+    simd_float3 row_bend;
+    simd_float3 twist;
+    simd_float3 up;
+    simd_float3 up_column;
+    simd_float3 up_row;
+    /// The level of the sea, as the heights of the piece count it.
+    float sea_height;
+    /// From point to point, on average.
     float metres_apart;
 };
 

@@ -64,10 +64,11 @@ add_library(VWClientCore
     src/Land/FarMesh.cpp
     src/Land/FarSight.cpp
     src/Land/HomeLand.cpp
-    src/Land/LandDetail.cpp
     src/Land/LandGround.cpp
     src/Land/LandMesh.cpp
+    src/Land/LandScene.cpp
     src/Land/LandSnapshot.cpp
+    src/Land/PieceShape.cpp
     src/Land/WaterMesh.cpp
     src/Movement/BodyCarry.cpp
     src/Movement/HandHint.cpp
@@ -217,6 +218,7 @@ if(VW_BUILD_TESTS)
         tests/Land/LandDetailTest.cpp
         tests/Land/LandGroundTest.cpp
         tests/Land/LandMeshTest.cpp
+        tests/Land/PieceShapeTest.cpp
         tests/Land/WaterMeshTest.cpp
         tests/Movement/EvenWalkTest.cpp
         tests/Movement/GoalMarkTest.cpp

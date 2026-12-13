@@ -2,6 +2,7 @@
 
 #include "Clouds.h"
 #include "Ground.h"
+#include "LandPiece.h"
 
 using namespace metal;
 
@@ -25,7 +26,7 @@ vertex TerrainFragment terrain_vertex(uint id [[vertex_id]], ushort view [[ampli
             sunlight_at(in.position, scene.sun_direction, scene.clouds), view, 0, 0};
 }
 
-/// Metres from the corner of the chunk, as in LandMesh::place_of().
+/// In cells from the corner of the chunk, as in LandMesh::place_of().
 static float2 land_place(uint point) {
     constexpr uint kSide = VWLandPointsPerSide;
     if (point < kSide * kSide) {
@@ -39,14 +40,13 @@ static float2 land_place(uint point) {
 
 vertex TerrainFragment land_vertex(uint id [[vertex_id]], ushort view [[amplification_id]],
                                    const device VWLandVertex* points [[buffer(VWBufferIndexVertices)]],
-                                   constant float3& corner [[buffer(VWBufferIndexLand)]],
+                                   constant VWLandPiece& piece [[buffer(VWBufferIndexLand)]],
                                    constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const device auto& in = points[id];
-    const float2 place = land_place(id);
-    const float3 world = corner + float3(place.x, in.height, place.y);
-    return {scene.views[view].projection_from_world * float4(world, 1.0), world,
-            normalize(float3(-in.rise_x, 1.0, -in.rise_z)),
-            sunlight_at(world, scene.sun_direction, scene.clouds), view, 0, 0};
+    const PiecePoint point = piece_point(piece, land_place(id) / float(VWLandPointsPerSide - 1), in.height,
+                                         float2(in.rise_x, in.rise_z));
+    return {scene.views[view].projection_from_world * float4(point.world, 1.0), point.world, point.normal,
+            sunlight_at(point.world, scene.sun_direction, scene.clouds), view, 0, 0};
 }
 
 fragment float4 terrain_fragment(TerrainFragment in [[stage_in]], GroundTextures textures,

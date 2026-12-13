@@ -1,9 +1,10 @@
 #include <VWClient/Map/MapSheetPass.hpp>
 
 #include <VWClient/Map/MapPictures.hpp>
-#include <VWClient/Render/ShaderTypes.h>
+#include <VWClient/Render/PlacedPiece.hpp>
 #include <VWClient/Render/Upload.hpp>
 #include <VWClientCore/Land/LandMesh.hpp>
+#include <VWClientCore/Land/LandScene.hpp>
 #include <VWClientCore/Map/MapSheet.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
@@ -75,18 +76,19 @@ void MapSheetPass::encode_own_land(id<MTLRenderCommandEncoder> encoder, const Ma
 
 void MapSheetPass::draw_chunks(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land,
                                const VWMapSheet& sheet) const {
-    constexpr auto kSize = static_cast<float>(TerrainChunkId::kSizeMetres);
-    const auto reach = (sheet.metres + kSize) / 2;
+    const LandScene scene{land.ground.land().origin};
+    const auto reach = double{sheet.metres} / 2.0;
     [encoder setRenderPipelineState:land_pipeline_];
     for (const auto& [chunk, patch] : land.patches) {
-        const auto offset = offset_between(land.ground.land().origin, chunk.corner());
-        if (std::abs(offset.x() + kSize / 2 - sheet.middle.x) >= reach ||
-            std::abs(offset.z() + kSize / 2 - sheet.middle.y) >= reach) {
+        const auto shape = scene.shape_of(chunk);
+        const auto [low, high] = shape.box(patch->lowest, patch->highest);
+        if (low.x - double{sheet.middle.x} >= reach || double{sheet.middle.x} - high.x >= reach ||
+            low.z - double{sheet.middle.y} >= reach || double{sheet.middle.y} - high.z >= reach) {
             continue;
         }
-        const simd_float3 corner{offset.x(), offset.y(), offset.z()};
+        const auto piece = PlacedPiece::of(shape, 1.0F, kSeaLevelMetres);
         [encoder setVertexBuffer:patch->points offset:0 atIndex:VWBufferIndexVertices];
-        [encoder setVertexBytes:&corner length:sizeof(corner) atIndex:VWMapBufferIndexCorner];
+        [encoder setVertexBytes:&piece length:sizeof(piece) atIndex:VWMapBufferIndexPiece];
         [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                             indexCount:index_count_
                              indexType:MTLIndexTypeUInt32

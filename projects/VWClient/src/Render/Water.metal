@@ -1,6 +1,7 @@
 #include <VWClient/Render/ShaderTypes.h>
 
 #include "Clouds.h"
+#include "LandPiece.h"
 
 using namespace metal;
 
@@ -25,9 +26,11 @@ vertex WaterFragment water_vertex(uint id [[vertex_id]], ushort view [[amplifica
 /// See WaterMesh.
 vertex WaterFragment river_vertex(uint id [[vertex_id]], ushort view [[amplification_id]],
                                   const device packed_float3* points [[buffer(VWBufferIndexVertices)]],
-                                  constant float3& corner [[buffer(VWBufferIndexLand)]],
+                                  constant VWLandPiece& piece [[buffer(VWBufferIndexLand)]],
                                   constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
-    const float3 world = corner + float3(points[id]);
+    const float3 point = points[id];
+    const float2 place = point.xz / (float(VWLandPointsPerSide - 1) * piece.metres_apart);
+    const float3 world = piece_point(piece, place, point.y, 0.0).world;
     return {scene.views[view].projection_from_world * float4(world, 1.0), world, view, 0, 0};
 }
 

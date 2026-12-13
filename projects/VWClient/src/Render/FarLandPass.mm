@@ -1,12 +1,9 @@
 #include <VWClient/Render/FarLandPass.hpp>
 
-#include <VWClient/Render/ShaderTypes.h>
+#include <VWClient/Render/PlacedPiece.hpp>
 #include <VWClient/Render/Upload.hpp>
 #include <VWClientCore/Land/FarSight.hpp>
-#include <VWShared/Core/WorldPosition.hpp>
-
-#include <algorithm>
-#include <cmath>
+#include <VWClientCore/Land/LandScene.hpp>
 
 namespace vw::client {
 namespace {
@@ -16,23 +13,16 @@ static_assert(static_cast<std::uint32_t>(VWFarSkirtHangs) == FarMesh::kHangs &&
 
 constexpr auto kBlocksPerSide = static_cast<std::int64_t>(FarMesh::kBlocksPerSide);
 
-float metres_wide(const OverviewTileId& tile) {
-    return static_cast<float>(tile.sectors_per_side()) * kSectorSizeMetres;
+PieceShape shape_of(const OverviewTileId& tile, const DrawnLand& near) {
+    return LandScene{near.ground.land().origin}.shape_of(tile);
 }
 
-simd_float3 corner_of(const OverviewTileId& tile, const DrawnLand& near) {
-    const auto offset = offset_between(near.ground.land().origin, tile.corner());
-    return {offset.x(), offset.y(), offset.z()};
-}
-
-/// From the eye to a square, along the ground.
-float distance_to(simd_float3 eye, simd_float3 corner, float side) {
-    return std::hypot(std::max({corner.x - eye.x, eye.x - corner.x - side, 0.0F}),
-                      std::max({corner.z - eye.z, eye.z - corner.z - side, 0.0F}));
+double distance_from(simd_float3 eye, const PieceShape& shape) {
+    return shape.distance_from({eye.x, eye.y, eye.z});
 }
 
 bool is_in_sight(const OverviewTileId& tile, const DrawnLand& near, simd_float3 eye) {
-    return distance_to(eye, corner_of(tile, near), metres_wide(tile)) < FarSight::metres_of(tile.level);
+    return distance_from(eye, shape_of(tile, near)) < double{FarSight::metres_of(tile.level)};
 }
 
 }  // namespace
@@ -65,13 +55,11 @@ void FarLandPass::encode(id<MTLRenderCommandEncoder> encoder, const FarLand& far
 
 std::optional<FarLandPass::Shown> FarLandPass::show(const OverviewTileId& id, const FarPatch& patch,
                                                     const Scene& scene) {
-    const auto corner = corner_of(id, scene.near);
-    const auto may_see = [&](simd_float3 from, float side, const FarMesh::Reach& reach) {
-        return scene.bounds.may_see(from + simd_float3{0, reach.lowest, 0},
-                                    from + simd_float3{side, reach.highest, side});
+    const auto shape = shape_of(id, scene.near);
+    const auto may_see = [&](const PieceShape& part, const FarMesh::Reach& reach) {
+        return PlacedPiece::is_in_view(scene.bounds, part, reach.lowest, reach.highest);
     };
-    const auto side = metres_wide(id);
-    if (!may_see(corner, side, patch.whole)) {
+    if (!may_see(shape, patch.whole)) {
         return std::nullopt;
     }
     const auto is_covered = [&](std::int64_t x, std::int64_t z) {
@@ -81,17 +69,17 @@ std::optional<FarLandPass::Shown> FarLandPass::show(const OverviewTileId& id, co
         const OverviewTileId finer{.level = OverviewTileId::kNear, .x = x, .z = z};
         return scene.far.patches.contains(finer) && is_in_sight(finer, scene.near, scene.eye);
     };
-    Shown tile{corner, static_cast<float>(id.step_metres()), &patch, {}};
-    const auto block_side = side / static_cast<float>(kBlocksPerSide);
+    Shown tile{PlacedPiece::of(shape, static_cast<float>(id.step_metres()), kSeaLevelMetres), &patch, {}};
+    constexpr auto kBlockShare = 1.0 / static_cast<double>(kBlocksPerSide);
     for (std::size_t block = 0; block < FarMesh::kBlocks; ++block) {
         const auto column = static_cast<std::int64_t>(block) % kBlocksPerSide;
         const auto row = static_cast<std::int64_t>(block) / kBlocksPerSide;
-        const auto from = corner + simd_float3{static_cast<float>(column) * block_side, 0,
-                                               static_cast<float>(row) * block_side};
-        const auto metres = distance_to(scene.eye, from, block_side);
+        const auto part = shape.part(static_cast<double>(column) * kBlockShare,
+                                     static_cast<double>(row) * kBlockShare, kBlockShare);
+        const auto metres = static_cast<float>(distance_from(scene.eye, part));
         if (metres < FarSight::metres_of(id.level) &&
             !is_covered(id.x * kBlocksPerSide + column, id.z * kBlocksPerSide + row) &&
-            may_see(from, block_side, patch.blocks[block])) {
+            may_see(part, patch.blocks[block])) {
             tile.cells[block] = FarSight::cell_at(id.level, metres);
         }
     }
@@ -99,9 +87,8 @@ std::optional<FarLandPass::Shown> FarLandPass::show(const OverviewTileId& id, co
 }
 
 void FarLandPass::encode_tile(id<MTLRenderCommandEncoder> encoder, const Shown& tile) const {
-    const VWFarTile place{tile.corner, tile.metres_apart};
     [encoder setVertexBuffer:tile.patch->points offset:0 atIndex:VWBufferIndexVertices];
-    [encoder setVertexBytes:&place length:sizeof(place) atIndex:VWBufferIndexLand];
+    [encoder setVertexBytes:&tile.piece length:sizeof(tile.piece) atIndex:VWBufferIndexLand];
     FarMesh::each_run(
         [&](std::size_t block) { return tile.cells[block]; },
         [&](std::size_t cell, std::size_t first, std::size_t count) {

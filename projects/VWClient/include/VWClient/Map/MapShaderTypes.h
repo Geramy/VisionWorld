@@ -3,6 +3,7 @@
 // Shared by C++ and Metal, so both sides agree on every byte. See also ShaderTypes.h.
 
 #include <VWClient/Render/ShaderPlaces.h>
+#include <VWClient/Render/ShaderTypes.h>
 
 #include <simd/simd.h>
 
@@ -38,11 +39,8 @@ struct VWMapDisc {
 
 /// A tile of the land overview, drawn from above.
 struct VWMapTile {
-    /// The corner with the lowest x and z, in metres from the middle of the sheet.
-    simd_float2 corner;
-    float metres;
-    /// From one height to the next.
-    float step;
+    /// Seen from the middle of the sheet.
+    struct VWLandPiece piece;
     /// How much steeper slopes look than they are.
     float steeper;
     /// How many heights to each side count for a place, so that a wide view shows ranges of

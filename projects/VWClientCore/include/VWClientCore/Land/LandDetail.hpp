@@ -10,14 +10,11 @@ namespace vw::client {
 class LandDetail {
 public:
     /// Closer than this, people are seen standing exactly on the drawn land.
-    static constexpr float kFinestUpToMetres = 48.0F;
-    static constexpr float kMiddleUpToMetres = 160.0F;
+    static constexpr double kFinestUpToMetres = 48.0;
+    static constexpr double kMiddleUpToMetres = 160.0;
 
-    /// `x` and `z` are metres from the chunk's corner to the viewer.
-    [[nodiscard]] static float distance_to_chunk(float x, float z);
-
-    /// For LandMesh::triangles().
-    [[nodiscard]] static std::size_t level_at(float metres) {
+    /// For LandMesh::triangles(). `metres` is how far away the chunk begins.
+    [[nodiscard]] static std::size_t level_at(double metres) {
         if (metres <= kFinestUpToMetres) {
             return 0;
         }

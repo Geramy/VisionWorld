@@ -3,6 +3,7 @@
 #include "Clouds.h"
 #include "GroundMix.h"
 #include "GroundTexture.h"
+#include "LandPiece.h"
 
 using namespace metal;
 
@@ -28,24 +29,24 @@ struct EvenGroundNoise {
 
 vertex FarLandFragment far_land_vertex(uint id [[vertex_id]], ushort view [[amplification_id]],
                                        const device VWLandVertex* points [[buffer(VWBufferIndexVertices)]],
-                                       constant VWFarTile& tile [[buffer(VWBufferIndexLand)]],
+                                       constant VWLandPiece& piece [[buffer(VWBufferIndexLand)]],
                                        constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     // Deeper than the land beside it can be, whatever its cells.
     constexpr float kSkirtCells = 4.0;
     const uint point = id & ~uint(VWFarSkirtHangs);
     const device auto& in = points[point];
-    const float2 place = float2(point % VWLandPointsPerSide, point / VWLandPointsPerSide) * tile.metres_apart;
-    const float hang = (id & VWFarSkirtHangs) != 0 ? kSkirtCells * tile.metres_apart : 0.0;
-    const float3 world = tile.corner + float3(place.x, in.height, place.y);
-    const float3 normal = normalize(float3(-in.rise_x, 1.0, -in.rise_z));
-    const GroundMix mixed = ground_mix(EvenGroundNoise{}, 0.0, world.y - scene.sea_level, normal.y);
+    const float2 place = float2(point % VWLandPointsPerSide, point / VWLandPointsPerSide) /
+                         float(VWLandPointsPerSide - 1);
+    const float hang = (id & VWFarSkirtHangs) != 0 ? kSkirtCells * piece.metres_apart : 0.0;
+    const PiecePoint land = piece_point(piece, place, in.height, float2(in.rise_x, in.rise_z));
+    const GroundMix mixed = ground_mix(EvenGroundNoise{}, 0.0, in.height - piece.sea_height, land.normal.y);
     float3 color = 0.0;
     for (int i = 0; i < GroundMix::kKinds; ++i) {
         color += mixed.shares[i] * mixed.colors[i];
     }
-    return {scene.views[view].projection_from_world * float4(world - float3(0, hang, 0), 1.0), world, normal,
-            color, mixed.shares[3], world.xz + scene.ground_offset,
-            sunlight_at(world, scene.sun_direction, scene.clouds), view, 0, 0};
+    return {scene.views[view].projection_from_world * float4(land.world - piece.up * hang, 1.0), land.world,
+            land.normal, color, mixed.shares[3], land.world.xz + scene.ground_offset,
+            sunlight_at(land.world, scene.sun_direction, scene.clouds), view, 0, 0};
 }
 
 /// One look at the widest tiles of a ground, which show further away than any near land.

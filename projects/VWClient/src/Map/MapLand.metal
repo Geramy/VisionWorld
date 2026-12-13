@@ -4,6 +4,7 @@
 #include <metal_stdlib>
 
 #include "../Render/GroundMix.h"
+#include "../Render/LandPiece.h"
 
 using namespace metal;
 
@@ -25,11 +26,13 @@ static MapLandFragment map_land(float3 world, float2 rise, constant VWMapSheet& 
 
 vertex MapLandFragment map_land_vertex(uint id [[vertex_id]],
                                        const device VWLandVertex* points [[buffer(VWBufferIndexVertices)]],
-                                       constant float3& corner [[buffer(VWMapBufferIndexCorner)]],
+                                       constant VWLandPiece& piece [[buffer(VWMapBufferIndexPiece)]],
                                        constant VWMapSheet& sheet [[buffer(VWMapBufferIndexSheet)]]) {
     const device auto& in = points[id];
-    const float2 place = float2(id % VWLandPointsPerSide, id / VWLandPointsPerSide);
-    return map_land(corner + float3(place.x, in.height, place.y), float2(in.rise_x, in.rise_z), sheet);
+    const float2 place = float2(id % VWLandPointsPerSide, id / VWLandPointsPerSide) /
+                         float(VWLandPointsPerSide - 1);
+    const PiecePoint point = piece_point(piece, place, in.height, float2(in.rise_x, in.rise_z));
+    return map_land(point.world, -point.normal.xz / point.normal.y, sheet);
 }
 
 vertex MapLandFragment map_built_in_vertex(uint id [[vertex_id]],
@@ -94,7 +97,7 @@ vertex MapTileFragment map_tile_vertex(uint id [[vertex_id]],
                                        constant VWMapTile& tile [[buffer(VWMapBufferIndexTile)]],
                                        constant VWMapSheet& sheet [[buffer(VWMapBufferIndexSheet)]]) {
     const float2 place = float2(id & 1, id >> 1);
-    const float2 from_middle = (tile.corner + place * tile.metres) / (0.5 * sheet.metres);
+    const float2 from_middle = piece_point(tile.piece, place, 0.0, 0.0).world.xz / (0.5 * sheet.metres);
     return {float4(from_middle.x, -from_middle.y, 0.5, 1.0), place};
 }
 
@@ -126,8 +129,9 @@ fragment float4 map_tile_fragment(MapTileFragment in [[stage_in]],
     const float2 high = min(here + 1.0, last);
     const float2 rise = float2(height_at(float2(high.x, here.y)) - height_at(float2(low.x, here.y)),
                                height_at(float2(here.x, high.y)) - height_at(float2(here.x, low.y))) /
-                        ((high - low) * tile.step);
+                        ((high - low) * tile.piece.metres_apart);
+    const float3 normal = piece_point(tile.piece, in.place, 0.0, rise).normal;
     // The same spot of noise everywhere, as from here it would only be specks.
-    return map_ground(float2(0.0), height_at(here) - sheet.sea_level, rise, tile.steeper,
-                      heights.sample(smooth, (here + 0.5) / (last + 1.0)).g);
+    return map_ground(float2(0.0), height_at(here) - tile.piece.sea_height, -normal.xz / normal.y,
+                      tile.steeper, heights.sample(smooth, (here + 0.5) / (last + 1.0)).g);
 }

@@ -1,7 +1,9 @@
 #include <VWClient/Map/OverviewPass.hpp>
 
 #include <VWClient/Map/MapPictures.hpp>
-#include <VWShared/Core/WorldPosition.hpp>
+#include <VWClient/Render/PlacedPiece.hpp>
+#include <VWClientCore/Land/LandScene.hpp>
+#include <VWShared/Terrain/TerrainChunk.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -48,22 +50,23 @@ void OverviewPass::encode(id<MTLRenderCommandEncoder> encoder, const MapView& vi
     [encoder setRenderPipelineState:pipeline_];
     [encoder setVertexBytes:&sheet length:sizeof(sheet) atIndex:VWMapBufferIndexSheet];
     [encoder setFragmentBytes:&sheet length:sizeof(sheet) atIndex:VWMapBufferIndexSheet];
+    const LandScene scene{view.middle()};
     for (const auto& [id, loaded] : loaded_ | std::views::reverse) {
         const auto is_far = id.level == OverviewTileId::kFar;
         if (!is_far && view.reach() > LandSurvey::kNearReachMetres) {
             continue;
         }
-        const auto corner = offset_between(view.middle(), id.corner());
-        const auto metres = static_cast<float>(id.sectors_per_side()) * kSectorSizeMetres;
-        if (std::abs(corner.x() + metres / 2) >= view.reach() + metres / 2 ||
-            std::abs(corner.z() + metres / 2) >= view.reach() + metres / 2) {
+        const auto shape = scene.shape_of(id);
+        const auto [low, high] = shape.box(0.0, 0.0);
+        const auto reach = double{view.reach()};
+        if (low.x >= reach || low.z >= reach || high.x <= -reach || high.z <= -reach) {
             continue;
         }
-        const auto step = static_cast<float>(id.step_metres());
         // Slopes measured over a longer way are gentler, but should look the same.
-        const VWMapTile tile{{corner.x(), corner.z()}, metres, step, is_far ? 7.0F : 4.0F,
-                             is_far ? std::clamp(view.reach() / kCalmMetres - 1.0F, 0.0F, 2.5F)
-                                    : 0.0F};
+        const VWMapTile tile{
+            PlacedPiece::of(shape, static_cast<float>(id.step_metres()), kSeaLevelMetres),
+            is_far ? 7.0F : 4.0F,
+            is_far ? std::clamp(view.reach() / kCalmMetres - 1.0F, 0.0F, 2.5F) : 0.0F};
         [encoder setVertexBytes:&tile length:sizeof(tile) atIndex:VWMapBufferIndexTile];
         [encoder setFragmentBytes:&tile length:sizeof(tile) atIndex:VWMapBufferIndexTile];
         [encoder setFragmentTexture:loaded.heights atIndex:VWTextureIndexPicture];

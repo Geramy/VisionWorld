@@ -1,8 +1,8 @@
 #include <VWClient/Render/WaterPass.hpp>
 
-#include <VWClient/Render/ShaderTypes.h>
+#include <VWClient/Render/PlacedPiece.hpp>
+#include <VWClientCore/Land/LandScene.hpp>
 #include <VWClientCore/Land/WaterMesh.hpp>
-#include <VWShared/Core/WorldPosition.hpp>
 
 namespace vw::client {
 
@@ -22,7 +22,7 @@ void WaterPass::encode(id<MTLRenderCommandEncoder> encoder) const {
 void WaterPass::encode_rivers(id<MTLRenderCommandEncoder> encoder, const DrawnLand& near,
                               std::span<const FarLandPass::Shown> far,
                               const ViewBounds& bounds) const {
-    constexpr auto kSize = static_cast<float>(TerrainChunkId::kSizeMetres);
+    const LandScene scene{near.ground.land().origin};
     [encoder setRenderPipelineState:river_pipeline_];
     [encoder setDepthStencilState:depth_];
     for (const auto& tile : far) {
@@ -31,14 +31,16 @@ void WaterPass::encode_rivers(id<MTLRenderCommandEncoder> encoder, const DrawnLa
         }
     }
     for (const auto& [chunk, patch] : near.patches) {
-        const auto offset = offset_between(near.ground.land().origin, chunk.corner());
-        const simd_float3 corner{offset.x(), offset.y(), offset.z()};
-        if (patch->water == nil || !bounds.may_see(corner + simd_float3{0, patch->lowest, 0},
-                                                   corner + simd_float3{kSize, patch->highest, kSize})) {
+        if (patch->water == nil) {
             continue;
         }
+        const auto shape = scene.shape_of(chunk);
+        if (!PlacedPiece::is_in_view(bounds, shape, patch->lowest, patch->highest)) {
+            continue;
+        }
+        const auto piece = PlacedPiece::of(shape, 1.0F, kSeaLevelMetres);
         [encoder setVertexBuffer:patch->water offset:0 atIndex:VWBufferIndexVertices];
-        [encoder setVertexBytes:&corner length:sizeof(corner) atIndex:VWBufferIndexLand];
+        [encoder setVertexBytes:&piece length:sizeof(piece) atIndex:VWBufferIndexLand];
         [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:patch->water_points];
     }
 }
@@ -47,7 +49,7 @@ void WaterPass::encode_far_rivers(id<MTLRenderCommandEncoder> encoder,
                                   const FarLandPass::Shown& tile) {
     const auto& starts = tile.patch->water_starts;
     [encoder setVertexBuffer:tile.patch->water offset:0 atIndex:VWBufferIndexVertices];
-    [encoder setVertexBytes:&tile.corner length:sizeof(tile.corner) atIndex:VWBufferIndexLand];
+    [encoder setVertexBytes:&tile.piece length:sizeof(tile.piece) atIndex:VWBufferIndexLand];
     FarMesh::each_run([&](std::size_t block) { return tile.cells[block] != 0 ? 1U : 0U; },
                       [&](std::size_t /*cell*/, std::size_t first, std::size_t count) {
                           if (starts[first] == starts[first + count]) {

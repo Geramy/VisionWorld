@@ -3,6 +3,7 @@
 #include <VWClient/Land/DrawnLand.hpp>
 #include <VWClient/Land/FarLand.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
+#include <VWClient/Render/ShaderTypes.h>
 #include <VWClient/Render/ViewBounds.hpp>
 
 #include <array>
@@ -24,8 +25,7 @@ public:
 
     /// A tile of which something is in view.
     struct Shown {
-        simd_float3 corner;
-        float metres_apart;
+        VWLandPiece piece;
         /// Stays valid as long as the land that was drawn.
         const FarPatch* patch;
         /// How wide the cells of each block are, or 0 where it is left out; see FarMesh.
