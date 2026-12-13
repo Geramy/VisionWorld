@@ -14,6 +14,8 @@ enum class PersonId : std::uint64_t {};
 enum class GroupId : std::uint64_t {};
 /// A parcel, city, state or country.
 enum class AreaId : std::uint64_t {};
+/// Something that people put on land.
+enum class ThingId : std::uint64_t {};
 /// Chosen by chance, so nobody can guess one.
 enum class MessageId : std::uint64_t {};
 

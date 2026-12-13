@@ -108,6 +108,10 @@ add_library(VWShared
     src/Text/PlainText.cpp
     src/Text/RudeWords.cpp
     src/Text/Utf8.cpp
+    src/Things/CityFrame.cpp
+    src/Things/Footprint.cpp
+    src/Things/ThingForm.cpp
+    src/Things/ThingTurn.cpp
     src/Weather/CloudWeather.cpp
 )
 add_library(VW::Shared ALIAS VWShared)
@@ -197,6 +201,10 @@ if(VW_BUILD_TESTS)
         tests/Text/PlainTextTest.cpp
         tests/Text/RudeWordsTest.cpp
         tests/Text/Utf8Test.cpp
+        tests/Things/CityFrameTest.cpp
+        tests/Things/FootprintTest.cpp
+        tests/Things/ThingFormTest.cpp
+        tests/Things/ThingTurnTest.cpp
         tests/Weather/CloudWeatherTest.cpp
     )
     target_link_libraries(VWSharedTests PRIVATE VW::Shared VW::CompilerOptions GTest::gtest_main)
