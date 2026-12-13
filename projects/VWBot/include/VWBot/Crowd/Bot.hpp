@@ -66,6 +66,9 @@ public:
         most_others_seen_ = std::max(most_others_seen_, client_.others().in_view().size());
         total_age_ticks_ += client_.others().average_age_ticks();
         ++steps_in_world_;
+        if (!first_tick_ && client_.update_count() > 0) {
+            first_tick_ = client_.newest_tick();
+        }
         const auto running = std::chrono::duration_cast<std::chrono::milliseconds>(now - started_at_);
         const auto offset = along_the_ground(next_step(seconds), seconds);
         behaviour_.went(offset);
@@ -74,6 +77,9 @@ public:
     }
 
     void leave() { client_.leave(); }
+
+    /// Of the first picture of the world. Empty before that came.
+    [[nodiscard]] std::optional<std::uint32_t> first_tick() const { return first_tick_; }
 
     [[nodiscard]] const client::WorldClient<Transport>& client() const { return client_; }
     [[nodiscard]] client::WorldClient<Transport>& client() { return client_; }
@@ -86,7 +92,7 @@ public:
                 behaviour_.breaks_rules(),
                 joined,
                 in_world.count(),
-                client_.tick_rate_hz(),
+                0,
                 client_.update_count(),
                 client_.correction_count(),
                 most_others_seen_,
@@ -161,6 +167,7 @@ private:
     TimePoint started_at_;
     TimePoint last_step_at_;
     TimePoint joined_at_{};
+    std::optional<std::uint32_t> first_tick_;
     std::size_t most_others_seen_ = 0;
     double total_age_ticks_ = 0.0;
     std::uint32_t steps_in_world_ = 0;

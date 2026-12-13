@@ -19,7 +19,9 @@ struct BotReport {
     bool breaks_rules = false;
     bool joined = false;
     double seconds_in_world = 0.0;
-    std::uint16_t tick_rate_hz = 0;
+    /// How many pictures of the world the server made in that time, and how many of them
+    /// were news to this bot.
+    std::uint64_t pictures_made = 0;
     std::uint64_t updates = 0;
     std::uint32_t corrections = 0;
     std::size_t most_others_seen = 0;
@@ -28,7 +30,7 @@ struct BotReport {
     LandReport land{};
     /// Between a cloud in this bot's sky and in the first one's, at one moment.
     double sky_metres_apart = 0.0;
-    /// Of all pictures of the world that the server makes, the bot needs this share.
+    /// Of the pictures that the server made, the bot needs this share.
     double min_update_share = 0.8;
 };
 

@@ -9,9 +9,9 @@ from headless_check import Server, visit
 
 # How long the bots stay. The link that breaks does so from second 8 to 10.
 VISITS = {"good": 10, "fair": 10, "far": 10, "lossy": 10, "bursty": 10, "breaking": 14}
-# How smooth it looks is for BadLinkWorldTest, in simulated time. Here it is enough that
-# pictures keep coming: a machine busy with other builds got 17 of 30 a second.
-MIN_UPDATES_PERCENT = "40"
+# Pictures that are lost, or overtaken by a newer one, are gone. How smooth that looks is
+# for BadLinkWorldTest, in simulated time.
+MIN_UPDATES_PERCENT = "60"
 
 
 def main(server_program, relay_program, bot_program):
@@ -22,7 +22,7 @@ def main(server_program, relay_program, bot_program):
             with Server(relay_program, "--port", "0", "--server-port", server.port,
                         "--link", link) as relay:
                 if visit(bot_program, relay.port, ["--count", "10", "--seconds", str(seconds),
-                                                 "--min-updates", MIN_UPDATES_PERCENT]) != 0:
+                                                 "--min-updates", MIN_UPDATES_PERCENT])[0] != 0:
                     problems.append(f"the bots were not content on a {link} link")
     for problem in problems:
         print(f"FAIL: {problem}")

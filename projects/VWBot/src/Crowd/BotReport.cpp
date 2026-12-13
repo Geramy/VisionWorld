@@ -8,10 +8,10 @@ std::optional<std::string> BotReport::problem(std::size_t others_expected) const
     if (!joined) {
         return "was never let in";
     }
-    const auto updates_due = seconds_in_world * tick_rate_hz;
-    if (static_cast<double>(updates) < updates_due * min_update_share) {
-        return "got " + std::to_string(updates) + " updates where about " +
-               std::to_string(static_cast<std::uint64_t>(updates_due)) + " were due";
+    if (updates == 0 || static_cast<double>(updates) <
+                            static_cast<double>(pictures_made) * min_update_share) {
+        return "got " + std::to_string(updates) + " of the " + std::to_string(pictures_made) +
+               " pictures that the server made";
     }
     if (most_others_seen < others_expected) {
         return "saw " + std::to_string(most_others_seen) + " others instead of " +

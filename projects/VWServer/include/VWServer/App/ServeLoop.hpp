@@ -30,12 +30,18 @@ public:
         std::fflush(stdout);
         TickClock clock{rules.tick_rate_hz, std::chrono::steady_clock::now()};
         auto players = world.player_count();
+        unsigned long long steps_made = 0;
+        unsigned long long steps_due = 0;
         while (!StopSignal::received()) {
             std::this_thread::sleep_until(clock.next_step_at());
             const auto now = std::chrono::steady_clock::now();
             // After a delay one step is enough, as it makes up the time.
             if (clock.take_due_steps(now) > 0) {
+                const auto before = world.tick();
                 world.step(now);
+                // Those without time are never made up for.
+                steps_made += players > 0 ? 1 : 0;
+                steps_due += players > 0 ? world.tick() - before : 0;
             }
             transport.flush();
 
@@ -48,6 +54,7 @@ public:
         if (!world.ownership().finish(kTimeToStore)) {
             std::puts("The database did not answer, so the last changes to land are lost");
         }
+        std::printf("Made %llu of %llu steps while there were players\n", steps_made, steps_due);
         std::puts("Stopped");
     }
 
