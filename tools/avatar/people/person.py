@@ -15,7 +15,7 @@ from .rest_pose import RestPose
 from .skinning import limited, load_weights
 from .sliding import Slides, carried
 from .skirts import HELPERS, middles, skirt_weights
-from .softening import below, soft_chest, soft_seat, tips
+from .softening import below, soft_chest, soft_hem, soft_seat, tips
 from .teeth import rows_of_teeth
 
 LOWER_MOUTH = ((13380, 13606), (14992, 15060))  # The tongue and the lower teeth.
@@ -174,6 +174,7 @@ class Person:
         if "hems" in repairs:
             faces = without_strip(points, faces)
             points = even_edge(points, faces)
+            weights = limited(soft_hem(points, weights, faces))
         if "sewn" in repairs:
             points, weights, faces = sewn(points, weights, faces)
         if "flaps" in repairs:

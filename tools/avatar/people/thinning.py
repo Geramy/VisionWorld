@@ -22,6 +22,11 @@ def triangles_of(faces):
     return [(face[0], face[i], face[i + 1]) for face in faces for i in range(1, len(face) - 1)]
 
 
+def area(part):
+    corners = part.points[[[corner[0] for corner in triangle] for triangle in triangles_of(part.faces)]]
+    return np.linalg.norm(np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1).sum() / 2
+
+
 def thin(part, wanted, kept=()):
     """`kept` are places of points that must stay, such as the seam at the neck."""
     now = count(part)

@@ -4,7 +4,7 @@ import numpy as np
 from .assets import Material
 from .covering import cover, legs_of
 from .parts import Part
-from .thinning import count, shared_out, thin
+from .thinning import area, count, shared_out, thin
 
 # Inside the mouth and the eyes nobody looks closely, even from near by.
 NEAR_AT_MOST = {"Eyes": 1100, "Tongue": 240}
@@ -13,6 +13,8 @@ WORTH = {"middle": {"Head": 2.2, "Body": 1.2, "Eyes": 0.12, "Teeth": 0.12, "Brow
          "horizon": {"Head": 0.8, "Body": 0.8}}
 # What lies flat in a skirt at rest bends at the knees.
 SKIRT_WORTH = {"middle": 3.0, "far": 2.5, "horizon": 2.0}
+# Square metres of cloth that are worth as much as hair, and the least and most for a piece.
+USUAL_CLOTH, LEAST_WORTH, MOST_WORTH = 0.5, 0.65, 3.0
 BARE_WORTH = 1.6  # Of the body, as skirts are often worn with bare arms and legs.
 COARSE = ("far", "horizon")
 # Pixels of each part in a picture of 1024, and where they lie.
@@ -49,6 +51,12 @@ def deeper(parts, over, below, margin, ring, legs, hem):
     return sorted(done, key=lambda part: [other.name for other in parts].index(part.name))
 
 
+def by_size(parts):
+    """What clothes are worth: the corners of a whole suit show sooner than those of a shoe."""
+    return {part.name: float(np.clip(area(part) / USUAL_CLOTH, LEAST_WORTH, MOST_WORTH))
+            for part in parts if part.name.startswith(("Clothes", "Hat"))}
+
+
 def further(parts, level, definition, pictures, ring):
     """One mesh with one picture."""
     worth = WORTH[level["name"]]
@@ -59,6 +67,7 @@ def further(parts, level, definition, pictures, ring):
     legs = legs_of(definition.bones) if skirts else ()
     hem = min((part.points[:, 1].min() for part in used if part.name in skirts), default=0.0)
     used = deeper(used, *((0.12, 0.015, 0) if level["name"] in COARSE else (0.06, 0.012, 1)), ring, legs, hem)
+    worth = {**worth, **by_size(used)}
     if skirts:
         worth = {**worth, "Body": max(worth["Body"], BARE_WORTH), **dict.fromkeys(skirts, SKIRT_WORTH[level["name"]])}
     allowed = shared_out(used, level["triangles"] * 0.97, worth)
