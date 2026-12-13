@@ -2,6 +2,7 @@
 
 #include <VWNexusNet/Identity/PublicKey.hpp>
 #include <VWNexusNet/Net/NexusClient.hpp>
+#include <VWNexusNet/Net/TunnelAddress.hpp>
 #include <VWShared/Core/DeviceKey.hpp>
 
 #include <chrono>
@@ -33,6 +34,8 @@ public:
     [[nodiscard]] std::vector<Trip> go(std::size_t times);
 
 private:
+    [[nodiscard]] std::vector<std::chrono::microseconds> ask(TunnelAddress address,
+                                                             std::size_t times) const;
     [[nodiscard]] std::string path_to(const std::string& node) const;
 
     NexusClient client_;

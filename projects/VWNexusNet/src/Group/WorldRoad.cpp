@@ -3,7 +3,6 @@
 #include <VWNexusNet/Group/MachineGroup.hpp>
 #include <VWNexusNet/Group/WorldDoor.hpp>
 #include <VWNexusNet/Net/NexusTransport.hpp>
-#include <VWNexusNet/Net/TunnelAddress.hpp>
 
 #include <algorithm>
 #include <stdexcept>
@@ -22,38 +21,48 @@ void require(const Result& result) {
 
 }  // namespace
 
-// Players may reach a helper too. Only a main world server has exactly these rights.
+// Players may reach a helper too. Only a main world server can do so without being an admin.
 std::vector<WorldRoad::Trip> WorldRoad::go(std::size_t times) {
     const auto own = client_->get_tree_node(client_->node_id());
     require(own);
-    const auto entries = MachineGroup::entries_of(*client_, own.value.parent_id);
     const auto devices = client_->fetch_mesh_peers(client_->node_id());
     require(devices);
 
     std::vector<Trip> trips;
-    for (const auto& device : devices.value) {
-        const auto key = PublicKey::parse(device.mgmt_pubkey);
-        const auto address = TunnelAddress::parse(device.tunnel_ip);
-        if (!key || !address || std::ranges::none_of(entries, [&](const auto& entry) {
-                return entry.key == *key && entry.permissions == MachineGroup::kColleague;
-            })) {
+    for (const auto& [key, rights] : MachineGroup::entries_of(*client_, own.value.parent_id)) {
+        const auto has = [&](const char* right) {
+            return std::ranges::find(rights, right) != rights.end();
+        };
+        if (has("admin") || !has("connect_private")) {
             continue;
         }
-        Trip trip{*key, {}, {}};
-        try {
-            while (trip.answers.size() < times) {
-                const auto transport = NexusTransport::connect(
-                    client_, *address, WorldDoor::kWorldPort, {founder_, own_}, kTimeout);
-                trip.answers.push_back(transport.answer_time());
+        Trip trip{key, {}, {}};
+        for (const auto& device : devices.value) {
+            const auto address = TunnelAddress::parse(device.tunnel_ip);
+            if (address && PublicKey::parse(device.mgmt_pubkey) == key) {
+                trip.answers = ask(*address, times);
+                trip.path = path_to(device.node_id);
             }
-        } catch (const std::runtime_error&) {
-            trip.answers.clear();
         }
-        std::ranges::sort(trip.answers);
-        trip.path = path_to(device.node_id);
         trips.push_back(std::move(trip));
     }
     return trips;
+}
+
+std::vector<std::chrono::microseconds> WorldRoad::ask(TunnelAddress address,
+                                                      std::size_t times) const {
+    std::vector<std::chrono::microseconds> answers;
+    try {
+        while (answers.size() < times) {
+            answers.push_back(NexusTransport::connect(client_, address, WorldDoor::kWorldPort,
+                                                      {founder_, own_}, kTimeout)
+                                  .answer_time());
+        }
+    } catch (const std::runtime_error&) {
+        return {};
+    }
+    std::ranges::sort(answers);
+    return answers;
 }
 
 std::string WorldRoad::path_to(const std::string& node) const {
