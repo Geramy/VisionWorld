@@ -26,6 +26,7 @@ FrameMemory::Place FrameMemory::take_bytes(std::size_t bytes) {
     // What this frame has taken before stays in the old buffer.
     const auto wanted = std::max({kFewestBytes, 2 * room.parts.bytes(), bytes});
     room = {[device_ newBufferWithLength:wanted options:MTLResourceStorageModeShared], MemoryParts{wanted}};
+    room.buffer.label = @"What each frame writes";
     return {room.buffer, room.parts.take(bytes).value_or(0)};
 }
 

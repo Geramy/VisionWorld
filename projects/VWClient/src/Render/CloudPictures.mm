@@ -24,7 +24,9 @@ id<MTLTexture> make_layer(id<MTLDevice> device, std::size_t layer, std::uint32_t
     descriptor.mipmapLevelCount = steps;
     descriptor.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
     descriptor.storageMode = MTLStorageModePrivate;
-    return [device newTextureWithDescriptor:descriptor];
+    id<MTLTexture> made = [device newTextureWithDescriptor:descriptor];
+    made.label = is_low ? @"Low clouds" : @"High clouds";
+    return made;
 }
 
 id<MTLTexture> level_of(id<MTLTexture> layer, NSUInteger level) {

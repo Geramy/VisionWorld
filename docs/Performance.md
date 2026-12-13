@@ -26,6 +26,23 @@ More than that is too much, and so is a single draw more. What is worse has to b
 With `--simulator <id>` it also counts a visit of three quarters of a minute with the installed app, built
 as `RelWithDebInfo`. That finds work outside the drawing, such as settings read too often.
 
+## Where the memory goes
+
+`vw_visit` makes the visit of the Mac app without a window: server, land, people, map and signs, all but
+the pages. It lists the pictures and buffers for the graphics chip by their labels, the largest first.
+
+```sh
+cmake --build --preset release --target vw_trusting_server vw_bot vw_visit
+build/release/projects/VWBot/vw_trusting_server --planet assets-built/planet &
+build/release/projects/VWBot/vw_bot --count 20 --seconds 0 &
+build/release/projects/VWScreen/vw_visit -ServerAddress 127.0.0.1:7777 -TestPerson Ada -Seconds 120
+```
+
+`-Walk YES` walks to other land, `-Visits 3` leaves and enters again, `-Picture end` keeps a picture.
+While it runs, `footprint <process>` names what the list does not: the graphics driver's own memory. On an M5
+Max that is 200 MB for a single triangle and 350 MB for a million, and it goes when nothing is drawn. Give
+every new picture and buffer a label, or it stands there only with its size.
+
 ## What the numbers say about a headset
 
 - **Instructions** of the processor follow its time there. Land that took twice as many on the Mac

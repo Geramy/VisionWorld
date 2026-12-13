@@ -17,7 +17,7 @@ PersonBody::PersonBody(id<MTLDevice> device, const BodyShape& shape, const avata
       size_{size.x, size.y, size.z},
       move_size_(move_size),
       point_count_(worn == nullptr ? points.size() : worn->person_points),
-      points_(upload(device, points)),
+      points_(upload(device, points, @"People: points")),
       worn_(std::move(worn)) {}
 
 avatar::Vector3 PersonBody::top() const {
