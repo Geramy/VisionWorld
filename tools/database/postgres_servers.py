@@ -14,6 +14,8 @@ from pathlib import Path
 OLDEST = 16
 IMAGE = "postgres:16"
 USER = "postgres"
+# A single sync can take 40 s on a disk that others fill as fast as they can.
+PATIENCE = 300
 OWNER = "vision-world.check.owner"
 MACHINE = "vision-world.check.machine"
 
@@ -54,10 +56,12 @@ class PostgresServer:
         self.psql(f"CREATE DATABASE {name}")
 
     def wait_until_ready(self):
-        give_up_at = time.monotonic() + 60
+        """After it was killed, PostgreSQL first syncs each of its 1400 files, and only then
+        listens. On a busy disk that takes more than a minute."""
+        give_up_at = time.monotonic() + PATIENCE
         while not self.is_ready():
-            if time.monotonic() > give_up_at:
-                raise RuntimeError("PostgreSQL did not start")
+            if not self.is_running() or time.monotonic() > give_up_at:
+                raise RuntimeError(f"PostgreSQL did not start. It says:\n{self.last_words()}")
             time.sleep(0.2)
 
 
@@ -102,6 +106,15 @@ class ContainerServer(PostgresServer):
         # While it sets itself up, it does not listen on the network yet.
         return output_of("docker", "exec", self.container, "pg_isready", "--host", "127.0.0.1",
                          "--username", USER) is not None
+
+    def is_running(self):
+        return output_of("docker", "inspect", "--format", "{{.State.Running}}",
+                         self.container) == "true"
+
+    def last_words(self):
+        # It logs to the standard error stream.
+        return subprocess.run(["docker", "logs", "--tail", "20", self.container], text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False).stdout
 
     def psql(self, sql):
         subprocess.run(["docker", "exec", self.container, "psql", "--quiet", "--username", USER,
@@ -161,6 +174,13 @@ class LocalServer(PostgresServer):
     def is_ready(self):
         return output_of(str(self.programs() / "pg_isready"), "--host", "127.0.0.1", "--port",
                          str(self.port)) is not None
+
+    def is_running(self):
+        return self.process.poll() is None
+
+    def last_words(self):
+        log = (self.folder / "log").read_text(encoding="utf-8", errors="replace")
+        return "\n".join(log.splitlines()[-20:])
 
     def psql(self, sql):
         subprocess.run([self.programs() / "psql", "--quiet", "--command", sql],

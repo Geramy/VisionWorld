@@ -15,7 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from postgres_servers import IMAGE, OLDEST, possible_server
+from postgres_servers import IMAGE, OLDEST, PATIENCE, possible_server
 
 SKIPPED = 77
 MIGRATIONS = Path(__file__).resolve().parents[2] / "projects/VWStorage/migrations"
@@ -72,10 +72,13 @@ class Check:
         return world
 
     def wait_for_promises(self, count):
-        start = len(self.promises.read_text().splitlines())
-        give_up_at = time.monotonic() + 60
-        while len(self.promises.read_text().splitlines()) < start + count:
-            if time.monotonic() > give_up_at:
+        wanted = count + (stored := len(self.promises.read_text().splitlines()))
+        give_up_at = time.monotonic() + PATIENCE
+        while stored < wanted:
+            before, stored = stored, len(self.promises.read_text().splitlines())
+            if stored > before:
+                give_up_at = time.monotonic() + PATIENCE
+            elif time.monotonic() > give_up_at:
                 raise RuntimeError("nothing more is stored")
             time.sleep(0.02)
 
