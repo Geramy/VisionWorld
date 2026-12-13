@@ -90,6 +90,9 @@ private:
     void place_land() {
         ++land_number_;
         ground_ = shown_ ? LandGround{shown_->land.chunks, scene_} : LandGround{};
+        if (shown_) {
+            ground_.keep_areas();
+        }
         placed_ = shown_ ? PlacedPatch::all_of(*shown_, scene()) : std::vector<PlacedPatch>{};
     }
 

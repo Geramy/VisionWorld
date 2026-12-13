@@ -7,6 +7,11 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cmath>
+#include <memory>
+#include <vector>
+
 namespace vw::client {
 namespace {
 
@@ -48,6 +53,44 @@ TEST(LandGroundTest, TellsTheSameHeightWithoutTheSlope) {
     }
     EXPECT_GT(known, 10);
     EXPECT_FALSE(LandGround{}.height_at(0, 0));
+}
+
+TEST(LandGroundTest, KeepingAreasChangesNothing) {
+    // With a river whose water stands at another height at each of its points.
+    auto land = HillyLand::chunks(2, 2);
+    const auto dry = land.find(HillyLand::piece(1, 0));
+    land.put(std::make_shared<const TerrainChunk>(dry->id(), 2, std::vector(dry->heights().begin(), dry->heights().end()),
+                                                  HillyLand::river()));
+    const auto near_middle = place_in(130, 120);
+    // Also where up in the scene and up on the ground are not the same any more.
+    for (const auto& begins : {near_middle, moved_by(near_middle, {300, 0, -2'000})}) {
+        const Scene scene{begins};
+        const LandGround slow{land, scene};
+        LandGround fast{land, scene};
+        fast.keep_areas();
+        const auto middle = scene.from(near_middle);
+        int known = 0;
+        float steepest = 0.0F;
+        for (int i = 0; i < 40'000; ++i) {
+            // Comes back to old areas, and to others that share their place.
+            const auto x = middle.x() + static_cast<float>(i * 7'919 % 30'011) / 100.0F - 150.0F;
+            const auto z = middle.z() + static_cast<float>(i * 6'007 % 30'013) / 100.0F - 150.0F;
+            const auto expected = slow.at(x, z);
+            const auto found = fast.at(x, z);
+            ASSERT_EQ(found.is_known, expected.is_known) << x << " " << z;
+            const auto water = slow.water_at(x, z);
+            EXPECT_NEAR(fast.water_at(x, z), water, 0.002F) << x << " " << z;
+            if (expected.is_known) {
+                ++known;
+                steepest = std::max(steepest, std::abs(expected.rise_x));
+                EXPECT_NEAR(found.height, expected.height, 0.002F) << x << " " << z;
+                EXPECT_NEAR(found.rise_x, expected.rise_x, 0.002F) << x << " " << z;
+                EXPECT_NEAR(found.rise_z, expected.rise_z, 0.002F) << x << " " << z;
+            }
+        }
+        EXPECT_GT(known, 10'000);
+        EXPECT_GT(steepest, 1.0F);
+    }
 }
 
 TEST(LandGroundTest, KnowsWhereNoLandHasArrived) {
