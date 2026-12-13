@@ -1,6 +1,7 @@
 """What a run of vw_frame_times says about every shader: the dearest ones, and what changed between two runs."""
 
 import csv
+import statistics
 from dataclasses import dataclass, field
 
 WHOLE = "(whole)"
@@ -48,6 +49,13 @@ class Run:
         return run
 
 
+def gain(row):
+    """Milliseconds that the whole picture gets shorter: with one even color in the place of a solid shader, and
+    without one that is see-through, as there its very existence costs. And its corners."""
+    is_glass = "(see-through)" in row["shader"]
+    return max(number(row, "without ms" if is_glass else "look ms"), 0.0) + (0.0 if is_glass else price(row)[1])
+
+
 def ranking(run):
     lines = []
     for view in dict.fromkeys(view for view, _ in run.times):
@@ -55,20 +63,35 @@ def ranking(run):
         whole = rows.pop(WHOLE)
         picture, even = number(whole, "picture ms"), number(whole, "picture ms") - number(whole, "look ms")
         lines += [f"{view}: {picture:.3f} ms a picture, {even:.3f} ms with one even color for every pixel",
-                  f"  {'ms':>6} {'pixels':>7} {'corners':>7} {'share':>6}  {'M seen':>6} {'ms/M':>6} {'+-':>5} {'least':>6}  shader"]
+                  f"  {'gain':>6} {'share':>6}  {'alone':>6} {'pixels':>7} {'corners':>7}  {'M seen':>6} {'ms/M':>6} {'+-':>5} {'least':>6}  shader"]
         prices = {shader: price(row) for shader, row in rows.items()}
-        for shader in sorted(prices, key=lambda each: -sum(prices[each])):
+        for shader in sorted(prices, key=lambda each: -gain(rows[each])):
             row, (pixels, corners) = rows[shader], prices[shader]
-            lines.append(f"  {pixels + corners:6.3f} {pixels:7.3f} {corners:7.3f} {100 * (pixels + corners) / picture:5.0f}%"
+            lines.append(f"  {gain(row):6.3f} {100 * gain(row) / picture:5.0f}%"
+                         f"  {pixels + corners:6.3f} {pixels:7.3f} {corners:7.3f}"
                          f"  {number(row, 'seen pixels') / MILLION:6.2f} {number(row, 'ms for 1M pixels'):6.3f}"
                          f" {number(row, 'spread'):5.3f} {number(row, 'ms for 1M even pixels'):6.3f}  {shader}")
         total = sum(sum(each) for each in prices.values())
-        lines += [f"  {total:6.3f} all of them together, {100 * (total / picture - 1):+.0f} % beside the whole picture", ""]
+        gains = sum(gain(row) for row in rows.values())
+        lines += [f"  {gains:6.3f} all gains, {total:.3f} all alone, {100 * (total / picture - 1):+.0f} % beside the whole picture", ""]
     if run.counts:
         names = list(next(iter(run.counts.values())))
         lines.append("  ".join(f"{name:>14}" for name in names) + "  shader")
         for shader, counts in sorted(run.counts.items(), key=lambda each: -each[1][names[0]]):
             lines.append("  ".join(f"{counts[name]:14}" for name in names) + f"  {shader}")
+    return "\n".join(lines)
+
+
+def raced(before, now):
+    """Whole pictures of two versions, from several runs of each: the middle run, and the fastest and slowest."""
+    lines = [f"{'ms a picture':14} {'before':>24} {'now':>24}"]
+    for view, _ in before[0].times:
+        sides = [sorted(number(run.times[view, WHOLE], "picture ms") for run in runs) for runs in (before, now)]
+        one, other = (statistics.median(times) for times in sides)
+        is_clear = sides[0][0] > sides[1][-1] or sides[1][0] > sides[0][-1]
+        lines.append(f"{view:14} " + " ".join(f"{middle:8.3f} ({times[0]:.3f}-{times[-1]:.3f})"
+                                             for middle, times in zip((one, other), sides))
+                     + f"  {100 * (other / one - 1):+.1f} %" + ("" if is_clear else ", within the spread"))
     return "\n".join(lines)
 
 

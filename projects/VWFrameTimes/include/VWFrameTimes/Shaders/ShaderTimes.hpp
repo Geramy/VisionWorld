@@ -30,7 +30,7 @@ public:
         double for_million_even = 0.0;
         double for_million_corners = 0.0;
         double spread = 0.0;
-        /// Milliseconds of one picture: what its look costs, and what is gained without it.
+        /// Milliseconds by which one whole picture gets shorter with one even color in its place, and without it.
         double look = 0.0;
         double without = 0.0;
         double whole = 0.0;
@@ -40,6 +40,8 @@ public:
 
     /// What every pipeline of one recorded picture costs.
     [[nodiscard]] std::vector<Row> measure(const std::string& view, const Replay& picture, int turns) const;
+    /// Only the first of those rows: the whole picture, and what it costs with one even color for every pixel.
+    [[nodiscard]] Row measure_whole(const std::string& view, const Replay& picture, int turns) const;
 
 private:
     using Encode = std::function<void(id<MTLCommandBuffer>)>;

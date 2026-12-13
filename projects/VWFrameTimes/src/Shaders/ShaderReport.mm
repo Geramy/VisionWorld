@@ -39,7 +39,7 @@ std::string ShaderReport::facts() const {
     return ShaderFacts::table(device_, book);
 }
 
-std::string ShaderReport::run(int turns, const std::string& only) const {
+std::string ShaderReport::run(int turns, const std::string& only, bool is_whole) const {
     constexpr double kFrameSeconds = 1.0 / 90.0;
     constexpr int kPicturesBefore = 120;
     const auto& book = PipelineBook::open(device_, library_);
@@ -71,7 +71,8 @@ std::string ShaderReport::run(int turns, const std::string& only) const {
         const Replay replay{device_, book, CommandRecorder::stop()};
         std::vector<ShaderTimes::Row> rows;
         @autoreleasepool {
-            rows = times.measure(view.name, replay, turns);
+            rows = is_whole ? std::vector{times.measure_whole(view.name, replay, turns)}
+                            : times.measure(view.name, replay, turns);
         }
         for (const auto& row : rows) {
             table += std::format("{},\"{}\",{},{},{:.0f},{:.0f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f}\n", row.view,

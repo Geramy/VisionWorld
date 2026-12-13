@@ -70,8 +70,10 @@ void PipelineBook::add(id<MTLRenderPipelineState> made, MTLRenderPipelineDescrip
     if (entries_.contains(entry.name)) {
         return;
     }
+    id<MTLFunction> even =
+        [library_ newFunctionWithName:entry.is_transparent() ? @"painted_glass_fragment" : @"painted_fragment"];
     MTLRenderPipelineDescriptor* changed = [from copy];
-    changed.fragmentFunction = [library_ newFunctionWithName:@"painted_fragment"];
+    changed.fragmentFunction = even;
     entry.painted = make(changed);
     changed = [from copy];
     MTLRenderPipelineColorAttachmentDescriptor* color = changed.colorAttachments[0];
@@ -79,7 +81,7 @@ void PipelineBook::add(id<MTLRenderPipelineState> made, MTLRenderPipelineDescrip
     color.sourceRGBBlendFactor = color.sourceAlphaBlendFactor = MTLBlendFactorOne;
     color.destinationRGBBlendFactor = color.destinationAlphaBlendFactor = MTLBlendFactorOne;
     entry.added = make(changed);
-    changed.fragmentFunction = [library_ newFunctionWithName:@"painted_fragment"];
+    changed.fragmentFunction = even;
     entry.added_even = make(changed);
     entries_.emplace(entry.name, std::move(entry));
 }
