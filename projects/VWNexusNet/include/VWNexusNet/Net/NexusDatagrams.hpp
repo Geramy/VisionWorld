@@ -10,6 +10,7 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -27,8 +28,9 @@ public:
     static constexpr std::size_t kMaxWaiting = 4096;
     static constexpr bool kKnowsDevices = true;
 
+    /// Of `max_from_one` address at most, so that a loud one does not push out the others.
     /// Throws std::runtime_error when the tunnel is closed.
-    NexusDatagrams(NexusClient client, std::uint16_t port);
+    NexusDatagrams(NexusClient client, std::uint16_t port, std::size_t max_from_one = kMaxWaiting);
     /// For a server, which wants to know who its players are.
     [[nodiscard]] static NexusDatagrams that_know_devices(NexusClient client, std::uint16_t port);
     /// At a port that nobody else uses, for a player.
@@ -53,6 +55,9 @@ public:
     [[nodiscard]] std::optional<DeviceKey> device_of(const net::SocketAddress& from,
                                                      std::chrono::steady_clock::time_point since);
 
+    /// What Nexus knows about the device at an address. For a server; see DeviceDirectory.
+    [[nodiscard]] std::optional<lnsdk::MeshPeer> member_at(TunnelAddress address) const;
+
     /// The tunnel address of the device behind a TCP connection to this port, which
     /// the socket itself shows as one from this machine. Empty until the tunnel has
     /// said so, at the latest with the first byte.
@@ -71,6 +76,8 @@ private:
         std::mutex mutex;
         std::condition_variable has_some;
         std::vector<Arrived> waiting;
+        /// How many of them came from each address.
+        std::map<std::uint32_t, std::size_t> shares;
     };
 
     NexusClient client_;

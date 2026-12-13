@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -39,6 +40,14 @@ protected:
     std::optional<PersonProof> do_own_proof() { return inner_.own_proof(); }
     bool do_vouches_for(PeerId peer, const PersonProof& proof) {
         return inner_.vouches_for(peer, proof);
+    }
+    [[nodiscard]] bool do_introduce(PeerId to, std::span<const Acquaintance> others) {
+        return inner_.introduce(to, others);
+    }
+    bool do_send_straight(PlayerId to, ByteView frame) { return inner_.send_straight(to, frame); }
+    template <typename Handler>
+    void do_poll_straight(Handler& handler) {
+        inner_.poll_straight(handler);
     }
 
 private:

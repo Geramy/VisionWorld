@@ -4,6 +4,7 @@
 #include <VWShared/Core/DeviceKey.hpp>
 #include <VWShared/Core/Ids.hpp>
 #include <VWShared/Core/PersonProof.hpp>
+#include <VWShared/Neighbours/Acquaintance.hpp>
 #include <VWShared/Packets/Core/Channel.hpp>
 #include <VWShared/Packets/Core/FrameLimits.hpp>
 #include <VWShared/Packets/Core/IVWPacket.hpp>
@@ -12,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -29,8 +31,13 @@ namespace vw::net {
 ///   std::string do_origin_of(PeerId peer);
 ///   bool do_keeps_private(PeerId peer);
 ///   std::optional<DeviceKey> do_device_of(PeerId peer);
+/// and, when its network proves who wears a device:
 ///   std::optional<PersonProof> do_own_proof();
 ///   bool do_vouches_for(PeerId peer, const PersonProof& proof);
+/// and, when it can join the devices of two players directly:
+///   bool do_introduce(PeerId to, std::span<const Acquaintance> others);
+///   bool do_send_straight(PlayerId to, ByteView frame);
+///   void do_poll_straight(handler);
 template <typename Derived>
 class ITransport {
 public:
@@ -92,6 +99,26 @@ public:
         return self().do_vouches_for(peer, proof);
     }
 
+    /// For a server: lets the device of a client exchange packets directly with those of
+    /// `others`, and with no one else from now on. It works once both sides were told, and
+    /// ends by itself after Acquaintance::kLasts. False when the network does not know all
+    /// of them yet, as with somebody who has just come: then say it again soon.
+    [[nodiscard]] bool introduce(PeerId to, std::span<const Acquaintance> others) {
+        return self().do_introduce(to, others);
+    }
+
+    /// For a client: sends an unreliable frame straight to the device of another player.
+    /// False when no direct way there is known to work at this moment.
+    [[nodiscard]] bool send_straight(PlayerId to, ByteView frame) {
+        return self().do_send_straight(to, frame);
+    }
+    /// Calls `handler(from, frame)` for each frame that has come this way. The network
+    /// vouches for who sent it, but it may be anything. Valid only during the call.
+    template <std::invocable<PlayerId, ByteView> Handler>
+    void poll_straight(Handler&& handler) {
+        self().do_poll_straight(handler);
+    }
+
     /// The peers that connected since the last call, whether or not they said anything.
     [[nodiscard]] std::vector<PeerId> take_arrived() { return self().do_take_arrived(); }
 
@@ -102,6 +129,13 @@ public:
 protected:
     ITransport() = default;
     ~ITransport() = default;
+
+    /// Of a network that proves nothing, and only joins clients with their server.
+    [[nodiscard]] static std::optional<PersonProof> do_own_proof() { return std::nullopt; }
+    [[nodiscard]] static bool do_vouches_for(PeerId, const PersonProof&) { return false; }
+    [[nodiscard]] static bool do_introduce(PeerId, std::span<const Acquaintance>) { return true; }
+    [[nodiscard]] static bool do_send_straight(PlayerId, ByteView) { return false; }
+    static void do_poll_straight(const auto&) {}
 
 private:
     [[nodiscard]] Derived& self() { return static_cast<Derived&>(*this); }

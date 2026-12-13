@@ -1,5 +1,7 @@
 #include <VWShared/Net/LinkTable.hpp>
 
+#include <algorithm>
+
 namespace vw::net {
 
 void LinkTable::add(PeerId peer, PeerLink link) {
@@ -28,6 +30,18 @@ void LinkTable::drop(PeerId peer) {
     }
     owners_.erase(found->second.ticket());
     links_.erase(found);
+}
+
+bool LinkTable::is_alone_on_machine(PeerId peer) const {
+    const auto found = links_.find(peer);
+    if (found == links_.end() || !found->second.udp_address()) {
+        return false;
+    }
+    const auto& here = *found->second.udp_address();
+    return std::ranges::count_if(links_, [&](const auto& entry) {
+               const auto& address = entry.second.udp_address();
+               return address && address->is_same_host(here);
+           }) == 1;
 }
 
 void LinkTable::heard_from(PeerId peer, const SocketAddress& from, TimePoint now) {

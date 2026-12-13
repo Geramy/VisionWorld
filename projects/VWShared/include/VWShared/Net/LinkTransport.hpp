@@ -87,6 +87,7 @@ protected:
     }
 
     [[nodiscard]] const Datagrams& datagrams() const { return datagrams_; }
+    [[nodiscard]] const LinkTable& links() const { return links_; }
 
     /// For ITransport, and for a Derived that looks at them first.
     template <typename Handler>
@@ -150,9 +151,6 @@ private:
         return link == nullptr ? std::nullopt : link->device();
     }
 
-    /// For a Derived that can do better.
-    [[nodiscard]] static std::optional<PersonProof> do_own_proof() { return std::nullopt; }
-    [[nodiscard]] static bool do_vouches_for(PeerId, const PersonProof&) { return false; }
     [[nodiscard]] std::vector<PeerId> do_take_arrived() { return links_.take_arrived(); }
     [[nodiscard]] std::size_t do_unsent_bytes(PeerId to) {
         auto* link = links_.find(to);

@@ -38,6 +38,9 @@ add_library(VWNexusNet
     src/Keeper/MachineKeeper.cpp
     src/Keeper/MachineList.cpp
     src/Keeper/WorldRegister.cpp
+    src/Neighbours/IntroductionLetter.cpp
+    src/Neighbours/StraightLink.cpp
+    src/Neighbours/StraightWays.cpp
     src/Net/DeviceDirectory.cpp
     src/Net/NetworkMemory.cpp
     src/Net/NetworkSeal.cpp
@@ -97,6 +100,9 @@ if(VW_BUILD_TESTS)
     add_executable(vw_test_player tests/Network/TestPlayerMain.cpp)
     target_link_libraries(vw_test_player PRIVATE VW::NexusNet VW::Bot VW::CompilerOptions)
 
+    add_executable(vw_test_talker tests/Network/TestTalkerMain.cpp)
+    target_link_libraries(vw_test_talker PRIVATE VW::NexusNet VW::Bot VW::CompilerOptions)
+
     add_executable(VWNexusNetTests
         tests/Desk/CodeDeskTest.cpp
         tests/Desk/CodePlacesTest.cpp
@@ -125,6 +131,10 @@ if(VW_BUILD_TESTS)
         tests/Keeper/KeeperServerTest.cpp
         tests/Keeper/LateWritingTest.cpp
         tests/Keeper/WorldRegisterTest.cpp
+        tests/Neighbours/IntroductionLetterTest.cpp
+        tests/Neighbours/IntroductionTest.cpp
+        tests/Neighbours/StraightWaysTest.cpp
+        tests/Neighbours/StrangersTest.cpp
         tests/Net/DeadSocketTest.cpp
         tests/Net/DeviceDirectoryTest.cpp
         tests/Net/LoginChallengeTest.cpp
@@ -155,6 +165,11 @@ if(VW_BUILD_TESTS)
                 "$<TARGET_FILE:vw_test_network>" "$<TARGET_FILE:vw_keeper>"
                 "$<TARGET_FILE:vw_desk>" "$<TARGET_FILE:vw_server_nexus>"
                 "$<TARGET_FILE:vw_test_player>")
+    add_test(NAME Nexus.FriendsTalkStraight
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/Network/talking_check.py"
+                "$<TARGET_FILE:vw_test_network>" "$<TARGET_FILE:vw_keeper>"
+                "$<TARGET_FILE:vw_desk>" "$<TARGET_FILE:vw_server_nexus>"
+                "$<TARGET_FILE:vw_test_talker>")
 endif()
 
 vw_show_folders()

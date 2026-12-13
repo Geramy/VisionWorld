@@ -35,6 +35,22 @@ std::optional<PeerId> NeighbourDesk::receiver_of(const PlayerSession& from,
     return peer->second;
 }
 
+std::vector<net::Acquaintance> NeighbourDesk::acquaintances_of(const Visitor& visitor,
+                                                               const land::People& people) const {
+    std::vector<net::Acquaintance> all;
+    if (!joins_friends_) {
+        return all;
+    }
+    for (const auto player : visitor.neighbours) {
+        const auto peer = peers_.find(player);
+        if (peer != peers_.end() &&
+            people.are_friends(visitor.person, visitors_.at(peer->second).person)) {
+            all.push_back({player, peer->second});
+        }
+    }
+    return all;
+}
+
 void NeighbourDesk::look_around(const SessionTable& sessions, const land::People& people) {
     std::vector<NeighbourPicker::Candidate> candidates;
     std::map<PlayerId, PersonId> persons;
@@ -43,6 +59,7 @@ void NeighbourDesk::look_around(const SessionTable& sessions, const land::People
         const auto player = session.player();
         auto& visitor = visitors_[peer];
         visitor.player = player;
+        visitor.person = session.person();
         if (visitor.voice) {
             candidates.push_back(
                 {player, session.avatar().position(), visitor.voice->is_microphone_on});

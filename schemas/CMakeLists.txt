@@ -37,6 +37,7 @@ vw_add_schemas(VWSchemas
     movement/Pose.fbs
     movement/Poses.fbs
     movement/Travel.fbs
+    neighbours/Introductions.fbs
     neighbours/Neighbours.fbs
     neighbours/PassOn.fbs
     nexus/WorldCode.fbs

@@ -7,17 +7,18 @@
 
 namespace vw::nexus {
 
-NexusDatagrams::NexusDatagrams(NexusClient client, std::uint16_t port)
+NexusDatagrams::NexusDatagrams(NexusClient client, std::uint16_t port, std::size_t max_from_one)
     : client_(std::move(client)), port_(port), inbox_(std::make_shared<Inbox>()) {
     const auto is_bound = client_->udp_bind(
-        port, [inbox = inbox_](std::uint32_t address, std::uint16_t from_port,
-                               std::span<const std::uint8_t> payload) {
+        port, [inbox = inbox_, max_from_one](std::uint32_t address, std::uint16_t from_port,
+                                             std::span<const std::uint8_t> payload) {
             if (payload.size() > packets::kMaxDatagramBytes) {
                 return;
             }
             const auto bytes = std::as_bytes(payload);
             const std::scoped_lock lock{inbox->mutex};
-            if (inbox->waiting.size() < kMaxWaiting) {
+            if (inbox->waiting.size() < kMaxWaiting && inbox->shares[address] < max_from_one) {
+                ++inbox->shares[address];
                 inbox->waiting.emplace_back(net::SocketAddress::from_ipv4(address, from_port),
                                             ByteBuffer{bytes.begin(), bytes.end()});
                 inbox->has_some.notify_one();
@@ -60,6 +61,10 @@ std::optional<DeviceKey> NexusDatagrams::device_of(const net::SocketAddress& fro
     return devices_ && address ? devices_->at(TunnelAddress{*address}, since) : std::nullopt;
 }
 
+std::optional<lnsdk::MeshPeer> NexusDatagrams::member_at(TunnelAddress address) const {
+    return devices_ ? devices_->member_at(address) : std::nullopt;
+}
+
 std::string NexusDatagrams::host_of(const net::SocketAddress& tcp_peer) const {
     return client_->exposed_connection_source(port_, tcp_peer.port());
 }
@@ -71,6 +76,7 @@ void NexusDatagrams::wait(std::chrono::milliseconds timeout) const {
 
 std::vector<NexusDatagrams::Arrived> NexusDatagrams::Inbox::take() {
     const std::scoped_lock lock{mutex};
+    shares.clear();
     return std::exchange(waiting, {});
 }
 

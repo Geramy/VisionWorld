@@ -22,6 +22,9 @@ public:
 
     void drop(PeerId peer);
 
+    /// Whether no other link comes from the machine of this peer.
+    [[nodiscard]] bool is_alone_on_machine(PeerId peer) const;
+
     /// Drops every link for which `should_drop(peer, link)` is true.
     template <typename Predicate>
     void drop_if(Predicate&& should_drop) {

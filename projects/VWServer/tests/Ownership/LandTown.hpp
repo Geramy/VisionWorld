@@ -110,6 +110,10 @@ public:
     std::map<PeerId, Heard> heard;
     /// Those far away without a tunnel.
     std::set<PeerId> overheard;
+    /// Whom the network was told to join last.
+    std::map<PeerId, std::vector<net::Acquaintance>> introduced;
+    /// Whether it knew them all.
+    bool knows_all = true;
 
 private:
     friend class net::ITransport<HearingTransport>;
@@ -123,6 +127,10 @@ private:
     }
     static std::size_t do_unsent_bytes(PeerId) { return 0; }
     bool do_keeps_private(PeerId peer) { return !overheard.contains(peer); }
+    bool do_introduce(PeerId to, std::span<const net::Acquaintance> others) {
+        introduced[to] = {others.begin(), others.end()};
+        return knows_all;
+    }
 };
 
 /// Players and the desk they ask for land, without the rest of a world. The spawn is in

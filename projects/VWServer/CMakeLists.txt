@@ -84,6 +84,7 @@ if(VW_BUILD_TESTS)
         tests/Land/LandStoreTest.cpp
         tests/Land/LandStreamerTest.cpp
         tests/Loose/LooseDeskTest.cpp
+        tests/Neighbours/FriendlyNeighboursTest.cpp
         tests/Neighbours/NeighbourDeskTest.cpp
         tests/Neighbours/NeighbourPickerTest.cpp
         tests/Ownership/BordersTest.cpp

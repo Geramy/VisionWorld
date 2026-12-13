@@ -70,6 +70,23 @@ handle that in the one thread that keeps the connection (`WorldConnection`, `Awa
 The server keeps the place of a person for 10 minutes. Sleep and network changes come from
 `SleepWatch` and `PathWatch`. `returning_check.py` stops a player in all these ways.
 
+## Players beside each other
+
+The server passes voices on to the eight people nearest to you. Between friends they go from one
+device straight to the other, and movements too:
+
+1. The server notices that two friends are near each other. It sends each a letter about the
+   other, signed with the key that it has shown to run the world. The letter is worth nothing on
+   any other device or after five minutes, and the server writes a new one every minute.
+2. Both devices then try to reach each other, over a relay of the network if need be. The relay
+   cannot read anything. They reach one port of the other device and nothing else.
+3. Until that works, and whenever it fails, the server passes their voices on.
+4. When the two walk apart, end their friendship or block each other, the server writes that
+   there is nobody any more, and the devices let go.
+
+The letters hold a key and the address of a device on the internet. Nobody gets one about
+somebody who is no friend. `vw_server_nexus --join-friends no` switches them off for a world.
+
 ## On a server
 
 Build for Ubuntu 24.04 with `tools/deploy/build_server.sh` and run

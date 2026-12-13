@@ -99,6 +99,7 @@ enum class PacketId : std::uint8_t {
     // Neighbours
     Neighbours = 0xD8,
     PassOn = 0xD9,
+    Introductions = 0xDA,
 };
 
 }  // namespace vw::packets

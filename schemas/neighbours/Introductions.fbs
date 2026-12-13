@@ -1,0 +1,31 @@
+namespace vw.wire;
+
+/// Another player's device. With this and nothing else, two devices find each other.
+table IntroducedDevice {
+  player_id:uint64;
+  /// Of its tunnel, as Nexus writes it.
+  tunnel_key:string (required);
+  /// Inside the tunnel, IPv4 in host byte order.
+  tunnel_address:uint32;
+  /// "a.b.c.d:port". Empty when its owner keeps that to themselves.
+  endpoint:string (required);
+  local_endpoints:[string] (required);
+}
+
+/// What the server signs.
+table IntroductionLetter {
+  /// The Ed25519 key of the device that this is for. Worth nothing to any other.
+  shown_to:[ubyte] (required);
+  /// Seconds since 1970.
+  ends_at:int64;
+  devices:[IntroducedDevice] (required);
+}
+
+table Introductions {
+  /// An IntroductionLetter, as it was signed.
+  letter:[ubyte] (required);
+  /// Ed25519, by the server that has shown its WorldProof.
+  signature:[ubyte] (required);
+}
+
+root_type Introductions;

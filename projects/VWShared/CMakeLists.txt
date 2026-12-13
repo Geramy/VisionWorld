@@ -69,6 +69,7 @@ add_library(VWShared
     src/Packets/Looks/VWLookRequestPacket.cpp
     src/Packets/Looks/VWPlayerLookPacket.cpp
     src/Packets/Movement/VWAvatarsPacket.cpp
+    src/Packets/Neighbours/VWIntroductionsPacket.cpp
     src/Packets/Neighbours/VWNeighboursPacket.cpp
     src/Packets/Neighbours/VWPassOnPacket.cpp
     src/Packets/Objects/VWLooseGripPacket.cpp
@@ -178,6 +179,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Land/VWLandRequestPacketTest.cpp
         tests/Packets/Land/VWOwnLandPacketTest.cpp
         tests/Packets/Looks/LookPacketsTest.cpp
+        tests/Packets/Neighbours/VWIntroductionsPacketTest.cpp
         tests/Packets/Neighbours/VWNeighboursPacketTest.cpp
         tests/Packets/Neighbours/VWPassOnPacketTest.cpp
         tests/Packets/Objects/VWLoosePacketsTest.cpp

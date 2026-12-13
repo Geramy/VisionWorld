@@ -86,6 +86,10 @@ struct WorldRules {
     /// network that cannot join two devices directly.
     bool passes_on_for_neighbours = true;
 
+    /// Whether the network joins the devices of friends who are neighbours, so that voices and
+    /// movements go past the server. Each then learns where the other is on the internet.
+    bool joins_friends = true;
+
     OwnershipRules ownership{};
     ChatRules chat{};
 

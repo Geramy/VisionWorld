@@ -135,7 +135,7 @@ public:
         return packet.request();
     }
     void tell(const auto& packet) { transport_.send(server_, packet); }
-    [[nodiscard]] bool keeps_private() { return transport_.keeps_private(server_); }
+    [[nodiscard]] std::pair<Transport&, PeerId> way_to_server() { return {transport_, server_}; }
 
     /// The sky, also after the last receive(). Empty before the server has described it.
     [[nodiscard]] std::optional<CloudWeather> weather_at(TimePoint now) const {

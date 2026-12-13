@@ -60,6 +60,7 @@ without it:
 | Where you are in the world, how you move and which way you face | Those near you | Only while you are there |
 | How you hold your head, your hands and your fingers, while "Show others my hands" is on | Those near you, but nobody whom you blocked or who blocked you | Not at all. It is passed on at once |
 | What you say while your microphone is on, and that it is on | The devices of the up to eight people nearest to you, within 55 m. They can hear you within 25 m | Not at all. It is passed on at once and never recorded |
+| Where your device is on the internet, and a key for the connection. Your voice and movements can then go to your friend directly. An address tells roughly the town and the internet provider | The devices of friends while they are near you. Both of you must have agreed to be friends. Nobody else | The server passes it on for as long as you are near each other. A friend's device could remember the address |
 | What you write to those nearby | Everyone within 25 m | Not at all. It is passed on at once |
 | What you write to a friend or a group | Your friend, or everyone in the group | Until they have read it, at most 30 days. Not in backups |
 | A report about somebody: both names, your reason, and up to 10 of their messages | We do. The other person is not told | Until we have dealt with it, at most 90 days |
@@ -70,7 +71,7 @@ without it:
 | What you built, and where it stands | Everyone who comes near | Until you take it away |
 | The public half of your key and of that of your device, and when the device last came | The server | Until you remove it |
 | Your network address | The server, and the company whose machine it runs on | While you are connected, and some minutes longer, so that nobody can come in over and over |
-| The public keys of your device and its last network address | The servers of Nexus, the network that carries the world, and the world's server. Other players do not see them | For now without an end, see [Getting rid of it](#getting-rid-of-it) |
+| The public keys of your device and its last network address | The servers of Nexus, the network that carries the world, and the world's server. Other players do not see them, except friends near you, as said above | For now without an end, see [Getting rid of it](#getting-rid-of-it) |
 
 Without a world to connect to, the app says that you are exploring on your own, and
 nothing of this leaves the device.

@@ -2,6 +2,7 @@
 
 #include <VWNexusNet/Identity/PublicKey.hpp>
 #include <VWNexusNet/Identity/WorldBadge.hpp>
+#include <VWNexusNet/Neighbours/StraightLink.hpp>
 #include <VWNexusNet/Net/NexusClient.hpp>
 #include <VWNexusNet/Net/NexusDatagrams.hpp>
 #include <VWNexusNet/Net/TunnelAddress.hpp>
@@ -18,6 +19,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -66,11 +68,13 @@ private:
     using Link = net::LinkTransport<NexusTransport, NexusDatagrams>;
     using Link::Link;
 
-    /// The server's side. Questions are answered here, and each client has only one.
+    /// On the server's side questions are answered here, and each client has only one. On
+    /// the client's side introductions are taken.
     template <typename Handler>
     std::size_t do_poll(Handler& handler) {
         auto others = [&](PeerId from, packets::Channel channel, ByteView frame) {
-            if (!badge_ || !take_question(from, channel, frame)) {
+            if (badge_ ? !take_question(from, channel, frame)
+                       : !take_introductions(channel, frame)) {
                 handler(from, channel, frame);
             }
         };
@@ -81,7 +85,27 @@ private:
     /// True when the frame was one. Whoever asks again is dropped.
     [[nodiscard]] bool take_question(PeerId from, packets::Channel channel, ByteView frame);
     /// The client's side. Whatever else comes before the proof is thrown away unread.
-    [[nodiscard]] bool is_world(const Trust& trust, TimePoint deadline);
+    [[nodiscard]] std::optional<PublicKey> await_proof(const Trust& trust, TimePoint deadline);
+
+    /// Players who share a device, as bots do, are left to the server: an address in the
+    /// tunnel would not say which of them is meant.
+    [[nodiscard]] bool do_introduce(PeerId to, std::span<const net::Acquaintance> others);
+    [[nodiscard]] static IntroductionLetter::Device device_behind(const net::Acquaintance& other,
+                                                                  const lnsdk::MeshPeer& member,
+                                                                  const lnsdk::MeshPeer& asking);
+    [[nodiscard]] std::optional<lnsdk::MeshPeer> member_of(PeerId peer);
+    /// True when the frame was one.
+    [[nodiscard]] bool take_introductions(packets::Channel channel, ByteView frame);
+
+    [[nodiscard]] bool do_send_straight(PlayerId to, ByteView frame) {
+        return straight_ && straight_->send(to, frame);
+    }
+    template <typename Handler>
+    void do_poll_straight(Handler& handler) {
+        if (straight_) {
+            straight_->poll(handler);
+        }
+    }
 
     [[nodiscard]] std::optional<PersonProof> do_own_proof();
     [[nodiscard]] bool do_vouches_for(PeerId peer, const PersonProof& proof);
@@ -91,6 +115,16 @@ private:
     std::set<PeerId> answered_;
     std::uint32_t protocol_ = 0;
     std::chrono::microseconds answer_time_{};
+
+    /// What a client needs to believe an introduction: which server it is with, and itself.
+    struct Visit {
+        NexusClient client;
+        DeviceKey own_device{};
+        PublicKey server;
+    };
+    std::optional<Visit> visit_;
+    /// From the first introduction on.
+    std::unique_ptr<StraightLink> straight_;
 };
 
 }  // namespace vw::nexus
