@@ -35,14 +35,18 @@ vertex WaterFragment river_vertex(uint id [[vertex_id]], ushort view [[amplifica
 }
 
 /// Small waves in several directions. They fade with distance, where they would
-/// only shimmer.
+/// only shimmer. `point` counts from where the pattern of the ground begins, and the waves
+/// repeat with it, so that they stay where they are when the scene begins somewhere else.
 static float3 wave_normal(float2 point, float time, float distance) {
-    constexpr float2 directions[] = {{0.8, 0.6}, {-0.5, 0.86}, {0.96, -0.28}, {-0.2, -0.98}};
+    /// How many waves there are along each side of the pattern.
+    constexpr float2 counts[] = {{65, 49}, {-77, 133}, {282, -82}, {-112, -548}};
+    constexpr float kTurn = 2.0 * M_PI_F / float(VWGroundPeriodMetres);
     float2 slope = 0.0;
     for (int i = 0; i < 4; ++i) {
-        const float frequency = 0.5 * pow(1.9, float(i));
-        const float phase = dot(point, directions[i]) * frequency + time * sqrt(9.8 * frequency);
-        slope += directions[i] * cos(phase) * 0.045;
+        const float2 waves = counts[i] * kTurn;
+        const float frequency = length(waves);
+        const float phase = dot(point, waves) + time * sqrt(9.8 * frequency);
+        slope += waves / frequency * cos(phase) * 0.045;
     }
     slope *= exp(-distance * 0.012);
     return normalize(float3(-slope.x, 1.0, -slope.y));
@@ -53,7 +57,7 @@ fragment float4 water_fragment(WaterFragment in [[stage_in]], CloudPictures pict
     const float3 from_eye = in.world - scene.views[in.view].eye_position;
     const float distance = length(from_eye);
     const float3 direction = from_eye / distance;
-    const float3 normal = wave_normal(in.world.xz, scene.time_seconds, distance);
+    const float3 normal = wave_normal(in.world.xz + scene.ground_offset, scene.time_seconds, distance);
 
     float3 bounced = reflect(direction, normal);
     bounced.y = abs(bounced.y);
