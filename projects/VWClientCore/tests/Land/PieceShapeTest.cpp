@@ -1,6 +1,10 @@
 #include <VWClientCore/Land/PieceShape.hpp>
 
+#include <VWShared/Globe/Ball.hpp>
+
 #include <gtest/gtest.h>
+
+#include <algorithm>
 
 namespace vw::client {
 namespace {
@@ -53,6 +57,48 @@ TEST(PieceShapeTest, TheBoxHoldsEveryPoint) {
             }
         }
     }
+}
+
+/// How far the shape lies beside the real ground, at worst, for pieces around a place.
+double furthest_off(const Vector& direction, std::uint8_t level, double height) {
+    const auto frame = globe::LocalFrame::facing_north(globe::Place::above(direction, 100.0));
+    const auto piece = globe::PieceId::containing(direction, level);
+    const auto shape = PieceShape::on_planet(piece, frame);
+    auto worst = 0.0;
+    for (std::uint32_t row = 0; row <= globe::PieceId::kCells; row += 16) {
+        for (std::uint32_t column = 0; column <= globe::PieceId::kCells; column += 16) {
+            const auto up = piece.direction_at(column, row);
+            const auto real = up * (globe::Ball::kRadiusMetres + height);
+            const auto shown = shape.at(column / 128.0, row / 128.0, height);
+            const auto there = frame.turn_from(real - frame.origin().from_centre());
+            worst = std::max(worst, (shown - there).length());
+        }
+    }
+    return worst;
+}
+
+TEST(PieceShapeTest, LiesOnThePlanetWhereverThatIs) {
+    // In the middle of a patch, anywhere, at a pole and where three patches meet.
+    for (const auto& way : {Vector{1.0, 0.0, 0.0}, Vector{0.3, -0.5, 0.7}, Vector{0.0, 1.0, 0.0},
+                            Vector{0.001, -1.0, 0.002}, Vector{1.0, 1.0, 0.999}}) {
+        const auto direction = way.normalized();
+        EXPECT_LT(furthest_off(direction, 14, 0.0), 1.0e-6);
+        EXPECT_LT(furthest_off(direction, 14, 2000.0), 1.0e-4);
+        EXPECT_LT(furthest_off(direction, 11, 2000.0), 0.002);
+        EXPECT_LT(furthest_off(direction, 8, 2000.0), 0.2);
+    }
+}
+
+TEST(PieceShapeTest, PutsTheGroundUnderWhoeverStandsThere) {
+    const auto direction = Vector{-0.2, 0.9, 0.4}.normalized();
+    const auto piece = globe::PieceId::containing(direction, 14);
+    const auto frame = globe::LocalFrame::facing_north(globe::Place::above(direction, 0.0));
+    const auto [column, row] = piece.spot_of(direction);
+    const auto shape = PieceShape::on_planet(piece, frame);
+    EXPECT_LT(shape.at(column / 128.0, row / 128.0, 0.0).length(), 1.0e-4);
+    EXPECT_EQ(shape.distance_from({}), 0.0);
+    // Rows follow columns clockwise from above, as for a flat one, so triangles face up.
+    EXPECT_LT(shape.column.cross(shape.row).y, 0.0);
 }
 
 }  // namespace

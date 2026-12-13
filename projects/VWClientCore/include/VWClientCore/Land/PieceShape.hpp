@@ -1,5 +1,7 @@
 #pragma once
 
+#include <VWShared/Globe/LocalFrame.hpp>
+#include <VWShared/Globe/PieceId.hpp>
 #include <VWShared/Globe/Vector.hpp>
 
 #include <utility>
@@ -15,6 +17,11 @@ struct PieceShape {
 
     /// A flat square whose sides follow x and z.
     [[nodiscard]] static PieceShape flat(const Vector& corner, double metres);
+
+    /// A piece of the planet, seen in this frame. It is exact at the corners and bends as the
+    /// ground does between them.
+    [[nodiscard]] static PieceShape on_planet(const globe::PieceId& piece,
+                                              const globe::LocalFrame& frame);
 
     /// `height` metres above height 0. Vertex shaders do the same, see LandPiece.h.
     [[nodiscard]] Vector at(double column_share, double row_share, double height) const {

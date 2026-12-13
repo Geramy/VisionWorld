@@ -1,5 +1,7 @@
 #include <VWClientCore/Land/PieceShape.hpp>
 
+#include <VWShared/Globe/Ball.hpp>
+
 #include <algorithm>
 #include <cmath>
 
@@ -10,6 +12,37 @@ PieceShape PieceShape::flat(const Vector& corner, double metres) {
     shape.corner = corner;
     shape.column = {metres, 0.0, 0.0};
     shape.row = {0.0, 0.0, metres};
+    return shape;
+}
+
+PieceShape PieceShape::on_planet(const globe::PieceId& piece, const globe::LocalFrame& frame) {
+    const auto origin = frame.origin().from_centre();
+    const auto up_at = [&](std::uint32_t at_column, std::uint32_t at_row) {
+        return piece.direction_at(at_column, at_row);
+    };
+    const auto ground_at = [&](const Vector& up) {
+        return frame.turn_from(up * globe::Ball::kRadiusMetres - origin);
+    };
+    constexpr auto kEnd = globe::PieceId::kCells;
+    const auto up_corner = up_at(0, 0);
+    const auto up_column_end = up_at(kEnd, 0);
+    const auto up_row_end = up_at(0, kEnd);
+
+    PieceShape shape;
+    shape.corner = ground_at(up_corner);
+    const auto column_end = ground_at(up_column_end) - shape.corner;
+    const auto row_end = ground_at(up_row_end) - shape.corner;
+    const auto column_middle = ground_at(up_at(kEnd / 2, 0)) - shape.corner;
+    const auto row_middle = ground_at(up_at(0, kEnd / 2)) - shape.corner;
+    // The curves through the two ends of a side and its middle.
+    shape.column = column_middle * 4.0 - column_end;
+    shape.row = row_middle * 4.0 - row_end;
+    shape.column_bend = column_end * 2.0 - column_middle * 4.0;
+    shape.row_bend = row_end * 2.0 - row_middle * 4.0;
+    shape.twist = ground_at(up_at(kEnd, kEnd)) - shape.corner - column_end - row_end;
+    shape.up = frame.turn_from(up_corner);
+    shape.up_column = frame.turn_from(up_column_end - up_corner);
+    shape.up_row = frame.turn_from(up_row_end - up_corner);
     return shape;
 }
 
