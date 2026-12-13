@@ -23,13 +23,13 @@ double number(NSString* name, double fallback) {
     return value != nil ? value.doubleValue : fallback;
 }
 
-/// As "30:400:850,60:10:20": seconds, and points from the left and from the top.
+/// As "30:400:850,60:10:20:right": seconds, points from the left and from the top, and how to click.
 std::vector<UnseenVisit::Plan::Tap> taps_of(NSString* words) {
     std::vector<UnseenVisit::Plan::Tap> taps;
     for (NSString* word in [words componentsSeparatedByString:@","]) {
         NSArray<NSString*>* parts = [word componentsSeparatedByString:@":"];
-        if (parts.count == 3) {
-            taps.push_back({parts[0].doubleValue, {parts[1].floatValue, parts[2].floatValue}});
+        if (parts.count >= 3) {
+            taps.push_back({parts[0].doubleValue, {parts[1].floatValue, parts[2].floatValue}, parts.count > 3});
         }
     }
     return taps;
@@ -57,7 +57,7 @@ void put_skin_on(VWSkinChoice* skins, id<MTLDevice> device) {
 
 /// vw_visit -ServerAddress 127.0.0.1:7777 [-TestPerson Ada] [-Seconds 120] [-Walk YES] [-Visits 1]
 ///          [-ListEvery 30] [-Picture name] [-AvatarAfter 40] [-SkinAfter 60]
-///          [-Taps 30:400:850,60:10:20]
+///          [-Taps 30:400:850,60:10:20:right]
 /// vw_visit -CheckClothes YES
 /// vw_visit -CheckPictures YES
 /// Visits a world without a window and lists the memory that it takes.

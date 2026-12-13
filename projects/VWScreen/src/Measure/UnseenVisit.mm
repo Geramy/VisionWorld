@@ -77,7 +77,8 @@ void UnseenVisit::run(const Plan& plan) const {
                 if (std::exchange(is_down, false)) {
                     events.add(client::FingerUp{kFinger});
                 } else if (tap != plan.taps.end() && shown_at - begin >= tap->seconds) {
-                    events.add(client::FingerDown{kFinger, (tap++)->spot});
+                    events.add(client::FingerDown{kFinger, tap->spot, tap->asks_for_options});
+                    ++tap;
                     is_down = true;
                 }
                 world->draw(picture, shown_at, [&](id<MTLCommandBuffer> commands) { last = commands; });

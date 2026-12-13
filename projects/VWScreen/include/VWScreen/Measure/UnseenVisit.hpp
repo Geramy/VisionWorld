@@ -25,6 +25,7 @@ public:
         struct Tap {
             double seconds;
             client::ScreenSpot spot;
+            bool asks_for_options;
         };
         std::vector<Tap> taps;
     };
