@@ -25,6 +25,7 @@ struct PersonNote {
     std::string name;
     std::uint32_t skin = 0;
     std::optional<std::uint32_t> hair;
+    std::optional<std::uint32_t> eyes;
     std::vector<Piece> pieces;
 };
 

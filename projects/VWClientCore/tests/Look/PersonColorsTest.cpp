@@ -73,6 +73,37 @@ TEST(PersonColorsTest, ABeardDoesNotCountAsSkin) {
     EXPECT_FLOAT_EQ(skin->z, kTan.z);
 }
 
+/// Eyes whose first point is on an iris, and whose others are on the white.
+PersonColors eyes(const Vector3& iris) {
+    PersonBytes bytes;
+    bytes.kind = 3;
+    bytes.piece = 0;
+    bytes.points[0].uv = {static_cast<std::uint16_t>(0.27F * 65535.0F), static_cast<std::uint16_t>(0.63F * 65535.0F)};
+    bytes.points[0].place[1] = bytes.points[1].place[1] = 65535;
+    auto seen = all_like({0.8F, 0.8F, 0.8F});
+    seen[0].light = iris;
+    return {PersonFile::read(bytes.bytes()).value(), seen};
+}
+
+TEST(PersonColorsTest, OnlyTheIrisIsTheColorOfEyes) {
+    const auto colors = eyes({0.1F, 0.2F, 0.4F});
+    EXPECT_FLOAT_EQ(colors.average(PersonColors::kEyes).value_or(Vector3{}).z, 0.4F);
+    EXPECT_FALSE(colors.dyes_for({})[PersonColors::kEyes].replaces);
+    const auto dye = colors.dyes_for(tinted(LookSlot::Eyes, 0x44'74'98))[PersonColors::kEyes];
+    EXPECT_EQ(Tone::to_color(dye.color), 0x44'74'98U);
+}
+
+TEST(PersonColorsTest, LightEyesGetDarkerInVeryDarkSkinUnlessTheyWereChosen) {
+    const auto light = eyes({0.4F, 0.5F, 0.5F});
+    EXPECT_TRUE(light.dyes_for(tinted(LookSlot::Skin, 0x38'23'1A))[PersonColors::kEyes].replaces);
+    EXPECT_FALSE(light.dyes_for(tinted(LookSlot::Skin, 0xC5'91'76))[PersonColors::kEyes].replaces);
+    auto look = tinted(LookSlot::Skin, 0x38'23'1A);
+    look.wear(LookSlot::Eyes, {.id = {}, .tint = 0x86'A6'B8});
+    EXPECT_EQ(Tone::to_color(light.dyes_for(look)[PersonColors::kEyes].color), 0x86'A6'B8U);
+    const auto brown = eyes({0.05F, 0.02F, 0.01F});
+    EXPECT_FALSE(brown.dyes_for(tinted(LookSlot::Skin, 0x38'23'1A))[PersonColors::kEyes].replaces);
+}
+
 TEST(PersonColorsTest, WhatIsCutOutOfAPictureDoesNotCount) {
     auto seen = all_like({0.1F, 0.1F, 0.1F});
     seen[2] = {{1.0F, 1.0F, 1.0F}, 0.0F};

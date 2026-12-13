@@ -1,5 +1,6 @@
 #include <VWClientCore/Look/PersonColors.hpp>
 
+#include <VWClientCore/Look/EyePicture.hpp>
 #include <VWClientCore/Look/Tone.hpp>
 
 #include <algorithm>
@@ -16,11 +17,15 @@ using avatar::Vector3;
 /// As VWPersonSurfaceKind in PeopleShaderTypes.h.
 constexpr std::uint32_t kSkinKind = 1;
 constexpr std::uint32_t kHairKind = 2;
+constexpr std::uint32_t kWetKind = 3;
 
 /// Brows and beards are a little darker than the hair that goes with them.
 constexpr float kBrowsOfHair = 0.7F;
 /// As with all hair, darker also means a stronger color: blond becomes brown and not khaki.
-constexpr float kBrowsStrength = 1.5F;
+constexpr float kBrowsStrength = 1.25F;
+/// Skin that is darker than this hardly ever goes with light eyes.
+constexpr float kDarkSkin = 0.1F;
+constexpr std::uint32_t kDarkEyes = 0x4A'2C'17;
 /// Very dark pictures hold too little to become as light as anybody may like.
 constexpr float kStrongestDye = 60.0F;
 /// Skin that is darker than this share of the average has hair on it.
@@ -115,6 +120,11 @@ std::vector<std::size_t> PersonColors::parts_of(const PersonFile& file) {
         blends[file.points()[level.points.first + file.indices()[i]].surface] = true;
     }
     const auto reaches = reaches_of(file);
+    // The eyes are above the teeth.
+    float eyes = 0.0F;
+    for (std::size_t i = 0; i < reaches.size(); ++i) {
+        eyes = file.surfaces()[i].kind == kWetKind ? std::max(eyes, reaches[i].high) : eyes;
+    }
     // The brows are above the lashes, which stay as they are.
     float brows = 0.0F;
     for (std::size_t i = 0; i < blends.size(); ++i) {
@@ -126,6 +136,7 @@ std::vector<std::size_t> PersonColors::parts_of(const PersonFile& file) {
         const bool is_tongue = reaches[i].high > 0.0F && reaches[i].high - reaches[i].low < kTallestTongue;
         parts.push_back(surface.piece > 0           ? surface.piece
                         : surface.kind == kSkinKind ? (is_tongue ? 0 : kSkin)
+                        : surface.kind == kWetKind  ? (eyes > 0.0F && reaches[i].high == eyes ? kEyes : 0)
                         : surface.kind != kHairKind ? 0
                         : !blends[i]                ? kHair
                         : reaches[i].high >= brows  ? kBrows
@@ -140,7 +151,12 @@ PersonColors::PersonColors(const PersonFile& file, std::span<const Seen> seen) :
     const auto first = file.levels().front().points.first;
     std::array<Average, kParts> averages;
     for (std::size_t i = 0; i < seen.size(); ++i) {
-        averages[parts[file.points()[first + i].surface]].add(seen[i]);
+        const auto& point = file.points()[first + i];
+        const auto part = parts[point.surface];
+        if (part != kEyes || EyePicture::is_iris(static_cast<float>(point.uv[0]) / 65535.0F,
+                                                 static_cast<float>(point.uv[1]) / 65535.0F)) {
+            averages[part].add(seen[i]);
+        }
     }
     for (std::size_t part = 1; part < kParts; ++part) {
         averages_[part] = averages[part].value(part == kSkin ? kBareSkin : 0.0F);
@@ -180,7 +196,20 @@ PersonColors::Dyes PersonColors::dyes_for(const AvatarLook& look) const {
     if (brows != AvatarLook::kAsMade) {
         replace(kBrows, Tone::to_light(brows));
     }
+    if (const auto eyes = look.item(LookSlot::Eyes).tint; eyes != AvatarLook::kAsMade) {
+        replace(kEyes, Tone::to_light(eyes));
+    } else if (skin != AvatarLook::kAsMade && averages_[kEyes]) {
+        const auto own = Tone::to_color(*averages_[kEyes]);
+        if (const auto best = eyes_for(own, skin); best != own) {
+            replace(kEyes, Tone::to_light(best));
+        }
+    }
     return dyes;
+}
+
+std::uint32_t PersonColors::eyes_for(std::uint32_t own, std::uint32_t skin) {
+    const bool are_light = brightness(Tone::to_light(own)) > 2.0F * brightness(Tone::to_light(kDarkEyes));
+    return are_light && brightness(Tone::to_light(skin)) < kDarkSkin ? kDarkEyes : own;
 }
 
 Vector3 PersonColors::growth_for(const AvatarLook& look) const {

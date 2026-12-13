@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <vector>
@@ -19,7 +20,9 @@ public:
     static constexpr std::size_t kSkin = PersonFile::kMaxPieces + 1;
     static constexpr std::size_t kHair = kSkin + 1;
     static constexpr std::size_t kBrows = kHair + 1;
-    static constexpr std::size_t kParts = kBrows + 1;
+    /// Only the irises count for its average.
+    static constexpr std::size_t kEyes = kBrows + 1;
+    static constexpr std::size_t kParts = kEyes + 1;
 
     /// What a point looks like: its light, and how solid it is there, from 0 to 1.
     struct Seen {
@@ -45,6 +48,10 @@ public:
     /// The skin also gets a color when only the hair has a new one, as beards are part of its
     /// picture.
     [[nodiscard]] Dyes dyes_for(const avatar::AvatarLook& look) const;
+
+    /// The eyes of someone who chose a skin, but not eyes: light ones look lifeless in very
+    /// dark skin, so those get darker. Colors are as seen on a screen.
+    [[nodiscard]] static std::uint32_t eyes_for(std::uint32_t own, std::uint32_t skin);
 
     /// The color of beards and of the skin under the hair.
     [[nodiscard]] avatar::Vector3 growth_for(const avatar::AvatarLook& look) const;

@@ -126,7 +126,8 @@ static float4 color_of(PersonFragment in, constant VWPersonSurface& surface, Per
         const PersonDye dye = {surface.usual, in.dye.rgb};
         color.rgb = surface.kind == VWPersonSkin
                         ? dye.skin(color.rgb, in.tint * blurred(textures, surface.color, in.uv).rgb, in.growth)
-                        : dye.hair(color.rgb);
+                    : surface.kind == VWPersonWet ? dye.eyes(color.rgb, in.uv)
+                                                  : dye.hair(color.rgb);
     }
     return color;
 }

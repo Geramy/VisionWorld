@@ -18,6 +18,9 @@ PersonNote PersonNote::of(std::string name, const PersonColors& colors) {
     if (const auto& hair = colors.average(PersonColors::kHair)) {
         note.hair = Tone::to_color(*hair);
     }
+    if (const auto& eyes = colors.average(PersonColors::kEyes)) {
+        note.eyes = Tone::to_color(*eyes);
+    }
     for (std::size_t i = 0; i < colors.pieces().size(); ++i) {
         const auto& piece = colors.pieces()[i];
         const auto& average = colors.average(i + 1);

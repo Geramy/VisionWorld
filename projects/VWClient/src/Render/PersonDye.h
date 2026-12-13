@@ -29,9 +29,21 @@ struct PersonDye {
         // than the rest, as the shadows around eyes and mouth are.
         const float is_light = metal::smoothstep(0.09, 0.2, brightness(usual));
         const float red = around.r * usual.g / metal::max(around.g * usual.r, 1e-4);
-        const float grown = metal::smoothstep(metal::mix(0.48, 0.72, is_light), 0.34, broad) *
+        // Stubble is lighter than full hair, but greyer than any skin.
+        const float darkest_skin = metal::mix(0.85, 0.48, metal::smoothstep(0.72, 0.92, red));
+        const float limit = metal::mix(darkest_skin, 0.72, is_light);
+        const float grown = metal::smoothstep(limit, metal::max(0.34, limit - 0.38), broad) *
                             metal::max(metal::smoothstep(1.16, 1.06, red), is_light);
         return metal::mix(clear, growth * metal::clamp(light / broad, 0.5, 1.5), grown);
+    }
+
+    /// Only the irises of the picture of the eyes, as EyePicture knows them.
+    float3 eyes(float3 own, float2 uv) const {
+        const float away = metal::min(metal::distance(uv, float2(0.6975, 0.285)), metal::distance(uv, float2(0.27, 0.6975)));
+        const float iris = metal::smoothstep(0.034, 0.042, away) * metal::smoothstep(0.122, 0.114, away);
+        const float light = metal::clamp(brightness(own) / metal::max(brightness(usual), 1e-4), 0.15, 2.5);
+        const float edge = metal::mix(1.0, 0.45, metal::smoothstep(0.098, 0.116, away));
+        return metal::mix(own, wanted * metal::pow(light, 0.6) * edge, iris);
     }
 
     /// Almost black hair has next to nothing in its picture, so its strands only show in how

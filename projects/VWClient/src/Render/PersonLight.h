@@ -35,17 +35,19 @@ private:
 
     /// How much of the sun gets past the rest of the body: hardly any where little of
     /// the sky is seen.
-    float sun_reaching() const {
+    float sun_reaching() const { return sun_reaching(metal::dot(normal, sun)); }
+    float sun_reaching(float towards) const {
         const float open = 2.2 * shade * shade;
-        return sunlight * metal::saturate(metal::dot(normal, sun) + open - 0.35);
+        return sunlight * metal::saturate(towards + open - 0.35);
     }
 
     /// What sky and grass send to this side. The sky is brightest just above the land, so
     /// faces and everything else that stands upright get more than daylight() gives.
-    float3 from_around() const {
-        const float3 sky = float3(0.30, 0.38, 0.50) * (0.5 + 0.5 * normal.y);
-        const float3 low_sky = float3(0.13, 0.13, 0.12) * (1.0 - normal.y * normal.y);
-        const float3 grass = float3(0.14, 0.16, 0.07) * (0.5 - 0.5 * normal.y);
+    float3 from_around() const { return from_around(normal.y); }
+    static float3 from_around(float up) {
+        const float3 sky = float3(0.30, 0.38, 0.50) * (0.5 + 0.5 * up);
+        const float3 low_sky = float3(0.13, 0.13, 0.12) * (1.0 - up * up);
+        const float3 grass = float3(0.14, 0.16, 0.07) * (0.5 - 0.5 * up);
         return sky + low_sky + grass;
     }
 
@@ -96,11 +98,14 @@ private:
     }
 
     float3 hair(float3 color) const {
-        const float facing = metal::saturate((metal::dot(normal, sun) + 0.25) / 1.25);
-        const float past = sun_reaching();
-        // Light hair hands the light on from strand to strand, so it is never black inside.
-        const float3 inside = metal::mix(float3(shade), float3(1.0), 0.6 * metal::sqrt(color));
-        float3 lit = color * (sun_color() * facing * past + from_around() * inside);
+        // Light hair hands the light on from strand to strand, so it is bright inside as well.
+        const float passing = metal::smoothstep(0.02, 0.35, metal::dot(color, float3(0.2126, 0.7152, 0.0722)));
+        const float around = metal::mix(0.25, 0.9, passing);
+        const float towards = metal::dot(normal, sun);
+        const float facing = metal::saturate((towards + around) / (1.0 + around));
+        const float past = sun_reaching(towards + 0.6 * passing);
+        const float inside = metal::mix(shade, 1.0, 0.8 * passing);
+        float3 lit = color * (sun_color() * facing * past + from_around(metal::mix(normal.y, 0.5, 0.8 * passing)) * inside);
         // Two broad shines: one of the light itself and one tinted by the strand.
         lit += sun_color() * past * (glint(0.42, 0.04) * 0.35 + glint(0.6, 0.04) * 0.6 * (color + 0.1));
         return lit + float3(0.30, 0.38, 0.50) * edge() * 0.12 * shade;

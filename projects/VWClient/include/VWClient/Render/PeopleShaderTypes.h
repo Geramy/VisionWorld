@@ -12,8 +12,8 @@ enum VWPeopleLimits {
     /// Those of the face and, after them, those of the joints.
     VWPeopleShapes = 65,
     VWPeopleNoPicture = 255,
-    /// As PersonColors::kParts: what never changes, pieces of clothing, skin, hair and brows.
-    VWPeopleParts = 12,
+    /// As PersonColors::kParts: what never changes, pieces of clothing, skin, hair, brows and eyes.
+    VWPeopleParts = 13,
 };
 
 /// The same in tools/avatar/packing/person_mesh.py.

@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Body/BodyMath.hpp>
 #include <VWClientCore/Look/Palette.hpp>
+#include <VWClientCore/Look/PersonColors.hpp>
 
 #include <algorithm>
 #include <array>
@@ -39,6 +40,11 @@ std::vector<Wardrobe::Colors> Wardrobe::colors(const AvatarLook& look) const {
     if (person->hair) {
         found.push_back(choice(look, LookSlot::Hair, {*person->hair}, Palette::kHair));
     }
+    if (person->eyes) {
+        const auto skin = look.item(LookSlot::Skin).tint;
+        const auto eyes = skin == AvatarLook::kAsMade ? *person->eyes : PersonColors::eyes_for(*person->eyes, skin);
+        found.push_back(choice(look, LookSlot::Eyes, {eyes}, Palette::kEyes));
+    }
     for (const auto slot : kFromTopToBottom) {
         const auto piece = std::ranges::find(person->pieces, slot, &PersonNote::Piece::slot);
         if (piece != person->pieces.end()) {
@@ -53,6 +59,7 @@ AvatarLook Wardrobe::with_person(const AvatarLook& look, std::string_view name) 
     next.set_person(name);
     next.wear(LookSlot::Skin, look.item(LookSlot::Skin));
     next.wear(LookSlot::Hair, look.item(LookSlot::Hair));
+    next.wear(LookSlot::Eyes, look.item(LookSlot::Eyes));
     return next;
 }
 
