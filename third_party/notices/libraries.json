@@ -99,6 +99,16 @@
    "used_in": "nexus",
    "pinned_in": "third_party/lemonade-nexus/build.sh",
    "pin": "70da552ec5133eff52b0a72e98499c67d87f649d"
+  },
+  {
+   "name": "Root certificates of Mozilla",
+   "version": "2026-12-03",
+   "licence": "MPL-2.0",
+   "address": "https://curl.se/docs/caextract.html",
+   "text": "mozilla-roots.txt",
+   "used_in": "nexus",
+   "pinned_in": "cmake/RootCertificates.cmake",
+   "pin": "cacert-2026-12-03.pem"
   }
  ],
  "not_shipped": {

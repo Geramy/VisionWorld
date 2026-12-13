@@ -73,10 +73,12 @@ def problems():
             yield (f"{library['pinned_in']} no longer has {library['name']} {library['version']}. "
                    "Look at its licence and correct third_party/notices/libraries.json.")
     named = {library["pinned_in"] for library in known["shipped"]} | set(known["not_shipped"])
-    for path in sorted((ROOT / "cmake/libraries").glob("*.cmake")):
+    for path in sorted((ROOT / "cmake").rglob("*.cmake")):
         name = str(path.relative_to(ROOT))
+        brings = (path.parent.name == "libraries"
+                  or "file(DOWNLOAD" in path.read_text(encoding="utf-8"))
         # The SDK has its own list of what it contains.
-        if name not in named and path.name != "nexus.cmake":
+        if brings and name not in named and path.name != "nexus.cmake":
             yield f"{name} is not in third_party/notices/libraries.json."
     if json.loads(read("crates.json"))["commit"] not in (ROOT / SDK).read_text(encoding="utf-8"):
         yield f"{SDK} builds another commit. Run tools/notices/collect_crates.py."
