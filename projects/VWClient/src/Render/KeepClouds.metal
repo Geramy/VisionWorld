@@ -5,11 +5,6 @@
 
 using namespace metal;
 
-/// The point of a picture that the thread makes.
-static uint2 point_of(uint2 cell, constant VWKeepClouds& keep) {
-    return cell * keep.square + keep.first;
-}
-
 struct CloudNoise {
     CloudNumbers numbers;
     WorkedOutNoise worked_out;
@@ -32,7 +27,7 @@ static float4 low_clouds(float2 pattern, constant VWKeepClouds& keep, CloudNoise
 
 kernel void keep_near_clouds(texture2d<float, access::write> made [[texture(VWKeepCloudsMade)]], CloudNumbers numbers,
                              constant VWKeepClouds& keep [[buffer(0)]], uint2 cell [[thread_position_in_grid]]) {
-    const uint2 at = point_of(cell, keep);
+    const uint2 at = cell + keep.first;
     if (any(at >= uint2(VWNearCloudPoints))) {
         return;
     }
@@ -45,7 +40,7 @@ kernel void keep_near_clouds(texture2d<float, access::write> made [[texture(VWKe
 
 kernel void keep_far_clouds(texture2d<float, access::write> made [[texture(VWKeepCloudsMade)]], CloudNumbers numbers,
                             constant VWKeepClouds& keep [[buffer(0)]], uint2 cell [[thread_position_in_grid]]) {
-    const uint2 at = point_of(cell, keep);
+    const uint2 at = cell + keep.first;
     if (any(at >= uint2(VWFarCloudPoints))) {
         return;
     }
@@ -55,7 +50,7 @@ kernel void keep_far_clouds(texture2d<float, access::write> made [[texture(VWKee
 
 kernel void keep_high_clouds(texture2d<float, access::write> made [[texture(VWKeepCloudsMade)]], CloudNumbers numbers,
                              constant VWKeepClouds& keep [[buffer(0)]], uint2 cell [[thread_position_in_grid]]) {
-    const uint2 at = point_of(cell, keep);
+    const uint2 at = cell + keep.first;
     const uint2 points = uint2(VWHighCloudPointsX, VWHighCloudPointsZ);
     if (any(at >= points)) {
         return;

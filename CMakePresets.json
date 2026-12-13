@@ -49,7 +49,8 @@
       "displayName": "Apple Vision Pro simulator",
       "inherits": "visionos",
       "cacheVariables": {
-        "CMAKE_OSX_SYSROOT": "xrsimulator"
+        "CMAKE_OSX_SYSROOT": "xrsimulator",
+        "CMAKE_Swift_COMPILER_TARGET": "arm64-apple-xros26.0-simulator"
       }
     },
     {
