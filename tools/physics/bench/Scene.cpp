@@ -110,6 +110,40 @@ Scene Scene::falling(int count) {
     return scene;
 }
 
+/// As a place where people live: nearly everything lies still, some walk and some falls.
+Scene Scene::calm(int count) {
+    constexpr int kWalking = 100;
+    constexpr int kFalling = 200;
+    Scene scene{.name = "calm" + std::to_string(count), .bodies = {}, .steps = 1200,
+                .is_level = true};
+    const auto side = static_cast<int>(std::ceil(std::sqrt(count / 2.0)));
+    const auto reach = 1.5 * side / 2.0 - 10.0;
+    for (int i = 0; i < count; ++i) {
+        // Two on top of each other.
+        const auto cell = i / 2;
+        scene.bodies.push_back(box(0.25, 1.5 * (cell % side - side / 2),
+                                   1.5 * (cell / side - side / 2), 0.25 + 0.5 * (i % 2), true));
+    }
+    Random random;
+    for (int i = 0; i < kWalking; ++i) {
+        auto body = box(0.0, random.between(-reach, reach), random.between(-reach, reach), 0.95,
+                        true);
+        body.form = Form::Capsule;
+        body.size[0] = 0.3F;
+        body.size[1] = 0.6F;
+        body.is_person = true;
+        scene.bodies.push_back(body);
+    }
+    // So high that the last of them lands at the end.
+    for (int i = 0; i < kFalling; ++i) {
+        auto body = box(0.2, random.between(-reach, reach), random.between(-reach, reach),
+                        5.0 + 9.0 * i, true);
+        body.form = static_cast<Form>(i % 3);
+        scene.bodies.push_back(body);
+    }
+    return scene;
+}
+
 Scene Scene::pyramids() {
     Scene scene{.name = "pyramids", .bodies = {}, .steps = 1200, .is_level = true,
                 .has_to_stand = true};

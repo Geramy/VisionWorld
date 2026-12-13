@@ -46,6 +46,7 @@ struct Scene {
     [[nodiscard]] static Scene still();
     /// Balls, boxes and capsules of 20 cm to 1 m that fall on hills.
     [[nodiscard]] static Scene falling(int count);
+    [[nodiscard]] static Scene calm(int count);
     /// Ten pyramids of ten rows.
     [[nodiscard]] static Scene pyramids();
     /// Five towers of fifteen boxes.

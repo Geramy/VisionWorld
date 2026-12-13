@@ -62,13 +62,18 @@ public:
         std::fflush(stdout);
     }
 
-    /// All scenes, or those named. fall followed by a number makes one with so many things.
+    /// All scenes, or those named. fall or calm followed by a number makes one with so many
+    /// things.
     static int main(int argc, char** argv) {
         for (int i = 1; i < argc; ++i) {
             const std::string name = argv[i];
             const int count = name.starts_with("fall") ? std::atoi(name.c_str() + 4) : 0;
             if (count > 0 && count != 200 && count != 2000) {
                 play(Scene::falling(count));
+            }
+            const int calm = name.starts_with("calm") ? std::atoi(name.c_str() + 4) : 0;
+            if (calm > 0) {
+                play(Scene::calm(calm));
             }
         }
         for (const auto& scene : Scene::all()) {
