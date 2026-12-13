@@ -18,8 +18,9 @@ from definition import Definition  # noqa: E402
 from glb import Glb  # noqa: E402
 from packing.form_file import Form, form_bytes, split_surfaces  # noqa: E402
 from packing.joints import Joints  # noqa: E402
+from packing.mesh import with_moved_first  # noqa: E402
 from packing.person_file import PersonFile  # noqa: E402
-from packing.person_mesh import CLOTH, HAIR, LEVELS, SKIN, WET, Reader, with_moved_first  # noqa: E402
+from packing.person_mesh import CLOTH, HAIR, LEVELS, SKIN, WET, Reader  # noqa: E402
 from packing.shade import Skin, shade  # noqa: E402
 from packing.textures import Textures  # noqa: E402
 

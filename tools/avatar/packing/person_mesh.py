@@ -1,18 +1,23 @@
 """Puts all parts of one person together: a few levels, each with one list of points."""
 import io
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 
 import numpy as np
 from PIL import Image
 
+from packing.clear_pixels import with_color_everywhere
+from packing.mesh import CUT, SMALLEST_MOVE, SOFT, SOLID, Mesh, joined, round_normals, without_unused
+from packing.skin_marks import as_tints, is_face
+
 LEVELS = ("", "_LOD1", "_LOD2", "_LOD3")
 # How near each level is looked at, in metres. It decides how fine its pictures are.
 NEAREST = (1.0, 4.0, 12.0, 40.0)
-SOLID, CUT, SOFT = range(3)
 CLOTH, SKIN, HAIR, WET = range(4)  # As VWPersonSurfaceKind in PeopleShaderTypes.h.
+# Faces are looked at from nearer than everything else, so they get a picture of their own.
+FACE_NEAREST = 0.4
 # Below this nothing is seen of a point of a see-through picture.
 UNSEEN = 0.04
-SMALLEST_MOVE = 0.0001
+BLOCK = 8  # Pixels that count as one when looking for hairs.
 # Strands of hair need finer pixels than cloth.
 STRANDS = 3.0
 # How far the brows of a coarse level may be from those of the finest, in metres.
@@ -28,28 +33,10 @@ class Material:
     piece: int = 0  # Counted from 1, and 0 for what comes in one color only.
 
 
-@dataclass
-class Mesh:
-    points: np.ndarray
-    normals: np.ndarray
-    uvs: np.ndarray
-    bones: np.ndarray
-    weights: np.ndarray
-    tints: np.ndarray
-    materials: np.ndarray
-    triangles: list  # for SOLID, CUT and SOFT
-    moves: dict = field(default_factory=dict)  # face shape -> offsets of all points
-    shade: np.ndarray = None
-
-
 def numbers(glb, index):
     found, width = glb.values(index)
     found = np.array(found)
     return found.reshape(-1, width) if width > 1 else found
-
-
-# What a Mesh has for each point, apart from the moves.
-COLUMNS = ("points", "normals", "uvs", "bones", "weights", "tints", "materials")
 
 
 class Reader:
@@ -109,12 +96,21 @@ class Reader:
     def _part(self, node, number):
         mesh = self.glb.list("meshes")[node["mesh"]]
         names = mesh.get("extras", {}).get("targetNames", [])
-        return [self._primitive(node["name"], part, names, number) for part in mesh["primitives"]]
+        return [found for part in mesh["primitives"] for found in self._primitives(node["name"], part, names, number)]
 
-    def _primitive(self, name, part, shape_names, level):
+    def _primitives(self, name, part, shape_names, level):
+        """One mesh, or two for a head: the face and the rest."""
+        corners = numbers(self.glb, part["indices"]).astype(int).reshape(-1, 3)
+        if name != "Head":
+            is_in_face = level == 0 and name in ("Brows", "Lashes")
+            return [self._primitive(name, part, shape_names, level, corners, FACE_NEAREST if is_in_face else NEAREST[level])]
+        face = is_face(numbers(self.glb, part["attributes"]["TEXCOORD_0"]).astype(float), corners)
+        return [without_unused(self._primitive(name, part, shape_names, level, corners[chosen], away))
+                for chosen, away in ((face, FACE_NEAREST), (~face, NEAREST[level])) if chosen.any()]
+
+    def _primitive(self, name, part, shape_names, level, triangles, away):
         glb, at = self.glb, part["attributes"]
         points = numbers(glb, at["POSITION"]).astype(float)
-        triangles = numbers(glb, part["indices"]).astype(int).reshape(-1, 3)
         uvs = numbers(glb, at["TEXCOORD_0"]).astype(float)
         if uvs.min() < -0.01 or uvs.max() > 1.01:
             raise ValueError(f"{name}: the picture repeats, which the app cannot draw")
@@ -127,14 +123,19 @@ class Reader:
         order = self._sorted(triangles, uvs, picture, record.get("alphaMode", "OPAQUE"), record.get("alphaCutoff", 0.5))
         if level > 0:
             order = self._with_soft_brows(order, points)
-        uvs, material = self._material(name, record, points, uvs, triangles, NEAREST[level])
         tints = tints * record["pbrMetallicRoughness"].get("baseColorFactor", [1, 1, 1, 1])[:3]
+        if level == 0 and name in ("Head", "Body"):
+            tints = as_tints(uvs)
+        uvs, material = self._material(name, record, points, uvs, triangles, away)
         moves = {}
         for shape, target in zip(shape_names, part.get("targets", [])):
             offsets = numbers(glb, target["POSITION"]).astype(float)
             if np.abs(offsets).max() > SMALLEST_MOVE:
                 moves[self.shapes.index(shape)] = offsets
-        return Mesh(points, numbers(glb, at["NORMAL"]).astype(float), uvs,
+        normals = numbers(glb, at["NORMAL"]).astype(float)
+        if level == 0 and name == "Eyes":
+            normals = round_normals(points)
+        return Mesh(points, normals, uvs,
                     self.bone_of_joint[numbers(glb, at["JOINTS_0"]).astype(int)],
                     numbers(glb, at["WEIGHTS_0"]).astype(float), tints,
                     self._pieces(part, material, len(points)), order, moves)
@@ -167,10 +168,19 @@ class Reader:
         return np.asarray(Image.open(io.BytesIO(self._bytes(texture))).convert("RGBA"))[..., 3] / 255.0
 
     @staticmethod
-    def _sorted(triangles, uvs, alpha, mode, cutoff):
+    def _widest(alpha):
+        """The most that is seen anywhere near, as single hairs fall between the places that are looked at."""
+        high, wide = (side // BLOCK for side in alpha.shape)
+        blocks = np.pad(alpha[:high * BLOCK, :wide * BLOCK].reshape(high, BLOCK, wide, BLOCK).max(axis=(1, 3)), 1)
+        return np.max([np.roll(blocks, (y, x), axis=(0, 1)) for y in (-1, 0, 1) for x in (-1, 0, 1)], axis=0)[1:-1, 1:-1]
+
+    @classmethod
+    def _sorted(cls, triangles, uvs, alpha, mode, cutoff):
         """Only triangles with holes need the slow way, and fully clear ones none at all."""
         if alpha is None:
             return [triangles, triangles[:0], triangles[:0]]
+        if mode == "BLEND":
+            alpha = cls._widest(alpha)
         steps = np.array([(a, b, 8 - a - b) for a in range(9) for b in range(9 - a)]) / 8
         at = np.einsum("sk,tkd->tsd", steps, uvs[triangles])
         high, wide = alpha.shape
@@ -182,7 +192,8 @@ class Reader:
 
     def _material(self, name, record, points, uvs, triangles, away):
         surface = record["pbrMetallicRoughness"]
-        low, high = uvs.min(axis=0), uvs.max(axis=0)
+        used = uvs[np.unique(triangles)]
+        low, high = used.min(axis=0), used.max(axis=0)
         metres = metres_of_picture(points, uvs, triangles) / away
         found = Material(rough=surface.get("roughnessFactor", 1.0), kind=self.kinds(name))
         moved = uvs
@@ -195,9 +206,11 @@ class Reader:
                                                   metres * (STRANDS if found.kind == HAIR else 1), see_through)
             found.color, moved = file.removesuffix(".ktx"), (uvs - first) / (last - first)
             if "normalTexture" in record:
+                slope = self._bytes(record["normalTexture"])
+                # One that is as large as the colors has patterns of its own, as of knitting.
+                is_fine = Image.open(io.BytesIO(slope)).width >= Image.open(io.BytesIO(picture)).width
                 # Cut the same way, so that both pictures share their uvs.
-                file, *_ = self.textures.add(self._bytes(record["normalTexture"]), "slope", low, high,
-                                             metres * 0.5, False)
+                file, *_ = self.textures.add(slope, "slope", low, high, metres * (1 if is_fine else 0.5), False)
                 found.slope = file.removesuffix(".ktx")
         return moved.clip(0, 1), found
 
@@ -213,48 +226,3 @@ def metres_of_picture(points, uvs, triangles):
     u, v = (uvs[triangles[:, side]] - uvs[triangles[:, 0]] for side in (1, 2))
     drawn = np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0])
     return np.sqrt(np.linalg.norm(np.cross(a, b), axis=1).sum() / max(drawn.sum(), 1e-9))
-
-
-def with_color_everywhere(data):
-    """Gives clear pixels the color of what is near them. Otherwise theirs, which is often
-    black, gets into the edges as soon as the picture is made smaller."""
-    picture = np.asarray(Image.open(io.BytesIO(data)).convert("RGBA"), np.float32) / 255
-    steps = [np.dstack([picture[..., :3] * picture[..., 3:], picture[..., 3:]])]
-    while min(steps[-1].shape[:2]) > 1:
-        fine = steps[-1]
-        steps.append((fine[::2, ::2] + fine[1::2, ::2] + fine[::2, 1::2] + fine[1::2, 1::2]) / 4)
-    color = steps[-1][..., :3] / np.maximum(steps[-1][..., 3:], 1e-6)
-    for fine in reversed(steps[:-1]):
-        wide = color.repeat(2, axis=0).repeat(2, axis=1)
-        share = np.minimum(fine[..., 3:] * 4, 1)
-        color = fine[..., :3] / np.maximum(fine[..., 3:], 1e-6) * share + wide * (1 - share)
-    filled = np.dstack([color, picture[..., 3:]]).clip(0, 1) * 255 + 0.5
-    file = io.BytesIO()
-    Image.fromarray(filled.astype(np.uint8), "RGBA").save(file, "PNG")
-    return file.getvalue()
-
-
-def with_moved_first(mesh):
-    """The same mesh, but the points that a shape moves come first, as only those look for
-    their moves when they are drawn."""
-    if not mesh.moves:
-        return mesh
-    moved = np.any([np.abs(offsets).max(axis=1) > SMALLEST_MOVE for offsets in mesh.moves.values()], axis=0)
-    order = np.argsort(~moved, kind="stable")
-    place = np.empty_like(order)
-    place[order] = np.arange(len(order))
-    return Mesh(**{column: getattr(mesh, column)[order] for column in COLUMNS},
-                triangles=[place[triangles] for triangles in mesh.triangles],
-                moves={shape: offsets[order] for shape, offsets in mesh.moves.items()})
-
-
-def joined(parts):
-    """One mesh."""
-    firsts = np.cumsum([0] + [len(part.points) for part in parts])
-    shapes = sorted({shape for part in parts for shape in part.moves})
-    moves = {shape: np.vstack([part.moves.get(shape, np.zeros_like(part.points)) for part in parts])
-             for shape in shapes}
-    together = {column: np.concatenate([getattr(part, column) for part in parts]) for column in COLUMNS}
-    triangles = [np.vstack([part.triangles[kind] + first for part, first in zip(parts, firsts)])
-                 for kind in (SOLID, CUT, SOFT)]
-    return Mesh(**together, triangles=triangles, moves=moves)

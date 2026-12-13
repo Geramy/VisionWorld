@@ -3,8 +3,9 @@ import bpy
 import numpy as np
 
 from .flared import repainted
+from .skin_tone import evened, past_edges, with_light_lids
 
-SIZES = {"Head": 2048, "Body": 2048, "Eyes": 512, "Teeth": 256, "Tongue": 256, "Brows": 512, "Lashes": 256,
+SIZES = {"Head": 2048, "Body": 2048, "Eyes": 512, "Teeth": 256, "Tongue": 256, "Brows": 512, "Lashes": 512,
          "Hair": 1024, "Beard": 512}
 CLOTHES_SIZE = 1024
 
@@ -17,7 +18,7 @@ class Pictures:
 
     def color(self, part):
         if part.material.pixels is not None:
-            self.made[part.name] = self.keep(f"{part.name}-color", part.material.pixels, see_through=False)
+            self.made[part.name] = self.keep(f"{part.name}-color", part.material.pixels, part.material.see_through)
             return self.made[part.name]
         picture = self._copy(part.material.color_file, SIZES.get(part.name, CLOTHES_SIZE),
                              part.material.see_through, "color", part)
@@ -26,8 +27,16 @@ class Pictures:
             pixels = pixels_of(picture)
             light = pixels[:, :, :3] @ np.array([0.3, 0.6, 0.1], np.float32)
             solid = pixels[:, :, 3] > 0.5
-            light = np.clip(light / light[solid].mean(), 0, 2.2) ** 0.8
+            light = np.clip(light / light[solid].mean(), 0, 2.2) ** part.material.contrast
             pixels[:, :, :3] = light[:, :, None] * np.array(part.material.paint, np.float32)
+            save_pixels(picture, pixels)
+        if areas := part.material.areas:
+            pixels = pixels_of(picture)
+            legs, trunk, skin = (drawn(areas.faces, areas.uvs, amounts, pixels.shape[:2])
+                                 for amounts in (areas.legs, areas.trunk, np.ones(len(areas.legs))))
+            pixels[:, :, :3] = evened(pixels[:, :, :3], past_edges(legs, skin), trunk)
+            if part.material.lids:
+                pixels[:, :, :3] = with_light_lids(pixels[:, :, :3], part.material.lids)
             save_pixels(picture, pixels)
         if part.material.iris:
             pixels = pixels_of(picture)
@@ -42,13 +51,7 @@ class Pictures:
         `grain` breaks it up like short hair."""
         pixels = pixels_of(picture)
         high, wide = pixels.shape[:2]
-        mask = np.zeros((high, wide), np.float32)
-        for face in part.faces:
-            for corners in ((0, 1, 2), (0, 2, 3)):
-                points = [face[corner] for corner in corners]
-                values = amounts[[point for point, _ in points]]
-                if values.max() > 0:
-                    fill(mask, part.uvs[[uv for _, uv in points]] * [wide, high], values)
+        mask = drawn(part.faces, part.uvs, amounts, (high, wide))
         mask *= 1 - grain * np.random.default_rng(1).random(mask.shape, np.float32)
         mask = mask[:, :, None] * 0.75
         pixels[:, :, :3] = pixels[:, :, :3] * (1 - mask) + np.array(color, np.float32) * mask
@@ -95,6 +98,18 @@ def average(picture):
     """The usual color of what is solid in a picture."""
     pixels = pixels_of(picture)
     return pixels[pixels[:, :, 3] > 0.6][:, :3].mean(axis=0)
+
+
+def drawn(faces, uvs, amounts, size):
+    """A picture of what `amounts` says for each point."""
+    mask = np.zeros(size, np.float32)
+    for face in faces:
+        for corners in ((0, 1, 2), (0, 2, 3)):
+            points = [face[corner] for corner in corners]
+            values = amounts[[point for point, _ in points]]
+            if values.max() > 0:
+                fill(mask, uvs[[uv for _, uv in points]] * size[::-1], values)
+    return mask
 
 
 def fill(mask, corners, values):

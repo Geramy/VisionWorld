@@ -20,6 +20,10 @@ class Sources:
                 return read_target(path)
         raise FileNotFoundError(name)
 
+    def sides(self, name):
+        """Both names of a form that each side has for itself: "eyes/*-eye-scale-incr" stands for two."""
+        return [name.replace("*", side) for side in "lr"] if "*" in name else [name]
+
     def has_target(self, name):
         return (self.data / "targets" / f"{name}.target.gz").exists()
 

@@ -30,8 +30,8 @@ class Figures:
         points = self.base.copy()
         for name, amount in itertools.chain(self.macro_targets({**NEUTRAL, **(macro or {})}),
                                             (targets or {}).items()):
-            if abs(amount) > 1e-6:
-                indices, offsets = self.target(name)
+            for side in self.sources.sides(name) if abs(amount) > 1e-6 else ():
+                indices, offsets = self.target(side)
                 points[indices] += offsets * amount
         return points
 

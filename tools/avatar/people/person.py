@@ -4,14 +4,17 @@ import re
 import numpy as np
 
 from .assets import Material, load_fitted, load_material
+from .brows import Brow, painted_brows
 from .buttons import round_buttons
 from .covering import legs_of
 from .figure import BODY_POINTS, Figures
 from .flaps import even_weights, lying
 from .hanging import hair_weights
 from .hems import even_edge, sewn, without_strip
+from .lashes import lash_material
 from .parts import Part, normals_of, split_at
 from .rest_pose import RestPose
+from .skin_tone import Areas
 from .skinning import limited, load_weights
 from .sliding import Slides, carried
 from .skirts import HELPERS, middles, skirt_weights
@@ -100,6 +103,9 @@ class Person:
         normals = normals_of(points, faces)
         head, body = split_at(faces, maker.ring, maker.definition.landmarks["head_top"]["point"])
         material = load_material(next(maker.sources.asset("skins", name).glob("*.mhmat"))) if name else SKIN
+        if name:
+            material.areas = Areas.of(faces, maker.figures.uvs, maker.names, maker.weights[:BODY_POINTS])
+            material.lids = self.wishes.get("lids", 0.0)
         shapes = {}
         for shape, shaped in self.shaped.items():
             shapes[shape] = self.posing.move(shaped, maker.weights)[:BODY_POINTS] - points
@@ -120,7 +126,7 @@ class Person:
         self.parts[-1].material.iris = wishes.get("iris")
         self._add("Teeth", "teeth", wishes.get("teeth", "teeth_base"))
         self._add("Tongue", "tongue", "tongue01")
-        self._add("Brows", "eyebrows", wishes.get("eyebrows"), shapes=True)
+        self._add("Brows", "eyebrows", wishes.get("eyebrows") or wishes.get("brows"), shapes=True)
         self._add("Lashes", "eyelashes", wishes.get("eyelashes"), shapes=True)
         self._add("Hair", "hair", wishes.get("hair"))
         self._add("Hat", "clothes", wishes.get("hat"))
@@ -139,9 +145,17 @@ class Person:
     def _add(self, title, kind, name, material=None, shapes=False):
         if not name:
             return None
-        name, _, variant = name.partition(":")
-        folder = self.maker.sources.asset(kind, name)
-        fitted = load_fitted(folder)
+        if title == "Brows" and "brows" in self.wishes:
+            skin = self.maker.figures.groups["body"]
+            normals = normals_of(self.figure[:BODY_POINTS], skin)
+            fitted, look = painted_brows(Brow(**self.wishes["brows"]), normals, skin, self.maker.figures.uvs)
+        else:
+            name, _, variant = name.partition(":")
+            folder = self.maker.sources.asset(kind, name)
+            fitted = load_fitted(folder)
+            look = load_material(self._look_file(folder, kind, name, variant, material))
+        if title == "Lashes":
+            look = lash_material(fitted, fitted.place(self.figure), self.wishes.get("lashes", 1.0))
         weights = limited(self._weights(title, fitted))
         if title == "Hair":
             weights = hair_weights(self, self.posing.move(fitted.place(self.figure), weights), weights)
@@ -151,13 +165,10 @@ class Person:
             rows.slides = carried(self.slides.offsets(points, weights, fitted.place), points, rows.points)
             self.parts.append(rows)
             return None
-        if material:
-            look = load_material(self.maker.sources.asset(kind, "materials") / f"{material}.mhmat")
-        else:
-            look = load_material(self._material_file(folder, kind, name, variant))
         if title in ("Hair", "Beard", "Brows", "Lashes"):
             look.see_through = True
         look.paint = self.wishes.get("paints", {}).get(title)
+        look.contrast = self.wishes.get("contrasts", {}).get(title, look.contrast)
         look.repeat = self.wishes.get("flared", {}).get(title)
         moved = {}
         for shape, shaped in self.shaped.items():
@@ -189,7 +200,9 @@ class Person:
         self.parts.append(part.without_unused() if repairs else part)
         return fitted
 
-    def _material_file(self, folder, kind, name, variant):
+    def _look_file(self, folder, kind, name, variant, material):
+        if material:
+            return self.maker.sources.asset(kind, "materials") / f"{material}.mhmat"
         if variant:
             return sorted(self.maker.sources.packs.glob(f"*/files/{kind}/{name}/{variant}/*.mhmat"))[0]
         return sorted(folder.glob("*.mhmat"))[0]

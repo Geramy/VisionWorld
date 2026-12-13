@@ -16,9 +16,12 @@ class Material:
     normal_file: Path = None
     see_through: bool = False
     paint: tuple = None  # Replaces the color and keeps light and dark.
+    contrast: float = 0.8  # Of light and dark then, where 1 is that of the picture.
     repeat: tuple = None  # of the pattern on a skirt that widens, see flared.py
     pixels: np.ndarray = None  # A picture that comes from no file.
     iris: tuple = None  # Darkens the colored part of an eye.
+    areas: object = None  # Only of skin: see skin_tone.py.
+    lids: float = 0.0  # Only of skin: how much closer to the cheeks their tone comes, up to 1.
 
 
 @dataclass

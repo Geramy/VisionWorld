@@ -34,14 +34,8 @@ Teeth, Farid's short beard and the simple versions are our own work.
 | `toigo_male_suit_3` | clothes | Margaret Toigo | `suits01_cc0` | `suits01.json`; `.mhclo`, `.obj` | Hugo |
 | `toigo_mj_cloth_shoes` | clothes | Margaret Toigo | `shoes01_cc0` | `shoes01.json`; `.mhclo`, `.obj` | Dora |
 | `toigo_wool_pants` | clothes | Margaret Toigo | `pants01_cc0` | `pants01.json`; `.mhclo`, `.obj` | Ada, Chen, Farid |
-| `eyebrow001` | eyebrows | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhclo`, `.mhmat`, `.obj` | Chen, template |
-| `eyebrow002` | eyebrows | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhclo`, `.mhmat`, `.obj` | Ada |
-| `eyebrow006` | eyebrows | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhclo`, `.mhmat`, `.obj` | Dora |
-| `eyebrow008` | eyebrows | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhclo`, `.mhmat`, `.obj` | Gita |
-| `eyebrow009` | eyebrows | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhclo`, `.mhmat`, `.obj` | Ben, Farid, Hugo |
-| `eyebrow010` | eyebrows | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhclo`, `.mhmat`, `.obj` | Emi |
-| `eyelashes01` | eyelashes | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhclo`, `.mhmat`, `.obj` | Ada, Emi, Gita |
-| `eyelashes02` | eyelashes | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhclo`, `.mhmat`, `.obj` | Ben, Chen, Dora, Farid, Hugo, template |
+| `eyebrow001` | eyebrows | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhclo`, `.mhmat`, `.obj` | template |
+| `eyelashes02` | eyelashes | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhclo`, `.mhmat`, `.obj` | everybody, template; only the mesh, the hairs are painted by `people/lashes.py` |
 | `high-poly` | eyes | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhclo`, `.obj` | everybody, template |
 | `afro01` | hair | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhclo`, `.mhmat`, `.obj` | Ada |
 | `braid01` | hair | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhclo`, `.mhmat`, `.obj` | Gita |
@@ -60,6 +54,8 @@ Teeth, Farid's short beard and the simple versions are our own work.
 | `young_asian_female` | skin | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhmat` | Emi |
 | `young_asian_male` | skin | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhmat` | Chen |
 | `tongue01` | tongue | MakeHuman | `makehuman_system_assets_cc0` | `makehuman_system_assets.json`; `.mhclo`, `.mhmat`, `.obj` | everybody, template |
+
+The eyebrows of everybody but the template come from no source: `people/brows.py` paints them hair by hair.
 
 The eyes use the colors `blue`, `brownlight` and `grey` from the folder `eyes/materials` of `makehuman_system_assets_cc0`. Each of these files says CC0.
 
