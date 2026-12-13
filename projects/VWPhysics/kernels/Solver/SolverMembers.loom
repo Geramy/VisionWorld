@@ -1,0 +1,147 @@
+kernel.def @SolverMembers() {
+  %7 = index.constant 65536 : index
+  %8 = index.constant 1 : index
+  %10 = index.constant 64 : index
+  kernel.launch.config workgroups(%7, %8, %8) workgroup_size(%10, %8, %8) : index
+} launch(%0: buffer, %1: buffer, %2: buffer, %3: buffer, %4: buffer, %5: buffer, %6: buffer) {
+  %range = buffer.assume.noalias %0 : buffer
+  %motions = buffer.assume.noalias %1 : buffer
+  %masses = buffer.assume.noalias %2 : buffer
+  %speeds = buffer.assume.noalias %3 : buffer
+  %ways = buffer.assume.noalias %4 : buffer
+  %eases = buffer.assume.noalias %5 : buffer
+  %gains = buffer.assume.noalias %6 : buffer
+  %workgroup_id_x = kernel.workgroup.id<x> : index
+  %28 = index.cast %workgroup_id_x : index to i32
+  %318 = scalar.constant 6 : i32
+  %319 = scalar.shli %28, %318 : i32
+  %workitem_id_x = kernel.workitem.id<x> : index
+  %32 = index.cast %workitem_id_x : index to i32
+  %me = scalar.addi %319, %32 : i32
+  %294 = index.constant 4 : index
+  %36 = buffer.view %range[%294] : buffer -> view<1xi32>
+  %count = view.load<root_in_bounds|type_disjoint> %36[0] : view<1xi32> -> i32
+  %38 = scalar.cmpi ult, %me, %count : i32
+  scf.if %38 {
+    %39 = scalar.extui %me : i32 to i64
+    %40 = index.cast %39 : i64 to index
+    %41 = index.constant 64 : index
+    %42 = index.mul %40, %41 : index
+    %48 = buffer.view %motions[%42] : buffer -> view<1xf32>
+    %speed_x = view.load<root_in_bounds|type_disjoint> %48[0] : view<1xf32> -> f32
+    %51 = index.add %42, %294 : index
+    %52 = buffer.view %motions[%51] : buffer -> view<1xf32>
+    %speed_y = view.load<root_in_bounds|type_disjoint> %52[0] : view<1xf32> -> f32
+    %54 = index.constant 8 : index
+    %55 = index.add %42, %54 : index
+    %56 = buffer.view %motions[%55] : buffer -> view<1xf32>
+    %speed_z = view.load<root_in_bounds|type_disjoint> %56[0] : view<1xf32> -> f32
+    %58 = scalar.constant 0.0 : f32
+    %59 = func.call pure @four(%speed_x, %speed_y, %speed_z, %58) : (f32, f32, f32, f32) -> (vector<4xf32>)
+    %316 = scalar.constant 1 : i32
+    %317 = scalar.shli %me, %316 : i32
+    %62 = scalar.extui %317 : i32 to i64
+    %63 = index.cast %62 : i64 to index
+    %64 = index.constant 16 : index
+    %65 = index.mul %63, %64 : index
+    %67 = buffer.view %speeds[%65] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %59, %67[0] : vector<4xf32>, view<4xf32>
+    %315 = index.madd %40, %41, %64 : index
+    %77 = buffer.view %motions[%315] : buffer -> view<1xf32>
+    %spin_x = view.load<root_in_bounds|type_disjoint> %77[0] : view<1xf32> -> f32
+    %80 = index.add %315, %294 : index
+    %81 = buffer.view %motions[%80] : buffer -> view<1xf32>
+    %spin_y = view.load<root_in_bounds|type_disjoint> %81[0] : view<1xf32> -> f32
+    %84 = index.add %315, %54 : index
+    %85 = buffer.view %motions[%84] : buffer -> view<1xf32>
+    %spin_z = view.load<root_in_bounds|type_disjoint> %85[0] : view<1xf32> -> f32
+    %88 = func.call pure @four(%spin_x, %spin_y, %spin_z, %58) : (f32, f32, f32, f32) -> (vector<4xf32>)
+    %92 = scalar.addi %317, %316 : i32
+    %93 = scalar.extui %92 : i32 to i64
+    %94 = index.cast %93 : i64 to index
+    %96 = index.mul %94, %64 : index
+    %98 = buffer.view %speeds[%96] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %88, %98[0] : vector<4xf32>, view<4xf32>
+    %104 = index.constant 32 : index
+    %312 = index.madd %40, %41, %104 : index
+    %108 = buffer.view %motions[%312] : buffer -> view<1xf32>
+    %moved_x = view.load<root_in_bounds|type_disjoint> %108[0] : view<1xf32> -> f32
+    %111 = index.add %312, %294 : index
+    %112 = buffer.view %motions[%111] : buffer -> view<1xf32>
+    %moved_y = view.load<root_in_bounds|type_disjoint> %112[0] : view<1xf32> -> f32
+    %115 = index.add %312, %54 : index
+    %116 = buffer.view %motions[%115] : buffer -> view<1xf32>
+    %moved_z = view.load<root_in_bounds|type_disjoint> %116[0] : view<1xf32> -> f32
+    %119 = func.call pure @four(%moved_x, %moved_y, %moved_z, %58) : (f32, f32, f32, f32) -> (vector<4xf32>)
+    %127 = buffer.view %ways[%65] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %119, %127[0] : vector<4xf32>, view<4xf32>
+    %133 = index.constant 48 : index
+    %309 = index.madd %40, %41, %133 : index
+    %137 = buffer.view %motions[%309] : buffer -> view<1xf32>
+    %turned_x = view.load<root_in_bounds|type_disjoint> %137[0] : view<1xf32> -> f32
+    %140 = index.add %309, %294 : index
+    %141 = buffer.view %motions[%140] : buffer -> view<1xf32>
+    %turned_y = view.load<root_in_bounds|type_disjoint> %141[0] : view<1xf32> -> f32
+    %144 = index.add %309, %54 : index
+    %145 = buffer.view %motions[%144] : buffer -> view<1xf32>
+    %turned_z = view.load<root_in_bounds|type_disjoint> %145[0] : view<1xf32> -> f32
+    %148 = func.call pure @four(%turned_x, %turned_y, %turned_z, %58) : (f32, f32, f32, f32) -> (vector<4xf32>)
+    %158 = buffer.view %ways[%96] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %148, %158[0] : vector<4xf32>, view<4xf32>
+    %168 = buffer.view %masses[%42] : buffer -> view<1xf32>
+    %ease_xx = view.load<root_in_bounds|type_disjoint> %168[0] : view<1xf32> -> f32
+    %172 = buffer.view %masses[%51] : buffer -> view<1xf32>
+    %ease_yy = view.load<root_in_bounds|type_disjoint> %172[0] : view<1xf32> -> f32
+    %176 = buffer.view %masses[%55] : buffer -> view<1xf32>
+    %ease_zz = view.load<root_in_bounds|type_disjoint> %176[0] : view<1xf32> -> f32
+    %178 = index.constant 12 : index
+    %179 = index.add %42, %178 : index
+    %180 = buffer.view %masses[%179] : buffer -> view<1xf32>
+    %ease_xy = view.load<root_in_bounds|type_disjoint> %180[0] : view<1xf32> -> f32
+    %183 = index.add %42, %64 : index
+    %184 = buffer.view %masses[%183] : buffer -> view<1xf32>
+    %ease_xz = view.load<root_in_bounds|type_disjoint> %184[0] : view<1xf32> -> f32
+    %186 = index.constant 20 : index
+    %187 = index.add %42, %186 : index
+    %188 = buffer.view %masses[%187] : buffer -> view<1xf32>
+    %ease_yz = view.load<root_in_bounds|type_disjoint> %188[0] : view<1xf32> -> f32
+    %190 = vector.from_elements %ease_xx, %ease_yy, %ease_zz, %ease_xy : vector<4xf32>
+    %198 = buffer.view %eases[%65] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %190, %198[0] : vector<4xf32>, view<4xf32>
+    %204 = index.constant 24 : index
+    %304 = index.madd %40, %41, %204 : index
+    %206 = buffer.view %masses[%304] : buffer -> view<1xf32>
+    %lightness = view.load<root_in_bounds|type_disjoint> %206[0] : view<1xf32> -> f32
+    %213 = index.constant 28 : index
+    %303 = index.madd %40, %41, %213 : index
+    %215 = buffer.view %masses[%303] : buffer -> view<1xf32>
+    %is_free = view.load<root_in_bounds|type_disjoint> %215[0] : view<1xf32> -> f32
+    %217 = vector.from_elements %ease_xz, %ease_yz, %lightness, %is_free : vector<4xf32>
+    %227 = buffer.view %eases[%96] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %217, %227[0] : vector<4xf32>, view<4xf32>
+    %237 = buffer.view %masses[%312] : buffer -> view<1xf32>
+    %speed_gain_x = view.load<root_in_bounds|type_disjoint> %237[0] : view<1xf32> -> f32
+    %241 = buffer.view %masses[%111] : buffer -> view<1xf32>
+    %speed_gain_y = view.load<root_in_bounds|type_disjoint> %241[0] : view<1xf32> -> f32
+    %245 = buffer.view %masses[%115] : buffer -> view<1xf32>
+    %speed_gain_z = view.load<root_in_bounds|type_disjoint> %245[0] : view<1xf32> -> f32
+    %248 = func.call pure @four(%speed_gain_x, %speed_gain_y, %speed_gain_z, %58) : (f32, f32, f32, f32) -> (vector<4xf32>)
+    %256 = buffer.view %gains[%65] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %248, %256[0] : vector<4xf32>, view<4xf32>
+    %266 = buffer.view %masses[%309] : buffer -> view<1xf32>
+    %spin_gain_x = view.load<root_in_bounds|type_disjoint> %266[0] : view<1xf32> -> f32
+    %270 = buffer.view %masses[%140] : buffer -> view<1xf32>
+    %spin_gain_y = view.load<root_in_bounds|type_disjoint> %270[0] : view<1xf32> -> f32
+    %274 = buffer.view %masses[%144] : buffer -> view<1xf32>
+    %spin_gain_z = view.load<root_in_bounds|type_disjoint> %274[0] : view<1xf32> -> f32
+    %277 = func.call pure @four(%spin_gain_x, %spin_gain_y, %spin_gain_z, %58) : (f32, f32, f32, f32) -> (vector<4xf32>)
+    %287 = buffer.view %gains[%96] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %277, %287[0] : vector<4xf32>, view<4xf32>
+  }
+  kernel.return
+}
+
+func.def inline @four(%v_x: f32, %v_y: f32, %v_z: f32, %w: f32) -> (vector<4xf32>) {
+  %293 = vector.from_elements %v_x, %v_y, %v_z, %w : vector<4xf32>
+  func.return %293 : vector<4xf32>
+}

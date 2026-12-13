@@ -37,6 +37,22 @@ do not need each other. So it can run on several threads or on another back end,
 part, and the plan may change between two steps. The plain C++ version of each stage is always
 there and is what every other one is compared with.
 
+### On a graphics chip
+
+The solver can also run on the two AMD chips `gfx1151` and `gfx1201`, with the same bytes as
+result. Its kernels are in `projects/VWPhysics/kernels`, written in C++ for the Loom compiler. This
+is off until a program adds the back end to its `Crew` and lets it help in the `StagePlan`. Without
+such a chip, or when it is late, the processor does the work.
+
+```sh
+tools/physics/kernels.py compile <loom-compile> kernels gfx1151 gfx1201
+VW_KERNELS=kernels build/release/projects/VWPhysics/VWPhysicsTests --gtest_filter='ChipSolver*'
+VW_KERNELS=kernels VW_CHIP=gfx1201 VW_THREADS=8 build/release/tools/physics/vw_physics_bench fall20000
+```
+
+The compiler has to be a Loom compiler for AMD chips. After a change in a `.cxx`, run
+`kernels.py translate <folder of loom-import-cxx>`: it writes the `.loom` texts anew.
+
 ## Try it
 
 On a Mac, a window to stack, throw and drag things in:

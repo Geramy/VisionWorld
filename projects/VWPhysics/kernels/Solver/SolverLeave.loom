@@ -1,0 +1,74 @@
+kernel.def @SolverLeave() {
+  %4 = index.constant 65536 : index
+  %5 = index.constant 1 : index
+  %7 = index.constant 64 : index
+  kernel.launch.config workgroups(%4, %5, %5) workgroup_size(%7, %5, %5) : index
+} launch(%0: buffer, %1: buffer, %2: buffer, %3: buffer) {
+  %range = buffer.assume.noalias %0 : buffer
+  %speeds = buffer.assume.noalias %1 : buffer
+  %ways = buffer.assume.noalias %2 : buffer
+  %moved = buffer.assume.noalias %3 : buffer
+  %workgroup_id_x = kernel.workgroup.id<x> : index
+  %19 = index.cast %workgroup_id_x : index to i32
+  %141 = scalar.constant 6 : i32
+  %142 = scalar.shli %19, %141 : i32
+  %workitem_id_x = kernel.workitem.id<x> : index
+  %23 = index.cast %workitem_id_x : index to i32
+  %me = scalar.addi %142, %23 : i32
+  %120 = index.constant 4 : index
+  %27 = buffer.view %range[%120] : buffer -> view<1xi32>
+  %count = view.load<root_in_bounds|type_disjoint> %27[0] : view<1xi32> -> i32
+  %29 = scalar.cmpi ult, %me, %count : i32
+  scf.if %29 {
+    %139 = scalar.constant 1 : i32
+    %140 = scalar.shli %me, %139 : i32
+    %32 = scalar.extui %140 : i32 to i64
+    %33 = index.cast %32 : i64 to index
+    %34 = index.constant 16 : index
+    %35 = index.mul %33, %34 : index
+    %37 = buffer.view %speeds[%35] : buffer -> view<4xf32>
+    %38 = vector.load<root_in_bounds> %37[0] : view<4xf32> -> vector<4xf32>
+    %138 = vector.splatf 0.0 : vector<4xf32>
+    %41 = vector.addf %38, %138 : vector<4xf32>
+    %136 = scalar.constant 2 : i32
+    %137 = scalar.shli %me, %136 : i32
+    %44 = scalar.extui %137 : i32 to i64
+    %45 = index.cast %44 : i64 to index
+    %47 = index.mul %45, %34 : index
+    %49 = buffer.view %moved[%47] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %41, %49[0] : vector<4xf32>, view<4xf32>
+    %53 = scalar.addi %140, %139 : i32
+    %54 = scalar.extui %53 : i32 to i64
+    %55 = index.cast %54 : i64 to index
+    %57 = index.mul %55, %34 : index
+    %59 = buffer.view %speeds[%57] : buffer -> view<4xf32>
+    %60 = vector.load<root_in_bounds> %59[0] : view<4xf32> -> vector<4xf32>
+    %63 = vector.addf %60, %138 : vector<4xf32>
+    %67 = scalar.addi %137, %139 : i32
+    %68 = scalar.extui %67 : i32 to i64
+    %69 = index.cast %68 : i64 to index
+    %71 = index.mul %69, %34 : index
+    %73 = buffer.view %moved[%71] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %63, %73[0] : vector<4xf32>, view<4xf32>
+    %81 = buffer.view %ways[%35] : buffer -> view<4xf32>
+    %82 = vector.load<root_in_bounds> %81[0] : view<4xf32> -> vector<4xf32>
+    %85 = vector.addf %82, %138 : vector<4xf32>
+    %89 = scalar.addi %137, %136 : i32
+    %90 = scalar.extui %89 : i32 to i64
+    %91 = index.cast %90 : i64 to index
+    %93 = index.mul %91, %34 : index
+    %95 = buffer.view %moved[%93] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %85, %95[0] : vector<4xf32>, view<4xf32>
+    %105 = buffer.view %ways[%57] : buffer -> view<4xf32>
+    %106 = vector.load<root_in_bounds> %105[0] : view<4xf32> -> vector<4xf32>
+    %109 = vector.addf %106, %138 : vector<4xf32>
+    %112 = scalar.constant 3 : i32
+    %113 = scalar.addi %137, %112 : i32
+    %114 = scalar.extui %113 : i32 to i64
+    %115 = index.cast %114 : i64 to index
+    %117 = index.mul %115, %34 : index
+    %119 = buffer.view %moved[%117] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %109, %119[0] : vector<4xf32>, view<4xf32>
+  }
+  kernel.return
+}

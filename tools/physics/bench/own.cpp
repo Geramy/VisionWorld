@@ -1,4 +1,5 @@
 #include "Bench.hpp"
+#include "BenchChip.hpp"
 
 #include <VWPhysics/World/PhysicsWorld.hpp>
 
@@ -46,8 +47,12 @@ public:
     static constexpr const char* kName = "VWPhysics";
 
     explicit OwnEngine(const Scene& scene)
-        : world_(catalogue(), Settings{.ground = MaterialId{1}}, Crew{ProcessorBackEnd{threads()}},
+        : world_(catalogue(), Settings{.most_bodies = 1U << 18U, .ground = MaterialId{1}},
+                 Crew{ProcessorBackEnd{threads()}, BenchChip::open<BenchChip::Shared>("gfx1151"),
+                      BenchChip::open<BenchChip::Card>("gfx1201")},
                  Gravity{}, Hills{scene.is_level}) {
+        let_help<BenchChip::Shared>();
+        let_help<BenchChip::Card>();
         for (std::uint32_t i = 0; i < scene.bodies.size(); ++i) {
             const auto& body = scene.bodies[i];
             BodyKind kind;
@@ -78,12 +83,30 @@ public:
 private:
     friend class IBenchEngine<OwnEngine>;
 
+    template <typename Chip>
+    void let_help() {
+        if (world_.crew().template member<LoomBackEnd<Chip>>().is_ready()) {
+            world_.plan().let_help(StageId::Solver, {.from = Chip::kId, .part = 1.0F});
+        }
+    }
+    template <typename Chip>
+    void add_chip_times(std::string& words) {
+        auto& chip = world_.crew().template member<LoomBackEnd<Chip>>();
+        if (chip.done() + chip.missed() > 0) {
+            char word[96];
+            std::snprintf(word, sizeof word, "chip %.1f, %zu done, %zu missed;",
+                          chip.take_milliseconds(), chip.done(), chip.missed());
+            words += word;
+        }
+    }
+
     [[nodiscard]] static unsigned threads() {
         const auto* wanted = std::getenv("VW_THREADS");
         return wanted != nullptr ? static_cast<unsigned>(std::atoi(wanted)) : 1U;
     }
     [[nodiscard]] static std::string do_settings() {
-        return std::to_string(threads()) + " threads";
+        return std::to_string(threads()) + " threads" +
+               (BenchChip::wanted().empty() ? "" : " and " + std::string{BenchChip::wanted()});
     }
     [[nodiscard]] static Catalogue catalogue() {
         Catalogue all;
@@ -131,11 +154,16 @@ private:
                 words += word;
             }
         }
+        add_chip_times<BenchChip::Shared>(words);
+        add_chip_times<BenchChip::Card>(words);
         return words;
     }
     [[nodiscard]] static BodyId id(std::size_t i) { return BodyId{static_cast<std::uint32_t>(i)}; }
 
-    PhysicsWorld<Crew<ProcessorBackEnd>, Gravity, Hills> world_;
+    PhysicsWorld<Crew<ProcessorBackEnd, LoomBackEnd<BenchChip::Shared>,
+                      LoomBackEnd<BenchChip::Card>>,
+                 Gravity, Hills>
+        world_;
     std::vector<Turn> turns_;
 };
 

@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <string>
 #include <vector>
@@ -56,8 +57,15 @@ public:
         std::fflush(stdout);
     }
 
-    /// All scenes, or those named.
+    /// All scenes, or those named. fall followed by a number makes one with so many things.
     static int main(int argc, char** argv) {
+        for (int i = 1; i < argc; ++i) {
+            const std::string name = argv[i];
+            const int count = name.starts_with("fall") ? std::atoi(name.c_str() + 4) : 0;
+            if (count > 0 && count != 200 && count != 2000) {
+                play(Scene::falling(count));
+            }
+        }
         for (const auto& scene : Scene::all()) {
             const bool is_wanted =
                 argc < 2 || std::any_of(argv + 1, argv + argc, [&scene](const char* name) {

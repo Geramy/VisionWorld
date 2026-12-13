@@ -1,0 +1,126 @@
+kernel.def @SolverFinish() {
+  %7 = index.constant 65536 : index
+  %8 = index.constant 1 : index
+  %10 = index.constant 64 : index
+  kernel.launch.config workgroups(%7, %8, %8) workgroup_size(%10, %8, %8) : index
+} launch(%0: buffer, %1: buffer, %2: buffer, %3: buffer, %4: buffer, %5: buffer, %6: buffer) {
+  %range = buffer.assume.noalias %0 : buffer
+  %heads = buffer.assume.noalias %1 : buffer
+  %pressed = buffer.assume.noalias %2 : buffer
+  %strongest = buffer.assume.noalias %3 : buffer
+  %aparts = buffer.assume.noalias %4 : buffer
+  %rubbed = buffer.assume.noalias %5 : buffer
+  %left = buffer.assume.noalias %6 : buffer
+  %workgroup_id_x = kernel.workgroup.id<x> : index
+  %28 = index.cast %workgroup_id_x : index to i32
+  %218 = scalar.constant 6 : i32
+  %219 = scalar.shli %28, %218 : i32
+  %workitem_id_x = kernel.workitem.id<x> : index
+  %32 = index.cast %workitem_id_x : index to i32
+  %me = scalar.addi %219, %32 : i32
+  %205 = index.constant 4 : index
+  %36 = buffer.view %range[%205] : buffer -> view<1xi32>
+  %count = view.load<root_in_bounds|type_disjoint> %36[0] : view<1xi32> -> i32
+  %38 = scalar.cmpi ult, %me, %count : i32
+  scf.if %38 {
+    %216 = scalar.constant 2 : i32
+    %217 = scalar.shli %me, %216 : i32
+    %41 = scalar.extui %217 : i32 to i64
+    %42 = index.cast %41 : i64 to index
+    %43 = index.constant 16 : index
+    %44 = index.mul %42, %43 : index
+    %46 = buffer.view %heads[%44] : buffer -> view<4xf32>
+    %47 = vector.load<root_in_bounds> %46[0] : view<4xf32> -> vector<4xf32>
+    %normal_x, %normal_y, %normal_z = func.call pure @three(%47) : (vector<4xf32>) -> (f32, f32, f32)
+    %54 = scalar.addi %217, %216 : i32
+    %55 = scalar.extui %54 : i32 to i64
+    %56 = index.cast %55 : i64 to index
+    %58 = index.mul %56, %43 : index
+    %60 = buffer.view %heads[%58] : buffer -> view<4xf32>
+    %61 = vector.load<root_in_bounds> %60[0] : view<4xf32> -> vector<4xf32>
+    %first_x, %first_y, %first_z = func.call pure @three(%61) : (vector<4xf32>) -> (f32, f32, f32)
+    %65 = scalar.extui %me : i32 to i64
+    %66 = index.cast %65 : i64 to index
+    %68 = index.mul %66, %43 : index
+    %70 = buffer.view %rubbed[%68] : buffer -> view<4xf32>
+    %rub = vector.load<root_in_bounds> %70[0] : view<4xf32> -> vector<4xf32>
+    %77 = buffer.view %pressed[%68] : buffer -> view<4xf32>
+    %78 = vector.load<root_in_bounds> %77[0] : view<4xf32> -> vector<4xf32>
+    %213 = vector.splatf 0.0 : vector<4xf32>
+    %81 = vector.addf %78, %213 : vector<4xf32>
+    %84 = index.constant 64 : index
+    %85 = index.mul %66, %84 : index
+    %89 = buffer.view %left[%85] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %81, %89[0] : vector<4xf32>, view<4xf32>
+    %95 = buffer.view %strongest[%68] : buffer -> view<4xf32>
+    %96 = vector.load<root_in_bounds> %95[0] : view<4xf32> -> vector<4xf32>
+    %99 = vector.addf %96, %213 : vector<4xf32>
+    %211 = index.madd %66, %84, %43 : index
+    %107 = buffer.view %left[%211] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %99, %107[0] : vector<4xf32>, view<4xf32>
+    %209 = scalar.constant 1 : i32
+    %210 = scalar.shli %me, %209 : i32
+    %110 = scalar.extui %210 : i32 to i64
+    %111 = index.cast %110 : i64 to index
+    %113 = index.mul %111, %43 : index
+    %115 = buffer.view %aparts[%113] : buffer -> view<4xf32>
+    %116 = vector.load<root_in_bounds> %115[0] : view<4xf32> -> vector<4xf32>
+    %122 = index.constant 32 : index
+    %208 = index.madd %66, %84, %122 : index
+    %124 = buffer.view %left[%208] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %116, %124[0] : vector<4xf32>, view<4xf32>
+    %125 = vector.extract %rub[0] : vector<4xf32> -> f32
+    %126, %127, %128 = func.call pure @times(%first_x, %first_y, %first_z, %125) : (f32, f32, f32, f32) -> (f32, f32, f32)
+    %129, %130, %131 = func.call pure @crossed(%normal_x, %normal_y, %normal_z, %first_x, %first_y, %first_z) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+    %132 = vector.extract %rub[1] : vector<4xf32> -> f32
+    %133, %134, %135 = func.call pure @times(%129, %130, %131, %132) : (f32, f32, f32, f32) -> (f32, f32, f32)
+    %136, %137, %138 = func.call pure @more(%126, %127, %128, %133, %134, %135) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+    %139 = vector.extract %rub[2] : vector<4xf32> -> f32
+    %140 = func.call pure @four(%136, %137, %138, %139) : (f32, f32, f32, f32) -> (vector<4xf32>)
+    %143 = vector.addf %140, %213 : vector<4xf32>
+    %149 = index.constant 48 : index
+    %206 = index.madd %66, %84, %149 : index
+    %151 = buffer.view %left[%206] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %143, %151[0] : vector<4xf32>, view<4xf32>
+  }
+  kernel.return
+}
+
+func.def inline @three(%v: vector<4xf32>) -> (f32, f32, f32) {
+  %156 = vector.extract %v[0] : vector<4xf32> -> f32
+  %157 = vector.extract %v[1] : vector<4xf32> -> f32
+  %158 = vector.extract %v[2] : vector<4xf32> -> f32
+  func.return %156, %157, %158 : f32, f32, f32
+}
+
+func.def inline @four(%v_x: f32, %v_y: f32, %v_z: f32, %w: f32) -> (vector<4xf32>) {
+  %164 = vector.from_elements %v_x, %v_y, %v_z, %w : vector<4xf32>
+  func.return %164 : vector<4xf32>
+}
+
+func.def inline @more(%a_x: f32, %a_y: f32, %a_z: f32, %b_x: f32, %b_y: f32, %b_z: f32) -> (f32, f32, f32) {
+  %174 = scalar.addf %a_x, %b_x : f32
+  %175 = scalar.addf %a_y, %b_y : f32
+  %176 = scalar.addf %a_z, %b_z : f32
+  func.return %174, %175, %176 : f32, f32, f32
+}
+
+func.def inline @times(%a_x: f32, %a_y: f32, %a_z: f32, %f: f32) -> (f32, f32, f32) {
+  %184 = scalar.mulf %a_x, %f : f32
+  %185 = scalar.mulf %a_y, %f : f32
+  %186 = scalar.mulf %a_z, %f : f32
+  func.return %184, %185, %186 : f32, f32, f32
+}
+
+func.def inline @crossed(%a_x: f32, %a_y: f32, %a_z: f32, %b_x: f32, %b_y: f32, %b_z: f32) -> (f32, f32, f32) {
+  %196 = scalar.mulf %a_y, %b_z : f32
+  %197 = scalar.mulf %a_z, %b_y : f32
+  %198 = scalar.subf %196, %197 : f32
+  %199 = scalar.mulf %a_z, %b_x : f32
+  %200 = scalar.mulf %a_x, %b_z : f32
+  %201 = scalar.subf %199, %200 : f32
+  %202 = scalar.mulf %a_x, %b_y : f32
+  %203 = scalar.mulf %a_y, %b_x : f32
+  %204 = scalar.subf %202, %203 : f32
+  func.return %198, %201, %204 : f32, f32, f32
+}

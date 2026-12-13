@@ -1,4 +1,9 @@
 add_library(VWPhysics
+    src/Backends/Loom/AmdDriver.cpp
+    src/Backends/Loom/AmdInside.cpp
+    src/Backends/Loom/ChipSolver.cpp
+    src/Backends/Loom/Hsa.cpp
+    src/Backends/Loom/IslandOrder.cpp
     src/Backends/WorkerPool.cpp
     src/Bodies/BodyTable.cpp
     src/Bodies/SlotBook.cpp
@@ -40,7 +45,8 @@ add_library(VWPhysics
 add_library(VW::Physics ALIAS VWPhysics)
 target_include_directories(VWPhysics PUBLIC include)
 find_package(Threads REQUIRED)
-target_link_libraries(VWPhysics PUBLIC VW::Shared Threads::Threads PRIVATE VW::CompilerOptions)
+target_link_libraries(VWPhysics PUBLIC VW::Shared Threads::Threads
+    PRIVATE VW::CompilerOptions ${CMAKE_DL_LIBS})
 # Server and headset have to work out the same bytes, and a square root needs no errno.
 target_compile_options(VWPhysics PUBLIC -ffp-contract=off -fno-math-errno)
 # Nobody could wait for a step that debug code works out.
@@ -48,6 +54,8 @@ target_compile_options(VWPhysics PRIVATE $<$<CONFIG:Debug>:-O2>)
 
 if(VW_BUILD_TESTS)
     add_executable(VWPhysicsTests
+        tests/Backends/ChipSolverTest.cpp
+        tests/Backends/IslandOrderTest.cpp
         tests/Bodies/SlotBookTest.cpp
         tests/Broadphase/BoundsTreeTest.cpp
         tests/Contacts/HullTouchTest.cpp

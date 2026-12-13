@@ -1,0 +1,468 @@
+kernel.def @SolverStart() {
+  %9 = index.constant 65536 : index
+  %10 = index.constant 1 : index
+  %12 = index.constant 64 : index
+  kernel.launch.config workgroups(%9, %10, %10) workgroup_size(%12, %10, %10) : index
+} launch(%0: buffer, %1: buffer, %2: buffer, %3: buffer, %4: buffer, %5: buffer, %6: buffer, %7: buffer, %8: buffer) {
+  %range = buffer.assume.noalias %0 : buffer
+  %links = buffer.assume.noalias %1 : buffer
+  %links_byte_offset = index.constant 0 : index
+  %heads = buffer.assume.noalias %2 : buffer
+  %points = buffer.assume.noalias %3 : buffer
+  %pressed = buffer.assume.noalias %4 : buffer
+  %rubbed = buffer.assume.noalias %5 : buffer
+  %rolled = buffer.assume.noalias %6 : buffer
+  %eases = buffer.assume.noalias %7 : buffer
+  %speeds = buffer.assume.noalias %8 : buffer
+  %workgroup_id_x = kernel.workgroup.id<x> : index
+  %34 = index.cast %workgroup_id_x : index to i32
+  %1027 = scalar.constant 6 : i32
+  %1028 = scalar.shli %34, %1027 : i32
+  %workitem_id_x = kernel.workitem.id<x> : index
+  %38 = index.cast %workitem_id_x : index to i32
+  %lane = scalar.addi %1028, %38 : i32
+  %1026 = index.constant 4 : index
+  %42 = buffer.view %range[%1026] : buffer -> view<1xi32>
+  %count = view.load<root_in_bounds|type_disjoint> %42[0] : view<1xi32> -> i32
+  %44 = scalar.cmpi ult, %lane, %count : i32
+  scf.if %44 {
+    %47 = buffer.view %range[%links_byte_offset] : buffer -> view<1xi32>
+    %first = view.load<root_in_bounds|type_disjoint> %47[0] : view<1xi32> -> i32
+    %49 = scalar.addi %first, %lane : i32
+    func.call @start_touch(%links, %links_byte_offset, %heads, %links_byte_offset, %points, %links_byte_offset, %pressed, %links_byte_offset, %rubbed, %links_byte_offset, %rolled, %links_byte_offset, %eases, %links_byte_offset, %speeds, %links_byte_offset, %49) : (buffer, index, buffer, index, buffer, index, buffer, index, buffer, index, buffer, index, buffer, index, buffer, index, i32)
+  }
+  kernel.return
+}
+
+func.def inline @start_touch(%links: buffer, %links_byte_offset: index, %heads: buffer, %heads_byte_offset: index, %points: buffer, %points_byte_offset: index, %pressed: buffer, %pressed_byte_offset: index, %rubbed: buffer, %rubbed_byte_offset: index, %rolled: buffer, %rolled_byte_offset: index, %eases: buffer, %eases_byte_offset: index, %speeds: buffer, %speeds_byte_offset: index, %me: i32) {
+  %67 = scalar.extui %me : i32 to i64
+  %68 = index.cast %67 : i64 to index
+  %69 = index.constant 16 : index
+  %1059 = index.madd %68, %69, %links_byte_offset : index
+  %72 = buffer.view %links[%1059] : buffer -> view<4xi32>
+  %link = vector.load<root_in_bounds> %72[0] : view<4xi32> -> vector<4xi32>
+  %74 = vector.extract %link[2] : vector<4xi32> -> i32
+  %75 = scalar.constant 7 : i32
+  %count = scalar.andi %74, %75 : i32
+  %two_straight_a_x$77, %two_straight_a_y$78, %two_straight_a_z$79, %two_round_a_x$80, %two_round_a_y$81, %two_round_a_z$82, %two_straight_b_x$83, %two_straight_b_y$84, %two_straight_b_z$85, %two_round_b_x$86, %two_round_b_y$87, %two_round_b_z$88 = func.call readonly @two_of(%link, %speeds, %speeds_byte_offset) : (vector<4xi32>, buffer, index) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+  %ease_a_xx, %ease_a_yy, %ease_a_zz, %ease_a_xy, %ease_a_xz, %ease_a_yz, %ease_b_xx, %ease_b_yy, %ease_b_zz, %ease_b_xy, %ease_b_xz, %ease_b_yz, %ease_light_a, %ease_light_b = func.call readonly @eases_of(%link, %eases, %eases_byte_offset) : (vector<4xi32>, buffer, index) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+  %1057 = scalar.constant 2 : i32
+  %1058 = scalar.shli %me, %1057 : i32
+  %105 = scalar.extui %1058 : i32 to i64
+  %106 = index.cast %105 : i64 to index
+  %1056 = index.madd %106, %69, %heads_byte_offset : index
+  %110 = buffer.view %heads[%1056] : buffer -> view<4xf32>
+  %111 = vector.load<root_in_bounds> %110[0] : view<4xf32> -> vector<4xf32>
+  %normal_x, %normal_y, %normal_z = func.call pure @three(%111) : (vector<4xf32>) -> (f32, f32, f32)
+  %117 = scalar.constant 1 : i32
+  %118 = scalar.addi %1058, %117 : i32
+  %119 = scalar.extui %118 : i32 to i64
+  %120 = index.cast %119 : i64 to index
+  %1053 = index.madd %120, %69, %heads_byte_offset : index
+  %124 = buffer.view %heads[%1053] : buffer -> view<4xf32>
+  %125 = vector.load<root_in_bounds> %124[0] : view<4xf32> -> vector<4xf32>
+  %offset_x, %offset_y, %offset_z = func.call pure @three(%125) : (vector<4xf32>) -> (f32, f32, f32)
+  %132 = scalar.addi %1058, %1057 : i32
+  %133 = scalar.extui %132 : i32 to i64
+  %134 = index.cast %133 : i64 to index
+  %1050 = index.madd %134, %69, %heads_byte_offset : index
+  %138 = buffer.view %heads[%1050] : buffer -> view<4xf32>
+  %139 = vector.load<root_in_bounds> %138[0] : view<4xf32> -> vector<4xf32>
+  %first_x, %first_y, %first_z = func.call pure @three(%139) : (vector<4xf32>) -> (f32, f32, f32)
+  %1049 = index.madd %68, %69, %pressed_byte_offset : index
+  %148 = buffer.view %pressed[%1049] : buffer -> view<4xf32>
+  %push = vector.load<root_in_bounds> %148[0] : view<4xf32> -> vector<4xf32>
+  %1046 = index.madd %106, %69, %points_byte_offset : index
+  %157 = buffer.view %points[%1046] : buffer -> view<4xf32>
+  %158 = vector.load<root_in_bounds> %157[0] : view<4xf32> -> vector<4xf32>
+  %159 = vector.extract %push[0] : vector<4xf32> -> f32
+  %two_straight_a_x$160, %two_straight_a_y$161, %two_straight_a_z$162, %two_round_a_x$163, %two_round_a_y$164, %two_round_a_z$165, %two_straight_b_x$166, %two_straight_b_y$167, %two_straight_b_z$168, %two_round_b_x$169, %two_round_b_y$170, %two_round_b_z$171 = func.call pure @push_one(%two_straight_a_x$77, %two_straight_a_y$78, %two_straight_a_z$79, %two_round_a_x$80, %two_round_a_y$81, %two_round_a_z$82, %two_straight_b_x$83, %two_straight_b_y$84, %two_straight_b_z$85, %two_round_b_x$86, %two_round_b_y$87, %two_round_b_z$88, %ease_a_xx, %ease_a_yy, %ease_a_zz, %ease_a_xy, %ease_a_xz, %ease_a_yz, %ease_b_xx, %ease_b_yy, %ease_b_zz, %ease_b_xy, %ease_b_xz, %ease_b_yz, %ease_light_a, %ease_light_b, %normal_x, %normal_y, %normal_z, %offset_x, %offset_y, %offset_z, %158, %159) : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, vector<4xf32>, f32) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+  %173 = scalar.cmpi ugt, %count, %117 : i32
+  %two_straight_a_x$174, %two_straight_a_y$175, %two_straight_a_z$176, %two_round_a_x$177, %two_round_a_y$178, %two_round_a_z$179, %two_straight_b_x$180, %two_straight_b_y$181, %two_straight_b_z$182, %two_round_b_x$183, %two_round_b_y$184, %two_round_b_z$185 = scf.if %173 -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) {
+    %1029 = index.madd %120, %69, %points_byte_offset : index
+    %195 = buffer.view %points[%1029] : buffer -> view<4xf32>
+    %196 = vector.load<root_in_bounds> %195[0] : view<4xf32> -> vector<4xf32>
+    %197 = vector.extract %push[1] : vector<4xf32> -> f32
+    %two_straight_a_x, %two_straight_a_y, %two_straight_a_z, %two_round_a_x, %two_round_a_y, %two_round_a_z, %two_straight_b_x, %two_straight_b_y, %two_straight_b_z, %two_round_b_x, %two_round_b_y, %two_round_b_z = func.call pure @push_one(%two_straight_a_x$160, %two_straight_a_y$161, %two_straight_a_z$162, %two_round_a_x$163, %two_round_a_y$164, %two_round_a_z$165, %two_straight_b_x$166, %two_straight_b_y$167, %two_straight_b_z$168, %two_round_b_x$169, %two_round_b_y$170, %two_round_b_z$171, %ease_a_xx, %ease_a_yy, %ease_a_zz, %ease_a_xy, %ease_a_xz, %ease_a_yz, %ease_b_xx, %ease_b_yy, %ease_b_zz, %ease_b_xy, %ease_b_xz, %ease_b_yz, %ease_light_a, %ease_light_b, %normal_x, %normal_y, %normal_z, %offset_x, %offset_y, %offset_z, %196, %197) : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, vector<4xf32>, f32) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+    scf.yield %two_straight_a_x, %two_straight_a_y, %two_straight_a_z, %two_round_a_x, %two_round_a_y, %two_round_a_z, %two_straight_b_x, %two_straight_b_y, %two_straight_b_z, %two_round_b_x, %two_round_b_y, %two_round_b_z : f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32
+  } else {
+    scf.yield %two_straight_a_x$160, %two_straight_a_y$161, %two_straight_a_z$162, %two_round_a_x$163, %two_round_a_y$164, %two_round_a_z$165, %two_straight_b_x$166, %two_straight_b_y$167, %two_straight_b_z$168, %two_round_b_x$169, %two_round_b_y$170, %two_round_b_z$171 : f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32
+  }
+  %211 = scalar.cmpi ugt, %count, %1057 : i32
+  %two_straight_a_x$212, %two_straight_a_y$213, %two_straight_a_z$214, %two_round_a_x$215, %two_round_a_y$216, %two_round_a_z$217, %two_straight_b_x$218, %two_straight_b_y$219, %two_straight_b_z$220, %two_round_b_x$221, %two_round_b_y$222, %two_round_b_z$223 = scf.if %211 -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) {
+    %1032 = index.madd %134, %69, %points_byte_offset : index
+    %233 = buffer.view %points[%1032] : buffer -> view<4xf32>
+    %234 = vector.load<root_in_bounds> %233[0] : view<4xf32> -> vector<4xf32>
+    %235 = vector.extract %push[2] : vector<4xf32> -> f32
+    %two_straight_a_x, %two_straight_a_y, %two_straight_a_z, %two_round_a_x, %two_round_a_y, %two_round_a_z, %two_straight_b_x, %two_straight_b_y, %two_straight_b_z, %two_round_b_x, %two_round_b_y, %two_round_b_z = func.call pure @push_one(%two_straight_a_x$174, %two_straight_a_y$175, %two_straight_a_z$176, %two_round_a_x$177, %two_round_a_y$178, %two_round_a_z$179, %two_straight_b_x$180, %two_straight_b_y$181, %two_straight_b_z$182, %two_round_b_x$183, %two_round_b_y$184, %two_round_b_z$185, %ease_a_xx, %ease_a_yy, %ease_a_zz, %ease_a_xy, %ease_a_xz, %ease_a_yz, %ease_b_xx, %ease_b_yy, %ease_b_zz, %ease_b_xy, %ease_b_xz, %ease_b_yz, %ease_light_a, %ease_light_b, %normal_x, %normal_y, %normal_z, %offset_x, %offset_y, %offset_z, %234, %235) : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, vector<4xf32>, f32) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+    scf.yield %two_straight_a_x, %two_straight_a_y, %two_straight_a_z, %two_round_a_x, %two_round_a_y, %two_round_a_z, %two_straight_b_x, %two_straight_b_y, %two_straight_b_z, %two_round_b_x, %two_round_b_y, %two_round_b_z : f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32
+  } else {
+    scf.yield %two_straight_a_x$174, %two_straight_a_y$175, %two_straight_a_z$176, %two_round_a_x$177, %two_round_a_y$178, %two_round_a_z$179, %two_straight_b_x$180, %two_straight_b_y$181, %two_straight_b_z$182, %two_round_b_x$183, %two_round_b_y$184, %two_round_b_z$185 : f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32
+  }
+  %248 = scalar.constant 3 : i32
+  %249 = scalar.cmpi ugt, %count, %248 : i32
+  %two_straight_a_x$250, %two_straight_a_y$251, %two_straight_a_z$252, %two_round_a_x$253, %two_round_a_y$254, %two_round_a_z$255, %two_straight_b_x$256, %two_straight_b_y$257, %two_straight_b_z$258, %two_round_b_x$259, %two_round_b_y$260, %two_round_b_z$261 = scf.if %249 -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) {
+    %265 = scalar.addi %1058, %248 : i32
+    %266 = scalar.extui %265 : i32 to i64
+    %267 = index.cast %266 : i64 to index
+    %1035 = index.madd %267, %69, %points_byte_offset : index
+    %271 = buffer.view %points[%1035] : buffer -> view<4xf32>
+    %272 = vector.load<root_in_bounds> %271[0] : view<4xf32> -> vector<4xf32>
+    %273 = vector.extract %push[3] : vector<4xf32> -> f32
+    %two_straight_a_x, %two_straight_a_y, %two_straight_a_z, %two_round_a_x, %two_round_a_y, %two_round_a_z, %two_straight_b_x, %two_straight_b_y, %two_straight_b_z, %two_round_b_x, %two_round_b_y, %two_round_b_z = func.call pure @push_one(%two_straight_a_x$212, %two_straight_a_y$213, %two_straight_a_z$214, %two_round_a_x$215, %two_round_a_y$216, %two_round_a_z$217, %two_straight_b_x$218, %two_straight_b_y$219, %two_straight_b_z$220, %two_round_b_x$221, %two_round_b_y$222, %two_round_b_z$223, %ease_a_xx, %ease_a_yy, %ease_a_zz, %ease_a_xy, %ease_a_xz, %ease_a_yz, %ease_b_xx, %ease_b_yy, %ease_b_zz, %ease_b_xy, %ease_b_xz, %ease_b_yz, %ease_light_a, %ease_light_b, %normal_x, %normal_y, %normal_z, %offset_x, %offset_y, %offset_z, %272, %273) : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, vector<4xf32>, f32) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+    scf.yield %two_straight_a_x, %two_straight_a_y, %two_straight_a_z, %two_round_a_x, %two_round_a_y, %two_round_a_z, %two_straight_b_x, %two_straight_b_y, %two_straight_b_z, %two_round_b_x, %two_round_b_y, %two_round_b_z : f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32
+  } else {
+    scf.yield %two_straight_a_x$212, %two_straight_a_y$213, %two_straight_a_z$214, %two_round_a_x$215, %two_round_a_y$216, %two_round_a_z$217, %two_straight_b_x$218, %two_straight_b_y$219, %two_straight_b_z$220, %two_round_b_x$221, %two_round_b_y$222, %two_round_b_z$223 : f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32
+  }
+  %second_x, %second_y, %second_z = func.call pure @crossed(%normal_x, %normal_y, %normal_z, %first_x, %first_y, %first_z) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %middle_x, %middle_y, %middle_z = func.call readonly @middle_of(%points, %points_byte_offset, %me, %count) : (buffer, index, i32, i32) -> (f32, f32, f32)
+  %middle_b_x, %middle_b_y, %middle_b_z = func.call pure @less(%middle_x, %middle_y, %middle_z, %offset_x, %offset_y, %offset_z) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %1045 = index.madd %68, %69, %rubbed_byte_offset : index
+  %300 = buffer.view %rubbed[%1045] : buffer -> view<4xf32>
+  %rub = vector.load<root_in_bounds> %300[0] : view<4xf32> -> vector<4xf32>
+  %302, %303, %304 = func.call pure @crossed(%middle_x, %middle_y, %middle_z, %first_x, %first_y, %first_z) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %305, %306, %307 = func.call pure @crossed(%middle_b_x, %middle_b_y, %middle_b_z, %first_x, %first_y, %first_z) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %308 = vector.extract %rub[0] : vector<4xf32> -> f32
+  %two_straight_a_x$309, %two_straight_a_y$310, %two_straight_a_z$311, %two_round_a_x$312, %two_round_a_y$313, %two_round_a_z$314, %two_straight_b_x$315, %two_straight_b_y$316, %two_straight_b_z$317, %two_round_b_x$318, %two_round_b_y$319, %two_round_b_z$320 = func.call pure @press(%two_straight_a_x$250, %two_straight_a_y$251, %two_straight_a_z$252, %two_round_a_x$253, %two_round_a_y$254, %two_round_a_z$255, %two_straight_b_x$256, %two_straight_b_y$257, %two_straight_b_z$258, %two_round_b_x$259, %two_round_b_y$260, %two_round_b_z$261, %ease_a_xx, %ease_a_yy, %ease_a_zz, %ease_a_xy, %ease_a_xz, %ease_a_yz, %ease_b_xx, %ease_b_yy, %ease_b_zz, %ease_b_xy, %ease_b_xz, %ease_b_yz, %ease_light_a, %ease_light_b, %first_x, %first_y, %first_z, %302, %303, %304, %305, %306, %307, %308) : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+  %321, %322, %323 = func.call pure @crossed(%middle_x, %middle_y, %middle_z, %second_x, %second_y, %second_z) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %324, %325, %326 = func.call pure @crossed(%middle_b_x, %middle_b_y, %middle_b_z, %second_x, %second_y, %second_z) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %327 = vector.extract %rub[1] : vector<4xf32> -> f32
+  %two_straight_a_x$328, %two_straight_a_y$329, %two_straight_a_z$330, %two_round_a_x$331, %two_round_a_y$332, %two_round_a_z$333, %two_straight_b_x$334, %two_straight_b_y$335, %two_straight_b_z$336, %two_round_b_x$337, %two_round_b_y$338, %two_round_b_z$339 = func.call pure @press(%two_straight_a_x$309, %two_straight_a_y$310, %two_straight_a_z$311, %two_round_a_x$312, %two_round_a_y$313, %two_round_a_z$314, %two_straight_b_x$315, %two_straight_b_y$316, %two_straight_b_z$317, %two_round_b_x$318, %two_round_b_y$319, %two_round_b_z$320, %ease_a_xx, %ease_a_yy, %ease_a_zz, %ease_a_xy, %ease_a_xz, %ease_a_yz, %ease_b_xx, %ease_b_yy, %ease_b_zz, %ease_b_xy, %ease_b_xz, %ease_b_yz, %ease_light_a, %ease_light_b, %second_x, %second_y, %second_z, %321, %322, %323, %324, %325, %326, %327) : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+  %340, %341, %342 = func.call pure @eased(%ease_a_xx, %ease_a_yy, %ease_a_zz, %ease_a_xy, %ease_a_xz, %ease_a_yz, %normal_x, %normal_y, %normal_z) : (f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %343, %344, %345 = func.call pure @eased(%ease_b_xx, %ease_b_yy, %ease_b_zz, %ease_b_xy, %ease_b_xz, %ease_b_yz, %normal_x, %normal_y, %normal_z) : (f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %346 = vector.extract %rub[2] : vector<4xf32> -> f32
+  %two_straight_a_x$347, %two_straight_a_y$348, %two_straight_a_z$349, %two_round_a_x$350, %two_round_a_y$351, %two_round_a_z$352, %two_straight_b_x$353, %two_straight_b_y$354, %two_straight_b_z$355, %two_round_b_x$356, %two_round_b_y$357, %two_round_b_z$358 = func.call pure @spun(%two_straight_a_x$328, %two_straight_a_y$329, %two_straight_a_z$330, %two_round_a_x$331, %two_round_a_y$332, %two_round_a_z$333, %two_straight_b_x$334, %two_straight_b_y$335, %two_straight_b_z$336, %two_round_b_x$337, %two_round_b_y$338, %two_round_b_z$339, %340, %341, %342, %343, %344, %345, %346) : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+  %kRolls = scalar.constant 64 : i32
+  %361 = scalar.andi %74, %kRolls : i32
+  %362 = scalar.constant 0 : i32
+  %363 = scalar.cmpi ne, %361, %362 : i32
+  %two_round_a_x$1039, %two_round_a_y$1040, %two_round_a_z$1041, %two_round_b_x$1042, %two_round_b_y$1043, %two_round_b_z$1044 = scf.if %363 -> (f32, f32, f32, f32, f32, f32) {
+    %1038 = index.madd %68, %69, %rolled_byte_offset : index
+    %381 = buffer.view %rolled[%1038] : buffer -> view<4xf32>
+    %382 = vector.load<root_in_bounds> %381[0] : view<4xf32> -> vector<4xf32>
+    %roll_x, %roll_y, %roll_z = func.call pure @three(%382) : (vector<4xf32>) -> (f32, f32, f32)
+    %386, %387, %388 = func.call pure @eased(%ease_a_xx, %ease_a_yy, %ease_a_zz, %ease_a_xy, %ease_a_xz, %ease_a_yz, %roll_x, %roll_y, %roll_z) : (f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+    %two_round_a_x, %two_round_a_y, %two_round_a_z = func.call pure @less(%two_round_a_x$350, %two_round_a_y$351, %two_round_a_z$352, %386, %387, %388) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+    %392, %393, %394 = func.call pure @eased(%ease_b_xx, %ease_b_yy, %ease_b_zz, %ease_b_xy, %ease_b_xz, %ease_b_yz, %roll_x, %roll_y, %roll_z) : (f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+    %two_round_b_x, %two_round_b_y, %two_round_b_z = func.call pure @more(%two_round_b_x$356, %two_round_b_y$357, %two_round_b_z$358, %392, %393, %394) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+    scf.yield %two_round_a_x, %two_round_a_y, %two_round_a_z, %two_round_b_x, %two_round_b_y, %two_round_b_z : f32, f32, f32, f32, f32, f32
+  } else {
+    scf.yield %two_round_a_x$350, %two_round_a_y$351, %two_round_a_z$352, %two_round_b_x$356, %two_round_b_y$357, %two_round_b_z$358 : f32, f32, f32, f32, f32, f32
+  }
+  func.call @put_two(%two_straight_a_x$347, %two_straight_a_y$348, %two_straight_a_z$349, %two_round_a_x$1039, %two_round_a_y$1040, %two_round_a_z$1041, %two_straight_b_x$353, %two_straight_b_y$354, %two_straight_b_z$355, %two_round_b_x$1042, %two_round_b_y$1043, %two_round_b_z$1044, %link, %speeds, %speeds_byte_offset) : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, vector<4xi32>, buffer, index)
+  func.return
+}
+
+func.def inline @two_of(%link: vector<4xi32>, %speeds: buffer, %speeds_byte_offset: index) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) {
+  %413 = vector.extract %link[0] : vector<4xi32> -> i32
+  %1070 = scalar.constant 1 : i32
+  %1071 = scalar.shli %413, %1070 : i32
+  %416 = scalar.extui %1071 : i32 to i64
+  %417 = index.cast %416 : i64 to index
+  %418 = index.constant 16 : index
+  %1069 = index.madd %417, %418, %speeds_byte_offset : index
+  %421 = buffer.view %speeds[%1069] : buffer -> view<4xf32>
+  %422 = vector.load<root_in_bounds> %421[0] : view<4xf32> -> vector<4xf32>
+  %423, %424, %425 = func.call pure @three(%422) : (vector<4xf32>) -> (f32, f32, f32)
+  %430 = scalar.addi %1071, %1070 : i32
+  %431 = scalar.extui %430 : i32 to i64
+  %432 = index.cast %431 : i64 to index
+  %1066 = index.madd %432, %418, %speeds_byte_offset : index
+  %436 = buffer.view %speeds[%1066] : buffer -> view<4xf32>
+  %437 = vector.load<root_in_bounds> %436[0] : view<4xf32> -> vector<4xf32>
+  %438, %439, %440 = func.call pure @three(%437) : (vector<4xf32>) -> (f32, f32, f32)
+  %441 = vector.extract %link[1] : vector<4xi32> -> i32
+  %1065 = scalar.shli %441, %1070 : i32
+  %444 = scalar.extui %1065 : i32 to i64
+  %445 = index.cast %444 : i64 to index
+  %1063 = index.madd %445, %418, %speeds_byte_offset : index
+  %449 = buffer.view %speeds[%1063] : buffer -> view<4xf32>
+  %450 = vector.load<root_in_bounds> %449[0] : view<4xf32> -> vector<4xf32>
+  %451, %452, %453 = func.call pure @three(%450) : (vector<4xf32>) -> (f32, f32, f32)
+  %458 = scalar.addi %1065, %1070 : i32
+  %459 = scalar.extui %458 : i32 to i64
+  %460 = index.cast %459 : i64 to index
+  %1060 = index.madd %460, %418, %speeds_byte_offset : index
+  %464 = buffer.view %speeds[%1060] : buffer -> view<4xf32>
+  %465 = vector.load<root_in_bounds> %464[0] : view<4xf32> -> vector<4xf32>
+  %466, %467, %468 = func.call pure @three(%465) : (vector<4xf32>) -> (f32, f32, f32)
+  func.return %423, %424, %425, %438, %439, %440, %451, %452, %453, %466, %467, %468 : f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32
+}
+
+func.def inline @eases_of(%link: vector<4xi32>, %eases: buffer, %eases_byte_offset: index) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) {
+  %486 = vector.extract %link[0] : vector<4xi32> -> i32
+  %1082 = scalar.constant 1 : i32
+  %1083 = scalar.shli %486, %1082 : i32
+  %490 = scalar.addi %1083, %1082 : i32
+  %491 = scalar.extui %490 : i32 to i64
+  %492 = index.cast %491 : i64 to index
+  %493 = index.constant 16 : index
+  %1081 = index.madd %492, %493, %eases_byte_offset : index
+  %496 = buffer.view %eases[%1081] : buffer -> view<4xf32>
+  %a = vector.load<root_in_bounds> %496[0] : view<4xf32> -> vector<4xf32>
+  %498 = vector.extract %link[1] : vector<4xi32> -> i32
+  %1080 = scalar.shli %498, %1082 : i32
+  %502 = scalar.addi %1080, %1082 : i32
+  %503 = scalar.extui %502 : i32 to i64
+  %504 = index.cast %503 : i64 to index
+  %1078 = index.madd %504, %493, %eases_byte_offset : index
+  %508 = buffer.view %eases[%1078] : buffer -> view<4xf32>
+  %b = vector.load<root_in_bounds> %508[0] : view<4xf32> -> vector<4xf32>
+  %513 = scalar.extui %1083 : i32 to i64
+  %514 = index.cast %513 : i64 to index
+  %1075 = index.madd %514, %493, %eases_byte_offset : index
+  %518 = buffer.view %eases[%1075] : buffer -> view<4xf32>
+  %519 = vector.load<root_in_bounds> %518[0] : view<4xf32> -> vector<4xf32>
+  %520, %521, %522, %523, %524, %525 = func.call pure @ease_of(%519, %a) : (vector<4xf32>, vector<4xf32>) -> (f32, f32, f32, f32, f32, f32)
+  %529 = scalar.extui %1080 : i32 to i64
+  %530 = index.cast %529 : i64 to index
+  %1072 = index.madd %530, %493, %eases_byte_offset : index
+  %534 = buffer.view %eases[%1072] : buffer -> view<4xf32>
+  %535 = vector.load<root_in_bounds> %534[0] : view<4xf32> -> vector<4xf32>
+  %536, %537, %538, %539, %540, %541 = func.call pure @ease_of(%535, %b) : (vector<4xf32>, vector<4xf32>) -> (f32, f32, f32, f32, f32, f32)
+  %542 = vector.extract %a[2] : vector<4xf32> -> f32
+  %543 = vector.extract %b[2] : vector<4xf32> -> f32
+  func.return %520, %521, %522, %523, %524, %525, %536, %537, %538, %539, %540, %541, %542, %543 : f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32
+}
+
+func.def inline @three(%v: vector<4xf32>) -> (f32, f32, f32) {
+  %548 = vector.extract %v[0] : vector<4xf32> -> f32
+  %549 = vector.extract %v[1] : vector<4xf32> -> f32
+  %550 = vector.extract %v[2] : vector<4xf32> -> f32
+  func.return %548, %549, %550 : f32, f32, f32
+}
+
+func.def inline @push_one(%two_straight_a_x: f32, %two_straight_a_y: f32, %two_straight_a_z: f32, %two_round_a_x: f32, %two_round_a_y: f32, %two_round_a_z: f32, %two_straight_b_x: f32, %two_straight_b_y: f32, %two_straight_b_z: f32, %two_round_b_x: f32, %two_round_b_y: f32, %two_round_b_z: f32, %ease_a_xx: f32, %ease_a_yy: f32, %ease_a_zz: f32, %ease_a_xy: f32, %ease_a_xz: f32, %ease_a_yz: f32, %ease_b_xx: f32, %ease_b_yy: f32, %ease_b_zz: f32, %ease_b_xy: f32, %ease_b_xz: f32, %ease_b_yz: f32, %ease_light_a: f32, %ease_light_b: f32, %normal_x: f32, %normal_y: f32, %normal_z: f32, %offset_x: f32, %offset_y: f32, %offset_z: f32, %point: vector<4xf32>, %pressed: f32) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) {
+  %arm_x, %arm_y, %arm_z = func.call pure @three(%point) : (vector<4xf32>) -> (f32, f32, f32)
+  %600, %601, %602 = func.call pure @crossed(%arm_x, %arm_y, %arm_z, %normal_x, %normal_y, %normal_z) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %603, %604, %605 = func.call pure @less(%arm_x, %arm_y, %arm_z, %offset_x, %offset_y, %offset_z) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %606, %607, %608 = func.call pure @crossed(%603, %604, %605, %normal_x, %normal_y, %normal_z) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %609, %610, %611, %612, %613, %614, %615, %616, %617, %618, %619, %620 = func.call pure @press(%two_straight_a_x, %two_straight_a_y, %two_straight_a_z, %two_round_a_x, %two_round_a_y, %two_round_a_z, %two_straight_b_x, %two_straight_b_y, %two_straight_b_z, %two_round_b_x, %two_round_b_y, %two_round_b_z, %ease_a_xx, %ease_a_yy, %ease_a_zz, %ease_a_xy, %ease_a_xz, %ease_a_yz, %ease_b_xx, %ease_b_yy, %ease_b_zz, %ease_b_xy, %ease_b_xz, %ease_b_yz, %ease_light_a, %ease_light_b, %normal_x, %normal_y, %normal_z, %600, %601, %602, %606, %607, %608, %pressed) : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+  func.return %609, %610, %611, %612, %613, %614, %615, %616, %617, %618, %619, %620 : f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32
+}
+
+func.def inline @crossed(%a_x: f32, %a_y: f32, %a_z: f32, %b_x: f32, %b_y: f32, %b_z: f32) -> (f32, f32, f32) {
+  %630 = scalar.mulf %a_y, %b_z : f32
+  %631 = scalar.mulf %a_z, %b_y : f32
+  %632 = scalar.subf %630, %631 : f32
+  %633 = scalar.mulf %a_z, %b_x : f32
+  %634 = scalar.mulf %a_x, %b_z : f32
+  %635 = scalar.subf %633, %634 : f32
+  %636 = scalar.mulf %a_x, %b_y : f32
+  %637 = scalar.mulf %a_y, %b_x : f32
+  %638 = scalar.subf %636, %637 : f32
+  func.return %632, %635, %638 : f32, f32, f32
+}
+
+func.def inline @middle_of(%points: buffer, %points_byte_offset: index, %me: i32, %count: i32) -> (f32, f32, f32) {
+  %1098 = scalar.constant 2 : i32
+  %1099 = scalar.shli %me, %1098 : i32
+  %648 = scalar.extui %1099 : i32 to i64
+  %649 = index.cast %648 : i64 to index
+  %650 = index.constant 16 : index
+  %1097 = index.madd %649, %650, %points_byte_offset : index
+  %653 = buffer.view %points[%1097] : buffer -> view<4xf32>
+  %654 = vector.load<root_in_bounds> %653[0] : view<4xf32> -> vector<4xf32>
+  %one_x, %one_y, %one_z = func.call pure @three(%654) : (vector<4xf32>) -> (f32, f32, f32)
+  %658 = scalar.constant 0.0 : f32
+  %middle_x$659 = scalar.addf %658, %one_x : f32
+  %middle_y$661 = scalar.addf %658, %one_y : f32
+  %middle_z$663 = scalar.addf %658, %one_z : f32
+  %664 = scalar.constant 1 : i32
+  %665 = scalar.cmpi ugt, %count, %664 : i32
+  %middle_x$666, %middle_y$667, %middle_z$668 = scf.if %665 -> (f32, f32, f32) {
+    %672 = scalar.addi %1099, %664 : i32
+    %673 = scalar.extui %672 : i32 to i64
+    %674 = index.cast %673 : i64 to index
+    %1087 = index.madd %674, %650, %points_byte_offset : index
+    %678 = buffer.view %points[%1087] : buffer -> view<4xf32>
+    %679 = vector.load<root_in_bounds> %678[0] : view<4xf32> -> vector<4xf32>
+    %680, %681, %682 = func.call pure @three(%679) : (vector<4xf32>) -> (f32, f32, f32)
+    %middle_x, %middle_y, %middle_z = func.call pure @more(%middle_x$659, %middle_y$661, %middle_z$663, %680, %681, %682) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+    scf.yield %middle_x, %middle_y, %middle_z : f32, f32, f32
+  } else {
+    scf.yield %middle_x$659, %middle_y$661, %middle_z$663 : f32, f32, f32
+  }
+  %687 = scalar.cmpi ugt, %count, %1098 : i32
+  %middle_x$688, %middle_y$689, %middle_z$690 = scf.if %687 -> (f32, f32, f32) {
+    %694 = scalar.addi %1099, %1098 : i32
+    %695 = scalar.extui %694 : i32 to i64
+    %696 = index.cast %695 : i64 to index
+    %1090 = index.madd %696, %650, %points_byte_offset : index
+    %700 = buffer.view %points[%1090] : buffer -> view<4xf32>
+    %701 = vector.load<root_in_bounds> %700[0] : view<4xf32> -> vector<4xf32>
+    %702, %703, %704 = func.call pure @three(%701) : (vector<4xf32>) -> (f32, f32, f32)
+    %middle_x, %middle_y, %middle_z = func.call pure @more(%middle_x$666, %middle_y$667, %middle_z$668, %702, %703, %704) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+    scf.yield %middle_x, %middle_y, %middle_z : f32, f32, f32
+  } else {
+    scf.yield %middle_x$666, %middle_y$667, %middle_z$668 : f32, f32, f32
+  }
+  %708 = scalar.constant 3 : i32
+  %709 = scalar.cmpi ugt, %count, %708 : i32
+  %middle_x$710, %middle_y$711, %middle_z$712 = scf.if %709 -> (f32, f32, f32) {
+    %716 = scalar.addi %1099, %708 : i32
+    %717 = scalar.extui %716 : i32 to i64
+    %718 = index.cast %717 : i64 to index
+    %1093 = index.madd %718, %650, %points_byte_offset : index
+    %722 = buffer.view %points[%1093] : buffer -> view<4xf32>
+    %723 = vector.load<root_in_bounds> %722[0] : view<4xf32> -> vector<4xf32>
+    %724, %725, %726 = func.call pure @three(%723) : (vector<4xf32>) -> (f32, f32, f32)
+    %middle_x, %middle_y, %middle_z = func.call pure @more(%middle_x$688, %middle_y$689, %middle_z$690, %724, %725, %726) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+    scf.yield %middle_x, %middle_y, %middle_z : f32, f32, f32
+  } else {
+    scf.yield %middle_x$688, %middle_y$689, %middle_z$690 : f32, f32, f32
+  }
+  %731 = scalar.cmpi eq, %count, %664 : i32
+  %part = scf.if %731 -> (f32) {
+    %733 = scalar.constant 1.0 : f32
+    scf.yield %733 : f32
+  } else {
+    %1084 = scalar.assume %count [ne(%count, 1)] : i32
+    %735 = scalar.cmpi eq, %1084, %1098 : i32
+    %736 = scf.if %735 -> (f32) {
+      %737 = scalar.constant 0.5 : f32
+      scf.yield %737 : f32
+    } else {
+      %1085 = scalar.assume %1084 [ne(%1084, 2)] : i32
+      %739 = scalar.cmpi eq, %1085, %708 : i32
+      %1086 = scalar.constant 0.3333333432674408 : f32
+      %744 = scalar.constant 0.25 : f32
+      %1096 = scf.select %739, %1086, %744 : f32
+      scf.yield %1096 : f32
+    }
+    scf.yield %736 : f32
+  }
+  %745, %746, %747 = func.call pure @times(%middle_x$710, %middle_y$711, %middle_z$712, %part) : (f32, f32, f32, f32) -> (f32, f32, f32)
+  func.return %745, %746, %747 : f32, f32, f32
+}
+
+func.def inline @less(%a_x: f32, %a_y: f32, %a_z: f32, %b_x: f32, %b_y: f32, %b_z: f32) -> (f32, f32, f32) {
+  %757 = scalar.subf %a_x, %b_x : f32
+  %758 = scalar.subf %a_y, %b_y : f32
+  %759 = scalar.subf %a_z, %b_z : f32
+  func.return %757, %758, %759 : f32, f32, f32
+}
+
+func.def inline @press(%two_straight_a_x: f32, %two_straight_a_y: f32, %two_straight_a_z: f32, %two_round_a_x: f32, %two_round_a_y: f32, %two_round_a_z: f32, %two_straight_b_x: f32, %two_straight_b_y: f32, %two_straight_b_z: f32, %two_round_b_x: f32, %two_round_b_y: f32, %two_round_b_z: f32, %ease_a_xx: f32, %ease_a_yy: f32, %ease_a_zz: f32, %ease_a_xy: f32, %ease_a_xz: f32, %ease_a_yz: f32, %ease_b_xx: f32, %ease_b_yy: f32, %ease_b_zz: f32, %ease_b_xy: f32, %ease_b_xz: f32, %ease_b_yz: f32, %ease_light_a: f32, %ease_light_b: f32, %way_x: f32, %way_y: f32, %way_z: f32, %lever_a_x: f32, %lever_a_y: f32, %lever_a_z: f32, %lever_b_x: f32, %lever_b_y: f32, %lever_b_z: f32, %impulse: f32) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) {
+  %808 = scalar.mulf %impulse, %ease_light_a : f32
+  %809, %810, %811 = func.call pure @times(%way_x, %way_y, %way_z, %808) : (f32, f32, f32, f32) -> (f32, f32, f32)
+  %812, %813, %814 = func.call pure @less(%two_straight_a_x, %two_straight_a_y, %two_straight_a_z, %809, %810, %811) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %815, %816, %817 = func.call pure @eased(%ease_a_xx, %ease_a_yy, %ease_a_zz, %ease_a_xy, %ease_a_xz, %ease_a_yz, %lever_a_x, %lever_a_y, %lever_a_z) : (f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %818, %819, %820 = func.call pure @times(%815, %816, %817, %impulse) : (f32, f32, f32, f32) -> (f32, f32, f32)
+  %821, %822, %823 = func.call pure @less(%two_round_a_x, %two_round_a_y, %two_round_a_z, %818, %819, %820) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %824 = scalar.mulf %impulse, %ease_light_b : f32
+  %825, %826, %827 = func.call pure @times(%way_x, %way_y, %way_z, %824) : (f32, f32, f32, f32) -> (f32, f32, f32)
+  %828, %829, %830 = func.call pure @more(%two_straight_b_x, %two_straight_b_y, %two_straight_b_z, %825, %826, %827) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %831, %832, %833 = func.call pure @eased(%ease_b_xx, %ease_b_yy, %ease_b_zz, %ease_b_xy, %ease_b_xz, %ease_b_yz, %lever_b_x, %lever_b_y, %lever_b_z) : (f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %834, %835, %836 = func.call pure @times(%831, %832, %833, %impulse) : (f32, f32, f32, f32) -> (f32, f32, f32)
+  %837, %838, %839 = func.call pure @more(%two_round_b_x, %two_round_b_y, %two_round_b_z, %834, %835, %836) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  func.return %812, %813, %814, %821, %822, %823, %828, %829, %830, %837, %838, %839 : f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32
+}
+
+func.def inline @spun(%two_straight_a_x: f32, %two_straight_a_y: f32, %two_straight_a_z: f32, %two_round_a_x: f32, %two_round_a_y: f32, %two_round_a_z: f32, %two_straight_b_x: f32, %two_straight_b_y: f32, %two_straight_b_z: f32, %two_round_b_x: f32, %two_round_b_y: f32, %two_round_b_z: f32, %a_x: f32, %a_y: f32, %a_z: f32, %b_x: f32, %b_y: f32, %b_z: f32, %impulse: f32) -> (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) {
+  %871, %872, %873 = func.call pure @times(%a_x, %a_y, %a_z, %impulse) : (f32, f32, f32, f32) -> (f32, f32, f32)
+  %874, %875, %876 = func.call pure @less(%two_round_a_x, %two_round_a_y, %two_round_a_z, %871, %872, %873) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  %877, %878, %879 = func.call pure @times(%b_x, %b_y, %b_z, %impulse) : (f32, f32, f32, f32) -> (f32, f32, f32)
+  %880, %881, %882 = func.call pure @more(%two_round_b_x, %two_round_b_y, %two_round_b_z, %877, %878, %879) : (f32, f32, f32, f32, f32, f32) -> (f32, f32, f32)
+  func.return %two_straight_a_x, %two_straight_a_y, %two_straight_a_z, %874, %875, %876, %two_straight_b_x, %two_straight_b_y, %two_straight_b_z, %880, %881, %882 : f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32
+}
+
+func.def inline @eased(%e_xx: f32, %e_yy: f32, %e_zz: f32, %e_xy: f32, %e_xz: f32, %e_yz: f32, %v_x: f32, %v_y: f32, %v_z: f32) -> (f32, f32, f32) {
+  %895 = scalar.mulf %e_xx, %v_x : f32
+  %896 = scalar.mulf %e_xy, %v_y : f32
+  %897 = scalar.addf %895, %896 : f32
+  %898 = scalar.mulf %e_xz, %v_z : f32
+  %899 = scalar.addf %897, %898 : f32
+  %900 = scalar.mulf %e_xy, %v_x : f32
+  %901 = scalar.mulf %e_yy, %v_y : f32
+  %902 = scalar.addf %900, %901 : f32
+  %903 = scalar.mulf %e_yz, %v_z : f32
+  %904 = scalar.addf %902, %903 : f32
+  %905 = scalar.mulf %e_xz, %v_x : f32
+  %906 = scalar.mulf %e_yz, %v_y : f32
+  %907 = scalar.addf %905, %906 : f32
+  %908 = scalar.mulf %e_zz, %v_z : f32
+  %909 = scalar.addf %907, %908 : f32
+  func.return %899, %904, %909 : f32, f32, f32
+}
+
+func.def inline @more(%a_x: f32, %a_y: f32, %a_z: f32, %b_x: f32, %b_y: f32, %b_z: f32) -> (f32, f32, f32) {
+  %919 = scalar.addf %a_x, %b_x : f32
+  %920 = scalar.addf %a_y, %b_y : f32
+  %921 = scalar.addf %a_z, %b_z : f32
+  func.return %919, %920, %921 : f32, f32, f32
+}
+
+func.def inline @put_two(%two_straight_a_x: f32, %two_straight_a_y: f32, %two_straight_a_z: f32, %two_round_a_x: f32, %two_round_a_y: f32, %two_round_a_z: f32, %two_straight_b_x: f32, %two_straight_b_y: f32, %two_straight_b_z: f32, %two_round_b_x: f32, %two_round_b_y: f32, %two_round_b_z: f32, %link: vector<4xi32>, %speeds: buffer, %speeds_byte_offset: index) {
+  %937 = vector.extract %link[2] : vector<4xi32> -> i32
+  %kFreeA = scalar.constant 16 : i32
+  %939 = scalar.andi %937, %kFreeA : i32
+  %940 = scalar.constant 0 : i32
+  %941 = scalar.cmpi ne, %939, %940 : i32
+  scf.if %941 {
+    %942 = scalar.constant 0.0 : f32
+    %943 = func.call pure @four(%two_straight_a_x, %two_straight_a_y, %two_straight_a_z, %942) : (f32, f32, f32, f32) -> (vector<4xf32>)
+    %944 = vector.extract %link[0] : vector<4xi32> -> i32
+    %1104 = scalar.constant 1 : i32
+    %1105 = scalar.shli %944, %1104 : i32
+    %947 = scalar.extui %1105 : i32 to i64
+    %948 = index.cast %947 : i64 to index
+    %949 = index.constant 16 : index
+    %1103 = index.madd %948, %949, %speeds_byte_offset : index
+    %952 = buffer.view %speeds[%1103] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %943, %952[0] : vector<4xf32>, view<4xf32>
+    %954 = func.call pure @four(%two_round_a_x, %two_round_a_y, %two_round_a_z, %942) : (f32, f32, f32, f32) -> (vector<4xf32>)
+    %959 = scalar.addi %1105, %1104 : i32
+    %960 = scalar.extui %959 : i32 to i64
+    %961 = index.cast %960 : i64 to index
+    %1100 = index.madd %961, %949, %speeds_byte_offset : index
+    %965 = buffer.view %speeds[%1100] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %954, %965[0] : vector<4xf32>, view<4xf32>
+  }
+  %kFreeB = scalar.constant 32 : i32
+  %968 = scalar.andi %937, %kFreeB : i32
+  %970 = scalar.cmpi ne, %968, %940 : i32
+  scf.if %970 {
+    %971 = scalar.constant 0.0 : f32
+    %972 = func.call pure @four(%two_straight_b_x, %two_straight_b_y, %two_straight_b_z, %971) : (f32, f32, f32, f32) -> (vector<4xf32>)
+    %973 = vector.extract %link[1] : vector<4xi32> -> i32
+    %1110 = scalar.constant 1 : i32
+    %1111 = scalar.shli %973, %1110 : i32
+    %976 = scalar.extui %1111 : i32 to i64
+    %977 = index.cast %976 : i64 to index
+    %978 = index.constant 16 : index
+    %1109 = index.madd %977, %978, %speeds_byte_offset : index
+    %981 = buffer.view %speeds[%1109] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %972, %981[0] : vector<4xf32>, view<4xf32>
+    %983 = func.call pure @four(%two_round_b_x, %two_round_b_y, %two_round_b_z, %971) : (f32, f32, f32, f32) -> (vector<4xf32>)
+    %988 = scalar.addi %1111, %1110 : i32
+    %989 = scalar.extui %988 : i32 to i64
+    %990 = index.cast %989 : i64 to index
+    %1106 = index.madd %990, %978, %speeds_byte_offset : index
+    %994 = buffer.view %speeds[%1106] : buffer -> view<4xf32>
+    vector.store<root_in_bounds> %983, %994[0] : vector<4xf32>, view<4xf32>
+  }
+  func.return
+}
+
+func.def inline @ease_of(%one: vector<4xf32>, %two: vector<4xf32>) -> (f32, f32, f32, f32, f32, f32) {
+  %1003 = vector.extract %one[0] : vector<4xf32> -> f32
+  %1004 = vector.extract %one[1] : vector<4xf32> -> f32
+  %1005 = vector.extract %one[2] : vector<4xf32> -> f32
+  %1006 = vector.extract %one[3] : vector<4xf32> -> f32
+  %1007 = vector.extract %two[0] : vector<4xf32> -> f32
+  %1008 = vector.extract %two[1] : vector<4xf32> -> f32
+  func.return %1003, %1004, %1005, %1006, %1007, %1008 : f32, f32, f32, f32, f32, f32
+}
+
+func.def inline @times(%a_x: f32, %a_y: f32, %a_z: f32, %f: f32) -> (f32, f32, f32) {
+  %1016 = scalar.mulf %a_x, %f : f32
+  %1017 = scalar.mulf %a_y, %f : f32
+  %1018 = scalar.mulf %a_z, %f : f32
+  func.return %1016, %1017, %1018 : f32, f32, f32
+}
+
+func.def inline @four(%v_x: f32, %v_y: f32, %v_z: f32, %w: f32) -> (vector<4xf32>) {
+  %1024 = vector.from_elements %v_x, %v_y, %v_z, %w : vector<4xf32>
+  func.return %1024 : vector<4xf32>
+}

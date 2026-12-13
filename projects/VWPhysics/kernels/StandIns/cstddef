@@ -1,0 +1,7 @@
+#pragma once
+
+namespace std {
+using size_t = unsigned long;
+using ptrdiff_t = long;
+}  // namespace std
+using std::size_t;

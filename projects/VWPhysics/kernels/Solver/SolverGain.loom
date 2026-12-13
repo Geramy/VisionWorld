@@ -1,0 +1,62 @@
+kernel.def @SolverGain() {
+  %4 = index.constant 65536 : index
+  %5 = index.constant 1 : index
+  %7 = index.constant 64 : index
+  kernel.launch.config workgroups(%4, %5, %5) workgroup_size(%7, %5, %5) : index
+} launch(%0: buffer, %1: buffer, %2: buffer, %3: buffer) {
+  %range = buffer.assume.noalias %0 : buffer
+  %pass = buffer.assume.noalias %1 : buffer
+  %gains = buffer.assume.noalias %2 : buffer
+  %speeds = buffer.assume.noalias %3 : buffer
+  %workgroup_id_x = kernel.workgroup.id<x> : index
+  %19 = index.cast %workgroup_id_x : index to i32
+  %117 = scalar.constant 6 : i32
+  %118 = scalar.shli %19, %117 : i32
+  %workitem_id_x = kernel.workitem.id<x> : index
+  %23 = index.cast %workitem_id_x : index to i32
+  %me = scalar.addi %118, %23 : i32
+  %25 = scalar.constant 0 : i32
+  %26 = scalar.cmpi ne, %me, %25 : i32
+  %27 = scf.if %26 -> (i1) {
+    %101 = scalar.assume %me [ne(%me, 0)] : i32
+    %104 = index.constant 4 : index
+    %30 = buffer.view %range[%104] : buffer -> view<1xi32>
+    %count = view.load<root_in_bounds|type_disjoint> %30[0] : view<1xi32> -> i32
+    %32 = scalar.cmpi ult, %101, %count : i32
+    scf.yield %32 : i1
+  } else {
+    scf.yield %26 : i1
+  }
+  scf.if %27 {
+    %102 = scalar.assume %me [ne(%me, 0)] : i32
+    %103 = index.constant 36 : index
+    %35 = buffer.view %pass[%103] : buffer -> view<1xf32>
+    %seconds = view.load<root_in_bounds|type_disjoint> %35[0] : view<1xf32> -> f32
+    %115 = scalar.constant 1 : i32
+    %116 = scalar.shli %102, %115 : i32
+    %39 = scalar.extui %116 : i32 to i64
+    %40 = index.cast %39 : i64 to index
+    %41 = index.constant 16 : index
+    %42 = index.mul %40, %41 : index
+    %44 = buffer.view %speeds[%42] : buffer -> view<4xf32>
+    %45 = vector.load<root_in_bounds> %44[0] : view<4xf32> -> vector<4xf32>
+    %53 = buffer.view %gains[%42] : buffer -> view<4xf32>
+    %54 = vector.load<root_in_bounds> %53[0] : view<4xf32> -> vector<4xf32>
+    %55 = vector.splat %seconds : vector<4xf32>
+    %56 = vector.mulf %54, %55 : vector<4xf32>
+    %57 = vector.addf %45, %56 : vector<4xf32>
+    vector.store<root_in_bounds> %57, %44[0] : vector<4xf32>, view<4xf32>
+    %69 = scalar.addi %116, %115 : i32
+    %70 = scalar.extui %69 : i32 to i64
+    %71 = index.cast %70 : i64 to index
+    %73 = index.mul %71, %41 : index
+    %75 = buffer.view %speeds[%73] : buffer -> view<4xf32>
+    %76 = vector.load<root_in_bounds> %75[0] : view<4xf32> -> vector<4xf32>
+    %86 = buffer.view %gains[%73] : buffer -> view<4xf32>
+    %87 = vector.load<root_in_bounds> %86[0] : view<4xf32> -> vector<4xf32>
+    %89 = vector.mulf %87, %55 : vector<4xf32>
+    %90 = vector.addf %76, %89 : vector<4xf32>
+    vector.store<root_in_bounds> %90, %75[0] : vector<4xf32>, view<4xf32>
+  }
+  kernel.return
+}

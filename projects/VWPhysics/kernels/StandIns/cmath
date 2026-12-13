@@ -1,0 +1,21 @@
+#pragma once
+
+// Loom's C++ front end brings no standard library. These are the few names that the engine's
+// headers use in kernels.
+namespace std {
+
+/// The chips' own root may be off in the last bit. Two exact remainders tell which of its
+/// neighbours is the right one.
+[[loom::inline]] inline float sqrt(float value) {
+  const bool is_small = value < 0x1p-60F;
+  const float v = is_small ? value * 0x1p64F : value;
+  const float near = __builtin_sqrtf(v);
+  const float below = __builtin_bit_cast(float, __builtin_bit_cast(unsigned, near) - 1U);
+  const float above = __builtin_bit_cast(float, __builtin_bit_cast(unsigned, near) + 1U);
+  float root = __builtin_fmaf(-below, near, v) <= 0.0F ? below : near;
+  root = __builtin_fmaf(-above, near, v) > 0.0F ? above : root;
+  root = v > 0.0F ? root : near;
+  return is_small ? root * 0x1p-32F : root;
+}
+
+}  // namespace std
