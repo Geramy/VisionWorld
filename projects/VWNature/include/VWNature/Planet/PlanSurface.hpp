@@ -1,7 +1,9 @@
 #pragma once
 
+#include <VWNature/Planet/EvenedHeights.hpp>
 #include <VWNature/Planet/LakeLevels.hpp>
-#include <VWNature/Planet/PlanetPlan.hpp>
+#include <VWNature/Planet/QuarterMetres.hpp>
+#include <VWNature/Planet/KeptPlan.hpp>
 #include <VWNature/Planet/SpaceNoise.hpp>
 #include <VWShared/Globe/Vector.hpp>
 
@@ -16,7 +18,7 @@ namespace vw::nature {
 class PlanSurface {
 public:
     /// Keeps the plan, which must live as long.
-    explicit PlanSurface(const PlanetPlan& plan);
+    explicit PlanSurface(const KeptPlan& plan);
 
     /// What the plan has in a direction.
     struct Spot {
@@ -48,14 +50,14 @@ public:
     [[nodiscard]] const SpaceNoise& noise() const { return noise_; }
 
 private:
-    const PlanetPlan& plan_;
+    const KeptPlan& plan_;
     SpaceNoise noise_;
     double plan_cell_metres_;
     /// The heights, with the deep sea drawn closer to land, so that small islands stay.
-    std::vector<float> evened_;
+    EvenedHeights evened_;
     LakeLevels lakes_;
-    /// How much the ground rises and falls between a cell and the next, in metres.
-    std::vector<float> roughness_;
+    /// How much the ground rises and falls between a cell and the next.
+    QuarterMetres roughness_;
 };
 
 }  // namespace vw::nature

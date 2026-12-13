@@ -43,7 +43,7 @@ globe::Vector middle_of(const Rings& rings, const std::vector<std::uint32_t>& ce
 
 }  // namespace
 
-CatchmentMaker::CatchmentMaker(const PlanetPlan& plan, const Channels& channels, const PlanSurface& surface,
+CatchmentMaker::CatchmentMaker(const KeptPlan& plan, const Channels& channels, const PlanSurface& surface,
                                std::uint32_t area, double cell_metres)
     : plan_(plan),
       channels_(channels),

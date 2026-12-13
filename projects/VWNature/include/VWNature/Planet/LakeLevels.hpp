@@ -1,6 +1,6 @@
 #pragma once
 
-#include <VWNature/Planet/PlanetPlan.hpp>
+#include <VWNature/Planet/KeptPlan.hpp>
 
 #include <array>
 #include <cstdint>
@@ -12,7 +12,7 @@ namespace vw::nature {
 /// but a lake has one level.
 class LakeLevels {
 public:
-    explicit LakeLevels(const PlanetPlan& plan);
+    explicit LakeLevels(const KeptPlan& plan);
 
     /// Metres above the sea, or 0 for a cell without a lake.
     [[nodiscard]] double at(std::uint32_t cell) const { return static_cast<double>(levels_[cell]); }
@@ -29,7 +29,7 @@ public:
                               double ground) const;
 
 private:
-    std::vector<float> levels_;
+    FewCells<float> levels_;
 };
 
 }  // namespace vw::nature

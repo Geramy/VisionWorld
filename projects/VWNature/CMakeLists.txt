@@ -14,6 +14,8 @@ add_library(VWNature
     src/Planet/CatchmentMaker.cpp
     src/Planet/ChannelCourse.cpp
     src/Planet/Channels.cpp
+    src/Planet/EvenedHeights.cpp
+    src/Planet/KeptPlan.cpp
     src/Planet/LakeLevels.cpp
     src/Planet/LandMaker.cpp
     src/Planet/Places.cpp
@@ -57,6 +59,7 @@ if(VW_BUILD_TESTS)
     add_executable(VWNatureTests
         tests/Planet/BeachesTest.cpp
         tests/Planet/ChannelsTest.cpp
+        tests/Planet/FewCellsTest.cpp
         tests/Planet/LakeLevelsTest.cpp
         tests/Planet/PlanFileTest.cpp
         tests/Planet/PlanetGroundTest.cpp

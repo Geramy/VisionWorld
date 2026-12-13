@@ -2,7 +2,7 @@
 
 #include <VWNature/Planet/Channels.hpp>
 #include <VWNature/Planet/PlanSurface.hpp>
-#include <VWNature/Planet/PlanetPlan.hpp>
+#include <VWNature/Planet/KeptPlan.hpp>
 #include <VWNature/Planet/WindingMap.hpp>
 #include <VWNature/Shape/Rivers.hpp>
 
@@ -15,7 +15,7 @@ namespace vw::nature {
 /// has the same course, level and width.
 class ChannelCourse {
 public:
-    ChannelCourse(const PlanetPlan& plan, const Channels& channels, const PlanSurface& surface)
+    ChannelCourse(const KeptPlan& plan, const Channels& channels, const PlanSurface& surface)
         : plan_(plan), channels_(channels), surface_(surface) {}
 
     /// All channels that begin in these cells or beside them, as reaches on a map. Places
@@ -43,7 +43,7 @@ private:
     /// The way from one cell to the next, or to the sea.
     void add(std::uint32_t cell, const WindingMap& map, double corner_x, double corner_z,
              std::vector<Rivers::Reach>& reaches) const;
-    const PlanetPlan& plan_;
+    const KeptPlan& plan_;
     const Channels& channels_;
     const PlanSurface& surface_;
 };
