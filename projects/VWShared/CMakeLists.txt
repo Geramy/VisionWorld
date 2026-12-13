@@ -8,6 +8,10 @@ add_library(VWShared
     src/Core/StopSignal.cpp
     src/Core/TickClock.cpp
     src/Core/WorldPosition.cpp
+    src/Globe/LocalFrame.cpp
+    src/Globe/PieceId.cpp
+    src/Globe/PiecesAround.cpp
+    src/Globe/Place.cpp
     src/Hud/HudPoints.cpp
     src/Land/CityUses.cpp
     src/Land/TileSet.cpp
@@ -93,6 +97,9 @@ add_library(VW::Shared ALIAS VWShared)
 target_include_directories(VWShared PUBLIC include)
 target_link_libraries(VWShared PUBLIC VW::Schemas VW::Skeleton PRIVATE VW::CompilerOptions)
 target_compile_features(VWShared PUBLIC cxx_std_20)
+# arm64 compilers join a product and a sum into one rounding and x86_64 does not. The server and
+# every app have to find the same places on the planet.
+target_compile_options(VWShared PUBLIC $<$<COMPILE_LANGUAGE:C,CXX,OBJCXX>:-ffp-contract=off>)
 
 if(VW_BUILD_TESTS)
     add_executable(VWSharedTests
@@ -103,6 +110,10 @@ if(VW_BUILD_TESTS)
         tests/Core/CommandLineTest.cpp
         tests/Core/TickClockTest.cpp
         tests/Core/WorldPositionTest.cpp
+        tests/Globe/LocalFrameTest.cpp
+        tests/Globe/PieceIdTest.cpp
+        tests/Globe/PiecesAroundTest.cpp
+        tests/Globe/PlaceTest.cpp
         tests/Movement/JumpArcTest.cpp
         tests/Hud/HudPointsTest.cpp
         tests/Land/TileSetTest.cpp
