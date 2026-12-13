@@ -31,13 +31,12 @@ public:
         /// Nothing with a longer side is kept in memory: 256, 512, 1024 or 2048. Those of 2048
         /// take the place of slopes of 128.
         NSUInteger largest = kUsual;
-        /// For the shelf of people: false leaves clothes that nobody wears on the disk until somebody
-        /// near puts them on; see ClothesSet.
-        bool brings_all_clothes = true;
+        /// For the shelf of people: false leaves everybody on the disk until somebody near looks like them.
+        bool brings_everybody = true;
 
         [[nodiscard]] bool operator==(const Source& other) const {
             return [folder isEqual:other.folder] && largest == other.largest &&
-                   brings_all_clothes == other.brings_all_clothes;
+                   brings_everybody == other.brings_everybody;
         }
     };
     PictureLibrary(id<MTLDevice> device, const Source& source);

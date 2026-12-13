@@ -64,6 +64,12 @@ public:
     void encode_soft(id<MTLRenderCommandEncoder> encoder, bool is_painted) const;
 
     /// True when it is decided whether people or simple figures are drawn.
+    /// For tools; see PeopleStore.
+    void keep_everybody() const {
+        if (people_.is_ready()) {
+            people_.shelf().keep_everybody();
+        }
+    }
     [[nodiscard]] bool has_looked_for_people() const { return people_.has_looked(); }
 
     /// Everyone there since the last prepare() except the player, nearest first.

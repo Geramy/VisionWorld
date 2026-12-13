@@ -35,7 +35,7 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
       people_(factory, device,
               {.folder = people_folder(),
                .largest = static_cast<NSUInteger>(GraphicsSettings::now().person_picture()),
-               .brings_all_clothes = false}),
+               .brings_everybody = false}),
       workshop_(device, people_folder()),
       skins_(device, factory.library(), people_.shelf(), people_folder()) {}
 

@@ -28,8 +28,9 @@ struct PersonReading {
     [[nodiscard]] static NSURL* file_of(NSURL* folder, const std::string& name);
     [[nodiscard]] static std::string name_of(NSURL* file);
 
-    /// Nobody when something is missing or wrong, and the log says what.
-    [[nodiscard]] static std::optional<PersonReading> of(NSURL* file, OrderNote& order, id<MTLDevice> device,
+    /// Nobody when something is missing or wrong, and the log says what. Without `order` the triangles
+    /// stay as they are, for whoever is not drawn.
+    [[nodiscard]] static std::optional<PersonReading> of(NSURL* file, OrderNote* order, id<MTLDevice> device,
                                                          PictureLibrary& library);
 
     /// What it took from the library, each name once.

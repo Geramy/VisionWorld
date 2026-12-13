@@ -25,9 +25,7 @@ public:
         }
         if (source_.largest != largest && now_->has_finished() && !next_) {
             source_.largest = largest;
-            // Nobody undresses for a moment.
-            source_.brings_all_clothes = source_.brings_all_clothes || now_->has_read_clothes();
-            next_ = std::make_unique<PeopleShelf>(device_, library_, source_);
+            next_ = std::make_unique<PeopleShelf>(device_, library_, source_, now_.get());
         }
         return is_new;
     }

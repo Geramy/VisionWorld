@@ -39,11 +39,13 @@ std::optional<FormFile> form_of(NSURL* folder, const std::string& name, const Pe
 }
 
 /// Empty when it cannot be drawn, and the log says why.
-std::optional<PersonFile> person_in(NSURL* url, OrderNote& order) {
+std::optional<PersonFile> person_in(NSURL* url, OrderNote* order) {
     NSData* data = [NSData dataWithContentsOfURL:url];
     auto file = PersonFile::read(bytes_of(data));
     if (file) {
-        order.improve(*file);
+        if (order != nullptr) {
+            order->improve(*file);
+        }
         return file;
     }
     const auto version = PersonFile::version_of(bytes_of(data)).value_or(PersonFile::kVersion);
@@ -85,7 +87,7 @@ NSArray<NSURL*>* PersonReading::files_in(NSURL* folder) {
     return [people arrayByAddingObjectsFromArray:dressed];
 }
 
-std::optional<PersonReading> PersonReading::of(NSURL* file, OrderNote& order, id<MTLDevice> device,
+std::optional<PersonReading> PersonReading::of(NSURL* file, OrderNote* order, id<MTLDevice> device,
                                                PictureLibrary& library) {
     auto person = person_in(file, order);
     if (!person) {
