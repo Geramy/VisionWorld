@@ -32,7 +32,7 @@ static float plates(float2 place, float cells, float seed) {
 static float pores(float2 place, float cells) {
     const float away = nearest_two(place * cells, cells, 23.0).x;
     const float depth = 0.25 + 0.75 * repeating_noise(place * cells * 0.5, cells * 0.5);
-    return depth * smoothstep(0.30, 0.06, away);
+    return depth * (1 - smoothstep(0.06, 0.30, away));
 }
 
 /// 0 in the deepest pore and about 1 on a plate.

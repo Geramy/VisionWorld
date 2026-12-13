@@ -47,8 +47,8 @@ struct PersonDye {
         // Stubble is lighter than full hair, but greyer than any skin.
         const float darkest_skin = metal::mix(0.85, 0.48, metal::smoothstep(0.72, 0.92, red));
         const float limit = metal::mix(darkest_skin, 0.72, is_light);
-        const float grown = metal::smoothstep(limit, metal::max(0.34, limit - 0.38), broad) *
-                            metal::max(metal::smoothstep(1.16, 1.06, red), is_light);
+        const float grown = (1 - metal::smoothstep(metal::max(0.34, limit - 0.38), limit, broad)) *
+                            metal::max(1 - metal::smoothstep(1.06, 1.16, red), is_light);
         return metal::mix(clear, growth * metal::clamp(light / broad, 0.5, 1.5), grown);
     }
 

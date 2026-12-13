@@ -43,11 +43,11 @@ static void walk(thread float3& point, thread float3& normal, float leg, float a
     const float phase = stride + (rest.x > 0.0 ? 0.0 : M_PI_F);
 
     const float knee = effort * mix(0.55, 1.2, running) * saturate(0.25 + 0.75 * cos(phase));
-    bend(point, normal, kKneeHeight, -knee * leg * smoothstep(kKneeHeight + 0.06, kKneeHeight - 0.06, rest.y));
+    bend(point, normal, kKneeHeight, -knee * leg * (1 - smoothstep(kKneeHeight - 0.06, kKneeHeight + 0.06, rest.y)));
     bend(point, normal, kHipHeight, effort * mix(0.42, 0.75, running) * sin(phase) * leg);
 
     const float elbow = mix(0.12 + 0.2 * effort, 1.3, running);
-    bend(point, normal, kElbowHeight, elbow * arm * smoothstep(kElbowHeight + 0.06, kElbowHeight - 0.06, rest.y));
+    bend(point, normal, kElbowHeight, elbow * arm * (1 - smoothstep(kElbowHeight - 0.06, kElbowHeight + 0.06, rest.y)));
     const float idle = 0.025 * sin(time * 1.6);
     bend(point, normal, kShoulderHeight, (idle - effort * mix(0.4, 0.7, running) * sin(phase)) * arm);
 
@@ -192,8 +192,8 @@ fragment float4 avatar_shadow_fragment(ShadowFragment in [[stage_in]],
     const float end = shadow_length(scene.sun_direction);
     const float along = saturate(in.place.y / end);
     const float distance = length(in.place - float2(0.0, along * end));
-    const float cast_shadow = smoothstep(mix(0.22, 0.34, along), 0.06, distance) * mix(0.62, 0.40, along);
-    const float contact = smoothstep(0.36, 0.0, length(in.place)) * 0.45;
+    const float cast_shadow = (1 - smoothstep(0.06, mix(0.22, 0.34, along), distance)) * mix(0.62, 0.40, along);
+    const float contact = (1 - smoothstep(0.0, 0.36, length(in.place))) * 0.45;
     const float haze = exp(-length(in.world - scene.views[in.view].eye_position) * 0.0016);
     return float4(0.02, 0.03, 0.05, (1.0 - (1.0 - cast_shadow) * (1.0 - contact)) * haze);
 }

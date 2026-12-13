@@ -10,7 +10,7 @@ constant float kUsuallyOpen = 0.89;
 
 /// How much of the finest detail to show, so that it comes softly when somebody walks up.
 static float closeness(float metres) {
-    return smoothstep(VW_CLOSE_UP_METRES, VW_CLOSE_UP_METRES * 0.6, metres);
+    return 1 - smoothstep(VW_CLOSE_UP_METRES * 0.6, VW_CLOSE_UP_METRES, metres);
 }
 
 static float3 skin_light(PersonSpot in, float3 color, PictureAxes axes, float metres, PersonLight light,
@@ -30,7 +30,7 @@ static float3 eye_light(PersonSpot in, PictureAxes axes, PersonLight light, cons
                         PersonTextures textures) {
     const float2 from_middle = EyePlace::from_middle(in.uv);
     const float out = length(from_middle) / EyePlace::kIris;
-    const float over_iris = smoothstep(1.12, 0.9, out);
+    const float over_iris = 1 - smoothstep(0.9, 1.12, out);
     const float2 sideways = float2(dot(light.to_eye, axes.along_u), dot(light.to_eye, axes.along_v));
     PersonSpot deeper = in;
     deeper.uv -= sideways * EyePlace::kIris * 0.22 * over_iris * saturate(1.2 - out * out);
