@@ -48,6 +48,7 @@ endif()
 
 add_subdirectory(schemas)
 add_subdirectory(tools/avatar)
+add_subdirectory(tools/words)
 add_subdirectory(projects/VWShared)
 add_subdirectory(projects/VWNature)
 add_subdirectory(projects/VWPhysics)

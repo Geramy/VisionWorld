@@ -70,6 +70,10 @@ for a few seconds, longer for a longer text.
 Hold on a friend and choose to write to them, or begin a group on the Chat page. It goes
 only to them. If someone is away, it waits for them up to 30 days.
 
+Dots cover insults and other rude words that others write, in English, and nobody can have
+a strong one in their name. In a conversation you can show them one by one. Adults can
+switch that off in the settings.
+
 ## Inventory
 
 Your things lie in folders, as on a disk. The page is the round button with the backpack.

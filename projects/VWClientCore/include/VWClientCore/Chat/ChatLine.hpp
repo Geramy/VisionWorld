@@ -23,6 +23,8 @@ struct ChatLine {
     /// Milliseconds since 1970. 0 until the server has taken it.
     std::int64_t sent_at_ms = 0;
     std::string text;
+    /// The text without rude words. Empty for the player's own.
+    std::string covered;
     /// Why the server did not take it.
     std::optional<chat::Refusal> refusal;
     /// It waited too long, and the friend never read it.

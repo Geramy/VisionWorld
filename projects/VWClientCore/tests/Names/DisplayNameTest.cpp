@@ -21,6 +21,7 @@ TEST(DisplayNameTest, TidiesSpacesAndLineBreaks) {
 TEST(DisplayNameTest, NobodyIsNameless) {
     EXPECT_EQ(DisplayName::from(""), DisplayName::kNobody);
     EXPECT_EQ(DisplayName::from(" \n "), DisplayName::kNobody);
+    EXPECT_EQ(DisplayName::from("Big Bitch"), DisplayName::kNobody);
 }
 
 TEST(DisplayNameTest, LeavesOutWhatTurnsTheWritingDirection) {

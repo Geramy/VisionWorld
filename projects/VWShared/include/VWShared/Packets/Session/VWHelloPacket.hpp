@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 namespace vw::packets {
 
@@ -14,6 +15,9 @@ class VWHelloPacket : public IVWTcpPacket<VWHelloPacket> {
 public:
     static constexpr PacketId kId = PacketId::Hello;
     static constexpr std::size_t kMaxNameBytes = 64;
+    /// Who has no name that others may see. Also what a name with strong RudeWords becomes
+    /// on arrival, as an app that does not know them would wait for an answer in vain.
+    static constexpr std::string_view kNobody = "Visitor";
 
     VWHelloPacket(std::uint32_t protocol_version, std::string display_name);
 

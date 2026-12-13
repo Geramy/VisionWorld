@@ -4,6 +4,7 @@
 #include <VWClientCore/Speech/Remark.hpp>
 #include <VWClientCore/World/WorldClient.hpp>
 #include <VWShared/Packets/Chat/VWChatReadPacket.hpp>
+#include <VWShared/Text/RudeWords.hpp>
 
 #include <chrono>
 #include <cstdint>
@@ -55,7 +56,9 @@ public:
             const auto speaker = client.known().land.player_of(message.from);
             if (!is_muted && speaker && std::holds_alternative<chat::Nearby>(message.audience)) {
                 static_cast<void>(speech_.post(
-                    {*speaker, message.text, std::chrono::steady_clock::now()}));
+                    {*speaker,
+                     link_.covers_rude_words() ? RudeWords::covered(message.text) : message.text,
+                     std::chrono::steady_clock::now()}));
             }
         }
         for (const auto& lost : client.known().chat.take_lost()) {

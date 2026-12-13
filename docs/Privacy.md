@@ -120,8 +120,8 @@ The permanent world will use an encrypted connection and a database.
 
 ## Children
 
-Strangers can write to each other in the world, and messages are not checked before they
-appear. Parents should decide whether a child may go there, and stay near.
+Strangers can write to each other in the world. The app covers rude words in English, and
+anyone who is at least 18 can switch that off, but nobody checks messages before they appear. Parents should decide whether a child may go there, and stay near.
 
 ## Questions and changes
 

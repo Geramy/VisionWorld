@@ -70,13 +70,14 @@ TEST_F(ChatErrandTest, SendsWhatThePlayerWroteAndBringsWhatOthersWrote) {
 
 TEST_F(ChatErrandTest, HangsAboveHeadsOnlyWhatIsSaidNearby) {
     constexpr PersonId kBob{2};
-    const auto say = [&](std::uint64_t id, const chat::Audience& audience, PersonId from) {
+    const auto say = [&](std::uint64_t id, const chat::Audience& audience, PersonId from,
+                         const std::string& text = "Hi") {
         server_.send(kAnnsHeadset, packets::VWChatMessagePacket{{.id = MessageId{id},
                                                                  .audience = audience,
                                                                  .from = from,
                                                                  .name = "Bob",
                                                                  .sent_at_ms = 78,
-                                                                 .text = "Hi"}});
+                                                                 .text = text}});
         pass();
         return speech_.take();
     };
@@ -88,6 +89,9 @@ TEST_F(ChatErrandTest, HangsAboveHeadsOnlyWhatIsSaidNearby) {
     EXPECT_FALSE(say(2, kBob, kBob)) << "only for this player";
     EXPECT_FALSE(say(3, GroupId{1}, kBob)) << "only for a group";
     EXPECT_FALSE(say(4, Nearby{}, PersonId{3})) << "out of sight";
+    EXPECT_EQ(say(6, Nearby{}, kBob, "You bitch")->text, "You •••••");
+    link_.cover_rude_words(false);
+    EXPECT_EQ(say(7, Nearby{}, kBob, "You bitch")->text, "You bitch");
     link_.with_log([&](ChatLog& log) { log.mute({kBob}); });
     EXPECT_FALSE(say(5, Nearby{}, kBob));
 }

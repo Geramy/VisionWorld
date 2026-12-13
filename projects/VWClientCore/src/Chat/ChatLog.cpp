@@ -1,5 +1,7 @@
 #include <VWClientCore/Chat/ChatLog.hpp>
 
+#include <VWShared/Text/RudeWords.hpp>
+
 #include <algorithm>
 #include <ranges>
 #include <utility>
@@ -26,6 +28,7 @@ void ChatLog::take(const chat::Message& message) {
                                     .name = message.name,
                                     .sent_at_ms = message.sent_at_ms,
                                     .text = message.text,
+                                    .covered = RudeWords::covered(message.text),
                                     .refusal = {},
                                     .is_lost = false},
                            .is_unread = true});

@@ -11,6 +11,16 @@
    "pin": "7e163021e59cca4f8e1e35a7c828b5c6b7915953"
   },
   {
+   "name": "profanity-list",
+   "version": "c2792431",
+   "licence": "MIT",
+   "address": "https://github.com/dsojevic/profanity-list",
+   "text": "profanity-list.txt",
+   "used_in": "everywhere",
+   "pinned_in": "cmake/libraries/profanity_list.cmake",
+   "pin": "c27924319aa9bd6f917e3782b4f4b6604a50b652"
+  },
+  {
    "name": "Opus",
    "version": "1.6.1",
    "licence": "BSD-3-Clause",

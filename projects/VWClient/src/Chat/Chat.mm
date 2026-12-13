@@ -9,6 +9,7 @@
 namespace {
 
 NSString* const kMuted = @"MutedPeople";
+NSString* const kShowsRudeWords = @"ShowRudeWords";
 
 vw::chat::Audience audience_of(VWAudience audience) {
     switch (audience.kind) {
@@ -26,12 +27,15 @@ vw::chat::Audience audience_of(VWAudience audience) {
 
 @implementation VWChatLine
 
-- (instancetype)initWithLine:(const vw::client::ChatLine&)line {
+- (instancetype)initWithLine:(const vw::client::ChatLine&)line covered:(BOOL)is_covered {
     if (self = [super init]) {
         _number = line.number;
         _from = static_cast<VWPersonNumber>(line.from.value_or(vw::PersonId{}));
         _name = vw::client::app_text(line.name);
         _text = vw::client::app_text(line.text);
+        _coveredText = is_covered && line.from && line.covered != line.text
+                           ? vw::client::app_text(line.covered)
+                           : nil;
         _sentAt = line.sent_at_ms == 0
                       ? nil
                       : [NSDate dateWithTimeIntervalSince1970:static_cast<double>(line.sent_at_ms) /
@@ -54,6 +58,7 @@ vw::chat::Audience audience_of(VWAudience audience) {
     if (self = [super init]) {
         _link = std::move(link);
         [self tellLogWhoIsMuted];
+        _link->cover_rude_words(self.coversRudeWords);
     }
     return self;
 }
@@ -63,7 +68,8 @@ vw::chat::Audience audience_of(VWAudience audience) {
         [&](vw::client::ChatLog& log) { return log.lines(audience_of(audience)); });
     NSMutableArray* all = [NSMutableArray array];
     for (const auto& line : lines) {
-        [all addObject:[[VWChatLine alloc] initWithLine:line]];
+        [all addObject:[[VWChatLine alloc] initWithLine:line
+                                             covered:_link->covers_rude_words()]];
     }
     return all;
 }
@@ -94,6 +100,15 @@ vw::chat::Audience audience_of(VWAudience audience) {
 
 - (void)readWith:(VWAudience)audience {
     _link->with_log([&](vw::client::ChatLog& log) { log.read(audience_of(audience)); });
+}
+
+- (BOOL)coversRudeWords {
+    return ![NSUserDefaults.standardUserDefaults boolForKey:kShowsRudeWords];
+}
+
+- (void)setCoversRudeWords:(BOOL)isOn {
+    [NSUserDefaults.standardUserDefaults setBool:!isOn forKey:kShowsRudeWords];
+    _link->cover_rude_words(isOn);
 }
 
 - (BOOL)isMuted:(VWPersonNumber)person {

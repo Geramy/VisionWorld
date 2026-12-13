@@ -22,6 +22,12 @@ TEST(VWHelloPacketTest, KeepsEveryValue) {
     EXPECT_EQ(parsed->display_name(), "Zoë");
 }
 
+TEST(VWHelloPacketTest, NobodyArrivesWithARudeName) {
+    const auto parsed = round_trip("Big Bitch");
+    ASSERT_TRUE(parsed);
+    EXPECT_EQ(parsed->display_name(), VWHelloPacket::kNobody);
+}
+
 TEST(VWHelloPacketTest, LimitsTheNameLength) {
     EXPECT_FALSE(round_trip(""));
     EXPECT_TRUE(round_trip(std::string(VWHelloPacket::kMaxNameBytes, 'a')));

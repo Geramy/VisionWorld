@@ -100,12 +100,13 @@ add_library(VWShared
     src/Terrain/WaterSheet.cpp
     src/Text/LetterCase.cpp
     src/Text/PlainText.cpp
+    src/Text/RudeWords.cpp
     src/Text/Utf8.cpp
     src/Weather/CloudWeather.cpp
 )
 add_library(VW::Shared ALIAS VWShared)
 target_include_directories(VWShared PUBLIC include)
-target_link_libraries(VWShared PUBLIC VW::Schemas VW::Skeleton PRIVATE VW::CompilerOptions)
+target_link_libraries(VWShared PUBLIC VW::Schemas VW::Skeleton PRIVATE VW::CompilerOptions VW::Words)
 target_compile_features(VWShared PUBLIC cxx_std_20)
 # arm64 compilers join a product and a sum into one rounding and x86_64 does not. The server and
 # every app have to find the same places on the planet.
@@ -183,6 +184,7 @@ if(VW_BUILD_TESTS)
         tests/Terrain/WaterCodecTest.cpp
         tests/Text/LetterCaseTest.cpp
         tests/Text/PlainTextTest.cpp
+        tests/Text/RudeWordsTest.cpp
         tests/Text/Utf8Test.cpp
         tests/Weather/CloudWeatherTest.cpp
     )

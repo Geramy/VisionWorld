@@ -101,6 +101,8 @@ struct ConversationView: View {
 private struct ChatLineView: View {
     let line: VWChatLine
 
+    @State private var isUncovered = false
+
     private var isOwn: Bool { line.from == 0 }
 
     var body: some View {
@@ -115,8 +117,14 @@ private struct ChatLineView: View {
             .font(.headline)
             .foregroundStyle(.secondary)
             if !line.text.isEmpty {
-                Text(verbatim: line.text)
+                Text(verbatim: isUncovered ? line.text : line.coveredText ?? line.text)
                     .font(.title3)
+                if line.coveredText != nil {
+                    Button(isUncovered ? "Cover the rude words" : "Show the rude words") {
+                        isUncovered.toggle()
+                    }
+                    .buttonStyle(.borderless)
+                }
             }
             if let problem = line.problem {
                 Label(LocalizedStringKey(problem), systemImage: "exclamationmark.circle")
@@ -125,6 +133,6 @@ private struct ChatLineView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: line.coveredText == nil ? .combine : .contain)
     }
 }

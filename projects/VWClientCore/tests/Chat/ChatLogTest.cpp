@@ -27,6 +27,16 @@ TEST(ChatLogTest, KeepsConversationsApart) {
     EXPECT_EQ(log.conversations(), (std::vector<chat::Audience>{Nearby{}, GroupId{1}, kAnn}));
 }
 
+TEST(ChatLogTest, KnowsTheTextWithoutRudeWords) {
+    ChatLog log;
+    auto rude = message(1, Nearby{}, kAnn);
+    rude.text = "You bitch";
+    log.take(rude);
+    const auto line = log.lines(Nearby{}).front();
+    EXPECT_EQ(line.text, "You bitch");
+    EXPECT_EQ(line.covered, "You •••••");
+}
+
 TEST(ChatLogTest, CountsWhatWasNotRead) {
     ChatLog log;
     log.take(message(1, Nearby{}, kAnn));

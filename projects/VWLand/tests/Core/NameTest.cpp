@@ -28,6 +28,7 @@ TEST(NameTest, RefusesWhatWouldChangeTheTextAroundIt) {
     EXPECT_FALSE(is_name("Ann\u202E"));
     EXPECT_FALSE(is_name("\u3164"));
     EXPECT_FALSE(is_name(" Ann"));
+    EXPECT_FALSE(is_name("Bitch City"));
 }
 
 }  // namespace

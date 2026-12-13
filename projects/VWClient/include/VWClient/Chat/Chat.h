@@ -26,6 +26,8 @@ typedef struct {
 @property(readonly) VWPersonNumber from;
 @property(readonly) NSString* name;
 @property(readonly) NSString* text;
+/// Set when there are rude words in it: the text without them.
+@property(readonly, nullable) NSString* coveredText;
 /// Nothing until the server has taken it.
 @property(readonly, nullable) NSDate* sentAt;
 /// Why nobody read it.
@@ -49,6 +51,10 @@ typedef struct {
 - (NSInteger)unreadWith:(VWAudience)audience NS_SWIFT_NAME(unread(with:));
 /// The player sees the conversation now.
 - (void)readWith:(VWAudience)audience NS_SWIFT_NAME(read(with:));
+
+/// Whether rude words are covered, in the conversations and above heads. They are unless the
+/// player, who is an adult, chose otherwise on this headset.
+@property BOOL coversRudeWords;
 
 /// Muted people stay out of sight, on this headset and until the player changes it.
 /// Nobody is told.

@@ -3,6 +3,7 @@
 #include <VWSchemas/session/Hello_generated.h>
 #include <VWShared/Packets/Core/TablePayload.hpp>
 #include <VWShared/Text/PlainText.hpp>
+#include <VWShared/Text/RudeWords.hpp>
 
 #include <utility>
 
@@ -21,6 +22,9 @@ std::optional<VWHelloPacket> VWHelloPacket::do_parse(ByteView payload) {
     if (name.empty() || name.size() > kMaxNameBytes ||
         PlainText::from(name, PlainText::Lines::One) != name) {
         return std::nullopt;
+    }
+    if (RudeWords::are_in_name(name)) {
+        name = kNobody;
     }
     return VWHelloPacket{hello->table().protocol_version(), std::move(name)};
 }

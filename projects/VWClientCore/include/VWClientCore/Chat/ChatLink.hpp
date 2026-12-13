@@ -5,6 +5,7 @@
 #include <VWShared/Chat/MessageText.hpp>
 #include <VWShared/Core/Ids.hpp>
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <mutex>
@@ -47,6 +48,10 @@ public:
     void on_turning_to(std::function<void(PersonId)> action) { turn_to_ = std::move(action); }
     void turn_to(PersonId person) const { turn_to_(person); }
 
+    /// Whether rude words are covered, until the player uncovers them. They are at first.
+    void cover_rude_words(bool is_on) { covers_rude_words_ = is_on; }
+    [[nodiscard]] bool covers_rude_words() const { return covers_rude_words_; }
+
     /// What has to be sent since the last call.
     [[nodiscard]] std::vector<Outgoing> take_waiting() {
         const std::scoped_lock lock{mutex_};
@@ -55,6 +60,7 @@ public:
 
 private:
     std::function<void(PersonId)> turn_to_ = [](PersonId) {};
+    std::atomic<bool> covers_rude_words_ = true;
     std::mutex mutex_;
     ChatLog log_;
     std::vector<Outgoing> waiting_;
