@@ -42,7 +42,7 @@ struct SkinSection: View {
                 Label(LocalizedStringKey(problem), systemImage: "exclamationmark.triangle")
             }
         } footer: {
-            Text("Only on this device for now. Others see your usual skin. Underwear always stays on.")
+            Text("Everybody sees it once you save. Others can report it. Underwear always stays on.")
         }
         .disabled(model.isPreparingSkin)
     }

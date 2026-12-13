@@ -54,7 +54,7 @@ void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPo
     if (has_people_) {
         people_.choose(moment.graphics, moment.has_fine_details);
         skins_.follow(people_.shelf());
-        dress_nearest();
+        dress_nearest(moment.skins);
         people_.advance(std::span{std::as_const(placed_)}, ground, moment.eye, moment.bounds,
                         moment.shown_at);
         people_.prepare(commands, moment.scene, moment.memory);
@@ -130,10 +130,10 @@ void AvatarPass::place_body(const OwnFigure& body, const WorldGround& ground,
     placed_.insert(placed_.begin(), std::move(own));
 }
 
-void AvatarPass::dress_nearest() {
+void AvatarPass::dress_nearest(const std::shared_ptr<ImportedSkins>& skins) {
     for (auto& person : std::span{placed_}.first(std::min(placed_.size(), kMostOwnBodies))) {
         person.body = workshop_.body_of(person.player, person.look);
-        person.skin = skins_.skin_of(person.player, person.look);
+        person.skin = skins_.skin_of(person.player, person.look, skins);
     }
     workshop_.end_frame();
     skins_.end_frame();

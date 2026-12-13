@@ -3,11 +3,14 @@
 #include <VWClient/Look/SkinShelf.hpp>
 #include <VWClient/Render/SkinTailor.hpp>
 
+#include <chrono>
 #include <optional>
 #include <utility>
 
 namespace vw::client {
 namespace {
+
+using Clock = std::chrono::steady_clock;
 
 /// What its pictures depend on. While somebody drags a slider of the body they stay the same.
 avatar::AvatarLook recipe_of(const avatar::AvatarLook& look) {
@@ -26,10 +29,16 @@ struct SkinWorkshop::Table {
     NSURL* folder;
     std::optional<SkinTailor> tailor{};
 
+    [[nodiscard]] static std::optional<SkinPages> find(const Sha256::Digest& skin, ImportedSkins* others) {
+        auto* const own = SkinShelf::of_this_device();
+        auto pages = own == nullptr ? std::nullopt : own->read(skin);
+        return pages || others == nullptr ? std::move(pages) : others->find(skin, Clock::now());
+    }
+
     [[nodiscard]] std::shared_ptr<const PersonSkin> make(const avatar::AvatarLook& look, const PersonModel& model,
-                                                         std::shared_ptr<PictureLibrary> library) {
-        auto* const kept = SkinShelf::of_this_device();
-        const auto pages = kept == nullptr ? std::nullopt : kept->read(*look.painted_skin());
+                                                         std::shared_ptr<PictureLibrary> library,
+                                                         ImportedSkins* others) {
+        const auto pages = find(*look.painted_skin(), others);
         if (!pages) {
             return nullptr;
         }
@@ -54,7 +63,25 @@ void SkinWorkshop::follow(const PeopleShelf& shelf) {
     wearers_.clear();
 }
 
-std::shared_ptr<const PersonSkin> SkinWorkshop::skin_of(PlayerId player, const Look& look) {
+bool SkinWorkshop::has_files(Wearer& wearer, const std::shared_ptr<ImportedSkins>& others) {
+    constexpr std::chrono::milliseconds kPause{250};
+    const auto& skin = *wearer.look->painted_skin();
+    if (wearer.search == nullptr || wearer.search->skin != skin) {
+        wearer.search = std::make_shared<Search>(skin);
+    }
+    const auto now = Clock::now();
+    if (wearer.search->is_over || now < wearer.search->next_look) {
+        return wearer.search->is_over;
+    }
+    wearer.search->next_look = now + kPause;
+    dispatch_async(queue_, [search = wearer.search, others] {
+        search->is_over = search->is_over || Table::find(search->skin, others.get()).has_value();
+    });
+    return false;
+}
+
+std::shared_ptr<const PersonSkin> SkinWorkshop::skin_of(PlayerId player, const Look& look,
+                                                        const std::shared_ptr<ImportedSkins>& others) {
     if (look == nullptr || !look->painted_skin()) {
         return nullptr;
     }
@@ -64,13 +91,13 @@ std::shared_ptr<const PersonSkin> SkinWorkshop::skin_of(PlayerId player, const L
         wearer.look = look;
         wearer.recipe = std::make_shared<const avatar::AvatarLook>(recipe_of(*look));
     }
-    if (wearer.fitting->want(wearer.recipe)) {
+    if (has_files(wearer, others) && wearer.fitting->want(wearer.recipe)) {
         const auto fitting = wearer.fitting;
         const auto table = table_;
         const auto shelf = shelf_;
         dispatch_async(queue_, ^{
           fitting->work([&](const avatar::AvatarLook& wanted) {
-              return table->make(wanted, shelf.model_of(player, &wanted), shelf.pictures());
+              return table->make(wanted, shelf.model_of(player, &wanted), shelf.pictures(), others.get());
           });
         });
     }

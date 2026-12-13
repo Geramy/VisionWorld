@@ -19,6 +19,7 @@ struct ImportedModel {
     things::ModelForm form{};
     std::vector<things::ModelPage> pages{};
     std::uint32_t materials = 0;
+    things::ModelKind kind = things::ModelKind::Thing;
     /// Of those files that were not there yet when it came.
     std::uint64_t new_bytes = 0;
     /// What it cost the world to take it, see ModelWeights.

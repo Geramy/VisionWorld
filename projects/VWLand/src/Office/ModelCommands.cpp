@@ -8,11 +8,11 @@ namespace vw::land {
 
 ModelCommands::Result ModelCommands::add(const things::ModelFacts& facts,
                                          const ModelRules& rules) const {
-    const auto& [form, pages, materials] = facts;
+    const auto& [form, pages, materials, kind] = facts;
     if (const auto* known = base_.books.models.find(form.file)) {
         return known->is_taken_away ? Result{Refusal::TakenAway} : Result{LandChanges{}};
     }
-    if (!form.is_valid()) {
+    if (kind == things::ModelKind::Thing && !form.is_valid()) {
         return Refusal::BadThing;
     }
     auto there = ModelUse{base_.books}.files();
@@ -36,6 +36,7 @@ ModelCommands::Result ModelCommands::add(const things::ModelFacts& facts,
         {.form = form,
          .pages = pages,
          .materials = materials,
+         .kind = kind,
          .new_bytes = new_bytes,
          .weight = rules.weights.of(new_bytes, form.triangles, materials),
          .importer = base_.by,

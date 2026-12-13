@@ -1,5 +1,7 @@
 #include <VWLand/Office/PeopleCommands.hpp>
 
+#include <VWLand/Office/ModelUse.hpp>
+
 #include <utility>
 
 namespace vw::land {
@@ -47,6 +49,11 @@ PeopleCommands::Result PeopleCommands::open_to_all(Openness openness) const {
 }
 
 PeopleCommands::Result PeopleCommands::wear(const avatar::AvatarLook& look) const {
+    // A world never names to others what it does not hold.
+    if (const auto refusal =
+            look.painted_skin() ? ModelUse{base_.books}.objection_to_skin(*look.painted_skin()) : std::nullopt) {
+        return *refusal;
+    }
     return done(looks_.wear(base_.by, look));
 }
 

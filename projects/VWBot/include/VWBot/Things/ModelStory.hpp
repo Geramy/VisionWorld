@@ -107,8 +107,8 @@ private:
         bobs_link_->fetch(file);
         client::FileLink::Content content;
         story_.expect(what, [&] {
-            const auto arrived = bobs_link_->take_fetched();
-            content = arrived && arrived->hash == file.hash ? arrived->content : nullptr;
+            const auto arrived = bobs_link_->take_fetched(file.hash);
+            content = arrived ? arrived->content : nullptr;
             return content != nullptr;
         });
         return content;

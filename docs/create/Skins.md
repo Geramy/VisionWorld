@@ -4,7 +4,7 @@
 |---|---|
 | Choosing a skin and its tone from ours | **Works today** |
 | Your own skin, seen by yourself | **Works today** |
-| Your own skin, seen by others | **Coming** next |
+| Your own skin, seen by others | **Works today** |
 
 A skin is **one square picture** with your face, hands and body laid out flat. You can paint it with
 any program: Procreate, Photoshop, Krita, GIMP.

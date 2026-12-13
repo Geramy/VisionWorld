@@ -24,9 +24,10 @@ struct KeepFile {
 struct ReadFile {
     files::FileHash hash;
 };
-/// Whether a model that is there already can be imported.
+/// Whether a model or a skin that is there already can be imported.
 struct CheckModel {
     files::FileHash hash;
+    files::FileKind kind;
 };
 struct RemoveFiles {
     std::vector<files::FileHash> files;
@@ -43,7 +44,7 @@ struct FileSettled {
     /// How much of it waited.
     std::uint32_t size = 0;
     files::FileState state{};
-    /// Of a model that is kept.
+    /// Of a model or a skin that is kept.
     std::optional<things::ModelFacts> model{};
 };
 struct FileWasRead {

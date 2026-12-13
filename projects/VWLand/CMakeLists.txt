@@ -53,6 +53,7 @@ if(VW_BUILD_TESTS)
         tests/Core/NameTest.cpp
         tests/Mail/MemoryMailStoreTest.cpp
         tests/Models/ImportingTest.cpp
+        tests/Models/PaintedSkinsTest.cpp
         tests/Office/LandOfficeTest.cpp
         tests/Office/VanishedOwnerTest.cpp
         tests/People/AdmissionRulesTest.cpp

@@ -2,6 +2,7 @@
 
 #include <VWClient/Debug/ArrivalLog.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
+#include <VWClient/Look/SkinShelf.hpp>
 #include <VWClient/Net/WayBack.hpp>
 #include <VWClientCore/Chat/ChatErrand.hpp>
 #include <VWClientCore/Files/FileErrand.hpp>
@@ -118,7 +119,11 @@ void WorldConnection::visit(const std::stop_token& stop, AwayLink::Stay& stay,
     WorldVisit visit{transport, AppDoor::Transport::kServer, visit_number_, display_name_};
     FriendsErrand friends{*friends_};
     ChatErrand chat{*chat_, speech_};
-    LookErrand looks{*looks_};
+    SkinUpload skins{files_, [](const Sha256::Digest& skin) {
+                         auto* const shelf = SkinShelf::of_this_device();
+                         return shelf != nullptr ? shelf->files_of(skin) : std::vector<FileLink::Sending>{};
+                     }};
+    LookErrand looks{*looks_, skins};
     InventoryErrand inventory{*inventory_};
     RightsErrand rights{*rights_};
     FileErrand files{*files_};

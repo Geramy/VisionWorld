@@ -1,26 +1,24 @@
 #include <VWServer/Looks/LookDesk.hpp>
 
+#include <VWLand/Office/ModelUse.hpp>
+
 #include <memory>
+#include <optional>
 #include <set>
+#include <utility>
 
 namespace vw::server {
 namespace {
 
-/// Null for someone who has not chosen.
-const avatar::AvatarLook* chosen_by(PersonId id, const land::LandBooks& books) {
-    const auto* person = books.people.people().find(id);
-    return person != nullptr && person->look ? &*person->look : nullptr;
-}
-
-bool is_same(const avatar::AvatarLook* one, const avatar::AvatarLook* other) {
-    return one == other || (one != nullptr && other != nullptr && *one == *other);
+bool is_same(const PlayerSession::Look& one, const std::optional<avatar::AvatarLook>& other) {
+    return one == nullptr ? !other : other && *one == *other;
 }
 
 }  // namespace
 
 PlayerSession::Look LookDesk::look_of(PersonId person, const land::LandBooks& books) {
-    const auto* look = chosen_by(person, books);
-    return look == nullptr ? nullptr : std::make_shared<const avatar::AvatarLook>(*look);
+    auto look = land::ModelUse{books}.look_of(person);
+    return look ? std::make_shared<const avatar::AvatarLook>(*std::move(look)) : nullptr;
 }
 
 std::vector<PeerId> LookDesk::concerned(const std::optional<land::LandChanges>& changes,
@@ -35,11 +33,12 @@ std::vector<PeerId> LookDesk::concerned(const std::optional<land::LandChanges>& 
             return {};
         }
     }
+    const land::ModelUse seen{books};
     std::vector<PeerId> peers;
     for (const auto& [peer, session] : sessions) {
         const auto person = session.person();
         if (person != PersonId{} && (!changes || changed.contains(person)) &&
-            !is_same(session.look().get(), chosen_by(person, books))) {
+            !is_same(session.look(), seen.look_of(person))) {
             peers.push_back(peer);
         }
     }

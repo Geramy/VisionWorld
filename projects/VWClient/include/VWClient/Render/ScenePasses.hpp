@@ -2,6 +2,7 @@
 
 #include <VWClient/Land/BorderPass.hpp>
 #include <VWClient/Land/WorldGround.hpp>
+#include <VWClient/Models/ImportedSkins.hpp>
 #include <VWClient/Models/PreviewPass.hpp>
 #include <VWClient/Render/AvatarPass.hpp>
 #include <VWClient/Render/CloudPictures.hpp>
@@ -50,6 +51,8 @@ public:
         const ThingsMoment* things = nullptr;
         /// How imported ones look. May be null.
         ImportedModels* models = nullptr;
+        /// What others painted on themselves. May be null.
+        std::shared_ptr<ImportedSkins> skins{};
         /// The same for whoever stands on it. May be null.
         const ThingsInTheWay* in_the_way = nullptr;
         /// A file that the player may import. May be null.

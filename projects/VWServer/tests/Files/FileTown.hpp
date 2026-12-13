@@ -39,7 +39,7 @@ struct TestOffice {
             return refusal;
         }
         waiting.emplace();
-        waiting->models.put.push_back({.form = facts.form, .pages = facts.pages, .importer = by});
+        waiting->models.put.push_back({.form = facts.form, .pages = facts.pages, .kind = facts.kind, .importer = by});
         return std::nullopt;
     }
 

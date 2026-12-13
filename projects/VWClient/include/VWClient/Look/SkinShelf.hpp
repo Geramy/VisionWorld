@@ -1,11 +1,13 @@
 #pragma once
 
 #include <VWClient/Look/SkinPages.hpp>
+#include <VWClientCore/Files/FileLink.hpp>
 #include <VWFiles/Shelf/DiskShelf.hpp>
 #include <VWShared/Avatar/SkinFile.hpp>
 
 #include <filesystem>
 #include <optional>
+#include <vector>
 
 namespace vw::client {
 
@@ -20,6 +22,9 @@ public:
     [[nodiscard]] std::optional<Sha256::Digest> keep(const SkinPages& pages);
     /// Empty when it is not there, or comes from a later app that cuts skins in another way.
     [[nodiscard]] std::optional<SkinPages> read(const Sha256::Digest& name);
+
+    /// All its files, the SkinFile last, to bring it into the world. Empty when one is missing.
+    [[nodiscard]] std::vector<FileLink::Sending> files_of(const Sha256::Digest& name);
 
 private:
     explicit SkinShelf(const std::filesystem::path& folder);

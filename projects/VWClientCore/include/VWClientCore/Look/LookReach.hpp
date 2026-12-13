@@ -13,6 +13,8 @@ enum class LookReach : std::uint8_t {
     Everyone,
     /// The server does not want it.
     Refused,
+    /// All of it but the painted skin, which the server does not take.
+    WithoutSkin,
 };
 
 }  // namespace vw::client

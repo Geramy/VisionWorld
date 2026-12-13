@@ -69,19 +69,22 @@ public:
         if (wish_ && wish_->number == number) {
             wish_.reset();
             reach_ = reach;
+            if (reach == LookReach::WithoutSkin) {
+                auto left = *own_;
+                left.set_painted_skin({});
+                own_ = std::make_shared<const avatar::AvatarLook>(std::move(left));
+            }
             keep();
         }
     }
 
-    /// The server says how the player looks. Their newer wish counts more. It knows nothing of
-    /// a painted skin, which only this device has.
+    /// The server says how the player looks. Their newer wish counts more.
     void hear(const Look& look) {
         const std::scoped_lock lock{mutex_};
         if (!wish_ && look != nullptr) {
-            auto heard = *look;
-            heard.set_painted_skin(own_ == nullptr ? std::nullopt : own_->painted_skin());
-            own_ = std::make_shared<const avatar::AvatarLook>(std::move(heard));
-            reach_ = LookReach::Everyone;
+            const bool is_known = own_ != nullptr && *own_ == *look;
+            own_ = look;
+            reach_ = is_known && reach_ == LookReach::WithoutSkin ? reach_ : LookReach::Everyone;
             keep();
         }
     }
