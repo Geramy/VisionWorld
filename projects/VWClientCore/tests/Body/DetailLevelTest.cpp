@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 
 namespace vw::client {
 namespace {
@@ -14,6 +15,14 @@ TEST(DetailLevelTest, FollowsTheDistances) {
         const auto metres = kLevels[level].up_to_metres;
         EXPECT_EQ(DetailLevel::at(metres * 0.99F, 0), level) << kLevels[level].name;
         EXPECT_EQ(DetailLevel::at(metres * 1.01F, 0), std::min(level + 1, kLevels.size() - 1)) << kLevels[level].name;
+    }
+}
+
+TEST(DetailLevelTest, FilesOfBeforeHaveTheirPlainestOneFurthestAway) {
+    for (std::size_t level = 0; level < 6; ++level) {
+        EXPECT_EQ(DetailLevel::among(6, level), level);
+        EXPECT_EQ(DetailLevel::among(1, level), 0U);
+        EXPECT_EQ(DetailLevel::among(4, level), (std::array{0U, 1U, 1U, 2U, 2U, 3U})[level]);
     }
 }
 
