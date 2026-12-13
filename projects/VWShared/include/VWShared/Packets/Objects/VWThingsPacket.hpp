@@ -5,6 +5,8 @@
 #include <VWShared/Things/ThingSquare.hpp>
 
 #include <cstddef>
+#include <map>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -18,6 +20,8 @@ public:
     static constexpr PacketId kId = PacketId::Things;
     /// Those that are gone count too.
     static constexpr std::size_t kMostThings = 500;
+    /// So that the longest names still fit beside the most things.
+    static constexpr std::size_t kMostOwners = 200;
 
     struct News {
         [[nodiscard]] bool operator==(const News&) const = default;
@@ -27,6 +31,8 @@ public:
         bool starts_over = false;
         std::vector<things::Thing> things{};
         std::vector<ThingId> gone{};
+        /// What the owners of `things` are called. Some can be missing.
+        std::map<PersonId, std::string> owners{};
     };
 
     explicit VWThingsPacket(News news) : news_(std::move(news)) {}

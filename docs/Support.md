@@ -28,7 +28,8 @@ If something is not for everyone, only say that, and we will find another way.
 
 Pinch and hold on them and choose "Block". You no longer read each other, and they are not told. The
 Friends page has everyone you blocked. Choose "Report" to tell us, on them or on something they
-wrote. Their last messages go along. Never copy messages into a public issue.
+wrote. Their last messages go along. On something that somebody built, "Report" and "Block" with
+the name of its owner are at the end of the list. Never copy messages into a public issue.
 
 If somebody only comes too close, switch on "Personal space" in the settings. Whoever comes too close
 then fades from your sight, and does not notice.

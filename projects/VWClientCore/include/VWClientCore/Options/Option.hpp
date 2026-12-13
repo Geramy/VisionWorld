@@ -17,6 +17,8 @@ enum class OptionPlace : std::uint8_t {
     Middle,
     /// What only its owner does, such as to move or delete it.
     Owner,
+    /// What nobody should need, such as to report it.
+    Last,
 };
 
 /// One thing that the player can do with what they look at.
@@ -25,6 +27,8 @@ struct Option {
     std::string id{};
     /// In English. The app translates it.
     std::string name{};
+    /// Takes the place of `name` when that depends on what the player looks at.
+    std::function<std::string(const Target&)> name_for{};
     /// The name of an SF Symbol.
     std::string symbol{};
     /// For a square of land: the app shows how wide it is, in the units of the player's

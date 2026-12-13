@@ -26,6 +26,15 @@ TEST(VWChatReportPacketTest, ArrivesAsItWas) {
     expect_harmless(report(1));
 }
 
+TEST(VWChatReportPacketTest, CanBeAboutAThing) {
+    const VWChatReportPacket packet{
+        9, {.person = PersonId{6}, .reason = chat::ReportReason::Sexual, .thing = ThingId{~std::uint64_t{0}}}};
+    const auto arrived = round_trip(packet);
+    ASSERT_TRUE(arrived);
+    EXPECT_EQ(arrived->report(), packet.report());
+    expect_harmless(packet);
+}
+
 TEST(VWChatReportPacketTest, TooManyMessagesAreNotRead) {
     EXPECT_FALSE(round_trip(report(chat::Report::kMostMessages + 1)));
     EXPECT_FALSE(round_trip(VWChatReportPacket{1, {PersonId{6}, chat::ReportReason{9}, {}}}));

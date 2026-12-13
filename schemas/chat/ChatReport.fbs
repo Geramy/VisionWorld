@@ -5,12 +5,14 @@ namespace vw.wire;
 table ChatReport {
   /// Comes back in the ChatAnswer.
   request:uint32;
-  /// Who wrote the messages.
+  /// Who wrote the messages, or owns the thing.
   person:uint64;
   /// A chat::ReportReason.
   reason:uint8;
   /// As they came from the server.
   messages:[ChatMessage] (required);
+  /// What `person` owns and the report is about. 0 for none.
+  thing:uint64;
 }
 
 root_type ChatReport;

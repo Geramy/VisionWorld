@@ -3,6 +3,11 @@ include "common/Thing.fbs";
 
 namespace vw.wire;
 
+table PersonName {
+  person:uint64;
+  name:string (required);
+}
+
 table Things {
   city:CityPlace (required);
   /// Which of the 8 x 8 squares of 128 m in the city, row after row along z.
@@ -14,6 +19,8 @@ table Things {
   gone:[uint64];
   /// Each once, however many things look like it.
   models:[ModelForm];
+  /// What the owners of `things` are called.
+  owners:[PersonName];
 }
 
 root_type Things;

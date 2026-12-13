@@ -65,7 +65,7 @@ without it:
 | Where your device is on the internet, and a key for the connection. Your voice and movements can then go to your friend directly. An address tells roughly the town and the internet provider | The devices of friends while they are near you. Both of you must have agreed to be friends. Nobody else | The server passes it on for as long as you are near each other. A friend's device could remember the address |
 | What you write to those nearby | Everyone within 25 m | Not at all. It is passed on at once |
 | What you write to a friend or a group | Your friend, or everyone in the group | Until they have read it, at most 30 days. Not in backups |
-| A report about somebody: both names, your reason, and up to 10 of their messages | We do. The other person is not told | Until we have dealt with it, at most 90 days |
+| A report about somebody: both names, your reason, and up to 10 of their messages, or what they built and who brought the file for it | We do. The other person is not told | Until we have dealt with it, at most 90 days |
 | Friends, requests and blocks | You and the other person. Nobody is told that they were blocked | Until you end them |
 | Groups, their names, who is in them and what each may do | The people in the group. Everyone sees the name of a group that has land | Until you leave it, or the group ends |
 | Your inventory: folders, notes and the places you saved | Only you, and the server. A friend sees what you give them | Until you delete it and empty the trash. What a friend took from you is theirs |

@@ -106,6 +106,7 @@ private:
     ThingsLink& link_;
     Tell tell_;
     KnownThings::Squares squares_;
+    KnownThings::Owners owners_;
     PersonId player_{};
     OwnChanges changes_;
     BuildHistory history_;

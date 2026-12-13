@@ -48,6 +48,8 @@ TEST_F(SeeingModelsTest, EveryoneSeesItButThoseWhoBlockedTheImporter) {
     for (const auto peer : {kAnn, kBob, kCat}) {
         ASSERT_TRUE(seen(peer));
         EXPECT_EQ(seen(peer)->model, facts_.form);
+        EXPECT_EQ(heard(peer).thing_owners.size(), 1U);
+        EXPECT_EQ(heard(peer).thing_owners.at(person(kAnn)), "Peer");
     }
     ASSERT_FALSE(ask(kCat, land::BlockPerson{person(kBob), "Bob"}).refusal());
     step();

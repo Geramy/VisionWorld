@@ -10,6 +10,7 @@
 #include <functional>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -49,18 +50,27 @@ public:
     void on_turning_to(std::function<void(PersonId)> action) { turn_to_ = std::move(action); }
     void turn_to(PersonId person) const { turn_to_(person); }
 
+    /// Whom the player wants to report, and for which of their things, if it is for one.
+    struct Suspect {
+        PersonId person{};
+        std::string name{};
+        ThingId thing{};
+    };
     /// The same for someone they want to report.
-    void on_reporting(std::function<void(PersonId, const std::string&)> action) {
+    void on_reporting(std::function<void(const Suspect&)> action) {
         begin_report_ = std::move(action);
     }
-    void begin_report(PersonId person, const std::string& name) const {
-        begin_report_(person, name);
-    }
+    void begin_report(const Suspect& suspect) const { begin_report_(suspect); }
 
     /// Reports the last messages of a person in a conversation.
     void report(PersonId person, const chat::Audience& audience, chat::ReportReason reason) {
         const std::scoped_lock lock{mutex_};
         reports_.push_back(log_.report_about(person, audience, reason));
+    }
+    /// Reports what a person has put on land.
+    void report(PersonId owner, ThingId thing, chat::ReportReason reason) {
+        const std::scoped_lock lock{mutex_};
+        reports_.push_back({.person = owner, .reason = reason, .thing = thing});
     }
     [[nodiscard]] std::vector<chat::Report> take_reports() {
         const std::scoped_lock lock{mutex_};
@@ -88,8 +98,7 @@ public:
 
 private:
     std::function<void(PersonId)> turn_to_ = [](PersonId) {};
-    std::function<void(PersonId, const std::string&)> begin_report_ =
-        [](PersonId, const std::string&) {};
+    std::function<void(const Suspect&)> begin_report_ = [](const Suspect&) {};
     std::atomic<bool> covers_rude_words_ = true;
     std::mutex mutex_;
     ChatLog log_;

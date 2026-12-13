@@ -46,6 +46,8 @@ typedef NS_ENUM(NSInteger, VWReportReason) {
 @property(readonly, nullable) NSString* problem;
 @end
 
+typedef uint64_t VWThingNumber;
+
 /// The conversations of the player. They are in memory only. Any thread may use it.
 @interface VWChat : NSObject
 
@@ -59,8 +61,8 @@ typedef NS_ENUM(NSInteger, VWReportReason) {
 - (void)onTurningTo:(void (^)(VWPersonNumber))action NS_SWIFT_NAME(onTurning(_:));
 
 /// Calls `action`, on the main thread, when the player wants to report someone
-/// they look at. Set it before the world opens.
-- (void)onReporting:(void (^)(VWPersonNumber, NSString*))action NS_SWIFT_NAME(onReporting(_:));
+/// they look at, or the owner of a thing for that. Set it before the world opens.
+- (void)onReporting:(void (^)(VWPersonNumber, NSString* name, VWThingNumber))action NS_SWIFT_NAME(onReporting(_:));
 
 /// Messages to the player that they have not read. What was said nearby does not count.
 @property(readonly) NSInteger unread;
@@ -74,6 +76,9 @@ typedef NS_ENUM(NSInteger, VWReportReason) {
 - (void)report:(VWPersonNumber)person
           with:(VWAudience)audience
         reason:(VWReportReason)reason NS_SWIFT_NAME(report(_:with:reason:));
+- (void)reportThing:(VWThingNumber)thing
+                 of:(VWPersonNumber)owner
+             reason:(VWReportReason)reason NS_SWIFT_NAME(report(thing:of:reason:));
 /// What the server said to the last report, once.
 - (nullable NSString*)takeReportAnswer;
 

@@ -57,9 +57,9 @@ final class PlayerCare {
                 open("chat")
             }
         }
-        engine.chat.onReporting { person, name in
+        engine.chat.onReporting { person, name, thing in
             Task { @MainActor in
-                menu.reported = ReportedPerson(id: person, name: name)
+                menu.reported = ReportedPerson(id: person, name: name, thing: thing)
                 menu.conversation = VWAudience(kind: .nearby, number: 0)
                 open("chat")
             }

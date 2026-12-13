@@ -44,6 +44,18 @@ TEST(KnownThingsTest, AThingCanArriveBeforeItHasLeft) {
     EXPECT_FALSE(known.squares().contains(kHere));
 }
 
+TEST(KnownThingsTest, KnowsWhatTheOwnersAreCalled) {
+    KnownThings known;
+    EXPECT_TRUE(known.owners()->empty());
+    known(VWThingsPacket{{.square = kHere, .things = {thing(1)}, .owners = {{PersonId{4}, "Ada"}}}});
+    const auto before = known.owners();
+    known(VWThingsPacket{{.square = kHere, .things = {thing(2)}, .owners = {{PersonId{4}, "Ada"}}}});
+    EXPECT_EQ(known.owners(), before) << "nothing new, so nothing is copied";
+    known(VWThingsPacket{{.square = kHere, .things = {thing(2)}, .owners = {{PersonId{4}, "Eve"}}}});
+    EXPECT_EQ(known.owners()->at(PersonId{4}), "Eve");
+    EXPECT_EQ(before->at(PersonId{4}), "Ada");
+}
+
 TEST(KnownThingsTest, ForgetsASquareThatStartsOver) {
     KnownThings known;
     known(VWThingsPacket{{.square = kHere, .starts_over = true, .things = {thing(1)}}});

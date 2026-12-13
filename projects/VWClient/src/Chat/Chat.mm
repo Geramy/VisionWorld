@@ -91,12 +91,13 @@ vw::chat::Audience audience_of(VWAudience audience) {
     });
 }
 
-- (void)onReporting:(void (^)(VWPersonNumber, NSString*))action {
-    _link->on_reporting([action](vw::PersonId person, const std::string& name) {
-        const auto number = static_cast<VWPersonNumber>(person);
-        NSString* shown = vw::client::app_text(name);
+- (void)onReporting:(void (^)(VWPersonNumber, NSString*, VWThingNumber))action {
+    _link->on_reporting([action](const vw::client::ChatLink::Suspect& suspect) {
+        const auto number = static_cast<VWPersonNumber>(suspect.person);
+        NSString* shown = vw::client::app_text(suspect.name);
+        const auto thing = static_cast<VWThingNumber>(suspect.thing);
         dispatch_async(dispatch_get_main_queue(), ^{
-          action(number, shown);
+          action(number, shown, thing);
         });
     });
 }
@@ -131,6 +132,13 @@ vw::chat::Audience audience_of(VWAudience audience) {
           with:(VWAudience)audience
         reason:(VWReportReason)reason {
     _link->report(vw::PersonId{person}, audience_of(audience),
+                  static_cast<vw::chat::ReportReason>(reason));
+}
+
+- (void)reportThing:(VWThingNumber)thing
+                 of:(VWPersonNumber)owner
+             reason:(VWReportReason)reason {
+    _link->report(vw::PersonId{owner}, vw::ThingId{thing},
                   static_cast<vw::chat::ReportReason>(reason));
 }
 

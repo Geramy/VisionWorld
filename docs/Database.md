@@ -102,6 +102,11 @@ wrong seal are left out, so nobody can invent any. Keys change every 24 hours an
 last one is kept: a message can be proven for one to two days, and not after the server
 has started again.
 
+A report about a thing has its number and its owner instead. When it was made from a file, the
+report also has the name of the file, its SHA-256, and the person who first imported it. All
+of that comes from the books of the server and not from the app. The commands that send the
+thing home, hide everything of its owner or take the file away are printed with it.
+
 `vw_database suspend <person> <days|for-good>` keeps someone out, and `vw_database allow
 <person>` lets them in again. The number of the person is in the report. Both write down an
 order for the running server, which looks every 5 seconds, sends the person away and

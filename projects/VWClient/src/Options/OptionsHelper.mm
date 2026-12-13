@@ -1,6 +1,7 @@
 #include <VWClient/Options/OptionsHelper.hpp>
 
 #include <VWClientCore/Options/PeopleOptions.hpp>
+#include <VWClientCore/Options/ThingOwnerOptions.hpp>
 #include <VWClientCore/Options/TravelOptions.hpp>
 #include <VWClientCore/Ownership/CityName.hpp>
 #include <VWClientCore/Ownership/LandWords.hpp>
@@ -31,8 +32,11 @@ std::shared_ptr<OptionsHelper> OptionsHelper::make(std::shared_ptr<TravelLink> t
     PeopleOptions::add(made->link_.options, made->deeds_,
                        {.write = [chat](PersonId person) { chat->turn_to(person); },
                         .report = [chat](PersonId person, const std::string& name) {
-                            chat->begin_report(person, name);
+                            chat->begin_report({.person = person, .name = name});
                         }});
+    ThingOwnerOptions::add(made->link_.options, made->deeds_, [chat](const Target& target) {
+        chat->begin_report({target.owner, target.owner_name, target.thing});
+    });
     made->link_.rights = std::move(rights);
     made->add_land();
     return made;

@@ -27,6 +27,11 @@ public:
     /// Empty for someone who is neither a friend nor has asked or been asked.
     [[nodiscard]] std::optional<land::FriendState> state_of(PersonId person) const;
     [[nodiscard]] bool has_blocked(PersonId person) const;
+    /// A slip of the hand must not end a friendship, so friends are blocked on the page, which
+    /// asks first.
+    [[nodiscard]] bool can_be_blocked(PersonId person) const {
+        return !has_blocked(person) && state_of(person) != land::FriendState::Friends;
+    }
     /// As for someone who is away until the server says more.
     [[nodiscard]] land::FriendPresence presence_of(PersonId person) const;
 

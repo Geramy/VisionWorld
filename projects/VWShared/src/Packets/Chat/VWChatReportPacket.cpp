@@ -20,7 +20,7 @@ std::optional<VWChatReportPacket> VWChatReportPacket::do_parse(ByteView payload)
         row.reason() > static_cast<std::uint8_t>(chat::ReportReason::Behaviour)) {
         return std::nullopt;
     }
-    chat::Report report{PersonId{row.person()}, chat::ReportReason{row.reason()}, {}};
+    chat::Report report{PersonId{row.person()}, chat::ReportReason{row.reason()}, {}, ThingId{row.thing()}};
     for (const auto* one : *row.messages()) {
         auto message = MessageWire::read(*one);
         if (!message) {
@@ -41,7 +41,8 @@ void VWChatReportPacket::do_write(ByteBuffer& out) const {
     TablePayload<wire::ChatReport>::append(
         builder,
         wire::CreateChatReport(builder, request_, static_cast<std::uint64_t>(report_.person),
-                               static_cast<std::uint8_t>(report_.reason), all),
+                               static_cast<std::uint8_t>(report_.reason), all,
+                               static_cast<std::uint64_t>(report_.thing)),
         out);
 }
 

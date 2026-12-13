@@ -79,6 +79,7 @@ void ThingDesk::update(PinchClaims& claims, const Scene& scene, float seconds) {
                                                                     held_->pinched->thing}}
                                           : std::nullopt);
     moment_.player = player_;
+    moment_.owners = owners_;
     if (steps_back_ > 0 && !changes_.has_unanswered()) {
         --steps_back_;
         undo_newest();
@@ -137,6 +138,7 @@ std::optional<std::uint32_t> ThingDesk::ask(const OwnChanges::Change& change) {
 void ThingDesk::hear() {
     if (const auto* around = link_.take_around()) {
         squares_ = around->squares;
+        owners_ = around->owners;
         player_ = around->player;
     }
     while (const auto answer = link_.take_answer()) {

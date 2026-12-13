@@ -30,11 +30,13 @@ struct Report {
 
     static constexpr std::size_t kMostMessages = 10;
 
-    /// Who wrote the messages.
+    /// Who wrote the messages, or owns the thing.
     PersonId person{};
     ReportReason reason = ReportReason::Other;
     /// As they came from the server, with their seals.
-    std::vector<Message> messages;
+    std::vector<Message> messages{};
+    /// What they put on land and the report is about, if it is about such a thing.
+    ThingId thing{};
 };
 
 }  // namespace vw::chat

@@ -53,6 +53,11 @@ std::optional<VWThingsPacket> VWThingsPacket::do_parse(ByteView payload) {
             news.gone.push_back(ThingId{id});
         }
     }
+    if (table.owners() != nullptr) {
+        for (const auto* owner : *table.owners()) {
+            news.owners.emplace(PersonId{owner->person()}, owner->name()->str());
+        }
+    }
     return VWThingsPacket{std::move(news)};
 }
 
@@ -74,10 +79,16 @@ void VWThingsPacket::do_write(ByteBuffer& out) const {
     const auto all = things.empty() ? 0 : builder.CreateVectorOfStructs(things);
     const auto missing = gone.empty() ? 0 : builder.CreateVector(gone);
     const auto looks = models.empty() ? 0 : builder.CreateVectorOfStructs(models);
+    std::vector<flatbuffers::Offset<wire::PersonName>> names;
+    for (const auto& [person, name] : news_.owners) {
+        names.push_back(wire::CreatePersonName(builder, static_cast<std::uint64_t>(person),
+                                               builder.CreateString(name)));
+    }
+    const auto owners = names.empty() ? 0 : builder.CreateVector(names);
     const auto city = LandWire::write(news_.square.city);
     const auto root =
         wire::CreateThings(builder, &city, static_cast<std::uint8_t>(news_.square.index()),
-                           news_.starts_over, all, missing, looks);
+                           news_.starts_over, all, missing, looks, owners);
     TablePayload<wire::Things>::append(builder, root, out);
 }
 

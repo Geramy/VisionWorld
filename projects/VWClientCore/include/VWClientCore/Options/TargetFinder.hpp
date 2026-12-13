@@ -58,6 +58,8 @@ public:
                     .name = std::string{name_of(thing->thing.thing.form.shape)},
                     .thing = thing->thing.thing.id,
                     .is_own_thing = things.is_own(thing->thing.thing),
+                    .owner = thing->thing.thing.owner,
+                    .owner_name = things.owner_name(thing->thing.thing),
                     .has_material = !thing->thing.thing.form.model};
         }
         if (!ground) {

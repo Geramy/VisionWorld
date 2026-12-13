@@ -97,7 +97,8 @@ TEST(VWThingsPacketTest, KeepsThingsAndWhatIsGone) {
     const VWThingsPacket::News news{.square = {.city = kCity, .x = 7, .z = 6},
                                     .starts_over = true,
                                     .things = {some_thing(1), some_thing(2)},
-                                    .gone = {ThingId{3}}};
+                                    .gone = {ThingId{3}},
+                                    .owners = {{PersonId{6}, "Zoë"}, {PersonId{7}, ""}}};
     const auto arrived = round_trip(VWThingsPacket{news});
     ASSERT_TRUE(arrived);
     EXPECT_EQ(arrived->news(), news);
@@ -113,6 +114,10 @@ TEST(VWThingsPacketTest, TheLargestOneFits) {
         news.things.push_back(some_thing(i));
     }
     EXPECT_LE(VWThingsPacket{news}.to_frame().size(), kMaxReliableFrameBytes / 2);
+    for (std::uint64_t i = 0; i < VWThingsPacket::kMostOwners; ++i) {
+        news.owners.emplace(PersonId{i}, std::string(64, 'x'));
+    }
+    EXPECT_LE(VWThingsPacket{news}.to_frame().size(), kMaxReliableFrameBytes);
 }
 
 TEST(ThingSquareTest, HasThingsByTheirMiddle) {

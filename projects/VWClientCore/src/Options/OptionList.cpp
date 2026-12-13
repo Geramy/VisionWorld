@@ -11,6 +11,9 @@ std::vector<Option> OptionList::for_target(const Target& target) const {
         const bool is_known = std::ranges::find(found, option.id, &Option::id) != found.end();
         if (has_ability && !is_known && option.is_possible(target)) {
             found.push_back(option);
+            if (option.name_for) {
+                found.back().name = option.name_for(target);
+            }
         }
     }
     std::ranges::stable_sort(found, {}, &Option::place);

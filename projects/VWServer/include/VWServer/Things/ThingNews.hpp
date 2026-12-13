@@ -55,6 +55,7 @@ public:
                 return;
             }
             for (auto& part : news_of(square, told, viewer, books)) {
+                name_owners(part, books);
                 view.bytes_left -= size_of(part);
                 transport.send(peer, packets::VWThingsPacket{std::move(part)});
             }
@@ -100,6 +101,7 @@ private:
     [[nodiscard]] static std::vector<things::Thing> things_in(const things::ThingSquare& square,
                                                               PersonId viewer,
                                                               const land::LandBooks& books);
+    static void name_owners(News& news, const land::LandBooks& books);
     [[nodiscard]] static std::int64_t size_of(const News& news);
 
     float sight_metres_;

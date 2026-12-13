@@ -4,6 +4,7 @@
 #include <VWClientCore/Things/KnownThings.hpp>
 
 #include <algorithm>
+#include <string>
 #include <vector>
 
 namespace vw::client {
@@ -18,9 +19,20 @@ struct ThingsMoment {
     std::vector<ThingId> hidden{};
     /// The id of the player, or 0 for a guest.
     PersonId player{};
+    /// May be null.
+    KnownThings::Owners owners{};
 
     [[nodiscard]] bool is_own(const things::Thing& thing) const {
         return thing.owner == player && player != PersonId{};
+    }
+
+    /// Empty when the server has not said it.
+    [[nodiscard]] std::string owner_name(const things::Thing& thing) const {
+        if (!owners) {
+            return {};
+        }
+        const auto found = owners->find(thing.owner);
+        return found != owners->end() ? found->second : std::string{};
     }
 
     /// Calls `show(city, thing)` for each that is to be seen.

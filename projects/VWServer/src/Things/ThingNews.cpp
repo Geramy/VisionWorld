@@ -204,9 +204,25 @@ std::vector<things::Thing> ThingNews::things_in(const ThingSquare& square, Perso
     return things;
 }
 
+void ThingNews::name_owners(News& news, const land::LandBooks& books) {
+    for (const auto& thing : news.things) {
+        if (news.owners.size() == packets::VWThingsPacket::kMostOwners) {
+            return;
+        }
+        if (const auto* owner = books.people.people().find(thing.owner)) {
+            news.owners.emplace(thing.owner, owner->name);
+        }
+    }
+}
+
 std::int64_t ThingNews::size_of(const News& news) {
     constexpr std::size_t kAround = 60;
-    return static_cast<std::int64_t>(kAround + news.things.size() * sizeof(wire::Thing) +
+    constexpr std::size_t kAroundName = 28;
+    std::size_t names = 0;
+    for (const auto& [person, name] : news.owners) {
+        names += kAroundName + name.size();
+    }
+    return static_cast<std::int64_t>(kAround + names + news.things.size() * sizeof(wire::Thing) +
                                      news.gone.size() * sizeof(ThingId));
 }
 

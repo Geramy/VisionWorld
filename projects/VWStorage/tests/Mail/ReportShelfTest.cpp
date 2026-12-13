@@ -53,5 +53,24 @@ TEST_F(ReportShelfTest, DangerComesFirstAndNothingIsFiledTwice) {
     EXPECT_TRUE(shelf.all().empty());
 }
 
+TEST_F(ReportShelfTest, KeepsWhichThingAndWhichFileItIsAbout) {
+    ReportShelf shelf{*connection_};
+    auto box = report(1, 10, chat::ReportReason::Other);
+    box.report.thing = ThingId{~std::uint64_t{0}};
+    box.report.messages.clear();
+    auto bench = box;
+    bench.id = MessageId{2};
+    bench.made_at_ms = 20;
+    bench.import = land::FiledReport::Import{{}, PersonId{3}, "Zoë"};
+    bench.import->model.fill(0xAB);
+    shelf.file(box);
+    shelf.file(bench);
+    const auto all = shelf.all();
+    ASSERT_EQ(all.size(), 2U);
+    EXPECT_EQ(all[0].report, box.report);
+    EXPECT_FALSE(all[0].import);
+    EXPECT_EQ(all[1].import, bench.import);
+}
+
 }  // namespace
 }  // namespace vw::storage

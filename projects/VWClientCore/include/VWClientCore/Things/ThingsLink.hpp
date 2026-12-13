@@ -27,6 +27,7 @@ public:
     };
     struct Around {
         KnownThings::Squares squares;
+        KnownThings::Owners owners;
         /// The id of the player, or 0 for a guest.
         PersonId player{};
     };
@@ -63,7 +64,7 @@ public:
         const auto player = client.known_land().person_of(client.player()).value_or(PersonId{});
         if (const std::pair now{things.change_count(), player}; now != told_) {
             told_ = now;
-            around_.publish({things.squares(), player});
+            around_.publish({things.squares(), things.owners(), player});
         }
     }
 

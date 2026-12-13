@@ -3,6 +3,12 @@ import SwiftUI
 struct ReportedPerson: Identifiable {
     let id: VWPersonNumber
     let name: String
+    /// What they built, when the report is about that. 0 when it is about them.
+    var thing: VWThingNumber = 0
+
+    var isAboutThing: Bool { thing != 0 }
+    /// Somebody whose name has not arrived.
+    var shownName: String { name.isEmpty ? String(localized: "The owner") : name }
 }
 
 /// Tells those who run the world about someone, and shows before what they get.
@@ -16,7 +22,7 @@ struct ReportView: View {
     @State private var blocks = true
 
     var body: some View {
-        let messages = entrance.engine.chat.evidence(about: person.id, with: audience)
+        let messages = person.isAboutThing ? [] : entrance.engine.chat.evidence(about: person.id, with: audience)
         NavigationStack {
             Form {
                 Picker("What is wrong", selection: $reason) {
@@ -25,23 +31,29 @@ struct ReportView: View {
                     Text("Sexual").tag(VWReportReason.sexual)
                     Text("A child is in danger").tag(VWReportReason.children)
                     Text("Advertising").tag(VWReportReason.advertising)
-                    Text("Their name").tag(VWReportReason.name)
-                    Text("How they behave").tag(VWReportReason.behaviour)
+                    if !person.isAboutThing {
+                        Text("Their name").tag(VWReportReason.name)
+                        Text("How they behave").tag(VWReportReason.behaviour)
+                    }
                     Text("Something else").tag(VWReportReason.other)
                 }
-                Toggle("Also block them", isOn: $blocks)
+                Toggle(person.isAboutThing ? "Also block \(person.shownName)" : "Also block them", isOn: $blocks)
                 Section {
                     ForEach(messages.indices, id: \.self) { Text(verbatim: messages[$0]) }
                 } header: {
-                    Text(messages.isEmpty ? "No messages go along" : "These messages go along")
+                    if person.isAboutThing {
+                        Text("What the thing looks like goes along, and who brought it")
+                    } else {
+                        Text(messages.isEmpty ? "No messages go along" : "These messages go along")
+                    }
                 } footer: {
-                    Text("Those who run the world read the report, with both your names. It is kept for up to 90 days. \(person.name) is not told.")
+                    Text("Those who run the world read the report, with both your names. It is kept for up to 90 days. \(person.shownName) is not told.")
                         .font(.callout)
                         .foregroundStyle(.primary)
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle("Report \(person.name)")
+            .navigationTitle(person.isAboutThing ? "Report this thing of \(person.shownName)" : "Report \(person.name)")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Report", action: send) }
@@ -50,7 +62,11 @@ struct ReportView: View {
     }
 
     private func send() {
-        entrance.engine.chat.report(person.id, with: audience, reason: reason)
+        if person.isAboutThing {
+            entrance.engine.chat.report(thing: person.thing, of: person.id, reason: reason)
+        } else {
+            entrance.engine.chat.report(person.id, with: audience, reason: reason)
+        }
         if blocks {
             entrance.engine.friends.block(person.id, name: person.name)
         }

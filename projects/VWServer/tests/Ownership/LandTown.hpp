@@ -41,6 +41,7 @@ struct Heard {
     std::vector<packets::VWPassOnPacket> passed_on;
     std::map<things::ThingSquare, std::map<ThingId, things::Thing>> things;
     std::size_t thing_count = 0;
+    std::map<PersonId, std::string> thing_owners;
 
     void operator()(const packets::VWLandAnswerPacket& answer) {
         answers.insert_or_assign(answer.request(), answer);
@@ -102,6 +103,7 @@ struct Heard {
             things.erase(news.square);
         }
         thing_count += news.things.size();
+        thing_owners.insert(news.owners.begin(), news.owners.end());
     }
     void operator()(const auto&) {}
 };

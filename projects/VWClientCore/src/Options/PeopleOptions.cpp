@@ -53,12 +53,6 @@ bool is_stranger(const FriendsView& view, PlayerId player) {
     return !view.state_of(player) && !view.has_blocked(player);
 }
 
-/// A slip of the hand must not end a friendship, so friends are blocked on the page, which
-/// asks first.
-bool can_be_blocked(const FriendsView& view, PlayerId player) {
-    return !view.has_blocked(player) && view.state_of(player) != land::FriendState::Friends;
-}
-
 }  // namespace
 
 void PeopleOptions::add(OptionList& options, const std::shared_ptr<FriendDeeds>& deeds,
@@ -72,7 +66,11 @@ void PeopleOptions::add(OptionList& options, const std::shared_ptr<FriendDeeds>&
     people.add("agree-friend", "Agree to be friends", "person.fill.checkmark",
                when(land::FriendState::TheyAsked), ask);
     people.add("ask-friend", "Ask to be friends", "person.fill.badge.plus", is_stranger, ask);
-    people.add("block", "Block", "hand.raised.fill", can_be_blocked,
+    people.add("block", "Block", "hand.raised.fill",
+               [](const FriendsView& view, PlayerId player) {
+                   const auto person = view.person_of(player);
+                   return person && view.friends.can_be_blocked(*person);
+               },
                [deeds](PersonId person, const Target& target) {
                    deeds->wish(land::BlockPerson{person, target.name});
                });

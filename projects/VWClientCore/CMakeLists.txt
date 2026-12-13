@@ -137,6 +137,7 @@ add_library(VWClientCore
     src/Options/OptionPress.cpp
     src/Options/PeopleOptions.cpp
     src/Options/Sightline.cpp
+    src/Options/ThingOwnerOptions.cpp
     src/Options/TravelOptions.cpp
     src/Options/VisitorsOption.cpp
     src/Options/VoiceOptions.cpp
@@ -356,6 +357,7 @@ if(VW_BUILD_TESTS)
         tests/Options/OptionSheetTest.cpp
         tests/Options/PeopleOptionsTest.cpp
         tests/Options/TargetFinderTest.cpp
+        tests/Options/ThingOwnerOptionsTest.cpp
         tests/Options/TravelOptionsTest.cpp
         tests/Options/VisitorsOptionTest.cpp
         tests/Options/VoiceOptionsTest.cpp

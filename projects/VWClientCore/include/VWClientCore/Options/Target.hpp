@@ -32,6 +32,9 @@ struct Target {
     /// For things only.
     ThingId thing{};
     bool is_own_thing = false;
+    PersonId owner{};
+    /// Empty when the server has not said it.
+    std::string owner_name{};
     /// Whether it has a material and a colour of its own.
     bool has_material = true;
     /// For all but people, once the server has told about the land there.

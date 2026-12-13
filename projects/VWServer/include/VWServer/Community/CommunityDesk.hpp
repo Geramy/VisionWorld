@@ -115,7 +115,7 @@ public:
     void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
               const packets::VWChatReportPacket& packet, const SessionTable&, const LandStore&,
               TimePoint now) {
-        chat_.hear(transport, from, packet, ownership_.books().people, now);
+        chat_.hear(transport, from, packet, ownership_.books(), now);
     }
     /// Takes how they want to speak and hear, and what is for a neighbour.
     template <typename Transport>

@@ -127,7 +127,8 @@ switch that off in the settings.
 
 If someone is not kind, hold on them or on what they wrote and choose "Report". The people
 who run the world then read it with both your names, and the messages that went along. The
-other person is not told.
+other person is not told. Hold on something that somebody built to report that, or to block
+its owner.
 
 To leave for good, choose "Remove my data" in the settings while you are in the world. It
 says what goes and what stays, and lets you give your land to a friend.

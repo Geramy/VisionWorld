@@ -1,5 +1,7 @@
 #include <VWStorage/Tool/ReportPrinter.hpp>
 
+#include <VWFiles/Shelf/FileName.hpp>
+
 #include <array>
 #include <cstddef>
 #include <ctime>
@@ -32,18 +34,40 @@ std::string indented(const std::string& text) {
     return result + "\n";
 }
 
+template <typename Id>
+std::string number_of(Id id) {
+    return std::to_string(static_cast<std::uint64_t>(id));
+}
+
+std::string about_thing(const land::FiledReport& filed) {
+    const auto& report = filed.report;
+    auto text = "  about thing " + number_of(report.thing) + "\n";
+    if (filed.import) {
+        const auto& [model, importer, name] = *filed.import;
+        text += "    from file " + files::FileName::of(model) + "\n    brought by person " +
+                number_of(importer) + ", " + name + "\n  to take the file away from everybody: " +
+                "take-model " + files::FileName::of(model) + "\n";
+    }
+    return text + "  to send the thing home: take-thing " + number_of(report.thing) +
+           "\n  to hide all that its owner has built: hide-things " + number_of(report.person) +
+           "\n";
+}
+
 }  // namespace
 
 std::string ReportPrinter::text_of(const land::FiledReport& filed) {
     const auto& report = filed.report;
     const auto reason = static_cast<std::size_t>(report.reason) - 1;
-    auto text = "Report " + std::to_string(static_cast<std::uint64_t>(filed.id)) + " of " +
+    auto text = "Report " + number_of(filed.id) + " of " +
                 time_of(filed.made_at_ms) + ": " + kReasons.at(reason) + "\n  by person " +
-                std::to_string(static_cast<std::uint64_t>(filed.reporter)) + " about person " +
-                std::to_string(static_cast<std::uint64_t>(report.person)) + ", " + filed.name + "\n";
+                number_of(filed.reporter) + " about person " +
+                number_of(report.person) + ", " + filed.name + "\n";
     for (const auto& message : report.messages) {
         text += "  " + message.name + ", " + time_of(message.sent_at_ms) + ", " +
                 kPlaces.at(message.audience.index()) + ":\n" + indented(message.text);
+    }
+    if (report.thing != ThingId{}) {
+        return text + about_thing(filed);
     }
     if (report.messages.empty()) {
         text += "  without messages\n";

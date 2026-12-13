@@ -65,6 +65,8 @@ nothing depends on it so far.
 - Those who run the world can look at what somebody brought and take a model away for good, see
   [Database](Database.md#reports). Then everybody sees a box, and nobody can import the same file
   again.
+- Everybody can hold on a thing of somebody else and choose "Report" or "Block" with the name of
+  its owner. The report names the file and who brought it.
 - Hiding all that a person put on land hides their models as well.
 - Who blocked somebody sees boxes where that person's models are, whoever placed them.
 

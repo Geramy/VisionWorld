@@ -75,13 +75,13 @@ public:
 
     template <typename Transport>
     void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
-              const packets::VWChatReportPacket& packet, const land::People& people,
+              const packets::VWChatReportPacket& packet, const land::LandBooks& books,
               TimePoint now) {
         const auto refuse = [&](chat::Refusal why) {
             transport.send(from.peer(),
                            packets::VWChatAnswerPacket::refused(packet.request(), why));
         };
-        auto taken = reports_.take(from.person(), packet.report(), people, sealer_, now);
+        auto taken = reports_.take(from.person(), packet.report(), books, sealer_, now);
         if (const auto* why = std::get_if<chat::Refusal>(&taken)) {
             refuse(*why);
         } else if (!mail_.file(from, packet.request(),

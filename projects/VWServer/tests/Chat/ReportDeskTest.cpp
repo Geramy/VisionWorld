@@ -23,12 +23,12 @@ protected:
     }
 
     std::optional<land::FiledReport> kept(const chat::Report& report) {
-        auto taken = desk_.take(kAnn, report, people_, sealer_, now_);
+        auto taken = desk_.take(kAnn, report, books_, sealer_, now_);
         auto* filed = std::get_if<land::FiledReport>(&taken);
         return filed != nullptr ? std::optional{*filed} : std::nullopt;
     }
     std::optional<Refusal> refusal(PersonId reporter, const chat::Report& report) {
-        const auto taken = desk_.take(reporter, report, people_, sealer_, now_);
+        const auto taken = desk_.take(reporter, report, books_, sealer_, now_);
         const auto* why = std::get_if<Refusal>(&taken);
         return why != nullptr ? std::optional{*why} : std::nullopt;
     }
@@ -38,7 +38,7 @@ protected:
     ChatRules rules_;
     Sealer sealer_;
     ReportDesk desk_{rules_};
-    land::People people_;
+    land::LandBooks books_;
 };
 
 TEST_F(ReportDeskTest, KeepsOnlyWhatTheServerSent) {
@@ -56,7 +56,7 @@ TEST_F(ReportDeskTest, KeepsOnlyWhatTheServerSent) {
 TEST_F(ReportDeskTest, TheNameComesFromTheServer) {
     land::PeopleChanges named;
     named.people.put.push_back({.id = kBob, .name = "Bob", .suspended = {}});
-    people_.apply(named);
+    books_.people.apply(named);
     const auto filed = kept({kBob, chat::ReportReason::Name, {}});
     ASSERT_TRUE(filed);
     EXPECT_EQ(filed->name, "Bob");
@@ -66,6 +66,34 @@ TEST_F(ReportDeskTest, MessagesOfSomeoneElseSayNothing) {
     const auto filed = kept({PersonId{3}, chat::ReportReason::Other, {received("1")}});
     ASSERT_TRUE(filed);
     EXPECT_TRUE(filed->report.messages.empty());
+}
+
+TEST_F(ReportDeskTest, AThingBringsItsOwnerAndWhoImportedItWhateverTheAppSays) {
+    constexpr PersonId kCat{3};
+    things::ModelForm bench{.bytes = 5'000, .triangles = 12, .made = {1'500, 800, 600}};
+    bench.file.fill(7);
+    land::LandChanges known;
+    known.people.people.put.push_back({.id = kBob, .name = "Bob", .suspended = {}});
+    known.people.people.put.push_back({.id = kCat, .name = "Cat", .suspended = {}});
+    known.models.put.push_back({.form = bench, .importer = kCat});
+    known.things.put.push_back({.thing = {.id = ThingId{8}, .owner = kBob}});
+    known.things.put.push_back({.thing = {.id = ThingId{9}, .form = {.model = bench}, .owner = kBob}});
+    books_.apply(known);
+
+    const auto about_bench = kept({PersonId{5}, chat::ReportReason::Sexual, {received("1")}, ThingId{9}});
+    ASSERT_TRUE(about_bench);
+    EXPECT_EQ(about_bench->report.person, kBob);
+    EXPECT_EQ(about_bench->name, "Bob");
+    EXPECT_EQ(about_bench->report.thing, ThingId{9});
+    EXPECT_EQ(about_bench->import, (land::FiledReport::Import{bench.file, kCat, "Cat"}));
+
+    const auto about_box = kept({kBob, chat::ReportReason::Other, {}, ThingId{8}});
+    ASSERT_TRUE(about_box);
+    EXPECT_FALSE(about_box->import);
+    const auto about_gone = kept({kBob, chat::ReportReason::Other, {}, ThingId{10}});
+    ASSERT_TRUE(about_gone);
+    EXPECT_EQ(about_gone->report.person, kBob);
+    EXPECT_FALSE(about_gone->import);
 }
 
 TEST_F(ReportDeskTest, NobodyReportsWithoutEnd) {

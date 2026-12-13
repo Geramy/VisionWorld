@@ -15,8 +15,8 @@ public:
         options_.emplace_back(ability, std::move(option));
     }
 
-    /// What can be done with `target`, the main thing first and what only owners do
-    /// last. Within each, as they were added. An option that several abilities bring
+    /// What can be done with `target`, by the place of each. Within a place, as
+    /// they were added. An option that several abilities bring
     /// comes once.
     [[nodiscard]] std::vector<Option> for_target(const Target& target) const;
 
