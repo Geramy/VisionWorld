@@ -1,0 +1,15 @@
+The world is open now: you meet other people, and what you claim, build and keep stays there.
+
+Please try:
+- Type your name and press Enter. Are you in the world within a few seconds?
+- Open the menu and then Avatar, and choose how you want to look.
+- Walk with W A S D or the arrow keys, run with Shift and jump with Space. Drag to look around, or press C to look with the mouse alone. Esc opens the menu.
+- Talk: switch your microphone on with its round button. People within 25 meters hear you. Are they easy to understand?
+- Write on the Chat page, and ask somebody to be your friend: right click them.
+- Right click free ground, claim it, and build something with the hammer.
+- Keep a note or a place in your inventory, and give a friend something.
+- Change the size of the window, and try full screen.
+- Let the Mac sleep for a few minutes and wake it. Are you back with the others?
+- Does the picture stutter? Tell us which Mac it is.
+
+If somebody is not kind, right click them and choose Report or Block. If something goes wrong, take a screenshot and send it through TestFlight.

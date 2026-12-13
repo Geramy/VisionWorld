@@ -1,11 +1,25 @@
-There is no account and no sign-in. Open the app, type any name and press Enter. The first time, the app asks how you want to look: choose one of the eight people and "Look like this", or "Not now". Then the world opens as an immersive space.
+There is no account and no sign-in. Open the app, type any name and press Enter: the world opens and connects by itself. On Apple Vision Pro the app first asks how you want to look; "Not now" is fine.
 
-To walk, look at a place on the ground, pinch with your LEFT hand and keep the fingers together. You walk there until you let go. The right hand does not walk: a short pinch with it selects what you look at, and a held one shows what you can do there. To do everything with one hand, open the menu, then Settings, Comfort, and set "Walk with" to "Either hand".
+ON APPLE VISION PRO
+- Walk: look at a place, pinch with the LEFT hand and keep the fingers together. Let go to stop.
+- Choose: look at something and pinch briefly with the right hand. Pinch and hold still for half a second to see what you can do with a person or a place.
+- To do everything with one hand, open the menu, then Settings, and set "Walk with" to "Either hand".
+- Hand tracking: the app asks for permission, to know which hand pinches, to move your avatar's arms and hands for you and for people near you, and to let you jump by swinging both hands up.
+- To leave, choose Leave in the menu, or press the Digital Crown.
 
-To jump, hop, or swing both hands up. The app asks for permission to track hands, to know which hand pinches, to show the arms and hands of your avatar where yours are when you look down and to people near you, and to let you jump by swinging both up. If it is refused and the left hand does not walk, open the menu, then Settings, and set "Walk with" to "Either hand". The round buttons low in the view open the menu. Looking at one and pinching with the right hand is enough.
+ON IPHONE AND IPAD
+- Walk with the left thumb on the left half of the screen, drag on the right half to look around, touch the arrow to jump. Hold a finger on a person or a place to see what you can do.
 
-To leave, choose Leave in the menu, or press the Digital Crown.
+ON A MAC
+- Walk with W A S D, run with Shift, jump with Space, drag to look around. Right click a person or a place to see what you can do. Esc opens the menu.
 
-This early version knows no server, so you explore the land alone. The pages about people, friends and chat are there already, but they only say that you explore on your own. Meeting others follows in a later version.
+PEOPLE AND SAFETY
+- The round buttons open the menu, the chat, the inventory and the map. One switches the microphone; it is off at every start.
+- What you write on the Chat page is read by everyone within 25 meters. One can also write to a friend or a group.
+- Block, mute or report somebody: choose it in the rows of that person. A message can be reported as well. We read every report.
+- Rude words are covered, and nobody can have a strong one in their name.
+- "Remove my data" in the settings removes a person and everything about them from the server.
 
-The app has no purchases and no advertisements. It contains no encryption of its own.
+If no server can be reached, the app says so and you explore alone.
+
+The app has no purchases and no advertisements. It encrypts its connection to the world with standard algorithms only.

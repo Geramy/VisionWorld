@@ -1,0 +1,15 @@
+The world is open now: you meet other people, and what you claim, build and keep stays there.
+
+Please try:
+- Type your name and press Enter. Are you in the world within a few seconds?
+- Open the menu and then Avatar, and choose how you want to look.
+- Walk: push with your left thumb on the left half of the screen. Drag on the right half to look around, and touch the arrow to jump.
+- Talk: switch your microphone on with its round button. People within 25 meters hear you. Are they easy to understand?
+- Write on the Chat page, and ask somebody to be your friend: hold a finger on them.
+- Hold a finger on free ground, claim it, and build something with the hammer.
+- Keep a note or a place in your inventory, and give a friend something.
+- Turn the device, and on an iPad change the size of the window. Can you still reach every button?
+- Go to another app for a few minutes and come back. Are you back with the others?
+- Does the device get hot, or does the picture stutter? Tell us which device it is.
+
+If somebody is not kind, hold a finger on them and choose Report or Block. If something goes wrong, take a screenshot and send it through TestFlight.

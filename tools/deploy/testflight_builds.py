@@ -154,7 +154,7 @@ class TestFlight:
     def give(self, system, number, *names):
         build = self.wait_for(system, number)
         self.write("betaBuildLocalizations", "betaBuildLocalizations",
-                   {"whatsNew": text("what_to_test.txt")}, build=build)
+                   {"whatsNew": text(f"what_to_test/{system}.txt")}, build=build)
         print(f"Build {number} is ready for the owner and the internal team.")
         groups = self.groups()
         for name in names:

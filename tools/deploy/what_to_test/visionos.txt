@@ -1,0 +1,15 @@
+The world is open now: you meet other people, and what you claim, build and keep stays there.
+
+Please try:
+- Type your name, press Enter and choose how you want to look. Are you in the world within a few seconds?
+- Walk: look at a place, pinch with your left hand and keep the fingers together. Choose: look at something and pinch briefly with your right hand.
+- The round buttons and the map are low in your view. Look at one: does it light up? Pinch: does it open?
+- Look down: do your arms and hands move as yours do? Others see them too. "Show others my hands" in the settings turns that off.
+- Talk: switch your microphone on with its round button. People within 25 meters hear you. Are they easy to understand?
+- Write on the Chat page, and ask somebody to be your friend: pinch with your right hand and hold still on them.
+- Pinch with your right hand and hold still on free ground, claim it, and build something with the hammer.
+- Keep a note or a place in your inventory, and give a friend something.
+- Take the headset off for a few minutes and put it on again. Are you back with the others?
+- Is everything comfortable? The settings change the speed and how dark the edges get.
+
+If somebody is not kind, pinch with your right hand and hold still on them and choose Report or Block. If something goes wrong, take a screenshot and send it through TestFlight.
