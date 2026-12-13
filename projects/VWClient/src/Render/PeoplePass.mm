@@ -78,7 +78,7 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
                            .shape = &body.shape(),
                            .is_on_show = person.is_own || person.turned,
                            .tracked = person.tracked ? &*person.tracked : nullptr});
-        const auto* skin = person.skin != nullptr && person.skin->is_of(model) ? person.skin.get() : nullptr;
+        const auto* skin = person.skin != nullptr && person.skin->is_of(model.number()) ? person.skin.get() : nullptr;
         looks_.push_back({person.look.get(), person.turned.value_or(0.0F), !person.is_own, build.broader, person.hangings, skin});
         auto& added = people_.back();
         auto presence = added.is_on_show ? 1.0F : space_.presence_at(added.metres_away);

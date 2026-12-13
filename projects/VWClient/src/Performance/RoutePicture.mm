@@ -34,9 +34,15 @@ RoutePicture::RoutePicture(id<MTLDevice> device, id<MTLLibrary> library, NSURL* 
 }
 
 void RoutePicture::wait_for_people() const {
-    while (!scene_.avatars().has_looked_for_people()) {
-        std::this_thread::sleep_for(std::chrono::milliseconds{10});
-    }
+    const auto wait = [&] {
+        while (!scene_.avatars().has_looked_for_people()) {
+            std::this_thread::sleep_for(std::chrono::milliseconds{10});
+        }
+    };
+    wait();
+    // Every picture shows them all, however late it comes.
+    scene_.avatars().keep_everybody();
+    wait();
 }
 
 void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, FrameParts parts,

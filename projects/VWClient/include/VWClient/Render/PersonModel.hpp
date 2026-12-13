@@ -12,6 +12,7 @@
 
 #import <Metal/Metal.h>
 
+#include <cstdint>
 #include <span>
 #include <vector>
 
@@ -23,6 +24,8 @@ public:
     /// Adds its pictures to the library.
     PersonModel(id<MTLDevice> device, const PersonFile& file, PictureLibrary& library);
 
+    /// No other model ever has it, also when one that went was at the same address.
+    [[nodiscard]] std::uint64_t number() const { return number_; }
     /// Says whether all pictures were there.
     [[nodiscard]] bool is_whole() const { return is_whole_; }
     [[nodiscard]] std::size_t level_count() const { return levels_.size(); }
@@ -59,6 +62,9 @@ public:
               NSUInteger first_person, NSUInteger person_count) const;
 
 private:
+    [[nodiscard]] static std::uint64_t next_number();
+
+    const std::uint64_t number_ = next_number();
     void bind_surfaces(id<MTLRenderCommandEncoder> encoder, const WornThings& worn,
                        const PersonSkin* skin) const;
     [[nodiscard]] VWPersonPicture picture(const std::string& name, PictureLibrary& library);

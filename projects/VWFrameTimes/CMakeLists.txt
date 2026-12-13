@@ -103,6 +103,8 @@ add_executable(vw_frame_times src/main.mm src/Check/CloudCheck.mm src/Check/Glas
     "${client}/src/Render/NamePass.mm"
     "${client}/src/Render/PeoplePass.mm"
     "${client}/src/Render/PeopleShelf.mm"
+    "${client}/src/Render/PeopleStore.mm"
+    "${client}/src/Render/PeopleStoreReading.mm"
     "${client}/src/Render/PersonReading.mm"
     "${client}/src/Render/PeopleSunlight.mm"
     "${client}/src/Render/PersonBody.mm"
@@ -145,7 +147,8 @@ target_link_libraries(vw_frame_times PRIVATE VW::ClientCore VW::ScanCore VW::Com
 # Draws fixed heavy loads with the same code; see tools/performance/heavy_loads.py.
 get_target_property(drawing vw_frame_times SOURCES)
 list(REMOVE_ITEM drawing src/main.mm)
-add_executable(vw_heavy_loads ${drawing} src/Heavy/HeavyLoads.mm src/Heavy/HeavyTown.mm src/Heavy/ServedFiles.cpp src/Heavy/SkinCheck.mm src/Heavy/main.mm)
+add_executable(vw_heavy_loads ${drawing} src/Heavy/HeavyLoads.mm src/Heavy/HeavyTown.mm
+    src/Heavy/LeaveCheck.mm src/Heavy/ServedFiles.cpp src/Heavy/SkinCheck.mm src/Heavy/main.mm)
 add_dependencies(vw_heavy_loads VWFrameTimes-world)
 foreach(property INCLUDE_DIRECTORIES COMPILE_OPTIONS COMPILE_DEFINITIONS LINK_LIBRARIES)
     get_target_property(value vw_frame_times ${property})
@@ -192,7 +195,8 @@ add_test(NAME Drawing.MemoryOfFrames COMMAND vw_frame_times -CheckMemory YES)
 add_test(NAME Drawing.KeptShadows COMMAND vw_frame_times -CheckShadows YES)
 add_test(NAME Drawing.GlassesInAHand COMMAND vw_frame_times -CheckWorn YES)
 add_test(NAME Drawing.SkinsOfOthers COMMAND vw_heavy_loads -CheckSkins YES)
-set_tests_properties(Drawing.GlassesInAHand Drawing.SkinsOfOthers PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME Drawing.PeopleWhoLeave COMMAND vw_heavy_loads -CheckLeaving YES)
+set_tests_properties(Drawing.GlassesInAHand Drawing.SkinsOfOthers Drawing.PeopleWhoLeave PROPERTIES SKIP_RETURN_CODE 77)
 
 # Only with `ctest -C Performance`: it needs the graphics chip for itself, and an optimised build.
 add_test(NAME Performance.Route CONFIGURATIONS Performance

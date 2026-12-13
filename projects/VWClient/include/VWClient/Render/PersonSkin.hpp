@@ -6,14 +6,13 @@
 #import <Metal/Metal.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace vw::client {
-
-class PersonModel;
 
 /// Somebody's painted skin on one of the people: pictures that take the place of those that the
 /// person came with, in the same cut. Never changes, so it can be made on any thread.
@@ -31,7 +30,8 @@ public:
         std::size_t bare_level;
     };
 
-    PersonSkin(const PersonModel& model, Pictures pictures) : model_(&model), pictures_(std::move(pictures)) {}
+    /// `model` is PersonModel::number().
+    PersonSkin(std::uint64_t model, Pictures pictures) : model_(model), pictures_(std::move(pictures)) {}
     ~PersonSkin() {
         for (const auto& name : pictures_.names) {
             pictures_.library->remove(name);
@@ -40,7 +40,7 @@ public:
     PersonSkin(const PersonSkin&) = delete;
     PersonSkin& operator=(const PersonSkin&) = delete;
 
-    [[nodiscard]] bool is_of(const PersonModel& model) const { return model_ == &model; }
+    [[nodiscard]] bool is_of(std::uint64_t model) const { return model_ == model; }
     [[nodiscard]] id<MTLBuffer> surfaces() const { return pictures_.surfaces; }
 
     /// As in VWPerson. Its colors are in the pictures already.
@@ -49,7 +49,7 @@ public:
     }
 
 private:
-    const PersonModel* model_;
+    std::uint64_t model_;
     Pictures pictures_;
 };
 

@@ -1,4 +1,5 @@
 #include <VWFrameTimes/Heavy/HeavyLoads.hpp>
+#include <VWFrameTimes/Heavy/LeaveCheck.hpp>
 #include <VWFrameTimes/Heavy/SkinCheck.hpp>
 
 #include <cstdio>
@@ -6,11 +7,26 @@
 
 using vw::frame_times::HeavyLoads;
 
+namespace {
+
+constexpr int kSkipped = 77;
+
+template <typename Check>
+int check(id<MTLDevice> device, id<MTLLibrary> library) {
+    using Verdict = typename Check::Verdict;
+    NSURL* people = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"people"];
+    const auto verdict = Check{device, library, people}.run();
+    return verdict == Verdict::NoPeople ? kSkipped : verdict == Verdict::Good ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+
+}  // namespace
+
 /// vw_heavy_loads -Count YES    what each heavy scene asks of both chips, also on a busy Mac
 /// vw_heavy_loads -Time YES [-Turns 3]    milliseconds, only on a quiet one
 /// vw_heavy_loads -Arrive YES
 /// vw_heavy_loads -Pictures folder
 /// vw_heavy_loads -CheckSkins YES
+/// vw_heavy_loads -CheckLeaving YES
 /// tools/performance/heavy_loads.py runs it.
 int main() {
     @autoreleasepool {
@@ -25,11 +41,10 @@ int main() {
             return EXIT_FAILURE;
         }
         if ([settings boolForKey:@"CheckSkins"]) {
-            using Verdict = vw::frame_times::SkinCheck::Verdict;
-            constexpr int kSkipped = 77;
-            NSURL* people = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"people"];
-            const auto verdict = vw::frame_times::SkinCheck{device, library, people}.run();
-            return verdict == Verdict::NoPeople ? kSkipped : verdict == Verdict::Good ? EXIT_SUCCESS : EXIT_FAILURE;
+            return check<vw::frame_times::SkinCheck>(device, library);
+        }
+        if ([settings boolForKey:@"CheckLeaving"]) {
+            return check<vw::frame_times::LeaveCheck>(device, library);
         }
         HeavyLoads loads{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
         if (NSString* folder = [settings stringForKey:@"Pictures"]) {

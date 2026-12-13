@@ -4,6 +4,7 @@
 #include <VWClientCore/Body/PictureLengths.hpp>
 
 #include <algorithm>
+#include <atomic>
 
 namespace vw::client {
 namespace {
@@ -41,6 +42,11 @@ PersonModel::PersonModel(id<MTLDevice> device, const PersonFile& file, PictureLi
                              .part = static_cast<unsigned int>(parts[surfaces_.size()]),
                              .metres = {metres.along_u, metres.along_v}});
     }
+}
+
+std::uint64_t PersonModel::next_number() {
+    static std::atomic<std::uint64_t> last{0};
+    return ++last;
 }
 
 VWPersonPicture PersonModel::picture(const std::string& name, PictureLibrary& library) {

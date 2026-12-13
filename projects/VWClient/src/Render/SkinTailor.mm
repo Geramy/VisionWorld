@@ -181,7 +181,7 @@ std::shared_ptr<const PersonSkin> SkinTailor::fit(const avatar::AvatarLook& look
     }
     library->publish();
     auto made = std::make_shared<const PersonSkin>(
-        model, PersonSkin::Pictures{.library = library,
+        model.number(), PersonSkin::Pictures{.library = library,
                                     .names = std::move(names),
                                     .surfaces = upload(canvas_.device(), surfaces),
                                     .brighter = brighter(pieces, kept[1].picture, model, *library, mesh),
