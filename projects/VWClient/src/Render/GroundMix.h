@@ -17,6 +17,17 @@ struct GroundMix {
     float3 colors[kKinds];
 };
 
+/// The average colour of a kind of ground. `broad` goes from 0 to 1 over the land.
+inline float3 ground_color(VWGround ground, float broad) {
+    switch (ground) {
+        case VWGroundSand: return float3(0.60, 0.50, 0.33);
+        case VWGroundSoil: return float3(0.19, 0.148, 0.10);
+        case VWGroundRock: return float3(0.25, 0.23, 0.21);
+        case VWGroundSnow: return float3(0.86, 0.90, 0.96);
+        default: return metal::mix(float3(0.13, 0.22, 0.06), float3(0.25, 0.32, 0.11), broad);
+    }
+}
+
 /// Picks the ground from its height, then lets steep slopes show bare rock.
 /// Noise shifts the heights so the bands do not look like contour lines.
 template <typename Noise>
@@ -36,8 +47,8 @@ inline GroundMix ground_mix(Noise source, float2 place, float height_above_sea, 
     return {{VWGroundSand, VWGroundGrass, VWGroundSoil, VWGroundRock, VWGroundSnow},
             {(1.0 - land) * (1.0 - bare) * (1.0 - white), green * (1.0 - worn), green * worn,
              bare * (1.0 - white), white},
-            {float3(0.60, 0.50, 0.33), metal::mix(float3(0.13, 0.22, 0.06), float3(0.25, 0.32, 0.11), broad),
-             float3(0.19, 0.148, 0.10), float3(0.25, 0.23, 0.21), float3(0.86, 0.90, 0.96)}};
+            {ground_color(VWGroundSand, broad), ground_color(VWGroundGrass, broad), ground_color(VWGroundSoil, broad),
+             ground_color(VWGroundRock, broad), ground_color(VWGroundSnow, broad)}};
 }
 
 /// For the few places that have no pictures.
