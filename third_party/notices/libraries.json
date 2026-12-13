@@ -113,6 +113,7 @@
  ],
  "not_shipped": {
   "cmake/libraries/googletest.cmake": "Only in our tests",
-  "cmake/libraries/loom.cmake": "A compiler that we only run"
+  "cmake/libraries/loom.cmake": "A compiler that we only run",
+    "cmake/libraries/physics_yardsticks.cmake": "Only in a benchmark that compares our physics with them"
  }
 }
