@@ -25,7 +25,6 @@ at one and pinch. In the settings they can move to the right side and further ou
   people nearby. It starts as a small button; pinch to unfold it, and again to fold it.
 - **Large map:** hold on the round one and choose "Big map". Pull the land with one hand,
   spread or squeeze it with two, from 300 m to 16 km. Pinch the cross or beside it to close.
-- **Your land:** violet on both maps. Land of your groups is yellow.
 - On both you can mark a place.
 
 ## Options
@@ -37,7 +36,8 @@ it with what you can do at that moment. Pinch one, or anything else to put them 
 
 Ask someone to be friends, agree when they asked, or block them and take that back. Friends
 are blocked on the Friends page. What you write on the Chat page is read by everyone within
-25 m. Guests can read, but have no friends and cannot write.
+25 m. Guests can read, but have no friends and cannot write. It also hangs above your name
+for a few seconds, longer for a longer text.
 
 ## Land
 

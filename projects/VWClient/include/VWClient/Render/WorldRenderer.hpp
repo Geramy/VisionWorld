@@ -25,6 +25,7 @@
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/SceneUniformRing.hpp>
 #include <VWClient/Render/SkyPass.hpp>
+#include <VWClient/Render/SpeechPass.hpp>
 #include <VWClient/Render/TerrainPass.hpp>
 #include <VWClient/Render/ViewBounds.hpp>
 #include <VWClient/Render/WaterPass.hpp>
@@ -80,6 +81,7 @@ private:
     SkyPass sky_;
     WaterPass water_;
     NamePass names_;
+    SpeechPass speech_;
     PlateCover plate_cover_;
     EdgeShadePass edge_shade_;
     PlayerHud hud_;

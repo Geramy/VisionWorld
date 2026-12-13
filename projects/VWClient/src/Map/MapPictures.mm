@@ -15,17 +15,12 @@ id<MTLTexture> MapPictures::make_picture(id<MTLDevice> device, NSUInteger pixels
 }
 
 id<MTLRenderPipelineState> MapPictures::make_pipeline(id<MTLLibrary> library, NSString* vertex,
-                                                      NSString* fragment, Laying laying) {
+                                                      NSString* fragment) {
     MTLRenderPipelineDescriptor* descriptor = [MTLRenderPipelineDescriptor new];
     descriptor.label = vertex;
     descriptor.vertexFunction = [library newFunctionWithName:vertex];
     descriptor.fragmentFunction = [library newFunctionWithName:fragment];
     descriptor.colorAttachments[0].pixelFormat = kFormat;
-    if (laying == Laying::OverOthers) {
-        descriptor.colorAttachments[0].blendingEnabled = YES;
-        descriptor.colorAttachments[0].destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
-        descriptor.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
-    }
     NSError* error = nil;
     id<MTLRenderPipelineState> pipeline = [library.device newRenderPipelineStateWithDescriptor:descriptor
                                                                                  error:&error];

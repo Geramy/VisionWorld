@@ -61,9 +61,11 @@ void RouteHud::prepare(id<MTLCommandBuffer> commands, const RouteStop& stop,
         large_map.open(hud_.head(), moved_by(origin, {stop.x, 0, stop.z}));
     }
     const WorldGround ground;
+    SpeechBoard silence;
     const WorldMoment world{.room = room,
                             .edges_darkened = 0.0F,
                             .others = people,
+                            .speech = silence,
                             .ground = ground,
                             .clouds = uniforms.clouds,
                             .origin = origin,

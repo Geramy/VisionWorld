@@ -41,7 +41,6 @@ add_library(VWClientCore
     src/Map/MapMarks.cpp
     src/Map/MapSheet.cpp
     src/Map/MapView.cpp
-    src/Map/TileBounds.cpp
     src/Jump/HeightTrack.cpp
     src/Jump/HopDetector.cpp
     src/Jump/SwingDetector.cpp
@@ -94,6 +93,9 @@ add_library(VWClientCore
     src/Friends/KnownFriends.cpp
     src/Ownership/KnownLand.cpp
     src/Ownership/LandWords.cpp
+    src/Speech/FaceRoom.cpp
+    src/Speech/Speech.cpp
+    src/Speech/SpeechBoard.cpp
     src/Timing/ArrivalTally.cpp
     src/Timing/FrameTally.cpp
     src/View/EdgeFade.cpp
@@ -151,7 +153,6 @@ if(VW_BUILD_TESTS)
         tests/Map/MapMarksTest.cpp
         tests/Map/MapSheetTest.cpp
         tests/Map/MapViewTest.cpp
-        tests/Map/TileBoundsTest.cpp
         tests/Jump/HopDetectorTest.cpp
         tests/Jump/JumpTest.cpp
         tests/Jump/SwingDetectorTest.cpp
@@ -214,6 +215,9 @@ if(VW_BUILD_TESTS)
         tests/Ownership/LandWordsTest.cpp
         tests/Threads/LatestValueTest.cpp
         tests/Threads/MailboxTest.cpp
+        tests/Speech/FaceRoomTest.cpp
+        tests/Speech/SpeechBoardTest.cpp
+        tests/Speech/SpeechTest.cpp
         tests/Timing/ArrivalTallyTest.cpp
         tests/Timing/FrameTallyTest.cpp
         tests/View/EdgeFadeTest.cpp

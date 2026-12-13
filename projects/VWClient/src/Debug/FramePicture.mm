@@ -1,7 +1,5 @@
 #include <VWClient/Debug/FramePicture.hpp>
 
-#include <VWClient/Debug/StartupLog.hpp>
-
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
 
@@ -74,13 +72,10 @@ void log_contents(const FramePicture& picture, NSString* name) {
     };
     const auto mean = 1.0 / static_cast<double>(std::max<std::size_t>(empty, 1));
     // tools/headset/check_drawing.py reads the first number.
-    NSString* contents = [NSString
-        stringWithFormat:@"%@: no valid depth in %zu of %lux%lu pixels, depth 0 with mean colour "
-                         @"(%.0f, %.0f, %.0f), black in %.1f%%, other depths %g to %g",
-                         name, empty + invalid, picture.width, picture.height, red * mean,
-                         green * mean, blue * mean, percent(black), farthest, nearest];
-    NSLog(@"%@", contents);
-    StartupLog::write(contents.UTF8String);
+    NSLog(@"%@: no valid depth in %zu of %lux%lu pixels, depth 0 with mean colour (%.0f, %.0f, "
+          @"%.0f), black in %.1f%%, other depths %g to %g",
+          name, empty + invalid, picture.width, picture.height, red * mean, green * mean,
+          blue * mean, percent(black), farthest, nearest);
 }
 
 void write_png(const std::vector<Pixel>& pixels, NSUInteger width, NSUInteger height,
@@ -108,36 +103,6 @@ void write_png(const std::vector<Pixel>& pixels, NSUInteger width, NSUInteger he
     CGImageRelease(image);
     CGColorSpaceRelease(space);
     CGDataProviderRelease(provider);
-}
-
-/// Far apart for the small numbers that follow each other.
-Pixel shade_of_area(std::uint32_t number) {
-    return 0xFF000000 | (number * 0x3B5F97 & 0xFFFFFF);
-}
-
-void write_drawn(const FramePicture& picture, NSString* name) {
-    std::vector<Pixel> colors;
-    for (NSUInteger y = 0; y < picture.height; ++y) {
-        for (NSUInteger x = 0; x < picture.width; ++x) {
-            colors.push_back(value_at<Pixel>(picture, picture.color, x, y));
-        }
-    }
-    write_png(colors, picture.width, picture.height, [name stringByAppendingString:@"-drawn"]);
-}
-
-void write_gaze(const FramePicture& picture, NSString* name) {
-    std::vector<Pixel> shades;
-    for (NSUInteger y = 0; y < picture.height; ++y) {
-        for (NSUInteger x = 0; x < picture.width; ++x) {
-            std::uint32_t number = 0;
-            std::memcpy(&number,
-                        static_cast<const std::byte*>(picture.gaze.contents) +
-                            y * picture.gaze_row_bytes + x * picture.gaze_pixel_bytes,
-                        picture.gaze_pixel_bytes);
-            shades.push_back(shade_of_area(number));
-        }
-    }
-    write_png(shades, picture.width, picture.height, [name stringByAppendingString:@"-gaze"]);
 }
 
 /// Where to read each picture column and row, undoing the uneven pixel sizes.
@@ -183,12 +148,6 @@ void FramePicture::save(NSString* name) const {
               [name stringByAppendingString:@"-color"]);
     write_png(depths, unwarp.columns.size(), unwarp.rows.size(),
               [name stringByAppendingString:@"-depth"]);
-    if (rates != nil) {
-        write_drawn(*this, name);
-    }
-    if (gaze != nil) {
-        write_gaze(*this, name);
-    }
 }
 
 }  // namespace vw::client

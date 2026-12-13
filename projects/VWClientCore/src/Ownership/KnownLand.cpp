@@ -36,6 +36,15 @@ std::optional<PersonId> KnownLand::person_of(PlayerId player) const {
                                                                  : std::optional{found->second};
 }
 
+std::optional<PlayerId> KnownLand::player_of(PersonId person) const {
+    for (const auto& [player, known] : people_) {
+        if (known == person && person != PersonId{}) {
+            return player;
+        }
+    }
+    return std::nullopt;
+}
+
 std::shared_ptr<const land::CityPlan> KnownLand::city_at(const land::CityPlace& place) const {
     const auto found = cities_.find(place);
     return found == cities_.end() ? nullptr : found->second;

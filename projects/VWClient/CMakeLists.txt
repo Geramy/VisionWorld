@@ -23,6 +23,7 @@ add_library(VWClient STATIC
     src/Debug/ScriptedFlick.mm
     src/Debug/ScriptedHold.mm
     src/Debug/ScriptedMap.mm
+    src/Debug/ScriptedSpeech.mm
     src/Debug/ScriptedWalk.mm
     src/Debug/SmoothnessLog.mm
     src/Debug/StartupLog.mm
@@ -48,7 +49,6 @@ add_library(VWClient STATIC
     src/Land/WorldGround.mm
     src/Look/AvatarEditor.mm
     src/Look/SavedLook.mm
-    src/Names/NameInk.mm
     src/Menu/MenuTrail.mm
     src/Menu/SideMenu.mm
     src/Menu/WindowKeeping.mm
@@ -61,13 +61,14 @@ add_library(VWClient STATIC
     src/Map/MapSettings.mm
     src/Map/MapSheetPass.mm
     src/Map/OverviewPass.mm
-    src/Map/OwnLandPass.mm
     src/Net/ConnectionReport.cpp
     src/Net/WorldConnection.cpp
     src/Options/MakeOptionPage.mm
     src/Options/OptionsDesk.mm
     src/Options/OptionsHelper.mm
     src/Options/OptionsPass.mm
+    src/Plates/PlateInk.mm
+    src/Plates/PlatePass.mm
     src/Render/AvatarPass.mm
     src/Render/CloudPictures.mm
     src/Render/DrawableViews.mm
@@ -89,6 +90,7 @@ add_library(VWClient STATIC
     src/Render/PipelineFactory.mm
     src/Render/SceneUniformRing.mm
     src/Render/SkyPass.mm
+    src/Render/SpeechPass.mm
     src/Render/TerrainPass.mm
     src/Render/ViewBounds.cpp
     src/Render/WaterPass.mm

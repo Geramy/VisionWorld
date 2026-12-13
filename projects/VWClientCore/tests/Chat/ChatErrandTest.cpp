@@ -44,7 +44,8 @@ protected:
     std::uint32_t visits_ = 0;
     WorldVisit<net::LoopbackTransport> visit_{client_, kServer, visits_, "Ann"};
     ChatLink link_;
-    std::unique_ptr<ChatErrand> errand_ = std::make_unique<ChatErrand>(link_);
+    RemarkBox speech_;
+    std::unique_ptr<ChatErrand> errand_ = std::make_unique<ChatErrand>(link_, speech_);
     std::vector<packets::VWChatSendPacket> said_;
 };
 
@@ -67,6 +68,30 @@ TEST_F(ChatErrandTest, SendsWhatThePlayerWroteAndBringsWhatOthersWrote) {
     EXPECT_EQ(lines()[1].text, "Hi");
 }
 
+TEST_F(ChatErrandTest, HangsAboveHeadsOnlyWhatIsSaidNearby) {
+    constexpr PersonId kBob{2};
+    const auto say = [&](std::uint64_t id, const chat::Audience& audience, PersonId from) {
+        server_.send(kAnnsHeadset, packets::VWChatMessagePacket{{.id = MessageId{id},
+                                                                 .audience = audience,
+                                                                 .from = from,
+                                                                 .name = "Bob",
+                                                                 .sent_at_ms = 78,
+                                                                 .text = "Hi"}});
+        pass();
+        return speech_.take();
+    };
+    server_.send(kAnnsHeadset, packets::VWPlayerJoinedPacket{PlayerId{6}, "Bob", kBob});
+    const auto remark = say(1, Nearby{}, kBob);
+    ASSERT_TRUE(remark);
+    EXPECT_EQ(remark->speaker, PlayerId{6});
+    EXPECT_EQ(remark->text, "Hi");
+    EXPECT_FALSE(say(2, kBob, kBob)) << "only for this player";
+    EXPECT_FALSE(say(3, GroupId{1}, kBob)) << "only for a group";
+    EXPECT_FALSE(say(4, Nearby{}, PersonId{3})) << "out of sight";
+    link_.with_log([&](ChatLog& log) { log.mute({kBob}); });
+    EXPECT_FALSE(say(5, Nearby{}, kBob));
+}
+
 TEST_F(ChatErrandTest, TakesNoTextThatCannotBeSent) {
     EXPECT_FALSE(link_.write(Nearby{}, " \n\u200B"));
     EXPECT_FALSE(link_.write(Nearby{}, std::string(chat::MessageText::kMostCharacters + 1, 'a')));
@@ -78,7 +103,7 @@ TEST_F(ChatErrandTest, SaysWhatWasLostWithTheConnection) {
     pass();
     errand_.reset();
     link_.write(Nearby{}, "too late");
-    errand_ = std::make_unique<ChatErrand>(link_);
+    errand_ = std::make_unique<ChatErrand>(link_, speech_);
     pass();
     EXPECT_EQ(said_.size(), 1U);
     ASSERT_EQ(lines().size(), 2U) << "the conversation outlives a visit";

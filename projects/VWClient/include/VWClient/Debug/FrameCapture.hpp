@@ -10,7 +10,7 @@ namespace vw::client {
 
 /// Saves what we drew, before the system shows it, as pictures in the app's
 /// Documents folder. For finding faults that only a headset has. Launch with
-/// "-SaveFrames 3" to save three frames, two seconds apart. Only development builds do.
+/// "-SaveFrames 3" to save three frames, two seconds apart.
 class FrameCapture {
 public:
     explicit FrameCapture(id<MTLDevice> device);

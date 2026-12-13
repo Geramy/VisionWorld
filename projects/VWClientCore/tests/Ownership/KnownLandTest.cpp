@@ -60,6 +60,9 @@ TEST(KnownLandTest, KnowsWhoThePlayersAre) {
     known(packets::VWPlayerJoinedPacket{PlayerId{2}, "Guest"});
     EXPECT_EQ(known.person_of(PlayerId{1}), PersonId{7});
     EXPECT_EQ(known.person_of(PlayerId{2}), std::nullopt) << "a guest";
+    EXPECT_EQ(known.player_of(PersonId{7}), PlayerId{1});
+    EXPECT_EQ(known.player_of(PersonId{8}), std::nullopt);
+    EXPECT_EQ(known.player_of(PersonId{}), std::nullopt) << "guests cannot be told apart";
     known(packets::VWPlayerLeftPacket{PlayerId{1}});
     EXPECT_EQ(known.person_of(PlayerId{1}), std::nullopt);
 }

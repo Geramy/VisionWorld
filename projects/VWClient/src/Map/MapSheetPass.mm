@@ -35,7 +35,6 @@ MapSheetPass::MapSheetPass(id<MTLLibrary> library)
           MapPictures::make_pipeline(library, @"map_land_vertex", @"map_land_fragment")),
       built_in_pipeline_(
           MapPictures::make_pipeline(library, @"map_built_in_vertex", @"map_land_fragment")),
-      own_land_(library),
       picture_(MapPictures::make_picture(library.device, MapSheet::kPixelsPerSide, true)) {
     const auto triangles = triangles_without_skirts();
     triangles_ = upload(library.device, triangles);
@@ -45,10 +44,9 @@ MapSheetPass::MapSheetPass(id<MTLLibrary> library)
 void MapSheetPass::draw(id<MTLCommandBuffer> commands, const MapMoment& moment,
                         const TerrainPass& built_in, const MapLens::Place& middle) const {
     id<MTLRenderCommandEncoder> encoder = MapPictures::begin(commands, picture_);
-    const VWMapSheet sheet{{middle.x, middle.z}, MapSheet::kMetres, moment.world.ground.sea_level(),
-                           moment.ground_offset};
-    encode_land(encoder, moment, built_in, sheet);
-    encode_own_land(encoder, moment, sheet, static_cast<float>(MapSheet::kPixelsPerSide));
+    encode_land(encoder, moment, built_in,
+                {{middle.x, middle.z}, MapSheet::kMetres, moment.world.ground.sea_level(),
+                 moment.ground_offset});
     [encoder endEncoding];
 
     id<MTLBlitCommandEncoder> blit = [commands blitCommandEncoder];
@@ -65,12 +63,6 @@ void MapSheetPass::encode_land(id<MTLRenderCommandEncoder> encoder, const MapMom
         [encoder setRenderPipelineState:built_in_pipeline_];
         built_in.draw(encoder);
     }
-}
-
-void MapSheetPass::encode_own_land(id<MTLRenderCommandEncoder> encoder, const MapMoment& moment,
-                                   const VWMapSheet& sheet, float pixels) const {
-    const auto middle = moved_by(moment.world.origin, {sheet.middle.x, 0, sheet.middle.y});
-    own_land_.encode(encoder, moment.world.large_map.own_land, sheet, middle, pixels);
 }
 
 void MapSheetPass::draw_chunks(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land,

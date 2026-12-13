@@ -81,7 +81,6 @@ void FrameLoop::run_frame() {
         has_drawn_ = true;
         StartupLog::write("Drew the first frame");
     }
-
     if (const auto& stance = head_.stance()) {
         auto in_world = walker_.room().to_world(*stance);
         in_world.metres_up = walker_.metres_up();
@@ -91,7 +90,7 @@ void FrameLoop::run_frame() {
 
 bool FrameLoop::draw(cp_frame_t frame) {
     const auto ring = maps_.ring();
-    WorldMoment moment{seen_room(), edges_.amount(), others_.poses(), ground_,
+    WorldMoment moment{seen_room(), edges_.amount(), others_.poses(), talk_.board(), ground_,
                        CloudView::of(sky_, whereabouts_.origin()), whereabouts_.origin(),
                        whereabouts_.journey().darkness(), maps_.moment(),
                        ring.progress > 0.0F ? ring : options_.ring(), side_menu_.looks(),
@@ -136,9 +135,9 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     travel(seconds);
     move_player(seconds);
     offer_options(seconds);
-    const bool is_moving = walker_.metres_per_second() > 0.0F || walker_.metres_up() > 0.0F;
-    eyes_.follow(head_.neck_height(), is_moving, seconds);
+    eyes_.follow(head_.neck_height(), walker_.is_moving(), seconds);
     move_others(seconds);
+    talk_.update(connection_.take_remarks(), others_.poses(), seconds);
     menu_.dressing_room->introduce(renderer_.people());
     showroom_.advance(head_.stance(), seconds);
     if (const auto* weather = connection_.take_weather()) {

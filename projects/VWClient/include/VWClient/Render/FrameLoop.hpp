@@ -16,6 +16,7 @@
 #include <VWClient/Options/OptionsDesk.hpp>
 #include <VWClient/Render/LayerState.hpp>
 #include <VWClient/Render/WorldRenderer.hpp>
+#include <VWClient/Speech/PeopleTalk.hpp>
 #include <VWClient/Weather/CloudView.hpp>
 #include <VWClientCore/Look/Showroom.hpp>
 #include <VWClientCore/Movement/Walker.hpp>
@@ -76,6 +77,7 @@ private:
     WorldConnection& connection_;
     LandLoader land_;
     AvatarMotion others_;
+    PeopleTalk talk_;
     Showroom showroom_;
     SharedSky sky_{CloudView::weather_now()};
     /// Until a server says otherwise, where players usually start.

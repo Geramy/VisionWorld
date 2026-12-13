@@ -13,6 +13,9 @@ namespace {
 constexpr float kGoneWithinMetres = 0.035F;
 constexpr float kClearFromMetres = 0.085F;
 
+/// A name is no further away than what its bearer says.
+constexpr float kBehindFromMetres = 0.25F;
+
 wire::Vec3 sum(const wire::Vec3& a, const wire::Vec3& b) {
     return {a.x() + b.x(), a.y() + b.y(), a.z() + b.z()};
 }
@@ -45,16 +48,46 @@ float distance(const RoundTarget& thing, const PlateCover::Plate& plate, const w
                       gap_along(*centre, {up->right - centre->right, up->up - centre->up}));
 }
 
+/// How much shows this far beside something.
+float shown_at(float metres) {
+    return std::clamp((metres - kGoneWithinMetres) / (kClearFromMetres - kGoneWithinMetres), 0.0F,
+                      1.0F);
+}
+
+float length(const wire::Vec3& way) { return std::hypot(way.x(), way.y(), way.z()); }
+
+float metres_between(const wire::Vec3& a, const wire::Vec3& b) {
+    return std::hypot(a.x() - b.x(), a.y() - b.y(), a.z() - b.z());
+}
+
+/// In metres from the edge of `text` to the nearest point of the plate behind it, as the eye
+/// sees it. Both are upright, or nearly.
+float distance_beside(const PlateCover::Plate& text, const PlateCover::Plate& plate,
+                      const wire::Vec3& eye) {
+    const RoundTarget surface{.centre = text.centre, .right = text.right, .up = text.up};
+    const auto centre = behind(surface, plate.centre, eye);
+    const auto right = behind(surface, sum(plate.centre, plate.right), eye);
+    const auto up = behind(surface, sum(plate.centre, plate.up), eye);
+    if (!centre || !right || !up) {
+        return std::numeric_limits<float>::infinity();
+    }
+    const auto across = std::abs(centre->right) - 1.0F - std::abs(right->right - centre->right);
+    const auto above = std::abs(centre->up) - 1.0F - std::abs(up->up - centre->up);
+    return std::max(across * length(text.right), above * length(text.up));
+}
+
 }  // namespace
 
 float PlateCover::left_of(const Plate& plate, const wire::Vec3& eye) const {
     auto left = 1.0F;
     for (const auto& thing : things_) {
-        const auto radius = std::hypot(thing.right.x(), thing.right.y(), thing.right.z());
-        const auto metres = (distance(thing, plate, eye) - 1.0F) * radius;
-        left = std::min(left, std::clamp((metres - kGoneWithinMetres) /
-                                             (kClearFromMetres - kGoneWithinMetres),
-                                         0.0F, 1.0F));
+        left = std::min(left, shown_at((distance(thing, plate, eye) - 1.0F) * length(thing.right)));
+    }
+    for (const auto& [text, opacity] : texts_) {
+        if (metres_between(plate.centre, eye) > metres_between(text.centre, eye) + kBehindFromMetres) {
+            const auto shown = shown_at(distance_beside(text, plate, eye));
+            left = std::min(left, 1.0F - opacity * (1.0F - shown));
+        }
     }
     return left;
 }

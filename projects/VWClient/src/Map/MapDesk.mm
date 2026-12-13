@@ -23,10 +23,6 @@ void MapDesk::update(const std::optional<RoundTarget>& small,
     if (std::exchange(was_open_, map_.is_open()) || map_.is_open()) {
         connection_.show_map(map_.view());
     }
-    if (const auto* land = connection_.land_link().take_own_land()) {
-        own_land_ = *land;
-        ++own_land_version_;
-    }
 }
 
 void MapDesk::update_small(const std::optional<RoundTarget>& small,

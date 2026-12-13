@@ -8,6 +8,7 @@
 #include <VWClientCore/Land/LandSnapshot.hpp>
 #include <VWClientCore/Map/LandSurvey.hpp>
 #include <VWClientCore/Ownership/LandLink.hpp>
+#include <VWClientCore/Speech/Remark.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
 #include <VWClientCore/World/AvatarSnapshot.hpp>
 #include <VWClientCore/World/PlayerStance.hpp>
@@ -21,6 +22,7 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace vw::client {
 
@@ -41,6 +43,8 @@ public:
 
     /// For the drawing thread. Null when there is nothing new.
     [[nodiscard]] const AvatarSnapshot* take_avatars() { return avatars_.take(); }
+    /// What people nearby have said since the last call.
+    [[nodiscard]] std::vector<Remark> take_remarks();
     /// All land that has arrived. Null when nothing came or went since the last call.
     /// For one thread, which need not be the drawing thread.
     [[nodiscard]] const LandSnapshot* take_land() { return lands_.take(); }
@@ -82,6 +86,7 @@ private:
     LandLink land_link_;
     std::shared_ptr<ChatLink> chat_;
     LatestValue<AvatarSnapshot> avatars_;
+    RemarkBox speech_;
     LatestValue<LandSnapshot> lands_;
     LatestValue<std::optional<MapView>> map_views_;
     LatestValue<LandSurvey::Tiles> overviews_;

@@ -82,16 +82,18 @@ struct VWAvatar {
     unsigned int look;
 };
 
-/// A name above someone's head, on a plate that faces the viewer.
-struct VWNameTag {
+/// A plate with text that hangs in the world and faces the viewer.
+struct VWPlate {
     simd_float3 centre;
     /// From the centre to the edges.
     simd_float3 right;
     simd_float3 up;
     float opacity;
-    /// Which picture holds the name, and how much of its width.
+    /// How round the corners are, as a share of half the height.
+    float corner;
+    /// Which picture holds the text, and how much of its width and height.
     unsigned int picture;
-    float used_width;
+    simd_float2 used;
 };
 
 /// How dark the edges of the view are, from 0 to 1, around where the head faces.

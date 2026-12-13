@@ -51,6 +51,14 @@ WorldConnection::WorldConnection(const ServerSetting::Door& door, std::string di
         [this, way_in = door.door](const std::stop_token& stop) { run(stop, *way_in); }};
 }
 
+std::vector<Remark> WorldConnection::take_remarks() {
+    std::vector<Remark> remarks;
+    while (auto remark = speech_.take()) {
+        remarks.push_back(*std::move(remark));
+    }
+    return remarks;
+}
+
 void WorldConnection::run(const std::stop_token& stop, AppDoor& door) {
     for (Backoff backoff; !stop.stop_requested();) {
         std::chrono::milliseconds before_next = kPauseAfterVisit;
@@ -79,7 +87,7 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
     constexpr auto kServer = AppDoor::Transport::kServer;
     WorldVisit visit{transport, kServer, visit_number_, display_name_};
     FriendsErrand friends{*friends_};
-    ChatErrand chat{*chat_};
+    ChatErrand chat{*chat_, speech_};
     const auto started_at = Clock::now();
     auto moved_at = started_at;
     ArrivalLog arrivals;

@@ -1,19 +1,22 @@
 #pragma once
 
 #include <VWClientCore/Chat/ChatLink.hpp>
+#include <VWClientCore/Speech/Remark.hpp>
 #include <VWClientCore/World/WorldClient.hpp>
 
+#include <chrono>
 #include <cstdint>
 #include <map>
+#include <variant>
 
 namespace vw::client {
 
 /// The network thread's end of a `ChatLink`, for one visit.
 class ChatErrand {
 public:
-    /// `link` must outlive this. What was written while there was no connection is not
+    /// What people nearby say also goes to `speech`. Both must outlive this. What was written while there was no connection is not
     /// sent: the player may be somewhere else by now.
-    explicit ChatErrand(ChatLink& link) : link_(link) {
+    ChatErrand(ChatLink& link, RemarkBox& speech) : link_(link), speech_(speech) {
         for (const auto& outgoing : link_.take_waiting()) {
             fail(outgoing.number);
         }
@@ -43,7 +46,15 @@ public:
             }
         }
         for (const auto& message : client.known().chat.take_messages()) {
-            link_.with_log([&](ChatLog& log) { log.take(message); });
+            const auto is_muted = link_.with_log([&](ChatLog& log) {
+                log.take(message);
+                return log.is_muted(message.from);
+            });
+            const auto speaker = client.known().land.player_of(message.from);
+            if (!is_muted && speaker && std::holds_alternative<chat::Nearby>(message.audience)) {
+                static_cast<void>(speech_.post(
+                    {*speaker, message.text, std::chrono::steady_clock::now()}));
+            }
         }
     }
 
@@ -55,6 +66,7 @@ private:
     }
 
     ChatLink& link_;
+    RemarkBox& speech_;
     /// The numbers of requests and of their drafts.
     std::map<std::uint32_t, std::uint64_t> sent_;
 };

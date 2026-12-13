@@ -56,6 +56,9 @@ public:
     /// Whom to name in a request. Empty for guests and for those out of sight.
     [[nodiscard]] std::optional<PersonId> person_of(PlayerId player) const;
 
+    /// The other way round. Empty for those out of sight.
+    [[nodiscard]] std::optional<PlayerId> player_of(PersonId person) const;
+
     /// The player and everyone in sight. Guests have an empty id.
     [[nodiscard]] const std::map<PlayerId, PersonId>& people() const { return people_; }
 

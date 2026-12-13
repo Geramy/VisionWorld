@@ -8,6 +8,7 @@
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClientCore/Look/ShownFigure.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
+#include <VWClientCore/Speech/SpeechBoard.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
@@ -23,6 +24,8 @@ struct WorldMoment {
     /// See EdgeFade.
     float edges_darkened;
     std::span<const AvatarPose> others;
+    /// What they say.
+    SpeechBoard& speech;
     const WorldGround& ground;
     VWClouds clouds;
     /// Where the point is that all places are measured from.

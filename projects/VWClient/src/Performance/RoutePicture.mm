@@ -80,10 +80,11 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
         water_.encode(encoder);
     }
     if (stop.has_hud && parts.has(FramePart::Names)) {
+        PlateCover nothing;
         names_.encode(encoder, avatars_.placed(),
                       {.world_from_head = RouteView::world_from_head(stop),
                        .bounds = ViewBounds{uniforms.views},
-                       .cover = PlateCover{},
+                       .cover = nothing,
                        .slot = 0});
     }
     if (parts.has(FramePart::DarkEdges) && stop.is_walking) {

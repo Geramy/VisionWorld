@@ -54,6 +54,7 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
       sky_(pipelines_),
       water_(pipelines_),
       names_(pipelines_, device),
+      speech_(pipelines_, device),
       edge_shade_(pipelines_),
       map_(pipelines_),
       large_map_(pipelines_, device),
@@ -146,11 +147,10 @@ void WorldRenderer::draw_world(id<MTLRenderCommandEncoder> encoder, const WorldM
     if (moment.options) {
         borders_.encode(encoder, moment.options->borders);
     }
-    names_.encode(encoder, avatars_.placed(),
-                  {.world_from_head = world_from_head,
-                   .bounds = bounds,
-                   .cover = plate_cover_,
-                   .slot = uniforms_.slot()});
+    const PlateSight sight{world_from_head, bounds, plate_cover_, uniforms_.slot()};
+    speech_.place(avatars_.placed(), moment.speech, sight);
+    names_.encode(encoder, avatars_.placed(), sight);
+    speech_.encode(encoder, sight.slot);
 }
 
 void WorldRenderer::cover_plates(const simd_float4x4& world_from_room) {

@@ -49,24 +49,6 @@ struct VWMapTile {
     float spread;
 };
 
-/// Land of the player inside a city. All lengths are in metres.
-struct VWMapArea {
-    /// The corner of the city with the lowest x and z, from the middle of the sheet.
-    simd_float2 city;
-    /// The smallest rectangle around the land, from that corner.
-    simd_float2 lowest;
-    simd_float2 highest;
-    /// The side of a tile.
-    float tile;
-    float pixel;
-    /// Not 0 when it belongs to a group.
-    unsigned int is_shared;
-    /// A bit for each tile, as in land::TileSet.
-    simd_uint2 rows[64];
-    /// All land of the player and their groups in this city.
-    simd_uint2 own_rows[64];
-};
-
 /// The kinds of MapMark, in the same order.
 enum VWMapMarkKind {
     VWMapMarkPerson = 0,
