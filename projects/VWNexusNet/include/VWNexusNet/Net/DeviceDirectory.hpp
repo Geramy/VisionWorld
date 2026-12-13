@@ -10,6 +10,7 @@
 #include <map>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <stop_token>
 #include <thread>
 #include <vector>
@@ -24,7 +25,7 @@ public:
 
     explicit DeviceDirectory(NexusClient client);
 
-    /// Nothing until Nexus has been asked after `since`: an older answer could name
+    /// Nothing until somebody has looked after `since`: an older answer could name
     /// someone who had the address before. Never waits, so call again.
     [[nodiscard]] std::optional<DeviceKey> at(TunnelAddress address, Clock::time_point since);
 
@@ -33,12 +34,14 @@ public:
         const std::vector<lnsdk::MeshPeer>& members);
 
 private:
-    void ask_nexus(const std::stop_token& stop);
+    void look(const std::stop_token& stop);
+    [[nodiscard]] std::optional<std::map<TunnelAddress, DeviceKey>> find(
+        const std::set<TunnelAddress>& wanted) const;
 
     NexusClient client_;
     std::mutex mutex_;
     std::condition_variable_any is_wanted_;
-    bool wants_answer_ = false;
+    std::set<TunnelAddress> wanted_;
     std::map<TunnelAddress, DeviceKey> devices_;
     Clock::time_point asked_at_{};
     std::jthread thread_;

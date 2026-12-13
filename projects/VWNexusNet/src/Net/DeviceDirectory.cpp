@@ -2,7 +2,8 @@
 
 #include <VWNexusNet/Identity/PublicKey.hpp>
 
-#include <set>
+#include <algorithm>
+#include <utility>
 
 namespace vw::nexus {
 namespace {
@@ -14,7 +15,7 @@ constexpr std::chrono::milliseconds kBetweenQuestions{200};
 
 DeviceDirectory::DeviceDirectory(NexusClient client)
     : client_(std::move(client)),
-      thread_([this](const std::stop_token& stop) { ask_nexus(stop); }) {}
+      thread_([this](const std::stop_token& stop) { look(stop); }) {}
 
 std::optional<DeviceKey> DeviceDirectory::at(TunnelAddress address, Clock::time_point since) {
     const std::scoped_lock lock{mutex_};
@@ -23,7 +24,7 @@ std::optional<DeviceKey> DeviceDirectory::at(TunnelAddress address, Clock::time_
             return device->second;
         }
     }
-    wants_answer_ = true;
+    wanted_.insert(address);
     is_wanted_.notify_one();
     return std::nullopt;
 }
@@ -46,17 +47,28 @@ std::map<TunnelAddress, DeviceKey> DeviceDirectory::list(
     return devices;
 }
 
-void DeviceDirectory::ask_nexus(const std::stop_token& stop) {
+// The tunnel itself keeps a list of those it takes packets from. Who is connected is in it,
+// so Nexus, which sends all members each time, is asked only when somebody is missing.
+std::optional<std::map<TunnelAddress, DeviceKey>> DeviceDirectory::find(
+    const std::set<TunnelAddress>& wanted) const {
+    auto known = list(client_->get_mesh_peers());
+    if (std::ranges::all_of(wanted, [&](const auto& one) { return known.contains(one); })) {
+        return known;
+    }
+    const auto members = client_->fetch_mesh_peers(client_->node_id());
+    return members.ok ? std::optional{list(members.value)} : std::nullopt;
+}
+
+void DeviceDirectory::look(const std::stop_token& stop) {
     std::unique_lock lock{mutex_};
-    while (is_wanted_.wait(lock, stop, [this] { return wants_answer_; })) {
-        wants_answer_ = false;
+    while (is_wanted_.wait(lock, stop, [this] { return !wanted_.empty(); })) {
+        const auto wanted = std::exchange(wanted_, {});
         const auto asked_at = Clock::now();
         lock.unlock();
-        const auto members = client_->fetch_mesh_peers(client_->node_id());
-        auto devices = list(members.value);
+        auto devices = find(wanted);
         lock.lock();
-        if (members.ok) {
-            devices_ = std::move(devices);
+        if (devices) {
+            devices_ = *std::move(devices);
             asked_at_ = asked_at;
         }
         is_wanted_.wait_for(lock, stop, kBetweenQuestions, [] { return false; });
