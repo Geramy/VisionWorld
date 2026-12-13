@@ -51,12 +51,13 @@ class Server:
         return int(found.group(1)), int(found.group(2))
 
 
-def visit(bot, port, arguments):
-    """What the bots returned, and how many pictures of the world they got to see together."""
+def visit(bot, port, arguments, output=sys.stdout):
+    """What the bots returned, and how many pictures of the world they got to see together.
+    What they print goes to `output`."""
     # Fifty bots of the debug build take 24 s alone, and up to a minute beside other builds.
     done = subprocess.run([bot, "--port", port, *arguments], stdout=subprocess.PIPE, text=True,
                           timeout=120, check=False)
-    print(done.stdout, end="", flush=True)
+    print(done.stdout, end="", file=output, flush=True)
     pictures = re.search(r"^The server made (\d+) pictures", done.stdout, re.MULTILINE)
     return done.returncode, int(pictures.group(1)) if pictures else 0
 

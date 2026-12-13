@@ -20,7 +20,7 @@ if(PostgreSQL_FOUND)
     set_tests_properties(Headless.StoriesInDatabase PROPERTIES TIMEOUT 600 SKIP_RETURN_CODE 77)
 endif()
 
-# In real time, for over a minute. To leave such tests out: ctest -LE long
+# In real time, for some twenty seconds. To leave such tests out: ctest -LE long
 add_test(NAME Headless.BadLinks
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/bad_link_check.py"
             "$<TARGET_FILE:vw_server>" "$<TARGET_FILE:vw_bad_link>" "$<TARGET_FILE:vw_bot>")
