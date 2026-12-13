@@ -48,6 +48,13 @@ public:
 
     void close() { open_.reset(); }
 
+    /// The borders stay where they are in a scene that begins somewhere else.
+    void carry(const SceneMove& move) {
+        if (open_) {
+            open_->borders = LandBorders::carried(open_->borders, move);
+        }
+    }
+
     [[nodiscard]] std::optional<OptionsMoment> moment() const;
     /// Fills while a pinch becomes a hold. Empty when there is nothing to do there.
     [[nodiscard]] HoldRing ring() const;

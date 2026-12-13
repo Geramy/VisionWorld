@@ -14,6 +14,8 @@ public:
     [[nodiscard]] PieceShape shape_of(const TerrainChunkId& chunk) const;
     [[nodiscard]] PieceShape shape_of(const OverviewTileId& tile) const;
 
+    [[nodiscard]] const wire::WorldPosition& origin() const { return origin_; }
+
 private:
     wire::WorldPosition origin_;
 };

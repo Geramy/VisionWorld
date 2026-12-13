@@ -23,4 +23,11 @@ WalkGoal WalkGoal::of(const Target& target, const Sightline& look, float head_ya
     return goal;
 }
 
+void WalkGoal::carry(const SceneMove& move) {
+    if (place) {
+        const auto moved = move(wire::Vec3{place->x, 0.0F, place->z});
+        place = {moved.x(), moved.z()};
+    }
+}
+
 }  // namespace vw::client

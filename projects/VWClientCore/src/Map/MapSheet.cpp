@@ -29,6 +29,13 @@ bool MapSheet::covers(const MapLens::Place& middle, float reach) const {
                           kMetres / 2;
 }
 
+void MapSheet::carry(const SceneMove& move) {
+    if (middle_) {
+        const auto moved = move(wire::Vec3{middle_->x, 0.0F, middle_->z});
+        middle_ = {moved.x(), moved.z()};
+    }
+}
+
 MapLens::Place MapSheet::on_sheet(const MapLens::Place& place) const {
     return {(place.x - middle_->x) / kMetres + 0.5F, (place.z - middle_->z) / kMetres + 0.5F};
 }

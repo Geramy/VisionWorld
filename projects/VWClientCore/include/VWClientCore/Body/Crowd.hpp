@@ -29,6 +29,13 @@ public:
         const avatar::TrackedBody* tracked = nullptr;
     };
 
+    /// Everybody walks on as they did in a scene that begins somewhere else.
+    void carry(const SceneMove& move) {
+        for (auto& [player, member] : known_) {
+            member.motion.carry(move);
+        }
+    }
+
     /// `people` are sorted by `metres_away`, and `viewer` is where the player's eyes are.
     template <typename Ground>
     void advance(std::span<const Person> people, const avatar::Vector3& viewer,

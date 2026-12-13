@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Options/Sightline.hpp>
 #include <VWClientCore/Options/Target.hpp>
+#include <VWClientCore/World/SceneMove.hpp>
 #include <VWShared/Core/Ids.hpp>
 
 #include <optional>
@@ -19,6 +20,9 @@ struct WalkGoal {
     /// everything is measured from, and `head_yaw` counts for a look straight up.
     [[nodiscard]] static WalkGoal of(const Target& target, const Sightline& look, float head_yaw,
                                      const wire::WorldPosition& origin);
+
+    /// Keeps the goal where it is in the world when that is measured from somewhere else.
+    void carry(const SceneMove& move);
 
     /// The way there, like the yaw of a head.
     float yaw = 0.0F;

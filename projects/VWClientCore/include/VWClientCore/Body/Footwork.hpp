@@ -24,6 +24,13 @@ public:
     /// Both feet under the body at once, as after a jump through the world.
     void stand_at(const BodyPlace& place);
 
+    void carry(const SceneMove& move) {
+        for (std::size_t foot = 0; foot < steps_.size(); ++foot) {
+            steps_[foot].carry(move);
+            feet_[foot].print.place = move(feet_[foot].print.place);
+        }
+    }
+
     /// `velocity` is in metres of the world a second.
     void advance(const BodyPlace& place, const avatar::Vector3& velocity, const Gait& gait,
                  float seconds);

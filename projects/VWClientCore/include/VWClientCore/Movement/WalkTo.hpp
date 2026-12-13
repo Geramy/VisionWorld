@@ -32,6 +32,11 @@ public:
     /// Leaves the goal when something blocks the way there.
     void notice_speed(float metres_per_second, float seconds);
     void forget() { goal_.reset(); }
+    void carry(const SceneMove& move) {
+        if (goal_) {
+            goal_->carry(move);
+        }
+    }
 
     [[nodiscard]] bool is_on() const { return goal_.has_value(); }
     [[nodiscard]] bool runs() const { return is_on() && runs_; }

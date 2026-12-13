@@ -4,6 +4,7 @@
 #include <VWClientCore/Movement/WalkInput.hpp>
 #include <VWClientCore/Ownership/LandBorders.hpp>
 #include <VWClientCore/World/PlayerStance.hpp>
+#include <VWClientCore/World/SceneMove.hpp>
 
 #include <cstdint>
 #include <optional>
@@ -44,6 +45,9 @@ public:
     }
     /// The player stands somewhere else now, without having walked there.
     void notice_move() { self().do_notice_move(); }
+
+    /// What they walk to stays where it is in a scene that begins somewhere else.
+    void carry(const SceneMove& move) { self().do_carry(move); }
 
     /// While a page of the menu is open. Where it covers the world, the player does not move.
     void set_paused(bool is_paused) { self().do_set_paused(is_paused); }

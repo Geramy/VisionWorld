@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Body/Gait.hpp>
+#include <VWClientCore/World/SceneMove.hpp>
 #include <VWShared/Avatar/Vector3.hpp>
 
 namespace vw::client {
@@ -33,6 +34,8 @@ public:
 
     void plant(const Print& print);
     void lift_off();
+    /// It stays where it is in a scene that begins somewhere else.
+    void carry(const SceneMove& move) { now_.place = move(now_.place); }
 
     /// Moves on a foot that is in the air by a share of its way. It comes down at `goal`.
     void swing(float share, const Print& goal);

@@ -8,6 +8,7 @@
 #include <VWClientCore/Speech/Remark.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
 #include <VWClientCore/Threads/Mailbox.hpp>
+#include <VWClientCore/World/SceneMove.hpp>
 #include <VWShared/Neighbours/LoopbackPeerLink.hpp>
 #include <VWVoice/Exchange/VoiceExchange.hpp>
 #include <VWVoice/Microphone/SoundKeeper.hpp>
@@ -43,6 +44,13 @@ public:
 
     /// Call once a frame on the drawing thread, like everything else here.
     void update(const Scene& scene, std::vector<Remark> remarks);
+
+    /// Everybody stays where they are in a scene that begins somewhere else.
+    void carry(const SceneMove& move) {
+        if (partner_) {
+            partner_->offset = move(partner_->offset);
+        }
+    }
 
     /// Those of the last update and the partner of the trial.
     [[nodiscard]] std::span<const AvatarPose> people() const { return people_; }

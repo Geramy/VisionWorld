@@ -40,6 +40,7 @@ private:
         controls_.notice_speed(metres_per_second, seconds);
     }
     void do_notice_move() { controls_.stop_walking_on(); }
+    void do_carry(const SceneMove& move) { controls_.carry(move); }
     /// A page hangs beside the world and takes the pinches on it, so walking goes on.
     void do_set_paused(bool) {}
 

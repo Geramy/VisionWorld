@@ -8,6 +8,7 @@
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/Movement/ViewHeight.hpp>
 #include <VWClientCore/Movement/WalkInput.hpp>
+#include <VWClientCore/World/SceneMove.hpp>
 #include <VWShared/Movement/JumpArc.hpp>
 
 #include <algorithm>
@@ -75,6 +76,12 @@ public:
         takeoff_.reset();
         metres_up_ = 0.0F;
         metres_on_thing_ = 0.0F;
+    }
+
+    /// The world is measured from somewhere else now. They walk on as they did.
+    void carry(const SceneMove& move) {
+        const auto room = move(wire::Vec3{room_.x(), 0.0F, room_.z()});
+        room_.move_by(room.x() - room_.x(), room.z() - room_.z());
     }
 
     /// Where the player's feet are.

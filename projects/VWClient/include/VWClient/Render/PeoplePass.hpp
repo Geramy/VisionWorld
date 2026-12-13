@@ -34,6 +34,8 @@ public:
 
     [[nodiscard]] PeopleNotes notes() const { return shelf_.notes(); }
 
+    void carry(const SceneMove& move) { crowd_.carry(move); }
+
     /// Moves everybody on to the moment `shown_at`, in seconds. `people` are the nearest
     /// first, `eye` is the player's, and `bounds` is what both eyes see.
     template <typename Ground>

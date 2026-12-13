@@ -57,6 +57,9 @@ void MapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
         head, Heading::of({forward.x, forward.y, forward.z}, {up.x, up.y, up.z}),
         MapLook::kReachMetres * radius() / MapLook::kRadiusMetres};
     disc_.land = 1.0F - folded_;
+    if (const auto move = scene_.follow(moment.world.origin)) {
+        sheet_.carry(*move);
+    }
     // Land that came while the map was hidden may have gone unseen.
     const bool had_land = std::exchange(has_land_, folded_ < 1.0F) && was_shown;
     const auto* land = moment.world.ground.server_land();

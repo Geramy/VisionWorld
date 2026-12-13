@@ -72,6 +72,12 @@ PersonPath::News PersonPath::add(const Spot& spot) {
     return has_jumped ? News::Jumped : News::GoesOn;
 }
 
+void PersonPath::carry(const SceneMove& move) {
+    for (auto& spot : spots_) {
+        spot.place = move(spot.place);
+    }
+}
+
 void PersonPath::forget_before(double at) {
     const auto index = after(at - kSmoothSeconds);
     if (index > 1) {

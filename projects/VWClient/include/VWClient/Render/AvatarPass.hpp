@@ -12,6 +12,7 @@
 #include <VWClientCore/Look/ShownFigure.hpp>
 #include <VWClientCore/Movement/ThingsInTheWay.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
+#include <VWClientCore/World/SceneFollower.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 
 #include <array>
@@ -83,6 +84,7 @@ private:
     id<MTLBuffer> avatars_;
     std::array<FigureLevel, 3> levels_;
     PeoplePass people_;
+    SceneFollower scene_;
     BodyWorkshop workshop_;
     std::vector<PlacedAvatar> placed_;
     /// As they came, and in which order they go into `placed_`.

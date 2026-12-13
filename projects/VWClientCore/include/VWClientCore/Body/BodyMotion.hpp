@@ -25,6 +25,14 @@ public:
     /// Goes on as before, in a body that is built in another way.
     void take_shape(const BodyShape& shape);
 
+    /// They walk on as they did in a scene that begins somewhere else.
+    void carry(const SceneMove& move) {
+        footwork_.carry(move);
+        if (last_feet_) {
+            last_feet_ = move(*last_feet_);
+        }
+    }
+
     struct Moment {
         BodyPlace place;
         /// How far the ground is below the feet, in a jump or in water.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Map/MapLens.hpp>
+#include <VWClientCore/World/SceneMove.hpp>
 
 #include <cstddef>
 #include <optional>
@@ -25,6 +26,9 @@ public:
                               float seconds);
 
     [[nodiscard]] const MapLens::Place& middle() const { return *middle_; }
+
+    /// The drawing shows the same land in a scene that begins somewhere else.
+    void carry(const SceneMove& move);
 
     /// Where a place is on the sheet, from 0 to 1 towards +x and +z.
     [[nodiscard]] MapLens::Place on_sheet(const MapLens::Place& place) const;

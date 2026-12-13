@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClientCore/World/SceneMove.hpp>
 #include <VWShared/Avatar/Vector3.hpp>
 
 #include <cstddef>
@@ -38,6 +39,9 @@ public:
 
     /// Takes in a place, also a late one that fills a gap. Drops what is no news.
     News add(const Spot& spot);
+
+    /// The same way through a scene that begins somewhere else.
+    void carry(const SceneMove& move);
 
     /// Drops what lies so long before `at` that it no longer matters.
     void forget_before(double at);

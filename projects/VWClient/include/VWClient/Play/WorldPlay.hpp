@@ -70,6 +70,7 @@ public:
         body_.set_paused(menu_.is_open);
         change_land();
         travel(seconds);
+        carry_scene();
         preview_.update(hands_.claims(), {seen_room(), seen.head(), whereabouts_.origin(), Body::kDragsOnGlass},
                         ground_);
         move_player(seconds);
@@ -125,7 +126,7 @@ public:
         room.set_height(walker_.view_height() + eyes_.lift());
         return room;
     }
-    [[nodiscard]] PlayerId me() const { return me_; }
+    [[nodiscard]] PlayerId me() const { return whereabouts_.me(); }
     /// How high the player usually has their eyes in their room.
     [[nodiscard]] float usual_eyes() const { return eyes_.usual(); }
     /// How much higher the eyes of their avatar are.
@@ -143,14 +144,10 @@ public:
 private:
     void change_land() {
         land_.hand_to(ground_);
-        const auto& in_room = body_.stance();
-        if (!in_room) {
-            return;
-        }
         if (whereabouts_.visit() == 0) {
             land_.stand_at(here());
         }
-        if (ground_.update(here())) {
+        if (const auto& in_room = body_.stance(); in_room && ground_.update(here())) {
             StartupLog::write(whereabouts_.visit() == 0 ? "The app's own land is ready"
                                                         : "The server's land has arrived");
             const auto place = walker_.room().to_world(*in_room);
@@ -161,7 +158,6 @@ private:
     void travel(float seconds) {
         if (const auto* news = connection_.take_avatars()) {
             whereabouts_.hear(*news);
-            me_ = news->me;
         }
         const auto& in_room = body_.stance();
         if (in_room && whereabouts_.advance(connection_.is_asking_to_travel(),
@@ -170,6 +166,15 @@ private:
             walker_.put_at(*in_room, 0.0F, 0.0F);
             body_.notice_move();
             options_.close();
+        }
+    }
+
+    /// The scene begins anew near the player as they get on. The app's built-in ground cannot.
+    void carry_scene() {
+        if (const auto& in_room = body_.stance(); in_room && ground_.server_land() != nullptr) {
+            if (const auto move = whereabouts_.follow(walker_.room().to_world(*in_room))) {
+                move->tell(ground_, walker_, body_, others_, options_, *voices_);
+            }
         }
     }
 
@@ -237,7 +242,6 @@ private:
     WalkFacts walk_facts_;
     EdgeFade edges_;
     LandLoader land_;
-    PlayerId me_{};
     AvatarMotion others_;
     PeopleTalk talk_;
     /// Elsewhere, as this lives on the small stack of the drawing thread.

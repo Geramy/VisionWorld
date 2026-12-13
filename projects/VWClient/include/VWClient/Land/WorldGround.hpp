@@ -5,6 +5,7 @@
 #include <VWClient/Terrain/PreviewGround.hpp>
 #include <VWClientCore/Land/LandGround.hpp>
 #include <VWClientCore/Land/LandScene.hpp>
+#include <VWClientCore/World/SceneMove.hpp>
 
 #include <cstdint>
 #include <memory>
@@ -31,12 +32,12 @@ public:
     /// land is shown once it has arrived.
     void leave_for(std::uint32_t visit, const wire::WorldPosition& origin) {
         visit_ = visit;
-        origin_ = origin;
-        ++scene_number_;
         shown_ = nullptr;
-        ++land_number_;
-        ground_ = {};
+        begin_at(origin);
     }
+
+    /// The same ground in a scene that begins somewhere else.
+    void carry(const SceneMove& move) { begin_at(move.origin()); }
 
     /// Call once a frame with the player's place. True when the player now stands on
     /// other land than before.
@@ -66,6 +67,13 @@ private:
     }
     [[nodiscard]] float do_water_at(float x, float z) const {
         return shown_ ? ground_.water_at(x, z) : built_in_.water_at(x, z);
+    }
+
+    void begin_at(const wire::WorldPosition& origin) {
+        origin_ = origin;
+        ++scene_number_;
+        ++land_number_;
+        ground_ = shown_ ? LandGround{shown_->land.chunks, origin} : LandGround{};
     }
 
     std::uint32_t visit_ = 0;

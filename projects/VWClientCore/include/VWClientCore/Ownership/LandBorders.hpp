@@ -3,6 +3,7 @@
 #include <VWClientCore/Ownership/AreaOutline.hpp>
 #include <VWClientCore/Ownership/LandNews.hpp>
 #include <VWClientCore/Ownership/OutlineWalk.hpp>
+#include <VWClientCore/World/SceneMove.hpp>
 #include <VWShared/Land/TileSet.hpp>
 
 #include <algorithm>
@@ -34,6 +35,9 @@ public:
         return std::make_shared<const std::vector<OutlineWalk::Step>>(
             OutlineWalk::of(lines, land.facts.city, ground, origin));
     }
+
+    /// The same borders in a scene that begins somewhere else. Null stays null.
+    [[nodiscard]] static Steps carried(const Steps& steps, const SceneMove& move);
 };
 
 }  // namespace vw::client

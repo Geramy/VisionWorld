@@ -19,8 +19,11 @@ namespace vw::client {
 /// News of a person may be late, lost, double or out of order; see PersonMotion.
 class AvatarMotion {
 public:
-    /// People are shown in metres from `origin`, which stays the same during a visit.
+    /// People are shown in metres from `origin`.
     void add(const AvatarSnapshot& snapshot, const wire::WorldPosition& origin);
+
+    /// Everybody stays where they are in a scene that begins somewhere else.
+    void carry(const SceneMove& move);
 
     /// Moves everyone on by the time since the last frame.
     void advance(float seconds);

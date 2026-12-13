@@ -107,6 +107,7 @@ add_library(VWClientCore
     src/Names/TagLook.cpp
     src/Ownership/AreaOutline.cpp
     src/Ownership/CityName.cpp
+    src/Ownership/LandBorders.cpp
     src/Ownership/LandDesk.cpp
     src/Ownership/LandNews.cpp
     src/Ownership/Neighbours.cpp
@@ -397,6 +398,7 @@ if(VW_BUILD_TESTS)
         tests/World/WorldClientTest.cpp
         tests/World/PoseSenderTest.cpp
         tests/World/PoseStreamTest.cpp
+        tests/World/SceneMoveTest.cpp
         tests/World/WhereaboutsTest.cpp
         tests/World/WorldVisitMapTest.cpp
         tests/World/WorldVisitTest.cpp

@@ -43,6 +43,13 @@ public:
     void notice_speed(float metres_per_second, float seconds) {
         walk_.notice_speed(metres_per_second, seconds);
     }
+    /// The goals stay where they are in the world.
+    void carry(const SceneMove& move) {
+        walk_.carry(move);
+        if (waiting_) {
+            waiting_->carry(move);
+        }
+    }
     /// The pinch that is held does not walk any more.
     void give_way();
 

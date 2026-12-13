@@ -41,6 +41,19 @@ void AvatarMotion::add(const AvatarSnapshot& snapshot, const wire::WorldPosition
     }
 }
 
+void AvatarMotion::carry(const SceneMove& move) {
+    origin_ = move.origin();
+    for (auto& [player, person] : people_) {
+        person.motion.carry(move);
+        if (person.last_pose) {
+            person.last_pose->offset = move(person.last_pose->offset);
+        }
+    }
+    for (auto& pose : poses_) {
+        pose.offset = move(pose.offset);
+    }
+}
+
 void AvatarMotion::advance(float seconds) {
     now_ += seconds;
     poses_.clear();

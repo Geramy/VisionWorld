@@ -8,6 +8,7 @@
 #include <VWClientCore/Map/MapLook.hpp>
 #include <VWClientCore/Map/MapMarks.hpp>
 #include <VWClientCore/Map/MapSheet.hpp>
+#include <VWClientCore/World/SceneFollower.hpp>
 
 #include <cstdint>
 #include <optional>
@@ -46,6 +47,7 @@ private:
     MapSheetPass land_;
 
     MapSheet sheet_;
+    SceneFollower scene_;
     MapMarks marks_{{.size = MapLook::kMarkSize}};
     bool is_shown_ = false;
     /// False while only the button is there: it needs no picture of the land.

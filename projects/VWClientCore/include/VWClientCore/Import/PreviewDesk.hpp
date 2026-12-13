@@ -44,6 +44,8 @@ public:
     /// Call it once a frame, before anyone walks or asks for options with the same pinches.
     template <typename Ground>
     void update(PinchClaims& claims, const PreviewScene& scene, const Ground& ground) {
+        // The mark is measured from there.
+        has_changed_ = has_changed_ || length(offset_between(scene_.origin, scene.origin)) > 0.0F;
         scene_ = scene;
         hear();
         if (!model_) {

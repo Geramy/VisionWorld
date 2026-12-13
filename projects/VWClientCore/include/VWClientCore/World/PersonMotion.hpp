@@ -14,6 +14,8 @@ public:
     /// fastest news tells it.
     void hear(const PersonPath::Spot& spot, double server_now);
 
+    void carry(const SceneMove& move) { path_.carry(move); }
+
     /// Moves on by one frame.
     void advance(float seconds, double server_now);
 

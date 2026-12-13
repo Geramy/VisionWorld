@@ -34,6 +34,9 @@ public:
         return ring_;
     }
 
+    /// The ring is laid anew, on the same ground.
+    void carry() { ring_.reset(); }
+
 private:
     template <typename Ground>
     [[nodiscard]] LandBorders::Steps around(const Ground& ground) const {

@@ -48,6 +48,10 @@ public:
         held_walk_.notice_speed(metres_per_second, seconds);
         walk_on_.notice_speed(metres_per_second, seconds);
     }
+    void carry(const SceneMove& move) {
+        held_walk_.carry(move);
+        goal_mark_.carry();
+    }
     /// Nobody walks on while they are busy elsewhere, or when the headset has lost them.
     void notice_absence(double now);
     void stop_walking_on() {

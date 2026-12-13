@@ -50,6 +50,7 @@ private:
     /// Keys, sticks and fingers only walk while they are held.
     void do_notice_speed(float, float) {}
     void do_notice_move() {}
+    void do_carry(const SceneMove&) {}
     void do_set_paused(bool is_paused);
 
     void hear(const ScreenEvent& event, const ScreenThings& things);
