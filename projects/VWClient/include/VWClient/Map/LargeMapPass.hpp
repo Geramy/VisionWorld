@@ -51,7 +51,7 @@ private:
     std::optional<Drawn> drawn_;
     bool has_overview_ = false;
 
-    VWMapDisc disc_{};
+    VWMapDisc disc_{.opacity = 1.0F};
     MapMarks marks_;
     std::span<const MapMark> placed_;
 };

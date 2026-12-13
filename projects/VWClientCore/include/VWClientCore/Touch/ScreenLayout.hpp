@@ -1,14 +1,17 @@
 #pragma once
 
 #include <VWClientCore/Hud/HudLayout.hpp>
+#include <VWClientCore/Menu/SideButtons.hpp>
 #include <VWClientCore/Touch/ScreenEye.hpp>
 
 namespace vw::client {
 
-/// Puts what hangs in the view into the corners of a screen, where no thumb rests: buttons
-/// in a column at the top left, the map at the top right, messages at the bottom.
+/// Puts the buttons and the map into a row at the bottom of a screen, between the thumbs,
+/// and messages above it.
 struct ScreenLayout {
     static constexpr float kMarginPoints = 12.0F;
+    /// Narrow phones have all of them with smaller gaps.
+    static constexpr auto kThingsInRow = SideButtons::kAll.size() + 1;
     /// Below the camera or a bar of the system.
     static constexpr float kMarginBelowSystem = 6.0F;
     static constexpr float kGapPoints = 10.0F;

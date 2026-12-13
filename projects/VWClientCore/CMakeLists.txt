@@ -42,7 +42,10 @@ add_library(VWClientCore
     src/Hud/RoundButton.cpp
     src/Hud/HudBoard.cpp
     src/Hud/EyeWindow.cpp
+    src/Hud/HudFollow.cpp
     src/Hud/HudFrame.cpp
+    src/Hud/HudLayout.cpp
+    src/Hud/HudWake.cpp
     src/Map/HeldPlace.cpp
     src/Map/CityMap.cpp
     src/Map/CitySurvey.cpp
@@ -179,7 +182,10 @@ if(VW_BUILD_TESTS)
         tests/Hud/ButtonGroupTest.cpp
         tests/Hud/RoundButtonTest.cpp
         tests/Hud/HudBoardTest.cpp
+        tests/Hud/HudFollowTest.cpp
         tests/Hud/HudFrameTest.cpp
+        tests/Hud/HudRowTest.cpp
+        tests/Hud/HudWakeTest.cpp
         tests/Map/HeldPlaceTest.cpp
         tests/Map/CitySurveyTest.cpp
         tests/Map/LandSurveyTest.cpp

@@ -24,6 +24,13 @@ struct HudItem {
     HudPoint point = HudPoint::TopLeft;
     float half_width_metres = 0.0F;
     float half_height_metres = 0.0F;
+    /// Where the layout has a row, it stands there and not at its point.
+    bool is_in_row = false;
+    /// What it takes of the row, if that is less than its width. The larger it gets beyond
+    /// this, the higher it rises, until it stands above the row.
+    float half_row_metres = 0.0F;
+    /// For messages: the row is awake while they hang there.
+    bool wakes_row = false;
     /// The highest comes first at a point, after the system's.
     int importance = 0;
     /// For warnings: comes before all others, and stays when there is little room or the

@@ -2,6 +2,8 @@
 
 #include <VWClient/Hud/ViewPlace.hpp>
 #include <VWClientCore/Hud/HudBoard.hpp>
+#include <VWClientCore/Hud/HudFollow.hpp>
+#include <VWClientCore/Hud/HudWake.hpp>
 #include <VWClientCore/Options/BoardFit.hpp>
 #include <VWClientCore/View/HeadPose.hpp>
 #include <VWClientCore/View/RoundTarget.hpp>
@@ -16,8 +18,10 @@
 namespace vw::client {
 
 /// What is fixed in the player's own view, at the points that HudSpots names. Launch with
-/// "-ShowHud NO" to hide all but warnings, and with "-HudSide 30" to have the things at the
-/// sides end 30 degrees from the middle.
+/// "-ShowHud NO" to hide all but warnings, with "-ButtonsAtSides YES" to have the buttons and
+/// the map at the sides and not in a row below the middle, and with "-HudSide 30" to have
+/// them nearer to the middle; HudFrame::side says how near. "-HideButtons NO" keeps the row
+/// from resting while the player looks ahead.
 class PlayerHud {
 public:
     PlayerHud();
@@ -47,6 +51,9 @@ public:
     [[nodiscard]] std::optional<RoundTarget> target_of(std::string_view name, float radius,
                                                        HudOwner owner = {}) const;
 
+    /// How much there is of the things in the row, from 0 while it rests to 1.
+    [[nodiscard]] float awake() const { return awake_; }
+
     /// The way from the eyes along which something in the room is seen now.
     [[nodiscard]] simd_float3 in_view(const wire::Vec3& direction) const;
 
@@ -65,6 +72,12 @@ private:
     /// What the frame was made for.
     std::vector<EyeWindow> eyes_;
     float wished_side_ = 0.0F;
+    bool is_at_sides_ = false;
+    HudFollow follow_;
+    HudWake wake_;
+    float awake_ = 1.0F;
+    /// Turns what follows the view into the view.
+    simd_float3x3 view_from_follow_ = matrix_identity_float3x3;
     HeadPose head_;
     simd_float4x4 room_from_head_ = matrix_identity_float4x4;
     double shown_at_ = 0.0;

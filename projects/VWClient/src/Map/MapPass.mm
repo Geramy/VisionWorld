@@ -2,6 +2,7 @@
 
 #include <VWClient/Map/MapSettings.hpp>
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClientCore/Hud/RestLook.hpp>
 #include <VWClientCore/Map/MapLook.hpp>
 #include <VWClientCore/Movement/Heading.hpp>
 
@@ -40,8 +41,11 @@ void MapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
         return;
     }
     disc_.centre = place->centre;
-    disc_.right = place->right * radius();
-    disc_.up = place->up * radius();
+    // Whoever unfolds the map wants to see it.
+    const auto look = RestLook::of(std::max(hud.awake(), 1.0F - folded_));
+    disc_.right = place->right * (radius() * look.size);
+    disc_.up = place->up * (radius() * look.size);
+    disc_.opacity = look.opacity;
 
     const auto from_head = simd_mul(moment.world_from_room, moment.room_from_head);
     const auto up = from_head.columns[1];
@@ -90,6 +94,8 @@ void MapPass::hang(PlayerHud& hud, bool is_replaced) {
                  .point = *point,
                  .half_width_metres = half,
                  .half_height_metres = half,
+                 .is_in_row = true,
+                 .half_row_metres = MapLook::kButtonMetres,
                  .importance = 1});
     } else {
         hud.take_off(kName);

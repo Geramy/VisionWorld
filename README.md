@@ -105,6 +105,7 @@ come from the app itself, in Apple's simulator.*
 
 **Working on the code**
 - [Code style](docs/CodeStyle.md)
+- [Round buttons](docs/Buttons.md)
 - [Launch arguments and checks](docs/LaunchArguments.md)
 - [Send the app to TestFlight](docs/TestFlight.md)
 - [What others wrote, with their licences](docs/Notices.md)

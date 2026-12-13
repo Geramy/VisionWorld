@@ -21,6 +21,10 @@ struct ViewPlace {
                 simd_act(turn, simd_float3{0, 1, 0})};
     }
 
+    [[nodiscard]] ViewPlace turned(const simd_float3x3& turn) const {
+        return {simd_mul(turn, centre), simd_mul(turn, right), simd_mul(turn, up)};
+    }
+
     /// The same in one plane with all others at this distance, like ink on a screen.
     [[nodiscard]] static ViewPlace flat(float yaw, float pitch, float metres) {
         return {simd_float3{-std::tan(yaw), std::tan(pitch), -1} * metres, simd_float3{1, 0, 0},

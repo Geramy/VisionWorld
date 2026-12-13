@@ -13,6 +13,9 @@ namespace vw::client {
 namespace {
 
 constexpr ScreenShape kWide{.width = 956, .height = 440, .safe_left = 62, .safe_right = 62, .safe_bottom = 21};
+/// The smallest iPhone.
+constexpr ScreenShape kSmall{.width = 375, .height = 667, .safe_top = 20};
+constexpr ScreenShape kSmallWide{.width = 667, .height = 375};
 constexpr ScreenShape kTall{.width = 440, .height = 956, .safe_top = 62, .safe_bottom = 34};
 
 class ScreenLayoutTest : public testing::TestWithParam<ScreenShape> {
@@ -25,6 +28,20 @@ protected:
 
     void put(const std::string& name, HudPoint point, float metres) {
         board_.put({.name = name, .point = point, .half_width_metres = metres, .half_height_metres = metres});
+    }
+
+    void put_in_row(std::size_t number, float metres) {
+        board_.put({.name = std::to_string(number),
+                    .half_width_metres = metres,
+                    .half_height_metres = metres,
+                    .is_in_row = true,
+                    .half_row_metres = SideButtons::kRadiusMetres,
+                    .importance = 100 - static_cast<int>(number)});
+    }
+    void put_row() {
+        for (std::size_t i = 0; i < ScreenLayout::kThingsInRow; ++i) {
+            put_in_row(i, SideButtons::kRadiusMetres);
+        }
     }
 
     struct Circle {
@@ -52,32 +69,42 @@ protected:
     HudBoard board_;
 };
 
-TEST_P(ScreenLayoutTest, TheButtonsFitAFingerAndStayInside) {
-    for (int i = 0; i < 5; ++i) {
-        put(std::to_string(i), HudPoint::Left, SideButtons::kRadiusMetres);
-    }
-    for (int i = 0; i < 5; ++i) {
-        const auto button = drawn(std::to_string(i), SideButtons::kRadiusMetres);
-        EXPECT_GE(button.radius, 21.99F);
-        expect_inside(button);
+TEST_P(ScreenLayoutTest, TheButtonsAndTheMapStandInARowAtTheBottom) {
+    put_row();
+    const auto menu = drawn("0", SideButtons::kRadiusMetres);
+    auto last = menu;
+    for (std::size_t i = 0; i < ScreenLayout::kThingsInRow; ++i) {
+        const auto thing = drawn(std::to_string(i), SideButtons::kRadiusMetres);
+        EXPECT_GE(thing.radius, 21.99F) << "wide enough for a finger";
+        expect_inside(thing);
+        EXPECT_NEAR(thing.middle.y, menu.middle.y, 0.1F);
         if (i > 0) {
-            const auto above = drawn(std::to_string(i - 1), SideButtons::kRadiusMetres);
-            EXPECT_NEAR(button.middle.y - above.middle.y, 2 * button.radius + ScreenLayout::kGapPoints, 0.1F);
+            EXPECT_GT(thing.middle.x - last.middle.x, 2 * thing.radius + 4);
         }
+        last = thing;
     }
+    EXPECT_NEAR(menu.middle.x + last.middle.x, GetParam().width, 0.5F) << "in the middle";
 }
 
-TEST_P(ScreenLayoutTest, TheMapIsInTheCornerAndAwayFromTheButtons) {
-    put("map", HudPoint::TopRight, MapLook::kRadiusMetres);
-    put("button", HudPoint::Left, SideButtons::kRadiusMetres);
-    const auto map = drawn("map", MapLook::kRadiusMetres);
-    const auto button = drawn("button", SideButtons::kRadiusMetres);
-    expect_inside(map);
-    EXPECT_GT(std::hypot(map.middle.x - button.middle.x, map.middle.y - button.middle.y),
-              map.radius + button.radius);
+TEST_P(ScreenLayoutTest, TheMapUnfoldsAboveTheButtons) {
+    put_row();
+    const auto button = drawn("0", SideButtons::kRadiusMetres);
+    put_in_row(ScreenLayout::kThingsInRow - 1, MapLook::kRadiusMetres);
+    const auto map = drawn(std::to_string(ScreenLayout::kThingsInRow - 1), MapLook::kRadiusMetres);
+    EXPECT_LT(map.middle.y + map.radius, button.middle.y - button.radius);
+    EXPECT_GE(map.middle.y - map.radius, GetParam().safe_top);
+    EXPECT_LE(map.middle.x + map.radius, GetParam().width);
 }
 
-INSTANTIATE_TEST_SUITE_P(Screens, ScreenLayoutTest, testing::Values(kWide, kTall));
+TEST_P(ScreenLayoutTest, MessagesStandAboveTheRow) {
+    put_row();
+    put("trouble", HudPoint::BottomCenter, 0.05F);
+    const auto message = drawn("trouble", 0.05F);
+    const auto button = drawn("0", SideButtons::kRadiusMetres);
+    EXPECT_LT(message.middle.y + message.radius, button.middle.y - button.radius);
+}
+
+INSTANTIATE_TEST_SUITE_P(Screens, ScreenLayoutTest, testing::Values(kWide, kTall, kSmall, kSmallWide));
 
 }  // namespace
 }  // namespace vw::client

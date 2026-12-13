@@ -134,6 +134,7 @@ struct VWRoundButton {
     float pressed;
     /// The layer of the texture with its symbol.
     unsigned int picture;
+    float opacity;
 };
 
 /// A short part of the border of a piece of land, on the ground.

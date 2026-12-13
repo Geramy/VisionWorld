@@ -12,7 +12,7 @@ struct HudFrame {
     /// Where things at the sides and in the corners end.
     float side = kUsualSide;
     float top = 24 * HudSpots::kDegree;
-    float bottom = -31 * HudSpots::kDegree;
+    float bottom = -34.5F * HudSpots::kDegree;
 
     /// Far enough out to leave the middle 20 degrees to each side free, the map included.
     static constexpr float kUsualSide = 33 * HudSpots::kDegree;

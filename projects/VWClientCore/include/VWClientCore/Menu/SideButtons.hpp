@@ -9,8 +9,8 @@
 
 namespace vw::client {
 
-/// The round buttons at the side of the view, from top to bottom. Each opens a page of the
-/// menu. To add one, name it here; it shows as soon as its page is there.
+/// The round buttons in the view, from left to right, or from top to bottom at its side. Each
+/// opens a page of the menu. To add one, name it here; it shows as soon as its page is there.
 struct SideButtons {
     struct Button {
         std::string_view name;
@@ -24,6 +24,7 @@ struct SideButtons {
         Button{"menu", "line.3.horizontal", {""}},
         Button{"friends", "person.2.fill", {"friends", "people"}},
         Button{"chat", "bubble.left.fill", {"chat", "chat"}},
+        Button{"avatar", "person.crop.circle.fill", {"avatar", "avatar"}},
         Button{"inventory", "backpack.fill", {"inventory", "inventory"}},
         Button{"build", "hammer.fill", {"build", "build"}},
     };

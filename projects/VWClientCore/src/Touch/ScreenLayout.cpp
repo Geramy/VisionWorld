@@ -53,7 +53,6 @@ ScreenLayout ScreenLayout::of(const ScreenEye& eye) {
 
     ScreenLayout screen_layout{
         .layout = {.spots = {},
-                   .insets = {},
                    .is_flat = true,
                    .gap = std::atan(kGapPoints / eye.points_per_unit()),
                    .option_radians_per_point = option_points / eye.points_per_unit()},
@@ -76,11 +75,15 @@ ScreenLayout ScreenLayout::of(const ScreenEye& eye) {
     put(HudPoint::TopCenter, Side::Middle, true, signs);
     put(HudPoint::BottomCenter, Side::Middle, false, signs);
 
-    // The buttons go down the whole left side unless the player moves them, and then the
-    // settings bring the map to the left.
-    const auto beside = screen_layout.frame.side - ruler.aside(margin + 2.0F * kButtonPoints + kMarginPoints);
-    layout.insets[static_cast<std::size_t>(HudPoint::TopLeft)] = beside;
-    layout.insets[static_cast<std::size_t>(HudPoint::BottomLeft)] = beside;
+    constexpr auto kThings = static_cast<float>(ScreenLayout::kThingsInRow);
+    const auto room = screen.width - 2.0F * margin - kThings * 2.0F * kButtonPoints;
+    const auto gap = std::min(kGapPoints, room / (kThings - 1.0F));
+    layout.row = HudRow{.pitch = ruler.up(bottom - kButtonPoints),
+                        .rise = 0.0F,
+                        .gap = std::atan(gap / eye.points_per_unit()),
+                        .metres = buttons};
+    layout.spots[static_cast<std::size_t>(HudPoint::BottomCenter)].begin =
+        ruler.up(bottom - 2.0F * kButtonPoints - kGapPoints);
     return screen_layout;
 }
 

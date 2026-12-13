@@ -14,6 +14,8 @@ namespace {
 NSString* const kSetting = @"ShowHud";
 /// In degrees. The menu's settings change it.
 NSString* const kSide = @"HudSide";
+NSString* const kAtSides = @"ButtonsAtSides";
+NSString* const kHide = @"HideButtons";
 
 HeadPose pose_of(const simd_float4x4& from_head) {
     const auto place = from_head.columns[3];
@@ -29,19 +31,23 @@ HeadPose pose_of(const simd_float4x4& from_head) {
 PlayerHud::PlayerHud() {
     [NSUserDefaults.standardUserDefaults registerDefaults:@{
         kSetting : @YES,
+        kAtSides : @NO,
+        kHide : @YES,
         kSide : @(std::round(HudFrame::kUsualSide / HudSpots::kDegree))
     }];
 }
 
 void PlayerHud::fit(std::span<const EyeWindow> eyes) {
     const auto side = [NSUserDefaults.standardUserDefaults floatForKey:kSide] * HudSpots::kDegree;
-    if (side == wished_side_ && std::ranges::equal(eyes, eyes_)) {
+    const bool is_at_sides = [NSUserDefaults.standardUserDefaults boolForKey:kAtSides];
+    if (side == wished_side_ && is_at_sides == is_at_sides_ && std::ranges::equal(eyes, eyes_)) {
         return;
     }
     wished_side_ = side;
+    is_at_sides_ = is_at_sides;
     eyes_.assign(eyes.begin(), eyes.end());
     frame_ = HudFrame::within(eyes, side);
-    board_.fit(frame_);
+    board_.lay_out(is_at_sides ? HudLayout{} : HudLayout::with_row(frame_.side), frame_);
 }
 
 void PlayerHud::begin_frame(const simd_float4x4& room_from_head, double shown_at) {
@@ -51,6 +57,18 @@ void PlayerHud::begin_frame(const simd_float4x4& room_from_head, double shown_at
     room_from_head_ = room_from_head;
     board_.show([NSUserDefaults.standardUserDefaults boolForKey:kSetting]);
     head_ = pose_of(room_from_head);
+    follow_.update(head_, seconds_);
+    auto way = follow_.way();
+    wake_.update(head_.pitch - way.pitch, seconds_, board_.wakes_row());
+    const auto& row = board_.layout().row;
+    const bool may_rest = row && row->lift > 0.0F && [NSUserDefaults.standardUserDefaults boolForKey:kHide];
+    awake_ = may_rest ? wake_.amount() : 1.0F;
+    way.pitch += row ? row->lift * awake_ : 0.0F;
+    const simd_float3x3 room_from_view{room_from_head.columns[0].xyz, room_from_head.columns[1].xyz,
+                                       room_from_head.columns[2].xyz};
+    view_from_follow_ = simd_mul(simd_transpose(room_from_view),
+                                 simd_matrix3x3(simd_mul(simd_quaternion(way.yaw, simd_float3{0, 1, 0}),
+                                                         simd_quaternion(way.pitch, simd_float3{1, 0, 0}))));
 }
 
 std::optional<ViewPlace> PlayerHud::place_of(std::string_view name, HudOwner owner) const {
@@ -58,8 +76,11 @@ std::optional<ViewPlace> PlayerHud::place_of(std::string_view name, HudOwner own
     if (!place) {
         return std::nullopt;
     }
-    return board_.layout().is_flat ? ViewPlace::flat(place->yaw, place->pitch, place->metres)
-                                   : ViewPlace::at(place->yaw, place->pitch, place->metres);
+    if (board_.layout().is_flat) {
+        return ViewPlace::flat(place->yaw, place->pitch, place->metres);
+    }
+    const auto at = ViewPlace::at(place->yaw, place->pitch, place->metres);
+    return place->follows ? at.turned(view_from_follow_) : at;
 }
 
 std::optional<RoundTarget> PlayerHud::target_of(std::string_view name, float radius,

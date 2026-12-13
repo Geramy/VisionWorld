@@ -12,6 +12,7 @@ struct RoundButtonFragment {
     float2 on_picture;
     float pressed [[flat]];
     uint picture [[flat]];
+    float opacity [[flat]];
     uint layer [[render_target_array_index]];
     uint viewport [[viewport_array_index]];
 };
@@ -27,7 +28,7 @@ vertex RoundButtonFragment round_button_vertex(
     const float size = mix(1.0, 0.88, button.pressed);
     const float3 at = button.centre + (button.right * place.x + button.up * place.y) * size;
     return {on_screen(at, view, space), place, float2(0.5 + 0.5 * corner.x, 0.5 - 0.5 * corner.y),
-            button.pressed, button.picture, 0, 0};
+            button.pressed, button.picture, button.opacity, 0, 0};
 }
 
 fragment float4 round_button_fragment(RoundButtonFragment in [[stage_in]],
@@ -49,5 +50,5 @@ fragment float4 round_button_fragment(RoundButtonFragment in [[stage_in]],
     if (alpha < 0.01) {
         discard_fragment();
     }
-    return float4((picture.rgb + disc * below) / alpha, alpha);
+    return float4((picture.rgb + disc * below) / alpha, alpha * in.opacity);
 }

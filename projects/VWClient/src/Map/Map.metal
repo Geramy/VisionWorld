@@ -61,7 +61,7 @@ fragment float4 map_disc_fragment(MapDiscFragment in [[stage_in]],
     if (alpha < 0.01) {
         discard_fragment();
     }
-    return float4(color, alpha);
+    return float4(color, alpha * disc.opacity);
 }
 
 struct MapMarkFragment {
@@ -130,7 +130,8 @@ static float distance_to_pin(float2 place) {
     return length(place - nearest) - mix(0.02, 0.52, along);
 }
 
-fragment float4 map_mark_fragment(MapMarkFragment in [[stage_in]]) {
+fragment float4 map_mark_fragment(MapMarkFragment in [[stage_in]],
+                                  constant VWMapDisc& disc [[buffer(VWMapBufferIndexDisc)]]) {
     constexpr float3 kDark = float3(0.012, 0.015, 0.02);
     constexpr float3 kLight = float3(0.95);
     constexpr float3 kPerson = float3(1.0, 0.50, 0.04);
@@ -170,5 +171,5 @@ fragment float4 map_mark_fragment(MapMarkFragment in [[stage_in]]) {
     if (alpha < 0.01) {
         discard_fragment();
     }
-    return float4(mix(kDark, color, filled), alpha);
+    return float4(mix(kDark, color, filled), alpha * disc.opacity);
 }

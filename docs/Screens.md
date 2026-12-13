@@ -20,7 +20,7 @@ on the same network as a server at home, and asks whether the app may use that n
 | Look around | Drag, or C for the mouse alone | Drag on the right half | Right stick |
 | Jump | Space | The arrow at the right | A |
 | See what you can do | Right click | Hold a finger there | |
-| Menu | Esc | The top button at the left | Menu |
+| Menu | Esc | The first button in the row at the bottom | Menu |
 
 ## Try it without hands
 

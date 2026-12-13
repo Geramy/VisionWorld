@@ -34,8 +34,9 @@ WorldPasses::WorldPasses(const PipelineFactory& factory, id<MTLDevice> device, S
       map_(factory),
       large_map_(factory, device),
       sign_(factory, device,
-            {.name = "trouble", .point = HudPoint::BottomCenter, .always_shown = true}, sign),
-      clock_sign_(factory, device, {.name = "clock", .point = HudPoint::TopLeft}, clock_.news()),
+            {.name = "trouble", .point = HudPoint::BottomCenter, .wakes_row = true, .always_shown = true},
+            sign),
+      clock_sign_(factory, device, {.name = "clock", .point = HudPoint::TopLeft, .is_in_row = true}, clock_.news()),
       hold_ring_(factory),
       side_buttons_(factory, device),
       options_(factory, device, options) {}
@@ -88,7 +89,12 @@ void WorldPasses::prepare_hud(id<MTLCommandBuffer> commands, const MapMoment& mo
     const bool is_replaced = moment.world.large_map.is_open();
     hud_.begin_frame(moment.room_from_head, shown_at);
     clock_.update();
-    side_buttons_.prepare(hud_, moment.world.buttons, is_replaced);
+    using Shown = SideButtonsPass::Shown;
+    // Options often hang where the row is.
+    side_buttons_.prepare(hud_, moment.world.buttons,
+                          is_replaced            ? Shown::No
+                          : moment.world.options ? Shown::KeepsPlace
+                                                 : Shown::Yes);
     map_.prepare(commands, moment, scene_.built_in(), hud_);
     large_map_.prepare(commands, moment, scene_.built_in(), map_.land());
 }

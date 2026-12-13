@@ -51,7 +51,7 @@ TEST(SideButtonsTest, AllOfThemFitAtEachSideOfTheView) {
             const auto place = board.place_of(button.name);
             ASSERT_TRUE(place) << button.name;
             EXPECT_LT(place->pitch, above - kSixtyPoints);
-            EXPECT_LT(std::abs(place->pitch), 13 * HudSpots::kDegree) << "easy to look at";
+            EXPECT_LT(std::abs(place->pitch), 17 * HudSpots::kDegree) << "easy to look at";
             above = place->pitch;
         }
     }

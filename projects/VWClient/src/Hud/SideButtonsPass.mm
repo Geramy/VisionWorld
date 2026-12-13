@@ -1,6 +1,7 @@
 #include <VWClient/Hud/SideButtonsPass.hpp>
 
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClientCore/Hud/RestLook.hpp>
 #include <VWClientCore/Menu/SideButtons.hpp>
 
 #import <Foundation/Foundation.h>
@@ -32,12 +33,13 @@ SideButtonsPass::SideButtonsPass(const PipelineFactory& factory, id<MTLDevice> d
       depth_(factory.make_depth_state(DepthUse::CoverAll)),
       pictures_(device) {}
 
-void SideButtonsPass::prepare(PlayerHud& hud, std::span<const ButtonLook> buttons, bool is_hidden) {
+void SideButtonsPass::prepare(PlayerHud& hud, std::span<const ButtonLook> buttons, Shown shown) {
+    shown_ = shown;
     pictures_.update(buttons);
-    hang(hud, buttons, is_hidden);
+    hang(hud, buttons, shown == Shown::No);
     places_.clear();
     std::ranges::transform(buttons, std::back_inserter(places_), [&](const ButtonLook& button) {
-        return hud.target_of(name_of(button), kRadius);
+        return shown == Shown::Yes ? hud.target_of(name_of(button), kRadius) : std::nullopt;
     });
 }
 
@@ -56,6 +58,7 @@ void SideButtonsPass::hang(PlayerHud& hud, std::span<const ButtonLook> buttons, 
                  .point = *point,
                  .half_width_metres = kRadius,
                  .half_height_metres = kRadius,
+                 .is_in_row = true,
                  .importance = 100 - static_cast<int>(button.number),
                  .always_shown = button.number == 0});
     }
@@ -63,12 +66,18 @@ void SideButtonsPass::hang(PlayerHud& hud, std::span<const ButtonLook> buttons, 
 
 void SideButtonsPass::encode(id<MTLRenderCommandEncoder> encoder, const PlayerHud& hud,
                              std::span<const ButtonLook> buttons) const {
+    if (shown_ != Shown::Yes) {
+        return;
+    }
     std::array<VWRoundButton, SideButtons::kAll.size()> drawn{};
     std::size_t count = 0;
     for (std::size_t i = 0; i < std::min(buttons.size(), pictures_.count()); ++i) {
         if (const auto place = hud.place_of(name_of(buttons[i]))) {
-            drawn[count++] = {place->centre, place->right * kRadius, place->up * kRadius,
-                              buttons[i].pressed, static_cast<unsigned int>(i)};
+            // News must not go unseen.
+            const auto look = RestLook::of(buttons[i].count > 0 ? 1.0F : hud.awake());
+            const auto radius = kRadius * look.size;
+            drawn[count++] = {place->centre, place->right * radius, place->up * radius,
+                              buttons[i].pressed, static_cast<unsigned int>(i), look.opacity};
         }
     }
     if (count == 0) {

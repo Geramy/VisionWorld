@@ -16,6 +16,8 @@ struct HudPlace {
     float yaw = 0.0F;
     float pitch = 0.0F;
     float metres = 0.0F;
+    /// It does not stick to the view, but comes after it as HudFollow says.
+    bool follows = false;
 };
 
 /// Shares out the room at the points of the player's view.
@@ -40,15 +42,22 @@ public:
     [[nodiscard]] std::optional<HudPlace> place_of(std::string_view name,
                                                    HudOwner owner = {}) const;
 
+    /// Something that is shown keeps the row awake; see HudWake.
+    [[nodiscard]] bool wakes_row() const;
+
 private:
     struct Hung {
         HudItem item;
-        /// Up from the middle of the view, in radians. Empty when there is no room.
-        std::optional<float> pitch;
+        /// Empty when there is no room.
+        std::optional<HudPlace> place;
     };
 
     [[nodiscard]] std::vector<Hung>::iterator find(std::string_view name, HudOwner owner);
     void line_up();
+    void line_up_points();
+    void line_up_row(const HudRow& row);
+    [[nodiscard]] bool may_show(const HudItem& item) const;
+    [[nodiscard]] bool is_in_row(const HudItem& item) const { return item.is_in_row && layout_.row; }
 
     /// Those that come first at their point stand first.
     std::vector<Hung> hung_;

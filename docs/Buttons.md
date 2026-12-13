@@ -1,0 +1,35 @@
+# Round buttons
+
+The buttons in the player's view all come out of the same code, so that they look the same.
+Whoever needs one more uses it too, and does not draw a disc of their own.
+
+| Part | Look | Where it is set |
+|---|---|---|
+| Size | 4.6 cm in radius and 1.75 m away: 3 degrees across. 44 points on a screen | `SideButtons::kRadiusMetres`, `ScreenLayout` |
+| Disc | #1D2127, filled | `RoundButton.metal` |
+| Rim | #E7E7E7, the outer 9 % of the radius | `RoundButton.metal` |
+| Symbol | An SF Symbol, filled where there is such a kind, white at 98 %, bold. As large as letters of one radius, at most 1.3 radii wide | `ButtonPictures.mm`, `Brush` |
+| Number | White, bold, on #ED292E, at the upper right. Above 99 it says 99+ | `ButtonPictures.mm` |
+| Pressed | 12 % smaller, and the disc gets lighter | `RoundButton.metal` |
+| At rest | 70 % of the size and 35 % visible. One with a number never rests | `RestLook`, `HudWake` |
+
+The symbols are painted at 128 pixels, with smaller copies for buttons that are further away.
+The colours are those of a finished picture of the simulator; the shader has them as linear
+light.
+
+## One more button
+
+For a page of the menu, add a line with its name, symbol and page to `SideButtons::kAll`. Its
+place there is its place in the row, and it appears as soon as the page exists. `SideMenu` says
+which number it shows.
+
+Anything else that stands in the row is a `HudItem` with `is_in_row`. The highest `importance`
+is at the left: the buttons count down from 100, and the map has 1. While it rests, it takes its
+size and how visible it is from `RestLook::of(hud.awake())`.
+
+## The row
+
+`HudLayout::with_row` says where it hangs: 26 degrees below the horizon at rest and 20 while it
+is awake. `HudFollow` takes it along with the head, and `HudWake` wakes it. Messages with
+`wakes_row` hang below it at `HudPoint::BottomCenter`. While options are open, the buttons are
+gone and the rest of the row keeps its place.

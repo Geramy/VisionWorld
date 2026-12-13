@@ -50,7 +50,7 @@ TEST_F(HudBoardTest, ThingsAtOnePointLineUpTheMostImportantFirst) {
 
 TEST_F(HudBoardTest, TheSystemAlwaysWins) {
     auto greedy = item("leave", HudPoint::Left, kLamp, 1'000);
-    greedy.half_height_metres = 0.24F;
+    greedy.half_height_metres = 0.3F;
     board_.put(greedy);
     ASSERT_TRUE(board_.place_of("leave", kLamp));
     EXPECT_FALSE(board_.place_of("leave")) << "not the system's";
@@ -135,7 +135,7 @@ TEST_F(HudBoardTest, TheFirstThingOfEveryPointIsEasyToSee) {
         const auto point = static_cast<HudPoint>(index);
         board_.put(item("thing", point));
         const auto place = *board_.place_of("thing");
-        EXPECT_LT(std::hypot(place.yaw, place.pitch), 34 * kDegree) << HudPoints::name_of(point);
+        EXPECT_LT(std::hypot(place.yaw, place.pitch), 36 * kDegree) << HudPoints::name_of(point);
         board_.take_off("thing");
     }
 }

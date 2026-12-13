@@ -6,20 +6,28 @@
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClientCore/Hud/ButtonGroup.hpp>
 
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <vector>
 
 namespace vw::client {
 
-/// Draws the round buttons at the side of the view, dark discs with the light rim of the
-/// small map. Launch with "-ButtonsOnRight YES" to have them at the other side.
+/// Draws the round buttons in the player's view, dark discs with the light rim of the
+/// small map. Where they are at the sides, "-ButtonsOnRight YES" takes the other one.
 class SideButtonsPass {
 public:
     SideButtonsPass(const PipelineFactory& factory, id<MTLDevice> device);
 
-    /// Call before encode(). The large map hides them.
-    void prepare(PlayerHud& hud, std::span<const ButtonLook> buttons, bool is_hidden);
+    enum class Shown : std::uint8_t {
+        Yes,
+        /// Not now, but the rest of the row stays where it is.
+        KeepsPlace,
+        No
+    };
+
+    /// Call before encode().
+    void prepare(PlayerHud& hud, std::span<const ButtonLook> buttons, Shown shown);
     void encode(id<MTLRenderCommandEncoder> encoder, const PlayerHud& hud,
                 std::span<const ButtonLook> buttons) const;
 
@@ -33,6 +41,7 @@ private:
     id<MTLDepthStencilState> depth_;
     ButtonPictures pictures_;
     std::vector<ButtonGroup::Place> places_;
+    Shown shown_ = Shown::Yes;
     /// Where they were last hung.
     std::optional<HudPoint> point_;
 };

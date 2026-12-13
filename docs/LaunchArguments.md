@@ -31,10 +31,12 @@ Development builds only.
 |---|---|
 | `-ShowMap NO`, `-ShowHud NO` | Hide the map, or all but warnings and the menu's button |
 | `-MapFolded NO` | Start with the whole round map |
-| `-MapPoint top_left` | Another corner for the map, as `HudPoints` names them |
+| `-MapPoint top_left` | With `-ButtonsAtSides YES`, another corner for the map, as `HudPoints` names them |
 | `-ShowClock YES` | Add the time |
-| `-ButtonsOnRight YES` | The round buttons at the other side |
-| `-HudSide 39` | How far out everything at the sides ends, in degrees from the middle: 33 is usual, 22 the least. It ends earlier where not both eyes would see all of it |
+| `-HideButtons NO` | The row of buttons does not get small and faint while you look ahead |
+| `-ButtonsAtSides YES` | The buttons in a column at the left and the map in a corner, as `-MapPoint` says |
+| `-ButtonsOnRight YES` | With that, the buttons at the other side |
+| `-HudSide 39` | How far out everything at the sides ends, in degrees from the middle: 33 is usual, 22 the least. It ends earlier where not both eyes would see all of it. The row at the bottom hangs lower in the same measure: 26 degrees for 33, and 6 less while it is awake |
 
 ## Without hands
 

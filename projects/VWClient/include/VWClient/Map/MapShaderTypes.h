@@ -33,6 +33,7 @@ struct VWMapDisc {
     /// and where in its square the centre is.
     float squares;
     simd_float2 in_square;
+    float opacity;
 };
 
 /// A tile of the land overview, drawn from above.

@@ -24,7 +24,9 @@ private struct SettingsPage: View {
     /// One of the names in HudPoints.
     @AppStorage("MapPoint") private var mapPoint = "top_right"
     @AppStorage("ButtonsOnRight") private var hasButtonsOnRight = false
-    /// Where the things at the sides end, in degrees from the middle; see HudFrame.
+    @AppStorage("ButtonsAtSides") private var hasButtonsAtSides = false
+    @AppStorage("HideButtons") private var hidesButtons = true
+    /// How far out the buttons and the map are; see HudFrame::side.
     @AppStorage("HudSide") private var hudSide = 33
     @AppStorage("ShowClock") private var showsClock = false
     @AppStorage("ShowHud") private var showsHud = true
@@ -97,23 +99,26 @@ private struct SettingsPage: View {
             #endif
             Section {
                 Toggle("Show the map", isOn: $showsMap)
-                Picker("Place of the map", selection: $mapPoint) {
-                    Text("Upper left").tag("top_left")
-                    Text("Upper right").tag("top_right")
-                    Text("Lower left").tag("bottom_left")
-                    Text("Lower right").tag("bottom_right")
+                #if os(visionOS)
+                Picker("Buttons and map", selection: $hasButtonsAtSides) {
+                    Text("At the bottom").tag(false)
+                    Text("At the sides").tag(true)
                 }
-                .disabled(!showsMap)
-            }
-            Section {
-                Toggle("Buttons on the right", isOn: $hasButtonsOnRight)
-                Picker("Map and buttons", selection: $hudSide) {
+                if hasButtonsAtSides {
+                    places
+                } else {
+                    Toggle("Hide buttons until I look down", isOn: $hidesButtons)
+                }
+                Picker("Distance from the middle", selection: $hudSide) {
                     Text("Closest to the middle").tag(27)
                     Text("Closer").tag(30)
                     Text("Normal").tag(33)
                     Text("Farther out").tag(36)
                     Text("Farthest out").tag(39)
                 }
+                #endif
+            }
+            Section {
                 Toggle("Show the time", isOn: $showsClock)
                 Toggle("Show things in my view", isOn: $showsHud)
             } footer: {
@@ -129,4 +134,17 @@ private struct SettingsPage: View {
             mapPoint = height + (hasButtonsOnRight ? "_left" : "_right")
         }
     }
+
+    #if os(visionOS)
+    @ViewBuilder private var places: some View {
+        Picker("Place of the map", selection: $mapPoint) {
+            Text("Upper left").tag("top_left")
+            Text("Upper right").tag("top_right")
+            Text("Lower left").tag("bottom_left")
+            Text("Lower right").tag("bottom_right")
+        }
+        .disabled(!showsMap)
+        Toggle("Buttons on the right", isOn: $hasButtonsOnRight)
+    }
+    #endif
 }
