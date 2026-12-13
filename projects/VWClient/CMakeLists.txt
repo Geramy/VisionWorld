@@ -41,6 +41,7 @@ add_library(VWClient STATIC
     src/Hud/HudClock.mm
     src/Hud/MicrophonePass.mm
     src/Hud/PlayerHud.mm
+    src/Hud/MenuStripPass.mm
     src/Hud/RoundButtonPass.mm
     src/Hud/SideButtonsPass.mm
     src/Hud/SignPass.mm

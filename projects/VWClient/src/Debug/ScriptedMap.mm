@@ -26,8 +26,6 @@ struct Step {
 };
 
 constexpr std::array kScript{
-    Step{5.8F, 6.0F, On::SmallMap, {}},
-    Step{7.8F, 8.0F, On::SmallMap, {}},
     Step{9.0F, 9.8F, On::SmallMap, {}},
     Step{11.0F, 11.2F, On::FirstOption, {}},
     Step{12.0F, 14.0F, On::LargeMap, {0.3F, 0.1F}, -0.2F},

@@ -10,10 +10,6 @@
 namespace vw::client {
 namespace {
 
-/// A headset measures from the floor. The simulator reports the head at height
-/// zero, which would leave the eyes inside the ground.
-constexpr float kMissingEyeHeight = TARGET_OS_SIMULATOR ? 1.6F : 0.0F;
-
 /// Nobody turns their head in the simulator either. "-HeadPitch 30 -HeadYaw 90"
 /// looks up and to the left, in degrees.
 simd_float4x4 look_direction() {

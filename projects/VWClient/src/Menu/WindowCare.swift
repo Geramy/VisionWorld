@@ -18,11 +18,20 @@ final class WindowCare {
     /// The window that the player used last. Any other closes itself.
     private(set) var current: UUID?
 
+    /// One closes only to open again before the player.
+    @ObservationIgnored var isMoving = false
+
     var hasWindow: Bool { !shown.isEmpty }
 
     /// Any window can hand these over. They keep working after it has closed.
     func use(open: OpenWindowAction, close: DismissWindowAction) {
         actions = Actions(open: open, close: close)
+    }
+
+    func bringToPlayer() {
+        VWClientEngine.log("The player cannot see the window, so it opens again")
+        isMoving = true
+        actions?.close(id: Self.group)
     }
 
     /// Waits only as long as a player would.

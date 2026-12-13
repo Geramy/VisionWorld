@@ -18,11 +18,11 @@ class HudFollowTest : public testing::Test {
 protected:
     HudFollowTest() { look(0, 0, 0.1F); }
 
-    void look(float yaw, float pitch, float seconds) {
+    void look(float yaw, float pitch, float seconds, bool is_held = false) {
         constexpr float kFrame = 1.0F / 90.0F;
         for (auto passed = 0.0F; passed < seconds; passed += kFrame) {
             const auto before = follow_.way().yaw;
-            follow_.update({.yaw = yaw * kDegree, .pitch = pitch * kDegree}, kFrame);
+            follow_.update({.yaw = yaw * kDegree, .pitch = pitch * kDegree}, kFrame, is_held);
             fastest_ = std::max(fastest_, std::abs(follow_.way().yaw - before) / kFrame);
         }
         yaw_ = yaw;
@@ -82,6 +82,26 @@ TEST_F(HudFollowTest, TheOutermostButtonDoesNotRunAway) {
         look(yaw, -6, 3);
         EXPECT_NEAR(aside(), -yaw, 0.01F) << "still where it was in the room";
     }
+}
+
+TEST_F(HudFollowTest, WaitsForTheHeadWhileItIsHeld) {
+    look(20, -30, 3, true);
+    EXPECT_NEAR(height(), 0, 0.01F) << "the head points right at it";
+    EXPECT_NEAR(aside(), -20, 0.01F);
+    look(0, 0, 1, true);
+    EXPECT_NEAR(height(), kRow, 7.1F);
+    look(90, 0, 3, true);
+    EXPECT_NEAR(aside(), 0, 0.5F) << "whoever turns around takes it along";
+}
+
+TEST_F(HudFollowTest, GoesBackSoftlyWhenItIsLetGo) {
+    look(0, -30, 1, true);
+    for (int i = 0; i < 300; ++i) {
+        const auto before = height();
+        look(0, -30, 0.01F);
+        EXPECT_LT(std::abs(height() - before), 1.5F);
+    }
+    EXPECT_NEAR(height(), kRow, 0.5F);
 }
 
 TEST_F(HudFollowTest, ComesAlongSoftlyAfterALargeTurn) {

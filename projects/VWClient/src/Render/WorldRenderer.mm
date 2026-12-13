@@ -80,13 +80,10 @@ void WorldRenderer::add_row_of_buttons() {
     if (!WatchedSetting::now<[]() -> bool { return [NSUserDefaults.standardUserDefaults boolForKey:kGazeOnButtons]; }>()) {
         return;
     }
-    // Below the names of options.
-    std::uint64_t name = 1;
     const auto add = [&](const std::optional<RoundTarget>& disc) {
         if (disc) {
-            gaze_areas_.add(name, *disc);
+            gaze_areas_.add(disc->area, *disc);
         }
-        ++name;
     };
     add(world_.small_map());
     std::ranges::for_each(world_.side_buttons(), add);

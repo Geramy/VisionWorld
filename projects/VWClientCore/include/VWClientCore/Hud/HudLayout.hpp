@@ -23,9 +23,16 @@ struct HudLayout {
     /// See BoardFit.
     float option_radians_per_point = BoardFit::kUsualRadiansPerPoint;
 
-    /// The buttons and the map in a row below the middle of a headset's view, and messages
-    /// below that. `side` is HudFrame::side, and the row is the higher the nearer that is.
-    [[nodiscard]] static HudLayout with_row(float side);
+    /// For a headset: a bar along the bottom of the view, which begins with the menu's button at
+    /// the left, and messages below it. Nothing ends further down than `lowest`; see
+    /// HudFrame::lowest.
+    [[nodiscard]] static HudLayout with_menu_bar(float lowest = -HudSpots::kDegree * 90);
+
+    /// Whether the pages hide behind the first button; see MenuBar.
+    [[nodiscard]] bool has_menu_bar() const { return row && row->left_end; }
+
+    /// Where the lower edge of the row is, if there is one.
+    [[nodiscard]] std::optional<float> bottom_of_row() const;
 
     [[nodiscard]] constexpr const HudSpot& at(HudPoint point) const {
         return spots[static_cast<std::size_t>(point)];

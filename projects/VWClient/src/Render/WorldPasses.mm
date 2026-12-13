@@ -105,6 +105,14 @@ void WorldPasses::prepare_hud(id<MTLCommandBuffer> commands, const MapMoment& mo
     const auto places = side_buttons_.places();
     button_places_.assign(places.begin(), places.end());
     button_places_.push_back(microphone_.place());
+    // Pinches name what they began on by this; see GazeAreas. 0 would end the app, and 1 is the map.
+    std::uint64_t area = 2;
+    for (auto& place : button_places_) {
+        if (place) {
+            place->area = area;
+        }
+        ++area;
+    }
     map_.prepare(commands, moment, scene_.built_in(), hud_);
     large_map_.prepare(commands, moment, scene_.built_in(), map_.land());
 }

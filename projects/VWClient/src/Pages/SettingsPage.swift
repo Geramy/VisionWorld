@@ -23,13 +23,6 @@ private struct SettingsPage: View {
     @AppStorage("OwnArms") private var showsOwnArms = true
     @AppStorage("ShareHands") private var sharesHands = true
     @AppStorage("ShowMap") private var showsMap = true
-    /// One of the names in HudPoints.
-    @AppStorage("MapPoint") private var mapPoint = "top_right"
-    @AppStorage("ButtonsOnRight") private var hasButtonsOnRight = false
-    @AppStorage("ButtonsAtSides") private var hasButtonsAtSides = false
-    @AppStorage("HideButtons") private var hidesButtons = true
-    /// How far out the buttons and the map are; see HudFrame::side.
-    @AppStorage("HudSide") private var hudSide = 33
     @AppStorage("ShowClock") private var showsClock = false
     @AppStorage("ShowHud") private var showsHud = true
 
@@ -119,27 +112,11 @@ private struct SettingsPage: View {
                 Text("People near you see your avatar move its arms, hands and head like you. When this is off, none of that is sent, and they only see where you stand and which way you face.")
             }
             #endif
+            #if !os(visionOS)
             Section {
                 Toggle("Show the map", isOn: $showsMap)
-                #if os(visionOS)
-                Picker("Buttons and map", selection: $hasButtonsAtSides) {
-                    Text("At the bottom").tag(false)
-                    Text("At the sides").tag(true)
-                }
-                if hasButtonsAtSides {
-                    places
-                } else {
-                    Toggle("Fade the buttons while I do not use them", isOn: $hidesButtons)
-                }
-                Picker("Distance from the middle", selection: $hudSide) {
-                    Text("Closest to the middle").tag(27)
-                    Text("Closer").tag(30)
-                    Text("Normal").tag(33)
-                    Text("Farther out").tag(36)
-                    Text("Farthest out").tag(39)
-                }
-                #endif
             }
+            #endif
             Section {
                 Toggle("Show the time", isOn: $showsClock)
                 Toggle("Show things in my view", isOn: $showsHud)
@@ -152,23 +129,5 @@ private struct SettingsPage: View {
                 TestServerSection()
             }
         }
-        .onChange(of: hasButtonsOnRight) {
-            // The map takes the side that the buttons leave.
-            let height = mapPoint.hasPrefix("top") ? "top" : "bottom"
-            mapPoint = height + (hasButtonsOnRight ? "_left" : "_right")
-        }
     }
-
-    #if os(visionOS)
-    @ViewBuilder private var places: some View {
-        Picker("Place of the map", selection: $mapPoint) {
-            Text("Upper left").tag("top_left")
-            Text("Upper right").tag("top_right")
-            Text("Lower left").tag("bottom_left")
-            Text("Lower right").tag("bottom_right")
-        }
-        .disabled(!showsMap)
-        Toggle("Buttons on the right", isOn: $hasButtonsOnRight)
-    }
-    #endif
 }

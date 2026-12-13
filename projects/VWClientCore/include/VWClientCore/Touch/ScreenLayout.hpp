@@ -12,7 +12,7 @@ struct ScreenLayout {
     static constexpr float kMarginPoints = 12.0F;
     /// The buttons, the microphone and the map. Narrow phones have smaller gaps, and the
     /// narrowest the microphone at the upper right.
-    static constexpr auto kThingsInRow = SideButtons::kAll.size() + 2;
+    static constexpr auto kThingsInRow = SideButtons::kInRow + 2;
     /// Below the camera or a bar of the system.
     static constexpr float kMarginBelowSystem = 6.0F;
     static constexpr float kGapPoints = 10.0F;

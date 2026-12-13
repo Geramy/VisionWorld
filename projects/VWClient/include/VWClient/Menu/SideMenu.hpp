@@ -5,34 +5,43 @@
 #include <VWClient/Menu/MenuLink.hpp>
 #include <VWClient/Voice/MicrophoneLook.hpp>
 #include <VWClientCore/Hud/ButtonGroup.hpp>
+#include <VWClientCore/Menu/MenuBar.hpp>
 #include <VWClientCore/Menu/SideButtons.hpp>
+#include <VWClientCore/View/HeadPose.hpp>
 
 #include <span>
 #include <vector>
 
 namespace vw::client {
 
-/// Opens and closes pages of the menu when the player looks at a button at the side of
-/// their view and pinches, and switches the microphone with the one below them.
+/// Opens and closes pages of the menu when the player looks at a round button in their view
+/// and pinches, and switches the microphone with its own.
 class SideMenu {
 public:
     /// Both must outlive this.
-    SideMenu(HandReader& hands, const MenuLink& menu);
+    SideMenu(HandReader& hands, const MenuLink& menu, SideButtons::Form form);
 
     /// Once a frame, before anyone walks with the pinches. `places` is where looks() and
     /// then the microphone are in the player's room, and `map` is the same for the small map.
     void update(std::span<const ButtonGroup::Place> places, const ButtonGroup::Place& map,
-                float seconds);
+                const HeadPose& head, float seconds);
 
-    /// The buttons that are there, from top to bottom.
+    /// The buttons that are there, from left to right.
     [[nodiscard]] std::span<const ButtonLook> looks() const { return looks_; }
     [[nodiscard]] const MicrophoneLook& microphone() const { return microphone_; }
 
 private:
+    void press(const SideButtons::Shown& button);
+    void update_looks();
+    void update_microphone();
+
     HandReader& hands_;
     const MenuLink& menu_;
+    SideButtons::Form form_;
     std::vector<SideButtons::Shown> shown_;
-    ButtonGroup buttons_;
+    /// Where they stand in a row, all are always there.
+    ButtonGroup row_;
+    MenuBar bar_;
     std::vector<ButtonLook> looks_;
     MicrophoneLook microphone_;
 };

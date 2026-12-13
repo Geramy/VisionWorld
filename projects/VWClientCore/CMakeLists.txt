@@ -38,6 +38,7 @@ add_library(VWClientCore
     src/Look/Tone.cpp
     src/Look/Turntable.cpp
     src/Look/Wardrobe.cpp
+    src/Menu/MenuBar.cpp
     src/Menu/MenuState.cpp
     src/Menu/SideButtons.cpp
     src/Menu/WindowKeeper.cpp
@@ -159,6 +160,7 @@ add_library(VWClientCore
     src/View/EdgeFade.cpp
     src/View/EyeLevel.cpp
     src/View/Journey.cpp
+    src/View/PagePlace.cpp
     src/View/PlateCover.cpp
     src/View/RoundTarget.cpp
     src/Weather/SharedSky.cpp
@@ -214,6 +216,7 @@ if(VW_BUILD_TESTS)
         tests/Look/SliderGroupTest.cpp
         tests/Look/ToneTest.cpp
         tests/Look/WardrobeTest.cpp
+        tests/Menu/MenuBarTest.cpp
         tests/Menu/MenuStateTest.cpp
         tests/Menu/SideButtonsTest.cpp
         tests/Menu/WindowKeeperTest.cpp
@@ -346,6 +349,7 @@ if(VW_BUILD_TESTS)
         tests/View/EyeLevelTest.cpp
         tests/View/RoundTargetTest.cpp
         tests/View/JourneyTest.cpp
+        tests/View/PagePlaceTest.cpp
         tests/View/PlateCoverTest.cpp
         tests/Weather/SharedSkyTest.cpp
         tests/Timing/ServerClockTest.cpp

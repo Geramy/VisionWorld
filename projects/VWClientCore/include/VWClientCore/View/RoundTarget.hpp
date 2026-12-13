@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Movement/Ray.hpp>
 
+#include <cstdint>
 #include <optional>
 
 namespace vw::client {
@@ -12,6 +13,8 @@ struct RoundTarget {
     /// From the centre to the rim, at right angles.
     wire::Vec3 right;
     wire::Vec3 up;
+    /// Its name among the GazeAreas, and 0 without one.
+    std::uint64_t area = 0;
 
     /// Where on it someone looked, in radii from the centre.
     struct Spot {

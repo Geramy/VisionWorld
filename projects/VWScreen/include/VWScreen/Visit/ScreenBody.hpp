@@ -2,6 +2,7 @@
 
 #include <VWClient/Input/HandReader.hpp>
 #include <VWClient/Input/IBody.hpp>
+#include <VWClientCore/Menu/SideButtons.hpp>
 #include <VWClientCore/Movement/StickControls.hpp>
 #include <VWClientCore/Touch/TouchDesk.hpp>
 #include <VWClientCore/Touch/WalkKeys.hpp>
@@ -17,6 +18,8 @@ namespace vw::client {
 /// them always in the middle.
 class ScreenBody : public IBody<ScreenBody> {
 public:
+    static constexpr auto kButtons = SideButtons::Form::Row;
+
     /// `hands` must outlive this.
     explicit ScreenBody(HandReader& hands);
 

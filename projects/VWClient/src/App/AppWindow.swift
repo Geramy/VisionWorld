@@ -42,6 +42,7 @@ struct AppWindow: View {
         }
         .environment(entrance)
         .frame(width: size.width, height: size.height)
+        .modifier(PageWatch(entrance: entrance))
         .handlesGameControllerEvents(matching: .gamepad)
         .onChange(of: scenePhase, initial: true) {
             VWClientEngine.log("The window is \(scenePhase)")

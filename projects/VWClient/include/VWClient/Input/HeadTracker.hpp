@@ -2,6 +2,7 @@
 
 #include <ARKit/ARKit.h>
 #include <CompositorServices/CompositorServices.h>
+#include <TargetConditionals.h>
 
 #include <VWClientCore/World/PlayerStance.hpp>
 
@@ -13,6 +14,10 @@ namespace vw::client {
 /// reaches their eyes.
 class HeadTracker {
 public:
+    /// A headset measures from the floor. The simulator reports the head at height
+    /// zero, which would leave the eyes inside the ground.
+    static constexpr float kMissingEyeHeight = TARGET_OS_SIMULATOR ? 1.6F : 0.0F;
+
     HeadTracker();
     ~HeadTracker();
 

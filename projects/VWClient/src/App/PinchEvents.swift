@@ -9,7 +9,8 @@ extension VWClientEngine {
             pinch(
                 Int64(event.id.hashValue), hand: event.chirality.hand, isHeld: event.phase == .active,
                 at: simd_float3(position), lookingFrom: simd_float3(event.selectionRay?.origin ?? .zero),
-                along: simd_float3(event.selectionRay?.direction ?? .zero), seconds: event.timestamp)
+                along: simd_float3(event.selectionRay?.direction ?? .zero),
+                onArea: event.trackingAreaIdentifier.rawValue, seconds: event.timestamp)
         }
     }
 }

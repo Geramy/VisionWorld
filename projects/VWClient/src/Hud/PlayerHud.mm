@@ -14,9 +14,6 @@ namespace vw::client {
 namespace {
 
 NSString* const kSetting = @"ShowHud";
-/// In degrees. The menu's settings change it.
-NSString* const kSide = @"HudSide";
-NSString* const kAtSides = @"ButtonsAtSides";
 NSString* const kHide = @"HideButtons";
 
 bool is_on(NSString* setting) {
@@ -37,24 +34,24 @@ HeadPose pose_of(const simd_float4x4& from_head) {
 PlayerHud::PlayerHud() {
     [NSUserDefaults.standardUserDefaults registerDefaults:@{
         kSetting : @YES,
-        kAtSides : @NO,
-        kHide : @YES,
-        kSide : @(std::round(HudFrame::kUsualSide / HudSpots::kDegree))
+        kHide : @YES
     }];
 }
 
 void PlayerHud::fit(std::span<const EyeWindow> eyes) {
-    const auto side =
-        WatchedSetting::now<[] { return [NSUserDefaults.standardUserDefaults floatForKey:kSide]; }>() * HudSpots::kDegree;
-    const bool is_at_sides = WatchedSetting::now<[] { return is_on(kAtSides); }>();
-    if (side == wished_side_ && is_at_sides == is_at_sides_ && std::ranges::equal(eyes, eyes_)) {
+    if (std::ranges::equal(eyes, eyes_)) {
         return;
     }
-    wished_side_ = side;
-    is_at_sides_ = is_at_sides;
     eyes_.assign(eyes.begin(), eyes.end());
-    frame_ = HudFrame::within(eyes, side);
-    board_.lay_out(is_at_sides ? HudLayout{} : HudLayout::with_row(frame_.side), frame_);
+    frame_ = HudFrame::within(eyes, HudFrame::kUsualSide);
+    board_.lay_out(HudLayout::with_menu_bar(HudFrame::lowest(eyes)), frame_);
+}
+
+void PlayerHud::hold_near(std::string_view name, bool is_open) {
+    constexpr float kNear = 25 * HudSpots::kDegree;
+    const auto place = place_of(name);
+    const auto off = place ? std::acos(std::clamp(-simd_normalize(place->centre).z, -1.0F, 1.0F)) : kNear;
+    is_held_ = is_open || off < kNear;
 }
 
 void PlayerHud::begin_frame(const simd_float4x4& room_from_head, double shown_at) {
@@ -64,7 +61,7 @@ void PlayerHud::begin_frame(const simd_float4x4& room_from_head, double shown_at
     room_from_head_ = room_from_head;
     board_.show(WatchedSetting::now<[] { return is_on(kSetting); }>());
     head_ = pose_of(room_from_head);
-    follow_.update(head_, seconds_);
+    follow_.update(head_, seconds_, is_held_);
     const auto way = follow_.way();
     wake_.update(std::exchange(is_used_, false) || board_.wakes_row(), seconds_);
     const auto& layout = board_.layout();
@@ -85,7 +82,7 @@ std::optional<ViewPlace> PlayerHud::place_of(std::string_view name, HudOwner own
     if (board_.layout().is_flat) {
         return ViewPlace::flat(place->yaw, place->pitch, place->metres);
     }
-    const auto at = ViewPlace::at(place->yaw, place->pitch, place->metres);
+    const auto at = ViewPlace::at(place->yaw, place->pitch, place->metres, place->roll);
     return place->follows ? at.turned(view_from_follow_) : at;
 }
 

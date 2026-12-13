@@ -142,14 +142,29 @@ struct VWRoundButton {
     /// From the centre to the rim.
     simd_float3 right;
     simd_float3 up;
-    /// The colour below its symbol.
-    simd_float3 disc;
+    /// The colour below its symbol, or 0 for that of all glass.
+    simd_float4 disc;
     /// How high a lighter shade of that stands in it, from 0 to 1.
     float level;
     /// From 0 to 1, while a pinch is on it.
     float pressed;
     /// The layer of the texture with its symbol.
     unsigned int picture;
+    float opacity;
+    /// 1 for a switch that is on, otherwise 0.
+    float lit;
+};
+
+/// The dark strip behind the buttons of an open bar, around the eyes. All are one long.
+struct VWMenuStrip {
+    /// From the eyes to the middle of its ends, along its middle line.
+    simd_float3 left;
+    simd_float3 right;
+    /// At right angles to both.
+    simd_float3 up;
+    float metres;
+    /// In radians.
+    float half_height;
     float opacity;
 };
 

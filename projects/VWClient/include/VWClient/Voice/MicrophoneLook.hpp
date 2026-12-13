@@ -9,6 +9,8 @@ struct MicrophoneLook {
     float level = 0.0F;
     /// From 0 to 1, while a pinch is on it.
     float pressed = 0.0F;
+    /// From 0 to 1, how far the bar of the menu is open. Beside a folded one it is small.
+    float out = 1.0F;
 };
 
 }  // namespace vw::client

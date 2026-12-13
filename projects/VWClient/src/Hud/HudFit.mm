@@ -7,7 +7,7 @@ namespace vw::client {
 void HudFit::apply(PlayerHud& hud, cp_drawable_t drawable) {
     const auto eyes = eye_windows(drawable);
     hud.fit(eyes);
-    log_.write_once(drawable, eyes, hud.frame());
+    log_.write_once(drawable, eyes, hud.frame(), hud.layout());
 }
 
 }  // namespace vw::client

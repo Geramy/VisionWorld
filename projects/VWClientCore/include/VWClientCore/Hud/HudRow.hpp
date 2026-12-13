@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 namespace vw::client {
 
 /// A line of round things beside each other, low in the middle of the view.
@@ -12,6 +14,9 @@ struct HudRow {
     /// Between two things, in radians.
     float gap = 0.0F;
     float metres = 1.75F;
+    /// Things line up to the right from here, in radians to the left of the middle. Without it
+    /// they stand around the middle.
+    std::optional<float> left_end{};
 };
 
 }  // namespace vw::client

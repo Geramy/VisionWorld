@@ -10,7 +10,6 @@ namespace vw::client {
 namespace {
 
 NSString* const kShow = @"ShowMap";
-NSString* const kPoint = @"MapPoint";
 /// Not "MapFolded", which older versions saved, also by themselves: everyone starts with the
 /// button once.
 NSString* const kUnfold = @"MapUnfolded";
@@ -20,7 +19,7 @@ NSString* const kMark = @"MapMark";
 NSUserDefaults* settings() {
     static NSUserDefaults* const settings = [] {
         [NSUserDefaults.standardUserDefaults
-            registerDefaults:@{kShow : @YES, kPoint : @"top_right", kUnfold : @NO}];
+            registerDefaults:@{kShow : @YES, kUnfold : @NO}];
         return NSUserDefaults.standardUserDefaults;
     }();
     return settings;
@@ -30,17 +29,6 @@ NSUserDefaults* settings() {
 
 bool MapSettings::is_shown() {
     return WatchedSetting::now<[]() -> bool { return [settings() boolForKey:kShow]; }>();
-}
-
-HudPoint MapSettings::point() {
-    const auto point = WatchedSetting::now<[] {
-        NSString* name = [settings() stringForKey:kPoint];
-        return HudPoints::named(name.UTF8String).value_or(HudPoint::TopRight);
-    }>();
-    // Elsewhere is too little room.
-    const bool is_corner = point == HudPoint::TopLeft || point == HudPoint::BottomLeft ||
-                           point == HudPoint::BottomRight;
-    return is_corner ? point : HudPoint::TopRight;
 }
 
 bool MapSettings::is_folded() {

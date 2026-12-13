@@ -20,13 +20,19 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 /// What a pinching hand does, in metres in the player's room. `eyes` and `gaze` say
 /// where the player looks from and which way; `gaze` is zero when the system does not
 /// tell. Main thread only.
+/// `area` is the one of GazeAreas that it began on, or 0.
 - (void)pinch:(int64_t)pinch
          hand:(VWHand)hand
        isHeld:(BOOL)isHeld
            at:(simd_float3)position
   lookingFrom:(simd_float3)eyes
         along:(simd_float3)gaze
+       onArea:(uint64_t)area
       seconds:(NSTimeInterval)seconds;
+
+/// Writes into the log where the window with a page hangs, in metres in the player's room. NO
+/// when they do not see it without turning.
+- (BOOL)notePageAt:(simd_float3)middle;
 
 @end
 

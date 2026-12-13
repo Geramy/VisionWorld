@@ -15,26 +15,28 @@
 
 namespace vw::client {
 
-/// The symbols of round buttons, each with the red dot that tells how much waits.
+/// The symbols of round buttons, each with the red dot that tells how much waits, and with
+/// its name below where they stand in a bar.
 class ButtonPictures {
 public:
     /// From the middle of a picture to its edge, in radii of the button, so that the dot
-    /// fits.
-    static constexpr float kHalfSide = 1.45F;
+    /// and a name fit.
+    static constexpr float kHalfSide = 1.95F;
 
     explicit ButtonPictures(id<MTLDevice> device);
 
     /// Call once a frame. It paints anew when a number changed, on another thread.
-    void update(std::span<const ButtonLook> buttons);
+    void update(std::span<const ButtonLook> buttons, bool has_names);
 
-    /// One layer for each button. Nil until they have been painted.
+    /// One layer for each button, and then the arrow. Nil until they have been painted.
     [[nodiscard]] id<MTLTexture> texture() const { return texture_; }
     [[nodiscard]] std::size_t count() const { return painted_; }
+    [[nodiscard]] std::size_t arrow() const { return painted_; }
 
 private:
-    static constexpr std::size_t kPixels = 128;
+    static constexpr std::size_t kPixels = 256;
     /// With the smaller copies, as in a SignPicture.
-    static constexpr std::size_t kSizes = 4;
+    static constexpr std::size_t kSizes = 5;
 
     struct Painted {
         std::size_t count = 0;
@@ -43,7 +45,8 @@ private:
     };
     using News = LatestValue<std::shared_ptr<const Painted>>;
 
-    static std::shared_ptr<const Painted> paint(const std::vector<ButtonLook>& buttons);
+    static std::shared_ptr<const Painted> paint(const std::vector<ButtonLook>& buttons,
+                                                bool has_names);
     void load(const Painted& painted);
 
     id<MTLDevice> device_;

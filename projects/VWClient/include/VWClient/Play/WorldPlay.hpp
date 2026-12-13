@@ -45,7 +45,7 @@ public:
           maps_(hands, connection),
           eyes_(eye_level),
           menu_(menu),
-          side_menu_(hands, menu),
+          side_menu_(hands, menu, Body::kButtons),
           options_(hands, options, connection.land_link()),
           building_(hands, options, connection.things_link()),
           land_(device, connection, {land, nature::UsualWorld::start()}),
@@ -61,7 +61,7 @@ public:
         hands_.next_frame();
         options_.press();
         update_maps(seconds, seen);
-        side_menu_.update(seen.side_buttons(), seen.small_map(), seconds);
+        side_menu_.update(seen.side_buttons(), seen.small_map(), seen.head(), seconds);
         building_.update({seen_room(), seen.head(), whereabouts_.origin()}, ground_, menu_.is_open, seconds);
         body_.set_paused(menu_.is_open);
         change_land();

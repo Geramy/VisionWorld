@@ -14,6 +14,8 @@ namespace vw::client {
 namespace {
 
 constexpr auto kName = "map";
+/// A pinch that began on it names it so; see GazeAreas.
+constexpr std::uint64_t kArea = 1;
 
 /// Only the player, large enough for the button.
 constexpr MapMark kOnButton{{0.0F, 0.0F}, 0.6F, MapMark::Kind::Self};
@@ -82,8 +84,10 @@ float MapPass::radius() const {
 }
 
 void MapPass::hang(PlayerHud& hud, bool is_replaced) {
-    const bool is_wanted = !is_replaced && MapSettings::is_shown();
-    const auto point = is_wanted ? std::optional{MapSettings::point()} : std::nullopt;
+    // A bar has a button for it, so nothing is left of the folded one.
+    const bool is_away = hud.layout().has_menu_bar() && folded_ >= 1.0F;
+    const bool is_wanted = !is_replaced && !is_away && (hud.layout().has_menu_bar() || MapSettings::is_shown());
+    const auto point = is_wanted ? std::optional{HudPoint::TopRight} : std::nullopt;
     const auto is_same = std::exchange(point_, point) == point;
     if (std::exchange(hung_radius_, radius()) == radius() && is_same) {
         return;
@@ -103,7 +107,11 @@ void MapPass::hang(PlayerHud& hud, bool is_replaced) {
 }
 
 std::optional<RoundTarget> MapPass::target(const PlayerHud& hud) const {
-    return hud.target_of(kName, radius());
+    auto place = hud.target_of(kName, radius());
+    if (place) {
+        place->area = kArea;
+    }
+    return place;
 }
 
 void MapPass::lay_sheet(const MapLens& lens) {

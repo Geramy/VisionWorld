@@ -17,8 +17,9 @@ public:
         float pitch = 0.0F;
     };
 
-    /// Call once a frame.
-    void update(const HeadPose& head, float seconds);
+    /// Call once a frame. While things are `held`, because the player looks for them or uses
+    /// them, they wait for the head and do not run away from it.
+    void update(const HeadPose& head, float seconds, bool is_held = false);
 
     [[nodiscard]] Way way() const;
 
@@ -34,6 +35,8 @@ private:
 
     private:
         float angle_ = 0.0F;
+        /// What it was last allowed to leave.
+        float most_ = 0.0F;
         float speed_ = 0.0F;
         bool is_moving_ = false;
     };

@@ -3,6 +3,8 @@
 #include <VWClient/Voice/VoiceLink.hpp>
 #include <VWClientCore/Look/DressingRoom.hpp>
 #include <VWClientCore/Menu/PageCounts.hpp>
+#include <VWClientCore/Threads/LatestValue.hpp>
+#include <VWClientCore/View/HeadPose.hpp>
 
 #include <atomic>
 #include <functional>
@@ -16,7 +18,7 @@ namespace vw::client {
 /// What the menu, on the main thread, and the world, on the drawing thread, tell
 /// each other.
 struct MenuLink {
-    /// While the menu is open the player does not walk.
+    /// Where the menu covers the world, the player does not walk while it is open.
     std::atomic<bool> is_open{false};
     /// The player asked to open or close a page of the menu; "" is the first. Called on the
     /// drawing thread. Set it before the world opens, and the next one too.
@@ -24,6 +26,8 @@ struct MenuLink {
     /// The names of all pages.
     std::vector<std::string> pages;
     PageCounts counts;
+    /// Where the player's head is in their room, from the drawing thread.
+    std::shared_ptr<LatestValue<HeadPose>> head = std::make_shared<LatestValue<HeadPose>>();
     std::shared_ptr<VoiceLink> voice = std::make_shared<VoiceLink>();
     std::shared_ptr<DressingRoom> dressing_room = std::make_shared<DressingRoom>();
 };

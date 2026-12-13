@@ -12,20 +12,21 @@ RoundButtonPass::RoundButtonPass(const PipelineFactory& factory, id<MTLDevice> d
 
 std::optional<VWRoundButton> RoundButtonPass::button(std::size_t number,
                                                      const std::optional<ViewPlace>& place,
-                                                     float pressed,
-                                                     const RestLook& look) const {
+                                                     const ButtonLook& look,
+                                                     const RestLook& rest) const {
     if (!place || number >= pictures_.count()) {
         return std::nullopt;
     }
-    const auto radius = SideButtons::kRadiusMetres * look.size;
+    const auto radius = SideButtons::kRadiusMetres * rest.size;
     return VWRoundButton{.centre = place->centre,
                          .right = place->right * radius,
                          .up = place->up * radius,
-                         .disc = kDark,
+                         .disc = {},
                          .level = 0.0F,
-                         .pressed = pressed,
-                         .picture = static_cast<unsigned int>(number),
-                         .opacity = look.opacity};
+                         .pressed = look.pressed,
+                         .picture = static_cast<unsigned int>(look.is_arrow ? pictures_.arrow() : number),
+                         .opacity = rest.opacity * look.out,
+                         .lit = look.is_on ? 1.0F : 0.0F};
 }
 
 void RoundButtonPass::encode(id<MTLRenderCommandEncoder> encoder,

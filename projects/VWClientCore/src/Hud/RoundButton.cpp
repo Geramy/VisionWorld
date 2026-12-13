@@ -10,8 +10,8 @@ namespace {
 
 /// About a degree and a half, for eyes that do not aim exactly and a head that turns meanwhile.
 constexpr float kMarginMetres = 0.045F;
-/// A hand that moves farther did not mean the button.
-constexpr float kStillMetres = 0.04F;
+/// A hand that moves farther did not mean the button. Quick pinches of a headset moved 7 cm.
+constexpr float kStillMetres = 0.08F;
 
 /// How far from the rim someone looked, less than 0 within it. Empty when it was farther
 /// than the margin.
@@ -21,10 +21,14 @@ std::optional<float> metres_beside(const RoundTarget& target, const Ray& ray) {
     return spot ? std::optional{(std::hypot(spot->right, spot->up) - 1.0F) * radius} : std::nullopt;
 }
 
-bool is_meant(const RoundTarget& place, const Ray& ray, std::span<const RoundTarget> others) {
-    const auto beside = metres_beside(place, ray);
+bool is_meant(const RoundTarget& place, const Pinch& pinch, std::span<const RoundTarget> others) {
+    if (pinch.area != 0 && place.area != 0) {
+        // The player saw it light up.
+        return pinch.area == place.area;
+    }
+    const auto beside = pinch.ray ? metres_beside(place, *pinch.ray) : std::nullopt;
     return beside && std::ranges::none_of(others, [&](const RoundTarget& other) {
-        return metres_beside(other, ray).value_or(kMarginMetres) < *beside;
+        return metres_beside(other, *pinch.ray).value_or(kMarginMetres) < *beside;
     });
 }
 
@@ -79,7 +83,7 @@ void RoundButton::look_for_new(PinchClaims& pinches, const RoundTarget& place,
     const auto held = pinches.unclaimed();
     for (const auto& pinch : {held.walking, held.other}) {
         const bool is_new = pinch && pinch->number > newest_;
-        if (is_new && !pinch_ && pinch->ray && is_meant(place, *pinch->ray, others)) {
+        if (is_new && !pinch_ && is_meant(place, *pinch, others)) {
             pinches.claim(pinch->number, "a round button");
             pinch_ = pinch;
             held_seconds_ = 0.0F;

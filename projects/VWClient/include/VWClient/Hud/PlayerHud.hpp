@@ -17,11 +17,9 @@
 
 namespace vw::client {
 
-/// What is fixed in the player's own view, at the points that HudSpots names. Launch with
-/// "-ShowHud NO" to hide all but warnings, with "-ButtonsAtSides YES" to have the buttons and
-/// the map at the sides and not in a row below the middle, and with "-HudSide 30" to have
-/// them nearer to the middle; HudFrame::side says how near. "-HideButtons NO" keeps the row
-/// from resting while nobody uses it.
+/// What is fixed in the player's own view, at the points that HudSpots names, with the menu's
+/// bar along the bottom. Launch with "-ShowHud NO" to hide all but warnings and the menu's
+/// button, and with "-HideButtons NO" to keep that button from resting while nobody uses it.
 class PlayerHud {
 public:
     PlayerHud();
@@ -39,6 +37,7 @@ public:
         board_.lay_out(layout, frame);
     }
     [[nodiscard]] const HudFrame& frame() const { return frame_; }
+    [[nodiscard]] const HudLayout& layout() const { return board_.layout(); }
 
     void put(const HudItem& item) { board_.put(item); }
     void take_off(std::string_view name, HudOwner owner = {}) { board_.take_off(name, owner); }
@@ -54,12 +53,13 @@ public:
     /// False while the player hides all that may be hidden.
     [[nodiscard]] bool is_shown() const { return board_.is_shown(); }
 
-    [[nodiscard]] const HudLayout& layout() const { return board_.layout(); }
-
     /// How much there is of the things in the row, from 0 while it rests to 1.
     [[nodiscard]] float awake() const { return awake_; }
     /// Call in each frame in which the player uses something in the row.
     void wake() { is_used_ = true; }
+    /// Call in each frame. What follows the view waits for the head while it `is_open`, or while
+    /// the head turns towards the thing with this name.
+    void hold_near(std::string_view name, bool is_open);
 
     /// The way from the eyes along which something in the room is seen now.
     [[nodiscard]] simd_float3 in_view(const wire::Vec3& direction) const;
@@ -78,12 +78,11 @@ private:
     HudFrame frame_;
     /// What the frame was made for.
     std::vector<EyeWindow> eyes_;
-    float wished_side_ = 0.0F;
-    bool is_at_sides_ = false;
     HudFollow follow_;
     HudWake wake_;
     float awake_ = 1.0F;
     bool is_used_ = false;
+    bool is_held_ = false;
     /// Turns what follows the view into the view.
     simd_float3x3 view_from_follow_ = matrix_identity_float3x3;
     HeadPose head_;

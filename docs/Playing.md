@@ -37,20 +37,20 @@ The settings have the speed, running, how dark the edges of the view get on the 
 
 ## The menu
 
-The round buttons and the map stand in a row low in your view, a little faded while you do not
-use them. The headset lights up the one that you look at; pinch and it opens. A button opens
-the menu at a page, and the same button closes it. One with a red number stays bright. The row
-stays where it is for small turns of your head and follows after larger ones.
+In the headset one round button hangs at the lower left of your view. Look at it and pinch with
+either hand, and the whole menu comes out of it along the bottom. Pinch an item, and its page
+opens in front of you. You can go on walking while it is open. The arrow puts the menu away again;
+so does a pinch beside it, or looking away for five seconds. A red number says that something new
+waits. The hand that walks has to pinch briefly here: held, it walks.
 
-In the settings the buttons can stay bright all the time, hang nearer to the middle or
-further out, or stand at the sides as they did before. On a Mac, iPhone or iPad the row is at
-the bottom of the screen and always bright.
+On a Mac, iPhone or iPad the buttons stand in a row at the bottom of the screen and are always
+bright.
 
 ## Maps
 
-- **Round map:** at the right end of the row, 160 m of land with the direction of your head up, and the
-  people nearby. It starts as a small button; pinch to unfold it upwards, and again to
-  fold it.
+- **Round map:** "Map" in the menu, or the map's button on a screen. It shows 160 m of land with the direction of your head up, and the
+  people nearby. It is away at first; the same button, or a short pinch on the map, puts it
+  away again.
 - **Large map:** hold on the round one and choose "Big map". Pull the land with one hand,
   spread or squeeze it with two, from 300 m to 16 km. Pinch the cross or beside it to close.
 - **Your land:** violet on both maps. Land of your groups is yellow.
@@ -84,7 +84,7 @@ says what goes and what stays, and lets you give your land to a friend.
 
 ## Talk
 
-The round button with the microphone, between the others and the map, switches it on and off.
+The round button with the microphone, beside the menu's button, switches it on and off.
 So does the M key while the menu is closed.
 
 - **Off:** grey and crossed out. It is off whenever you start, and after you took the headset

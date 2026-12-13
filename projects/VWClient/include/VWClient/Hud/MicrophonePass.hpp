@@ -10,7 +10,7 @@
 
 namespace vw::client {
 
-/// Draws the button of the microphone behind those that open pages. While the microphone is
+/// Draws the button of the microphone, in a bar beside the first one, and else behind all. While the microphone is
 /// on it never rests or hides, so that nobody wonders whether others hear them.
 class MicrophonePass {
 public:
@@ -32,8 +32,8 @@ private:
     struct Wish {
         bool operator==(const Wish&) const = default;
 
-        HudPoint point{};
         bool is_in_row = true;
+        bool is_in_bar = false;
         bool is_always_shown = false;
     };
     [[nodiscard]] static Wish wish(const PlayerHud& hud, const MicrophoneLook& look);

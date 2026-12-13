@@ -2,11 +2,16 @@
 
 #include <VWClient/App/Visit.hpp>
 #include <VWClient/Comfort/ComfortSettings.hpp>
+#include <VWClient/Debug/StartupLog.hpp>
+#include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Render/FrameLoop.hpp>
+#include <VWClientCore/View/PagePlace.hpp>
 
 #include <optional>
 
-@implementation VWClientEngine
+@implementation VWClientEngine {
+    vw::client::HeadPose _head;
+}
 
 - (BOOL)runInLayer:(cp_layer_renderer_t)layer {
     const auto visit = [self beginVisit];
@@ -26,6 +31,7 @@
            at:(simd_float3)position
   lookingFrom:(simd_float3)eyes
         along:(simd_float3)gaze
+       onArea:(uint64_t)area
       seconds:(NSTimeInterval)seconds {
     static_assert(static_cast<int>(vw::client::Hand::Left) == VWHandLeft &&
                   static_cast<int>(vw::client::Hand::Right) == VWHandRight);
@@ -41,8 +47,19 @@
                                .x = position.x,
                                .y = position.y,
                                .z = position.z,
-                               .ray = ray},
+                               .ray = ray,
+                               .area = area},
                               vw::client::ComfortSettings::walks_with());
+}
+
+- (BOOL)notePageAt:(simd_float3)middle {
+    if (const auto* head = self.menu.head->take()) {
+        _head = *head;
+    }
+    const auto height = middle.y + vw::client::HeadTracker::kMissingEyeHeight;
+    const auto place = vw::client::PagePlace::of({middle.x, height, middle.z}, _head);
+    vw::client::StartupLog::write("The page hangs " + place.in_words());
+    return place.is_in_front();
 }
 
 @end

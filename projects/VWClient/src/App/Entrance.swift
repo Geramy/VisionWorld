@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import simd
 
 /// Opens and closes the world, and keeps trying when it was asked for at launch.
 @MainActor @Observable
@@ -20,6 +21,11 @@ final class Entrance {
     /// Tells the world that is opening from one that is still closing.
     private(set) var visit = 0
     private var enteredAt: ContinuousClock.Instant?
+    /// Where the window with a page hangs in the player's room.
+    @ObservationIgnored private var pageMiddle: simd_float3?
+    @ObservationIgnored private var hasSeenPage = false
+    /// Once only: a page that the system puts elsewhere again stays there.
+    @ObservationIgnored private var mayMovePage = true
     private(set) var stage = Stage.outside {
         didSet { stage == .inside ? menu.enterWorld() : menu.leaveWorld() }
     }
@@ -72,10 +78,27 @@ final class Entrance {
         menuChanged()
     }
 
-    /// What a button at the side does.
+    /// What a round button does. A page that the player cannot see comes to them first.
     func pressMenu(_ page: String) {
-        menu.press(page)
-        menuChanged()
+        let isUnseen = menu.isOpen && !(pageMiddle.map(engine.notePage(at:)) ?? true)
+        if !isUnseen || menu.pages.last ?? "" != page {
+            menu.press(page)
+            menuChanged()
+        }
+        if isUnseen, menu.isOpen {
+            windows.bringToPlayer()
+        }
+    }
+
+    /// The system chooses where a window opens, and has put one behind the player before.
+    func pageHangs(at middle: simd_float3) {
+        guard stage == .inside, menu.isOpen else { return }
+        pageMiddle = middle
+        guard !hasSeenPage else { return }
+        hasSeenPage = true
+        if !engine.notePage(at: middle), mayMovePage {
+            windows.bringToPlayer()
+        }
     }
 
     func openMenu(_ page: String) {
@@ -99,6 +122,15 @@ final class Entrance {
     /// opening the app again while they are in the world.
     func window(_ id: UUID, isShown: Bool) {
         guard windows.window(id, isShown: isShown) else { return }
+        if isShown {
+            pageMiddle = nil
+            hasSeenPage = false
+            mayMovePage = !windows.isMoving
+        }
+        if windows.isMoving {
+            windows.isMoving = !isShown
+            return
+        }
         if menu.isOpen ? !windows.hasWindow : isShown && isSettled {
             toggleMenu()
         }

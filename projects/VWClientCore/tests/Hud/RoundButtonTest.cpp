@@ -53,7 +53,9 @@ TEST_F(RoundButtonTest, AQuickPinchCountsWhenItEnds) {
 }
 
 TEST_F(RoundButtonTest, AlsoTheHandThatWalksCanPinchIt) {
-    static_cast<void>(hold({.walking = pinch(1, 0.12F), .other = {}}, 0.1F));
+    auto walking = pinch(1, 0.12F);
+    walking.use = PinchUse::Moves;
+    static_cast<void>(hold({.walking = walking, .other = {}}, 0.1F));
     EXPECT_FALSE(pinches_.unclaimed().walking) << "nobody walks with it";
     EXPECT_EQ(let_go(), RoundButton::Press::Quick);
 }
@@ -84,6 +86,21 @@ TEST_F(RoundButtonTest, AHandThatMovesAwayDoesNothing) {
     EXPECT_EQ(hold({.walking = {}, .other = pinch(1, 0, 0.1F)}, 1.0F), RoundButton::Press::None);
     EXPECT_FALSE(pinches_.unclaimed().other);
     EXPECT_EQ(let_go(), RoundButton::Press::None);
+}
+
+TEST_F(RoundButtonTest, WhatTheHeadsetLitUpIsMeant) {
+    map_->area = 7;
+    auto held = pinch(1, 0.3F);
+    held.area = 7;
+    static_cast<void>(hold({.walking = {}, .other = held}, 0.1F));
+    EXPECT_EQ(let_go(), RoundButton::Press::Quick) << "though the ray went past it";
+    auto other = pinch(2, 0);
+    other.area = 8;
+    static_cast<void>(hold({.walking = {}, .other = other}, 0.1F));
+    EXPECT_TRUE(pinches_.unclaimed().other) << "though the ray went through it";
+    static_cast<void>(let_go());
+    static_cast<void>(hold({.walking = {}, .other = pinch(3, 0)}, 0.1F));
+    EXPECT_EQ(let_go(), RoundButton::Press::Quick) << "without a name the ray counts";
 }
 
 TEST_F(RoundButtonTest, LeavesPinchesBesideTheMapAlone) {

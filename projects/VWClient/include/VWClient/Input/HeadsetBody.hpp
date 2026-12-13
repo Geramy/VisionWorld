@@ -3,12 +3,15 @@
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Input/IBody.hpp>
 #include <VWClient/Input/PlayerControls.hpp>
+#include <VWClientCore/Menu/SideButtons.hpp>
 
 namespace vw::client {
 
 /// The player's own head, hands and game controller.
 class HeadsetBody : public IBody<HeadsetBody> {
 public:
+    static constexpr auto kButtons = SideButtons::Form::Bar;
+
     /// `hands` must outlive this.
     explicit HeadsetBody(HandReader& hands) : controls_(hands, head_) {}
 

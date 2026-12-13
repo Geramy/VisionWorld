@@ -30,18 +30,14 @@ Development builds only.
 
 | Argument | |
 |---|---|
-| `-ShowMap NO`, `-ShowHud NO` | Hide the map, or all but warnings and the menu's button |
+| `-ShowMap NO`, `-ShowHud NO` | Hide the map on a screen, or all but warnings and the menu's button |
 | `-MapUnfolded YES` | Start with the whole round map |
-| `-MapPoint top_left` | With `-ButtonsAtSides YES`, another corner for the map, as `HudPoints` names them |
 | `-OwnArms NO` | Your real hands instead of those of your avatar |
 | `-ShareHands NO` | Others do not learn how you hold your head and hands |
 | `-ShowClock YES` | Add the time |
 | `-GazeOnButtons NO` | The headset does not light up the round button or the small map that you look at |
 | `-GazeHighlight NO` | It lights up nothing at all, options neither |
-| `-HideButtons NO` | The row of buttons is bright all the time, also while you do not use it |
-| `-ButtonsAtSides YES` | The buttons in a column at the left and the map in a corner, as `-MapPoint` says |
-| `-ButtonsOnRight YES` | With that, the buttons at the other side |
-| `-HudSide 39` | How far out everything at the sides ends, in degrees from the middle: 33 is usual, 22 the least. It ends earlier where not both eyes would see all of it. The row at the bottom hangs lower in the same measure: 30 degrees for 33, and 34 at most |
+| `-HideButtons NO` | The menu's button is bright all the time, also while you do not use it |
 | `-FineDetails never`, `always` | Pores, wet lips and living eyes of the two nearest people within 1.6 m. Usually they are left out while the graphics chip runs out of time |
 
 ## Without hands
@@ -52,7 +48,7 @@ The simulator has no hands to pinch with. These play them.
 |---|---|
 | `-ScriptedWalk YES` | Walks down the hill |
 | `-ScriptedFlick 8` | Flicks every eight seconds and stops half way, with `-WalkOnAfterFlick YES` |
-| `-ScriptedMap YES` | Plays the round and the large map |
+| `-ScriptedMap YES` | With `-MapUnfolded YES`, plays the round and the large map |
 | `-ScriptedHold 8` | Holds every eight seconds and chooses the first row |
 | `-ScriptedHoldRow 2`, `"6 2"` | Chooses another row, or several one after the other |
 | `-ScriptedHoldDown 7`, `-ScriptedHoldLeft 10` | Looks that many degrees down or aside |
@@ -63,7 +59,7 @@ The simulator has no hands to pinch with. These play them.
 | `-ScriptedHoldWalking YES` | Walks ahead all the while with the other hand |
 | `-ScriptedVoice 3` | Switches the microphone on as soon as somebody is near, and sends a row of tones in its place every three seconds. The real microphone stays unused. `startup.log` then says how much went out and how loud others were |
 | `-ScriptedSpeech 2` | Lets someone nearby say something every two seconds, without a chat |
-| `-ScriptedButton 8` | Pinches a side button every eight seconds, each with the left and then the right hand. In between it walks with the left one, and pulls away from the button, which must do nothing |
+| `-ScriptedButton 8` | Opens a page with the left hand and closes it with the right one, every eight seconds and one button after the other. In between it walks with the left hand, and pulls away from a button, which must do nothing |
 | `-ActHands 1` | Waves with the hands of your avatar; 2 talks with them, 3 points, 0 does all in turn |
 | `-HeadPitch 30`, `-HeadYaw 90` | Looks up and to the left. Negative numbers do not work, so 270 looks right |
 | `-CloudTime 1800000000` | The clouds of that moment, in seconds since 1970 |

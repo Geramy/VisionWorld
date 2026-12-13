@@ -38,7 +38,8 @@ MTLCoordinate2D pixel_at(cp_drawable_t drawable, std::size_t view, const EyeWind
 
 }  // namespace
 
-void ViewLog::write_once(cp_drawable_t drawable, std::span<const EyeWindow> eyes, const HudFrame& hud) {
+void ViewLog::write_once(cp_drawable_t drawable, std::span<const EyeWindow> eyes, const HudFrame& hud,
+                         const HudLayout& layout) {
     if (std::exchange(is_written_, true)) {
         return;
     }
@@ -64,6 +65,10 @@ void ViewLog::write_once(cp_drawable_t drawable, std::span<const EyeWindow> eyes
     }
     StartupLog::write(std::format("Map and buttons end at {:.1f} degrees to the sides, {:.1f} up and {:.1f} down",
                                   degrees(hud.side), degrees(hud.top), degrees(-hud.bottom)));
+    if (const auto bottom = layout.bottom_of_row()) {
+        StartupLog::write(std::format("The row of buttons ends {:.1f} degrees down, and may end {:.1f} down",
+                                      degrees(-*bottom), degrees(-HudFrame::lowest(eyes))));
+    }
 }
 
 }  // namespace vw::client

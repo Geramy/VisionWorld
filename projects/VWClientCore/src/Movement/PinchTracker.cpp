@@ -10,7 +10,8 @@ const HeldPinches& PinchTracker::update(const PinchUpdate& update) {
         auto& source = is_walking ? walking_ : other_;
         if (update.is_held) {
             if (!pinch || source.id != update.id) {
-                pinch = Pinch{.number = ++count_, .ray = update.ray, .use = use_of(update.hand)};
+                pinch = Pinch{.number = ++count_, .ray = update.ray, .area = update.area,
+                              .use = use_of(update.hand)};
             }
             pinch->x = update.x;
             pinch->y = update.y;

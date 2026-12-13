@@ -28,6 +28,8 @@ struct Pinch {
     std::optional<Ray> ray{};
     /// What the system says about it now. Nobody knows yet whether that follows the eyes.
     std::optional<Ray> ray_now{};
+    /// The name of the GazeAreas one that lit up under their eyes then, and 0 without one.
+    std::uint64_t area = 0;
     /// Stays the same until it ends.
     PinchUse use = PinchUse::Either;
     Hand hand = Hand::Unknown;

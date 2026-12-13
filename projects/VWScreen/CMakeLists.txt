@@ -38,6 +38,7 @@ add_library(VWScreen STATIC
     "${client}/Hud/HudClock.mm"
     "${client}/Hud/MicrophonePass.mm"
     "${client}/Hud/PlayerHud.mm"
+    "${client}/Hud/MenuStripPass.mm"
     "${client}/Hud/RoundButtonPass.mm"
     "${client}/Hud/SideButtonsPass.mm"
     "${client}/Hud/SignPass.mm"

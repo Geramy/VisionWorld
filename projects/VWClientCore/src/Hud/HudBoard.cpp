@@ -143,24 +143,42 @@ void HudBoard::line_up_points() {
 void HudBoard::line_up_row(const HudRow& row) {
     /// A row may be made to fill a narrow screen exactly.
     constexpr float kRoundingError = 1e-4F;
+    /// From the middle of the row.
+    constexpr float kAboveRow = 3 * HudSpots::kDegree;
     const Measure measure{layout_.is_flat};
     const auto gap = measure.of_angle(row.gap);
     const auto half_in_row = [&](const HudItem& item) {
         return measure.of_thing(
             item.half_row_metres > 0.0F ? item.half_row_metres : item.half_width_metres, row.metres);
     };
+    const auto side = measure.of_angle(frame_.side);
+    /// Whatever is larger than its part of a row with a fixed end hangs above the other end.
+    const auto hangs_above = [&](const HudItem& item) {
+        return row.left_end && item.half_row_metres > 0.0F && item.half_height_metres > item.half_row_metres;
+    };
+    const auto room = side + (row.left_end ? measure.of_angle(*row.left_end) : side);
     std::vector<Hung*> standing;
     auto length = -gap;
     for (auto& hung : hung_) {
+        if (is_in_row(hung.item) && may_show(hung.item) && hangs_above(hung.item)) {
+            const auto half = measure.of_thing(hung.item.half_height_metres, row.metres);
+            const auto aside = side - half;
+            hung.place = HudPlace{
+                .yaw = -measure.to_angle(aside),
+                .pitch = measure.to_angle(measure.of_angle(row.pitch) + row.rise * side * side +
+                                          measure.of_angle(kAboveRow) + half),
+                .metres = row.metres,
+                .follows = !layout_.is_flat};
+            continue;
+        }
         const auto wanted = gap + 2.0F * half_in_row(hung.item);
-        const auto has_room =
-            length + wanted <= 2.0F * measure.of_angle(frame_.side) + kRoundingError;
+        const auto has_room = length + wanted <= room + kRoundingError;
         if (is_in_row(hung.item) && may_show(hung.item) && (has_room || is_always_shown(hung.item))) {
             standing.push_back(&hung);
             length += wanted;
         }
     }
-    auto along = -length / 2.0F;
+    auto along = row.left_end ? -measure.of_angle(*row.left_end) : -length / 2.0F;
     for (auto* hung : standing) {
         const auto half = half_in_row(hung->item);
         const auto half_height = measure.of_thing(hung->item.half_height_metres, row.metres);
@@ -175,7 +193,8 @@ void HudBoard::line_up_row(const HudRow& row) {
             .yaw = -measure.to_angle(std::clamp(middle, -furthest, furthest)),
             .pitch = measure.to_angle(risen > 0.0F ? lowest + half_height : up),
             .metres = row.metres,
-            .follows = !layout_.is_flat};
+            .follows = !layout_.is_flat,
+            .roll = std::atan(2.0F * row.rise * middle / std::cos(up))};
         along += 2.0F * half + gap;
     }
 }

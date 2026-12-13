@@ -21,6 +21,8 @@ struct PinchUpdate {
     float y = 0.0F;
     float z = 0.0F;
     std::optional<Ray> ray{};
+    /// See Pinch.
+    std::uint64_t area = 0;
 };
 
 /// Tells the hand that walks from the other one. One without a name only clicks, until it is

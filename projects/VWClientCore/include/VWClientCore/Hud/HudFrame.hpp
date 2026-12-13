@@ -23,6 +23,10 @@ struct HudFrame {
     /// see them whole.
     [[nodiscard]] static HudFrame within(std::span<const EyeWindow> eyes, float side);
 
+    /// How far down things near the middle may end so that all eyes see them whole, with 2
+    /// degrees to spare. Negative, as upwards counts.
+    [[nodiscard]] static float lowest(std::span<const EyeWindow> eyes);
+
     [[nodiscard]] bool operator==(const HudFrame&) const = default;
 };
 

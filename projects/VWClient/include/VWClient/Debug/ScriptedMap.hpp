@@ -10,7 +10,7 @@
 namespace vw::client {
 
 /// Uses the maps as a player's hands would, for trying them out where there are no
-/// hands. Launch with "-ScriptedMap YES".
+/// hands. Launch with "-ScriptedMap YES -MapUnfolded YES".
 class ScriptedMap {
 public:
     explicit ScriptedMap(HandReader& hands);

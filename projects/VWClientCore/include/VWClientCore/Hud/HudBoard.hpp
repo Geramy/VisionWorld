@@ -18,6 +18,8 @@ struct HudPlace {
     float metres = 0.0F;
     /// It does not stick to the view, but comes after it as HudFollow says.
     bool follows = false;
+    /// How much it leans to the left, in radians, where a row is not level.
+    float roll = 0.0F;
 };
 
 /// Shares out the room at the points of the player's view.

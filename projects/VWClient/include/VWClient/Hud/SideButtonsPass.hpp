@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClient/Hud/MenuStripPass.hpp>
 #include <VWClient/Hud/PlayerHud.hpp>
 #include <VWClient/Hud/RoundButtonPass.hpp>
 #include <VWClient/Menu/ButtonLook.hpp>
@@ -13,7 +14,8 @@
 
 namespace vw::client {
 
-/// Draws the round buttons that open pages of the menu. Where they are at the sides, "-ButtonsOnRight YES" takes the other one.
+/// Draws the round buttons that open pages of the menu. In a headset all but the first one slide
+/// out of it, along a strip of glass; see MenuBar.
 class SideButtonsPass {
 public:
     SideButtonsPass(const PipelineFactory& factory, id<MTLDevice> device);
@@ -34,13 +36,20 @@ public:
     [[nodiscard]] std::span<const ButtonGroup::Place> places() const { return places_; }
 
 private:
-    void hang(PlayerHud& hud, std::span<const ButtonLook> buttons, bool is_hidden);
+    void hang(PlayerHud& hud, std::span<const ButtonLook> buttons, bool is_hung);
+    /// On its way out of the first one, if it is not there yet.
+    [[nodiscard]] std::optional<ViewPlace> place_of(const PlayerHud& hud,
+                                                    std::span<const ButtonLook> buttons,
+                                                    std::size_t number) const;
+    void encode_strip(id<MTLRenderCommandEncoder> encoder, const PlayerHud& hud,
+                      std::span<const ButtonLook> buttons) const;
 
     RoundButtonPass drawing_;
+    MenuStripPass strip_;
     std::vector<ButtonGroup::Place> places_;
     Shown shown_ = Shown::Yes;
-    /// Where they were last hung.
-    std::optional<HudPoint> point_;
+    bool is_hung_ = false;
+    bool was_bar_ = false;
 };
 
 }  // namespace vw::client
