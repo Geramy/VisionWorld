@@ -60,7 +60,11 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
                                    .shown_at = shown_at};
     if (std::exchange(last_stop_, &stop) != &stop) {
         // Other people, not the same ones who jumped here from the stop before.
-        scene_.prepare(commands, scene, sight);
+        // Their work is none of what is measured.
+        id<MTLCommandBuffer> before = [commands.commandQueue commandBuffer];
+        scene_.prepare(before, scene, sight);
+        [before commit];
+        [before waitUntilCompleted];
     }
     if (stop.is_built_up && parts.has(FramePart::Things)) {
         if (town_.squares.empty()) {
@@ -104,6 +108,13 @@ std::vector<AvatarPose> RoutePicture::people_at(const RouteStop& stop) {
     const auto ahead = simd_normalize(simd_float3{-turn.columns[2].x, 0, -turn.columns[2].z});
     const auto right = simd_normalize(simd_float3{turn.columns[0].x, 0, turn.columns[0].z});
     std::vector<AvatarPose> people;
+    if (stop.face_metres > 0.0F) {
+        const auto at = simd_float3{stop.x, 0, stop.z} + ahead * stop.face_metres;
+        people.push_back({.player = PlayerId{1},
+                          .offset = {at.x, 0, at.z},
+                          .yaw = std::atan2(ahead.x, ahead.z),
+                          .name = "Person 1"});
+    }
     for (std::size_t i = 0; i < stop.people; ++i) {
         const auto row = static_cast<float>(i / kPerRow);
         const auto place = static_cast<float>(i % kPerRow) - 4.5F + 0.4F * std::sin(row * 5.0F);

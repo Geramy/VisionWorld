@@ -32,6 +32,8 @@ struct RouteStop {
     Land land = Land::BuiltIn;
     /// All land as far as one sees has as much built on it as it may.
     bool is_built_up = false;
+    /// Instead of `people`: one person this far away, who looks at the player. 0 for nobody.
+    float face_metres = 0.0F;
 };
 
 inline constexpr std::array kRoute{
@@ -58,6 +60,14 @@ inline constexpr std::array kRoute{
               .land = RouteStop::Land::ServerAndFar},
     RouteStop{.name = "town", .x = 0, .z = 0, .yaw = 180, .pitch = -8, .people = 20, .is_walking = true,
               .is_built_up = true},
+    RouteStop{.name = "server feet", .x = 0, .z = 0, .yaw = 20, .pitch = -45, .people = 0, .is_walking = false,
+              .land = RouteStop::Land::Server},
+    RouteStop{.name = "server rock", .x = -65, .z = -253, .yaw = 0, .pitch = 0, .people = 0, .is_walking = false,
+              .land = RouteStop::Land::Server},
+    RouteStop{.name = "server shore", .x = 60, .z = 0, .yaw = -90, .pitch = -15, .people = 0, .is_walking = false,
+              .land = RouteStop::Land::Server},
+    RouteStop{.name = "face", .x = 0, .z = 0, .yaw = 0, .pitch = 0, .people = 0, .is_walking = false,
+              .face_metres = 0.45F},
 };
 
 }  // namespace vw::client
