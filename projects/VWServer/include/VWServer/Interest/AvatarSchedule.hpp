@@ -2,6 +2,7 @@
 
 #include <VWSchemas/movement/Avatars_generated.h>
 #include <VWServer/Interest/InterestGrid.hpp>
+#include <VWServer/Interest/Stillness.hpp>
 #include <VWServer/Interest/Turns.hpp>
 #include <VWServer/World/PlayerSession.hpp>
 
@@ -14,7 +15,7 @@ namespace vw::server {
 
 /// Decides whose avatar one player hears about in each tick. Near avatars go out
 /// every tick and far ones less often. When there are too many, all wait longer,
-/// but none longer than the packet promises.
+/// but none longer than the packet promises. Whoever stands still goes out seldom as well.
 ///
 /// How far somebody is gets looked at when it is their turn and not before.
 class AvatarSchedule {
@@ -36,10 +37,11 @@ public:
 
     /// The viewer first, then those due, at most `limit` in all.
     [[nodiscard]] std::vector<wire::AvatarState> choose(const PlayerSession& viewer, const InterestGrid& grid,
-                                                        std::uint32_t tick, std::size_t limit);
+                                                        const Stillness& stillness, std::uint32_t tick,
+                                                        std::size_t limit);
 
 private:
-    static constexpr std::size_t kPaces = 4;
+    static constexpr std::size_t kPaces = 5;
 
     struct Near {
         float distance_squared;

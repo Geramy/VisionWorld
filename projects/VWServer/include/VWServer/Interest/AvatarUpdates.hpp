@@ -2,6 +2,7 @@
 
 #include <VWServer/Interest/AvatarSchedule.hpp>
 #include <VWServer/Interest/InterestGrid.hpp>
+#include <VWServer/Interest/Stillness.hpp>
 #include <VWServer/World/WorldRules.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 
@@ -25,10 +26,18 @@ public:
     void send_all(const SessionTable& sessions, std::uint32_t tick, Send&& send) {
         using packets::VWAvatarsPacket;
         grid_.rebuild(sessions);
+        starters_.clear();
+        for (const auto& [peer, session] : sessions) {
+            stillness_.look_at(session, tick);
+            if (stillness_.starts(session.slot())) {
+                starters_.push_back(&session);
+            }
+        }
         for (const auto& group : grid_.groups()) {
             renew(group, tick);
             for (const auto* viewer : group.members) {
-                const auto chosen = schedules_[viewer->slot()].choose(*viewer, grid_, tick, avatars_per_tick_);
+                const auto chosen = schedules_[viewer->slot()].choose(*viewer, grid_, stillness_, tick,
+                                                                    avatars_per_tick_);
                 for (auto from = chosen.begin(); from != chosen.end();) {
                     const auto count = std::min<std::ptrdiff_t>(chosen.end() - from,
                                                                 VWAvatarsPacket::kMaxAvatars);
@@ -57,6 +66,9 @@ private:
     float view_distance_;
     std::size_t avatars_per_tick_;
     InterestGrid grid_;
+    Stillness stillness_;
+    /// Who stood still until this tick.
+    std::vector<const PlayerSession*> starters_;
     /// By the slot of the viewer.
     std::vector<AvatarSchedule> schedules_;
 };

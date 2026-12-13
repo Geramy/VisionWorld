@@ -18,13 +18,18 @@ void AvatarUpdates::renew(const InterestGrid::Group& group, std::uint32_t tick) 
     using packets::VWAvatarsPacket;
     const auto is_crowded = group.count_around > VWAvatarsPacket::kMaxInView + 1;
     std::vector<const PlayerSession*> arrivals;
-    std::vector<const PlayerSession*> jumpers;
+    std::vector<const PlayerSession*> in_a_hurry;
     for (const auto* arrival : grid_.arrivals()) {
         if (grid_.is_around(group.cell, grid_.cell_of(*arrival))) {
             arrivals.push_back(arrival);
             if (grid_.has_jumped(*arrival)) {
-                jumpers.push_back(arrival);
+                in_a_hurry.push_back(arrival);
             }
+        }
+    }
+    for (const auto* starter : starters_) {
+        if (grid_.is_around(group.cell, grid_.cell_of(*starter))) {
+            in_a_hurry.push_back(starter);
         }
     }
     std::vector<const PlayerSession*> around;
@@ -36,8 +41,8 @@ void AvatarUpdates::renew(const InterestGrid::Group& group, std::uint32_t tick) 
         if (grid_.has_jumped(*viewer)) {
             schedule.start_again();
         }
-        for (const auto* jumper : jumpers) {
-            schedule.hurry(*jumper);
+        for (const auto* other : in_a_hurry) {
+            schedule.hurry(*other);
         }
         const auto is_their_tick = (tick + viewer->slot()) % kTicksBetweenLooks == 0;
         if (!schedule.belongs_to(*viewer) || grid_.has_arrived(*viewer) || (is_crowded && is_their_tick) ||
