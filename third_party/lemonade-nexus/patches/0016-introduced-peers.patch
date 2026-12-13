@@ -1,0 +1,1004 @@
+diff --git a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/BoringtunMesh.hpp b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/BoringtunMesh.hpp
+index d90a30b..52853ab 100644
+--- a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/BoringtunMesh.hpp
++++ b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/BoringtunMesh.hpp
+@@ -99,6 +99,11 @@ public:
+     /// the dataplane. False when inactive or `port` is 0. Thread-safe.
+     bool udp_bind(uint16_t port, UdpHandler handler);
+ 
++    /// The peers among the next sync_peers list that are only introduced
++    /// (MeshPeer::introduced) reach this device at UDP `port` and nowhere
++    /// else: see introduced_packet_allowed. 0 shuts them out. Thread-safe.
++    void set_introduced_port(uint16_t port);
++
+     /// Send one datagram from the bound tunnel port `src_port`. For data that
+     /// is worthless when late: it is dropped, not queued, when it cannot leave
+     /// within `max_wait`. A payload over 1,392 bytes is fragmented. False when
+@@ -217,6 +222,9 @@ public:
+     /// Our mesh public key (base64). Empty when inactive.
+     [[nodiscard]] std::string public_key() const;
+ 
++    /// The mesh key of the session server's peer (empty when inactive).
++    [[nodiscard]] std::string server_public_key() const;
++
+     /// Rendezvous material for a relay session with `peer_pubkey` (base64) at
+     /// the relay `relay_id`, in rendezvous window `window`: 16-byte rendezvous
+     /// id, 16-byte own proof, 32-byte commitment to the peer's proof (see
+diff --git a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/IntroducedPeers.hpp b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/IntroducedPeers.hpp
+new file mode 100644
+index 0000000..02236d3
+--- /dev/null
++++ b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/IntroducedPeers.hpp
+@@ -0,0 +1,101 @@
++#pragma once
++
++/// Introduced peers: devices that this one exchanges datagrams with although
++/// the network holds no permission between the two. A party that the app
++/// trusts, such as the server of a game, names them with
++/// LemonadeNexusClient::introduce_peers. The path to them is the usual one:
++/// hole punching, LAN endpoints, and the relay, which asks for no permission.
++///
++/// What an introduction cannot do:
++///   - A peer that the session server lists always wins over an introduced one
++///     with the same key or address, and so do this device and the server.
++///   - An introduced peer gets one tunnel address, never a private subnet. An
++///     address outside the tunnel plane gets no route (peer_allowed_ips).
++///   - It holds no permissions, so the service ingress refuses it, and the
++///     dataplane delivers nothing from it but datagrams to one UDP port
++///     (introduced_packet_allowed): no TCP, no other port, no ICMP.
++///   - It ends by itself at its end time.
++
++#include <LemonadeNexusSDK/Types.hpp>
++
++#include <chrono>
++#include <cstddef>
++#include <cstdint>
++#include <map>
++#include <optional>
++#include <set>
++#include <span>
++#include <string>
++#include <vector>
++
++namespace lnsdk {
++
++struct IntroducedPeer {
++    std::string mesh_pubkey;                   ///< Curve25519 base64
++    std::string tunnel_ip;                     ///< One address, such as "10.64.0.5"
++    std::string endpoint;                      ///< Public "ip:port"; empty keeps to a relay
++    std::vector<std::string> local_endpoints;  ///< LAN "ip:port"
++    std::chrono::steady_clock::time_point ends_at{};
++};
++
++/// The source address (host byte order) of an IPv4 packet, 0 for anything else.
++[[nodiscard]] uint32_t packet_source(std::span<const uint8_t> packet);
++
++/// Whether a packet of an introduced peer may enter the netstack: a whole IPv4
++/// UDP datagram to `port`. Pure.
++[[nodiscard]] bool introduced_packet_allowed(std::span<const uint8_t> packet, uint16_t port);
++
++/// The tunnel addresses (host byte order) that introduced_packet_allowed counts
++/// for. `routes` is what peer_allowed_ips returned for `peers`: without a route
++/// nothing comes from a peer, and the address it claims may be the server's.
++/// Pure.
++[[nodiscard]] std::set<uint32_t> introduced_addresses(const std::vector<MeshPeer>& peers,
++                                                      const std::vector<std::string>& routes);
++
++/// The current introductions. Not thread-safe.
++class IntroducedPeers {
++public:
++    using TimePoint = std::chrono::steady_clock::time_point;
++
++    /// Most peers kept; further ones are dropped.
++    static constexpr std::size_t kMax = 16;
++    /// An introduction names the addresses that this device sends probes to.
++    /// For this long after a peer's addresses were taken, other addresses for
++    /// the same peer are ignored, also when the peer was withdrawn meanwhile,
++    /// so introductions cannot aim a stream of probes at many strangers.
++    static constexpr std::chrono::seconds kAddressHold{15};
++    /// Most addresses held. A peer beyond them comes through a relay, so new
++    /// keys cannot aim probes at many strangers either.
++    static constexpr std::size_t kMaxHeld = 32;
++
++    /// Replaces all introductions.
++    void replace(std::vector<IntroducedPeer> peers, TimePoint now);
++    void clear() { peers_.clear(); }
++    /// Drops those whose end time has come.
++    void end_old(TimePoint now);
++
++    /// The server's list with the introduced peers behind it, marked
++    /// MeshPeer::introduced.
++    [[nodiscard]] std::vector<MeshPeer> added_to(std::vector<MeshPeer> listed,
++                                                 const std::string& own_pubkey,
++                                                 const std::string& server_pubkey,
++                                                 TimePoint now) const;
++
++    /// When the next introduction ends.
++    [[nodiscard]] std::optional<TimePoint> next_end() const;
++
++private:
++    struct Address {
++        std::string endpoint;
++        std::vector<std::string> local_endpoints;
++        TimePoint taken_at;
++    };
++
++    /// Leaves `peer` only with addresses that may be probed now.
++    void hold_address(IntroducedPeer& peer, TimePoint now);
++
++    std::vector<IntroducedPeer> peers_;
++    std::map<std::string, Address> addresses_;  // mesh key -> what is held
++};
++
++} // namespace lnsdk
+diff --git a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp
+index e089ac0..3f6790b 100644
+--- a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp
++++ b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp
+@@ -3,6 +3,7 @@
+ #include <LemonadeNexusSDK/CertRenewal.hpp>
+ #include <LemonadeNexusSDK/Error.hpp>
+ #include <LemonadeNexusSDK/Identity.hpp>
++#include <LemonadeNexusSDK/IntroducedPeers.hpp>
+ #include <LemonadeNexusSDK/LatencyMonitor.hpp>
+ #include <LemonadeNexusSDK/RoutingTypes.hpp>
+ #include <LemonadeNexusSDK/ServerDiscovery.hpp>
+@@ -868,6 +869,21 @@ public:
+     /// the client, from the callback. The event never carries a request body.
+     void set_ingress_denied_callback(IngressDeniedCallback cb);
+ 
++    /// Exchange datagrams with devices that the server lists no permission
++    /// for, because a party this app trusts introduced them: see
++    /// IntroducedPeers.hpp for what they cannot do. The list replaces the one
++    /// before, and an empty one ends them all. They send to UDP `port` of our
++    /// tunnel address only. Ended by disable_mesh and by a new join. False
++    /// while the mesh is off.
++    bool introduce_peers(std::vector<IntroducedPeer> peers, uint16_t port);
++
++    /// The introduced peers with their paths. get_mesh_peers leaves them out.
++    [[nodiscard]] std::vector<MeshPeer> get_introduced_peers() const;
++
++    /// The peers as the server last listed them, without asking it: see
++    /// MeshOrchestrator::listed_peers. Never null.
++    [[nodiscard]] std::shared_ptr<const std::vector<MeshPeer>> listed_mesh_peers() const;
++
+     /// Receive the datagrams that mesh peers send to our tunnel address at
+     /// `port`. See BoringtunMesh::udp_bind.
+     bool udp_bind(uint16_t port, BoringtunMesh::UdpHandler handler);
+diff --git a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/MeshOrchestrator.hpp b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/MeshOrchestrator.hpp
+index 1d098be..0604a82 100644
+--- a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/MeshOrchestrator.hpp
++++ b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/MeshOrchestrator.hpp
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include <LemonadeNexusSDK/HolePunch.hpp>
++#include <LemonadeNexusSDK/IntroducedPeers.hpp>
+ #include <LemonadeNexusSDK/LanPaths.hpp>
+ #include <LemonadeNexusSDK/PortMapper.hpp>
+ #include <LemonadeNexusSDK/RelayFallback.hpp>
+@@ -190,7 +191,8 @@ inline constexpr std::chrono::seconds kTunnelAliveWindow{20};
+ /// window when no path answers. A relayed peer keeps getting upgrade probes
+ /// at its LAN endpoints, so the LAN path returns when it answers again.
+ ///
+-/// Peer endpoints come only from the verified server's peer list. Listed
++/// Peer endpoints come only from the verified server's peer list, and from the
++/// party that introduces peers (introduce_peers). Listed
+ /// endpoints that fail peer_endpoint_usable are dropped before any use. A
+ /// peers_revision only advances the next peer list fetch; it adds no peer.
+ class MeshOrchestrator {
+@@ -224,6 +226,22 @@ public:
+     /// Get current mesh peers (thread-safe snapshot).
+     [[nodiscard]] std::vector<MeshPeer> peers() const;
+ 
++    /// Replace the introduced peers (see IntroducedPeers.hpp), which reach
++    /// this device at UDP `port` of the tunnel. An empty list ends them all.
++    /// Acts in a pass at once, without asking the server. stop() ends them.
++    /// With MeshConfig::permitted_peers_only nobody can be introduced.
++    /// Thread-safe.
++    void introduce_peers(std::vector<IntroducedPeer> peers, uint16_t port);
++
++    /// The introduced peers with their paths (thread-safe snapshot). peers()
++    /// leaves them out.
++    [[nodiscard]] std::vector<MeshPeer> introduced_peers() const;
++
++    /// The server's last answer to a peer refresh as it came: every endpoint
++    /// it lists, also those that this device cannot probe. Never null. The
++    /// same pointer until the next answer. Asks nobody. Thread-safe.
++    [[nodiscard]] std::shared_ptr<const std::vector<MeshPeer>> listed_peers() const;
++
+     /// Wake the loop and run a pass now: peer refresh, STUN, a new punch
+     /// burst for every peer still being probed, and relay fallback, without
+     /// waiting for their intervals. Thread-safe. Has no effect when the loop
+@@ -301,6 +319,10 @@ private:
+     /// endpoint, or offline here while the server saw them again.
+     std::vector<std::string> do_peer_refresh();
+ 
++    /// Sync the last list of the server and the introduced peers to the mesh
++    /// dataplane. Returns the same keys as do_peer_refresh.
++    std::vector<std::string> apply_peers();
++
+     /// Send heartbeat to server with our current endpoint. A peers_revision
+     /// that differs from the previous answer's requests a peer refresh.
+     void do_heartbeat();
+@@ -413,6 +435,10 @@ private:
+     mutable std::mutex       mutex_;
+     std::condition_variable  cv_;          // for waking the loop early
+     std::vector<MeshPeer>    known_peers_;
++    std::shared_ptr<const std::vector<MeshPeer>> listed_peers_ =
++        std::make_shared<const std::vector<MeshPeer>>();  // guarded by mutex_
++    IntroducedPeers          introduced_;      // guarded by mutex_
++    bool                     introduced_changed_{false};  // guarded by mutex_
+     std::map<std::string, uint32_t> stale_passes_;  // mesh key -> PeerLiveness::stale_passes
+     MeshTunnelStatus         last_status_;
+     /// The peer state the last callback reported (see set_callback).
+diff --git a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp
+index 3f972ab..4c29693 100644
+--- a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp
++++ b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp
+@@ -455,6 +455,9 @@ struct MeshPeer {
+     /// peer_permissions. The service ingress (ServiceIngress) decides from
+     /// them which route families the peer may call. Empty grants nothing.
+     std::vector<std::string> permissions;
++    /// The app introduced this peer (IntroducedPeers.hpp); the server does not
++    /// list it.
++    bool        introduced{false};
+ };
+ 
+ /// Status of the entire mesh tunnel.
+diff --git a/projects/LemonadeNexusSDK/src/BoringtunMesh.cpp b/projects/LemonadeNexusSDK/src/BoringtunMesh.cpp
+index b56adbc..179ee78 100644
+--- a/projects/LemonadeNexusSDK/src/BoringtunMesh.cpp
++++ b/projects/LemonadeNexusSDK/src/BoringtunMesh.cpp
+@@ -1,4 +1,5 @@
+ #include <LemonadeNexusSDK/BoringtunMesh.hpp>
++#include <LemonadeNexusSDK/IntroducedPeers.hpp>
+ #include <LemonadeNexusSDK/TunnelMtu.hpp>
+ #include <algorithm>
+ 
+@@ -169,6 +170,18 @@ struct BoringtunMesh::Impl {
+     std::mutex                                        udp_mtx;
+     std::map<uint16_t, BoringtunMesh::UdpHandler>     udp_handlers;
+ 
++    // The tunnel addresses of introduced peers (host byte order) and the one
++    // UDP port they may reach.
++    std::mutex            introduced_mtx;
++    std::set<uint32_t>    introduced;
++    uint16_t              introduced_port{0};
++
++    bool may_enter(std::span<const uint8_t> pkt) {
++        std::lock_guard lock(introduced_mtx);
++        return !introduced.contains(packet_source(pkt)) ||
++               introduced_packet_allowed(pkt, introduced_port);
++    }
++
+     /// The netstack delivers a datagram here; ctx is the Impl.
+     static void udp_trampoline(void* ctx, uint32_t src_ip, uint16_t src_port, uint32_t,
+                                uint16_t dst_port, const uint8_t* data, size_t len) {
+@@ -244,7 +257,7 @@ bool BoringtunMesh::start(const BoringtunConfig& config) {
+     // dp.stop() joins the receive workers, so this handler never runs after
+     // stop() destroys the netstack.
+     impl_->dp.set_inbound_handler([ns, impl = impl_.get()](std::span<const uint8_t> pkt) {
+-        if (pkt.empty()) return;
++        if (pkt.empty() || !impl->may_enter(pkt)) return;
+         if (impl->probe_active.load(std::memory_order_relaxed)) impl->on_probe_reply(pkt);
+         ns_feed_inbound(ns, pkt.data(), pkt.size());
+     });
+@@ -611,6 +624,11 @@ std::optional<std::size_t> BoringtunMesh::rebind() {
+     return rehandshake_all();
+ }
+ 
++void BoringtunMesh::set_introduced_port(uint16_t port) {
++    std::lock_guard lock(impl_->introduced_mtx);
++    impl_->introduced_port = port;
++}
++
+ StatusResult BoringtunMesh::sync_peers(const std::vector<MeshPeer>& desired) {
+     StatusResult result;
+     if (!impl_->active.load()) {
+@@ -626,6 +644,14 @@ StatusResult BoringtunMesh::sync_peers(const std::vector<MeshPeer>& desired) {
+     const auto allowed_list = peer_allowed_ips(desired, impl_->started_cfg.allowed_ips,
+                                                own_tunnel_ip, impl_->started_cfg.server_tunnel_ip);
+ 
++    // The gate closes before a peer enters the dataplane and opens after it
++    // left, so no packet of an introduced peer passes in between.
++    auto introduced = introduced_addresses(desired, allowed_list);
++    {
++        std::lock_guard lock(impl_->introduced_mtx);
++        impl_->introduced.insert(introduced.begin(), introduced.end());
++    }
++
+     std::map<std::string, Impl::RelayPath> relayed;
+     std::map<std::string, std::string> written;
+     {
+@@ -662,6 +688,10 @@ StatusResult BoringtunMesh::sync_peers(const std::vector<MeshPeer>& desired) {
+         if (peer.public_key == impl_->server_pubkey) continue;
+         if (!want.count(peer.public_key)) (void)impl_->dp.remove_peer(peer.public_key);
+     }
++    {
++        std::lock_guard lock(impl_->introduced_mtx);
++        impl_->introduced = std::move(introduced);
++    }
+     {
+         std::lock_guard lock(impl_->relay_mtx);
+         std::erase_if(impl_->relay_paths,
+@@ -777,6 +807,10 @@ std::string BoringtunMesh::public_key() const {
+     return impl_->active.load() ? impl_->started_cfg.public_key : std::string{};
+ }
+ 
++std::string BoringtunMesh::server_public_key() const {
++    return impl_->active.load() ? impl_->started_cfg.server_public_key : std::string{};
++}
++
+ std::optional<std::array<uint8_t, 64>> BoringtunMesh::relay_rendezvous(
+     const std::string& peer_pubkey, const std::string& relay_id, uint64_t window) const {
+     if (!impl_->active.load()) return std::nullopt;
+diff --git a/projects/LemonadeNexusSDK/src/IntroducedPeers.cpp b/projects/LemonadeNexusSDK/src/IntroducedPeers.cpp
+new file mode 100644
+index 0000000..13efeb1
+--- /dev/null
++++ b/projects/LemonadeNexusSDK/src/IntroducedPeers.cpp
+@@ -0,0 +1,121 @@
++#include <LemonadeNexusSDK/IntroducedPeers.hpp>
++
++#include <LemonadeNexus/Boringtun/IpRouter.hpp>
++
++#include <algorithm>
++#include <utility>
++
++namespace lnsdk {
++
++using nexus::boringtun::Cidr;
++
++uint32_t packet_source(std::span<const uint8_t> packet) {
++    if (packet.size() < 20 || packet[0] >> 4 != 4) return 0;
++    return static_cast<uint32_t>(packet[12]) << 24 | static_cast<uint32_t>(packet[13]) << 16 |
++           static_cast<uint32_t>(packet[14]) << 8 | packet[15];
++}
++
++bool introduced_packet_allowed(std::span<const uint8_t> packet, uint16_t port) {
++    constexpr uint8_t kUdp = 17;
++    if (packet.size() < 20 || packet[0] >> 4 != 4 || packet[9] != kUdp) return false;
++    // Only the first fragment names a port, so no fragment passes.
++    if ((packet[6] & 0x3F) != 0 || packet[7] != 0) return false;
++    const std::size_t header = (packet[0] & 0x0Fu) * 4u;
++    if (header < 20 || packet.size() < header + 8) return false;
++    return port != 0 && (packet[header + 2] << 8 | packet[header + 3]) == port;
++}
++
++std::set<uint32_t> introduced_addresses(const std::vector<MeshPeer>& peers,
++                                        const std::vector<std::string>& routes) {
++    std::set<uint32_t> addresses;
++    for (std::size_t i = 0; i < peers.size(); ++i) {
++        if (!peers[i].introduced || routes[i].empty()) continue;
++        if (const auto address = Cidr::parse(peers[i].tunnel_ip)) addresses.insert(address->network);
++    }
++    return addresses;
++}
++
++void IntroducedPeers::replace(std::vector<IntroducedPeer> peers, TimePoint now) {
++    std::erase_if(addresses_,
++                  [&](const auto& held) { return now - held.second.taken_at >= kAddressHold; });
++    peers_.clear();
++    for (auto& peer : peers) {
++        if (peers_.size() == kMax) break;
++        const auto same = [&](const IntroducedPeer& other) {
++            return other.mesh_pubkey == peer.mesh_pubkey || other.tunnel_ip == peer.tunnel_ip;
++        };
++        if (peer.mesh_pubkey.empty() || peer.ends_at <= now ||
++            std::any_of(peers_.begin(), peers_.end(), same)) {
++            continue;
++        }
++        hold_address(peer, now);
++        peers_.push_back(std::move(peer));
++    }
++}
++
++void IntroducedPeers::hold_address(IntroducedPeer& peer, TimePoint now) {
++    // Nothing to probe, so nothing to hold, and an address held before stays unused.
++    if (peer.endpoint.empty() && peer.local_endpoints.empty()) return;
++    auto held = addresses_.find(peer.mesh_pubkey);
++    if (held == addresses_.end()) {
++        if (addresses_.size() == kMaxHeld) {
++            peer.endpoint.clear();
++            peer.local_endpoints.clear();
++            return;
++        }
++        held = addresses_
++                   .emplace(peer.mesh_pubkey, Address{peer.endpoint, peer.local_endpoints, now})
++                   .first;
++    }
++    // What was withdrawn is not probed, though it is held.
++    if (!peer.endpoint.empty()) peer.endpoint = held->second.endpoint;
++    if (!peer.local_endpoints.empty()) peer.local_endpoints = held->second.local_endpoints;
++}
++
++void IntroducedPeers::end_old(TimePoint now) {
++    std::erase_if(peers_, [&](const IntroducedPeer& peer) { return peer.ends_at <= now; });
++}
++
++std::vector<MeshPeer> IntroducedPeers::added_to(std::vector<MeshPeer> listed,
++                                                const std::string& own_pubkey,
++                                                const std::string& server_pubkey,
++                                                TimePoint now) const {
++    const auto listed_count = listed.size();
++    for (const auto& peer : peers_) {
++        const auto address = Cidr::parse(peer.tunnel_ip);
++        if (peer.ends_at <= now || !address || address->prefix_len != 32 ||
++            peer.mesh_pubkey == own_pubkey || peer.mesh_pubkey == server_pubkey) {
++            continue;
++        }
++        const auto taken = [&](const MeshPeer& other) {
++            const auto ip = Cidr::parse(other.tunnel_ip);
++            const auto subnet = Cidr::parse(other.private_subnet);
++            return other.mesh_pubkey == peer.mesh_pubkey || (ip && ip->contains(address->network)) ||
++                   (subnet && subnet->contains(address->network));
++        };
++        if (std::any_of(listed.begin(),
++                        listed.begin() + static_cast<std::ptrdiff_t>(listed_count), taken)) {
++            continue;
++        }
++        MeshPeer added;
++        added.node_id = "introduced:" + peer.mesh_pubkey;
++        added.mesh_pubkey = peer.mesh_pubkey;
++        added.tunnel_ip = peer.tunnel_ip;
++        added.endpoint = peer.endpoint;
++        added.local_endpoints = peer.local_endpoints;
++        added.server_online = true;
++        added.introduced = true;
++        listed.push_back(std::move(added));
++    }
++    return listed;
++}
++
++std::optional<IntroducedPeers::TimePoint> IntroducedPeers::next_end() const {
++    std::optional<TimePoint> next;
++    for (const auto& peer : peers_) {
++        if (!next || peer.ends_at < *next) next = peer.ends_at;
++    }
++    return next;
++}
++
++} // namespace lnsdk
+diff --git a/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp b/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
+index 7ca5b95..00a527f 100644
+--- a/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
++++ b/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
+@@ -4060,6 +4060,25 @@ std::vector<MeshPeer> LemonadeNexusClient::get_mesh_peers() const {
+     return {};
+ }
+ 
++bool LemonadeNexusClient::introduce_peers(std::vector<IntroducedPeer> peers, uint16_t port) {
++    std::lock_guard lock(impl_->mutex);
++    if (!impl_->mesh_orchestrator) return false;
++    impl_->mesh_orchestrator->introduce_peers(std::move(peers), port);
++    return true;
++}
++
++std::vector<MeshPeer> LemonadeNexusClient::get_introduced_peers() const {
++    std::lock_guard lock(impl_->mutex);
++    return impl_->mesh_orchestrator ? impl_->mesh_orchestrator->introduced_peers()
++                                    : std::vector<MeshPeer>{};
++}
++
++std::shared_ptr<const std::vector<MeshPeer>> LemonadeNexusClient::listed_mesh_peers() const {
++    std::lock_guard lock(impl_->mutex);
++    return impl_->mesh_orchestrator ? impl_->mesh_orchestrator->listed_peers()
++                                    : std::make_shared<const std::vector<MeshPeer>>();
++}
++
+ void LemonadeNexusClient::refresh_mesh_peers() {
+     std::lock_guard lock(impl_->mutex);
+     if (impl_->mesh_orchestrator) {
+diff --git a/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp b/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp
+index c464cf5..520ac5b 100644
+--- a/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp
++++ b/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp
+@@ -202,6 +202,9 @@ void MeshOrchestrator::stop() {
+             mesh_.remove_peer(peer.mesh_pubkey);
+         }
+         known_peers_.clear();
++        listed_peers_ = std::make_shared<const std::vector<MeshPeer>>();
++        introduced_.clear();
++        introduced_changed_ = false;
+         stale_passes_.clear();
+         last_status_ = {};
+         reported_peers_.clear();
+@@ -240,7 +243,33 @@ MeshTunnelStatus MeshOrchestrator::status() const {
+ 
+ std::vector<MeshPeer> MeshOrchestrator::peers() const {
+     std::lock_guard lock(mutex_);
+-    return known_peers_;
++    auto listed = known_peers_;
++    std::erase_if(listed, [](const MeshPeer& peer) { return peer.introduced; });
++    return listed;
++}
++
++std::vector<MeshPeer> MeshOrchestrator::introduced_peers() const {
++    std::lock_guard lock(mutex_);
++    auto introduced = known_peers_;
++    std::erase_if(introduced, [](const MeshPeer& peer) { return !peer.introduced; });
++    return introduced;
++}
++
++std::shared_ptr<const std::vector<MeshPeer>> MeshOrchestrator::listed_peers() const {
++    std::lock_guard lock(mutex_);
++    return listed_peers_;
++}
++
++void MeshOrchestrator::introduce_peers(std::vector<IntroducedPeer> peers, uint16_t port) {
++    if (!running_.load()) return;
++    {
++        std::lock_guard lock(mutex_);
++        if (config_.permitted_peers_only) return;
++        introduced_.replace(std::move(peers), std::chrono::steady_clock::now());
++        introduced_changed_ = true;
++        mesh_.set_introduced_port(port);
++    }
++    cv_.notify_all();
+ }
+ 
+ void MeshOrchestrator::refresh_now() {
+@@ -318,6 +347,7 @@ void MeshOrchestrator::run_loop() {
+         bool refresh_requested = false;
+         bool resume_requested = false;
+         bool mapping_changed = false;
++        bool introduced_changed = false;
+         std::chrono::system_clock::time_point wall_now;
+         {
+             std::lock_guard lock(mutex_);
+@@ -325,6 +355,9 @@ void MeshOrchestrator::run_loop() {
+             refresh_requested = std::exchange(refresh_requested_, false);
+             resume_requested = std::exchange(resume_requested_, false);
+             mapping_changed = std::exchange(mapping_changed_, false);
++            const auto introduced_end = introduced_.next_end();
++            introduced_changed = std::exchange(introduced_changed_, false) ||
++                                 (introduced_end && *introduced_end <= now);
+             wall_now = wall_clock_ ? wall_clock_() : std::chrono::system_clock::now();
+         }
+         // A mapping that landed or ended is published at once, like a new
+@@ -389,13 +422,16 @@ void MeshOrchestrator::run_loop() {
+ 
+         // Peer refresh
+         bool refreshed = false;
+-        if (urgent || now >= next_peer_refresh) {
+-            const auto renewed = do_peer_refresh();
++        const bool ask_server = urgent || now >= next_peer_refresh;
++        if (ask_server || introduced_changed) {
++            const auto renewed = ask_server ? do_peer_refresh() : apply_peers();
+             if (!renewed.empty()) {
+                 hole_puncher_->renew(renewed);
+                 relay_fallback_->renew(renewed, true);
+             }
+-            next_peer_refresh = now + std::chrono::seconds(cfg.peer_refresh_interval_sec);
++            if (ask_server) {
++                next_peer_refresh = now + std::chrono::seconds(cfg.peer_refresh_interval_sec);
++            }
+             refreshed = true;
+         }
+ 
+@@ -484,9 +520,10 @@ void MeshOrchestrator::run_loop() {
+         busy = duration_cast<milliseconds>(pass_end - now);
+         planned_wait = std::max(milliseconds{0}, duration_cast<milliseconds>(next_wake - pass_end));
+         std::unique_lock lock(mutex_);
++        if (const auto end = introduced_.next_end()) next_wake = std::min(next_wake, *end);
+         cv_.wait_until(lock, next_wake, [this] {
+             return !running_.load() || refresh_requested_ || resume_requested_ ||
+-                   mapping_changed_;
++                   mapping_changed_ || introduced_changed_;
+         });
+     }
+ }
+@@ -518,12 +555,32 @@ std::vector<std::string> MeshOrchestrator::do_peer_refresh() {
+     auto result = client_.fetch_mesh_peers(node_id_);
+     if (!result) {
+         spdlog::warn("[MeshOrchestrator] peer refresh failed: {}", result.error);
+-        return {};
++        // An introduction that ended must end all the same.
++        return apply_peers();
++    }
++    {
++        auto answer = std::make_shared<const std::vector<MeshPeer>>(std::move(result.value));
++        std::lock_guard lock(mutex_);
++        listed_peers_ = std::move(answer);
+     }
++    return apply_peers();
++}
+ 
+-    auto server_peers = std::move(result.value);
++std::vector<std::string> MeshOrchestrator::apply_peers() {
++    std::vector<MeshPeer> server_peers;
++    {
++        const auto now = std::chrono::steady_clock::now();
++        std::lock_guard lock(mutex_);
++        introduced_.end_old(now);
++        server_peers = introduced_.added_to(*listed_peers_, mesh_.public_key(),
++                                            mesh_.server_public_key(), now);
++    }
++    // These two are about the server's list: it says nothing of an introduced peer. They come
++    // after the merge, so an introduction cannot take the key or address of a peer left out here.
+     if (config_.permitted_peers_only) {
+-        std::erase_if(server_peers, [](const MeshPeer& peer) { return peer.permissions.empty(); });
++        std::erase_if(server_peers, [](const MeshPeer& peer) {
++            return !peer.introduced && peer.permissions.empty();
++        });
+     }
+     if (config_.online_peers_only) {
+         std::set<std::string> heard;
+@@ -532,8 +589,9 @@ std::vector<std::string> MeshOrchestrator::do_peer_refresh() {
+             if (peer.last_rx > 0 && now - peer.last_rx < kHeardFor) heard.insert(peer.mesh_pubkey);
+         }
+         std::erase_if(server_peers, [&](const MeshPeer& peer) {
+-            return peer.tunnel_ip.empty() ||
+-                   (!peer.server_online && !heard.contains(peer.mesh_pubkey));
++            return !peer.introduced &&
++                   (peer.tunnel_ip.empty() ||
++                    (!peer.server_online && !heard.contains(peer.mesh_pubkey)));
+         });
+     }
+ 
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 80106e4..548421a 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -52,6 +52,8 @@ add_nexus_test(test_passkey_challenge_http test_passkey_challenge_http.cpp)
+ add_nexus_test(test_root_bootstrap test_root_bootstrap.cpp)
+ add_nexus_test(test_api_authz_f34e test_api_authz_f34e.cpp)
+ add_nexus_test(test_device_certs test_device_certs.cpp)
++add_nexus_test(test_sdk_introduced_peers test_sdk_introduced_peers.cpp)
++target_link_libraries(test_sdk_introduced_peers PRIVATE LemonadeNexusSDK)
+ add_nexus_test(test_sdk_passkey_challenge test_sdk_passkey_challenge.cpp)
+ target_link_libraries(test_sdk_passkey_challenge PRIVATE LemonadeNexusSDK)
+ add_nexus_test(test_sdk_transport     test_sdk_transport.cpp)
+diff --git a/tests/test_sdk_introduced_peers.cpp b/tests/test_sdk_introduced_peers.cpp
+new file mode 100644
+index 0000000..c5022d1
+--- /dev/null
++++ b/tests/test_sdk_introduced_peers.cpp
+@@ -0,0 +1,280 @@
++// Introduced peers: what they may send, how long they stay, and that a listed
++// peer always comes first.
++
++#include <gtest/gtest.h>
++
++#include <LemonadeNexusSDK/BoringtunMesh.hpp>
++#include <LemonadeNexusSDK/IntroducedPeers.hpp>
++
++#include <atomic>
++#include <chrono>
++#include <set>
++#include <string>
++#include <thread>
++#include <vector>
++
++using namespace std::chrono_literals;
++using lnsdk::IntroducedPeer;
++using lnsdk::IntroducedPeers;
++
++namespace {
++
++constexpr uint16_t kVoicePort = 7801;
++constexpr uint16_t kGamePort  = 7777;
++constexpr uint32_t kAnna      = 0x0A410002;  // 10.65.0.2
++constexpr uint32_t kBen       = 0x0A410003;  // 10.65.0.3
++
++const auto kNow = std::chrono::steady_clock::now();
++
++std::vector<uint8_t> packet(uint8_t protocol, uint16_t port, uint32_t from = kBen) {
++    std::vector<uint8_t> bytes(28);
++    bytes[0] = 0x45;
++    bytes[9] = protocol;
++    for (int i = 0; i < 4; ++i) bytes[12 + i] = static_cast<uint8_t>(from >> (24 - 8 * i));
++    bytes[22] = static_cast<uint8_t>(port >> 8);
++    bytes[23] = static_cast<uint8_t>(port);
++    return bytes;
++}
++
++IntroducedPeer introduced(const std::string& key, const std::string& address,
++                          const std::string& endpoint = "203.0.113.9:4000",
++                          std::chrono::seconds lasts = 60s) {
++    return {key, address, endpoint, {}, kNow + lasts};
++}
++
++lnsdk::MeshPeer listed(const std::string& key, const std::string& address) {
++    lnsdk::MeshPeer peer;
++    peer.mesh_pubkey = key;
++    peer.tunnel_ip   = address;
++    return peer;
++}
++
++std::vector<std::string> keys(const std::vector<lnsdk::MeshPeer>& peers) {
++    std::vector<std::string> all;
++    for (const auto& peer : peers) all.push_back(peer.mesh_pubkey);
++    return all;
++}
++
++}  // namespace
++
++TEST(IntroducedPacket, OnlyDatagramsToTheOnePortPass) {
++    EXPECT_EQ(lnsdk::packet_source(packet(17, kVoicePort)), kBen);
++    EXPECT_TRUE(lnsdk::introduced_packet_allowed(packet(17, kVoicePort), kVoicePort));
++    EXPECT_FALSE(lnsdk::introduced_packet_allowed(packet(17, kGamePort), kVoicePort));
++    EXPECT_FALSE(lnsdk::introduced_packet_allowed(packet(6, kVoicePort), kVoicePort));
++    EXPECT_FALSE(lnsdk::introduced_packet_allowed(packet(1, kVoicePort), kVoicePort));
++    EXPECT_FALSE(lnsdk::introduced_packet_allowed(packet(17, 0), 0));
++}
++
++TEST(IntroducedPacket, FragmentsAndBrokenPacketsDoNotPass) {
++    auto first = packet(17, kVoicePort);
++    first[6] = 0x20;  // more fragments
++    EXPECT_FALSE(lnsdk::introduced_packet_allowed(first, kVoicePort));
++    auto later = packet(17, kVoicePort);
++    later[7] = 1;  // a fragment offset
++    EXPECT_FALSE(lnsdk::introduced_packet_allowed(later, kVoicePort));
++    auto whole = packet(17, kVoicePort);
++    whole[6] = 0x40;  // do not fragment
++    EXPECT_TRUE(lnsdk::introduced_packet_allowed(whole, kVoicePort));
++    auto cut = packet(17, kVoicePort);
++    cut.resize(27);
++    EXPECT_FALSE(lnsdk::introduced_packet_allowed(cut, kVoicePort));
++    auto wide = packet(17, kVoicePort);
++    wide[0] = 0x4F;  // a header longer than the packet
++    EXPECT_FALSE(lnsdk::introduced_packet_allowed(wide, kVoicePort));
++    EXPECT_FALSE(lnsdk::introduced_packet_allowed({}, kVoicePort));
++}
++
++TEST(IntroducedPacket, NoIntroductionShutsOutTheServerOrThisDevice) {
++    std::vector<lnsdk::MeshPeer> peers{listed("a", "10.65.0.1"), listed("b", "10.65.0.2"),
++                                       listed("c", "10.65.0.3"), listed("d", "10.65.0.4")};
++    for (std::size_t i = 1; i < peers.size(); ++i) peers[i].introduced = true;
++    const auto routes = lnsdk::BoringtunMesh::peer_allowed_ips(peers, {"10.64.0.0/10"},
++                                                               "10.65.0.2/32", "10.65.0.4");
++    EXPECT_EQ(lnsdk::introduced_addresses(peers, routes), std::set<uint32_t>{kBen});
++}
++
++TEST(IntroducedPeersList, ListedPeersTheServerAndThisDeviceComeFirst) {
++    IntroducedPeers peers;
++    auto gateway = listed("gateway", "10.65.0.9/32");
++    gateway.private_subnet = "10.65.1.0/24";
++    peers.replace({introduced("listed", "10.65.0.20"), introduced("thief", "10.65.0.2"),
++                   introduced("in the subnet", "10.65.1.7"), introduced("me", "10.65.0.21"),
++                   introduced("server", "10.65.0.22"), introduced("whole plane", "10.64.0.0/10"),
++                   introduced("nonsense", "ten"), introduced("new", "10.65.0.23")},
++                  kNow);
++    const auto all =
++        peers.added_to({listed("listed", "10.65.0.2/32"), gateway}, "me", "server", kNow);
++    EXPECT_EQ(keys(all), (std::vector<std::string>{"listed", "gateway", "new"}));
++    EXPECT_FALSE(all[0].introduced);
++    EXPECT_TRUE(all[2].introduced);
++    EXPECT_TRUE(all[2].permissions.empty());
++    EXPECT_TRUE(all[2].private_subnet.empty());
++}
++
++TEST(IntroducedPeersList, AtMostSixteenAndOnePerKeyAndAddress) {
++    std::vector<IntroducedPeer> many;
++    for (int i = 0; i < 40; ++i) {
++        many.push_back(introduced("key" + std::to_string(i), "10.65.0." + std::to_string(i + 1)));
++    }
++    IntroducedPeers peers;
++    peers.replace(many, kNow);
++    EXPECT_EQ(peers.added_to({}, "", "", kNow).size(), IntroducedPeers::kMax);
++
++    peers.replace({introduced("a", "10.65.0.1"), introduced("a", "10.65.0.2"),
++                   introduced("b", "10.65.0.1"), introduced("", "10.65.0.3")},
++                  kNow);
++    EXPECT_EQ(keys(peers.added_to({}, "", "", kNow)), std::vector<std::string>{"a"});
++}
++
++TEST(IntroducedPeersList, EachEndsAtItsTimeAndANewListReplacesTheOld) {
++    IntroducedPeers peers;
++    peers.replace({introduced("short", "10.65.0.1", "", 5s), introduced("long", "10.65.0.2"),
++                   introduced("over", "10.65.0.3", "", 0s)},
++                  kNow);
++    EXPECT_EQ(peers.next_end(), kNow + 5s);
++    EXPECT_EQ(keys(peers.added_to({}, "", "", kNow)), (std::vector<std::string>{"short", "long"}));
++    EXPECT_EQ(keys(peers.added_to({}, "", "", kNow + 5s)), std::vector<std::string>{"long"});
++    peers.end_old(kNow + 5s);
++    EXPECT_EQ(peers.next_end(), kNow + 60s);
++
++    peers.replace({introduced("other", "10.65.0.4")}, kNow);
++    EXPECT_EQ(keys(peers.added_to({}, "", "", kNow)), std::vector<std::string>{"other"});
++    peers.replace({}, kNow);
++    EXPECT_TRUE(peers.added_to({}, "", "", kNow).empty());
++    EXPECT_FALSE(peers.next_end());
++}
++
++TEST(IntroducedPeersList, ManyIntroductionsCannotAimProbesAtManyAddresses) {
++    const auto endpoint = [](const IntroducedPeers& peers, auto at) {
++        const auto all = peers.added_to({}, "", "", at);
++        return all.empty() ? std::string{"none"} : all.front().endpoint;
++    };
++    IntroducedPeers peers;
++    peers.replace({introduced("a", "10.65.0.1", "203.0.113.1:1")}, kNow);
++    peers.replace({introduced("a", "10.65.0.1", "203.0.113.2:1")}, kNow + 1s);
++    EXPECT_EQ(endpoint(peers, kNow + 1s), "203.0.113.1:1");
++    peers.replace({}, kNow + 2s);
++    peers.replace({introduced("a", "10.65.0.1", "203.0.113.3:1")}, kNow + 3s);
++    EXPECT_EQ(endpoint(peers, kNow + 3s), "203.0.113.1:1");
++    // Somebody who hides their address now is not probed at the old one.
++    peers.replace({introduced("a", "10.65.0.1", "")}, kNow + 4s);
++    EXPECT_EQ(endpoint(peers, kNow + 4s), "");
++    peers.replace({introduced("a", "10.65.0.1", "203.0.113.4:1")},
++                  kNow + IntroducedPeers::kAddressHold);
++    EXPECT_EQ(endpoint(peers, kNow + IntroducedPeers::kAddressHold), "203.0.113.4:1");
++}
++
++TEST(IntroducedPeersList, NewKeysCannotAimProbesAtManyAddressesEither) {
++    const auto with_address = [](int first, auto at, IntroducedPeers& peers) {
++        std::vector<IntroducedPeer> some;
++        for (int i = first; i < first + 16; ++i) {
++            some.push_back(introduced("key" + std::to_string(i), "10.65.1." + std::to_string(i),
++                                      "203.0.113." + std::to_string(i) + ":1"));
++        }
++        peers.replace(some, at);
++        int count = 0;
++        for (const auto& peer : peers.added_to({}, "", "", at)) count += !peer.endpoint.empty();
++        return count;
++    };
++    IntroducedPeers peers;
++    EXPECT_EQ(with_address(0, kNow, peers), 16);
++    EXPECT_EQ(with_address(16, kNow + 1s, peers), 16);
++    EXPECT_EQ(with_address(32, kNow + 2s, peers), 0);
++    EXPECT_EQ(with_address(0, kNow + 3s, peers), 16) << "those that are held";
++    EXPECT_EQ(with_address(48, kNow + IntroducedPeers::kAddressHold, peers), 16);
++}
++
++namespace {
++
++/// Two devices that a third party introduced to each other.
++class IntroducedDevices : public testing::Test {
++protected:
++    using Keys = std::pair<std::string, std::string>;
++
++    void SetUp() override {
++        enter(anna_, anna_keys_, "10.65.0.2/32");
++        enter(ben_, ben_keys_, "10.65.0.3/32");
++        ASSERT_TRUE(anna_.udp_bind(kVoicePort, counter(voices_)));
++        ASSERT_TRUE(anna_.udp_bind(kGamePort, counter(game_)));
++        anna_.set_introduced_port(kVoicePort);
++        ben_.set_introduced_port(kVoicePort);
++    }
++
++    static lnsdk::BoringtunMesh::UdpHandler counter(std::atomic<int>& count) {
++        return [&count](uint32_t, uint16_t, std::span<const uint8_t>) { ++count; };
++    }
++
++    void enter(lnsdk::BoringtunMesh& mesh, const Keys& keys, const std::string& address) {
++        lnsdk::BoringtunConfig config;
++        config.private_key = keys.first;
++        config.public_key  = keys.second;
++        config.tunnel_ip   = address;
++        config.allowed_ips = {"10.64.0.0/10"};
++        ASSERT_TRUE(mesh.start(config));
++    }
++
++    lnsdk::MeshPeer other(const Keys& keys, const std::string& address,
++                          const lnsdk::BoringtunMesh& mesh, bool introduced) {
++        auto peer       = listed(keys.second, address);
++        peer.endpoint   = "127.0.0.1:" + std::to_string(mesh.bound_port());
++        peer.introduced = introduced;
++        return peer;
++    }
++
++    void meet(bool introduced) {
++        ASSERT_TRUE(anna_.sync_peers({other(ben_keys_, "10.65.0.3", ben_, introduced)}).ok);
++        ASSERT_TRUE(ben_.sync_peers({other(anna_keys_, "10.65.0.2", anna_, introduced)}).ok);
++    }
++
++    /// Ben sends to both ports until `count` grew or the time is over.
++    bool sends_until(std::atomic<int>& count, std::chrono::milliseconds patience) {
++        const auto before = count.load();
++        const auto end    = std::chrono::steady_clock::now() + patience;
++        const std::vector<uint8_t> words{1, 2, 3};
++        while (count == before && std::chrono::steady_clock::now() < end) {
++            (void)ben_.udp_send(kGamePort, kAnna, kGamePort, words);
++            (void)ben_.udp_send(kVoicePort, kAnna, kVoicePort, words);
++            std::this_thread::sleep_for(50ms);
++        }
++        return count != before;
++    }
++
++    std::atomic<int> voices_{0}, game_{0};
++    Keys anna_keys_ = lnsdk::BoringtunMesh::generate_keypair();
++    Keys ben_keys_  = lnsdk::BoringtunMesh::generate_keypair();
++    lnsdk::BoringtunMesh anna_, ben_;
++};
++
++}  // namespace
++
++TEST_F(IntroducedDevices, ReachTheVoicePortAndNothingElse) {
++    meet(true);
++    EXPECT_TRUE(sends_until(voices_, 10s));
++    EXPECT_FALSE(sends_until(game_, 1s));
++}
++
++TEST_F(IntroducedDevices, AListedPeerReachesEveryPortAgain) {
++    meet(false);
++    EXPECT_TRUE(sends_until(game_, 10s));
++    EXPECT_TRUE(sends_until(voices_, 1s));
++    meet(true);
++    (void)sends_until(voices_, 1s);
++    std::this_thread::sleep_for(200ms);
++    EXPECT_FALSE(sends_until(game_, 500ms));
++}
++
++TEST_F(IntroducedDevices, AnEndedIntroductionEndsThePath) {
++    meet(true);
++    ASSERT_TRUE(sends_until(voices_, 10s));
++    ASSERT_TRUE(anna_.sync_peers({}).ok);
++    std::this_thread::sleep_for(200ms);
++    EXPECT_FALSE(sends_until(voices_, 500ms));
++}
++
++TEST_F(IntroducedDevices, AnAddressOutsideTheTunnelGetsNoRoute) {
++    auto stray = other(ben_keys_, "192.168.1.10", ben_, true);
++    (void)anna_.sync_peers({stray});
++    ASSERT_TRUE(ben_.sync_peers({other(anna_keys_, "10.65.0.2", anna_, true)}).ok);
++    EXPECT_FALSE(sends_until(voices_, 1s));
++}
+diff --git a/tests/test_sdk_transport.cpp b/tests/test_sdk_transport.cpp
+index 70f4a39..1052383 100644
+--- a/tests/test_sdk_transport.cpp
++++ b/tests/test_sdk_transport.cpp
+@@ -3173,6 +3173,61 @@ TEST_F(SdkMeshPrivateApiTest, RelayOnlyTellsAndUsesNoAddress) {
+     own.stop();
+ }
+ 
++// What keeps listed peers out says nothing of introduced ones, and yet an
++// introduction cannot take the place of a listed peer that was left out. A
++// device that keeps only permitted peers takes no introduction at all.
++TEST_F(SdkMeshPrivateApiTest, IntroducedPeersMeetTheRulesForListedOnes) {
++    LN_REQUIRE_TEST_TRUST();
++    auto client = joined_client();
++    lnsdk::BoringtunMesh own;
++    ASSERT_TRUE(own.start(mesh_config(lnsdk::BoringtunMesh::generate_keypair(), "10.64.0.9/32")));
++    const auto guest = lnsdk::BoringtunMesh::generate_keypair().second;
++    const auto thief = lnsdk::BoringtunMesh::generate_keypair().second;
++    const auto names = [](const std::vector<lnsdk::MeshPeer>& peers) {
++        std::vector<std::string> keys;
++        for (const auto& peer : peers) keys.push_back(peer.mesh_pubkey);
++        return keys;
++    };
++    enum class Rule { Online, Permitted, Relay };
++    for (const auto rule : {Rule::Online, Rule::Permitted, Rule::Relay}) {
++        SCOPED_TRACE(static_cast<int>(rule));
++        lnsdk::MeshOrchestrator orchestrator(*client, own, kNodeId);
++        lnsdk::MeshConfig cfg;
++        cfg.peer_refresh_interval_sec = 3600;
++        cfg.heartbeat_interval_sec    = 1;
++        cfg.stun_refresh_interval_sec = 0;
++        cfg.online_peers_only         = rule == Rule::Online;
++        cfg.permitted_peers_only      = rule == Rule::Permitted;
++        cfg.relay_only                = rule == Rule::Relay;
++        const auto before = heartbeats().size();
++        orchestrator.start(cfg);
++        ASSERT_TRUE(wait_for([&] {
++            return heartbeats().size() >= before + 2 && !orchestrator.listed_peers()->empty();
++        }, std::chrono::seconds(15)));
++        // The server lists one peer, at 10.64.0.4, and says that it is offline.
++        EXPECT_EQ(orchestrator.peers().empty(), rule == Rule::Online);
++
++        const auto ends = std::chrono::steady_clock::now() + std::chrono::minutes(1);
++        orchestrator.introduce_peers({{guest, "10.64.0.70", "127.0.0.1:9", {}, ends},
++                                      {thief, "10.64.0.4", "127.0.0.1:9", {}, ends}}, 7805);
++        if (rule == Rule::Permitted) {
++            const auto so_far = heartbeats().size();
++            ASSERT_TRUE(wait_for([&] { return heartbeats().size() >= so_far + 2; },
++                                 std::chrono::seconds(15)));
++            EXPECT_TRUE(orchestrator.introduced_peers().empty());
++            EXPECT_EQ(own.mesh_status().peers.size(), orchestrator.peers().size());
++        } else {
++            ASSERT_TRUE(wait_for([&] { return !orchestrator.introduced_peers().empty(); },
++                                 std::chrono::seconds(15)));
++            EXPECT_EQ(names(orchestrator.introduced_peers()), std::vector<std::string>{guest});
++            EXPECT_EQ(orchestrator.introduced_peers().front().endpoint.empty(),
++                      rule == Rule::Relay);
++        }
++        orchestrator.stop();
++    }
++    own.stop();
++}
++
+ // A refresh request (the app saw a network change) reads the LAN addresses
+ // again, and a changed list goes out in a heartbeat at once, although the
+ // heartbeat interval is an hour.
