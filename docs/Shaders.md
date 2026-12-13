@@ -50,6 +50,20 @@ not documented by Apple. It works with the chip of the Mac that runs it, and an 
 the headset with an M5. If a Mac does not tell, all counts are 0. This code is only in the tool, never in an
 app.
 
+## In the simulator of the headset
+
+```sh
+cmake --preset visionos-simulator
+cmake --build --preset visionos-simulator --target vw_frame_times
+xcrun simctl boot "Apple Vision Pro"
+
+tools/performance/shaders.py build/visionos-simulator/projects/VWFrameTimes/vw_frame_times --simulator booted
+```
+
+It is the same program with the shaders for the simulator, and it draws both eyes as on the Mac. The simulator
+draws with the chip of this Mac, so it never says what a headset needs. It is good for three things: to see that
+every shader works there, that the app takes the way that you expect, and which of two shaders is the dearer one.
+
 ## What these numbers are not
 
 - A Mac is not a headset. Its chip has more cores, no edges that are made coarser, and nothing that puts
@@ -57,4 +71,5 @@ app.
 - Each picture waits for the one before, as in a headset. `vw_frame_times` without this option lets them
   overlap, so its times are a little shorter.
 - "Seen" counts pixels that pass the test of depth. Of a see-through shape that is every pixel in front of
-  solid things, also where it is fully clear.
+  solid things, also where it is fully clear. Shadows are drawn only
+  where the ground is what one sees, but counted on feet and walls as well.
