@@ -39,19 +39,40 @@ without it:
 | What | Who sees it | How long the server keeps it |
 |---|---|---|
 | The name you typed | Everyone near you, your friends, and those who see whose land it is | Until you ask us to remove it |
+| The look you chose for your figure | Those near you | Until you ask us to remove it |
 | Where you are in the world, how you move and which way you face | Those near you | Only while you are there |
 | What you write to those nearby | Everyone within 25 m | Not at all. It is passed on at once |
 | What you write to a friend or a group | Your friend, or everyone in the group | Until they have read it, at most 30 days. Not in backups |
 | Friends, requests and blocks | You and the other person. Nobody is told that they were blocked | Until you end them |
+| Groups, their names, who is in them and what each may do | The people in the group. Everyone sees the name of a group that has land | Until you leave it, or the group ends |
 | Land, its name and its rights | Everyone | Until you let it go |
 | The public half of your key and of that of your device, and when the device last came | The server | Until you ask us to remove it |
 | Your network address | The server, and the company whose machine it runs on | While you are connected, and some minutes longer, so that nobody can come in over and over |
+| In the permanent world: the public keys of your device and its last network address | The servers of Nexus, the network that carries the world, and the world's server. Other players do not see them | For now without an end, see [Getting rid of it](#getting-rid-of-it) |
 
 Without a world to connect to, the app says that you are exploring on your own, and
 nothing of this leaves the device.
 
 We use all this to run the world and to keep it safe, and for nothing else. We do not sell it or
 give it to others.
+
+## In Apple's words
+
+The App Store shows what an app collects, under names that are the same for all apps. Passing
+something on at once does not count there, so your place in the world and what you say to those
+nearby are only in the table above. This does count, only to make the app work, linked to your name
+in the world, and never to follow you elsewhere:
+
+| Apple's name | Here it is |
+|---|---|
+| Contacts | Your friends, requests, blocks and groups in this world. The app never reads the contacts on your device |
+| Emails or Text Messages | What you write to a friend or a group, until it is read |
+| Gameplay Content | The look of your figure, your land and cities, their names and their rights |
+| User ID | The name you typed, and the public half of your key |
+| Device ID | The public halves of keys that the app makes on each device, and its last network address. No number of the device itself |
+| Product Interaction | When each of your devices last came |
+
+A version without a world collects nothing.
 
 ## The test world
 
@@ -74,6 +95,9 @@ The permanent world will use an encrypted connection and a database.
 - **In the permanent world** the server writes down who claimed, split or gave away which land, by a
   number and without a name. That list only grows, so that nobody can take land by
   rewriting it. To have everything else about you removed, [write to us](Support.md).
+  Your device's entry in the Nexus network, with its last network address and without your name,
+  still stays then. The app cannot remove it yet. The servers of that network also keep a history
+  of such entries, logs and copies, and no day is fixed yet on which those are deleted.
 
 ## Children
 

@@ -15,11 +15,43 @@ function(vw_find_build_number result)
     set(${result} "${number}" PARENT_SCOPE)
 endfunction()
 
+# Says what the server of the world keeps about people, in Apple's words. Without a world to go
+# to, nothing leaves the device.
+set(VW_COLLECTED "${PROJECT_SOURCE_DIR}/tools/deploy/collected.json")
+function(vw_make_privacy_file file)
+    set(collected)
+    if(NOT VW_WORLD_DOOR STREQUAL "home")
+        file(READ "${VW_COLLECTED}" kinds)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${VW_COLLECTED}")
+        string(JSON count LENGTH "${kinds}")
+        math(EXPR last "${count} - 1")
+        foreach(i RANGE ${last})
+            string(JSON type GET "${kinds}" ${i} type)
+            string(APPEND collected "
+        <dict>
+            <key>NSPrivacyCollectedDataType</key>
+            <string>NSPrivacyCollectedDataType${type}</string>
+            <key>NSPrivacyCollectedDataTypeLinked</key>
+            <true/>
+            <key>NSPrivacyCollectedDataTypeTracking</key>
+            <false/>
+            <key>NSPrivacyCollectedDataTypePurposes</key>
+            <array>
+                <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+            </array>
+        </dict>")
+        endforeach()
+    endif()
+    configure_file("${VW_APP_RESOURCES}/PrivacyInfo.xcprivacy.in" "${file}")
+endfunction()
+
 # What the App Store and the home screen ask of every app of this project. Xcode adds the
 # INFOPLIST_KEY settings to the app's own Info.plist.
 function(vw_prepare_for_store target)
     # tools/icon/draw_icon.py draws the icon for all systems.
-    set(resources "${VW_APP_RESOURCES}/Assets.xcassets" "${VW_APP_RESOURCES}/PrivacyInfo.xcprivacy")
+    set(privacy "${CMAKE_CURRENT_BINARY_DIR}/PrivacyInfo.xcprivacy")
+    vw_make_privacy_file("${privacy}")
+    set(resources "${VW_APP_RESOURCES}/Assets.xcassets" "${privacy}")
     target_sources(${target} PRIVATE ${resources})
     source_group("Resources" FILES ${resources})
     set_source_files_properties(${resources} TARGET_DIRECTORY ${target}

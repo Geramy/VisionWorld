@@ -22,6 +22,17 @@ an address of a private network or the name of a test person in the app.
 Apple looks at one build of a version at a time, and at no more than six a day. A build that
 comes too early for that stays with the owner, and the others get a later one.
 
+An app that goes to the world through Nexus (`VW_WORLD_DOOR=nexus`) brings encryption of its own.
+Its build needs `testflight_builds.py encryption <system> <build>` before `give`. While it only
+has standard algorithms and is not sold in France, Apple wants no papers for it.
+
+What the server of the world keeps about people is in `tools/deploy/collected.json`, in the words
+of App Store Connect. The app's privacy file is made from it, and the check stops an app when that
+file, the list and [Privacy](Privacy.md) do not name the same. Whoever lets the server keep
+something new adds it to the list and the page in the same commit, and the owner changes the
+answers in App Store Connect, where no program can. What the server only passes on does not
+count for Apple, but belongs on the page.
+
 The texts for testers and for Apple are the `.txt` files in `tools/deploy`. The name under the
 icon, the build number and Apple's other questions are answered in `cmake/AppStore.cmake` for
 every app of the project. Nothing here submits an app to the App Store.

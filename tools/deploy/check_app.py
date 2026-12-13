@@ -5,11 +5,13 @@
 
 It never prints the texts, as they are private.
 """
+import json
 import plistlib
 import re
 import sys
 from pathlib import Path
 
+REPOSITORY = Path(__file__).resolve().parents[2]
 # In so many numbers a short name turns up by chance.
 PICTURES = {".car", ".ktx", ".png", ".vwperson"}
 PRIVATE_ADDRESS = re.compile(
@@ -33,6 +35,19 @@ def private_addresses(data):
     return set(PRIVATE_ADDRESS.findall(data) + PRIVATE_ADDRESS.findall(wide))
 
 
+def privacy_problems(privacy):
+    """The app, the privacy page and the list for App Store Connect have to say the same."""
+    kinds = json.loads((REPOSITORY / "tools/deploy/collected.json").read_text())
+    told = {kind["NSPrivacyCollectedDataType"].removeprefix("NSPrivacyCollectedDataType")
+            for kind in privacy.get("NSPrivacyCollectedDataTypes", [])}
+    if told != {kind["type"] for kind in kinds}:
+        yield "Its privacy file does not say what tools/deploy/collected.json says."
+    page = (REPOSITORY / "docs/Privacy.md").read_text()
+    for kind in kinds:
+        if f"| {kind['answer']} |" not in page:
+            yield f"docs/Privacy.md does not name \"{kind['answer']}\" among what Apple asks for."
+
+
 def problems(app, private):
     inside = app / "Contents" if (app / "Contents").is_dir() else app
     resources = inside / "Resources" if inside != app else app
@@ -40,8 +55,12 @@ def problems(app, private):
     if not (resources / "Assets.car").is_file() or not (
             info.get("CFBundleIcons") or info.get("CFBundleIconName")):
         yield "It has no icon."
-    if not (resources / "PrivacyInfo.xcprivacy").is_file():
+    privacy = resources / "PrivacyInfo.xcprivacy"
+    if not privacy.is_file():
         yield "It has no privacy file."
+    # With encryption of its own it has the way to the world, whose server keeps names and land.
+    elif info.get("ITSAppUsesNonExemptEncryption"):
+        yield from privacy_problems(plistlib.loads(privacy.read_bytes()))
     if not (resources / "Notices.json").is_file():
         yield "It has no licences of what others wrote, see cmake/Notices.cmake."
     if not isinstance(info.get("ITSAppUsesNonExemptEncryption"), bool):

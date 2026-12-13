@@ -8,6 +8,9 @@
   testflight_builds.py give <system> <build> [group]...
                                                 waits for Apple, says what to test and gives
                                                 the build to the groups named here
+  testflight_builds.py encryption <system> <build>
+                                                answers Apple's questions about encryption for
+                                                a build that brings its own
   testflight_builds.py open                     opens the public link of "Public" and prints it
 
 A system is ios, macos or visionos. "Owner" has the owner of the account in it and gets every
@@ -174,6 +177,28 @@ class TestFlight:
             return
         print("The others get it as soon as Apple's beta review lets it through.")
 
+    def declare_encryption(self, system, number):
+        """Outside France, Apple wants no papers for standard algorithms. If it does not call
+        us exempt, somebody has to look, so nothing more happens then."""
+        build = self.wait_for(system, number)
+        answers = {"containsProprietaryCryptography": False, "containsThirdPartyCryptography": True,
+                   "availableOnFrenchStore": False}
+        path = "/v1/appEncryptionDeclarations"
+        given = self.store.get(f"{path}?filter[app]={self.app['id']}&limit=50")["data"]
+        same = [each for each in given
+                if all(each["attributes"].get(key) == value for key, value in answers.items())]
+        declaration = same[0] if same else self.store.post(
+            path, "appEncryptionDeclarations",
+            {"appDescription": text("encryption.txt"), **answers}, app=self.app)["data"]
+        about = declaration["attributes"]
+        print(f"Apple says: exempt {about.get('exempt')}, "
+              f"state {about.get('appEncryptionDeclarationState')}")
+        if not about.get("exempt"):
+            raise SystemExit("Apple does not call it exempt. Look at App Store Connect, "
+                             "App Information, App Encryption Documentation.")
+        self.store.link(f"{path}/{declaration['id']}/relationships/builds", build["type"], build["id"])
+        print(f"Build {number} has its answers.")
+
     def open_link(self):
         group = self.groups()[PUBLIC]["id"]
         self.store.patch(f"/v1/betaGroups/{group}", "betaGroups", group, {"publicLinkEnabled": True})
@@ -184,7 +209,8 @@ def main():
     command, *rest = sys.argv[1:] or [""]
     steps = {"status": (TestFlight.status, 0), "number": (TestFlight.number, 2),
              "groups": (TestFlight.add_groups, 0), "texts": (TestFlight.send_texts, 0),
-             "give": (TestFlight.give, 2), "open": (TestFlight.open_link, 0)}
+             "give": (TestFlight.give, 2), "encryption": (TestFlight.declare_encryption, 2),
+             "open": (TestFlight.open_link, 0)}
     step, count = steps.get(command, (None, 0))
     fits = len(rest) == count or (command == "give" and len(rest) > count)
     if step is None or not fits or (count and rest[0] not in SYSTEMS):

@@ -1,0 +1,38 @@
+[
+    {
+        "group": "Contacts",
+        "answer": "Contacts",
+        "type": "Contacts",
+        "what": "Friends, requests, blocks and groups in the world. The contacts of the device are never read."
+    },
+    {
+        "group": "User Content",
+        "answer": "Emails or Text Messages",
+        "type": "EmailsOrTextMessages",
+        "what": "What somebody writes to a friend or a group, until it is read, at most 30 days."
+    },
+    {
+        "group": "User Content",
+        "answer": "Gameplay Content",
+        "type": "GameplayContent",
+        "what": "The look that somebody chose for their figure, land, cities, their names, and who may do what there."
+    },
+    {
+        "group": "Identifiers",
+        "answer": "User ID",
+        "type": "UserID",
+        "what": "The name that somebody typed, and the public half of their key."
+    },
+    {
+        "group": "Identifiers",
+        "answer": "Device ID",
+        "type": "DeviceID",
+        "what": "The public halves of keys that the app makes on each device, and the device's last network address."
+    },
+    {
+        "group": "Usage Data",
+        "answer": "Product Interaction",
+        "type": "ProductInteraction",
+        "what": "When each device last came."
+    }
+]
