@@ -4,6 +4,8 @@ and for cloth that is pulled out of shape:
   Blender --background --python tools/avatar/check_openings.py -- <file.glb ...>
 Walks, runs and jumps come from people/steps.json, which write_steps.cpp writes with the
 app's own code; sitting down and raised arms from people/poses.py. Fails when something shows.
+Then looks into the edges of clothes from 0.25 to 1.5 m away, where nobody may see the back
+of cloth or through the body.
 The finest version is judged by what its clothes cover at rest, and the simpler ones by the
 finest. So cloth that tears apart in the finest one itself is not found.
 """
@@ -22,6 +24,7 @@ from glb import Glb  # noqa: E402
 from people.looks import STEP, Look, Samples  # noqa: E402
 from people.openings import (  # noqa: E402
     CLOTH, NOTHING, OTHER, SIDES, SKIN, Person, comes_through, hidden, patches, stretch)
+from people.peeping import Peeping  # noqa: E402
 from people.poses import pose  # noqa: E402
 from people.posing import STANDING  # noqa: E402
 
@@ -33,6 +36,7 @@ WIDTHS = (2, 3, 6)
 APART = (0.0, 0.05, 0.10)
 EDGEWAYS = 0.1  # What is seen at a smaller angle than this has no clear side.
 POSES, STEPS_TO_POSE = ("sitting", "arms_up"), 5
+PEEP_EVERY = 4
 Opening = namedtuple("Opening", "area level motion number side bone shows")
 
 
@@ -71,6 +75,7 @@ class Inspection:
         self.samples = [Samples(surface) for surface in person.levels]
         self.covered, self.deep = hidden(person.levels[0], person.helpers)
         self.openings, self.outside = [], set()
+        self.peeps = [Peeping(surface, CLOTH, person.helpers) for surface in person.levels]
         # For each version, how far each triangle was stretched at most, and when.
         self.pulled = [(np.zeros(len(surface.kinds)), [""] * len(surface.kinds)) for surface in person.levels]
         for motion in motions():
@@ -85,6 +90,9 @@ class Inspection:
             times = stretch(surface, after)
             for index in np.nonzero(times > most)[0]:
                 most[index], when[index] = times[index], f"{motion} {number}"
+        if number % PEEP_EVERY == 0:
+            for peep, surface in zip(self.peeps, posed):
+                peep.look(surface, person.placed(turns, hips), f"{motion} {number}")
         places = [sample.places(surface) for sample, surface in zip(self.samples, posed)]
         bones, outwards = person.placed(turns, hips), [surface.normals() for surface in posed]
         for side in SIDES:
@@ -134,7 +142,8 @@ class Inspection:
                 print(f"  version {level}: {np.count_nonzero(most)} triangles pulled out of shape, worst "
                       f"{most[worst]:.1f} times in {when[worst]}, {name_of(surface.kinds[worst])} that rests at "
                       f"{np.round(surface.middles()[worst], 2).tolist()}")
-        return bool(groups) or any(most.any() for most, _ in self.pulled)
+        peeped = [peep.report(level, name_of) for level, peep in enumerate(self.peeps)]
+        return bool(groups) or any(peeped) or any(most.any() for most, _ in self.pulled)
 
 
 def main():

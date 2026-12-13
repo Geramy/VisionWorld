@@ -85,6 +85,8 @@ Blender --background --python tools/avatar/make_people.py -- <sources> <folder> 
 
 `people/cast.json` says who wears what, and `people/colors.json` which colours suit each piece. Some pieces need a repair, which `cast.json` asks for by the name of the part: `hems` evens out a ragged edge, `skirts` lets cloth hang between the legs, `sewn` closes a vent, `flaps` keeps lapels down, `even` lets the edge of a shirt or jacket follow both legs, `seat` keeps the seam of trousers from hanging down when somebody sits, `chest` rounds cloth over the breast, `buttons` makes square buttons round, and `flared` lays the pattern on a wide skirt as if it was cut in a ring. `flared` needs to know how far the pattern goes until it starts again, across and up, as shares of the picture. Look at each new person with `check_openings.py` ([Checking.md](Checking.md)).
 
+The order of the clothes in `cast.json` matters: what lies on top comes first. `make_people.py` turns in every edge of a piece and closes it onto the skin and the pieces named after it, so that nobody can look in. A hem that is folded in already stays as it is.
+
 The pictures of these guides:
 
 ```

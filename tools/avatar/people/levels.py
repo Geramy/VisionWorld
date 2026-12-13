@@ -2,7 +2,8 @@
 import numpy as np
 
 from .assets import Material
-from .covering import cover, legs_of
+from .covering import TUCKED, cover, legs_of
+from .lining import with_linings
 from .parts import Part
 from .thinning import area, count, shared_out, thin
 
@@ -17,6 +18,8 @@ SKIRT_WORTH = {"middle": 3.0, "far": 2.5, "horizon": 2.0}
 USUAL_CLOTH, LEAST_WORTH, MOST_WORTH = 0.5, 0.65, 3.0
 BARE_WORTH = 1.6  # Of the body, as skirts are often worn with bare arms and legs.
 COARSE = ("far", "horizon")
+# How far over the skin cloth covers it, how deep the skin goes, and how far it goes on.
+UNDER = {"middle": (0.06, 0.012, 0.05), "far": (0.12, 0.015, 0.04), "horizon": (0.12, 0.015, 0.0)}
 # Pixels of each part in a picture of 1024, and where they lie.
 TILES = {"Head": (0, 0, 512), "Body": (512, 0, 512), "Clothes0": (0, 512, 512), "Clothes1": (512, 512, 256),
          "Clothes2": (768, 512, 256), "Hair": (512, 768, 256), "Hat": (512, 768, 256), "Beard": (768, 768, 128),
@@ -29,7 +32,18 @@ def seam_of(parts, ring):
     return head.points[np.isin(head.numbers, ring)]
 
 
+def within(wanted, made, rings=3):
+    """What `made` returns for a number of triangles, with linings that count among them."""
+    plain = made(wanted)
+    lining = sum(map(count, with_linings(plain, rings))) - sum(map(count, plain))
+    return with_linings(made(wanted - lining), rings)
+
+
 def near(parts, wanted, ring):
+    return within(wanted, lambda most: thinner(parts, most, ring))
+
+
+def thinner(parts, wanted, ring):
     seam = seam_of(parts, ring)
     parts = [thin(part, NEAR_AT_MOST.get(part.name, count(part))) for part in parts]
     free = [part for part in parts if part.name == "Body" or part.name.startswith(("Clothes", "Hair", "Hat"))]
@@ -44,7 +58,8 @@ def deeper(parts, over, below, margin, ring, legs, hem):
     for part in sorted(parts, key=lambda part: not part.name.startswith("Clothes")):
         if part.name == "Body" or part.name.startswith("Clothes"):
             own = {"kept": ring, "legs": legs, "hem": hem} if part.name == "Body" else {}
-            part = cover(part, outer, over, below=below, margin=margin, **own)
+            far = margin if part.name == "Body" else min(margin, TUCKED)
+            part = cover(part, outer, over, below=below, margin=far, **own)
         done.append(part)
         if part.name.startswith("Clothes"):
             outer.append(part)
@@ -66,16 +81,21 @@ def further(parts, level, definition, pictures, ring):
     skirts = [part.name for part in used if part.weights[:, len(definition.bones):].any()]
     legs = legs_of(definition.bones) if skirts else ()
     hem = min((part.points[:, 1].min() for part in used if part.name in skirts), default=0.0)
-    used = deeper(used, *((0.12, 0.015, 0) if level["name"] in COARSE else (0.06, 0.012, 1)), ring, legs, hem)
+    used = deeper(used, *UNDER[level["name"]], ring, legs, hem)
     worth = {**worth, **by_size(used)}
     if skirts:
         worth = {**worth, "Body": max(worth["Body"], BARE_WORTH), **dict.fromkeys(skirts, SKIRT_WORTH[level["name"]])}
-    allowed = shared_out(used, level["triangles"] * 0.97, worth)
     # Further away the arms need the triangles more than an exact seam at the neck.
     seam = () if level["name"] in COARSE else seam_of(parts, ring)
-    thinned = [thin(part, max(allowed[part.name], 12), seam if part.name in ("Head", "Body") else ())
-               for part in used]
+
+    def made(most):
+        allowed = shared_out(used, most, worth)
+        return [thin(part, max(allowed[part.name], 12), seam if part.name in ("Head", "Body") else ())
+                for part in used]
+
     size = level["texture"]
+    wanted = level["triangles"] * 0.97
+    thinned = within(wanted, made, 1 if level["name"] in COARSE else 3) if size else made(wanted)
     look = np.zeros((1024, 1024, 4), np.float32)
     for part in used:
         paint_tile(look, part, pictures.get(part.name))
@@ -84,7 +104,10 @@ def further(parts, level, definition, pictures, ring):
     merged.pieces = np.concatenate([np.full(len(part.points), names.index(part.name) + 1)
                                     for part in thinned])
     merged.weights = onto(merged.weights, definition, level["boneNames"])
-    if not size:
+    if size:
+        merged.colors = np.vstack([np.ones_like(part.points) if part.colors is None else part.colors
+                                   for part in thinned])
+    else:
         merged.colors = colors_at(look, merged)
         head = next(part for part in thinned if part.name == "Head")
         start = sum(len(part.points) for part in thinned[:thinned.index(head)])

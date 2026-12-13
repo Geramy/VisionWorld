@@ -4,7 +4,9 @@ from dataclasses import replace
 
 import numpy as np
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
+from .hairline import laid_down
 from .parts import barycentric
 
 # Clothes this close over the skin cover it, and skin this far outside them pokes through.
@@ -19,8 +21,11 @@ SKIRT = 0.35
 CLOSE_HAIR = 0.014
 # Hair this close to the head goes where the head goes, and hair twice as far does not.
 BY_THE_HEAD = 0.04
-# Rings of points that stay under the edge of the clothes.
-MARGIN = 2
+# Skin goes on this far under the edge of clothes, in metres, for who looks into them from near.
+MARGIN = 0.06
+# There it sinks by this much more, from so far behind the edge on to so far, so that it
+# never comes through.
+SINKS, SINKS_FROM, SINKS_TO = 0.010, 0.008, 0.035
 # How far cloth that is tucked into a skirt reaches down in it, in metres.
 TUCKED = 0.03
 TOUCHES = 0.01  # It may lie a little outside the skirt.
@@ -68,32 +73,41 @@ def neighbours_of(count, faces):
     return np.array([pair for a, b in pairs for pair in ((a, b), (b, a))])
 
 
+def away_from(points, others):
+    """How far each point is from the nearest of the others."""
+    if not len(others):
+        return np.full(len(points), np.inf)
+    tree = KDTree(len(others))
+    for index, other in enumerate(others):
+        tree.insert(other, index)
+    tree.balance()
+    return np.array([tree.find(point)[2] for point in points])
+
+
 def cover(skin, clothes, over=OVER, legs=(), below=BELOW, margin=MARGIN, kept=(), hem=0.0):
     """Returns the skin without its covered faces."""
     tree = tree_of(clothes)
     if not tree:
         return skin
-    covered, depth = np.zeros(len(skin.points), bool), np.zeros(len(skin.points))
+    covered, room = np.zeros(len(skin.points), bool), np.full(len(skin.points), np.inf)
     wide = skin.weights[:, legs].sum(axis=1) > 0.5 if len(legs) else np.zeros(len(skin.points), bool)
     for index, (point, normal) in enumerate(zip(skin.points, skin.normals)):
         _, _, _, away = tree.ray_cast(point + normal * 1e-4, normal, SKIRT if wide[index] else over)
         _, cloth_normal, _, inside = tree.ray_cast(point, -normal, THROUGH)
         if inside is not None and cloth_normal.dot(normal.tolist()) > 0.3 and (away is None or inside < away):
-            covered[index], depth[index] = True, inside + (LEG_BELOW if wide[index] else below)
+            covered[index], room[index] = True, -inside
         elif away is not None:
-            covered[index], depth[index] = True, max((LEG_BELOW if wide[index] else below) - away, 0)
+            covered[index], room[index] = True, away
         elif is_enclosed(tree, point, normal):
             covered[index] = True
     if skin.numbers is not None and len(kept):
         # The ring at the neck must meet the head.
         ring = np.isin(skin.numbers, kept)
-        covered[ring], depth[ring] = False, 0
-    gone = covered.copy()
-    pairs = neighbours_of(len(skin.points), skin.faces)
-    for _ in range(margin):
-        edge = np.zeros(len(gone), bool)
-        edge[pairs[~gone[pairs[:, 1]], 0]] = True
-        gone &= ~edge
+        covered[ring], room[ring] = False, np.inf
+    behind = away_from(skin.points, skin.points[~covered])
+    sunk = below + SINKS * np.clip((behind - SINKS_FROM) / (SINKS_TO - SINKS_FROM), 0, 1)
+    depth = np.maximum(np.where(wide, LEG_BELOW, sunk) - room, 0)
+    gone = covered & (behind > margin)
     if wide.any():
         gone &= ~wide | (skin.points[:, 1] > hem + LEG_SHARE * (skin.points[wide, 1].max() - hem))
     faces = [face for face in skin.faces if not all(gone[point] for point, _ in face)]
@@ -163,8 +177,7 @@ def without_tucked(piece, skirt):
     around = ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1))
     inside = np.array([tree.find_nearest(point)[3] < TOUCHES or
                        all(tree.ray_cast(point, look)[0] is not None for look in around) for point in piece.points])
-    waist = piece.points[~inside]
-    away = np.linalg.norm(piece.points[:, None] - waist, axis=2).min(axis=1)
+    away = away_from(piece.points, piece.points[~inside])
     faces = [face for face in piece.faces if not all(away[point] > TUCKED for point, _ in face)]
     return replace(piece, faces=faces).without_unused()
 
@@ -182,11 +195,12 @@ def layer(parts, ring, legs, skirts=()):
     for piece in clothes:
         for skirt in (other for other in outer if other.name in skirts):
             piece = without_tucked(piece, skirt)
-        outer.append(cover(piece, outer, below=UNDER_CLOTH))
+        outer.append(cover(piece, outer, below=UNDER_CLOTH, margin=TUCKED))
     layers += outer
     hem = min((piece.points[:, 1].min() for piece in layers if piece.name in skirts), default=0.0)
     head = next(part for part in parts if part.name == "Head")
-    hair = [replace(part, slides=beside_head(part, head)) for part in parts if part.name == "Hair"]
+    hair = [laid_down(part, head) for part in parts if part.name == "Hair"]
+    hair = [replace(part, slides=beside_head(part, head)) for part in hair]
     found = []
     for part in (part for part in parts if part not in clothes):
         if part.name == "Body":
