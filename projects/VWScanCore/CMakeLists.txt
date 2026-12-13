@@ -2,10 +2,15 @@ add_library(VWScanCore
     src/Guidance/PictureMoment.cpp
     src/Guidance/ViewRing.cpp
     src/Model/GlbData.cpp
+    src/Model/GlbLists.cpp
+    src/Model/GlbLooks.cpp
     src/Model/GlbPlace.cpp
+    src/Model/GlbReader.cpp
+    src/Model/GlbShapes.cpp
+    src/Model/ModelCheck.cpp
+    src/Model/ModelReading.cpp
     src/Model/PictureSize.cpp
     src/Model/PlaceModel.cpp
-    src/Model/ReadGlb.cpp
     src/Model/WriteGlb.cpp
     src/Size/PlaceInRoom.cpp
     src/Size/RealSize.cpp
@@ -27,7 +32,7 @@ if(VW_BUILD_TESTS)
         tests/Model/DamagedGlbTest.cpp
         tests/Model/PictureSizeTest.cpp
         tests/Model/PlaceModelTest.cpp
-        tests/Model/ReadGlbTest.cpp
+        tests/Model/GlbReaderTest.cpp
         tests/Model/WriteGlbTest.cpp
         tests/Size/PlaceInRoomTest.cpp
         tests/Size/RealSizeTest.cpp

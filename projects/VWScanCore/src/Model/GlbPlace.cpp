@@ -1,57 +1,34 @@
 #include "GlbPlace.hpp"
 
-#include "GlbData.hpp"
+#include "GlbNumbers.hpp"
 
 #include <VWShared/Avatar/Rotation.hpp>
 
 #include <cmath>
 
 namespace vw::scan {
-namespace {
-
-template <std::size_t Count>
-std::array<float, Count> numbers(flexbuffers::Reference list, std::array<float, Count> otherwise) {
-    if (list.IsNull()) {
-        return otherwise;
-    }
-    if (!list.IsUntypedVector() || list.AsVector().size() != Count) {
-        throw GlbStop{GlbTrouble::kDamaged};
-    }
-    std::array<float, Count> all{};
-    for (std::size_t i = 0; i < Count; ++i) {
-        const flexbuffers::Reference value = list.AsVector()[i];
-        // Larger numbers do not fit into a float, and no thing needs them.
-        if (!value.IsNumeric() || !(std::abs(value.AsDouble()) < 1e9)) {
-            throw GlbStop{GlbTrouble::kDamaged};
-        }
-        all[i] = static_cast<float>(value.AsDouble());
-    }
-    return all;
-}
-
-}  // namespace
 
 GlbPlace::GlbPlace(const flexbuffers::Map& node) {
     if (!node["matrix"].IsNull()) {
-        const auto m = numbers<16>(node["matrix"], {});
+        const auto m = GlbNumbers::list<16>(node["matrix"], {});
         for (std::size_t column = 0; column < 4; ++column) {
             columns_[column] = {m[column * 4], m[column * 4 + 1], m[column * 4 + 2]};
         }
         return;
     }
-    const auto turn = numbers<4>(node["rotation"], {0, 0, 0, 1});
+    const auto turn = GlbNumbers::list<4>(node["rotation"], {0, 0, 0, 1});
     const float length = std::hypot(std::hypot(turn[0], turn[1]), std::hypot(turn[2], turn[3]));
     if (!(length > 1e-6F)) {
-        throw GlbStop{GlbTrouble::kDamaged};
+        throw ModelStop{ModelTrouble::kDamaged};
     }
     const avatar::Rotation rotation{turn[0] / length, turn[1] / length, turn[2] / length, turn[3] / length};
-    const auto size = numbers<3>(node["scale"], {1, 1, 1});
+    const auto size = GlbNumbers::list<3>(node["scale"], {1, 1, 1});
     for (std::size_t column = 0; column < 3; ++column) {
         const avatar::Vector3 axis{columns_[column][0], columns_[column][1], columns_[column][2]};
         const avatar::Vector3 turned = rotation.turn(axis) * size[column];
         columns_[column] = {turned.x, turned.y, turned.z};
     }
-    columns_[3] = numbers<3>(node["translation"], {0, 0, 0});
+    columns_[3] = GlbNumbers::list<3>(node["translation"], {0, 0, 0});
 }
 
 GlbPlace GlbPlace::operator*(const GlbPlace& inner) const {

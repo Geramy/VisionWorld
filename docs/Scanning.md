@@ -48,11 +48,11 @@ Blender or another tool. It runs on Linux too. A model is one file with its pict
 
 - at most 32 MB, 100,000 triangles in all levels together, pictures of 4096 pixels a side,
 - at most 100 m long, in metres with y up,
-- one material for each level; coarser levels are meshes with names ending in `_LOD1`,
+- as many materials as it likes; coarser levels are meshes with names ending in `_LOD1`,
   `_LOD2` and `_LOD3`.
 
-Skeletons, packed meshes and links to other files are refused. Colours without a picture are
-not read yet.
+A model with a skeleton is read as it stands, without its movements. Pictures in other files are
+counted as missing. Packed files (Draco, Meshopt, KTX2) are refused, and the tool says so.
 
 ## What has been tried
 

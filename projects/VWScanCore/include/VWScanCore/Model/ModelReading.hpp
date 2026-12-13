@@ -1,18 +1,18 @@
 #pragma once
 
-#include <VWScanCore/Model/ModelLevel.hpp>
-
-#include <VWShared/Core/Bytes.hpp>
+#include <VWScanCore/Model/Model.hpp>
 
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
-#include <vector>
 
 namespace vw::scan {
 
-struct GlbLimits {
+/// What a server takes from strangers. Whoever only looks at a file of their own may allow more.
+struct ModelLimits {
     std::size_t file_bytes = 32U << 20U;
+    /// The description inside, without points and pictures.
+    std::size_t text_bytes = 1U << 20U;
     /// All levels together.
     std::size_t triangles = 100'000;
     std::size_t levels = 4;
@@ -20,9 +20,10 @@ struct GlbLimits {
     float longest_side_metres = 100.0F;
 };
 
-enum class GlbTrouble : std::uint8_t {
+enum class ModelTrouble : std::uint8_t {
     kNone,
-    kNotGlb,
+    /// No format that can be read.
+    kNotKnown,
     kDamaged,
     kFileTooLarge,
     kTooManyTriangles,
@@ -32,22 +33,17 @@ enum class GlbTrouble : std::uint8_t {
     kNothingInside,
     /// Points to files or addresses outside, which are never opened.
     kNeedsOtherFiles,
-    kManyMaterials,
+    kPacked,
     kNotSupported,
 };
 
-struct GlbReading {
+struct ModelReading {
     /// Empty when there is trouble.
-    std::vector<ModelLevel> levels;
-    GlbTrouble trouble = GlbTrouble::kNone;
+    Model model;
+    ModelTrouble trouble = ModelTrouble::kNone;
 };
 
-/// Reads a .glb file that a stranger may have made. Meshes whose names end in _LOD1, _LOD2 and so
-/// on are the coarser levels, all others together are the first. Pictures are measured, not
-/// unpacked.
-[[nodiscard]] GlbReading read_glb(ByteView file, const GlbLimits& limits = {});
-
 /// For the person who brought the file.
-[[nodiscard]] std::string_view words_for(GlbTrouble trouble);
+[[nodiscard]] std::string_view words_for(ModelTrouble trouble);
 
 }  // namespace vw::scan

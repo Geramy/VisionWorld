@@ -1,4 +1,4 @@
-#include <VWScanCore/Model/ReadGlb.hpp>
+#include <VWScanCore/Model/GlbReader.hpp>
 #include <VWScanCore/Model/WriteGlb.hpp>
 
 #include "TestGlb.hpp"
@@ -38,13 +38,13 @@ TEST(DamagedGlbTest, RefusesPlacesOutsideTheFile) {
     for (const auto& [from, to] : changes) {
         const ByteBuffer file = with_text(good_file(), from, to);
         ASSERT_FALSE(file.empty()) << from;
-        EXPECT_EQ(read_glb(file).trouble, GlbTrouble::kDamaged) << to;
+        EXPECT_EQ(GlbReader::read(file).trouble, ModelTrouble::kDamaged) << to;
     }
 }
 
 TEST(DamagedGlbTest, RefusesHugeCountsBeforeItTakesMemory) {
-    EXPECT_EQ(read_glb(with_text(good_file(), "\"count\":3", "\"count\":4000000000")).trouble,
-              GlbTrouble::kTooManyTriangles);
+    EXPECT_EQ(GlbReader::read(with_text(good_file(), "\"count\":3", "\"count\":4000000000")).trouble,
+              ModelTrouble::kTooManyTriangles);
 }
 
 TEST(DamagedGlbTest, LongChainsAndDeepListsDoNotOverflow) {
@@ -53,16 +53,16 @@ TEST(DamagedGlbTest, LongChainsAndDeepListsDoNotOverflow) {
         nodes += "{\"children\":[" + std::to_string(i) + "]},";
     }
     const std::string chain = R"({"scenes":[{"nodes":[0]}],"nodes":[)" + nodes + "{}]}";
-    EXPECT_EQ(read_glb(glb_of(chain, {})).trouble, GlbTrouble::kNothingInside);
+    EXPECT_EQ(GlbReader::read(glb_of(chain, {})).trouble, ModelTrouble::kNothingInside);
     const std::string deep = std::string(100'000, '[') + std::string(100'000, ']');
-    EXPECT_EQ(read_glb(glb_of(R"({"extras":)" + deep + "}", {})).trouble, GlbTrouble::kDamaged);
+    EXPECT_EQ(GlbReader::read(glb_of(R"({"extras":)" + deep + "}", {})).trouble, ModelTrouble::kDamaged);
 }
 
 TEST(DamagedGlbTest, SurvivesEveryShorterFile) {
     const ByteBuffer file = good_file();
     for (std::size_t length = 0; length < file.size(); ++length) {
         const ByteBuffer shorter(file.begin(), file.begin() + static_cast<std::ptrdiff_t>(length));
-        EXPECT_NE(read_glb(shorter).trouble, GlbTrouble::kNone) << length;
+        EXPECT_NE(GlbReader::read(shorter).trouble, ModelTrouble::kNone) << length;
     }
 }
 
@@ -75,10 +75,10 @@ TEST(DamagedGlbTest, SurvivesChangedBytes) {
         for (int i = 0; i <= round % 4; ++i) {
             changed[random() % changed.size()] = static_cast<std::byte>(random() % 256);
         }
-        const GlbReading read = read_glb(changed);
-        good += read.trouble == GlbTrouble::kNone ? 1 : 0;
-        EXPECT_EQ(read.levels.empty(), read.trouble != GlbTrouble::kNone);
-        for (const ModelLevel& level : read.levels) {
+        const ModelReading read = GlbReader::read(changed);
+        good += read.trouble == ModelTrouble::kNone ? 1 : 0;
+        EXPECT_EQ(read.model.levels.empty(), read.trouble != ModelTrouble::kNone);
+        for (const Model::Level& level : read.model.levels) {
             for (const std::uint32_t corner : level.corners) {
                 ASSERT_LT(corner, level.points.size());
             }
