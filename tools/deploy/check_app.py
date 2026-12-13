@@ -8,6 +8,7 @@ It never prints the texts, as they are private.
 import json
 import plistlib
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -36,6 +37,12 @@ def holds(path, text):
 def private_addresses(data):
     wide = b"\n".join(text.replace(b"\0", b"") for text in TWO_BYTES_A_LETTER.findall(data))
     return set(PRIVATE_ADDRESS.findall(data) + PRIVATE_ADDRESS.findall(wide))
+
+
+def has_sandbox(app):
+    rights = subprocess.run(["codesign", "--display", "--entitlements", "-", "--xml", app],
+                            capture_output=True).stdout
+    return bool(rights) and plistlib.loads(rights).get("com.apple.security.app-sandbox") is True
 
 
 def privacy_problems(privacy):
@@ -72,6 +79,8 @@ def problems(app, private):
         yield "It has no name to show under its icon."
     if inside != app and not info.get("LSApplicationCategoryType"):
         yield "It has no category."
+    if inside != app and not has_sandbox(app):
+        yield "It has no sandbox, which every Mac app in the App Store needs."
     # The name under which the app keeps who the player is on a test server, see TestServer.mm.
     if any(holds(path, "TestServerPerson") for path in app.rglob("*") if path.is_file()):
         yield "It has the field for a test server, which only development builds may have."

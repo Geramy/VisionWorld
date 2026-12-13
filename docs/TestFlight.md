@@ -10,8 +10,10 @@ that Apple has not seen and sends it. The second waits until Apple has the build
 what to test and gives it to the groups named there. Both programs say at their top what they
 need, such as a key for App Store Connect.
 
-The build knows no server, so people explore on their own there. The check stops when it finds
-an address of a private network or the name of a test person in the app.
+The build knows no server, so people explore on their own there. With `VW_WORLD_DOOR=nexus` in front
+it goes to the live world, with the settings that [The app](Nexus.md#the-app) names. The check stops
+when such an app does not know the way there, when any other does, and when it finds an address of a
+private network or the name of a test person.
 
 | Group | Who | When they get a build |
 |---|---|---|

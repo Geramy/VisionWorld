@@ -15,13 +15,18 @@
 #   VW_APPLE_TEAM   the team that signs
 #   VW_PEOPLE_DIR   the folder with the people
 #   VW_BUILD_NUMBER instead of a number found by itself
+#   VW_WORLD_DOOR   "nexus" for an app that goes to the live world. Without it, the app knows
+#                   no world. It then needs VW_NEXUS_SDK_DIR, VW_DESK and VW_DESK_KEY, see
+#                   docs/Nexus.md
+#   VW_LIVE_PROTOCOLS the protocols that the live world accepts, such as "9 10". An app that
+#                   goes there with another one is not sent
 #   VW_CMAKE_OPTIONS more options for CMake
-# The team and the people may also stand in CMakeUserPresets.json, which git ignores, or in
+# All but the door may also stand in CMakeUserPresets.json, which git ignores, or in
 # the file that VW_PRESETS names. The check stops when it finds the address of a test server
 # or the name of a test person from there in the app.
 set -euo pipefail
 
-usage() { sed -n '2,23s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+usage() { sed -n '2,28s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 fail() { echo "$*" >&2; exit 1; }
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -38,6 +43,8 @@ shift
 presets="${VW_PRESETS:-$root/CMakeUserPresets.json}"
 work="$root/build/testflight/$system"
 archive="$work/VisionWorld.xcarchive"
+door="${VW_WORLD_DOOR:-home}"
+[[ "$door" == home || "$door" == nexus ]] || fail "VW_WORLD_DOOR is home or nexus here."
 
 # A setting from the environment, or else from the first preset of the file.
 setting() {
@@ -56,15 +63,37 @@ find_app() {
   echo "${apps[0]}"
 }
 
+protocol() {
+  grep -oE 'kProtocolVersion = [0-9]+' "$root/projects/VWShared/include/VWShared/Core/Protocol.hpp" |
+    grep -oE '[0-9]+$'
+}
+
+# A Mac app carries its sandbox and its Keychain group in its signature, and the archive has
+# none. Signed by nobody, it keeps them until Apple's signature takes them over.
+keep_rights() {
+  [[ "$system" == macos ]] || return 0
+  sed -e "s/\$(AppIdentifierPrefix)/$(setting VW_APPLE_TEAM)./" \
+    -e "s/\$(PRODUCT_BUNDLE_IDENTIFIER)/$(plutil -extract CFBundleIdentifier raw "$(find_app)/Contents/Info.plist")/" \
+    "$root/projects/VWMac/resources/VisionWorldMac.entitlements" > "$work/rights.plist"
+  codesign --force --options runtime --sign - --entitlements "$work/rights.plist" "$(find_app)" 2>&1
+}
+
 make_archive() {
   cd "$root"
   [[ -z "$(git status --porcelain)" ]] || fail "Commit first: the build number names a commit."
-  local number extra
+  local number extra name world=()
   number="${VW_BUILD_NUMBER:-$(git rev-list --count HEAD)}"
   rm -rf "$work"
   mkdir -p "$work"
   read -r -a extra <<< "${VW_CMAKE_OPTIONS:-}"
+  # Only on demand, although the same file names the world for the owner's own builds.
+  if [[ "$door" == nexus ]]; then
+    for name in VW_NEXUS_SDK_DIR VW_DESK VW_DESK_KEY VW_NEXUS_SERVER VW_NEXUS_KEY; do
+      world+=("-D$name=$(setting "$name")")
+    done
+  fi
   cmake --preset xcode -B "$work/project" ${extra[@]+"${extra[@]}"} \
+    -DVW_WORLD_DOOR="$door" ${world[@]+"${world[@]}"} \
     -DVW_PEOPLE_DIR="$(setting VW_PEOPLE_DIR)" -DVW_BUILD_NUMBER="$number" \
     -DVW_SERVER_ADDRESS= -DVW_TEST_PERSON= > "$work/configure.log" ||
     fail "CMake failed, see $work/configure.log"
@@ -76,11 +105,21 @@ make_archive() {
     { grep -E "error:" "$work/archive.log" | sort -u >&2; fail "See $work/archive.log"; }
   # CMake's project leaves them beside the app. With them crash reports name our lines.
   find "$work/project/projects" -name '*.app.dSYM' -prune -exec cp -R {} "$archive/dSYMs/" \;
+  keep_rights
+  echo "$door $(protocol)" > "$work/door"
 }
 
 check() {
-  local app private=() values value name
+  local app private=() values value name desk
   app="$(find_app)"
+  desk="$(setting VW_DESK)"
+  desk="${desk%:*}"
+  if [[ "$door" == nexus ]]; then
+    [[ -n "$desk" ]] || fail "VW_DESK is empty, so the app would find no world."
+    grep -rqF "$desk" "$app" || fail "The app does not know the way to the live world."
+  elif [[ -n "$desk" ]]; then
+    private+=("$desk")
+  fi
   for name in VW_SERVER_ADDRESS VW_TEST_PERSON; do
     IFS=, read -r -a values <<< "$(setting "$name")"
     for value in ${values[@]+"${values[@]}"}; do
@@ -106,10 +145,13 @@ set_number() {
 }
 
 send() {
-  local team key id issuer="${ASC_ISSUER_ID:-}" options="$work/export.plist"
-  find_app > /dev/null
+  local team key id issuer="${ASC_ISSUER_ID:-}" options="$work/export.plist" spoken
+  read -r door spoken < "$work/door"
+  [[ "$door" != nexus || " ${VW_LIVE_PROTOCOLS:-} " == *" $spoken "* ]] ||
+    fail "The app speaks protocol $spoken, and the live world only \"${VW_LIVE_PROTOCOLS:-}\"."
   team="$(setting VW_APPLE_TEAM)"
   [[ -n "$team" ]] || fail "VW_APPLE_TEAM is empty."
+  keep_rights
   key="$("$here/store_connect.py" key)"
   id="$("$here/store_connect.py" id)"
   [[ -n "$issuer" ]] || issuer="$(tr -d '[:space:]' < "$HOME/.appstoreconnect/issuer_id")"
