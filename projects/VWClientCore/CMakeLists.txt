@@ -44,6 +44,10 @@ add_library(VWClientCore
     src/Look/Tone.cpp
     src/Look/Turntable.cpp
     src/Look/Wardrobe.cpp
+    src/Loose/FlyingThing.cpp
+    src/Loose/LooseView.cpp
+    src/Loose/ThingMotion.cpp
+    src/Loose/ThingPath.cpp
     src/Menu/MenuBar.cpp
     src/Menu/MenuState.cpp
     src/Menu/SideButtons.cpp
@@ -235,6 +239,9 @@ if(VW_BUILD_TESTS)
         tests/Look/SliderGroupTest.cpp
         tests/Look/ToneTest.cpp
         tests/Look/WardrobeTest.cpp
+        tests/Loose/LooseViewTest.cpp
+        tests/Loose/OwnThingsTest.cpp
+        tests/Loose/ThingPathTest.cpp
         tests/Menu/MenuBarTest.cpp
         tests/Menu/MenuStateTest.cpp
         tests/Menu/SideButtonsTest.cpp
