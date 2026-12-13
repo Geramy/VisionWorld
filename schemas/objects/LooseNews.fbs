@@ -1,0 +1,42 @@
+namespace vw.wire;
+
+/// A loose thing, to the last bit.
+struct LooseThing {
+  x:int64;
+  y:int64;
+  z:int64;
+  turn_x:float32;
+  turn_y:float32;
+  turn_z:float32;
+  turn_w:float32;
+  speed_x:float32;
+  speed_y:float32;
+  speed_z:float32;
+  spin_x:float32;
+  spin_y:float32;
+  spin_z:float32;
+  thing:uint32;
+  /// Of vw::loose::LooseKind.
+  kind:uint16;
+  is_asleep:uint8;
+  unused:uint8;
+}
+
+/// Who has a thing in a hand.
+struct LooseHolder {
+  /// 0 when nobody has it.
+  player:uint64;
+  thing:uint32;
+  /// 0 left, 1 right.
+  hand:uint8;
+}
+
+table LooseNews {
+  server_tick:uint32;
+  things:[LooseThing] (required);
+  holders:[LooseHolder] (required);
+  /// Not there any more, or too far away to be told about.
+  gone:[uint32] (required);
+}
+
+root_type LooseNews;

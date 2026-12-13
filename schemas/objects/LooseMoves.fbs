@@ -1,0 +1,39 @@
+namespace vw.wire;
+
+/// How a loose thing moves. See vw::loose::LooseMoveWire.
+struct LooseMove {
+  thing:uint32;
+  /// Of vw::loose::LooseKind.
+  kind:uint16;
+  /// From the packet's place, in the axes of the planet. 1 is 1/1024 m, or 1/256 m with
+  /// the bit 4 of `flags`.
+  x:int16;
+  y:int16;
+  z:int16;
+  /// Three parts of a unit quaternion whose largest is left out and positive. 32767 is
+  /// 1 / sqrt(2).
+  turn_a:int16;
+  turn_b:int16;
+  turn_c:int16;
+  /// 1 is 1/256 m/s.
+  speed_x:int16;
+  speed_y:int16;
+  speed_z:int16;
+  /// 1 is 1/256 radian per second.
+  spin_x:int16;
+  spin_y:int16;
+  spin_z:int16;
+  /// Bits 1 and 2: which part of the turn is left out, x, y, z or w. Bit 4: far away.
+  /// Bit 8: somebody holds it.
+  flags:uint8;
+  unused:uint8;
+}
+
+/// Followed by `count` LooseMove structs. All are as they were at the end of `server_tick`.
+struct LooseMovesHeader {
+  x:int64;
+  y:int64;
+  z:int64;
+  server_tick:uint32;
+  count:uint16;
+}

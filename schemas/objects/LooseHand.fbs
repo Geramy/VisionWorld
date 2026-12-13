@@ -1,0 +1,33 @@
+namespace vw.wire;
+
+/// Where one hand of the sender has a loose thing.
+struct LooseHand {
+  x:int64;
+  y:int64;
+  z:int64;
+  /// Counts up with everything the sender says about this hand, so that what is late can be
+  /// left out.
+  count:uint32;
+  thing:uint32;
+  /// A unit quaternion.
+  turn_x:float32;
+  turn_y:float32;
+  turn_z:float32;
+  turn_w:float32;
+  /// Metres and radians per second, in the axes of the planet.
+  speed_x:float32;
+  speed_y:float32;
+  speed_z:float32;
+  spin_x:float32;
+  spin_y:float32;
+  spin_z:float32;
+  /// 0 left, 1 right.
+  hand:uint8;
+}
+
+/// The hand closes around the thing, or opens.
+struct LooseGrip {
+  at:LooseHand;
+  /// 0 lets go, 1 takes.
+  is_taking:uint8;
+}

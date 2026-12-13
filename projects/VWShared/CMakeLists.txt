@@ -71,6 +71,10 @@ add_library(VWShared
     src/Packets/Movement/VWAvatarsPacket.cpp
     src/Packets/Neighbours/VWNeighboursPacket.cpp
     src/Packets/Neighbours/VWPassOnPacket.cpp
+    src/Packets/Objects/VWLooseGripPacket.cpp
+    src/Packets/Objects/VWLooseHandsPacket.cpp
+    src/Packets/Objects/VWLooseMovesPacket.cpp
+    src/Packets/Objects/VWLooseNewsPacket.cpp
     src/Packets/Session/VWHelloPacket.cpp
     src/Packets/Movement/VWMovePacket.cpp
     src/Packets/Movement/VWPosePacket.cpp
@@ -176,6 +180,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Looks/LookPacketsTest.cpp
         tests/Packets/Neighbours/VWNeighboursPacketTest.cpp
         tests/Packets/Neighbours/VWPassOnPacketTest.cpp
+        tests/Packets/Objects/VWLoosePacketsTest.cpp
         tests/Packets/Session/VWHelloPacketTest.cpp
         tests/Packets/Movement/VWAvatarsPacketTest.cpp
         tests/Packets/Movement/VWMovePacketTest.cpp

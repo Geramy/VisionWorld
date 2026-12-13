@@ -27,7 +27,7 @@ packet.
 | `Groups` | `0x50`-`0x5F` | Groups, roles, states, countries | yes |
 | `Meetings` | `0x60`-`0x6F` | Rooms, seats, invites, leader controls | |
 | `Land` | `0x70`-`0x7F` | Cities, parcels, requests to terraform, land rights | yes |
-| `Objects` | `0x80`-`0x9F` | Placing, editing, sizing, object rights | yes |
+| `Objects` | `0x80`-`0x9F` | `0x80`-`0x8F` placing, editing, sizing, object rights; from `0x90` on what people hold and throw | yes |
 | `Terrain` | `0xA0`-`0xA7` | The shape of the land and water | yes |
 | `Weather` | `0xA8`-`0xAF` | Clouds and wind | yes |
 | `Inventory` | `0xB0`-`0xB7` | Folders and items of a player | yes |

@@ -42,6 +42,9 @@ vw_add_schemas(VWSchemas
     nexus/WorldCode.fbs
     objects/ThingRequest.fbs
     objects/Things.fbs
+    objects/LooseHand.fbs
+    objects/LooseMoves.fbs
+    objects/LooseNews.fbs
     session/Hello.fbs
     session/PersonProof.fbs
     session/PlayerJoined.fbs
