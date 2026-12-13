@@ -5,18 +5,18 @@ Please try:
 - NEW: Settings, then Graphics. Switch Automatic off and move the six sliders. Do you see a difference, and does the picture stay smooth? Tell us which steps you chose and on which device.
 - NEW: wear your own skin. Open Avatar and choose "Save my skin as a picture". Paint on it with any program, then choose "Choose a painted skin". Does it sit right on face, hands and body? Only you see it for now.
 - Watch people who walk near you. Do they move evenly?
-- The world is a planet, a real ball. Walk far, up hills and along the coast. Does the ground stay firm under your feet, and does the land ahead come up in time? Do you see holes?
+- The world is a planet, a real ball. Walk far, up hills and along the coast. Does the ground stay firm, and does the land ahead come up in time? Do you see holes?
 - Type with your phone. When your iPhone or iPad is paired, and both have this new version, open a text field in the world, such as a message, a search or a note, and write on the phone. Does it appear here at once? Take the app on the headset away and start it again: does the phone find it by itself?
 - Bring a 3D model of your own into the world. It is a .glb file with up to 50,000 triangles. On your own land choose Things in the inventory, then Import and "Finish import". Does everybody near see it? Please bring only what is yours to share.
 - Choose "Beach clothes" on the Avatar page. Do they fit well, also while you walk?
 - Type your name, press Enter and choose how you want to look. Are you in the world within a few seconds?
 - Take the headset off for a few minutes and put it on again, several times. Are you back where you stood within seconds?
 - The short welcome shows you your own figure. In its step about your voice, say a sentence with the microphone on: do you hear yourself? The cross in the upper left corner closes the welcome at any time.
-- Signs show where your land and your friends are, with the name and how far away. Look at and pinch a sign: can you go there, or be led there? "Waypoints" in the menu switches them on and off.
+- Signs show where your land and your friends are, with the name and how far away. Look at and pinch a sign: can you go there, or be led there?
 - Pair your iPhone or iPad: open My phone in the menu and choose "Pair a phone". In the app on the phone, open My glasses, touch "Pair with your glasses" and type the number that the headset shows. Then choose Yes on the headset. Both must be on the same Wi-Fi.
 - Walk: look at a place, pinch with your left hand and keep the fingers together. Choose: look at something and pinch briefly with your right hand.
 - Menu: one round button at the lower left of your view. Look at it and pinch briefly with either hand, and the whole menu slides out along the bottom. Is it comfortable to look at? "Map" switches the round map on and off.
-- Look down: do your arms and hands move as yours do? Others see them too. "Show others my hands" in the settings turns that off.
+- Look down: do your arms and hands move as yours do? Others see them too.
 - Talk: switch your microphone on with the small button beside the menu button. Green is on, amber means that nobody hears you yet. Does it stay on, and are others easy to understand within 25 meters?
 - Write on the Chat page, and ask somebody to be your friend: pinch with your right hand and hold still on them.
 - Pinch with your right hand and hold still on free ground, claim it, and build something: open the menu, then Build.
