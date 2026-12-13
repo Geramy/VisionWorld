@@ -44,6 +44,7 @@
 #include <VWShared/Packets/Objects/VWThingsPacket.hpp>
 #include <VWShared/Packets/Session/VWHelloPacket.hpp>
 #include <VWShared/Packets/Session/VWLeavePacket.hpp>
+#include <VWShared/Packets/Session/VWOtherDevicePacket.hpp>
 #include <VWShared/Packets/Session/VWPersonProofPacket.hpp>
 #include <VWShared/Packets/Session/VWPlayerJoinedPacket.hpp>
 #include <VWShared/Packets/Session/VWPlayerLeftPacket.hpp>
@@ -76,7 +77,7 @@ using ServerDispatcher = PacketDispatcher<VWPersonProofPacket, VWHelloPacket, VW
 
 /// What a headset accepts from the server.
 using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacket,
-                                          VWSuspendedPacket,
+                                          VWSuspendedPacket, VWOtherDevicePacket,
                                           VWPlayerJoinedPacket, VWPlayerLeftPacket,
                                           VWAvatarsPacket, VWPosesPacket, VWTerrainChunkPacket, VWTerrainGonePacket,
                                           VWLandOverviewPacket, VWCloudWeatherPacket, VWTravelAnswerPacket,

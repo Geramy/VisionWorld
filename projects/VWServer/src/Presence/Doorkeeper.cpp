@@ -5,7 +5,7 @@
 namespace vw::server {
 
 std::vector<PeerId> Doorkeeper::arrived(PeerId peer, const std::string& origin) {
-    if (knows(peer)) {
+    if (knows(peer) || farewells_.contains(peer)) {
         return {};
     }
     if (is_limited(origin) && connections_by_origin_[origin] >= max_per_device_) {
@@ -39,8 +39,7 @@ std::vector<PeerId> Doorkeeper::earlier_visits_of(PeerId peer) const {
     const auto& self = visitors_.at(peer);
     std::vector<PeerId> earlier;
     for (const auto& [other, visitor] : visitors_) {
-        if (other != peer && visitor.is_player && self.person && visitor.person == self.person &&
-            visitor.origin == self.origin) {
+        if (other != peer && visitor.is_player && self.person && visitor.person == self.person) {
             earlier.push_back(other);
         }
     }
@@ -59,6 +58,7 @@ bool Doorkeeper::admits(PeerId guest, TimePoint now) {
 }
 
 void Doorkeeper::left(PeerId peer) {
+    farewells_.left(peer);
     const auto found = visitors_.find(peer);
     if (found == visitors_.end()) {
         return;
@@ -74,7 +74,7 @@ void Doorkeeper::left(PeerId peer) {
 std::vector<PeerId> Doorkeeper::late_guests(TimePoint now) {
     open_for_ += std::min<Duration>(now - last_step_at_, kLongestStep);
     last_step_at_ = now;
-    std::vector<PeerId> late;
+    auto late = farewells_.due(now);
     for (const auto& [peer, visitor] : visitors_) {
         if (!visitor.is_player && open_for_ - visitor.arrived_at > hello_timeout_) {
             late.push_back(peer);

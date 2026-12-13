@@ -1,12 +1,14 @@
 #pragma once
 
 #include <VWServer/Presence/ArrivalLimit.hpp>
+#include <VWServer/Presence/Farewells.hpp>
 #include <VWServer/World/WorldRules.hpp>
 #include <VWShared/Core/Ids.hpp>
 #include <VWShared/Core/PersonKey.hpp>
 #include <VWShared/Core/PersonProof.hpp>
 #include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Net/ITransport.hpp>
+#include <VWShared/Packets/Session/VWOtherDevicePacket.hpp>
 
 #include <chrono>
 #include <cstddef>
@@ -50,6 +52,7 @@ public:
         return unwanted;
     }
 
+    /// False also for those who are on their way out.
     [[nodiscard]] bool knows(PeerId peer) const { return visitors_.contains(peer); }
 
     /// Guests may say once who they are, before hello.
@@ -69,8 +72,8 @@ public:
     /// Nothing for someone who did not say.
     [[nodiscard]] std::optional<PersonKey> person_of(PeerId peer) const;
 
-    /// Other connections of the same person on the same device. The device has lost them, and
-    /// the server does not know it yet.
+    /// Other visits of the same person, who is in the world with one device at a time. They
+    /// may be of another device, or of this one, which lost them before the server noticed.
     [[nodiscard]] std::vector<PeerId> earlier_visits_of(PeerId peer) const;
 
     /// A guest says hello. False when they cannot enter. Then they have to go.
@@ -78,10 +81,17 @@ public:
 
     /// Safe for those who are unknown here.
     void left(PeerId peer);
+    /// The same for someone who went on with another device, and first gets time to hear it.
+    template <typename Transport>
+    void see_out(net::ITransport<Transport>& transport, PeerId peer, TimePoint now) {
+        transport.send(peer, packets::VWOtherDevicePacket{});
+        left(peer);
+        farewells_.put(peer, now);
+    }
 
-    /// Guests who have not said hello in time. Ask once in each step of the world: a step
-    /// that came late counts as kLongestStep, as nobody is to blame for waiting on a server
-    /// that had no time.
+    /// Guests who have not said hello in time, and those whose farewell is over. Ask once in
+    /// each step of the world: a step that came late counts as kLongestStep, as nobody is to
+    /// blame for waiting on a server that had no time.
     [[nodiscard]] std::vector<PeerId> late_guests(TimePoint now);
 
     static constexpr std::chrono::milliseconds kLongestStep{100};
@@ -107,6 +117,7 @@ private:
     std::map<PeerId, Visitor> visitors_;
     std::map<std::string, std::size_t> connections_by_origin_;
     std::size_t player_count_ = 0;
+    Farewells farewells_;
     /// How long the server has had time for guests, and when it last had.
     Duration open_for_{};
     TimePoint last_step_at_{};

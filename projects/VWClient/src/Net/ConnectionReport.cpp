@@ -48,6 +48,8 @@ std::string ConnectionReport::in_words() const {
             return days_away == 1 ? "You are suspended. You can come back in a day."
                                   : "You are suspended. You can come back in " +
                                         std::to_string(days_away) + " days.";
+        case ConnectionState::OtherDevice:
+            return "You went on with another device. To come back here, leave and enter again.";
         case ConnectionState::Removed:
             return "Everything about you was removed.";
     }

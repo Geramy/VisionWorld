@@ -23,14 +23,20 @@ public:
     std::map<PeerId, std::string> devices;
     std::map<PeerId, wire::WorldPosition> starts;
     std::set<PeerId> dropped;
+    std::set<PeerId> told_of_other_device;
 
 private:
     friend class net::ITransport<HonestTransport>;
 
     bool do_send(PeerId to, packets::Channel channel, const ByteBuffer& frame) {
-        packets::PacketDispatcher<packets::VWWelcomePacket>::dispatch(
-            channel, ByteView{frame},
-            [&](const auto& packet) { starts.insert_or_assign(to, packet.spawn()); });
+        packets::PacketDispatcher<packets::VWWelcomePacket, packets::VWOtherDevicePacket>::dispatch(
+            channel, ByteView{frame}, [&](const auto& packet) {
+                if constexpr (requires { packet.spawn(); }) {
+                    starts.insert_or_assign(to, packet.spawn());
+                } else {
+                    told_of_other_device.insert(to);
+                }
+            });
         return true;
     }
     template <typename Handler>
@@ -56,6 +62,8 @@ private:
 
 class ReturningPersonTest : public testing::Test {
 protected:
+    static constexpr std::uint32_t kStepsOfAFarewell = 70;
+
     static WorldRules rules() {
         WorldRules rules;
         rules.checks_height = false;
@@ -117,14 +125,44 @@ TEST_F(ReturningPersonTest, GoesOnAlsoWhenTheServerHasNotNoticedThatTheyLeft) {
     walk(PeerId{1});
     const auto back = enter(PeerId{2}, 7, "headset");
     EXPECT_GT(metres(start, back), 17.0F);
-    EXPECT_TRUE(transport_.dropped.contains(PeerId{1}));
     EXPECT_EQ(world_.player_count(), 1U);
+    step(kStepsOfAFarewell);
+    EXPECT_TRUE(transport_.dropped.contains(PeerId{1}));
 }
 
-TEST_F(ReturningPersonTest, DoesNotEndTheirVisitOnAnotherDevice) {
-    static_cast<void>(enter(PeerId{1}, 7, "headset"));
+TEST_F(ReturningPersonTest, GoesOnWithAnotherDeviceWhereTheyWere) {
+    const auto start = enter(PeerId{1}, 7, "headset");
+    walk(PeerId{1});
+    EXPECT_GT(metres(start, enter(PeerId{2}, 7, "phone")), 17.0F);
+    EXPECT_EQ(world_.player_count(), 1U);
+    EXPECT_EQ(transport_.told_of_other_device, std::set{PeerId{1}});
+    EXPECT_FALSE(transport_.dropped.contains(PeerId{1})) << "it has yet to hear why";
+
+    transport_.arrives(PeerId{1}, packets::VWHelloPacket{kProtocolVersion, "someone"});
+    step();
+    EXPECT_EQ(world_.player_count(), 1U) << "nobody comes back on a connection that ends";
+    step(kStepsOfAFarewell);
+    EXPECT_TRUE(transport_.dropped.contains(PeerId{1}));
+    EXPECT_FALSE(transport_.dropped.contains(PeerId{2}));
+}
+
+TEST_F(ReturningPersonTest, TheHeadsetThatWakesGoesOnWhereThePhoneIs) {
+    const auto start = enter(PeerId{1}, 7, "headset");
+    transport_.arrives(PeerId{1}, packets::VWLeavePacket{});
+    step();
     static_cast<void>(enter(PeerId{2}, 7, "phone"));
+    EXPECT_TRUE(transport_.told_of_other_device.empty());
+    walk(PeerId{2});
+    EXPECT_GT(metres(start, enter(PeerId{3}, 7, "headset")), 17.0F);
+    EXPECT_EQ(world_.player_count(), 1U);
+    EXPECT_EQ(transport_.told_of_other_device, std::set{PeerId{2}});
+}
+
+TEST_F(ReturningPersonTest, TwoGuestsAreNotTheSamePerson) {
+    static_cast<void>(enter(PeerId{1}, 0, "headset"));
+    static_cast<void>(enter(PeerId{2}, 0, "phone"));
     EXPECT_EQ(world_.player_count(), 2U);
+    EXPECT_TRUE(transport_.told_of_other_device.empty());
 }
 
 TEST_F(ReturningPersonTest, NobodyElseGetsTheirPlace) {

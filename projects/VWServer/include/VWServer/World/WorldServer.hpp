@@ -143,16 +143,16 @@ private:
             }
             return;
         }
-        end_visits(doorkeeper_.earlier_visits_of(from));
+        for (const auto earlier : doorkeeper_.earlier_visits_of(from)) {
+            forget(earlier);
+            doorkeeper_.see_out(transport_, earlier, now);
+        }
         auto& joined = sessions_.join(from, hello.display_name(), rules_.spawn, now);
         joined.set_person(*person);
         const auto kept = kept_places_.take(doorkeeper_.person_of(from), ticks_.now());
-        transport_.send(from,
-                        travel_desk_.let_in(joined, kept, sessions_, land_, gate_for(from), now));
+        transport_.send(from, travel_desk_.let_in(joined, kept, sessions_, land_, gate_for(from), now));
         community_.arrived(transport_, joined);
-        for (const auto& sky : weather_.forecast()) {
-            transport_.send(from, sky);
-        }
+        weather_.greet(transport_, from);
     }
 
     void handle(PeerId from, const packets::VWLeavePacket&, TimePoint) { end_visit(from); }

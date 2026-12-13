@@ -38,6 +38,14 @@ public:
         }
     }
 
+    /// The same for someone who joins.
+    template <typename Transport>
+    void greet(net::ITransport<Transport>& transport, PeerId peer) const {
+        for (const auto& sky : forecast_) {
+            transport.send(peer, sky);
+        }
+    }
+
     /// What holds now and the changes already announced, for those who join.
     [[nodiscard]] const std::deque<packets::VWCloudWeatherPacket>& forecast() const {
         return forecast_;

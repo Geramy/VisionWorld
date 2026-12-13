@@ -86,7 +86,8 @@ void WorldConnection::run(const std::stop_token& stop, AppDoor& door) {
                 return;
             }
             if (logged_state_ == ConnectionState::AppTooOld ||
-                logged_state_ == ConnectionState::Suspended) {
+                logged_state_ == ConnectionState::Suspended ||
+                logged_state_ == ConnectionState::OtherDevice) {
                 show_nobody();
                 return;
             }
@@ -188,6 +189,10 @@ void WorldConnection::visit(const std::stop_token& stop, AwayLink::Stay& stay,
         }
         if (const auto& term = visit.door().suspension()) {
             report(ConnectionReport::suspended(*term));
+            return;
+        }
+        if (visit.door().is_on_other_device()) {
+            report(ConnectionState::OtherDevice);
             return;
         }
         if (visit.door().is_app_too_old() || visit.door().is_server_too_old()) {

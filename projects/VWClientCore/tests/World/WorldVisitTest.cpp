@@ -83,6 +83,15 @@ TEST_F(WorldVisitTest, KnowsForHowLongThePlayerIsSuspended) {
     EXPECT_FALSE(visit_.is_joined());
 }
 
+TEST_F(WorldVisitTest, HearsThatThePersonWentOnWithAnotherDevice) {
+    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
+    static_cast<void>(visit_.receive());
+    EXPECT_FALSE(visit_.door().is_on_other_device());
+    server_.send(kVisitor, packets::VWOtherDevicePacket{});
+    static_cast<void>(visit_.receive());
+    EXPECT_TRUE(visit_.door().is_on_other_device());
+}
+
 TEST_F(WorldVisitTest, ReportsTheOthersWithoutThePlayer) {
     server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
     server_.send(kVisitor, packets::VWPlayerJoinedPacket{PlayerId{2}, "Grace"});
