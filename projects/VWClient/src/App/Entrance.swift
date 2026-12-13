@@ -17,6 +17,10 @@ final class Entrance {
     let engine = VWClientEngine()
     let windows = WindowCare()
     let menu = WorldMenu()
+    /// Whether there are others to meet, or the player is alone.
+    private(set) var hasServer: Bool
+    /// The server that a tester chose on the settings page.
+    private(set) var testServer = VWTestServerField.address
     private let sign: TroubleSign
     private var controller: ControllerMenuButton?
     private var drill: Task<Void, Never>?
@@ -39,6 +43,7 @@ final class Entrance {
     private(set) var entersByItself = UserDefaults.standard.bool(forKey: "EnterOnLaunch")
 
     init() {
+        hasServer = engine.findServer()
         sign = TroubleSign(engine: engine)
         controller = ControllerMenuButton { [weak self] in self?.toggleMenu() }
         engine.setMenuPages(MenuPages.all.map(\.id))
@@ -76,6 +81,13 @@ final class Entrance {
         if self.trouble != trouble {
             self.trouble = trouble
         }
+    }
+
+    /// After the player chose another server.
+    func findServerAgain() {
+        guard stage == .outside else { return }
+        hasServer = engine.findServer()
+        testServer = VWTestServerField.address
     }
 
     func toggleMenu() {
@@ -133,6 +145,10 @@ final class Entrance {
 
     func enter(_ open: OpenImmersiveSpaceAction) async {
         guard stage == .outside else { return }
+        if testServer != nil {
+            VWTestServerField.settlePerson()
+            findServerAgain()
+        }
         stage = .opening
         visit += 1
         VWClientEngine.log("Opening the world")

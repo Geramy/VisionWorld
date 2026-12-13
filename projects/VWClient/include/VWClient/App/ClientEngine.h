@@ -42,8 +42,9 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
         along:(simd_float3)gaze
       seconds:(NSTimeInterval)seconds;
 
-/// Whether this copy of the app knows a server. Without one the player is alone.
-@property(readonly) BOOL hasServer;
+/// Reads from the settings which server to visit. NO when there is none, so that the player
+/// is alone. Main thread only, before the first visit and never while the world is open.
+- (BOOL)findServer;
 
 /// How the latest visit is going, in a sentence for the player. Any thread may ask.
 @property(readonly) NSString* connectionText;

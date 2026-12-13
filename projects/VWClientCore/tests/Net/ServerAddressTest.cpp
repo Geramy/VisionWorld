@@ -38,5 +38,19 @@ TEST(ServerAddressTest, ReadsSeveralInOrder) {
     EXPECT_TRUE(ServerAddress::parse_list("10.0.0.7,").empty());
 }
 
+TEST(ServerAddressTest, TakesOnlyNumbersOfAPrivateNetworkAsPrivate) {
+    for (const auto* text : {"192.168.1.20", " 10.0.0.7:9000 ", "172.16.0.1", "127.0.0.1", "fd00::1",
+                             "[::1]:9000"}) {
+        EXPECT_TRUE(ServerAddress::parse_private(text)) << text;
+    }
+    for (const auto* text : {"8.8.8.8", "172.32.0.1", "0.0.0.0", "2001:4860:4860::8888",
+                             "::ffff:8.8.8.8", "fe80::1%en0", "[2001:4860:4860::8888]:7777", "localhost",
+                             "world.example", "10.1", "0x0a000001", "167772161", "", "10.0.0.7:0",
+                             "10.0.0.7,8.8.8.8"}) {
+        EXPECT_FALSE(ServerAddress::parse_private(text)) << text;
+    }
+    EXPECT_EQ(ServerAddress::parse_private("10.0.0.7:9000")->port, 9000);
+}
+
 }  // namespace
 }  // namespace vw::client

@@ -9,8 +9,8 @@ struct NotConnectedView: View {
     var body: some View {
         ContentUnavailableView(
             LocalizedStringKey(entrance.engine.connectionText),
-            systemImage: entrance.engine.hasServer ? "wifi.slash" : "figure.walk",
+            systemImage: entrance.hasServer ? "wifi.slash" : "figure.walk",
             description: Text(
-                entrance.engine.hasServer ? about : "This version cannot meet other people yet."))
+                entrance.hasServer ? about : "This version cannot meet other people yet."))
     }
 }

@@ -18,6 +18,11 @@ struct ServerAddress {
     /// Reads addresses with commas between them. Empty when any of them is wrong.
     [[nodiscard]] static std::vector<ServerAddress> parse_list(std::string_view text);
 
+    /// Reads a numeric address of a home network or a tunnel, see
+    /// net::SocketAddress::is_private(). Empty for names, as they can lead anywhere, and
+    /// for everything on the internet.
+    [[nodiscard]] static std::optional<ServerAddress> parse_private(std::string_view text);
+
     std::string host;
     std::uint16_t port = kDefaultPort;
 };

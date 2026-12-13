@@ -8,6 +8,7 @@ set(VW_TEST_PERSON "" CACHE STRING
 add_library(VWClient STATIC
     src/App/ClientEngine.mm
     src/App/LaunchSetting.mm
+    src/App/TestServer.mm
     src/Avatar/FigureMesh.cpp
     src/Avatar/FigureShape.cpp
     src/Chat/Chat.mm

@@ -1,7 +1,13 @@
 #include <VWClientCore/Net/ServerAddress.hpp>
 
+#include <VWShared/Net/SocketAddress.hpp>
+
+#include <arpa/inet.h>
+#include <netinet/in.h>
+
 #include <algorithm>
 #include <charconv>
+#include <cstring>
 
 namespace vw::client {
 namespace {
@@ -21,6 +27,22 @@ std::optional<std::uint16_t> parse_port(std::string_view text) {
     const auto [stopped_at, error] = std::from_chars(text.data(), end, port);
     return error == std::errc{} && stopped_at == end && port != 0 ? std::optional{port}
                                                                   : std::nullopt;
+}
+
+/// Reads the number itself, as the system's search for names may go elsewhere with it.
+bool is_private_number(const std::string& host) {
+    in_addr four{};
+    if (inet_pton(AF_INET, host.c_str(), &four) == 1) {
+        return net::SocketAddress::from_ipv4(ntohl(four.s_addr), 0).is_private();
+    }
+    sockaddr_in6 six{};
+    six.sin6_family = AF_INET6;
+    return host.find('%') == std::string::npos &&
+           inet_pton(AF_INET6, host.c_str(), &six.sin6_addr) == 1 &&
+           net::SocketAddress::filled_by([&six](sockaddr* address, socklen_t* size) {
+               std::memcpy(address, &six, sizeof(six));
+               *size = sizeof(six);
+           }).is_private();
 }
 
 }  // namespace
@@ -64,6 +86,11 @@ std::vector<ServerAddress> ServerAddress::parse_list(std::string_view text) {
         text.remove_prefix(is_last ? text.size() : comma + 1);
     }
     return addresses;
+}
+
+std::optional<ServerAddress> ServerAddress::parse_private(std::string_view text) {
+    auto address = parse(text);
+    return address && is_private_number(address->host) ? address : std::nullopt;
 }
 
 }  // namespace vw::client

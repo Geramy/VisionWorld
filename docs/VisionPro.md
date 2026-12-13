@@ -26,6 +26,11 @@ The address is `127.0.0.1` at first, which in the simulator is the Mac. Developm
 so all but `Release`, also take both as [launch arguments](LaunchArguments.md). `Release`
 builds ignore the test person.
 
+In a development build you can also type the address of a
+[server that believes names](Build.md#a-world-that-knows-people) on the settings page. It has
+to be the number of a computer in your own network. The name that you first enter with is who
+you are there.
+
 ## The icon
 
 A script draws the icon for all systems. After changing it, run this again and commit the

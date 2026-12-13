@@ -48,6 +48,9 @@ def problems(app, private):
         yield "It has no name to show under its icon."
     if inside != app and not info.get("LSApplicationCategoryType"):
         yield "It has no category."
+    # The name under which the app keeps who the player is on a test server, see TestServer.mm.
+    if any(holds(path, "TestServerPerson") for path in app.rglob("*") if path.is_file()):
+        yield "It has the field for a test server, which only development builds may have."
     if not any(resources.rglob("*.vwperson")):
         yield "It has no people, see VW_PEOPLE_DIR."
     for path in sorted(app.rglob("*")):

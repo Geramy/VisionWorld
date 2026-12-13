@@ -68,7 +68,10 @@ struct EntranceHome: View {
     }
 
     private var welcome: LocalizedStringResource {
-        entrance.engine.hasServer
+        if let server = entrance.testServer {
+            return "Enter takes you to the test server \(server)."
+        }
+        return entrance.hasServer
             ? "Step into a world that you share with everyone else."
             : "Explore the world on your own. This version cannot meet other people yet."
     }

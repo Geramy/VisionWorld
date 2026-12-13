@@ -48,7 +48,6 @@ using Report = std::atomic<vw::client::ConnectionReport>;
 
 - (instancetype)init {
     if (self = [super init]) {
-        _door = vw::client::ServerSetting::door();
         _report = std::make_shared<Report>();
         _hands = std::make_shared<vw::client::HandReader>();
         _eye_level = std::make_shared<vw::client::EyeLevel>(
@@ -230,7 +229,8 @@ using Report = std::atomic<vw::client::ConnectionReport>;
     }
 }
 
-- (BOOL)hasServer {
+- (BOOL)findServer {
+    _door = vw::client::ServerSetting::door();
     return _door.door != nullptr;
 }
 
