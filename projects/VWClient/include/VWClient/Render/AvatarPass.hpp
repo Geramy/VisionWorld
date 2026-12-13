@@ -7,6 +7,7 @@
 #include <VWClient/Render/PlacedAvatar.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClient/Render/ViewBounds.hpp>
+#include <VWClientCore/Look/ShownFigure.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 
@@ -34,6 +35,8 @@ public:
         std::size_t slot;
         /// When the player sees the frame, in seconds.
         double shown_at;
+        /// Null while the player does not change their look.
+        const ShownFigure* own = nullptr;
     };
     /// Before the picture.
     void prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,
@@ -45,12 +48,14 @@ public:
 
     /// Everyone there since the last prepare(), nearest first.
     [[nodiscard]] std::span<const PlacedAvatar> placed() const { return placed_; }
+    /// Null until the people have been read.
+    [[nodiscard]] PeopleNotes notes() const { return people_.notes(); }
 
 private:
     [[nodiscard]] static VWAvatar place_on_land(const AvatarPose& pose,
                                                 const WorldGround& ground);
     /// Fills `placed_`, nearest first.
-    void place(std::span<const AvatarPose> poses, const WorldGround& ground, simd_float3 eye);
+    void place(std::span<const AvatarPose> poses, const WorldGround& ground, const Moment& moment);
     void draw_shadows(id<MTLRenderCommandEncoder> encoder) const;
     void draw_figures(id<MTLRenderCommandEncoder> encoder) const;
 

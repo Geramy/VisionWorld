@@ -8,6 +8,7 @@
 #import <VWClient/App/OptionPage.h>
 #import <VWClient/Chat/Chat.h>
 #import <VWClient/Friends/Friends.h>
+#import <VWClient/Look/AvatarEditor.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -53,6 +54,8 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
 
 /// What people write to each other. It stays between visits.
 @property(readonly) VWChat* chat;
+/// Changes how the player looks.
+@property(readonly) VWAvatarEditor* avatarEditor;
 
 /// The names of all pages of the menu, as some have a button at the side of the view. Set it
 /// before the world opens.

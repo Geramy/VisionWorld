@@ -1,9 +1,11 @@
 #pragma once
 
+#include <VWClientCore/Look/DressingRoom.hpp>
 #include <VWClientCore/Menu/PageCounts.hpp>
 
 #include <atomic>
 #include <functional>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -21,6 +23,7 @@ struct MenuLink {
     /// The names of all pages.
     std::vector<std::string> pages;
     PageCounts counts;
+    std::shared_ptr<DressingRoom> dressing_room = std::make_shared<DressingRoom>();
 };
 
 }  // namespace vw::client

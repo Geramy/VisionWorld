@@ -12,8 +12,8 @@ enum VWPeopleLimits {
     /// Those of the face and, after them, those of the joints.
     VWPeopleShapes = 65,
     VWPeopleNoPicture = 255,
-    /// Pieces of clothing with a color of their own. Number 0 is for all that has none.
-    VWPeoplePieces = 9,
+    /// As PersonColors::kParts: what never changes, pieces of clothing, skin, hair and brows.
+    VWPeopleParts = 12,
 };
 
 /// The same in tools/avatar/packing/person_mesh.py.
@@ -71,7 +71,7 @@ struct VWPersonSurface {
     VWPersonPicture color;
     VWPersonPicture slope;
     float roughness;
-    unsigned int piece;
+    unsigned int part;
 };
 
 /// One person in one frame.
@@ -81,6 +81,6 @@ struct VWPerson {
     unsigned int first_shape;
     /// From 1, solid, to 0 for someone who stands where the viewer is.
     float presence;
-    /// What each piece is multiplied by.
-    simd_float3 dyes[VWPeoplePieces];
+    /// What each part is multiplied by.
+    simd_float3 dyes[VWPeopleParts];
 };

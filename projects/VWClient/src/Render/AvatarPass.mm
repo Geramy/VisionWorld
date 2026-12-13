@@ -36,7 +36,7 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
 void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,
                          const WorldGround& ground, const Moment& moment) {
     slot_ = moment.slot;
-    place(poses, ground, moment.eye);
+    place(poses, ground, moment);
     auto* const bytes = static_cast<std::byte*>(avatars_.contents) + slot_ * kBytesPerFrame;
     std::ranges::transform(placed_, reinterpret_cast<VWAvatar*>(bytes), &PlacedAvatar::avatar);
     // They may come in between this and encode().
@@ -62,12 +62,18 @@ void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder) const {
 }
 
 void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& ground,
-                       simd_float3 eye) {
+                       const Moment& moment) {
     placed_.clear();
-    for (const auto& pose : poses) {
+    const auto add = [&](const AvatarPose& pose) -> PlacedAvatar& {
         const auto avatar = place_on_land(pose, ground);
-        placed_.push_back({avatar, simd_distance(avatar.position, eye) / avatar.scale, pose.name,
-                           pose.player, pose.is_blocked});
+        return placed_.emplace_back(avatar, simd_distance(avatar.position, moment.eye) / avatar.scale,
+                                    pose.name, pose.player, pose.is_blocked);
+    };
+    std::ranges::for_each(poses, add);
+    if (moment.own != nullptr) {
+        auto& own = add(moment.own->pose);
+        own.look = moment.own->look;
+        own.turned = moment.own->turned;
     }
     std::ranges::sort(placed_, {}, &PlacedAvatar::metres);
     placed_.resize(std::min(placed_.size(), kMaxAvatars));

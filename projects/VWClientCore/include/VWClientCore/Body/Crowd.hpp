@@ -23,6 +23,8 @@ public:
         /// Must outlive the person.
         const BodyShape* shape = nullptr;
         bool is_in_view = true;
+        /// Looks straight ahead, and nobody looks at them.
+        bool is_on_show = false;
     };
 
     /// `people` are sorted by `metres_away`, and `viewer` is where the player's eyes are.

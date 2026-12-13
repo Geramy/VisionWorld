@@ -88,7 +88,7 @@ vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[insta
     out.world = world;
     out.normal = float3(dot(rows[0].xyz, normal), dot(rows[1].xyz, normal), dot(rows[2].xyz, normal));
     out.uv = float2(in.uv[0], in.uv[1]) / 65535.0;
-    out.tint = tint * tint * person.dyes[surfaces[in.surface].piece];
+    out.tint = tint * tint * person.dyes[surfaces[in.surface].part];
     out.shade = float(in.shade) / 255.0;
     out.surface = in.surface;
     out.presence = person.presence;

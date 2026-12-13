@@ -24,7 +24,8 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
       motion_(hands),
       pinch_log_(hands),
       connection_(connection),
-      land_(cp_layer_renderer_get_device(layer), connection) {
+      land_(cp_layer_renderer_get_device(layer), connection),
+      showroom_(*menu.dressing_room) {
     MapOptions::add(options.options,
                     {.open_large_map = [this] { maps_.open_large_map(); },
                      .set_mark = [this](const auto& place) { maps_.set_mark(place); }});
@@ -107,7 +108,7 @@ bool FrameLoop::draw(cp_frame_t frame) {
                        CloudView::of(sky_, whereabouts_.origin()), whereabouts_.origin(),
                        whereabouts_.journey().darkness(), maps_.moment(),
                        ring.progress > 0.0F ? ring : options_.ring(), side_menu_.looks(),
-                       options_.moment()};
+                       options_.moment(), showroom_.figure(seen_room())};
     if (!meter_.shows_people()) {
         moment.others = {};
     }
@@ -151,6 +152,8 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     const bool is_moving = walker_.metres_per_second() > 0.0F || walker_.metres_up() > 0.0F;
     eyes_.follow(head_.neck_height(), is_moving, seconds);
     move_others(seconds);
+    menu_.dressing_room->introduce(renderer_.people());
+    showroom_.advance(head_.stance(), seconds);
     if (const auto* weather = connection_.take_weather()) {
         sky_.follow(*weather);
     }
@@ -191,9 +194,7 @@ void FrameLoop::travel(float seconds) {
 void FrameLoop::update_maps(float seconds) {
     if (const auto& in_room = head_.stance()) {
         maps_.update(renderer_.small_map(), renderer_.side_buttons(),
-                     {.head = renderer_.head(),
-                      .here = here(),
-                      .yaw = walker_.room().to_world(*in_room).yaw},
+                     {.head = renderer_.head(), .here = here(), .yaw = walker_.room().to_world(*in_room).yaw},
                      seconds);
     }
 }

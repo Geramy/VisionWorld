@@ -28,6 +28,8 @@ public:
     /// True when is_ready() will not change any more.
     [[nodiscard]] bool has_looked() const { return shelf_.has_finished(); }
 
+    [[nodiscard]] PeopleNotes notes() const { return shelf_.notes(); }
+
     /// Moves everybody on to the moment `shown_at`, in seconds. `people` are the nearest
     /// first, `eye` is the player's, and `bounds` is what both eyes see.
     template <typename Ground>
@@ -53,6 +55,12 @@ private:
         NSUInteger first = 0;
     };
 
+    struct Look {
+        /// Null for someone who has not chosen.
+        const avatar::AvatarLook* look;
+        float turned;
+    };
+
     void gather(std::span<const PlacedAvatar> people, simd_float3 eye, const ViewBounds& bounds);
     [[nodiscard]] float seconds_until(double shown_at);
     void form_groups();
@@ -75,6 +83,7 @@ private:
     PersonalSpace space_{PersonalSpace::Size::Normal};
     std::vector<Crowd::Person> people_;
     std::vector<const PersonModel*> models_;
+    std::vector<Look> looks_;
     /// How solid each of them is, from 0 to 1.
     std::vector<float> presences_;
     std::vector<Group> groups_;

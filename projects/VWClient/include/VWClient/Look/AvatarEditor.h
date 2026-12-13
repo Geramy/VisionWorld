@@ -1,0 +1,57 @@
+#pragma once
+
+#import <Foundation/Foundation.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// The colors that one part of the player can have, each as 0xRRGGBB.
+@interface VWColorChoice : NSObject
+/// Which part it is, for chooseColor.
+@property(readonly) NSInteger part;
+@property(readonly) NSString* title;
+@property(readonly) NSArray<NSNumber*>* colors;
+@property(readonly) NSNumber* chosen;
+@end
+
+/// How the player looks on the page at this moment.
+@interface VWLookState : NSObject
+/// One of the people of the editor.
+@property(readonly) NSString* person;
+@property(readonly) NSArray<VWColorChoice*>* choices;
+@property(readonly) BOOL canUndo;
+/// Whether there is something to save.
+@property(readonly) BOOL isChanged;
+@end
+
+/// Changes how the player looks. The figure that shows it stands in the world from begin to
+/// end and follows every change. Main thread only.
+@interface VWAvatarEditor : NSObject
+
+/// Whom the player can start from. Empty until begin was successful.
+@property(readonly) NSArray<NSString*>* people;
+/// Null before that.
+@property(readonly, nullable) VWLookState* state;
+
+/// NO while the people are still being read from the app; ask again soon. Changes that were
+/// not saved before the last end are still there.
+- (BOOL)begin;
+- (void)end;
+
+- (void)choosePerson:(NSString*)person NS_SWIFT_NAME(choose(person:));
+- (void)chooseColor:(uint32_t)color part:(NSInteger)part NS_SWIFT_NAME(choose(color:part:));
+/// Anybody, in colors that suit them.
+- (void)surprise;
+
+- (void)undo;
+/// The same person as they came.
+- (void)reset;
+/// Back to what was saved last.
+- (void)cancel;
+- (void)save;
+
+/// Turns the figure, in radians. The side that the player sees goes to the right.
+- (void)turnBy:(float)angle NS_SWIFT_NAME(turn(by:));
+
+@end
+
+NS_ASSUME_NONNULL_END

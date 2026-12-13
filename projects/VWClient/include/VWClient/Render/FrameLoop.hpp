@@ -16,6 +16,7 @@
 #include <VWClient/Options/OptionsDesk.hpp>
 #include <VWClient/Render/WorldRenderer.hpp>
 #include <VWClient/Weather/CloudView.hpp>
+#include <VWClientCore/Look/Showroom.hpp>
 #include <VWClientCore/Movement/Walker.hpp>
 #include <VWClientCore/View/EdgeFade.hpp>
 #include <VWClientCore/World/AvatarMotion.hpp>
@@ -78,6 +79,7 @@ private:
     WorldConnection& connection_;
     LandLoader land_;
     AvatarMotion others_;
+    Showroom showroom_;
     SharedSky sky_{CloudView::weather_now()};
     /// Until a server says otherwise, where players usually start.
     Whereabouts whereabouts_{wire::WorldPosition{0, 0, wire::Vec3{512.0F, 0.0F, 512.0F}}};

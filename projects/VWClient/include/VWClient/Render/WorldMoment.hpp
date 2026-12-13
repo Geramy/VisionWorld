@@ -6,6 +6,7 @@
 #include <VWClient/Menu/HoldRing.hpp>
 #include <VWClient/Options/OptionsMoment.hpp>
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClientCore/Look/ShownFigure.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
@@ -33,6 +34,7 @@ struct WorldMoment {
     /// At the side of the view.
     std::span<const ButtonLook> buttons{};
     std::optional<OptionsMoment> options{};
+    std::optional<ShownFigure> own_figure{};
 
     [[nodiscard]] bool shows_world() const { return darkness < 1.0F; }
 };

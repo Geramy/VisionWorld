@@ -6,6 +6,7 @@ enum MenuPages {
         .people,
         .friends,
         .chat,
+        .avatar,
         .settings,
         .moving,
         .claim,

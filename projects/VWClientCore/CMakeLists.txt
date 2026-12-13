@@ -14,6 +14,14 @@ add_library(VWClientCore
     src/Body/JointShapes.cpp
     src/Body/SkirtBones.cpp
     src/Body/Trunk.cpp
+    src/Look/LookEditor.cpp
+    src/Look/LookWords.cpp
+    src/Look/PersonColors.cpp
+    src/Look/PersonNote.cpp
+    src/Look/Showroom.cpp
+    src/Look/Tone.cpp
+    src/Look/Turntable.cpp
+    src/Look/Wardrobe.cpp
     src/Menu/MenuState.cpp
     src/Menu/SideButtons.cpp
     src/Menu/WindowKeeper.cpp
@@ -114,6 +122,11 @@ if(VW_BUILD_TESTS)
         tests/Body/PersonalSpaceTest.cpp
         tests/Body/JointShapesTest.cpp
         tests/Body/SkirtBonesTest.cpp
+        tests/Look/LookEditorTest.cpp
+        tests/Look/PersonColorsTest.cpp
+        tests/Look/ShowroomTest.cpp
+        tests/Look/ToneTest.cpp
+        tests/Look/WardrobeTest.cpp
         tests/Menu/MenuStateTest.cpp
         tests/Menu/SideButtonsTest.cpp
         tests/Menu/WindowKeeperTest.cpp

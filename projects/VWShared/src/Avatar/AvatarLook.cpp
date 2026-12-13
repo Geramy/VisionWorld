@@ -8,7 +8,19 @@ namespace {
 
 constexpr float kSteps = 127.0F;
 
+bool is_plain(char letter) {
+    return (letter >= 'a' && letter <= 'z') || (letter >= '0' && letter <= '9') || letter == '_';
+}
+
 }  // namespace
+
+bool AvatarLook::set_person(std::string_view name) {
+    if (name.size() > kMaxPersonName || !std::ranges::all_of(name, is_plain)) {
+        return false;
+    }
+    person_ = name;
+    return true;
+}
 
 float AvatarLook::slider(LookSlider slider) const {
     return static_cast<float>(sliders_[static_cast<std::size_t>(slider)]) / kSteps;

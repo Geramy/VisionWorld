@@ -2,12 +2,14 @@
 
 #include <VWClient/Render/Upload.hpp>
 
+#include <algorithm>
+
 namespace vw::client {
 namespace {
 
 static_assert(sizeof(PersonFile::Point) == sizeof(VWPersonPoint) &&
               sizeof(PersonFile::Move) == sizeof(VWPersonMove));
-static_assert(PersonFile::kMaxPieces + 1 == VWPeoplePieces);
+static_assert(PersonColors::kParts == VWPeopleParts);
 
 simd_float3 simd_of(const avatar::Vector3& v) {
     return {v.x, v.y, v.z};
@@ -25,14 +27,14 @@ PersonModel::PersonModel(id<MTLDevice> device, const PersonFile& file, PictureLi
       starts_(upload(device, file.starts())),
       // A buffer cannot be empty.
       moves_(upload(device, file.moves().empty() ? std::vector<PersonFile::Move>(1) : file.moves())),
-      indices_(upload(device, file.indices())),
-      pieces_(file.pieces()) {
+      indices_(upload(device, file.indices())) {
+    const auto parts = PersonColors::parts_of(file);
     for (const auto& surface : file.surfaces()) {
         surfaces_.push_back({.kind = surface.kind,
                              .color = picture(surface.color, library),
                              .slope = picture(surface.slope, library),
                              .roughness = surface.roughness,
-                             .piece = surface.piece});
+                             .part = static_cast<unsigned int>(parts[surfaces_.size()])});
     }
 }
 
@@ -49,11 +51,24 @@ float PersonModel::scale() const {
     return avatar::Skeleton::kEyeHeightMetres / shape_.eye_height();
 }
 
-void PersonModel::dye(const Outfit& outfit, std::span<simd_float3, VWPeoplePieces> dyes) const {
-    dyes[0] = simd_float3{1, 1, 1};
-    for (std::size_t i = 0; i < pieces_.size(); ++i) {
-        dyes[i + 1] = simd_of(pieces_[i].dyes[outfit.pick(i, pieces_[i].dye_count)]);
+void PersonModel::learn_colors(const PersonFile& file, const PictureMeans& means) {
+    std::vector<avatar::Vector3> pictures;
+    for (const auto& surface : surfaces_) {
+        pictures.push_back(means.of(surface.color));
     }
+    colors_ = PersonColors{file, pictures};
+}
+
+void PersonModel::dye_for(const Outfit& outfit, Dyes dyes) const {
+    std::ranges::fill(dyes, simd_float3{1, 1, 1});
+    const auto& pieces = colors_.pieces();
+    for (std::size_t i = 0; i < pieces.size(); ++i) {
+        dyes[i + 1] = simd_of(pieces[i].dyes[outfit.pick(i, pieces[i].dye_count)]);
+    }
+}
+
+void PersonModel::dye_for(const avatar::AvatarLook& look, Dyes dyes) const {
+    std::ranges::transform(colors_.dyes_for(look), dyes.begin(), simd_of);
 }
 
 void PersonModel::bind(id<MTLRenderCommandEncoder> encoder) const {

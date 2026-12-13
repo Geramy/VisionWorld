@@ -2,8 +2,10 @@
 
 #include <VWClient/Render/PeopleShaderTypes.h>
 #include <VWClient/Render/PictureLibrary.hpp>
+#include <VWClient/Render/PictureMeans.hpp>
 #include <VWClientCore/Body/Outfit.hpp>
 #include <VWClientCore/Body/PersonFile.hpp>
+#include <VWClientCore/Look/PersonColors.hpp>
 
 #import <Metal/Metal.h>
 
@@ -26,7 +28,14 @@ public:
     /// to the server yet.
     [[nodiscard]] float scale() const;
 
-    void dye(const Outfit& outfit, std::span<simd_float3, VWPeoplePieces> dyes) const;
+    /// Before the first dye_for().
+    void learn_colors(const PersonFile& file, const PictureMeans& means);
+    [[nodiscard]] const PersonColors& colors() const { return colors_; }
+
+    using Dyes = std::span<simd_float3, VWPeopleParts>;
+    /// For someone who has not chosen.
+    void dye_for(const Outfit& outfit, Dyes dyes) const;
+    void dye_for(const avatar::AvatarLook& look, Dyes dyes) const;
 
     /// For the draw() calls that follow.
     void bind(id<MTLRenderCommandEncoder> encoder) const;
@@ -50,7 +59,7 @@ private:
     id<MTLBuffer> moves_;
     id<MTLBuffer> indices_;
     std::vector<VWPersonSurface> surfaces_;
-    std::vector<PersonFile::Piece> pieces_;
+    PersonColors colors_;
     bool is_whole_ = true;
 };
 

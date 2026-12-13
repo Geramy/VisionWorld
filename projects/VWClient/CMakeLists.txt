@@ -44,6 +44,8 @@ add_library(VWClient STATIC
     src/Land/FarLandMaker.mm
     src/Land/LandLoader.mm
     src/Land/WorldGround.mm
+    src/Look/AvatarEditor.mm
+    src/Look/SavedLook.mm
     src/Names/NameInk.mm
     src/Menu/MenuTrail.mm
     src/Menu/SideMenu.mm
@@ -80,6 +82,7 @@ add_library(VWClient STATIC
     src/Render/PeopleSunlight.mm
     src/Render/PersonModel.mm
     src/Render/PictureLibrary.mm
+    src/Render/PictureMeans.mm
     src/Render/PipelineFactory.mm
     src/Render/SceneUniformRing.mm
     src/Render/SkyPass.mm

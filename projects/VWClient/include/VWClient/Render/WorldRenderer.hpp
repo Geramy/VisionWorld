@@ -52,6 +52,7 @@ public:
         return side_buttons_.places();
     }
     [[nodiscard]] const HeadPose& head() const { return hud_.head(); }
+    [[nodiscard]] PeopleNotes people() const { return avatars_.notes(); }
 
 private:
     [[nodiscard]] VWSceneUniforms make_uniforms(cp_drawable_t drawable,

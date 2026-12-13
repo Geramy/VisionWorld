@@ -52,7 +52,8 @@ void Crowd::meet(std::span<const Person> people, const Vector3& viewer) {
 void Crowd::find_somebody(std::size_t index, std::span<const Person> people, const Vector3& viewer) {
     auto& member = *members_[index];
     member.is_near_somebody = false;
-    if (!people[index].is_in_view || people[index].metres_away > kLooksMatterMetres) {
+    if (!people[index].is_in_view || people[index].is_on_show ||
+        people[index].metres_away > kLooksMatterMetres) {
         return;
     }
     const auto size = people[index].place.scale;
@@ -61,7 +62,7 @@ void Crowd::find_somebody(std::size_t index, std::span<const Person> people, con
     member.is_near_somebody = nearest < kNearMetres * size;
     for (std::size_t other = 0; other < people.size(); ++other) {
         const auto metres = length(members_[other]->eyes - member.eyes);
-        if (other != index && metres < nearest && metres < kNearMetres * size) {
+        if (other != index && !people[other].is_on_show && metres < nearest && metres < kNearMetres * size) {
             nearest = metres;
             member.near = people[other].player;
             member.is_near_somebody = true;

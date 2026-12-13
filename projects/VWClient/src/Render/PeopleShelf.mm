@@ -2,6 +2,7 @@
 
 #include <VWClient/Debug/StartupLog.hpp>
 
+#include <algorithm>
 #include <string>
 
 namespace vw::client {
@@ -26,23 +27,27 @@ std::span<const std::byte> bytes_of(NSData* data) {
 
 }  // namespace
 
-PeopleShelf::PeopleShelf(id<MTLDevice> device, NSURL* folder)
+PeopleShelf::PeopleShelf(id<MTLDevice> device, id<MTLLibrary> library, NSURL* folder)
     : shared_(std::make_shared<Shared>(device, folder)) {
     const auto shared = shared_;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-      load(*shared, device, folder);
+      load(*shared, device, library, folder);
     });
 }
 
-void PeopleShelf::load(Shared& shared, id<MTLDevice> device, NSURL* folder) {
+void PeopleShelf::load(Shared& shared, id<MTLDevice> device, id<MTLLibrary> library, NSURL* folder) {
+    std::vector<PersonFile> files;
+    std::vector<std::string> names;
     for (NSURL* url in person_files(folder)) {
         NSData* data = [NSData dataWithContentsOfURL:url];
-        const auto file = PersonFile::read(bytes_of(data));
+        auto file = PersonFile::read(bytes_of(data));
         if (file) {
             PersonModel model{device, *file, shared.library};
             if (model.is_whole()) {
                 shared.models.push_back(std::move(model));
-                shared.cast.add(url.lastPathComponent.stringByDeletingPathExtension.UTF8String);
+                names.emplace_back(url.lastPathComponent.stringByDeletingPathExtension.UTF8String);
+                shared.cast.add(names.back());
+                files.push_back(std::move(*file));
                 continue;
             }
         }
@@ -51,6 +56,13 @@ void PeopleShelf::load(Shared& shared, id<MTLDevice> device, NSURL* folder) {
                           (version == PersonFile::kVersion ? "" : wrong_format(version)));
     }
     shared.library.close();
+    const PictureMeans means{device, library, shared.library.shelves()};
+    auto notes = std::make_shared<std::vector<PersonNote>>();
+    for (std::size_t i = 0; i < files.size(); ++i) {
+        shared.models[i].learn_colors(files[i], means);
+        notes->push_back(PersonNote::of(names[i], shared.models[i].colors()));
+    }
+    shared.notes = std::move(notes);
     StartupLog::write(shared.models.empty()
                           ? "No people in this app, so the others are simple figures. See VW_PEOPLE_DIR"
                           : "People to draw: " + std::to_string(shared.models.size()));
@@ -62,7 +74,13 @@ const std::vector<PersonModel>& PeopleShelf::models() const {
     return shared_->is_ready ? shared_->models : kNobody;
 }
 
-const PersonModel& PeopleShelf::model_of(PlayerId player) const {
+const PersonModel& PeopleShelf::model_of(PlayerId player, const avatar::AvatarLook* look) const {
+    if (look != nullptr) {
+        const auto chosen = std::ranges::find(*shared_->notes, look->person(), &PersonNote::name);
+        if (chosen != shared_->notes->end()) {
+            return shared_->models[static_cast<std::size_t>(chosen - shared_->notes->begin())];
+        }
+    }
     return shared_->models[shared_->cast.pick(player)];
 }
 

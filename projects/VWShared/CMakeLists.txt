@@ -1,6 +1,7 @@
 add_library(VWShared
     src/Avatar/AvatarLook.cpp
     src/Avatar/BodyProportions.cpp
+    src/Avatar/LookWire.cpp
     src/Core/CommandLine.cpp
     src/Core/OpenFileLimit.cpp
     src/Core/StopSignal.cpp
@@ -78,6 +79,7 @@ if(VW_BUILD_TESTS)
     add_executable(VWSharedTests
         tests/Avatar/BodyPoseTest.cpp
         tests/Avatar/BodyProportionsTest.cpp
+        tests/Avatar/LookWireTest.cpp
         tests/Avatar/SkeletonTest.cpp
         tests/Core/CommandLineTest.cpp
         tests/Core/TickClockTest.cpp

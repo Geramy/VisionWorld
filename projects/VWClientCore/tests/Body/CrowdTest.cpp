@@ -59,6 +59,14 @@ TEST_F(CrowdTest, EveryoneKeepsTheirPoseWhenTheOrderChanges) {
     EXPECT_EQ(crowd_.pose(1).rotation(Bone::Spine), pose.rotation(Bone::Spine));
 }
 
+TEST_F(CrowdTest, NobodyLooksAtAFigureOnShow) {
+    auto other = person(2, {1.2F, 0.0F, 29.0F});
+    const auto seen = watch({person(1, {0.0F, 0.0F, 30.0F}), other});
+    other.is_on_show = true;
+    const auto shown = watch({person(1, {0.0F, 0.0F, 30.0F}), other});
+    EXPECT_LT(2 * shown.second, seen.second);
+}
+
 TEST_F(CrowdTest, PeopleMayComeAndGo) {
     for (std::uint64_t frame = 0; frame < 300; ++frame) {
         std::vector<Crowd::Person> people;

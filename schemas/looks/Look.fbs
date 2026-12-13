@@ -1,0 +1,26 @@
+namespace vw.wire;
+
+/// Only those that are not 0. `slider` counts in the order of skeleton.json.
+struct SliderSetting {
+  slider:uint8;
+  /// In steps of 1/127.
+  amount:int8;
+}
+
+/// Only for slots that are not as the person came. `slot` counts in the order of
+/// skeleton.json.
+struct SlotSetting {
+  slot:uint8;
+  item:uint32;
+  /// 0xRRGGBB.
+  tint:uint32;
+}
+
+/// What someone chose to look like; see avatar::AvatarLook.
+table Look {
+  person:string (required);
+  sliders:[SliderSetting] (required);
+  slots:[SlotSetting] (required);
+}
+
+root_type Look;

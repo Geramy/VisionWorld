@@ -1,8 +1,11 @@
 #pragma once
 
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWShared/Avatar/AvatarLook.hpp>
 #include <VWShared/Core/Ids.hpp>
 
+#include <memory>
+#include <optional>
 #include <string>
 
 namespace vw::client {
@@ -16,6 +19,10 @@ struct PlacedAvatar {
     PlayerId player{};
     /// By this player, so they are only an outline.
     bool is_blocked = false;
+    /// Null for someone who has not chosen.
+    std::shared_ptr<const avatar::AvatarLook> look{};
+    /// For someone who is turned like a thing and does not step: see ShownFigure.
+    std::optional<float> turned{};
 };
 
 }  // namespace vw::client

@@ -93,7 +93,8 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
                           .bounds = bounds,
                           .scene = uniforms,
                           .slot = uniforms_.slot(),
-                          .shown_at = shown_at(drawable)});
+                          .shown_at = shown_at(drawable),
+                          .own = moment.own_figure ? &*moment.own_figure : nullptr});
     }
 
     MTLRenderPassDescriptor* pass = DrawableViews::make_pass(drawable);
@@ -105,8 +106,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     if (moment.shows_world()) {
         draw_world(encoder, moment, world_from_head, bounds);
     }
-    edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
-                       moment.edges_darkened, moment.darkness);
+    edge_shade_.encode(encoder, -world_from_head.columns[2].xyz, moment.edges_darkened, moment.darkness);
     use_space(encoder, FlatSpaces::room(drawable, room_from_head));
     large_map_.encode(encoder);
     hold_ring_.encode_in_room(encoder, moment.hold);

@@ -6,6 +6,7 @@
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClient/Friends/FriendsBridge.hpp>
 #include <VWClient/Input/HandReader.hpp>
+#include <VWClient/Look/AvatarEditorBridge.hpp>
 #include <VWClient/Menu/MenuLink.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Options/MakeOptionPage.hpp>
@@ -56,6 +57,7 @@ using Report = std::atomic<vw::client::ConnectionReport>;
         _travels = std::make_shared<vw::client::TravelLink>();
         _friends = std::make_shared<vw::client::FriendsLink>();
         _chat = std::make_shared<vw::client::ChatLink>();
+        _avatarEditor = [[VWAvatarEditor alloc] initWithRoom:_menu.dressing_room];
     }
     return self;
 }

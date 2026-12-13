@@ -69,7 +69,7 @@ PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, NSU
       bones_(make_ring(device, kBoneBytes)),
       shapes_(make_ring(device, kShapeBytes)),
       sunlight_(device, factory.library()),
-      shelf_(device, folder) {}
+      shelf_(device, factory.library(), folder) {}
 
 float PeoplePass::seconds_until(double shown_at) {
     constexpr double kLongestSeconds = 0.1;
@@ -82,10 +82,11 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
     space_ = ComfortSettings::personal_space();
     people_.clear();
     models_.clear();
+    looks_.clear();
     presences_.clear();
     for (const auto& person : people.first(std::min(people.size(), kMaxPeople))) {
         const auto& avatar = person.avatar;
-        const auto& model = shelf_.model_of(person.player);
+        const auto& model = shelf_.model_of(person.player, person.look.get());
         models_.push_back(&model);
         people_.push_back({.player = person.player,
                            .place = {.feet = {avatar.position.x, avatar.position.y, avatar.position.z},
@@ -93,9 +94,11 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
                                      .scale = avatar.scale * model.scale()},
                            .metres_up = avatar.metres_up,
                            .metres_away = metres_to(avatar, eye),
-                           .shape = &model.shape()});
+                           .shape = &model.shape(),
+                           .is_on_show = person.turned.has_value()});
+        looks_.push_back({person.look.get(), person.turned.value_or(0.0F)});
         auto& added = people_.back();
-        const auto presence = space_.presence_at(added.metres_away);
+        const auto presence = added.is_on_show ? 1.0F : space_.presence_at(added.metres_away);
         presences_.push_back(person.is_blocked ? std::min(presence, kBlockedPresence) : presence);
         added.is_in_view = presence > 0.0F && may_see(bounds, added);
     }
@@ -146,8 +149,14 @@ std::size_t PeoplePass::write(std::size_t slot) {
                    .first_shape = static_cast<unsigned int>(std::min(shaped, kMaxShaped - 1) * VWPeopleShapes),
                    .presence = presences_[index],
                    .dyes = {}};
-            models_[index]->dye(shelf_.outfit_of(person.player), out.dyes);
-            BoneFrames::write(pose, *person.shape, person.place, group.level <= kLastLevelWithHands,
+            if (const auto* look = looks_[index].look) {
+                models_[index]->dye_for(*look, out.dyes);
+            } else {
+                models_[index]->dye_for(shelf_.outfit_of(person.player), out.dyes);
+            }
+            auto place = person.place;
+            place.yaw += looks_[index].turned;
+            BoneFrames::write(pose, *person.shape, place, group.level <= kLastLevelWithHands,
                               std::span<BoneFrames::Frame, VWPeopleBones>{bones + number * VWPeopleBones,
                                                                           VWPeopleBones});
             if (group.level <= kLastLevelWithShapes && shaped < kMaxShaped) {

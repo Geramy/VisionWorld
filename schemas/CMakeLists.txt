@@ -17,6 +17,7 @@ vw_add_schemas(VWSchemas
     land/LandRequest.fbs
     land/LandRights.fbs
     land/OwnLand.fbs
+    looks/Look.fbs
     movement/Avatars.fbs
     movement/Move.fbs
     movement/Travel.fbs
