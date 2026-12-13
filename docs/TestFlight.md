@@ -25,3 +25,36 @@ comes too early for that stays with the owner, and the others get a later one.
 The texts for testers and for Apple are the `.txt` files in `tools/deploy`. The name under the
 icon, the build number and Apple's other questions are answered in `cmake/AppStore.cmake` for
 every app of the project. Nothing here submits an app to the App Store.
+
+## By itself, with Xcode Cloud
+
+Every change on `main` is built and tested on GitHub's machines, the server on Linux and the app
+on a Mac; see the [runs](https://github.com/Geramy/VisionWorld/actions). The branch `testflight`
+follows `main`: it moves to the newest commit that passed, at most every six hours, and not for
+text or tests alone. Xcode Cloud watches that branch, builds the app, signs it and gives it to
+the testers. No key for it lies in the repository or on GitHub.
+
+- `apple/VisionWorld.xcodeproj` is there for Xcode Cloud, which wants a project that is always in
+  the repository. It holds no sources: its only step calls `testflight.sh visionos archive check`.
+  To work on the app, use the project that [CMake makes](VisionPro.md).
+- `apple/ci_scripts` installs CMake there, and checks the finished archive.
+- Xcode Cloud counts its builds itself, from 1000 on. From its first build only it sends. A build
+  by hand would take the next number, which Xcode Cloud then needs; in an emergency set
+  `VW_BUILD_NUMBER` to one that neither has used.
+- To archive with it on your own Mac, write `DEVELOPMENT_TEAM = <your team id>` into
+  `apple/Team.xcconfig`, which git ignores.
+
+## The people
+
+The eight people are too large for the repository, so they are in a
+[release](https://github.com/Geramy/VisionWorld/releases/tag/people-1) of it. This gets them,
+checks their SHA-256 and prints the folder:
+
+```sh
+cmake --preset xcode -DVW_PEOPLE_DIR="$(tools/downloads/get.py people)"
+```
+
+To change them, put the files that `tools/avatar/pack_people.py` writes into a `people.tar.gz` in
+a new release, `people-2` and so on, and its address and SHA-256 into
+`tools/downloads/downloads.json`. Never change a release that exists, as older versions of the
+code still ask for it. Only what is in [Sources](avatar/Sources.md) may be in them.

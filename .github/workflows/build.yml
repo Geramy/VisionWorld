@@ -1,0 +1,75 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'media/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+# A push waits for the run before it, and a newer push takes the place of a waiting one.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      # Some tests measure time and cannot share a processor with many others.
+      CTEST_PARALLEL_LEVEL: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ccache cmake g++ libpq-dev ninja-build
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: linux-${{ github.sha }}
+          restore-keys: linux-
+      - name: Build with address checks
+        run: cmake --preset debug && cmake --build --preset debug
+      - name: Test
+        run: ctest --preset debug
+      - name: Build the release
+        run: cmake --preset release && cmake --build --preset release
+      - run: ccache --show-stats
+
+  # The same archive that Xcode Cloud makes, but without anybody's signature.
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - scheme: VisionWorld
+            platform: visionOS
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      SCHEME: ${{ matrix.scheme }}
+      PLATFORM: ${{ matrix.platform }}
+      CI_BUILD_NUMBER: ${{ github.run_number }}
+      CI_PRIMARY_REPOSITORY_PATH: ${{ github.workspace }}
+      CI_ARCHIVE_PATH: ${{ github.workspace }}/build/app.xcarchive
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Archive
+        run: |
+          xcodebuild archive -quiet -project apple/VisionWorld.xcodeproj -scheme "$SCHEME" \
+            -destination "generic/platform=$PLATFORM" -archivePath "$CI_ARCHIVE_PATH" \
+            -derivedDataPath build/derived CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES
+      - name: Look whether it is fit for testers
+        run: CI_XCODEBUILD_ACTION=archive apple/ci_scripts/ci_post_xcodebuild.sh

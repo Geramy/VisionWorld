@@ -1,0 +1,10 @@
+{
+  "people": {
+    "url": "https://github.com/Geramy/VisionWorld/releases/download/people-1/people.tar.gz",
+    "sha256": "b19576c5e4af74eef66a343a302afb3822186a1a5769ea05931581076870ca1c"
+  },
+  "flatc-macos": {
+    "url": "https://github.com/google/flatbuffers/releases/download/v25.12.19/Mac.flatc.binary.zip",
+    "sha256": "9340a5f9900b95e34ccadcb06bceec91180cc8b83098d5e966ed6d8d590cbba2"
+  }
+}

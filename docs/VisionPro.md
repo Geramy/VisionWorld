@@ -7,6 +7,9 @@ cmake --preset xcode -DVW_APPLE_TEAM=<your team id>
 open build/xcode/VisionWorld.xcodeproj
 ```
 
+Without more, the others are simple figures. [Get the people](TestFlight.md#the-people) to see
+them as they are.
+
 Choose the `VisionWorld` scheme and your headset or the simulator, then press Run.
 
 The project is generated. Change `projects/VWClient/VisionWorldApp.cmake`, not the project

@@ -1,0 +1,16 @@
+SDKROOT = xros
+SUPPORTED_PLATFORMS = xros
+TARGETED_DEVICE_FAMILY = 7
+ARCHS = arm64
+XROS_DEPLOYMENT_TARGET = 26.0
+
+// build_app.sh puts the finished app in place, with an Info.plist of its own.
+INFOPLIST_FILE = ../projects/VWClient/resources/Info.plist
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+ALWAYS_SEARCH_USER_PATHS = NO
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
+
+// The team for signing on your own Mac, as DEVELOPMENT_TEAM = <team>. Git ignores this file.
+#include? "Team.xcconfig"

@@ -25,6 +25,7 @@ __pycache__/
 
 # Local settings, such as the signing team
 /CMakeUserPresets.json
+/apple/Team.xcconfig
 
 # Local tool state
 /.claude/
