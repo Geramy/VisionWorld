@@ -19,5 +19,7 @@
   {"number": 117, "name": "summer_dress_stripes", "slot": "outfit", "title": "Striped summer dress", "licence": "CC0"},
   {"number": 118, "name": "sun_hat", "slot": "hat", "title": "Sun hat", "licence": "CC0"},
   {"number": 119, "name": "sunglasses", "slot": "glasses", "title": "Sunglasses", "licence": "CC0"},
-  {"number": 200, "name": "beach", "slot": "outfit", "title": "Beach clothes", "licence": "CC0"}
+  {"number": 200, "name": "beach", "slot": "outfit", "title": "Beach clothes", "licence": "CC0"},
+  {"number": 201, "name": "swim", "slot": "outfit", "title": "Swimwear", "licence": "CC0"},
+  {"number": 202, "name": "summer", "slot": "outfit", "title": "Summer clothes", "licence": "CC0"}
 ]

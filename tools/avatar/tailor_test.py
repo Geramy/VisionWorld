@@ -137,7 +137,7 @@ class Sets(unittest.TestCase):
         known = json.loads((Path(__file__).parent / "people/slots.json").read_text(encoding="utf-8"))
         usual = [name for name in people if "." not in name]
         for name in usual:
-            for worn in (people[f"{name}.{set_}"] for set_ in ("beach",)):
+            for worn in (people[f"{name}.{set_}"] for set_ in ("beach", "swim", "summer")):
                 self.assertEqual(worn["skin"], people[name]["skin"])
                 for piece in (*worn["clothes"], worn["sandals"]):
                     self.assertIn(piece, known)

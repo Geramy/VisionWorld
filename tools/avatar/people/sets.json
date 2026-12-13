@@ -6,5 +6,21 @@
   {"person": "emi", "set": "beach", "clothes": ["beach_shorts_palms", "tee_woman"], "sandals": "flip_flops_woman", "chest": ["Clothes1"], "paints": {"Clothes1": [0.95, 0.91, 0.83]}},
   {"person": "farid", "set": "beach", "clothes": ["beach_shirt_palms", "chino_shorts_man"], "sandals": "flip_flops_man", "seat": ["Clothes1"], "hangs": ["Clothes0"]},
   {"person": "gita", "set": "beach", "clothes": ["beach_shorts_stripes", "tee_woman"], "sandals": "flip_flops_woman", "chest": ["Clothes1"], "paints": {"Clothes1": [0.82, 0.47, 0.38]}},
-  {"person": "hugo", "set": "beach", "hat": "fedora01", "clothes": ["tee_man", "swim_shorts_stripes"], "sandals": "flip_flops_man", "paints": {"Clothes0": [0.88, 0.8, 0.62]}, "seat": ["Clothes1"], "hangs": ["Clothes0"]}
+  {"person": "hugo", "set": "beach", "hat": "fedora01", "clothes": ["tee_man", "swim_shorts_stripes"], "sandals": "flip_flops_man", "paints": {"Clothes0": [0.88, 0.8, 0.62]}, "seat": ["Clothes1"], "hangs": ["Clothes0"]},
+  {"person": "ada", "set": "swim", "clothes": ["swimsuit"], "sandals": "flip_flops_woman", "paints": {"Clothes0": [0.86, 0.5, 0.3]}},
+  {"person": "ben", "set": "swim", "clothes": ["swim_shorts_stripes"], "sandals": "flip_flops_man", "seat": ["Clothes0"]},
+  {"person": "chen", "set": "swim", "clothes": ["swim_shorts_palms"], "sandals": "flip_flops_man", "seat": ["Clothes0"]},
+  {"person": "dora", "set": "swim", "clothes": ["swimsuit"], "sandals": "flip_flops_woman"},
+  {"person": "emi", "set": "swim", "clothes": ["bikini"], "sandals": "flip_flops_woman"},
+  {"person": "farid", "set": "swim", "clothes": ["swim_shorts_palms"], "sandals": "flip_flops_man", "seat": ["Clothes0"]},
+  {"person": "gita", "set": "swim", "clothes": ["bikini"], "sandals": "flip_flops_woman"},
+  {"person": "hugo", "set": "swim", "clothes": ["swim_shorts_stripes"], "sandals": "flip_flops_man", "seat": ["Clothes0"]},
+  {"person": "ada", "set": "summer", "hat": "sun_hat", "clothes": ["summer_dress_stripes"], "skirts": ["Clothes0"], "sandals": "flip_flops_woman"},
+  {"person": "ben", "set": "summer", "clothes": ["tank_top_man", "swim_shorts_palms"], "paints": {"Clothes0": [0.42, 0.55, 0.62]}, "seat": ["Clothes1"], "hangs": ["Clothes0"], "sandals": "flip_flops_man"},
+  {"person": "chen", "set": "summer", "glasses": "sunglasses", "clothes": ["linen_shirt_man", "chino_shorts_man"], "seat": ["Clothes1"], "hangs": ["Clothes0"], "sandals": "flip_flops_man"},
+  {"person": "dora", "set": "summer", "hat": "sun_hat", "clothes": ["summer_dress_palms"], "skirts": ["Clothes0"], "sandals": "flip_flops_woman"},
+  {"person": "emi", "set": "summer", "clothes": ["summer_dress_palms"], "skirts": ["Clothes0"], "sandals": "flip_flops_woman"},
+  {"person": "farid", "set": "summer", "glasses": "sunglasses", "clothes": ["tank_top_man", "chino_shorts_man"], "seat": ["Clothes1"], "hangs": ["Clothes0"], "sandals": "flip_flops_man"},
+  {"person": "gita", "set": "summer", "clothes": ["chino_shorts_woman", "tank_top_woman"], "chest": ["Clothes1"], "paints": {"Clothes1": [0.26, 0.45, 0.5]}, "sandals": "flip_flops_woman"},
+  {"person": "hugo", "set": "summer", "hat": "fedora01", "clothes": ["beach_shirt_palms", "chino_shorts_man"], "seat": ["Clothes1"], "hangs": ["Clothes0"], "sandals": "flip_flops_man"}
 ]
