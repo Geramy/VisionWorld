@@ -103,11 +103,38 @@ A machine that once joined as Tier 4 stays that. It has to leave the network and
 Without `--show-address yes` it tells no player its internet address, and what it sends
 goes through a relay.
 
+A spare keeper also needs the signature of the first one, as apps know only that. While the
+first one lives, `vw_keeper_ask --place certificate --key <key of the spare>` prints it. Put
+it into `keeper.certificate` in the data directory of the spare. It lasts 180 days, and the
+log of the spare warns 60 days before the end.
+
 Without its line a machine loses its right within a few seconds and can get it back. A
 machine in `bans.txt` is put out for good: Nexus does not let that key in again.
 
 The spare keeper changes nothing while the first one lives. Two keepers that act at once
 would undo what the other one did.
+
+## When the server is gone
+
+A spare keeper takes over by hand, on a machine that new players can reach. Two things have
+to be there before that day: a `keeper.certificate` on the spare, and an app that knows of
+spare keepers. Older apps refuse a desk and a world server that a spare signed for.
+
+1. Be sure that the first keeper is off and stays off. Stop `vw_machine` on the spare.
+2. Put `identity.json`, `keeper.certificate` and `group.txt` of the spare into
+   `/var/lib/vision-world-keeper` on the new machine (owner `vision-world-keeper`, mode 0600).
+3. Put the last `bans.txt` there too, and add the fingerprint of the world server that is
+   gone. Make `helpers.txt` with the machines that still run, and `spares.txt` with nobody:
+   the line `# nobody`. The first keeper is an admin no more then.
+4. Restore the database from the last copy, see [Database.md](Database.md).
+5. `tools/deploy/install_server.sh <directory> --only-from everybody --founder <public key of
+   the first keeper>`, and the options that the old server had.
+6. Give the machine the old address or name, as apps ask the desk there. Players who are in
+   the group already get in without the desk.
+
+Without a `keeper.certificate` that still lasts, only the backup of the first keeper's
+`identity.json` helps, as in "Moving". If that key was stolen and not only lost, make a
+new version of the app.
 
 ## In the log
 

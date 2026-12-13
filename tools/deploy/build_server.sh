@@ -51,7 +51,7 @@ if [[ "$TEST" == --test ]]; then
   ctest --test-dir /debug --output-on-failure | grep -vE " Passed |Start " || exit 1
 fi
 build --preset release -B /release -DVW_BUILD_TESTS=OFF
-programs="vw_keeper vw_desk vw_server_nexus vw_database vw_bot_nexus"
+programs="vw_keeper vw_keeper_ask vw_machine vw_desk vw_server_nexus vw_database vw_bot_nexus"
 compile /release --target $programs -- -k 0
 for program in $programs; do
   install -m 0755 "$(find /release/projects -type f -name "$program")" /output/

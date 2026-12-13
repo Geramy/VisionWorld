@@ -10,7 +10,8 @@
 #
 # The directory is the one of build_server.sh. The options are those of
 # vw_server_nexus, such as --max-players. Those that begin with --nexus- go to the
-# keeper too. They are kept until this runs with others. The server finds the network by
+# keeper too, and --founder only to the keeper, see "When the server is gone" in
+# docs/Server.md. They are kept until this runs with others. The server finds the network by
 # itself and remembers its key. After the first start the log shows that key;
 # --nexus-key <key> then keeps it to that network even when its own memory is lost.
 #
@@ -29,7 +30,7 @@
 # server whose tables are missing or too old does not start, and this says what to do.
 set -euo pipefail
 
-readonly PROGRAMS=(vw_keeper vw_desk vw_server_nexus vw_database)
+readonly PROGRAMS=(vw_keeper vw_keeper_ask vw_desk vw_server_nexus vw_database)
 readonly SHARED=/usr/local/share/vision-world
 readonly TABLES="$SHARED/migrations"
 readonly KEEPER=vision-world-keeper
@@ -43,7 +44,7 @@ readonly BUFFERS=/etc/sysctl.d/60-vision-world.conf
 readonly DESK_PORT=8443
 readonly TUNNEL_PORT=51820
 
-usage() { sed -n '2,29s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+usage() { sed -n '2,30s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 fail() { echo "$*" >&2; exit 1; }
 
 [[ $# -ge 1 && -d "$1" ]] || usage
@@ -85,16 +86,22 @@ install -d -m 0755 "$SETTINGS"
 only_from="$(cat "$ONLY_FROM")"
 if [[ $# -gt 0 || ! -f "$SETTINGS/options" ]]; then
   network=()
+  keeper=()
   world=()
   while [[ $# -gt 0 ]]; do
     [[ $# -ge 2 && "$1" == --* ]] || fail "An option needs a value: $1"
     for part in "$1" "$2"; do
       [[ "$part" =~ ^[A-Za-z0-9._:/+=-]+$ ]] || fail "Cannot keep this option: $part"
     done
-    if [[ "$1" == --nexus-* ]]; then network+=("$1" "$2"); else world+=("$1" "$2"); fi
+    case "$1" in
+      --nexus-*) network+=("$1" "$2") ;;
+      --founder) keeper+=("$1" "$2") ;;
+      *) world+=("$1" "$2") ;;
+    esac
     shift 2
   done
-  printf 'NETWORK_OPTIONS=%s\nWORLD_OPTIONS=%s\n' "${network[*]}" "${world[*]}" \
+  printf 'NETWORK_OPTIONS=%s\nKEEPER_OPTIONS=%s\nWORLD_OPTIONS=%s\n' \
+    "${network[*]}" "${keeper[*]}" "${world[*]}" \
     > "$SETTINGS/options"
 fi
 if [[ -f "$DATABASE" ]]; then
@@ -169,7 +176,7 @@ UNIT
 
 readonly ALL_FAMILIES="AF_INET AF_INET6 AF_UNIX AF_NETLINK"
 write_unit "$KEEPER" "Vision World: keeper of the group of all players" "$ALL_FAMILIES" \
-  "vw_keeper --data /var/lib/$KEEPER --socket $KEEPER_SOCKET --desk-user $DESK --world-user $WORLD \$NETWORK_OPTIONS" \
+  "vw_keeper --data /var/lib/$KEEPER --socket $KEEPER_SOCKET --desk-user $DESK --world-user $WORLD \$NETWORK_OPTIONS \$KEEPER_OPTIONS" \
   "" "RuntimeDirectory=$KEEPER" 256M 64
 write_unit "$DESK" "Vision World: codes for new players" "AF_INET AF_INET6 AF_UNIX" \
   "vw_desk --data /var/lib/$DESK --keeper $KEEPER_SOCKET --port $DESK_PORT" \
