@@ -26,10 +26,9 @@ public:
         using packets::VWAvatarsPacket;
         grid_.rebuild(sessions);
         for (const auto& group : grid_.groups()) {
-            const auto around = grid_.around(group.cell, VWAvatarsPacket::kMaxInView + 1);
+            renew(group, tick);
             for (const auto* viewer : group.members) {
-                const auto chosen =
-                    schedule_of(*viewer).choose(*viewer, around, tick, avatars_per_tick_);
+                const auto chosen = schedules_[viewer->slot()].choose(*viewer, grid_, tick, avatars_per_tick_);
                 for (auto from = chosen.begin(); from != chosen.end();) {
                     const auto count = std::min<std::ptrdiff_t>(chosen.end() - from,
                                                                 VWAvatarsPacket::kMaxAvatars);
@@ -48,7 +47,12 @@ public:
     [[nodiscard]] static std::size_t avatars_within(std::size_t bytes);
 
 private:
-    [[nodiscard]] AvatarSchedule& schedule_of(const PlayerSession& viewer);
+    /// With more people around than one may see, who the nearest are is found out again after
+    /// so many ticks, in which nobody gets far.
+    static constexpr std::uint32_t kTicksBetweenLooks = 10;
+
+    /// Takes in who has come, for everybody in the group.
+    void renew(const InterestGrid::Group& group, std::uint32_t tick);
 
     float view_distance_;
     std::size_t avatars_per_tick_;

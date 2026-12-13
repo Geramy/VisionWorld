@@ -2,48 +2,69 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
 #include <utility>
 
 namespace vw::server {
 
-InterestGrid::InterestGrid(float view_distance_metres)
-    : rings_(static_cast<std::int64_t>(std::ceil(
-          view_distance_metres / static_cast<float>(InterestCell::kSizeMetres)))) {}
+InterestGrid::InterestGrid(float view_distance_metres) : rings_(rings_for(view_distance_metres)) {}
+
+std::int64_t InterestGrid::rings_for(float metres) {
+    return static_cast<std::int64_t>(std::ceil(metres / static_cast<float>(InterestCell::kSizeMetres)));
+}
 
 void InterestGrid::rebuild(const SessionTable& sessions) {
-    std::vector<std::pair<InterestCell, const PlayerSession*>> placed;
-    placed.reserve(sessions.size());
-    for (const auto& [peer, session] : sessions) {
-        placed.emplace_back(InterestCell::containing(session.avatar().position()), &session);
+    arrivals_.clear();
+    for (auto& placed : placed_) {
+        placed.is_new = false;
+        placed.has_jumped = false;
     }
-    std::ranges::stable_sort(placed, {}, &std::pair<InterestCell, const PlayerSession*>::first);
+    for (const auto& [peer, session] : sessions) {
+        if (session.slot() >= placed_.size()) {
+            placed_.resize(session.slot() + 1);
+        }
+        auto& placed = placed_[session.slot()];
+        const auto cell = InterestCell::containing(session.avatar().position());
+        if (placed.player != session.player() || placed.cell != cell) {
+            const auto has_jumped = placed.player != session.player() || placed.cell.rings_to(cell) > 1;
+            placed = {session.player(), cell, &session, true, has_jumped};
+            arrivals_.push_back(&session);
+        }
+    }
+    // Whoever only left makes them fewer.
+    if (!arrivals_.empty() || sessions.size() != members_.size()) {
+        sort(sessions);
+    }
+}
 
+void InterestGrid::sort(const SessionTable& sessions) {
+    for (auto& placed : placed_) {
+        placed.session = nullptr;
+    }
     members_.clear();
-    members_.reserve(placed.size());
+    members_.reserve(sessions.size());
+    for (const auto& [peer, session] : sessions) {
+        placed_[session.slot()].session = &session;
+        members_.push_back(&session);
+    }
+    std::ranges::stable_sort(members_, {}, [this](const auto* session) { return cell_of(*session); });
     groups_.clear();
-    for (const auto& [cell, session] : placed) {
-        members_.push_back(session);
-        if (groups_.empty() || groups_.back().cell != cell) {
-            groups_.push_back({cell, {&members_.back(), 0}});
+    for (const auto& member : members_) {
+        if (groups_.empty() || groups_.back().cell != cell_of(*member)) {
+            groups_.push_back({cell_of(*member), {&member, 0}});
         }
         auto& group = groups_.back();
         group.members = {group.members.data(), group.members.size() + 1};
+    }
+    for (auto& group : groups_) {
+        visit_around(group.cell, rings_, [&](const Group& other) { group.count_around += other.members.size(); });
     }
 }
 
 std::vector<const PlayerSession*> InterestGrid::around(const InterestCell& centre,
                                                        std::size_t enough) const {
     std::vector<std::pair<std::int64_t, const Group*>> near;
-    for_each_around(
-        centre, rings_, groups_.end(),
-        [&](const InterestCell& cell) {
-            return std::ranges::lower_bound(groups_, cell, {}, &Group::cell);
-        },
-        [](const auto& group) { return group->cell; },
-        [&](const Group& group) { near.emplace_back(group.cell.rings_to(centre), &group); });
+    visit_around(centre, rings_, [&](const Group& group) { near.emplace_back(group.cell.rings_to(centre), &group); });
     std::ranges::stable_sort(near, {}, &std::pair<std::int64_t, const Group*>::first);
-
     std::vector<const PlayerSession*> found;
     auto last_ring = std::int64_t{0};
     for (const auto& [ring, group] : near) {
@@ -53,6 +74,14 @@ std::vector<const PlayerSession*> InterestGrid::around(const InterestCell& centr
         last_ring = ring;
         found.insert(found.end(), group->members.begin(), group->members.end());
     }
+    return found;
+}
+
+std::vector<const PlayerSession*> InterestGrid::within(const InterestCell& centre, std::int64_t rings) const {
+    std::vector<const PlayerSession*> found;
+    visit_around(centre, rings, [&](const Group& group) {
+        found.insert(found.end(), group.members.begin(), group.members.end());
+    });
     return found;
 }
 

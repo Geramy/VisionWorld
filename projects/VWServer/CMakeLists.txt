@@ -86,6 +86,7 @@ if(VW_BUILD_TESTS)
         tests/Interest/AvatarUpdatesTest.cpp
         tests/Interest/PoseUpdatesTest.cpp
         tests/Interest/InterestGridTest.cpp
+        tests/Interest/TurnsTest.cpp
         tests/Inventory/GiftDeskTest.cpp
         tests/Inventory/InventoryDeskTest.cpp
         tests/Inventory/InventoryPagesTest.cpp

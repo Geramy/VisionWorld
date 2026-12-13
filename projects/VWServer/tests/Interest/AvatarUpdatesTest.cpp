@@ -38,12 +38,15 @@ protected:
             const auto frame = packet.to_frame();
             EXPECT_LE(frame.size(), packets::kMaxUnreliableFrameBytes);
             if (!bytes.contains(viewer)) {
-                EXPECT_EQ(packet.avatars().front().player_id(), static_cast<std::uint64_t>(viewer));
+                EXPECT_EQ(packet.avatars().front().player_id(), sessions_.find(viewer)->avatar().player_id());
             }
             bytes[viewer] += packets::kDatagramTicketBytes + frame.size();
             for (const auto& avatar : packet.avatars()) {
                 auto& heard = heard_[{viewer, avatar.player_id()}];
                 longest_wait_ = std::max(longest_wait_, tick_ - heard.last);
+                if (heard.count > 0) {
+                    longest_wait_after_first_ = std::max(longest_wait_after_first_, tick_ - heard.last);
+                }
                 heard = {tick_, heard.count + 1};
             }
         });
@@ -51,6 +54,12 @@ protected:
         for (const auto& [viewer, size] : bytes) {
             EXPECT_LE(size, rules_.avatar_bytes_per_tick);
         }
+    }
+
+    void move(std::uint64_t player, float x) {
+        auto& session = *sessions_.find(PeerId{player});
+        session.accept({tick_, 0, moved_by(rules_.spawn, {x, 0, 0}), {}, 0.0F}, {}, 0.0F);
+        sessions_.has_moved(session);
     }
 
     void run(int ticks) {
@@ -73,6 +82,7 @@ protected:
     AvatarUpdates updates_{rules_};
     std::uint32_t tick_ = 0;
     std::uint32_t longest_wait_ = 0;
+    std::uint32_t longest_wait_after_first_ = 0;
     std::map<std::pair<PeerId, std::uint64_t>, Heard> heard_;
 };
 
@@ -125,6 +135,76 @@ TEST_F(AvatarUpdatesTest, ANewcomerInAnOldSlotHearsAboutEveryoneAtOnce) {
     ASSERT_EQ(newcomer, 3U);
     step();
     EXPECT_EQ(times_heard(3, 2), 1U);
+}
+
+TEST_F(AvatarUpdatesTest, WhoeverJumpsIsHeardAtOnceFromTheirNewPlace) {
+    join(1, 0.0F);
+    join(2, 200.0F);
+    join(3, 200.0F, 5.0F);
+    run(10);
+    while (heard_[{PeerId{1}, 2}].last != tick_) {
+        step();
+    }
+    const auto before = times_heard(1, 2);
+    move(2, 5.0F);
+    step();
+    EXPECT_EQ(times_heard(1, 2), before + 1) << "not at the pace of somebody far away";
+    run(10);
+    EXPECT_EQ(times_heard(1, 2), before + 11) << "and then as often as anybody near";
+
+    const auto far = times_heard(3, 1);
+    move(3, -5.0F);
+    step();
+    EXPECT_EQ(times_heard(3, 1), far + 1) << "the one who jumps hears all there as well";
+}
+
+TEST_F(AvatarUpdatesTest, WhoeverComesWalkingIsHeardAndWhoeverGoesIsNot) {
+    join(1, 0.0F);
+    join(2, 600.0F);
+    for (auto x = 600.0F; x > 100.0F; x -= 1.0F) {
+        move(2, x);
+        step();
+        if (x > 256.5F) {
+            ASSERT_EQ(times_heard(1, 2), 0U) << x;
+        }
+    }
+    EXPECT_GE(times_heard(1, 2), 15U);
+    EXPECT_LE(longest_wait_after_first_, 10U);
+    for (auto x = 100.0F; x < 270.0F; x += 1.0F) {
+        move(2, x);
+        step();
+    }
+    const auto gone = times_heard(1, 2);
+    run(30);
+    EXPECT_EQ(times_heard(1, 2), gone);
+}
+
+TEST_F(AvatarUpdatesTest, WhoeverLeavesIsNotNamedAgainAndComesBackAsNew) {
+    join(1, 0.0F);
+    join(2, 3.0F);
+    join(3, 4.0F);
+    run(3);
+    sessions_.leave(PeerId{2});
+    run(3);
+    EXPECT_EQ(times_heard(1, 2), 3U);
+    join(2, 3.0F);
+    const auto again = static_cast<std::uint64_t>(sessions_.find(PeerId{2})->player());
+    run(3);
+    EXPECT_EQ(times_heard(1, again), 3U);
+}
+
+TEST_F(AvatarUpdatesTest, ACrowdThatGetsTooLargeAndSmallAgainIsHeardWhole) {
+    join_crowd(400, 60.0F);
+    run(30);
+    for (std::uint64_t player = 101; player <= 400; ++player) {
+        sessions_.leave(PeerId{player});
+    }
+    run(1);
+    const auto left_at = tick_;
+    run(20);
+    for (std::uint64_t other = 2; other <= 100; ++other) {
+        EXPECT_GT((heard_[{PeerId{1}, other}].last), left_at) << other;
+    }
 }
 
 TEST_F(AvatarUpdatesTest, CountsWhatFitsTheBudget) {
