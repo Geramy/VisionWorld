@@ -7,9 +7,9 @@ from structure_check import MAX_LINES, StructureCheck
 
 
 class StructureCheckTest(unittest.TestCase):
-    def check(self, path, text):
+    def check(self, path, text, project="Demo"):
         with tempfile.TemporaryDirectory() as root:
-            file = Path(root) / "projects" / "Demo" / path
+            file = Path(root) / "projects" / project / path
             file.parent.mkdir(parents=True)
             file.write_text(text, encoding="utf-8")
             return StructureCheck(root).run()
@@ -50,6 +50,13 @@ class StructureCheckTest(unittest.TestCase):
         flat = "#include <Demo/Hud/FlatSpace.h>\n"
         self.assertIn("line 2", self.check("src/Map/Map.metal", flat + scene)[0])
         self.assertEqual(self.check("src/Map/MapLand.metal", scene), [])
+
+    def test_keeps_the_game_out_of_the_physics(self):
+        server = "#include <VWServer/World/WorldRules.hpp>\n"
+        shared = "#include <VWShared/Globe/Place.hpp>\n#include <vector>\n"
+        self.assertIn("must not know", self.check("src/World/Step.cpp", server, "VWPhysics")[0])
+        self.assertEqual(self.check("src/World/Step.cpp", shared, "VWPhysics"), [])
+        self.assertEqual(self.check("src/World/Step.cpp", server), [])
 
 
 if __name__ == "__main__":

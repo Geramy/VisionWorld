@@ -1,0 +1,60 @@
+# Physics
+
+`VWPhysics` moves everything that has weight: balls that are thrown, boxes that are stacked,
+whatever falls, rolls or is pushed. It is our own library, made for a world that is a real ball.
+
+- **Places** are whole steps of 1/65,536 m from the centre of the planet. What touches is
+  worked out in small numbers around the things themselves, so it is equally exact everywhere.
+- **The same bytes** on the server and on every device, on arm64 and on x86_64. So a device can
+  show the next steps ahead, and the server seldom has to correct it.
+- **What lies still sleeps** and costs nothing.
+
+## What a game registers
+
+The library knows nothing of the server or the apps. A game brings parts along, each with a
+number of its own, and they have their turn in the order of the numbers:
+
+| Part | Says |
+|---|---|
+| `IGravity` | What pulls at a place |
+| `IGround` | The heights of a piece of land |
+| `IForce` | What wind, water or wings do to things |
+| `ITouchFilter` | Who may touch whom |
+| `IListener` | Hears what touched, hit, fell asleep or woke up |
+
+Materials, shapes and kinds of things are numbers in a `Catalogue`, so scripts can use them.
+`tests/World/RegisteringTest.cpp` is a small complete example.
+
+## Stages
+
+A step is a row of stages: forces, boxes, neighbours, contacts of pairs, contacts with the
+ground, solver, movement. Each has flat arrays as input and output and is cut into units that
+do not need each other. So it can run on several threads or on another back end, whole or in
+part, and the plan may change between two steps. The plain C++ version of each stage is always
+there and is what every other one is compared with.
+
+## Try it
+
+On a Mac, a window to stack, throw and drag things in:
+
+```sh
+cmake --build --preset debug --target vw_physics_playground
+build/debug/tools/physics/vw_physics_playground
+```
+
+With `--film FOLDER 8` it opens no window and writes the pictures of 8 seconds into a folder.
+
+## Make it faster
+
+```sh
+cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release --target VWPhysicsTests vw_physics_bench
+tools/physics/physics_bench.py build/release
+```
+
+- It runs the tests first, as no time counts when one of them fails.
+- With two build folders, `before,after`, the scenes take turns, and it says how much faster
+  the second one is and how large the noise.
+- `--keep` adds the numbers to `tools/physics/results.csv`.
+- `-DVW_PHYSICS_YARDSTICKS=ON` also builds the same scenes with Jolt and Box3D, and
+  `--yardsticks` plays them too. Nothing that ships links those two.

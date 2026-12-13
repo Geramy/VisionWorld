@@ -1,0 +1,148 @@
+#pragma once
+
+#include <VWPhysics/Broadphase/BoundsJob.hpp>
+#include <VWPhysics/Broadphase/NeighboursJob.hpp>
+#include <VWPhysics/Contacts/PairContactsJob.hpp>
+#include <VWPhysics/Ground/GroundContactsJob.hpp>
+#include <VWPhysics/Ground/GroundShelf.hpp>
+#include <VWPhysics/Registry/Catalogue.hpp>
+#include <VWPhysics/Registry/ForcesJob.hpp>
+#include <VWPhysics/Solver/Grouper.hpp>
+#include <VWPhysics/Solver/MovementJob.hpp>
+#include <VWPhysics/Solver/SolverJob.hpp>
+#include <VWPhysics/Stages/StagePlan.hpp>
+#include <VWPhysics/World/EventDesk.hpp>
+#include <VWPhysics/World/Thing.hpp>
+
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <vector>
+
+namespace vw::physics {
+
+/// Everything that a PhysicsWorld knows about its things, and the work between the stages.
+class WorldState {
+public:
+    WorldState(Catalogue catalogue, const Settings& settings);
+
+    [[nodiscard]] Refusal put(const Thing& thing);
+    void remove(BodyId body);
+    [[nodiscard]] std::optional<BodyView> look_at(BodyId body) const;
+    void push(BodyId body, const Real3& impulse);
+    void lead(BodyId body, const globe::Place& place, const Turn& turn);
+    void correct(BodyId body, const globe::Place& place, const Turn& turn, const Real3& speed,
+                 const Real3& spin);
+    void forget_ground(const globe::PieceId& piece);
+    void forget_pairs_of(BodyId body);
+
+    [[nodiscard]] const WorldMemory& memory() const { return memory_; }
+    void go_back(const WorldMemory& memory);
+    [[nodiscard]] std::span<const Event> events() const { return desk_.events(); }
+    void forget_events() { desk_.clear(); }
+
+    /// The pieces of a step, in this order.
+    void begin();
+    /// False when nothing is left that the round before has woken.
+    [[nodiscard]] bool next_round();
+    template <Part... Parts>
+    [[nodiscard]] ForcesJob<Parts...> forces_job(const PartList<Parts...>& parts) {
+        return {parts, round_, memory_.table, memory_.table.gains};
+    }
+    template <typename Crew>
+    void find_neighbours(Crew& crew, StagePlan& plan) {
+        boxes_.resize(round_.size());
+        crew.run(bounds_job(), plan);
+        move_in_tree();
+        do {
+            crew.run(neighbours_job(), plan);
+        } while (has_no_room());
+    }
+    /// `may_touch(card, card)` is asked once for every new pair.
+    template <typename MayTouch>
+    void judge_new_pairs(MayTouch&& may_touch) {
+        memory_.pairs.add(candidates_, [&](Pair& pair) {
+            const auto& bodies = memory_.table.bodies;
+            pair.may_touch = may_touch(bodies[pair.a].card, bodies[pair.b].card);
+            pair.manifold = memory_.manifolds.take();
+            return true;
+        });
+    }
+    /// `load(window, heights)` writes the land of a window, or returns false.
+    template <typename Load>
+    void lay_ground(Load&& load) {
+        for (const auto slot : round_) {
+            if (needs_ground(slot)) {
+                shelf_.seat_down(slot, memory_.table.stands[slot].place,
+                                 memory_.table.bodies[slot].shape.reach, travel_of(slot), load);
+                memory_.table.bodies[slot].is_waiting = !shelf_.is_known(slot);
+            }
+        }
+    }
+    template <typename Crew>
+    void find_touches(Crew& crew, StagePlan& plan) {
+        crew.run(pair_contacts_job(), plan);
+        crew.run(ground_contacts_job(), plan);
+        wake_what_is_hit();
+    }
+    template <typename Crew>
+    void solve(Crew& crew, StagePlan& plan) {
+        gather_groups();
+        crew.run(solver_job(), plan);
+        crew.run(movement_job(), plan);
+        desk_.look_at_touches(memory_);
+        put_to_sleep();
+    }
+
+private:
+    [[nodiscard]] BoundsJob bounds_job();
+    [[nodiscard]] NeighboursJob neighbours_job();
+    [[nodiscard]] PairContactsJob pair_contacts_job();
+    [[nodiscard]] GroundContactsJob ground_contacts_job();
+    [[nodiscard]] SolverJob solver_job();
+    [[nodiscard]] MovementJob movement_job();
+
+    void move_in_tree();
+    [[nodiscard]] bool has_no_room();
+    [[nodiscard]] bool needs_ground(std::uint32_t slot);
+    [[nodiscard]] float travel_of(std::uint32_t slot) const;
+    void wake_what_is_hit();
+    [[nodiscard]] bool is_hit(const Pair& pair) const;
+    void gather_motions();
+    void gather_groups();
+    void put_to_sleep();
+    void rest_pairs();
+
+    void wake(std::uint32_t slot);
+    void wake_around(const Bounds& bounds);
+    void return_pairs();
+    void remove_pairs_of(std::uint32_t slot);
+
+    Catalogue catalogue_;
+    Settings settings_;
+    std::vector<Material> materials_;
+    Material ground_;
+    WorldMemory memory_;
+    GroundShelf shelf_;
+    EventDesk desk_;
+
+    /// What is written new in each step, kept only for its room.
+    std::vector<std::uint32_t> newcomers_;
+    std::vector<std::uint32_t> round_;
+    std::vector<std::uint32_t> round_free_;
+    std::vector<Bounds> boxes_;
+    std::vector<std::uint32_t> movers_;
+    std::vector<Pair> candidates_;
+    std::atomic<std::uint32_t> found_{0};
+    std::vector<std::uint32_t> wanted_;
+    std::vector<std::uint32_t> motion_of_;
+    std::vector<BodyMotion> motions_;
+    std::vector<BodyMass> masses_;
+    std::vector<std::uint8_t> is_free_;
+    std::vector<std::uint8_t> is_solved_;
+    Grouper grouper_;
+};
+
+}  // namespace vw::physics

@@ -10,6 +10,9 @@ SOURCE_SUFFIXES = {".hpp", ".cpp", ".h", ".mm", ".m", ".swift", ".metal"}
 PACKET_NAME = re.compile(r"^VW\w+Packet(Test)?$")
 # What comes from the place of the head in the world. Things in the view must not know it.
 WORLD_PLACE = re.compile(r"world_from_|projection_from_world|\bVWSceneUniforms\b|\bVWBufferIndexScene\b")
+INCLUDE = re.compile(r'^\s*#\s*include\s+["<](VW[^">]+)[">]')
+# What these projects may know of the others. Games bring their own rules to the physics.
+MAY_KNOW = {"VWPhysics": ("VWPhysics/", "VWShared/Globe/")}
 CLASS_DEFINITION = re.compile(r"^class\s+(?:\[\[\w+\]\]\s+)?(\w+)[^;]*$")
 
 
@@ -35,6 +38,7 @@ class StructureCheck:
             area = path.relative_to(project).parts
             self._check_packet_category(path, area)
             self._check_view(path, area, lines)
+            self._check_independence(project, path, lines)
             if area[0] == "include":
                 self._check_header(project, path, area, lines)
             elif area[0] in ("src", "tests"):
@@ -70,6 +74,15 @@ class StructureCheck:
         for number, line in enumerate(lines, start=1):
             if WORLD_PLACE.search(line):
                 self._report(path, f"line {number}: what hangs in the view must not follow the head in the world")
+
+    def _check_independence(self, project, path, lines):
+        allowed = MAY_KNOW.get(project.name)
+        if allowed is None:
+            return
+        for number, line in enumerate(lines, start=1):
+            include = INCLUDE.match(line)
+            if include and not include.group(1).startswith(allowed):
+                self._report(path, f"line {number}: {project.name} must not know {include.group(1)}")
 
     def _check_source(self, path, area):
         if len(area) < 3 and path.stem != "main":

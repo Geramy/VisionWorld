@@ -13,6 +13,7 @@ projects/<Project>/tests/<Subject>/<Name>Test.cpp
 |---|---|
 | `VWShared` | Everything the client and server must agree on: ids, packets, transport, world rules |
 | `VWNature` | Makes the land that nobody has changed: the same seed always gives the same land. The server uses it, and the app while it has no server |
+| `VWPhysics` | Everything that has weight. Knows nothing of the server or the apps. See [Physics](Physics.md) |
 | `VWClientCore` | A player's side of the game without graphics, used by the app and the bots |
 | `VWVoice` | What people say: packing it, sending it, and playing it evenly, without any microphone or speaker |
 | `VWNexusNet` | Joining the Nexus network, the transport through its tunnel, the keeper of the players' group and the desk for new players |
@@ -38,6 +39,7 @@ one bullet that links to it.
 
 - a file is longer than 250 lines;
 - a header defines more than one class, or is not named after its class;
+- `VWPhysics` includes anything of the other projects except the planet's shape;
 - a packet is not in a `Packets/<Category>/` folder;
 - a file sits outside a subject folder, or has a name that is not a plain identifier;
 - something in a `Hud` folder, or a shader that draws flat things, uses the place of the

@@ -1,0 +1,99 @@
+#include <VWPhysics/Registry/Catalogue.hpp>
+
+#include <cmath>
+#include <cstdint>
+
+namespace vw::physics {
+namespace {
+
+template <typename T, typename Id>
+[[nodiscard]] const T* at(const std::vector<std::optional<T>>& shelf, Id id) {
+    const auto i = static_cast<std::size_t>(id);
+    return i < shelf.size() && shelf[i] ? &*shelf[i] : nullptr;
+}
+
+template <typename T, typename Id>
+[[nodiscard]] Refusal put(std::vector<std::optional<T>>& shelf, Id id, const T& thing) {
+    const auto i = static_cast<std::size_t>(id);
+    if (at(shelf, id) != nullptr) {
+        return Refusal::NumberTaken;
+    }
+    if (i >= shelf.size()) {
+        shelf.resize(i + 1);
+    }
+    shelf[i] = thing;
+    return Refusal::None;
+}
+
+[[nodiscard]] bool is_between(float value, float lowest, float highest) {
+    // Also false for what is not a number.
+    return value >= lowest && value <= highest;
+}
+
+[[nodiscard]] Refusal check_size(const Shape& shape) {
+    const bool is_box = shape.sort == ShapeSort::Box;
+    const Real3 half = is_box ? shape.half : Real3{shape.radius, shape.radius, shape.radius};
+    const auto along = is_box ? 0.0F : shape.half.y;
+    if (!std::isfinite(half.x + half.y + half.z + along) || along < 0.0F) {
+        return Refusal::BadValue;
+    }
+    if (half.x < Shape::kSmallest || half.y < Shape::kSmallest || half.z < Shape::kSmallest) {
+        return Refusal::TooSmall;
+    }
+    return shape.reach > Shape::kLargest ? Refusal::TooLarge : Refusal::None;
+}
+
+}  // namespace
+
+Refusal Catalogue::add(MaterialId id, const Material& material) {
+    constexpr float kHeaviest = 25'000.0F;
+    if (!is_between(material.friction, 0.0F, 10.0F) || !is_between(material.bounce, 0.0F, 1.0F) ||
+        !is_between(material.density, 1.0F, kHeaviest) ||
+        !is_between(material.rolling, 0.0F, 1.0F)) {
+        return Refusal::BadValue;
+    }
+    return put(materials_, id, material);
+}
+
+Refusal Catalogue::add(ShapeId id, const Shape& shape) {
+    const auto refusal = check_size(shape);
+    return refusal == Refusal::None ? put(shapes_, id, shape) : refusal;
+}
+
+Refusal Catalogue::add(KindId id, const BodyKind& kind) {
+    const auto refusal = check(kind);
+    return refusal == Refusal::None ? put(kinds_, id, kind) : refusal;
+}
+
+const Material* Catalogue::find(MaterialId id) const { return at(materials_, id); }
+const Shape* Catalogue::find(ShapeId id) const { return at(shapes_, id); }
+const BodyKind* Catalogue::find(KindId id) const { return at(kinds_, id); }
+
+std::vector<Material> Catalogue::all_materials() const {
+    std::vector<Material> all(materials_.size());
+    for (std::size_t i = 0; i < all.size(); ++i) {
+        all[i] = materials_[i].value_or(Material{});
+    }
+    return all;
+}
+
+Refusal Catalogue::check(const BodyKind& kind) const {
+    const auto* shape = find(kind.shape);
+    if (shape == nullptr || find(kind.material) == nullptr) {
+        return Refusal::UnknownNumber;
+    }
+    constexpr float kHeaviest = 1.0e6F;
+    const auto& scale = kind.scale;
+    const bool fits = shape->sort == ShapeSort::Box ||
+                      (scale.x == scale.z && (scale.x == scale.y || shape->sort == ShapeSort::Capsule));
+    if (!is_between(kind.kilograms, 0.0F, kHeaviest) || !fits) {
+        return Refusal::BadValue;
+    }
+    return check_size(shape->scaled(scale));
+}
+
+Shape Catalogue::shape_of(const BodyKind& kind) const {
+    return find(kind.shape)->scaled(kind.scale);
+}
+
+}  // namespace vw::physics

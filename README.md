@@ -111,6 +111,7 @@ come from the app itself, in Apple's simulator.*
 - [What others wrote, with their licences](docs/Notices.md)
 - [Packets](docs/Packets.md)
 - [Owning land](docs/Land.md)
+- [Physics](docs/Physics.md)
 - [Scanning things](docs/Scanning.md)
 - [Compute kernels in Loom](docs/Loom.md)
 - [The body of an avatar](docs/avatar/Skeleton.md)

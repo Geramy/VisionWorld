@@ -1,0 +1,58 @@
+add_library(VWPhysics
+    src/Backends/WorkerPool.cpp
+    src/Bodies/BodyTable.cpp
+    src/Bodies/SlotBook.cpp
+    src/Broadphase/BoundsJob.cpp
+    src/Broadphase/BoundsTree.cpp
+    src/Broadphase/NeighboursJob.cpp
+    src/Broadphase/PairBook.cpp
+    src/Contacts/FaceClip.cpp
+    src/Contacts/Nearest.cpp
+    src/Contacts/PairContactsJob.cpp
+    src/Contacts/PointPile.cpp
+    src/Contacts/RoundTouch.cpp
+    src/Contacts/ShapeTouch.cpp
+    src/Ground/GroundContactsJob.cpp
+    src/Ground/GroundPatch.cpp
+    src/Ground/GroundShelf.cpp
+    src/Ground/GroundTouch.cpp
+    src/Registry/Catalogue.cpp
+    src/Shapes/MassOf.cpp
+    src/Solver/ChunkSolver.cpp
+    src/Solver/ContactBatch.cpp
+    src/Solver/Grouper.cpp
+    src/Solver/MovementJob.cpp
+    src/Solver/SolverJob.cpp
+    src/World/EventDesk.cpp
+    src/World/Sleepers.cpp
+    src/World/WorldSleep.cpp
+    src/World/WorldState.cpp
+    src/World/WorldStep.cpp
+)
+add_library(VW::Physics ALIAS VWPhysics)
+target_include_directories(VWPhysics PUBLIC include)
+find_package(Threads REQUIRED)
+target_link_libraries(VWPhysics PUBLIC VW::Shared Threads::Threads PRIVATE VW::CompilerOptions)
+# Server and headset have to work out the same bytes, and a square root needs no errno.
+target_compile_options(VWPhysics PUBLIC -ffp-contract=off -fno-math-errno)
+# Nobody could wait for a step that debug code works out.
+target_compile_options(VWPhysics PRIVATE $<$<CONFIG:Debug>:-O2>)
+
+if(VW_BUILD_TESTS)
+    add_executable(VWPhysicsTests
+        tests/Bodies/SlotBookTest.cpp
+        tests/Broadphase/BoundsTreeTest.cpp
+        tests/Contacts/PointPileTest.cpp
+        tests/Contacts/ShapeTouchTest.cpp
+        tests/Stages/BackEndTest.cpp
+        tests/World/PileTest.cpp
+        tests/World/RegisteringTest.cpp
+        tests/World/SameBytesTest.cpp
+        tests/World/StackTest.cpp
+        tests/World/ThrowTest.cpp
+    )
+    target_link_libraries(VWPhysicsTests PRIVATE VW::Physics VW::CompilerOptions GTest::gtest_main)
+    gtest_discover_tests(VWPhysicsTests)
+endif()
+
+vw_show_folders()
