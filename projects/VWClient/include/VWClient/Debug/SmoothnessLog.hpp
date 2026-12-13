@@ -24,6 +24,18 @@ public:
         bool is_dark = false;
     };
 
+    /// So many frames had them and so many did not; see DetailKeeper.
+    struct Details {
+        std::size_t with = 0;
+        std::size_t without = 0;
+    };
+    struct Tallies {
+        FrameTally frames;
+        /// These are among the frames as well.
+        FrameTally dark;
+        Details details;
+    };
+
     /// Call before `commands` start.
     void watch(id<MTLCommandBuffer> commands, const Plan& plan) const;
     /// A frame the player sees at `shown_at`, in seconds, with so many other people around.
@@ -32,18 +44,14 @@ public:
     /// How the processor's work for the next frame splits up. Not every device measures it.
     /// One that took far too long gets a line of its own at once.
     void add_stages(const StageTimes& times);
+    /// Whether the next frame may have fine details. The log tells how many had.
+    void note_details(bool are_there);
     /// What the log calls the frames from now on. It must live as long as the app.
     void name(const char* name) { name_ = name; }
     /// No more frames for now.
     void finish();
 
 private:
-    struct Tallies {
-        FrameTally frames;
-        /// These are among the frames as well.
-        FrameTally dark;
-    };
-
     /// The graphics chip reports on a thread of its own, also after the world closed.
     struct Shared {
         std::mutex mutex;

@@ -17,13 +17,14 @@ are from a Mac with an M5 Max (40 cores) that draws two eyes of 1888 x 1792 pixe
   small: at 12 m one of the second finest level covers 5 pixels (calculated), and for each pixel
   that is seen 1.6 are worked out.
 - On a headset the chip slows its clock while pictures are in time. On the Mac 2 ms of work read as
-  3.4 to 4.9 ms at 90 pictures a second. So a time from a headset is no measure of work. The goal is
+  3.4 to 4.9 ms at 90 pictures a second. So a time from a headset is no measure of work: in one visit it was 9.8 ms
+  with no late picture and 2.6 ms to spare, in another 8.8 ms with 45 of 100 pictures late. The goal is
   **room**: how many times the picture fits into one frame. It should be 1.5 with 20 people.
 
 ## What people can choose
 
 Settings > Graphics has a slider for each kind below. "Automatic" uses the usual step everywhere and
-leaves out fine details when the chip runs out of time. An own choice stays on the device, and nothing
+leaves out fine details while many pictures are ready too late. An own choice stays on the device, and nothing
 is made plainer in secret: when pictures come late, the app offers one step lower. A step that nobody
 could tell from the one before is not there, so there is no slider for things. The numbers of each
 step are in `GraphicsChoice`.

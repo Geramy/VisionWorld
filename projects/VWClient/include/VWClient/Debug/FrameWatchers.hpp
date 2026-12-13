@@ -24,13 +24,14 @@ struct FrameWatchers {
             meter.watch(commands, drawable);
             return;
         }
-        if (!is_dark) {
-            details.watch(commands);
-        }
         const auto timing = cp_drawable_get_frame_timing(drawable);
+        const auto deadline = cp_time_to_cf_time_interval(cp_frame_timing_get_rendering_deadline(timing));
+        if (!is_dark) {
+            details.watch(commands, deadline);
+        }
         smoothness.watch(
             commands,
-            {.deadline = cp_time_to_cf_time_interval(cp_frame_timing_get_rendering_deadline(timing)),
+            {.deadline = deadline,
              .shown_at = cp_time_to_cf_time_interval(cp_frame_timing_get_presentation_time(timing)),
              .is_dark = is_dark});
     }
@@ -48,6 +49,7 @@ struct FrameWatchers {
         smoothness.name(start.name());
         smoothness.add_stages(stages.take());
         details.follow(shown_at);
+        smoothness.note_details(details.has_time());
         smoothness.add(shown_at, people, meter.worked());
         meter.end_frame(timing, people);
     }

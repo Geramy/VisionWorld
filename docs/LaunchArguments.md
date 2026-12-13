@@ -43,9 +43,9 @@ Development builds only.
 | `-GazeOnButtons NO` | The headset does not light up the round button or the small map that you look at |
 | `-GazeHighlight NO` | It lights up nothing at all, options neither |
 | `-HideButtons NO` | The menu's button is bright all the time, also while you do not use it |
-| `-FineDetails never`, `always` | Pores, wet lips and living eyes of the two nearest people within 1.6 m. Usually they are left out while the graphics chip runs out of time |
+| `-FineDetails never`, `always` | Pores, wet lips and living eyes of the two nearest people within 1.6 m. Usually they are left out while more than 15 of 100 pictures are ready too late. `startup.log` says in how many of the frames they were there |
 | `-GraphicsOwn YES` | Use an own choice as on the page Graphics: `-GraphicsPeople`, `-GraphicsGround`, `-GraphicsDistance`, `-GraphicsWater`, `-GraphicsSky` and `-GraphicsShadows`, each from 0 for the plainest up to 2 |
-| `-StartEarly NO` | Pictures start when the system proposes, not 1.5 ms earlier. Early ones are ready 0.8 ms sooner, but the graphics chip takes 0.9 ms longer for each, so fine details go sooner |
+| `-StartEarly NO` | Pictures start when the system proposes, not 1.5 ms earlier. Early ones are ready 0.8 ms sooner, but the graphics chip takes 0.9 ms longer for each |
 
 ## Without hands
 

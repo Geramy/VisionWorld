@@ -22,8 +22,15 @@ std::string in_words(const FrameTally& dark) {
                                          dark.gpu_seconds(0.5) * kMilliseconds, dark.gpu_seconds(1.0) * kMilliseconds);
 }
 
-void write(const FrameTally& frames, const FrameTally& dark, double seconds, std::size_t people, const char* name,
+std::string in_words(const SmoothnessLog::Details& details) {
+    const auto all = details.with + details.without;
+    return all == 0 ? "" : std::format(", fine details in {:.0f} % of the frames",
+                                       100.0 * static_cast<double>(details.with) / static_cast<double>(all));
+}
+
+void write(const SmoothnessLog::Tallies& tallies, double seconds, std::size_t people, const char* name,
            const StageTally& stages) {
+    const auto& frames = tallies.frames;
     const auto heat = NSProcessInfo.processInfo.thermalState;
     StartupLog::write(std::format(
         "Last {:.0f} seconds{}{}: {:.1f} Hz, {} frames, {} missed, longest wait {:.0f} ms, "
@@ -36,7 +43,8 @@ void write(const FrameTally& frames, const FrameTally& dark, double seconds, std
         frames.cpu_seconds(0.5) * kMilliseconds, frames.cpu_seconds(0.95) * kMilliseconds,
         frames.cpu_seconds(1.0) * kMilliseconds, frames.gpu_seconds(0.5) * kMilliseconds,
         frames.gpu_seconds(0.95) * kMilliseconds, frames.gpu_seconds(1.0) * kMilliseconds,
-        frames.spare_seconds(0.5) * kMilliseconds, frames.spare_seconds(0.05) * kMilliseconds, people, in_words(dark),
+        frames.spare_seconds(0.5) * kMilliseconds, frames.spare_seconds(0.05) * kMilliseconds, people,
+        in_words(tallies.dark) + in_words(tallies.details),
         heat >= NSProcessInfoThermalStateSerious ? ", hot" : ""));
     if (!stages.empty()) {
         StartupLog::write("Of the processor's time, half and 95%: " + stages.summary());
@@ -52,7 +60,7 @@ void SmoothnessLog::watch(id<MTLCommandBuffer> commands, const Plan& plan) const
       const std::lock_guard lock{shared->mutex};
       const auto seconds = done.GPUEndTime - done.GPUStartTime;
       const auto spare = planned.deadline - done.GPUEndTime;
-      auto& [frames, dark] = shared->tallies;
+      auto& [frames, dark, details] = shared->tallies;
       frames.add_gpu(seconds, spare);
       if (done.GPUEndTime > planned.shown_at) {
           frames.add_unseen();
@@ -76,6 +84,12 @@ void SmoothnessLog::add(double shown_at, std::size_t people, double cpu_seconds)
     if (shown_at - started_at_ >= (is_first_ ? 20.0 : 60.0)) {
         next();
     }
+}
+
+void SmoothnessLog::note_details(bool are_there) {
+    const std::lock_guard lock{shared_->mutex};
+    auto& details = shared_->tallies.details;
+    ++(are_there ? details.with : details.without);
 }
 
 void SmoothnessLog::add_stages(const StageTimes& times) {
@@ -104,15 +118,14 @@ void SmoothnessLog::next() {
     // Adding up and writing take longer than a frame may wait.
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
       StartupLog::write(stack);
-      write(tallies.frames, tallies.dark, seconds, most_people, name, stages);
+      write(tallies, seconds, most_people, name, stages);
     });
 }
 
 void SmoothnessLog::finish() {
-    const auto [frames, dark] = take();
-    if (frames.frame_count() > 1) {
-        write(frames, dark, shown_at_ - started_at_, std::exchange(most_people_, 0), name_,
-              std::exchange(stages_, {}));
+    const auto tallies = take();
+    if (tallies.frames.frame_count() > 1) {
+        write(tallies, shown_at_ - started_at_, std::exchange(most_people_, 0), name_, std::exchange(stages_, {}));
     }
 }
 

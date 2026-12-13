@@ -19,14 +19,14 @@ DetailKeeper::DetailKeeper() {
     LatePictures::note(false);
 }
 
-void DetailKeeper::watch(id<MTLCommandBuffer> commands) const {
+void DetailKeeper::watch(id<MTLCommandBuffer> commands, double deadline) const {
     if (choice_ != Choice::ByTime) {
         return;
     }
     const auto shared = shared_;
     [commands addCompletedHandler:^(id<MTLCommandBuffer> done) {
       const std::lock_guard lock{shared->mutex};
-      shared->time.add_gpu(done.GPUEndTime - done.GPUStartTime);
+      shared->time.add_picture(done.GPUEndTime - done.GPUStartTime, deadline - done.GPUEndTime);
     }];
 }
 
