@@ -1,0 +1,148 @@
+#include "../Support/InventoryWorld.hpp"
+
+#include <VWShared/Inventory/HomeFolders.hpp>
+
+#include <algorithm>
+#include <chrono>
+#include <thread>
+
+namespace vw::storage {
+namespace {
+
+using namespace inventory;
+using land::Saving;
+using Rules = InventoryRules;
+
+constexpr PersonId kAnn{1};
+constexpr PersonId kBob{0xFFFF'0000'0000'0002U};
+
+class PostgresInventoryStoreTest : public TestDatabase {
+protected:
+    void SetUp() override {
+        TestDatabase::SetUp();
+        if (IsSkipped()) {
+            return;
+        }
+        make_tables();
+        for (const auto person : {kAnn, kBob}) {
+            Connection{address()}.run("INSERT INTO people (person, is_suspended) VALUES ($1, false)",
+                                      Parameters{person});
+        }
+    }
+
+    [[nodiscard]] static std::vector<Entry> sorted(std::vector<Entry> entries) {
+        std::ranges::sort(entries, {}, &Entry::id);
+        return entries;
+    }
+    [[nodiscard]] static std::vector<Entry> all_in(const EntryTree& tree) {
+        std::vector<Entry> all;
+        for (std::uint64_t id = HomeFolders::kFirstOwnId; all.size() < tree.size(); ++id) {
+            if (const auto* entry = tree.find(EntryId{id})) {
+                all.push_back(*entry);
+            }
+        }
+        return all;
+    }
+};
+
+TEST_F(PostgresInventoryStoreTest, GivesBackWhatWasSaved) {
+    InventoryWorld world{address(), kBob};
+    EXPECT_TRUE(world.loaded().entries.empty());
+    const auto note = world.note("\"Quotes\", {braces} \\ and 東京", "Milk");
+    const auto empty = world.note("NULL", "");
+    ASSERT_EQ(world.run(&Rules::make_folder, HomeFolders::kAll[0].id, "House"), Saving::Saved);
+    ASSERT_EQ(world.run(&Rules::copy, Rules::Ids{note, empty}, kTop), Saving::Saved);
+    ASSERT_EQ(world.run(&Rules::write, note, world.bytes_of("Bread")), Saving::Saved);
+    ASSERT_EQ(world.run(&Rules::let_next_owner, Rules::Ids{note}, Rights{Right::Copy}),
+              Saving::Saved);
+    ASSERT_EQ(world.run(&Rules::throw_away, Rules::Ids{note}), Saving::Saved);
+
+    const auto stored = world.loaded();
+    EXPECT_EQ(sorted(stored.entries), all_in(world.tree()));
+    EXPECT_EQ(stored.entries.size(), 5U);
+    EXPECT_EQ(stored.stamp.version, 7U);
+    EXPECT_EQ(world.store().read(ContentHash::of(world.bytes_of("Bread"))), world.bytes_of("Bread"));
+    EXPECT_EQ(world.store().read(ContentHash::of({})), ByteBuffer{});
+}
+
+TEST_F(PostgresInventoryStoreTest, OnlyOneOfTwoServersGetsThrough) {
+    InventoryWorld one{address(), kAnn};
+    InventoryWorld other{address(), kAnn};
+    ASSERT_EQ(one.run(&Rules::make_folder, kTop, "Mine"), Saving::Saved);
+    EXPECT_EQ(other.run(&Rules::make_folder, kTop, "Theirs"), Saving::Overtaken);
+    EXPECT_EQ(other.run(&Rules::make_folder, kTop, "Built on it"), Saving::Overtaken);
+    ASSERT_EQ(one.run(&Rules::make_folder, kTop, "More"), Saving::Saved);
+    EXPECT_EQ(one.loaded().entries.size(), 2U);
+}
+
+TEST_F(PostgresInventoryStoreTest, ContentsAreKeptOnceAndGoWithTheLastItem) {
+    InventoryWorld ann{address(), kAnn};
+    InventoryWorld bob{address(), kBob};
+    const auto hers = ann.note("List", "Milk");
+    const auto his = bob.note("List", "Milk");
+    EXPECT_EQ(count("SELECT count(*) FROM contents"), 1);
+    const auto forget = [](InventoryWorld& world, EntryId id) {
+        ASSERT_EQ(world.run(&Rules::throw_away, Rules::Ids{id}), Saving::Saved);
+        ASSERT_EQ(world.run(&Rules::empty_trash), Saving::Saved);
+    };
+    forget(ann, hers);
+    EXPECT_EQ(count("SELECT count(*) FROM contents"), 1);
+    forget(bob, his);
+    EXPECT_EQ(count("SELECT count(*) FROM contents"), 0);
+}
+
+TEST_F(PostgresInventoryStoreTest, AContentIsNeverMissingWhenTwoShareIt) {
+    const auto work = [&](PersonId owner) {
+        InventoryWorld world{address(), owner};
+        for (int i = 0; i < 100; ++i) {
+            const auto note = world.note("List", "Milk");
+            ASSERT_EQ(world.run(&Rules::throw_away, Rules::Ids{note}), Saving::Saved);
+            ASSERT_EQ(world.run(&Rules::empty_trash), Saving::Saved) << world.problem();
+        }
+    };
+    std::thread other{work, kBob};
+    work(kAnn);
+    other.join();
+    EXPECT_EQ(count("SELECT count(*) FROM inventory_entries"), 0);
+}
+
+TEST_F(PostgresInventoryStoreTest, GoesWithThePersonAndNeedsOne) {
+    InventoryWorld ann{address(), kAnn};
+    ann.note("List", "Milk");
+    Connection{address()}.run("DELETE FROM people WHERE person = 1");
+    EXPECT_EQ(count("SELECT count(*) FROM inventory_entries"), 0);
+    EXPECT_NE(ann.run(&Rules::make_folder, kTop, "House"), Saving::Saved);
+    InventoryWorld nobody{address(), PersonId{77}};
+    EXPECT_NE(nobody.run(&Rules::make_folder, kTop, "House"), Saving::Saved);
+}
+
+TEST_F(PostgresInventoryStoreTest, TenThousandItemsTakeNoLongerThanAMoment) {
+    InventoryWorld world{address(), kAnn};
+    ASSERT_EQ(world.run(&Rules::make_folder, kTop, "Box"), Saving::Saved);
+    const auto box = *world.tree().children_of(kTop).begin();
+    // Doubles what is in the box.
+    ASSERT_EQ(world.run(&Rules::keep, box, EntryKind::Note, "Note", world.bytes_of("x")),
+              Saving::Saved);
+    while (world.tree().size() < 8'000) {
+        const auto& inside = world.tree().children_of(box);
+        ASSERT_EQ(world.run(&Rules::copy, Rules::Ids{*inside.begin()}, box), Saving::Saved);
+        ASSERT_EQ(world.run(&Rules::copy, Rules::Ids{box}, kTop), Saving::Saved);
+        const auto twin = *world.tree().children_of(kTop).rbegin();
+        ASSERT_EQ(world.run(&Rules::move, Rules::Ids{twin}, box), Saving::Saved);
+    }
+    const auto start = std::chrono::steady_clock::now();
+    EXPECT_EQ(world.loaded().entries.size(), world.tree().size());
+    const auto loaded = std::chrono::steady_clock::now();
+    ASSERT_EQ(world.run(&Rules::throw_away, Rules::Ids{box}), Saving::Saved);
+    ASSERT_EQ(world.run(&Rules::empty_trash), Saving::Saved);
+    const auto emptied = std::chrono::steady_clock::now();
+    using Milliseconds = std::chrono::duration<double, std::milli>;
+    RecordProperty("load_ms", std::to_string(Milliseconds(loaded - start).count()));
+    std::printf("loaded in %.0f ms, emptied in %.0f ms\n", Milliseconds(loaded - start).count(),
+                Milliseconds(emptied - loaded).count());
+    EXPECT_EQ(count("SELECT count(*) FROM inventory_entries"), 0);
+    EXPECT_LT(emptied - start, std::chrono::seconds{20});
+}
+
+}  // namespace
+}  // namespace vw::storage

@@ -1,4 +1,6 @@
 add_library(VWStorage
+    src/Inventory/EntryRows.cpp
+    src/Inventory/PostgresInventoryStore.cpp
     src/Land/LandFormat.cpp
     src/Land/LandLoader.cpp
     src/Land/LandWriter.cpp
@@ -12,16 +14,19 @@ add_library(VWStorage
     src/Postgres/Parameters.cpp
     src/Postgres/Rows.cpp
     src/Schema/SchemaUpdate.cpp
+    src/Schema/StoreLink.cpp
 )
 add_library(VW::Storage ALIAS VWStorage)
 target_include_directories(VWStorage PUBLIC include)
-target_link_libraries(VWStorage PUBLIC VW::Land PostgreSQL::PostgreSQL PRIVATE VW::CompilerOptions)
+target_link_libraries(VWStorage PUBLIC VW::Inventory VW::Land PostgreSQL::PostgreSQL PRIVATE VW::CompilerOptions)
 
 add_executable(vw_database src/Tool/DatabaseMain.cpp)
 target_link_libraries(vw_database PRIVATE VW::Storage VW::CompilerOptions)
 
 if(VW_BUILD_TESTS)
     add_executable(VWStorageTests
+        tests/Inventory/LostInventoryAnswerTest.cpp
+        tests/Inventory/PostgresInventoryStoreTest.cpp
         tests/Land/LandFormatTest.cpp
         tests/Land/LostAnswerTest.cpp
         tests/Land/PostgresLandStoreTest.cpp

@@ -85,6 +85,18 @@ std::string_view in_words(land::Refusal refusal) {
             return "You will lose this land for good. Choose it again if you are sure.";
         case Refusal::NoSuchItem:
             return "You cannot wear this here.";
+        case Refusal::NoSuchEntry:
+            return "This is not there any more.";
+        case Refusal::HomeFolder:
+            return "Everyone has this folder. It stays as it is.";
+        case Refusal::IntoItself:
+            return "A folder cannot go into itself.";
+        case Refusal::TooDeep:
+            return "There are too many folders inside each other.";
+        case Refusal::InTrash:
+            return "This is in the trash. Take it out first.";
+        case Refusal::BadContent:
+            return "This cannot be saved as it is.";
     }
     return "That did not work.";
 }

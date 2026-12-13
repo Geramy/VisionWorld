@@ -1,0 +1,43 @@
+#pragma once
+
+#include <VWInventory/Storage/InventoryChange.hpp>
+#include <VWInventory/Storage/StoredInventory.hpp>
+#include <VWLand/Storage/Saving.hpp>
+#include <VWShared/Core/Bytes.hpp>
+
+#include <optional>
+
+namespace vw::inventory {
+
+/// CRTP base of what keeps inventories when the server stops. Derived provides:
+///   std::optional<StoredInventory> do_load(PersonId owner);
+///   land::Saving do_save(const InventoryChange& change);
+///   std::optional<ByteBuffer> do_read(const ContentHash& hash);
+/// All may take long, so they do not belong on the thread of the world's tick.
+template <typename Derived>
+class IInventoryStore {
+public:
+    /// Empty when nobody answers. Someone who never had anything gets nothing.
+    [[nodiscard]] std::optional<StoredInventory> load(PersonId owner) {
+        return self().do_load(owner);
+    }
+
+    /// After `Unreachable`, the same change can be tried again, also when it was kept.
+    [[nodiscard]] land::Saving save(const InventoryChange& change) { return self().do_save(change); }
+
+    /// Empty when nobody answers. Nothing for a content that is not there.
+    [[nodiscard]] std::optional<ByteBuffer> read(const ContentHash& hash) {
+        return self().do_read(hash);
+    }
+
+protected:
+    IInventoryStore() = default;
+    ~IInventoryStore() = default;
+    IInventoryStore(const IInventoryStore&) = default;
+    IInventoryStore& operator=(const IInventoryStore&) = default;
+
+private:
+    [[nodiscard]] Derived& self() { return static_cast<Derived&>(*this); }
+};
+
+}  // namespace vw::inventory

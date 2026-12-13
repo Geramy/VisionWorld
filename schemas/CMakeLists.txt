@@ -12,6 +12,7 @@ vw_add_schemas(VWSchemas
     friends/Friends.fbs
     groups/GroupRequest.fbs
     groups/OwnGroups.fbs
+    inventory/PlaceMark.fbs
     land/City.fbs
     land/CityUses.fbs
     land/LandAccess.fbs

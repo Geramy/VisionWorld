@@ -4,7 +4,7 @@
 
 namespace vw::land {
 
-/// Why a request about land was not carried out. Nothing changed. Values are part of the
+/// Why a request was not carried out. Nothing changed. Values are part of the
 /// protocol: add new ones at the end.
 enum class Refusal : std::uint8_t {
     NoSuchArea,
@@ -71,6 +71,18 @@ enum class Refusal : std::uint8_t {
     AskedOnce,
     /// Nobody can wear it, or this person cannot.
     NoSuchItem,
+    /// There is no such folder or item in the inventory, or not any more.
+    NoSuchEntry,
+    /// Everyone has this folder, and it stays as it is.
+    HomeFolder,
+    /// A folder cannot go into itself.
+    IntoItself,
+    /// Folders would lie too deep in each other.
+    TooDeep,
+    /// Take it out of the trash first.
+    InTrash,
+    /// This kind of item cannot have such a content.
+    BadContent,
 };
 
 }  // namespace vw::land

@@ -59,6 +59,11 @@ public:
         add_text(text + "}");
     }
 
+    /// For `$1::text[]`.
+    void add(const std::vector<std::string>& values);
+    /// For `$1::bytea[]`.
+    void add(const std::vector<std::optional<std::array<std::uint8_t, 32>>>& keys);
+
     struct Value {
         bool is_null = false;
         bool is_binary = false;

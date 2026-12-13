@@ -18,7 +18,8 @@ projects/<Project>/tests/<Subject>/<Name>Test.cpp
 | `VWVoice` | What people say: packing it, sending it, and playing it evenly, without any microphone or speaker |
 | `VWNexusNet` | Joining the Nexus network, the transport through its tunnel, the keeper of the players' group and the desk for new players |
 | `VWLand` | Who owns which land and who may do what there: rules only, without networking or a database |
-| `VWStorage` | Keeps land in PostgreSQL. See [The database](Database.md) |
+| `VWInventory` | What people have, in folders, and what they may do with it: rules only, like `VWLand` |
+| `VWStorage` | Keeps land and inventories in PostgreSQL. See [The database](Database.md) |
 | `VWServer` | The Linux application server |
 | `VWBot` | Players without a headset, for tests |
 | `VWClient` | The Apple Vision Pro app, and the drawing that all apps share |

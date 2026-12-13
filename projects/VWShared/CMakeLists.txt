@@ -6,6 +6,7 @@ add_library(VWShared
     src/Avatar/PoseWire.cpp
     src/Core/CommandLine.cpp
     src/Core/OpenFileLimit.cpp
+    src/Core/Sha256.cpp
     src/Core/StopSignal.cpp
     src/Core/TickClock.cpp
     src/Core/WorldPosition.cpp
@@ -89,6 +90,7 @@ add_library(VWShared
     src/Terrain/TerrainChunk.cpp
     src/Terrain/TerrainChunkId.cpp
     src/Terrain/TerrainMap.cpp
+    src/Text/LetterCase.cpp
     src/Terrain/WaterCodec.cpp
     src/Terrain/WaterSheet.cpp
     src/Text/PlainText.cpp
@@ -110,6 +112,7 @@ if(VW_BUILD_TESTS)
         tests/Avatar/LookWireTest.cpp
         tests/Avatar/SkeletonTest.cpp
         tests/Core/CommandLineTest.cpp
+        tests/Core/Sha256Test.cpp
         tests/Core/TickClockTest.cpp
         tests/Core/WorldPositionTest.cpp
         tests/Globe/LocalFrameTest.cpp
@@ -167,6 +170,7 @@ if(VW_BUILD_TESTS)
         tests/Terrain/OverviewTileIdTest.cpp
         tests/Terrain/TerrainChunkIdTest.cpp
         tests/Terrain/TerrainMapTest.cpp
+        tests/Text/LetterCaseTest.cpp
         tests/Terrain/WaterCodecTest.cpp
         tests/Text/PlainTextTest.cpp
         tests/Text/Utf8Test.cpp

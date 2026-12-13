@@ -1,0 +1,10 @@
+include "common/Space.fbs";
+
+namespace vw.wire;
+
+/// What is in an item of the kind Place. It is stored, so never change it.
+struct PlaceMark {
+  position:WorldPosition;
+  /// Where the person looked, in radians as in Move.
+  yaw:float32;
+}

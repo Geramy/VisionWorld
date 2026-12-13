@@ -1,7 +1,7 @@
 # The database
 
-PostgreSQL 16 or newer keeps who owns land, who may do what there, and people with
-their devices, friends and groups. `projects/VWStorage` talks to it through libpq, and is
+PostgreSQL 16 or newer keeps who owns land, who may do what there, people with
+their devices, friends and groups, and what they have in their inventories. `projects/VWStorage` talks to it through libpq, and is
 built only where libpq is installed.
 
 A server keeps land in the database that `VW_DATABASE_FILE` or `VW_DATABASE` names. With
@@ -33,6 +33,21 @@ version it was built for. Stop it, make a backup, update, and start the new one.
 - `identities` says which key proves who someone is. `devices` gives no rights; it shows
   when a suspended person comes back on the same headset.
 - Owners, founders, subjects and the log name people who may be no more.
+
+## Inventories
+
+An inventory is not loaded at the start but when its owner comes, and it changes apart from
+the land, over a connection of its own.
+
+- `inventory_entries` is a tree of folders and items. Nobody stores the folders that
+  everyone has; their numbers, below 100, are in `VWShared/Inventory/HomeFolders.hpp`.
+- What is in an item lies in `contents` under its SHA-256, once for all who have the same.
+  It goes when the last item that names it goes. What a person leaves behind who is removed
+  stays until someone clears it:
+  `DELETE FROM contents WHERE NOT EXISTS (SELECT 1 FROM inventory_entries WHERE content = hash)`.
+- One request is one transaction, which leaves a new version and a random `mark` in
+  `inventories`. A server that changes an older version gets `Overtaken`, and loads the
+  inventory of that person again.
 
 ## When something is stored
 

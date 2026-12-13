@@ -17,7 +17,7 @@ TEST(FriendWordsTest, SaysNoMoreThanTheFriendAllows) {
 }
 
 TEST(FriendWordsTest, HasASentenceForEveryRefusal) {
-    for (int number = 0; number <= static_cast<int>(land::Refusal::NoSuchItem); ++number) {
+    for (int number = 0; number <= static_cast<int>(land::Refusal::BadContent); ++number) {
         EXPECT_TRUE(FriendWords::about(static_cast<land::Refusal>(number)).ends_with('.'));
     }
 }

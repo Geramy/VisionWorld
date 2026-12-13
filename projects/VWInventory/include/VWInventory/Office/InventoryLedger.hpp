@@ -1,0 +1,53 @@
+#pragma once
+
+#include <VWInventory/Office/StoreErrands.hpp>
+#include <VWInventory/Rules/InventoryRules.hpp>
+#include <VWInventory/Storage/InventoryChange.hpp>
+#include <VWInventory/Storage/StoredInventory.hpp>
+#include <VWInventory/Tree/EntryTree.hpp>
+
+#include <cstddef>
+#include <deque>
+#include <memory>
+
+namespace vw::inventory {
+
+/// The inventory of one person as it will be when all that waits is stored.
+class InventoryLedger {
+public:
+    using Change = std::shared_ptr<const InventoryChange>;
+
+    struct Waiting {
+        Ticket ticket{};
+        Change change;
+        /// Where each entry of the change lay before.
+        std::vector<EntryId> left;
+    };
+
+    InventoryLedger(PersonId owner, const StoredInventory& stored);
+
+    [[nodiscard]] const EntryTree& tree() const { return tree_; }
+    [[nodiscard]] const InventoryStamp& stamp() const { return stamp_; }
+    [[nodiscard]] std::size_t waiting() const { return waiting_.size(); }
+
+    /// What the next request starts from.
+    [[nodiscard]] InventoryRules::Base base(land::Time now, const InventoryLimits& limits) {
+        return {.tree = tree_, .ids = ids_, .owner = owner_, .now = now, .limits = limits};
+    }
+
+    /// Does the edits, and returns what has to be stored for that. `mark` is a new random
+    /// number.
+    Change add(Ticket ticket, InventoryEdits edits, std::uint64_t mark);
+
+    /// The change that has waited longest is stored now, or never will be.
+    [[nodiscard]] Waiting take_oldest();
+
+private:
+    PersonId owner_;
+    EntryTree tree_;
+    InventoryStamp stamp_;
+    land::IdSource ids_{0};
+    std::deque<Waiting> waiting_;
+};
+
+}  // namespace vw::inventory

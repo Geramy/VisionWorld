@@ -5,7 +5,6 @@
 #include <VWStorage/Land/PeopleLoader.hpp>
 #include <VWStorage/Land/PeopleWriter.hpp>
 #include <VWStorage/Postgres/Transaction.hpp>
-#include <VWStorage/Schema/SchemaUpdate.hpp>
 
 #include <vector>
 
@@ -18,7 +17,7 @@ std::optional<land::LandChanges> PostgresLandStore::do_load(std::uint16_t server
         if (!seat_ || seat_->server != server) {
             take_seat(server);
         }
-        auto& open = connection();
+        auto& open = link_.open();
         Transaction transaction{open, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY"};
         open.run("SELECT set_config('statement_timeout', '60s', true)");
         versions_ = {};
@@ -27,30 +26,30 @@ std::optional<land::LandChanges> PostgresLandStore::do_load(std::uint16_t server
         PeopleLoader{open, versions_}.load(all.people);
         LandLoader{open, versions_}.load(all);
         transaction.commit();
-        note({});
+        link_.note({});
         return all;
     } catch (const DatabaseError& error) {
-        connection_.reset();
-        note(error.what());
+        link_.drop();
+        link_.note(error.what());
         return std::nullopt;
     }
 }
 
 Saving PostgresLandStore::do_save(const land::LandChanges& changes) {
     if (!seat_) {
-        note("Load before saving");
+        link_.note("Load before saving");
         return Saving::Impossible;
     }
     try {
         const auto result = write(changes);
         if (result == Saving::Saved) {
-            note({});
+            link_.note({});
         }
         return result;
     } catch (const DatabaseError& error) {
-        note(error.what());
+        link_.note(error.what());
         if (error.kind() == DatabaseError::Kind::TryAgain) {
-            connection_.reset();
+            link_.drop();
             return Saving::Unreachable;
         }
         is_uncertain_ = false;
@@ -60,7 +59,7 @@ Saving PostgresLandStore::do_save(const land::LandChanges& changes) {
 }
 
 Saving PostgresLandStore::write(const land::LandChanges& changes) {
-    auto& open = connection();
+    auto& open = link_.open();
     Transaction transaction{open};
     const auto mine = open.run(
         "UPDATE servers SET last_change = last_change + 1, last_id = greatest(last_id, $4) "
@@ -80,15 +79,15 @@ Saving PostgresLandStore::write(const land::LandChanges& changes) {
 }
 
 Saving PostgresLandStore::explain_lost_seat() {
-    const auto row = connection().run("SELECT epoch, last_change FROM servers WHERE server = $1",
+    const auto row = link_.open().run("SELECT epoch, last_change FROM servers WHERE server = $1",
                                       Parameters{seat_->server});
     const auto is_ours = row.size() == 1 && row.integer(0, 0) == seat_->epoch;
     if (is_ours && is_uncertain_ && row.integer(0, 1) == seat_->last_change + 1) {
         kept();
         return Saving::Saved;
     }
-    note("Another server was started with the number " + std::to_string(seat_->server) +
-         ". This one can store nothing any more");
+    link_.note("Another server was started with the number " + std::to_string(seat_->server) +
+               ". This one can store nothing any more");
     return Saving::Impossible;
 }
 
@@ -109,30 +108,14 @@ void PostgresLandStore::log(const land::LandChanges& changes) {
         deeds.push_back(event.deed);
         about.push_back(event.about);
     }
-    connection().run(
+    link_.open().run(
         "INSERT INTO land_log (server, change, at, by, deed, about) "
         "SELECT $1, $2, * FROM unnest($3::bigint[], $4::bigint[], $5::smallint[], $6::bigint[])",
         Parameters{seat_->server, seat_->last_change + 1, at, by, deeds, about});
 }
 
-Connection& PostgresLandStore::connection() {
-    if (!connection_) {
-        connection_.emplace(address_);
-        if (const auto found = SchemaUpdate{*connection_}.version();
-            found != SchemaUpdate::kVersion) {
-            connection_.reset();
-            throw DatabaseError{DatabaseError::Kind::TryAgain,
-                                "The tables have version " + std::to_string(found) +
-                                    ", but this server needs " +
-                                    std::to_string(SchemaUpdate::kVersion) +
-                                    ". Run vw_database update"};
-        }
-    }
-    return *connection_;
-}
-
 void PostgresLandStore::take_seat(std::uint16_t server) {
-    const auto row = connection().run(
+    const auto row = link_.open().run(
         "INSERT INTO servers (server) VALUES ($1) "
         "ON CONFLICT (server) DO UPDATE SET epoch = servers.epoch + 1 "
         "RETURNING epoch, last_change, last_id",
@@ -142,13 +125,6 @@ void PostgresLandStore::take_seat(std::uint16_t server) {
              .last_change = row.integer(0, 1),
              .last_id = row.id<std::uint64_t>(0, 2)};
     is_uncertain_ = false;
-}
-
-void PostgresLandStore::note(const std::string& problem) {
-    if (problem != last_problem_ && report_) {
-        report_(problem);
-    }
-    last_problem_ = problem;
 }
 
 }  // namespace vw::storage

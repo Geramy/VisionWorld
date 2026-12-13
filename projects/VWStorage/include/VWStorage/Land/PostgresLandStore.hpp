@@ -2,12 +2,11 @@
 
 #include <VWLand/Storage/ILandStore.hpp>
 #include <VWStorage/Land/RowVersions.hpp>
-#include <VWStorage/Postgres/Connection.hpp>
+#include <VWStorage/Schema/StoreLink.hpp>
 
 #include <cstdint>
-#include <functional>
 #include <optional>
-#include <string>
+#include <utility>
 
 namespace vw::storage {
 
@@ -16,11 +15,8 @@ namespace vw::storage {
 /// Belongs to one thread at a time, and connects by itself when it must.
 class PostgresLandStore : public land::ILandStore<PostgresLandStore> {
 public:
-    using Report = std::function<void(const std::string& problem)>;
-
-    /// `report` hears of each new problem once, and an empty text when it is over.
-    explicit PostgresLandStore(DatabaseAddress address, Report report = {})
-        : address_(std::move(address)), report_(std::move(report)) {}
+    explicit PostgresLandStore(DatabaseAddress address, StoreLink::Report report = {})
+        : link_(std::move(address), std::move(report)) {}
 
 private:
     friend class land::ILandStore<PostgresLandStore>;
@@ -38,19 +34,14 @@ private:
     [[nodiscard]] std::optional<land::LandChanges> do_load(std::uint16_t server);
     [[nodiscard]] land::Saving do_save(const land::LandChanges& changes);
 
-    [[nodiscard]] Connection& connection();
     void take_seat(std::uint16_t server);
     [[nodiscard]] land::Saving write(const land::LandChanges& changes);
     /// When our own row is not as we left it.
     [[nodiscard]] land::Saving explain_lost_seat();
     void log(const land::LandChanges& changes);
     void kept();
-    void note(const std::string& problem);
 
-    DatabaseAddress address_;
-    Report report_;
-    std::string last_problem_;
-    std::optional<Connection> connection_;
+    StoreLink link_;
     std::optional<Seat> seat_;
     RowVersions versions_;
     /// Set while nobody knows whether the last change was kept.
