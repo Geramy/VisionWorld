@@ -70,8 +70,17 @@ bool StandInTree::assign(const Device& by, const std::string& group, const std::
 }
 
 bool StandInTree::remove(const Device& by, const std::string& id) {
-    if (const auto group = groups_.find(id); group != groups_.end()) {
-        return administers(by.key, id) && groups_.erase(id) == 1;
+    if (const auto found = groups_.find(id); found != groups_.end()) {
+        if (!administers(by.key, id)) {
+            return false;
+        }
+        const auto gone = groups_.extract(found).mapped();
+        for (auto& [other, group] : groups_) {
+            if ((other == gone.parent || group.parent == gone.parent) && group.owner != gone.owner) {
+                group.members.erase(gone.owner);
+            }
+        }
+        return true;
     }
     const auto found = std::ranges::find(devices_, id, &Device::id);
     if (found == devices_.end() || (by.id != id && !administers(by.key, found->group))) {

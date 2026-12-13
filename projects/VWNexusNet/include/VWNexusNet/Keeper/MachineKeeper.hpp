@@ -25,9 +25,9 @@ public:
         std::filesystem::path spares;
     };
 
-    /// `identity` is an admin of `players`, the group of the players.
-    MachineKeeper(const NexusClient& client, const PublicKey& identity, std::string players,
-                  Files files);
+    /// `identity` is an admin of `players`, the group of the players that `founder` made.
+    MachineKeeper(const NexusClient& client, const PublicKey& identity, const PublicKey& founder,
+                  std::string players, Files files);
 
     /// An invite for a machine that is on the list. Nothing for any other.
     [[nodiscard]] std::optional<std::string> place_helper(const PublicKey& machine);
@@ -61,6 +61,7 @@ private:
 
     NexusClient client_;
     PublicKey identity_;
+    PublicKey founder_;
     std::string players_;
     Files files_;
     /// Invites are asked for while the rights are put in order.

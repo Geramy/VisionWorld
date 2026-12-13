@@ -112,6 +112,21 @@ TEST_F(SpareKeeperTest, AKnownAndANewPlayerGetInWhenTheFirstMachineIsGone) {
     }
 }
 
+/// Nexus takes the rights of the key on a deleted group away from the group around it.
+TEST_F(SpareKeeperTest, StaysAnAdminWhenAHelperDeletesTheGroupThatItMade) {
+    auto keeper = take_over();
+    const auto helper = somebody();
+    write("own/helpers.txt", helper.public_key());
+    NexusSession session{network_.settings(),
+                         {helper, "helper", directory_ / "helper.json", 0,
+                          [&] { return keeper.answer({Wish::HelperPlace, helper.public_key()}); },
+                          true}};
+    auto& client = *session.join();
+    static_cast<void>(keeper.put_machines_in_order());
+    ASSERT_TRUE(client.delete_node(client.get_tree_node(client.node_id()).value.parent_id).ok);
+    EXPECT_NE(keeper.answer({Wish::PlayerCode}), "");
+}
+
 TEST_F(SpareKeeperTest, SignsNothingWithoutTheFirstOne) {
     const auto nobody = somebody().public_key();
     EXPECT_EQ(first_->answer({Wish::SpareCertificate, nobody}), "") << "not on the list";

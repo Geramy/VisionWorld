@@ -36,9 +36,10 @@ std::string about(const PublicKey& key, const std::string& what, bool is_done) {
 }  // namespace
 
 MachineKeeper::MachineKeeper(const NexusClient& client, const PublicKey& identity,
-                             std::string players, Files files)
+                             const PublicKey& founder, std::string players, Files files)
     : client_(client),
       identity_(identity),
+      founder_(founder),
       players_(std::move(players)),
       files_(std::move(files)),
       helpers_(client, players_, MachineGroup::kWorldServers, memory_beside(files_.helpers)),
@@ -46,13 +47,13 @@ MachineKeeper::MachineKeeper(const NexusClient& client, const PublicKey& identit
 
 std::optional<std::string> MachineKeeper::place_helper(const PublicKey& machine) {
     const std::scoped_lock lock{mutex_};
-    return MachineList::read(files_.helpers).has(machine) ? helpers_.invite(identity_)
+    return MachineList::read(files_.helpers).has(machine) ? helpers_.invite(founder_)
                                                           : std::nullopt;
 }
 
 std::optional<std::string> MachineKeeper::place_spare(const PublicKey& machine) {
     const std::scoped_lock lock{mutex_};
-    return MachineList::read(files_.spares).has(machine) ? spares_.invite(identity_)
+    return MachineList::read(files_.spares).has(machine) ? spares_.invite(founder_)
                                                          : std::nullopt;
 }
 

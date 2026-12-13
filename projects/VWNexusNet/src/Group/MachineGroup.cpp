@@ -67,7 +67,7 @@ void MachineGroup::remember(const std::string& group) {
 // The short way of the SDK gives each identity one such group only, so this names it. The
 // name sorts behind that of the players' group, which older keepers take the first of, and
 // nobody can guess it and take it before.
-bool MachineGroup::make(const PublicKey& identity) {
+bool MachineGroup::make(const PublicKey& founder) {
     std::array<char, 17> chance{};
     static_cast<void>(std::snprintf(chance.data(), chance.size(), "%08x%08x", ::arc4random(),
                                     ::arc4random()));
@@ -78,13 +78,13 @@ bool MachineGroup::make(const PublicKey& identity) {
     delta.node_data.parent_id = parent_;
     delta.node_data.type = lnsdk::NodeType::Customer;
     delta.node_data.hostname = name_;
-    delta.node_data.mgmt_pubkey = text_of(identity);
+    delta.node_data.mgmt_pubkey = text_of(founder);
     return client_->submit_delta(delta).ok;
 }
 
-std::optional<std::string> MachineGroup::invite(const PublicKey& identity) {
+std::optional<std::string> MachineGroup::invite(const PublicKey& founder) {
     if (!exists()) {
-        if (!make(identity) || !exists()) {
+        if (!make(founder) || !exists()) {
             return std::nullopt;
         }
     }

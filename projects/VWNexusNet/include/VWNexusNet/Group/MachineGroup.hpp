@@ -48,8 +48,10 @@ public:
                  std::filesystem::path memory = {});
 
     /// An invite that places a machine here and gives it no other right. Makes the group
-    /// the first time. Nothing when the network refuses.
-    [[nodiscard]] std::optional<std::string> invite(const PublicKey& identity);
+    /// the first time, in the name of `founder` who made that of the players: if somebody
+    /// deletes it, Nexus takes the rights of the key on it away from the group around it,
+    /// but not from one that has the same key. Nothing when the network refuses.
+    [[nodiscard]] std::optional<std::string> invite(const PublicKey& founder);
 
     /// False while nobody has been invited. These throw std::runtime_error when the
     /// network does not answer, or the group was there and is gone.
@@ -73,7 +75,7 @@ public:
 private:
     [[nodiscard]] std::string find() const;
     void remember(const std::string& group);
-    [[nodiscard]] bool make(const PublicKey& identity);
+    [[nodiscard]] bool make(const PublicKey& founder);
 
     NexusClient client_;
     std::string parent_;

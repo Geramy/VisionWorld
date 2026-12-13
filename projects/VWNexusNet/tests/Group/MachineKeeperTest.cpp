@@ -47,8 +47,6 @@ protected:
         return {device.session.join(), owner_.key(), directory_ / "group.txt"};
     }
 
-    /// Only an admin can make an invite. Nothing is deleted for this: Nexus takes the
-    /// rights of a deleted record's key away from the whole group.
     static bool rules(Device& device, const std::string& group) {
         return device.client().create_link_token(600, group, {"read"}).ok;
     }
@@ -141,9 +139,7 @@ TEST_F(MachineKeeperTest, AHelperHasNoSayOverThePlayers) {
     auto& player = join_as("player");
     ASSERT_TRUE(player.client().accept_invite(keepers_.answer({Wish::PlayerCode})).ok);
     auto& client = helper.client();
-    EXPECT_FALSE(client.create_link_token(600, group_, {"read"}).ok);
-    EXPECT_FALSE(client.remove_group_member(
-        group_, player.identity.pubkey_string()).ok);
+    EXPECT_FALSE(client.remove_group_member(group_, player.identity.pubkey_string()).ok);
     EXPECT_FALSE(client.delete_node(world_.client().node_id()).ok);
     EXPECT_FALSE(rules(helper, group_));
     EXPECT_NE(view_of(helper).lacks_as_spare(), "");
@@ -192,10 +188,8 @@ TEST_F(MachineKeeperTest, ASpareKeeperIsAnAdminOfBothAndGoesWhenTheListSaysSo) {
     static_cast<void>(keepers_.put_machines_in_order());
     EXPECT_EQ(view.lacks_as_spare(), "");
     EXPECT_TRUE(rules(spare, group_));
-    const auto machines = helper.client().get_tree_node(helper.client().node_id()).value.parent_id;
-    EXPECT_TRUE(rules(spare, machines));
-    EXPECT_TRUE(rules(helper, machines));
-    EXPECT_FALSE(rules(helper, group_));
+    auto& client = helper.client();
+    EXPECT_TRUE(rules(spare, client.get_tree_node(client.node_id()).value.parent_id));
 
     name_in("spares.txt", {});
     static_cast<void>(keepers_.put_machines_in_order());

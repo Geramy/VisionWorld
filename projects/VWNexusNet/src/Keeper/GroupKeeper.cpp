@@ -38,7 +38,9 @@ GroupKeeper::GroupKeeper(const NexusClient& client, const lnsdk::Identity& owner
       player_codes_(kPlayerCodes),
       world_places_(kWorldPlaces),
       worlds_(options_.register_file, options_.worlds),
-      machines_(client, PublicKey{owner.public_key()}, owner_.group(), options_.machines) {}
+      machines_(client, PublicKey{owner.public_key()},
+                options_.founder.value_or(PublicKey{owner.public_key()}), owner_.group(),
+                options_.machines) {}
 
 std::string GroupKeeper::answer(const KeeperRequest& request) {
     const PublicKey key{request.key};
