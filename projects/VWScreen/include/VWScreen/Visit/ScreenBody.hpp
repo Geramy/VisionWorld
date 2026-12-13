@@ -32,9 +32,17 @@ private:
 
     [[nodiscard]] const std::optional<PlayerStance>& do_stance() const { return stance_; }
     [[nodiscard]] const std::optional<float>& do_neck_height() const { return neck_height_; }
-    [[nodiscard]] WalkInput do_read(const PlayerStance& stance, float seconds);
-    [[nodiscard]] const std::optional<Pinch>& do_hand() const { return hand_; }
-    [[nodiscard]] bool do_is_walking() const { return is_walking_; }
+    template <typename Aim>
+    [[nodiscard]] WalkInput do_read(const PlayerStance&, const Aim&, float) {
+        return read_steering();
+    }
+    [[nodiscard]] WalkInput read_steering();
+    /// Fingers only click, so none of them walks to a goal.
+    [[nodiscard]] std::optional<std::uint32_t> do_walking_pinch() const { return std::nullopt; }
+    template <typename Ground>
+    [[nodiscard]] LandBorders::Steps do_goal_mark(const Ground&) {
+        return nullptr;
+    }
     /// Keys, sticks and fingers only walk while they are held.
     void do_notice_speed(float, float) {}
     void do_notice_move() {}
@@ -53,8 +61,6 @@ private:
     bool was_jumping_ = false;
     bool jumps_ = false;
     bool is_paused_ = false;
-    bool is_walking_ = false;
-    std::optional<Pinch> hand_;
     std::optional<PlayerStance> stance_{PlayerStance{}};
     std::optional<float> neck_height_;
 };

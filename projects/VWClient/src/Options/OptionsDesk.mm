@@ -2,17 +2,20 @@
 
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClientCore/Options/LandOptions.hpp>
-#include <VWClientCore/Options/TargetFinder.hpp>
-
-#include <simd/simd.h>
 
 #include <algorithm>
-#include <cmath>
 #include <format>
 #include <string>
 #include <utility>
 
 namespace vw::client {
+namespace {
+
+bool has(const Target& target, Ability ability) {
+    return std::ranges::find(target.abilities, ability) != target.abilities.end();
+}
+
+}  // namespace
 
 OptionsDesk::OptionsDesk(HandReader& hands, OptionsLink& link, LandLink& land)
     : hands_(hands), link_(link), land_(land, link.on_land_news) {
@@ -25,6 +28,8 @@ OptionsDesk::Open::Open(Offer offered, const Surroundings& around)
     : offer(std::move(offered)), board(place.hang(thing(), rows(), around.head, around.hung, around.fit)) {
     if (offer.target.player != PlayerId{}) {
         person.emplace(offer.target.player, offer.look, offer.metres);
+    } else if (has(offer.target, Ability::Ground)) {
+        spot.emplace(offer.target.place, around.here, offer.look);
     }
 }
 
@@ -47,31 +52,41 @@ void OptionsDesk::press() {
     }
 }
 
-void OptionsDesk::watch(const std::optional<Pinch>& hand, bool is_walking, const Scene& scene,
+void OptionsDesk::pause() {
+    close();
+    is_waiting_ = false;
+    static_cast<void>(hold_.update(clicking_pinch(), true, 0.0F));
+}
+
+const std::optional<Pinch>& OptionsDesk::clicking_pinch() {
+    clicking_ = hands_.held().clicking();
+    return clicking_.other ? clicking_.other : clicking_.walking;
+}
+
+void OptionsDesk::watch(std::optional<std::uint32_t> walking_pinch, const Scene& scene,
                         float seconds) {
-    if (is_walking) {
-        close();
-    }
     look_around(scene);
     follow(scene, seconds);
     hear_of_land(scene, seconds);
     light(scene);
+    const auto& hand = clicking_pinch();
+    const bool is_walking = hand && hand->number == walking_pinch;
     const bool is_complete = hold_.update(hand, is_walking, seconds);
     const auto& pinch = hold_.pinch();
     if (pinch && pinch->number != offer_.pinch) {
-        offer_ = offer(*pinch, scene);
+        offer_ = Offer::of(*pinch, scene, link_.options);
         ask_about_land(offer_.target);
         is_waiting_ = false;
     }
-    is_waiting_ = (is_waiting_ || is_complete) && !is_walking;
-    if (is_waiting_ && is_worth_showing(offer_)) {
+    is_waiting_ = (is_waiting_ || is_complete) && offer_.pinch != walking_pinch;
+    if (is_waiting_ && offer_.is_worth_showing()) {
         hands_.claims().claim(offer_.pinch);
         open(offer_, scene);
     }
 }
 
 void OptionsDesk::look_around(const Scene& scene) {
-    around_ = {.head = scene.head, .hung = {}, .fit = scene.fit};
+    around_ = {.head = scene.head, .here = scene.here, .hung = {}, .fit = scene.fit};
     const auto add = [&](const std::optional<RoundTarget>& thing) {
         if (thing) {
             around_.hung.add(*thing);
@@ -82,7 +97,14 @@ void OptionsDesk::look_around(const Scene& scene) {
 }
 
 void OptionsDesk::follow(const Scene& scene, float seconds) {
-    if (!open_ || !open_->person) {
+    if (!open_) {
+        return;
+    }
+    if (open_->spot && !open_->spot->update(scene.room, scene.head, scene.here, scene.origin)) {
+        close();
+        return;
+    }
+    if (!open_->person) {
         return;
     }
     auto& person = *open_->person;
@@ -96,10 +118,7 @@ void OptionsDesk::follow(const Scene& scene, float seconds) {
 }
 
 void OptionsDesk::ask_about_land(const Target& target) {
-    const auto has = [&](Ability ability) {
-        return std::ranges::find(target.abilities, ability) != target.abilities.end();
-    };
-    if (has(Ability::Ground) || has(Ability::Map)) {
+    if (has(target, Ability::Ground) || has(target, Ability::Map)) {
         land_.ask(target.place);
     } else {
         land_.forget();
@@ -128,28 +147,11 @@ void OptionsDesk::hear_of_land(const Scene& scene, float seconds) {
 }
 
 void OptionsDesk::show(const HeldPlace& held, const Scene& scene) {
-    // A little nearer than the map, so that it is in front of it.
-    constexpr float kNearer = 0.9F;
-    const simd_float3 eyes{scene.head.x, scene.head.y, scene.head.z};
-    const auto vector = [](const wire::Vec3& v) { return simd_float3{v.x(), v.y(), v.z()}; };
-    const auto to_spot = vector(held.map.centre) + vector(held.map.right) * held.spot.right +
-                         vector(held.map.up) * held.spot.up - eyes;
-    const auto way = simd_normalize(to_spot);
-    const auto from_here = offset_between(scene.here, held.place);
-    Target target{.abilities = {Ability::Map},
-                  .place = held.place,
-                  .metres_away = std::hypot(from_here.x(), from_here.z()),
-                  .is_on_large_map = held.is_on_large_map,
-                  .is_marked = held.is_on_mark};
     look_around(scene);
-    ask_about_land(target);
-    auto options = link_.options.for_target(target);
-    if (!options.empty()) {
-        open({.look = {{eyes.x, eyes.y, eyes.z}, {way.x, way.y, way.z}},
-              .metres = simd_length(to_spot) * kNearer,
-              .target = std::move(target),
-              .options = std::move(options)},
-             scene);
+    auto offer = Offer::of(held, scene, link_.options);
+    ask_about_land(offer.target);
+    if (!offer.options.empty()) {
+        open(std::move(offer), scene);
     }
 }
 
@@ -172,22 +174,6 @@ void OptionsDesk::light(const Scene& scene) {
                                              open_->sheet.pieces(wanted.second), scene.ground,
                                              scene.origin);
     }
-}
-
-OptionsDesk::Offer OptionsDesk::offer(const Pinch& pinch, const Scene& scene) const {
-    if (!pinch.ray) {
-        return {.pinch = pinch.number};
-    }
-    const Sightline look{*pinch.ray, scene.room};
-    auto target = TargetFinder{scene.ground}.find(look, scene.people, scene.origin);
-    auto options = link_.options.for_target(target);
-    const auto metres = target.metres_away;
-    return {.pinch = pinch.number,
-            .look = *pinch.ray,
-            .metres = metres,
-            .target = std::move(target),
-            .options = std::move(options),
-            .step = {}};
 }
 
 void OptionsDesk::show_page() {
@@ -241,9 +227,9 @@ std::optional<OptionsMoment> OptionsDesk::moment() const {
 HoldRing OptionsDesk::ring() const {
     if (open_) {
         // Stays around what the options are for.
-        return {1.0F, open_->offer.look, true};
+        return {1.0F, open_->spot ? open_->spot->look() : open_->offer.look, true};
     }
-    return !is_worth_showing(offer_) ? HoldRing{} : HoldRing{hold_.progress(), offer_.look, true};
+    return !offer_.is_worth_showing() ? HoldRing{} : HoldRing{hold_.progress(), offer_.look, true};
 }
 
 }  // namespace vw::client

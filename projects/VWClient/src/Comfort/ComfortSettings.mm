@@ -11,6 +11,17 @@ bool is_set_to(NSString* setting, NSString* value) {
 
 }  // namespace
 
+WalkingWith ComfortSettings::walks_with() {
+    NSString* const kHand = @"WalkWith";
+    return is_set_to(kHand, @"right")    ? WalkingWith::Right
+           : is_set_to(kHand, @"either") ? WalkingWith::Either
+                                         : WalkingWith::Left;
+}
+
+bool ComfortSettings::steers_by_hand() {
+    return [NSUserDefaults.standardUserDefaults boolForKey:@"SteerByHand"];
+}
+
 Pace ComfortSettings::pace() {
     NSString* const kSpeed = @"WalkingSpeed";
     const auto speed = is_set_to(kSpeed, @"slow")   ? WalkingSpeed::Slow

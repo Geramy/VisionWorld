@@ -72,7 +72,7 @@ float RoundButton::progress() const {
 void RoundButton::look_for_new(PinchClaims& pinches, const RoundTarget& place,
                                std::span<const RoundTarget> others) {
     // A copy, as claiming changes what is unclaimed.
-    const auto held = pinches.unclaimed();
+    const auto held = pinches.unclaimed().clicking();
     for (const auto& pinch : {held.walking, held.other}) {
         const bool is_new = pinch && pinch->number > newest_;
         if (is_new && !pinch_ && pinch->ray && is_meant(place, *pinch->ray, others)) {

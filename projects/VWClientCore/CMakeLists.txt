@@ -65,13 +65,16 @@ add_library(VWClientCore
     src/Movement/BodyCarry.cpp
     src/Movement/Heading.cpp
     src/Movement/HeldPinchDiary.cpp
+    src/Movement/HeldWalk.cpp
     src/Movement/PinchClaims.cpp
     src/Movement/PinchControls.cpp
     src/Movement/PinchTracker.cpp
     src/Movement/RoomPlacement.cpp
     src/Movement/StickControls.cpp
     src/Movement/ViewHeight.cpp
+    src/Movement/WalkGoal.cpp
     src/Movement/WalkOn.cpp
+    src/Movement/WalkTo.cpp
     src/Movement/WalkingHand.cpp
     src/Names/DisplayName.cpp
     src/Names/NameShelf.cpp
@@ -86,6 +89,8 @@ add_library(VWClientCore
     src/Ownership/RequestWords.cpp
     src/Options/BoardPlace.cpp
     src/Options/FollowedPerson.cpp
+    src/Options/FollowedPlace.cpp
+    src/Options/HoldMeaning.cpp
     src/Options/HoldStill.cpp
     src/Options/LandOptions.cpp
     src/Options/MapOptions.cpp
@@ -189,8 +194,11 @@ if(VW_BUILD_TESTS)
         tests/Land/LandMeshTest.cpp
         tests/Land/WaterMeshTest.cpp
         tests/Movement/EvenWalkTest.cpp
+        tests/Movement/GoalMarkTest.cpp
         tests/Movement/HeadingTest.cpp
         tests/Movement/HeldPinchDiaryTest.cpp
+        tests/Movement/HeldWalkTest.cpp
+        tests/Movement/HandRolesTest.cpp
         tests/Movement/PinchClaimsTest.cpp
         tests/Movement/PinchControlsTest.cpp
         tests/Movement/PinchTrackerTest.cpp
@@ -198,9 +206,12 @@ if(VW_BUILD_TESTS)
         tests/Movement/SteeringTest.cpp
         tests/Movement/StickControlsTest.cpp
         tests/Movement/ViewHeightTest.cpp
+        tests/Movement/WalkGoalTest.cpp
         tests/Movement/WalkOnTest.cpp
+        tests/Movement/WalkToTest.cpp
         tests/Movement/WalkerTest.cpp
         tests/Movement/WalkingHandTest.cpp
+        tests/Movement/WhoWalksTest.cpp
         tests/Names/DisplayNameTest.cpp
         tests/Names/NameShelfTest.cpp
         tests/Names/TagLookTest.cpp
@@ -215,6 +226,8 @@ if(VW_BUILD_TESTS)
         tests/Ownership/RequestWordsTest.cpp
         tests/Options/BoardPlaceTest.cpp
         tests/Options/FollowedPersonTest.cpp
+        tests/Options/FollowedPlaceTest.cpp
+        tests/Options/HoldMeaningTest.cpp
         tests/Options/HoldStillTest.cpp
         tests/Options/LandOptionsTest.cpp
         tests/Options/MapOptionsTest.cpp

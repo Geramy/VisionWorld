@@ -60,11 +60,26 @@ std::vector<std::ptrdiff_t> chosen_rows() {
     return rows;
 }
 
+float number_of(NSString* setting, float otherwise) {
+    const auto number = [NSUserDefaults.standardUserDefaults floatForKey:setting];
+    return number > 0.0F ? number : otherwise;
+}
+
+PinchUse use_set() {
+    NSString* hand = [NSUserDefaults.standardUserDefaults stringForKey:@"ScriptedHoldHand"];
+    return [hand isEqualToString:@"left"]     ? PinchUse::Moves
+           : [hand isEqualToString:@"either"] ? PinchUse::Either
+                                              : PinchUse::Clicks;
+}
+
 }  // namespace
 
 ScriptedHold::ScriptedHold(HandReader& hands)
     : hands_(hands),
       every_seconds_([NSUserDefaults.standardUserDefaults floatForKey:@"ScriptedHold"]),
+      hold_seconds_(number_of(@"ScriptedHoldSeconds", 0.8F)),
+      use_(use_set()),
+      walks_too_([NSUserDefaults.standardUserDefaults boolForKey:@"ScriptedHoldWalking"]),
       left_(radians_of(@"ScriptedHoldLeft")),
       down_(radians_of(@"ScriptedHoldDown")),
       chosen_rows_(chosen_rows()),
@@ -73,7 +88,6 @@ ScriptedHold::ScriptedHold(HandReader& hands)
 void ScriptedHold::advance(float seconds, const HeadPose& head,
                            const std::optional<OptionsMoment>& options,
                            std::span<const AvatarPose> people, const RoomPlacement& room) {
-    constexpr float kHoldSeconds = 0.8F;
     constexpr float kQuickSeconds = 0.2F;
     constexpr float kBetweenRows = 1.5F;
     constexpr std::uint32_t kMostPinches = 10;
@@ -89,10 +103,17 @@ void ScriptedHold::advance(float seconds, const HeadPose& head,
     const auto choosing = std::max(now_ - every_seconds_ / 2, 0.0F);
     const auto choice = std::min(static_cast<std::size_t>(choosing / kBetweenRows), chosen_rows_.size() - 1);
     const auto chosen = now_ - every_seconds_ / 2 - static_cast<float>(choice) * kBetweenRows;
-    const auto pinch = [](std::uint32_t count, const Ray& ray) {
-        return HeldPinches{
-            .walking = {},
-            .other = Pinch{.number = count, .x = 0.3F, .y = 1.0F, .z = -0.3F, .ray = ray}};
+    HeldPinches held;
+    if (walks_too_ && round_ > 0) {
+        held.walking = Pinch{.number = number - 1,
+                             .x = -0.3F,
+                             .y = 1.0F,
+                             .z = -0.3F,
+                             .ray = look_along(head, head.yaw, 0.0F),
+                             .use = PinchUse::Moves};
+    }
+    const auto pinch = [&](std::uint32_t count, const Ray& ray) {
+        held.other = Pinch{.number = count, .x = 0.3F, .y = 1.0F, .z = -0.3F, .ray = ray, .use = use_};
     };
     if (options) {
         const auto last = static_cast<std::ptrdiff_t>(options->board.rows()) - 1;
@@ -101,13 +122,12 @@ void ScriptedHold::advance(float seconds, const HeadPose& head,
     }
     const auto look =
         is_for_people_ ? look_at_person(head, people, room) : look_along(head, head.yaw + left_, down_);
-    if (look && round_ > 0 && now_ < kHoldSeconds) {
-        hands_.pretend(pinch(number, *look));
+    if (look && round_ > 0 && now_ < hold_seconds_) {
+        pinch(number, *look);
     } else if (round_ > 0 && row_ && chosen >= 0.0F && chosen < kQuickSeconds) {
-        hands_.pretend(pinch(number + 1 + static_cast<std::uint32_t>(choice), *row_));
-    } else {
-        hands_.pretend({});
+        pinch(number + 1 + static_cast<std::uint32_t>(choice), *row_);
     }
+    hands_.pretend(held);
 }
 
 }  // namespace vw::client

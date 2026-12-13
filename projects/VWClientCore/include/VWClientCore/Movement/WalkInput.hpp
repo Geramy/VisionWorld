@@ -14,6 +14,8 @@ struct WalkInput {
     float run = 0.0F;
     /// Steps to turn to the right. Negative turns left.
     int turns_right = 0;
+    /// They walk to some place, so their way does not turn with their head.
+    bool keeps_way = false;
     JumpInput jump{};
 };
 

@@ -38,6 +38,8 @@ struct WorldMoment {
     std::span<const ButtonLook> buttons{};
     std::optional<OptionsMoment> options{};
     std::optional<ShownFigure> own_figure{};
+    /// Marks where the player walks to. May be null.
+    LandBorders::Steps goal_mark{};
 
     [[nodiscard]] bool shows_world() const { return darkness < 1.0F; }
 };

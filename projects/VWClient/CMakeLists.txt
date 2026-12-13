@@ -71,6 +71,7 @@ add_library(VWClient STATIC
     src/Net/ConnectionReport.cpp
     src/Net/WorldConnection.cpp
     src/Options/MakeOptionPage.mm
+    src/Options/Offer.mm
     src/Options/OptionsDesk.mm
     src/Options/OptionsHelper.mm
     src/Options/OptionsPass.mm

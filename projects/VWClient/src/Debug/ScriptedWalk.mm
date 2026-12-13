@@ -70,7 +70,12 @@ float hop_at(float seconds) {
 ScriptedWalk::ScriptedWalk(HandReader& hands, HeadTracker& head)
     : hands_(hands),
       head_(head),
-      is_on_([NSUserDefaults.standardUserDefaults boolForKey:@"ScriptedWalk"]) {}
+      is_on_([NSUserDefaults.standardUserDefaults boolForKey:@"ScriptedWalk"]) {
+    if (is_on_) {
+        // It moves the hand.
+        [NSUserDefaults.standardUserDefaults registerDefaults:@{@"SteerByHand" : @YES}];
+    }
+}
 
 void ScriptedWalk::advance(float seconds) {
     if (!is_on_) {

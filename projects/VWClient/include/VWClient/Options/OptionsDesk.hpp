@@ -1,28 +1,26 @@
 #pragma once
 
 #include <VWClient/Input/HandReader.hpp>
-#include <VWClient/Land/WorldGround.hpp>
 #include <VWClient/Menu/HoldRing.hpp>
+#include <VWClient/Options/Offer.hpp>
 #include <VWClient/Options/OptionsLink.hpp>
 #include <VWClient/Options/OptionsMoment.hpp>
+#include <VWClient/Options/OptionsScene.hpp>
 #include <VWClientCore/Map/HeldPlace.hpp>
-#include <VWClientCore/Movement/RoomPlacement.hpp>
+#include <VWClientCore/Movement/HeldPinches.hpp>
 #include <VWClientCore/Options/BoardPlace.hpp>
 #include <VWClientCore/Options/FollowedPerson.hpp>
+#include <VWClientCore/Options/FollowedPlace.hpp>
 #include <VWClientCore/Options/HoldStill.hpp>
 #include <VWClientCore/Options/OptionPress.hpp>
 #include <VWClientCore/Options/OptionSheet.hpp>
-#include <VWClientCore/Options/Target.hpp>
 #include <VWClientCore/Ownership/LandBorders.hpp>
 #include <VWClientCore/Ownership/LandDesk.hpp>
 #include <VWClientCore/View/HeadPose.hpp>
 #include <VWClientCore/View/PlateCover.hpp>
-#include <VWClientCore/World/AvatarPose.hpp>
 
 #include <cstdint>
 #include <optional>
-#include <span>
-#include <string>
 #include <utility>
 #include <vector>
 
@@ -31,19 +29,7 @@ namespace vw::client {
 /// Someone who pinches a thing and holds still gets to see what they can do with it.
 class OptionsDesk {
 public:
-    /// Where the player is, and what is around them.
-    struct Scene {
-        RoomPlacement room;
-        HeadPose head;
-        wire::WorldPosition here;
-        std::span<const AvatarPose> people;
-        const WorldGround& ground;
-        wire::WorldPosition origin;
-        /// What hangs in front of them, which the options leave free.
-        std::optional<RoundTarget> small_map;
-        std::span<const std::optional<RoundTarget>> buttons;
-        BoardFit fit{};
-    };
+    using Scene = OptionsScene;
 
     /// All must outlive this.
     OptionsDesk(HandReader& hands, OptionsLink& link, LandLink& land);
@@ -51,10 +37,11 @@ public:
     /// Reads pinches on the rows. Call it once a frame, before anyone walks with them.
     void press();
 
-    /// Reads the hand that could walk, if any, and whether it does. Call it once a frame
-    /// after that is known.
-    void watch(const std::optional<Pinch>& hand, bool is_walking, const Scene& scene,
-               float seconds);
+    /// Reads the hands that may click. Call it once a frame, after it is known which
+    /// pinch walks, if any: that one opens nothing.
+    void watch(std::optional<std::uint32_t> walking_pinch, const Scene& scene, float seconds);
+    /// What the hands hold now does not count, and nothing stays open.
+    void pause();
 
     /// What can be done with a place that the player held on a map.
     void show(const HeldPlace& held, const Scene& scene);
@@ -66,20 +53,9 @@ public:
     [[nodiscard]] HoldRing ring() const;
 
 private:
-    /// What a pinch began on, and what can be done there.
-    struct Offer {
-        std::uint32_t pinch = 0;
-        /// From the eyes to the thing, and how far in front of them it is seen.
-        Ray look;
-        float metres = 0.0F;
-        Target target;
-        std::vector<Option> options;
-        /// The option whose steps these are. Empty for the first list.
-        std::string step;
-    };
-
     struct Surroundings {
         HeadPose head;
+        wire::WorldPosition here;
         PlateCover hung;
         BoardFit fit;
     };
@@ -98,6 +74,8 @@ private:
         Offer offer;
         OptionSheet sheet{offer.options};
         std::optional<FollowedPerson> person;
+        /// On the ground. The rows do not move with it, or nobody could read them.
+        std::optional<FollowedPlace> spot;
         BoardPlace place;
         OptionBoard board;
         std::uint32_t number = 0;
@@ -106,16 +84,14 @@ private:
         std::pair<std::uint32_t, std::optional<std::size_t>> lit;
     };
 
+    /// The one that can become a hold, if any.
+    [[nodiscard]] const std::optional<Pinch>& clicking_pinch();
     void look_around(const Scene& scene);
-    /// Stays beside a person who walks on.
+    /// Stays beside a person who walks on, and the ring on the place while the player does.
     void follow(const Scene& scene, float seconds);
     /// Takes in what the server says about the land there.
     void hear_of_land(const Scene& scene, float seconds);
     void ask_about_land(const Target& target);
-    [[nodiscard]] static bool is_worth_showing(const Offer& offer) {
-        return !offer.options.empty() || offer.target.land;
-    }
-    [[nodiscard]] Offer offer(const Pinch& pinch, const Scene& scene) const;
     void open(Offer offer, const Scene& scene);
     void show_page();
     /// Lights the borders of the land, and of the pieces that can be chosen.
@@ -128,6 +104,7 @@ private:
     LandDesk land_;
     HoldStill hold_;
     OptionPress press_;
+    HeldPinches clicking_;
     Offer offer_;
     /// Held long enough, and nothing to show yet.
     bool is_waiting_ = false;

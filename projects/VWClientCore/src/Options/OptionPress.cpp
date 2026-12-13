@@ -32,7 +32,7 @@ OptionPress::Result OptionPress::update(PinchClaims& pinches, const OptionBoard&
         return {.chosen = row_};
     }
     // A copy, as claiming changes what is unclaimed.
-    const auto held = pinches.unclaimed();
+    const auto held = pinches.unclaimed().clicking();
     for (const auto& pinch : {held.walking, held.other}) {
         if (!pinch || pinch->number <= newest_) {
             continue;

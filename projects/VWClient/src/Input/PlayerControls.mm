@@ -28,42 +28,68 @@ PlayerControls::PlayerControls(HandReader& hands, const HeadTracker& head)
     }
 }
 
-WalkInput PlayerControls::read(const PlayerStance& stance, float seconds) {
+WalkInput PlayerControls::read(const PlayerStance& stance, const Aim& aim, float seconds) {
     const auto& held = hands_.held();
     const auto sticks_now = StickReader::read();
     const auto jump = read_jump(held.walking || held.other);
     if (is_paused_) {
         walking_hand_.ignore(held);
         hand_.reset();
-        is_walking_ = false;
+        walking_pinch_.reset();
         walk_on_.forget();
+        held_walk_.give_way();
         static_cast<void>(sticks_.read(sticks_now));
         return {};
     }
-    auto input = read_hands(stance, seconds);
+    auto input = read_hands(stance, aim, seconds);
+    const bool is_walking = input.right != 0.0F || input.forward != 0.0F;
+    walking_pinch_ = hand_ && is_walking ? std::optional{hand_->number} : std::nullopt;
     input.jump = jump;
     const auto sticks = sticks_.read(sticks_now);
     if (std::hypot(sticks.right, sticks.forward) > std::hypot(input.right, input.forward)) {
         input.right = sticks.right;
         input.forward = sticks.forward;
-        walk_on_.stop();
+        input.run = sticks.run;
+        input.keeps_way = false;
+        stop_walking_on();
     }
     input.turns_right += sticks.turns_right;
-    is_walking_ = input.right != 0.0F || input.forward != 0.0F;
     return input;
 }
 
-WalkInput PlayerControls::read_hands(const PlayerStance& stance, float seconds) {
-    const auto& held = hands_.held();
-    const auto& claimed = hands_.claims().claimed();
+WalkInput PlayerControls::read_hands(const PlayerStance& stance, const Aim& aim, float seconds) {
+    /// A share of full walking. A resting hand drifts less than this.
+    constexpr float kTakeOver = 0.3F;
+    hand_ = walking_hand_.choose(hands_.held().moving());
+    held_walk_.set_may_run(ComfortSettings::may_run());
+    const bool steers_by_hand = ComfortSettings::steers_by_hand();
+    const auto find_goal = [&](const Pinch& pinch) {
+        return steers_by_hand && !pinch.ray ? std::nullopt : aim(pinch);
+    };
+    const auto walk = held_walk_.update(hand_, aim.here, aim.people, seconds, find_goal);
+    if (!steers_by_hand) {
+        walk_on_.forget();
+        return walk;
+    }
+    const auto push = read_push(stance, seconds);
+    const auto share = std::hypot(push.right, push.forward);
+    if (share >= kTakeOver || (share > 0.0F && !held_walk_.is_on())) {
+        held_walk_.give_way();
+        return push;
+    }
+    return walk;
+}
+
+WalkInput PlayerControls::read_push(const PlayerStance& stance, float seconds) {
     pinches_.set_reach(ComfortSettings::gesture(), ComfortSettings::may_run());
     const BodyCarry::Body body{stance, head_.neck_height().value_or(0.0F)};
-    hand_ = walking_hand_.choose(held);
     const auto input = pinches_.read(hand_, body, seconds);
     if (!ComfortSettings::walks_on()) {
         walk_on_.forget();
         return input;
     }
+    const auto held = hands_.held().moving();
+    const auto claimed = hands_.claims().claimed().moving();
     const bool is_pinching = held.walking || held.other || claimed.walking || claimed.other;
     return walk_on_.update(input, is_pinching, pinches_.onward(), seconds);
 }

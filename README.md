@@ -47,7 +47,7 @@ come from the app itself, in Apple's simulator.*
 
 - **A world to walk in:** mountains, beaches, sea, clouds and weather, with land in sight as far as 11 km
 - **On every screen too:** the same world on Mac, iPhone and iPad
-- **Moving without a controller:** a small pinch movement walks, a hop jumps; a game controller works too
+- **Moving without a controller:** look at a place and hold a pinch with the left hand to walk there, choose things with the right hand, hop to jump; a game controller works too
 - **Your look:** choose who you are, your skin, hair and clothes, with a life-size figure beside you
 - **Maps:** a round map in the corner, a large one to pull and spread, and travel to a place or a person
 - **People:** bodies that walk, run, look around and blink, in clothes that bend with them
@@ -65,7 +65,6 @@ come from the app itself, in Apple's simulator.*
 
 - Your own face and shape for your avatar, and others seeing it
 - Voice, and meetings with seats and rooms
-- Walking to whatever you look at
 - Saying who may do what on your land
 - An inventory with folders
 - Building by hand, and scanning things and people into the world

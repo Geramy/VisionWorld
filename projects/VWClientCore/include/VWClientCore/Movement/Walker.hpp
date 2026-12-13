@@ -38,7 +38,7 @@ public:
         if (input.jump.jumps && !takeoff_) {
             takeoff_ = Takeoff{room_.height(), view_.metres()};
         }
-        if (!takeoff_) {
+        if (!takeoff_ && !input.keeps_way) {
             // They keep going where they look, at the same speed.
             turn_velocity(in_room.yaw - yaw_in_room_);
         }

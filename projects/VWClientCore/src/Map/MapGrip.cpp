@@ -55,7 +55,8 @@ MapGrip::Change MapGrip::update(const HeldPinches& held, const RoundTarget& map,
 
 MapGrip::Hold MapGrip::hold() const {
     const auto& hand = hands_[0];
-    if (!hand || hands_[1] || hand->is_pulling || hand->is_spent) {
+    if (!hand || hands_[1] || hand->is_pulling || hand->is_spent ||
+        hand->start.use == PinchUse::Moves) {
         return {};
     }
     return {hand->seconds, hand->start.ray};
@@ -75,7 +76,8 @@ void MapGrip::let_go(const HeldPinches& held) {
 MapGrip::Change MapGrip::pull_with_one(Hand& hand, const Pinch& now, const RoundTarget& map,
                                        float seconds) {
     const auto before = std::exchange(hand.now, now);
-    if (hand.is_spent) {
+    // The hand that walks only helps the other one to spread the map.
+    if (hand.is_spent || hand.start.use == PinchUse::Moves) {
         return {};
     }
     if (hand.is_pulling) {

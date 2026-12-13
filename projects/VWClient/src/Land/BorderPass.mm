@@ -8,10 +8,11 @@
 
 namespace vw::client {
 
-BorderPass::BorderPass(const PipelineFactory& factory, id<MTLDevice> device)
+BorderPass::BorderPass(const PipelineFactory& factory, id<MTLDevice> device, float metres_high)
     : device_(device),
       pipeline_(factory.make_pipeline(@"border_vertex", @"border_fragment", Blending::Transparent)),
-      depth_(factory.make_depth_state(DepthUse::TestOnly)) {}
+      depth_(factory.make_depth_state(DepthUse::TestOnly)),
+      metres_high_(metres_high) {}
 
 void BorderPass::encode(id<MTLRenderCommandEncoder> encoder, const LandBorders::Steps& steps) {
     if (!steps || steps->empty()) {
@@ -22,9 +23,10 @@ void BorderPass::encode(id<MTLRenderCommandEncoder> encoder, const LandBorders::
         count_ = steps->size();
         std::vector<VWBorderStep> parts;
         parts.reserve(count_);
-        std::ranges::transform(*steps, std::back_inserter(parts), [](const auto& step) {
+        std::ranges::transform(*steps, std::back_inserter(parts), [this](const auto& step) {
             return VWBorderStep{{step.from.x(), step.from.y(), step.from.z()},
-                                {step.to.x(), step.to.y(), step.to.z()}};
+                                {step.to.x(), step.to.y(), step.to.z()},
+                                metres_high_};
         });
         buffer_ = [device_ newBufferWithBytes:parts.data()
                                        length:parts.size() * sizeof(VWBorderStep)

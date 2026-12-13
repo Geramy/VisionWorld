@@ -38,7 +38,7 @@ void ScreenBody::hear(std::vector<ScreenEvent> events, const ScreenThings& thing
         hear(event, things);
     }
     read_sticks(seconds);
-    desk_.report(now, [&](const PinchUpdate& pinch) { hands_.pinch(pinch); });
+    desk_.report(now, [&](const PinchUpdate& pinch) { hands_.pinch(pinch, WalkingWith::None); });
     stance_->yaw = eye_.pose().yaw;
 }
 
@@ -77,18 +77,13 @@ void ScreenBody::read_sticks(float seconds) {
     steered_ = controller_.read(sticks);
 }
 
-WalkInput ScreenBody::do_read(const PlayerStance& /*stance*/, float /*seconds*/) {
-    const auto& held = hands_.held();
-    hand_ = held.other ? held.other : held.walking;
+WalkInput ScreenBody::read_steering() {
     const bool jumps = std::exchange(jumps_, false);
     if (is_paused_) {
-        hand_.reset();
-        is_walking_ = false;
         return {};
     }
     auto input = strongest(std::array{desk_.stick().read(), keys_.read(), steered_});
     input.jump.jumps = jumps;
-    is_walking_ = input.right != 0.0F || input.forward != 0.0F;
     return input;
 }
 

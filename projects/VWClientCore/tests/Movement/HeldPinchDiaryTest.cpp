@@ -17,7 +17,7 @@ Ray look(float degrees_right) {
 
 TEST(HeldPinchDiaryTest, TellsTheMostThatHandHeadAndRayMoved) {
     HeldPinchDiary diary;
-    Pinch pinch{.number = 1, .ray = look(0), .ray_now = look(0)};
+    Pinch pinch{.number = 1, .ray = look(0), .ray_now = look(0), .hand = Hand::Right};
     EXPECT_FALSE(diary.update(pinch, {}, 5.0F)) << "time before the pinch does not count";
     pinch.ray_now = look(12);
     pinch.x = 0.05F;
@@ -31,7 +31,7 @@ TEST(HeldPinchDiaryTest, TellsTheMostThatHandHeadAndRayMoved) {
     const auto line = diary.update(std::nullopt, {}, 0.2F);
     ASSERT_TRUE(line);
     EXPECT_EQ(*line,
-              "Held a pinch for 0.6 s: the ray was there in 3 of 4 frames and turned 12.0 degrees, "
+              "Held a pinch of the right hand that does both for 0.6 s: the ray was there in 3 of 4 frames and turned 12.0 degrees, "
               "the hand moved 5.0 cm, the head turned 20.0 degrees");
     EXPECT_FALSE(diary.update(std::nullopt, {}, 0.2F));
 }

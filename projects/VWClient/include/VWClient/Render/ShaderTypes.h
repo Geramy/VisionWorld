@@ -140,6 +140,8 @@ struct VWRoundButton {
 struct VWBorderStep {
     simd_float3 from;
     simd_float3 to;
+    /// How far the light reaches up, in metres.
+    float height;
 };
 
 /// The picture with the options of a thing, from its centre to its edges.

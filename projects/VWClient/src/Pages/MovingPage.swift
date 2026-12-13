@@ -9,25 +9,39 @@ extension MenuPage {
 private struct MovingPage: View {
     @AppStorage("JumpByHopping") private var jumpsByHopping = true
     @AppStorage("JumpBySwinging") private var jumpsBySwinging = true
-    @AppStorage("WalkOnAfterFlick") private var walksOn = false
+    @AppStorage("WalkWith") private var walkingHand = "left"
+    @AppStorage("SteerByHand") private var steersByHand = false
     @AppStorage("Running") private var canRun = false
+
+    private var walkingHandWords: String {
+        ["right": "your right hand", "either": "either hand"][walkingHand, default: "your left hand"]
+    }
+    private var choosingHandWords: String {
+        ["right": "your left hand", "either": "either hand"][walkingHand, default: "your right hand"]
+    }
 
     var body: some View {
         List {
             Section("Walk") {
                 row(
-                    "Pinch with either hand and move it up a little, as if you scrolled. You walk where you look. Your arm can rest.",
+                    "Look at a place or a person, pinch with \(walkingHandWords) and keep your fingers together. You walk there until you let go.",
                     symbol: "hand.pinch")
                 row(
-                    "Move it further to walk faster, and down to walk backwards. Let go to stop.",
-                    symbol: "figure.walk.motion")
-                if walksOn {
-                    row("Let go while your hand still moves to keep walking. Pinch to stop.", symbol: "hand.draw")
-                }
+                    "Turn your head to go another way, or look somewhere else and pinch again. Look at the sky to walk wherever you face.",
+                    symbol: "eye")
                 if canRun {
-                    row("Move it much further to run.", symbol: "hare")
+                    row("Pinch briefly and then pinch and hold to run.", symbol: "hare")
+                }
+                if steersByHand {
+                    row("Move that hand up to go ahead, down to go back, or sideways.", symbol: "hand.draw")
                 }
                 row("Turn your head or your body to turn.", symbol: "arrow.triangle.turn.up.right.diamond")
+            }
+            Section("Choose") {
+                row("Look at a thing and pinch briefly with \(choosingHandWords) to choose it.", symbol: "cursorarrow.click")
+                row(
+                    "Pinch and hold still to see what you can do with a person or a place\(walkingHand == "either" ? " near you" : "").",
+                    symbol: "list.bullet")
             }
             if jumpsByHopping || jumpsBySwinging {
                 Section("Jump") {

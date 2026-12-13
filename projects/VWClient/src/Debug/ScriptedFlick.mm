@@ -6,7 +6,12 @@ namespace vw::client {
 
 ScriptedFlick::ScriptedFlick(HandReader& hands)
     : hands_(hands),
-      every_seconds_([NSUserDefaults.standardUserDefaults floatForKey:@"ScriptedFlick"]) {}
+      every_seconds_([NSUserDefaults.standardUserDefaults floatForKey:@"ScriptedFlick"]) {
+    if (every_seconds_ > 0.0F) {
+        // It moves the hand.
+        [NSUserDefaults.standardUserDefaults registerDefaults:@{@"SteerByHand" : @YES}];
+    }
+}
 
 void ScriptedFlick::advance(float seconds) {
     constexpr float kFlickSeconds = 0.15F;

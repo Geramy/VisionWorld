@@ -6,7 +6,7 @@ namespace vw::client {
 namespace {
 
 TEST(PinchTrackerTest, GivesEachHandItsJob) {
-    PinchTracker tracker{Hand::Left};
+    PinchTracker tracker{WalkingWith::Left};
     tracker.update({.id = 1, .hand = Hand::Right, .is_held = true, .x = 1});
     const auto held = tracker.update({.id = 2, .hand = Hand::Left, .is_held = true, .x = 2});
     ASSERT_TRUE(held.walking && held.other);
@@ -19,9 +19,9 @@ TEST(PinchTrackerTest, GivesEachHandItsJob) {
 }
 
 TEST(PinchTrackerTest, FollowsAPinchAndTellsItFromTheNext) {
-    PinchTracker tracker{Hand::Left};
-    const auto first = tracker.update({.id = 1, .is_held = true, .x = 1});
-    const auto moved = tracker.update({.id = 1, .is_held = true, .x = 2});
+    PinchTracker tracker{WalkingWith::Left};
+    const auto first = tracker.update({.id = 1, .hand = Hand::Left, .is_held = true, .x = 1});
+    const auto moved = tracker.update({.id = 1, .hand = Hand::Left, .is_held = true, .x = 2});
     const auto next = tracker.update({.id = 5, .hand = Hand::Left, .is_held = true, .x = 3});
     ASSERT_TRUE(first.walking && moved.walking && next.walking);
     EXPECT_EQ(first.walking->number, moved.walking->number);
@@ -33,7 +33,7 @@ TEST(PinchTrackerTest, FollowsAPinchAndTellsItFromTheNext) {
 }
 
 TEST(PinchTrackerTest, RemembersWhereThePlayerLookedAtFirst) {
-    PinchTracker tracker{Hand::Left};
+    PinchTracker tracker{WalkingWith::Left};
     const Ray first{{0, 1.5F, 0}, {0, 0, -1}};
     const Ray later{{0, 1.5F, 0}, {1, 0, 0}};
     tracker.update({.id = 1, .hand = Hand::Right, .is_held = true, .ray = first});
@@ -49,10 +49,13 @@ TEST(PinchTrackerTest, RemembersWhereThePlayerLookedAtFirst) {
 }
 
 TEST(PinchTrackerTest, ChangesTheWalkingHandOnlyForNewPinches) {
-    PinchTracker tracker{Hand::Left};
+    PinchTracker tracker{WalkingWith::Left};
     const auto before = tracker.update({.id = 1, .hand = Hand::Left, .is_held = true});
-    const auto changed = tracker.walk_with(Hand::Right);
-    EXPECT_FALSE(changed.walking || changed.other);
+    tracker.walk_with(WalkingWith::Right);
+    const auto held = tracker.update({.id = 1, .hand = Hand::Left, .is_held = true});
+    ASSERT_TRUE(held.walking);
+    EXPECT_EQ(held.walking->use, PinchUse::Moves);
+    tracker.update({.id = 1, .hand = Hand::Left});
 
     const auto left = tracker.update({.id = 2, .hand = Hand::Left, .is_held = true});
     EXPECT_FALSE(left.walking);
@@ -63,7 +66,7 @@ TEST(PinchTrackerTest, ChangesTheWalkingHandOnlyForNewPinches) {
 }
 
 TEST(PinchTrackerTest, AHandThatFallsSilentHasLetGo) {
-    PinchTracker tracker{Hand::Left};
+    PinchTracker tracker{WalkingWith::Left};
     tracker.update({.id = 1, .hand = Hand::Left, .is_held = true, .seconds = 10});
     EXPECT_TRUE(
         tracker.update({.id = 2, .hand = Hand::Right, .is_held = true, .seconds = 10.1}).walking);

@@ -55,6 +55,7 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
         .speech = &moment.speech,
         .own_figure = moment.own_figure ? &*moment.own_figure : nullptr,
         .borders = moment.options ? moment.options->borders : LandBorders::Steps{},
+        .goal_mark = moment.goal_mark,
         .parts = moment.shows_world() ? FrameParts::all() : FrameParts::none()};
     const ScenePasses::Sight sight{.uniforms = uniforms,
                                    .bounds = bounds,

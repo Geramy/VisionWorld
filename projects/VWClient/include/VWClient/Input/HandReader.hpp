@@ -10,7 +10,10 @@ namespace vw::client {
 /// them, to the drawing thread.
 class HandReader {
 public:
-    void pinch(const PinchUpdate& update) { news_.publish(tracker_.update(update)); }
+    void pinch(const PinchUpdate& update, WalkingWith hand) {
+        tracker_.walk_with(hand);
+        news_.publish(tracker_.update(update));
+    }
 
     /// For the drawing thread, like all that follows. Without the pinches that someone
     /// claimed.
@@ -29,7 +32,7 @@ public:
     void pretend(const HeldPinches& pinches) { claims_.update(pinches); }
 
 private:
-    PinchTracker tracker_{Hand::Left};
+    PinchTracker tracker_{WalkingWith::Left};
     LatestValue<HeldPinches> news_;
     PinchClaims claims_;
 };

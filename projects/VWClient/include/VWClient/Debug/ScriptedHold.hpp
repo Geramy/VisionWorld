@@ -18,7 +18,9 @@ namespace vw::client {
 /// with "-ScriptedHold 8" to pinch and hold every eight seconds, and to choose the first row
 /// half of that time later, or "-ScriptedHoldRow 2"; "6 2" chooses two, one after the other.
 /// "-ScriptedHoldDown 6" looks that many degrees down, "-ScriptedHoldLeft 10" to the left, and
-/// "-ScriptedHoldPerson YES" at someone.
+/// "-ScriptedHoldPerson YES" at someone. "-ScriptedHoldHand left" walks there instead of
+/// asking, for as long as "-ScriptedHoldSeconds 6" says, and "either" is for one hand.
+/// "-ScriptedHoldWalking YES" walks ahead all the while with the other hand.
 class ScriptedHold {
 public:
     explicit ScriptedHold(HandReader& hands);
@@ -30,6 +32,9 @@ public:
 private:
     HandReader& hands_;
     float every_seconds_;
+    float hold_seconds_;
+    PinchUse use_;
+    bool walks_too_;
     float left_;
     float down_;
     std::vector<std::ptrdiff_t> chosen_rows_;

@@ -1,9 +1,11 @@
 #pragma once
 
-#include <VWClientCore/Movement/HeldPinches.hpp>
+#include <VWClientCore/Movement/WalkAim.hpp>
 #include <VWClientCore/Movement/WalkInput.hpp>
+#include <VWClientCore/Ownership/LandBorders.hpp>
 #include <VWClientCore/World/PlayerStance.hpp>
 
+#include <cstdint>
 #include <optional>
 
 namespace vw::client {
@@ -20,13 +22,21 @@ public:
         return self().do_neck_height();
     }
 
-    /// Once a frame. `stance` is in the player's room.
-    [[nodiscard]] WalkInput read(const PlayerStance& stance, float seconds) {
-        return self().do_read(stance, seconds);
+    /// Once a frame. `stance` is in the player's room, and `aim` finds what they look at.
+    template <typename Ground>
+    [[nodiscard]] WalkInput read(const PlayerStance& stance, const WalkAim<Ground>& aim,
+                                 float seconds) {
+        return self().do_read(stance, aim, seconds);
     }
-    /// The pinch of the last read() that could hold something, and whether it walked.
-    [[nodiscard]] const std::optional<Pinch>& hand() const { return self().do_hand(); }
-    [[nodiscard]] bool is_walking() const { return self().do_is_walking(); }
+    /// The number of the pinch that walked in the last read(), which opens nothing.
+    [[nodiscard]] std::optional<std::uint32_t> walking_pinch() const {
+        return self().do_walking_pinch();
+    }
+    /// Marks where they walk to. Null when there is nothing to mark.
+    template <typename Ground>
+    [[nodiscard]] LandBorders::Steps goal_mark(const Ground& ground) {
+        return self().do_goal_mark(ground);
+    }
 
     /// After each step, as something may have blocked the way.
     void notice_speed(float metres_per_second, float seconds) {

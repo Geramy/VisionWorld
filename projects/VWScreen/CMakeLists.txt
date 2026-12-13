@@ -65,6 +65,7 @@ add_library(VWScreen STATIC
     "${client}/Net/SocketDoor.cpp"
     "${client}/Net/WorldConnection.cpp"
     "${client}/Options/MakeOptionPage.mm"
+    "${client}/Options/Offer.mm"
     "${client}/Options/OptionsDesk.mm"
     "${client}/Options/OptionsHelper.mm"
     "${client}/Options/OptionsPass.mm"

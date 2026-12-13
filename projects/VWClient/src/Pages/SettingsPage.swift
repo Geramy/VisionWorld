@@ -10,6 +10,8 @@ private struct SettingsPage: View {
     @Environment(Entrance.self) private var entrance
 
     // Remembered between launches.
+    @AppStorage("WalkWith") private var walkingHand = "left"
+    @AppStorage("SteerByHand") private var steersByHand = false
     @AppStorage("WalkingSpeed") private var walkingSpeed = "normal"
     @AppStorage("WalkingGesture") private var gesture = "normal"
     @AppStorage("WalkOnAfterFlick") private var walksOn = false
@@ -39,19 +41,18 @@ private struct SettingsPage: View {
             }
             #endif
             Section {
+                #if os(visionOS)
+                Picker("Walk with", selection: $walkingHand) {
+                    Text("Left hand").tag("left")
+                    Text("Right hand").tag("right")
+                    Text("Either hand").tag("either")
+                }
+                #endif
                 Picker("Walking speed", selection: $walkingSpeed) {
                     Text("Slow").tag("slow")
                     Text("Normal").tag("normal")
                     Text("Fast").tag("fast")
                 }
-                #if os(visionOS)
-                Picker("Hand movement for walking", selection: $gesture) {
-                    Text("Small").tag("small")
-                    Text("Normal").tag("normal")
-                    Text("Large").tag("large")
-                }
-                Toggle("Keep walking after a flick", isOn: $walksOn)
-                #endif
                 Toggle("Running", isOn: $canRun)
                 Picker("Darken the edges while moving", selection: $darkEdges) {
                     Text("Off").tag("off")
@@ -66,9 +67,25 @@ private struct SettingsPage: View {
             } header: {
                 Text("Comfort")
             } footer: {
+                #if os(visionOS)
+                Text("The other hand chooses things. With either hand, hold on something far away to walk there, and on something near to see what you can do with it.")
+                #endif
                 Text("Slow walking and dark edges keep many people from feeling sick. People who come into your personal space fade from your sight; they do not notice.")
             }
             #if os(visionOS)
+            Section {
+                Toggle("Steer by moving the hand", isOn: $steersByHand)
+                if steersByHand {
+                    Picker("Hand movement for walking", selection: $gesture) {
+                        Text("Small").tag("small")
+                        Text("Normal").tag("normal")
+                        Text("Large").tag("large")
+                    }
+                    Toggle("Keep walking after a flick", isOn: $walksOn)
+                }
+            } footer: {
+                Text("While you pinch to walk, your hand can also push you ahead, back and sideways.")
+            }
             Section {
                 Toggle("Jump by hopping", isOn: $jumpsByHopping)
                 Toggle("Jump by swinging both hands up", isOn: $jumpsBySwinging)

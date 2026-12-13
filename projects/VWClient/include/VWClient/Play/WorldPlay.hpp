@@ -54,9 +54,6 @@ public:
         options_.press();
         update_maps(seconds, seen);
         side_menu_.update(seen.side_buttons(), seen.small_map(), seconds);
-        if (menu_.is_open) {
-            options_.close();
-        }
         body_.set_paused(menu_.is_open);
         change_land();
         travel(seconds);
@@ -80,7 +77,7 @@ public:
                            CloudView::of(sky_, whereabouts_.origin()), whereabouts_.origin(),
                            whereabouts_.journey().darkness(), maps_.moment(),
                            ring.progress > 0.0F ? ring : options_.ring(), side_menu_.looks(),
-                           options_.moment(), showroom_.figure(seen_room())};
+                           options_.moment(), showroom_.figure(seen_room()), body_.goal_mark(ground_)};
         if (moment.large_map.new_tiles == nullptr) {
             moment.large_map.new_tiles = land_.take_overview();
         }
@@ -174,7 +171,9 @@ private:
             body_.notice_move();
         }
         walker_.set_pace(ComfortSettings::pace());
-        input_ = body_.read(*in_room, seconds);
+        const WalkAim<WorldGround> aim{seen_room(), walker_.room().to_world(*in_room), others_.poses(),
+                                       ground_, whereabouts_.origin()};
+        input_ = body_.read(*in_room, aim, seconds);
         if (whereabouts_.journey().is_under_way()) {
             input_ = {};
         }
@@ -191,7 +190,11 @@ private:
         if (const auto held = maps_.take_held()) {
             options_.show(*held, scene);
         }
-        options_.watch(body_.hand(), body_.is_walking(), scene, seconds);
+        if (menu_.is_open) {
+            options_.pause();
+        } else {
+            options_.watch(body_.walking_pinch(), scene, seconds);
+        }
     }
 
     void move_others(float seconds) {

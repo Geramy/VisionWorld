@@ -19,6 +19,30 @@ wire::Vec3 direction_of(const HeadPose& head) {
             -std::cos(head.yaw) * std::cos(head.pitch)};
 }
 
+const char* words_for(Hand hand) {
+    switch (hand) {
+        case Hand::Left:
+            return "the left hand";
+        case Hand::Right:
+            return "the right hand";
+        case Hand::Unknown:
+            return "an unknown hand";
+    }
+    return "";
+}
+
+const char* words_for(PinchUse use) {
+    switch (use) {
+        case PinchUse::Moves:
+            return "that walks";
+        case PinchUse::Clicks:
+            return "that clicks";
+        case PinchUse::Either:
+            return "that does both";
+    }
+    return "";
+}
+
 }  // namespace
 
 std::optional<std::string> HeldPinchDiary::update(const std::optional<Pinch>& pinch,
@@ -40,6 +64,8 @@ std::optional<std::string> HeldPinchDiary::update(const std::optional<Pinch>& pi
 void HeldPinchDiary::write(const Pinch& pinch, const HeadPose& head, float seconds) {
     auto& entry = *entry_;
     entry.seconds += seconds;
+    // It can become known late.
+    entry.pinch.hand = pinch.hand;
     ++entry.frames;
     if (pinch.ray_now) {
         ++entry.frames_with_ray;
@@ -61,11 +87,11 @@ std::optional<std::string> HeldPinchDiary::finish() {
     if (entry.seconds < kShortestSeconds) {
         return std::nullopt;
     }
-    char text[160];
+    char text[240];
     std::snprintf(text, sizeof(text),
-                  "Held a pinch for %.1f s: the ray was there in %d of %d frames and turned %.1f degrees, "
+                  "Held a pinch of %s %s for %.1f s: the ray was there in %d of %d frames and turned %.1f degrees, "
                   "the hand moved %.1f cm, the head turned %.1f degrees",
-                  static_cast<double>(entry.seconds), entry.frames_with_ray, entry.frames,
+                  words_for(entry.pinch.hand), words_for(entry.pinch.use), static_cast<double>(entry.seconds), entry.frames_with_ray, entry.frames,
                   static_cast<double>(entry.ray_degrees), static_cast<double>(entry.hand_metres) * 100.0,
                   static_cast<double>(entry.head_degrees));
     return text;

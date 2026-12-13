@@ -1,6 +1,7 @@
 #import <VWClient/App/ClientEngine.h>
 
 #include <VWClient/App/Visit.hpp>
+#include <VWClient/Comfort/ComfortSettings.hpp>
 #include <VWClient/Render/FrameLoop.hpp>
 
 #include <optional>
@@ -39,7 +40,8 @@
                                .x = position.x,
                                .y = position.y,
                                .z = position.z,
-                               .ray = ray});
+                               .ray = ray},
+                              vw::client::ComfortSettings::walks_with());
 }
 
 @end

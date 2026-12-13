@@ -1,6 +1,7 @@
 #include <VWClientCore/Options/HoldStill.hpp>
 
 #include <algorithm>
+#include <cmath>
 
 namespace vw::client {
 
@@ -17,6 +18,13 @@ bool HoldStill::update(const std::optional<Pinch>& pinch, bool is_walking, float
     if (!pinch_ || pinch_->number != pinch->number) {
         pinch_ = pinch;
         held_seconds_ = 0.0F;
+        return false;
+    }
+    // A hand that moves farther drags.
+    constexpr float kStillMetres = 0.04F;
+    if (std::hypot(pinch->x - pinch_->x, pinch->y - pinch_->y, pinch->z - pinch_->z) > kStillMetres) {
+        over_ = pinch->number;
+        pinch_.reset();
         return false;
     }
     // A frame that comes late must not fill the ring at once.

@@ -17,13 +17,17 @@ vertex BorderFragment border_vertex(uint id [[vertex_id]], uint instance [[insta
                                     constant VWBorderStep* steps [[buffer(VWBufferIndexBorder)]],
                                     constant VWSceneUniforms& scene
                                     [[buffer(VWBufferIndexScene)]]) {
-    constexpr float kHeight = 1.6;
     // The ground between two steps may bulge a little.
-    constexpr float kBelow = 0.3;
+    constexpr float kBelow = 0.19;
+    constexpr float kPerMetreAway = 0.015;
     const float up = float(id >> 1);
     const float3 foot = (id & 1) != 0 ? steps[instance].to : steps[instance].from;
-    const float3 world = foot + float3(0.0, mix(-kBelow, kHeight, up), 0.0);
-    return {scene.views[view].projection_from_world * float4(world, 1.0), up, 0, 0};
+    const float4x4 projection = scene.views[view].projection_from_world;
+    // So that a low one is still seen from far away.
+    const float ahead = (projection * float4(foot, 1.0)).w;
+    const float height = max(steps[instance].height, kPerMetreAway * ahead);
+    const float3 world = foot + float3(0.0, mix(-kBelow, 1.0, up) * height, 0.0);
+    return {projection * float4(world, 1.0), up, 0, 0};
 }
 
 fragment float4 border_fragment(BorderFragment in [[stage_in]]) {

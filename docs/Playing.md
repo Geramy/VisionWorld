@@ -2,17 +2,30 @@
 
 ## Move
 
-- **Walk:** pinch with either hand and move it a little, as if you scrolled. Up or away walks
-  where you look, down or towards you walks backwards, clearly sideways walks sideways. Let
-  go to stop. Walking begins at 8 mm, and 4.5 cm are a normal walk.
-- **Walk on after a flick:** off at first, in the settings. Let go while the hand still moves,
-  and you keep walking until the next pinch. Steer by looking.
+The left hand walks, and the right hand is a mouse whose pointer is your eyes.
+
+- **Walk:** look at a place or a person, pinch with the left hand and keep your fingers
+  together. You walk there until you let go. A ring of light marks the place. How your hand
+  moves does not matter, so your arm can rest.
+- **Another way:** turn your head past the place to bend the way, or clearly aside to go where
+  you face. Or look somewhere else and pinch again; at once, and you do not even stop.
+- **No place to see:** pinch at the horizon or the sky, and you walk wherever you face.
+- **A person:** you stop beside them, and go on when they do.
+- **Run:** off at first, in the settings. Pinch briefly, and then at once pinch and hold.
 - **Jump:** hop, or swing both hands up quickly while neither pinches. The headset asks for
   permission to track hands, which only the swing needs.
 - **Game controller:** the left stick walks, the right one turns, the menu button opens the menu.
 
-Speed, the size of the hand movement, running and how dark the edges of the view get on the
-move are in the settings.
+The settings have the speed, running, how dark the edges of the view get on the move, and:
+
+- **Walk with:** the left hand, the right hand, or either hand for those who use only one.
+  Then a pinch held on a person within 4 m or on ground within 6 m shows what you can do
+  there, and one held on anything further away walks.
+  If the headset cannot tell your hands apart, both do this.
+- **Steer by moving the hand:** off at first. The hand that walks also pushes you: up or away
+  is ahead, down or towards you is back, sideways is sideways. Walking begins at 8 mm, and
+  4.5 cm are a normal walk. With "Keep walking after a flick" you let go while the hand still
+  moves, and keep walking until the next pinch.
 
 ## The menu
 
@@ -30,7 +43,7 @@ at one and pinch. In the settings they can move to the right side and further ou
 
 ## Options
 
-Pinch and hold still for half a second on the ground, a person or a map. Rows appear beside
+Pinch with the right hand and hold still for half a second on the ground, a person or a map. Rows appear beside
 it with what you can do at that moment. Pinch one, or anything else to put them away.
 
 ## People

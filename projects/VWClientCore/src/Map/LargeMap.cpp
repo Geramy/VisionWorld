@@ -73,6 +73,10 @@ void LargeMap::begin(const Pinch& pinch, PinchClaims& pinches) {
         grip_.grab(pinch, *spot);
         return;
     }
+    if (pinch.use == PinchUse::Moves) {
+        // They walk while the map is open.
+        return;
+    }
     const auto near = target_.hit(*pinch.ray, 1.0F);
     if (near && is_on_closing_mark(*near)) {
         pinches.claim(pinch.number);

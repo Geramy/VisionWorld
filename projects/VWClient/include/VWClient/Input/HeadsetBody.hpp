@@ -22,11 +22,16 @@ private:
     [[nodiscard]] const std::optional<float>& do_neck_height() const {
         return head_.neck_height();
     }
-    [[nodiscard]] WalkInput do_read(const PlayerStance& stance, float seconds) {
-        return controls_.read(stance, seconds);
+    [[nodiscard]] WalkInput do_read(const PlayerStance& stance, const PlayerControls::Aim& aim,
+                                    float seconds) {
+        return controls_.read(stance, aim, seconds);
     }
-    [[nodiscard]] const std::optional<Pinch>& do_hand() const { return controls_.hand(); }
-    [[nodiscard]] bool do_is_walking() const { return controls_.is_walking(); }
+    [[nodiscard]] std::optional<std::uint32_t> do_walking_pinch() const {
+        return controls_.walking_pinch();
+    }
+    [[nodiscard]] LandBorders::Steps do_goal_mark(const WorldGround& ground) {
+        return controls_.goal_mark(ground);
+    }
     void do_notice_speed(float metres_per_second, float seconds) {
         controls_.notice_speed(metres_per_second, seconds);
     }

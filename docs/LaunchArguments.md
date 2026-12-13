@@ -16,10 +16,12 @@ Development builds only.
 
 | Argument | |
 |---|---|
-| `-WalkingGesture small`, `large` | How far the hand moves |
+| `-WalkWith right`, `either` | The hand that walks; the other one chooses |
 | `-WalkingSpeed slow`, `fast` | How fast you walk |
-| `-Running YES` | A much longer push runs |
-| `-WalkOnAfterFlick YES` | Letting go while the hand moves keeps walking until the next pinch |
+| `-Running YES` | A short pinch before a held one runs |
+| `-SteerByHand YES` | Moving the hand that pinches pushes you |
+| `-WalkingGesture small`, `large` | How far the hand moves for that |
+| `-WalkOnAfterFlick YES` | With it, letting go while the hand moves keeps walking until the next pinch |
 | `-DarkEdges off`, `strong` | How the edges of the view darken on the move |
 | `-JumpByHopping NO`, `-JumpBySwinging NO` | Switch off a way to jump |
 
@@ -47,6 +49,9 @@ The simulator has no hands to pinch with. These play them.
 | `-ScriptedHoldRow 2`, `"6 2"` | Chooses another row, or several one after the other |
 | `-ScriptedHoldDown 7`, `-ScriptedHoldLeft 10` | Looks that many degrees down or aside |
 | `-ScriptedHoldPerson YES` | Holds at someone |
+| `-ScriptedHoldHand left`, `either` | Holds with the hand that walks, or as if there were only one |
+| `-ScriptedHoldSeconds 6` | Holds for longer, to walk there |
+| `-ScriptedHoldWalking YES` | Walks ahead all the while with the other hand |
 | `-ScriptedSpeech 2` | Lets someone nearby say something every two seconds, without a chat |
 | `-ScriptedButton 6` | Pinches a side button every six seconds, each twice, and pulls away from it in between, which must do nothing |
 | `-HeadPitch 30`, `-HeadYaw 90` | Looks up and to the left. Negative numbers do not work, so 270 looks right |
@@ -64,7 +69,7 @@ In its Documents folder:
 
 | File | |
 |---|---|
-| `startup.log` | When the window became active, whether the world opened, when it first drew, how connecting went, how much each eye sees, and how evenly the frames came: after 20 seconds, every minute and on leaving |
+| `startup.log` | When the window became active, whether the world opened, when it first drew, how connecting went, how much each eye sees, which hand held each pinch and what it was for, and how evenly the frames came: after 20 seconds, every minute and on leaving |
 | `motion.csv` | With `-LogMotion YES`: where hand and head were in each frame, and how far the player moved |
 | Pictures | With `-EnterOnLaunch YES -SaveFrames 3`: colour and depth of three frames for each eye. A headset adds the uneven pixels as they were drawn and the areas that light up. `startup.log` then counts the pixels that a headset shows as black |
 

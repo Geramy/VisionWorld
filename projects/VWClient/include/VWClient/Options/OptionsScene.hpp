@@ -1,0 +1,29 @@
+#pragma once
+
+#include <VWClient/Land/WorldGround.hpp>
+#include <VWClientCore/Movement/RoomPlacement.hpp>
+#include <VWClientCore/Options/BoardFit.hpp>
+#include <VWClientCore/View/HeadPose.hpp>
+#include <VWClientCore/View/RoundTarget.hpp>
+#include <VWClientCore/World/AvatarPose.hpp>
+
+#include <optional>
+#include <span>
+
+namespace vw::client {
+
+/// Where the player is, and what is around them.
+struct OptionsScene {
+    RoomPlacement room;
+    HeadPose head;
+    wire::WorldPosition here;
+    std::span<const AvatarPose> people;
+    const WorldGround& ground;
+    wire::WorldPosition origin;
+    /// What hangs in front of them, which the options leave free.
+    std::optional<RoundTarget> small_map;
+    std::span<const std::optional<RoundTarget>> buttons;
+    BoardFit fit{};
+};
+
+}  // namespace vw::client

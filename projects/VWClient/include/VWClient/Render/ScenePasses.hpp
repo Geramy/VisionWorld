@@ -37,6 +37,8 @@ public:
         const ShownFigure* own_figure = nullptr;
         /// To light up. May be null.
         LandBorders::Steps borders{};
+        /// Where the player walks to. May be null.
+        LandBorders::Steps goal_mark{};
         FrameParts parts = FrameParts::all();
     };
     /// From where and when it is seen.
@@ -73,6 +75,7 @@ private:
     SkyPass sky_;
     WaterPass water_;
     BorderPass borders_;
+    BorderPass goal_mark_;
     NamePass names_;
     SpeechPass speech_;
 };

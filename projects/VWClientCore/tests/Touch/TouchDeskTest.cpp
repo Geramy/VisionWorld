@@ -24,7 +24,7 @@ protected:
 
     ScreenEye eye_{1.6F};
     TouchDesk desk_{eye_};
-    PinchTracker tracker_{Hand::Left};
+    PinchTracker tracker_{WalkingWith::None};
     HeldPinches held_;
     double seconds_ = 0.0;
 };

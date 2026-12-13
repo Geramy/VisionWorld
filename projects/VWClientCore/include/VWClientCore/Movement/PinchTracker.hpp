@@ -7,7 +7,9 @@
 
 namespace vw::client {
 
-enum class Hand { Unknown, Left, Right };
+/// The hand that the player walks with. The other one clicks. With None both only click, as
+/// those do who walk with keys.
+enum class WalkingWith { Left, Right, Either, None };
 
 /// News about one pinch, as the system reports it.
 struct PinchUpdate {
@@ -21,19 +23,20 @@ struct PinchUpdate {
     std::optional<Ray> ray{};
 };
 
-/// Tells the hand that walks from the other one.
+/// Tells the hand that walks from the other one. Where the system names hands, one without
+/// a name only clicks, until it is named. Where it never does, every hand does both.
 class PinchTracker {
 public:
     /// The system may report the release of one hand only when the other lets go
     /// too. A hand with no news for this long, while the other has some, let go.
     static constexpr double kSilentSeconds = 0.25;
 
-    explicit PinchTracker(Hand walking_hand) : walking_hand_(walking_hand) {}
+    explicit PinchTracker(WalkingWith walking_with) : walking_with_(walking_with) {}
 
     const HeldPinches& update(const PinchUpdate& update);
 
-    /// Changes the hand that walks. Both hands must pinch anew to count.
-    const HeldPinches& walk_with(Hand hand);
+    /// Pinches that are held already stay what they are.
+    void walk_with(WalkingWith hand) { walking_with_ = hand; }
 
 private:
     struct Source {
@@ -42,8 +45,15 @@ private:
     };
 
     [[nodiscard]] bool walks(const PinchUpdate& update) const;
+    [[nodiscard]] PinchUse use_of(Hand hand) const;
+    /// Forgets a pinch whose hand turns out to have another use, so that it begins anew.
+    void learn_hand(const PinchUpdate& update);
+    [[nodiscard]] bool has_room_for(const PinchUpdate& update) const;
+    void drop_silent(double seconds);
 
-    Hand walking_hand_;
+    WalkingWith walking_with_;
+    /// Whether the system has ever named a hand.
+    bool names_hands_ = false;
     HeldPinches held_;
     Source walking_;
     Source other_;
