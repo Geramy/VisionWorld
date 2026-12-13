@@ -49,10 +49,14 @@ inline float4 ground_shares(Noise source, float2 place, float height_above_sea, 
     return float4(land * soft * worn, bare * (1.0 - white), (1.0 - land) * soft + white, broad);
 }
 
+/// Whether what is pale there is snow. Sand only lies far below it.
+inline bool lies_in_snow(float height_above_sea) {
+    return height_above_sea > 75.0;
+}
+
 /// `shares` is from ground_shares().
 inline GroundMix ground_mix(float4 shares, float height_above_sea) {
-    // Sand only lies far below all snow.
-    const bool has_snow = height_above_sea > 75.0;
+    const bool has_snow = lies_in_snow(height_above_sea);
     const float broad = shares.w;
     return {{VWGroundSand, VWGroundGrass, VWGroundSoil, VWGroundRock, VWGroundSnow},
             {has_snow ? 0.0 : shares.z, metal::saturate(1.0 - shares.x - shares.y - shares.z), shares.x, shares.y,

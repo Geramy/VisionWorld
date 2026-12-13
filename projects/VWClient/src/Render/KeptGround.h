@@ -20,8 +20,8 @@ struct KeptPlace {
 };
 
 struct KeptPictures {
-    metal::texture2d_array<float> shares [[texture(VWTextureIndexKeptShares)]];
-    metal::texture2d_array<float> tiles [[texture(VWTextureIndexKeptTiles)]];
+    metal::texture2d_array<half> shares [[texture(VWTextureIndexKeptShares)]];
+    metal::texture2d_array<half> tiles [[texture(VWTextureIndexKeptTiles)]];
 
     /// The finest ring that reaches as far as `place`, which counts like VWKeptGround::middle. VWKeptRings for none, also
     /// where a finer one belongs that is not made yet: the points of a wide ring are too far
@@ -42,7 +42,7 @@ struct KeptPictures {
         return ring;
     }
 
-    static float4 read(metal::texture2d_array<float> picture, constant VWKeptGround& kept, uint ring,
+    static half4 read(metal::texture2d_array<half> picture, constant VWKeptGround& kept, uint ring,
                        KeptPlace place) {
         constexpr metal::sampler around(metal::address::repeat, metal::filter::linear, metal::max_anisotropy(8));
         const float per_cell = 1.0 / (8.0 * float(1u << ring));
@@ -51,13 +51,14 @@ struct KeptPictures {
     }
 };
 
+template <typename Kinds>
 inline GroundSurface kept_ground(GroundTextures textures, KeptPictures pictures, constant VWKeptGround& kept,
-                                 KeptPlace kept_place, GroundPlace place, float height_above_sea, float3 normal, float distance) {
+                                 KeptPlace kept_place, GroundPlace place, float height_above_sea, half3 normal, float distance) {
     const uint ring = KeptPictures::ring_at(kept, kept_place.cells);
     // Far away, or just after a jump, no picture is there yet. Then the pixel works it out itself.
-    const float4 shares = ring < VWKeptRings ? KeptPictures::read(pictures.shares, kept, ring, kept_place)
-                                             : ground_shares(textures.noise, (place.world + place.offset).xz,
-                                                             height_above_sea, normal.y);
+    const half4 shares = ring < VWKeptRings ? KeptPictures::read(pictures.shares, kept, ring, kept_place)
+                                            : half4(ground_shares(textures.noise, (place.world + place.offset).xz,
+                                                                  height_above_sea, normal.y));
     KnownGround known;
     if (ring < VWKeptTileRings) {
         known.wide_level = kKeptLevel;
@@ -65,5 +66,5 @@ inline GroundSurface kept_ground(GroundTextures textures, KeptPictures pictures,
             known.wide = KeptPictures::read(pictures.tiles, kept, ring, kept_place);
         }
     }
-    return ground_surface(textures, ground_mix(shares, height_above_sea), known, place, normal, distance);
+    return ground_surface<Kinds>(textures, shares, lies_in_snow(height_above_sea), known, place, normal, distance);
 }
