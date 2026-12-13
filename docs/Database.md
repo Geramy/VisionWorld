@@ -52,9 +52,8 @@ neither a slow disk nor a full queue holds up the world or changes to land.
 
 - The writer hears "sent" once it is stored. If it cannot be stored, they are told that at once.
 - What was said to those nearby is stored nowhere.
-- The table is `UNLOGGED`: it is not in PostgreSQL's journal, and so in no backup that
-  pgBackRest makes, and not in what can be restored. A backup must not keep for weeks what
-  the server promised to forget. `pg_dump` does take it along unless it is told
+- The table is `UNLOGGED`, and the backups leave it out: a copy must not keep for weeks what
+  the server promised to forget. Whoever runs `pg_dump` by hand has to say
   `--exclude-table-data=mail`.
 - The price: PostgreSQL empties it after a crash of its own, or of the machine. Stopping it
   or the world properly, or killing the world, loses nothing.
@@ -103,34 +102,49 @@ writes, checks that nothing promised was lost, and removes it all. It uses Docke
 the image `postgres:16`, or else installed programs. The test suite runs a shorter one
 as `Database.RealPostgres`, and skips it when neither is there.
 
-## Backups: a plan, not set up
+## Backups
 
-For one server. Losing the machine should cost minutes of changes, never more.
+`tools/deploy/backup_database.sh` makes an encrypted copy on the server each hour, and
+`tools/deploy/fetch_backup.sh` fetches the newest onto a second machine. Both keep the copies
+of 48 hours and one a day for 14 days. Losing the server costs at most what changed since the
+last fetch, so up to about 80 minutes.
 
-1. **[pgBackRest](https://pgbackrest.org) to a Nextify S3 bucket.** A full backup each
-   Sunday, a smaller one with the differences every other night, and PostgreSQL's
-   journal (WAL) all the time with `archive_timeout = 60`, so that any moment can be
-   restored and at most about a minute is lost. Keep 4 weeks.
-2. **Encrypted before it leaves** (`repo1-cipher-type=aes-256-cbc`). Keep the passphrase
-   and the S3 keys in a file that only `postgres` can read, and a copy of the passphrase
-   away from Nextify. Without it every backup is worthless.
-3. **A bucket in another region than the server**, with keys for that bucket only. Turn on
-   versioning or object lock if it has them, so that someone on the server cannot delete
-   old backups.
-4. **Before each table update**: one more backup, by hand.
-5. **Restore it every month** on an empty machine, run `vw_database version`, start the
-   world on it and compare the number of cities. Write down how long it took. A backup
-   that was never restored does not count.
-6. **Alarm** when the last backup is older than 26 hours or the journal older than 10
-   minutes (`pgbackrest info --output=json`), and when the disk is 80 % full: PostgreSQL
-   keeps its journal until it is archived, and stops when the disk is full.
+Nobody on either machine can read a copy: they only have a certificate. Its private key is
+made somewhere else, and is needed only to restore. Keep it in two places, and its password
+in a third. Without them every copy is worthless.
 
-After a restore to an earlier moment, start the server with a new number, never the old
-one. The old one could give out ids again that people already saw.
+```sh
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -aes-256-cbc -out key.pem
+openssl req -x509 -new -key key.pem -subj "/CN=vision-world backup" -days 7300 -out certificate.pem
+```
 
-To check first: whether Nextify S3 works with pgBackRest, has versioning or object lock,
-and what it costs. Nextify's guides did not say on 2026-12-11. Nextify also makes
-snapshots of whole disks; they are a quick way back after a bad update, but they are kept
-by the same provider and go back only to when they were made.
+1. On the server, as root: `backup_database.sh --install certificate.pem`.
+2. On the second machine: make an SSH key without a password, only for this.
+3. On the server: `backup_database.sh --let-fetch key.pub`. That key can read the newest copy
+   and do nothing else.
+4. On the second machine, each hour from `crontab`: `fetch_backup.sh`. When no new copy came
+   for 3 hours, there is a file `NO-NEW-COPY` beside the copies. Nobody is told by itself.
 
-The server's own keys are not in the database and need a backup of their own.
+### Restoring
+
+```sh
+openssl cms -decrypt -inform DER -binary -in newest -inkey key.pem |
+  pg_restore --dbname vision_world --exit-on-error --single-transaction
+```
+
+The database has to be new and empty, with its user `vision-world`. Then:
+
+1. Start the world server with a number that was never used (`--server-number`). The old one
+   could give out ids again that people already saw.
+2. Before it opens, remove everybody again who removed themselves after the copy was made.
+   `SELECT at, about FROM land_log WHERE deed = 13` in the lost database, if it can still be
+   read, gives the time in milliseconds since 1970 and the person. **Not solved yet:** there
+   is no command to remove a person from outside the app.
+3. Messages that waited to be read are gone.
+
+Try a restore each month. A backup that was never restored does not count. The last one, on
+2026-12-13, had 4,096 cities and 2,000 people and took a second.
+
+Make one more copy before each update of the tables, with `backup_database.sh` alone. The
+server's own keys are not in the database and need a backup of their own, see
+[The server](Server.md).
