@@ -21,7 +21,7 @@ void PhysicsMeasure::start_if_wanted() {
         pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
         // The world has opened and everything near has arrived by then.
         std::this_thread::sleep_for(std::chrono::seconds{30});
-        constexpr int kHalfAMinute = 1800;
+        constexpr int kHalfAMinute = 900;
         for (const std::uint32_t things : {1U, 50U, 300U}) {
             StartupLog::write(NearPhysics::measure(things, kHalfAMinute, true).line());
         }

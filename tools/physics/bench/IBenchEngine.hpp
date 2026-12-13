@@ -9,10 +9,10 @@
 
 namespace vw::bench {
 
-/// 60 unless VW_STEPS_A_SECOND says otherwise, which only our own engine understands.
+/// 30, as the world has, unless VW_STEPS_A_SECOND says otherwise.
 [[nodiscard]] inline int steps_a_second() {
     const auto* wanted = std::getenv("VW_STEPS_A_SECOND");
-    return wanted != nullptr && std::atoi(wanted) > 0 ? std::atoi(wanted) : 60;
+    return wanted != nullptr && std::atoi(wanted) > 0 ? std::atoi(wanted) : 30;
 }
 
 /// CRTP base of an engine that plays a scene. Derived is made from a scene and provides:

@@ -158,7 +158,8 @@ NearPhysics::Result NearPhysics::measure(std::uint32_t things, int steps, bool i
             });
         }
         if (in_real_time) {
-            next += std::chrono::microseconds{16'667};
+            next += std::chrono::duration_cast<Clock::duration>(
+                std::chrono::duration<float>(settings.step_seconds));
             std::this_thread::sleep_until(next);
         }
     }

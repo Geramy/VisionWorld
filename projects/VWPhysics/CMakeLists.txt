@@ -38,6 +38,7 @@ add_library(VWPhysics
     src/Walking/Slide.cpp
     src/World/EventDesk.cpp
     src/World/Sleepers.cpp
+    src/World/WorldQuick.cpp
     src/World/WorldSleep.cpp
     src/World/WorldSolve.cpp
     src/World/WorldState.cpp
@@ -77,8 +78,10 @@ if(VW_BUILD_TESTS)
         tests/World/PileTest.cpp
         tests/World/RegisteringTest.cpp
         tests/World/SameBytesTest.cpp
+        tests/World/SleepTest.cpp
         tests/World/StackTest.cpp
         tests/World/ThrowTest.cpp
+        tests/World/WallTest.cpp
     )
     target_link_libraries(VWPhysicsTests PRIVATE VW::Physics VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWPhysicsTests)

@@ -63,7 +63,7 @@ TEST(RegisteringTest, AGameBringsItsGroundAndABallAndHearsTheHit) {
     ASSERT_EQ(world.put({.card = {kBall, kFootball}, .place = globe::Place::above(up, 5.11)}),
               Refusal::None);
     // It falls 3 m, which takes 0.78 s.
-    for (int i = 0; i < 60; ++i) {
+    for (int i = 0; i < Settings::kStepsPerSecond; ++i) {
         world.step();
     }
 

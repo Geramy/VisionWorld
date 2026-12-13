@@ -5,7 +5,7 @@
 namespace {
 
 constexpr int kPicturesPerSecond = 30;
-constexpr int kStepsPerPicture = 2;
+constexpr int kStepsPerPicture = 1;
 
 /// From beside the camera at the tower, and then at the pyramid.
 void throw_at_times(vw::playground::Playground& playground, int picture) {

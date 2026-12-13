@@ -8,9 +8,14 @@ namespace vw::physics {
 
 /// The same on the server and on every headset, or their worlds go different ways.
 struct Settings {
-    /// Each step is cut into so many small ones for what touches.
-    int parts_per_step = 4;
-    float step_seconds = 1.0F / 60.0F;
+    /// The world's own pace: one step for each tick of the server. Whoever draws more often
+    /// shows something between two steps.
+    static constexpr int kStepsPerSecond = 30;
+
+    float step_seconds = 1.0F / kStepsPerSecond;
+    /// Each step is cut into so many small ones for what touches. With fewer, high stacks
+    /// lean until they fall.
+    int parts_per_step = 8;
 
     /// Slower than this, in metres or radians per second, for so long, and it sleeps.
     float still_speed = 0.05F;

@@ -105,7 +105,7 @@ private:
 
     void do_lead(std::size_t i, const globe::Place& place) {
         const auto way = place - outside(b3Body_GetPosition(ids_[i]));
-        b3Body_SetLinearVelocity(ids_[i], vector(way * 60.0));
+        b3Body_SetLinearVelocity(ids_[i], vector(way * steps_a_second()));
     }
     void do_step() {
         for (std::size_t i = 0; i < ids_.size(); ++i) {
@@ -116,7 +116,7 @@ private:
                     ids_[i], b3MulSV(b3Body_GetMass(ids_[i]), vector(pull)), false);
             }
         }
-        b3World_Step(world_, 1.0F / 60.0F, parts());
+        b3World_Step(world_, 1.0F / static_cast<float>(steps_a_second()), parts());
     }
     [[nodiscard]] globe::Place do_place(std::size_t i) const {
         return outside(b3Body_GetPosition(ids_[i]));

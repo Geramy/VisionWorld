@@ -11,6 +11,7 @@ namespace vw::physics::test {
 
 inline constexpr MaterialId kWood{1};
 inline constexpr MaterialId kRubber{2};
+inline constexpr MaterialId kGrass{3};
 inline constexpr ShapeId kUnitBall{1};
 inline constexpr ShapeId kUnitBox{2};
 inline constexpr ShapeId kUnitCapsule{3};
@@ -70,6 +71,7 @@ private:
     static_cast<void>(all.add(kWood, Material{.friction = 0.6F, .density = 600.0F}));
     static_cast<void>(all.add(kRubber, Material{.friction = 0.9F, .bounce = 0.7F,
                                                 .density = 100.0F}));
+    static_cast<void>(all.add(kGrass, Material{.friction = 0.6F, .rolling = 0.1F}));
     static_cast<void>(all.add(kUnitBall, Shape::ball(0.5F)));
     static_cast<void>(all.add(kUnitBox, Shape::box({0.5F, 0.5F, 0.5F})));
     static_cast<void>(all.add(kUnitCapsule, Shape::capsule(0.5F, 0.3F)));
@@ -81,6 +83,8 @@ private:
                                               .scale = {0.2F, 0.2F, 0.2F}}));
     return all;
 }
+
+constexpr int kASecond = Settings::kStepsPerSecond;
 
 /// East and north of kUp, to place things with.
 struct Field {

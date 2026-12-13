@@ -2,6 +2,8 @@
 
 #include <VWPhysics/Core/Handles.hpp>
 
+#include <algorithm>
+
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -38,6 +40,11 @@ public:
     [[nodiscard]] std::span<Pair> pairs() { return pairs_; }
     [[nodiscard]] std::span<const Pair> pairs() const { return pairs_; }
     [[nodiscard]] std::size_t size() const { return pairs_.size(); }
+
+    [[nodiscard]] const Pair* find(std::uint64_t key) const {
+        const auto place = std::ranges::lower_bound(pairs_, key, {}, &Pair::key);
+        return place != pairs_.end() && place->key == key ? &*place : nullptr;
+    }
 
     /// Adds pairs in any order, some of them twice or known already. `accept(pair)` is asked
     /// once for each that is really new and may fill it in; it stays out when that is false.

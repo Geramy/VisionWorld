@@ -35,7 +35,7 @@ TEST(StackTest, ATowerOfFifteenStandsAndSleeps) {
     }
     const auto from = build(world, places);
     int slept_after = 0;
-    for (int i = 1; i <= 1200; ++i) {
+    for (int i = 1; i <= 20 * kASecond; ++i) {
         world.step();
         if (slept_after == 0 && world.state().memory().awake.empty()) {
             slept_after = i;
@@ -55,7 +55,7 @@ TEST(StackTest, APyramidOfTenRowsStandsAndSleeps) {
         }
     }
     const auto from = build(world, places);
-    for (int i = 0; i < 1200; ++i) {
+    for (int i = 0; i < 20 * kASecond; ++i) {
         world.step();
     }
     EXPECT_LT(furthest_moved(world, from), 0.1);
@@ -70,7 +70,7 @@ TEST(StackTest, ABallWakesASleepingTower) {
         places.push_back(field.beside(0.0, 0.0, 0.5 + i));
     }
     const auto from = build(world, places);
-    for (int i = 0; i < 600 && !world.state().memory().awake.empty(); ++i) {
+    for (int i = 0; i < 10 * kASecond && !world.state().memory().awake.empty(); ++i) {
         world.step();
     }
     ASSERT_TRUE(world.state().memory().awake.empty());
@@ -80,7 +80,7 @@ TEST(StackTest, ABallWakesASleepingTower) {
                          .place = field.beside(-6.0, 0.0, 3.0), .turn = field.turn(),
                          .speed = Real3::from(field.east * 25.0), .spin = {}}),
               Refusal::None);
-    for (int i = 0; i < 60; ++i) {
+    for (int i = 0; i < kASecond; ++i) {
         world.step();
     }
     EXPECT_GT(furthest_moved(world, from), 0.3);

@@ -49,7 +49,7 @@ Real3 real(const SCNVector3& v) {
 
 - (void)renderer:(id<SCNSceneRenderer>)renderer updateAtTime:(NSTimeInterval)time {
     const std::lock_guard lock{_mutex};
-    constexpr double kStep = 1.0 / 60.0;
+    constexpr double kStep = 1.0 / vw::physics::Settings::kStepsPerSecond;
     constexpr double kLongest = 4 * kStep;
     _last = time - _last > kLongest ? time - kLongest : _last;
     for (; _last + kStep <= time; _last += kStep) {

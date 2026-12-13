@@ -152,9 +152,9 @@ bool WorldState::is_hit(const Pair& pair) const {
     if (!table.bodies[other].is_free() && flight.speed == Real3{} && flight.spin == Real3{}) {
         return false;
     }
-    // It may have stood on the other one, which now falls away from under it.
-    const bool is_met = table.bodies[is_a_asleep ? pair.a : pair.b].is_unmet &&
-                        table.bodies[other].is_free();
+    // It may have stood on the other one, which now falls away from under it, or is led away.
+    const bool is_met = table.bodies[is_a_asleep ? pair.a : pair.b].is_unmet ||
+                        !table.bodies[other].is_free();
     const auto& manifold = memory_.manifolds[pair.manifold];
     const auto& a = table.flights[pair.a];
     const auto& b = table.flights[pair.b];

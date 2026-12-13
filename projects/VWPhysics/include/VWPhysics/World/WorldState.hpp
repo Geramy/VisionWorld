@@ -117,6 +117,7 @@ public:
         for (const auto& group : large_groups_) {
             crew.run(group_job(group), plan);
         }
+        stop_at_walls();
         crew.run(movement_job(), plan);
         desk_.look_at_touches(memory_, crew.spare_threads());
         put_to_sleep();
@@ -149,6 +150,7 @@ private:
     void look_at_pairs(const Share& share, std::vector<Touch>& touches) const;
     void look_at_ground(const Share& share, std::vector<Touch>& touches) const;
     void share_out_groups(std::size_t together_above);
+    void stop_at_walls();
     void put_to_sleep();
     void rest_pairs();
 

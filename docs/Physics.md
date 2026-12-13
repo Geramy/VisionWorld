@@ -30,6 +30,16 @@ Shapes are balls, boxes, capsules and **hulls**: the tightest cover around up to
 points, for stones, roofs and whatever else is not round or square. `HullMaker` works out the
 sides, the weight and how it turns.
 
+## How often
+
+The world makes 30 steps a second, one for each tick of the server (`Settings::kStepsPerSecond`).
+Inside a step, what touches is worked out in several smaller parts (`parts_per_step`), so that
+stacks stand. Whoever draws more often shows something between two known steps. A person's own
+walking does not wait for steps and keeps the pace of their device.
+
+Nothing fast goes through a wall: what will meet within the step touches already, and
+`WorldState::stop_at_walls` keeps the middle of whatever tumbles on its own side.
+
 ## Stages
 
 A step is a row of stages: forces, boxes, neighbours, contacts of pairs, contacts with the

@@ -23,8 +23,8 @@ namespace vw::loose {
 template <physics::GroundPart Ground>
 class LooseWorld {
 public:
-    static constexpr int kStepsPerTick = 2;
-    static constexpr float kTickSeconds = 1.0F / 30.0F;
+    /// A tick of the server is one step.
+    static constexpr float kTickSeconds = physics::Settings{}.step_seconds;
     /// From the middle of somebody's body, for a hand that takes or holds a thing.
     static constexpr double kReachMetres = 1.5;
 
@@ -126,11 +126,9 @@ public:
         for (const auto thing : rules().over(tick_)) {
             world_.ask_again(thing);
         }
-        for (int left = kStepsPerTick - 1; left >= 0; --left) {
-            lead_people(left);
-            pull_things(left);
-            world_.step();
-        }
+        lead_people();
+        pull_things();
+        world_.step();
         watch_hands();
     }
     /// Nothing moves and nobody is near anything, so a tick costs next to nothing.
@@ -160,22 +158,17 @@ private:
         return is_near;
     }
 
-    /// `left` is how many steps of the tick come after the next one.
-    void lead_people(int left) {
-        const auto share = 1.0F - static_cast<float>(left) / kStepsPerTick;
+    void lead_people() {
         for (const auto& [who, person] : people_.all()) {
             if (person.is_in_world) {
-                const auto way = physics::Real3::from(person.feet - person.before) * share;
-                const auto feet = physics::moved_on(person.before, way);
-                world_.lead(person.body, middle_of(feet), upright(feet));
+                world_.lead(person.body, middle_of(person.feet), upright(person.feet));
             }
         }
     }
-    void pull_things(int left) {
-        const auto early = kTickSeconds * static_cast<float>(left) / kStepsPerTick;
+    void pull_things() {
         for (const auto& hold : holds_.all()) {
             // Between two messages the hand goes on as it did.
-            const auto later = kTickSeconds * static_cast<float>(hold.quiet_ticks) - early;
+            const auto later = kTickSeconds * static_cast<float>(hold.quiet_ticks);
             auto pull = hold.wish;
             pull.place = physics::moved_on(pull.place, pull.speed * later);
             pull.turn = pull.turn.turned_by(pull.spin * later);

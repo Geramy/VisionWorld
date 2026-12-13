@@ -131,7 +131,7 @@ private:
     void do_lead(std::size_t i, const globe::Place& place) {
         auto& bodies = world_.GetBodyInterface();
         const auto id = ids_[grounds_ + i];
-        bodies.MoveKinematic(id, inside(place), bodies.GetRotation(id), 1.0F / 60.0F);
+        bodies.MoveKinematic(id, inside(place), bodies.GetRotation(id), 1.0F / static_cast<float>(steps_a_second()));
     }
     void do_step() {
         JPH::BodyIDVector active;
@@ -144,7 +144,7 @@ private:
                 body->AddForce(vector(pull) / body->GetMotionProperties()->GetInverseMass());
             }
         }
-        if (world_.Update(1.0F / 60.0F, 1, &memory_, &jobs_) != JPH::EPhysicsUpdateError::None) {
+        if (world_.Update(1.0F / static_cast<float>(steps_a_second()), 1, &memory_, &jobs_) != JPH::EPhysicsUpdateError::None) {
             std::fprintf(stderr, "Jolt ran out of room\n");
         }
     }

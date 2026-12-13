@@ -47,7 +47,7 @@ TEST(HullPileTest, ARoofLiesOnAnyOfItsSides) {
                              .turn = turn}),
                   Refusal::None);
     }
-    for (int i = 0; i < 600; ++i) {
+    for (int i = 0; i < 10 * kASecond; ++i) {
         world.step();
         for (std::uint32_t k = 0; k < kCount; ++k) {
             // The middle is 23 cm from the nearest side.
@@ -69,7 +69,7 @@ TEST(HullPileTest, StonesAndRoofsLieStillAboveTheGround) {
                              .turn = turn}),
                   Refusal::None);
     }
-    for (int i = 0; i < 1500; ++i) {
+    for (int i = 0; i < 25 * kASecond; ++i) {
         world.step();
     }
     for (std::uint32_t i = 0; i < kCount; ++i) {

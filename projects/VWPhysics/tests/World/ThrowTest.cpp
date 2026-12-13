@@ -29,7 +29,7 @@ TEST(ThrowTest, FliesAsTheBallOfThePlanetMakesIt) {
                   Refusal::None);
         // Until shortly before it lands.
         const auto seconds = metres_per_second < 30.0 ? 2 : (metres_per_second < 200.0 ? 10 : 20);
-        for (int i = 0; i < seconds * 60; ++i) {
+        for (int i = 0; i < seconds * kASecond; ++i) {
             world.step();
         }
         const auto expected =
@@ -48,7 +48,7 @@ TEST(ThrowTest, AFastBallDoesNotGoThroughTheGround) {
                              .place = field.at(0.0, 0.0, 30.0), .turn = field.turn(),
                              .speed = Real3::from(down) * metres_per_second, .spin = {}}),
                   Refusal::None);
-        for (int i = 0; i < 120; ++i) {
+        for (int i = 0; i < 2 * kASecond; ++i) {
             world.step();
             const auto place = world.look_at(BodyId{1})->place;
             ASSERT_GT(place.height(), Waves{4.0}.height_at(place.up()) - 0.1)
