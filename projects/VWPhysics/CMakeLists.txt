@@ -17,6 +17,7 @@ add_library(VWPhysics
     src/Ground/GroundPatch.cpp
     src/Ground/GroundShelf.cpp
     src/Ground/GroundTouch.cpp
+    src/Queries/ShapeRay.cpp
     src/Registry/Catalogue.cpp
     src/Shapes/HullMaker.cpp
     src/Shapes/HullMass.cpp
@@ -26,6 +27,8 @@ add_library(VWPhysics
     src/Solver/Grouper.cpp
     src/Solver/MovementJob.cpp
     src/Solver/SolverJob.cpp
+    src/Walking/Mover.cpp
+    src/Walking/Slide.cpp
     src/World/EventDesk.cpp
     src/World/Sleepers.cpp
     src/World/WorldSleep.cpp
@@ -48,8 +51,10 @@ if(VW_BUILD_TESTS)
         tests/Contacts/HullTouchTest.cpp
         tests/Contacts/PointPileTest.cpp
         tests/Contacts/ShapeTouchTest.cpp
+        tests/Queries/ShapeRayTest.cpp
         tests/Shapes/HullMakerTest.cpp
         tests/Stages/BackEndTest.cpp
+        tests/Walking/MoverTest.cpp
         tests/World/HullPileTest.cpp
         tests/World/PileTest.cpp
         tests/World/RegisteringTest.cpp
