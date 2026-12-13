@@ -97,6 +97,20 @@ std::string_view in_words(land::Refusal refusal) {
             return "This is in the trash. Take it out first.";
         case Refusal::BadContent:
             return "This cannot be saved as it is.";
+        case Refusal::NotAllowedHere:
+            return "The owner of this land has not allowed you to build here.";
+        case Refusal::TooHigh:
+            return "The city does not allow things to stand that high.";
+        case Refusal::OverTheEdge:
+            return "This would reach over the edge of the city.";
+        case Refusal::LandIsFull:
+            return "There is no more room for things on this spot.";
+        case Refusal::NoSuchThing:
+            return "This thing is not here any more.";
+        case Refusal::BadThing:
+            return "Nothing can have that size or place.";
+        case Refusal::TooFarAway:
+            return "Go a little closer to build there.";
     }
     return "That did not work.";
 }

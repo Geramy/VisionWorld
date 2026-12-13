@@ -4,6 +4,7 @@
 #include <VWLand/Core/IdSource.hpp>
 #include <VWLand/Core/Outcome.hpp>
 #include <VWLand/Office/LandBooks.hpp>
+#include <VWLand/Things/ThingLimits.hpp>
 #include <VWShared/Core/DeviceKey.hpp>
 
 #include <cstdint>
@@ -37,6 +38,7 @@ struct Commands {
     Time now;
     /// The shape of the natural ground at this time, see City.
     std::uint16_t ground = 1;
+    ThingLimits things;
 };
 
 }  // namespace vw::land

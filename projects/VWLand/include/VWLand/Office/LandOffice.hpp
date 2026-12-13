@@ -4,6 +4,7 @@
 #include <VWLand/Office/LandLedger.hpp>
 #include <VWLand/Office/OperatorCommands.hpp>
 #include <VWLand/Storage/ILandJournal.hpp>
+#include <VWLand/Things/ThingsHome.hpp>
 
 #include <concepts>
 #include <cstdint>
@@ -34,11 +35,13 @@ public:
 
     /// `stored` is what the store loaded for this `server`. See City for `ground`.
     LandOffice(Journal& journal, const LandChanges& stored, std::uint16_t server,
-               const FreeCities& free_cities = {}, std::uint16_t ground = 1)
+               const FreeCities& free_cities = {}, std::uint16_t ground = 1,
+               const ThingLimits& things = {})
         : journal_(journal),
           ids_(server),
           free_cities_(free_cities),
           ground_(ground),
+          things_(things),
           ledger_(std::make_unique<LandLedger>(stored)) {
         ids_.continue_after(stored.last_id);
     }
@@ -66,7 +69,7 @@ public:
         }
         auto unused_ids = ids_;
         const auto outcome = (Desk{Commands{ledger_->draft(), unused_ids, free_cities_, by.person,
-                                            by.device, now, ground_}}.*command)(given...);
+                                            by.device, now, ground_, things_}}.*command)(given...);
         return outcome ? std::nullopt : std::optional{outcome.refusal()};
     }
 
@@ -134,10 +137,12 @@ private:
             return Refusal::Busy;
         }
         auto outcome = (Desk{Commands{ledger_->draft(), ids_, free_cities_, by.person, by.device,
-                                      now, ground_}}.*command)(given...);
+                                      now, ground_, things_}}.*command)(given...);
         if (!outcome) {
             return outcome.refusal();
         }
+        ThingsHome{ledger_->draft()}.follow(*outcome);
+        outcome->things_before = ledger_->draft().things.things().undo_of(outcome->things).put;
         outcome->last_id = ids_.last();
         const auto change = std::make_shared<const LandChanges>(std::move(*outcome));
         ledger_->add(change);
@@ -156,6 +161,7 @@ private:
     IdSource ids_;
     FreeCities free_cities_;
     std::uint16_t ground_;
+    ThingLimits things_;
     std::unique_ptr<LandLedger> ledger_;
     /// One for each change that waits, oldest first.
     std::deque<Ticket> tickets_;

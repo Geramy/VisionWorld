@@ -15,6 +15,7 @@ std::optional<LandChanges> MemoryLandStore::do_load(std::uint16_t server) const 
                   .blocks = blocks_.everything(),
                   .groups = groups_.everything()};
     all.access = access_.everything();
+    all.things = things_.everything();
     const auto last_id = last_ids_.find(server);
     all.last_id = last_id == last_ids_.end() ? 0 : last_id->second;
     return all;
@@ -31,6 +32,10 @@ Saving MemoryLandStore::do_save(const LandChanges& changes) {
     blocks_.apply(changes.people.blocks);
     groups_.apply(changes.people.groups);
     access_.apply(changes.access);
+    for (const auto id : changes.sent_home) {
+        sent_home_.push_back(*things_.find(id));
+    }
+    things_.apply(changes.things);
     log_.insert(log_.end(), changes.log.begin(), changes.log.end());
     last_ids_[IdSource::server_of(changes.last_id)] = changes.last_id;
     return Saving::Saved;

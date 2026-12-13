@@ -83,6 +83,20 @@ enum class Refusal : std::uint8_t {
     InTrash,
     /// This kind of item cannot have such a content.
     BadContent,
+    /// The owner of the land lets this person not do that there.
+    NotAllowedHere,
+    /// Higher above the ground than the city allows.
+    TooHigh,
+    /// Some of it would reach out of the city.
+    OverTheEdge,
+    /// This piece of land holds as much as it can.
+    LandIsFull,
+    NoSuchThing,
+    /// A shape, size or place that nothing can have.
+    BadThing,
+    /// Nobody can build that far from where they are.
+    TooFarAway,
 };
+inline constexpr auto kLastRefusal = Refusal::TooFarAway;
 
 }  // namespace vw::land

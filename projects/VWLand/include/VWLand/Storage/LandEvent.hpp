@@ -26,6 +26,7 @@ enum class Deed : std::uint8_t {
     KeyReplaced = 15,
     LetGo = 16,
     CityRenamed = 17,
+    ThingSentHome = 18,
 };
 
 /// A line of the log of who did what. The log only grows.
@@ -36,7 +37,7 @@ struct LandEvent {
     /// 0 for the operator.
     PersonId by{};
     Deed deed{};
-    /// The area, group or person it was done to.
+    /// The area, group, person or thing it was done to.
     std::uint64_t about = 0;
 };
 

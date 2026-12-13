@@ -5,16 +5,18 @@
 #include <VWLand/People/People.hpp>
 #include <VWLand/Regions/RegionMap.hpp>
 #include <VWLand/Storage/LandChanges.hpp>
+#include <VWLand/Things/ThingBook.hpp>
 
 namespace vw::land {
 
-/// All that is known about land and people, as it is now.
+/// All that is known about land, the things on it and people, as it is now.
 struct LandBooks {
     void apply(const LandChanges& changes) {
         people.apply(changes.people);
         land.apply(changes.land);
         regions.apply(changes.regions);
         access.apply(changes.access);
+        things.apply(changes.things);
     }
 
     /// What would take `changes` back after `apply`. The log stays empty.
@@ -30,6 +32,7 @@ struct LandBooks {
                        .blocks = people.blocks().undo_of(changes.people.blocks),
                        .groups = people.groups().undo_of(changes.people.groups)};
         undo.access = access.lists().undo_of(changes.access);
+        undo.things = things.things().undo_of(changes.things);
         return undo;
     }
 
@@ -37,6 +40,7 @@ struct LandBooks {
     RegionMap regions;
     People people;
     AccessBook access;
+    ThingBook things;
 };
 
 }  // namespace vw::land

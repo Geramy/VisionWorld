@@ -16,6 +16,7 @@ add_library(VWLand
     src/Office/OperatorCommands.cpp
     src/Office/PeopleCommands.cpp
     src/Office/RegionCommands.cpp
+    src/Office/ThingCommands.cpp
     src/People/AdmissionRules.cpp
     src/People/FriendRules.cpp
     src/People/GroupRules.cpp
@@ -25,6 +26,9 @@ add_library(VWLand
     src/Regions/RegionMap.cpp
     src/Regions/RegionRules.cpp
     src/Storage/MemoryLandStore.cpp
+    src/Things/ThingBook.cpp
+    src/Things/ThingRules.cpp
+    src/Things/ThingsHome.cpp
 )
 add_library(VW::Land ALIAS VWLand)
 target_include_directories(VWLand PUBLIC include)
@@ -55,6 +59,9 @@ if(VW_BUILD_TESTS)
         tests/Regions/RegionRulesTest.cpp
         tests/Storage/LandStorageTest.cpp
         tests/Storage/WaitingChangesTest.cpp
+        tests/Things/PlacingThingsTest.cpp
+        tests/Things/ThingBookTest.cpp
+        tests/Things/ThingsHomeTest.cpp
     )
     target_link_libraries(VWLandTests PRIVATE VW::Land VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWLandTests)

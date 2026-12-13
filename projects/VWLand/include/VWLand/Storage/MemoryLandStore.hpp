@@ -12,6 +12,7 @@ namespace vw::land {
 class MemoryLandStore : public ILandStore<MemoryLandStore> {
 public:
     [[nodiscard]] const std::vector<LandEvent>& log() const { return log_; }
+    [[nodiscard]] const std::vector<PlacedThing>& sent_home() const { return sent_home_; }
 
 private:
     friend class ILandStore<MemoryLandStore>;
@@ -29,6 +30,8 @@ private:
     Shelf<Block> blocks_;
     Shelf<Group> groups_;
     Shelf<AccessList> access_;
+    Shelf<PlacedThing> things_;
+    std::vector<PlacedThing> sent_home_;
     std::vector<LandEvent> log_;
     std::map<std::uint16_t, std::uint64_t> last_ids_;
 };
