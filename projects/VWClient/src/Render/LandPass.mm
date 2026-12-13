@@ -17,7 +17,7 @@ LandPass::LandPass(const PipelineFactory& factory, id<MTLDevice> device)
       depth_(factory.make_depth_state(DepthUse::Ground)) {
     for (std::size_t level = 0; level < levels_.size(); ++level) {
         const auto triangles = LandMesh::triangles(level);
-        levels_[level] = {upload(device, triangles), triangles.size()};
+        levels_[level] = {upload(device, triangles, @"Land: triangles"), triangles.size()};
     }
 }
 

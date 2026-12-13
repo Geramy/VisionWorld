@@ -30,8 +30,13 @@ void OptionsPass::encode(id<MTLRenderCommandEncoder> encoder,
                          const std::optional<OptionsMoment>& options) {
     take_picture();
     if (!is_painted(options)) {
+        if (number_ == shown_) {
+            // Each page gets another number and is painted anew.
+            picture_ = nil;
+        }
         return;
     }
+    shown_ = number_;
     const auto edges = edges_of(options->board.panel());
     VWOptions shape{edges.centre, edges.right, edges.up, {-1.0F, -1.0F}};
     if (options->pressed) {
@@ -53,12 +58,13 @@ VWGazeArea OptionsPass::area_of(const Panel& panel) {
 }
 
 void OptionsPass::take_picture() {
-    const auto* news = link_.pictures.take();
+    auto* news = link_.pictures.take();
     if (news == nullptr || news->picture == nullptr) {
         return;
     }
     picture_ = PictureUpload::sign(device_, *news->picture);
     number_ = news->number;
+    news->picture = nullptr;
 }
 
 }  // namespace vw::client

@@ -11,8 +11,8 @@ struct FigureLevel {
         : FigureLevel(device, FigureMesh{cell_metres}, up_to_metres) {}
 
     FigureLevel(id<MTLDevice> device, const FigureMesh& mesh, float up_to_metres)
-        : vertices(upload(device, mesh.vertices())),
-          indices(upload(device, mesh.indices())),
+        : vertices(upload(device, mesh.vertices(), @"Simple figures: points")),
+          indices(upload(device, mesh.indices(), @"Simple figures: triangles")),
           index_count(mesh.indices().size()),
           up_to_metres(up_to_metres) {}
 

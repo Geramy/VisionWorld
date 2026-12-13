@@ -31,6 +31,7 @@ void BorderPass::encode(id<MTLRenderCommandEncoder> encoder, const LandBorders::
         buffer_ = [device_ newBufferWithBytes:parts.data()
                                        length:parts.size() * sizeof(VWBorderStep)
                                       options:MTLResourceStorageModeShared];
+        buffer_.label = @"Land: borders";
     }
     [encoder setRenderPipelineState:pipeline_];
     [encoder setDepthStencilState:depth_];

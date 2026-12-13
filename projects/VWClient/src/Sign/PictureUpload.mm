@@ -38,6 +38,7 @@ MTLTextureDescriptor* describe(std::size_t width, std::size_t height, std::size_
 id<MTLTexture> PictureUpload::sign(id<MTLDevice> device, const SignPicture& picture) {
     id<MTLTexture> texture =
         [device newTextureWithDescriptor:describe(picture.width, picture.height, picture.sizes)];
+    texture.label = @"Painted: sign or page";
     fill(texture, 0, picture.pixels.data());
     return texture;
 }
@@ -48,6 +49,7 @@ id<MTLTexture> PictureUpload::layers(id<MTLDevice> device, std::size_t count, st
     descriptor.textureType = MTLTextureType2DArray;
     descriptor.arrayLength = count;
     id<MTLTexture> texture = [device newTextureWithDescriptor:descriptor];
+    texture.label = @"Painted: several";
     for (std::size_t layer = 0; layer < count; ++layer) {
         pixels = fill(texture, layer, pixels);
     }

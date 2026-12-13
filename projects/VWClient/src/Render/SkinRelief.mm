@@ -14,7 +14,9 @@ id<MTLTexture> make_picture(id<MTLDevice> device) {
                                                        mipmapped:YES];
     descriptor.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
     descriptor.storageMode = MTLStorageModePrivate;
-    return [device newTextureWithDescriptor:descriptor];
+    id<MTLTexture> made = [device newTextureWithDescriptor:descriptor];
+    made.label = @"Skin: relief";
+    return made;
 }
 
 }  // namespace

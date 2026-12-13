@@ -1,8 +1,12 @@
 #pragma once
 
+#include <VWClientCore/Touch/ScreenShape.hpp>
+
 #import <Metal/Metal.h>
 
 #import <VWClient/App/WorldEngine.h>
+
+#include <vector>
 
 namespace vw::measure {
 
@@ -20,6 +24,13 @@ public:
         double looks_up = 0.0;
         /// The name of a picture of the end, in the Documents folder. Nil for none.
         NSString* picture = nil;
+        /// A finger that touches the picture. In order.
+        struct Tap {
+            double begins_at;
+            double ends_at;
+            client::ScreenSpot spot;
+        };
+        std::vector<Tap> taps;
     };
 
     /// Call the first on the main thread, as it makes the engine that all visits share.

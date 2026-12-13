@@ -85,8 +85,9 @@ ButtonPictures::ButtonPictures(id<MTLDevice> device)
       painting_(dispatch_queue_create("Round buttons", DISPATCH_QUEUE_SERIAL)) {}
 
 void ButtonPictures::update(std::span<const ButtonLook> buttons, bool has_names) {
-    if (const auto* news = news_->take()) {
+    if (auto* news = news_->take()) {
         load(**news);
+        news->reset();
     }
     if (std::ranges::equal(buttons, counts_, {}, &ButtonLook::count)) {
         return;
