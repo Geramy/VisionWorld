@@ -443,6 +443,7 @@ if(VW_BUILD_TESTS)
         tests/Waypoints/WaypointPressTest.cpp
         tests/Waypoints/WaypointStandTest.cpp
         tests/Weather/SharedSkyTest.cpp
+        tests/Timing/LastUseTest.cpp
         tests/Timing/NearPhysicsTest.cpp
         tests/Timing/ServerClockTest.cpp
         tests/Timing/SpareTimeTest.cpp

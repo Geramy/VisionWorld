@@ -3,6 +3,7 @@
 #include <VWClientCore/Scene/SceneList.hpp>
 #include <VWClientCore/Things/ThingsMoment.hpp>
 #include <VWClientCore/World/Scene.hpp>
+#include <VWClientCore/Timing/LastUse.hpp>
 
 #include <array>
 #include <cstddef>
@@ -27,6 +28,9 @@ public:
     void show(const things::ModelForm& form, std::uint32_t model);
     /// Those that were met since the last call and for which nobody has called show().
     [[nodiscard]] std::vector<things::ModelForm> take_unknown() { return std::exchange(unknown_, {}); }
+    /// Imported models that nothing around has had for a while. Boxes stand for them from now on, and
+    /// whoever meets one again finds it in take_unknown().
+    [[nodiscard]] std::vector<things::ModelForm> let_go(TimePoint now);
     /// Null for what somebody imported.
     [[nodiscard]] const things::ShapeFacts* shape_of(std::uint32_t model) const;
 
@@ -49,8 +53,16 @@ private:
     SceneList& list_;
     Scene scene_;
     std::array<std::uint32_t, things::kShapes.size()> models_{};
-    /// What was imported, by its file. Empty while the device does not have it.
-    std::map<Sha256::Digest, std::optional<std::uint32_t>> imported_;
+    struct Imported {
+        things::ModelForm form;
+        /// Empty while the device does not have it.
+        std::optional<std::uint32_t> model;
+        LastUse last_use;
+    };
+
+    /// By their files.
+    std::map<Sha256::Digest, Imported> imported_;
+    TimePoint next_look_{};
     std::vector<things::ModelForm> unknown_;
     std::map<things::ThingSquare, Square> squares_;
     std::vector<ThingId> hidden_;

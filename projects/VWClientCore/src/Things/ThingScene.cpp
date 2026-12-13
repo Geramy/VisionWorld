@@ -5,6 +5,7 @@
 #include <VWShared/Things/CityFrame.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 namespace vw::client {
@@ -112,7 +113,7 @@ void ThingScene::follow(const ThingsMoment& things, const Scene& scene) {
 }
 
 void ThingScene::show(const things::ModelForm& form, std::uint32_t model) {
-    imported_[form.file] = model;
+    imported_.insert_or_assign(form.file, Imported{.form = form, .model = model, .last_use = {}});
     const auto has_it = [&](const things::Thing& thing) {
         return thing.form.model && thing.form.model->file == form.file;
     };
@@ -127,11 +128,41 @@ void ThingScene::show(const things::ModelForm& form, std::uint32_t model) {
     }
 }
 
+std::vector<things::ModelForm> ThingScene::let_go(TimePoint now) {
+    constexpr std::chrono::seconds kPause{10};
+    if (imported_.empty() || now < next_look_) {
+        return {};
+    }
+    next_look_ = now + kPause;
+    const auto use = [&](const things::Thing& thing) {
+        const auto known = thing.form.model ? imported_.find(thing.form.model->file) : imported_.end();
+        if (known != imported_.end()) {
+            known->second.last_use.use(now);
+        }
+    };
+    for (const auto& [key, square] : squares_) {
+        if (square.things) {
+            std::ranges::for_each(*square.things, use);
+        }
+    }
+    std::ranges::for_each(own_, use, &CityThing::thing);
+    std::vector<things::ModelForm> left;
+    std::erase_if(imported_, [&](const auto& entry) {
+        const bool is_unused = entry.second.model && !entry.second.last_use.is_recent(now);
+        if (is_unused) {
+            left.push_back(entry.second.form);
+        }
+        return is_unused;
+    });
+    return left;
+}
+
 std::uint32_t ThingScene::model_for(const things::ThingForm& form) {
     if (form.model) {
-        const auto [known, is_new] = imported_.try_emplace(form.model->file);
-        if (known->second) {
-            return *known->second;
+        const auto [known, is_new] =
+            imported_.try_emplace(form.model->file, Imported{.form = *form.model, .model = {}, .last_use = {}});
+        if (known->second.model) {
+            return *known->second.model;
         }
         if (is_new) {
             unknown_.push_back(*form.model);

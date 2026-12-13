@@ -92,7 +92,7 @@ PictureLibrary::PictureLibrary(id<MTLDevice> device, const Source& source)
 
 id<MTLTexture> PictureLibrary::load(const std::string& file) const {
     return [loader_ newTextureWithContentsOfURL:[source_.folder URLByAppendingPathComponent:@((file + ".ktx").c_str())]
-                                        options:@{MTKTextureLoaderOptionTextureStorageMode : @(MTLStorageModePrivate)}
+                                        options:@{MTKTextureLoaderOptionTextureStorageMode : @(MTLStorageModeShared)}
                                           error:nil];
 }
 
@@ -142,9 +142,11 @@ VWPersonPicture PictureLibrary::put(const Loaded& loaded) {
     if (free.empty() && counts_[number] == kMaxLayers) {
         return kNone;
     }
-    const auto layer = free.empty() ? counts_[number]++ : free.back();
+    // The lowest one, so that the last ones may go.
+    const auto lowest = std::ranges::min_element(free);
+    const auto layer = free.empty() ? counts_[number]++ : *lowest;
     if (!free.empty()) {
-        free.pop_back();
+        free.erase(lowest);
     }
     waiting_[number].push_back({loaded, layer});
     return {static_cast<unsigned short>(number), static_cast<unsigned short>(layer)};
@@ -156,19 +158,22 @@ NSUInteger PictureLibrary::side_of(const VWPersonPicture& picture) const {
 
 void PictureLibrary::publish() {
     const std::lock_guard adding{adding_};
+    take_removed();
     auto shelves = shown();
     const auto kinds = kinds_for(source_.largest);
-    id<MTLCommandBuffer> commands = [queue_ commandBuffer];
+    // Otherwise the device keeps all these pictures until it needs the place of these commands again.
+    id<MTLCommandBuffer> commands = [queue_ commandBufferWithUnretainedReferences];
     id<MTLBlitCommandEncoder> encoder = [commands blitCommandEncoder];
     for (std::size_t number = 0; number < kShelves.size(); ++number) {
         const auto count = counts_[number];
         id<MTLTexture> old = shelves[number];
-        if (count > old.arrayLength) {
-            const auto spare = std::max(kSpareLayers * 1024 / kinds[number].side, count / 16);
+        const auto spare = std::max(kSpareLayers * 1024 / kinds[number].side, count / 16);
+        const bool is_too_large = old.arrayLength > count + 2 * spare || (count == 0 && old != nil);
+        if (count > old.arrayLength || is_too_large) {
             const auto roomy = old == nil ? count : count + spare;
-            shelves[number] = make_shelf(device_, kinds[number], std::min(roomy, kMaxLayers));
-            if (old != nil) {
-                copy(encoder, old, old.arrayLength, shelves[number], 0);
+            shelves[number] = count == 0 ? nil : make_shelf(device_, kinds[number], std::min(roomy, kMaxLayers));
+            if (old != nil && count > 0) {
+                copy(encoder, old, std::min(old.arrayLength, count), shelves[number], 0);
             }
         }
         for (const auto& [loaded, layer] : waiting_[number]) {
@@ -177,11 +182,13 @@ void PictureLibrary::publish() {
                 copy(encoder, loaded.finest, 1, shelves[number], layer);
             }
         }
-        waiting_[number].clear();
     }
     [encoder endEncoding];
     [commands commit];
     [commands waitUntilCompleted];
+    for (auto& waiting : waiting_) {
+        waiting.clear();
+    }
     const std::lock_guard lock{mutex_};
     shelves_ = shelves;
 }
@@ -200,10 +207,19 @@ void PictureLibrary::take_removed() {
     for (const auto& name : names) {
         const auto known = known_.find(name);
         if (known != known_.end()) {
-            if (known->second.shelf != VWPeopleNoPicture) {
-                free_[known->second.shelf].push_back(known->second.layer);
+            if (const auto [shelf, layer] = known->second; shelf != VWPeopleNoPicture) {
+                free_[shelf].push_back(layer);
+                std::erase_if(waiting_[shelf], [&](const Waiting& one) { return one.layer == layer; });
             }
             known_.erase(known);
+        }
+    }
+    for (std::size_t number = 0; number < free_.size(); ++number) {
+        auto& free = free_[number];
+        std::ranges::sort(free);
+        while (!free.empty() && free.back() + 1 == counts_[number]) {
+            free.pop_back();
+            --counts_[number];
         }
     }
 }

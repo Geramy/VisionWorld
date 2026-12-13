@@ -229,7 +229,8 @@ if(APPLE AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
     add_custom_target(VWScreen-shaders DEPENDS "${library}")
 
     add_executable(vw_visit
-        src/Measure/ClothesCheck.mm src/Measure/MetalList.mm src/Measure/UnseenVisit.mm src/Measure/VisitMain.mm
+        src/Measure/ClothesCheck.mm src/Measure/MetalList.mm src/Measure/PicturesCheck.mm src/Measure/UnseenVisit.mm
+        src/Measure/VisitMain.mm
         ../VWFrameTimes/src/Debug/StartupLog.mm)
     add_dependencies(vw_visit VWScreen-shaders)
     target_compile_options(vw_visit PRIVATE -fobjc-arc)
@@ -251,5 +252,6 @@ if(APPLE AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
     if(VW_BUILD_TESTS)
         add_test(NAME Screen.ClothesWhenWorn COMMAND vw_visit -CheckClothes YES)
         set_tests_properties(Screen.ClothesWhenWorn PROPERTIES SKIP_RETURN_CODE 77)
+        add_test(NAME Screen.PicturesThatGo COMMAND vw_visit -CheckPictures YES)
     endif()
 endif()

@@ -87,7 +87,7 @@ private:
     std::map<std::string, VWPersonPicture> known_;
     /// Only until they are published, by shelf.
     std::array<std::vector<Waiting>, VWPeoplePictureShelves> waiting_;
-    /// Layers that were ever used, and those of them that are free again.
+    /// Layers up to the last one that is used, and those of them that are free again.
     std::array<NSUInteger, VWPeoplePictureShelves> counts_{};
     std::array<std::vector<NSUInteger>, VWPeoplePictureShelves> free_;
     /// For those who add, which takes long. Drawing never waits for it.
