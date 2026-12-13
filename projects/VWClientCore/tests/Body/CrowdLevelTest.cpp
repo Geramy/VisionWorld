@@ -95,7 +95,7 @@ TEST_F(CrowdLevelTest, OnlyAFewChangeAtATimeAndAllGetThere) {
 
 TEST_F(CrowdLevelTest, ACoarserPictureShowsPlainerPeopleAndASharperOneNoFiner) {
     const auto far = people(10, 8.0F);
-    for (const auto [sharpness, as_if] : {std::pair{1.0F, 8.0F}, {0.5F, 16.0F}, {0.1F, 80.0F}, {3.0F, 8.0F}}) {
+    for (const auto& [sharpness, as_if] : {std::pair{1.0F, 8.0F}, {0.5F, 16.0F}, {0.1F, 80.0F}, {3.0F, 8.0F}}) {
         Crowd crowd;
         crowd.draw_as_near(1.0F, sharpness);
         crowd.advance(far, kViewer, ground_, 1.0F / 90.0F);
