@@ -30,7 +30,7 @@ size and how visible it is from `RestLook::of(hud.awake())`.
 
 ## The row
 
-`HudLayout::with_row` says where it hangs: 23 degrees below the horizon. `HudFollow` takes it
+`HudLayout::with_row` says where it hangs: 35 degrees below the horizon. `HudFollow` takes it
 along with the head. `HudWake` wakes it while it is pinched, for three seconds afterwards, and
 while a message hangs there; moving the head never does. Messages with `wakes_row` hang below
 it at `HudPoint::BottomCenter`. While options are open, the buttons are gone and the rest of the
