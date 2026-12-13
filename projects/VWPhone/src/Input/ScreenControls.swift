@@ -6,19 +6,27 @@ import SwiftUI
 struct ScreenControls: View {
     let engine: VWScreenEngine
     @State private var hasOtherControls = false
+    /// Saved by MapSettings.mm.
+    @AppStorage("MapFolded") private var isMapFolded = true
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            StickSign(engine: engine)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-            if !hasOtherControls {
-                JumpButton { engine.jump() }
-                    .padding(.trailing, 28)
-                    .padding(.bottom, 24)
+        GeometryReader { screen in
+            // Held upright, a phone is only as wide as the row of buttons at the bottom.
+            let isNarrow = screen.size.width < 620
+            let lift: CGFloat = isNarrow ? 120 : 0
+            ZStack(alignment: .bottomTrailing) {
+                StickSign(engine: engine, lift: lift)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                if !hasOtherControls {
+                    JumpButton { engine.jump() }
+                        .padding(.trailing, 28)
+                        .padding(.bottom, 24 + (isNarrow && !isMapFolded ? 230 : lift))
+                        .animation(.snappy, value: isMapFolded)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         .task {
             while !Task.isCancelled {
                 hasOtherControls = GCKeyboard.coalesced != nil || GCController.current != nil
@@ -57,12 +65,13 @@ private struct JumpButton: View {
 /// Shows the stick under the thumb, and faintly where one belongs until then.
 private struct StickSign: View {
     let engine: VWScreenEngine
+    let lift: CGFloat
 
     var body: some View {
         TimelineView(.animation) { _ in
             Canvas { picture, size in
                 let stick = engine.stick
-                let middle = stick.isHeld ? stick.middle : CGPoint(x: 110, y: size.height - 120)
+                let middle = stick.isHeld ? stick.middle : CGPoint(x: 110, y: size.height - 120 - lift)
                 let knob = stick.isHeld ? stick.knob : middle
                 let strength = stick.isHeld ? 0.9 : 0.35
                 draw(picture, middle, radius: stick.radius, fill: 0.18, rim: strength)
