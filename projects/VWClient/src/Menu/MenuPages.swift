@@ -9,6 +9,7 @@ enum MenuPages {
         .avatar,
         .settings,
         .moving,
+        .about,
         .claim,
         .rename,
     ]
