@@ -104,4 +104,4 @@ a small flower on the cheek only in conversation.
 ## Not allowed
 
 The face of a real person without their yes, and what the [rules of the world](Rules.md) name.
-Others can report a skin, and whoever wants can see everybody in our own looks only.
+Others can report whoever wears such a skin. A choice to see everybody in our own looks only is **planned**.
