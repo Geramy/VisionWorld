@@ -27,6 +27,8 @@ struct MovementJob {
     std::span<Flight> flights;
     float seconds = 0.0F;
     float still_speed = 0.0F;
+    float creep_speed = 0.0F;
+    float creep_times_later = 1.0F;
 
     [[nodiscard]] std::size_t units() const { return slots.size(); }
     void work(const Share& share) const;

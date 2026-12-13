@@ -131,7 +131,8 @@ SolverJob WorldState::solver_job() {
 MovementJob WorldState::movement_job() {
     auto& table = memory_.table;
     return {memory_.awake, motions_,     is_solved_,    table.bodies,           table.gains,
-            table.stands,  table.flights, settings_.step_seconds, settings_.still_speed};
+            table.stands,  table.flights, settings_.step_seconds, settings_.still_speed,
+            settings_.creep_speed, settings_.creep_times_later};
 }
 
 }  // namespace vw::physics

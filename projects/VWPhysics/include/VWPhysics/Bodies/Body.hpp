@@ -31,6 +31,8 @@ struct Flight {
 struct Gain {
     Real3 speed;
     Real3 spin;
+    /// Water, an engine or a hand moves it, so it does not only settle when it is slow.
+    bool is_pushed = false;
 };
 
 /// What a thing is. This changes seldom.

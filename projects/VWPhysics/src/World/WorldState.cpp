@@ -153,6 +153,7 @@ void WorldState::add_pulls() {
                                     table.gains[slot], settings_.step_seconds);
         table.gains[slot].speed += more.speed;
         table.gains[slot].spin += more.spin;
+        table.gains[slot].is_pushed = true;
     }
     pulls_.clear();
 }
