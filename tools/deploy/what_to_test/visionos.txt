@@ -3,7 +3,7 @@ The world is open now: you meet other people, and what you claim, build and keep
 Please try:
 - NEW, most important: open the menu's pages and the large map, look somewhere else and open others. Do they always open in front of you, and stay still while you use them?
 - NEW: Settings, then Graphics. Switch Automatic off and move the six sliders. Do you see a difference, and does the picture stay smooth? Tell us which steps you chose and on which device.
-- NEW: wear your own skin. Open Avatar and choose "Save my skin as a picture". Paint on it with any program, then choose "Choose a painted skin". Does it sit right on face, hands and body? Only you see it for now.
+- NEW: wear your own skin. Open Avatar and choose "Save my skin as a picture". Paint on it with any program, then choose "Choose a painted skin". Save it. Does it sit right on face, hands and body? Others see your skin now: ask somebody near you.
 - Watch people who walk near you. Do they move evenly?
 - The world is a planet, a real ball. Walk far, up hills and along the coast. Does the ground stay firm, and does the land ahead come up in time? Do you see holes?
 - Type with your phone. When your iPhone or iPad is paired, and both have this new version, open a text field in the world, such as a message, a search or a note, and write on the phone. Does it appear here at once? Take the app on the headset away and start it again: does the phone find it by itself?

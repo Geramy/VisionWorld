@@ -70,7 +70,8 @@ without it:
 | Groups, their names, who is in them and what each may do | The people in the group. Everyone sees the name of a group that has land | Until you leave it, or the group ends |
 | Your inventory: folders, notes and the places you saved | Only you, and the server. A friend sees what you give them | Until you delete it and empty the trash. What a friend took from you is theirs |
 | What you import from a file: its shape and its pictures, with the name that you give it. Only after "Finish import" | You, whoever you give it to, and everyone who comes near where it stands. Those who come near have a copy of it on their device | Until nobody has it in their inventory or on land, and then up to a week |
-| That you were the first to import it, and when | We do | As long as it is there, or until you remove your data |
+| A skin that you painted yourself: its pictures. Only after you save it as your look | Those near you, who then have a copy of it on their device | Until nobody wears it, and then up to a week |
+| That you were the first to import it or to bring that skin, and when | We do | As long as it is there, or until you remove your data |
 | Land, its name and its rights | Everyone | Until you let it go |
 | What you built, and where it stands | Everyone who comes near | Until you take it away |
 | The public half of your key and of that of your device, and when the device last came | The server | Until you remove it |
@@ -102,7 +103,7 @@ make the app work, linked to your name in the world, and never to follow you els
 |---|---|
 | Contacts | Your friends, requests, blocks and groups in this world. The app never reads the contacts on your device |
 | Emails or Text Messages | What you write to a friend or a group, until it is read |
-| Gameplay Content | The look of your figure, your land and cities, their names and their rights, the folders and saved places in your inventory, and the shapes and pictures that you import |
+| Gameplay Content | The look of your figure, your land and cities, their names and their rights, the folders and saved places in your inventory, the shapes and pictures that you import, and the skin that you painted |
 | Other User Content | What you write into notes in your inventory. What you report about somebody, with up to 10 of their messages, at most 90 days |
 | User ID | The name you typed, and the public half of your key |
 | Device ID | The public halves of keys that the app makes on each device, and its last network address. No number of the device itself |
@@ -116,6 +117,8 @@ A version without a world collects nothing.
   the Keychain can stay; without the app they do nothing.
 - **Friends and blocks:** end them on the Friends page.
 - **Inventory:** delete what you want gone, then empty the trash.
+- **A skin that you painted:** choose "Take the painted skin off" on the Avatar page and save. It goes
+  within a week then, unless somebody else wears it.
 - **What you imported:** take it away from land, and delete it in your inventory. Then it goes after a
   week. What others got from you stays theirs.
 - **Land:** hold a pinch on it and choose "Let this land go".
