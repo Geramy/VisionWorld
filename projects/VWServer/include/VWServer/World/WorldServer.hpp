@@ -12,7 +12,6 @@
 #include <VWServer/Presence/PresenceNews.hpp>
 #include <VWServer/Travel/WaitingTravels.hpp>
 #include <VWServer/Weather/WeatherStation.hpp>
-#include <VWServer/World/HeightRules.hpp>
 #include <VWServer/World/MoveValidator.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWServer/World/WorldRules.hpp>
@@ -166,8 +165,7 @@ private:
         const auto& move = packet.move();
         const auto budget = move_validator_.budget_after(from, move, now);
         if (budget && ownership_.may_go(from.peer(), from.avatar().position(), move.position(), land_) &&
-            (!rules_.checks_height ||
-             HeightRules::allow(from, move, ownership_.footing_at(move.position(), land_), now))) {
+            (!rules_.checks_height || ownership_.may_be(from, move, land_, now))) {
             from.accept(move, now, *budget);
             sessions_.has_moved(from);
         }

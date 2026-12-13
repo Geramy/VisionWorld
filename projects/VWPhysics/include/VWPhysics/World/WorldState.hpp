@@ -37,6 +37,8 @@ public:
         return catalogue_.add(id, points);
     }
     [[nodiscard]] const Hull* find_hull(ShapeId id) const { return catalogue_.find_hull(id); }
+    /// What the world takes `kind` for, if it takes it.
+    [[nodiscard]] Shape shape_of(const BodyKind& kind) const { return catalogue_.shape_of(kind); }
     [[nodiscard]] Refusal put(const Thing& thing);
     void remove(BodyId body);
     [[nodiscard]] std::optional<BodyView> look_at(BodyId body) const;

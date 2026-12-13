@@ -43,6 +43,20 @@ public:
         return waiting_.take(ticket, outcome);
     }
 
+    /// True for what need not stop the visitor: they may move it themselves, they cannot see
+    /// it, or it is so new that they may not have heard of it.
+    [[nodiscard]] bool may_pass(const LandVisitor& visitor, const land::PlacedThing& placed) const {
+        const auto now = records_.real_time();
+        const auto& told = visitor.things.squares;
+        const auto square =
+            told.find(things::ThingSquare::containing(placed.place, placed.thing.pose.place));
+        return square == told.end() || square->second.edition == 0 ||
+               !records_.books().shows(placed) || now - placed.placed_at < rules_.time_to_hear ||
+               !records_.office().refusal_of({visitor.person, visitor.device}, now,
+                                             &land::ThingCommands::change, placed.key(),
+                                             placed.thing.form, placed.thing.pose, 0.0F);
+    }
+
 private:
     using Result = land::Outcome<land::Ticket>;
 

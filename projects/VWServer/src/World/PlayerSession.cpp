@@ -16,6 +16,7 @@ PlayerSession::PlayerSession(PlayerId player, PeerId peer, std::string display_n
       avatar_(static_cast<std::uint64_t>(player), 0, spawn, {}, 0.0F, 1.0F),
       last_moved_at_(now),
       footing_{height_of(spawn), std::nullopt},
+      came_from_(spawn),
       last_heard_at_(now) {}
 
 bool PlayerSession::is_newer(std::uint32_t sequence) const {
@@ -38,6 +39,7 @@ void PlayerSession::put_at(const wire::WorldPosition& position, std::uint32_t se
     last_moved_at_ = now;
     travel_budget_ = 0.0F;
     footing_ = {height_of(position), std::nullopt};
+    came_from_ = position;
 }
 
 void PlayerSession::face(float yaw) {

@@ -18,6 +18,8 @@ struct ThingForm {
     /// The form must be valid.
     [[nodiscard]] std::uint32_t triangles() const { return facts_of(shape)->triangles; }
     [[nodiscard]] float kilograms() const;
+    /// From its middle to the corner that is furthest away.
+    [[nodiscard]] float reach_metres() const;
 
     [[nodiscard]] bool operator==(const ThingForm&) const = default;
 

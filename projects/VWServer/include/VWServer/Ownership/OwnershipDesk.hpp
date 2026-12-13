@@ -11,6 +11,8 @@
 #include <VWServer/Things/ThingDesk.hpp>
 #include <VWServer/Things/ThingFooting.hpp>
 #include <VWServer/Things/ThingNews.hpp>
+#include <VWServer/Things/ThingWalls.hpp>
+#include <VWServer/World/HeightRules.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Net/ITransport.hpp>
@@ -131,10 +133,14 @@ public:
     }
 
     [[nodiscard]] const land::LandBooks& books() const { return records_.books(); }
-    /// Where somebody stands, maybe on top of a thing. See ThingFooting.
-    [[nodiscard]] std::optional<float> footing_at(const wire::WorldPosition& feet,
-                                                  const LandStore& ground) const {
-        return ThingFooting::at(books(), feet, ground);
+    /// False for who flies, sinks, or went right through something that people built.
+    [[nodiscard]] bool may_be(PlayerSession& who, const wire::Move& move, const LandStore& ground,
+                              TimePoint now) const {
+        const auto footing = ThingFooting::at(books(), move.position(), ground);
+        return HeightRules::allow(who, move, footing, now) &&
+               walls_.let_on(who, move, now, books(), [&](const land::PlacedThing& placed) {
+                   return things_.may_pass(visitors_.at(who.peer()), placed);
+               });
     }
 
     /// True when the order is done already, or what it is about is no more. Whoever is
@@ -234,6 +240,7 @@ private:
     ThingDesk<Store> things_;
     LandNews news_;
     ThingNews thing_news_;
+    ThingWalls walls_;
     std::map<PeerId, LandVisitor> visitors_;
     std::vector<std::pair<PeerId, AreaId>> refused_;
     std::size_t step_ = 0;

@@ -63,6 +63,10 @@ public:
     [[nodiscard]] const Footing& footing() const { return footing_; }
     void set_footing(const Footing& footing) { footing_ = footing; }
 
+    /// Where they last stood in nothing that people built. See ThingWalls.
+    [[nodiscard]] const wire::WorldPosition& came_from() const { return came_from_; }
+    void came_from(const wire::WorldPosition& place) { came_from_ = place; }
+
     [[nodiscard]] TimePoint may_travel_at() const { return may_travel_at_; }
     void wait_to_travel_until(TimePoint time) { may_travel_at_ = time; }
 
@@ -80,6 +84,7 @@ private:
     TimePoint last_moved_at_;
     float travel_budget_ = 0.0F;
     Footing footing_;
+    wire::WorldPosition came_from_;
     TimePoint may_travel_at_{};
     TimePoint last_heard_at_;
 };
