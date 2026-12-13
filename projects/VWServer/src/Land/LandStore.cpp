@@ -55,7 +55,7 @@ void LandStore::reshape(const TerrainChunkId& id, std::vector<std::int32_t> heig
         untouched_.erase(*land.untouched);
         land.untouched.reset();
     }
-    changed_.insert_or_assign(id, land.packet.chunk());
+    changed_.put(land.packet.chunk());
     ++change_count_;
 }
 

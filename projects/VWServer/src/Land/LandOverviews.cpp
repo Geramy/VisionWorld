@@ -14,13 +14,6 @@ std::int64_t chunks_along(const OverviewTileId& tile) {
     return tile.step_metres();
 }
 
-bool covers(const OverviewTileId& tile, const TerrainChunkId& chunk) {
-    const auto side = chunks_along(tile);
-    const auto x = chunk.x - tile.x * side;
-    const auto z = chunk.z - tile.z * side;
-    return x >= 0 && x < side && z >= 0 && z < side;
-}
-
 /// Takes over the heights of a chunk that someone changed, its edges included.
 void lay_over(std::vector<std::int32_t>& heights, const OverviewTileId& tile,
               const TerrainChunk& chunk) {
@@ -42,13 +35,7 @@ void lay_over(std::vector<std::int32_t>& heights, const OverviewTileId& tile,
 }  // namespace
 
 std::uint32_t LandOverviews::version_of(const OverviewTileId& id) const {
-    auto version = LandGenerator::kFirstVersion;
-    for (const auto& [place, chunk] : store_.changed()) {
-        if (covers(id, place)) {
-            version += chunk->version() - LandGenerator::kFirstVersion;
-        }
-    }
-    return version;
+    return LandGenerator::kFirstVersion + store_.changed().under(id).change_count;
 }
 
 bool LandOverviews::has_ready(const OverviewTileId& id) const {
@@ -70,10 +57,8 @@ const packets::VWLandOverviewPacket& LandOverviews::get(const OverviewTileId& id
 packets::VWLandOverviewPacket LandOverviews::make(const OverviewTileId& id) const {
     const auto untouched = store_.generator().generate(id);
     std::vector<std::int32_t> heights{untouched.heights().begin(), untouched.heights().end()};
-    for (const auto& [place, chunk] : store_.changed()) {
-        if (covers(id, place)) {
-            lay_over(heights, id, *chunk);
-        }
+    for (const auto& [place, chunk] : store_.changed().under(id).chunks) {
+        lay_over(heights, id, *chunk);
     }
     return packets::VWLandOverviewPacket{
         std::make_shared<const OverviewTile>(id, version_of(id), std::move(heights))};

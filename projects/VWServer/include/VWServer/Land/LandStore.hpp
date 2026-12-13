@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWServer/Land/ChangedLand.hpp>
 #include <VWServer/Land/LandGenerator.hpp>
 #include <VWShared/Packets/Terrain/VWTerrainChunkPacket.hpp>
 
@@ -50,10 +51,7 @@ public:
     void reshape(const TerrainChunkId& id, std::vector<std::int32_t> heights);
 
     /// The chunks that someone changed, as they are now.
-    [[nodiscard]] const std::map<TerrainChunkId, std::shared_ptr<const TerrainChunk>>& changed()
-        const {
-        return changed_;
-    }
+    [[nodiscard]] const ChangedLand& changed() const { return changed_; }
 
     [[nodiscard]] const LandGenerator& generator() const { return generator_; }
 
@@ -74,7 +72,7 @@ private:
     std::map<TerrainChunkId, Land> lands_;
     /// The most recently used first.
     std::list<TerrainChunkId> untouched_;
-    std::map<TerrainChunkId, std::shared_ptr<const TerrainChunk>> changed_;
+    ChangedLand changed_;
     std::uint64_t change_count_ = 0;
 };
 

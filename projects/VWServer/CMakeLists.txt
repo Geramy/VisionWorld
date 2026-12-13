@@ -29,6 +29,7 @@ add_library(VWServer
     src/Interest/AvatarUpdates.cpp
     src/Interest/InterestCell.cpp
     src/Interest/InterestGrid.cpp
+    src/Land/ChangedLand.cpp
     src/Land/LandGenerator.cpp
     src/Land/LandNoise.cpp
     src/Land/LandOverviews.cpp
@@ -74,6 +75,7 @@ if(VW_BUILD_TESTS)
         tests/Friends/FriendsDeskTest.cpp
         tests/Interest/AvatarUpdatesTest.cpp
         tests/Interest/InterestGridTest.cpp
+        tests/Land/ChangedLandTest.cpp
         tests/Land/LandGeneratorTest.cpp
         tests/Land/LandOverviewsTest.cpp
         tests/Land/LandStoreTest.cpp
