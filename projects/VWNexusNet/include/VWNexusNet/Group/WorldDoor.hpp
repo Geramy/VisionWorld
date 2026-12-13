@@ -10,6 +10,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -40,8 +41,18 @@ public:
 private:
     /// A server that takes longer to answer somebody who comes back is looked for anew.
     static constexpr std::chrono::milliseconds kBackTimeout{1'500};
+    /// When nothing came back by then, the greeting of the two tunnels got lost, and only a new
+    /// one helps. Three ways there and back have to fit in, so a far server gets longer.
+    static constexpr std::chrono::milliseconds kShortestPatience{250};
+    static constexpr std::chrono::milliseconds kLongestPatience{1'000};
+    static constexpr std::chrono::milliseconds kSparePatience{100};
+    /// A server that misses somebody for so long may have given up what the tunnel agreed on.
+    /// Then a question that overtakes the new greeting is lost.
+    static constexpr std::chrono::seconds kShortAbsence{5};
+    static constexpr std::chrono::microseconds kShortestGreeting{20'000};
+    static constexpr std::chrono::microseconds kLongestGreeting{300'000};
     /// Over its time by this much, a try was stopped together with the app.
-    static constexpr std::chrono::seconds kStoodStill{2};
+    static constexpr std::chrono::seconds kStoodStill{1};
     /// Some networks let nobody reach the desk. Then the app joins anew all the same.
     static constexpr int kMostTriesWithoutNetwork = 10;
 
@@ -55,6 +66,8 @@ private:
     /// Null when the server does not answer in time, or the app stood still meanwhile. Throws
     /// client::NetworkAway.
     [[nodiscard]] std::optional<NexusTransport> try_tunnel();
+    [[nodiscard]] bool was_long_away() const;
+    void let_greeting_arrive() const;
     /// Whether the app did, since it began to try the tunnel.
     [[nodiscard]] static bool stood_still(std::chrono::steady_clock::time_point tried_at);
     /// Throws client::NetworkAway when nothing answers, not even the desk.
@@ -62,7 +75,10 @@ private:
     [[nodiscard]] NexusTransport go_in();
     [[nodiscard]] std::vector<WorldGroup::Candidate> find_servers();
     [[nodiscard]] NexusTransport connect(const WorldGroup::Candidate& server,
-                                         std::chrono::milliseconds timeout);
+                                         std::chrono::milliseconds timeout,
+                                         const Asking& asking = {});
+    /// How somebody asks who comes back: each question on new sockets.
+    [[nodiscard]] Asking asking_back();
     [[nodiscard]] std::vector<WorldGroup::Candidate> in_order(
         std::vector<WorldGroup::Candidate> servers) const;
 
@@ -70,6 +86,9 @@ private:
     DeskSettings desk_;
     /// Where the last visit was.
     std::optional<WorldGroup::Candidate> last_;
+    /// How long that server took to prove itself.
+    std::chrono::microseconds last_answer_{};
+    std::shared_ptr<const NexusTransport::Moment> last_flush_;
     bool has_failed_ = false;
     /// In a row.
     int tries_without_network_ = 0;

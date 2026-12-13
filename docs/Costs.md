@@ -61,6 +61,7 @@ done since is counted on a Mac, in instructions, which follow the time of a head
 | One imported model, near | 0.0008 ms | 0.05 ms with 10,000 triangles, 0.17 with 300,000. All: [Making it fast](create/Fast.md) | Not measured | 0.7 MB for each page of 1024, 2.8 MB for 2048 |
 | Voice, direct or through the server | Not measured | — | Not measured | — |
 | Pages and the large map come in front of the head | One comparison of angles ten times a second for a page, once a picture for the open map. Time not measured | — | A few numbers | — |
+| Coming back after sleep | Once at waking: one greeting more for each device in the tunnel when the first one is lost (148 bytes to each address of a device, 92 back). While playing one look at the clock 60 times a second. Time not measured | — | A few numbers | — |
 | Waypoints, map, menus, welcome | Not measured | Not measured | Not measured | Not measured |
 | Typing on the phone | Not measured | — | Not measured | — |
 | 24 bots at the start: 16 show every person in both sets of clothes, 8 walk | Not measured | Not measured | Not measured | Not measured. On the network, calculated from a run of one minute: 47 kB/s to each player who stands among them |

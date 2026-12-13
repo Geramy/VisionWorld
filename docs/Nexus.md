@@ -65,10 +65,19 @@ handle that in the one thread that keeps the connection (`WorldConnection`, `Awa
 | The server is silent for 3 s | The same. A server answers every sign of life |
 | Another Wi-Fi, mobile network or VPN | The same |
 | The app is back | New sockets, and straight to the same world server |
+| The app was away for 5 s or more | Gives the two tunnels a moment to greet each other before it asks, as long as that server took for its last answer |
+| Nothing comes back within 0.25 s, or longer for a server far away | New sockets and a new greeting, and asks again |
 | That server does not answer within 1.5 s | Joins Nexus anew, as after a start |
 
 The server keeps the place of a person for 10 minutes. Sleep and network changes come from
 `SleepWatch` and `PathWatch`. `returning_check.py` stops a player in all these ways.
+
+Why a greeting gets lost: while an app stands still with open sockets, the server keeps greeting
+it, and all of that waits in the socket. The app answers the old greetings first when it goes on.
+The tunnel takes only ten such messages in a second, so the answer to the app's own one may be
+thrown away. The server has then given up the old keys, and the app does not have the new ones.
+Mostly the second greeting gets through, and the player is back within a second. When the second in
+which ten messages count has only just begun, it can take a little over two.
 
 ## Players beside each other
 
