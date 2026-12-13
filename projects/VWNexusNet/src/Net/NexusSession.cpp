@@ -1,5 +1,6 @@
 #include <VWNexusNet/Net/NexusSession.hpp>
 
+#include <VWNexusNet/Net/NetworkSeal.hpp>
 #include <VWNexusNet/Net/NexusLog.hpp>
 #include <VWNexusNet/Net/RootCertificates.hpp>
 
@@ -160,7 +161,9 @@ void NexusSession::recognise_network() {
         if (key != memory_.genesis_key) {
             memory = {memory_.server, key, 0, {}, false, {}};
         } else if (memory_.epoch != 0) {
-            require(client_->set_epoch_floor(memory_.chain, memory_.epoch),
+            is_sealed_ = NetworkSeal::is_good(device_.identity, memory_);
+            require(client_->set_epoch_floor(memory_.chain, memory_.epoch,
+                                             is_sealed_ ? memory_.anchor : std::string{}),
                     "what is remembered of the Nexus network is wrong");
         }
     }
@@ -185,11 +188,15 @@ void NexusSession::use_invite() {
 void NexusSession::remember_servers() {
     const auto membership = client_->tier1_membership();
     if (!client_->network_refounded() && !membership.chain.empty() &&
-        (membership.epoch > memory_.epoch || membership.chain != memory_.chain)) {
+        (membership.epoch > memory_.epoch || membership.chain != memory_.chain ||
+         membership.anchor != memory_.anchor || !is_sealed_)) {
         auto memory = memory_;
         memory.epoch = membership.epoch;
         memory.chain = membership.chain;
+        memory.anchor = membership.anchor;
+        memory.seal = NetworkSeal::make(device_.identity, memory);
         remember(std::move(memory));
+        is_sealed_ = true;
     }
 }
 

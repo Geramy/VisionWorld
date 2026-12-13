@@ -90,6 +90,8 @@ private:
 
     NetworkSettings settings_;
     Device device_;
+    /// Whether this device wrote what it remembers of the network's servers.
+    bool is_sealed_ = false;
     NetworkMemory memory_;
     /// Null until a server of the network is known.
     NexusClient client_;

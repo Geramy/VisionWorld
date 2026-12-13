@@ -24,6 +24,9 @@ namespace vw::nexus::test {
 /// says nothing about the security of the real one.
 class StandInNetwork {
 public:
+    /// How often the list of its servers was made anew.
+    static constexpr std::uint64_t kEpochs = 3;
+
     /// `directory` gets its certificate.
     explicit StandInNetwork(const std::filesystem::path& directory);
     ~StandInNetwork();
@@ -36,6 +39,8 @@ public:
     /// What devices have to sign at a login from now on. Nexus takes 32 bytes.
     void challenge_with(std::size_t bytes) { challenge_bytes_ = bytes; }
     [[nodiscard]] int count_signatures() const { return signatures_; }
+    /// How often somebody asked for the list of its servers from the very beginning.
+    [[nodiscard]] int count_walks() const { return walks_; }
     [[nodiscard]] LateWrites& late() { return late_; }
 
 private:
@@ -56,6 +61,7 @@ private:
 
     std::atomic<std::size_t> challenge_bytes_ = 32;
     std::atomic<int> signatures_ = 0;
+    std::atomic<int> walks_ = 0;
     LateWrites late_;
     std::mutex mutex_;
     std::condition_variable changed_;

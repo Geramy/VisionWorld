@@ -17,7 +17,7 @@ protected:
 };
 
 TEST_F(NetworkMemoryTest, ReadsWhatItWrites) {
-    const NetworkMemory memory{"one.example", "key", 12, "chain", true, "world"};
+    const NetworkMemory memory{"one.example", "key", 12, "chain", true, "world", "anchor", "seal"};
     memory.write(file_);
     EXPECT_EQ(NetworkMemory::read(file_), memory);
 }
@@ -28,7 +28,9 @@ TEST_F(NetworkMemoryTest, ReadsWhatAnEarlierAppWrote) {
     std::stringstream text;
     text << std::ifstream{file_}.rdbuf();
     auto earlier = nlohmann::json::parse(text.str());
-    earlier.erase("world");
+    for (const auto* later : {"world", "tier1_anchor", "seal"}) {
+        earlier.erase(later);
+    }
     std::ofstream{file_} << earlier;
     EXPECT_EQ(NetworkMemory::read(file_), memory);
 }

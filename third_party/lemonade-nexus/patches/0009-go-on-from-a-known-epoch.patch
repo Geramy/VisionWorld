@@ -1,0 +1,603 @@
+diff --git a/projects/LemonadeNexus/include/LemonadeNexus/Security/Epoch/AuthorityChain.hpp b/projects/LemonadeNexus/include/LemonadeNexus/Security/Epoch/AuthorityChain.hpp
+index df18cb1..49120c2 100644
+--- a/projects/LemonadeNexus/include/LemonadeNexus/Security/Epoch/AuthorityChain.hpp
++++ b/projects/LemonadeNexus/include/LemonadeNexus/Security/Epoch/AuthorityChain.hpp
+@@ -98,4 +98,14 @@ enum class HandoffChainFailure : uint16_t {
+     const VerifiedEpochAuthority& previous, const EpochHandoff& handoff,
+     const CommitProof& proof);
+ 
++/// The authority of an epoch that the caller verified before, from its handoff
++/// as anybody may supply it: `anchor` is the VerifiedEpochAuthority::
++/// anchor_digest the caller kept, and it covers every field used here. The
++/// commit proof cannot be checked without the previous epoch, so nothing is
++/// taken from it and `checkpoint` stays zero. nullopt when the handoff is not
++/// the one `anchor` names, or is not one this binary would accept.
++[[nodiscard]] std::optional<VerifiedEpochAuthority> recall_epoch_authority(
++    const NetworkId& network_id, EpochId epoch, const Digest& anchor,
++    const EpochHandoff& handoff);
++
+ }  // namespace nexus::security
+diff --git a/projects/LemonadeNexus/include/LemonadeNexus/Security/Epoch/Tier1Membership.hpp b/projects/LemonadeNexus/include/LemonadeNexus/Security/Epoch/Tier1Membership.hpp
+index 91b7bd1..f552ac3 100644
+--- a/projects/LemonadeNexus/include/LemonadeNexus/Security/Epoch/Tier1Membership.hpp
++++ b/projects/LemonadeNexus/include/LemonadeNexus/Security/Epoch/Tier1Membership.hpp
+@@ -101,6 +101,14 @@ class AuthorityChainWalker {
+ public:
+     explicit AuthorityChainWalker(const crypto::Ed25519PublicKey& genesis_public_key);
+ 
++    /// Goes on from `epoch`, which the caller verified in an earlier walk under
++    /// the same Genesis key, in place of the base. `anchor` and
++    /// `epoch_one_anchor` are what authority()->anchor_digest and
++    /// epoch_one_anchor() were then; the caller answers for them. The first page
++    /// must carry the handoff that `anchor` names, or the base after all.
++    AuthorityChainWalker(const crypto::Ed25519PublicKey& genesis_public_key, EpochId epoch,
++                         const Digest& anchor, const Digest& epoch_one_anchor);
++
+     /// Applies one page. The first page must carry the Genesis base, and the
+     /// base certificate must name the network this Genesis key derives.
+     ChainPageResult apply(const AuthorityChainPage& page);
+@@ -113,6 +121,10 @@ public:
+     /// The verified epoch, or 0 before a base verified.
+     [[nodiscard]] EpochId epoch() const { return authority_ ? authority_->epoch : EpochId{0}; }
+ 
++    /// The epoch to ask for pages after: the verified one, or the one before
++    /// the epoch to go on from while that is not recalled yet.
++    [[nodiscard]] EpochId have_epoch() const;
++
+     /// The network the pinned Genesis key derives.
+     [[nodiscard]] const NetworkId& network_id() const { return network_id_; }
+ 
+@@ -125,8 +137,15 @@ public:
+ private:
+     crypto::Ed25519PublicKey genesis_public_key_{};
+     NetworkId network_id_{};
++    struct Recalled {
++        EpochId epoch{};
++        Digest anchor{};
++    };
++
+     Digest epoch_one_anchor_{};
+     std::optional<VerifiedEpochAuthority> authority_;
++    /// Where to go on from, until a page gave its handoff.
++    std::optional<Recalled> recalled_;
+ };
+ 
+ }  // namespace nexus::security
+diff --git a/projects/LemonadeNexus/src/Security/Epoch/AuthorityChain.cpp b/projects/LemonadeNexus/src/Security/Epoch/AuthorityChain.cpp
+index 0b1a999..9fd2b13 100644
+--- a/projects/LemonadeNexus/src/Security/Epoch/AuthorityChain.cpp
++++ b/projects/LemonadeNexus/src/Security/Epoch/AuthorityChain.cpp
+@@ -92,6 +92,65 @@ std::optional<VerifiedEpochAuthority> verify_epoch_one_authority(
+     return authority;
+ }
+ 
++namespace {
++
++/// The members of `handoff`, when it names a vote key and an incarnation for
++/// exactly each of them and they are enough.
++std::optional<Tier1Set> complete_members(const EpochHandoff& handoff) {
++    auto members = Tier1Set::from_nodes(handoff.members);
++    if (!members.has_value() || members->size() < constants::kMinActiveTier1 ||
++        handoff.vote_keys.size() != members->size() ||
++        handoff.incarnations.size() != members->size()) {
++        return std::nullopt;
++    }
++    for (const auto& node : members->members()) {
++        if (!handoff.vote_keys.contains(node) || !handoff.incarnations.contains(node)) {
++            return std::nullopt;
++        }
++    }
++    return std::optional<Tier1Set>(std::move(*members));
++}
++
++/// The authority that `handoff` introduces, without the checkpoint, which only
++/// the commit proof names.
++VerifiedEpochAuthority introduced_authority(const EpochHandoff& handoff, const Tier1Set& members) {
++    VerifiedEpochAuthority next;
++    next.network_id = handoff.network_id;
++    next.epoch = handoff.to_epoch;
++    next.members = members.members();
++    next.incarnations = handoff.incarnations;
++    next.vote_keys = handoff.vote_keys;
++    next.consensus_quorum = constants::consensus_quorum(members.size());
++    next.authority_threshold = constants::authority_threshold(members.size());
++    next.security_ruleset = handoff.security_ruleset;
++    next.consensus_ruleset = handoff.consensus_ruleset;
++    next.group_public_key = handoff.group_public_key;
++    next.key_generation = handoff.key_generation;
++    next.attestation_root = handoff.attestation_root;
++    next.previous_anchor = handoff.previous_anchor;
++    next.anchor_digest = epoch_handoff_digest(handoff);
++    return next;
++}
++
++}  // namespace
++
++std::optional<VerifiedEpochAuthority> recall_epoch_authority(const NetworkId& network_id,
++                                                             EpochId epoch, const Digest& anchor,
++                                                             const EpochHandoff& handoff) {
++    if (handoff.network_id != network_id || handoff.to_epoch != epoch ||
++        handoff.from_epoch + 1 != epoch ||
++        handoff.security_ruleset != constants::kSecurityRulesetVersion ||
++        handoff.consensus_ruleset != constants::kConsensusRulesetVersion ||
++        epoch_handoff_digest(handoff) != anchor) {
++        return std::nullopt;
++    }
++    const auto members = complete_members(handoff);
++    if (!members.has_value()) {
++        return std::nullopt;
++    }
++    return introduced_authority(handoff, *members);
++}
++
+ std::variant<VerifiedEpochAuthority, HandoffChainFailure> advance_epoch_authority(
+     const VerifiedEpochAuthority& previous, const EpochHandoff& handoff,
+     const CommitProof& proof) {
+@@ -113,17 +172,10 @@ std::variant<VerifiedEpochAuthority, HandoffChainFailure> advance_epoch_authorit
+         return HandoffChainFailure::LinkageBroken;
+     }
+ 
+-    const auto members = Tier1Set::from_nodes(handoff.members);
+-    if (!members.has_value() || members->size() < constants::kMinActiveTier1 ||
+-        handoff.vote_keys.size() != members->size() ||
+-        handoff.incarnations.size() != members->size()) {
++    const auto members = complete_members(handoff);
++    if (!members.has_value()) {
+         return HandoffChainFailure::MembershipInvalid;
+     }
+-    for (const auto& node : members->members()) {
+-        if (!handoff.vote_keys.contains(node) || !handoff.incarnations.contains(node)) {
+-            return HandoffChainFailure::MembershipInvalid;
+-        }
+-    }
+ 
+     // Keys live one epoch. An introduced vote key that repeats a previous
+     // one — or the previous group key surviving — would let old material act
+@@ -152,24 +204,10 @@ std::variant<VerifiedEpochAuthority, HandoffChainFailure> advance_epoch_authorit
+         return HandoffChainFailure::ProofInvalid;
+     }
+ 
+-    VerifiedEpochAuthority next;
+-    next.network_id = previous.network_id;
+-    next.epoch = handoff.to_epoch;
+-    next.members = members->members();
+-    next.incarnations = handoff.incarnations;
+-    next.vote_keys = handoff.vote_keys;
+-    next.consensus_quorum = constants::consensus_quorum(members->size());
+-    next.authority_threshold = constants::authority_threshold(members->size());
+-    next.security_ruleset = handoff.security_ruleset;
+-    next.consensus_ruleset = handoff.consensus_ruleset;
+-    next.group_public_key = handoff.group_public_key;
+-    next.key_generation = handoff.key_generation;
+-    next.attestation_root = handoff.attestation_root;
++    VerifiedEpochAuthority next = introduced_authority(handoff, *members);
+     // The same finalized reference an activating newcomer chains from: the
+     // certificate over the block that carried the handoff.
+     next.checkpoint = qc_digest(proof.chain[1].justify);
+-    next.previous_anchor = previous.anchor_digest;
+-    next.anchor_digest = epoch_handoff_digest(handoff);
+     return next;
+ }
+ 
+diff --git a/projects/LemonadeNexus/src/Security/Epoch/Tier1Membership.cpp b/projects/LemonadeNexus/src/Security/Epoch/Tier1Membership.cpp
+index 719e793..0e25905 100644
+--- a/projects/LemonadeNexus/src/Security/Epoch/Tier1Membership.cpp
++++ b/projects/LemonadeNexus/src/Security/Epoch/Tier1Membership.cpp
+@@ -105,6 +105,21 @@ AuthorityChainWalker::AuthorityChainWalker(const crypto::Ed25519PublicKey& genes
+       network_id_(derive_network_id(genesis_public_key, constants::kSecurityRulesetVersion,
+                                     constants::kConsensusRulesetVersion)) {}
+ 
++AuthorityChainWalker::AuthorityChainWalker(const crypto::Ed25519PublicKey& genesis_public_key,
++                                           EpochId epoch, const Digest& anchor,
++                                           const Digest& epoch_one_anchor)
++    : AuthorityChainWalker(genesis_public_key) {
++    // Epoch 1 has no handoff; its base is as short a way.
++    if (epoch > EpochId{1}) {
++        epoch_one_anchor_ = epoch_one_anchor;
++        recalled_ = Recalled{epoch, anchor};
++    }
++}
++
++EpochId AuthorityChainWalker::have_epoch() const {
++    return recalled_ ? EpochId{recalled_->epoch.underlying() - 1} : epoch();
++}
++
+ ChainPageResult AuthorityChainWalker::apply(const AuthorityChainPage& page) {
+     const EpochId before = epoch();
+     if (page.has_base) {
+@@ -125,9 +140,22 @@ ChainPageResult AuthorityChainWalker::apply(const AuthorityChainPage& page) {
+                 return ChainPageResult::Refused;
+             }
+             epoch_one_anchor_ = base_anchor;
++            recalled_.reset();
+             authority_ = std::move(*base);
+         }
+     }
++    if (recalled_.has_value()) {
++        for (const auto& link : page.links) {
++            if (link.handoff.to_epoch == recalled_->epoch) {
++                authority_ = recall_epoch_authority(network_id_, recalled_->epoch,
++                                                    recalled_->anchor, link.handoff);
++                break;
++            }
++        }
++        if (authority_.has_value()) {
++            recalled_.reset();
++        }
++    }
+     if (!authority_.has_value()) {
+         // Without the base nothing can be verified.
+         return ChainPageResult::Refused;
+diff --git a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp
+index b0dfb2f..e089ac0 100644
+--- a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp
++++ b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/LemonadeNexusClient.hpp
+@@ -90,8 +90,10 @@ public:
+     /// The lowest epoch to accept for one chain instance: `chain` and
+     /// `min_epoch` are the `chain` and `epoch` of a membership this
+     /// application stored (tier1_membership()). See
+-    /// Tier1Directory::set_epoch_floor. Errors: `chain` is not 64 hex digits.
+-    [[nodiscard]] StatusResult set_epoch_floor(const std::string& chain, uint64_t min_epoch);
++    /// Tier1Directory::set_epoch_floor, also for `anchor`. Errors: `chain`, or an
++    /// `anchor` that is not empty, is not 64 hex digits.
++    [[nodiscard]] StatusResult set_epoch_floor(const std::string& chain, uint64_t min_epoch,
++                                               const std::string& anchor = {});
+ 
+     /// True after a Tier 1 refresh found the servers serving another chain
+     /// under the pinned Genesis key: the network was founded again. The user
+diff --git a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Tier1Directory.hpp b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Tier1Directory.hpp
+index db1734f..8c1b121 100644
+--- a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Tier1Directory.hpp
++++ b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Tier1Directory.hpp
+@@ -68,6 +68,9 @@ struct Tier1Membership {
+     std::string              chain;
+     std::vector<std::string> members;  ///< base64 node ids, in Tier 1 set order
+     std::vector<Tier1Server> servers;
++    /// Lowercase hex of the anchor digest of `epoch`: it names the handoff that
++    /// introduced these members. See set_epoch_floor().
++    std::string              anchor;
+ };
+ 
+ /// A Genesis public key that first-connect discovery found and pinned.
+@@ -142,7 +145,14 @@ public:
+     /// set_genesis_key() has no chain and applies to any chain. Returns false
+     /// and sets nothing when `chain` is not 64 hex digits. Changing the
+     /// pinned key clears the floor.
+-    bool set_epoch_floor(const std::string& chain, uint64_t min_epoch);
++    ///
++    /// With `anchor`, the `Tier1Membership::anchor` stored with them, the next
++    /// walk goes on from `min_epoch` in place of Epoch 1. The caller answers for
++    /// it: whoever can change the stored anchor can name another membership, so
++    /// keep it as safe as the Genesis key. A walk that cannot go on from there
++    /// starts at Epoch 1 again. Returns false when it is not 64 hex digits.
++    bool set_epoch_floor(const std::string& chain, uint64_t min_epoch,
++                         const std::string& anchor = {});
+ 
+     /// True after a refresh found the servers serving another chain under the
+     /// pinned Genesis key (http_status 409); false again once a refresh
+diff --git a/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp b/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
+index 3d649d0..bd7de6a 100644
+--- a/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
++++ b/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
+@@ -1726,10 +1726,11 @@ StatusResult LemonadeNexusClient::set_genesis_key(const std::string& genesis_pub
+     return result;
+ }
+ 
+-StatusResult LemonadeNexusClient::set_epoch_floor(const std::string& chain, uint64_t min_epoch) {
++StatusResult LemonadeNexusClient::set_epoch_floor(const std::string& chain, uint64_t min_epoch,
++                                                  const std::string& anchor) {
+     StatusResult result;
+-    if (!impl_->tier1.set_epoch_floor(chain, min_epoch)) {
+-        result.error = "the chain must be the 64 hex digits of a verified membership";
++    if (!impl_->tier1.set_epoch_floor(chain, min_epoch, anchor)) {
++        result.error = "the chain and the anchor must be the 64 hex digits of a verified membership";
+         return result;
+     }
+     result.ok = true;
+diff --git a/projects/LemonadeNexusSDK/src/Tier1Directory.cpp b/projects/LemonadeNexusSDK/src/Tier1Directory.cpp
+index e5dfc7f..f6a5fa6 100644
+--- a/projects/LemonadeNexusSDK/src/Tier1Directory.cpp
++++ b/projects/LemonadeNexusSDK/src/Tier1Directory.cpp
+@@ -155,6 +155,8 @@ struct Tier1Directory::State {
+     /// successful refresh verified. A verified chain with another Epoch 1 is
+     /// a re-founded network, never a refresh of this one.
+     std::optional<sec::Digest> known_chain;
++    /// The anchor of epoch `min_epoch` of `known_chain`, to go on from.
++    std::optional<sec::Digest> floor_anchor;
+     bool refounded = false;
+     uint64_t generation = 0;  // bumps when the pinned key changes
+     Tier1Membership membership;
+@@ -187,9 +189,13 @@ struct Tier1Directory::State {
+             preferred.clear();
+             min_epoch = 0;
+             known_chain.reset();
++            floor_anchor.reset();
+             refounded = false;
+         }
+-        min_epoch = std::max(min_epoch, floor);
++        if (floor > min_epoch) {
++            min_epoch = floor;
++            floor_anchor.reset();
++        }
+     }
+ 
+     /// Walks pages from `server` until it has nothing newer. io: network.
+@@ -202,7 +208,7 @@ struct Tier1Directory::State {
+         bool advanced = false;
+         int waits = 0;
+         for (int page_count = 0; page_count < kMaxChainPages; ++page_count) {
+-            const auto have = walker->epoch().underlying();
++            const auto have = walker->have_epoch().underlying();
+             const auto reply = get(server, "/api/tier1/authority?have_epoch=" +
+                                                std::to_string(have) +
+                                                "&max_links=" + std::to_string(kChainPageLinks));
+@@ -298,6 +304,20 @@ std::string short_hex(const sec::Digest& digest) {
+     return nexus::crypto::to_hex(digest).substr(0, 12);
+ }
+ 
++/// A digest from 64 hex digits; nullopt for anything else.
++std::optional<sec::Digest> parse_digest(const std::string& text) {
++    sec::Digest digest{};
++    // from_hex throws on anything else.
++    if (text.size() != digest.size() * 2 ||
++        text.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos) {
++        return std::nullopt;
++    }
++    const auto bytes = nexus::crypto::from_hex(text);
++    if (bytes.size() != digest.size()) return std::nullopt;
++    std::memcpy(digest.data(), bytes.data(), digest.size());
++    return digest;
++}
++
+ }  // namespace
+ 
+ Tier1Directory::Tier1Directory(Tier1DiscoveryGet get, std::chrono::milliseconds rate_limit_wait)
+@@ -321,14 +341,15 @@ bool Tier1Directory::set_genesis_key(const std::string& genesis_pubkey_b64, uint
+     return true;
+ }
+ 
+-bool Tier1Directory::set_epoch_floor(const std::string& chain, uint64_t min_epoch) {
+-    sec::Digest anchor{};
+-    if (chain.size() != anchor.size() * 2) return false;
+-    const auto bytes = nexus::crypto::from_hex(chain);
+-    if (bytes.size() != anchor.size()) return false;
+-    std::memcpy(anchor.data(), bytes.data(), anchor.size());
++bool Tier1Directory::set_epoch_floor(const std::string& chain, uint64_t min_epoch,
++                                     const std::string& anchor) {
++    const auto known_chain = parse_digest(chain);
++    const auto floor_anchor = parse_digest(anchor);
++    if (!known_chain || (!anchor.empty() && !floor_anchor)) return false;
+     std::lock_guard lock(state_->mutex);
+-    state_->known_chain = anchor;
++    state_->known_chain = known_chain;
++    // An anchor below another floor says nothing about the epoch to go on from.
++    state_->floor_anchor = min_epoch >= state_->min_epoch ? floor_anchor : std::nullopt;
+     state_->min_epoch = std::max(state_->min_epoch, min_epoch);
+     return true;
+ }
+@@ -479,6 +500,7 @@ Result<Tier1Membership> Tier1Directory::refresh_verified(
+     uint64_t min_epoch = 0;
+     uint64_t generation = 0;
+     std::optional<sec::Digest> known_chain;
++    std::optional<sec::Digest> floor_anchor;
+     uint64_t known_epoch = 0;  // the epoch this client last verified or was given
+     {
+         std::lock_guard lock(state_->mutex);
+@@ -486,6 +508,7 @@ Result<Tier1Membership> Tier1Directory::refresh_verified(
+         min_epoch = state_->min_epoch;
+         generation = state_->generation;
+         known_chain = state_->known_chain;
++        floor_anchor = state_->floor_anchor;
+         known_epoch = std::max(min_epoch, state_->membership.epoch);
+     }
+     // http_status 0: nothing reachable; 403: what the servers returned, or
+@@ -505,7 +528,11 @@ Result<Tier1Membership> Tier1Directory::refresh_verified(
+         return fail("no pinned Genesis key: Tier 1 servers cannot be verified", 403);
+     }
+     if (!state_->walker || state_->walker_generation != generation) {
+-        state_->walker = std::make_unique<sec::AuthorityChainWalker>(*genesis);
++        state_->walker =
++            known_chain && floor_anchor
++                ? std::make_unique<sec::AuthorityChainWalker>(*genesis, sec::EpochId{min_epoch},
++                                                              *floor_anchor, *known_chain)
++                : std::make_unique<sec::AuthorityChainWalker>(*genesis);
+         state_->walker_generation = generation;
+     }
+     state_->walk_pages.store(0);
+@@ -530,6 +557,7 @@ Result<Tier1Membership> Tier1Directory::refresh_verified(
+     // asked and what they offered.
+     std::string chain_error;  // last refusal reason (a hostile or malformed page)
+     std::vector<std::string> source_notes;
++    bool has_answer = false;  // a source answered, whatever it said
+     std::optional<ServerEndpoint> settled_source;  // a source that may serve another chain
+     // The servers a source lists (GET /api/servers), fetched once per source.
+     // A listed node id is only a hint for skipping non-members; the proof
+@@ -577,6 +605,7 @@ Result<Tier1Membership> Tier1Directory::refresh_verified(
+             const auto walk = state_->walk_from(source, source_error, behind);
+             const auto epoch = state_->walker->epoch().underlying();
+             if (walk == Walk::Refused) chain_error = source_error;
++            has_answer = has_answer || walk != Walk::Unreachable;
+             std::string state;
+             if (walk == Walk::Refused) {
+                 state = "refused";
+@@ -597,6 +626,16 @@ Result<Tier1Membership> Tier1Directory::refresh_verified(
+         }
+     };
+     sweep(sources);
++    // No source has the handoff to go on from, or one of them forged it. The
++    // pinned key decides then, from Epoch 1 on.
++    if (has_answer && !state_->walker->authority() &&
++        state_->walker->have_epoch() != sec::EpochId{0}) {
++        spdlog::info("[Tier1Directory] cannot go on from epoch {}; verifying from Epoch 1",
++                     min_epoch);
++        state_->walker = std::make_unique<sec::AuthorityChainWalker>(*genesis);
++        chain_error.clear();
++        sweep(sources);
++    }
+     // A walker that holds a chain hears "nothing new" from a server that
+     // serves another chain under the same key, because that server has no
+     // page after the epoch the walker names; a server that is simply up to
+@@ -810,6 +849,7 @@ Result<Tier1Membership> Tier1Directory::refresh_verified(
+     Tier1Membership membership;
+     membership.epoch = state_->walker->epoch().underlying();
+     membership.chain = nexus::crypto::to_hex(chain);
++    membership.anchor = nexus::crypto::to_hex(state_->walker->authority()->anchor_digest);
+     for (const auto& member : state_->walker->authority()->members) {
+         membership.members.push_back(node_b64(member));
+     }
+diff --git a/tests/test_sdk_tier1.cpp b/tests/test_sdk_tier1.cpp
+index b9d5618..302cfa1 100644
+--- a/tests/test_sdk_tier1.cpp
++++ b/tests/test_sdk_tier1.cpp
+@@ -845,6 +845,151 @@ TEST_F(SdkTier1Test, AClientThatHoldsTheOldChainNoticesTheRestart) {
+     EXPECT_FALSE(dir.network_refounded());
+ }
+ 
++// A client that kept the anchor of the epoch it verified last goes on from
++// there. The anchor only saves the walk: whatever does not match it leads back
++// to Epoch 1 and the pinned key.
++class SdkTier1AnchorTest : public SdkTier1Test {
++protected:
++    void SetUp() override {
++        SdkTier1Test::SetUp();
++        long_chain = Chain::make({epoch1, epoch2, epoch2, epoch2, epoch2});
++        serve(long_chain, 4);
++        auto first = walker();
++        ASSERT_TRUE(first.set_genesis_key(b64(long_chain.genesis.public_key)));
++        const auto walked = first.refresh(seed("t2.example"));
++        ASSERT_TRUE(walked.ok) << walked.error;
++        ASSERT_EQ(walked.value.epoch, 4u);
++        known = walked.value;
++        asked.clear();
++    }
++
++    void serve(const Chain& served, std::size_t epochs) {
++        net.network_chain = &served;
++        for (auto& [host, server] : net.servers) {
++            server.chain = &served;
++            server.known_epochs = epochs;
++            server.proof_epoch = epochs;
++        }
++    }
++
++    /// A directory that writes down which epochs it is asked to walk after.
++    lnsdk::Tier1Directory walker() {
++        return lnsdk::Tier1Directory(
++            [this](const lnsdk::ServerEndpoint& ep, const std::string& path) {
++                const std::string authority = "/api/tier1/authority?have_epoch=";
++                std::lock_guard lock(mutex);
++                if (path.starts_with(authority)) {
++                    asked.push_back(std::stoull(path.substr(authority.size())));
++                }
++                return net.get(ep, path);
++            });
++    }
++
++    void recall(lnsdk::Tier1Directory& dir, const std::string& anchor) {
++        EXPECT_TRUE(dir.set_genesis_key(b64(long_chain.genesis.public_key)));
++        EXPECT_TRUE(dir.set_epoch_floor(known.chain, known.epoch, anchor));
++    }
++
++    [[nodiscard]] bool walked_from_the_base() const {
++        return std::find(asked.begin(), asked.end(), 0u) != asked.end();
++    }
++
++    Chain long_chain;
++    lnsdk::Tier1Membership known;
++    std::vector<uint64_t> asked;
++};
++
++TEST_F(SdkTier1AnchorTest, ARestartGoesOnFromTheLastVerifiedEpoch) {
++    auto dir = walker();
++    recall(dir, known.anchor);
++    const auto refreshed = dir.refresh(seed("t2.example"));
++    ASSERT_TRUE(refreshed.ok) << refreshed.error;
++    EXPECT_EQ(refreshed.value.epoch, known.epoch);
++    EXPECT_EQ(refreshed.value.chain, known.chain);
++    EXPECT_EQ(refreshed.value.anchor, known.anchor);
++    EXPECT_EQ(refreshed.value.members, known.members);
++    EXPECT_FALSE(walked_from_the_base());
++}
++
++TEST_F(SdkTier1AnchorTest, LaterHandoffsAreVerifiedOnTopOfIt) {
++    serve(long_chain, 5);
++    auto dir = walker();
++    recall(dir, known.anchor);
++    const auto refreshed = dir.refresh(seed("t2.example"));
++    ASSERT_TRUE(refreshed.ok) << refreshed.error;
++    EXPECT_EQ(refreshed.value.epoch, 5u);
++    EXPECT_FALSE(walked_from_the_base());
++}
++
++TEST_F(SdkTier1AnchorTest, AnAnchorThatDoesNotMatchLeadsBackToTheBase) {
++    auto changed = known.anchor;
++    changed.front() = changed.front() == '0' ? '1' : '0';
++    auto dir = walker();
++    recall(dir, changed);
++    const auto refreshed = dir.refresh(seed("t2.example"));
++    ASSERT_TRUE(refreshed.ok) << refreshed.error;
++    EXPECT_EQ(refreshed.value.anchor, known.anchor);
++    EXPECT_TRUE(walked_from_the_base());
++}
++
++TEST_F(SdkTier1AnchorTest, AForgedHandoffIsRefusedAndTheNextSourceAsked) {
++    const Chain forged = Chain::make({epoch2, epoch2, epoch2, epoch2});
++    net.servers["old.example"].chain = &forged;
++    auto dir = walker();
++    recall(dir, known.anchor);
++    auto refreshed = dir.refresh(hosts({"old.example", "t2.example"}));
++    ASSERT_TRUE(refreshed.ok) << refreshed.error;
++    EXPECT_EQ(refreshed.value.members, known.members);
++    EXPECT_FALSE(walked_from_the_base());
++
++    for (auto& [host, server] : net.servers) server.chain = &forged;
++    auto alone = walker();
++    recall(alone, known.anchor);
++    refreshed = alone.refresh(seed("old.example"));
++    EXPECT_FALSE(refreshed.ok);
++    EXPECT_EQ(refreshed.http_status, 403) << refreshed.error;
++    EXPECT_TRUE(alone.membership().servers.empty());
++}
++
++TEST_F(SdkTier1AnchorTest, AReFoundedNetworkIsStillReported) {
++    const Chain refounded =
++        Chain::make({epoch1, epoch2, epoch2, epoch2, epoch2}, long_chain.genesis);
++    serve(refounded, 5);
++    auto dir = walker();
++    recall(dir, known.anchor);
++    const auto refreshed = dir.refresh(seed("t2.example"));
++    EXPECT_FALSE(refreshed.ok);
++    EXPECT_EQ(refreshed.http_status, 409) << refreshed.error;
++    EXPECT_TRUE(dir.network_refounded());
++}
++
++TEST_F(SdkTier1AnchorTest, AServerBehindItDoesNotLowerTheFloor) {
++    serve(long_chain, 3);
++    auto dir = walker();
++    recall(dir, known.anchor);
++    const auto refreshed = dir.refresh(seed("t2.example"));
++    EXPECT_FALSE(refreshed.ok);
++    EXPECT_EQ(refreshed.http_status, 403) << refreshed.error;
++}
++
++TEST_F(SdkTier1AnchorTest, ServersThatAreAwayAreNotAskedAllOverAgain) {
++    for (auto& [host, server] : net.servers) server.down = true;
++    auto dir = walker();
++    recall(dir, known.anchor);
++    EXPECT_FALSE(dir.refresh(seed("t2.example")).ok);
++    EXPECT_EQ(asked.size(), 1u);
++    for (auto& [host, server] : net.servers) server.down = false;
++    EXPECT_TRUE(dir.refresh(seed("t2.example")).ok);
++    EXPECT_FALSE(walked_from_the_base());
++}
++
++TEST_F(SdkTier1AnchorTest, AnAnchorIsSixtyFourHexDigits) {
++    auto dir = walker();
++    ASSERT_TRUE(dir.set_genesis_key(b64(long_chain.genesis.public_key)));
++    EXPECT_FALSE(dir.set_epoch_floor(known.chain, known.epoch, known.anchor.substr(1)));
++    EXPECT_FALSE(dir.set_epoch_floor(known.chain, known.epoch, std::string(64, 'x')));
++}
++
+ // A server from before the latest-epoch hint answers a bare 404 when it has
+ // nothing newer; the client asks it for one base page and still notices the
+ // restart. A server that reports a latest epoch at or above the client's is

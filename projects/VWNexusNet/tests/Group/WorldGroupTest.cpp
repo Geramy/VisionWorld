@@ -199,7 +199,7 @@ TEST_F(WorldGroupTest, ABannedPlayerIsPutOut) {
 
 TEST_F(WorldGroupTest, ADeviceRemembersTheNetwork) {
     const auto memory = NetworkMemory::read(directory_ / "world.json");
-    EXPECT_EQ(memory.epoch, 1U);
+    EXPECT_EQ(memory.epoch, test::StandInNetwork::kEpochs);
     EXPECT_EQ(memory.chain.size(), 64U);
 }
 

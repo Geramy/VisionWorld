@@ -35,7 +35,7 @@ StandInNetwork::StandInNetwork(const std::filesystem::path& directory)
     while (members.size() < 5) {
         members.push_back(tier1_chain_test::new_identity());
     }
-    chain_ = tier1_chain_test::Chain::make({members});
+    chain_ = tier1_chain_test::Chain::make(std::vector(kEpochs, members));
     if (!test_support::make_localhost_cert(certificate_, key_)) {
         throw std::runtime_error("cannot make a certificate");
     }
@@ -87,9 +87,12 @@ void StandInNetwork::add_public_routes() {
         answer(response, Json::array());
     });
     public_->Get("/api/tier1/authority", [this](const auto& request, auto& response) {
-        const auto page = chain_.page_after(std::stoull(request.get_param_value("have_epoch")), 1);
+        const auto known = std::stoull(request.get_param_value("have_epoch"));
+        walks_ += known == 0 ? 1 : 0;
+        const auto page = chain_.page_after(known, kEpochs);
         if (!page) {
             response.status = httplib::StatusCode::NotFound_404;
+            answer(response, {{"latest_epoch", kEpochs}});
             return;
         }
         const auto bytes = ::nexus::security::encode_authority_chain_page(*page);
@@ -121,10 +124,10 @@ void StandInNetwork::add_public_routes() {
 
 StandInNetwork::Json StandInNetwork::prove(const std::string& nonce) const {
     const auto proof = ::nexus::security::sign_tier1_endpoint_proof(
-        chain_.network, ::nexus::security::EpochId{1}, kHost, settings_.port,
+        chain_.network, ::nexus::security::EpochId{kEpochs}, kHost, settings_.port,
         ::nexus::crypto::from_hex(nonce), identity_);
     return {{"node_id", ::nexus::crypto::to_base64(proof.node.bytes)},
-            {"epoch", 1},
+            {"epoch", kEpochs},
             {"host", proof.host},
             {"port", proof.port},
             {"signature", ::nexus::crypto::to_base64(proof.signature)}};

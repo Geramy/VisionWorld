@@ -40,6 +40,7 @@ add_library(VWNexusNet
     src/Keeper/WorldRegister.cpp
     src/Net/DeviceDirectory.cpp
     src/Net/NetworkMemory.cpp
+    src/Net/NetworkSeal.cpp
     src/Net/NexusDatagrams.cpp
     src/Net/NexusLog.cpp
     src/Net/NexusSession.cpp
@@ -127,6 +128,8 @@ if(VW_BUILD_TESTS)
         tests/Net/DeviceDirectoryTest.cpp
         tests/Net/LoginChallengeTest.cpp
         tests/Net/NetworkMemoryTest.cpp
+        tests/Net/NetworkSealTest.cpp
+        tests/Net/NexusSessionTest.cpp
         tests/Net/RootCertificatesTest.cpp
         tests/Net/TunnelAddressTest.cpp
     )

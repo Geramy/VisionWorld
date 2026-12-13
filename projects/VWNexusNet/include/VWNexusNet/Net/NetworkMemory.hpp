@@ -26,6 +26,10 @@ struct NetworkMemory {
     bool has_joined = false;
     /// The world server that a player was with last. May be empty.
     std::string world;
+    /// Names the last entry of that list, to go on from at the next start, and shows that this
+    /// device wrote it, see NetworkSeal. Both may be empty.
+    std::string anchor{};
+    std::string seal{};
 };
 
 }  // namespace vw::nexus
