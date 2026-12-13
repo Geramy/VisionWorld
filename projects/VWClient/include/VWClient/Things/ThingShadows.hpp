@@ -3,7 +3,6 @@
 #include <VWClient/Land/WorldGround.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/FrameMemory.hpp>
-#include <VWClient/Render/ViewBounds.hpp>
 #include <VWClient/Things/ThingShaderTypes.h>
 #include <VWClient/Things/ThrownShadows.hpp>
 #include <VWClientCore/Things/ThingScene.hpp>
@@ -11,6 +10,7 @@
 #import <Metal/Metal.h>
 
 #include <cstddef>
+#include <span>
 #include <vector>
 
 namespace vw::client {
@@ -24,8 +24,6 @@ public:
     struct Sight {
         /// The way to it.
         simd_float3 sun;
-        simd_float3 eye;
-        const ViewBounds& bounds;
         bool is_wanted = true;
     };
 
@@ -37,13 +35,12 @@ public:
     void encode(id<MTLRenderCommandEncoder> encoder) const;
 
 private:
-    void add(const NearThing& thing, const ThingScene& things, const WorldGround& ground,
-             const Sight& sight);
-
     id<MTLRenderPipelineState> pipeline_;
     id<MTLDepthStencilState> depth_;
     ThrownShadows thrown_;
-    std::vector<VWThingShadow> shadows_;
+    /// Of the blocks that may throw one into view.
+    std::vector<std::span<const VWThingShadow>> near_;
+    std::size_t count_ = 0;
     FrameMemory::Place drawn_;
 };
 

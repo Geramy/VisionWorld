@@ -39,6 +39,28 @@ void ThingBlock::fill(std::span<const SceneThing> things, const SceneModels& mod
         instances_[i] = {thing.place, thing.record, thing.turn, size, thing.color};
     }
     fit_around_all();
+    place_all();
+}
+
+void ThingBlock::stand_at(const SceneStand& cell) {
+    if (cell.place == cell_.place && cell.turn == cell_.turn) {
+        return;
+    }
+    cell_ = cell;
+    place_all();
+}
+
+void ThingBlock::place_all() {
+    ++stood_;
+    const bool is_turned = !(cell_.turn == avatar::Rotation{});
+    for (std::size_t i = 0; i < count_; ++i) {
+        auto& placed = placed_[i];
+        placed = instances_[i];
+        placed.place = is_turned ? cell_.place_of(placed.place) : placed.place + cell_.place;
+        if (is_turned) {
+            placed.turn = cell_.turn * placed.turn;
+        }
+    }
 }
 
 void ThingBlock::fit_around_all() {
@@ -57,8 +79,11 @@ void ThingBlock::fit_around_all() {
     }
 }
 
-void ThingBlock::hide(std::size_t place, bool is_hidden) {
-    reach_[place] = is_hidden ? kHidden : radius_[place];
+void ThingBlock::hide(std::size_t place, bool is_hidden, std::uint32_t number) {
+    if (is_hidden != this->is_hidden(place)) {
+        reach_[place] = is_hidden ? kHidden : radius_[place];
+        filled_ = number;
+    }
 }
 
 std::size_t ThingBlock::find_seen(const CellSight& sight, Places& seen) const {
@@ -80,23 +105,10 @@ std::size_t ThingBlock::find_seen(const CellSight& sight, Places& seen) const {
     return gather(is_seen, seen);
 }
 
-std::size_t ThingBlock::find_near(const CellSight& sight, const Near& wanted, Places& near) const {
-    const auto metres = wanted.metres;
-    const auto viewer = sight.viewer;
-    const auto way = middle_ - viewer;
-    if (std::hypot(way.x, way.y, way.z) > whole_ + metres ||
-        sight.depth(middle_.x, middle_.y, middle_.z) < -(whole_ + wanted.beyond)) {
-        return 0;
-    }
-    alignas(64) Marks is_near;
-    for (std::size_t i = 0; i < kThings; ++i) {
-        const auto x = x_[i] - viewer.x;
-        const auto y = y_[i] - viewer.y;
-        const auto z = z_[i] - viewer.z;
-        // What is hidden has a reach of less than nothing.
-        is_near[i] = std::min(metres * metres - (x * x + y * y + z * z), reach_[i]) >= 0.0F ? 1 : 0;
-    }
-    return gather(is_near, near);
+bool ThingBlock::is_near(const CellSight& sight, float metres) const {
+    const auto way = middle_ - sight.viewer;
+    const auto furthest = whole_ + metres;
+    return way.x * way.x + way.y * way.y + way.z * way.z <= furthest * furthest;
 }
 
 std::size_t ThingBlock::gather(const Marks& marks, Places& places) const {

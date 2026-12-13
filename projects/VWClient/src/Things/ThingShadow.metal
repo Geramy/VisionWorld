@@ -9,16 +9,34 @@ struct ThingShadowFragment {
     float4 position [[position]];
     float3 world;
     uint shadow [[flat]];
+    float strength [[flat]];
     uint view [[flat]];
     uint layer [[render_target_array_index]];
     uint viewport [[viewport_array_index]];
 };
+
+/// From 0 to 1. Less for one that is hardly seen.
+static float strength_of(VWThing thing, float3 eye) {
+    constexpr float kSmallest = 0.002;
+    const float3 place = thing.place;
+    const float reach = length(float3(thing.size)) / 2.0;
+    const float metres = max(distance(place, eye), 1.0);
+    const float above = max(abs(eye.y - place.y + reach), 0.5);
+    const float seen = 2.0 * reach * above / (metres * metres);
+    return saturate(min(seen / kSmallest - 1.0, 4.0 * (1.0 - metres / VW_FURTHEST_SHADOW)));
+}
 
 vertex ThingShadowFragment thing_shadow_vertex(uint id [[vertex_id]], uint instance [[instance_id]],
                                                ushort view [[amplification_id]],
                                                const device VWThingShadow* shadows [[buffer(VWBufferIndexThings)]],
                                                constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const device auto& shadow = shadows[instance];
+    // The same for both eyes.
+    const float strength = strength_of(shadow.thing, scene.views[0].eye_position);
+    if (strength <= 0.0) {
+        // All four corners in one place, so nothing is drawn.
+        return {float4(0.0, 0.0, 0.0, 1.0), 0.0, instance, 0.0, view, 0, 0};
+    }
     const float2 flat = shadow.along * (id & 1 ? 1.0 : -1.0) + shadow.across * (id >> 1 ? 1.0 : -1.0);
     const float3 up = shadow.ground_normal;
     const float3 world = shadow.ground + float3(flat.x, -dot(up.xz, flat) / up.y, flat.y);
@@ -26,7 +44,7 @@ vertex ThingShadowFragment thing_shadow_vertex(uint id [[vertex_id]], uint insta
     const float3 to_eye = scene.views[view].eye_position - world;
     const float metres = length(to_eye);
     const float3 drawn = world + to_eye * min(0.5, 0.2 / max(metres, 0.001) + 0.02);
-    return {scene.views[view].projection_from_world * float4(drawn, 1.0), world, instance, view, 0, 0};
+    return {scene.views[view].projection_from_world * float4(drawn, 1.0), world, instance, strength, view, 0, 0};
 }
 
 /// From where to where a ray is inside something, in metres along it.
@@ -117,5 +135,5 @@ fragment float4 thing_shadow_fragment(ThingShadowFragment in [[stage_in]],
         return float4(0.0);
     }
     const float sunlight = sunlight_at(in.world, scene.sun_direction, scene.clouds);
-    return float4(0.02, 0.03, 0.05, covered * kStrength * shadow.strength * mix(0.4, 1.0, sunlight));
+    return float4(0.02, 0.03, 0.05, covered * kStrength * in.strength * mix(0.4, 1.0, sunlight));
 }

@@ -67,7 +67,7 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
     things_.prepare({has_things ? *scene.things : ThingsMoment{}, scene.models}, scene.scene, view_from(sight),
                     sight.memory);
     things_.prepare_shadows(scene.ground,
-                            {sight.uniforms.sun_direction, sight.eye, sight.bounds, graphics.has_shadows()},
+                            {sight.uniforms.sun_direction, graphics.has_shadows()},
                             sight.memory);
 }
 

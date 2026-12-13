@@ -1,57 +1,58 @@
 #pragma once
 
 #include <VWClient/Land/WorldGround.hpp>
-#include <VWClientCore/Scene/NearThing.hpp>
+#include <VWClient/Things/ThingShaderTypes.h>
+#include <VWClientCore/Scene/ThingBlock.hpp>
+#include <VWClientCore/Things/ThingScene.hpp>
 
 #include <simd/simd.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <utility>
 #include <vector>
 
 namespace vw::client {
 
-/// Where the shadows of things fall. Things seldom move, so it is worked out once for each, and
-/// again when the ground or the sun has changed, for some things in each frame.
+/// Where the shadows of things fall, as the graphics chip reads them. Things seldom move, so it
+/// is worked out once for each block of them, and again when the ground or the sun has changed,
+/// for some blocks in each frame.
 class ThrownShadows {
 public:
-    struct Thrown {
-        /// From the middle of the thing to where that throws its shadow.
-        simd_float3 from_thing;
-        simd_float3 ground_normal;
-        /// As in VWThingShadow.
-        simd_float2 along;
-        simd_float2 across;
+    struct Shadows {
+        std::span<const VWThingShadow> shadows;
+        /// How far from the things of the block they reach.
+        float beyond;
     };
 
-    /// Call it once a frame, before `find`. `sun` is the way to it, and `slots` is the room in
-    /// the list that the things come from.
-    void follow(const WorldGround& ground, simd_float3 sun, std::size_t slots);
+    /// Call it once a frame, before `of`. `sun` is the way to it, and `blocks` is how many the
+    /// list has that the things come from.
+    void follow(const WorldGround& ground, simd_float3 sun, std::size_t blocks);
 
-    /// Null where no ground is known. Valid until the next follow().
-    [[nodiscard]] const Thrown* find(const NearThing& thing, const WorldGround& ground);
-
-    /// How far from the things of a block their shadows may be seen; for SceneList::each_near.
-    /// No end for a new block, and now and then for each, as what has come near since counts too.
-    [[nodiscard]] float beyond(std::size_t block, std::uint32_t filled);
-    void note(const NearThing& thing, float metres);
+    /// Those of the block with that number. Valid until the next follow().
+    [[nodiscard]] Shadows of(std::size_t number, const ThingBlock& block, const ThingScene& things,
+                             const WorldGround& ground);
 
 private:
-    struct Block {
-        std::uint32_t filled = 0;
-        std::uint32_t light = 0;
-        float furthest = 0.0F;
-    };
     struct Kept {
-        Thrown thrown;
-        /// That of the thing. 0 before there was one.
+        std::array<VWThingShadow, ThingBlock::kThings> shadows;
+        /// Which thing of the block each of them belongs to.
+        ThingBlock::Places places;
+        std::size_t count = 0;
+        float beyond = 0.0F;
+        /// Those of the block. 0 before there was one.
         std::uint32_t filled = 0;
+        std::uint32_t stood = 0;
         std::uint32_t light = 0;
-        bool is_known = false;
     };
 
-    [[nodiscard]] Kept work_out(const NearThing& thing, const WorldGround& ground) const;
+    void work_out(Kept& kept, const ThingBlock& block, const ThingScene& things, const WorldGround& ground) const;
+    /// The scene begins somewhere else, and the shadows go along with their things.
+    static void move(Kept& kept, const ThingBlock& block);
+    /// False where no ground is known.
+    [[nodiscard]] bool throw_one(VWThingShadow& shadow, const WorldGround& ground) const;
 
     simd_float3 sun_{};
     /// Which land it is: its visit and the land itself.
@@ -59,10 +60,8 @@ private:
     /// Another one for each other land or sun.
     std::uint32_t light_ = 1;
     std::size_t renewed_ = 0;
-    /// By the slot of the thing.
+    /// By the number of the block.
     std::vector<Kept> kept_;
-    std::vector<Block> blocks_;
-    std::size_t frame_ = 0;
 };
 
 }  // namespace vw::client
