@@ -3,7 +3,7 @@ enable_language(OBJCXX)
 # Draws the app's world on a Mac, without a headset, to measure what it costs.
 set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
 set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/FarLand Render/GazeAreas Render/GroundNoise
-    Render/KeepGround
+    Render/KeepClouds Render/KeepGround
     Render/Painted Render/People Render/PeopleAfar Render/PeopleCloseUp Render/Plate Render/PointColors Render/SkinCanvas Render/SkinRelief Render/Sky Render/Terrain Render/Water Land/Border Hud/HoldRing
     Hud/Sign Map/Map Map/MapLand Map/MapCities Map/OwnLand Hud/MenuStrip Hud/RoundButton Options/Options Models/Model Models/Packed Things/Thing Things/ThingShadow
     Waypoints/Waypoint)
@@ -89,6 +89,7 @@ add_executable(vw_frame_times src/main.mm src/Check/GlassesPlay.mm src/Check/Gro
     "${client}/src/Render/AvatarPass.mm"
     "${client}/src/Render/BodyWorkshop.mm"
     "${client}/src/Render/CloudPictures.mm"
+    "${client}/src/Render/KeptCloudPictures.mm"
     "${client}/src/Render/EdgeShadePass.mm"
     "${client}/src/Render/GroundMask.mm"
     "${client}/src/Render/GroundNoise.mm"

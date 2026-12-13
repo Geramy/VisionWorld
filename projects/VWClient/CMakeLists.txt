@@ -121,6 +121,7 @@ add_library(VWClient STATIC
     src/Render/AvatarPass.mm
     src/Render/BodyWorkshop.mm
     src/Render/CloudPictures.mm
+    src/Render/KeptCloudPictures.mm
     src/Render/DetailKeeper.mm
     src/Render/EdgeShadePass.mm
     src/Render/EyePicture.mm

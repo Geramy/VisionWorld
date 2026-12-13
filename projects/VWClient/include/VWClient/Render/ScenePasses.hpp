@@ -5,7 +5,7 @@
 #include <VWClient/Models/ImportedSkins.hpp>
 #include <VWClient/Models/PreviewPass.hpp>
 #include <VWClient/Render/AvatarPass.hpp>
-#include <VWClient/Render/CloudPictures.hpp>
+#include <VWClient/Render/KeptCloudPictures.hpp>
 #include <VWClient/Render/FarLandPass.hpp>
 #include <VWClient/Render/FrameParts.hpp>
 #include <VWClient/Render/GroundNoise.hpp>
@@ -96,7 +96,7 @@ public:
 private:
     [[nodiscard]] static SceneView view_from(const Sight& sight);
 
-    CloudPictures clouds_;
+    KeptCloudPictures clouds_;
     GroundNoise ground_noise_;
     KeptGroundPictures kept_ground_;
     TerrainPass terrain_;
