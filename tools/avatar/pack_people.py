@@ -22,13 +22,11 @@ from packing.form_file import Form, form_bytes, split_surfaces  # noqa: E402
 from packing.joints import Joints  # noqa: E402
 from packing.mesh import with_moved_first  # noqa: E402
 from packing.person_file import PersonFile  # noqa: E402
-from packing.person_mesh import CLOTH, HAIR, LEVELS, SKIN, WET, Reader  # noqa: E402
+from packing.person_mesh import CLOTH, HAIR, SKIN, WET, Reader  # noqa: E402
 from packing.shade import Skin, shade  # noqa: E402
 from packing.textures import Textures  # noqa: E402
 
 SURFACES = {SKIN: ("Head", "Body", "Tongue"), HAIR: ("Hair", "Beard", "Brows", "Lashes"), WET: ("Eyes", "Teeth")}
-# The app moves points by shapes only on the finest levels; see PeoplePass.
-LEVELS_WITH_SHAPES = 2
 
 
 def surface(name):
@@ -48,12 +46,15 @@ def main():
     options = parser.parse_args()
     definition = Definition()
     textures = Textures(options.output)
+    # The app knows levels whose joints keep their form by the points that shapes move.
+    has_shapes = [level["shapes"] > 0 for level in definition.levels()]
     for file in sorted(options.people.glob("*.glb")):
         reader = Reader(Glb(file.read_bytes()), definition, textures, surface)
-        meshes = [reader.level(number) for number in range(len(LEVELS))]
+        meshes = [reader.level(number) for number in range(len(has_shapes))]
         joints = Joints(definition, reader.places)
-        for mesh in meshes[:LEVELS_WITH_SHAPES]:
-            add_joint_shapes(mesh, joints, definition)
+        for mesh, shaped in zip(meshes, has_shapes):
+            if shaped:
+                add_joint_shapes(mesh, joints, definition)
         meshes = [with_moved_first(mesh) for mesh in meshes]
         is_cloth = np.array([material.kind == CLOTH for material in reader.materials])
         shade(meshes, Skin(definition, reader.places), is_cloth)
