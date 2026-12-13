@@ -42,6 +42,18 @@ def number(pattern, text):
     return float(found.group(1)) if found else 0.0
 
 
+def told_by(server, bots):
+    """What both programs say at their end, as numbers."""
+    rates = [float(rate) for rate in re.findall(r"([\d.]+) kB/s", bots)]
+    return {"step ms": number(r"A step took ([\d.]+) ms", server),
+            "95 % ms": number(r"below ([\d.]+) ms", server),
+            "longest ms": number(r"longest ([\d.]+) ms", server),
+            "kB/s each": statistics.median(rates) if rates else 0.0,
+            "all things after s": number(r"after ([\d.]+) s in the middle", bots),
+            "latest s": number(r"and ([\d.]+) s at the latest", bots),
+            "kB by then": number(r"with ([\d.]+) kB", bots)}
+
+
 def serve(options, things, bots):
     programs = Path(options.build) / "projects/VWBot"
     command = [programs / "vw_trusting_server", "--port", str(options.port), "--things", str(things)]
@@ -67,15 +79,7 @@ def serve(options, things, bots):
     finally:
         server.send_signal(signal.SIGINT)
         said = server.communicate(timeout=60)[0]
-    rates = [float(rate) for rate in re.findall(r"([\d.]+) kB/s", told)]
-    row |= {"MB with bots": most,
-            "step ms": number(r"A step took ([\d.]+) ms", said),
-            "95 % ms": number(r"below ([\d.]+) ms", said),
-            "longest ms": number(r"longest ([\d.]+) ms", said),
-            "kB/s each": statistics.median(rates) if rates else 0.0,
-            "all things after s": number(r"after ([\d.]+) s in the middle", told),
-            "latest s": number(r"and ([\d.]+) s at the latest", told),
-            "kB by then": number(r"with ([\d.]+) kB", told)}
+    row |= {"MB with bots": most, **told_by(said, told)}
     good = re.search(r"(\d+) of (\d+) bots ok", told)
     print(f"# {things} things, {bots} bots: {good.group(0) if good else 'no report'}")
     return row

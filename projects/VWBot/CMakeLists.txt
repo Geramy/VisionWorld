@@ -64,6 +64,7 @@ if(VW_BUILD_TESTS)
         tests/Link/LinkRelayTest.cpp
         tests/Ownership/LandStoryTest.cpp
         tests/Things/ModelStoryTest.cpp
+        tests/Things/ThingArrivalTest.cpp
         tests/Things/ThingStoryTest.cpp
         tests/Town/TownChangesTest.cpp
         tests/Town/TownPlanTest.cpp

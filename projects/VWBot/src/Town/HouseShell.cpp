@@ -21,6 +21,20 @@ void add_pane(const Carpenter& here, float wide = 1.0F, float high = 1.15F) {
     here.box(Finish::kGlass, {}, {wide, high, kWall + 0.1F});
 }
 
+/// One board that people walk up on, with steps to see. Upwards is +z, and the spot is its middle.
+void add_stairs(const Carpenter& here, float wide, float run) {
+    constexpr float kThick = 0.14F;
+    constexpr int kSteps = 8;
+    constexpr float kRise = HousePlan::kStorey;
+    const auto slope = std::atan2(kRise, run);
+    const auto turn = Carpenter::about_x(-slope);
+    here.box(Finish::kDarkWood, turn.turn({0.0F, -kThick / 2.0F, 0.0F}), {wide, kThick, std::hypot(kRise, run)}, turn);
+    for (int i = 0; i < kSteps; ++i) {
+        const auto along = (static_cast<float>(i) + 0.5F) / static_cast<float>(kSteps) - 0.5F;
+        here.box(Finish::kLightWood, {0.0F, along * kRise - 0.02F, along * run + 0.06F}, {wide - 0.1F, 0.06F, 0.34F});
+    }
+}
+
 }  // namespace
 
 void HouseShell::build(const Carpenter& here, const HousePlan& plan, float foundation) {
@@ -112,8 +126,8 @@ void HouseShell::build_upper_floor(const Carpenter& here, const HousePlan& plan)
     // They begin near the side of the window, and one arrives above the door.
     const auto foot = -side * (inner_x - 1.1F);
     const auto top = foot + side * kRun;
-    here.ramp(Finish::kLightWood, {(foot + top) / 2.0F, HousePlan::kStorey / 2.0F, -inner_z + kStairWide / 2.0F},
-              {kStairWide - 0.02F, HousePlan::kStorey, kRun}, Carpenter::about_y(side * kQuarter));
+    const auto uphill = here.at({(foot + top) / 2.0F, HousePlan::kStorey / 2.0F, -inner_z + kStairWide / 2.0F}, side * kQuarter);
+    add_stairs(uphill, kStairWide - 0.02F, kRun);
     here.box(Finish::kBoards, {0.0F, middle_y, kStairWide / 2.0F}, {2.0F * inner_x, kThick, 2.0F * inner_z - kStairWide});
     here.box(Finish::kBoards, {(top + side * inner_x) / 2.0F, middle_y, -inner_z + kStairWide / 2.0F},
              {std::abs(side * inner_x - top), kThick, kStairWide});

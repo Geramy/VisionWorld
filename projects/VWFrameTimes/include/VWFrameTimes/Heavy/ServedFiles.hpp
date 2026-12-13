@@ -18,6 +18,9 @@ public:
     /// The same for a page of `size` bytes, each square of it in another shade of `color` (0xRRGGBB).
     Sha256::Digest add_page(std::size_t size, std::uint32_t color);
 
+    /// The same for all files of a painted skin.
+    Sha256::Digest add_skin(std::uint32_t color);
+
     /// Answers all that is asked for. True when there was something.
     bool serve(client::FileLink& link) const;
 

@@ -54,7 +54,9 @@ void HeavyLoads::enter(const HeavyScene& scene) {
     scene_ = &scene;
     stop_ = std::make_unique<client::RouteStop>(scene.at(0.0F));
     const bool has_imports = scene.built == HeavyScene::Built::TownOfImports;
-    picture_.add({.town = has_imports ? &town_.with_models() : &town_.plain(),
+    picture_.add({.town = has_imports                                       ? &town_.with_models()
+                          : scene.built == HeavyScene::Built::SmallTown ? &town_.small()
+                                                                        : &town_.plain(),
                   .models = has_imports ? &models_ : nullptr,
                   .skins = has_imports ? skins_ : nullptr,
                   .looks = has_imports ? std::span{town_.looks()} : std::span<const std::shared_ptr<const avatar::AvatarLook>>{}});

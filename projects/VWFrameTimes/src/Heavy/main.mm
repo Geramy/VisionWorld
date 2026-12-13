@@ -1,4 +1,5 @@
 #include <VWFrameTimes/Heavy/HeavyLoads.hpp>
+#include <VWFrameTimes/Heavy/SkinCheck.hpp>
 
 #include <cstdio>
 #include <cstdlib>
@@ -9,6 +10,7 @@ using vw::frame_times::HeavyLoads;
 /// vw_heavy_loads -Time YES [-Turns 3]    milliseconds, only on a quiet one
 /// vw_heavy_loads -Arrive YES
 /// vw_heavy_loads -Pictures folder
+/// vw_heavy_loads -CheckSkins YES
 /// tools/performance/heavy_loads.py runs it.
 int main() {
     @autoreleasepool {
@@ -21,6 +23,13 @@ int main() {
         if (library == nil) {
             std::fprintf(stderr, "%s\n", error.description.UTF8String);
             return EXIT_FAILURE;
+        }
+        if ([settings boolForKey:@"CheckSkins"]) {
+            using Verdict = vw::frame_times::SkinCheck::Verdict;
+            constexpr int kSkipped = 77;
+            NSURL* people = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"people"];
+            const auto verdict = vw::frame_times::SkinCheck{device, library, people}.run();
+            return verdict == Verdict::NoPeople ? kSkipped : verdict == Verdict::Good ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         HeavyLoads loads{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
         if (NSString* folder = [settings stringForKey:@"Pictures"]) {

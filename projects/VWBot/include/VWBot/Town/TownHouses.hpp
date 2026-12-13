@@ -26,8 +26,8 @@ struct TownHouses {
     static const std::array<House, 31> kAll;
 
     /// Each takes a look from here, so that no two beside each other are alike.
-    static constexpr std::array<std::uint32_t, 7> kWalls{0xE8'D9'BC, 0xF0'E8'DA, 0xE3'B9'9A, 0xD9'C4'8E,
-                                                         0xC9'D3'C4, 0xE6'CF'C6, 0xBF'CC'D6};
+    static constexpr std::array<std::uint32_t, 7> kWalls{0xF2'D0'8E, 0xFB'EE'D6, 0xEE'A8'7C, 0xE9'C4'66,
+                                                         0xB9'D0'A8, 0xF0'BE'B4, 0x9F'C0'D8};
     static constexpr std::array<std::uint32_t, 4> kRoofs{0xA8'4F'36, 0x8C'43'33, 0xB5'65'3F, 0x5E'62'68};
     static constexpr std::array<std::uint32_t, 5> kPaints{0x3F'6E'7A, 0x55'7A'4B, 0x8A'3B'34, 0x35'56'7D, 0xB0'83'3A};
 };

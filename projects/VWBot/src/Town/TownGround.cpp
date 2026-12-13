@@ -12,6 +12,8 @@ namespace {
 constexpr float kStepMetres = 1.0F;
 /// So much of the paving is to be seen above the land at least.
 constexpr float kAboveMetres = 0.04F;
+constexpr float kOverMetres = 0.06F;
+constexpr float kOtherMetres = 0.006F;
 
 }  // namespace
 
@@ -56,27 +58,19 @@ TownGround::Slab TownGround::fitted(const Field& field) const {
 }
 
 void TownGround::pave(TownPieces& pieces, const Field& field, const Finish& finish) {
-    pave(pieces, field, 1, 1, finish);
-}
-
-void TownGround::pave(TownPieces& pieces, const Field& field, int across, int down, const Finish& finish) {
-    const auto slab = fitted(field);
+    auto slab = fitted(field);
+    // Where two lie over each other, one is always higher, as even ones would flicker.
+    slab.height += slabs_.size() % 2 == 0 ? 0.0F : kOtherMetres;
     const auto turn = Carpenter::about_z(std::atan(slab.along_x)) * Carpenter::about_x(-std::atan(slab.along_z));
-    const auto deepest = slab.height - lowest(field) +
-                         std::abs(slab.along_x) * (field.high_x - field.low_x) / 2.0F +
-                         std::abs(slab.along_z) * (field.high_z - field.low_z) / 2.0F;
-    const auto thick = deepest + 0.15F;
-    const auto wide = (field.high_x - field.low_x) / static_cast<float>(across);
-    const auto deep = (field.high_z - field.low_z) / static_cast<float>(down);
-    for (int j = 0; j < down; ++j) {
-        for (int i = 0; i < across; ++i) {
-            const auto x = field.low_x + (static_cast<float>(i) + 0.5F) * wide;
-            const auto z = field.low_z + (static_cast<float>(j) + 0.5F) * deep;
-            const Carpenter here{pieces, {x, slab.at(x, z), z}};
-            here.box(finish, turn.turn({0.0F, -thick / 2.0F, 0.0F}),
-                     {wide * std::hypot(1.0F, slab.along_x), thick, deep * std::hypot(1.0F, slab.along_z)}, turn);
-        }
-    }
+    const auto wide = field.high_x - field.low_x;
+    const auto deep = field.high_z - field.low_z;
+    const auto thick = slab.height - lowest(field) + std::abs(slab.along_x) * wide / 2.0F +
+                       std::abs(slab.along_z) * deep / 2.0F + 0.15F;
+    const Carpenter here{pieces, {(field.low_x + field.high_x) / 2.0F, slab.height, (field.low_z + field.high_z) / 2.0F}};
+    here.box(finish, turn.turn({0.0F, -thick / 2.0F, 0.0F}),
+             {wide * std::hypot(1.0F, slab.along_x) + kOverMetres, thick,
+              deep * std::hypot(1.0F, slab.along_z) + kOverMetres},
+             turn);
     slabs_.push_back(slab);
 }
 

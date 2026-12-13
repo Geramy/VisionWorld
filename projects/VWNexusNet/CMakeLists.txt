@@ -85,6 +85,9 @@ target_link_libraries(vw_desk PRIVATE VW::NexusNet VW::CompilerOptions)
 add_executable(vw_bot_nexus src/App/NexusBotMain.cpp)
 target_link_libraries(vw_bot_nexus PRIVATE VW::NexusNet VW::Bot VW::CompilerOptions)
 
+add_executable(vw_town_nexus src/App/NexusTownMain.cpp)
+target_link_libraries(vw_town_nexus PRIVATE VW::NexusNet VW::Bot VW::CompilerOptions)
+
 if(VW_BUILD_TESTS)
     add_library(VWStandInNetwork
         tests/Network/StandInNetwork.cpp

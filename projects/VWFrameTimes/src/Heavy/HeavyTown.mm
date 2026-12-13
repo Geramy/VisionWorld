@@ -1,12 +1,15 @@
 #include <VWFrameTimes/Heavy/HeavyTown.hpp>
 
+#include <VWBot/Town/TownPlan.hpp>
 #include <VWClient/Performance/RouteTown.hpp>
 #include <VWClient/Terrain/PreviewTerrain.hpp>
 #include <VWFrameTimes/Models/SampleModel.hpp>
 #include <VWScanCore/Pack/ModelFile.hpp>
-#include <VWShared/Avatar/SkinFile.hpp>
+
+#include <VWShared/Things/CityFrame.hpp>
 
 #include <cmath>
+#include <map>
 #include <utility>
 
 namespace vw::frame_times {
@@ -19,6 +22,7 @@ constexpr std::uint32_t kPageSide = 1024;
 HeavyTown::HeavyTown() {
     const auto ground = [](float x, float z) { return client::PreviewTerrain::surface_at(x, z).position.y; };
     plain_ = client::RouteTown::around(client::RouteTown::scene(), ground, 0.0F, 0.0F, kSeenMetres);
+    small_ = make_small();
     std::vector<things::ModelForm> models;
     for (std::size_t i = 0; i < kModels; ++i) {
         models.push_back(make_model(i));
@@ -41,6 +45,33 @@ HeavyTown::HeavyTown() {
     }
 }
 
+client::ThingsMoment HeavyTown::make_small() {
+    // Where one stands in the plan: between the fountain and the stalls.
+    constexpr float kHereX = 128.0F;
+    constexpr float kHereZ = 518.0F;
+    const auto scene = client::RouteTown::scene();
+    const auto city = land::CityPlace::facing_north(scene.origin());
+    const things::CityFrame frame{city};
+    const auto pieces = bot::TownPlan::make([&](float x, float z) {
+        const auto at_x = x - kHereX;
+        const auto at_z = z - kHereZ;
+        return frame.local(scene.at({at_x, client::PreviewTerrain::surface_at(at_x, at_z).position.y, at_z})).y;
+    });
+    const avatar::Vector3 moved{land::CityPlace::kHalfMetres - kHereX, 0.0F, land::CityPlace::kHalfMetres - kHereZ};
+    std::map<things::ThingSquare, std::vector<things::Thing>> squares;
+    std::uint64_t count = 0;
+    for (const auto& piece : pieces) {
+        const things::ThingPose pose{.place = things::ThingPlace::at(piece.pose.place.metres() + moved), .turn = piece.pose.turn};
+        squares[things::ThingSquare::containing(city, pose.place)].push_back(
+            {.id = ThingId{++count}, .form = piece.form, .pose = pose});
+    }
+    client::ThingsMoment small;
+    for (auto& [square, things] : squares) {
+        small.squares[square] = std::make_shared<const std::vector<things::Thing>>(std::move(things));
+    }
+    return small;
+}
+
 things::ModelForm HeavyTown::make_model(std::size_t number) {
     const SampleModel::Wishes wishes{.triangles = 800 + number * 60, .versions = 3, .materials = 2, .pages = 1, .has_slopes = true};
     auto pack = SampleModel::pack_of(wishes);
@@ -59,16 +90,8 @@ things::ModelForm HeavyTown::make_model(std::size_t number) {
 }
 
 std::shared_ptr<const avatar::AvatarLook> HeavyTown::make_look(std::size_t number) {
-    const auto color = 0x90'60'40U + static_cast<std::uint32_t>(number) * 0x01'01'01U;
-    const auto usual = [&](std::uint32_t part) {
-        return files_.add_page(scan::ModelFile::page_bytes(scan::ModelFile::kFineSide / 2), color + part);
-    };
-    const auto fine = [&](std::uint32_t part) {
-        return files_.add_page(scan::ModelFile::fine_page_bytes(scan::ModelFile::kFineSide), color + part);
-    };
-    const avatar::SkinFile skin{.face = usual(0), .head = usual(1), .body = usual(2), .fine_face = fine(3), .fine_body = fine(4)};
     avatar::AvatarLook look;
-    look.set_painted_skin(files_.add(skin.to_bytes()));
+    look.set_painted_skin(files_.add_skin(0x90'60'40U + static_cast<std::uint32_t>(number) * 0x01'01'01U));
     return std::make_shared<const avatar::AvatarLook>(look);
 }
 

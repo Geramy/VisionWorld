@@ -44,6 +44,12 @@ void HouseRooms::add_home(const Carpenter& here, const HousePlan& plan) {
         hearth.box(Finish::kIron, {0.0F, 0.42F, 0.0F}, {0.48F, 0.7F, 0.8F});
         hearth.box({things::Material::Glass, 0xF0'78'2A}, {0.0F, 0.16F, 0.0F}, {0.56F, 0.16F, 0.5F});
         add_bed(here.at({plan.door_x() * 1.1F, 0.0F, back + 1.05F}), plan.roof);
+        const auto shelf = here.at({window * inner_x * 0.5F, 0.0F, back + 0.17F});
+        shelf.box(Finish::kDarkWood, {0.0F, 0.95F, 0.0F}, {1.5F, 1.9F, 0.34F});
+        for (const auto y : {0.75F, 1.2F, 1.65F}) {
+            shelf.box({things::Material::Cloth, y < 1.0F ? 0xC8'4B'31U : y < 1.5F ? 0xE0'A9'3BU : 0x4B'6F'A8U},
+                      {(y - 1.2F) * 0.25F, y, 0.04F}, {1.1F, 0.28F, 0.32F});
+        }
     }
 }
 

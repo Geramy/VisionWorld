@@ -1,5 +1,8 @@
 #include <VWFrameTimes/Heavy/ServedFiles.hpp>
 
+#include <VWScanCore/Pack/ModelFile.hpp>
+#include <VWShared/Avatar/SkinFile.hpp>
+
 #include <algorithm>
 #include <array>
 #include <memory>
@@ -35,6 +38,17 @@ Sha256::Digest ServedFiles::add_page(std::size_t size, std::uint32_t color) {
     }
     page.resize(size);
     return add(std::move(page));
+}
+
+Sha256::Digest ServedFiles::add_skin(std::uint32_t color) {
+    const auto usual = [&](std::uint32_t part) {
+        return add_page(scan::ModelFile::page_bytes(scan::ModelFile::kFineSide / 2), color + part);
+    };
+    const auto fine = [&](std::uint32_t part) {
+        return add_page(scan::ModelFile::fine_page_bytes(scan::ModelFile::kFineSide), color + part);
+    };
+    const avatar::SkinFile skin{.face = usual(0), .head = usual(1), .body = usual(2), .fine_face = fine(3), .fine_body = fine(4)};
+    return add(skin.to_bytes());
 }
 
 bool ServedFiles::serve(client::FileLink& link) const {

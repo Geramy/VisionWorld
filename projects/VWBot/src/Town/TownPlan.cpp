@@ -92,7 +92,7 @@ void TownPlan::add_streets() {
 }
 
 void TownPlan::add_square() {
-    ground_.pave(pieces_, kSquare, 4, 4, Finish{things::Material::Stone, 0xC8'BC'A6});
+    ground_.pave(pieces_, kSquare, Finish{things::Material::Stone, 0xC8'BC'A6});
     taken_.push_back(grown(kSquare, 1.0F));
     StreetThings::fountain(on_ground(kMiddleX, kMain));
     StreetThings::clock_tower(on_ground(kMiddleX, 491.0F));

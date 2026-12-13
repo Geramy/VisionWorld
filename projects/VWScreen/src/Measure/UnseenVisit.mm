@@ -2,12 +2,14 @@
 
 #include <VWClient/App/Visit.hpp>
 #include <VWClient/Debug/PictureFile.hpp>
+#include <VWClientCore/Touch/ScreenEye.hpp>
 #include <VWScreen/Input/ScreenEvents.hpp>
 #include <VWScreen/Visit/ScreenVisit.hpp>
 
 #import <QuartzCore/QuartzCore.h>
 
 #include <memory>
+#include <numbers>
 #include <vector>
 
 namespace vw::measure {
@@ -41,6 +43,14 @@ void save(id<MTLTexture> picture, NSString* name) {
     client::PictureFile::write(pixels, kWidth, kHeight, name);
 }
 
+/// As a finger would turn the view.
+client::ViewTurned turned(const client::ScreenShape& shape, double left, double up) {
+    client::ScreenEye eye{0.0F};
+    eye.fit(shape);
+    const auto points = eye.points_per_unit() / client::ScreenEye::kDragGain * std::numbers::pi_v<float> / 180.0F;
+    return {.right = static_cast<float>(left) * points, .down = static_cast<float>(up) * points};
+}
+
 }  // namespace
 
 UnseenVisit::UnseenVisit(id<MTLDevice> device, id<MTLLibrary> shaders)
@@ -53,7 +63,9 @@ UnseenVisit::UnseenVisit(id<MTLDevice> device, id<MTLLibrary> shaders)
 void UnseenVisit::run(const Plan& plan) const {
     @autoreleasepool {
         client::ScreenEvents events;
-        events.add(client::ScreenShape{.width = kWidth / 2.0F, .height = kHeight / 2.0F});
+        const client::ScreenShape shape{.width = kWidth / 2.0F, .height = kHeight / 2.0F};
+        events.add(shape);
+        events.add(turned(shape, plan.looks_left, plan.looks_up));
         if (plan.walks) {
             events.add(client::KeyChanged{client::WalkKey::Forward, true});
         }

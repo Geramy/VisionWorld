@@ -32,10 +32,8 @@ public:
     explicit TownGround(Land land) : land_(std::move(land)) {}
 
     /// Covers a field with one even slab of stone that follows the land as well as it can and is
-    /// nowhere below it. Its edges show no gap.
+    /// nowhere below it. It reaches a little under or over those beside it, so that no gap shows.
     void pave(TownPieces& pieces, const Field& field, const Finish& finish = Finish::kPaving);
-    /// The same with slabs side by side that share one slope: so many along x and along z.
-    void pave(TownPieces& pieces, const Field& field, int across, int down, const Finish& finish);
 
     /// On the paving where there is some, and else on the land.
     [[nodiscard]] float at(float x, float z) const;
