@@ -15,8 +15,9 @@ get_filename_component(VW_CLIENT_DIR "${VW_SCREEN_DIR}/../VWClient" ABSOLUTE)
 function(vw_add_screen_app target)
     file(GLOB own_sources CONFIGURE_DEPENDS src/*/*.swift)
     file(GLOB shared_sources CONFIGURE_DEPENDS "${VW_SCREEN_DIR}/src/*/*.swift")
-    file(GLOB client_sources CONFIGURE_DEPENDS "${VW_CLIENT_DIR}/src/Options/*.swift"
-        "${VW_CLIENT_DIR}/src/Pages/*.swift" "${VW_CLIENT_DIR}/src/Sign/*.swift")
+    file(GLOB client_sources CONFIGURE_DEPENDS "${VW_CLIENT_DIR}/src/*/*.swift")
+    # Much in these two is for the headset only, so they name what all devices share.
+    list(FILTER client_sources EXCLUDE REGEX "/src/(App|Menu)/")
     list(APPEND client_sources "${VW_CLIENT_DIR}/src/App/PlayerCare.swift"
         "${VW_CLIENT_DIR}/src/App/ServerChoice.swift")
     foreach(file ControllerMenuButton MenuPage MenuPages MenuRow WorldMenu)
