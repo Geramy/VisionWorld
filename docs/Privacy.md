@@ -54,6 +54,11 @@ without it:
 Without a world to connect to, the app says that you are exploring on your own, and
 nothing of this leaves the device.
 
+So that nothing is lost when a machine breaks, the database of the permanent world is copied every
+hour and every day. The copies are encrypted, and are deleted after 14 days at the latest. So what
+you remove is gone from them 14 days later. Only when no new copy can be made does the last one
+stay until that is repaired. Messages that wait to be read are in none.
+
 We use all this to run the world and to keep it safe, and for nothing else. We do not sell it or
 give it to others.
 
