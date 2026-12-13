@@ -33,6 +33,20 @@ as `RelWithDebInfo`. That finds work outside the drawing, such as settings read 
 
 Which shader costs what, and whether one got cheaper: [What every shader costs](Shaders.md).
 
+## As a headset draws
+
+`vw_frame_times` draws every place of the view equally fine, 6.77 million pixels for both eyes. A headset
+draws 8.13 million and puts most of them in the middle: 32 for a degree straight ahead, 11 to 13 at 34 degrees
+to the side. With `-AsHeadset YES` the tool does the same, with every other option:
+
+```sh
+vw_frame_times -AsHeadset YES -EachShader YES -View crowd
+```
+
+Show every win in this view: people straight ahead have far more pixels there. The even view stays for the
+Mac and phones. The numbers come from the `startup.log` of a headset with an M5; `HeadsetEyes` says
+which of them are guessed. Pictures saved with it look bent, as the one that a headset draws into does.
+
 ## Where the memory goes
 
 `vw_visit` makes the visit of the Mac app without a window: server, land, people, map and signs, all but

@@ -1,5 +1,6 @@
 #include <VWClient/Performance/RouteView.hpp>
 
+#include <VWClient/Performance/HeadsetEyes.hpp>
 #include <VWClient/Terrain/PreviewTerrain.hpp>
 
 #include <cmath>
@@ -19,7 +20,10 @@ simd_float4x4 RouteView::turned(const RouteStop& stop) {
                                    simd_quaternion(stop.pitch * kRadians, simd_float3{1, 0, 0})));
 }
 
-simd_float4x4 RouteView::projection(EyeTargets::Size size) {
+simd_float4x4 RouteView::projection(EyeTargets::Size size, std::size_t eye) {
+    if (size.is_as_headset) {
+        return HeadsetEyes::clip_from_eye(eye);
+    }
     constexpr float kNear = 0.1F;
     const auto across = 1.0F / std::tan(50.0F * std::numbers::pi_v<float> / 180.0F);
     const auto shape = static_cast<float>(size.width) / static_cast<float>(size.height);
@@ -57,7 +61,7 @@ VWSceneUniforms RouteView::uniforms(const RouteStop& stop, FrameParts parts, Eye
     for (std::size_t i = 0; i < std::size(uniforms.views); ++i) {
         const auto world_from_eye = simd_mul(world_from_head(stop), head_from_eye(i));
         auto& view = uniforms.views[i];
-        view.projection_from_world = simd_mul(projection(size), simd_inverse(world_from_eye));
+        view.projection_from_world = simd_mul(projection(size, i), simd_inverse(world_from_eye));
         view.world_from_clip = simd_inverse(view.projection_from_world);
         view.eye_position = world_from_eye.columns[3].xyz;
         uniforms.middle_eye += view.eye_position / static_cast<float>(std::size(uniforms.views));

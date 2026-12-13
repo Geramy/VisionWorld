@@ -19,8 +19,8 @@ public:
 
     /// 0 is the left eye.
     [[nodiscard]] static simd_float4x4 head_from_eye(std::size_t eye);
-    /// 100 degrees wide, which is about what an eye sees in the headset.
-    [[nodiscard]] static simd_float4x4 projection(EyeTargets::Size size);
+    /// 100 degrees wide, or what a headset shows; see HeadsetEyes.
+    [[nodiscard]] static simd_float4x4 projection(EyeTargets::Size size, std::size_t eye);
 };
 
 }  // namespace vw::client

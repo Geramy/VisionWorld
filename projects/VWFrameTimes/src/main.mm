@@ -21,12 +21,14 @@ using namespace vw::client;
 
 namespace {
 
-/// About what the headset draws for one eye.
-constexpr RoutePicture::Size kPicture{1888, 1792};
-
 NSString* option(NSString* name, NSString* fallback) {
     NSString* value = [NSUserDefaults.standardUserDefaults stringForKey:name];
     return value != nil ? value : fallback;
+}
+
+/// For one eye: what all numbers in docs/ were measured with, or with "-AsHeadset YES" as a headset draws.
+RoutePicture::Size picture_size() {
+    return {1888, 1792, [NSUserDefaults.standardUserDefaults boolForKey:@"AsHeadset"] != NO};
 }
 
 id<MTLLibrary> load(id<MTLDevice> device, NSString* file) {
@@ -60,14 +62,14 @@ std::string race(id<MTLDevice> device, id<MTLLibrary> now, NSString* others) {
     for (NSString* file in [others componentsSeparatedByString:@","]) {
         entries.push_back({file.lastPathComponent.stringByDeletingPathExtension.UTF8String, load(device, file)});
     }
-    vw::frame_times::ShaderRace contest{device, [NSURL fileURLWithPath:@VW_GROUND], kPicture, entries};
+    vw::frame_times::ShaderRace contest{device, [NSURL fileURLWithPath:@VW_GROUND], picture_size(), entries};
     return contest.run(option(@"Turns", @"12").intValue, parts_to_draw(option(@"Parts", @"all")));
 }
 
 int check(id<MTLDevice> device, id<MTLLibrary> library, NSString* reference) {
     using vw::frame_times::PaceCheck;
     constexpr int kSkipped = 77;
-    PaceCheck pace{device, library, load(device, @VW_MEASURED), [NSURL fileURLWithPath:@VW_GROUND], kPicture};
+    PaceCheck pace{device, library, load(device, @VW_MEASURED), [NSURL fileURLWithPath:@VW_GROUND], picture_size()};
     switch (pace.run(PaceCheck::read(reference.UTF8String))) {
         case PaceCheck::Verdict::Good: return EXIT_SUCCESS;
         case PaceCheck::Verdict::TooSlow: return EXIT_FAILURE;
@@ -80,7 +82,7 @@ int check_worn(id<MTLDevice> device, id<MTLLibrary> library, NSString* pictures)
     using vw::frame_times::WornCheck;
     constexpr int kSkipped = 77;
     NSURL* people = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"people"];
-    const WornCheck worn{device, library, people, kPicture};
+    const WornCheck worn{device, library, people, picture_size()};
     switch (worn.run(pictures == nil ? nil : [NSURL fileURLWithPath:pictures])) {
         case WornCheck::Verdict::Good: return EXIT_SUCCESS;
         case WornCheck::Verdict::Different: return EXIT_FAILURE;
@@ -107,6 +109,7 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 
 }  // namespace
 
+/// Each of them with -AsHeadset YES: a view as wide as in a headset, and finest in the middle.
 /// vw_frame_times [-Turns 5] [-Shaders world.metallib] [-Pictures folder]
 /// vw_frame_times -Against one.metallib,two.metallib [-Parts land|people]
 /// vw_frame_times -Check reference.txt
@@ -143,34 +146,34 @@ int main() {
             return check_worn(device, library, option(@"Pictures", nil));
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckSky"]) {
-            vw::frame_times::SkyCheck sky{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
+            vw::frame_times::SkyCheck sky{device, library, [NSURL fileURLWithPath:@VW_GROUND], picture_size()};
             return sky.run() ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckClouds"]) {
             return vw::frame_times::CloudCheck{device, library}.run() ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckGround"]) {
-            vw::frame_times::GroundCheck ground{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
+            vw::frame_times::GroundCheck ground{device, library, [NSURL fileURLWithPath:@VW_GROUND], picture_size()};
             return ground.run() ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckGroundShadows"]) {
-            vw::frame_times::GroundShadowCheck shadows{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
+            vw::frame_times::GroundShadowCheck shadows{device, library, [NSURL fileURLWithPath:@VW_GROUND], picture_size()};
             return shadows.run() ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CountWork"]) {
-            vw::frame_times::RouteWork work{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
+            vw::frame_times::RouteWork work{device, library, [NSURL fileURLWithPath:@VW_GROUND], picture_size()};
             std::printf("%s", work.run(parts_to_draw(option(@"Parts", @"all"))).c_str());
             return EXIT_SUCCESS;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"Steps"]) {
-            vw::frame_times::StepTimes steps{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
+            vw::frame_times::StepTimes steps{device, library, [NSURL fileURLWithPath:@VW_GROUND], picture_size()};
             NSString* folder = option(@"Pictures", nil);
             std::printf("%s", steps.run(option(@"Turns", @"5").intValue,
                                         folder != nil ? [NSURL fileURLWithPath:folder] : nil).c_str());
             return EXIT_SUCCESS;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"EachShader"]) {
-            const vw::frame_times::ShaderReport report{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
+            const vw::frame_times::ShaderReport report{device, library, [NSURL fileURLWithPath:@VW_GROUND], picture_size()};
             if ([NSUserDefaults.standardUserDefaults boolForKey:@"Counts"]) {
                 std::printf("%s", report.facts().c_str());
                 return EXIT_SUCCESS;
@@ -181,19 +184,19 @@ int main() {
             return EXIT_SUCCESS;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"Models"]) {
-            vw::frame_times::ModelTimes models{device, library, kPicture};
+            vw::frame_times::ModelTimes models{device, library, picture_size()};
             NSString* folder = option(@"Pictures", nil);
             std::printf("%s", models.run(option(@"Turns", @"5").intValue,
                                          folder != nil ? [NSURL fileURLWithPath:folder] : nil).c_str());
             return EXIT_SUCCESS;
         }
-        RouteTimer timer{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
+        RouteTimer timer{device, library, [NSURL fileURLWithPath:@VW_GROUND], picture_size()};
         if (NSString* folder = option(@"Pictures", nil)) {
             save_pictures(timer, folder);
             return EXIT_SUCCESS;
         }
-        std::printf("%s, %lu x %lu for each eye\n", device.name.UTF8String,
-                    static_cast<unsigned long>(kPicture.width), static_cast<unsigned long>(kPicture.height));
+        std::printf("%s, %.2f million pixels for both eyes\n", device.name.UTF8String,
+                    static_cast<double>(timer.picture().targets().pixels()) / 1e6);
         std::printf("%s", timer.run({.turns = option(@"Turns", @"5").intValue}).c_str());
         return EXIT_SUCCESS;
     }

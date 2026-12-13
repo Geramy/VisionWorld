@@ -1,9 +1,11 @@
 #include <VWClient/Performance/EyeTargets.hpp>
 
+#include <VWClient/Performance/HeadsetEyes.hpp>
 #include <VWClient/Render/GroundMask.hpp>
 
 #import <ImageIO/ImageIO.h>
 
+#include <algorithm>
 #include <array>
 
 namespace vw::client {
@@ -26,14 +28,30 @@ id<MTLTexture> make_texture(id<MTLDevice> device, MTLPixelFormat format, EyeTarg
     return [device newTextureWithDescriptor:descriptor];
 }
 
+EyeTargets::Size size_of(EyeTargets::Size wanted, id<MTLRasterizationRateMap> rates) {
+    if (rates == nil) {
+        return wanted;
+    }
+    const auto left = [rates physicalSizeForLayer:0];
+    const auto right = [rates physicalSizeForLayer:1];
+    return {std::max(left.width, right.width), std::max(left.height, right.height), true};
+}
+
 }  // namespace
 
 EyeTargets::EyeTargets(id<MTLDevice> device, Size size)
-    : size_(size), color_(make_texture(device, kColor, size)), depth_(make_texture(device, kDepth, size)),
+    : rates_(size.is_as_headset ? HeadsetEyes::make_rates(device) : nil),
+      size_(size_of(size, rates_)),
+      color_(make_texture(device, kColor, size_)),
+      depth_(make_texture(device, kDepth, size_)),
       ground_(GroundMask{device}.fitting(depth_)) {}
 
 PipelineFactory::Formats EyeTargets::formats() {
     return {.color = kColor, .depth = kDepth, .view_count = kEyes};
+}
+
+float EyeTargets::points_high() const {
+    return static_cast<float>(rates_ != nil ? rates_.screenSize.height : size_.height);
 }
 
 id<MTLRenderCommandEncoder> EyeTargets::begin(id<MTLCommandBuffer> commands, const VWSceneUniforms& uniforms) const {
@@ -49,9 +67,11 @@ id<MTLRenderCommandEncoder> EyeTargets::begin(id<MTLCommandBuffer> commands, con
     pass.stencilAttachment.loadAction = MTLLoadActionClear;
     pass.stencilAttachment.storeAction = MTLStoreActionDontCare;
     pass.renderTargetArrayLength = kEyes;
+    pass.rasterizationRateMap = rates_;
 
     id<MTLRenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
-    const MTLViewport whole{0, 0, static_cast<double>(size_.width), static_cast<double>(size_.height), 0, 1};
+    const auto screen = rates_ != nil ? rates_.screenSize : MTLSizeMake(size_.width, size_.height, 0);
+    const MTLViewport whole{0, 0, static_cast<double>(screen.width), static_cast<double>(screen.height), 0, 1};
     const std::array viewports{whole, whole};
     const std::array<MTLVertexAmplificationViewMapping, kEyes> mappings{{{0, 0}, {1, 1}}};
     [encoder setViewports:viewports.data() count:kEyes];

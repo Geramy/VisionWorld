@@ -95,8 +95,8 @@ void RouteHud::encode(id<MTLRenderCommandEncoder> encoder, const RouteStop& stop
 
 /// As FlatSpaces::view, for the route's eyes.
 VWFlatSpace RouteHud::space() const {
-    return {.clip_from_space = {simd_mul(RouteView::projection(size_), simd_inverse(RouteView::head_from_eye(0))),
-                                simd_mul(RouteView::projection(size_), simd_inverse(RouteView::head_from_eye(1)))},
+    return {.clip_from_space = {simd_mul(RouteView::projection(size_, 0), simd_inverse(RouteView::head_from_eye(0))),
+                                simd_mul(RouteView::projection(size_, 1), simd_inverse(RouteView::head_from_eye(1)))},
             .is_view = 1};
 }
 

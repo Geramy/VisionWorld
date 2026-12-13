@@ -59,7 +59,7 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
                                    .bounds = bounds,
                                    .world_from_head = RouteView::world_from_head(stop),
                                    .eye = uniforms.views[0].eye_position,
-                                   .pixels_high = static_cast<float>(size_.height),
+                                   .pixels_high = targets_.points_high(),
                                    .eye_count = 2,
                                    .memory = memory_,
                                    .shown_at = shown_at};

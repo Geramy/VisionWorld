@@ -77,6 +77,7 @@ add_executable(vw_frame_times src/main.mm src/Check/CloudCheck.mm src/Check/Glas
     "${client}/src/Models/PreviewPass.mm"
     "${client}/src/Models/WorldCache.mm"
     "${client}/src/Performance/EyeTargets.mm"
+    "${client}/src/Performance/HeadsetEyes.mm"
     "${client}/src/Performance/RouteHud.mm"
     "${client}/src/Performance/RouteLand.mm"
     "${client}/src/Performance/RoutePicture.mm"
