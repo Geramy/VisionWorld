@@ -9,6 +9,7 @@ add_library(VWStorage
     src/Land/PeopleWriter.cpp
     src/Land/PostgresLandStore.cpp
     src/Mail/PostgresMailStore.cpp
+    src/Mail/ReportShelf.cpp
     src/Postgres/Connection.cpp
     src/Postgres/DatabaseAddress.cpp
     src/Postgres/DatabaseError.cpp
@@ -16,6 +17,7 @@ add_library(VWStorage
     src/Postgres/Rows.cpp
     src/Schema/SchemaUpdate.cpp
     src/Schema/StoreLink.cpp
+    src/Tool/ReportPrinter.cpp
 )
 add_library(VW::Storage ALIAS VWStorage)
 target_include_directories(VWStorage PUBLIC include)
@@ -33,10 +35,12 @@ if(VW_BUILD_TESTS)
         tests/Land/PostgresLandStoreTest.cpp
         tests/Land/SharedDatabaseTest.cpp
         tests/Mail/PostgresMailStoreTest.cpp
+        tests/Mail/ReportShelfTest.cpp
         tests/Postgres/ConnectionTest.cpp
         tests/Postgres/DatabaseAddressTest.cpp
         tests/Schema/SchemaUpdateTest.cpp
         tests/Support/UnreliableLink.cpp
+        tests/Tool/ReportPrinterTest.cpp
     )
     target_compile_definitions(VWStorageTests PRIVATE
         VW_MIGRATIONS="${CMAKE_CURRENT_SOURCE_DIR}/migrations")

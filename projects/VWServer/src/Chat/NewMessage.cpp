@@ -5,10 +5,7 @@
 #include <chrono>
 
 namespace vw::server {
-namespace {
-
-/// Nobody can guess one, so nobody can say anything about a message they did not get.
-MessageId random_id() {
+MessageId NewMessage::random_id() {
     std::uint64_t id = 0;
     while (id == 0) {
         arc4random_buf(&id, sizeof(id));
@@ -16,16 +13,18 @@ MessageId random_id() {
     return MessageId{id};
 }
 
-}  // namespace
+std::int64_t NewMessage::milliseconds_now() {
+    const auto now = std::chrono::system_clock::now().time_since_epoch();
+    return std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
+}
 
 chat::Message NewMessage::from(const PlayerSession& writer,
                                const packets::VWChatSendPacket& packet) {
-    const auto now = std::chrono::system_clock::now().time_since_epoch();
     return {.id = random_id(),
             .audience = packet.audience(),
             .from = writer.person(),
             .name = writer.display_name(),
-            .sent_at_ms = std::chrono::duration_cast<std::chrono::milliseconds>(now).count(),
+            .sent_at_ms = milliseconds_now(),
             .text = packet.text()};
 }
 

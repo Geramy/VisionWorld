@@ -10,6 +10,11 @@ namespace vw::server {
 struct NewMessage {
     [[nodiscard]] static chat::Message from(const PlayerSession& writer,
                                             const packets::VWChatSendPacket& packet);
+
+    /// Nobody can guess one, so nobody can say anything about a message they did not get.
+    [[nodiscard]] static MessageId random_id();
+    /// Since 1970.
+    [[nodiscard]] static std::int64_t milliseconds_now();
 };
 
 }  // namespace vw::server

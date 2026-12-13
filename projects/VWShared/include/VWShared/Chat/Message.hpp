@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWShared/Chat/Audience.hpp>
+#include <VWShared/Chat/Seal.hpp>
 #include <VWShared/Core/Ids.hpp>
 
 #include <cstdint>
@@ -20,6 +21,8 @@ struct Message {
     /// Milliseconds since 1970.
     std::int64_t sent_at_ms = 0;
     std::string text;
+    /// Empty until the server hands it to a reader.
+    Seal seal{};
 };
 
 }  // namespace vw::chat

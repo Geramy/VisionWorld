@@ -76,6 +76,12 @@ public:
         chat_.hear(from, packet);
     }
 
+    template <typename Transport>
+    void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
+              const packets::VWChatReportPacket& packet, const SessionTable&, TimePoint now) {
+        chat_.hear(transport, from, packet, ownership_.books().people, now);
+    }
+
     /// One step of the world, after that of the ownership desk, which returned `orders`.
     template <typename Transport>
     void step(net::ITransport<Transport>& transport, SessionTable& sessions,
@@ -85,7 +91,7 @@ public:
             looks_.note(transport, changes, ownership_.books(), sessions);
         }
         friends_.step(transport, sessions, ownership_.books());
-        chat_.step(transport, sessions, ownership_.books().people);
+        chat_.step(transport, sessions, ownership_.books().people, now);
         inventories_.step(transport, ownership_.books().people, now);
     }
 

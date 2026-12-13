@@ -11,7 +11,7 @@ bool NearbyChat::say(chat::Message message, const PlayerSession& speaker,
     if (waiting_copies_ >= rules_.most_waiting_copies) {
         return false;
     }
-    std::vector<PeerId> readers;
+    std::vector<std::pair<PeerId, PersonId>> readers;
     const auto& here = speaker.avatar().position();
     for (const auto& [peer, session] : sessions) {
         const auto who = session.person();
@@ -19,12 +19,12 @@ bool NearbyChat::say(chat::Message message, const PlayerSession& speaker,
             length(offset_between(here, session.avatar().position())) <= rules_.nearby_metres &&
             !people.has_blocked(who, speaker.person()) &&
             !people.has_blocked(speaker.person(), who)) {
-            readers.push_back(peer);
+            readers.emplace_back(peer, who);
         }
     }
     if (!readers.empty()) {
         waiting_copies_ += readers.size();
-        waiting_.push_back({packets::VWChatMessagePacket{std::move(message)}, std::move(readers)});
+        waiting_.push_back({std::move(message), std::move(readers)});
     }
     return true;
 }

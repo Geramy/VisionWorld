@@ -83,6 +83,19 @@ neither a slow disk nor a full queue holds up the world or changes to land.
   `log_parameter_max_length_on_error = 0` and `log_statement = none` for the user of the
   service, or prints the commands when the database is on another machine.
 
+## Reports
+
+People can report what someone wrote. `vw_database reports` prints them, danger first, and
+`vw_database close-report <number>` forgets one that was dealt with. After 90 days the
+server forgets it by itself. These tables are in backups like the land.
+
+A report holds up to 10 messages. The server keeps none that was read or said nearby, so
+they come from the headset of the one who reports. Each carries a seal, made with a key
+that only the running server has. It covers who wrote what to whom, where and when. Messages with a
+wrong seal are left out, so nobody can invent any. Keys change every 24 hours and the
+last one is kept: a message can be proven for one to two days, and not after the server
+has started again.
+
 ## Several servers
 
 Each needs its own `--server-number`. The versions of rows make sure that of two servers that

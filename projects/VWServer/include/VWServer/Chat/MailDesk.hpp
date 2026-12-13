@@ -2,6 +2,7 @@
 
 #include <VWServer/Chat/MailRoom.hpp>
 #include <VWServer/Chat/MailRules.hpp>
+#include <VWServer/Chat/Sealer.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWShared/Net/ITransport.hpp>
 #include <VWShared/Packets/Chat/VWChatAnswerPacket.hpp>
@@ -54,6 +55,17 @@ public:
         return std::nullopt;
     }
 
+    /// Returns false when there is too much to do. Otherwise step() answers once it is kept.
+    [[nodiscard]] bool file(const PlayerSession& from, std::uint32_t request,
+                            land::FiledReport report) {
+        const auto id = report.id;
+        if (!room_.file(std::move(report))) {
+            return false;
+        }
+        writers_.emplace(id, Writer{from.peer(), request});
+        return true;
+    }
+
     /// The player has read a message.
     void read(const PlayerSession& by, MessageId message) {
         const auto found = carried_.find(by.peer());
@@ -67,18 +79,26 @@ public:
     /// One step of the world.
     template <typename Transport>
     void step(net::ITransport<Transport>& transport, const SessionTable& sessions,
-              const land::People& people) {
+              const land::People& people, Sealer& sealer, TimePoint now) {
         for (const auto& [peer, session] : sessions) {
             if (session.person() != PersonId{} && carried_.try_emplace(peer).second) {
                 room_.fetch(session.person());
             }
+        }
+        for (const auto& [report, is_kept] : room_.take_filed()) {
+            answer(transport, report.id, report.made_at_ms,
+                   is_kept ? std::nullopt : std::optional{chat::Refusal::Busy});
         }
         const auto posted = room_.take_posted();
         const auto fetched = room_.take_fetched();
         if (!posted.empty() || !fetched.empty()) {
             const auto here = everyone_in(sessions);
             for (const auto& one : posted) {
-                answer(transport, one);
+                using Keeping = typename Store::Keeping;
+                answer(transport, one.letter.message.id, one.letter.message.sent_at_ms,
+                       one.keeping == Keeping::Kept   ? std::nullopt
+                       : one.keeping == Keeping::Full ? std::optional{chat::Refusal::Full}
+                                                      : std::optional{chat::Refusal::Busy});
                 if (one.keeping == Store::Keeping::Kept) {
                     const auto mail = std::make_shared<const land::Mail>(
                         land::Mail{.message = one.letter.message, .is_notice = false});
@@ -93,7 +113,7 @@ public:
                 }
             }
         }
-        carry(transport);
+        carry(transport, sealer, now);
     }
 
     /// Waits until all is stored. False when that takes too long.
@@ -110,6 +130,11 @@ private:
     };
     using People = std::multimap<PersonId, PeerId>;
     using SharedMail = std::shared_ptr<const land::Mail>;
+    struct Delivery {
+        PeerId peer{};
+        PersonId reader{};
+        SharedMail mail;
+    };
 
     [[nodiscard]] static People everyone_in(const SessionTable& sessions) {
         People here;
@@ -120,18 +145,12 @@ private:
     }
 
     template <typename Transport>
-    void answer(net::ITransport<Transport>& transport, const typename MailRoom<Store>::Posted& one) {
-        using Keeping = typename Store::Keeping;
-        const auto& message = one.letter.message;
-        const auto writer = writers_.extract(message.id).mapped();
-        transport.send(writer.peer,
-                       one.keeping == Keeping::Kept
-                           ? packets::VWChatAnswerPacket::sent(writer.request, message.id,
-                                                               message.sent_at_ms)
-                           : packets::VWChatAnswerPacket::refused(
-                                 writer.request, one.keeping == Keeping::Full
-                                                     ? chat::Refusal::Full
-                                                     : chat::Refusal::Busy));
+    void answer(net::ITransport<Transport>& transport, MessageId id, std::int64_t at_ms,
+                const std::optional<chat::Refusal>& refusal) {
+        using packets::VWChatAnswerPacket;
+        const auto writer = writers_.extract(id).mapped();
+        transport.send(writer.peer, refusal ? VWChatAnswerPacket::refused(writer.request, *refusal)
+                                            : VWChatAnswerPacket::sent(writer.request, id, at_ms));
     }
 
     void put_out(const People& here, PersonId reader, const SharedMail& mail,
@@ -140,27 +159,29 @@ private:
             return;
         }
         for (auto [at, end] = here.equal_range(reader); at != end; ++at) {
-            waiting_.emplace_back(at->second, mail);
+            waiting_.push_back({at->second, reader, mail});
         }
     }
 
     /// A limited number in each step, whatever people write.
     template <typename Transport>
-    void carry(net::ITransport<Transport>& transport) {
+    void carry(net::ITransport<Transport>& transport, Sealer& sealer, TimePoint now) {
         for (auto left = rules_.copies_per_step; left > 0 && !waiting_.empty(); --left) {
-            const auto [peer, mail] = std::move(waiting_.front());
+            const auto next = std::move(waiting_.front());
             waiting_.pop_front();
-            const auto found = carried_.find(peer);
-            if (found == carried_.end() || transport.unsent_bytes(peer) >= kMaxWaitingBytes ||
-                !found->second.insert(mail->message.id).second) {
+            const auto found = carried_.find(next.peer);
+            const auto& message = next.mail->message;
+            if (found == carried_.end() || transport.unsent_bytes(next.peer) >= kMaxWaitingBytes ||
+                !found->second.insert(message.id).second) {
                 continue;
             }
-            if (mail->is_notice) {
-                transport.send(peer, packets::VWChatLostPacket{mail->message.id,
-                                                               mail->message.audience,
-                                                               mail->message.sent_at_ms});
+            if (next.mail->is_notice) {
+                transport.send(next.peer, packets::VWChatLostPacket{message.id, message.audience,
+                                                                    message.sent_at_ms});
             } else {
-                transport.send(peer, packets::VWChatMessagePacket{mail->message});
+                auto own = message;
+                sealer.seal(own, next.reader, now);
+                transport.send(next.peer, packets::VWChatMessagePacket{std::move(own)});
             }
         }
     }
@@ -169,7 +190,7 @@ private:
     std::map<MessageId, Writer> writers_;
     /// What each player in the world was sent and has not read.
     std::map<PeerId, std::set<MessageId>> carried_;
-    std::deque<std::pair<PeerId, SharedMail>> waiting_;
+    std::deque<Delivery> waiting_;
     MailRoom<Store> room_;
 };
 

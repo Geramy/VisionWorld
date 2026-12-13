@@ -4,6 +4,8 @@ vw_add_schemas(VWSchemas
     chat/ChatLost.fbs
     chat/ChatMessage.fbs
     chat/ChatRead.fbs
+    chat/ChatReport.fbs
+    chat/ChatSeal.fbs
     chat/ChatSend.fbs
     common/Land.fbs
     common/Space.fbs

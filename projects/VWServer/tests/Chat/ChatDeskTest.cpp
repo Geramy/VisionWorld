@@ -28,7 +28,7 @@ protected:
         return transport_.heard[peer].chat_answers.back();
     }
     [[nodiscard]] std::vector<std::string> texts(PeerId peer) {
-        chat_->step(transport_, sessions_, desk_->books().people);
+        chat_->step(transport_, sessions_, desk_->books().people, now_);
         std::vector<std::string> all;
         for (const auto& message : transport_.heard[peer].messages) {
             all.push_back(message.text);

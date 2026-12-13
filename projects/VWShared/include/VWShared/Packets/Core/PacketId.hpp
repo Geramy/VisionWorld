@@ -30,6 +30,7 @@ enum class PacketId : std::uint8_t {
     ChatMessage = 0x22,
     ChatRead = 0x23,
     ChatLost = 0x24,
+    ChatReport = 0x25,
 
     // Voice
     Voice = 0x30,

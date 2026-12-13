@@ -29,6 +29,10 @@ public:
         land::Letter letter;
         Keeping keeping = Keeping::Unreachable;
     };
+    struct Filed {
+        land::FiledReport report;
+        bool is_kept = false;
+    };
     struct Fetched {
         PersonId reader{};
         std::vector<land::Mail> mail;
@@ -52,21 +56,18 @@ public:
     /// Returns false when too many letters wait already. Otherwise it comes back through
     /// take_posted(), in the same order.
     [[nodiscard]] bool post(land::Letter letter) {
-        {
-            const std::scoped_lock lock{mutex_};
-            if (jobs_.size() >= kMostJobs) {
-                return false;
-            }
-            jobs_.push_back(Posted{.letter = std::move(letter)});
-        }
-        changed_.notify_all();
-        return true;
+        return add_unless_full(Posted{.letter = std::move(letter)});
+    }
+    /// The same for a report, which comes back through take_filed().
+    [[nodiscard]] bool file(land::FiledReport report) {
+        return add_unless_full(Filed{.report = std::move(report)});
     }
     /// Gets what waits for someone, which comes through take_fetched().
     void fetch(PersonId reader) { add(reader); }
     void forget(PersonId reader, MessageId message) { add(Read{reader, message}); }
 
     [[nodiscard]] std::vector<Posted> take_posted() { return take(posted_); }
+    [[nodiscard]] std::vector<Filed> take_filed() { return take(filed_); }
     [[nodiscard]] std::vector<Fetched> take_fetched() { return take(fetched_); }
 
     /// Waits until all is done. False when that takes too long.
@@ -80,12 +81,23 @@ private:
         PersonId reader{};
         MessageId message{};
     };
-    using Job = std::variant<Posted, PersonId, Read>;
+    using Job = std::variant<Posted, Filed, PersonId, Read>;
 
     static constexpr std::size_t kMostJobs = 2'000;
     static constexpr std::chrono::milliseconds kPause{500};
     static constexpr std::chrono::minutes kBetweenExpiries{10};
 
+    [[nodiscard]] bool add_unless_full(Job job) {
+        {
+            const std::scoped_lock lock{mutex_};
+            if (jobs_.size() >= kMostJobs) {
+                return false;
+            }
+            jobs_.push_back(std::move(job));
+        }
+        changed_.notify_all();
+        return true;
+    }
     void add(Job job) {
         {
             const std::scoped_lock lock{mutex_};
@@ -131,6 +143,12 @@ private:
         lock.lock();
         posted_.push_back(std::move(posted));
     }
+    void carry_out(Filed& filed, std::unique_lock<std::mutex>& lock) {
+        lock.unlock();
+        filed.is_kept = store_->file(filed.report);
+        lock.lock();
+        filed_.push_back(std::move(filed));
+    }
     void carry_out(PersonId reader, std::unique_lock<std::mutex>& lock) {
         lock.unlock();
         auto mail = store_->waiting_for(reader);
@@ -162,6 +180,7 @@ private:
     std::condition_variable changed_;
     std::deque<Job> jobs_;
     std::vector<Posted> posted_;
+    std::vector<Filed> filed_;
     std::vector<Fetched> fetched_;
     bool is_stopping_ = false;
     bool is_working_ = false;

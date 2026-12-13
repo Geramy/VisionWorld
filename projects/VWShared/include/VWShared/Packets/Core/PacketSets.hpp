@@ -4,6 +4,7 @@
 #include <VWShared/Packets/Chat/VWChatLostPacket.hpp>
 #include <VWShared/Packets/Chat/VWChatMessagePacket.hpp>
 #include <VWShared/Packets/Chat/VWChatReadPacket.hpp>
+#include <VWShared/Packets/Chat/VWChatReportPacket.hpp>
 #include <VWShared/Packets/Chat/VWChatSendPacket.hpp>
 #include <VWShared/Packets/Core/PacketDispatcher.hpp>
 #include <VWShared/Packets/Friends/VWFriendPresencePacket.hpp>
@@ -61,7 +62,7 @@ using ServerDispatcher = PacketDispatcher<VWPersonProofPacket, VWHelloPacket, VW
                                           VWLandQuestionPacket, VWLandAccessQuestionPacket,
                                           VWCityUsesQuestionPacket,
                                           VWFriendRequestPacket, VWChatSendPacket,
-                                          VWChatReadPacket,
+                                          VWChatReadPacket, VWChatReportPacket,
                                           VWLookRequestPacket,
                                           VWInventoryRequestPacket, VWInventoryLookPacket,
                                           VWInventoryReadPacket>;

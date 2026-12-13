@@ -35,10 +35,10 @@ protected:
     }
     void carry() {
         for (int i = 0; i < 2; ++i) {
-            chat_->step(transport_, sessions_, desk_->books().people);
+            chat_->step(transport_, sessions_, desk_->books().people, now_);
             ASSERT_TRUE(chat_->finish(std::chrono::seconds{10}));
         }
-        chat_->step(transport_, sessions_, desk_->books().people);
+        chat_->step(transport_, sessions_, desk_->books().people, now_);
     }
 
     std::optional<Refusal> say(PeerId peer, const chat::Audience& audience,

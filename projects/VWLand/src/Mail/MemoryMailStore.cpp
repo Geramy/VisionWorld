@@ -41,6 +41,11 @@ std::optional<std::vector<Mail>> MemoryMailStore::do_waiting_for(PersonId reader
     return all;
 }
 
+bool MemoryMailStore::do_file(const FiledReport& filed) {
+    reports_.push_back(filed);
+    return true;
+}
+
 bool MemoryMailStore::do_expire(std::int64_t sent_before_ms, std::int64_t now_ms) {
     std::vector<std::pair<PersonId, Waiting>> notices;
     for (auto& [reader, all] : waiting_) {
@@ -67,6 +72,10 @@ bool MemoryMailStore::do_expire(std::int64_t sent_before_ms, std::int64_t now_ms
         waiting_[writer].push_back(std::move(notice));
     }
     std::erase_if(waiting_, [](const auto& entry) { return entry.second.empty(); });
+    const std::chrono::milliseconds kept = kReportsKept;
+    std::erase_if(reports_, [&](const FiledReport& filed) {
+        return filed.made_at_ms < now_ms - kept.count();
+    });
     return true;
 }
 

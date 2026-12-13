@@ -1,8 +1,10 @@
 #pragma once
 
+#include <VWLand/Mail/FiledReport.hpp>
 #include <VWLand/Mail/Letter.hpp>
 #include <VWLand/Mail/Mail.hpp>
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -10,17 +12,21 @@
 
 namespace vw::land {
 
-/// CRTP base of what keeps messages until they are read, or too old. Derived provides:
+/// CRTP base of what keeps messages until they are read, or too old, and what people
+/// reported. Derived provides:
 ///   Keeping do_keep(const Letter& letter);
 ///   bool do_forget(PersonId reader, MessageId message);
 ///   std::optional<std::vector<Mail>> do_waiting_for(PersonId reader);
 ///   bool do_expire(std::int64_t sent_before_ms, std::int64_t now_ms);
+///   bool do_file(const FiledReport& filed);
 /// All may take long, so they do not belong on the thread of the world's tick.
 template <typename Derived>
 class IMailStore {
 public:
     /// More than this never wait for one person.
     static constexpr std::size_t kMostWaiting = 500;
+    /// How long a report is kept, if nobody has dealt with it.
+    static constexpr std::chrono::hours kReportsKept{90 * 24};
 
     enum class Keeping : std::uint8_t {
         Kept,
@@ -43,10 +49,13 @@ public:
     }
 
     /// Gives up messages that nobody read. Who wrote one to a friend gets a notice, which
-    /// waits as long again. Returns false when it could not be done now.
+    /// waits as long again. Also forgets old reports. Returns false when it could not be done now.
     bool expire(std::int64_t sent_before_ms, std::int64_t now_ms) {
         return self().do_expire(sent_before_ms, now_ms);
     }
+
+    /// Returns false when it could not be done now.
+    [[nodiscard]] bool file(const FiledReport& filed) { return self().do_file(filed); }
 
 protected:
     IMailStore() = default;

@@ -1,9 +1,12 @@
 add_library(VWServer
     src/App/ServerOptions.cpp
     src/Chat/ChatLimit.cpp
+    src/Chat/KeyedHash.cpp
     src/Chat/MailRules.cpp
     src/Chat/NearbyChat.cpp
     src/Chat/NewMessage.cpp
+    src/Chat/ReportDesk.cpp
+    src/Chat/Sealer.cpp
     src/Friends/FriendBook.cpp
     src/Friends/FriendsDesk.cpp
     src/Looks/LookDesk.cpp
@@ -56,7 +59,10 @@ if(VW_BUILD_TESTS)
     add_executable(VWServerTests
         tests/App/ServerOptionsTest.cpp
         tests/Chat/ChatDeskTest.cpp
+        tests/Chat/KeyedHashTest.cpp
         tests/Chat/MailDeskTest.cpp
+        tests/Chat/ReportDeskTest.cpp
+        tests/Chat/SealerTest.cpp
         tests/Friends/FriendsDeskTest.cpp
         tests/Looks/LookDeskTest.cpp
         tests/Interest/AvatarUpdatesTest.cpp

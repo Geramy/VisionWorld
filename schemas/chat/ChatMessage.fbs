@@ -1,4 +1,5 @@
 include "chat/ChatAudience.fbs";
+include "chat/ChatSeal.fbs";
 
 namespace vw.wire;
 
@@ -11,6 +12,8 @@ table ChatMessage {
   name:string (required);
   sent_at_ms:int64;
   text:string (required);
+  /// None came with a message from a server before version 10 of the protocol.
+  seal:ChatSeal;
 }
 
 root_type ChatMessage;

@@ -2,12 +2,14 @@
 
 #include <VWLand/People/People.hpp>
 #include <VWServer/Chat/ChatRules.hpp>
+#include <VWServer/Chat/Sealer.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWShared/Net/ITransport.hpp>
 #include <VWShared/Packets/Chat/VWChatMessagePacket.hpp>
 
 #include <cstddef>
 #include <deque>
+#include <utility>
 #include <vector>
 
 namespace vw::server {
@@ -24,14 +26,16 @@ public:
                            const SessionTable& sessions, const land::People& people);
 
     template <typename Transport>
-    void step(net::ITransport<Transport>& transport) {
+    void step(net::ITransport<Transport>& transport, Sealer& sealer, TimePoint now) {
         for (auto left = rules_.copies_per_step; left > 0 && !waiting_.empty(); --left) {
             auto& first = waiting_.front();
-            const auto reader = first.readers.back();
+            const auto [reader, person] = first.readers.back();
             first.readers.pop_back();
             --waiting_copies_;
             if (transport.unsent_bytes(reader) < kMaxWaitingBytes) {
-                transport.send(reader, first.packet);
+                auto own = first.message;
+                sealer.seal(own, person, now);
+                transport.send(reader, packets::VWChatMessagePacket{std::move(own)});
             }
             if (first.readers.empty()) {
                 waiting_.pop_front();
@@ -44,9 +48,9 @@ private:
     static constexpr std::size_t kMaxWaitingBytes = std::size_t{64} * 1024;
 
     struct Delivery {
-        packets::VWChatMessagePacket packet;
+        chat::Message message;
         /// Never empty.
-        std::vector<PeerId> readers;
+        std::vector<std::pair<PeerId, PersonId>> readers;
     };
 
     ChatRules rules_;

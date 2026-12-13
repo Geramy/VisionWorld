@@ -28,6 +28,8 @@ private:
     [[nodiscard]] std::optional<std::vector<land::Mail>> do_waiting_for(PersonId reader);
     bool do_expire(std::int64_t sent_before_ms, std::int64_t now_ms);
 
+    [[nodiscard]] bool do_file(const land::FiledReport& filed);
+
     /// Calls `work` with a connection. False when the database did not do it.
     template <typename Work>
     bool attempt(const char* what, const Work& work);

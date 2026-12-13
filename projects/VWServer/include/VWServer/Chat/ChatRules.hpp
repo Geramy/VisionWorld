@@ -26,6 +26,10 @@ struct ChatRules {
     std::chrono::hours longest_wait{30 * 24};
     /// In a larger group only those who are in the world get a message.
     std::size_t largest_group_with_mail = 500;
+
+    /// The same limits for reports.
+    std::size_t reports_in_a_row = 5;
+    std::chrono::minutes time_per_report{10};
 };
 
 }  // namespace vw::server

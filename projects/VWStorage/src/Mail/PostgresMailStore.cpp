@@ -1,6 +1,6 @@
 #include <VWStorage/Mail/PostgresMailStore.hpp>
 
-#include <VWStorage/Postgres/Transaction.hpp>
+#include <VWStorage/Mail/ReportShelf.hpp>
 
 #include <variant>
 
@@ -91,7 +91,13 @@ bool PostgresMailStore::do_expire(std::int64_t sent_before_ms, std::int64_t now_
                  "INSERT INTO mail SELECT writer, id, 3, reader, writer, '', sent_at, $2, '' "
                  "FROM lost WHERE kind = 1 ON CONFLICT DO NOTHING",
                  Parameters{sent_before_ms, now_ms});
+        const std::chrono::milliseconds kept = kReportsKept;
+        ReportShelf{open}.forget_before(now_ms - kept.count());
     });
+}
+
+bool PostgresMailStore::do_file(const land::FiledReport& filed) {
+    return attempt("Filing a report", [&](Connection& open) { ReportShelf{open}.file(filed); });
 }
 
 void PostgresMailStore::note(const std::string& problem) {

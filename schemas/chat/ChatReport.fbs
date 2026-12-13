@@ -1,0 +1,16 @@
+include "chat/ChatMessage.fbs";
+
+namespace vw.wire;
+
+table ChatReport {
+  /// Comes back in the ChatAnswer.
+  request:uint32;
+  /// Who wrote the messages.
+  person:uint64;
+  /// A chat::ReportReason.
+  reason:uint8;
+  /// As they came from the server.
+  messages:[ChatMessage] (required);
+}
+
+root_type ChatReport;

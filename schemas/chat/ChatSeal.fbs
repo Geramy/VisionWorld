@@ -1,0 +1,7 @@
+namespace vw.wire;
+
+/// 128 bits that only the server can make.
+struct ChatSeal {
+  high:uint64;
+  low:uint64;
+}
