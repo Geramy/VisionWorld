@@ -18,9 +18,7 @@ private struct FriendsPage: View {
                         problem = entrance.engine.friends.takeProblem() ?? problem
                     }
             } else {
-                ContentUnavailableView(
-                    LocalizedStringKey(entrance.engine.connectionText), systemImage: "wifi.slash",
-                    description: Text("You see your friends here once you are connected."))
+                NotConnectedView(about: "You see your friends here once you are connected.")
             }
         }
         .alert(

@@ -1,0 +1,5 @@
+Nexus Vision World is a world that you walk through as if you were there: mountains, sea, forests, sky and weather all around you.
+
+This is an early version. For now you explore on your own: there is no server yet, so you do not meet other people. Meeting others, making friends and having land of your own will follow in later versions.
+
+You need no account, and the app sends nothing about you to us.

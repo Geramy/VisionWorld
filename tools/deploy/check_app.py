@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Stops an app that is not fit for TestFlight.
+
+  check_app.py <VisionWorld.app> [text that must be nowhere in the app]...
+
+It never prints the texts, as they are private.
+"""
+import plistlib
+import re
+import sys
+from pathlib import Path
+
+# In so many numbers a short name turns up by chance.
+PICTURES = {".car", ".ktx", ".png", ".vwperson"}
+PRIVATE_ADDRESS = re.compile(
+    rb"(?<![0-9.])(?:10\.[0-9]{1,3}|172\.(?:1[6-9]|2[0-9]|3[01])|192\.168)"
+    rb"(?:\.[0-9]{1,3}){2}(?:/[0-9]{1,2})?(?![0-9.])")
+TWO_BYTES_A_LETTER = re.compile(rb"(?:[\x20-\x7e]\0){7,}")
+# What our own texts give as an example, and the ranges of the tunnel in the Nexus SDK.
+HARMLESS = {b"192.168.1.20", b"10.64.0.0/10", b"10.128.0.0/9"}
+
+
+def holds(path, text):
+    """Whether a file holds the text as a word, in either of the ways in which apps keep texts."""
+    data = path.read_bytes()
+    around = rb"(?<![A-Za-z0-9])%s(?![A-Za-z0-9])"
+    return any(re.search(around % re.escape(text.encode(code)), data)
+               for code in ("utf-8", "utf-16-le"))
+
+
+def private_addresses(data):
+    wide = b"\n".join(text.replace(b"\0", b"") for text in TWO_BYTES_A_LETTER.findall(data))
+    return set(PRIVATE_ADDRESS.findall(data) + PRIVATE_ADDRESS.findall(wide))
+
+
+def problems(app, private):
+    inside = app / "Contents" if (app / "Contents").is_dir() else app
+    resources = inside / "Resources" if inside != app else app
+    info = plistlib.loads((inside / "Info.plist").read_bytes())
+    if not (resources / "Assets.car").is_file() or not (
+            info.get("CFBundleIcons") or info.get("CFBundleIconName")):
+        yield "It has no icon."
+    if not (resources / "PrivacyInfo.xcprivacy").is_file():
+        yield "It has no privacy file."
+    if not isinstance(info.get("ITSAppUsesNonExemptEncryption"), bool):
+        yield "It does not say whether it uses encryption of its own."
+    if not info.get("CFBundleDisplayName"):
+        yield "It has no name to show under its icon."
+    if inside != app and not info.get("LSApplicationCategoryType"):
+        yield "It has no category."
+    if not any(resources.rglob("*.vwperson")):
+        yield "It has no people, see VW_PEOPLE_DIR."
+    for path in sorted(app.rglob("*")):
+        if path.suffix in PICTURES or not path.is_file():
+            continue
+        if private_addresses(path.read_bytes()) - HARMLESS:
+            yield f"{path.relative_to(app)} holds an address of a private network."
+        if any(holds(path, text) for text in private):
+            yield f"{path.relative_to(app)} holds a private address or name."
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    app = Path(sys.argv[1])
+    found = list(problems(app, [text for text in sys.argv[2:] if text]))
+    for problem in found:
+        print(f"{app.name}: {problem}", file=sys.stderr)
+    sys.exit(1 if found else 0)
+
+
+main()

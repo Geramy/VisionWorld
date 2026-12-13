@@ -230,6 +230,10 @@ using Report = std::atomic<vw::client::ConnectionReport>;
     }
 }
 
+- (BOOL)hasServer {
+    return _door.door != nullptr;
+}
+
 - (NSString*)connectionText {
     return @([self report].in_words().c_str());
 }

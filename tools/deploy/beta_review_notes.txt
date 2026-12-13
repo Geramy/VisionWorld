@@ -1,0 +1,9 @@
+There is no account and no sign-in. Open the app, type any name and press Enter: the world opens as an immersive space.
+
+To walk, pinch with one hand and move it up or down a little, as if you scrolled. To jump, hop, or swing both hands up; for the swing the app asks for permission to track hands, and everything else works without it. The round buttons at the left of the view open the menu. Looking at one and pinching is enough.
+
+To leave, choose Leave in the menu, or press the Digital Crown.
+
+This early version knows no server, so you explore the land alone. The pages about people, friends and chat are there already, but they only say that you explore on your own. Meeting others follows in a later version.
+
+The app has no purchases and no advertisements. It contains no encryption of its own.

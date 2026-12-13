@@ -16,9 +16,7 @@ private struct ChatPage: View {
                     audience: .nearby, isGuest: entrance.engine.friends.isGuest,
                     lines: entrance.engine.chat.lines(with: .nearby))
             } else {
-                ContentUnavailableView(
-                    LocalizedStringKey(entrance.engine.connectionText), systemImage: "wifi.slash",
-                    description: Text("You can write to others once you are connected."))
+                NotConnectedView(about: "You can write to others once you are connected.")
             }
         }
     }

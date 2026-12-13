@@ -1,0 +1,11 @@
+This first version has no server yet, so you explore on your own. Meeting people, friends and land come with a later version.
+
+Please try:
+- Type your name and press Enter. Does the world open within a few seconds?
+- Walk: pinch with one hand and move it up or down a little, as if you scrolled. Is it comfortable? Settings can change the speed and how dark the edges get.
+- Jump: hop, or swing both hands up.
+- Look at the round buttons at the left and pinch: the menu, the map and the settings.
+- Look around at the mountains, the water, the sky and the clouds. Does anything flicker, jump or look wrong?
+- Take the headset off and put it on again. Can you go on?
+
+If something goes wrong, take a screenshot and send it through TestFlight.

@@ -103,6 +103,7 @@ come from the app itself, in Apple's simulator.*
 **Working on the code**
 - [Code style](docs/CodeStyle.md)
 - [Launch arguments and checks](docs/LaunchArguments.md)
+- [Send the app to TestFlight](docs/TestFlight.md)
 - [Packets](docs/Packets.md)
 - [Owning land](docs/Land.md)
 - [Scanning things](docs/Scanning.md)

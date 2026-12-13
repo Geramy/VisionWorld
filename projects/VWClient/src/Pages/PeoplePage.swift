@@ -14,9 +14,7 @@ private struct PeoplePage: View {
             if entrance.engine.isConnected {
                 connected(to: entrance.engine.othersNearby)
             } else {
-                ContentUnavailableView(
-                    LocalizedStringKey(entrance.engine.connectionText), systemImage: "wifi.slash",
-                    description: Text("You see other people here once you are connected."))
+                NotConnectedView(about: "You see other people here once you are connected.")
             }
         }
     }

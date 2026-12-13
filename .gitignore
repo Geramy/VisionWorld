@@ -2,6 +2,9 @@
 *.token
 *.pem
 *.key
+*.p8
+*.p12
+*.mobileprovision
 .env
 .env.*
 

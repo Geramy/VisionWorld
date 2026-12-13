@@ -20,7 +20,7 @@ struct EntranceHome: View {
                     Text("Vision World")
                         .font(.extraLargeTitle)
                         .accessibilityAddTraits(.isHeader)
-                    Text(entrance.problem ?? "Step into a world that you share with everyone else.")
+                    Text(entrance.problem ?? welcome)
                         .foregroundStyle(.secondary)
                 }
                 TextField("Your name, which others see", text: $displayName)
@@ -65,6 +65,12 @@ struct EntranceHome: View {
                 try? await Task.sleep(for: .seconds(2))
             }
         }
+    }
+
+    private var welcome: LocalizedStringResource {
+        entrance.engine.hasServer
+            ? "Step into a world that you share with everyone else."
+            : "Explore the world on your own. This version cannot meet other people yet."
     }
 
     /// Not while they type, as the space before the next word would go.
