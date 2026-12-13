@@ -87,7 +87,7 @@ SkinTailor::Usual SkinTailor::usual_of(const avatar::AvatarLook& look) {
     library.publish();
     model.learn_colors(*file, PointColors{canvas_.device(), shaders_, library});
     const SkinMesh mesh{canvas_.device(), *file};
-    for (const auto& piece : usual.pieces) {
+    for (const auto& piece : usual.pieces) @autoreleasepool {
         const auto skin = skin_of(model, piece.surface, look);
         canvas_.start(library.side_of(skin.picture));
         canvas_.draw_usual(library, mesh, skin);
@@ -107,21 +107,25 @@ id<MTLTexture> SkinTailor::cut_of(const Usual& usual, const SkinLayout::Area& cu
 }
 
 std::optional<SkinPages> SkinTailor::bake(const avatar::AvatarLook& look, id<MTLTexture> painted) {
-    const auto usual = usual_of(look);
+    Usual usual;
+    // Each step lets go of its large pictures before the next one makes its own.
+    @autoreleasepool {
+        usual = usual_of(look);
+    }
     if (usual.pieces.empty()) {
         return std::nullopt;
     }
     constexpr auto kUsualSide = SkinPicture::kFineSide / 2;
     const bool is_fine = painted.width == SkinPicture::kFineSide;
     // Sets the size that is too large for most apart, as they may never need it.
-    const auto pack = [&](const SkinLayout::Area& cut, ByteBuffer* fine) {
+    const auto pack = [&](const SkinLayout::Area& cut, ByteBuffer* fine) { @autoreleasepool {
         auto sizes = canvas_.read(cut_of(usual, cut, painted, fine != nullptr ? 2 * kUsualSide : kUsualSide));
         if (fine != nullptr) {
             *fine = PageBlocks::packed({sizes.front()});
             sizes.erase(sizes.begin());
         }
         return PageBlocks::packed(sizes);
-    };
+    }};
     SkinPages pages;
     pages.head = pack(SkinLayout::kHead, nullptr);
     pages.face = pack(SkinLayout::kFace, is_fine ? &pages.fine_face : nullptr);

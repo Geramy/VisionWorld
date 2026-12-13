@@ -25,6 +25,8 @@ public:
     /// Enters, stays and leaves. Not on the main thread, which has to serve its queue meanwhile.
     void run(const Plan& plan) const;
 
+    [[nodiscard]] VWWorldEngine* engine() const { return engine_; }
+
 private:
     id<MTLDevice> device_;
     id<MTLLibrary> shaders_;
