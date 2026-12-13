@@ -21,7 +21,9 @@ vw_database version
 ```
 
 The server never changes tables itself. It stores and loads nothing until they have the
-version it was built for. Stop it, make a backup, update, and start the new one.
+version it was built for. `tools/deploy/replace_world.sh` does all of it: it stops the server,
+keeps the tables as they were, updates them and starts the new server. If no player gets in,
+the old server comes back with its old tables. Make a backup before.
 
 - Ids are 64-bit and never used again: 16 bits for the number of the server that gave
   it out, then a count. As `bigint` the highest look negative.

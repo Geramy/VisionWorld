@@ -2,9 +2,9 @@
 # Tries replace_world.sh on good and broken worlds, in a stand-in Nexus network:
 #
 #   replace_world_check.sh <directory with vw_test_network, vw_keeper, vw_desk,
-#                           vw_server_nexus and vw_bot_nexus>
+#                           vw_server_nexus, vw_bot_nexus, vw_database and migrations>
 #
-# Only for a container of its own, as root and without a network: it installs programs
+# Only for a container of its own with PostgreSQL, as root and without a network: it installs programs
 # and makes users, and puts a small systemctl and journalctl in the place of the real ones.
 set -euo pipefail
 
@@ -24,10 +24,11 @@ case "$*" in
   *is-active*) running ;;
   *InvocationID*) cat start ;;
   *NRestarts*) echo 0 ;;
-  restart*)
+  stop* | restart*)
     if running; then kill -TERM "$(cat pid)"; while running; do sleep 0.05; done; fi
+    [[ "$1" == restart ]] || exit 0
     echo "$(($(cat start) + 1))" > start
-    setsid runuser -u vision-world -- /usr/local/bin/vw_server_nexus $(cat options) \
+    setsid runuser -u vision-world -- env $(cat environment 2>/dev/null) /usr/local/bin/vw_server_nexus $(cat options) \
       > "log.$(cat start)" 2>&1 < /dev/null &
     echo $! > pid ;;
 esac
@@ -127,6 +128,58 @@ expect "a world that ends when it is open" 1 "ended by itself" 60 second /releas
 expect "a world that lets nobody in" 1 "runs as before" 60 second /releases/lets-nobody-in
 expect "another protocol that is wanted" 0 "a player came in" 60 other-protocol --new-protocol /releases/other-protocol
 [[ "$(cat /usr/local/share/vision-world/protocol)" == 2 ]] || { echo "FAIL: protocol"; problems=1; }
+
+# The newest tables are missing, and a person is in the older ones.
+readonly DATABASE=/etc/vision-world/database
+postgres="$(find /usr/lib/postgresql -name initdb -printf "%h" -quit)"
+install -d -o postgres /run/postgresql /data/postgres
+runuser -u postgres -- "$postgres/initdb" --pgdata /data/postgres --auth peer > /tmp/postgres
+runuser -u postgres -- "$postgres/pg_ctl" --pgdata /data/postgres --wait --log /tmp/postgres.log \
+  --options "-c listen_addresses= -k /run/postgresql" start > /tmp/postgres
+runuser -u postgres -- createuser vision-world
+runuser -u postgres -- createdb --owner vision-world vision_world
+install -d /etc/vision-world
+echo "host=/run/postgresql dbname=vision_world" > "$DATABASE"
+chown vision-world "$DATABASE"
+chmod 0600 "$DATABASE"
+cp -r "$PROGRAMS/migrations" /tmp/migrations
+rm "$(find /tmp/migrations -name "*.sql" | sort | tail -1)"
+as_world() { runuser -u vision-world -- env "VW_DATABASE_FILE=$DATABASE" "$@"; }
+as_world "$PROGRAMS/vw_database" update /tmp/migrations > /dev/null
+as_world psql --quiet --command "INSERT INTO people VALUES (7, false)" vision_world
+# Each copy has another \restrict.
+content() { as_world pg_dump vision_world | grep -v restrict; }
+content > /tmp/older
+with_tables() {
+  install "$PROGRAMS/vw_database" "/releases/$1/"
+  cp -r "$PROGRAMS/migrations" "/releases/$1/"
+}
+broken tables-lets-nobody-in "Listening in the tunnel" 1000
+release broken-tables 2
+release newer-tables 2
+for name in tables-lets-nobody-in broken-tables newer-tables; do with_tables "$name"; done
+echo "CREATE TABLE half_done (); SELECT 1 / 0;" > /releases/broken-tables/migrations/9999_broken.sql
+(cd /releases/broken-tables/migrations && mv 9999_broken.sql \
+  "$(printf '%04d_broken.sql' "$(($(find . -name '*.sql' | wc -l)))")")
+
+tables_are() {
+  content > /tmp/content
+  if [[ "$1" == older ]]; then cmp /tmp/older /tmp/content && return; else
+    [[ "$(as_world psql -XAtc 'SELECT person FROM people' vision_world)" == 7 ]] &&
+      ! cmp -s /tmp/older /tmp/content && return
+  fi
+  echo "FAIL: the tables are not the $1 ones"
+  problems=$((problems + 1))
+}
+expect "newer tables, but nobody gets in" 1 "runs as before" 60 other-protocol --new-protocol /releases/tables-lets-nobody-in
+tables_are older
+expect "tables that cannot be updated" 1 "runs as before" 60 other-protocol /releases/broken-tables
+tables_are older
+echo "VW_DATABASE_FILE=$DATABASE" > "$SERVICE/environment"
+expect "newer tables" 0 "a player came in" 60 newer-tables /releases/newer-tables
+tables_are newer
+[[ ! -e /var/lib/vision-world-replace ]] || { echo "FAIL: the old tables were kept"; problems=1; }
+
 devices="$(find /var/lib/vision-world-bot -name identity.json | wc -l)"
 [[ "$devices" == 1 ]] || { echo "FAIL: $devices identities of the bot"; problems=1; }
 exit "$((problems > 0))"
