@@ -183,7 +183,7 @@ the gain is that they also cover less of the view:
 | 14 m | 0.089 ms |
 | 41 m | 0.057 ms |
 
-*200 people, M5 Max, two eyes of 1888 x 1792 points, only people, triangles in their good order, shortest times, 2026-12-13.*
+*200 people with the four versions of before, M5 Max, two eyes of 1888 x 1792 points, only people, triangles in their good order, shortest times, 2026-12-13.*
 
 <!-- end -->
 
