@@ -231,4 +231,6 @@ struct VWSceneUniforms {
     /// Added to a place in metres, this gives the place in the pattern of the ground.
     simd_float2 ground_offset;
     float ground_blur; ///< See GraphicsChoice.
+    /// Between both eyes. From some metres on light looks the same from there, and is worked out once for both.
+    simd_float3 middle_eye;
 };
