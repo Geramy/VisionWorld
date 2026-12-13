@@ -113,7 +113,6 @@ public:
     /// How they hold themselves. Empty when nobody is to know.
     void tell_server(const std::optional<avatar::TrackedBody>& body) { connection_.player_holds(body); }
 
-    /// Where the player is in the world.
     [[nodiscard]] wire::WorldPosition here() const {
         const auto place = walker_.room().to_world(body_.stance().value_or(PlayerStance{}));
         return moved_by(whereabouts_.origin(), {place.x, 0, place.z});
