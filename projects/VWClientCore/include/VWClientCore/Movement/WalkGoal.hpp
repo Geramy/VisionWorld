@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Options/Sightline.hpp>
 #include <VWClientCore/Options/Target.hpp>
+#include <VWClientCore/World/Scene.hpp>
 #include <VWClientCore/World/SceneMove.hpp>
 #include <VWShared/Core/Ids.hpp>
 
@@ -16,10 +17,10 @@ struct WalkGoal {
         float z = 0.0F;
     };
 
-    /// What `target` means, which somebody sees along `look`. `origin` is the place that
-    /// everything is measured from, and `head_yaw` counts for a look straight up.
+    /// What `target` means, which somebody sees along `look`. Both are in `scene`, and
+    /// `head_yaw` counts for a look straight up.
     [[nodiscard]] static WalkGoal of(const Target& target, const Sightline& look, float head_yaw,
-                                     const wire::WorldPosition& origin);
+                                     const Scene& scene);
 
     /// Keeps the goal where it is in the world when that is measured from somewhere else.
     void carry(const SceneMove& move);

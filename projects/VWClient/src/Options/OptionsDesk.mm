@@ -104,7 +104,7 @@ void OptionsDesk::follow(const Scene& scene, float seconds) {
     if (!open_) {
         return;
     }
-    if (open_->spot && !open_->spot->update(scene.room, scene.head, scene.here, scene.origin)) {
+    if (open_->spot && !open_->spot->update(scene.room, scene.head, scene.here, scene.scene)) {
         close();
         return;
     }
@@ -184,7 +184,7 @@ void OptionsDesk::light(const Scene& scene) {
         open_->lit = wanted;
         open_->borders = LandBorders::around(*open_->offer.target.land,
                                              open_->sheet.pieces(wanted.second), scene.ground,
-                                             scene.origin);
+                                             scene.scene);
     }
 }
 

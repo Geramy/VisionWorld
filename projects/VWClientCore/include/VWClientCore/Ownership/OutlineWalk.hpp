@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Ownership/AreaOutline.hpp>
+#include <VWClientCore/World/Scene.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <algorithm>
@@ -16,7 +17,7 @@ class OutlineWalk {
 public:
     static constexpr std::int32_t kStepMetres = 4;
 
-    /// In metres from the origin that places are measured from.
+    /// In the scene.
     struct Step {
         wire::Vec3 from;
         wire::Vec3 to;
@@ -27,8 +28,8 @@ public:
     template <typename Ground>
     [[nodiscard]] static std::vector<Step> of(std::span<const AreaOutline::Line> lines,
                                               const land::CityPlace& city, const Ground& ground,
-                                              const wire::WorldPosition& origin) {
-        const auto corner = offset_between(origin, {city.x, city.z, wire::Vec3{0, 0, 0}});
+                                              const Scene& scene) {
+        const auto corner = scene.from({city.x, city.z, wire::Vec3{0, 0, 0}});
         std::vector<Step> steps;
         for (const auto& [from, to] : lines) {
             const auto metres = std::max(std::abs(to.x - from.x), std::abs(to.z - from.z));

@@ -19,6 +19,7 @@
 #include <VWClient/Render/WaterPass.hpp>
 #include <VWClient/Things/ThingPass.hpp>
 #include <VWClientCore/View/PlateCover.hpp>
+#include <VWClientCore/World/Scene.hpp>
 
 #include <cstddef>
 #include <span>
@@ -50,7 +51,7 @@ public:
         /// A file that the player may import. May be null.
         const PreviewMoment* preview = nullptr;
         /// Where the middle of the drawn world is.
-        wire::WorldPosition origin{};
+        client::Scene scene{};
         FrameParts parts = FrameParts::all();
         FrameParts painted = FrameParts::none();
     };

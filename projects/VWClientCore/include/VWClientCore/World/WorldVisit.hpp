@@ -94,10 +94,9 @@ public:
     /// none has arrived. Does nothing before the server has let the player in.
     void stand(const WorldStance& stance, float seconds, std::uint32_t client_time_ms) {
         if (start_) {
-            const auto below = at_height(stance.place, 0.0F);
-            const LandGround ground{client_.land(), below};
+            const LandGround ground{client_.land(), Scene{stance.place}};
             height_ = Footing{ground}.height_at(0.0F, 0.0F).value_or(height_);
-            const auto place = moved_by(below, {0, height_ + stance.metres_up, 0});
+            const auto place = at_height(stance.place, height_ + stance.metres_up);
             client_.move_by(offset_between(client_.own()->position(), place), seconds,
                             client_time_ms, stance.yaw);
         }

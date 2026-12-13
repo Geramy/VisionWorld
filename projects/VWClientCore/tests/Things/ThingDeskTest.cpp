@@ -49,7 +49,7 @@ protected:
     PinchClaims claims;
     ThingDesk::Scene scene{.room = {},
                            .head = {.y = 1.6F},
-                           .origin = {0, 0, wire::Vec3{100, 0, 100}}};
+                           .scene = client::Scene{{0, 0, wire::Vec3{100, 0, 100}}}};
 };
 
 TEST_F(ThingDeskTest, AHandMovesWhatItHolds) {

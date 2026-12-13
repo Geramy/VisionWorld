@@ -3,6 +3,7 @@
 #include <VWClientCore/Ownership/AreaOutline.hpp>
 #include <VWClientCore/Ownership/LandNews.hpp>
 #include <VWClientCore/Ownership/OutlineWalk.hpp>
+#include <VWClientCore/World/Scene.hpp>
 #include <VWClientCore/World/SceneMove.hpp>
 #include <VWShared/Land/TileSet.hpp>
 
@@ -24,7 +25,7 @@ public:
     template <typename Ground>
     [[nodiscard]] static Steps around(const LandNews& land,
                                       std::span<const land::TileSet> pieces, const Ground& ground,
-                                      const wire::WorldPosition& origin) {
+                                      const Scene& scene) {
         if (land.facts.area && !land.city) {
             return nullptr;
         }
@@ -33,7 +34,7 @@ public:
             std::ranges::copy(AreaOutline::of(piece), std::back_inserter(lines));
         }
         return std::make_shared<const std::vector<OutlineWalk::Step>>(
-            OutlineWalk::of(lines, land.facts.city, ground, origin));
+            OutlineWalk::of(lines, land.facts.city, ground, scene));
     }
 
     /// The same borders in a scene that begins somewhere else. Null stays null.

@@ -20,10 +20,10 @@ TEST(MapViewTest, NorthIsUpAndPlacesGoOverTheEdgesOfSectors) {
 
 TEST(MapViewTest, TheLensFindsWhatPlaceAtNames) {
     const MapView view{kHere, 5'000.0F};
-    const wire::WorldPosition origin{3, -2, wire::Vec3{1, 0, 2}};
+    const Scene scene{{3, -2, wire::Vec3{1, 0, 2}}};
     const MapPoint point{-0.3F, 0.7F};
-    const auto place = offset_between(origin, view.place_at(point));
-    const auto found = view.lens(origin).to_map({place.x(), place.z()});
+    const auto place = scene.from(view.place_at(point));
+    const auto found = view.lens(scene).to_map({place.x(), place.z()});
     EXPECT_NEAR(found.right, point.right, 1e-4F);
     EXPECT_NEAR(found.up, point.up, 1e-4F);
 }

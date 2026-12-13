@@ -32,7 +32,7 @@ protected:
     }
     void frame() {
         link.run(client);
-        desk.update(claims, {.room = {}, .head = {}, .origin = {}}, 0.1F);
+        desk.update(claims, {.room = {}, .head = {}, .scene = {}}, 0.1F);
         link.run(client);
     }
     void serve() {

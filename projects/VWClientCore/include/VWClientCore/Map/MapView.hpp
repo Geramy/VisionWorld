@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Map/MapLens.hpp>
 
+#include <VWClientCore/World/Scene.hpp>
 #include <VWSchemas/common/Space_generated.h>
 
 namespace vw::client {
@@ -29,8 +30,8 @@ public:
 
     [[nodiscard]] wire::WorldPosition place_at(const MapPoint& point) const;
 
-    /// For places in metres from `origin`.
-    [[nodiscard]] MapLens lens(const wire::WorldPosition& origin) const;
+    /// For places in `scene`.
+    [[nodiscard]] MapLens lens(const Scene& scene) const;
 
 private:
     wire::WorldPosition middle_;

@@ -70,7 +70,7 @@ void MapSheetPass::encode_land(id<MTLRenderCommandEncoder> encoder, const MapMom
 
 void MapSheetPass::encode_own_land(id<MTLRenderCommandEncoder> encoder, const MapMoment& moment,
                                    const VWMapSheet& sheet, float pixels) const {
-    const auto middle = moved_by(moment.world.origin, {sheet.middle.x, 0, sheet.middle.y});
+    const auto middle = moment.world.scene.at({sheet.middle.x, 0, sheet.middle.y});
     own_land_.encode(encoder, moment.world.large_map.own_land, sheet, middle, pixels);
 }
 

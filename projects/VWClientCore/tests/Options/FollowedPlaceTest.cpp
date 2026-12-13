@@ -20,18 +20,18 @@ FollowedPlace ahead() {
 TEST(FollowedPlaceTest, StaysInTheWorldWhileThePlayerWalks) {
     auto place = ahead();
     RoomPlacement room;
-    ASSERT_TRUE(place.update(room, kHead, at(0, 0), kOrigin));
+    ASSERT_TRUE(place.update(room, kHead, at(0, 0), Scene{kOrigin}));
     EXPECT_NEAR(place.look().direction.y() / place.look().direction.z(), 0.4F, 0.001F);
 
     room.move_by(0.0F, -8.0F);
-    ASSERT_TRUE(place.update(room, kHead, at(0, -8), kOrigin));
+    ASSERT_TRUE(place.update(room, kHead, at(0, -8), Scene{kOrigin}));
     EXPECT_GT(place.look().direction.z(), 0.9F) << "they walked past it";
 }
 
 TEST(FollowedPlaceTest, EndsWhenTheyHaveWalkedAway) {
     auto place = ahead();
-    EXPECT_TRUE(place.update({}, kHead, at(19, 0), kOrigin));
-    EXPECT_FALSE(place.update({}, kHead, at(15, 15), kOrigin));
+    EXPECT_TRUE(place.update({}, kHead, at(19, 0), Scene{kOrigin}));
+    EXPECT_FALSE(place.update({}, kHead, at(15, 15), Scene{kOrigin}));
 }
 
 }  // namespace

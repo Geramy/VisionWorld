@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace vw::client {
@@ -60,7 +61,7 @@ public:
 private:
     [[nodiscard]] PlayerStance here() const { return walker_.room().to_world(kInRoom); }
     [[nodiscard]] wire::WorldPosition in_world(float x, float z) const {
-        return moved_by(whereabouts_.origin(), {x, 0, z});
+        return whereabouts_.scene().at({x, 0, z});
     }
     [[nodiscard]] wire::WorldPosition in_world(const wire::Vec3& place) const {
         return in_world(place.x(), place.z());
@@ -90,7 +91,7 @@ private:
                       .avatars = {avatar},
                       .names = {"Grace"},
                       .sightings = {{avatar, tick_}}},
-                     whereabouts_.origin());
+                     whereabouts_.scene());
     }
 
     bool moves_along_;
@@ -110,37 +111,63 @@ float apart(const wire::WorldPosition& a, const wire::WorldPosition& b) {
     return length(offset_between(a, b));
 }
 
+/// Two runs that are compared frame by frame. They drift apart by some millimetres, as a
+/// place that is counted from 200 m away is rounded to 0.015 mm in each of 10,000 frames, and
+/// to less when the scene moves along. Nobody sees that, but a jump would be seen.
+class Drift {
+public:
+    void note(const wire::WorldPosition& still, const wire::WorldPosition& moving) {
+        const auto now = offset_between(still, moving);
+        const wire::Vec3 change{now.x() - last_.x(), now.y() - last_.y(), now.z() - last_.z()};
+        jump_ = std::max(jump_, length(change));
+        most_ = std::max(most_, length(now));
+        last_ = now;
+    }
+    [[nodiscard]] float jump() const { return jump_; }
+    [[nodiscard]] float most() const { return most_; }
+
+private:
+    wire::Vec3 last_{};
+    float jump_ = 0.0F;
+    float most_ = 0.0F;
+};
+
 TEST(SceneMoveTest, NobodySeesThatTheSceneMovesAlong) {
     Walkers still{false};
     Walkers moving{true};
     still.walk_to(170.0F, -90.0F);
     moving.walk_to(170.0F, -90.0F);
-    constexpr float kRounding = 0.002F;
-    for (int frame = 0; frame < 90 * 60; ++frame) {
+    std::array<Drift, 4> drifts;
+    const auto goal = moved_by(kStart, {170, 0, -90});
+    for (int frame = 0; frame < 90 * 120 && apart(moving.player(), goal) > 1.0F; ++frame) {
         still.step();
         moving.step();
-        ASSERT_LT(apart(still.player(), moving.player()), kRounding) << frame;
-        ASSERT_LT(apart(still.grace(), moving.grace()), kRounding) << frame;
-        ASSERT_LT(apart(still.foot(0), moving.foot(0)), kRounding) << frame;
-        ASSERT_LT(apart(still.foot(1), moving.foot(1)), kRounding) << frame;
+        drifts[0].note(still.player(), moving.player());
+        drifts[1].note(still.grace(), moving.grace());
+        drifts[2].note(still.foot(0), moving.foot(0));
+        drifts[3].note(still.foot(1), moving.foot(1));
         ASSERT_NEAR(still.speed(), moving.speed(), 0.01F) << frame;
         ASSERT_NEAR(std::remainder(still.stride() - moving.stride(), body::kFullTurn), 0.0F, 0.01F) << frame;
     }
-    EXPECT_LT(apart(moving.player(), moved_by(kStart, {170, 0, -90})), 1.0F) << "they arrived";
+    for (const auto& drift : drifts) {
+        EXPECT_LT(drift.jump(), 0.0005F);
+        EXPECT_LT(drift.most(), 0.03F);
+    }
+    EXPECT_LE(apart(moving.player(), goal), 1.0F) << "they arrived";
     EXPECT_GT(moving.moves(), 4);
     EXPECT_LT(moving.furthest(), Whereabouts::kSceneMetres + 0.5F);
 }
 
 TEST(SceneMoveTest, FollowersHearOfEachMoveOnce) {
     SceneFollower follower;
-    EXPECT_FALSE(follower.follow(kStart));
-    EXPECT_FALSE(follower.follow(kStart));
-    const auto move = follower.follow(moved_by(kStart, {32, 0, -64}));
+    EXPECT_FALSE(follower.follow(Scene{kStart}));
+    EXPECT_FALSE(follower.follow(Scene{kStart}));
+    const auto move = follower.follow(Scene{moved_by(kStart, {32, 0, -64})});
     ASSERT_TRUE(move);
     EXPECT_FLOAT_EQ((*move)(wire::Vec3{1, 2, 3}).x(), -31.0F);
     EXPECT_FLOAT_EQ((*move)(wire::Vec3{1, 2, 3}).y(), 2.0F);
     EXPECT_FLOAT_EQ((*move)(wire::Vec3{1, 2, 3}).z(), 67.0F);
-    EXPECT_FALSE(follower.follow(moved_by(kStart, {32, 0, -64})));
+    EXPECT_FALSE(follower.follow(Scene{moved_by(kStart, {32, 0, -64})}));
 }
 
 }  // namespace

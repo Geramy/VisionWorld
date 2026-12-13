@@ -15,7 +15,7 @@ bool WorldGround::update(const wire::WorldPosition& here) {
     }
     shown_ = std::exchange(waiting_, nullptr);
     ++land_number_;
-    ground_ = LandGround{shown_->land.chunks, origin_};
+    ground_ = LandGround{shown_->land.chunks, scene_};
     return is_other;
 }
 

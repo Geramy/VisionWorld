@@ -13,10 +13,17 @@ namespace {
 
 }  // namespace
 
-globe::Place ThingsInTheWay::in_physics(const wire::Vec3& place) {
+globe::Place ThingsInTheWay::near_pole(const wire::Vec3& place) {
     return globe::Place::at({static_cast<double>(place.x()),
                              globe::Ball::kRadiusMetres + static_cast<double>(place.y()),
                              static_cast<double>(place.z())});
+}
+
+globe::Place ThingsInTheWay::in_physics(const wire::Vec3& place) const {
+    const auto here = near_pole(place);
+    const auto steps = near_pole(scene_);
+    const auto pole = near_pole({});
+    return {here.x + steps.x, here.y + steps.y - pole.y, here.z + steps.z};
 }
 
 LevelStep ThingsInTheWay::do_allowed(const wire::Vec3& feet, const LevelStep& step,

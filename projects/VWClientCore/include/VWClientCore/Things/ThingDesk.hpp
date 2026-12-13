@@ -8,6 +8,7 @@
 #include <VWClientCore/Things/ThingRest.hpp>
 #include <VWClientCore/Things/ThingsLink.hpp>
 #include <VWClientCore/View/HeadPose.hpp>
+#include <VWClientCore/World/Scene.hpp>
 
 #include <functional>
 #include <optional>
@@ -25,8 +26,8 @@ public:
     struct Scene {
         RoomPlacement room;
         HeadPose head;
-        /// Where the point is that all places are measured from.
-        wire::WorldPosition origin;
+        /// All places are measured in it.
+        client::Scene scene;
         ThingRest::Ground ground{};
     };
 

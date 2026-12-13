@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace vw::client {
@@ -33,7 +34,7 @@ protected:
         hear();
         int frames = 0;
         do {
-            solid_.follow(moment_, origin_);
+            solid_.follow(moment_, scene_);
             ++frames;
         } while (!solid_.is_complete() && frames < 10'000);
         return frames;
@@ -54,7 +55,7 @@ protected:
     }
 
     ThingsMoment moment_;
-    wire::WorldPosition origin_{5, -3, wire::Vec3{100.0F, 0.0F, 100.0F}};
+    Scene scene_{{5, -3, wire::Vec3{100.0F, 0.0F, 100.0F}}};
     SolidThings solid_;
 
 private:
@@ -86,12 +87,30 @@ TEST_F(SolidThingsTest, WhatThePlayerJustMovesLetsThemThrough) {
     EXPECT_NEAR(step_back(0.0F, 5.0F), 2.9F - 0.26F, 0.01F);
 }
 
-TEST_F(SolidThingsTest, TheyStayWhereTheyAreWhenPlacesAreMeasuredFromElsewhere) {
+TEST_F(SolidThingsTest, TheyStayWhereTheyAreWhenTheSceneMovesAlong) {
+    put(1, kWall, 0.0F, 0.0F, 3.0F);
+    for (std::uint64_t i = 2; i < 500; ++i) {
+        put(i, kTable, 20.0F, static_cast<float>(i), 0.0F);
+    }
+    put(500, kTable, 0.0F, 0.0F, 0.0F);
+    follow();
+    const auto before = scene_;
+    scene_ = scene_.moved_to(scene_.at({0.0F, 0.0F, 1.0F}));
+    solid_.carry(SceneMove::between(before, scene_));
+    EXPECT_NEAR(step_back(0.0F, 5.0F), 1.9F - 0.26F, 0.01F);
+    EXPECT_NEAR(floor_at(0.0F, 0.8F, -1.0F).value_or(0.0F), 0.8F, 0.001F) << "nobody falls";
+    EXPECT_EQ(follow(), 1) << "nothing is put into place again";
+}
+
+TEST_F(SolidThingsTest, TheyAreThereAfterALongJourney) {
     put(1, kWall, 0.0F, 0.0F, 3.0F);
     follow();
-    origin_ = {5, -3, wire::Vec3{100.0F, 0.0F, 101.0F}};
+    const auto home = std::exchange(scene_, scene_.moved_to(scene_.at({300'000.0F, 0.0F, 0.0F})));
     follow();
-    EXPECT_NEAR(step_back(0.0F, 5.0F), 1.9F - 0.26F, 0.01F);
+    EXPECT_FLOAT_EQ(step_back(0.0F, 5.0F), 5.0F);
+    scene_ = home;
+    follow();
+    EXPECT_NEAR(step_back(0.0F, 5.0F), 2.9F - 0.26F, 0.01F);
 }
 
 TEST_F(SolidThingsTest, NobodyFallsWhileOtherThingsChange) {
@@ -107,7 +126,7 @@ TEST_F(SolidThingsTest, NobodyFallsWhileOtherThingsChange) {
     }
     // A single frame has no time for all of them.
     hear();
-    solid_.follow(moment_, origin_);
+    solid_.follow(moment_, scene_);
     EXPECT_FALSE(solid_.is_complete());
     EXPECT_NEAR(floor_at(0.0F, 0.8F, 0.0F).value_or(0.0F), 0.8F, 0.001F);
 }

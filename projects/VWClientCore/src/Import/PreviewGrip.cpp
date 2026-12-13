@@ -1,7 +1,6 @@
 #include <VWClientCore/Import/PreviewGrip.hpp>
 
 #include <VWClientCore/Import/PreviewAdvice.hpp>
-#include <VWShared/Core/WorldPosition.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -32,13 +31,14 @@ Vector3 PreviewGrip::way_over_ground(const Reach& now) const {
     return (now.hand - first_.hand) * std::clamp(away / kArmMetres, 1.0F, 20.0F);
 }
 
-PreviewPose PreviewGrip::moved(const Reach& now, const PreviewFacts& facts) const {
+PreviewPose PreviewGrip::moved(const Reach& now, const PreviewFacts& facts, const Scene& scene) const {
     auto pose = pose_;
     const auto hand = now.hand - first_.hand;
     switch (way_) {
         case PreviewDrag::Move: {
             const auto way = way_over_ground(now);
-            pose.place = moved_by(pose_.place, {way.x, 0.0F, way.z});
+            const auto from = scene.from(pose_.place);
+            pose.place = scene.at({from.x() + way.x, from.y(), from.z() + way.z});
             break;
         }
         case PreviewDrag::Turn: {

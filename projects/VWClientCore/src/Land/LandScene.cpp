@@ -12,11 +12,11 @@ PieceShape flat(const wire::Vec3& corner, double metres) {
 }  // namespace
 
 PieceShape LandScene::shape_of(const TerrainChunkId& chunk) const {
-    return flat(offset_between(origin_, chunk.corner()), double{TerrainChunkId::kSizeMetres});
+    return flat(scene_.from(chunk.corner()), double{TerrainChunkId::kSizeMetres});
 }
 
 PieceShape LandScene::shape_of(const OverviewTileId& tile) const {
-    return flat(offset_between(origin_, tile.corner()),
+    return flat(scene_.from(tile.corner()),
                 static_cast<double>(tile.sectors_per_side()) * kSectorSizeMetres);
 }
 

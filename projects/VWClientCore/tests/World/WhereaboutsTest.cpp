@@ -29,14 +29,14 @@ protected:
 
 TEST_F(WhereaboutsTest, BeginsWhereTheServerLetThemIn) {
     EXPECT_EQ(here_.visit(), 1U);
-    EXPECT_EQ(here_.origin().sector_x(), 5);
-    EXPECT_EQ(height_of(here_.origin()), 0.0F) << "heights in the scene are those of the world";
+    EXPECT_EQ(here_.scene().origin().sector_x(), 5);
+    EXPECT_EQ(height_of(here_.scene().origin()), 0.0F) << "heights in the scene are those of the world";
 }
 
 TEST_F(WhereaboutsTest, ShowsTheOtherPlaceOnlyOnceItIsDark) {
     here_.hear(news_of(2, 9));
     EXPECT_FALSE(here_.advance(false, true, kFrame));
-    EXPECT_EQ(here_.origin().sector_x(), 5);
+    EXPECT_EQ(here_.scene().origin().sector_x(), 5);
     EXPECT_FALSE(here_.take_news()) << "these people are elsewhere";
 
     int frames = 1;
@@ -44,7 +44,7 @@ TEST_F(WhereaboutsTest, ShowsTheOtherPlaceOnlyOnceItIsDark) {
         ASSERT_LT(++frames, 90);
     }
     EXPECT_EQ(here_.visit(), 2U);
-    EXPECT_EQ(here_.origin().sector_x(), 9);
+    EXPECT_EQ(here_.scene().origin().sector_x(), 9);
     EXPECT_TRUE(here_.take_news());
 }
 

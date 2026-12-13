@@ -42,7 +42,7 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
 void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,
                          const WorldGround& ground, const Moment& moment) {
     slot_ = moment.slot;
-    if (const auto move = scene_.follow(ground.scene().origin())) {
+    if (const auto move = scene_.follow(ground.scene().scene())) {
         people_.carry(*move);
     }
     // They may come in between this and encode().

@@ -18,8 +18,7 @@ public:
     struct Sight {
         /// May be null.
         const PreviewMoment* preview;
-        /// Where the point is that all places are measured from.
-        const wire::WorldPosition& origin;
+        const Scene& scene;
         simd_float3 eye;
         const ViewBounds& bounds;
     };

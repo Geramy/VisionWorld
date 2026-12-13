@@ -62,7 +62,7 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
         .things = moment.things,
         .in_the_way = moment.in_the_way,
         .preview = moment.preview ? &*moment.preview : nullptr,
-        .origin = moment.origin,
+        .scene = moment.scene,
         .parts = moment.shows_world() ? moment.parts : FrameParts::none(),
         .painted = moment.painted};
     const ScenePasses::Sight sight{.uniforms = uniforms,
@@ -165,7 +165,7 @@ VWSceneUniforms WorldPasses::make_uniforms(const EyePicture& picture,
     uniforms.sea_level = moment.ground.sea_level();
     uniforms.time_seconds = running.count();
     uniforms.clouds = moment.clouds;
-    uniforms.ground_offset = {moment.origin.local().x(), moment.origin.local().z()};
+    uniforms.ground_offset = {moment.scene.origin().local().x(), moment.scene.origin().local().z()};
 
     for (std::size_t i = 0; i < picture.eye_count; ++i) {
         const auto& eye = picture.eyes[i];

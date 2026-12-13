@@ -7,6 +7,7 @@
 #include <VWClientCore/View/HeadPose.hpp>
 #include <VWClientCore/View/RoundTarget.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
+#include <VWClientCore/World/Scene.hpp>
 
 #include <optional>
 #include <span>
@@ -20,7 +21,7 @@ struct OptionsScene {
     wire::WorldPosition here;
     std::span<const AvatarPose> people;
     const WorldGround& ground;
-    wire::WorldPosition origin;
+    Scene scene;
     /// What hangs in front of them, which the options leave free.
     std::optional<RoundTarget> small_map;
     std::span<const std::optional<RoundTarget>> buttons;

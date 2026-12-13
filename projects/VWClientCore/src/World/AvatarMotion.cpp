@@ -2,7 +2,6 @@
 
 #include <VWClientCore/Body/BodyMath.hpp>
 #include <VWClientCore/Body/BodyPlace.hpp>
-#include <VWShared/Core/WorldPosition.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -27,9 +26,9 @@ avatar::Vector3 vector_of(const wire::Vec3& v) {
 
 }  // namespace
 
-void AvatarMotion::add(const AvatarSnapshot& snapshot, const wire::WorldPosition& origin) {
+void AvatarMotion::add(const AvatarSnapshot& snapshot, const Scene& scene) {
     if (visit_ != snapshot.visit) {
-        start_again(snapshot, origin);
+        start_again(snapshot, scene);
     }
     if (snapshot.tick_rate_hz > 0) {
         lag_.add(now_ - seconds_at(snapshot.server_tick), now_);
@@ -42,7 +41,7 @@ void AvatarMotion::add(const AvatarSnapshot& snapshot, const wire::WorldPosition
 }
 
 void AvatarMotion::carry(const SceneMove& move) {
-    origin_ = move.origin();
+    scene_ = move.now();
     for (auto& [player, person] : people_) {
         person.motion.carry(move);
         if (person.last_pose) {
@@ -81,12 +80,11 @@ void AvatarMotion::advance(float seconds) {
     }
 }
 
-void AvatarMotion::start_again(const AvatarSnapshot& snapshot,
-                               const wire::WorldPosition& origin) {
+void AvatarMotion::start_again(const AvatarSnapshot& snapshot, const Scene& scene) {
     visit_ = snapshot.visit;
     first_tick_ = snapshot.server_tick;
     tick_rate_hz_ = snapshot.tick_rate_hz;
-    origin_ = origin;
+    scene_ = scene;
     now_ = 0.0;
     lag_ = {};
     people_.clear();
@@ -115,10 +113,11 @@ void AvatarMotion::hear(const Sighting& sighting) {
     if (person == people_.end()) {
         return;
     }
+    const auto& place = avatar.position();
     person->second.motion.hear({.at = seconds_at(sighting.tick),
-                                .place = vector_of(offset_between(origin_, avatar.position())),
-                                .velocity = vector_of(avatar.velocity()),
-                                .yaw = avatar.yaw(),
+                                .place = vector_of(scene_.from(place)),
+                                .velocity = vector_of(scene_.speed_from(place, avatar.velocity())),
+                                .yaw = scene_.yaw_from(place, avatar.yaw()),
                                 .scale = avatar.scale(),
                                 .sequence = avatar.sequence()},
                                server_now());

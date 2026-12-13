@@ -33,7 +33,7 @@ Target looking(float x, float y, float z, std::span<const AvatarPose> people = {
     const auto size = std::sqrt(x * x + y * y + z * z);
     const Ray ray{{0.0F, 1.7F, 0.0F}, {x / size, y / size, z / size}};
     const Coast coast;
-    return TargetFinder{coast}.find(Sightline{ray, room}, people, kOrigin);
+    return TargetFinder{coast}.find(Sightline{ray, room}, people, Scene{kOrigin});
 }
 
 RoomPlacement standing() {

@@ -1,7 +1,6 @@
 #include <VWClientCore/Things/ThingSight.hpp>
 
 #include <VWClientCore/Things/ShapeMesh.hpp>
-#include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Things/CityFrame.hpp>
 
 #include <array>
@@ -16,12 +15,12 @@ using avatar::Vector3;
 constexpr float kAheadMetres = 64.0F;
 
 struct LocalLook {
-    LocalLook(const Sightline& look, const wire::WorldPosition& origin,
+    LocalLook(const Sightline& look, const Scene& scene,
               const land::CityPlace& where)
         : city(where) {
         const things::CityFrame frame{where};
-        from = frame.local(moved_by(origin, look.at(0.0F)));
-        way = (frame.local(moved_by(origin, look.at(kAheadMetres))) - from) * (1.0F / kAheadMetres);
+        from = frame.local(scene.at(look.at(0.0F)));
+        way = (frame.local(scene.at(look.at(kAheadMetres))) - from) * (1.0F / kAheadMetres);
     }
 
     land::CityPlace city;
@@ -63,7 +62,7 @@ std::optional<float> meet(const LocalLook& look, const things::Thing& thing) {
 }  // namespace
 
 std::optional<ThingSight::Hit> ThingSight::nearest(const Sightline& look,
-                                                   const wire::WorldPosition& origin,
+                                                   const Scene& scene,
                                                    const ThingsMoment& things, float within) {
     std::optional<Hit> found;
     std::optional<LocalLook> local;
@@ -72,7 +71,7 @@ std::optional<ThingSight::Hit> ThingSight::nearest(const Sightline& look,
             return;
         }
         if (!local || local->city != city) {
-            local.emplace(look, origin, city);
+            local.emplace(look, scene, city);
         }
         const auto metres = meet(*local, thing);
         if (metres && *metres < (found ? found->metres : within)) {

@@ -18,8 +18,8 @@ wire::WorldPosition MapView::place_at(const MapPoint& point) const {
     return moved_by(middle_, {point.right * reach_, 0, -point.up * reach_});
 }
 
-MapLens MapView::lens(const wire::WorldPosition& origin) const {
-    const auto middle = offset_between(origin, middle_);
+MapLens MapView::lens(const Scene& scene) const {
+    const auto middle = scene.from(middle_);
     return {{middle.x(), middle.z()}, 0.0F, reach_};
 }
 

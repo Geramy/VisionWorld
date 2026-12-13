@@ -40,7 +40,7 @@ protected:
         claims_.update({});
         step();
     }
-    [[nodiscard]] wire::Vec3 place() const { return offset_between(scene_.origin, desk_.moment()->pose.place); }
+    [[nodiscard]] wire::Vec3 place() const { return scene_.scene.from(desk_.moment()->pose.place); }
     [[nodiscard]] Ray at_it() const {
         const auto there = place();
         const auto y = there.y() + 0.5F - 11.6F;
@@ -51,7 +51,7 @@ protected:
     Slope ground_;
     PreviewLink link_;
     PinchClaims claims_;
-    PreviewScene scene_{.room = {}, .head = {.y = 1.6F}, .origin = {3, 4, wire::Vec3{100, 0, 100}}};
+    PreviewScene scene_{.room = {}, .head = {.y = 1.6F}, .scene = Scene{{3, 4, wire::Vec3{100, 0, 100}}}};
     PreviewDesk desk_{link_};
 };
 

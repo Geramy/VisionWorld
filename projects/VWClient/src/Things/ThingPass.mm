@@ -21,10 +21,10 @@ ThingPass::ThingPass(const PipelineFactory& factory, id<MTLDevice> device)
       meshes_(device),
       shadows_(factory, device) {}
 
-void ThingPass::prepare(const ThingsMoment& things, const wire::WorldPosition& origin, const SceneView& view,
+void ThingPass::prepare(const ThingsMoment& things, const Scene& scene, const SceneView& view,
                         std::size_t slot) {
     slot_ = slot;
-    scene_.follow(things, origin);
+    scene_.follow(things, scene.origin());
     list_.look(view);
     const auto count = list_.count();
     if (count == 0) {

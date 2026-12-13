@@ -29,8 +29,8 @@ things::ThingForm form_of(std::uint32_t number) {
 
 }  // namespace
 
-wire::WorldPosition RouteTown::origin() {
-    return {0, 0, wire::Vec3{512.0F, 0.0F, 512.0F}};
+Scene RouteTown::scene() {
+    return Scene{{0, 0, wire::Vec3{512.0F, 0.0F, 512.0F}}};
 }
 
 ThingsMoment RouteTown::around(const RouteStop& stop, float metres) {
@@ -45,7 +45,7 @@ ThingsMoment RouteTown::around(const RouteStop& stop, float metres) {
                 const auto at_x = stop.x + x + static_cast<float>(i % kPerRow) * kGap;
                 const auto at_z = stop.z + z + static_cast<float>(i / kPerRow) * kGap;
                 const auto ground = PreviewTerrain::surface_at(at_x, at_z).position.y;
-                const auto place = moved_by(origin(), {at_x, ground + 0.5F, at_z});
+                const auto place = scene().at({at_x, ground + 0.5F, at_z});
                 const auto city = land::CityPlace::containing(place);
                 const things::ThingPose pose{
                     .place = things::ThingPlace::at(things::CityFrame{city}.local(place)),

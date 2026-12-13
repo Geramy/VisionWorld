@@ -71,7 +71,7 @@ private:
     void poll() {
         if (const auto snapshot = visit_.receive([this] { return now_; })) {
             start_ = snapshot->start;
-            motion_.add(*snapshot, *start_);
+            motion_.add(*snapshot, client::Scene{*start_});
             listen(snapshot->avatars);
         }
         seen_.corrections += visit_.take_correction() ? 1 : 0;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Import/PreviewPose.hpp>
+#include <VWClientCore/World/Scene.hpp>
 #include <VWShared/Avatar/Vector3.hpp>
 
 #include <cstdint>
@@ -11,7 +12,7 @@ namespace vw::client {
 enum class PreviewDrag : std::uint8_t { Move, Turn, Size };
 
 /// A preview in a hand that pinches. All places are in metres from where it stood when the
-/// pinch began, in the axes of the world.
+/// pinch began, in the axes of the scene.
 class PreviewGrip {
 public:
     struct Reach {
@@ -33,7 +34,7 @@ public:
         : way_(way), pose_(pose), first_(first) {}
 
     /// How it stands after the hand went there. It keeps the height of the place.
-    [[nodiscard]] PreviewPose moved(const Reach& now, const PreviewFacts& facts) const;
+    [[nodiscard]] PreviewPose moved(const Reach& now, const PreviewFacts& facts, const Scene& scene) const;
 
     /// Where it stood when the pinch began.
     [[nodiscard]] const wire::WorldPosition& from() const { return pose_.place; }

@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Options/Sightline.hpp>
 #include <VWClientCore/Things/ThingsMoment.hpp>
+#include <VWClientCore/World/Scene.hpp>
 
 #include <optional>
 
@@ -16,10 +17,10 @@ public:
         float metres = 0.0F;
     };
 
-    /// `origin` is the place that the look is measured from. Things that the server does not
+    /// The look is in `scene`. Things that the server does not
     /// know yet are left out, as nobody can do anything with them.
     [[nodiscard]] static std::optional<Hit> nearest(const Sightline& look,
-                                                    const wire::WorldPosition& origin,
+                                                    const Scene& scene,
                                                     const ThingsMoment& things, float within);
 };
 

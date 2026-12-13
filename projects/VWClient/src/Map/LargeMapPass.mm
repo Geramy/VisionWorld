@@ -62,7 +62,7 @@ void LargeMapPass::draw_land(id<MTLCommandBuffer> commands, const MapMoment& mom
         picture_ = MapPictures::make_picture(device_, kPixels, false);
     }
     id<MTLRenderCommandEncoder> encoder = MapPictures::begin(commands, picture_);
-    const auto middle = offset_between(moment.world.origin, view.middle());
+    const auto middle = moment.world.scene.from(view.middle());
     const VWMapSheet sheet{{middle.x(), middle.z()}, 2.0F * view.reach(),
                            moment.world.ground.sea_level(), moment.ground_offset};
     if (has_overview_) {
@@ -97,7 +97,7 @@ void LargeMapPass::hang(const MapMoment& moment) {
     const auto forward = -from_head.columns[2];
     const auto yaw = Heading::of({forward.x, forward.y, forward.z}, {up.x, up.y, up.z});
     disc_.self_up = {-std::sin(yaw), std::cos(yaw)};
-    placed_ = marks_.place(view.lens(moment.world.origin),
+    placed_ = marks_.place(view.lens(moment.world.scene),
                            {from_head.columns[3].x, from_head.columns[3].z}, moment.world.others,
                            moment.marked());
 }

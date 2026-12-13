@@ -59,7 +59,7 @@ protected:
         kind.scale = size;
         ASSERT_EQ(world_.put({.card = {physics::BodyId{next_++}, kBlock},
                               .made = kind,
-                              .place = ThingsInTheWay::in_physics({x, bottom + 0.5F * size.y, z})}),
+                              .place = ThingsInTheWay::near_pole({x, bottom + 0.5F * size.y, z})}),
                   physics::Refusal::None);
     }
 

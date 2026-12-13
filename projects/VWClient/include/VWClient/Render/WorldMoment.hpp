@@ -16,6 +16,7 @@
 #include <VWClientCore/Speech/SpeechBoard.hpp>
 #include <VWClientCore/Things/ThingsMoment.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
+#include <VWClientCore/World/Scene.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <optional>
@@ -34,8 +35,8 @@ struct WorldMoment {
     SpeechBoard& speech;
     const WorldGround& ground;
     VWClouds clouds;
-    /// Where the point is that all places are measured from.
-    wire::WorldPosition origin;
+    /// All places are measured in it.
+    Scene scene;
     /// 1 when the player must see nothing.
     float darkness;
     LargeMapMoment large_map;

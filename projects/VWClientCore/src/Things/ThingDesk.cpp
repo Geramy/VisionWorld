@@ -17,7 +17,7 @@ Vector3 in_city(const ThingDesk::Scene& scene, const land::CityPlace& city, floa
                 float z) {
     const auto there = scene.room.to_world({.x = x, .z = z});
     return things::CityFrame{city}.local(
-        moved_by(scene.origin, {there.x, y + scene.room.height(), there.z}));
+        scene.scene.at({there.x, y + scene.room.height(), there.z}));
 }
 Vector3 in_city(const ThingDesk::Scene& scene, const land::CityPlace& city, const Pinch& pinch) {
     return in_city(scene, city, pinch.x, pinch.y, pinch.z);

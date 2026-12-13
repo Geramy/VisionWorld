@@ -15,13 +15,6 @@ namespace {
     return all;
 }
 
-[[nodiscard]] bool is_same(const wire::WorldPosition& a, const wire::WorldPosition& b) {
-    const auto& at = a.local();
-    const auto& to = b.local();
-    return a.sector_x() == b.sector_x() && a.sector_z() == b.sector_z() && at.x() == to.x() &&
-           at.y() == to.y() && at.z() == to.z();
-}
-
 [[nodiscard]] std::vector<ThingId> hidden_in(const std::vector<things::Thing>& things,
                                              const std::vector<ThingId>& hidden) {
     std::vector<ThingId> here;
@@ -39,12 +32,16 @@ SolidThings::SolidThings()
     : world_(std::make_unique<physics::WorldState>(catalogue(), physics::Settings{})),
       in_the_way_(*world_) {}
 
-void SolidThings::follow(const ThingsMoment& things, const wire::WorldPosition& origin) {
-    if (!is_same(origin, origin_)) {
-        origin_ = origin;
-        std::ranges::for_each(squares_, [this](auto& one) { clear(one.second); });
-        squares_.clear();
+void SolidThings::measure_from(const Scene& scene) {
+    if (squares_.empty() || length(pole_.from(scene.origin())) > kFurthestMetres) {
+        clear();
+        pole_ = scene;
     }
+    in_the_way_.begin_at(pole_.from(scene.origin()));
+}
+
+void SolidThings::follow(const ThingsMoment& things, const Scene& scene) {
+    measure_from(scene);
     std::erase_if(squares_, [&](auto& one) {
         const bool is_gone = !things.squares.contains(one.first);
         if (is_gone) {
@@ -67,6 +64,11 @@ void SolidThings::follow(const ThingsMoment& things, const wire::WorldPosition& 
         square.is_complete = square.is_complete || fill(key, square);
         is_complete_ = is_complete_ && square.is_complete;
     }
+}
+
+void SolidThings::clear() {
+    std::ranges::for_each(squares_, [this](auto& one) { clear(one.second); });
+    squares_.clear();
 }
 
 void SolidThings::clear(Square& square) {
@@ -114,11 +116,11 @@ std::optional<physics::BodyId> SolidThings::put(const land::CityPlace& city,
         free_.push_back(physics::BodyId{numbers_++});
     }
     const auto turn = thing.pose.turn.rotation();
-    const auto place = offset_between(origin_, things::CityFrame{city}.world(thing.pose.place));
+    const auto place = pole_.from(things::CityFrame{city}.world(thing.pose.place));
     const physics::BodyCard card{.body = free_.back(),
                                  .kind = loose::PlacedShapes::kBuilt,
                                  .tag = static_cast<std::uint64_t>(thing.id)};
-    if (world_->put(solid->at(card, ThingsInTheWay::in_physics(place),
+    if (world_->put(solid->at(card, ThingsInTheWay::near_pole(place),
                               {turn.x, turn.y, turn.z, turn.w})) != physics::Refusal::None) {
         return std::nullopt;
     }

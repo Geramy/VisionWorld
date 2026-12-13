@@ -2,6 +2,7 @@
 
 #include <VWClient/Performance/RouteStop.hpp>
 #include <VWClientCore/Things/ThingsMoment.hpp>
+#include <VWClientCore/World/Scene.hpp>
 
 namespace vw::client {
 
@@ -10,7 +11,7 @@ namespace vw::client {
 class RouteTown {
 public:
     /// The place that the route is measured from, in the middle of a city.
-    [[nodiscard]] static wire::WorldPosition origin();
+    [[nodiscard]] static Scene scene();
 
     /// So many metres to each side of the stop.
     [[nodiscard]] static ThingsMoment around(const RouteStop& stop, float metres);

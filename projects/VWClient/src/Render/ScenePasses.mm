@@ -49,7 +49,7 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
                           .has_fine_details = scene.parts.has(FramePart::FineDetails)});
     }
     const bool has_things = scene.things != nullptr && scene.parts.has(FramePart::Things);
-    things_.prepare(has_things ? *scene.things : ThingsMoment{}, scene.origin, view_from(sight), sight.slot);
+    things_.prepare(has_things ? *scene.things : ThingsMoment{}, scene.scene, view_from(sight), sight.slot);
     things_.prepare_shadows(scene.ground, {sight.uniforms.sun_direction, sight.eye, sight.bounds});
 }
 
@@ -75,7 +75,7 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
         avatars_.encode(encoder, scene.painted.has(FramePart::People));
     }
     things_.encode(encoder);
-    const PreviewPass::Sight preview_sight{scene.preview, scene.origin, sight.eye, sight.bounds};
+    const PreviewPass::Sight preview_sight{scene.preview, scene.scene, sight.eye, sight.bounds};
     preview_.encode(encoder, preview_sight);
     if (scene.parts.has(FramePart::Sky)) {
         sky_.encode(encoder, scene.painted.has(FramePart::Sky));

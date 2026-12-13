@@ -23,15 +23,15 @@ TEST(ThingSightTest, FindsTheNearestAlsoInTheNextCity) {
     ThingsMoment things;
     things.own = {box(1, {3, 3}, {500, 1.5F, 1'000}), box(2, {3, 3}, {500, 1.5F, 1'020}),
                   box(3, {3, 4}, {500, 1.5F, 30})};
-    const auto north = ThingSight::nearest(look({0, 0, -1}), kOrigin, things, 100);
+    const auto north = ThingSight::nearest(look({0, 0, -1}), Scene{kOrigin}, things, 100);
     ASSERT_TRUE(north);
     EXPECT_EQ(north->thing, things.own[1]);
     EXPECT_NEAR(north->metres, 13.5F, 0.01F);
-    const auto south = ThingSight::nearest(look({0, 0, 1}), kOrigin, things, 100);
+    const auto south = ThingSight::nearest(look({0, 0, 1}), Scene{kOrigin}, things, 100);
     ASSERT_TRUE(south);
     EXPECT_EQ(south->thing, things.own[2]);
-    EXPECT_FALSE(ThingSight::nearest(look({1, 0, 0}), kOrigin, things, 100));
-    EXPECT_FALSE(ThingSight::nearest(look({0, 0, -1}), kOrigin, things, 13))
+    EXPECT_FALSE(ThingSight::nearest(look({1, 0, 0}), Scene{kOrigin}, things, 100));
+    EXPECT_FALSE(ThingSight::nearest(look({0, 0, -1}), Scene{kOrigin}, things, 13))
         << "a hill is before it";
 }
 
@@ -41,10 +41,10 @@ TEST(ThingSightTest, SeesTheShapeAsItIsTurnedAndSized) {
     ThingsMoment things;
     things.own = {plank};
     const auto beside = look({0.1483F, 0, 0.9889F});
-    ASSERT_TRUE(ThingSight::nearest(beside, kOrigin, things, 100)) << "1.5 m beside the middle";
+    ASSERT_TRUE(ThingSight::nearest(beside, Scene{kOrigin}, things, 100)) << "1.5 m beside the middle";
     things.own[0].thing.pose.turn = things::ThingTurn::about_up(1.5708F);
-    EXPECT_FALSE(ThingSight::nearest(beside, kOrigin, things, 100));
-    const auto ahead = ThingSight::nearest(look({0, 0, 1}), kOrigin, things, 100);
+    EXPECT_FALSE(ThingSight::nearest(beside, Scene{kOrigin}, things, 100));
+    const auto ahead = ThingSight::nearest(look({0, 0, 1}), Scene{kOrigin}, things, 100);
     ASSERT_TRUE(ahead);
     EXPECT_NEAR(ahead->metres, 8.0F, 0.01F);
 }
@@ -52,7 +52,7 @@ TEST(ThingSightTest, SeesTheShapeAsItIsTurnedAndSized) {
 TEST(ThingSightTest, LeavesOutWhatTheServerDoesNotKnowYet) {
     ThingsMoment things;
     things.own = {box(0, {3, 4}, {500, 1.5F, 20})};
-    EXPECT_FALSE(ThingSight::nearest(look({0, 0, 1}), kOrigin, things, 100));
+    EXPECT_FALSE(ThingSight::nearest(look({0, 0, 1}), Scene{kOrigin}, things, 100));
 }
 
 }  // namespace

@@ -3,6 +3,7 @@
 #include <VWClientCore/Movement/Ray.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/View/HeadPose.hpp>
+#include <VWClientCore/World/Scene.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
 namespace vw::client {
@@ -18,9 +19,9 @@ public:
                   const Ray& look)
         : place_(place), began_(here), look_(look) {}
 
-    /// False when they have walked away. `origin` is that of `room`'s world.
+    /// False when they have walked away. `room` is in `scene`.
     [[nodiscard]] bool update(const RoomPlacement& room, const HeadPose& head,
-                              const wire::WorldPosition& here, const wire::WorldPosition& origin);
+                              const wire::WorldPosition& here, const Scene& scene);
 
     /// From the eyes to the place, in the player's room.
     [[nodiscard]] const Ray& look() const { return look_; }

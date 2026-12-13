@@ -1,13 +1,11 @@
 #include <VWClient/Models/PreviewPass.hpp>
 
-#include <VWShared/Core/WorldPosition.hpp>
-
 namespace vw::client {
 namespace {
 
-ModelPass::Placed placed(const PreviewMoment& preview, const wire::WorldPosition& origin) {
+ModelPass::Placed placed(const PreviewMoment& preview, const Scene& scene) {
     const auto& [model, pose, mark] = preview;
-    const auto place = offset_between(origin, pose.place);
+    const auto place = scene.from(pose.place);
     const simd_float3 foot{place.x(), place.y(), place.z()};
     const auto at = [&](const avatar::Vector3& point) {
         const auto there = pose.from_file(model.facts, point);
@@ -29,13 +27,13 @@ PreviewPass::PreviewPass(const PipelineFactory& factory, id<MTLDevice> device)
 
 void PreviewPass::encode(id<MTLRenderCommandEncoder> encoder, const Sight& sight) const {
     if (sight.preview != nullptr) {
-        models_.encode(encoder, placed(*sight.preview, sight.origin), sight.eye, sight.bounds);
+        models_.encode(encoder, placed(*sight.preview, sight.scene), sight.eye, sight.bounds);
     }
 }
 
 void PreviewPass::encode_see_through(id<MTLRenderCommandEncoder> encoder, const Sight& sight) {
     if (sight.preview != nullptr) {
-        models_.encode_see_through(encoder, placed(*sight.preview, sight.origin), sight.eye, sight.bounds);
+        models_.encode_see_through(encoder, placed(*sight.preview, sight.scene), sight.eye, sight.bounds);
         mark_.encode(encoder, sight.preview->mark);
     }
 }

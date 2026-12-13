@@ -84,7 +84,7 @@ std::shared_ptr<const DrawnLand> make_near(id<MTLDevice> device) {
 
 WorldGround RouteLand::make(id<MTLDevice> device) {
     WorldGround ground;
-    ground.leave_for(0, kMiddleOfRoute);
+    ground.leave_for(0, Scene{kMiddleOfRoute});
     ground.offer(make_near(device));
     ground.update(kMiddleOfRoute);
     return ground;

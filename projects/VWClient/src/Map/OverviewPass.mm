@@ -50,7 +50,7 @@ void OverviewPass::encode(id<MTLRenderCommandEncoder> encoder, const MapView& vi
     [encoder setRenderPipelineState:pipeline_];
     [encoder setVertexBytes:&sheet length:sizeof(sheet) atIndex:VWMapBufferIndexSheet];
     [encoder setFragmentBytes:&sheet length:sizeof(sheet) atIndex:VWMapBufferIndexSheet];
-    const LandScene scene{view.middle()};
+    const LandScene scene{Scene{view.middle()}};
     for (const auto& [id, loaded] : loaded_ | std::views::reverse) {
         const auto is_far = id.level == OverviewTileId::kFar;
         if (!is_far && view.reach() > LandSurvey::kNearReachMetres) {

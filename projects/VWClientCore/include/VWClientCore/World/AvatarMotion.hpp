@@ -19,8 +19,14 @@ namespace vw::client {
 /// News of a person may be late, lost, double or out of order; see PersonMotion.
 class AvatarMotion {
 public:
-    /// People are shown in metres from `origin`.
-    void add(const AvatarSnapshot& snapshot, const wire::WorldPosition& origin);
+    /// People are shown in `scene`.
+    void add(const AvatarSnapshot& snapshot, const Scene& scene);
+    /// The same where there may be nothing new.
+    void add(const std::optional<AvatarSnapshot>& news, const Scene& scene) {
+        if (news) {
+            add(*news, scene);
+        }
+    }
 
     /// Everybody stays where they are in a scene that begins somewhere else.
     void carry(const SceneMove& move);
@@ -45,7 +51,7 @@ private:
         float yaw = 0.0F;
     };
 
-    void start_again(const AvatarSnapshot& snapshot, const wire::WorldPosition& origin);
+    void start_again(const AvatarSnapshot& snapshot, const Scene& scene);
     void meet(const AvatarSnapshot& snapshot);
     void hear(const Sighting& sighting);
     void hear(const HeldPose& pose);
@@ -61,7 +67,7 @@ private:
     std::optional<std::uint32_t> visit_;
     std::uint32_t first_tick_ = 0;
     std::uint16_t tick_rate_hz_ = 1;
-    wire::WorldPosition origin_{};
+    Scene scene_;
     /// Seconds that were shown since the visit began, and how far the server's fastest
     /// news lies behind them.
     double now_ = 0.0;

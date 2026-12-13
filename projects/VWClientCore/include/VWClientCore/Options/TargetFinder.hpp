@@ -6,6 +6,7 @@
 #include <VWClientCore/Things/ThingSight.hpp>
 #include <VWClientCore/Things/ThingWords.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
+#include <VWClientCore/World/Scene.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <algorithm>
@@ -26,14 +27,13 @@ public:
     /// `ground` must outlive this.
     explicit TargetFinder(const Ground& ground) : ground_(ground) {}
 
-    /// `origin` is the place that everything is measured from.
+    /// Everything is in `scene`.
     [[nodiscard]] Target find(const Sightline& look, std::span<const AvatarPose> people,
-                              const wire::WorldPosition& origin,
-                              const ThingsMoment& things = {}) const {
+                              const Scene& scene, const ThingsMoment& things = {}) const {
         const auto ground = meet_ground(look);
         const AvatarPose* person = nullptr;
         auto nearest = ground.value_or(kFurthestMetres);
-        const auto thing = ThingSight::nearest(look, origin, things, nearest);
+        const auto thing = ThingSight::nearest(look, scene, things, nearest);
         if (thing) {
             nearest = thing->metres;
         }
@@ -46,14 +46,14 @@ public:
         }
         if (person != nullptr) {
             return {.abilities = {Ability::Person},
-                    .place = moved_by(origin, person->offset),
+                    .place = scene.at(person->offset),
                     .metres_away = nearest,
                     .player = person->player,
                     .name = person->name};
         }
         if (thing) {
             return {.abilities = {Ability::Thing},
-                    .place = moved_by(origin, look.at(nearest)),
+                    .place = scene.at(look.at(nearest)),
                     .metres_away = nearest,
                     .name = std::string{name_of(thing->thing.thing.form.shape)},
                     .thing = thing->thing.thing.id,
@@ -63,7 +63,7 @@ public:
             return {};
         }
         return {.abilities = {Ability::Ground},
-                .place = moved_by(origin, look.at(*ground)),
+                .place = scene.at(look.at(*ground)),
                 .metres_away = *ground,
                 .can_stand = can_stand(look.at(*ground))};
     }

@@ -23,7 +23,7 @@ Sightline look(float left, float up) {
 
 TEST(WalkGoalTest, IsThePlaceThatTheEyesSaw) {
     const Target ground{.abilities = {Ability::Ground}, .place = moved_by(kOrigin, {30, 4, -40})};
-    const auto goal = WalkGoal::of(ground, look(0, -3), 0.0F, kOrigin);
+    const auto goal = WalkGoal::of(ground, look(0, -3), 0.0F, Scene{kOrigin});
     ASSERT_TRUE(goal.place);
     EXPECT_FLOAT_EQ(goal.place->x, 30.0F);
     EXPECT_FLOAT_EQ(goal.place->z, -40.0F);
@@ -32,16 +32,16 @@ TEST(WalkGoalTest, IsThePlaceThatTheEyesSaw) {
 
 TEST(WalkGoalTest, KnowsThePersonToWalkAfter) {
     const Target person{.abilities = {Ability::Person}, .place = kOrigin, .player = PlayerId{3}};
-    EXPECT_EQ(WalkGoal::of(person, look(0, 0), 0.0F, kOrigin).player, PlayerId{3});
+    EXPECT_EQ(WalkGoal::of(person, look(0, 0), 0.0F, Scene{kOrigin}).player, PlayerId{3});
 }
 
 TEST(WalkGoalTest, TheHorizonAndTheSkyAreAWay) {
     for (const auto up : {-1.0F, 8.0F, 60.0F}) {
-        const auto goal = WalkGoal::of({}, look(30, up), 0.0F, kOrigin);
+        const auto goal = WalkGoal::of({}, look(30, up), 0.0F, Scene{kOrigin});
         EXPECT_FALSE(goal.place);
         EXPECT_NEAR(goal.yaw, body::degrees(30), 0.001F) << up;
     }
-    EXPECT_FLOAT_EQ(WalkGoal::of({}, look(30, 88), 1.0F, kOrigin).yaw, 1.0F) << "straight up";
+    EXPECT_FLOAT_EQ(WalkGoal::of({}, look(30, 88), 1.0F, Scene{kOrigin}).yaw, 1.0F) << "straight up";
 }
 
 }  // namespace

@@ -63,15 +63,15 @@ void PreviewDesk::come_here() {
     const auto largest = std::max({size.x, size.y, size.z});
     const auto away = std::min(kNearestMetres + std::hypot(size.x, size.z) / 2 + largest / 2,
                                PreviewAdvice::kLongestMetres * 2);
-    pose_->place = moved_by(scene_.origin, {here.x - std::sin(here.yaw) * away, 0.0F,
-                                           here.z - std::cos(here.yaw) * away});
+    pose_->place = scene_.scene.at({here.x - std::sin(here.yaw) * away, 0.0F,
+                                    here.z - std::cos(here.yaw) * away});
     pose_->yaw = here.yaw;
     has_changed_ = true;
 }
 
 PreviewGrip::Reach PreviewDesk::reach_of(const Pinch& pinch,
                                          const wire::WorldPosition& from) const {
-    const auto place = vector_of(offset_between(scene_.origin, from));
+    const auto place = vector_of(scene_.scene.from(from));
     const auto in_world = [&](float x, float y, float z) {
         const auto there = scene_.room.to_world({.x = x, .z = z});
         return Vector3{there.x, y + scene_.room.height(), there.z} - place;
@@ -85,7 +85,7 @@ bool PreviewDesk::is_at(const Ray& look) const {
     if (!mark_) {
         return false;
     }
-    const auto place = vector_of(offset_between(scene_.origin, pose_->place));
+    const auto place = vector_of(scene_.scene.from(pose_->place));
     const Sightline line{look, scene_.room};
     const auto from = vector_of(line.at(0.0F));
     const auto along = vector_of(line.at(1.0F)) - from;
@@ -100,9 +100,9 @@ void PreviewDesk::hold(PinchClaims& claims) {
     const auto pinches = claims.claimed().clicking();
     for (const auto& pinch : {pinches.other, pinches.walking}) {
         if (pinch && pinch->number == held_->pinch) {
-            const auto height = pose_->place.local().y();
-            pose_ = held_->grip.moved(reach_of(*pinch, held_->grip.from()), model_->facts);
-            pose_->place = moved_by(pose_->place, {0.0F, height - pose_->place.local().y(), 0.0F});
+            const auto height = height_of(pose_->place);
+            pose_ = held_->grip.moved(reach_of(*pinch, held_->grip.from()), model_->facts, scene_.scene);
+            pose_->place = at_height(pose_->place, height);
             has_changed_ = true;
             return;
         }

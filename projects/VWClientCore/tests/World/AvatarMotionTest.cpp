@@ -39,7 +39,7 @@ protected:
                      .avatars = {avatar},
                      .names = {std::move(name)},
                      .sightings = {{avatar, tick}}},
-                    kOrigin);
+                    Scene{kOrigin});
     }
 
     float advance() {
@@ -101,7 +101,7 @@ TEST_F(AvatarMotionTest, ANewVisitForgetsTheLast) {
 
     AvatarSnapshot nobody;
     nobody.visit = 2;
-    motion_.add(nobody, kOrigin);
+    motion_.add(nobody, Scene{kOrigin});
     EXPECT_TRUE(std::isnan(advance()));
 
     visit_ = 3;
@@ -148,7 +148,7 @@ TEST_F(AvatarMotionTest, BodyOfSomeoneWhoLeansStaysBehindTheirHead) {
                      .sightings = {{avatar, tick}},
                      .held = tick % 3 == 0 && tick > 9 ? std::vector<HeldPose>{{PlayerId{1}, tick, tick, body}}
                                                        : std::vector<HeldPose>{}},
-                    kOrigin);
+                    Scene{kOrigin});
         for (int frame = 0; frame < kFramesPerTick; ++frame) {
             advance();
             const auto& pose = motion_.poses().front();

@@ -26,7 +26,7 @@ const wire::WorldPosition kOrigin{5, 7, wire::Vec3{24.0F, 0.0F, 0.0F}};
 
 TEST(OutlineWalkTest, FollowsTheHillsInSmallSteps) {
     const std::vector<AreaOutline::Line> lines{{{32, 16}, {64, 16}}};
-    const auto steps = OutlineWalk::of(lines, {5, 7}, kSlope, kOrigin);
+    const auto steps = OutlineWalk::of(lines, {5, 7}, kSlope, Scene{kOrigin});
     ASSERT_EQ(steps.size(), 5U) << "the sea ends at x = 20";
     EXPECT_EQ(steps.front().from.x(), 20.0F);
     EXPECT_EQ(steps.front().from.y(), 0.0F);
@@ -40,8 +40,8 @@ TEST(OutlineWalkTest, FollowsTheHillsInSmallSteps) {
 
 TEST(OutlineWalkTest, EndsWhereNoLandHasArrived) {
     const std::vector<AreaOutline::Line> lines{{{112, 0}, {160, 0}}};
-    EXPECT_EQ(OutlineWalk::of(lines, {5, 7}, kSlope, kOrigin).size(), 3U);
-    EXPECT_TRUE(OutlineWalk::of(lines, {6, 7}, kSlope, kOrigin).empty());
+    EXPECT_EQ(OutlineWalk::of(lines, {5, 7}, kSlope, Scene{kOrigin}).size(), 3U);
+    EXPECT_TRUE(OutlineWalk::of(lines, {6, 7}, kSlope, Scene{kOrigin}).empty());
 }
 
 }  // namespace

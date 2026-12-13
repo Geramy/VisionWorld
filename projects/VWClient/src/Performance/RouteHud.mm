@@ -55,10 +55,10 @@ void RouteHud::prepare(id<MTLCommandBuffer> commands, const RouteStop& stop,
     RoomPlacement room;
     room.put({}, stop.x, stop.z);
     room.set_height(RouteView::ground_height(stop));
-    const auto origin = moved_by({}, {uniforms.ground_offset.x, 0, uniforms.ground_offset.y});
+    const Scene scene{moved_by({}, {uniforms.ground_offset.x, 0, uniforms.ground_offset.y})};
     LargeMap large_map;
     if (stop.has_large_map) {
-        large_map.open(hud_.head(), moved_by(origin, {stop.x, 0, stop.z}));
+        large_map.open(hud_.head(), scene.at({stop.x, 0, stop.z}));
     }
     const WorldGround ground;
     SpeechBoard silence;
@@ -68,7 +68,7 @@ void RouteHud::prepare(id<MTLCommandBuffer> commands, const RouteStop& stop,
                             .speech = silence,
                             .ground = ground,
                             .clouds = uniforms.clouds,
-                            .origin = origin,
+                            .scene = scene,
                             .darkness = 0.0F,
                             .large_map = {large_map, nullptr, nullptr, std::nullopt}};
     const MapMoment moment{world, world_from_room, room_from_head_, uniforms.ground_offset};

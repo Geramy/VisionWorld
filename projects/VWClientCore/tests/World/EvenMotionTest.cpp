@@ -90,7 +90,7 @@ protected:
                     snapshot.avatars.push_back(avatar);
                 }
                 snapshot.sightings = others.recent();
-                motion.add(snapshot, kOrigin);
+                motion.add(snapshot, Scene{kOrigin});
             }
             motion.advance(kFrameSeconds);
             look(motion.poses(), frame * double{kFrameSeconds});

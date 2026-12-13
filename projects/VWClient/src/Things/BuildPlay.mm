@@ -22,8 +22,8 @@ void BuildPlay::update(const ThingDesk::Scene& scene, const WorldGround& ground,
         desk_.let_go();
     }
     auto on_land = scene;
-    on_land.ground = [origin = scene.origin, &ground](const wire::WorldPosition& place) {
-        const auto there = offset_between(origin, place);
+    on_land.ground = [&scene, &ground](const wire::WorldPosition& place) {
+        const auto there = scene.scene.from(place);
         const auto here = ground.at(there.x(), there.z());
         return here.is_known ? std::optional{std::max(here.height, ground.water_at(there.x(), there.z()))}
                              : std::nullopt;
@@ -35,7 +35,7 @@ void BuildPlay::update(const ThingDesk::Scene& scene, const WorldGround& ground,
         desk_.take_back();
     }
     desk_.update(hands_.claims(), on_land, seconds);
-    solid_.follow(desk_.moment(), scene.origin);
+    solid_.follow(desk_.moment(), scene.scene);
 }
 
 wire::WorldPosition BuildPlay::ahead(const ThingDesk::Scene& scene, const WorldGround& ground) {
@@ -43,7 +43,7 @@ wire::WorldPosition BuildPlay::ahead(const ThingDesk::Scene& scene, const WorldG
     const auto spot = scene.room.to_world({.x = head.x - std::sin(head.yaw) * kAheadMetres,
                                            .z = head.z - std::cos(head.yaw) * kAheadMetres});
     const auto height = std::max(ground.at(spot.x, spot.z).height, ground.water_at(spot.x, spot.z));
-    return moved_by(scene.origin, {spot.x, height, spot.z});
+    return scene.scene.at({spot.x, height, spot.z});
 }
 
 }  // namespace vw::client

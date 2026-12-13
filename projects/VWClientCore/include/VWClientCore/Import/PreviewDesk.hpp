@@ -9,6 +9,7 @@
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/Options/Sightline.hpp>
 #include <VWClientCore/View/HeadPose.hpp>
+#include <VWClientCore/World/Scene.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -21,8 +22,7 @@ namespace vw::client {
 struct PreviewScene {
     RoomPlacement room;
     HeadPose head;
-    /// Where the point is that all places are measured from.
-    wire::WorldPosition origin;
+    Scene scene;
     /// Hands move on a screen and not in the room.
     bool is_on_glass = false;
 };
@@ -45,7 +45,7 @@ public:
     template <typename Ground>
     void update(PinchClaims& claims, const PreviewScene& scene, const Ground& ground) {
         // The mark is measured from there.
-        has_changed_ = has_changed_ || length(offset_between(scene_.origin, scene.origin)) > 0.0F;
+        has_changed_ = has_changed_ || !(scene_.scene == scene.scene);
         scene_ = scene;
         hear();
         if (!model_) {
@@ -80,7 +80,7 @@ private:
 
     template <typename Ground>
     void stand(const Ground& ground) {
-        const auto place = offset_between(scene_.origin, pose_->place);
+        const auto place = scene_.scene.from(pose_->place);
         const auto under = ground.at(place.x(), place.z());
         if (!under.is_known) {
             return;
@@ -91,7 +91,7 @@ private:
             return;
         }
         pose_->place = moved_by(pose_->place, {0.0F, height - place.y(), 0.0F});
-        mark_ = PreviewMark::around(*pose_, model_->facts, ground, scene_.origin);
+        mark_ = PreviewMark::around(*pose_, model_->facts, ground, scene_.scene);
         has_changed_ = false;
     }
 

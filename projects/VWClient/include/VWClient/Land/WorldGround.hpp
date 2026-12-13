@@ -18,6 +18,8 @@ namespace vw::client {
 class WorldGround : public IGround<WorldGround> {
 public:
     WorldGround() = default;
+    /// Before any visit.
+    explicit WorldGround(const Scene& scene) : scene_(scene) {}
 
     /// Hands over newer land. It is shown as soon as it reaches all around the player.
     void offer(std::shared_ptr<const DrawnLand> land) { waiting_ = std::move(land); }
@@ -28,16 +30,16 @@ public:
         ++land_number_;
     }
 
-    /// Goes to the place of another visit, where everything is measured from `origin`. Its
+    /// Goes to the place of another visit, where everything is measured in `scene`. Its
     /// land is shown once it has arrived.
-    void leave_for(std::uint32_t visit, const wire::WorldPosition& origin) {
+    void leave_for(std::uint32_t visit, const Scene& scene) {
         visit_ = visit;
         shown_ = nullptr;
-        begin_at(origin);
+        show_in(scene);
     }
 
     /// The same ground in a scene that begins somewhere else.
-    void carry(const SceneMove& move) { begin_at(move.origin()); }
+    void carry(const SceneMove& move) { show_in(move.now()); }
 
     /// Call once a frame with the player's place. True when the player now stands on
     /// other land than before.
@@ -47,7 +49,7 @@ public:
     [[nodiscard]] const DrawnLand* server_land() const { return shown_.get(); }
 
     /// Where the pieces of both lie.
-    [[nodiscard]] LandScene scene() const { return LandScene{origin_}; }
+    [[nodiscard]] LandScene scene() const { return LandScene{scene_}; }
     /// Another one after each change of scene().
     [[nodiscard]] std::uint32_t scene_number() const { return scene_number_; }
     /// Null before any has arrived.
@@ -69,16 +71,16 @@ private:
         return shown_ ? ground_.water_at(x, z) : built_in_.water_at(x, z);
     }
 
-    void begin_at(const wire::WorldPosition& origin) {
-        origin_ = origin;
+    void show_in(const Scene& scene) {
+        scene_ = scene;
         ++scene_number_;
         ++land_number_;
-        ground_ = shown_ ? LandGround{shown_->land.chunks, origin} : LandGround{};
+        ground_ = shown_ ? LandGround{shown_->land.chunks, scene} : LandGround{};
     }
 
     std::uint32_t visit_ = 0;
     std::uint64_t land_number_ = 1;
-    wire::WorldPosition origin_{};
+    Scene scene_;
     std::uint32_t scene_number_ = 0;
     PreviewGround built_in_;
     std::shared_ptr<const DrawnLand> shown_;

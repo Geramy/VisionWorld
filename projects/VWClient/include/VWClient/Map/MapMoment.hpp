@@ -18,12 +18,12 @@ struct MapMoment {
     /// As in VWSceneUniforms.
     simd_float2 ground_offset;
 
-    /// The place that the player marked, from the origin.
+    /// The place that the player marked, in the scene.
     [[nodiscard]] std::optional<MapLens::Place> marked() const {
         if (!world.large_map.mark) {
             return std::nullopt;
         }
-        const auto offset = offset_between(world.origin, *world.large_map.mark);
+        const auto offset = world.scene.from(*world.large_map.mark);
         return MapLens::Place{offset.x(), offset.z()};
     }
 };

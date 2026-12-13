@@ -2,7 +2,7 @@
 
 #include <VWClientCore/Import/PreviewPose.hpp>
 #include <VWClientCore/Ownership/LandBorders.hpp>
-#include <VWShared/Core/WorldPosition.hpp>
+#include <VWClientCore/World/Scene.hpp>
 
 #include <algorithm>
 #include <array>
@@ -21,8 +21,8 @@ public:
     template <typename Ground>
     [[nodiscard]] static LandBorders::Steps around(const PreviewPose& pose, const PreviewFacts& facts,
                                                    const Ground& ground,
-                                                   const wire::WorldPosition& origin) {
-        const auto middle = offset_between(origin, pose.place);
+                                                   const Scene& scene) {
+        const auto middle = scene.from(pose.place);
         const auto size = pose.size(facts);
         const auto wide = size.x / 2 + kAroundMetres;
         const auto deep = size.z / 2 + kAroundMetres;

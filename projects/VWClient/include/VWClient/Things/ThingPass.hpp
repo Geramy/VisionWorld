@@ -6,6 +6,7 @@
 #include <VWClient/Things/ThingShadows.hpp>
 #include <VWClientCore/Scene/SceneList.hpp>
 #include <VWClientCore/Things/ThingScene.hpp>
+#include <VWClientCore/World/Scene.hpp>
 
 #import <Metal/Metal.h>
 
@@ -19,8 +20,8 @@ class ThingPass {
 public:
     ThingPass(const PipelineFactory& factory, id<MTLDevice> device);
 
-    /// `origin` is where the scene begins, and `slot` is that of SceneUniformRing.
-    void prepare(const ThingsMoment& things, const wire::WorldPosition& origin, const SceneView& view,
+    /// `slot` is that of SceneUniformRing.
+    void prepare(const ThingsMoment& things, const Scene& scene, const SceneView& view,
                  std::size_t slot);
     /// What they keep from the sun, for things that were prepared before.
     void prepare_shadows(const WorldGround& ground, const ThingShadows::Sight& sight) {

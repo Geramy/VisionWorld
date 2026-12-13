@@ -20,6 +20,9 @@ public:
     void update(const ThingDesk::Scene& scene, const WorldGround& ground, bool is_paused,
                 float seconds);
 
+    /// The scene begins somewhere else.
+    void carry(const SceneMove& move) { solid_.carry(move); }
+
     /// What people built around the player, as they see it now.
     [[nodiscard]] const ThingsMoment& things() const { return desk_.moment(); }
     /// The same for whoever walks. It stays the same one.

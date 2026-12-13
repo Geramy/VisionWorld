@@ -54,7 +54,6 @@ public:
           land_(device, connection, {land, nature::UsualWorld::start()}),
           voices_(std::make_unique<VoiceDesk>(*menu.voice, connection.neighbours(), options.options)),
           showroom_(*menu.dressing_room) {
-        ground_.leave_for(whereabouts_.visit(), whereabouts_.origin());
         MapOptions::add(options.options,
                         {.open_large_map = [this] { maps_.open_large_map(); },
                          .set_mark = [this](const auto& place) { maps_.set_mark(place); }});
@@ -66,19 +65,17 @@ public:
         options_.press();
         update_maps(seconds, seen);
         side_menu_.update(seen.side_buttons(), seen.small_map(), seen.head(), seconds);
-        building_.update({seen_room(), seen.head(), whereabouts_.origin()}, ground_, menu_.is_open, seconds);
+        building_.update({seen_room(), seen.head(), whereabouts_.scene()}, ground_, menu_.is_open, seconds);
         body_.set_paused(menu_.is_open);
         change_land();
         travel(seconds);
         carry_scene();
-        preview_.update(hands_.claims(), {seen_room(), seen.head(), whereabouts_.origin(), Body::kDragsOnGlass},
+        preview_.update(hands_.claims(), {seen_room(), seen.head(), whereabouts_.scene(), Body::kDragsOnGlass},
                         ground_);
         move_player(seconds);
         offer_options(seconds, seen);
         eyes_.follow(body_.neck_height(), walker_.is_moving(), seconds);
-        if (const auto news = whereabouts_.take_news()) {
-            others_.add(*news, whereabouts_.origin());
-        }
+        others_.add(whereabouts_.take_news(), whereabouts_.scene());
         others_.advance(seconds);
         voices_->update({others_.poses(), seen.head(), seen_room(), body_.stance(), ground_},
                          connection_.take_remarks());
@@ -92,7 +89,7 @@ public:
     [[nodiscard]] WorldMoment moment() {
         const auto ring = maps_.ring();
         WorldMoment moment{seen_room(), edges_.amount(), voices_->people(), talk_.board(), ground_,
-                           CloudView::of(sky_, whereabouts_.origin()), whereabouts_.origin(),
+                           CloudView::of(sky_, whereabouts_.scene()), whereabouts_.scene(),
                            whereabouts_.journey().darkness(), maps_.moment(),
                            ring.progress > 0.0F ? ring : options_.ring(), side_menu_.looks(),
                            side_menu_.microphone(), options_.moment(),
@@ -108,7 +105,7 @@ public:
     /// Where the player stands now that they have seen the frame.
     void tell_server() {
         if (const auto& stance = body_.stance()) {
-            const auto yaw = walker_.room().to_world(*stance).yaw;
+            const auto yaw = whereabouts_.scene().yaw_at(here(), walker_.room().to_world(*stance).yaw);
             connection_.player_stands(whereabouts_.visit(), {here(), yaw, walker_.metres_above_land()});
         }
     }
@@ -118,7 +115,7 @@ public:
 
     [[nodiscard]] wire::WorldPosition here() const {
         const auto place = walker_.room().to_world(body_.stance().value_or(PlayerStance{}));
-        return moved_by(whereabouts_.origin(), {place.x, 0, place.z});
+        return whereabouts_.scene().at({place.x, 0, place.z});
     }
     /// Where the player's room is seen to stand.
     [[nodiscard]] RoomPlacement seen_room() const {
@@ -156,13 +153,11 @@ private:
     }
 
     void travel(float seconds) {
-        if (const auto* news = connection_.take_avatars()) {
-            whereabouts_.hear(*news);
-        }
+        whereabouts_.hear(connection_.take_avatars());
         const auto& in_room = body_.stance();
         if (in_room && whereabouts_.advance(connection_.is_asking_to_travel(),
                                             ground_.server_land() != nullptr, seconds)) {
-            ground_.leave_for(whereabouts_.visit(), whereabouts_.origin());
+            ground_.leave_for(whereabouts_.visit(), whereabouts_.scene());
             walker_.put_at(*in_room, 0.0F, 0.0F);
             body_.notice_move();
             options_.close();
@@ -173,7 +168,7 @@ private:
     void carry_scene() {
         if (const auto& in_room = body_.stance(); in_room && ground_.server_land() != nullptr) {
             if (const auto move = whereabouts_.follow(walker_.room().to_world(*in_room))) {
-                move->tell(ground_, walker_, body_, others_, options_, *voices_);
+                move->tell(ground_, building_, walker_, body_, others_, options_, *voices_);
             }
         }
     }
@@ -194,14 +189,14 @@ private:
         const auto* place = connection_.take_correction();
         const bool is_put_back = place != nullptr && !is_away;
         if (is_put_back) {
-            const auto back = offset_between(whereabouts_.origin(), *place);
+            const auto back = whereabouts_.scene().from(*place);
             NSLog(@"The server moved the player back to %.1f, %.1f", back.x(), back.z());
             walker_.put_at(*in_room, back.x(), back.z());
             body_.notice_move();
         }
         walker_.set_pace(ComfortSettings::pace());
         const WalkAim<WorldGround> aim{seen_room(), walker_.room().to_world(*in_room), others_.poses(),
-                                       ground_, whereabouts_.origin()};
+                                       ground_, whereabouts_.scene()};
         const auto input = body_.read(*in_room, aim, seconds);
         input_ = is_away ? WalkInput{} : input;
         walker_.step(input_, *in_room, seconds);
@@ -214,7 +209,7 @@ private:
 
     void offer_options(float seconds, const WorldPasses& seen) {
         const OptionsDesk::Scene scene{seen_room(), seen.head(), here(), others_.poses(), ground_,
-                                       whereabouts_.origin(), seen.small_map(), seen.side_buttons(),
+                                       whereabouts_.scene(), seen.small_map(), seen.side_buttons(),
                                        seen.board_fit(), &building_.things()};
         if (const auto held = maps_.take_held()) {
             options_.show(*held, scene);
@@ -236,7 +231,7 @@ private:
     OptionsDesk options_;
     BuildPlay building_;
     PreviewDesk preview_;
-    WorldGround ground_;
+    WorldGround ground_{Scene{nature::UsualWorld::start()}};
     Walker<WorldGround, ThingsInTheWay> walker_{ground_, building_.in_the_way()};
     WalkInput input_;
     WalkFacts walk_facts_;

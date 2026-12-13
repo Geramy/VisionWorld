@@ -74,7 +74,7 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
             town_ = RouteTown::around(stop, kSeenMetres);
         }
         scene.things = &town_;
-        scene.origin = RouteTown::origin();
+        scene.scene = RouteTown::scene();
     }
     scene.people = people;
     scene_.prepare(commands, scene, sight);

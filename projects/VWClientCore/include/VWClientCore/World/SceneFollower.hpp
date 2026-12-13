@@ -12,15 +12,15 @@ namespace vw::client {
 class SceneFollower {
 public:
     /// Once for each picture. Empty while the scene begins where it did.
-    [[nodiscard]] std::optional<SceneMove> follow(const wire::WorldPosition& origin) {
-        const auto before = std::exchange(origin_, origin);
-        return before && length(offset_between(*before, origin)) > 0.0F
-                   ? std::optional{SceneMove::between(*before, origin)}
+    [[nodiscard]] std::optional<SceneMove> follow(const Scene& scene) {
+        const auto before = std::exchange(scene_, scene);
+        return before && *before != scene
+                   ? std::optional{SceneMove::between(*before, scene)}
                    : std::nullopt;
     }
 
 private:
-    std::optional<wire::WorldPosition> origin_;
+    std::optional<Scene> scene_;
 };
 
 }  // namespace vw::client

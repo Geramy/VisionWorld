@@ -10,6 +10,7 @@ namespace vw::client {
 struct PreviewPose {
     /// Where the middle of its underside is.
     wire::WorldPosition place{};
+    /// In the scene, as all directions here.
     float yaw = 0.0F;
     /// Metres for each unit of the file.
     float scale = 1.0F;

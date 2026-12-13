@@ -7,7 +7,7 @@
 namespace vw::client {
 
 WalkGoal WalkGoal::of(const Target& target, const Sightline& look, float head_yaw,
-                      const wire::WorldPosition& origin) {
+                      const Scene& scene) {
     /// Metres along for each metre of the look. Steeper ones have no clear way.
     constexpr float kLevelShare = 0.3F;
     const auto eyes = look.at(0.0F);
@@ -17,7 +17,7 @@ WalkGoal WalkGoal::of(const Target& target, const Sightline& look, float head_ya
     WalkGoal goal{.yaw = std::hypot(x, z) < kLevelShare ? head_yaw : std::atan2(-x, -z),
                   .player = target.player};
     if (!target.abilities.empty()) {
-        const auto place = offset_between(origin, target.place);
+        const auto place = scene.from(target.place);
         goal.place = {place.x(), place.z()};
     }
     return goal;

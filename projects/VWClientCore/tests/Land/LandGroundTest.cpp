@@ -8,16 +8,16 @@
 namespace vw::client {
 namespace {
 
-TEST(LandGroundTest, CountsFromWhereThePlayerEntered) {
-    const wire::WorldPosition origin{0, 0, wire::Vec3{100, 3, 50}};
+TEST(LandGroundTest, CountsFromWhereTheSceneBeginsAndHeightsAsInTheWorld) {
+    const Scene scene{{0, 0, wire::Vec3{100, 3, 50}}};
     const auto land = HillyLand::chunks(2, 1);
-    const LandGround ground{land, origin};
+    const LandGround ground{land, scene};
     // Across the edge of the chunk.
     for (const auto x : {10.4F, 27.9F, 28.0F, 28.1F, 60.0F}) {
         const auto expected = land.height_at({0, 0, wire::Vec3{100 + x, 0, 45.5F}});
-        EXPECT_NEAR(ground.at(x, -4.5F).height, *expected - 3.0F, 1e-3F) << x;
+        EXPECT_NEAR(ground.at(x, -4.5F).height, *expected, 1e-3F) << x;
     }
-    EXPECT_FLOAT_EQ(ground.sea_level(), kSeaLevelMetres - 3.0F);
+    EXPECT_FLOAT_EQ(ground.sea_level(), kSeaLevelMetres);
 }
 
 TEST(LandGroundTest, KnowsWhichWayItClimbs) {
