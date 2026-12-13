@@ -91,7 +91,7 @@ So does the M key while the menu is closed.
   off. The app lets go of the microphone, so it hears nothing.
 - **On:** green, and the green rises as you speak. It turns green as soon as you can be heard.
 
-People up to 25 m away hear you from where you stand. The rim of a name shines green while
+People up to 25 m away hear you from where you stand. A name turns green while
 that person speaks. To mute somebody, or everybody at once, pinch and hold on a person. Whom
 you mute in the chat, you do not hear either. Your microphone stays off in worlds to which
 the connection is not encrypted.

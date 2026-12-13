@@ -43,13 +43,16 @@ fragment float4 plate_fragment(PlateFragment in [[stage_in]],
     const float2 uv = 0.5 + 0.5 * float2(in.corner.x, -in.corner.y) * in.used;
     const float letters = pictures.sample(smooth, uv, in.picture).r;
 
-    const float alpha = plate * in.opacity * mix(0.5, 1.0, letters);
+    // Also quiet words must show, over grass as well as over snow.
+    const float speaks = saturate(2.0 * in.glow);
+    const float alpha = plate * in.opacity * mix(mix(0.5, 0.9, speaks), 1.0, letters);
     // Nothing there must not hide what is behind.
     if (alpha < 0.01) {
         discard_fragment();
     }
     const float inside = smoothstep(in.round - 0.14, in.round - 0.20, from_corner);
-    const float rim = in.glow * (1.0 - inside);
-    const float3 color = mix(float3(mix(0.012, 0.95, letters)), float3(0.10, 0.85, 0.30), rim);
-    return float4(color, max(alpha, plate * in.opacity * rim));
+    const float rim = speaks * (1.0 - inside);
+    const float3 ground = mix(float3(0.012), float3(0.02, 0.22, 0.08), speaks);
+    const float3 color = mix(mix(ground, float3(0.95), letters), float3(0.15, 1.0, 0.40), rim);
+    return float4(color, alpha);
 }
