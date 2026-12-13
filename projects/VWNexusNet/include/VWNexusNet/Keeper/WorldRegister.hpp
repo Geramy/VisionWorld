@@ -19,6 +19,7 @@ public:
     WorldRegister(std::filesystem::path file, std::size_t most);
 
     [[nodiscard]] bool has(const PublicKey& device) const;
+    [[nodiscard]] std::set<PublicKey> devices() const;
     /// True when every world server has said who it is.
     [[nodiscard]] bool is_full() const;
 

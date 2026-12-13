@@ -3,6 +3,7 @@
 #include <VWNexusNet/Keeper/KeeperRequest.hpp>
 
 #include <sys/types.h>
+#include <unistd.h>
 
 #include <string>
 
@@ -17,12 +18,23 @@ struct KeeperRights {
 
     [[nodiscard]] bool allow(uid_t user, KeeperRequest::Wish wish) const {
         using Wish = KeeperRequest::Wish;
+        if (wish == Wish::HelperPlace || wish == Wish::SparePlace) {
+            return is_owner(user);
+        }
         const auto is_for_world = wish == Wish::WorldPlace || wish == Wish::WorldCertificate;
         return user == (is_for_world ? world : desk);
     }
 
+    [[nodiscard]] bool knows(uid_t user) const {
+        return user == desk || user == world || is_owner(user);
+    }
+
     uid_t desk;
     uid_t world;
+
+private:
+    /// Who can read the key of the group anyway.
+    [[nodiscard]] static bool is_owner(uid_t user) { return user == 0 || user == ::geteuid(); }
 };
 
 }  // namespace vw::nexus

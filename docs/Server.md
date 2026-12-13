@@ -38,6 +38,8 @@ to the one before when no player gets in. Land that is in no database is lost ea
 | **`/var/lib/vision-world-keeper/identity.json`** | **The group of all players is gone. Every app needs a new version and every player joins again.** | **The thief owns the group.** Make a new one and a new app. |
 | `/var/lib/vision-world-keeper/bans.txt` | Banned players can come back. | Nothing secret in it. |
 | `/var/lib/vision-world-keeper/worlds.txt` | Nothing, the world server names itself again. | It has public keys only. |
+| `/var/lib/vision-world-keeper/helpers.txt`, `spares.txt` | The machines keep their rights, and the keeper warns. | Public keys only. |
+| `/var/lib/vision-world-keeper/helpers.group`, `spares.group` | The keeper finds the two groups by name. | They only name groups. |
 | `/var/lib/vision-world-keeper/group.txt` | Nothing, the keeper writes it again. | It only names the group. The keeper stops if the network shows another one in its place. |
 | The database, see [Database.md](Database.md) | All land and who owns it. | Who owns what becomes known. |
 
@@ -75,6 +77,37 @@ Stop and disable all three services. Put the keeper's `identity.json` and `bans.
 the same place on the new machine (owner `vision-world-keeper`, mode 0600) and run
 `tools/deploy/install_server.sh` there. Never let two keepers use one identity at once.
 Apps know the address of the desk, so give the new machine the old address or name.
+
+## Other machines of the owner
+
+Two more lists lie beside `bans.txt`. Each line is the whole public key of a machine, with
+a note behind it. The keeper reads them every 5 seconds.
+
+| List | Group in Nexus | What a machine on it gets |
+|---|---|---|
+| `helpers.txt` | `World servers` | May run a part of the world, if Nexus shows that it joined as Tier 3 **and** is an admin of this group. The keeper makes it an admin |
+| `spares.txt` | `Keepers` | Admin of the group of all players: a spare keeper that stands by |
+
+Both groups lie inside the group of the players. So the keepers are admins of both, a helper
+has no say over players or keepers, and players never see a machine among the servers.
+
+1. On the new machine start `vw_machine --place helper` (or `spare`) with `--data` and
+   `--founder <public key of the keeper>`. It shows its own public key and waits.
+2. Write that key into the list. Write the new list beside the old one and rename it, as a
+   list that is half written takes rights away.
+3. `vw_keeper_ask --keeper <socket> --place helper --key <key>`, as root on the machine of
+   the keeper, prints an invite for ten minutes. Put it into the file `invite` in the data
+   directory of the new machine. The invite gives no right without the list.
+
+A machine that once joined as Tier 4 stays that. It has to leave the network and join anew.
+Without `--show-address yes` it tells no player its internet address, and what it sends
+goes through a relay.
+
+Without its line a machine loses its right within a few seconds and can get it back. A
+machine in `bans.txt` is put out for good: Nexus does not let that key in again.
+
+The spare keeper changes nothing while the first one lives. Two keepers that act at once
+would undo what the other one did.
 
 ## In the log
 

@@ -62,6 +62,22 @@ void count_others(lnsdk::LemonadeNexusClient& client, const PublicKey& owner) {
     }
 }
 
+/// Says what changed since `known`, which is `now` afterwards.
+void look_after_machines(GroupKeeper& keeper, std::set<std::string>& known) {
+    try {
+        const auto now = keeper.put_machines_in_order();
+        for (const auto& line : now) {
+            if (!known.contains(line)) {
+                std::printf("Machine %s\n", line.c_str());
+            }
+        }
+        known = now;
+        std::fflush(stdout);
+    } catch (const std::exception& error) {
+        throw std::runtime_error(std::string{"The machines keep their rights: "} + error.what());
+    }
+}
+
 /// A program that asks must not be able to stop this one.
 std::string answer(GroupKeeper& keeper, const KeeperRequest& request) {
     std::string answer;
@@ -96,15 +112,23 @@ void keep(const KeeperOptions& options) {
     GroupKeeper keeper{
         client,
         identity,
-        {options.data / "bans.txt", options.data / "worlds.txt", options.data / "group.txt",
-         options.worlds}};
-    count_others(*client, PublicKey{identity.public_key()});
+        {options.data / "bans.txt",
+         options.data / "worlds.txt",
+         options.data / "group.txt",
+         options.worlds,
+         {options.data / "helpers.txt", options.data / "spares.txt"},
+         options.founder}};
+    count_others(*client, options.founder.value_or(PublicKey{identity.public_key()}));
     const KeeperServer server{options.socket, options.rights, [&keeper](const auto& request) {
         return answer(keeper, request);
     }};
     std::set<PublicKey> unknown;
     std::set<PublicKey> failed;
-    Housekeeping housekeeping{session, [&] { put_out(keeper, unknown, failed); }};
+    std::set<std::string> machines;
+    Housekeeping housekeeping{session, [&] {
+        put_out(keeper, unknown, failed);
+        look_after_machines(keeper, machines);
+    }};
     std::printf("Keeping the group\n");
     std::fflush(stdout);
 
@@ -125,7 +149,7 @@ int main(int argc, char** argv) {
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         keep(KeeperOptions::from(
             {arguments,
-             {"data", "socket", "desk-user", "world-user", "worlds", "name", "nexus-domain",
+             {"data", "socket", "desk-user", "world-user", "worlds", "name", "founder", "nexus-domain",
               "nexus-region", "nexus-server", "nexus-port", "nexus-key", "nexus-ca"}}));
         return 0;
     } catch (const std::invalid_argument& error) {

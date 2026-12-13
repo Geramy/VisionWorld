@@ -81,7 +81,7 @@ TEST_F(KeeperServerTest, NobodyElseGetsAnything) {
 
 TEST_F(KeeperServerTest, AnswersNothingThatItDoesNotKnow) {
     const auto keeper = serve({.desk = me_, .world = me_});
-    for (const auto wish : {0, 5, 255}) {
+    for (const auto wish : {0, 7, 255}) {
         std::string bytes(KeeperRequest::kBytes, '\0');
         bytes.front() = static_cast<char>(wish);
         EXPECT_EQ(send(bytes), "") << wish;

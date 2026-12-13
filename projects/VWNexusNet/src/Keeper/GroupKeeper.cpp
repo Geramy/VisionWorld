@@ -34,10 +34,11 @@ std::string within(CodePlaces& places, Issue&& issue) {
 GroupKeeper::GroupKeeper(const NexusClient& client, const lnsdk::Identity& owner, Options options)
     : options_(std::move(options)),
       identity_(owner),
-      owner_(client, PublicKey{owner.public_key()}, options_.group),
+      owner_(client, PublicKey{owner.public_key()}, options_.group, options_.founder),
       player_codes_(kPlayerCodes),
       world_places_(kWorldPlaces),
-      worlds_(options_.register_file, options_.worlds) {}
+      worlds_(options_.register_file, options_.worlds),
+      machines_(client, PublicKey{owner.public_key()}, owner_.group(), options_.machines) {}
 
 std::string GroupKeeper::answer(const KeeperRequest& request) {
     const PublicKey key{request.key};
@@ -51,6 +52,10 @@ std::string GroupKeeper::answer(const KeeperRequest& request) {
                                           std::chrono::system_clock::now());
         case KeeperRequest::Wish::WorldCertificate:
             return certify_world(key);
+        case KeeperRequest::Wish::HelperPlace:
+            return is_banned(key) ? "" : machines_.place_helper(key).value_or("");
+        case KeeperRequest::Wish::SparePlace:
+            return is_banned(key) ? "" : machines_.place_spare(key).value_or("");
     }
     return {};
 }

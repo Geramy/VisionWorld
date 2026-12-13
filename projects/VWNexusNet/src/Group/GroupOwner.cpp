@@ -17,10 +17,11 @@ constexpr std::uint32_t kInviteSeconds = 60;
 }  // namespace
 
 GroupOwner::GroupOwner(NexusClient client, const PublicKey& identity,
-                       const std::filesystem::path& memory)
+                       const std::filesystem::path& memory,
+                       const std::optional<PublicKey>& founder)
     : client_(std::move(client)),
       identity_(identity),
-      group_(GroupLookup::known(*client_, identity, memory)) {}
+      group_(GroupLookup::known(*client_, founder.value_or(identity), memory)) {}
 
 std::optional<std::string> GroupOwner::invite_player() {
     return invite({"read", "connect_private"});
@@ -59,7 +60,7 @@ std::optional<std::vector<GroupOwner::Placed>> GroupOwner::placed() {
     std::vector<Placed> placed;
     for (const auto& device : devices.value) {
         const auto key = PublicKey::parse(device.mgmt_pubkey);
-        if (key && !device.member && *key != identity_) {
+        if (key && device.parent_id == group_ && *key != identity_) {
             placed.push_back({*key, device.node_id, connecting.contains(*key)});
         }
     }

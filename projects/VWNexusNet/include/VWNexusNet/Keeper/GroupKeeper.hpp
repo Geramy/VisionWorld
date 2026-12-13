@@ -3,6 +3,7 @@
 #include <VWNexusNet/Desk/CodePlaces.hpp>
 #include <VWNexusNet/Group/GroupOwner.hpp>
 #include <VWNexusNet/Keeper/KeeperRequest.hpp>
+#include <VWNexusNet/Keeper/MachineKeeper.hpp>
 #include <VWNexusNet/Keeper/WorldRegister.hpp>
 #include <VWNexusNet/Net/NexusClient.hpp>
 
@@ -29,6 +30,9 @@ public:
         std::filesystem::path group;
         /// So many world servers may be in the group.
         std::size_t worlds = 1;
+        MachineKeeper::Files machines{};
+        /// Who made the group, when this is the spare that took over from them.
+        std::optional<PublicKey> founder{};
     };
 
     /// Who left the group in one round.
@@ -55,6 +59,11 @@ public:
     /// not say who is there.
     Round put_out();
 
+    /// The rights of the owner's other machines, see MachineKeeper.
+    [[nodiscard]] std::set<std::string> put_machines_in_order() {
+        return machines_.put_in_order(worlds_.devices(), BanList::read(options_.bans));
+    }
+
 private:
     [[nodiscard]] std::optional<std::string> place_world(const PublicKey& device);
     [[nodiscard]] std::string certify_world(const PublicKey& device);
@@ -66,6 +75,7 @@ private:
     CodePlaces player_codes_;
     CodePlaces world_places_;
     WorldRegister worlds_;
+    MachineKeeper machines_;
     /// So that a world server in the wrong hands cannot keep the network busy.
     std::chrono::steady_clock::time_point next_look_;
 };

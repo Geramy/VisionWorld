@@ -36,7 +36,7 @@ void KeeperServer::work(const std::stop_token& stop) {
 
 void KeeperServer::serve(const net::Socket& connection) {
     const auto user = LocalSocket::user_of(connection);
-    if (!user || (*user != rights_.desk && *user != rights_.world)) {
+    if (!user || !rights_.knows(*user)) {
         return;
     }
     const auto now = [] { return std::chrono::steady_clock::now(); };

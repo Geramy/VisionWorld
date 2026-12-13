@@ -13,6 +13,8 @@ add_library(VWNexusNet
     src/Group/BanList.cpp
     src/Group/GroupLookup.cpp
     src/Group/GroupOwner.cpp
+    src/Group/MachineGroup.cpp
+    src/Group/MachineView.cpp
     src/Group/WorldDoor.cpp
     src/Group/WorldGroup.cpp
     src/Identity/FileIdentity.cpp
@@ -31,6 +33,8 @@ add_library(VWNexusNet
     src/Keeper/KeeperServer.cpp
     src/Keeper/LocalSocket.cpp
     src/Keeper/LocalTalk.cpp
+    src/Keeper/MachineKeeper.cpp
+    src/Keeper/MachineList.cpp
     src/Keeper/WorldRegister.cpp
     src/Net/DeviceDirectory.cpp
     src/Net/NetworkMemory.cpp
@@ -63,6 +67,12 @@ target_link_libraries(vw_server_nexus PRIVATE VW::NexusNet VW::Server VW::Compil
 add_executable(vw_keeper src/App/KeeperMain.cpp)
 target_link_libraries(vw_keeper PRIVATE VW::NexusNet VW::CompilerOptions)
 
+add_executable(vw_keeper_ask src/App/KeeperAskMain.cpp)
+target_link_libraries(vw_keeper_ask PRIVATE VW::NexusNet VW::CompilerOptions)
+
+add_executable(vw_machine src/App/MachineMain.cpp)
+target_link_libraries(vw_machine PRIVATE VW::NexusNet VW::CompilerOptions)
+
 add_executable(vw_desk src/App/DeskMain.cpp)
 target_link_libraries(vw_desk PRIVATE VW::NexusNet VW::CompilerOptions)
 
@@ -91,6 +101,7 @@ if(VW_BUILD_TESTS)
         tests/Desk/SlowGuestsTest.cpp
         tests/Group/BanListTest.cpp
         tests/Group/GroupLookupTest.cpp
+        tests/Group/MachineKeeperTest.cpp
         tests/Group/StrangerTest.cpp
         tests/Group/WorldGroupTest.cpp
         tests/Group/WorldPlacementTest.cpp

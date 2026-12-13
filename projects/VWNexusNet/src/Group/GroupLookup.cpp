@@ -75,7 +75,7 @@ std::string GroupLookup::known(lnsdk::LemonadeNexusClient& client, const PublicK
     const auto found = owned_by(client, owner);
     if (!std::filesystem::exists(memory)) {
         if (!found) {
-            throw std::runtime_error("this identity has no group of its own");
+            throw std::runtime_error("this identity is in no group of players");
         }
         write(memory, *found);
         return *found;

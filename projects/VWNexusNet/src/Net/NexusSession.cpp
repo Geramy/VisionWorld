@@ -51,6 +51,10 @@ const NexusClient& NexusSession::join() {
     remember(std::move(memory));
     lnsdk::MeshConfig mesh;
     mesh.listen_port = device_.udp_port;
+    if (device_.hides_address) {
+        mesh.stun_refresh_interval_sec = 0;
+        mesh.prefer_direct = false;
+    }
     client_->enable_mesh(mesh);
     if (!client_->is_mesh_active()) {
         throw std::runtime_error("the tunnel does not open");
@@ -79,6 +83,7 @@ NexusClient NexusSession::find_network() {
     auto client = std::make_shared<lnsdk::LemonadeNexusClient>(config);
     client->set_identity(device_.identity);
     client->set_device_name(device_.name);
+    client->set_inference_node(device_.is_server);
     return client;
 }
 

@@ -21,7 +21,11 @@ struct KeeperRequest {
         /// A certificate for `key`, which the desk shows to apps.
         DeskCertificate = 3,
         /// A certificate for `key` of a world server in the group.
-        WorldCertificate = 4
+        WorldCertificate = 4,
+        /// An invite that places the helper with `key` among the world servers.
+        HelperPlace = 5,
+        /// An invite that places the spare keeper with `key` among the keepers.
+        SparePlace = 6
     };
 
     static constexpr std::size_t kBytes = 1 + std::tuple_size_v<PublicKey::Bytes>;

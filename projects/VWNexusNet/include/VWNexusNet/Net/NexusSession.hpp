@@ -33,6 +33,11 @@ public:
         /// Nexus decides that the first time a device joins and never again. May
         /// throw std::runtime_error. Without this the device gets its own group.
         std::function<std::string()> invite{};
+        /// Joins as Tier 3, which Nexus keeps for servers. Decided like the invite.
+        bool is_server = false;
+        /// Tells no other device where this one is on the internet. All that they send
+        /// each other then goes through a relay.
+        bool hides_address = false;
     };
 
     NexusSession(const NetworkSettings& settings, const Device& device);

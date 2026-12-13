@@ -28,6 +28,11 @@ bool WorldRegister::has(const PublicKey& device) const {
     return devices_.contains(device);
 }
 
+std::set<PublicKey> WorldRegister::devices() const {
+    const std::scoped_lock lock{mutex_};
+    return devices_;
+}
+
 bool WorldRegister::is_full() const {
     const std::scoped_lock lock{mutex_};
     return devices_.size() >= most_;

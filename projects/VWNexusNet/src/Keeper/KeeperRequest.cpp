@@ -6,7 +6,7 @@ namespace vw::nexus {
 
 std::optional<KeeperRequest> KeeperRequest::parse(const Bytes& bytes) {
     const auto wish = static_cast<Wish>(bytes.front());
-    if (wish < Wish::PlayerCode || wish > Wish::WorldCertificate) {
+    if (wish < Wish::PlayerCode || wish > Wish::SparePlace) {
         return std::nullopt;
     }
     KeeperRequest request{wish};

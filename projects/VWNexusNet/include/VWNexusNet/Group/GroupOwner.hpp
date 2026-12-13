@@ -16,10 +16,12 @@ namespace vw::nexus {
 /// identity made the group. The servers that run the world need not be the same.
 class GroupOwner {
 public:
-    /// The file `memory` holds which group it is. Throws std::runtime_error when
-    /// `identity` has none, or not that one any more.
+    /// The file `memory` holds which group it is. `founder` made it, if that was not
+    /// `identity` itself but another admin. Throws std::runtime_error when there is none,
+    /// or not that one any more.
     GroupOwner(NexusClient client, const PublicKey& identity,
-               const std::filesystem::path& memory);
+               const std::filesystem::path& memory,
+               const std::optional<PublicKey>& founder = std::nullopt);
 
     /// A Nexus invite for one player, or nothing when the network refuses. Players
     /// reach the devices placed in the group, and not each other.
@@ -29,7 +31,8 @@ public:
     /// device joins the network with.
     [[nodiscard]] std::optional<std::string> invite_world();
 
-    /// A device that is placed in the group and not only a member of it.
+    /// A device that is placed in the group itself: not a member from elsewhere, and not
+    /// a machine in one of the MachineGroups inside it.
     struct Placed {
         PublicKey key;
         std::string node;
@@ -39,6 +42,8 @@ public:
     /// All of them except the one of this identity. Nothing when the network does not
     /// say.
     [[nodiscard]] std::optional<std::vector<Placed>> placed();
+
+    [[nodiscard]] const std::string& group() const { return group_; }
 
     bool remove(const Placed& device);
     struct Removal {
