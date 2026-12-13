@@ -110,11 +110,25 @@ TEST_F(ServiceTest, PairsConnectsAndForgets) {
     const auto name = on_glasses_.kept->front().keys.name;
     ASSERT_TRUE(run_until([&] { return phone_.is_connected() && glasses_.is_connected(name); }));
     EXPECT_EQ(phone_.sighting(), Glasses::Own);
+    EXPECT_EQ(glasses_.end(), ExchangeEnd::Paired);
+    EXPECT_EQ(phone_.news().end, ExchangeEnd::Paired);
 
     glasses_.remove(name, now_);
     EXPECT_FALSE(glasses_.is_connected(name));
     EXPECT_EQ(glasses_.port(), 0);
     EXPECT_TRUE(run_until([&] { return on_phone_.kept->empty(); })) << "the only phone, so the port closes";
+    EXPECT_EQ(glasses_.end(), ExchangeEnd::None) << "nobody may read that they are still paired";
+    EXPECT_EQ(phone_.news().end, ExchangeEnd::None);
+}
+
+TEST_F(ServiceTest, ThePhoneCanEndItToo) {
+    pair_up();
+    const auto name = on_phone_.kept->front().keys.name;
+    ASSERT_TRUE(run_until([&] { return phone_.is_connected() && glasses_.is_connected(name); }));
+    phone_.remove(name);
+    EXPECT_EQ(phone_.news().end, ExchangeEnd::None);
+    EXPECT_TRUE(run_until([&] { return on_glasses_.kept->empty(); }));
+    EXPECT_EQ(glasses_.end(), ExchangeEnd::None);
 }
 
 TEST_F(ServiceTest, ThreeTriesCloseThePage) {

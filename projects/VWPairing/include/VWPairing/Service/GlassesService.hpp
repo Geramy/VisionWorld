@@ -66,9 +66,10 @@ public:
         end_ = is_kept ? ExchangeEnd::Paired : ExchangeEnd::NotKept;
     }
 
-    /// Ends the phone's connection at once.
+    /// Ends the phone's connection at once. How it once began is no news any more.
     void remove(const Bytes32& name, double now) {
         pairs_.remove(name);
+        end_ = ExchangeEnd::None;
         update_door();
         announce(now);
     }

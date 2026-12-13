@@ -70,7 +70,7 @@ public:
             link_->connection.say(LinkWord::Removed);
             link_.reset();
         }
-        pairs_.remove(name);
+        forget(name);
     }
 
     /// Call it many times a second. `date` is seconds since 1970.
@@ -158,6 +158,12 @@ private:
         return call_ ? PhoneRefusal::None : PhoneRefusal::NoAnswer;
     }
 
+    /// How it once began is no news any more.
+    void forget(const Bytes32& name) {
+        pairs_.remove(name);
+        end_ = ExchangeEnd::None;
+    }
+
     /// Looks again from time to time after the system refused, as the person may have changed
     /// the settings.
     void look(double now) {
@@ -172,7 +178,7 @@ private:
         if (link_) {
             link_->connection.advance();
             if (link_->connection.is_removed()) {
-                pairs_.remove(link_->pair);
+                forget(link_->pair);
             }
             if (!link_->connection.is_open()) {
                 link_.reset();
