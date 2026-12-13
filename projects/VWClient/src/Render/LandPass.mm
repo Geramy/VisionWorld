@@ -10,7 +10,8 @@ namespace vw::client {
 static_assert(VWLandPointsPerSide == LandMesh::kPointsPerSide);
 
 LandPass::LandPass(const PipelineFactory& factory, id<MTLDevice> device)
-    : pipeline_(factory.make_paintable(@"land_vertex", @"terrain_fragment", Blending::Opaque)),
+    : worked_out_(factory.make_paintable(@"land_vertex", @"terrain_fragment", Blending::Opaque)),
+      kept_(factory.make_pipeline(@"land_vertex", @"kept_land_fragment", Blending::Opaque)),
       depth_(factory.make_depth_state(DepthUse::TestAndWrite)) {
     for (std::size_t level = 0; level < levels_.size(); ++level) {
         const auto triangles = LandMesh::triangles(level);
@@ -19,9 +20,8 @@ LandPass::LandPass(const PipelineFactory& factory, id<MTLDevice> device)
 }
 
 void LandPass::encode(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land,
-                      const LandScene& scene, simd_float3 eye, const ViewBounds& bounds,
-                      bool is_painted) const {
-    [encoder setRenderPipelineState:pipeline_.get(is_painted)];
+                      const LandScene& scene, simd_float3 eye, const ViewBounds& bounds, Look look) const {
+    [encoder setRenderPipelineState:look == Look::Kept ? kept_ : worked_out_.get(look == Look::Painted)];
     [encoder setDepthStencilState:depth_];
     for (const auto& [chunk, patch] : land.patches) {
         const auto shape = scene.shape_of(chunk);

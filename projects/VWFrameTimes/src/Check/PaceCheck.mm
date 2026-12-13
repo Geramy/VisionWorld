@@ -58,7 +58,7 @@ PaceCheck::PaceCheck(id<MTLDevice> device, id<MTLLibrary> library, id<MTLLibrary
                      client::RoutePicture::Size size)
     : queue_([device newCommandQueue]),
       picture_(device, library, resources, size),
-      measured_(device, measured, resources, size) {}
+      measured_(device, measured, size) {}
 
 PaceCheck::Reference PaceCheck::read(const std::string& file) {
     Reference reference;

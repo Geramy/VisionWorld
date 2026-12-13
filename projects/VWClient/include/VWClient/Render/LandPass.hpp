@@ -15,9 +15,12 @@ class LandPass {
 public:
     LandPass(const PipelineFactory& factory, id<MTLDevice> device);
 
+    /// Whether each pixel works out the look of the ground or reads it from KeptGroundPictures.
+    /// For Painted see PaintablePipeline.
+    enum class Look { WorkedOut, Kept, Painted };
+
     void encode(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land,
-                const LandScene& scene, simd_float3 eye, const ViewBounds& bounds,
-                bool is_painted) const;
+                const LandScene& scene, simd_float3 eye, const ViewBounds& bounds, Look look) const;
 
 private:
     struct Level {
@@ -25,7 +28,8 @@ private:
         NSUInteger index_count;
     };
 
-    PaintablePipeline pipeline_;
+    PaintablePipeline worked_out_;
+    id<MTLRenderPipelineState> kept_;
     id<MTLDepthStencilState> depth_;
     std::array<Level, LandMesh::kLevels> levels_;
 };

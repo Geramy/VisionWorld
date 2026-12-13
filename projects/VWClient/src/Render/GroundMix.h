@@ -30,8 +30,10 @@ inline float3 ground_color(VWGround ground, float broad) {
 
 /// Picks the ground from its height, then lets steep slopes show bare rock.
 /// Noise shifts the heights so the bands do not look like contour lines.
+/// Gives how much there is of soil, of rock, and of sand or snow, of which the rest is grass,
+/// and last how far the colour of the grass is from dark to light. All four change smoothly.
 template <typename Noise>
-inline GroundMix ground_mix(Noise source, float2 place, float height_above_sea, float upright) {
+inline float4 ground_shares(Noise source, float2 place, float height_above_sea, float upright) {
     const float broad = source.noise(VWGroundNoiseBroad, place * 0.0625, VWGroundPeriodMetres * 0.0625);
     const float height = height_above_sea + (broad - 0.5) * 5.0;
 
@@ -43,12 +45,25 @@ inline GroundMix ground_mix(Noise source, float2 place, float height_above_sea, 
     const float patches = 0.78 * source.noise(VWGroundNoiseWorn, place * 0.3125, VWGroundPeriodMetres * 0.3125) +
                           0.22 * source.noise(VWGroundNoiseWornFine, place * 1.75, VWGroundPeriodMetres * 1.75);
     const float worn = metal::smoothstep(0.77, 0.87, patches + 0.5 * bare);
-    const float green = land * (1.0 - bare) * (1.0 - white);
+    const float soft = (1.0 - bare) * (1.0 - white);
+    return float4(land * soft * worn, bare * (1.0 - white), (1.0 - land) * soft + white, broad);
+}
+
+/// `shares` is from ground_shares().
+inline GroundMix ground_mix(float4 shares, float height_above_sea) {
+    // Sand only lies far below all snow.
+    const bool has_snow = height_above_sea > 75.0;
+    const float broad = shares.w;
     return {{VWGroundSand, VWGroundGrass, VWGroundSoil, VWGroundRock, VWGroundSnow},
-            {(1.0 - land) * (1.0 - bare) * (1.0 - white), green * (1.0 - worn), green * worn,
-             bare * (1.0 - white), white},
+            {has_snow ? 0.0 : shares.z, metal::saturate(1.0 - shares.x - shares.y - shares.z), shares.x, shares.y,
+             has_snow ? shares.z : 0.0},
             {ground_color(VWGroundSand, broad), ground_color(VWGroundGrass, broad), ground_color(VWGroundSoil, broad),
              ground_color(VWGroundRock, broad), ground_color(VWGroundSnow, broad)}};
+}
+
+template <typename Noise>
+inline GroundMix ground_mix(Noise source, float2 place, float height_above_sea, float upright) {
+    return ground_mix(ground_shares(source, place, height_above_sea, upright), height_above_sea);
 }
 
 /// For the few places that have no pictures.

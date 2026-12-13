@@ -9,6 +9,7 @@
 #include <VWClient/Render/FrameParts.hpp>
 #include <VWClient/Render/GroundNoise.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
+#include <VWClient/Render/KeptGroundPictures.hpp>
 #include <VWClient/Render/LandPass.hpp>
 #include <VWClient/Render/NamePass.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
@@ -74,6 +75,10 @@ public:
 
     /// Before the picture.
     void prepare(id<MTLCommandBuffer> commands, const Scene& scene, const Sight& sight);
+    /// Works out a little more of the look of the ground around the player. prepare() does that
+    /// too. True when all of it is there.
+    bool keep_ground(id<MTLCommandBuffer> commands, const Scene& scene, const Sight& sight);
+
     /// With the uniforms bound. Names and speech fade behind `cover`.
     void encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene, const Sight& sight,
                 PlateCover& cover);
@@ -87,6 +92,7 @@ private:
 
     CloudPictures clouds_;
     GroundNoise ground_noise_;
+    KeptGroundPictures kept_ground_;
     TerrainPass terrain_;
     LandPass land_;
     FarLandPass far_land_;

@@ -48,4 +48,8 @@ void GroundNoise::bind(id<MTLRenderCommandEncoder> encoder) const {
                        withRange:NSMakeRange(VWTextureIndexGroundNoise, numbers_.size())];
 }
 
+void GroundNoise::bind(id<MTLComputeCommandEncoder> encoder) const {
+    [encoder setTextures:numbers_.data() withRange:NSMakeRange(VWTextureIndexGroundNoise, numbers_.size())];
+}
+
 }  // namespace vw::client

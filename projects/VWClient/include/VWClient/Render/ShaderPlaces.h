@@ -20,8 +20,7 @@ enum VWTextureCounts {
 #define VW_TEXTURES(name, count) VWTextureIndex##name, VWTextureIndex##name##Last = VWTextureIndex##name + (count)-1
 
 enum VWTextureIndex {
-    VW_TEXTURES(GroundColor, 1),
-    VW_TEXTURES(GroundSlope, 1),
+    VW_TEXTURES(GroundDetail, 1),
     VW_TEXTURES(GroundNoise, VWGroundNoises),
     VW_TEXTURES(Clouds, VWCloudLayers),
     /// What a flat thing shows: a sign, a name, a button, a map or options. Each binds its own.
@@ -31,6 +30,9 @@ enum VWTextureIndex {
     VW_TEXTURES(SkinRelief, 1),
     /// Of a model from a file. Each binds its own.
     VW_TEXTURES(Slopes, 1),
+    /// The look of the ground around the player; see KeptGroundPictures.
+    VW_TEXTURES(KeptShares, 1),
+    VW_TEXTURES(KeptTiles, 1),
     VWTexturePlaces,
 };
 
@@ -42,6 +44,7 @@ enum VWBufferIndex {
     VWBufferIndexAvatars,
     VWBufferIndexEdgeShade,
     VWBufferIndexPlates,
+    /// For corners a piece of land, and for pixels where its kept pictures lie.
     VWBufferIndexLand,
     VWBufferIndexSign,
     VWBufferIndexHoldRing,

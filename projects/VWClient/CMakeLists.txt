@@ -116,6 +116,7 @@ add_library(VWClient STATIC
     src/Render/GroundTextures.mm
     src/Render/FarLandChoice.mm
     src/Render/FarLandPass.mm
+    src/Render/KeptGroundPictures.mm
     src/Render/LandPass.mm
     src/Render/PeoplePass.mm
     src/Render/PeopleShelf.mm

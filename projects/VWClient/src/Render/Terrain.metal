@@ -1,7 +1,7 @@
 #include <VWClient/Render/ShaderTypes.h>
 
 #include "Clouds.h"
-#include "Ground.h"
+#include "KeptGround.h"
 #include "LandPiece.h"
 
 using namespace metal;
@@ -54,6 +54,19 @@ fragment float4 terrain_fragment(TerrainFragment in [[stage_in]], GroundTextures
     const float3 from_eye = in.world - scene.views[in.view].eye_position;
     const auto ground = ground_surface(textures, scene, in.world, dfdx(in.world), dfdy(in.world),
                                        normalize(in.normal), length(from_eye));
+    const float3 color = ground.color * daylight(ground.normal, scene.sun_direction, in.sunlight);
+    return float4(through_air(color, from_eye, scene.sun_direction), 1.0);
+}
+
+/// The same for the server's land, which reads most of it from pictures.
+fragment float4 kept_land_fragment(TerrainFragment in [[stage_in]], GroundTextures textures, KeptPictures pictures,
+                                   constant VWKeptGround& kept [[buffer(VWBufferIndexLand)]],
+                                   constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+    const float3 from_eye = in.world - scene.views[in.view].eye_position;
+    const GroundPlace place{in.world, float3(scene.ground_offset.x, 0.0, scene.ground_offset.y), dfdx(in.world),
+                            dfdy(in.world)};
+    const auto ground = kept_ground(textures, pictures, kept, place, in.world.y - scene.sea_level,
+                                    normalize(in.normal), length(from_eye));
     const float3 color = ground.color * daylight(ground.normal, scene.sun_direction, in.sunlight);
     return float4(through_air(color, from_eye, scene.sun_direction), 1.0);
 }

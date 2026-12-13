@@ -65,6 +65,8 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
         // Their work is none of what is measured.
         id<MTLCommandBuffer> before = [commands.commandQueue commandBuffer];
         scene_.prepare(before, scene, sight);
+        while (!scene_.keep_ground(before, scene, sight)) {
+        }
         [before commit];
         [before waitUntilCompleted];
     }

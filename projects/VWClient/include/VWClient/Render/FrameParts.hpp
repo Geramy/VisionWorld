@@ -24,6 +24,8 @@ enum class FramePart : std::uint16_t {
     Things,
     /// Goes with Land, and can only be painted apart from it.
     FarLand,
+    /// Reads the look of the server's land from pictures instead of working it out in each pixel.
+    KeptGround,
 };
 
 /// A choice of them.

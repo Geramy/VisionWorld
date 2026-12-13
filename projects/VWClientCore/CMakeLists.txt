@@ -77,6 +77,7 @@ add_library(VWClientCore
     src/Land/FarMesh.cpp
     src/Land/FarSight.cpp
     src/Land/HomeLand.cpp
+    src/Land/KeptGround.cpp
     src/Land/LandGround.cpp
     src/Land/LandMesh.cpp
     src/Land/LandScene.cpp
@@ -270,6 +271,7 @@ if(VW_BUILD_TESTS)
         tests/Land/FarMeshTest.cpp
         tests/Land/FarSightTest.cpp
         tests/Land/HomeLandTest.cpp
+        tests/Land/KeptGroundTest.cpp
         tests/Land/LandDetailTest.cpp
         tests/Land/LandGroundTest.cpp
         tests/Land/LandMeshTest.cpp

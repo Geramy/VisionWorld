@@ -48,6 +48,11 @@ struct GroundSheet {
     GroundPatches patches;
 };
 
+/// As it is stored; see ground_detail().
+inline float4 read_stored(GroundTextures textures, VWGround ground, GroundSheet sheet) {
+    return read_stored(textures, ground, sheet.spot, sheet.patches);
+}
+
 /// `right` and `up` are the axes of the sheet.
 inline GroundSheet ground_sheet(GroundTextures textures, GroundPlace place, int level, float3 right, float3 up) {
     const float per_metre = metal::exp2(-3.0 * float(level)) / kGroundTileMetres;
@@ -58,8 +63,15 @@ inline GroundSheet ground_sheet(GroundTextures textures, GroundPlace place, int 
                            float(VWGroundPeriodMetres) * per_metre)};
 }
 
+/// One size of tiles on soft ground.
+struct SoftTiles {
+    GroundSheet sheet;
+    /// Larger tiles are the same for all soft kinds, so they are read here already; see read_stored().
+    float4 wide;
+};
+
 /// Sand, grass, soil and snow, which lie on the same sheets.
-inline GroundSurface soft_ground(GroundTextures textures, VWGround ground, thread const GroundSheet* sheets,
+inline GroundSurface soft_ground(GroundTextures textures, VWGround ground, thread const SoftTiles* tiles,
                                  GroundLevels levels, float3 normal) {
     GroundSurface surface{1.0, normal};
 #pragma clang loop unroll(full)
@@ -69,7 +81,9 @@ inline GroundSurface soft_ground(GroundTextures textures, VWGround ground, threa
         if (share <= 0.0) {
             continue;
         }
-        const auto detail = read_ground(textures, sight.texture, sheets[i].spot, sheets[i].patches);
+        const float4 stored = levels.levels[i] > 0 ? tiles[i].wide
+                                                   : read_stored(textures, sight.texture, tiles[i].sheet);
+        const auto detail = ground_detail(sight.texture, stored);
         surface.color *= metal::mix(1.0, detail.color, share);
         surface.normal += share * float3(detail.slope.x, 0.0, detail.slope.y);
     }
@@ -84,8 +98,9 @@ struct GroundView {
 };
 
 inline GroundSurface rock_ground(GroundTextures textures, GroundPlace place, GroundLevels levels, float3 normal) {
-    // The largest part of a direction is never below 0.577, so one view always counts.
-    float3 facing = metal::max(metal::abs(normal) - 0.55, 0.0);
+    // Mostly one view counts. Where rock turns from one to the next, both do, so no edge shows.
+    float3 facing = metal::abs(normal);
+    facing = metal::max(facing - metal::max3(facing.x, facing.y, facing.z) + 0.03, 0.0);
     facing /= facing.x + facing.y + facing.z;
     const GroundView views[] = {{float3(1, 0, 0), float3(0, 0, 1), facing.y},
                                 {float3(0, 0, 1), float3(0, 1, 0), facing.x},
@@ -113,20 +128,36 @@ inline GroundSurface rock_ground(GroundTextures textures, GroundPlace place, Gro
     return surface;
 }
 
-/// `world` is in metres from the scene's origin, and `across` and `down` tell how it
-/// changes from pixel to pixel.
-inline GroundSurface ground_surface(GroundTextures textures, constant VWSceneUniforms& scene, float3 world,
-                                    float3 across, float3 down, float3 normal, float distance) {
-    const GroundPlace place{world, float3(scene.ground_offset.x, 0.0, scene.ground_offset.y), across, down};
-    const GroundMix mixed =
-        ground_mix(textures.noise, world.xz + scene.ground_offset, world.y - scene.sea_level, normal.y);
+/// How much a kind covers its neighbours: blades and stones are bright and stick out.
+inline float ground_weight(float share, float3 color) {
+    const float brightness = metal::dot(color, float3(0.33));
+    return share * share * (0.02 + brightness * brightness);
+}
+
+/// What was worked out before. Without it the pixel does that itself.
+struct KnownGround {
+    /// The tiles of this level on soft ground, or of none.
+    float4 wide = 0.0;
+    int wide_level = kCoarsestGroundLevel + 1;
+};
+
+inline GroundSurface ground_surface(GroundTextures textures, GroundMix mixed, KnownGround known, GroundPlace place,
+                                    float3 normal, float distance) {
     const GroundLevels levels = ground_levels(distance);
     // Once for all soft kinds, as the patches cost more than everything else. Bare rock needs none.
-    GroundSheet sheets[GroundLevels::kCount];
+    SoftTiles tiles[GroundLevels::kCount];
 #pragma clang loop unroll(full)
     for (int i = 0; i < GroundLevels::kCount; ++i) {
-        if (mixed.shares[3] < 1.0 && levels.shares[i] > 0.0) {
-            sheets[i] = ground_sheet(textures, place, levels.levels[i], float3(1, 0, 0), float3(0, 0, 1));
+        if (mixed.shares[3] >= 1.0 || levels.shares[i] <= 0.0) {
+            continue;
+        }
+        if (levels.levels[i] == known.wide_level) {
+            tiles[i].wide = known.wide;
+            continue;
+        }
+        tiles[i].sheet = ground_sheet(textures, place, levels.levels[i], float3(1, 0, 0), float3(0, 0, 1));
+        if (levels.levels[i] > 0) {
+            tiles[i].wide = read_stored(textures, VWGroundWide, tiles[i].sheet);
         }
     }
     GroundSurface surface{0.0, 0.0};
@@ -139,7 +170,7 @@ inline GroundSurface ground_surface(GroundTextures textures, constant VWSceneUni
         }
         const auto layer = mixed.kinds[i] == VWGroundRock
                                ? rock_ground(textures, place, levels, normal)
-                               : soft_ground(textures, mixed.kinds[i], sheets, levels, normal);
+                               : soft_ground(textures, mixed.kinds[i], tiles, levels, normal);
         // Blades and stones are bright and stick out, so they cover their neighbour first.
         const float brightness = metal::dot(layer.color, float3(0.33));
         const float weight = share * share * (0.02 + brightness * brightness);
@@ -148,4 +179,15 @@ inline GroundSurface ground_surface(GroundTextures textures, constant VWSceneUni
         total += weight;
     }
     return {surface.color / total, metal::normalize(surface.normal)};
+}
+
+/// The ground with nothing worked out before. `world` is in metres from the scene's origin, and
+/// `across` and `down` tell how it changes from pixel to pixel.
+inline GroundSurface ground_surface(GroundTextures textures, constant VWSceneUniforms& scene, float3 world,
+                                    float3 across, float3 down, float3 normal, float distance) {
+    const GroundMix mixed =
+        ground_mix(textures.noise, world.xz + scene.ground_offset, world.y - scene.sea_level, normal.y);
+    return ground_surface(textures, mixed, {},
+                          {world, float3(scene.ground_offset.x, 0.0, scene.ground_offset.y), across, down}, normal,
+                          distance);
 }

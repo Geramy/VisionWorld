@@ -6,10 +6,21 @@
 #include <bit>
 
 namespace vw::client {
+namespace {
+
+LandPass::Look look_of_land(const ScenePasses::Scene& scene) {
+    if (scene.painted.has(FramePart::Land)) {
+        return LandPass::Look::Painted;
+    }
+    return scene.parts.has(FramePart::KeptGround) ? LandPass::Look::Kept : LandPass::Look::WorkedOut;
+}
+
+}  // namespace
 
 ScenePasses::ScenePasses(const PipelineFactory& factory, id<MTLDevice> device)
     : clouds_(device, factory.library()),
       ground_noise_(device, factory.library()),
+      kept_ground_(device, factory.library()),
       terrain_(factory, device, PreviewTerrain{}),
       land_(factory, device),
       far_land_(factory, device),
@@ -36,6 +47,7 @@ SceneView ScenePasses::view_from(const Sight& sight) {
 
 void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, const Sight& sight) {
     clouds_.update(commands, sight.uniforms.clouds);
+    keep_ground(commands, scene, sight);
     if (scene.parts.has(FramePart::People)) {
         avatars_.prepare(commands, scene.people, scene.ground,
                          {.eye = sight.eye,
@@ -53,6 +65,13 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
     things_.prepare_shadows(scene.ground, {sight.uniforms.sun_direction, sight.eye, sight.bounds});
 }
 
+bool ScenePasses::keep_ground(id<MTLCommandBuffer> commands, const Scene& scene, const Sight& sight) {
+    const auto* land = scene.ground.server_land();
+    return land == nullptr || !scene.parts.has(FramePart::KeptGround) ||
+           kept_ground_.update(commands, *land, scene.ground.scene().scene(), sight.eye,
+                               {scene.ground_textures, ground_noise_});
+}
+
 void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene,
                          const Sight& sight, PlateCover& cover) {
     scene.ground_textures.bind(encoder);
@@ -60,8 +79,8 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
     ground_noise_.bind(encoder);
     if (scene.parts.has(FramePart::Land)) {
         if (const auto* land = scene.ground.server_land()) {
-            land_.encode(encoder, *land, scene.ground.scene(), sight.eye, sight.bounds,
-                         scene.painted.has(FramePart::Land));
+            kept_ground_.bind(encoder);
+            land_.encode(encoder, *land, scene.ground.scene(), sight.eye, sight.bounds, look_of_land(scene));
             if (const auto* far = scene.ground.far_land()) {
                 far_land_.encode(encoder, {*far, *land, scene.ground.scene(), scene.ground.land_number()}, sight.eye,
                                  sight.bounds, scene.painted.has(FramePart::FarLand));

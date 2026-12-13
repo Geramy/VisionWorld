@@ -19,6 +19,8 @@ from texture_file import halve, write_texture
 KINDS = [grounds.grass, grounds.wide, grounds.soil, grounds.rock, grounds.sand, grounds.snow]
 OUTPUT = Path(__file__).parents[2] / "projects/VWClient/resources/textures"
 MEAN = 0.25
+# The colors of each ground lie nearly on one line of hues. The same two are in GroundTexture.h.
+GREENS, BROWNS = np.array((-0.31, 0.81, -0.50)), np.array((-0.65, -0.10, 0.75))
 
 
 def hollow_shade(surface):
@@ -30,8 +32,8 @@ def hollow_shade(surface):
     return shade
 
 
-def finish(surface):
-    """Colour and slopes, ready to store."""
+def finish(surface, hues):
+    """Slopes, brightness and hue, ready to store."""
     color = surface.color * hollow_shade(surface)[..., None]
     # Wide light and dark places would show how the tile repeats.
     brightness = color.mean(axis=2)
@@ -42,7 +44,10 @@ def finish(surface):
     normal = np.stack([-surface.slope_x, -surface.slope_y, np.ones_like(surface.slope_x)], axis=2)
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
     normal = normal[..., :2] - normal[..., :2].mean(axis=(0, 1))
-    return halve(np.clip(color, 0.0, 1.0)), halve(normal)
+    color, normal = halve(np.clip(color, 0.0, 1.0)), halve(normal)
+    brightness = color.mean(axis=2)
+    hue = (color - brightness[..., None]) @ hues / (hues @ hues)
+    return np.dstack([normal[..., 0], brightness, hue, normal[..., 1]])
 
 
 def main():
@@ -51,15 +56,12 @@ def main():
     parser.add_argument("--pictures", type=Path, help="also save PNG pictures here")
     options = parser.parse_args()
     options.output.mkdir(parents=True, exist_ok=True)
-    colors, normals = [], []
+    layers = []
     for kind in KINDS:
-        color, normal = finish(kind())
-        colors.append(color)
-        normals.append(normal)
-        print(f"{kind.__name__}: mean {color.mean(axis=(0, 1)).round(3)}, "
-              f"slopes deviate {normal.std(axis=(0, 1)).round(3)}")
-    write_texture(options.output / "ground-color.ktx", colors, "color", options.pictures)
-    write_texture(options.output / "ground-slope.ktx", normals, "slope", options.pictures)
+        layers.append(finish(kind(), GREENS if kind in (grounds.grass, grounds.wide) else BROWNS))
+        print(f"{kind.__name__}: mean {layers[-1].mean(axis=(0, 1)).round(3)}, "
+              f"deviates {layers[-1].std(axis=(0, 1)).round(3)}")
+    write_texture(options.output / "ground-detail.ktx", layers, "detail", options.pictures)
 
 
 if __name__ == "__main__":

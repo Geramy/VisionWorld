@@ -7,19 +7,6 @@
 namespace vw::client {
 namespace {
 
-id<MTLTexture> load(id<MTLDevice> device, NSURL* folder, NSString* name) {
-    NSURL* file = [folder URLByAppendingPathComponent:name];
-    NSError* error = nil;
-    id<MTLTexture> texture = [[[MTKTextureLoader alloc] initWithDevice:device]
-        newTextureWithContentsOfURL:file
-                            options:@{
-                                MTKTextureLoaderOptionTextureStorageMode : @(MTLStorageModePrivate)
-                            }
-                              error:&error];
-    NSCAssert(texture != nil, @"Texture %@ failed: %@", name, error);
-    return texture;
-}
-
 /// One pixel for every kind of ground.
 id<MTLTexture> make_even(id<MTLDevice> device, std::uint32_t pixel) {
     constexpr NSUInteger kKinds = VWGroundSnow + 1;
@@ -44,18 +31,33 @@ id<MTLTexture> make_even(id<MTLDevice> device, std::uint32_t pixel) {
 
 }  // namespace
 
+id<MTLTexture> GroundTextures::load(id<MTLDevice> device, NSURL* folder, NSString* name) {
+    NSURL* file = [folder URLByAppendingPathComponent:name];
+    NSError* error = nil;
+    id<MTLTexture> texture = [[[MTKTextureLoader alloc] initWithDevice:device]
+        newTextureWithContentsOfURL:file
+                            options:@{
+                                MTKTextureLoaderOptionTextureStorageMode : @(MTLStorageModePrivate)
+                            }
+                              error:&error];
+    NSCAssert(texture != nil, @"Texture %@ failed: %@", name, error);
+    return texture;
+}
+
 GroundTextures::GroundTextures(id<MTLDevice> device, NSURL* folder)
-    : color_(load(device, folder, @"ground-color.ktx")),
-      slope_(load(device, folder, @"ground-slope.ktx")) {}
+    : detail_(load(device, folder, @"ground-detail.ktx")) {}
 
 GroundTextures GroundTextures::even(id<MTLDevice> device) {
-    // The shader takes a quarter as the average brightness, and a half as level ground.
-    return {make_even(device, 0xFF40'4040), make_even(device, 0x8080'8080)};
+    // In the order alpha, blue, green, red: level, no hue, a quarter as the average brightness, level.
+    return GroundTextures{make_even(device, 0x8080'4080)};
 }
 
 void GroundTextures::bind(id<MTLRenderCommandEncoder> encoder) const {
-    [encoder setFragmentTexture:color_ atIndex:VWTextureIndexGroundColor];
-    [encoder setFragmentTexture:slope_ atIndex:VWTextureIndexGroundSlope];
+    [encoder setFragmentTexture:detail_ atIndex:VWTextureIndexGroundDetail];
+}
+
+void GroundTextures::bind(id<MTLComputeCommandEncoder> encoder) const {
+    [encoder setTexture:detail_ atIndex:VWTextureIndexGroundDetail];
 }
 
 }  // namespace vw::client

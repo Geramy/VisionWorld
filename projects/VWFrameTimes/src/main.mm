@@ -33,7 +33,7 @@ id<MTLLibrary> load(id<MTLDevice> device, NSString* file) {
 /// "land" and "people" draw only those. Anything else draws the whole picture.
 FrameParts parts_to_draw(NSString* name) {
     if ([name isEqualToString:@"land"]) {
-        return FrameParts::only(FramePart::Land).with(FramePart::GroundPictures);
+        return FrameParts::only(FramePart::Land).with(FramePart::GroundPictures).with(FramePart::KeptGround);
     }
     if ([name isEqualToString:@"people"]) {
         return FrameParts::only(FramePart::People);

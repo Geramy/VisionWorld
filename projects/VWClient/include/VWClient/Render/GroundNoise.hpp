@@ -17,6 +17,7 @@ public:
 
     /// For everything that draws land after this.
     void bind(id<MTLRenderCommandEncoder> encoder) const;
+    void bind(id<MTLComputeCommandEncoder> encoder) const;
 
 private:
     std::array<id<MTLTexture>, VWGroundNoises> numbers_;

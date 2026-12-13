@@ -54,9 +54,8 @@ static GroundDetail far_detail(GroundTextures textures, VWGround ground, float2 
     constexpr sampler tiled(address::repeat, filter::linear, mip_filter::linear, max_anisotropy(4));
     constexpr float kTilesPerMetre = 1.0 / 512.0;
     const float2 spot = place * kTilesPerMetre;
-    const float3 color = textures.color.sample(tiled, spot, ground).rgb * 4.0;
-    const float2 slope = textures.slope.sample(tiled, spot, ground).ra * 2.0 - 1.0;
-    return {mix(float3(1.0), color, strength), slope * strength};
+    const GroundDetail detail = ground_detail(ground, textures.detail.sample(tiled, spot, ground));
+    return {mix(float3(1.0), detail.color, strength), detail.slope * strength};
 }
 
 fragment float4 far_land_fragment(FarLandFragment in [[stage_in]], GroundTextures textures,

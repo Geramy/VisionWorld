@@ -22,8 +22,7 @@ constant int kCoarsestGroundLevel = 3;
 constant float kGroundSoftness = 1.5;
 
 struct GroundTextures {
-    metal::texture2d_array<float> color [[texture(VWTextureIndexGroundColor)]];
-    metal::texture2d_array<float> slope [[texture(VWTextureIndexGroundSlope)]];
+    metal::texture2d_array<float> detail [[texture(VWTextureIndexGroundDetail)]];
     GroundNoisePictures noise;
 };
 
@@ -69,7 +68,7 @@ inline float2 patch_shift(float number) {
 inline GroundPatches ground_patches(GroundNoisePictures pictures, int level, float2 tiles, float period) {
     // Closer than the length of an arm the pattern is too fine for a picture.
     const float noise = level < 0 ? repeating_noise(tiles, period)
-                                  : pictures.noise(VWGroundNoise(VWGroundNoisePatches + level), tiles, period);
+                                  : pictures.quick_noise(VWGroundNoise(VWGroundNoisePatches + level), tiles, period);
     const float number = noise * 20.0;
     const float nearest_even = 2.0 * metal::round(number * 0.5);
     const float nearest_odd = 2.0 * metal::floor(number * 0.5) + 1.0;
@@ -84,21 +83,32 @@ struct GroundDetail {
     float2 slope;
 };
 
-inline GroundDetail read_ground(GroundTextures textures, VWGround ground, GroundSpot spot, GroundPatches patches) {
+/// From what make_textures.py stores: a slope in red and alpha, and between them the brightness
+/// and how far the color leans along the one line of hues on which the colors of a ground lie.
+inline GroundDetail ground_detail(VWGround ground, float4 read) {
+    const float3 hue = ground == VWGroundGrass || ground == VWGroundWide ? float3(-0.31, 0.81, -0.50)
+                                                                        : float3(-0.65, -0.10, 0.75);
+    return {4.0 * (read.g + (read.b - 128.0 / 255.0) * hue), (read.ra - 128.0 / 255.0) * (255.0 / 127.0)};
+}
+
+/// As it is stored; see ground_detail().
+inline float4 read_stored(GroundTextures textures, VWGround ground, GroundSpot spot, GroundPatches patches) {
     constexpr metal::sampler tiled(metal::address::repeat, metal::filter::linear, metal::mip_filter::linear,
                                    metal::max_anisotropy(4));
     const metal::gradient2d change(spot.across * kGroundSoftness, spot.down * kGroundSoftness);
     const float shares[] = {1.0 - patches.second_share, patches.second_share};
-    GroundDetail detail{0.0, 0.0};
+    float4 read = 0.0;
 #pragma clang loop unroll(full)
     for (int i = 0; i < 2; ++i) {
         if (shares[i] <= 0.0) {
             continue;
         }
         const float2 place = spot.place + patches.shift[i];
-        detail.color += shares[i] * textures.color.sample(tiled, place, ground, change).rgb;
-        detail.slope += shares[i] * (textures.slope.sample(tiled, place, ground, change).ra * 2.0 - 1.0);
+        read += shares[i] * textures.detail.sample(tiled, place, ground, change);
     }
-    detail.color *= 4.0;
-    return detail;
+    return read;
+}
+
+inline GroundDetail read_ground(GroundTextures textures, VWGround ground, GroundSpot spot, GroundPatches patches) {
+    return ground_detail(ground, read_stored(textures, ground, spot, patches));
 }

@@ -3,6 +3,7 @@ enable_language(OBJCXX)
 # Draws the app's world on a Mac, without a headset, to measure what it costs.
 set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
 set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/FarLand Render/GroundNoise
+    Render/KeepGround
     Render/Painted Render/People Render/PeopleCloseUp Render/Plate Render/PointColors Render/SkinRelief Render/Sky Render/Terrain Render/Water Land/Border Hud/HoldRing
     Hud/Sign Map/Map Map/MapLand Map/MapCities Map/OwnLand Models/Model Things/Thing Things/ThingShadow)
 
@@ -14,7 +15,7 @@ function(add_shaders name folder)
         get_filename_component(file "${shader}" NAME)
         set(object "${CMAKE_CURRENT_BINARY_DIR}/${name}-${file}.air")
         add_custom_command(OUTPUT "${object}"
-            COMMAND xcrun -sdk macosx metal -O2 -ffast-math -I "${client}/include"
+            COMMAND xcrun -sdk macosx metal -O2 -ffast-math -I "${client}/include" ${${name}_flags}
                     -MMD -MF "${object}.d" -MT "${object}"
                     -c "${folder}/${shader}.metal" -o "${object}"
             DEPENDS "${folder}/${shader}.metal"
@@ -30,6 +31,8 @@ function(add_shaders name folder)
     add_custom_target(VWFrameTimes-${name} DEPENDS "${library}")
 endfunction()
 add_shaders(world "${client}/src" ${shaders})
+# Places that only that build has; see MeasuredPicture.
+set(measured_flags -DVWTextureIndexGroundColor=0 -DVWTextureIndexGroundSlope=1)
 add_shaders(measured "${CMAKE_CURRENT_SOURCE_DIR}/src/Measured" Sky Terrain Water)
 
 add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check/PaceCheck.mm src/Check/SkyCheck.mm
@@ -72,6 +75,7 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Render/GroundTextures.mm"
     "${client}/src/Render/FarLandChoice.mm"
     "${client}/src/Render/FarLandPass.mm"
+    "${client}/src/Render/KeptGroundPictures.mm"
     "${client}/src/Render/LandPass.mm"
     "${client}/src/Render/NamePass.mm"
     "${client}/src/Render/PeoplePass.mm"
@@ -102,7 +106,8 @@ target_compile_options(vw_frame_times PRIVATE -fobjc-arc)
 target_compile_definitions(vw_frame_times PRIVATE
     VW_SHADERS="${CMAKE_CURRENT_BINARY_DIR}/world.metallib"
     VW_MEASURED="${CMAKE_CURRENT_BINARY_DIR}/measured.metallib"
-    VW_GROUND="${client}/resources/textures")
+    VW_GROUND="${client}/resources/textures"
+    VW_MEASURED_GROUND="${CMAKE_CURRENT_SOURCE_DIR}/src/Measured")
 target_link_libraries(vw_frame_times PRIVATE VW::ClientCore VW::CompilerOptions
     "-framework CompositorServices" "-framework CoreGraphics" "-framework CoreText" "-framework Foundation"
     "-framework ImageIO" "-framework Metal" "-framework MetalKit" "-framework QuartzCore"
