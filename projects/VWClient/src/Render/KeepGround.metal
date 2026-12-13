@@ -32,6 +32,6 @@ kernel void keep_ground(uint2 point [[thread_position_in_grid]], GroundTextures 
         const float width = tile.cells_per_point * piece.metres_apart / kGroundSoftness;
         const GroundPlace here{lies.world, offset, float3(width, 0, 0), float3(0, 0, width)};
         const GroundSheet sheet = ground_sheet(textures, here, kKeptLevel, float3(1, 0, 0), float3(0, 0, 1));
-        tiles.write(read_stored(textures, VWGroundWide, sheet.spot, sheet.patches), at, tile.ring);
+        tiles.write(float4(read_stored(textures, VWGroundWide, sheet.spot, sheet.patches)), at, tile.ring);
     }
 }

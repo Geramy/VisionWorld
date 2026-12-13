@@ -12,7 +12,10 @@ LandPass::Look look_of_land(const ScenePasses::Scene& scene) {
     if (scene.painted.has(FramePart::Land)) {
         return LandPass::Look::Painted;
     }
-    return scene.parts.has(FramePart::KeptGround) ? LandPass::Look::Kept : LandPass::Look::WorkedOut;
+    if (!scene.parts.has(FramePart::KeptGround)) {
+        return LandPass::Look::WorkedOut;
+    }
+    return scene.parts.has(FramePart::SoftLand) ? LandPass::Look::Kept : LandPass::Look::KeptWhole;
 }
 
 }  // namespace

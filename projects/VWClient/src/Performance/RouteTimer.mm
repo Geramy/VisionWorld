@@ -25,6 +25,7 @@ constexpr std::array kChoices{
     Choice{"no land", kAll.without(FramePart::Land)},
     Choice{"even ground", kAll.without(FramePart::GroundPictures)},
     Choice{"worked-out ground", kAll.without(FramePart::KeptGround)},
+    Choice{"one land shader", kAll.without(FramePart::SoftLand)},
     Choice{"no people", kAll.without(FramePart::People)},
     Choice{"no sky", kAll.without(FramePart::Sky)},
     Choice{"no clouds", kAll.without(FramePart::Clouds)},
