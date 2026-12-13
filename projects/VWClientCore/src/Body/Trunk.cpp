@@ -20,6 +20,12 @@ float drift(float seconds, float offset) {
            0.4F * std::sin(seconds * 0.97F + offset * 41.0F);
 }
 
+/// Those of a finger begin in the palm, where nothing turns.
+constexpr std::size_t kThumbBones = 3;
+constexpr std::size_t kFingerBones = 4;
+constexpr std::size_t kPalmBones = 1;
+constexpr std::size_t kFingers = 4;
+
 }  // namespace
 
 Trunk::Trunk(std::uint64_t person)
@@ -65,6 +71,8 @@ void Trunk::advance(const Gait& gait, float phase, float leaning, float seconds)
     hips_roll_ = gait.effort * degrees(2.6F) * std::cos(on_left) + still * degrees(2.4F) * weight_;
     hips_pitch_ = walking * degrees(2.0F) + gait.running * degrees(7.0F) + lean_;
     hips_ = about_y(hips_yaw_) * about_z(hips_roll_) * about_x(hips_pitch_);
+    breath_ = std::sin(kFullTurn * seconds_ * std::lerp(kCalmBreath, kFastBreath, gait.running));
+    bend_fingers();
 }
 
 void Trunk::write_to(avatar::BodyPose& pose, const Gaze& gaze) const {
@@ -76,7 +84,6 @@ void Trunk::write_to(avatar::BodyPose& pose, const Gaze& gaze) const {
 
 void Trunk::write_spine(avatar::BodyPose& pose, const Gaze& gaze) const {
     const auto still = 1.0F - gait_.effort;
-    const auto breath = std::sin(kFullTurn * seconds_ * std::lerp(kCalmBreath, kFastBreath, gait_.running));
     const auto landing = std::cos(kFullTurn * phase_);
     // The chest turns against the hips, as the arms do.
     const auto chest_yaw = gait_.effort * degrees(std::lerp(4.5F, 9.0F, gait_.running)) * landing +
@@ -86,8 +93,8 @@ void Trunk::write_spine(avatar::BodyPose& pose, const Gaze& gaze) const {
     const auto pitch = -hips_pitch_ * 0.35F / 3;
     const auto bend = about_y(yaw) * about_z(roll) * about_x(pitch);
     pose.turn(Bone::Spine, bend);
-    pose.turn(Bone::Chest, bend * about_x(-degrees(0.5F) * breath));
-    pose.turn(Bone::UpperChest, bend * about_x(-degrees(0.9F) * breath));
+    pose.turn(Bone::Chest, bend * about_x(-degrees(0.5F) * breath_));
+    pose.turn(Bone::UpperChest, bend * about_x(-degrees(0.9F) * breath_));
 
     // Head and neck together end up where the gaze wants them, however the body sways.
     const auto chest = hips_ * pose.rotation(Bone::Spine) * pose.rotation(Bone::Chest) *
@@ -116,9 +123,8 @@ void Trunk::write_arm(avatar::BodyPose& pose, bool is_left) const {
                           still * degrees(1.6F) * drift(seconds_, offset);
     const auto hanging = degrees(std::lerp(75.0F + 3.0F * habit, 70.0F, gait_.running)) -
                          still * degrees(0.8F) * drift(seconds_, offset + 0.2F);
-    const auto breath = std::sin(kFullTurn * seconds_ * std::lerp(kCalmBreath, kFastBreath, gait_.running));
     const auto shoulder = about_y(-side * reach * swing * 0.15F) *
-                          about_z(side * (degrees(0.7F) * breath - degrees(4.0F)));
+                          about_z(side * (degrees(0.7F) * breath_ - degrees(4.0F)));
     const auto upper = about_x(-forwards) * about_z(-side * hanging) * about_x(degrees(8.0F));
     const auto elbow = std::lerp(degrees(9.0F + 8.0F * habit) + gait_.effort * degrees(9.0F + 9.0F * swing),
                                  degrees(88.0F + 12.0F * swing), gait_.running);
@@ -132,33 +138,30 @@ void Trunk::write_arm(avatar::BodyPose& pose, bool is_left) const {
               about_x(twist) * about_z(-side * degrees(4.0F)) * about_y(side * degrees(3.0F)));
 }
 
-void Trunk::write_fingers(avatar::BodyPose& pose) const {
-    constexpr std::array kLeft{Bone::LeftIndexProximal, Bone::LeftMiddleProximal, Bone::LeftRingProximal,
-                               Bone::LeftLittleProximal};
-    constexpr std::array kRight{Bone::RightIndexProximal, Bone::RightMiddleProximal, Bone::RightRingProximal,
-                                Bone::RightLittleProximal};
+void Trunk::bend_fingers() {
+    if (fingers_for_running_ == gait_.running) {
+        return;
+    }
+    fingers_for_running_ = gait_.running;
     constexpr std::array kShares{1.0F, 1.5F, 0.8F};
     const auto loose = 0.8F + 0.5F * trait(person_, 30) + 1.0F * gait_.running;
-    for (std::size_t finger = 0; finger < kLeft.size(); ++finger) {
-        const auto bend = degrees(19.0F + 4.0F * static_cast<float>(finger)) * loose;
-        for (std::size_t joint = 0; joint < kShares.size(); ++joint) {
-            // The joints of a finger follow one another in the skeleton.
-            const auto next = [joint](Bone bone) {
-                return static_cast<Bone>(static_cast<std::size_t>(bone) + joint);
-            };
-            pose.turn(next(kLeft[finger]), about_z(-bend * kShares[joint]));
-            pose.turn(next(kRight[finger]), about_z(bend * kShares[joint]));
-        }
-    }
     // The thumb lies beside the fingers, a little below the palm.
     const auto tuck = degrees(22.0F + 10.0F * gait_.running);
-    pose.turn(Bone::LeftThumbMetacarpal, about_y(tuck) * about_z(-tuck));
-    pose.turn(Bone::RightThumbMetacarpal, about_y(-tuck) * about_z(tuck));
-    for (const auto joint : {Bone::LeftThumbProximal, Bone::LeftThumbDistal}) {
-        pose.turn(joint, about_y(degrees(14.0F)));
+    fingers_[0] = about_y(tuck) * about_z(-tuck);
+    fingers_[1] = fingers_[2] = about_y(degrees(14.0F));
+    for (std::size_t finger = 0; finger < kFingers; ++finger) {
+        const auto bend = degrees(19.0F + 4.0F * static_cast<float>(finger)) * loose;
+        for (std::size_t joint = 0; joint < kShares.size(); ++joint) {
+            fingers_[kThumbBones + finger * kFingerBones + kPalmBones + joint] = about_z(-bend * kShares[joint]);
+        }
     }
-    for (const auto joint : {Bone::RightThumbProximal, Bone::RightThumbDistal}) {
-        pose.turn(joint, about_y(-degrees(14.0F)));
+}
+
+void Trunk::write_fingers(avatar::BodyPose& pose) const {
+    for (std::size_t i = 0; i < fingers_.size(); ++i) {
+        const auto after = [i](Bone thumb) { return static_cast<Bone>(static_cast<std::size_t>(thumb) + i); };
+        pose.turn(after(Bone::LeftThumbMetacarpal), fingers_[i]);
+        pose.turn(after(Bone::RightThumbMetacarpal), mirrored(fingers_[i]));
     }
 }
 

@@ -47,6 +47,19 @@ TEST_F(BoneFramesTest, BonesTakeAlongWhatHangsOnThem) {
     expect_near(BoneFrames::place_of(Bone::RightHand, pose_, shape_), shape_.place(Bone::RightHand));
 }
 
+TEST_F(BoneFramesTest, TheSamePoseFitsEveryPlace) {
+    const BodyPlace place{.feet = {30.0F, 4.0F, -50.0F}, .yaw = 2.3F, .scale = 0.7F};
+    pose_.turn(Bone::Hips, body::about_y(0.4F) * body::about_x(0.2F));
+    pose_.turn(Bone::RightUpperArm, body::about_z(0.9F));
+    pose_.turn(Bone::LeftUpperLeg, body::about_x(-0.6F));
+    pose_.stretch(avatar::BodyPart::RightArm, 1.2F);
+    pose_.set_face(avatar::FaceShape::JawOpen, 0.5F);
+    for (const auto bone : {Bone::Hips, Bone::Head, Bone::Jaw, Bone::RightHand, Bone::RightIndexDistal, Bone::LeftFoot}) {
+        expect_near(moved(bone, shape_.place(bone), place),
+                    place.to_world(BoneFrames::place_of(bone, pose_, shape_)));
+    }
+}
+
 TEST_F(BoneFramesTest, WithoutHandsTheFingersFollowTheHand) {
     const auto finger = shape_.place(Bone::LeftIndexDistal);
     const BodyPlace place{.feet = {3.0F, 1.0F, 2.0F}, .yaw = 0.7F, .scale = 1.5F};

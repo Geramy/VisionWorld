@@ -89,9 +89,15 @@ inline Rotation turn_frame(const Vector3& along, const Vector3& side, const Vect
                            const Vector3& new_side) {
     const auto first = turn_between(along, new_along);
     const auto rolled = first.turn(side);
-    const auto angle = std::atan2(dot(cross(rolled, new_side), unit(new_along)), dot(rolled, new_side));
-    const auto axis = unit(new_along) * std::sin(angle / 2);
-    return unit(Rotation{axis.x, axis.y, axis.z, std::cos(angle / 2)} * first);
+    const auto axis = unit(new_along);
+    const auto sine = dot(cross(rolled, new_side), axis);
+    const auto cosine = dot(rolled, new_side);
+    // Half of the angle between the two, without working out the angle.
+    const auto whole = std::sqrt(sine * sine + cosine * cosine);
+    const auto roll = cosine > 0.0F ? Rotation{axis.x * sine, axis.y * sine, axis.z * sine, whole + cosine}
+                                    : Rotation{axis.x * (whole - cosine), axis.y * (whole - cosine),
+                                               axis.z * (whole - cosine), sine};
+    return unit(roll * first);
 }
 
 /// Bits that belong to a person and never change. `number` picks one of many.

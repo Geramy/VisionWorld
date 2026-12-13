@@ -193,6 +193,7 @@ if(VW_BUILD_TESTS)
         tests/Body/ActedBodyTest.cpp
         tests/Body/ArmReachTest.cpp
         tests/Body/BlinkingTest.cpp
+        tests/Body/BodyMathTest.cpp
         tests/Body/BodyMotionTest.cpp
         tests/Body/BodyUnderHeadTest.cpp
         tests/Body/BoneFramesTest.cpp

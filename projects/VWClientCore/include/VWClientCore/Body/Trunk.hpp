@@ -5,7 +5,9 @@
 #include <VWClientCore/Body/Gaze.hpp>
 #include <VWShared/Avatar/BodyPose.hpp>
 
+#include <array>
 #include <cstdint>
+#include <optional>
 
 namespace vw::client {
 
@@ -29,6 +31,7 @@ private:
     void carry_weight(float seconds);
     void write_spine(avatar::BodyPose& pose, const Gaze& gaze) const;
     void write_arm(avatar::BodyPose& pose, bool is_left) const;
+    void bend_fingers();
     void write_fingers(avatar::BodyPose& pose) const;
 
     std::uint64_t person_;
@@ -47,6 +50,12 @@ private:
     float hips_yaw_ = 0.0F;
     float hips_roll_ = 0.0F;
     float hips_pitch_ = 0.0F;
+    float breath_ = 0.0F;
+
+    /// From the thumb to the little finger of the left hand, in the order of the skeleton.
+    /// Only running changes them.
+    std::array<avatar::Rotation, 19> fingers_{};
+    std::optional<float> fingers_for_running_;
 };
 
 }  // namespace vw::client
