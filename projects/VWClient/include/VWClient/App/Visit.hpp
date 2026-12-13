@@ -26,6 +26,7 @@ struct Visit {
         std::make_shared<std::atomic<ConnectionReport>>();
     std::shared_ptr<TravelLink> travels = std::make_shared<TravelLink>();
     std::shared_ptr<FriendsLink> friends = std::make_shared<FriendsLink>();
+    std::shared_ptr<InventoryLink> inventory = std::make_shared<InventoryLink>();
     /// The same in every visit.
     std::shared_ptr<ChatLink> chat;
     /// The same in every visit.

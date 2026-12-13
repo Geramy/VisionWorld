@@ -76,7 +76,9 @@ the part "cancelled" are echo that others would hear.
 
 `-DrillVisits 10 -DrillSeconds 3` enters and leaves ten times by itself. With `-DrillEnding
 system` the system closes the world each time, and `-DrillMenu settings` also opens the menu
-at that page; `home` is the first. `startup.log` then ends with "Drill: done".
+at that page; `home` is the first. `-DrillMenu inventory -DrillInventory list` fills the
+inventory with a few things first; instead of `list` it can also be `note`, `rights`,
+`choose`, `carry`, `rename` or `delete`, to see that step. `startup.log` then ends with "Drill: done".
 
 ## What the app writes down
 

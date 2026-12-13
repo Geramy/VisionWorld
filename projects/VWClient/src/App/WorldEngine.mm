@@ -6,6 +6,7 @@
 #include <VWClient/Chat/ChatBridge.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClient/Friends/FriendsBridge.hpp>
+#include <VWClient/Inventory/InventoryBridge.hpp>
 #include <VWClient/Look/AvatarEditorBridge.hpp>
 #include <VWClient/Look/SavedLook.hpp>
 #include <VWClient/Options/MakeOptionPage.hpp>
@@ -124,6 +125,11 @@
 - (VWFriends*)friends {
     const auto visit = [self visit];
     return [[VWFriends alloc] initWithLink:visit->friends travels:visit->travels];
+}
+
+- (VWInventory*)inventory {
+    const auto visit = [self visit];
+    return [[VWInventory alloc] initWithLink:visit->inventory travels:visit->travels];
 }
 
 - (VWChat*)chat {

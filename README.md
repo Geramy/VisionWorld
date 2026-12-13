@@ -53,6 +53,7 @@ come from the app itself, in Apple's simulator.*
 - **People:** bodies that walk, run, look around and blink, in clothes that bend with them
 - **Being together:** friends, and chat with everyone around you, with one friend or in a group. What people say nearby hangs above their heads
 - **Land of your own:** claim a city, name it, cut it into pieces, join them, or make a road for everyone
+- **An inventory like a disk:** folders in folders with your notes and places, kept by the server
 - **Options on everything:** pinch and hold on the ground, a person or the map to see what you can do
 
 | ![A snowy ridge high above green land, with more mountains in the haze](docs/pictures/mountains.jpg) | ![A woman in a purple shirt stands beside a window with people, skin and hair to choose from](docs/pictures/look.jpg) |
@@ -66,7 +67,7 @@ come from the app itself, in Apple's simulator.*
 - Your own face and shape for your avatar, and others seeing it
 - Voice, and meetings with seats and rooms
 - Saying who may do what on your land
-- An inventory with folders
+- Looks, clothes and objects in the inventory, and giving them to friends
 - Building by hand, and scanning things and people into the world
 - The phone paired with the headset
 - Scripts that bring things to life, with a helper that writes them
@@ -81,7 +82,8 @@ come from the app itself, in Apple's simulator.*
 | `VWClientCore` | What every client shares and no headset is needed for: walking, maps, land, chat |
 | `VWServer` | The world itself. It checks every step and every claim |
 | `VWLand` | The rules of owning land |
-| `VWStorage` | Keeps land, people and friends in PostgreSQL |
+| `VWInventory` | The rules of what people have: folders, rights and the trash |
+| `VWStorage` | Keeps land, people, friends and inventories in PostgreSQL |
 | `VWShared` | Packets, sockets and terrain for both sides |
 | `VWNexusNet` | Brings players and server together inside the Lemonade Nexus network |
 | `VWBot` | Players without a headset, for tests and for company |

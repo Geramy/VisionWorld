@@ -26,4 +26,21 @@ extension View {
         hoverEffect()
         #endif
     }
+
+    func lightsUpWhenMeant(in shape: some Shape) -> some View {
+        #if os(macOS)
+        self
+        #else
+        contentShape(.hoverEffect, shape).lightsUpWhenMeant()
+        #endif
+    }
+
+    /// For what a sheet shows. On a Mac a sheet is only as large as that asks for.
+    func fitsASheet() -> some View {
+        #if os(macOS)
+        frame(minWidth: 420, minHeight: 380)
+        #else
+        navigationBarTitleDisplayMode(.inline)
+        #endif
+    }
 }

@@ -12,7 +12,7 @@
     const auto visit = [self beginVisit];
     vw::client::WorldConnection connection{visit->door, visit->name, visit->report,
                                            visit->travels, visit->friends, visit->chat,
-                                           visit->looks};
+                                           visit->looks, visit->inventory};
     return vw::client::FrameLoop{layer,        visit->hands, *visit->eye_level,
                                  connection,   visit->land->generator(), *visit->sign,
                                  self.menu,    visit->options->link()}

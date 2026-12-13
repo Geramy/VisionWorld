@@ -6,6 +6,7 @@
 #import <VWClient/App/OptionPage.h>
 #import <VWClient/Chat/Chat.h>
 #import <VWClient/Friends/Friends.h>
+#import <VWClient/Inventory/Inventory.h>
 #import <VWClient/Look/AvatarEditor.h>
 #import <VWClient/Voice/VoiceTrialButton.h>
 
@@ -42,6 +43,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Friends, as they are now. Any thread may ask.
 @property(readonly) VWFriends* friends;
+
+/// What the player has, on this visit. Any thread may ask.
+@property(readonly) VWInventory* inventory;
 
 /// What people write to each other. It stays between visits.
 @property(readonly) VWChat* chat;

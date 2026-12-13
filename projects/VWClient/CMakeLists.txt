@@ -40,6 +40,9 @@ add_library(VWClient STATIC
     src/Hud/PlayerHud.mm
     src/Hud/SideButtonsPass.mm
     src/Hud/SignPass.mm
+    src/Inventory/Entry.mm
+    src/Inventory/Inventory.mm
+    src/Inventory/InventoryView.mm
     src/Input/EyeLeveling.mm
     src/Input/FocusWatch.mm
     src/Input/HandReader.cpp

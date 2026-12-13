@@ -73,7 +73,8 @@ void serve(const WorldServerOptions& options) {
         }
     }};
     vw::server::LandKeeping::with_store([&](auto stores) {
-        vw::server::ServeLoop::run(transport, options.rules, std::move(stores), "Listening in the tunnel");
+        vw::server::ServeLoop::run(transport, options.rules, std::move(stores),
+                                   "Listening in the tunnel");
     });
 }
 

@@ -5,6 +5,7 @@
 #include <VWClient/Net/ConnectionReport.hpp>
 #include <VWClientCore/Chat/ChatLink.hpp>
 #include <VWClientCore/Friends/FriendsLink.hpp>
+#include <VWClientCore/Inventory/InventoryLink.hpp>
 #include <VWClientCore/Land/LandSnapshot.hpp>
 #include <VWClientCore/Look/LookLink.hpp>
 #include <VWClientCore/Map/LandSurvey.hpp>
@@ -37,7 +38,7 @@ public:
     WorldConnection(const ServerSetting::Door& door, std::string display_name,
                     SharedReport report, std::shared_ptr<TravelLink> travels,
                     std::shared_ptr<FriendsLink> friends, std::shared_ptr<ChatLink> chat,
-                    std::shared_ptr<LookLink> looks);
+                    std::shared_ptr<LookLink> looks, std::shared_ptr<InventoryLink> inventory);
 
     /// While the server thinks about a wish to travel.
     [[nodiscard]] bool is_asking_to_travel() const { return travels_->is_asking(); }
@@ -86,6 +87,7 @@ private:
     std::shared_ptr<FriendsLink> friends_;
     std::shared_ptr<ChatLink> chat_;
     std::shared_ptr<LookLink> looks_;
+    std::shared_ptr<InventoryLink> inventory_;
     LandLink land_link_;
     LatestValue<AvatarSnapshot> avatars_;
     RemarkBox speech_;

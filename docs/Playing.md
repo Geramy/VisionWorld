@@ -67,6 +67,20 @@ for a few seconds, longer for a longer text.
 Hold on a friend and choose to write to them, or begin a group on the Chat page. It goes
 only to them. If someone is away, it waits for them up to 30 days.
 
+## Inventory
+
+Your things lie in folders, as on a disk. The page is the round button with the backpack.
+
+- **+** writes a note, keeps the place where you stand, or makes a folder.
+- Pinch an entry to open it: a note can be read and changed, and a place takes you there.
+- Pinch an entry and hold it to rename, move, copy or delete it, and to set what its next
+  owner may do with it. Choose several to do the same with all of them.
+- To move things, choose "Move to", open the folder, then "Put here".
+- What you delete lies in the trash until you empty it, and can go back to where it was.
+- Search looks in all folders.
+
+The server keeps it all, so each of your devices shows the same. Guests have no inventory.
+
 ## Land
 
 The land you look at lights up at its borders, and the rows say whose it is.

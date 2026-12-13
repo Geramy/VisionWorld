@@ -52,6 +52,7 @@ without it:
 | What you write to a friend or a group | Your friend, or everyone in the group | Until they have read it, at most 30 days. Not in backups |
 | Friends, requests and blocks | You and the other person. Nobody is told that they were blocked | Until you end them |
 | Groups, their names, who is in them and what each may do | The people in the group. Everyone sees the name of a group that has land | Until you leave it, or the group ends |
+| Your inventory: folders, notes and the places you saved | Only you, and the server | Until you delete it and empty the trash |
 | Land, its name and its rights | Everyone | Until you let it go |
 | The public half of your key and of that of your device, and when the device last came | The server | Until you ask us to remove it |
 | Your network address | The server, and the company whose machine it runs on | While you are connected, and some minutes longer, so that nobody can come in over and over |
@@ -92,7 +93,7 @@ The first world that opens for everyone is a test. Two things are different ther
 
 - **It is not encrypted.** Whoever can listen on the way, such as on an open Wi-Fi, could read what
   you write, or pretend to be you in this world. Write nothing there that is not meant for everyone.
-- **It keeps nothing for long.** Names, friends and land are only in the memory of the
+- **It keeps nothing for long.** Names, friends, inventories and land are only in the memory of the
   server, and are gone each time it starts again.
 
 The permanent world will use an encrypted connection and a database.
@@ -102,6 +103,7 @@ The permanent world will use an encrypted connection and a database.
 - **On the device:** delete the app. That removes your name, settings, look and log. The keys in
   the Keychain can stay; without the app they do nothing.
 - **Friends and blocks:** end them on the Friends page.
+- **Inventory:** delete what you want gone, then empty the trash.
 - **Land:** hold a pinch on it and choose "Let this land go".
 - **In the test world:** everything goes when it starts again.
 - **In the permanent world** the server writes down who claimed, split or gave away which land, by a

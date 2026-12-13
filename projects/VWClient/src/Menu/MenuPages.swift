@@ -7,6 +7,7 @@ enum MenuPages {
         .people,
         .friends,
         .chat,
+        .inventory,
         .settings,
         .moving,
         .about,
