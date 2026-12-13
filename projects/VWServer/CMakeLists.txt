@@ -1,6 +1,7 @@
 add_library(VWServer
     src/App/PlanetOptions.cpp
     src/App/ServerOptions.cpp
+    src/App/StepTimes.cpp
     src/Chat/ChatLimit.cpp
     src/Chat/KeyedHash.cpp
     src/Chat/MailRules.cpp
@@ -71,6 +72,7 @@ if(VW_BUILD_TESTS)
     add_executable(VWServerTests
         tests/App/PlanetOptionsTest.cpp
         tests/App/ServerOptionsTest.cpp
+        tests/App/StepTimesTest.cpp
         tests/Chat/ChatDeskTest.cpp
         tests/Chat/KeyedHashTest.cpp
         tests/Chat/MailDeskTest.cpp
