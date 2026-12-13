@@ -16,6 +16,12 @@ add_library(VWBot
     src/Link/LinkQuality.cpp
     src/Link/LinkRelay.cpp
     src/Things/SampleTable.cpp
+    src/Town/Carpenter.cpp
+    src/Town/HouseRooms.cpp
+    src/Town/HouseShell.cpp
+    src/Town/StreetThings.cpp
+    src/Town/TownGround.cpp
+    src/Town/TownPlan.cpp
     src/Weather/SkyCheck.cpp
 )
 add_library(VW::Bot ALIAS VWBot)
