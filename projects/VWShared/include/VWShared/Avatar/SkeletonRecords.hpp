@@ -82,4 +82,11 @@ struct DriveRecord {
     Vector3 move;
 };
 
+/// A version of a person with fewer triangles than the one before.
+struct LevelRecord {
+    std::string_view name;
+    /// Where the next one is enough, for a person of life size in the middle of a headset's view.
+    float up_to_metres;
+};
+
 }  // namespace vw::avatar

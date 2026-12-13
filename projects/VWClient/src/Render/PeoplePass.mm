@@ -15,9 +15,7 @@ static_assert(sizeof(BoneFrames::Frame) == sizeof(VWPersonBone) && BoneFrames::k
 static_assert(PersonFile::kShapes == VWPeopleShapes);
 
 /// People whose faces move and whose joints keep their form. The others are too far away.
-constexpr std::size_t kMaxShaped = 64;
-constexpr std::size_t kLastLevelWithShapes = 1;
-constexpr std::size_t kLastLevelWithHands = 1;
+constexpr std::size_t kMaxShaped = 72;
 
 /// From here on the triangles cover so few pixels that nobody sees whether light is worked out
 /// in between their corners.
@@ -27,10 +25,15 @@ constexpr auto kAfarMetres = 2.5F;
 /// shader fades them out towards the same distance.
 constexpr auto kCloseUpMetres = VW_CLOSE_UP_METRES;
 
+/// Below 0 is how much is left of the level before, and 0 is neither.
+constexpr auto kLeastShare = 0.01F;
+
 /// Enough not to walk into them.
 constexpr auto kBlockedPresence = 0.2F;
 
-constexpr std::size_t kPersonBytes = sizeof(VWPerson) * PeoplePass::kMaxPeople;
+/// PeopleSunlight works on 32 at a time.
+constexpr std::size_t kMostShown = PeoplePass::kMaxPeople + 32;
+static_assert(Crowd::kMostChanging <= 32);
 
 }  // namespace
 
@@ -49,7 +52,7 @@ PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, con
       shelf_(device, factory.library(), source),
       relief_(device, factory.library()) {
     std::ranges::generate(persons_, [&] {
-        return [device newBufferWithLength:kPersonBytes options:MTLResourceStorageModeShared];
+        return [device newBufferWithLength:sizeof(VWPerson) * kMostShown options:MTLResourceStorageModeShared];
     });
 }
 
@@ -96,31 +99,27 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
 }
 
 void PeoplePass::form_groups() {
-    // A body or skin of one's own may be gone by now.
-    std::erase_if(groups_, [](const Group& group) {
-        return group.skin != nullptr || group.body != &group.model->body_or(nullptr);
-    });
-    for (auto& group : groups_) {
-        group.people.clear();
-    }
+    groups_.clear();
     std::size_t others = 0;
     for (std::size_t i = 0; i < people_.size(); ++i) {
         if (!people_[i].is_in_view) {
             continue;
         }
-        const auto level = std::min(crowd_.detail(i).now, models_[i]->level_count() - 1);
-        const bool has_head = looks_[i].has_head;
+        const auto& detail = crowd_.detail(i);
+        const auto level = models_[i]->level_for(detail.now);
+        const auto before = models_[i]->level_for(detail.before);
         const auto finish = finish_of(i, level, others);
-        others += has_head ? 1 : 0;
-        auto group = std::ranges::find_if(groups_, [&](const Group& other) {
-            return other.body == bodies_[i] && other.skin == looks_[i].skin && other.level == level &&
-                   other.finish == finish && other.has_head == has_head;
-        });
-        if (group == groups_.end()) {
-            groups_.push_back({models_[i], bodies_[i], looks_[i].skin, level, finish, has_head, {}});
-            group = std::prev(groups_.end());
+        others += looks_[i].has_head ? 1 : 0;
+        const auto add = [&](std::size_t in_level, Finish with, float presence) {
+            groups_.add({models_[i], bodies_[i], looks_[i].skin, in_level, with, looks_[i].has_head}, {i, presence});
+        };
+        if (detail.share < 1.0F && before != level && finish != Finish::Fading) {
+            const auto share = std::max(detail.share, kLeastShare);
+            add(level, Finish::Changing, share);
+            add(before, Finish::Changing, -share);
+        } else {
+            add(level, finish, presences_[i]);
         }
-        group->people.push_back(i);
     }
 }
 
@@ -149,28 +148,36 @@ void PeoplePass::prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& s
 
 std::size_t PeoplePass::write(FrameMemory& memory) {
     auto* const persons = static_cast<VWPerson*>(persons_[slot_].contents);
-    const auto all_bones = memory.take<BoneFrames::Frame>(WornBones::count_of(bodies_));
-    const auto all_shapes = memory.take<float>(std::min(people_.size(), kMaxShaped) * VWPeopleShapes);
+    std::size_t bones = 0;
+    std::size_t shown = 0;
+    for (const auto& group : groups_.all()) {
+        bones += group.people.size() * WornBones::count_of(*group.kind.body);
+        shown += group.people.size();
+    }
+    const auto all_bones = memory.take<BoneFrames::Frame>(bones);
+    const auto all_shapes = memory.take<float>(std::min(shown, kMaxShaped) * VWPeopleShapes);
     bones_ = all_bones.place;
     shapes_ = all_shapes.place;
     worn_bones_.clear();
     std::size_t first_bone = 0;
     std::size_t number = 0;
     std::size_t shaped = 0;
-    for (auto& group : groups_) {
+    for (auto& group : groups_.all()) {
         group.first = number;
-        for (const auto index : group.people) {
+        const auto& [model, body, skin, level, finish, has_head] = group.kind;
+        const bool has_shapes = model->has_shapes(level);
+        for (const auto& [index, presence] : group.people) {
             const auto& person = people_[index];
             const auto& pose = crowd_.pose(index);
             auto& out = persons[number];
             out = {.place = {person.place.feet.x, person.place.feet.y, person.place.feet.z},
                    .first_bone = static_cast<unsigned int>(first_bone),
                    .first_shape = static_cast<unsigned int>(std::min(shaped, kMaxShaped - 1) * VWPeopleShapes),
-                   .presence = presences_[index],
+                   .presence = presence,
                    .dyes = {},
                    .growth = {}};
             if (const auto* look = looks_[index].look) {
-                models_[index]->dye(out, *look, group.skin, group.level);
+                models_[index]->dye(out, *look, skin, level);
             } else {
                 models_[index]->dye(out, shelf_->outfit_of(person.player));
             }
@@ -178,9 +185,9 @@ std::size_t PeoplePass::write(FrameMemory& memory) {
             place.yaw += looks_[index].turned;
             const std::span<BoneFrames::Frame, VWPeopleBones> frames{all_bones.values.data() + first_bone,
                                                                      VWPeopleBones};
-            first_bone += WornBones::count_of(*group.body);
-            BoneFrames::write(pose, *person.shape, place, group.level <= kLastLevelWithHands, frames);
-            const auto top = frames[static_cast<std::size_t>(avatar::Bone::Head)].place_of(group.body->top());
+            first_bone += WornBones::count_of(*body);
+            BoneFrames::write(pose, *person.shape, place, has_shapes, frames);
+            const auto top = frames[static_cast<std::size_t>(avatar::Bone::Head)].place_of(body->top());
             tops_[index] = simd_float3{top.x, top.y, top.z};
             if (looks_[index].broader != 1.0F) {
                 BoneFrames::broaden(place.feet, looks_[index].broader, frames);
@@ -188,11 +195,11 @@ std::size_t PeoplePass::write(FrameMemory& memory) {
             if (!looks_[index].has_head) {
                 BoneFrames::hide_head(*person.shape, frames);
             }
-            if (group.level <= kLastLevelWithShapes && shaped < kMaxShaped) {
+            if (has_shapes && shaped < kMaxShaped) {
                 JointShapes::write_after_face(pose, all_shapes.values.subspan(shaped * VWPeopleShapes).first<VWPeopleShapes>());
                 ++shaped;
             }
-            worn_bones_.add({person.player, group.body, looks_[index].hangings, frames.data()});
+            worn_bones_.add({person.player, body, looks_[index].hangings, frames.data()});
             ++number;
         }
     }
@@ -210,35 +217,24 @@ void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) co
     // Their triangles run the other way round than those of the world.
     [encoder setFrontFacingWinding:MTLWindingCounterClockwise];
     [encoder setDepthStencilState:write_depth_];
-    draw(encoder, solid_.get(is_painted), PersonModel::Part::Solid, Finish::Plain);
-    draw(encoder, close_up_.get(is_painted), PersonModel::Part::Solid, Finish::CloseUp);
-    draw(encoder, cut_.get(is_painted), PersonModel::Part::Cut, Finish::Plain);
-    draw(encoder, thick_.get(is_painted), PersonModel::Part::Cut, Finish::CloseUp);
-    draw(encoder, afar_.get(is_painted), PersonModel::Part::Solid, Finish::Afar);
-    draw(encoder, afar_cut_.get(is_painted), PersonModel::Part::Cut, Finish::Afar);
-    draw(encoder, cut_.get(is_painted), PersonModel::Part::Solid, Finish::Fading);
-    draw(encoder, cut_.get(is_painted), PersonModel::Part::Cut, Finish::Fading);
+    groups_.draw(encoder, solid_.get(is_painted), PersonModel::Part::Solid, Finish::Plain);
+    groups_.draw(encoder, close_up_.get(is_painted), PersonModel::Part::Solid, Finish::CloseUp);
+    groups_.draw(encoder, cut_.get(is_painted), PersonModel::Part::Cut, Finish::Plain);
+    groups_.draw(encoder, thick_.get(is_painted), PersonModel::Part::Cut, Finish::CloseUp);
+    groups_.draw(encoder, afar_.get(is_painted), PersonModel::Part::Solid, Finish::Afar);
+    groups_.draw(encoder, afar_cut_.get(is_painted), PersonModel::Part::Cut, Finish::Afar);
+    groups_.draw(encoder, afar_cut_.get(is_painted), PersonModel::Part::Solid, Finish::Changing);
+    groups_.draw(encoder, afar_cut_.get(is_painted), PersonModel::Part::Cut, Finish::Changing);
+    groups_.draw(encoder, cut_.get(is_painted), PersonModel::Part::Solid, Finish::Fading);
+    groups_.draw(encoder, cut_.get(is_painted), PersonModel::Part::Cut, Finish::Fading);
     [encoder setDepthStencilState:test_depth_];
-    draw(encoder, soft_.get(is_painted), PersonModel::Part::Cut, Finish::CloseUp);
+    groups_.draw(encoder, soft_.get(is_painted), PersonModel::Part::Cut, Finish::CloseUp);
     for (const auto finish : {Finish::Plain, Finish::CloseUp, Finish::Fading}) {
-        draw(encoder, soft_.get(is_painted), PersonModel::Part::Soft, finish);
+        groups_.draw(encoder, soft_.get(is_painted), PersonModel::Part::Soft, finish);
     }
-    draw(encoder, afar_soft_.get(is_painted), PersonModel::Part::Soft, Finish::Afar);
+    groups_.draw(encoder, afar_soft_.get(is_painted), PersonModel::Part::Soft, Finish::Afar);
+    groups_.draw(encoder, afar_soft_.get(is_painted), PersonModel::Part::Soft, Finish::Changing);
     [encoder setFrontFacingWinding:MTLWindingClockwise];
-}
-
-void PeoplePass::draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineState> pipeline,
-                      PersonModel::Part part, Finish finish) const {
-    [encoder setRenderPipelineState:pipeline];
-    for (const auto& group : groups_) {
-        if (group.people.empty() || group.finish != finish ||
-            (!group.has_head && part != PersonModel::Part::Solid)) {
-            continue;
-        }
-        group.model->bind(encoder, group.skin);
-        group.model->bind_level(encoder, *group.body, group.level, group.level <= kLastLevelWithShapes, group.skin);
-        group.model->draw(encoder, *group.body, group.level, part, group.first, group.people.size());
-    }
 }
 
 }  // namespace vw::client

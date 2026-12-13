@@ -96,7 +96,7 @@ void PersonModel::bind(id<MTLRenderCommandEncoder> encoder, const PersonSkin* sk
 }
 
 void PersonModel::bind_level(id<MTLRenderCommandEncoder> encoder, const PersonBody& body, std::size_t level,
-                             bool with_shapes, const PersonSkin* skin) const {
+                             const PersonSkin* skin) const {
     body.bind(encoder);
     if (body.worn() != nullptr) {
         bind_surfaces(encoder, *body.worn(), skin);
@@ -107,7 +107,7 @@ void PersonModel::bind_level(id<MTLRenderCommandEncoder> encoder, const PersonBo
                               .move_size = body.move_size(),
                               .first_point = part.points.first,
                               .first_start = part.first_start,
-                              .moved_count = with_shapes ? part.moved_count : 0};
+                              .moved_count = part.moved_count};
     [encoder setVertexBytes:&places length:sizeof(places) atIndex:VWPeopleBufferBody];
 }
 

@@ -40,10 +40,10 @@ public:
 
     void carry(const SceneMove& move) { crowd_.carry(move); }
 
-    /// How finely they are drawn from now on; see GraphicsChoice. Pictures in another size are
-    /// read on another thread, and until then the old ones stay.
-    void choose(const GraphicsChoice& graphics, bool has_fine_details) {
-        crowd_.draw_as_near(graphics.nearness());
+    /// How finely they are drawn from now on; see GraphicsChoice and AvatarPass::Moment. Pictures in
+    /// another size are read on another thread, and until then the old ones stay.
+    void choose(const GraphicsChoice& graphics, bool has_fine_details, float pixels_per_metre) {
+        crowd_.draw_as_near(graphics.nearness(), pixels_per_metre / DetailLevel::kPixelsPerMetre);
         close_up_people_ = has_fine_details ? graphics.close_up_people() : 0;
         if (shelf_.choose(static_cast<NSUInteger>(graphics.person_picture()))) {
             groups_.clear();
@@ -72,29 +72,7 @@ public:
     }
 
 private:
-    enum class Finish {
-        Plain,
-        /// One of the few so near that pores and wet eyes can be seen.
-        CloseUp,
-        /// Light and dyes are worked out at the corners of triangles.
-        Afar,
-        /// Too close to the viewer to be solid, or blocked.
-        Fading,
-    };
-
-    /// People with the same look, body and level, drawn together.
-    struct Group {
-        const PersonModel* model;
-        const PersonBody* body;
-        /// Null for the one that comes with the model.
-        const PersonSkin* skin;
-        std::size_t level;
-        Finish finish;
-        /// Without it there is no hair either, whose ends hang over the chest.
-        bool has_head;
-        std::vector<std::size_t> people;
-        NSUInteger first = 0;
-    };
+    using Finish = PeopleGroups::Finish;
 
     struct Look {
         /// Null for someone who has not chosen.
@@ -114,8 +92,6 @@ private:
     [[nodiscard]] Finish finish_of(std::size_t person, std::size_t level, std::size_t others) const;
     /// How many it wrote.
     [[nodiscard]] std::size_t write(FrameMemory& memory);
-    void draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineState> pipeline,
-              PersonModel::Part part, Finish finish) const;
 
     PaintablePipeline solid_;
     PaintablePipeline close_up_;
@@ -146,7 +122,7 @@ private:
     /// How solid each of them is, from 0 to 1.
     std::vector<float> presences_;
     std::vector<std::optional<simd_float3>> tops_;
-    std::vector<Group> groups_;
+    PeopleGroups groups_;
     double shown_at_ = 0.0;
     std::size_t slot_ = 0;
 };

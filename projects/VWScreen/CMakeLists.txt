@@ -116,6 +116,7 @@ add_library(VWScreen STATIC
     "${client}/Render/KeptGroundPictures.mm"
     "${client}/Render/LandPass.mm"
     "${client}/Render/NamePass.mm"
+    "${client}/Render/PeopleGroups.mm"
     "${client}/Render/PeoplePass.mm"
     "${client}/Render/PeopleShelf.mm"
     "${client}/Render/PeopleSunlight.mm"

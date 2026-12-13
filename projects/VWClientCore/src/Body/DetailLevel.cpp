@@ -9,9 +9,8 @@ namespace {
 /// In view. Up to so few there is time to spare, and with so many there is none.
 constexpr float kFew = 12.0F;
 constexpr float kMany = 60.0F;
-/// As fine as nobody sees a difference: from the third row on there is none between the
-/// levels 1 and 2.
-constexpr std::array<std::size_t, 3> kMostWithMany{6, 30, 100};
+/// As fine as nobody sees a difference: from the third row on others hide most of everybody.
+constexpr DetailLimits::PerLevel kMostWithMany{6, 20, 30, 100, 256};
 
 }  // namespace
 
@@ -27,7 +26,7 @@ DetailLimits DetailLimits::with_in_view(float people) {
 }
 
 DetailLimits DetailLimits::times(float share) const {
-    constexpr std::array<std::size_t, 3> kMost{20, 60, 256};
+    constexpr PerLevel kMost{20, 60, 60, 256, 256};
     auto limits = *this;
     for (std::size_t level = 0; level < kMost.size(); ++level) {
         const auto most = static_cast<float>(most_people[level]) * share;
@@ -37,12 +36,13 @@ DetailLimits DetailLimits::times(float share) const {
 }
 
 DetailLevel::Number DetailLevel::at(float metres_away, std::size_t rank, const DetailLimits& limits) {
-    for (Number level = 0; level < kUpToMetres.size(); ++level) {
-        if (metres_away < kUpToMetres[level] && rank < limits.most_people[level]) {
+    constexpr auto kLevels = avatar::Skeleton::kLevels;
+    for (Number level = 0; level + 1 < kLevels.size(); ++level) {
+        if (metres_away < kLevels[level].up_to_metres && rank < limits.most_people[level]) {
             return level;
         }
     }
-    return kUpToMetres.size();
+    return kLevels.size() - 1;
 }
 
 DetailLevel::Number DetailLevel::next(Number last, float metres_away, std::size_t rank, const DetailLimits& limits) {
