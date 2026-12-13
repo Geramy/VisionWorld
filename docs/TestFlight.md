@@ -88,8 +88,8 @@ the repository or on GitHub.
 
 ## The people
 
-The eight people are too large for the repository, so they are in a
-[release](https://github.com/Geramy/VisionWorld/releases/tag/people-2) of it. This gets them,
+The sixteen people are too large for the repository, so they are in a
+[release](https://github.com/Geramy/VisionWorld/releases/tag/people-3) of it. This gets them,
 checks their SHA-256 and prints the folder:
 
 ```sh
@@ -97,6 +97,6 @@ cmake --preset xcode -DVW_PEOPLE_DIR="$(tools/downloads/get.py people)"
 ```
 
 To change them, put the files that `tools/avatar/pack_people.py` writes into a `people.tar.gz` in
-a new release, `people-3` and so on, and its address and SHA-256 into
+a new release, `people-4` and so on, and its address and SHA-256 into
 `tools/downloads/downloads.json`. Never change a release that exists, as older versions of the
 code still ask for it. Only what is in [Sources](avatar/Sources.md) may be in them.

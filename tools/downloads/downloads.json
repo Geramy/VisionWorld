@@ -1,7 +1,7 @@
 {
   "people": {
-    "url": "https://github.com/Geramy/VisionWorld/releases/download/people-2/people.tar.gz",
-    "sha256": "6428220d282bfc332379cc66e5a5aea5b346ba58f7e88dd15c83a447fca6e4d5"
+    "url": "https://github.com/Geramy/VisionWorld/releases/download/people-3/people.tar.gz",
+    "sha256": "2143431b148874f4e098af486b1fb7f261e1c62a519ab5f686febe00d8381aea"
   },
   "flatc-macos": {
     "url": "https://github.com/google/flatbuffers/releases/download/v25.12.19/Mac.flatc.binary.zip",
