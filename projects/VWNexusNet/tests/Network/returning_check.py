@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Stops a player as a headset does that was taken off, and demands that they are back in
-the world within three seconds after they go on.
+the world within two seconds after they go on.
 
 Usage: returning_check.py <vw_test_network> <vw_keeper> <vw_desk> <vw_server_nexus>
                           <vw_test_player> [seconds to sleep ...]
@@ -20,7 +20,7 @@ from typing import NamedTuple
 
 from nexus_check import Program, directory
 
-LONGEST = 3.0
+LONGEST = 2.0
 
 
 class Player(Program):

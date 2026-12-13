@@ -3,6 +3,7 @@
 #include <VWNexusNet/Identity/PublicKey.hpp>
 #include <VWNexusNet/Identity/WorldBadge.hpp>
 #include <VWNexusNet/Neighbours/StraightLink.hpp>
+#include <VWNexusNet/Net/Asking.hpp>
 #include <VWNexusNet/Net/NexusClient.hpp>
 #include <VWNexusNet/Net/NexusDatagrams.hpp>
 #include <VWNexusNet/Net/TunnelAddress.hpp>
@@ -50,7 +51,8 @@ public:
     [[nodiscard]] static NexusTransport connect(const NexusClient& client, TunnelAddress address,
                                                 std::uint16_t port, const Trust& trust,
                                                 std::chrono::milliseconds timeout,
-                                                const net::LinkTimes& times = {});
+                                                const net::LinkTimes& times = {},
+                                                const Asking& asking = {});
 
     /// For a client: what the server speaks, see kProtocolVersion.
     [[nodiscard]] std::uint32_t protocol() const { return protocol_; }

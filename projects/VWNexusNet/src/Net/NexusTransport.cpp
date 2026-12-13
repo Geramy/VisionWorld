@@ -46,19 +46,20 @@ NexusTransport NexusTransport::listen(const NexusClient& client, std::uint16_t p
 NexusTransport NexusTransport::connect(const NexusClient& client, TunnelAddress address,
                                        std::uint16_t port, const Trust& trust,
                                        std::chrono::milliseconds timeout,
-                                       const net::LinkTimes& times) {
+                                       const net::LinkTimes& times, const Asking& asking) {
     using Clock = std::chrono::steady_clock;
     constexpr std::chrono::milliseconds kLongestTry{2'000};
     // What leaves before both tunnels know each other is lost, so the first tries are short.
-    std::chrono::milliseconds patience{500};
+    auto patience = asking.patience;
 
     const auto deadline = Clock::now() + timeout;
     const auto name = address.text() + " in the tunnel";
-    const auto entrance = client->open_egress(address.text(), port);
-    if (entrance == 0) {
-        throw std::runtime_error("the tunnel is closed");
-    }
     while (Clock::now() < deadline) {
+        // Anew each time, as new sockets of the tunnel close it.
+        const auto entrance = client->open_egress(address.text(), port);
+        if (entrance == 0) {
+            throw std::runtime_error("the tunnel is closed");
+        }
         const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline -
                                                                                 Clock::now());
         auto link = net::LinkHandshake::with(net::SocketAddress::from_ipv4(kLoopback, entrance),
@@ -76,6 +77,9 @@ NexusTransport NexusTransport::connect(const NexusClient& client, TunnelAddress 
             }
             transport.visit_ = Visit{client, trust.own_device, *server};
             return transport;
+        }
+        if (asking.before_again && Clock::now() < deadline) {
+            asking.before_again();
         }
     }
     throw std::runtime_error("no server answers at " + name);

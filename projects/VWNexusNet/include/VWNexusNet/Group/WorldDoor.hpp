@@ -40,6 +40,11 @@ public:
 private:
     /// A server that takes longer to answer somebody who comes back is looked for anew.
     static constexpr std::chrono::milliseconds kBackTimeout{1'500};
+    /// When nothing came back by then, the greeting of the two tunnels got lost, and only a new
+    /// one helps. Three ways there and back have to fit in, so a far server gets longer.
+    static constexpr std::chrono::milliseconds kShortestPatience{250};
+    static constexpr std::chrono::milliseconds kLongestPatience{1'000};
+    static constexpr std::chrono::milliseconds kSparePatience{100};
     /// Over its time by this much, a try was stopped together with the app.
     static constexpr std::chrono::seconds kStoodStill{2};
     /// Some networks let nobody reach the desk. Then the app joins anew all the same.
@@ -62,7 +67,10 @@ private:
     [[nodiscard]] NexusTransport go_in();
     [[nodiscard]] std::vector<WorldGroup::Candidate> find_servers();
     [[nodiscard]] NexusTransport connect(const WorldGroup::Candidate& server,
-                                         std::chrono::milliseconds timeout);
+                                         std::chrono::milliseconds timeout,
+                                         const Asking& asking = {});
+    /// How somebody asks who comes back: each question on new sockets.
+    [[nodiscard]] Asking asking_back();
     [[nodiscard]] std::vector<WorldGroup::Candidate> in_order(
         std::vector<WorldGroup::Candidate> servers) const;
 
@@ -70,6 +78,8 @@ private:
     DeskSettings desk_;
     /// Where the last visit was.
     std::optional<WorldGroup::Candidate> last_;
+    /// How long that server took to prove itself.
+    std::chrono::microseconds last_answer_{};
     bool has_failed_ = false;
     /// In a row.
     int tries_without_network_ = 0;
