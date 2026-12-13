@@ -50,10 +50,13 @@ def kind_of(name):
     return SKIN if name.startswith("Body") else OTHER
 
 
-def kinds_in_picture(middles):
-    """What triangles of a simple version are, from where they lie in its picture."""
+def kinds_in_picture(middles, worn):
+    """What triangles of a simple version are, from where they lie in its picture. Only parts
+    that are `worn` count, as sandals and a third piece of clothes share one place there."""
     kinds = np.full(len(middles), OTHER)
     for name, (left, bottom, size) in TILES.items():
+        if name not in worn:
+            continue
         inside = np.all((middles * 1024 >= (left, bottom)) & (middles * 1024 < (left + size, bottom + size)), axis=1)
         kinds[inside] = -1 if name in SEEN_THROUGH else kind_of(name)
     return kinds
@@ -68,6 +71,7 @@ class Person:
         self.helpers = [self.names.index(helper["name"]) for helper in definition["helpers"]
                         if helper["name"] in self.names]
         meshes = [Mesh(glb, node) for node in nodes if "mesh" in node]
+        self.worn = {mesh.name.split(".")[0] for mesh in meshes}
         self.levels = [self._surface(glb, [mesh for mesh in meshes if mesh.level == level]) for level in range(3)]
         places = {name: np.array(place) for name, place, _ in self.bones}
         order = definition.drawn(places)
@@ -96,7 +100,7 @@ class Person:
             for part in mesh.parts:
                 found = np.array(glb.rows(part["indices"]), int).reshape(-1, 3)
                 uvs = np.array(glb.rows(part["attributes"]["TEXCOORD_0"]), float)
-                kinds.append(kinds_in_picture(uvs[found].mean(axis=1) * (1, -1) + (0, 1)) if mesh.level
+                kinds.append(kinds_in_picture(uvs[found].mean(axis=1) * (1, -1) + (0, 1), self.worn) if mesh.level
                              else np.full(len(found), kind_of(mesh.name)))
                 triangles.append(found + first)
                 first += len(uvs)
