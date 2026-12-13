@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWServer/App/StepTimes.hpp>
 #include <VWServer/World/WorldRules.hpp>
 #include <VWServer/World/WorldServer.hpp>
 #include <VWShared/Core/StopSignal.hpp>
@@ -34,6 +35,7 @@ public:
         auto players = world.player_count();
         unsigned long long steps_made = 0;
         unsigned long long steps_due = 0;
+        StepTimes times;
         while (!StopSignal::received()) {
             std::this_thread::sleep_until(clock.next_step_at());
             const auto now = std::chrono::steady_clock::now();
@@ -44,6 +46,9 @@ public:
                 // Those without time are never made up for.
                 steps_made += players > 0 ? 1 : 0;
                 steps_due += players > 0 ? world.tick() - before : 0;
+                if (players > 0) {
+                    times.add(std::chrono::steady_clock::now() - now);
+                }
             }
             transport.flush();
 
@@ -57,6 +62,7 @@ public:
             std::puts("The database did not answer, so the last changes and messages are lost");
         }
         std::printf("Made %llu of %llu steps while there were players\n", steps_made, steps_due);
+        std::printf("A step took %s\n", times.text().c_str());
         std::puts("Stopped");
     }
 
