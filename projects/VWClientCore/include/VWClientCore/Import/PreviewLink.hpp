@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Import/PreviewGrip.hpp>
 #include <VWClientCore/Import/PreviewModel.hpp>
+#include <VWClientCore/Things/BuildWish.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
 #include <VWClientCore/Threads/Mailbox.hpp>
 
@@ -34,8 +35,8 @@ struct PreviewLink {
         std::uint32_t number = 0;
         float scale = 1.0F;
         bool is_tipped = false;
-
-        [[nodiscard]] bool operator==(const Report&) const = default;
+        /// Where it stands. Empty before it was shown.
+        std::optional<BuildWish::Spot> spot{};
     };
 
     /// To the drawing thread. An empty one takes it away.

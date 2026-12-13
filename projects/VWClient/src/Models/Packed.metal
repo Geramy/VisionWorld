@@ -1,0 +1,90 @@
+#include <VWClient/Models/PackedShaderTypes.h>
+#include <VWClient/Render/ShaderTypes.h>
+#include <VWClient/Things/ThingShaderTypes.h>
+
+#include "../Render/PackedPictures.h"
+#include "../Things/ThingTurn.h"
+#include "ModelLight.h"
+
+using namespace metal;
+
+struct PackedFragment {
+    float4 position [[position]];
+    float3 world;
+    float3 normal;
+    float2 picture;
+    float3 dye;
+    float sunlight;
+    ushort material [[flat]];
+    uint view [[flat]];
+    uint layer [[render_target_array_index]];
+    uint viewport [[viewport_array_index]];
+};
+
+/// The other way round of scan::FlatDirection.
+static float3 unfolded(float2 flat) {
+    float3 normal = float3(flat, 1.0 - abs(flat.x) - abs(flat.y));
+    const float below = saturate(-normal.z);
+    normal.xy += select(float2(below), float2(-below), normal.xy >= 0.0);
+    return normalize(normal);
+}
+
+vertex PackedFragment packed_vertex(uint id [[vertex_id]], uint instance [[instance_id]],
+                                    ushort view [[amplification_id]],
+                                    const device VWPackedPoint* points [[buffer(VWBufferIndexVertices)]],
+                                    const device VWThing* things [[buffer(VWBufferIndexThings)]],
+                                    constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+    const device auto& in = points[id];
+    const device auto& thing = things[instance];
+    const float3 share = float3(in.place[0], in.place[1], in.place[2]) / 65535.0;
+    const float3 world = thing.place + turned(thing.turn, (share - 0.5) * float3(thing.size));
+    const float3 normal = unfolded(float2(in.normal[0], in.normal[1]) / 32767.0);
+    return {scene.views[view].projection_from_world * float4(world, 1.0),
+            world,
+            turned(thing.turn, normal),
+            float2(in.picture[0], in.picture[1]) / 65535.0,
+            unpack_unorm4x8_to_float(in.dye).rgb,
+            sunlight_at(world, scene.sun_direction, scene.clouds),
+            in.material,
+            view,
+            0,
+            0};
+}
+
+/// Only what has holes may leave points out, as the chip cannot skip what is behind them.
+template <bool kHasHoles>
+static float4 shown(PackedFragment in, bool is_front, constant VWPackedMaterial* materials, PersonTextures textures,
+                    constant VWSceneUniforms& scene) {
+    constant auto& look = materials[in.material].look;
+    const float2 place = materials[in.material].picture_low + in.picture * materials[in.material].picture_size;
+    const float2 across = dfdx(place);
+    const float2 down = dfdy(place);
+    const float4 own = look.tint * float4(in.dye, 1.0) * packed(textures, look.color, place, across, down);
+    if (kHasHoles && own.a < look.cut_below) {
+        discard_fragment();
+    }
+    const float3 mixed = packed(textures, look.mixed, place, across, down).rgb;
+    float3 normal = normalize(in.normal);
+    if (look.slope.shelf != VWPeopleNoPicture) {
+        const float2 slope = packed(textures, look.slope, place, across, down).ra * 2.0 - 1.0;
+        normal = with_slopes(normal, in.world, place, float3(slope, sqrt(saturate(1.0 - dot(slope, slope)))));
+    }
+    const ModelSurface surface{own.rgb, look.glow, look.roughness * mixed.r, look.metal * mixed.b, mixed.g};
+    return float4(lit(surface, is_front ? normal : -normal, in.world, in.sunlight,
+                      scene.views[in.view].eye_position, scene.sun_direction),
+                  own.a);
+}
+
+fragment float4 packed_fragment(PackedFragment in [[stage_in]], bool is_front [[front_facing]],
+                                constant VWPackedMaterial* materials [[buffer(VWBufferIndexModel)]],
+                                PersonTextures textures,
+                                constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+    return shown<false>(in, is_front, materials, textures, scene);
+}
+
+fragment float4 packed_cut_fragment(PackedFragment in [[stage_in]], bool is_front [[front_facing]],
+                                    constant VWPackedMaterial* materials [[buffer(VWBufferIndexModel)]],
+                                    PersonTextures textures,
+                                    constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+    return shown<true>(in, is_front, materials, textures, scene);
+}

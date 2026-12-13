@@ -32,13 +32,12 @@ TEST(PreviewAdviceTest, OffersTheUnitThatWasMeant) {
     EXPECT_TRUE(after[0].cure.empty());
 }
 
-TEST(PreviewAdviceTest, NamesWhatIsMissingOrHeavy) {
+TEST(PreviewAdviceTest, NamesWhatIsMissing) {
     auto facts = long_thing(1.0F);
-    facts.triangles = PreviewAdvice::kMostTriangles + 1;
     facts.missing_pictures = 2;
     facts.has_skeleton = true;
     const auto advice = PreviewAdvice::on(facts, 1.0F);
-    EXPECT_EQ(advice.size(), 3U);
+    EXPECT_EQ(advice.size(), 2U);
     for (const auto& one : advice) {
         EXPECT_FALSE(one.words.empty());
         EXPECT_TRUE(one.cure.empty());

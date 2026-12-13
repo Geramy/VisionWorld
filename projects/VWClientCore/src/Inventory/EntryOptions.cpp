@@ -48,6 +48,9 @@ std::vector<EntryOption> EntryOptions::of(const inventory::Entry& entry, bool is
     if (entry.kind == EntryKind::Place) {
         options.push_back(EntryOption::GoThere);
     }
+    if (entry.kind == EntryKind::Thing) {
+        options.push_back(EntryOption::PlaceIt);
+    }
     options.insert(options.end(), {EntryOption::Rename, EntryOption::Move});
     if (entry.is_folder() || entry.allowed.include(Right::Copy)) {
         options.push_back(EntryOption::Copy);
@@ -82,6 +85,8 @@ std::string_view EntryOptions::name_of(EntryOption option) {
             return "Open";
         case EntryOption::GoThere:
             return "Go there";
+        case EntryOption::PlaceIt:
+            return "Put it in front of me";
         case EntryOption::Rename:
             return "Rename";
         case EntryOption::Move:

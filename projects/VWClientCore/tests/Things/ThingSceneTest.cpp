@@ -63,6 +63,27 @@ TEST_F(ThingSceneTest, EachShapeIsAGroupOfItsOwn) {
     EXPECT_EQ(scene_.shape_of(99), nullptr);
 }
 
+TEST_F(ThingSceneTest, ABoxStandsForAModelUntilItIsThere) {
+    auto chair = thing(1, {500, 2, 480});
+    chair.form.model = things::ModelForm{.file = {7}, .bytes = 10, .triangles = 12, .made = chair.form.size};
+    auto held = chair;
+    held.id = ThingId{2};
+    build({chair});
+    moment_.own = {{kCity, held}};
+    (void)look_from({500, 2, 490});
+    ASSERT_EQ(scene_.take_unknown(), std::vector{*chair.form.model});
+    EXPECT_TRUE(scene_.take_unknown().empty());
+    ASSERT_EQ(list_.groups().size(), 1U);
+    EXPECT_EQ(scene_.shape_of(list_.groups()[0].model)->shape, Shape::Box);
+    const auto model = list_.models().add({});
+    scene_.show(*chair.form.model, model);
+    EXPECT_EQ(look_from({500, 2, 490}).size(), 2U);
+    ASSERT_EQ(list_.groups().size(), 1U);
+    EXPECT_EQ(list_.groups()[0].model, model);
+    EXPECT_EQ(list_.groups()[0].count, 2U);
+    EXPECT_TRUE(scene_.take_unknown().empty());
+}
+
 TEST_F(ThingSceneTest, OnlyRoundShapesHaveSeveralLevels) {
     const auto levels = [&](std::size_t shape) {
         return list_.models().at(static_cast<std::uint32_t>(shape)).levels;

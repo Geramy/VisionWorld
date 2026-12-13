@@ -9,10 +9,11 @@
 
 namespace vw::client {
 
-BuildPlay::BuildPlay(HandReader& hands, OptionsLink& options, ThingsLink& things)
+BuildPlay::BuildPlay(HandReader& hands, OptionsLink& options, WorldConnection& connection, id<MTLDevice> device)
     : hands_(hands),
       options_(options),
-      desk_(things, [&options](std::string words) { options.on_land_news(std::move(words)); }) {
+      desk_(connection.things_link(), [&options](std::string words) { options.on_land_news(std::move(words)); }),
+      models_(std::make_unique<ImportedModels>(device, connection.files())) {
     ThingOptions::add(options.options, desk_);
 }
 
@@ -28,8 +29,9 @@ void BuildPlay::update(const ThingDesk::Scene& scene, const WorldGround& ground,
         return here.is_known ? std::optional{std::max(here.height, ground.water_at(there.x(), there.z()))}
                              : std::nullopt;
     };
-    while (const auto shape = options_.shapes_to_build.take()) {
-        desk_.place(ahead(scene, ground), *shape);
+    while (const auto wish = options_.to_build.take()) {
+        const auto spot = wish->spot.value_or(BuildWish::Spot{ahead(scene, ground), 0.0F});
+        desk_.place(spot.place, wish->form, spot.yaw);
     }
     while (options_.steps_back.take()) {
         desk_.take_back();

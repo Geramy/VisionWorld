@@ -109,9 +109,38 @@ void ThingScene::follow(const ThingsMoment& things, const wire::WorldPosition& o
     }
 }
 
-SceneThing ThingScene::scene_thing(const things::Thing& thing, const Vector3& place) const {
-    const auto shape = std::ranges::find(things::kShapes, thing.form.shape, &things::ShapeFacts::shape);
-    return {.model = models_[static_cast<std::size_t>(shape - things::kShapes.begin())],
+void ThingScene::show(const things::ModelForm& form, std::uint32_t model) {
+    imported_[form.file] = model;
+    const auto has_it = [&](const things::Thing& thing) {
+        return thing.form.model && thing.form.model->file == form.file;
+    };
+    for (auto& [key, square] : squares_) {
+        if (square.things && std::ranges::any_of(*square.things, has_it)) {
+            // So the next follow() fills it anew.
+            square.things = nullptr;
+        }
+    }
+    if (std::ranges::any_of(own_, has_it, &CityThing::thing)) {
+        own_.clear();
+    }
+}
+
+std::uint32_t ThingScene::model_for(const things::ThingForm& form) {
+    if (form.model) {
+        const auto [known, is_new] = imported_.try_emplace(form.model->file);
+        if (known->second) {
+            return *known->second;
+        }
+        if (is_new) {
+            unknown_.push_back(*form.model);
+        }
+    }
+    const auto shape = std::ranges::find(things::kShapes, form.shape, &things::ShapeFacts::shape);
+    return models_[static_cast<std::size_t>(shape - things::kShapes.begin())];
+}
+
+SceneThing ThingScene::scene_thing(const things::Thing& thing, const Vector3& place) {
+    return {.model = model_for(thing.form),
             .place = place,
             .turn = thing.pose.turn.rotation(),
             .size = thing.form.size.metres(),

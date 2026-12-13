@@ -136,6 +136,9 @@ public:
     }
     void tell(const auto& packet) { transport_.send(server_, packet); }
     [[nodiscard]] std::pair<Transport&, PeerId> way_to_server() { return {transport_, server_}; }
+    /// What waits to leave this device.
+    [[nodiscard]] std::size_t unsent_bytes() { return transport_.unsent_bytes(server_); }
+    [[nodiscard]] bool keeps_private() { return transport_.keeps_private(server_); }
 
     /// The sky, also after the last receive(). Empty before the server has described it.
     [[nodiscard]] std::optional<CloudWeather> weather_at(TimePoint now) const {

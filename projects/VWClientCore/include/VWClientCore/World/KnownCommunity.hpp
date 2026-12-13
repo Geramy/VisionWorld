@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Chat/ReceivedChat.hpp>
+#include <VWClientCore/Files/KnownFiles.hpp>
 #include <VWClientCore/Friends/KnownFriends.hpp>
 #include <VWClientCore/Inventory/KnownInventory.hpp>
 #include <VWClientCore/Look/KnownLooks.hpp>
@@ -22,6 +23,7 @@ struct KnownCommunity {
                                    std::invocable<ReceivedChat&, const Packet&> ||
                                    std::invocable<KnownLooks&, const Packet&> ||
                                    std::invocable<KnownInventory&, const Packet&> ||
+                                   std::invocable<KnownFiles&, const Packet&> ||
                                    std::invocable<ClosedDoor&, const Packet&> ||
                                    std::invocable<KnownNeighbours&, const Packet&> ||
                                    std::invocable<KnownThings&, const Packet&>;
@@ -40,6 +42,7 @@ struct KnownCommunity {
         give(chat);
         give(looks);
         give(inventory);
+        give(files);
         give(door);
         give(neighbours);
         give(things);
@@ -66,6 +69,7 @@ struct KnownCommunity {
     ReceivedChat chat;
     KnownLooks looks;
     KnownInventory inventory;
+    KnownFiles files;
     ClosedDoor door;
     KnownNeighbours neighbours;
     KnownThings things;

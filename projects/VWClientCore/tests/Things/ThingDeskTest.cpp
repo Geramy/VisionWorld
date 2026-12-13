@@ -97,7 +97,7 @@ TEST_F(ThingDeskTest, ALongPinchThatDoesNotMoveIsNoTap) {
 }
 
 TEST_F(ThingDeskTest, PlacesOnTheGround) {
-    desk.place(wire::WorldPosition{0, 0, wire::Vec3{120, 7, 130}}, things::Shape::Cone);
+    desk.place(wire::WorldPosition{0, 0, wire::Vec3{120, 7, 130}}, {.shape = things::Shape::Cone});
     frame({});
     frame({});
     ASSERT_EQ(client.asked.size(), 1U);

@@ -79,7 +79,8 @@ ModelDrawing::Material ModelUpload::material(const scan::Model::Material& from) 
                                 .has_two_sides = from.has_two_sides};
     made.look = {.color = {from.color[0], from.color[1], from.color[2], from.color[3]},
                  .glow = {from.glow[0], from.glow[1], from.glow[2]},
-                 .metal = from.metal,
+                 // The preview does not draw the picture that says where.
+                 .metal = from.surface_picture ? 0.0F : from.metal,
                  .roughness = from.roughness,
                  .cut_below = from.cut_below,
                  .has_color_picture = colors != nil,

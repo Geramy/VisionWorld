@@ -47,6 +47,8 @@ public:
         LandBorders::Steps goal_mark{};
         /// What people built. May be null.
         const ThingsMoment* things = nullptr;
+        /// How imported ones look. May be null.
+        ImportedModels* models = nullptr;
         /// The same for whoever stands on it. May be null.
         const ThingsInTheWay* in_the_way = nullptr;
         /// A file that the player may import. May be null.

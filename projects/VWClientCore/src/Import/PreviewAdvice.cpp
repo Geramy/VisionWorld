@@ -35,9 +35,6 @@ std::vector<PreviewAdvice> PreviewAdvice::on(const PreviewFacts& facts, float sc
         }
         all.push_back(std::move(advice));
     }
-    if (facts.triangles > kMostTriangles) {
-        all.push_back({.words = "It has very many triangles, so it may look less smooth to others."});
-    }
     if (facts.missing_pictures > 0) {
         all.push_back({.words = facts.missing_pictures == 1 ? "One of its pictures is missing."
                                                             : "Some of its pictures are missing."});

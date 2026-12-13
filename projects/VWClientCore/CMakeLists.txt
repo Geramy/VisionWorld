@@ -29,6 +29,8 @@ add_library(VWClientCore
     src/Body/Trunk.cpp
     src/Body/TwoBones.cpp
     src/Body/UpperBody.cpp
+    src/Import/ImportFinish.cpp
+    src/Import/ImportUpload.cpp
     src/Import/PreviewAdvice.cpp
     src/Import/PreviewDesk.cpp
     src/Import/PreviewGrip.cpp
@@ -141,6 +143,8 @@ add_library(VWClientCore
     src/Net/DoorSteps.cpp
     src/Net/ServerAddress.cpp
     src/Net/TroubleWatch.cpp
+    src/Files/FileLink.cpp
+    src/Files/KeptFiles.cpp
     src/Friends/FriendDeeds.cpp
     src/Chat/ChatLog.cpp
     src/Chat/ChatWords.cpp
@@ -212,7 +216,7 @@ add_library(VWClientCore
 )
 add_library(VW::ClientCore ALIAS VWClientCore)
 target_include_directories(VWClientCore PUBLIC include)
-target_link_libraries(VWClientCore PUBLIC VW::Shared VW::Nature VW::Loose PRIVATE VW::CompilerOptions)
+target_link_libraries(VWClientCore PUBLIC VW::Shared VW::Files VW::Nature VW::Loose PRIVATE VW::CompilerOptions)
 
 if(VW_BUILD_TESTS)
     add_executable(VWClientCoreTests
@@ -241,6 +245,8 @@ if(VW_BUILD_TESTS)
         tests/Body/RealHandsTest.cpp
         tests/Body/SkirtBonesTest.cpp
         tests/Body/UpperBodyTest.cpp
+        tests/Import/ImportFinishTest.cpp
+        tests/Import/ImportUploadTest.cpp
         tests/Import/PreviewAdviceTest.cpp
         tests/Import/PreviewDeskTest.cpp
         tests/Import/PreviewPoseTest.cpp
@@ -354,6 +360,8 @@ if(VW_BUILD_TESTS)
         tests/Net/ServerAddressTest.cpp
         tests/Net/SocketVisitorTest.cpp
         tests/Net/TroubleWatchTest.cpp
+        tests/Files/FileErrandTest.cpp
+        tests/Files/KeptFilesTest.cpp
         tests/Friends/FriendDeedsTest.cpp
         tests/Chat/ChatErrandTest.cpp
         tests/Chat/ChatLogTest.cpp

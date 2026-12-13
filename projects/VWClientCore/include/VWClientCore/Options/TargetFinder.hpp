@@ -57,7 +57,8 @@ public:
                     .metres_away = nearest,
                     .name = std::string{name_of(thing->thing.thing.form.shape)},
                     .thing = thing->thing.thing.id,
-                    .is_own_thing = things.is_own(thing->thing.thing)};
+                    .is_own_thing = things.is_own(thing->thing.thing),
+                    .has_material = !thing->thing.thing.form.model};
         }
         if (!ground) {
             return {};

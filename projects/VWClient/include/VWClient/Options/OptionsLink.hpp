@@ -6,10 +6,10 @@
 #include <VWClientCore/Options/OptionPage.hpp>
 #include <VWClientCore/Ownership/LandDesk.hpp>
 #include <VWClientCore/Ownership/RightsLink.hpp>
+#include <VWClientCore/Things/BuildWish.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
 #include <VWClientCore/Threads/Mailbox.hpp>
 #include <VWShared/Land/LandRequest.hpp>
-#include <VWShared/Things/Shape.hpp>
 
 #include <cstdint>
 #include <functional>
@@ -44,8 +44,8 @@ struct OptionsLink {
     std::function<void()> on_rights_page = [] {};
     /// What the app wants to do with land.
     Mailbox<land::LandRequest> land_requests;
-    /// What it wants to have built before the player.
-    Mailbox<things::Shape> shapes_to_build;
+    /// What it wants to have built.
+    Mailbox<BuildWish> to_build;
     /// One for each change of a thing that it wants to take back.
     Mailbox<std::monostate> steps_back;
     /// What became of that, on the drawing thread.

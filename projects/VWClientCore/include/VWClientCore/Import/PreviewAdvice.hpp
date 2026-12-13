@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Import/PreviewFacts.hpp>
+#include <VWShared/Things/ImportLimits.hpp>
 
 #include <cstddef>
 #include <string>
@@ -13,10 +14,8 @@ struct PreviewAdvice {
     [[nodiscard]] bool operator==(const PreviewAdvice&) const = default;
 
     /// Longer than this nothing may be, nor shorter.
-    static constexpr float kLongestMetres = 100.0F;
-    static constexpr float kShortestMetres = 0.01F;
-    /// What every headset near it can draw without effort.
-    static constexpr std::size_t kMostTriangles = 100'000;
+    static constexpr float kLongestMetres = things::ImportLimits::kLongestMillimetres / 1'000.0F;
+    static constexpr float kShortestMetres = things::ImportLimits::kShortestMillimetres / 1'000.0F;
 
     /// A sentence for the player, in English.
     std::string words{};

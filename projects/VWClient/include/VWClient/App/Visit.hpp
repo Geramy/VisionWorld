@@ -32,6 +32,8 @@ struct Visit {
     std::shared_ptr<RightsLink> rights = std::make_shared<RightsLink>();
     std::shared_ptr<PreviewLink> previews = std::make_shared<PreviewLink>();
     /// The same in every visit.
+    std::shared_ptr<FileLink> files;
+    /// The same in every visit.
     std::shared_ptr<ChatLink> chat;
     /// The same in every visit.
     std::shared_ptr<LookLink> looks;

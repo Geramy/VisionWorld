@@ -111,6 +111,11 @@ std::string_view in_words(land::Refusal refusal) {
             return "Nothing can have that size or place.";
         case Refusal::TooFarAway:
             return "Go a little closer to build there.";
+        case Refusal::ImportedEnough:
+            return "You have imported as much as you can for now. Remove something you no longer "
+                   "need, or try again tomorrow.";
+        case Refusal::TakenAway:
+            return "This was removed from the world.";
     }
     return "That did not work.";
 }

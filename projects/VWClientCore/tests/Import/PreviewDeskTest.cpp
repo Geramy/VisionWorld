@@ -67,6 +67,7 @@ TEST_F(PreviewDeskTest, StandsOnTheGroundInFrontOfThePlayer) {
     const auto* report = link_.reports.take();
     ASSERT_NE(report, nullptr);
     EXPECT_EQ(report->number, 7U);
+    EXPECT_EQ(length(offset_between(report->spot->place, desk_.moment()->pose.place)), 0.0F);
 }
 
 TEST_F(PreviewDeskTest, WaitsForTheLand) {

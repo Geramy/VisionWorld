@@ -45,6 +45,9 @@ bool may_reform(const Target& target) {
     return target.is_own_thing && may(target, land::Action::Build);
 }
 
+/// What somebody imported looks as its maker made it.
+bool may_repaint(const Target& target) { return target.has_material && may_reform(target); }
+
 bool may_move(const Target& target) {
     return may_reform(target) || (!target.is_own_thing && may(target, land::Action::MoveObjects));
 }
@@ -69,7 +72,7 @@ Option material_option(ThingDesk& desk) {
     return {.id = "thing-material",
             .name = "Material",
             .symbol = "square.stack.3d.up",
-            .applies = may_reform,
+            .applies = may_repaint,
             .steps = [&desk](const Target&) {
                 std::vector<Option> steps;
                 for (const auto& [material, name, symbol] : kMaterialWords) {
@@ -90,7 +93,7 @@ Option color_option(ThingDesk& desk) {
     return {.id = "thing-color",
             .name = "Colour",
             .symbol = "paintpalette",
-            .applies = may_reform,
+            .applies = may_repaint,
             .steps = [&desk](const Target&) {
                 std::vector<Option> steps;
                 for (const auto& [color, name] : kColorWords) {
@@ -118,7 +121,7 @@ Option build_option(ThingDesk& desk) {
                                      .name = std::string{name},
                                      .symbol = std::string{symbol},
                                      .act = [&desk, shape](const Target& target) {
-                                         desk.place(target.place, shape);
+                                         desk.place(target.place, {.shape = shape});
                                      }});
                 }
                 return steps;

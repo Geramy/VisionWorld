@@ -16,6 +16,15 @@ Vector3 vector_of(const wire::Vec3& v) {
 
 constexpr float kQuarterTurn = std::numbers::pi_v<float> / 2;
 
+bool is_same(const PreviewLink::Report& one, const PreviewLink::Report& other) {
+    if (one.number != other.number || one.scale != other.scale || one.is_tipped != other.is_tipped ||
+        one.spot.has_value() != other.spot.has_value()) {
+        return false;
+    }
+    return !one.spot || (one.spot->yaw == other.spot->yaw &&
+                         length(offset_between(one.spot->place, other.spot->place)) == 0.0F);
+}
+
 }  // namespace
 
 void PreviewDesk::hear() {
@@ -124,9 +133,10 @@ void PreviewDesk::begin(PinchClaims& claims) {
 }
 
 void PreviewDesk::tell() {
-    const auto report = model_ ? PreviewLink::Report{model_->number, pose_->scale, pose_->is_tipped}
+    const auto report = model_ ? PreviewLink::Report{model_->number, pose_->scale, pose_->is_tipped,
+                                                     BuildWish::Spot{pose_->place, pose_->yaw}}
                                : PreviewLink::Report{};
-    if (report != told_) {
+    if (!is_same(report, told_)) {
         told_ = report;
         link_.reports.publish(report);
     }

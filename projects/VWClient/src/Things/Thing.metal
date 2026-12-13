@@ -2,6 +2,7 @@
 #include <VWClient/Things/ThingShaderTypes.h>
 
 #include "../Render/Clouds.h"
+#include "ThingTurn.h"
 
 using namespace metal;
 
@@ -21,11 +22,6 @@ struct ThingFragment {
 static float3 linear(uint color) {
     const float3 shown = float3(color >> 16 & 0xFF, color >> 8 & 0xFF, color & 0xFF) / 255.0;
     return shown * shown;
-}
-
-static float3 turned(float4 turn, float3 way) {
-    const float3 twice = 2.0 * cross(turn.xyz, way);
-    return way + turn.w * twice + cross(turn.xyz, twice);
 }
 
 vertex ThingFragment thing_vertex(uint id [[vertex_id]], uint instance [[instance_id]],

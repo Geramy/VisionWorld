@@ -45,7 +45,10 @@ add_library(VWScreen STATIC
     "${client}/Input/HandReader.cpp"
     "${client}/Input/StickReader.mm"
     "${client}/Import/Import.mm"
+    "${client}/Import/ImportEnd.mm"
+    "${client}/Import/ImportFiles.mm"
     "${client}/Import/ImportView.mm"
+    "${client}/Import/PackedImport.mm"
     "${client}/Import/PreviewFile.mm"
     "${client}/Inventory/Entry.mm"
     "${client}/Inventory/Inventory.mm"
@@ -70,9 +73,13 @@ add_library(VWScreen STATIC
     "${client}/Map/OwnLandPass.mm"
     "${client}/Menu/MenuTrail.mm"
     "${client}/Menu/SideMenu.mm"
+    "${client}/Models/ImportedModels.mm"
     "${client}/Models/ModelPass.mm"
     "${client}/Models/ModelPicture.mm"
     "${client}/Models/ModelUpload.mm"
+    "${client}/Models/PackedModel.mm"
+    "${client}/Models/PackedPass.mm"
+    "${client}/Models/PageBlocks.mm"
     "${client}/Models/PreviewPass.mm"
     "${client}/Net/ConnectionReport.cpp"
     "${client}/Net/PathWatch.mm"
@@ -154,7 +161,7 @@ set_target_properties(VWScreen PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC 
 target_link_libraries(VWScreen
     PUBLIC VW::ClientCore VW::ScanCore VW::Voice "-framework AVFAudio" "-framework CoreGraphics"
            "-framework CoreText" "-framework Foundation" "-framework GameController"
-           "-framework ImageIO" "-framework Metal" "-framework MetalKit" "-framework Network"
+           "-framework ImageIO" "-late" "-framework Metal" "-framework MetalKit" "-framework Network"
            "-framework QuartzCore"
     PRIVATE VW::CompilerOptions)
 # A single SDK is the headset's, and these apps then stay on the home network.

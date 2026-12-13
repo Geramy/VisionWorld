@@ -18,7 +18,7 @@ struct Release {
 template <typename Ref>
 using Owned = std::unique_ptr<std::remove_pointer_t<Ref>, Release>;
 
-Owned<CGImageRef> unpack(ByteView file, std::size_t longest_side) {
+Owned<CGImageRef> image_in(ByteView file, std::size_t longest_side) {
     NSData* data = [NSData dataWithBytes:file.data() length:file.size()];
     const Owned<CGImageSourceRef> source{CGImageSourceCreateWithData((__bridge CFDataRef)data, nullptr)};
     if (!source) {
@@ -35,41 +35,47 @@ Owned<CGImageRef> unpack(ByteView file, std::size_t longest_side) {
 
 }  // namespace
 
-id<MTLTexture> ModelPicture::read(id<MTLDevice> device, ByteView file, bool is_color,
-                                  std::size_t longest_side) {
-    constexpr std::size_t kBytes = 4;
-    auto image = unpack(file, longest_side);
+scan::Pixels ModelPicture::unpack(ByteView file, bool is_color, std::size_t longest_side) {
+    auto image = image_in(file, longest_side);
     if (!image) {
-        return nil;
+        return {};
     }
     const Owned<CGColorSpaceRef> screen{CGColorSpaceCreateWithName(kCGColorSpaceSRGB)};
     if (!is_color && CGColorSpaceGetNumberOfComponents(CGImageGetColorSpace(image.get())) == 3) {
         // Slopes are numbers and must not be fitted to a screen.
         image.reset(CGImageCreateCopyWithColorSpace(image.get(), screen.get()));
     }
-    const auto width = CGImageGetWidth(image.get());
-    const auto height = CGImageGetHeight(image.get());
-    NSMutableData* pixels = [NSMutableData dataWithLength:width * height * kBytes];
+    scan::Pixels pixels{static_cast<std::uint32_t>(CGImageGetWidth(image.get())),
+                        static_cast<std::uint32_t>(CGImageGetHeight(image.get())),
+                        {}};
+    pixels.points.resize(std::size_t{pixels.width} * pixels.height);
     const Owned<CGContextRef> canvas{CGBitmapContextCreate(
-        pixels.mutableBytes, width, height, 8, width * kBytes, screen.get(),
-        static_cast<std::uint32_t>(kCGImageAlphaPremultipliedLast) | kCGBitmapByteOrder32Big)};
+        pixels.points.data(), pixels.width, pixels.height, 8, pixels.width * sizeof(pixels.points.front()),
+        screen.get(), static_cast<std::uint32_t>(kCGImageAlphaPremultipliedLast) | kCGBitmapByteOrder32Big)};
     if (!canvas) {
-        return nil;
+        return {};
     }
     CGContextSetBlendMode(canvas.get(), kCGBlendModeCopy);
-    CGContextDrawImage(canvas.get(), CGRectMake(0, 0, static_cast<CGFloat>(width), static_cast<CGFloat>(height)),
-                       image.get());
+    CGContextDrawImage(canvas.get(), CGRectMake(0, 0, pixels.width, pixels.height), image.get());
+    return pixels;
+}
 
+id<MTLTexture> ModelPicture::read(id<MTLDevice> device, ByteView file, bool is_color,
+                                  std::size_t longest_side) {
+    const auto pixels = unpack(file, is_color, longest_side);
+    if (pixels.points.empty()) {
+        return nil;
+    }
     MTLTextureDescriptor* descriptor = [MTLTextureDescriptor
         texture2DDescriptorWithPixelFormat:is_color ? MTLPixelFormatRGBA8Unorm_sRGB : MTLPixelFormatRGBA8Unorm
-                                     width:width
-                                    height:height
+                                     width:pixels.width
+                                    height:pixels.height
                                  mipmapped:YES];
     id<MTLTexture> texture = [device newTextureWithDescriptor:descriptor];
-    [texture replaceRegion:MTLRegionMake2D(0, 0, width, height)
+    [texture replaceRegion:MTLRegionMake2D(0, 0, pixels.width, pixels.height)
                mipmapLevel:0
-                 withBytes:pixels.bytes
-               bytesPerRow:width * kBytes];
+                 withBytes:pixels.points.data()
+               bytesPerRow:pixels.width * sizeof(pixels.points.front())];
     return texture;
 }
 

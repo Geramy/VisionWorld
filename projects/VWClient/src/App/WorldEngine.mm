@@ -75,6 +75,7 @@
     visit->door = _door;
     visit->chat = _chat;
     visit->looks = _looks;
+    visit->files = [_importing files];
     visit->away = _away;
     visit->land = _land;
     visit->name = vw::client::DisplayName::from(
@@ -85,7 +86,7 @@
              show(vw::client::make_option_page(page));
          },
          .open_page = [open = _onPageNeeded](const std::string& page) { open(@(page.c_str())); }});
-    [_importing showIn:visit->previews];
+    [_importing showIn:visit];
     @synchronized(self) {
         _visit = visit;
         visit->sign->publish(_sign);
@@ -150,7 +151,7 @@
 
 - (VWInventory*)inventory {
     const auto visit = [self visit];
-    return [[VWInventory alloc] initWithLink:visit->inventory travels:visit->travels];
+    return [[VWInventory alloc] initWithVisit:visit];
 }
 
 - (VWRights*)rights {

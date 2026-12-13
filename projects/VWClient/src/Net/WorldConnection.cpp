@@ -4,6 +4,7 @@
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClient/Net/WayBack.hpp>
 #include <VWClientCore/Chat/ChatErrand.hpp>
+#include <VWClientCore/Files/FileErrand.hpp>
 #include <VWClientCore/Friends/FriendsErrand.hpp>
 #include <VWClientCore/Inventory/InventoryErrand.hpp>
 #include <VWClientCore/Look/LookErrand.hpp>
@@ -45,7 +46,8 @@ WorldConnection::WorldConnection(const ServerSetting::Door& door, std::string di
                                  std::shared_ptr<FriendsLink> friends,
                                  std::shared_ptr<ChatLink> chat, std::shared_ptr<LookLink> looks,
                                  std::shared_ptr<InventoryLink> inventory,
-                                 std::shared_ptr<RightsLink> rights, std::shared_ptr<AwayLink> away)
+                                 std::shared_ptr<RightsLink> rights, std::shared_ptr<FileLink> files,
+                                 std::shared_ptr<AwayLink> away)
     : display_name_(std::move(display_name)),
       report_(std::move(report)),
       travels_(std::move(travels)),
@@ -54,6 +56,7 @@ WorldConnection::WorldConnection(const ServerSetting::Door& door, std::string di
       looks_(std::move(looks)),
       inventory_(std::move(inventory)),
       rights_(std::move(rights)),
+      files_(std::move(files)),
       away_(std::move(away)) {
     if (!door.door) {
         this->report(door.reason_if_alone);
@@ -118,6 +121,7 @@ void WorldConnection::visit(const std::stop_token& stop, AwayLink::Stay& stay,
     LookErrand looks{*looks_};
     InventoryErrand inventory{*inventory_};
     RightsErrand rights{*rights_};
+    FileErrand files{*files_};
     NeighbourErrand neighbours{*neighbours_, *chat_};
     const auto started_at = Clock::now();
     auto moved_at = started_at;
@@ -163,6 +167,7 @@ void WorldConnection::visit(const std::stop_token& stop, AwayLink::Stay& stay,
         visit.run(rights);
         visit.run(neighbours);
         visit.run(things_link_);
+        visit.run(files);
         pass_on(visit.take_land(), lands_);
         if (auto overview = visit.take_overview()) {
             far_lands_.publish(*overview);
@@ -177,17 +182,8 @@ void WorldConnection::visit(const std::stop_token& stop, AwayLink::Stay& stay,
             pass_on(visit.weather_at(now), weathers_);
         }
         pass_on(visit.take_correction(), corrections_);
-        if (const auto& term = visit.door().suspension()) {
-            report(ConnectionReport::suspended(*term));
-            return;
-        }
-        if (visit.door().is_on_other_device()) {
-            report(ConnectionState::OtherDevice);
-            return;
-        }
-        if (visit.door().is_app_too_old() || visit.door().is_server_too_old()) {
-            report(visit.door().is_app_too_old() ? ConnectionState::AppTooOld
-                                                 : ConnectionState::ServerTooOld);
+        if (const auto why = ConnectionReport::refusal_at(visit.door())) {
+            report(*why);
             return;
         }
         if (!transport.take_departed().empty()) {

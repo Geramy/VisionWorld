@@ -103,6 +103,9 @@ typedef uint64_t VWInventoryWish;
 
 /// Travels to a place that was read. NO when it is none.
 - (BOOL)goToPlaceIn:(VWInventoryOutcome*)outcome NS_SWIFT_NAME(go(to:));
+/// Puts a thing that was read into the world, in front of the player. NO when it is none. Main
+/// thread only.
+- (BOOL)placeThingIn:(VWInventoryOutcome*)outcome NS_SWIFT_NAME(place(_:));
 
 @end
 

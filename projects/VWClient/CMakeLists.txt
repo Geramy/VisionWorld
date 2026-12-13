@@ -48,7 +48,10 @@ add_library(VWClient STATIC
     src/Hud/SideButtonsPass.mm
     src/Hud/SignPass.mm
     src/Import/Import.mm
+    src/Import/ImportEnd.mm
+    src/Import/ImportFiles.mm
     src/Import/ImportView.mm
+    src/Import/PackedImport.mm
     src/Import/PreviewFile.mm
     src/Inventory/Entry.mm
     src/Inventory/Inventory.mm
@@ -83,9 +86,13 @@ add_library(VWClient STATIC
     src/Map/MapSheetPass.mm
     src/Map/OverviewPass.mm
     src/Map/OwnLandPass.mm
+    src/Models/ImportedModels.mm
     src/Models/ModelPass.mm
     src/Models/ModelPicture.mm
     src/Models/ModelUpload.mm
+    src/Models/PackedModel.mm
+    src/Models/PackedPass.mm
+    src/Models/PageBlocks.mm
     src/Models/PreviewPass.mm
     src/Net/ConnectionReport.cpp
     src/Net/PathWatch.mm
@@ -174,7 +181,7 @@ target_compile_options(VWClient PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>
 set_target_properties(VWClient PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
 target_link_libraries(VWClient
     PUBLIC VW::ClientCore VW::ScanCore VW::Voice VWPairingApple "-framework ARKit"
-           "-framework AVFAudio" "-framework CompositorServices" "-framework CoreGraphics"
+           "-framework AVFAudio" "-framework CompositorServices" "-framework CoreGraphics" "-late"
            "-framework Foundation" "-framework GameController" "-framework ImageIO"
            "-framework Metal" "-framework MetalKit" "-framework Network"
            "-framework QuartzCore" "-framework UIKit"

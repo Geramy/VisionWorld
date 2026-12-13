@@ -81,7 +81,7 @@ things::Thing ThingGrip::sized(const Vector3& hand) const {
     };
     auto thing = thing_;
     thing.form.size =
-        things::fitted(thing.form.shape, {side(before.x), side(before.y), side(before.z)});
+        things::fitted(thing.form, {side(before.x), side(before.y), side(before.z)});
     // It stays on what it stands on.
     const auto low = [](const things::Thing& one) {
         return things::Footprint::of(one.form, one.pose).low.y;

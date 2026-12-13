@@ -83,7 +83,7 @@ protected:
 TEST_F(BuildHistoryTest, TakesBackTheNewestFirst) {
     paint(kBox, 5);
     paint(kBox, 6);
-    desk.place(wire::WorldPosition{0, 0, wire::Vec3{120, 7, 130}}, things::Shape::Cone);
+    desk.place(wire::WorldPosition{0, 0, wire::Vec3{120, 7, 130}}, {.shape = things::Shape::Cone});
     serve();
     ASSERT_EQ(shown.size(), 2U);
 

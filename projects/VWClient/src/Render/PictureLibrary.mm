@@ -43,67 +43,99 @@ id<MTLTexture> make_shelf(id<MTLDevice> device, const Shelf& shelf, NSUInteger l
     return [device newTextureWithDescriptor:descriptor];
 }
 
+/// The first `count` layers with all their sizes.
+void copy(id<MTLBlitCommandEncoder> encoder, id<MTLTexture> from, NSUInteger count, id<MTLTexture> to,
+          NSUInteger first) {
+    [encoder copyFromTexture:from
+                 sourceSlice:0
+                 sourceLevel:0
+                   toTexture:to
+            destinationSlice:first
+            destinationLevel:0
+                  sliceCount:count
+                  levelCount:from.mipmapLevelCount];
+}
+
 }  // namespace
 
 PictureLibrary::PictureLibrary(id<MTLDevice> device, NSURL* folder)
-    : device_(device), loader_([[MTKTextureLoader alloc] initWithDevice:device]), folder_(folder) {}
+    : device_(device),
+      queue_([device newCommandQueue]),
+      loader_([[MTKTextureLoader alloc] initWithDevice:device]),
+      folder_(folder) {}
 
 VWPersonPicture PictureLibrary::add(const std::string& name) {
-    const auto known = known_.find(name);
-    return known != known_.end() ? known->second : known_.emplace(name, read(name)).first->second;
+    if (const auto known = known_.find(name); known != known_.end()) {
+        return known->second;
+    }
+    NSURL* file = [folder_ URLByAppendingPathComponent:[@(name.c_str()) stringByAppendingPathExtension:@"ktx"]];
+    return add(name,
+               [loader_ newTextureWithContentsOfURL:file
+                                            options:@{MTKTextureLoaderOptionTextureStorageMode : @(MTLStorageModePrivate)}
+                                              error:nil]);
 }
 
-VWPersonPicture PictureLibrary::read(const std::string& name) {
-    NSURL* file = [folder_ URLByAppendingPathComponent:[@(name.c_str()) stringByAppendingPathExtension:@"ktx"]];
-    id<MTLTexture> picture =
-        [loader_ newTextureWithContentsOfURL:file
-                                     options:@{MTKTextureLoaderOptionTextureStorageMode : @(MTLStorageModePrivate)}
-                                       error:nil];
+VWPersonPicture PictureLibrary::add(const std::string& name, id<MTLTexture> picture) {
+    const auto known = known_.find(name);
+    return known != known_.end() ? known->second : known_.emplace(name, put(picture)).first->second;
+}
+
+VWPersonPicture PictureLibrary::find(const std::string& name) const {
+    const auto known = known_.find(name);
+    return known != known_.end() ? known->second : kNone;
+}
+
+VWPersonPicture PictureLibrary::put(id<MTLTexture> picture) {
     const auto shelf = std::ranges::find_if(kShelves, [&](const Shelf& one) { return fits(picture, one); });
     if (picture == nil || shelf == kShelves.end()) {
         return kNone;
     }
     const auto number = static_cast<std::size_t>(shelf - kShelves.begin());
-    auto& pictures = single_[number];
-    if (pictures.size() == kMaxLayers) {
+    const auto layer = counts_[number] + waiting_[number].size();
+    if (layer == kMaxLayers) {
         return kNone;
     }
-    pictures.push_back(picture);
-    return {static_cast<unsigned short>(number), static_cast<unsigned short>(pictures.size() - 1)};
+    waiting_[number].push_back(picture);
+    return {static_cast<unsigned short>(number), static_cast<unsigned short>(layer)};
 }
 
-void PictureLibrary::close() {
-    id<MTLCommandBuffer> commands = [[device_ newCommandQueue] commandBuffer];
+void PictureLibrary::publish() {
+    auto shelves = shown();
+    id<MTLCommandBuffer> commands = [queue_ commandBuffer];
     id<MTLBlitCommandEncoder> encoder = [commands blitCommandEncoder];
     for (std::size_t number = 0; number < kShelves.size(); ++number) {
-        const auto& pictures = single_[number];
-        if (pictures.empty()) {
-            continue;
+        const auto count = counts_[number] + waiting_[number].size();
+        id<MTLTexture> old = shelves[number];
+        if (count > old.arrayLength) {
+            const auto roomy = old == nil ? count : std::max<NSUInteger>(count, old.arrayLength * 3 / 2);
+            shelves[number] = make_shelf(device_, kShelves[number], std::min(roomy, kMaxLayers));
+            if (old != nil) {
+                copy(encoder, old, counts_[number], shelves[number], 0);
+            }
         }
-        shelves_[number] = make_shelf(device_, kShelves[number], pictures.size());
-        for (std::size_t layer = 0; layer < pictures.size(); ++layer) {
-            [encoder copyFromTexture:pictures[layer]
-                         sourceSlice:0
-                         sourceLevel:0
-                           toTexture:shelves_[number]
-                    destinationSlice:layer
-                    destinationLevel:0
-                          sliceCount:1
-                          levelCount:pictures[layer].mipmapLevelCount];
+        for (id<MTLTexture> picture : waiting_[number]) {
+            copy(encoder, picture, 1, shelves[number], counts_[number]++);
         }
+        waiting_[number].clear();
     }
     [encoder endEncoding];
     [commands commit];
     [commands waitUntilCompleted];
-    single_ = {};
+    const std::lock_guard lock{mutex_};
+    shelves_ = shelves;
+}
+
+PictureLibrary::Shelves PictureLibrary::shown() const {
+    const std::lock_guard lock{mutex_};
+    return shelves_;
 }
 
 void PictureLibrary::bind(id<MTLRenderCommandEncoder> encoder) const {
-    [encoder setFragmentTextures:shelves_.data() withRange:NSMakeRange(VWTextureIndexPeople, shelves_.size())];
+    [encoder setFragmentTextures:shown().data() withRange:NSMakeRange(VWTextureIndexPeople, kShelves.size())];
 }
 
 void PictureLibrary::bind(id<MTLComputeCommandEncoder> encoder) const {
-    [encoder setTextures:shelves_.data() withRange:NSMakeRange(VWTextureIndexPeople, shelves_.size())];
+    [encoder setTextures:shown().data() withRange:NSMakeRange(VWTextureIndexPeople, kShelves.size())];
 }
 
 }  // namespace vw::client

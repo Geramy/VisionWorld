@@ -10,7 +10,7 @@ namespace vw::client {
 
 /// What the list of drawn things has to know of a model.
 struct SceneModel {
-    static constexpr std::size_t kMostLevels = 4;
+    static constexpr std::size_t kMostLevels = 6;
 
     /// Models with the same number need the same pipeline and pictures, so they are drawn one
     /// after the other.

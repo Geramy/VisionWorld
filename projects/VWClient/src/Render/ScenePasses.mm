@@ -61,7 +61,7 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
                           .has_fine_details = scene.parts.has(FramePart::FineDetails)});
     }
     const bool has_things = scene.things != nullptr && scene.parts.has(FramePart::Things);
-    things_.prepare(has_things ? *scene.things : ThingsMoment{}, scene.scene, view_from(sight),
+    things_.prepare({has_things ? *scene.things : ThingsMoment{}, scene.models}, scene.scene, view_from(sight),
                     sight.memory);
     things_.prepare_shadows(scene.ground, {sight.uniforms.sun_direction, sight.eye, sight.bounds},
                             sight.memory);
@@ -111,6 +111,7 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
     }
     borders_.encode(encoder, scene.borders);
     goal_mark_.encode(encoder, scene.goal_mark);
+    things_.encode_see_through(encoder);
     preview_.encode_see_through(encoder, preview_sight);
     if (scene.parts.has(FramePart::Names)) {
         const PlateSight plates{sight.world_from_head, sight.bounds, cover, sight.memory};

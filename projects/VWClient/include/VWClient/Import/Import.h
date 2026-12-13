@@ -11,6 +11,12 @@ typedef NS_ENUM(NSInteger, VWImportStage) {
     VWImportStageReading,
     VWImportStageShown,
     VWImportStageFailed,
+    /// It is made ready for the world, as the player wants it there.
+    VWImportStagePacking,
+    /// It leaves the device.
+    VWImportStageSending,
+    /// It lies in the inventory.
+    VWImportStageDone,
 };
 
 /// What a hand changes when it pinches the preview and drags.
@@ -46,11 +52,17 @@ typedef NS_ENUM(NSInteger, VWImportDrag) { VWImportDragMove, VWImportDragTurn, V
 @property(readonly) float metres;
 @property(readonly) NSInteger triangles;
 @property(readonly) NSInteger pictures;
+/// How much the world would keep of it, in bytes. 0 while that is being found out.
+@property(readonly) NSInteger bytes;
+/// Why it cannot be imported, or why that did not work.
+@property(readonly, nullable) NSString* refusal;
+/// How much of it has left, from 0 to 1.
+@property(readonly) float share;
 @property(readonly) NSArray<VWImportAdvice*>* advice;
 @end
 
 /// A file that the player may import. It stands in the world, seen by nobody else, and nothing
-/// of it leaves the device. Main thread only.
+/// of it leaves the device before finish. Main thread only.
 @interface VWImport : NSObject
 
 - (void)open:(NSURL*)file;
@@ -60,6 +72,12 @@ typedef NS_ENUM(NSInteger, VWImportDrag) { VWImportDragMove, VWImportDragTurn, V
 @property(readonly) VWImportView* view;
 /// Whether something was opened since the last call, so that its page should open.
 - (BOOL)takeNews;
+
+/// Brings it into the world: the player has it in their inventory, and it stands where they saw
+/// it, if they may build there.
+- (void)finish;
+/// Not yet after all. It stays as it was before finish.
+- (void)stopFinishing;
 
 @property(nonatomic) VWImportDrag drag;
 - (void)turnBy:(float)degrees NS_SWIFT_NAME(turn(by:));

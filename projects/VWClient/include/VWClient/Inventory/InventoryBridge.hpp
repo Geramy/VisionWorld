@@ -3,10 +3,13 @@
 #import <VWClient/Inventory/Inventory.h>
 
 #include <VWClientCore/Inventory/InventoryLink.hpp>
-#include <VWClientCore/World/TravelLink.hpp>
 #include <VWShared/Inventory/InventoryPage.hpp>
 
 #include <memory>
+
+namespace vw::client {
+struct Visit;
+}
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -22,8 +25,7 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 @interface VWInventory (Bridge)
-- (instancetype)initWithLink:(std::shared_ptr<vw::client::InventoryLink>)link
-                     travels:(std::shared_ptr<vw::client::TravelLink>)travels;
+- (instancetype)initWithVisit:(std::shared_ptr<vw::client::Visit>)visit;
 @end
 
 NS_ASSUME_NONNULL_END

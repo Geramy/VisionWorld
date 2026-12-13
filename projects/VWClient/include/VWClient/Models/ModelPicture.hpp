@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWScanCore/Pack/Pixels.hpp>
 #include <VWShared/Core/Bytes.hpp>
 
 #import <Metal/Metal.h>
@@ -14,6 +15,9 @@ struct ModelPicture {
     /// system cannot read it. Its smaller copies are still to be made.
     [[nodiscard]] static id<MTLTexture> read(id<MTLDevice> device, ByteView file, bool is_color,
                                              std::size_t longest_side);
+    /// The same for the processor, without points when the system cannot read it. Colours are
+    /// times how solid they are.
+    [[nodiscard]] static scan::Pixels unpack(ByteView file, bool is_color, std::size_t longest_side);
 };
 
 }  // namespace vw::client

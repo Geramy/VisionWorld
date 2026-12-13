@@ -39,9 +39,9 @@ void ThingShadows::prepare(const SceneList& list, const ThingScene& things, cons
     }
     thrown_.follow(ground, sight.sun, list.room());
     list.each_near(kFurthest, [&](const NearThing& thing) {
-        if (const auto* shape = things.shape_of(thing.model)) {
-            add(thing, shape->shape, ground, sight);
-        }
+        // The outline of what was imported is not known here, and a round one is wrong least.
+        const auto* shape = things.shape_of(thing.model);
+        add(thing, shape != nullptr ? shape->shape : things::Shape::Ball, ground, sight);
     });
     if (shadows_.empty()) {
         return;

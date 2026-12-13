@@ -49,7 +49,7 @@ public:
           menu_(menu),
           side_menu_(hands, menu, Body::kButtons),
           options_(hands, options, connection.land_link()),
-          building_(hands, options, connection.things_link()),
+          building_(hands, options, connection, device),
           preview_(previews),
           waypoints_(connection, *menu.waypoints, maps_, options.options),
           land_(device, connection, {land, nature::UsualWorld::start()}),
@@ -93,8 +93,7 @@ public:
                            ring.progress > 0.0F ? ring : options_.ring(), side_menu_.looks(),
                            side_menu_.microphone(), options_.moment(),
                            showroom_.figure(seen_room()), body_.goal_mark(ground_), preview_.moment()};
-        moment.things = &building_.things();
-        moment.in_the_way = &building_.in_the_way();
+        building_.show_in(moment);
         moment.waypoints = waypoints_.shown();
         if (moment.large_map.new_tiles == nullptr) {
             moment.large_map.new_tiles = land_.take_overview();

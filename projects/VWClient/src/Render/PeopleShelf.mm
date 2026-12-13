@@ -130,7 +130,7 @@ void PeopleShelf::load(Shared& shared, id<MTLDevice> device, id<MTLLibrary> libr
         StartupLog::write(std::string{"This person cannot be drawn: "} + url.lastPathComponent.UTF8String +
                           (version <= PersonFile::kVersion ? "" : wrong_format(version)));
     }
-    shared.library.close();
+    shared.library.publish();
     const PointColors points{device, library, shared.library};
     auto notes = std::make_shared<std::vector<PersonNote>>();
     for (std::size_t i = 0; i < files.size(); ++i) {

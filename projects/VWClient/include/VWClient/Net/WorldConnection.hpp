@@ -3,6 +3,7 @@
 #include <VWClient/App/ServerSetting.hpp>
 #include <VWClient/Net/AppDoor.hpp>
 #include <VWClient/Net/ConnectionReport.hpp>
+#include <VWClientCore/Files/FileLink.hpp>
 #include <VWClientCore/Chat/ChatLink.hpp>
 #include <VWClientCore/Friends/FriendsLink.hpp>
 #include <VWClientCore/Inventory/InventoryLink.hpp>
@@ -45,7 +46,8 @@ public:
                     SharedReport report, std::shared_ptr<TravelLink> travels,
                     std::shared_ptr<FriendsLink> friends, std::shared_ptr<ChatLink> chat,
                     std::shared_ptr<LookLink> looks, std::shared_ptr<InventoryLink> inventory,
-                    std::shared_ptr<RightsLink> rights, std::shared_ptr<AwayLink> away);
+                    std::shared_ptr<RightsLink> rights, std::shared_ptr<FileLink> files,
+                    std::shared_ptr<AwayLink> away);
 
     /// While the server thinks about a wish to travel.
     [[nodiscard]] bool is_asking_to_travel() const { return travels_->is_asking(); }
@@ -80,6 +82,8 @@ public:
     /// What the server told about friends and groups.
     [[nodiscard]] FriendsLink::View friends() const { return friends_->view(); }
     [[nodiscard]] ThingsLink& things_link() { return things_link_; }
+    /// For whoever needs files of the world, and may wait for them.
+    [[nodiscard]] const std::shared_ptr<FileLink>& files() const { return files_; }
     /// Where they are in what they see of this visit; see AvatarSnapshot.
     void player_stands(std::uint32_t visit, const WorldStance& stance) {
         stances_.publish({visit, stance});
@@ -110,6 +114,7 @@ private:
     std::shared_ptr<LookLink> looks_;
     std::shared_ptr<InventoryLink> inventory_;
     std::shared_ptr<RightsLink> rights_;
+    std::shared_ptr<FileLink> files_;
     std::shared_ptr<AwayLink> away_;
     LandLink land_link_;
     std::shared_ptr<NeighbourLink> neighbours_ = std::make_shared<NeighbourLink>();

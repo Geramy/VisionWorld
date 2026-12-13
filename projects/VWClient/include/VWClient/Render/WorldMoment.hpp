@@ -4,6 +4,7 @@
 #include <VWClient/Map/LargeMapMoment.hpp>
 #include <VWClient/Menu/ButtonLook.hpp>
 #include <VWClient/Menu/HoldRing.hpp>
+#include <VWClient/Models/ImportedModels.hpp>
 #include <VWClient/Options/OptionsMoment.hpp>
 #include <VWClient/Render/FrameParts.hpp>
 #include <VWClient/Render/ShaderTypes.h>
@@ -57,6 +58,8 @@ struct WorldMoment {
     bool sees_own_body = true;
     /// What people built. Null for nothing.
     const ThingsMoment* things = nullptr;
+    /// How imported ones look. Null when they are drawn as boxes.
+    ImportedModels* models = nullptr;
     /// The same for whoever stands on it. Null for nothing.
     const ThingsInTheWay* in_the_way = nullptr;
     /// Signs that point to places, the furthest first.

@@ -2,9 +2,16 @@
 
 #include <VWClient/Input/HandReader.hpp>
 #include <VWClient/Land/WorldGround.hpp>
+#include <VWClient/Models/ImportedModels.hpp>
+#include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Options/OptionsLink.hpp>
+#include <VWClient/Render/WorldMoment.hpp>
 #include <VWClientCore/Things/SolidThings.hpp>
 #include <VWClientCore/Things/ThingDesk.hpp>
+
+#import <Metal/Metal.h>
+
+#include <memory>
 
 namespace vw::client {
 
@@ -13,7 +20,7 @@ namespace vw::client {
 class BuildPlay {
 public:
     /// All must outlive this.
-    BuildPlay(HandReader& hands, OptionsLink& options, ThingsLink& things);
+    BuildPlay(HandReader& hands, OptionsLink& options, WorldConnection& connection, id<MTLDevice> device);
 
     /// Call it once a frame, before options and walking read the hands. Nobody holds anything
     /// `is_paused`, as while a page of the menu is open.
@@ -27,6 +34,12 @@ public:
     [[nodiscard]] const ThingsMoment& things() const { return desk_.moment(); }
     /// The same for whoever walks. It stays the same one.
     [[nodiscard]] const ThingsInTheWay& in_the_way() const { return solid_.in_the_way(); }
+    /// All of it, with the looks of what was imported. This must outlive the picture.
+    void show_in(WorldMoment& moment) const {
+        moment.things = &things();
+        moment.in_the_way = &in_the_way();
+        moment.models = models_.get();
+    }
 
 private:
     /// Near enough to look at from above, and not in the way.
@@ -39,6 +52,8 @@ private:
     OptionsLink& options_;
     ThingDesk desk_;
     SolidThings solid_;
+    /// Elsewhere, as this lives on the small stack of the drawing thread.
+    std::unique_ptr<ImportedModels> models_;
 };
 
 }  // namespace vw::client

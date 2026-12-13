@@ -20,7 +20,7 @@
     vw::client::WorldConnection connection{visit->door, visit->name, visit->report,
                                            visit->travels, visit->friends, visit->chat,
                                            visit->looks, visit->inventory, visit->rights,
-                                           visit->away};
+                                           visit->files,  visit->away};
     return vw::client::FrameLoop{layer,        visit->hands, *visit->eye_level,
                                  connection,   visit->land->generator(), *visit->sign,
                                  self.menu,    visit->options->link(), *visit->previews,

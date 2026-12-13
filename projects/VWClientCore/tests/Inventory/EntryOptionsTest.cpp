@@ -29,6 +29,8 @@ TEST(EntryOptionsTest, HomeFoldersCanOnlyBeOpened) {
 TEST(EntryOptionsTest, OffersWhatWorksForTheKind) {
     EXPECT_TRUE(offers(EntryOptions::of(own(EntryKind::Place), false), Option::GoThere));
     EXPECT_FALSE(offers(EntryOptions::of(own(EntryKind::Place), false), Option::Open));
+    EXPECT_TRUE(offers(EntryOptions::of(own(EntryKind::Thing), false), Option::PlaceIt));
+    EXPECT_FALSE(offers(EntryOptions::of(own(EntryKind::Thing), true), Option::PlaceIt));
     EXPECT_TRUE(offers(EntryOptions::of(own(EntryKind::Note), false), Option::Open));
     EXPECT_FALSE(offers(EntryOptions::of(own(EntryKind::Note), false), Option::GoThere));
 }

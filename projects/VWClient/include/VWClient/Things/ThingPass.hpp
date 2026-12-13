@@ -1,5 +1,7 @@
 #pragma once
 
+#include <VWClient/Models/ImportedModels.hpp>
+#include <VWClient/Models/PackedPass.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/FrameMemory.hpp>
 #include <VWClient/Things/ThingMeshes.hpp>
@@ -11,6 +13,9 @@
 #import <Metal/Metal.h>
 
 #include <cstddef>
+#include <cstdint>
+#include <map>
+#include <memory>
 
 namespace vw::client {
 
@@ -19,7 +24,13 @@ class ThingPass {
 public:
     ThingPass(const PipelineFactory& factory, id<MTLDevice> device);
 
-    void prepare(const ThingsMoment& things, const Scene& scene, const SceneView& view,
+    struct Built {
+        const ThingsMoment& things;
+        /// Boxes stand for what was imported while this is null.
+        ImportedModels* models = nullptr;
+    };
+
+    void prepare(const Built& built, const Scene& scene, const SceneView& view,
                  FrameMemory& memory);
     /// What they keep from the sun, for things that were prepared before.
     void prepare_shadows(const WorldGround& ground, const ThingShadows::Sight& sight,
@@ -29,8 +40,15 @@ public:
     /// After the land and before all that stands on it.
     void encode_shadows(id<MTLRenderCommandEncoder> encoder) const { shadows_.encode(encoder); }
     void encode(id<MTLRenderCommandEncoder> encoder) const;
+    /// What can be looked through, after everything that is behind it.
+    void encode_see_through(id<MTLRenderCommandEncoder> encoder) const;
 
 private:
+    void take_in(ImportedModels& models);
+    /// Calls `draw(PackedModel, SceneGroup)` for each group of imported things.
+    template <typename Draw>
+    void draw_imported(id<MTLRenderCommandEncoder> encoder, const Draw& draw) const;
+
     id<MTLRenderPipelineState> pipeline_;
     id<MTLDepthStencilState> depth_;
     ThingMeshes meshes_;
@@ -38,6 +56,10 @@ private:
     ThingScene scene_{list_};
     ThingShadows shadows_;
     FrameMemory::Place drawn_;
+    PackedPass packed_;
+    /// By their numbers in the list.
+    std::map<std::uint32_t, std::shared_ptr<const PackedModel>> imported_;
+    const ImportedModels* models_ = nullptr;
 };
 
 }  // namespace vw::client

@@ -5,7 +5,7 @@ set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
 set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/FarLand Render/GroundNoise
     Render/KeepGround
     Render/Painted Render/People Render/PeopleCloseUp Render/Plate Render/PointColors Render/SkinRelief Render/Sky Render/Terrain Render/Water Land/Border Hud/HoldRing
-    Hud/Sign Map/Map Map/MapLand Map/MapCities Map/OwnLand Models/Model Things/Thing Things/ThingShadow
+    Hud/Sign Map/Map Map/MapLand Map/MapCities Map/OwnLand Models/Model Models/Packed Things/Thing Things/ThingShadow
     Waypoints/Waypoint)
 
 # world.metallib holds the app's shaders. measured.metallib holds those of the build that a
@@ -57,7 +57,11 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Map/MapSheetPass.mm"
     "${client}/src/Map/OverviewPass.mm"
     "${client}/src/Map/OwnLandPass.mm"
+    "${client}/src/Models/ImportedModels.mm"
     "${client}/src/Models/ModelPass.mm"
+    "${client}/src/Models/PackedModel.mm"
+    "${client}/src/Models/PackedPass.mm"
+    "${client}/src/Models/PageBlocks.mm"
     "${client}/src/Models/PreviewPass.mm"
     "${client}/src/Performance/EyeTargets.mm"
     "${client}/src/Performance/RouteHud.mm"
@@ -112,8 +116,8 @@ target_compile_definitions(vw_frame_times PRIVATE
     VW_MEASURED="${CMAKE_CURRENT_BINARY_DIR}/measured.metallib"
     VW_GROUND="${client}/resources/textures"
     VW_MEASURED_GROUND="${CMAKE_CURRENT_SOURCE_DIR}/src/Measured")
-target_link_libraries(vw_frame_times PRIVATE VW::ClientCore VW::CompilerOptions
-    "-framework CompositorServices" "-framework CoreGraphics" "-framework CoreText" "-framework Foundation"
+target_link_libraries(vw_frame_times PRIVATE VW::ClientCore VW::ScanCore VW::CompilerOptions
+    "-late" "-framework CompositorServices" "-framework CoreGraphics" "-framework CoreText" "-framework Foundation"
     "-framework ImageIO" "-framework Metal" "-framework MetalKit" "-framework QuartzCore"
     "-framework UniformTypeIdentifiers")
 

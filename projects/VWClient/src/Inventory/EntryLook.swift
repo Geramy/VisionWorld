@@ -67,6 +67,7 @@ extension VWEntryOption {
         switch self {
         case .open: "arrow.up.forward.square"
         case .goThere: "figure.walk"
+        case .placeIt: "cube.transparent"
         case .rename: "pencil"
         case .move: "folder"
         case .copy: "plus.square.on.square"

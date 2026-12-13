@@ -37,9 +37,10 @@ const char* advice_for(GripWay way) {
 
 }  // namespace
 
-void ThingDesk::place(const wire::WorldPosition& spot, things::Shape shape) {
+void ThingDesk::place(const wire::WorldPosition& spot, const things::ThingForm& form, float yaw) {
     const auto city = land::CityPlace::containing(spot);
-    things::Thing thing{.form = {.shape = shape}, .owner = player_};
+    things::Thing thing{.form = form, .owner = player_};
+    thing.pose.turn = things::ThingTurn::about_up(yaw);
     auto middle = things::CityFrame{city}.local(spot);
     middle.y += thing.form.size.metres().y / 2.0F;
     thing.pose.place = things::ThingPlace::at(middle);

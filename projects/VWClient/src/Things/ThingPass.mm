@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <utility>
 
 namespace vw::client {
 
@@ -18,11 +19,27 @@ ThingPass::ThingPass(const PipelineFactory& factory, id<MTLDevice> device)
     : pipeline_(factory.make_pipeline(@"thing_vertex", @"thing_fragment", Blending::Opaque)),
       depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
       meshes_(device),
-      shadows_(factory) {}
+      shadows_(factory),
+      packed_(factory) {}
 
-void ThingPass::prepare(const ThingsMoment& things, const Scene& scene, const SceneView& view,
+void ThingPass::take_in(ImportedModels& models) {
+    for (auto& [form, model] : models.take_ready()) {
+        const auto number = list_.models().add(model->in_scene());
+        imported_.emplace(number, std::move(model));
+        scene_.show(form, number);
+    }
+}
+
+void ThingPass::prepare(const Built& built, const Scene& scene, const SceneView& view,
                         FrameMemory& memory) {
-    scene_.follow(things, scene.origin());
+    models_ = built.models;
+    if (built.models != nullptr) {
+        take_in(*built.models);
+    }
+    scene_.follow(built.things, scene.origin());
+    if (built.models != nullptr) {
+        built.models->want(scene_.take_unknown());
+    }
     list_.look(view);
     const auto count = list_.count();
     if (count == 0) {
@@ -59,6 +76,29 @@ void ThingPass::encode(id<MTLRenderCommandEncoder> encoder) const {
                           baseInstance:group.first];
     }
     [encoder setCullMode:MTLCullModeNone];
+    draw_imported(encoder, [&](const PackedModel& model, const SceneGroup& group) {
+        packed_.encode(encoder, model, group);
+    });
+}
+
+void ThingPass::encode_see_through(id<MTLRenderCommandEncoder> encoder) const {
+    draw_imported(encoder, [&](const PackedModel& model, const SceneGroup& group) {
+        packed_.encode_see_through(encoder, model, group);
+    });
+}
+
+template <typename Draw>
+void ThingPass::draw_imported(id<MTLRenderCommandEncoder> encoder, const Draw& draw) const {
+    if (imported_.empty() || models_ == nullptr || list_.count() == 0) {
+        return;
+    }
+    models_->bind(encoder);
+    drawn_.bind_to_vertices(encoder, VWBufferIndexThings);
+    for (const auto& group : list_.groups()) {
+        if (const auto model = imported_.find(group.model); model != imported_.end()) {
+            draw(*model->second, group);
+        }
+    }
 }
 
 }  // namespace vw::client

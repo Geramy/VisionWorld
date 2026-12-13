@@ -4,6 +4,7 @@
 #include <VWShared/Land/Term.hpp>
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 namespace vw::client {
@@ -34,6 +35,20 @@ enum class ConnectionState : std::uint16_t {
 struct ConnectionReport {
     /// For someone who was suspended until then. Counts a day that has begun as a whole one.
     [[nodiscard]] static ConnectionReport suspended(const land::Term& term);
+    /// Why the server does not let the player in. Empty while it does.
+    [[nodiscard]] static std::optional<ConnectionReport> refusal_at(const auto& door) {
+        if (const auto& term = door.suspension()) {
+            return suspended(*term);
+        }
+        if (door.is_on_other_device()) {
+            return of(ConnectionState::OtherDevice);
+        }
+        if (door.is_app_too_old()) {
+            return of(ConnectionState::AppTooOld);
+        }
+        return door.is_server_too_old() ? std::optional{of(ConnectionState::ServerTooOld)} : std::nullopt;
+    }
+    [[nodiscard]] static ConnectionReport of(ConnectionState state) { return {.state = state}; }
 
     /// One sentence for the player.
     [[nodiscard]] std::string in_words() const;

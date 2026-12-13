@@ -12,6 +12,8 @@ enum class EntryOption {
     Open,
     /// To the place that is saved in it.
     GoThere,
+    /// In the world, in front of the player.
+    PlaceIt,
     Rename,
     Move,
     Copy,

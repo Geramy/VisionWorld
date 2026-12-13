@@ -23,6 +23,7 @@ typedef NS_ENUM(NSInteger, VWEntryKind) {
 typedef NS_ENUM(NSInteger, VWEntryOption) {
     VWEntryOptionOpen,
     VWEntryOptionGoThere,
+    VWEntryOptionPlaceIt,
     VWEntryOptionRename,
     VWEntryOptionMove,
     VWEntryOptionCopy,

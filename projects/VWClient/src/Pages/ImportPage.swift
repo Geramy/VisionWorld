@@ -12,6 +12,7 @@ private struct ImportPage: View {
     @State private var view: VWImportView?
     @State private var isChoosing = false
 
+    private let isDrill = UserDefaults.standard.string(forKey: "DrillImport") == "finish"
     private var importing: VWImport { entrance.engine.importing }
 
     var body: some View {
@@ -20,6 +21,16 @@ private struct ImportPage: View {
             case .shown: ImportForm(importing: importing, view: view!, isChoosing: $isChoosing)
             case .fetching: busy("Waiting for the file", "It may have to come from iCloud first.")
             case .reading: busy("Reading the file", nil)
+            case .packing: finishing("Making it ready for the world", share: nil)
+            case .sending: finishing("On its way into the world", share: Double(view!.share))
+            case .done:
+                ContentUnavailableView {
+                    Label("It is in your inventory", systemImage: "checkmark.circle")
+                } description: {
+                    Text("It also stands where you saw it, if you may build there. You can put it into the world again from your inventory at any time.")
+                } actions: {
+                    chooseButton("Import something else")
+                }
             case .failed:
                 ContentUnavailableView {
                     Label("This cannot be shown", systemImage: "exclamationmark.triangle")
@@ -42,6 +53,7 @@ private struct ImportPage: View {
         .task {
             while !Task.isCancelled {
                 view = importing.view
+                if isDrill, view?.stage == .shown, view?.refusal == nil { importing.finish() }
                 try? await Task.sleep(for: .milliseconds(100))
             }
         }
@@ -60,6 +72,20 @@ private struct ImportPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+
+    /// Everything was looked at, and the player can still change their mind.
+    private func finishing(_ title: LocalizedStringKey, share: Double?) -> some View {
+        VStack(spacing: 16) {
+            if let share {
+                ProgressView(value: share).frame(maxWidth: 320)
+            } else {
+                ProgressView()
+            }
+            Text(title).font(.headline)
+            Button("Cancel") { importing.stopFinishing() }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
 }
 
 private struct ImportForm: View {
@@ -74,11 +100,26 @@ private struct ImportForm: View {
                 LabeledContent("Size", value: size)
                 LabeledContent("Triangles", value: view.triangles.formatted())
                 LabeledContent("Pictures", value: view.pictures.formatted())
+                LabeledContent("Room it takes") {
+                    if view.bytes > 0 {
+                        Text(view.bytes.formatted(.byteCount(style: .file)))
+                    } else if view.refusal == nil {
+                        ProgressView().controlSize(.small)
+                    }
+                }
                 ForEach(view.advice, id: \.words, content: row)
             } header: {
                 Text(verbatim: view.name).lineLimit(1)
             } footer: {
-                Text("Only you see it. Nothing leaves your \(DeviceWords.name).")
+                Text("Only you see it. Nothing leaves your \(DeviceWords.name) before you finish.")
+            }
+            Section {
+                if let refusal = view.refusal {
+                    Label(LocalizedStringKey(refusal), systemImage: "exclamationmark.triangle")
+                }
+                Button("Finish import", systemImage: "checkmark") { importing.finish() }
+            } footer: {
+                Text("You then have it in your inventory, and it stands where you see it now. Everyone who comes near can see it.")
             }
             Section {
                 Picker("What a drag does", selection: $drag) {
@@ -107,8 +148,6 @@ private struct ImportForm: View {
             Section {
                 Button("Choose another file", systemImage: "folder") { isChoosing = true }
                 Button("Take it away", systemImage: "trash", role: .destructive) { importing.takeAway() }
-            } footer: {
-                Text("It cannot be kept in your inventory yet.")
             }
         }
     }

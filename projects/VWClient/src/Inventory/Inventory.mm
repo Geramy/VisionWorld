@@ -1,9 +1,11 @@
 #include <VWClient/Inventory/InventoryBridge.hpp>
 
 #include <VWClient/App/AppText.hpp>
+#include <VWClient/App/Visit.hpp>
 #include <VWClientCore/Inventory/InventoryWords.hpp>
 #include <VWClientCore/Inventory/SavedPlace.hpp>
 #include <VWShared/Packets/Inventory/VWInventoryLookPacket.hpp>
+#include <VWShared/Packets/Objects/ModelWire.hpp>
 #include <VWShared/Text/PlainText.hpp>
 
 #include <cstddef>
@@ -80,15 +82,14 @@ vw::ByteBuffer bytes_of(NSString* text) {
 @end
 
 @implementation VWInventory {
+    std::shared_ptr<vw::client::Visit> _visit;
     std::shared_ptr<vw::client::InventoryLink> _link;
-    std::shared_ptr<vw::client::TravelLink> _travels;
 }
 
-- (instancetype)initWithLink:(std::shared_ptr<vw::client::InventoryLink>)link
-                     travels:(std::shared_ptr<vw::client::TravelLink>)travels {
+- (instancetype)initWithVisit:(std::shared_ptr<vw::client::Visit>)visit {
     if (self = [super init]) {
-        _link = std::move(link);
-        _travels = std::move(travels);
+        _visit = std::move(visit);
+        _link = _visit->inventory;
     }
     return self;
 }
@@ -188,9 +189,16 @@ vw::ByteBuffer bytes_of(NSString* text) {
 - (BOOL)goToPlaceIn:(VWInventoryOutcome*)outcome {
     const auto place = vw::client::SavedPlace::in([outcome content]);
     if (place) {
-        _travels->travel_to(*place);
+        _visit->travels->travel_to(*place);
     }
     return place.has_value();
+}
+
+- (BOOL)placeThingIn:(VWInventoryOutcome*)outcome {
+    const auto model = vw::packets::ModelWire::read_bytes([outcome content]);
+    return model && _visit->options &&
+           _visit->options->link().to_build.post(
+               {.form = {.size = model->scaled_to(model->longest_made()), .model = *model}});
 }
 
 @end

@@ -41,6 +41,15 @@ TEST_F(ThingOptionsTest, TheLandSaysWhatCanBeDone) {
     EXPECT_EQ(names(Ability::Thing, false, {land::Action::Build}), Names{});
 }
 
+TEST_F(ThingOptionsTest, WhatWasImportedLooksAsItWasMade) {
+    Target target{.abilities = {Ability::Thing}, .thing = ThingId{1}, .is_own_thing = true, .has_material = false};
+    target.land = LandNews{.facts = {.actions = land::ActionSet::all()}};
+    for (const auto& option : options.for_target(target)) {
+        EXPECT_NE(option.id, "thing-material");
+        EXPECT_NE(option.id, "thing-color");
+    }
+}
+
 TEST_F(ThingOptionsTest, EveryShapeCanBeBuilt) {
     const Target target{.abilities = {Ability::Ground},
                         .place = {0, 0, wire::Vec3{100, 3, 100}},

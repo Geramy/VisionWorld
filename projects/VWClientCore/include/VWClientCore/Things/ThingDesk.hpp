@@ -35,7 +35,7 @@ public:
     ThingDesk(ThingsLink& link, Tell tell) : link_(link), tell_(std::move(tell)) {}
 
     /// Puts a new thing on the ground at `spot`.
-    void place(const wire::WorldPosition& spot, things::Shape shape);
+    void place(const wire::WorldPosition& spot, const things::ThingForm& form, float yaw = 0.0F);
     void remove(ThingId id);
     /// `change` gets its form.
     template <typename Change>

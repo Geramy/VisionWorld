@@ -52,9 +52,12 @@
     return self;
 }
 
-- (instancetype)initWithFacts:(const vw::client::PreviewFacts&)facts
-                       report:(const vw::client::PreviewLink::Report&)report {
-    if (self = [self initWithStage:VWImportStageShown name:facts.name problem:{}]) {
+- (instancetype)initWithStage:(VWImportStage)stage news:(const vw::client::ImportNews&)news {
+    const auto& [facts, report, bytes, refusal, share] = news;
+    if (self = [self initWithStage:stage name:facts.name problem:{}]) {
+        _bytes = static_cast<NSInteger>(bytes);
+        _refusal = refusal.empty() ? nil : vw::client::app_text(refusal);
+        _share = share;
         const vw::client::PreviewPose pose{.scale = report.scale, .is_tipped = report.is_tipped};
         const auto size = pose.size(facts);
         _width = size.x;

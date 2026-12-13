@@ -112,7 +112,9 @@ final class InventoryModel {
         case .open:
             first.kind == .folder ? open(first.number) : edit(first)
         case .goThere:
-            go(to: first)
+            use(first) { $0.go(to: $1) }
+        case .placeIt:
+            use(first) { $0.place($1) }
         case .rename:
             question = .rename(first)
         case .move:
@@ -198,13 +200,14 @@ final class InventoryModel {
             ? nil : await outcome { $0.rename(number, to: note.name) }.problem
     }
 
-    /// Called once the journey begins.
+    /// Called once something happens in the world.
     @ObservationIgnored var onGoing: () -> Void = {}
 
-    private func go(to entry: VWEntry) {
+    /// Reads it for something that the player wants to see in the world.
+    private func use(_ entry: VWEntry, _ deed: @escaping (VWInventory, VWInventoryOutcome) -> Bool) {
         Task {
             let read = await outcome { $0.read(entry.number) }
-            if tell(read), inventory.go(to: read) {
+            if tell(read), deed(inventory, read) {
                 onGoing()
             }
         }

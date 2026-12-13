@@ -15,7 +15,7 @@
 
 // Nobody presses so fast that one of these is full.
 - (void)place:(VWBuildChoice*)shape {
-    static_cast<void>(_options->link().shapes_to_build.post(static_cast<vw::things::Shape>(shape.number)));
+    static_cast<void>(_options->link().to_build.post({.form = {.shape = static_cast<vw::things::Shape>(shape.number)}}));
 }
 
 - (void)takeBackLastChange {
