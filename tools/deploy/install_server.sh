@@ -116,7 +116,7 @@ ALTER ROLE \"$WORLD\" SET log_statement = none;"
 fi
 
 # write_unit <name, also of the user> <description> <families of addresses> <program and options>
-#            <what it starts after> <more lines for [Service]>
+#            <what it starts after> <more lines for [Service]> <memory> <tasks>
 write_unit() {
   cat > "/etc/systemd/system/$1.service" <<UNIT
 [Unit]
@@ -132,6 +132,9 @@ Restart=always
 RestartSec=5
 LimitNOFILE=65536
 LimitCORE=0
+MemoryMax=$7
+MemorySwapMax=0
+TasksMax=$8
 StateDirectory=$1
 StateDirectoryMode=0700
 UMask=0077
@@ -167,13 +170,13 @@ UNIT
 readonly ALL_FAMILIES="AF_INET AF_INET6 AF_UNIX AF_NETLINK"
 write_unit "$KEEPER" "Vision World: keeper of the group of all players" "$ALL_FAMILIES" \
   "vw_keeper --data /var/lib/$KEEPER --socket $KEEPER_SOCKET --desk-user $DESK --world-user $WORLD \$NETWORK_OPTIONS" \
-  "" "RuntimeDirectory=$KEEPER"
+  "" "RuntimeDirectory=$KEEPER" 256M 64
 write_unit "$DESK" "Vision World: codes for new players" "AF_INET AF_INET6 AF_UNIX" \
   "vw_desk --data /var/lib/$DESK --keeper $KEEPER_SOCKET --port $DESK_PORT" \
-  "$KEEPER.service" ""
+  "$KEEPER.service" "" 128M 32
 write_unit "$WORLD" "Vision World: the world server" "$ALL_FAMILIES" \
   "vw_server_nexus --data /var/lib/$WORLD --keeper $KEEPER_SOCKET --tunnel-port $TUNNEL_PORT \$NETWORK_OPTIONS \$WORLD_OPTIONS" \
-  "$KEEPER.service" "EnvironmentFile=-$SETTINGS/database-file"
+  "$KEEPER.service" "EnvironmentFile=-$SETTINGS/database-file" 2G 64
 
 # Ubuntu cuts what a socket may ask for to 208 KiB. The tunnel asks for 1 MiB, so that
 # a burst from many players is not lost.
