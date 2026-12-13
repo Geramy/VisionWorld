@@ -84,7 +84,7 @@ What does not change is worked out once and kept.
   Roads, floors and footprints can be added to the same pictures.
 - **Clouds.** How much cloud is where lies in three pictures (`KeptCloudPictures`): the low clouds within 4 km
   with all their details, the low clouds of the whole pattern with the larger ones, and the high clouds. Wind and
-  walking only change where the sky reads. Clouds grow and fade slowly, so in each picture one point of 16 or
+  walking only change where the sky reads. Clouds grow and fade slowly, so in each frame one part of 16 or
   64 is made anew, and all of them only when the weather or the place jumps. The sky and its mirror in the sea read
   3 times for each pixel, before it was 9 times. `Drawing.KeptClouds` compares with clouds made at once.
 - **Where no rock can be.** When land arrives, `BareRock` looks whether any of it is steep or high enough

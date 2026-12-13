@@ -38,9 +38,8 @@ struct VWKeepClouds {
     simd_float3 sun_direction;
     /// The player in the pattern of the low clouds, in metres.
     simd_float2 middle;
-    /// Which points: one of each square of `square` points.
+    /// Where the part begins that is made now.
     simd_uint2 first;
-    unsigned int square;
     /// How many details; see GraphicsStep.
     int near_steps;
     int far_steps;
