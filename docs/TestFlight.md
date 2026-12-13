@@ -18,6 +18,7 @@ private network or the name of a test person.
 | Group | Who | When they get a build |
 |---|---|---|
 | `Owner` | The owner of the account | At once |
+| `Internal Team` | People with a role in the account, whom the owner chooses in App Store Connect | At once, as soon as it is sent |
 | `NexusVisionWorld` | People whom the owner invites | When named, after Apple's beta review |
 | `Public` | Everyone with the public link, once `open` opened it | When named, after Apple's beta review |
 

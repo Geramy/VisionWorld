@@ -13,8 +13,10 @@
                                                 a build that brings its own
   testflight_builds.py open                     opens the public link of "Public" and prints it
 
-A system is ios, macos or visionos. "Owner" has the owner of the account in it and gets every
-build at once. "NexusVisionWorld" is for people that the owner invites, "Public" for everyone
+A system is ios, macos or visionos. "Owner" has the owner of the account in it. "Internal Team"
+is for people who have a role in the account; the owner chooses them in App Store Connect, and
+nothing here invites anybody to it. Both get every build at once, without a review.
+"NexusVisionWorld" is for people that the owner invites, "Public" for everyone
 with the link, which is closed until "open". These two get a build only when "give" names them,
 and once Apple's beta review has let it through. Nothing here submits an app to the App Store.
 
@@ -33,7 +35,7 @@ from pathlib import Path
 from store_connect import Refusal, StoreConnect
 
 BUNDLE = "com.visionworld.client"
-OWNER, PRIVATE, PUBLIC = "Owner", "NexusVisionWorld", "Public"
+OWNER, TEAM, PRIVATE, PUBLIC = "Owner", "Internal Team", "NexusVisionWorld", "Public"
 LANGUAGE = "en-US"
 SYSTEMS = {"ios": "IOS", "macos": "MAC_OS", "visionos": "VISION_OS"}
 TEXTS = Path(__file__).resolve().parent
@@ -89,6 +91,7 @@ class TestFlight:
     def add_groups(self):
         groups = self.groups()
         wanted = {OWNER: {"isInternalGroup": True, "hasAccessToAllBuilds": True},
+                  TEAM: {"isInternalGroup": True, "hasAccessToAllBuilds": True},
                   PRIVATE: {"isInternalGroup": False, "publicLinkEnabled": False},
                   PUBLIC: {"isInternalGroup": False, "publicLinkEnabled": False}}
         for name, about in wanted.items():
@@ -152,7 +155,7 @@ class TestFlight:
         build = self.wait_for(system, number)
         self.write("betaBuildLocalizations", "betaBuildLocalizations",
                    {"whatsNew": text("what_to_test.txt")}, build=build)
-        print(f"Build {number} is ready for the owner.")
+        print(f"Build {number} is ready for the owner and the internal team.")
         groups = self.groups()
         for name in names:
             if name not in groups:
