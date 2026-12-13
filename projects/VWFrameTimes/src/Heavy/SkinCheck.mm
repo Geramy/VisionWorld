@@ -24,7 +24,7 @@ SkinCheck::Verdict SkinCheck::run() const {
     while (!shelf.has_finished()) {
         std::this_thread::sleep_for(kPause);
     }
-    if (shelf.models().empty()) {
+    if (shelf.is_empty()) {
         std::printf("There are no people to dress.\n");
         return Verdict::NoPeople;
     }
