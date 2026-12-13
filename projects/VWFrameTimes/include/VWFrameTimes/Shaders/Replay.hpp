@@ -1,7 +1,7 @@
 #pragma once
 
 #include <VWFrameTimes/Shaders/PipelineBook.hpp>
-#include <VWFrameTimes/Shaders/RecordedSteps.hpp>
+#include <VWFrameTimes/Shaders/RecordedStep.hpp>
 
 #import <Metal/Metal.h>
 
@@ -21,6 +21,8 @@ public:
         Painted,
         /// Each pixel that it covers is worked out, whatever lies before it.
         EveryPixel,
+        /// The same with one even color.
+        EveryPixelEven,
         /// Its corners are worked out, and no pixel.
         OnlyCorners,
         /// As usual, and counts the pixels that pass the test of depth.

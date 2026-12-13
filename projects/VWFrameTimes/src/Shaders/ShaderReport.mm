@@ -1,6 +1,8 @@
 #include <VWFrameTimes/Shaders/ShaderReport.hpp>
 
 #include <VWClient/Performance/RoutePicture.hpp>
+#include <VWFrameTimes/Shaders/CommandRecorder.hpp>
+#include <VWFrameTimes/Shaders/ShaderFacts.hpp>
 #include <VWFrameTimes/Shaders/ShaderTimes.hpp>
 
 #include <array>
@@ -31,6 +33,12 @@ constexpr std::array kViews{
 ShaderReport::ShaderReport(id<MTLDevice> device, id<MTLLibrary> library, NSURL* resources, client::EyeTargets::Size size)
     : device_(device), library_(library), resources_(resources), size_(size) {}
 
+std::string ShaderReport::facts() const {
+    const auto& book = PipelineBook::open(device_, library_);
+    const client::RoutePicture picture{device_, library_, resources_, size_};
+    return ShaderFacts::table(device_, book);
+}
+
 std::string ShaderReport::run(int turns, const std::string& only) const {
     constexpr double kFrameSeconds = 1.0 / 90.0;
     constexpr int kPicturesBefore = 120;
@@ -40,7 +48,7 @@ std::string ShaderReport::run(int turns, const std::string& only) const {
     auto picture = std::make_unique<client::RoutePicture>(device_, library_, resources_, size_);
     const ShaderTimes times{device_};
     std::string table =
-        "view,shader,draws,corners,seen pixels,covered pixels,ms for 1M pixels,spread,ms for 1M corners,"
+        "view,shader,draws,corners,seen pixels,covered pixels,ms for 1M pixels,spread,ms for 1M even pixels,ms for 1M corners,"
         "look ms,without ms,picture ms\n";
     double shown_at = 0.0;
     for (const auto& view : kViews) {
@@ -62,9 +70,9 @@ std::string ShaderReport::run(int turns, const std::string& only) const {
         draw();
         const Replay replay{device_, book, CommandRecorder::stop()};
         for (const auto& row : times.measure(view.name, replay, turns)) {
-            table += std::format("{},\"{}\",{},{},{:.0f},{:.0f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f}\n", row.view,
+            table += std::format("{},\"{}\",{},{},{:.0f},{:.0f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f}\n", row.view,
                                  row.shader, row.draws, row.corners, row.seen_pixels, row.covered_pixels,
-                                 row.for_million_pixels, row.spread, row.for_million_corners, row.look, row.without,
+                                 row.for_million_pixels, row.spread, row.for_million_even, row.for_million_corners, row.look, row.without,
                                  row.whole);
         }
     }

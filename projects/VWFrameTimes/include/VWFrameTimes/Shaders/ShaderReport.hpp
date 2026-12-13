@@ -15,6 +15,8 @@ public:
 
     /// A line for each shader in each view, with commas between. `only` is the name of one view, or empty.
     [[nodiscard]] std::string run(int turns, const std::string& only) const;
+    /// Counts of instructions, registers and reads of each shader; see ShaderFacts.
+    [[nodiscard]] std::string facts() const;
 
 private:
     id<MTLDevice> device_;

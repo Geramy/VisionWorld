@@ -107,6 +107,7 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 /// vw_frame_times -CountWork YES [-Parts land|people]
 /// vw_frame_times -Steps YES [-Turns 5] [-Pictures folder]
 /// vw_frame_times -EachShader YES [-Turns 30] [-View town]
+/// vw_frame_times -EachShader YES -Counts YES
 /// vw_frame_times -Models YES [-Turns 5] [-Pictures folder]
 int main() {
     @autoreleasepool {
@@ -143,7 +144,12 @@ int main() {
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"EachShader"]) {
             const vw::frame_times::ShaderReport report{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
-            std::printf("%s", report.run(option(@"Turns", @"30").intValue, option(@"View", @"").UTF8String).c_str());
+            if ([NSUserDefaults.standardUserDefaults boolForKey:@"Counts"]) {
+                std::printf("%s", report.facts().c_str());
+                return EXIT_SUCCESS;
+            }
+            const auto times = report.run(option(@"Turns", @"30").intValue, option(@"View", @"").UTF8String);
+            std::printf("%s\n%s", times.c_str(), report.facts().c_str());
             return EXIT_SUCCESS;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"Models"]) {
