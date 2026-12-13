@@ -25,6 +25,12 @@ public:
 
     /// Takes as many as it has room for. `number` is another one each time.
     void fill(std::span<const SceneThing> things, const SceneModels& models, std::uint32_t number);
+    /// True when fill() with these would change nothing but show what is hidden.
+    [[nodiscard]] bool holds(std::span<const SceneThing> things) const;
+    /// For another cell, so that nobody takes what comes next for the same things.
+    void empty();
+    /// Another one after each empty().
+    [[nodiscard]] std::uint32_t owner() const { return owner_; }
     /// Another one after each change of what is in it and to be seen.
     [[nodiscard]] std::uint32_t filled() const { return filled_; }
     [[nodiscard]] std::size_t count() const { return count_; }
@@ -36,7 +42,7 @@ public:
     /// `number` is another one each time, as for fill().
     void hide(std::size_t place, bool is_hidden, std::uint32_t number);
 
-    /// Where its cell stands in the scene. Call it before anyone asks for what depends on it.
+    /// Where its cell stands in the scene. Call it before anyone asks for instance() or stood().
     void stand_at(const SceneStand& cell);
     /// Another one after each change of where it stands.
     [[nodiscard]] std::uint32_t stood() const { return stood_; }
@@ -87,6 +93,7 @@ private:
     std::uint32_t stood_ = 0;
     std::size_t count_ = 0;
     std::uint32_t filled_ = 0;
+    std::uint32_t owner_ = 0;
     /// The ball around all of them.
     avatar::Vector3 middle_;
     float whole_ = 0.0F;

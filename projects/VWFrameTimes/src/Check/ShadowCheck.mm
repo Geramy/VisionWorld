@@ -11,6 +11,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <iterator>
 #include <numbers>
 #include <vector>
 
@@ -47,12 +48,25 @@ public:
         });
         return all;
     }
+    /// The same some pictures later, when all that came at once has had its turn.
+    std::vector<VWThingShadow> settled(const ThingsMoment& town, const Scene& scene, const WorldGround& ground,
+                                       const avatar::Vector3& viewer, float sun_degrees = 0.0F) {
+        constexpr int kPictures = 60;
+        for (int i = 0; i < kPictures; ++i) {
+            (void)shadows(town, scene, ground, viewer, sun_degrees);
+            most_ = std::max(most_, thrown_.worked_out());
+        }
+        return shadows(town, scene, ground, viewer, sun_degrees);
+    }
+    /// How many blocks were worked out in one picture of settled(), at most.
+    [[nodiscard]] std::size_t most() const { return most_; }
     [[nodiscard]] std::size_t worked_out() const { return thrown_.worked_out(); }
 
 private:
     client::SceneList list_;
     client::ThingScene things_{list_};
     client::ThrownShadows thrown_;
+    std::size_t most_ = 0;
 };
 
 /// The largest way between two that should be the same. Endless when they are not as many.
@@ -87,7 +101,7 @@ bool ShadowCheck::run() const {
     const avatar::Vector3 viewer{0.0F, 2.0F, 0.0F};
 
     Maker keeper;
-    const auto before = keeper.shadows(town, scene, ground, viewer);
+    const auto before = keeper.settled(town, scene, ground, viewer);
     const auto again = apart(keeper.shadows(town, scene, ground, viewer), before);
 
     // As far as the scene moves with a player who walks.
@@ -98,7 +112,13 @@ bool ShadowCheck::run() const {
     // Finds the ground with a hair's breadth of difference, as places in the scene are rounded.
     constexpr float kMost = 0.002F;
     const auto after_move = apart(keeper.shadows(town, moved, ground, there),
-                                  Maker{}.shadows(town, moved, ground, there));
+                                  Maker{}.settled(town, moved, ground, there));
+
+    // One thing is gone, and in the same picture its shadow.
+    auto one_less = town;
+    one_less.hidden.push_back(std::next(town.squares.begin(), static_cast<std::ptrdiff_t>(town.squares.size() / 2))->second->front().id);
+    const auto after_one = apart(keeper.shadows(one_less, moved, ground, there),
+                                 Maker{}.settled(one_less, moved, ground, there));
 
     auto changed = town;
     changed.hidden.push_back(town.squares.begin()->second->front().id);
@@ -106,8 +126,8 @@ bool ShadowCheck::run() const {
         changed.hidden.push_back(things->back().id);
     }
     std::ranges::sort(changed.hidden);
-    const auto fewer = keeper.shadows(changed, moved, ground, there);
-    const auto after_hiding = apart(fewer, Maker{}.shadows(changed, moved, ground, there));
+    const auto fewer = keeper.settled(changed, moved, ground, there);
+    const auto after_hiding = apart(fewer, Maker{}.settled(changed, moved, ground, there));
 
     // A day takes many minutes at least, so in a picture the sun hardly moves.
     constexpr float kCreeps = 0.002F;
@@ -122,12 +142,15 @@ bool ShadowCheck::run() const {
         (void)keeper.shadows(changed, moved, ground, there, 5.0F);
     }
     const auto after_hours = apart(keeper.shadows(changed, moved, ground, there, 5.0F),
-                                   Maker{}.shadows(changed, moved, ground, there, 5.0F));
+                                   Maker{}.settled(changed, moved, ground, there, 5.0F));
 
     std::printf("%zu blocks worked out while the sun crept, shadows %.4f m away hours later\n", worked_out, after_hours);
     std::printf("%zu shadows. Kept ones are %.4f m from fresh ones, %.4f after the scene moved, %.4f after some "
                 "were hidden\n", before.size(), again, after_move, after_hiding);
-    return again == 0.0F && after_move < kMost && after_hiding < kMost && worked_out == 0 &&
+    // 64 things each, with those that are only a little old.
+    constexpr std::size_t kMostBlocks = 12;
+    std::printf("%.4f after one was hidden, %zu blocks in one picture at most\n", after_one, keeper.most());
+    return after_one < kMost && keeper.most() <= kMostBlocks && again == 0.0F && after_move < kMost && after_hiding < kMost && worked_out == 0 &&
            after_hours < kMost;
 }
 

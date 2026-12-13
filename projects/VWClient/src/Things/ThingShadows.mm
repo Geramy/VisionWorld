@@ -10,7 +10,7 @@ ThingShadows::ThingShadows(const PipelineFactory& factory)
                                       Blending::Transparent)),
       depth_(factory.make_depth_state(DepthUse::OnGround)) {}
 
-void ThingShadows::prepare(const SceneList& list, const ThingScene& things, const WorldGround& ground,
+void ThingShadows::prepare(SceneList& list, const ThingScene& things, const WorldGround& ground,
                            const Sight& sight, FrameMemory& memory) {
     constexpr float kLowestSun = 0.05F;
     count_ = 0;
@@ -20,7 +20,13 @@ void ThingShadows::prepare(const SceneList& list, const ThingScene& things, cons
     }
     thrown_.follow(ground, sight.sun, list.block_count());
     near_.reserve(list.block_count());
-    list.each_block_near(VW_FURTHEST_SHADOW, [&](std::size_t number, const ThingBlock& block, const CellSight& from) {
+    // Who runs needs more than a second for this way, and in it a whole street can be prepared.
+    constexpr float kSoonNear = 10.0F;
+    list.each_block_near(VW_FURTHEST_SHADOW + kSoonNear, [&](std::size_t number, const ThingBlock& block, const CellSight& from) {
+        if (!block.is_near(from, VW_FURTHEST_SHADOW)) {
+            thrown_.prepare(number, block, things, ground);
+            return;
+        }
         const auto thrown = thrown_.of(number, block, things, ground);
         if (!thrown.shadows.empty() && block.may_see_around(from, thrown.beyond)) {
             near_.push_back(thrown.shadows);

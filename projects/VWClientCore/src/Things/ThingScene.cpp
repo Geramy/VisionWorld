@@ -157,7 +157,7 @@ void ThingScene::fill(const things::ThingPlace& corner, const Square& square) {
         const things::ThingPlace inside{.x = at.x - corner.x, .y = at.y, .z = at.z - corner.z};
         filling_.push_back(scene_thing(thing, inside.metres()));
     }
-    list_.fill(square.cell, filling_);
+    list_.change(square.cell, filling_);
 }
 
 void ThingScene::hide(const Square& square) {

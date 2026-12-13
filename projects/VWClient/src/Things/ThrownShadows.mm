@@ -45,6 +45,7 @@ void ThrownShadows::follow(const WorldGround& ground, simd_float3 sun, std::size
         sun_ = sun;
         ++light_;
     }
+    changed_ = 0;
     renewed_ = 0;
     worked_out_ = 0;
     if (kept_.size() < blocks) {
@@ -56,10 +57,16 @@ ThrownShadows::Shadows ThrownShadows::of(std::size_t number, const ThingBlock& b
                                          const WorldGround& ground) {
     // A shadow that is a little old looks right, and looking up the ground takes time.
     constexpr std::size_t kMostRenewed = 200;
+    constexpr std::size_t kMostChanged = 512;
     auto& kept = kept_[number];
     const bool is_other = kept.filled != block.filled();
-    if (is_other || (kept.light != light_ && renewed_ < kMostRenewed)) {
-        renewed_ += is_other ? 0 : block.count();
+    if (is_other && changed_ >= kMostChanged) {
+        // Until it is its turn: those from before the change, but none from another place.
+        if (kept.owner != block.owner() || kept.stood != block.stood()) {
+            return {{}, 0.0F};
+        }
+    } else if (is_other || (kept.light != light_ && renewed_ < kMostRenewed)) {
+        (is_other ? changed_ : renewed_) += block.count();
         ++worked_out_;
         work_out(kept, block, things, ground);
     } else if (kept.stood != block.stood()) {
@@ -68,12 +75,20 @@ ThrownShadows::Shadows ThrownShadows::of(std::size_t number, const ThingBlock& b
     return {std::span{kept.shadows}.first(kept.count), kept.beyond};
 }
 
+void ThrownShadows::prepare(std::size_t number, const ThingBlock& block, const ThingScene& things,
+                            const WorldGround& ground) {
+    if (changed_ == 0 && kept_[number].filled != block.filled()) {
+        (void)of(number, block, things, ground);
+    }
+}
+
 void ThrownShadows::work_out(Kept& kept, const ThingBlock& block, const ThingScene& things,
                              const WorldGround& ground) const {
     constexpr float kMostReach = 12.0F;
     kept.count = 0;
     kept.beyond = 0.0F;
     kept.filled = block.filled();
+    kept.owner = block.owner();
     kept.stood = block.stood();
     kept.light = light_;
     for (std::size_t place = 0; place < block.count(); ++place) {

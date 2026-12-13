@@ -17,8 +17,9 @@
 namespace vw::client {
 
 /// Where the shadows of things fall, as the graphics chip reads them. Things seldom move, so it
-/// is worked out once for each block of them, and again when the ground or the sun has changed,
-/// for some blocks in each frame.
+/// is worked out once for each block of them, and again when the ground or the sun has changed.
+/// Each frame does only some blocks. One whose things have changed comes first; where many come
+/// at once, as with a new square of a town, their shadows take some frames.
 class ThrownShadows {
 public:
     struct Shadows {
@@ -35,6 +36,9 @@ public:
     [[nodiscard]] Shadows of(std::size_t number, const ThingBlock& block, const ThingScene& things,
                              const WorldGround& ground);
 
+    /// For a block that will soon be near. Does nothing when others had to be worked out already.
+    void prepare(std::size_t number, const ThingBlock& block, const ThingScene& things, const WorldGround& ground);
+
     /// For how many blocks that was not kept, since the last follow().
     [[nodiscard]] std::size_t worked_out() const { return worked_out_; }
 
@@ -47,6 +51,7 @@ private:
         float beyond = 0.0F;
         /// Those of the block. 0 before there was one.
         std::uint32_t filled = 0;
+        std::uint32_t owner = 0;
         std::uint32_t stood = 0;
         std::uint32_t light = 0;
     };
@@ -63,6 +68,8 @@ private:
     std::pair<std::uint32_t, const DrawnLand*> land_{};
     /// Another one for each other land or sun.
     std::uint32_t light_ = 1;
+    /// Things whose shadows were worked out since the last follow().
+    std::size_t changed_ = 0;
     std::size_t renewed_ = 0;
     std::size_t worked_out_ = 0;
     /// By the number of the block.

@@ -402,6 +402,7 @@ if(VW_BUILD_TESTS)
         tests/Threads/LatestValueTest.cpp
         tests/Threads/MailboxTest.cpp
         tests/Scene/MemoryPartsTest.cpp
+        tests/Scene/SceneBlocksTest.cpp
         tests/Scene/SceneLevelTest.cpp
         tests/Scene/SceneListTest.cpp
         tests/Scene/ThingChoiceTest.cpp
