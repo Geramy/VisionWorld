@@ -6,7 +6,25 @@ float LandGround::seen(const wire::WorldPosition& place, float height) const {
     return scene_.from(at_height(place, height)).y();
 }
 
+const LandArea* LandGround::area_at(float x, float z) const {
+    if (areas_.empty()) {
+        return nullptr;
+    }
+    const auto column = LandArea::number_of(x);
+    const auto row = LandArea::number_of(z);
+    auto& area = areas_[static_cast<std::size_t>((row & (kAreas - 1)) * kAreas + (column & (kAreas - 1)))];
+    if (!area.is_at(column, row)) {
+        area = LandArea{*land_, scene_, column, row};
+    }
+    return &area;
+}
+
 std::optional<float> LandGround::height_near(float x, float y, float z) const {
+    if (const auto* area = area_at(x, z)) {
+        if (const auto height = area->height_at(x, y, z)) {
+            return height;
+        }
+    }
     const auto place = scene_.at({x, y, z});
     const auto height = land_->height_at(place);
     return height ? std::optional{seen(place, *height)} : std::nullopt;
@@ -39,6 +57,11 @@ GroundPoint LandGround::do_at(float x, float z) const {
 float LandGround::do_water_at(float x, float z) const {
     if (land_ == nullptr) {
         return do_sea_level();
+    }
+    if (const auto* area = area_at(x, z)) {
+        if (const auto level = area->water_at(x, 0.0F, z)) {
+            return *level;
+        }
     }
     const auto place = scene_.at({x, 0, z});
     return seen(place, land_->water_at(place));

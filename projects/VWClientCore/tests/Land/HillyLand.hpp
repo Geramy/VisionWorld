@@ -3,8 +3,10 @@
 #include <VWShared/Terrain/TerrainMap.hpp>
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace vw::client {
@@ -36,6 +38,16 @@ public:
             }
         }
         return std::make_shared<const TerrainChunk>(id, 1, std::move(heights));
+    }
+
+    /// Water everywhere in a piece, at another height at each of its points.
+    [[nodiscard]] static std::shared_ptr<const WaterSheet> river() {
+        constexpr auto kSide = TerrainChunk::kWaterSamplesPerSide;
+        std::vector<std::int32_t> levels;
+        for (std::size_t i = 0; i < kSide * kSide; ++i) {
+            levels.push_back(static_cast<std::int32_t>(500 + i % kSide * 7 + i / kSide * 11 + i % 5));
+        }
+        return std::make_shared<const WaterSheet>(kSide, std::move(levels));
     }
 
 private:

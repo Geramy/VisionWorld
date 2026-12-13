@@ -88,6 +88,7 @@ add_library(VWClientCore
     src/Land/FarSight.cpp
     src/Land/HomeLand.cpp
     src/Land/KeptGround.cpp
+    src/Land/LandArea.cpp
     src/Land/LandGround.cpp
     src/Land/LandMesh.cpp
     src/Land/LandScene.cpp
