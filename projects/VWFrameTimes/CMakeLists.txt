@@ -33,7 +33,7 @@ add_shaders(world "${client}/src" ${shaders})
 add_shaders(measured "${CMAKE_CURRENT_SOURCE_DIR}/src/Measured" Sky Terrain Water)
 
 add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check/PaceCheck.mm src/Check/SkyCheck.mm
-    src/Debug/StartupLog.mm src/Race/ShaderRace.mm
+    src/Debug/StartupLog.mm src/Race/ShaderRace.mm src/Work/CountedCommands.mm src/Work/RouteWork.mm
     "${client}/src/Avatar/FigureMesh.cpp"
     "${client}/src/Avatar/FigureShape.cpp"
     "${client}/src/App/WatchedSetting.mm"
