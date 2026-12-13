@@ -1,0 +1,84 @@
+diff --git a/cmake/libraries/httplib-dead-socket.patch b/cmake/libraries/httplib-dead-socket.patch
+new file mode 100644
+index 0000000..7b21fb8
+--- /dev/null
++++ b/cmake/libraries/httplib-dead-socket.patch
+@@ -0,0 +1,59 @@
++diff --git a/httplib.h b/httplib.h
++index 675ca8b..bc307c7 100644
++--- a/httplib.h
+++++ b/httplib.h
++@@ -19551,6 +19551,25 @@ inline TlsError accept(session_t session) {
++   return err;
++ }
++ 
+++// Whether a handshake may wait for this socket once more. A connection that the
+++// system took away (iOS does that to a suspended app) answers ENOTCONN, which
+++// OpenSSL calls "try again", while poll() calls the socket ready: without this
+++// the loop below would never end.
+++inline bool can_go_on(socket_t sock,
+++                      std::chrono::steady_clock::time_point deadline) {
+++#ifndef _WIN32
+++  char byte;
+++  if (::recv(sock, &byte, 1, MSG_PEEK) < 0) {
+++    if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
+++      return false;
+++    }
+++  }
+++#else
+++  (void)sock;
+++#endif
+++  return std::chrono::steady_clock::now() < deadline;
+++}
+++
++ inline bool connect_nonblocking(session_t session, socket_t sock,
++                                 time_t timeout_sec, time_t timeout_usec,
++                                 TlsError *err) {
++@@ -19572,17 +19591,26 @@ inline bool connect_nonblocking(session_t session, socket_t sock,
++     detail::set_nonblocking(sock, false);
++   });
++ 
+++  // For the whole handshake; a negative timeout still waits for ever.
+++  const auto deadline =
+++      timeout_sec < 0 ? (std::chrono::steady_clock::time_point::max)()
+++                      : std::chrono::steady_clock::now() +
+++                            std::chrono::seconds(timeout_sec) +
+++                            std::chrono::microseconds(timeout_usec);
+++
++   auto res = 0;
++   while ((res = SSL_connect(ssl)) != 1) {
++     auto ssl_err = SSL_get_error(ssl, res);
++     switch (ssl_err) {
++     case SSL_ERROR_WANT_READ:
++-      if (detail::select_read(sock, timeout_sec, timeout_usec) > 0) {
+++      if (detail::select_read(sock, timeout_sec, timeout_usec) > 0 &&
+++          can_go_on(sock, deadline)) {
++         continue;
++       }
++       break;
++     case SSL_ERROR_WANT_WRITE:
++-      if (detail::select_write(sock, timeout_sec, timeout_usec) > 0) {
+++      if (detail::select_write(sock, timeout_sec, timeout_usec) > 0 &&
+++          can_go_on(sock, deadline)) {
++         continue;
++       }
++       break;
+diff --git a/cmake/libraries/httplib.cmake b/cmake/libraries/httplib.cmake
+index 1c33afc..12cbd0c 100644
+--- a/cmake/libraries/httplib.cmake
++++ b/cmake/libraries/httplib.cmake
+@@ -7,10 +7,14 @@ include(FetchContent)
+ # LemonadeNexusClient::event_socket_supported). A downstream build names the
+ # system library through its own find module; FETCHCONTENT_SOURCE_DIR_HTTPLIB
+ # names a local copy of a release for an offline or a trial build.
++#
++# The patch lets a TLS handshake end on a connection that the system took away.
+ FetchContent_Declare(
+         httplib
+         GIT_REPOSITORY https://github.com/yhirose/cpp-httplib.git
+         GIT_TAG v0.61.0
++        PATCH_COMMAND git checkout --quiet -- httplib.h
++        COMMAND git apply "${CMAKE_CURRENT_LIST_DIR}/httplib-dead-socket.patch"
+ )
+ 
+ option(HTTPLIB_REQUIRE_OPENSSL "Require OpenSSL for HTTPS" ON)
