@@ -1,21 +1,22 @@
 The world is open now: you meet other people, and what you claim, build and keep stays there.
 
 Please try:
-- NEW, most important: open the menu's pages and the large map, look somewhere else and open others. Do they always open in front of you, and stay still while you use them?
-- NEW: Settings, then Graphics. Switch Automatic off and move the six sliders. Do you see a difference, and does the picture stay smooth? Tell us which steps you chose and on which device.
-- NEW: wear your own skin. Open Avatar and choose "Save my skin as a picture". Paint on it with any program, then choose "Choose a painted skin". Save it. Does it sit right on face, hands and body? Others see your skin now: ask somebody near you.
-- Watch people who walk near you. Do they move evenly?
+- NEW, most important: the picture should be smoother, above all with many people near you. Walk and look around among them. Does it stay smooth, and do they move evenly?
+- NEW: take the headset off for a few minutes and put it on again, several times. You should be back where you stood after about a second. Are you?
+- NEW: look at people with painted skins near you, and change your own look meanwhile. Does everything stay as it should?
+- Open pages of the menu and the large map. Does each open in front of you, and stay still while you use it?
+- Settings, then Graphics: switch Automatic off and move the sliders. Do you see a difference, and does the picture stay smooth?
+- Wear your own skin: on the Avatar page choose "Save my skin as a picture", paint on it with any program, choose "Choose a painted skin" and save. Does it sit right, and do others see it?
 - The world is a planet, a real ball. Walk far, up hills and along the coast. Does the ground stay firm, and does the land ahead come up in time? Do you see holes?
-- Type with your phone. When your iPhone or iPad is paired, and both have this new version, open a text field in the world, such as a message, a search or a note, and write on the phone. Does it appear here at once? Take the app on the headset away and start it again: does the phone find it by itself?
+- Type with your phone. When your iPhone or iPad is paired, open a text field in the world and write on the phone. Does it appear here at once? Take the app on the headset away and start it again: does the phone find it by itself?
 - Bring a 3D model of your own into the world. It is a .glb file with up to 50,000 triangles. On your own land choose Things in the inventory, then Import and "Finish import". Does everybody near see it? Please bring only what is yours to share.
 - Choose "Beach clothes" on the Avatar page. Do they fit well, also while you walk?
 - Type your name, press Enter and choose how you want to look. Are you in the world within a few seconds?
-- Take the headset off for a few minutes and put it on again, several times. Are you back where you stood within seconds?
 - The short welcome shows you your own figure. In its step about your voice, say a sentence with the microphone on: do you hear yourself? The cross in the upper left corner closes the welcome at any time.
 - Signs show where your land and your friends are, with the name and how far away. Look at and pinch a sign: can you go there, or be led there?
 - Pair your iPhone or iPad: open My phone in the menu and choose "Pair a phone". In the app on the phone, open My glasses, touch "Pair with your glasses" and type the number that the headset shows. Then choose Yes on the headset. Both must be on the same Wi-Fi.
 - Walk: look at a place, pinch with your left hand and keep the fingers together. Choose: look at something and pinch briefly with your right hand.
-- Menu: one round button at the lower left of your view. Look at it and pinch briefly with either hand, and the whole menu slides out along the bottom. Is it comfortable to look at? "Map" switches the round map on and off.
+- Menu: one round button at the lower left of your view. Look at it and pinch briefly with either hand, and the whole menu slides out along the bottom. "Map" switches the round map on and off.
 - Look down: do your arms and hands move as yours do? Others see them too.
 - Talk: switch your microphone on with the small button beside the menu button. Green is on, amber means that nobody hears you yet. Does it stay on, and are others easy to understand within 25 meters?
 - Write on the Chat page, and ask somebody to be your friend: pinch with your right hand and hold still on them.
@@ -23,6 +24,6 @@ Please try:
 - Keep a note or a place in your inventory, and give a friend something.
 - Is everything comfortable? The settings change the speed and how dark the edges get.
 - Enter with your iPhone or iPad while you wear the headset. Does it go on where you stood, and does the headset say so?
-- Report: pinch with your right hand and hold still on somebody, and choose Report or Block. To try it, report a friend who knows, and choose "Something else" as the reason. NEW: you can also report a thing that somebody built: pinch with your right hand and hold still on it. We read every report.
+- Report: pinch with your right hand and hold still on somebody, and choose Report or Block. To try it, report a friend who knows, and choose "Something else" as the reason. You can also report a thing that somebody built: pinch with your right hand and hold still on it. We read every report.
 
 If something goes wrong, take a screenshot and send it through TestFlight.

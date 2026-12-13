@@ -1,15 +1,16 @@
 The world is open now: you meet other people, and what you claim, build and keep stays there.
 
 Please try:
-- NEW, most important: open the pages of the menu and the large map. Does each open where you can read and reach all of it?
-- NEW: Settings, then Graphics. Switch Automatic off and move the six sliders. Do you see a difference, and does the picture stay smooth? Tell us which steps you chose and on which device.
-- NEW: wear your own skin. Open Avatar and choose "Save my skin as a picture". Paint on it with any program, then choose "Choose a painted skin". Save it. Does it sit right on face, hands and body? Others see your skin now: ask somebody near you.
-- Watch people who walk near you. Do they move evenly?
+- NEW, most important: the picture should be smoother, above all with many people near you. Walk and look around among them. Does it stay smooth, and do they move evenly?
+- NEW: let the Mac sleep for a few minutes and wake it, several times. You should be back where you stood after about a second. Are you?
+- NEW: look at people with painted skins near you, and change your own look meanwhile. Does everything stay as it should?
+- Open pages of the menu and the large map. Can you read and reach all of it?
+- Settings, then Graphics: switch Automatic off and move the sliders. Do you see a difference, and does the picture stay smooth?
+- Wear your own skin: on the Avatar page choose "Save my skin as a picture", paint on it with any program, choose "Choose a painted skin" and save. Does it sit right, and do others see it?
 - The world is a planet, a real ball. Walk far, up hills and along the coast. Does the ground stay firm under your feet, and does the land ahead come up in time? Do you see holes, or do you get stuck anywhere?
 - Bring a 3D model of your own into the world. It is a .glb file with up to 50,000 triangles. Claim free land first. Then choose Things in the inventory and Import, or open the file with the app. At first only you see it: move, turn and resize it, then choose "Finish import". Does it stand on your land, and does everybody near see it? "Put it in front of me" in the inventory places it again. Please bring only what is yours to share.
 - Beach clothes: open the menu and then Avatar, and choose "Beach clothes". Do they fit well, also while you walk?
 - Type your name and press Enter. Are you in the world within a few seconds?
-- Let the Mac sleep for a few minutes and wake it, several times. Are you back where you stood within seconds?
 - The short welcome shows you your own figure. In its step about your voice, say a sentence with the microphone on: do you hear yourself? The cross in the upper left corner closes the welcome at any time. The settings bring it back.
 - Signs show where your land and your friends are, with the name and how far away. Click a sign: can you go there, or be led there? "Waypoints" in the menu switches them on and off.
 - Open the menu and then Avatar, and choose how you want to look.
@@ -21,6 +22,6 @@ Please try:
 - Change the size of the window, and try full screen.
 - Does the picture stutter? Tell us which Mac it is.
 - Enter with another device while you are in the world. Does it go on where you stood, and does the first device say so?
-- Report: right click somebody and choose Report or Block. To try it, report a friend who knows, and choose "Something else" as the reason. NEW: you can also report a thing that somebody built: right click it. We read every report.
+- Report: right click somebody and choose Report or Block. To try it, report a friend who knows, and choose "Something else" as the reason. You can also report a thing that somebody built: right click it. We read every report.
 
 If something goes wrong, take a screenshot and send it through TestFlight.
