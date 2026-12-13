@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Asks newcomers once whom they want to look like. They can say it later too, and change
-/// more than this in the world, at the page "My avatar".
+/// more than this in the world, at the page "Avatar".
 struct FirstLook: View {
     /// Those with a portrait in this app.
     static let people: [String] = (Bundle.main.urls(forResourcesWithExtension: "jpg", subdirectory: "portraits") ?? [])
@@ -34,7 +34,7 @@ struct FirstLook: View {
             .scrollBounceBehavior(.basedOnSize)
             HStack(spacing: 16) {
                 Button("Not now") { choose(nil) }
-                Button("Enter like this") { choose(chosen) }
+                Button("Look like this") { choose(chosen) }
                     .buttonStyle(.borderedProminent)
                     .disabled(chosen == nil)
             }

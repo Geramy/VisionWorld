@@ -2,7 +2,7 @@ import SwiftUI
 
 extension MenuPage {
     static let avatar = MenuPage(
-        "avatar", title: "My avatar", symbol: "figure.stand", isOnlyInWorld: true
+        "avatar", title: "Avatar", symbol: "figure.stand", isOnlyInWorld: true
     ) { AvatarPage() }
 }
 

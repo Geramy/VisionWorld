@@ -3,10 +3,10 @@
 @MainActor
 enum MenuPages {
     static let all: [MenuPage] = [
+        .avatar,
         .people,
         .friends,
         .chat,
-        .avatar,
         .settings,
         .moving,
         .about,

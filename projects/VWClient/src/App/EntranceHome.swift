@@ -11,6 +11,7 @@ struct EntranceHome: View {
     @AppStorage("DisplayName") private var displayName = ""
     @AppStorage("WasAskedHowToLook") private var wasAskedHowToLook = false
     @State private var isChoosing = false
+    @State private var entersAfterChoice = false
     @FocusState private var isNaming: Bool
 
     private var shouldEnter: Bool { entrance.entersByItself && scenePhase == .active && isInUse }
@@ -21,7 +22,9 @@ struct EntranceHome: View {
                 wasAskedHowToLook = true
                 isChoosing = false
                 if let person { entrance.engine.avatarEditor.start(as: person) }
-                Task { await entrance.enter(openImmersiveSpace) }
+                if entersAfterChoice {
+                    Task { await entrance.enter(openImmersiveSpace) }
+                }
             }
         } else {
             home
@@ -60,6 +63,16 @@ struct EntranceHome: View {
                 }
                 .disabled(entrance.stage != .outside)
                 VStack(spacing: 12) {
+                    if !FirstLook.people.isEmpty {
+                        Button {
+                            entersAfterChoice = false
+                            isChoosing = true
+                        } label: {
+                            MenuRow(title: MenuPage.avatar.title, symbol: MenuPage.avatar.symbol)
+                        }
+                        .buttonBorderShape(.roundedRectangle)
+                        .disabled(entrance.stage != .outside)
+                    }
                     ForEach(MenuPages.atTheEntrance) { page in
                         NavigationLink(value: page.id) {
                             MenuRow(title: page.title, symbol: page.symbol)
@@ -84,6 +97,7 @@ struct EntranceHome: View {
     }
 
     private func enter() {
+        entersAfterChoice = true
         isChoosing = !wasAskedHowToLook && !entrance.engine.avatarEditor.hasChosen && !FirstLook.people.isEmpty
         if !isChoosing {
             Task { await entrance.enter(openImmersiveSpace) }
