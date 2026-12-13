@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <thread>
 
@@ -42,7 +43,9 @@ public:
         constexpr int kPatience = 4000;
         for (int looks = 0; step_of(now_.load(std::memory_order_acquire)) == step; ++looks) {
             if (looks > kPatience) {
-                std::this_thread::yield();
+                // Not yield: macOS lets a thread that yields wait for milliseconds when the
+                // cores are busy.
+                std::this_thread::sleep_for(std::chrono::microseconds{20});
             }
         }
     }
