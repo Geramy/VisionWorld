@@ -98,9 +98,10 @@ std::optional<FormFile> form_of(NSURL* folder, const std::string& name, const Pe
 
 }  // namespace
 
-PeopleShelf::PeopleShelf(id<MTLDevice> device, id<MTLLibrary> library, NSURL* folder)
-    : shared_(std::make_shared<Shared>(device, folder)) {
+PeopleShelf::PeopleShelf(id<MTLDevice> device, id<MTLLibrary> library, const PictureLibrary::Source& source)
+    : shared_(std::make_shared<Shared>(device, source)) {
     const auto shared = shared_;
+    NSURL* folder = source.folder;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
       load(*shared, device, library, folder);
     });

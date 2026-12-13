@@ -9,7 +9,8 @@
 #define VW_PLACES_ALLOWED 31
 
 enum VWTextureCounts {
-    /// They hold the pictures of all people; see PictureLibrary.
+    /// They hold the pictures of all people; see PictureLibrary. Compare pictures of hair from
+    /// 2 to 10 m before there are more: with 9 or 10 the compiler took its blur for 0.
     VWPeoplePictureShelves = 8,
     /// Noises that decide where grass and soil lie; see VWGroundNoise.
     VWGroundNoises = 7,

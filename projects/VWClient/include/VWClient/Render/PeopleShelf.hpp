@@ -18,8 +18,8 @@ namespace vw::client {
 /// simple figures stand in for them.
 class PeopleShelf {
 public:
-    /// `folder` holds what tools/avatar/pack_people.py wrote.
-    PeopleShelf(id<MTLDevice> device, id<MTLLibrary> library, NSURL* folder);
+    /// `source.folder` holds what tools/avatar/pack_people.py wrote.
+    PeopleShelf(id<MTLDevice> device, id<MTLLibrary> library, const PictureLibrary::Source& source);
 
     /// Empty until all are there, and for ever when there are none.
     [[nodiscard]] const std::vector<PersonModel>& models() const;
@@ -40,7 +40,7 @@ public:
 
 private:
     struct Shared {
-        Shared(id<MTLDevice> device, NSURL* folder) : library(device, folder) {}
+        Shared(id<MTLDevice> device, const PictureLibrary::Source& source) : library(device, source) {}
 
         PictureLibrary library;
         std::vector<PersonModel> models;

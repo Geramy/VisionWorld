@@ -19,8 +19,20 @@ namespace vw::client {
 /// one thread while another one draws.
 class PictureLibrary {
 public:
-    /// `folder` holds .ktx files as tools/avatar/packing/textures.py writes them.
-    PictureLibrary(id<MTLDevice> device, NSURL* folder);
+    static constexpr NSUInteger kFinest = 2048;
+#if TARGET_OS_OSX
+    static constexpr NSUInteger kUsual = kFinest;
+#else
+    static constexpr NSUInteger kUsual = 1024;
+#endif
+    struct Source {
+        /// Holds .ktx files as tools/avatar/packing/textures.py writes them.
+        NSURL* folder;
+        /// Nothing with a longer side is kept in memory: 256, 512, 1024 or 2048. Those of 2048
+        /// take the place of slopes of 128.
+        NSUInteger largest = kUsual;
+    };
+    PictureLibrary(id<MTLDevice> device, const Source& source);
 
     /// Where the picture will be. Its shelf is VWPeopleNoPicture when there is no such file,
     /// or none that fits.
@@ -38,16 +50,24 @@ public:
 private:
     using Shelves = std::array<id<MTLTexture>, VWPeoplePictureShelves>;
 
-    [[nodiscard]] VWPersonPicture put(id<MTLTexture> picture);
+    /// A picture with all its sizes, and one size more if that comes from a file of its own.
+    struct Loaded {
+        id<MTLTexture> picture;
+        id<MTLTexture> finest = nil;
+    };
+
+    [[nodiscard]] id<MTLTexture> load(const std::string& file) const;
+    [[nodiscard]] id<MTLTexture> finest_of(const std::string& name, id<MTLTexture> picture) const;
+    [[nodiscard]] VWPersonPicture put(const Loaded& loaded);
     [[nodiscard]] Shelves shown() const;
 
     id<MTLDevice> device_;
     id<MTLCommandQueue> queue_;
     MTKTextureLoader* loader_;
-    NSURL* folder_;
+    Source source_;
     std::map<std::string, VWPersonPicture> known_;
     /// Only until they are published, by shelf.
-    std::array<std::vector<id<MTLTexture>>, VWPeoplePictureShelves> waiting_;
+    std::array<std::vector<Loaded>, VWPeoplePictureShelves> waiting_;
     std::array<NSUInteger, VWPeoplePictureShelves> counts_{};
     mutable std::mutex mutex_;
     /// With free layers at the end, so that not every new picture copies all others.

@@ -59,11 +59,11 @@ def _compress(picture, folder, name, use):
     return data[start + 4 : start + 4 + size]
 
 
-def write_texture(path, layers, use, pictures=None):
+def write_texture(path, layers, use, pictures=None, only_largest=False):
     """`use` is "color" for linear colours with or without alpha, "slope" for two values from -1 to 1,
     or "detail" for a slope, a brightness and a hue, in the order of ground_detail() in GroundTexture.h."""
     side = layers[0].shape[0]
-    levels = side.bit_length()
+    levels = 1 if only_largest else side.bit_length()
     with tempfile.TemporaryDirectory() as temporary, ThreadPoolExecutor() as pool:
         folder = Path(temporary)
         jobs = []

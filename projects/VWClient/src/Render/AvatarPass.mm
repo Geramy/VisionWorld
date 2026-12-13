@@ -31,7 +31,7 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
       shadow_depth_(factory.make_depth_state(DepthUse::TestOnly)),
       levels_{FigureLevel{device, 0.02F, 8.0F}, FigureLevel{device, 0.04F, 30.0F},
               FigureLevel{device, 0.06F, std::numeric_limits<float>::infinity()}},
-      people_(factory, device, people_folder()),
+      people_(factory, device, {.folder = people_folder()}),
       workshop_(device, people_folder()) {}
 
 void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,

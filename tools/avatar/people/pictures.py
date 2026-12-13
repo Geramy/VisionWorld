@@ -7,7 +7,7 @@ from .skin_tone import evened, past_edges, with_light_lids
 
 SIZES = {"Head": 2048, "Body": 2048, "Eyes": 512, "Teeth": 256, "Tongue": 256, "Brows": 512, "Lashes": 512,
          "Hair": 1024, "Beard": 512}
-CLOTHES_SIZE = 1024
+CLOTHES_SIZE = 2048
 HAIR_SLOPES = 0.45  # As they are, strands look like grooves in wood from close by.
 
 

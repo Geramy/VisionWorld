@@ -38,7 +38,7 @@ void write_shapes(const avatar::BodyPose& pose, float* shares) {
 
 }  // namespace
 
-PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, NSURL* folder)
+PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, const PictureLibrary::Source& source)
     : solid_(factory.make_paintable(@"person_vertex", @"person_fragment", Blending::Opaque)),
       close_up_(factory.make_paintable(@"person_vertex", @"person_close_up_fragment", Blending::Opaque)),
       cut_(factory.make_paintable(@"person_vertex", @"person_cut_fragment", Blending::Opaque)),
@@ -47,7 +47,7 @@ PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, NSU
       write_depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
       test_depth_(factory.make_depth_state(DepthUse::TestOnly)),
       sunlight_(device, factory.library()),
-      shelf_(device, factory.library(), folder),
+      shelf_(device, factory.library(), source),
       relief_(device, factory.library()) {
     std::ranges::generate(persons_, [&] {
         return [device newBufferWithLength:kPersonBytes options:MTLResourceStorageModeShared];

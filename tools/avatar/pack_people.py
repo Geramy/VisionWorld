@@ -68,7 +68,8 @@ def main():
             (options.output / f"{file.stem}.vwform").write_bytes(form_bytes(form, meshes, slots, person.point_bytes()))
         counts = [[len(triangles) for triangles in mesh.triangles] for mesh in meshes]
         print(f"{file.stem}: {file.stat().st_size / 1e6:.2f} MB is now {len(packed) / 1e6:.2f} MB, triangles {counts}")
-    print(f"{len(textures.sizes)} textures: {textures.finish() / 1e6:.2f} MB, used {textures.uses} times")
+    print(f"{len(textures.sizes)} textures: {textures.finish() / 1e6:.2f} MB, used {textures.uses} times, "
+          f"and {textures.fine_bytes / 1e6:.2f} MB of 2048 pixels")
 
 
 if __name__ == "__main__":
