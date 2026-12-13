@@ -2,6 +2,7 @@
 
 #include <VWShared/Core/Ids.hpp>
 #include <VWShared/Net/PeerLink.hpp>
+#include <VWShared/Net/ReadySockets.hpp>
 
 #include <cstddef>
 #include <map>
@@ -36,6 +37,19 @@ public:
         }
     }
 
+    /// The same, but only asks about links whose TCP connection has something to read.
+    template <typename Predicate>
+    void drop_readable_if(Predicate&& should_drop) {
+        sockets_.clear();
+        for (const auto& [peer, link] : links_) {
+            sockets_.add(link.tcp().socket());
+        }
+        sockets_.look();
+        drop_if([&, index = std::size_t{0}](PeerId peer, PeerLink& link) mutable {
+            return sockets_.is_ready(index++) && should_drop(peer, link);
+        });
+    }
+
     /// Also counts links that are not ready.
     [[nodiscard]] std::size_t size() const { return links_.size(); }
     [[nodiscard]] std::size_t ready_count() const { return ready_count_; }
@@ -56,6 +70,7 @@ private:
     std::vector<PeerId> arrived_;
     std::vector<PeerId> departed_;
     std::size_t ready_count_ = 0;
+    ReadySockets sockets_;
 };
 
 }  // namespace vw::net
