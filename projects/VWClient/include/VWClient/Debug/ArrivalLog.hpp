@@ -1,8 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Timing/ArrivalTally.hpp>
-
-#include <cstdint>
+#include <VWClientCore/World/AvatarSnapshot.hpp>
 
 namespace vw::client {
 
@@ -15,7 +14,7 @@ public:
     ArrivalLog& operator=(const ArrivalLog&) = delete;
     ~ArrivalLog();
 
-    void add(std::uint32_t tick, std::uint16_t tick_rate_hz, double seconds);
+    void add(const AvatarSnapshot& news, double seconds);
 
 private:
     void write();

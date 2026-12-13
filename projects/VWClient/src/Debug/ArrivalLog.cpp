@@ -12,13 +12,13 @@ ArrivalLog::~ArrivalLog() {
     }
 }
 
-void ArrivalLog::add(std::uint32_t tick, std::uint16_t tick_rate_hz, double seconds) {
-    tally_.add(tick, tick_rate_hz, seconds);
+void ArrivalLog::add(const AvatarSnapshot& news, double seconds) {
+    tally_.add(news.server_tick, news.tick_rate_hz, seconds, news.sightings);
     if (tally_.lasted() >= (is_first_ ? 20.0 : 60.0)) {
         write();
         is_first_ = false;
         tally_ = {};
-        tally_.add(tick, tick_rate_hz, seconds);
+        tally_.add(news.server_tick, news.tick_rate_hz, seconds, news.sightings);
     }
 }
 

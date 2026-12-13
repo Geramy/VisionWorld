@@ -1,8 +1,11 @@
 #pragma once
 
+#include <VWClientCore/World/Sighting.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -12,7 +15,9 @@ namespace vw::client {
 class ArrivalTally {
 public:
     /// A picture of `tick` that arrived at `seconds`. Older ones than the last do not count.
-    void add(std::uint32_t tick, std::uint16_t tick_rate_hz, double seconds);
+    /// Two may come between two looks at the network: `recent` tells of those that are not lost.
+    void add(std::uint32_t tick, std::uint16_t tick_rate_hz, double seconds,
+             std::span<const Sighting> recent);
 
     [[nodiscard]] std::size_t count() const { return gaps_.size(); }
     /// Seconds from the first picture to the last.

@@ -5,10 +5,24 @@
 #include <algorithm>
 #include <cstdio>
 #include <numeric>
+#include <ranges>
 
 namespace vw::client {
+namespace {
 
-void ArrivalTally::add(std::uint32_t tick, std::uint16_t tick_rate_hz, double seconds) {
+/// How many pictures there are of the `ticks` after `last`.
+std::ptrdiff_t count_seen(std::span<const Sighting> recent, std::uint32_t last, std::int32_t ticks) {
+    const auto is_seen = [&](std::int32_t after) {
+        return std::ranges::find(recent, last + static_cast<std::uint32_t>(after), &Sighting::tick) !=
+               recent.end();
+    };
+    return std::ranges::count_if(std::views::iota(1, ticks + 1), is_seen);
+}
+
+}  // namespace
+
+void ArrivalTally::add(std::uint32_t tick, std::uint16_t tick_rate_hz, double seconds,
+                       std::span<const Sighting> recent) {
     if (!last_) {
         last_ = {tick, seconds};
         lateness_.push_back(0.0);
@@ -20,7 +34,7 @@ void ArrivalTally::add(std::uint32_t tick, std::uint16_t tick_rate_hz, double se
         return;
     }
     const auto gap = seconds - last_->seconds;
-    missing_ += static_cast<std::size_t>(ticks - 1);
+    missing_ += static_cast<std::size_t>(ticks - 1 - count_seen(recent, last_->tick, ticks - 1));
     lateness_.push_back(lateness_.back() + gap - static_cast<double>(ticks) / tick_rate_hz);
     gaps_.push_back(gap);
     last_ = {tick, seconds};

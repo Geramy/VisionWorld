@@ -107,8 +107,7 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
 
         if (auto snapshot = visit.receive()) {
             report(ConnectionState::Connected, snapshot->avatars.size());
-            arrivals.add(snapshot->server_tick, snapshot->tick_rate_hz,
-                         std::chrono::duration<double>(now - started_at).count());
+            arrivals.add(*snapshot, std::chrono::duration<double>(now - started_at).count());
             avatars_.publish(*std::move(snapshot));
         }
         visit.exchange_land(land_link_);
