@@ -85,6 +85,10 @@ void PersonPath::forget_before(double at) {
     }
 }
 
+bool PersonPath::is_at_end(const Vector3& place, float metres) const {
+    return length(place - spots_.back().place) <= metres;
+}
+
 double PersonPath::newest_gap() const {
     return spots_.size() > 1 ? spots_.back().at - spots_[spots_.size() - 2].at : 0.0;
 }

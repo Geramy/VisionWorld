@@ -10,6 +10,7 @@
 #include <cmath>
 #include <limits>
 #include <numbers>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -34,14 +35,18 @@ protected:
     }
 
     void tell(std::uint32_t tick, const wire::AvatarState& avatar, std::string name = {}) {
-        motion_.add({.visit = visit_,
-                     .server_tick = tick,
-                     .tick_rate_hz = kTicksPerSecond,
-                     .start = kOrigin,
-                     .avatars = {avatar},
-                     .names = {std::move(name)},
-                     .sightings = {{avatar, tick}}},
-                    Scene{kOrigin});
+        AvatarSnapshot snapshot{.visit = visit_,
+                                .server_tick = tick,
+                                .tick_rate_hz = kTicksPerSecond,
+                                .start = kOrigin,
+                                .avatars = {avatar},
+                                .names = {std::move(name)},
+                                .sightings = {{avatar, tick}}};
+        if (heard_) {
+            snapshot.avatars.push_back(heard_->avatar);
+            snapshot.sightings.push_back(*heard_);
+        }
+        motion_.add(snapshot, Scene{kOrigin});
     }
 
     float advance() {
@@ -50,6 +55,8 @@ protected:
     }
 
     AvatarMotion motion_;
+    /// The last news of another one, who comes along with each tell().
+    std::optional<Sighting> heard_;
     std::uint32_t visit_ = 1;
     /// Close to where the counter wraps around.
     std::uint32_t first_tick_ = std::numeric_limits<std::uint32_t>::max() - 50;
@@ -95,6 +102,50 @@ TEST_F(AvatarMotionTest, StandsStillWhenTheServerFallsSilent) {
     const auto guessed = 3.0 * (PersonPath::kGuessSeconds + PersonPath::kFadeSeconds / 2.0);
     EXPECT_NEAR(east, 9 * kMetresPerTick + guessed, 0.01F);
     EXPECT_NEAR(motion_.poses().front().metres_per_second, 0.0F, 0.01F);
+}
+
+/// Servers name those who stand still in every tick or only now and then. Once they walk they
+/// must be seen as soon with either, and go from where they stood.
+TEST_F(AvatarMotionTest, WhoeverStoodForLongIsSoonSeenWalking) {
+    auto tick = first_tick_;
+    const auto show = [&](float east, bool is_told) {
+        if (is_told) {
+            heard_ = {{1, tick, moved_by(kOrigin, {east, 0, 0}), {}, 0, 1}, tick};
+        }
+        // Somebody else gives the time.
+        tell(tick, {2, tick, moved_by(kOrigin, {0, 0, 5}), {}, 0, 1});
+        for (int frame = 0; frame < kFramesPerTick; ++frame) {
+            motion_.advance(kFrameSeconds);
+        }
+        ++tick;
+        for (const auto& pose : motion_.poses()) {
+            if (pose.player == PlayerId{1}) {
+                return pose.offset.x();
+            }
+        }
+        return NAN;
+    };
+    for (const int ticks_between : {1, 15, 20}) {
+        for (int i = 0; i < 300; ++i) {
+            EXPECT_NEAR(show(0.0F, i < 20 || i % ticks_between == 0), 0.0F, 0.001F);
+        }
+        show(0.0F, true);
+        auto last = 0.0F;
+        for (int i = 1; i <= 60; ++i) {
+            const auto east = show(static_cast<float>(i + 1) * kMetresPerTick, true);
+            EXPECT_GE(east - last, -0.001F);
+            EXPECT_LE(east - last, 1.6F * kMetresPerTick) << i;
+            if (i > 15) {
+                EXPECT_GT(east, (static_cast<float>(i) - 7.0F) * kMetresPerTick)
+                    << "at most 0.23 s late, with news every " << ticks_between;
+            }
+            last = east;
+        }
+        // Back to the start for the next one, too far for a walk.
+        for (int i = 0; i < 30; ++i) {
+            show(0.0F, true);
+        }
+    }
 }
 
 TEST_F(AvatarMotionTest, ANewVisitForgetsTheLast) {
