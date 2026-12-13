@@ -143,7 +143,7 @@ TEST_F(HandRolesTest, WalkingGoesOnWhileTheOtherHandClicks) {
         const auto press = button.update(claims_, button_, kFrameSeconds);
         return std::pair{press, walking.choose(claims_.unclaimed().moving())};
     };
-    hold(Hand::Left);
+    hold(Hand::Left, kAside);
     const auto number = frame().second.value().number;
     hold(Hand::Right);
     EXPECT_EQ(frame().second.value().number, number);
@@ -154,10 +154,18 @@ TEST_F(HandRolesTest, WalkingGoesOnWhileTheOtherHandClicks) {
     EXPECT_EQ(hand.value().number, number);
 }
 
-TEST_F(HandRolesTest, TheWalkingHandPressesNoButton) {
+TEST_F(HandRolesTest, TheWalkingHandPressesAButtonShortlyAndWalksWhenHeld) {
     RoundButton button;
     hold(Hand::Left);
     EXPECT_EQ(button.update(claims_, button_, kFrameSeconds), RoundButton::Press::None);
+    EXPECT_FALSE(may_walk()) << "it may still become a press";
+    let_go(Hand::Left);
+    EXPECT_EQ(button.update(claims_, button_, kFrameSeconds), RoundButton::Press::Quick);
+
+    hold(Hand::Left);
+    for (float now = 0.0F; now < RoundButton::kWalkersSeconds + 0.1F; now += kFrameSeconds) {
+        EXPECT_EQ(button.update(claims_, button_, kFrameSeconds), RoundButton::Press::None);
+    }
     EXPECT_FALSE(button.is_pressed());
     EXPECT_TRUE(may_walk());
     let_go(Hand::Left);
