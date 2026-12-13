@@ -38,6 +38,16 @@ public:
     void forget_ground(const globe::PieceId& piece);
     void forget_pairs_of(BodyId body);
 
+    /// Calls `look(body, stand)` for everything whose box in the tree meets `bounds`, in no
+    /// special order.
+    template <typename Look>
+    void each_near(const Bounds& bounds, Look&& look) const {
+        memory_.tree.each_meeting(bounds, [&](std::uint32_t slot) {
+            look(memory_.table.bodies[slot], memory_.table.stands[slot]);
+        });
+    }
+    [[nodiscard]] Hulls hulls() const { return catalogue_.hulls(); }
+
     [[nodiscard]] const WorldMemory& memory() const { return memory_; }
     void go_back(const WorldMemory& memory);
     [[nodiscard]] std::span<const Event> events() const { return desk_.events(); }

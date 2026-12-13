@@ -5,6 +5,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 namespace vw::physics {
@@ -54,10 +55,6 @@ public:
         }
     }
 
-private:
-    /// Trees stay far below this, because branches are turned around.
-    static constexpr std::size_t kDeepest = 256;
-
     struct Node {
         Bounds bounds;
         std::uint32_t parent = kNone;
@@ -66,6 +63,14 @@ private:
 
         [[nodiscard]] bool is_leaf() const { return children[0] == kNone; }
     };
+    /// For a back end that walks through the tree itself. Some nodes are out of use.
+    [[nodiscard]] std::span<const Node> nodes() const { return nodes_; }
+    /// kNone while the tree is empty.
+    [[nodiscard]] std::uint32_t root() const { return root_; }
+
+private:
+    /// Trees stay far below this, because branches are turned around.
+    static constexpr std::size_t kDeepest = 256;
 
     [[nodiscard]] std::uint32_t take_node();
     void hang_in(std::uint32_t leaf);

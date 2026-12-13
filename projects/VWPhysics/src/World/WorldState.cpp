@@ -55,7 +55,7 @@ Refusal WorldState::put(const Thing& thing) {
     body.motion = kind->motion;
     if (body.is_free()) {
         const auto density = materials_[static_cast<std::size_t>(kind->material)].density;
-        const auto mass = MassOf::shape(body.shape, density, kind->kilograms);
+        const auto mass = MassOf::shape(body.shape, catalogue_.hulls(), density, kind->kilograms);
         body.kilograms = mass.kilograms;
         body.lightness = 1.0F / mass.kilograms;
         body.ease = {1.0F / mass.inertia.x, 1.0F / mass.inertia.y, 1.0F / mass.inertia.z};

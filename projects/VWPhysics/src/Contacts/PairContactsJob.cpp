@@ -30,8 +30,8 @@ void PairContactsJob::work(const Share& share) const {
         const auto margin = GroundTouch::kMargin + travel.length();
         const auto furthest = a.shape.reach + b.shape.reach + margin;
         if (now.offset.dot(now.offset) <= furthest * furthest &&
-            ShapeTouch::find(a.shape, stands[pair.a].turn, b.shape, stands[pair.b].turn, margin,
-                             now)) {
+            ShapeTouch::find(a.shape, stands[pair.a].turn, b.shape, stands[pair.b].turn, hulls,
+                             margin, now)) {
             Surface::between(materials[static_cast<std::size_t>(a.material)],
                              materials[static_cast<std::size_t>(b.material)])
                 .write_to(now, rolling_radius(a.shape, b.shape));

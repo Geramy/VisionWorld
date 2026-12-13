@@ -62,10 +62,11 @@ private:
         copy(own.flights, job.flights);
         copy(own.materials, job.materials);
         copy(own.manifolds, job.manifolds);
-        work_ = [this, share, seconds = job.seconds] {
+        // Hulls stay as they are while the world runs.
+        work_ = [this, share, hulls = job.hulls, seconds = job.seconds] {
             auto& my = contacts_;
-            PairContactsJob{my.wanted, my.pairs,     my.bodies,    my.stands,
-                            my.flights, my.materials, my.manifolds, seconds}
+            PairContactsJob{my.wanted,  my.pairs,     my.bodies, my.stands,
+                            my.flights, my.materials, hulls,     my.manifolds, seconds}
                 .work(share);
         };
     }

@@ -36,7 +36,7 @@ void GroundContactsJob::work(const Share& share) const {
         const auto kept = manifolds.subspan(
             std::size_t{body.ground_row} * GroundTouch::kMostManifolds, GroundTouch::kMostManifolds);
         const auto travel = (flights[slot].speed + gains[slot].speed * seconds) * seconds;
-        GroundTouch touch{body.shape, stands[slot].turn, stands[slot].place, travel};
+        GroundTouch touch{body.shape, hulls, stands[slot].turn, stands[slot].place, travel};
         if (!body.is_waiting) {
             for (std::uint32_t k = 0; k < seat.count; ++k) {
                 const auto& patch = shelf.patch(seat.patches[k]);

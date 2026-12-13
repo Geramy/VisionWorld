@@ -112,14 +112,15 @@ PairContactsJob WorldState::pair_contacts_job() {
     }
     const auto& table = memory_.table;
     return {wanted_,       pairs,      table.bodies,           table.stands,
-            table.flights, materials_, memory_.manifolds.all(), settings_.step_seconds};
+            table.flights, materials_, catalogue_.hulls(),     memory_.manifolds.all(),
+            settings_.step_seconds};
 }
 
 GroundContactsJob WorldState::ground_contacts_job() {
     auto& table = memory_.table;
     return {round_free_, table.bodies, table.stands, table.flights,
             table.gains, shelf_,       materials_,   ground_,
-            memory_.ground_manifolds.all(), settings_.step_seconds};
+            catalogue_.hulls(), memory_.ground_manifolds.all(), settings_.step_seconds};
 }
 
 /// Whether one of them sleeps and the other will really meet it in this step.

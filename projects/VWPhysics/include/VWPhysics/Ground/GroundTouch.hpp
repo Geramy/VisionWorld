@@ -5,6 +5,7 @@
 #include <VWPhysics/Contacts/PointPile.hpp>
 #include <VWPhysics/Core/Turn.hpp>
 #include <VWPhysics/Ground/GroundPatch.hpp>
+#include <VWPhysics/Shapes/Hull.hpp>
 #include <VWPhysics/Shapes/Shape.hpp>
 
 #include <array>
@@ -21,9 +22,9 @@ public:
     static constexpr std::size_t kMostManifolds = 3;
 
     /// `travel` is how far the thing would go in this step.
-    GroundTouch(const Shape& shape, const Turn& turn, const globe::Place& place,
+    GroundTouch(const Shape& shape, Hulls hulls, const Turn& turn, const globe::Place& place,
                 const Real3& travel)
-        : shape_(shape), turn_(turn), place_(place), travel_(travel) {}
+        : shape_(shape), hulls_(hulls), turn_(turn), place_(place), travel_(travel) {}
 
     /// Looks at the cells of a patch that the thing is over. `patch_number` tells the points
     /// of different patches apart.
@@ -55,6 +56,7 @@ private:
     [[nodiscard]] float margin_towards(const Real3& normal) const;
 
     const Shape& shape_;
+    Hulls hulls_;
     const Turn& turn_;
     globe::Place place_;
     Real3 travel_;

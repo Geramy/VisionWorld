@@ -21,7 +21,7 @@ struct Found {
 [[nodiscard]] Found look(const Shape& a, const Shape& b, const Real3& offset, const Turn& turn_b = {}) {
     Found found;
     found.manifold.offset = offset;
-    found.touches = ShapeTouch::find(a, {}, b, turn_b, kMargin, found.manifold);
+    found.touches = ShapeTouch::find(a, {}, b, turn_b, {}, kMargin, found.manifold);
     return found;
 }
 
@@ -64,7 +64,7 @@ TEST(ShapeTouchTest, ALyingCapsuleTouchesWithTwoPoints) {
     const Shape log = Shape::capsule(0.5F, 0.3F);
     Found found;
     found.manifold.offset = {0.1F, 0.59F, 0.0F};
-    found.touches = ShapeTouch::find(log, lying, log, lying, kMargin, found.manifold);
+    found.touches = ShapeTouch::find(log, lying, log, lying, {}, kMargin, found.manifold);
     expect_up(found, -0.01F, 2);
 }
 
@@ -81,7 +81,7 @@ TEST(ShapeTouchTest, EdgesMeetInOnePoint) {
     const auto b = Turn{0.0F, 0.0F, 0.38268343F, 0.92387953F};
     Found found;
     found.manifold.offset = {0.0F, 1.41F, 0.0F};
-    found.touches = ShapeTouch::find(kBox, a, kBox, b, kMargin, found.manifold);
+    found.touches = ShapeTouch::find(kBox, a, kBox, b, {}, kMargin, found.manifold);
     expect_up(found, 1.41F - 1.41421356F, 1);
 }
 

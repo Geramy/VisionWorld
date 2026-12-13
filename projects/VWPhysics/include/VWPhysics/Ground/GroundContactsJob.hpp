@@ -4,6 +4,7 @@
 #include <VWPhysics/Contacts/Manifold.hpp>
 #include <VWPhysics/Ground/GroundShelf.hpp>
 #include <VWPhysics/Registry/Material.hpp>
+#include <VWPhysics/Shapes/Hull.hpp>
 #include <VWPhysics/Stages/Share.hpp>
 #include <VWPhysics/Stages/StageId.hpp>
 
@@ -26,6 +27,7 @@ struct GroundContactsJob {
     const GroundShelf& shelf;
     std::span<const Material> materials;
     Material ground;
+    Hulls hulls;
     /// GroundTouch::kMostManifolds for each row of the things.
     std::span<Manifold> manifolds;
     float seconds = 0.0F;

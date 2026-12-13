@@ -108,13 +108,13 @@ void GroundTouch::stand_on(const Triangle& triangle) {
     if (height > shape_.reach + margin) {
         return;
     }
-    static_cast<void>(as_shape(shape_, {}, turn_, [&]<typename T>(const T& shape) {
+    static_cast<void>(as_shape(shape_, hulls_, {}, turn_, [&]<typename T>(const T& shape) {
         const FaceClip::Marks marks{0, triangle.mark};
         PointPile found;
         if constexpr (std::is_same_v<T, Round>) {
             FaceClip::add_points(triangle.face, shape.line, shape.radius, margin, marks, found);
         } else {
-            if (height <= shape.reach(normal) + margin) {
+            if (height <= shape.reach(-normal) + margin) {
                 FaceClip::add_points(triangle.face, shape.face_towards(-normal), margin, marks,
                                      found);
             }
@@ -150,7 +150,7 @@ void GroundTouch::lean_on(const Segment& edge, const Real3& beyond_a, const Real
         return;
     }
 
-    static_cast<void>(as_shape(shape_, {}, turn_, [&]<typename T>(const T& shape) {
+    static_cast<void>(as_shape(shape_, hulls_, {}, turn_, [&]<typename T>(const T& shape) {
         Manifold touch;
         const auto margin = margin_towards(-nearest.normalized());
         if (!RoundTouch::find(shape, Round{edge, 0.0F}, margin, touch)) {

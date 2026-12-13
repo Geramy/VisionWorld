@@ -25,6 +25,10 @@ number of its own, and they have their turn in the order of the numbers:
 Materials, shapes and kinds of things are numbers in a `Catalogue`, so scripts can use them.
 `tests/World/RegisteringTest.cpp` is a small complete example.
 
+Shapes are balls, boxes, capsules and **hulls**: the tightest cover around up to a few dozen
+points, for stones, roofs and whatever else is not round or square. `HullMaker` works out the
+sides, the weight and how it turns.
+
 ## Stages
 
 A step is a row of stages: forces, boxes, neighbours, contacts of pairs, contacts with the

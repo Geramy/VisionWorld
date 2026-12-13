@@ -4,6 +4,7 @@
 #include <VWPhysics/Broadphase/PairBook.hpp>
 #include <VWPhysics/Contacts/Manifold.hpp>
 #include <VWPhysics/Registry/Material.hpp>
+#include <VWPhysics/Shapes/Hull.hpp>
 #include <VWPhysics/Stages/Share.hpp>
 #include <VWPhysics/Stages/StageId.hpp>
 
@@ -26,6 +27,7 @@ struct PairContactsJob {
     std::span<const Flight> flights;
     /// By the number of the material.
     std::span<const Material> materials;
+    Hulls hulls;
     std::span<Manifold> manifolds;
     float seconds = 0.0F;
 

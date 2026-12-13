@@ -7,6 +7,7 @@ add_library(VWPhysics
     src/Broadphase/NeighboursJob.cpp
     src/Broadphase/PairBook.cpp
     src/Contacts/FaceClip.cpp
+    src/Contacts/HullPolytope.cpp
     src/Contacts/Nearest.cpp
     src/Contacts/PairContactsJob.cpp
     src/Contacts/PointPile.cpp
@@ -17,6 +18,8 @@ add_library(VWPhysics
     src/Ground/GroundShelf.cpp
     src/Ground/GroundTouch.cpp
     src/Registry/Catalogue.cpp
+    src/Shapes/HullMaker.cpp
+    src/Shapes/HullMass.cpp
     src/Shapes/MassOf.cpp
     src/Solver/ChunkSolver.cpp
     src/Solver/ContactBatch.cpp
@@ -42,9 +45,12 @@ if(VW_BUILD_TESTS)
     add_executable(VWPhysicsTests
         tests/Bodies/SlotBookTest.cpp
         tests/Broadphase/BoundsTreeTest.cpp
+        tests/Contacts/HullTouchTest.cpp
         tests/Contacts/PointPileTest.cpp
         tests/Contacts/ShapeTouchTest.cpp
+        tests/Shapes/HullMakerTest.cpp
         tests/Stages/BackEndTest.cpp
+        tests/World/HullPileTest.cpp
         tests/World/PileTest.cpp
         tests/World/RegisteringTest.cpp
         tests/World/SameBytesTest.cpp

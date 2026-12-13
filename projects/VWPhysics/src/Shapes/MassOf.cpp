@@ -34,7 +34,14 @@ constexpr float kPi = 3.14159265F;
 
 }  // namespace
 
-MassOf MassOf::shape(const Shape& shape, float density, float kilograms) {
+MassOf MassOf::shape(const Shape& shape, Hulls hulls, float density, float kilograms) {
+    if (shape.sort == ShapeSort::Hull) {
+        const auto& hull = hulls[shape.hull];
+        const auto squared = shape.radius * shape.radius;
+        const auto weight =
+            kilograms > 0.0F ? kilograms : hull.cubic_metres * squared * shape.radius * density;
+        return {weight, hull.inertia * (squared * weight)};
+    }
     const auto weight = kilograms > 0.0F ? kilograms : volume_of(shape) * density;
     return {weight, inertia_of(shape, weight)};
 }

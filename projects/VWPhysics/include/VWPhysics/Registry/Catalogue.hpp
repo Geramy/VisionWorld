@@ -3,10 +3,12 @@
 #include <VWPhysics/Registry/BodyKind.hpp>
 #include <VWPhysics/Registry/Material.hpp>
 #include <VWPhysics/Registry/Refusal.hpp>
+#include <VWPhysics/Shapes/Hull.hpp>
 #include <VWPhysics/Shapes/Shape.hpp>
 
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace vw::physics {
@@ -17,12 +19,17 @@ class Catalogue {
 public:
     [[nodiscard]] Refusal add(MaterialId id, const Material& material);
     [[nodiscard]] Refusal add(ShapeId id, const Shape& shape);
+    /// The hull around some points, see HullMaker. find_hull() then says where its middle is.
+    [[nodiscard]] Refusal add(ShapeId id, std::span<const Real3> points);
     /// Its shape and material have to be there already.
     [[nodiscard]] Refusal add(KindId id, const BodyKind& kind);
 
     [[nodiscard]] const Material* find(MaterialId id) const;
     [[nodiscard]] const Shape* find(ShapeId id) const;
     [[nodiscard]] const BodyKind* find(KindId id) const;
+    /// Nothing for shapes that are no hull.
+    [[nodiscard]] const Hull* find_hull(ShapeId id) const;
+    [[nodiscard]] Hulls hulls() const { return hulls_; }
 
     /// By their numbers. Numbers that nobody gave have the usual one.
     [[nodiscard]] std::vector<Material> all_materials() const;
@@ -38,6 +45,7 @@ private:
 
     Shelf<Material> materials_;
     Shelf<Shape> shapes_;
+    std::vector<Hull> hulls_;
     Shelf<BodyKind> kinds_;
 };
 

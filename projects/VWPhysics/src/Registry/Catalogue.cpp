@@ -1,4 +1,5 @@
 #include <VWPhysics/Registry/Catalogue.hpp>
+#include <VWPhysics/Shapes/HullMaker.hpp>
 
 #include <cmath>
 #include <cstdint>
@@ -31,7 +32,7 @@ template <typename T, typename Id>
 }
 
 [[nodiscard]] Refusal check_size(const Shape& shape) {
-    const bool is_box = shape.sort == ShapeSort::Box;
+    const bool is_box = !shape.is_round();
     const Real3 half = is_box ? shape.half : Real3{shape.radius, shape.radius, shape.radius};
     const auto along = is_box ? 0.0F : shape.half.y;
     if (!std::isfinite(half.x + half.y + half.z + along) || along < 0.0F) {
@@ -56,8 +57,26 @@ Refusal Catalogue::add(MaterialId id, const Material& material) {
 }
 
 Refusal Catalogue::add(ShapeId id, const Shape& shape) {
-    const auto refusal = check_size(shape);
+    const auto refusal =
+        shape.sort == ShapeSort::Hull ? Refusal::BadValue : check_size(shape);
     return refusal == Refusal::None ? put(shapes_, id, shape) : refusal;
+}
+
+Refusal Catalogue::add(ShapeId id, std::span<const Real3> points) {
+    Hull hull;
+    if (const auto refusal = HullMaker::make(points, hull); refusal != Refusal::None) {
+        return refusal;
+    }
+    const auto number = static_cast<std::uint32_t>(hulls_.size());
+    const Shape shape{hull.half, 1.0F, ShapeSort::Hull, hull.reach, number, 0};
+    if (const auto refusal = check_size(shape); refusal != Refusal::None) {
+        return refusal;
+    }
+    const auto refusal = put(shapes_, id, shape);
+    if (refusal == Refusal::None) {
+        hulls_.push_back(hull);
+    }
+    return refusal;
 }
 
 Refusal Catalogue::add(KindId id, const BodyKind& kind) {
@@ -68,6 +87,11 @@ Refusal Catalogue::add(KindId id, const BodyKind& kind) {
 const Material* Catalogue::find(MaterialId id) const { return at(materials_, id); }
 const Shape* Catalogue::find(ShapeId id) const { return at(shapes_, id); }
 const BodyKind* Catalogue::find(KindId id) const { return at(kinds_, id); }
+
+const Hull* Catalogue::find_hull(ShapeId id) const {
+    const auto* shape = find(id);
+    return shape != nullptr && shape->sort == ShapeSort::Hull ? &hulls_[shape->hull] : nullptr;
+}
 
 std::vector<Material> Catalogue::all_materials() const {
     std::vector<Material> all(materials_.size());

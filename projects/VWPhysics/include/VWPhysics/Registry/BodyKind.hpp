@@ -23,7 +23,7 @@ struct BodyKind {
     ShapeId shape{};
     MaterialId material{};
     Motion motion = Motion::Free;
-    /// Larger or smaller than registered. Balls take the same for all three, capsules for x
+    /// Larger or smaller than registered. Balls and hulls take the same for all three, capsules for x
     /// and z.
     Real3 scale{1.0F, 1.0F, 1.0F};
     /// Kilograms. 0 works it out from the shape and the density.

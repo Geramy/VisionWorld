@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWPhysics/Core/Real3.hpp>
+#include <VWPhysics/Shapes/Hull.hpp>
 #include <VWPhysics/Shapes/Shape.hpp>
 
 namespace vw::physics {
@@ -12,7 +13,8 @@ struct MassOf {
     Real3 inertia;
 
     /// Filled evenly. With `kilograms` 0 the density decides.
-    [[nodiscard]] static MassOf shape(const Shape& shape, float density, float kilograms);
+    [[nodiscard]] static MassOf shape(const Shape& shape, Hulls hulls, float density,
+                                      float kilograms);
 };
 
 }  // namespace vw::physics

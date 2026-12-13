@@ -12,7 +12,8 @@ namespace vw::physics {
 
 /// A flat side with its corners in order, seen from outside against the clock.
 struct Face {
-    static constexpr std::size_t kMostCorners = 16;
+    /// Two sides of hulls with the most corners cut each other to twice as many.
+    static constexpr std::size_t kMostCorners = 24;
 
     Real3 normal;
     std::array<Real3, kMostCorners> corners{};
