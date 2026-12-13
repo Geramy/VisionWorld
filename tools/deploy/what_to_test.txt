@@ -1,13 +1,13 @@
-This first version has no server yet, so you explore on your own. Meeting people, friends and land come with a later version.
+Nexus Vision World is the new name of the app. This early version has no server yet, so you explore on your own. Meeting people, friends and land come with a later version.
 
 Please try:
 - Type your name, press Enter and choose how you want to look. Does the world open within a few seconds?
-- Open the menu and then Avatar: can you change your look, and do you like it?
 - Walk: look at a place, pinch with your left hand and keep the fingers together until you are there. Is it comfortable? Settings can change the speed and how dark the edges get.
-- If your left hand does not walk, choose Settings, Walk with, Either hand, and tell us.
-- Look at the ground and hold a pinch with your right hand: do you see what you can do there?
+- Choose: the right hand works like a mouse, and your eyes are the pointer. Look at the ground and hold a pinch with it: do you see what you can do there?
+- If your left hand does not walk, or your right hand does, choose Settings, Walk with, and tell us.
+- The round buttons and the map are at the bottom of your view now. Lower your head a little: do they come up? Look at one and pinch.
+- Open the menu and then Avatar: can you change your look, and do you like it?
 - Jump: hop, or swing both hands up.
-- Lower your head a little: do the round buttons come up low in the view? Look at one and pinch: the menu, the map and the settings.
 - Look around at the mountains, the water, the sky and the clouds. Does anything flicker, jump or look wrong?
 - Take the headset off and put it on again. Can you go on?
 
