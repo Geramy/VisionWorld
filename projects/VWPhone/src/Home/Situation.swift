@@ -10,7 +10,7 @@ struct Situation: View {
         VStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 64)).accessibilityHidden(true)
             Text(title).font(.title2.weight(.semibold))
-            Text(detail).font(.body).opacity(0.85)
+            Text(detail).font(.body)
         }
         .multilineTextAlignment(.center)
         .accessibilityElement(children: .combine)

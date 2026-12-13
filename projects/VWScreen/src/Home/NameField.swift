@@ -19,8 +19,9 @@ struct NameField: View {
             .onDisappear { showTheNameOthersSee() }
             .multilineTextAlignment(.center)
             .padding(.horizontal, 16)
-            .frame(maxWidth: 360, minHeight: 40)
-            .background(.white.opacity(0.15), in: .capsule)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(Backdrop.panel, in: .capsule)
+            .overlay { Capsule().strokeBorder(.white.opacity(0.35)) }
     }
 
     /// Not while they type, as the space before the next word would go.

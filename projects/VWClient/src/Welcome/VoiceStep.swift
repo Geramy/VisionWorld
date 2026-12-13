@@ -19,18 +19,18 @@ struct VoiceStep: View {
                         .font(.largeTitle.bold())
                         .accessibilityAddTraits(.isHeader)
                     Text("In the world, people near you can hear you. Say a sentence and listen how you sound to them.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Welcome.sideWords)
                     sign
                     Text(words).font(.title3).frame(minHeight: 52)
                     Text("What you say here stays on this \(DeviceWords.name), is played to you once and is then forgotten.")
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Welcome.sideWords)
                         .fixedSize(horizontal: false, vertical: true)
                     button.buttonStyle(.bordered)
                     Label("Your microphone is off whenever you come in. You switch it on yourself with the button that shows a microphone.",
                           systemImage: "mic.slash")
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Welcome.sideWords)
                 }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 520)

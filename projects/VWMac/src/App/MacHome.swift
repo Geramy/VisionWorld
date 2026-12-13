@@ -13,17 +13,18 @@ struct MacHome: View {
                     Text(entrance.farewell ?? entrance.server.welcome).font(.title3)
                 }
                 WaitingFile(importing: entrance.engine.importing)
-                NameField()
-                Button { entrance.enter() } label: {
-                    Text("Enter").font(.title2).frame(width: 200, height: 36)
+                VStack(spacing: 16) {
+                    NameField()
+                    Button("Enter") { entrance.enter() }
+                        .buttonStyle(.homeMain)
+                        .keyboardShortcut(.defaultAction)
+                    HStack(spacing: 12) {
+                        AvatarButton(entrance: entrance)
+                        SettingsButton(entrance: entrance)
+                    }
+                    .buttonStyle(.homeSide)
                 }
-                .buttonStyle(.glassProminent)
-                .keyboardShortcut(.defaultAction)
-                HStack(spacing: 12) {
-                    AvatarButton(entrance: entrance)
-                    SettingsButton(entrance: entrance)
-                }
-                .buttonStyle(.glass)
+                .frame(maxWidth: 400)
                 KeyGuide().padding(.top, 8)
             }
             .padding(32)

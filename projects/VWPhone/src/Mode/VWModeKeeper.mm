@@ -3,16 +3,10 @@
 #include <VWPairing/Mode/ModeChooser.hpp>
 
 using vw::pairing::PhoneMode;
-using vw::pairing::PhoneOffer;
 
 static_assert(static_cast<int>(PhoneMode::Looking) == VWPhoneModeLooking &&
               static_cast<int>(PhoneMode::Player) == VWPhoneModePlayer &&
               static_cast<int>(PhoneMode::Companion) == VWPhoneModeCompanion);
-static_assert(static_cast<int>(PhoneOffer::None) == VWPhoneOfferNone &&
-              static_cast<int>(PhoneOffer::PairGlasses) == VWPhoneOfferPairGlasses &&
-              static_cast<int>(PhoneOffer::ContinueOnGlasses) == VWPhoneOfferContinueOnGlasses &&
-              static_cast<int>(PhoneOffer::ContinueOnPhone) == VWPhoneOfferContinueOnPhone);
-
 namespace {
 
 double now() {
@@ -23,6 +17,7 @@ double now() {
 
 @implementation VWModeKeeper {
     vw::pairing::ModeChooser _chooser;
+    VWPairingEnd _lastEnd;
 }
 
 - (instancetype)init {
@@ -36,8 +31,8 @@ double now() {
     return static_cast<VWPhoneMode>(_chooser.mode());
 }
 
-- (VWPhoneOffer)offer {
-    return static_cast<VWPhoneOffer>(_chooser.offer());
+- (BOOL)offersToPair {
+    return _chooser.offers_to_pair();
 }
 
 - (BOOL)explainsPermission {
@@ -48,6 +43,10 @@ double now() {
     using vw::pairing::Glasses;
     using vw::pairing::NetworkPermission;
     _chooser.see(static_cast<Glasses>(news.seen), now());
+    if (news.end == VWPairingEndPaired && _lastEnd != VWPairingEndPaired) {
+        _chooser.pair(now());
+    }
+    _lastEnd = news.end;
     _chooser.permit(news.mayLook ? NetworkPermission::Granted : NetworkPermission::Refused);
 }
 
@@ -55,12 +54,12 @@ double now() {
     _chooser.advance(now());
 }
 
-- (void)choose:(VWPhoneMode)mode {
-    _chooser.choose(static_cast<PhoneMode>(mode));
+- (void)hold:(BOOL)isBusy {
+    _chooser.hold(isBusy, now());
 }
 
-- (void)accept {
-    _chooser.accept();
+- (void)play {
+    _chooser.play();
 }
 
 - (void)decline {

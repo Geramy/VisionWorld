@@ -54,7 +54,7 @@ struct LookStep: View {
                 .overlay {
                     if model?.state == nil { ProgressView() }
                 }
-            Text("\(DeviceWords.drag) to turn").font(.caption).foregroundStyle(.secondary)
+            Text("\(DeviceWords.drag) to turn").font(.caption).foregroundStyle(Welcome.sideWords)
         }
     }
 
@@ -69,13 +69,13 @@ struct LookStep: View {
                     .font(.largeTitle.bold())
                     .accessibilityAddTraits(.isHeader)
                 Text("What should others call you, and how do you want to look? You can change both at any time.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Welcome.sideWords)
                     .fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 6) {
                     NameField().frame(maxWidth: .infinity)
                     Text("Without a name, others see “\(VWWorldEngine.nameOthersSee(for: ""))”.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Welcome.sideWords)
                         .opacity(name.isEmpty ? 1 : 0)
                 }
                 PortraitGrid(people: model?.people ?? Portraits.people, chosen: model?.state?.person) { person in

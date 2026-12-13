@@ -13,9 +13,9 @@ struct PhoneWindow: View {
                     .persistentSystemOverlays(.hidden)
                     .statusBarHidden()
                     .defersSystemGestures(on: .all)
-            } else if entrance.welcome.isOpen, mode.mode != .companion {
+            } else if entrance.welcome.isOpen {
                 ScreenWelcome(entrance: entrance) {
-                    mode.choose(.player)
+                    mode.play()
                     entrance.enter()
                 }
             } else {
@@ -25,9 +25,8 @@ struct PhoneWindow: View {
         .preferredColorScheme(.dark)
         .onOpenURL { entrance.engine.importing.open($0) }
         .task { await mode.follow() }
-        .onChange(of: mode.mode) { _, now in
-            // Nobody is in the world twice.
-            if now == .companion { entrance.leave() }
+        .onChange(of: entrance.stage == .inside || entrance.welcome.isOpen, initial: true) { _, isBusy in
+            mode.hold(isBusy)
         }
         .onChange(of: entrance.stage, initial: true) { _, stage in
             UIApplication.shared.isIdleTimerDisabled = stage == .inside

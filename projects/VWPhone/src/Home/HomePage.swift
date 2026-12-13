@@ -17,8 +17,8 @@ struct HomePage: View {
                     } else {
                         player
                     }
-                    if model.offer != .none {
-                        OfferCard(model: model, pair: showGlasses)
+                    if model.offersToPair {
+                        OfferCard(pair: showGlasses, decline: model.decline)
                     }
                     actions
                     if model.explainsPermission {
@@ -36,14 +36,23 @@ struct HomePage: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .foregroundStyle(.white)
-        .tint(.white)
         .animation(.default, value: model.mode)
-        .animation(.default, value: model.offer)
+        .animation(.default, value: model.offersToPair)
     }
 
     private var companion: some View {
-        Situation(symbol: "vision.pro", title: "Your glasses are here",
-                  detail: "Go on with them, or play on this \(DeviceWords.name).")
+        VStack(spacing: 16) {
+            Situation(symbol: "vision.pro", title: "Your glasses are here",
+                      detail: "Choose Enter on your glasses to go into the world.")
+            Group {
+                if SeenInTheWorld.isPossible {
+                    SeenInTheWorld()
+                } else {
+                    Text("For now this iPad has nothing to do while you wear them, so you can put it away.")
+                }
+            }
+            .font(.callout)
+        }
     }
 
     private var player: some View {
@@ -51,37 +60,24 @@ struct HomePage: View {
             Text(entrance.farewell ?? entrance.server.welcome)
             WaitingFile(importing: entrance.engine.importing)
             NameField()
-            Button {
-                model.choose(.player)
+            Button("Enter") {
+                model.play()
                 entrance.enter()
-            } label: {
-                Text("Enter").wideButton().foregroundStyle(Backdrop.night)
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(HomeButtonStyle(isMain: !model.offersToPair))
         }
     }
 
     private var actions: some View {
         VStack(spacing: 12) {
-            Button(action: showGlasses) {
-                Label("My glasses", systemImage: "vision.pro").wideButton()
-            }
+            Button("My glasses", systemImage: "vision.pro", action: showGlasses)
             if model.mode == .companion {
-                Button { model.choose(.player) } label: {
-                    Text("Play on this \(DeviceWords.name)").wideButton()
-                }
-            }
-            if model.mode != .companion {
+                Button("Play on this \(DeviceWords.name)", systemImage: "gamecontroller", action: model.play)
+            } else {
                 AvatarButton(entrance: entrance)
             }
             SettingsButton(entrance: entrance)
         }
-        .buttonStyle(.glass)
-    }
-}
-
-private extension View {
-    func wideButton() -> some View {
-        font(.headline).frame(maxWidth: .infinity, minHeight: 36)
+        .buttonStyle(.homeSide)
     }
 }

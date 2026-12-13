@@ -15,6 +15,10 @@ struct SettingsButton: View {
                         .toolbar { Button("Done") { isOpen = false } }
                 }
                 .environment(entrance)
+                // What the home page gives its own buttons does not belong here.
+                .buttonStyle(.automatic)
+                .tint(nil)
+                .multilineTextAlignment(.leading)
                 #if os(macOS)
                 .frame(width: 460, height: 560)
                 #endif

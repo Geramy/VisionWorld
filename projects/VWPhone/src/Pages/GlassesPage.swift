@@ -13,7 +13,10 @@ struct GlassesPage: View {
                 switch model.glasses.step {
                 case .asksForNumber: numberSection
                 case .waitsForYes:
-                    Label("The number is right. Now choose Yes on your glasses.", systemImage: "checkmark.circle")
+                    Situation(symbol: "checkmark.circle.fill", title: "The number is right",
+                              detail: "Now look at your glasses and choose \u{201C}Yes, my phone says so\u{201D}.")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 24)
                 case .waiting: LabeledContent("Talking to your glasses") { ProgressView() }
                 default: startSection
                 }
@@ -21,15 +24,23 @@ struct GlassesPage: View {
             }
             .navigationTitle("My glasses")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { dismiss() } }
+            .toolbar { Button(isPairing ? "Cancel" : "Done") { dismiss() } }
         }
+        // Leaving the page ends the pairing, so nobody should do it by accident.
+        .interactiveDismissDisabled(isPairing)
         .onAppear(perform: model.link.openPage)
         .onDisappear(perform: model.link.closePage)
         .onChange(of: model.glasses.step) { _, step in
             typed = ""
             isTyping = step == .asksForNumber
         }
+        .onChange(of: model.glasses.end) { _, end in
+            // The home page says what comes next.
+            if end == .paired { dismiss() }
+        }
     }
+
+    private var isPairing: Bool { model.glasses.step != .none }
 
     private var startSection: some View {
         Section {
@@ -71,6 +82,8 @@ struct GlassesPage: View {
         } footer: {
             if model.glasses.isRefused {
                 Text("Cannot connect. If you removed this \(DeviceWords.name) on the glasses, pair it again.")
+            } else if SeenInTheWorld.isPossible {
+                SeenInTheWorld()
             }
         }
     }

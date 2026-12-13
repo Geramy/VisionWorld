@@ -5,7 +5,7 @@ import Observation
 @Observable
 final class ModeModel {
     private(set) var mode = VWPhoneMode.looking
-    private(set) var offer = VWPhoneOffer.none
+    private(set) var offersToPair = false
     private(set) var explainsPermission = false
 
     let link = VWMyGlasses()
@@ -28,13 +28,14 @@ final class ModeModel {
         }
     }
 
-    func choose(_ mode: VWPhoneMode) {
-        keeper.choose(mode)
+    /// Nothing changes by itself while the person is busy.
+    func hold(_ isBusy: Bool) {
+        keeper.hold(isBusy)
         refresh()
     }
 
-    func accept() {
-        keeper.accept()
+    func play() {
+        keeper.play()
         refresh()
     }
 
@@ -45,7 +46,7 @@ final class ModeModel {
 
     private func refresh() {
         if mode != keeper.mode { mode = keeper.mode }
-        if offer != keeper.offer { offer = keeper.offer }
+        if offersToPair != keeper.offersToPair { offersToPair = keeper.offersToPair }
         if explainsPermission != keeper.explainsPermission {
             explainsPermission = keeper.explainsPermission
         }

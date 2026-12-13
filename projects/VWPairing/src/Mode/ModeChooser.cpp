@@ -19,61 +19,37 @@ void ModeChooser::advance(double now) {
     settle(now);
 }
 
-void ModeChooser::choose(PhoneMode mode) {
-    mode_ = mode;
-    is_chosen_by_hand_ = true;
+void ModeChooser::hold(bool is_busy, double now) {
+    is_busy_ = is_busy;
+    settle(now);
 }
 
-void ModeChooser::accept() {
-    switch (offer()) {
-        case PhoneOffer::ContinueOnGlasses:
-            mode_ = PhoneMode::Companion;
-            break;
-        case PhoneOffer::ContinueOnPhone:
-            mode_ = PhoneMode::Player;
-            break;
-        case PhoneOffer::PairGlasses:
-        case PhoneOffer::None:
-            break;
-    }
+void ModeChooser::play() {
+    wants_to_play_ = true;
+    mode_ = PhoneMode::Player;
 }
 
-void ModeChooser::decline() {
-    declined_ = offer();
-}
-
-PhoneOffer ModeChooser::offer() const {
-    const auto wanted = wanted_offer();
-    return wanted == declined_ ? PhoneOffer::None : wanted;
-}
-
-PhoneOffer ModeChooser::wanted_offer() const {
-    const auto glasses = sighting_.glasses();
-    if (glasses == Glasses::Unpaired && mode_ != PhoneMode::Companion) {
-        return PhoneOffer::PairGlasses;
-    }
-    if (is_chosen_by_hand_) {
-        return PhoneOffer::None;
-    }
-    if (mode_ == PhoneMode::Player && glasses == Glasses::Own) {
-        return PhoneOffer::ContinueOnGlasses;
-    }
-    if (mode_ == PhoneMode::Companion && glasses != Glasses::Own) {
-        return PhoneOffer::ContinueOnPhone;
-    }
-    return PhoneOffer::None;
+void ModeChooser::pair(double now) {
+    wants_to_play_ = false;
+    see(Glasses::Own, now);
 }
 
 void ModeChooser::settle(double now) {
-    if (mode_ == PhoneMode::Looking) {
-        if (sighting_.glasses() == Glasses::Own) {
-            mode_ = PhoneMode::Companion;
-        } else if (now - started_at_ >= kLookFor) {
-            mode_ = PhoneMode::Player;
-        }
+    const bool are_there = sighting_.glasses() == Glasses::Own;
+    if (are_there && !were_there_) {
+        wants_to_play_ = false;
     }
-    if (wanted_offer() != declined_) {
-        declined_ = PhoneOffer::None;
+    were_there_ = are_there;
+    if (sighting_.glasses() != Glasses::Unpaired) {
+        has_declined_ = false;
+    }
+    if (is_busy_) {
+        return;
+    }
+    if (are_there && !wants_to_play_) {
+        mode_ = PhoneMode::Companion;
+    } else if (mode_ != PhoneMode::Looking || now - started_at_ >= kLookFor) {
+        mode_ = PhoneMode::Player;
     }
 }
 

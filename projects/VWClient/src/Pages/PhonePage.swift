@@ -8,6 +8,8 @@ extension MenuPage {
 /// Pairs the person's own phone with these glasses, and takes it away again.
 private struct PhonePage: View {
     @Environment(Entrance.self) private var entrance
+    @Environment(\.openImmersiveSpace) private var openImmersiveSpace
+    @State private var hasSaidYes = false
     @State private var isOpening = false
     @State private var isLocked = false
     @State private var isShown = false
@@ -16,7 +18,10 @@ private struct PhonePage: View {
         TimelineView(.periodic(from: .now, by: 0.25)) { _ in
             let news = entrance.phones.news
             if let number = news.number {
-                NumberCheck(number: number, answer: entrance.phones.answer)
+                NumberCheck(number: number) { isRight in
+                    hasSaidYes = isRight
+                    entrance.phones.answer(isRight)
+                }
             } else {
                 form(news)
             }
@@ -31,6 +36,7 @@ private struct PhonePage: View {
 
     private func form(_ news: VWMyPhonesNews) -> some View {
         Form {
+            if hasSaidYes, news.end == .paired { whatComesNext }
             Section {
                 if news.isPageOpen {
                     LabeledContent("Waiting for your phone") { ProgressView() }
@@ -43,13 +49,34 @@ private struct PhonePage: View {
                 Text(hint(news))
             }
             if !news.phones.isEmpty {
-                Section("Paired") {
+                Section {
                     ForEach(news.phones, id: \.name) { phone in
                         PairedDeviceRow(device: phone) { entrance.phones.remove(phone) }
                     }
+                } header: {
+                    Text("Paired")
+                } footer: {
+                    Text("To see your iPhone in your hand while you are in the world, open Settings on the iPhone, then Face ID & Passcode, and turn on these glasses under \u{201C}Unlock with Nearby Devices\u{201D}.")
                 }
             }
         }
+    }
+
+    private var whatComesNext: some View {
+        Section {
+            Label("Paired", systemImage: "checkmark.circle.fill").font(.title2)
+            if entrance.stage == .outside {
+                Button("Enter", systemImage: "globe", action: enter)
+            }
+        } footer: {
+            Text(entrance.stage == .outside ? "You can enter the world now." : "You can go on in the world.")
+        }
+    }
+
+    /// The entrance behind this page says it when the world does not open.
+    private func enter() {
+        entrance.menu.pages = []
+        Task { await entrance.enter(openImmersiveSpace) }
     }
 
     private func hint(_ news: VWMyPhonesNews) -> LocalizedStringKey {
@@ -58,9 +85,10 @@ private struct PhonePage: View {
             return "Open Nexus Vision World on your phone and touch \u{201C}Pair with your glasses\u{201D}. Both must be on the same Wi-Fi. Glasses without a passcode let anybody who wears them pair a phone."
         }
         return switch news.end {
-        case .paired: "Your phone is paired. It connects by itself when it is near."
+        case .paired: "Your phone connects by itself when it is near."
         case .tooLate: "That took too long. Please try again."
         case .lost: "The phone is gone. Please try again."
+        case .meddled where hasSaidYes: "Nothing was paired. Type the number on your phone first, and choose Yes only when your phone says that it is right."
         case .meddled: "Something disturbed the pairing. Nothing was paired. Please try again."
         case .declined: "Nothing was paired."
         case .notKept: "These glasses could not save the pairing. Please remove it on the phone and try again."
@@ -70,6 +98,7 @@ private struct PhonePage: View {
 
     private func open() {
         isOpening = true
+        hasSaidYes = false
         Task {
             isLocked = await !Self.isOwner()
             isOpening = false

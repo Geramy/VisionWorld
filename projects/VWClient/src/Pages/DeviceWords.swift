@@ -11,7 +11,8 @@ enum DeviceWords {
     static let askAboutSomeone = "Right click someone"
     static let drag = "Drag"
     #else
-    static let name = "device"
+    /// "iPhone" or "iPad".
+    @MainActor static let name = UIDevice.current.localizedModel
     static let askAboutSomeone = "Hold a finger on someone"
     static let drag = "Drag"
     #endif
