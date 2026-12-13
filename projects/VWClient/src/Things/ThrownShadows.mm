@@ -33,7 +33,7 @@ simd_float2x2 sides_of(const SceneInstance& thing, simd_float3 normal, simd_floa
 
 void ThrownShadows::follow(const WorldGround& ground, simd_float3 sun, std::size_t slots) {
     const auto* drawn = ground.server_land();
-    const std::pair land{drawn != nullptr ? drawn->ground.land().visit : 0, drawn};
+    const std::pair land{drawn != nullptr ? drawn->land.visit : 0, drawn};
     if (land != land_ || !simd_equal(sun, sun_)) {
         land_ = land;
         sun_ = sun;

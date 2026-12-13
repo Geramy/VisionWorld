@@ -1,6 +1,6 @@
 #pragma once
 
-#include <VWClientCore/Land/LandGround.hpp>
+#include <VWClientCore/Land/LandSnapshot.hpp>
 
 #import <Metal/Metal.h>
 
@@ -24,7 +24,7 @@ struct LandPatch {
 /// Land that is ready to draw and the ground to stand on, made from the same chunks.
 /// They always change together.
 struct DrawnLand {
-    LandGround ground;
+    LandSnapshot land;
     std::map<TerrainChunkId, std::shared_ptr<const LandPatch>> patches;
 };
 

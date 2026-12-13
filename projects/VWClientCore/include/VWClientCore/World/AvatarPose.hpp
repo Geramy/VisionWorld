@@ -14,7 +14,7 @@ namespace vw::client {
 /// How to draw one player in one frame.
 struct AvatarPose {
     PlayerId player{};
-    /// Metres from the origin of the snapshot.
+    /// Metres from the origin of the scene.
     wire::Vec3 offset{};
     float yaw = 0.0F;
     float scale = 1.0F;

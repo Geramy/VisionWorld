@@ -20,9 +20,8 @@ void WaterPass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) con
 }
 
 void WaterPass::encode_rivers(id<MTLRenderCommandEncoder> encoder, const DrawnLand& near,
-                              std::span<const FarLandPass::Shown> far,
+                              const LandScene& scene, std::span<const FarLandPass::Shown> far,
                               const ViewBounds& bounds, bool is_painted) const {
-    const LandScene scene{near.ground.land().origin};
     [encoder setRenderPipelineState:river_pipeline_.get(is_painted)];
     [encoder setDepthStencilState:depth_];
     for (const auto& tile : far) {

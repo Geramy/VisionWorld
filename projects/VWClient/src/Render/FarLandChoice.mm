@@ -2,7 +2,6 @@
 
 #include <VWClient/Render/PlacedPiece.hpp>
 #include <VWClientCore/Land/FarSight.hpp>
-#include <VWClientCore/Land/LandScene.hpp>
 
 namespace vw::client {
 namespace {
@@ -11,10 +10,6 @@ namespace {
 constexpr float kStepMetres = 4.0F;
 
 constexpr auto kBlocksPerSide = static_cast<std::int64_t>(FarMesh::kBlocksPerSide);
-
-PieceShape shape_of(const OverviewTileId& tile, const DrawnLand& near) {
-    return LandScene{near.ground.land().origin}.shape_of(tile);
-}
 
 double distance_from(simd_float3 eye, const PieceShape& shape) {
     return shape.distance_from({eye.x, eye.y, eye.z});
@@ -39,7 +34,7 @@ const std::vector<FarLandChoice::Tile>& FarLandChoice::tiles_for(const Land& lan
     eye_ = eye;
     tiles_.clear();
     for (const auto& [id, patch] : land.far.patches) {
-        const auto shape = shape_of(id, land.near);
+        const auto shape = land.places.shape_of(id);
         if (is_in_sight(id, shape, eye)) {
             tiles_.push_back(tile_for(id, *patch, shape, land, eye));
         }
@@ -54,7 +49,7 @@ FarLandChoice::Tile FarLandChoice::tile_for(const OverviewTileId& id, const FarP
             return land.near.patches.contains(TerrainChunkId{x, z});
         }
         const OverviewTileId finer{.level = OverviewTileId::kNear, .x = x, .z = z};
-        return land.far.patches.contains(finer) && is_in_sight(finer, shape_of(finer, land.near), eye);
+        return land.far.patches.contains(finer) && is_in_sight(finer, land.places.shape_of(finer), eye);
     };
     Tile tile{.piece = PlacedPiece::of(shape, static_cast<float>(id.step_metres()), kSeaLevelMetres),
               .patch = &patch,

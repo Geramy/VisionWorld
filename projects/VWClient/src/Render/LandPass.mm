@@ -18,9 +18,9 @@ LandPass::LandPass(const PipelineFactory& factory, id<MTLDevice> device)
     }
 }
 
-void LandPass::encode(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land, simd_float3 eye,
-                      const ViewBounds& bounds, bool is_painted) const {
-    const LandScene scene{land.ground.land().origin};
+void LandPass::encode(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land,
+                      const LandScene& scene, simd_float3 eye, const ViewBounds& bounds,
+                      bool is_painted) const {
     [encoder setRenderPipelineState:pipeline_.get(is_painted)];
     [encoder setDepthStencilState:depth_];
     for (const auto& [chunk, patch] : land.patches) {

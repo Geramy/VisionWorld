@@ -8,7 +8,7 @@ namespace {
 constexpr float kFrame = 1.0F / 90.0F;
 
 AvatarSnapshot news_of(std::uint32_t visit, std::int32_t sector) {
-    return {.visit = visit, .tick_rate_hz = 30, .origin = {sector, 0, wire::Vec3{1, 2, 3}},
+    return {.visit = visit, .tick_rate_hz = 30, .start = {sector, 0, wire::Vec3{1, 2, 3}},
             .avatars = {}};
 }
 
@@ -28,6 +28,7 @@ protected:
 TEST_F(WhereaboutsTest, BeginsWhereTheServerLetThemIn) {
     EXPECT_EQ(here_.visit(), 1U);
     EXPECT_EQ(here_.origin().sector_x(), 5);
+    EXPECT_EQ(here_.origin().local().y(), 0.0F) << "heights in the scene are those of the world";
 }
 
 TEST_F(WhereaboutsTest, ShowsTheOtherPlaceOnlyOnceItIsDark) {

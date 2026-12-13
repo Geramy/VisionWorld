@@ -4,6 +4,7 @@
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/ViewBounds.hpp>
 #include <VWClientCore/Land/LandMesh.hpp>
+#include <VWClientCore/Land/LandScene.hpp>
 
 #include <array>
 
@@ -14,8 +15,9 @@ class LandPass {
 public:
     LandPass(const PipelineFactory& factory, id<MTLDevice> device);
 
-    void encode(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land, simd_float3 eye,
-                const ViewBounds& bounds, bool is_painted) const;
+    void encode(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land,
+                const LandScene& scene, simd_float3 eye, const ViewBounds& bounds,
+                bool is_painted) const;
 
 private:
     struct Level {

@@ -62,7 +62,7 @@ std::optional<LandSnapshot> HomeLand::take_land() {
     if (!std::exchange(has_new_chunks_, false)) {
         return std::nullopt;
     }
-    return LandSnapshot{.visit = 0, .origin = origin_, .chunks = chunks_};
+    return LandSnapshot{.visit = 0, .chunks = chunks_};
 }
 
 std::optional<LandSurvey::Tiles> HomeLand::take_tiles() {

@@ -40,6 +40,11 @@ wire::WorldPosition moved_by(const wire::WorldPosition& position, const wire::Ve
     return {x.sector, z.sector, wire::Vec3{x.local, position.local().y() + offset.y(), z.local}};
 }
 
+wire::WorldPosition at_height_zero(const wire::WorldPosition& position) {
+    const auto& local = position.local();
+    return {position.sector_x(), position.sector_z(), wire::Vec3{local.x(), 0.0F, local.z()}};
+}
+
 float length(const wire::Vec3& v) {
     return std::hypot(v.x(), v.y(), v.z());
 }

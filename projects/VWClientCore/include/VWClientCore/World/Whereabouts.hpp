@@ -2,6 +2,7 @@
 
 #include <VWClientCore/View/Journey.hpp>
 #include <VWClientCore/World/AvatarSnapshot.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
 
 #include <cstdint>
 #include <optional>
@@ -14,14 +15,15 @@ namespace vw::client {
 class Whereabouts {
 public:
     /// What is at the centre until a server says otherwise.
-    explicit Whereabouts(const wire::WorldPosition& origin) : origin_(origin), next_origin_(origin) {}
+    explicit Whereabouts(const wire::WorldPosition& origin)
+        : origin_(at_height_zero(origin)), next_origin_(origin_) {}
 
     /// Takes in what the network thread heard.
     void hear(const AvatarSnapshot& news) {
         const bool is_from_server = news.tick_rate_hz > 0;
         if (is_from_server) {
             next_visit_ = news.visit;
-            next_origin_ = news.origin;
+            next_origin_ = at_height_zero(news.start);
         }
         news_ = news;
     }
@@ -44,7 +46,8 @@ public:
     }
 
     [[nodiscard]] std::uint32_t visit() const { return visit_; }
-    /// The place in the world that is drawn at the centre.
+    /// The place in the world that is drawn at the centre, at height 0. Only the drawing side
+    /// knows it.
     [[nodiscard]] const wire::WorldPosition& origin() const { return origin_; }
     [[nodiscard]] const Journey& journey() const { return journey_; }
 

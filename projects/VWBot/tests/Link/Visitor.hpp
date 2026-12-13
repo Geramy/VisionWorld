@@ -70,13 +70,16 @@ private:
     /// As WorldConnection does it.
     void poll() {
         if (const auto snapshot = visit_.receive([this] { return now_; })) {
-            motion_.add(*snapshot);
+            start_ = snapshot->start;
+            motion_.add(*snapshot, *start_);
             listen(snapshot->avatars);
         }
         seen_.corrections += visit_.take_correction() ? 1 : 0;
-        if (++polls_ % 2 == 0) {
+        if (++polls_ % 2 == 0 && start_) {
             const auto seconds = std::chrono::duration<float>(now_ - started_at_).count();
-            visit_.stand(Walker::at(seconds), 1.0F / 30.0F, static_cast<std::uint32_t>(seconds * 1000.0F));
+            const auto walked = Walker::at(seconds);
+            visit_.stand({.place = moved_by(*start_, {walked.x, 0, walked.z})}, 1.0F / 30.0F,
+                         static_cast<std::uint32_t>(seconds * 1000.0F));
         }
     }
 
@@ -120,6 +123,8 @@ private:
     std::uint32_t visits_ = 0;
     client::WorldVisit<BadTransport<net::LoopbackTransport>> visit_;
     client::AvatarMotion motion_;
+    /// Where the server let them in.
+    std::optional<wire::WorldPosition> start_;
     TimePoint next_poll_at_{};
     TimePoint next_frame_at_{};
     TimePoint drawn_at_{};

@@ -30,6 +30,11 @@ protected:
         return move;
     }
 
+    /// Metres from where the server lets them in.
+    static WorldStance at(float x, float z, float yaw = 0.0F, float metres_up = 0.0F) {
+        return {.place = moved_by(kSpawn, {x, 0, z}), .yaw = yaw, .metres_up = metres_up};
+    }
+
     net::LoopbackNetwork network_;
     net::LoopbackTransport server_ = network_.attach(kServer);
     net::LoopbackTransport client_ = network_.attach(kVisitor);
@@ -38,15 +43,15 @@ protected:
 };
 
 TEST_F(WorldVisitTest, PutsTheRoomWhereTheServerLetThePlayerIn) {
-    visit_.stand({1, 2, 0}, 0.1F, 0);
+    visit_.stand(at(1, 2), 0.1F, 0);
     EXPECT_FALSE(last_move());
 
     server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
     EXPECT_FALSE(visit_.receive());
     EXPECT_TRUE(visit_.is_joined());
 
-    visit_.stand({1, 2, 0.5F}, 0.1F, 10);
-    visit_.stand({-3, 2, 0.5F}, 0.1F, 20);
+    visit_.stand(at(1, 2, 0.5F), 0.1F, 10);
+    visit_.stand(at(-3, 2, 0.5F), 0.1F, 20);
     const auto move = last_move();
     ASSERT_TRUE(move);
     const auto walked = offset_between(kSpawn, move->position());
@@ -142,17 +147,17 @@ TEST_F(WorldVisitTest, StandsOnTheServersLand) {
     EXPECT_EQ(land->chunks.size(), 1U);
     EXPECT_FALSE(visit_.take_land());
 
-    visit_.stand({1, 2, 0}, 0.1F, 10);
+    visit_.stand(at(1, 2), 0.1F, 10);
     EXPECT_FLOAT_EQ(last_move()->position().local().y(), 4.5F);
-    visit_.stand({1, 2, 0, 0.5F}, 0.1F, 15);
+    visit_.stand(at(1, 2, 0, 0.5F), 0.1F, 15);
     EXPECT_FLOAT_EQ(last_move()->position().local().y(), 5.0F) << "in a jump";
     // No land has arrived to the west.
-    visit_.stand({-1, 2, 0}, 0.1F, 20);
+    visit_.stand(at(-1, 2), 0.1F, 20);
     EXPECT_FLOAT_EQ(last_move()->position().local().y(), 4.5F);
 
     // Out of their depth they float.
     send_flat(-5000);
-    visit_.stand({1, 2, 0}, 0.1F, 30);
+    visit_.stand(at(1, 2), 0.1F, 30);
     EXPECT_FLOAT_EQ(last_move()->position().local().y(), kSeaLevelMetres - 1.0F);
 }
 
@@ -188,7 +193,7 @@ TEST_F(WorldVisitTest, TellsOnceWhereTheServerPutThePlayer) {
     server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
     static_cast<void>(visit_.receive());
     for (std::uint32_t i = 0; i <= OwnMovement::kMaxUnconfirmedMoves; ++i) {
-        visit_.stand({500, 0, 0}, 0.03F, i);
+        visit_.stand(at(500, 0), 0.03F, i);
     }
     EXPECT_FALSE(visit_.take_correction());
 
@@ -199,8 +204,7 @@ TEST_F(WorldVisitTest, TellsOnceWhereTheServerPutThePlayer) {
     static_cast<void>(visit_.receive());
     const auto correction = visit_.take_correction();
     ASSERT_TRUE(correction);
-    EXPECT_FLOAT_EQ(correction->x(), 4.0F);
-    EXPECT_FLOAT_EQ(correction->z(), -2.0F);
+    EXPECT_FLOAT_EQ(length(offset_between(allowed, *correction)), 0.0F);
     EXPECT_FALSE(visit_.take_correction());
 }
 
@@ -220,10 +224,10 @@ TEST_F(WorldVisitTest, BeginsAnewWhereTheyTravelTo) {
     EXPECT_EQ(visit_.number(), 8U);
     ASSERT_TRUE(snapshot);
     EXPECT_EQ(snapshot->visit, 8U);
-    EXPECT_EQ(snapshot->origin.sector_x(), 40);
+    EXPECT_EQ(snapshot->start.sector_x(), 40);
     EXPECT_EQ(visit_.take_land()->visit, 8U);
 
-    visit_.stand({2, 0, 0}, 0.1F, 10);
+    visit_.stand({.place = moved_by(far, {2, 0, 0})}, 0.1F, 10);
     EXPECT_FLOAT_EQ(last_move()->position().local().x(), 102.0F);
 }
 

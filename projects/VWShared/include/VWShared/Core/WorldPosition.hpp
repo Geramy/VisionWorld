@@ -28,6 +28,9 @@ inline constexpr float kSectorSizeMetres = 1024.0F;
 [[nodiscard]] wire::WorldPosition moved_by(const wire::WorldPosition& position,
                                            const wire::Vec3& offset);
 
+/// The same place at height 0.
+[[nodiscard]] wire::WorldPosition at_height_zero(const wire::WorldPosition& position);
+
 [[nodiscard]] float length(const wire::Vec3& v);
 
 }  // namespace vw

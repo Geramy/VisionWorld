@@ -21,8 +21,8 @@ struct AvatarSnapshot {
     std::uint32_t visit = 0;
     std::uint32_t server_tick = 0;
     std::uint16_t tick_rate_hz = 0;
-    /// The place drawn at the centre, which keeps coordinates small.
-    wire::WorldPosition origin{};
+    /// Where the server put the player at the beginning of this visit.
+    wire::WorldPosition start{};
     /// Everyone in view, where they should be by now.
     std::vector<wire::AvatarState> avatars{};
     /// What each of them is called, in the same order.

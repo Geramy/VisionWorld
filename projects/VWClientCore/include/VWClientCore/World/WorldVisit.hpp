@@ -1,13 +1,14 @@
 #pragma once
 
 #include <VWClientCore/Land/LandGround.hpp>
+#include <VWClientCore/Land/LandSnapshot.hpp>
 #include <VWClientCore/Map/CityMap.hpp>
 #include <VWClientCore/Map/CitySurvey.hpp>
 #include <VWClientCore/Map/LandSurvey.hpp>
 #include <VWClientCore/Movement/Footing.hpp>
 #include <VWClientCore/Ownership/LandLink.hpp>
 #include <VWClientCore/World/AvatarSnapshot.hpp>
-#include <VWClientCore/World/PlayerStance.hpp>
+#include <VWClientCore/World/WorldStance.hpp>
 #include <VWClientCore/World/TravelLink.hpp>
 #include <VWClientCore/World/WorldClient.hpp>
 #include <VWShared/Core/Protocol.hpp>
@@ -24,8 +25,8 @@
 
 namespace vw::client {
 
-/// One stay on a server by someone in a headset. Places are metres from the spot where
-/// the server let them in, or from where they last travelled to.
+/// One stay on a server by someone in a headset. It knows places in the world only, not
+/// what the app measures from.
 template <typename Transport>
 class WorldVisit {
 public:
@@ -49,6 +50,7 @@ public:
         if (client_.is_joined() && !start_) {
             start_ = client_.own()->position();
             start_yaw_ = client_.own()->yaw();
+            height_ = start_->local().y();
         }
         take_in_answer();
         take_in_land();
@@ -90,10 +92,12 @@ public:
     /// Tells the server where the player is now. `seconds` is the time since the
     /// last call. The feet are on the server's land, or as high as they were where
     /// none has arrived. Does nothing before the server has let the player in.
-    void stand(const PlayerStance& stance, float seconds, std::uint32_t client_time_ms) {
+    void stand(const WorldStance& stance, float seconds, std::uint32_t client_time_ms) {
         if (start_) {
-            height_ = Footing{ground_}.height_at(stance.x, stance.z).value_or(height_);
-            const auto place = moved_by(*start_, {stance.x, height_ + stance.metres_up, stance.z});
+            const auto below = at_height_zero(stance.place);
+            const LandGround ground{client_.land(), below};
+            height_ = Footing{ground}.height_at(0.0F, 0.0F).value_or(height_);
+            const auto place = moved_by(below, {0, height_ + stance.metres_up, 0});
             client_.move_by(offset_between(client_.own()->position(), place), seconds,
                             client_time_ms, stance.yaw);
         }
@@ -104,7 +108,8 @@ public:
 
     /// All land that is there now. Empty when nothing came or went since the last call.
     [[nodiscard]] std::optional<LandSnapshot> take_land() {
-        return std::exchange(has_new_land_, false) ? std::optional{ground_.land()} : std::nullopt;
+        return std::exchange(has_new_land_, false) ? std::optional{LandSnapshot{number_, client_.land()}}
+                                                     : std::nullopt;
     }
 
     /// What the large map shows, so that the land there is asked for. Empty while closed.
@@ -141,12 +146,12 @@ public:
 
     /// Where the server put the player, when it did not believe their moves. Empty
     /// when it has not since the last call.
-    [[nodiscard]] std::optional<wire::Vec3> take_correction() {
+    [[nodiscard]] std::optional<wire::WorldPosition> take_correction() {
         if (client_.correction_count() == corrections_taken_) {
             return std::nullopt;
         }
         corrections_taken_ = client_.correction_count();
-        return offset_between(*start_, client_.own()->position());
+        return client_.own()->position();
     }
 
     /// Passes on what the player asks about land, and what the server says about it. To be
@@ -174,8 +179,7 @@ private:
             start_yaw_.reset();
             number_ = ++visits_;
             corrections_taken_ = client_.correction_count();
-            height_ = 0.0F;
-            ground_ = LandGround{{number_, *start_, client_.land()}};
+            height_ = start_->local().y();
             has_new_land_ = true;
         }
     }
@@ -183,7 +187,6 @@ private:
     void take_in_land() {
         if (start_ && client_.land_change_count() != land_changes_) {
             land_changes_ = client_.land_change_count();
-            ground_ = LandGround{{number_, *start_, client_.land()}};
             has_new_land_ = true;
         }
     }
@@ -223,7 +226,6 @@ private:
     std::optional<float> start_yaw_;
     std::uint32_t corrections_taken_ = 0;
     std::optional<packets::TravelResult> travel_answer_;
-    LandGround ground_;
     LandSurvey survey_;
     CitySurvey city_survey_;
     bool has_new_cities_ = false;

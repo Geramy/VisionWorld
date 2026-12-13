@@ -4,9 +4,9 @@
 
 namespace vw::client {
 
-bool LandSnapshot::reaches(float x, float z, float metres) const {
-    const auto first = TerrainChunkId::containing(moved_by(origin, {x - metres, 0, z - metres}));
-    const auto last = TerrainChunkId::containing(moved_by(origin, {x + metres, 0, z + metres}));
+bool LandSnapshot::reaches(const wire::WorldPosition& place, float metres) const {
+    const auto first = TerrainChunkId::containing(moved_by(place, {-metres, 0, -metres}));
+    const auto last = TerrainChunkId::containing(moved_by(place, {metres, 0, metres}));
     for (auto id = first; id.z <= last.z; ++id.z) {
         for (id.x = first.x; id.x <= last.x; ++id.x) {
             if (!chunks.find(id)) {

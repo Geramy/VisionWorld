@@ -93,7 +93,7 @@ std::shared_ptr<const DrawnLand> LandLoader::prepare(const LandSnapshot& land) {
         made.emplace(id, Made{std::move(sources), std::move(patch)});
     }
     made_ = std::move(made);
-    drawn->ground = LandGround{land};
+    drawn->land = land;
     return drawn;
 }
 

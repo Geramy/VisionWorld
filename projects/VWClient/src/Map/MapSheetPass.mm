@@ -61,7 +61,7 @@ void MapSheetPass::encode_land(id<MTLRenderCommandEncoder> encoder, const MapMom
                                const TerrainPass& built_in, const VWMapSheet& sheet) const {
     [encoder setVertexBytes:&sheet length:sizeof(sheet) atIndex:VWMapBufferIndexSheet];
     if (const auto* land = moment.world.ground.server_land()) {
-        draw_chunks(encoder, *land, sheet);
+        draw_chunks(encoder, *land, moment.world.ground.scene(), sheet);
     } else {
         [encoder setRenderPipelineState:built_in_pipeline_];
         built_in.draw(encoder);
@@ -74,9 +74,8 @@ void MapSheetPass::encode_own_land(id<MTLRenderCommandEncoder> encoder, const Ma
     own_land_.encode(encoder, moment.world.large_map.own_land, sheet, middle, pixels);
 }
 
-void MapSheetPass::draw_chunks(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land,
+void MapSheetPass::draw_chunks(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land, const LandScene& scene,
                                const VWMapSheet& sheet) const {
-    const LandScene scene{land.ground.land().origin};
     const auto reach = double{sheet.metres} / 2.0;
     [encoder setRenderPipelineState:land_pipeline_];
     for (const auto& [chunk, patch] : land.patches) {

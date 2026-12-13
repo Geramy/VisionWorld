@@ -54,6 +54,7 @@ public:
           land_(device, connection, {land, nature::UsualWorld::start()}),
           voices_(std::make_unique<VoiceDesk>(*menu.voice, connection.neighbours(), options.options)),
           showroom_(*menu.dressing_room) {
+        ground_.leave_for(whereabouts_.visit(), whereabouts_.origin());
         MapOptions::add(options.options,
                         {.open_large_map = [this] { maps_.open_large_map(); },
                          .set_mark = [this](const auto& place) { maps_.set_mark(place); }});
@@ -75,7 +76,7 @@ public:
         offer_options(seconds, seen);
         eyes_.follow(body_.neck_height(), walker_.is_moving(), seconds);
         if (const auto news = whereabouts_.take_news()) {
-            others_.add(*news);
+            others_.add(*news, whereabouts_.origin());
         }
         others_.advance(seconds);
         voices_->update({others_.poses(), seen.head(), seen_room(), body_.stance(), ground_},
@@ -106,9 +107,8 @@ public:
     /// Where the player stands now that they have seen the frame.
     void tell_server() {
         if (const auto& stance = body_.stance()) {
-            auto in_world = walker_.room().to_world(*stance);
-            in_world.metres_up = walker_.metres_above_land();
-            connection_.player_stands(whereabouts_.visit(), in_world);
+            const auto yaw = walker_.room().to_world(*stance).yaw;
+            connection_.player_stands(whereabouts_.visit(), {here(), yaw, walker_.metres_above_land()});
         }
     }
 
@@ -150,9 +150,10 @@ private:
         if (whereabouts_.visit() == 0) {
             land_.stand_at(here());
         }
-        if (const auto place = walker_.room().to_world(*in_room); ground_.update(place.x, place.z)) {
+        if (ground_.update(here())) {
             StartupLog::write(whereabouts_.visit() == 0 ? "The app's own land is ready"
                                                         : "The server's land has arrived");
+            const auto place = walker_.room().to_world(*in_room);
             walker_.put_at(*in_room, place.x, place.z);
         }
     }
@@ -165,7 +166,7 @@ private:
         const auto& in_room = body_.stance();
         if (in_room && whereabouts_.advance(connection_.is_asking_to_travel(),
                                             ground_.server_land() != nullptr, seconds)) {
-            ground_.leave_for(whereabouts_.visit());
+            ground_.leave_for(whereabouts_.visit(), whereabouts_.origin());
             walker_.put_at(*in_room, 0.0F, 0.0F);
             body_.notice_move();
             options_.close();
@@ -188,8 +189,9 @@ private:
         const auto* place = connection_.take_correction();
         const bool is_put_back = place != nullptr && !is_away;
         if (is_put_back) {
-            NSLog(@"The server moved the player back to %.1f, %.1f", place->x(), place->z());
-            walker_.put_at(*in_room, place->x(), place->z());
+            const auto back = offset_between(whereabouts_.origin(), *place);
+            NSLog(@"The server moved the player back to %.1f, %.1f", back.x(), back.z());
+            walker_.put_at(*in_room, back.x(), back.z());
             body_.notice_move();
         }
         walker_.set_pace(ComfortSettings::pace());

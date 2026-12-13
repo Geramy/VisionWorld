@@ -18,9 +18,9 @@ public:
     /// No server's tile has it, so theirs always replace these.
     static constexpr std::uint32_t kTileVersion = 0;
 
-    /// `origin` is drawn at the centre.
-    HomeLand(nature::LandGenerator generator, const wire::WorldPosition& origin)
-        : generator_(std::move(generator)), origin_(origin), here_(origin) {}
+    /// `here` is where the player is at first.
+    HomeLand(nature::LandGenerator generator, const wire::WorldPosition& here)
+        : generator_(std::move(generator)), here_(here) {}
 
     void stand_at(const wire::WorldPosition& here) { here_ = here; }
 
@@ -39,7 +39,6 @@ private:
     [[nodiscard]] bool make_tile();
 
     nature::LandGenerator generator_;
-    wire::WorldPosition origin_;
     wire::WorldPosition here_;
     TerrainMap chunks_;
     /// Where the player was when all chunks in sight were there.

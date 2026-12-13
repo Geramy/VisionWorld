@@ -3,6 +3,7 @@
 #include <VWClient/Land/DrawnLand.hpp>
 #include <VWClient/Land/FarLand.hpp>
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClientCore/Land/LandScene.hpp>
 #include <VWClientCore/Land/PieceShape.hpp>
 
 #include <cstddef>
@@ -18,7 +19,8 @@ public:
     struct Land {
         const FarLand& far;
         const DrawnLand& near;
-        /// Another one for every other `far` or `near`; see WorldGround.
+        LandScene places;
+        /// Another one whenever one of these changes; see WorldGround.
         std::uint64_t number;
     };
     /// What encloses a part of the land.

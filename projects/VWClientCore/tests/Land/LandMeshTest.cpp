@@ -65,7 +65,7 @@ class LandMeshTest : public testing::Test {
 protected:
     TerrainMap land_ = HillyLand::chunks(2, 2);
     /// Standing, as the walker asks for it.
-    LandGround ground_{{1, {}, land_}};
+    LandGround ground_{land_, {}};
 };
 
 TEST_F(LandMeshTest, PeopleStandExactlyOnWhatIsDrawn) {

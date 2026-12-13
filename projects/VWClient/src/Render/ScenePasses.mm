@@ -60,10 +60,11 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
     ground_noise_.bind(encoder);
     if (scene.parts.has(FramePart::Land)) {
         if (const auto* land = scene.ground.server_land()) {
-            land_.encode(encoder, *land, sight.eye, sight.bounds, scene.painted.has(FramePart::Land));
+            land_.encode(encoder, *land, scene.ground.scene(), sight.eye, sight.bounds,
+                         scene.painted.has(FramePart::Land));
             if (const auto* far = scene.ground.far_land()) {
-                far_land_.encode(encoder, {*far, *land, scene.ground.land_number()}, sight.eye, sight.bounds,
-                                 scene.painted.has(FramePart::FarLand));
+                far_land_.encode(encoder, {*far, *land, scene.ground.scene(), scene.ground.land_number()}, sight.eye,
+                                 sight.bounds, scene.painted.has(FramePart::FarLand));
             }
         } else {
             terrain_.encode(encoder);
@@ -83,7 +84,8 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
         const bool is_painted = scene.painted.has(FramePart::Water);
         water_.encode(encoder, is_painted);
         if (const auto* land = scene.ground.server_land()) {
-            water_.encode_rivers(encoder, *land, far_land_.shown(), sight.bounds, is_painted);
+            water_.encode_rivers(encoder, *land, scene.ground.scene(), far_land_.shown(),
+                                 sight.bounds, is_painted);
         }
     }
     borders_.encode(encoder, scene.borders);

@@ -27,9 +27,9 @@ avatar::Vector3 vector_of(const wire::Vec3& v) {
 
 }  // namespace
 
-void AvatarMotion::add(const AvatarSnapshot& snapshot) {
+void AvatarMotion::add(const AvatarSnapshot& snapshot, const wire::WorldPosition& origin) {
     if (visit_ != snapshot.visit) {
-        start_again(snapshot);
+        start_again(snapshot, origin);
     }
     if (snapshot.tick_rate_hz > 0) {
         lag_.add(now_ - seconds_at(snapshot.server_tick), now_);
@@ -68,11 +68,12 @@ void AvatarMotion::advance(float seconds) {
     }
 }
 
-void AvatarMotion::start_again(const AvatarSnapshot& snapshot) {
+void AvatarMotion::start_again(const AvatarSnapshot& snapshot,
+                               const wire::WorldPosition& origin) {
     visit_ = snapshot.visit;
     first_tick_ = snapshot.server_tick;
     tick_rate_hz_ = snapshot.tick_rate_hz;
-    origin_ = snapshot.origin;
+    origin_ = origin;
     now_ = 0.0;
     lag_ = {};
     people_.clear();

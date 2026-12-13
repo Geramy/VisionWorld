@@ -5,6 +5,7 @@
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClient/Render/ViewBounds.hpp>
+#include <VWClientCore/Land/LandScene.hpp>
 
 #include <array>
 #include <cstddef>

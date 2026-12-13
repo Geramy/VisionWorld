@@ -13,6 +13,7 @@ namespace vw::client {
 namespace {
 
 constexpr auto kMiddle = PreviewTerrain::kSizeMetres / 2;
+const wire::WorldPosition kMiddleOfRoute{0, 0, wire::Vec3{kMiddle, 0.0F, kMiddle}};
 constexpr auto kChunksPerSide = static_cast<std::int64_t>(PreviewTerrain::kSizeMetres) / TerrainChunkId::kSizeMetres;
 
 std::shared_ptr<const TerrainChunk> make_chunk(TerrainChunkId id) {
@@ -51,16 +52,15 @@ std::shared_ptr<const OverviewTile> make_tile(const OverviewTileId& id, const wi
 }
 
 std::shared_ptr<const FarLand> make_far(id<MTLDevice> device) {
-    const wire::WorldPosition middle{0, 0, wire::Vec3{kMiddle, 0.0F, kMiddle}};
     LandSurvey::Tiles tiles;
-    for (const auto& id : FarSight::tiles_around(middle)) {
-        tiles.emplace(id, make_tile(id, middle));
+    for (const auto& id : FarSight::tiles_around(kMiddleOfRoute)) {
+        tiles.emplace(id, make_tile(id, kMiddleOfRoute));
     }
     return FarLandMaker{device}.make(tiles);
 }
 
 std::shared_ptr<const DrawnLand> make_near(id<MTLDevice> device) {
-    LandSnapshot land{.visit = 0, .origin = {0, 0, wire::Vec3{kMiddle, 0.0F, kMiddle}}, .chunks = {}};
+    LandSnapshot land{.visit = 0, .chunks = {}};
     for (std::int64_t z = 0; z < kChunksPerSide; ++z) {
         for (std::int64_t x = 0; x < kChunksPerSide; ++x) {
             land.chunks.put(make_chunk({x, z}));
@@ -76,7 +76,7 @@ std::shared_ptr<const DrawnLand> make_near(id<MTLDevice> device) {
                                                                                .water = nil,
                                                                                .water_points = 0}));
     }
-    drawn->ground = LandGround{std::move(land)};
+    drawn->land = std::move(land);
     return drawn;
 }
 
@@ -84,8 +84,9 @@ std::shared_ptr<const DrawnLand> make_near(id<MTLDevice> device) {
 
 WorldGround RouteLand::make(id<MTLDevice> device) {
     WorldGround ground;
+    ground.leave_for(0, kMiddleOfRoute);
     ground.offer(make_near(device));
-    ground.update(0.0F, 0.0F);
+    ground.update(kMiddleOfRoute);
     return ground;
 }
 

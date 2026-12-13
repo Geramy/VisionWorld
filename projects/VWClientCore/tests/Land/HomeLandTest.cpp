@@ -36,7 +36,7 @@ TEST_F(HomeLandTest, IsTheLandOfTheServer) {
     const auto land = home_.take_land();
     ASSERT_TRUE(land);
     EXPECT_EQ(land->visit, 0U);
-    EXPECT_TRUE(land->reaches(0.0F, 0.0F, 3 * 128.0F));
+    EXPECT_TRUE(land->reaches(start_, 3 * 128.0F));
     const auto here = TerrainChunkId::containing(start_);
     EXPECT_TRUE(std::ranges::equal(land->chunks.find(here)->heights(),
                                    world_.generate(here).heights()));
@@ -57,7 +57,7 @@ TEST_F(HomeLandTest, FollowsThePlayer) {
     make_all();
     const auto land = home_.take_land();
     ASSERT_TRUE(land);
-    EXPECT_TRUE(land->reaches(1'000.0F, 0.0F, 3 * 128.0F));
+    EXPECT_TRUE(land->reaches(moved_by(start_, {1'000.0F, 0.0F, 0.0F}), 3 * 128.0F));
     EXPECT_FALSE(land->chunks.find(TerrainChunkId::containing(start_)));
     EXPECT_LE(land->chunks.size(), before + 30);
 }

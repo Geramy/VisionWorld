@@ -18,8 +18,8 @@
 #include <VWClientCore/Things/ThingsLink.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
 #include <VWClientCore/World/AvatarSnapshot.hpp>
-#include <VWClientCore/World/PlayerStance.hpp>
 #include <VWClientCore/World/TravelLink.hpp>
+#include <VWClientCore/World/WorldStance.hpp>
 #include <VWShared/Avatar/TrackedBody.hpp>
 #include <VWShared/Weather/CloudWeather.hpp>
 
@@ -72,14 +72,14 @@ public:
     /// the last call.
     [[nodiscard]] const CloudWeather* take_weather() { return weathers_.take(); }
     /// Where the server put the player. Null when it has not since the last call.
-    [[nodiscard]] const wire::Vec3* take_correction() { return corrections_.take(); }
+    [[nodiscard]] const wire::WorldPosition* take_correction() { return corrections_.take(); }
     /// The drawing thread asks, and takes the answers.
     [[nodiscard]] LandLink& land_link() { return land_link_; }
     /// For voices, which have a thread of their own.
     [[nodiscard]] const std::shared_ptr<NeighbourLink>& neighbours() const { return neighbours_; }
     [[nodiscard]] ThingsLink& things_link() { return things_link_; }
-    /// `stance` is in the world, as `visit` counts its places; see AvatarSnapshot.
-    void player_stands(std::uint32_t visit, const PlayerStance& stance) {
+    /// Where they are in what they see of this visit; see AvatarSnapshot.
+    void player_stands(std::uint32_t visit, const WorldStance& stance) {
         stances_.publish({visit, stance});
         away_->draws();
     }
@@ -90,7 +90,7 @@ public:
 private:
     struct PlaceOfPlayer {
         std::uint32_t visit = 0;
-        PlayerStance stance;
+        WorldStance stance;
     };
 
     void run(const std::stop_token& stop, AppDoor& door);
@@ -120,7 +120,7 @@ private:
     LatestValue<LandSurvey::Tiles> far_lands_;
     LatestValue<std::optional<CityMap>> city_maps_;
     LatestValue<CloudWeather> weathers_;
-    LatestValue<wire::Vec3> corrections_;
+    LatestValue<wire::WorldPosition> corrections_;
     LatestValue<PlaceOfPlayer> stances_;
     LatestValue<std::optional<avatar::TrackedBody>> held_;
     /// Only the network thread uses these.

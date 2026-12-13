@@ -19,7 +19,8 @@ namespace vw::client {
 /// News of a person may be late, lost, double or out of order; see PersonMotion.
 class AvatarMotion {
 public:
-    void add(const AvatarSnapshot& snapshot);
+    /// People are shown in metres from `origin`, which stays the same during a visit.
+    void add(const AvatarSnapshot& snapshot, const wire::WorldPosition& origin);
 
     /// Moves everyone on by the time since the last frame.
     void advance(float seconds);
@@ -41,7 +42,7 @@ private:
         float yaw = 0.0F;
     };
 
-    void start_again(const AvatarSnapshot& snapshot);
+    void start_again(const AvatarSnapshot& snapshot, const wire::WorldPosition& origin);
     void meet(const AvatarSnapshot& snapshot);
     void hear(const Sighting& sighting);
     void hear(const HeldPose& pose);
