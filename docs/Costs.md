@@ -12,7 +12,8 @@ Every feature has a price on four accounts, and it is written here before the fe
 What goes over the network, and what it costs for each further person, is part of it where it applies.
 
 **How to read the numbers.** *Mac* is an M5 Max, *headset* an Apple Vision Pro with M5. Times of the
-two do not compare. "—" means that it costs nothing there. **"Not measured" is a gap, not a zero**: whoever
+two do not compare. The server ran on two cores of a Ryzen AI Max+ 395 under Linux, with bots on others and over
+the network of the machine itself; `vw_server` says at its end how long its steps took. "—" means that it costs nothing there. **"Not measured" is a gap, not a zero**: whoever
 measures it puts the number here.
 
 ## The whole picture, on a headset
@@ -48,7 +49,7 @@ One visit on 13 December 2026 with 21 others around, the middle of two minutes: 
 | Waypoints, map, menus, welcome | Not measured | Not measured | Not measured | Not measured |
 | Typing on the phone | Not measured | — | Not measured | — |
 | Choosing the nearest people, server, 256 people | 3.4 ms a step | — | Not measured | — |
-| Round planet, server, 100 people | 4.2 ms a step; the flat world took 2.9 | — | 550 MB; the flat world took 75 | — |
+| Round planet, server, 100 people in one place | 1.2 to 1.5 ms a step in the middle, 95 % below 1.8 to 2.5; on a smooth ball without a plan 1.1 (95 % below 1.5). 256 people: 4.2 ms | — | 109 MB, for 2 s of the start 225; before the plan was kept in less room 414. Without a plan 18 MB | — |
 | Physics: heaps, water, carried things | Not measured here | — | Not measured | Not measured |
 
 ## A new feature

@@ -7,6 +7,7 @@
 #include <VWNexusNet/Net/PatientJoin.hpp>
 #include <VWServer/App/ServeLoop.hpp>
 #include <VWServer/Ownership/LandKeeping.hpp>
+#include <VWShared/Core/FreedMemory.hpp>
 #include <VWShared/Core/OpenFileLimit.hpp>
 #include <VWShared/Core/StopSignal.hpp>
 
@@ -89,6 +90,7 @@ int main(int argc, char** argv) {
     try {
         vw::StopSignal::listen();
         vw::OpenFileLimit::raise();
+        vw::FreedMemory::goes_back();
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         serve(WorldServerOptions::from(
             {arguments,
