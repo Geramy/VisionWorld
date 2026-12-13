@@ -96,6 +96,14 @@ come from the app itself, in Apple's simulator.*
 | `VWFrameTimes` | Measures how long the Mac takes to draw the headset's view |
 | `VWScanCore`, `VWScanMaker` | Turn photos of a real thing into a model in its real size |
 
+## Help build this
+
+Much is still open, from small things for a first try to whole parts of the world.
+
+- [Open tasks](https://github.com/Geramy/VisionWorld/issues): what is wanted, what exists already and how to tell that it is done
+- [Good first tasks](https://github.com/Geramy/VisionWorld/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+- Branches that begin with `wip/` hold work that somebody can carry on
+
 ## Documentation
 
 **Start here**
