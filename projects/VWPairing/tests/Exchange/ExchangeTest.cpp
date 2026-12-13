@@ -4,6 +4,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <string>
+
 namespace vw::pairing {
 namespace {
 
@@ -48,6 +51,37 @@ TEST_F(ExchangeTest, BothKeepTheSamePair) {
     EXPECT_EQ(*phone.pair(), *glasses.pair());
     EXPECT_NE(phone.pair()->session, phone.pair()->hint);
     EXPECT_NE(phone.pair()->name, phone.pair()->hint);
+}
+
+TEST_F(ExchangeTest, WhoRecordsItLearnsNeitherTheNumberNorTheKeys) {
+    auto phone = make_phone();
+    auto glasses = make_glasses();
+    const auto hello = phone.begin();
+    const auto promise = glasses.hear(hello, 1.0);
+    const auto phone_nonce = phone.hear(*promise, 1.0);
+    const auto glasses_nonce = glasses.hear(*phone_nonce, 1.0);
+    static_cast<void>(phone.hear(*glasses_nonce, 1.0));
+    const auto number = glasses.number();
+    const auto proof = type(phone, number);
+    ASSERT_TRUE(proof);
+    static_cast<void>(glasses.hear(*proof, 2.0));
+    const auto yes = glasses.answer(true, 3.0);
+    ASSERT_TRUE(yes);
+
+    const auto recorded = join(hello, *promise, *phone_nonce, *glasses_nonce, *proof, *yes);
+    const auto holds = [&](View part) { return !std::ranges::search(recorded, part).empty(); };
+    ASSERT_TRUE(holds(*proof));
+    std::array<std::uint8_t, 4> bytes{};
+    for (std::size_t i = 0; i < bytes.size(); ++i) {
+        bytes[i] = static_cast<std::uint8_t>(number >> (8 * i));
+    }
+    EXPECT_FALSE(holds(bytes));
+    std::ranges::reverse(bytes);
+    EXPECT_FALSE(holds(bytes));
+    const auto digits = std::to_string(1'000'000 + number).substr(1);
+    EXPECT_FALSE(holds(view_of(digits)));
+    const auto pair = *glasses.pair();
+    EXPECT_FALSE(holds(pair.session) || holds(pair.hint) || holds(pair.name));
 }
 
 TEST_F(ExchangeTest, SomebodyInTheMiddleHasTwoDifferentNumbers) {

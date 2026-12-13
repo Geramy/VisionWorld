@@ -5,6 +5,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
 namespace vw::pairing {
 namespace {
 
@@ -71,6 +73,17 @@ TEST_F(LinkTest, BothSidesUnderstandEachOther) {
     EXPECT_EQ(glasses.open(phone.seal(view_of("hello"))), join(view_of("hello")));
     EXPECT_TRUE(glasses.has_heard());
     EXPECT_EQ(phone.open(glasses.seal(view_of("yes"))), join(view_of("yes")));
+}
+
+TEST_F(LinkTest, NothingGoesInPlainText) {
+    auto [glasses, phone] = connect();
+    const auto text = view_of("the same words");
+    const auto once = phone.seal(text);
+    const auto again = phone.seal(text);
+    EXPECT_TRUE(std::ranges::search(once, text).empty());
+    EXPECT_TRUE(std::ranges::search(again, text).empty());
+    EXPECT_NE(once, again) << "nobody sees that the same was said twice";
+    EXPECT_TRUE(std::ranges::search(first_, key_).empty());
 }
 
 TEST_F(LinkTest, AnotherPairCannotConnect) {
