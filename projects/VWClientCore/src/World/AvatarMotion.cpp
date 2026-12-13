@@ -24,6 +24,10 @@ avatar::Vector3 vector_of(const wire::Vec3& v) {
     return {v.x(), v.y(), v.z()};
 }
 
+wire::Vec3 wire_of(const avatar::Vector3& v) {
+    return {v.x, v.y, v.z};
+}
+
 }  // namespace
 
 void AvatarMotion::add(const AvatarSnapshot& snapshot, const Scene& scene) {
@@ -44,6 +48,7 @@ void AvatarMotion::carry(const SceneMove& move) {
     scene_ = move.now();
     for (auto& [player, person] : people_) {
         person.motion.carry(move);
+        person.walk.carry(move);
         if (person.last_pose) {
             person.last_pose->offset = move(person.last_pose->offset);
         }
@@ -73,6 +78,8 @@ void AvatarMotion::advance(float seconds) {
                                                     .is_blocked = person.is_blocked});
         person.held.advance(seconds, server_now());
         hold(pose, person, seconds);
+        pose.offset = wire_of(person.walk.next(vector_of(pose.offset), person.motion.path_speed(), seconds));
+        steps_back_ += person.walk.take_steps_back();
         if (person.last_pose && seconds > 0.0F && pose.scale > 0.0F) {
             walk(pose, *person.last_pose, seconds);
         }

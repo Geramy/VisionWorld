@@ -92,6 +92,8 @@ public:
     /// How the player holds their head and hands. While it is empty or nobody calls this,
     /// nothing is sent.
     void player_holds(const std::optional<avatar::TrackedBody>& body) { held_.publish(body); }
+    /// For the log: somebody was drawn going against their way so many times more.
+    void count_steps_back(std::uint32_t count) { steps_back_ += count; }
 
 private:
     struct PlaceOfPlayer {
@@ -130,6 +132,7 @@ private:
     LatestValue<wire::WorldPosition> corrections_;
     LatestValue<PlaceOfPlayer> stances_;
     LatestValue<std::optional<avatar::TrackedBody>> held_;
+    std::atomic<std::uint32_t> steps_back_ = 0;
     /// Only the network thread uses these.
     std::optional<PlaceOfPlayer> stance_;
     std::uint32_t visit_number_ = 0;

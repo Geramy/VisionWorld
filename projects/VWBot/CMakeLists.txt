@@ -42,6 +42,7 @@ if(VW_BUILD_TESTS)
         tests/Crowd/OverThePoleTest.cpp
         tests/Crowd/PictureLogTest.cpp
         tests/Crowd/SmoothWalkTest.cpp
+        tests/Crowd/WatchedCrowdTest.cpp
         tests/Friends/FriendMakerTest.cpp
         tests/Friends/FriendStoryTest.cpp
         tests/Friends/RemovalStoryTest.cpp

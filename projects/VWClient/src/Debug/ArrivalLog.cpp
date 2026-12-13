@@ -3,6 +3,7 @@
 #include <VWClient/Debug/StartupLog.hpp>
 
 #include <format>
+#include <utility>
 
 namespace vw::client {
 
@@ -23,7 +24,8 @@ void ArrivalLog::add(const AvatarSnapshot& news, double seconds) {
 }
 
 void ArrivalLog::write() {
-    StartupLog::write(std::format("Last {:.0f} seconds: {}", tally_.lasted(), tally_.summary()));
+    StartupLog::write(std::format("Last {:.0f} seconds: {}, {} steps back shown", tally_.lasted(), tally_.summary(),
+                                  std::exchange(steps_back_, 0)));
 }
 
 }  // namespace vw::client

@@ -146,6 +146,7 @@ void WorldConnection::visit(const std::stop_token& stop, AwayLink::Stay& stay,
 
         if (auto snapshot = visit.receive()) {
             report(ConnectionState::Connected, snapshot->avatars.size());
+            arrivals.add_steps_back(steps_back_.exchange(0));
             arrivals.add(*snapshot, std::chrono::duration<double>(now - started_at).count());
             avatars_.publish(*std::move(snapshot));
         }

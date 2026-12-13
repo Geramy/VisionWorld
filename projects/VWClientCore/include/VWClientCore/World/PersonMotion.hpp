@@ -29,10 +29,10 @@ public:
     /// True while they go on without news, or stand for want of it.
     [[nodiscard]] bool is_guessing() const { return play_out_.shown_at() > path_.newest(); }
 
-private:
-    /// Of the path alone, at the moment that is shown.
+    /// How fast they really went at the moment that is shown, whatever was guessed before.
     [[nodiscard]] avatar::Vector3 path_speed() const;
 
+private:
     PersonPath path_;
     PlayOut play_out_;
     FadingError error_;

@@ -211,6 +211,7 @@ add_library(VWClientCore
     src/Welcome/FirstSteps.cpp
     src/World/AvatarMotion.cpp
     src/World/FadingError.cpp
+    src/World/ForwardWalk.cpp
     src/World/OtherPlayers.cpp
     src/World/OwnMovement.cpp
     src/World/PersonMotion.cpp
@@ -436,7 +437,9 @@ if(VW_BUILD_TESTS)
         tests/World/AroundTheWorldTest.cpp
         tests/World/AvatarMotionTest.cpp
         tests/World/EvenMotionTest.cpp
+        tests/World/NoStepBackTest.cpp
         tests/World/FadingErrorTest.cpp
+        tests/World/ForwardWalkTest.cpp
         tests/World/OtherPlayersTest.cpp
         tests/World/OwnMovementTest.cpp
         tests/World/PersonPathTest.cpp

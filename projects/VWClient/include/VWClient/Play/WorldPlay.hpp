@@ -76,6 +76,7 @@ public:
         eyes_.follow(body_.neck_height(), walker_.is_moving(), seconds);
         others_.add(whereabouts_.take_news(), whereabouts_.scene());
         others_.advance(seconds);
+        connection_.count_steps_back(others_.take_steps_back());
         voices_->update({others_.poses(), seen.head(), seen_room(), body_.stance(), ground_},
                          connection_.take_remarks());
         talk_.update(voices_->take_remarks(), voices_->people(), seconds);

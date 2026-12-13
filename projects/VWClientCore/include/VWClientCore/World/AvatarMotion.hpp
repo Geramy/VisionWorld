@@ -3,6 +3,7 @@
 #include <VWClientCore/Timing/RecentMinimum.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 #include <VWClientCore/World/AvatarSnapshot.hpp>
+#include <VWClientCore/World/ForwardWalk.hpp>
 #include <VWClientCore/World/PersonMotion.hpp>
 #include <VWClientCore/World/PoseStream.hpp>
 
@@ -11,6 +12,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace vw::client {
@@ -34,11 +36,16 @@ public:
     /// Moves everyone on by the time since the last frame.
     void advance(float seconds);
 
+    /// How often since the last call somebody was shown going more than a millimetre against
+    /// their way, from one frame to the next.
+    [[nodiscard]] std::uint32_t take_steps_back() { return std::exchange(steps_back_, 0); }
+
     [[nodiscard]] std::span<const AvatarPose> poses() const { return poses_; }
 
 private:
     struct Person {
         PersonMotion motion;
+        ForwardWalk walk{};
         std::string name;
         std::shared_ptr<const avatar::AvatarLook> look;
         bool is_blocked = false;
@@ -74,6 +81,7 @@ private:
     RecentMinimum lag_;
     std::map<PlayerId, Person> people_;
     std::vector<AvatarPose> poses_;
+    std::uint32_t steps_back_ = 0;
 };
 
 }  // namespace vw::client
