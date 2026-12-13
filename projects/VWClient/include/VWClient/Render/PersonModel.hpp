@@ -26,6 +26,8 @@ public:
     /// Says whether all pictures were there.
     [[nodiscard]] bool is_whole() const { return is_whole_; }
     [[nodiscard]] std::size_t level_count() const { return levels_.size(); }
+    /// Whether the face and the joints of that level move its points. It has hands with fingers then.
+    [[nodiscard]] bool has_shapes(std::size_t level) const { return levels_[level].moved_count > 0; }
     /// `own` when it was made for this look, and otherwise the body that comes with it.
     [[nodiscard]] const PersonBody& body_or(const PersonBody* own) const;
     /// Makes the eyes of the body that comes with it as high as those of the standard body.
@@ -50,9 +52,9 @@ public:
 
     /// For the draw() calls that follow. `skin` is null for the one that comes with the look.
     void bind(id<MTLRenderCommandEncoder> encoder, const PersonSkin* skin) const;
-    /// For the level that is drawn next. `with_shapes` moves the points of the face and at the joints.
+    /// For the level that is drawn next.
     void bind_level(id<MTLRenderCommandEncoder> encoder, const PersonBody& body, std::size_t level,
-                    bool with_shapes, const PersonSkin* skin) const;
+                    const PersonSkin* skin) const;
 
     enum class Part { Solid, Cut, Soft };
     void draw(id<MTLRenderCommandEncoder> encoder, const PersonBody& body, std::size_t level, Part part,

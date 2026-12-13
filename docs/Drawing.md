@@ -14,8 +14,12 @@ are from a Mac with an M5 Max (40 cores) that draws two eyes of 1888 x 1792 pixe
 
 - **Land** costs what its pixels work out. All its corners and triangles cost 0.02 to 0.06 ms.
 - **People** cost what their corners hand to their pixels, about half of it. Their triangles are
-  small: at 12 m one of the second finest level covers 5 pixels (calculated), and for each pixel
-  that is seen 1.6 are worked out.
+  small, and for each pixel that is seen 1.6 are worked out. So people have six levels, and the next
+  one takes over where a triangle covers a few pixels of the middle of a headset's view. On a
+  picture with fewer pixels that is nearer. See [Sizes](avatar/Sizes.md#versions-for-each-distance).
+- **A change of level** takes 0.2 s. Both levels are drawn, and each pixel shows one of the two, so
+  nothing blends and nothing is missing. At most 6 people change at a time; the others wait. Who
+  stands at the border does not go back and forth, as the way back begins a little further on.
 - On a headset the chip slows its clock while pictures are in time. On the Mac 2 ms of work read as
   3.4 to 4.9 ms at 90 pictures a second. So a time from a headset is no measure of work: in one visit it was 9.8 ms
   with no late picture and 2.6 ms to spare, in another 8.8 ms with 45 of 100 pictures late. The goal is
