@@ -111,9 +111,9 @@ fast avatar:
 | --- | --- | --- | --- | --- | --- | --- |
 | near | `Head`, `Body` | up to 2.5 m | 30,000 | 2048 x 2048 | 65 | 52 |
 | middle | `Head_LOD1`, `Body_LOD1` | up to 6 m | 8,000 | 1024 x 1024 | 65 | 15 |
-| halfway | `Head_LOD2`, `Body_LOD2` | up to 11 m | 3,400 | 1024 x 1024 | 65 | 15 |
-| far | `Head_LOD3`, `Body_LOD3` | up to 22 m | 1,500 | 256 x 256 | 22 | 0 |
-| remote | `Head_LOD4`, `Body_LOD4` | up to 40 m | 650 | 256 x 256 | 22 | 0 |
+| halfway | `Head_LOD2`, `Body_LOD2` | up to 12 m | 3,400 | 1024 x 1024 | 65 | 15 |
+| far | `Head_LOD3`, `Body_LOD3` | up to 25 m | 1,500 | 256 x 256 | 22 | 0 |
+| remote | `Head_LOD4`, `Body_LOD4` | up to 40 m | 750 | 256 x 256 | 22 | 0 |
 | horizon | `Head_LOD5`, `Body_LOD5` | further | 300 | none, colors of the points | 13 | 0 |
 
 <!-- end -->
