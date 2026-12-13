@@ -108,3 +108,5 @@ if(VW_BUILD_TESTS)
                 "$<TARGET_FILE:vw_desk>" "$<TARGET_FILE:vw_server_nexus>"
                 "$<TARGET_FILE:vw_bot_nexus>")
 endif()
+
+vw_show_folders()

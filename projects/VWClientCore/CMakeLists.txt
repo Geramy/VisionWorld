@@ -203,3 +203,5 @@ if(VW_BUILD_TESTS)
         PRIVATE VW::ClientCore VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWClientCoreTests)
 endif()
+
+vw_show_folders()

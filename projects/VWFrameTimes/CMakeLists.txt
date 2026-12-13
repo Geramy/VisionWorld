@@ -97,3 +97,5 @@ add_test(NAME Drawing.SkyBesidePeople COMMAND vw_frame_times -CheckSky YES)
 add_test(NAME Performance.Route CONFIGURATIONS Performance
     COMMAND vw_frame_times -Check "${CMAKE_CURRENT_SOURCE_DIR}/reference.txt")
 set_tests_properties(Performance.Route PROPERTIES LABELS performance RUN_SERIAL ON SKIP_RETURN_CODE 77)
+
+vw_show_folders()

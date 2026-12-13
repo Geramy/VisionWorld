@@ -46,3 +46,5 @@ if(VW_BUILD_TESTS)
     add_executable(vw_story tests/Story/StoryMain.cpp)
     target_link_libraries(vw_story PRIVATE VW::Bot VW::CompilerOptions)
 endif()
+
+vw_show_folders()

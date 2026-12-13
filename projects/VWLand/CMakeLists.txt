@@ -58,3 +58,5 @@ if(VW_BUILD_TESTS)
     add_executable(vw_land_speed src/Speed/LandSpeedMain.cpp)
     target_link_libraries(vw_land_speed PRIVATE VW::Land VW::CompilerOptions)
 endif()
+
+vw_show_folders()

@@ -102,3 +102,5 @@ if(VW_BUILD_TESTS)
     target_link_libraries(VWServerTests PRIVATE VW::Server VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWServerTests)
 endif()
+
+vw_show_folders()

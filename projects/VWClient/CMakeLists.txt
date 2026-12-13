@@ -120,3 +120,5 @@ endif()
 if(CMAKE_GENERATOR STREQUAL "Xcode")
     include(VisionWorldApp.cmake)
 endif()
+
+vw_show_folders()

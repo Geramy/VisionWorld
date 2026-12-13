@@ -11,6 +11,7 @@ else()
 endif()
 
 include(CompilerOptions)
+include(XcodeFolders)
 include(libraries/flatbuffers)
 include(FlatBufferSchemas)
 

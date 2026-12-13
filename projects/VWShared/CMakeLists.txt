@@ -130,3 +130,5 @@ if(VW_BUILD_TESTS)
     target_link_libraries(VWSharedTests PRIVATE VW::Shared VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWSharedTests)
 endif()
+
+vw_show_folders()

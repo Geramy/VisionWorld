@@ -39,3 +39,5 @@ if(VW_BUILD_TESTS)
     add_executable(vw_storage_trial src/Trial/Trial.cpp src/Trial/TrialMain.cpp)
     target_link_libraries(vw_storage_trial PRIVATE VW::Storage VW::CompilerOptions)
 endif()
+
+vw_show_folders()
