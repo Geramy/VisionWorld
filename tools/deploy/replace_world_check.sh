@@ -23,6 +23,7 @@ running() { [[ -f pid ]] && kill -0 "$(cat pid)" 2>/dev/null; }
 case "$*" in
   *is-active*) running ;;
   *InvocationID*) cat start ;;
+  *NRestarts*) echo 0 ;;
   restart*)
     if running; then kill -TERM "$(cat pid)"; while running; do sleep 0.05; done; fi
     echo "$(($(cat start) + 1))" > start
@@ -44,7 +45,7 @@ done
 install -d -m 0755 -o keeper /run/vw
 mkdir -p /data/network "$SERVICE" /usr/local/share/vision-world
 chmod a+rx /data/network
-wait_for() { for _ in $(seq 300); do ! grep -q -- "$1" "$2" || return 0; sleep 0.1; done; cat "$2"; exit 1; }
+wait_for() { for _ in $(seq 300); do ! grep -qs -- "$1" "$2" || return 0; sleep 0.1; done; cat "$2"; exit 1; }
 "$PROGRAMS/vw_test_network" /data/network > /tmp/network 2>&1 &
 wait_for --nexus-server /tmp/network
 chmod a+r /data/network/*.crt
@@ -61,28 +62,49 @@ echo 0 > "$SERVICE/start"
 echo "--data /data/vision-world --keeper /run/vw/keeper.sock --tunnel-port 0 ${network[*]}" \
   > "$SERVICE/options"
 
-# release <name> <protocol> <what its world server does>
+# release <name> <protocol>, with a good world server that no other release has
 release() {
   mkdir -p "/releases/$1"
-  install "$PROGRAMS/vw_bot_nexus" "/releases/$1/"
+  install "$PROGRAMS/vw_bot_nexus" "$PROGRAMS/vw_server_nexus" "/releases/$1/"
   echo "$2" > "/releases/$1/protocol"
-  printf '#!/bin/bash\n# %s\n%s\n' "$1" "$3" > "/releases/$1/vw_server_nexus"
+  echo "$1" >> "/releases/$1/vw_server_nexus"
 }
-readonly GOOD="exec $PROGRAMS/vw_server_nexus \"\$@\""
-release first 1 "$GOOD"
-release second 1 "$GOOD"
-release other-protocol 2 "$GOOD"
-release ends-at-once 1 "echo broken; exit 3"
-release lets-nobody-in 1 "echo Listening in the tunnel; exec sleep 1000"
+# broken <name> <what its world server says> <seconds until it ends> <option for cc>...
+broken() {
+  release "$1" 1
+  printf '#include <stdio.h>\n#include <unistd.h>\nint main(void) { puts("%s"); fflush(stdout); sleep(%d); return 3; }\n' \
+    "$2" "$3" | cc -x c - -o "/releases/$1/vw_server_nexus" "${@:4}"
+}
+release first 1
+release second 1
+release other-protocol 2
+broken ends-at-once "broken" 0
+broken ends-later "broken" 5
+broken ends-when-open "Listening in the tunnel" 1
+broken lets-nobody-in "Listening in the tunnel" 1000
+cc -shared -x c /dev/null -o /tmp/libgone.so
+broken lacks-a-library "broken" 0 -Wl,--no-as-needed -L/tmp -lgone
+rm /tmp/libgone.so
+release other-processor 1
+# The two bytes at 18 name the processor: 183 is ARM, 62 is AMD and Intel.
+[[ "$(uname -m)" == x86_64 ]] && processor='\xb7' || processor='\x3e'
+printf '%b' "$processor" | dd of=/releases/other-processor/vw_server_nexus bs=1 seek=18 conv=notrunc status=none
 
-# expect <what> <exit code> <words it says> <release that runs afterwards> <argument>...
+# expect <what> <exit code> <words it says> <seconds it may take> <release that runs afterwards>
+#        <argument>...
 expect() {
-  local what="$1" code="$2" words="$3" after="$4" result=0
-  shift 4
-  local began=$SECONDS
+  local what="$1" code="$2" words="$3" limit="$4" after="$5" result=0
+  shift 5
+  local began=$SECONDS started
+  started="$(cat "$SERVICE/start")"
   "$SCRIPT" "$@" "${desk[@]}" "${network[@]}" > /tmp/out 2>&1 || result=$?
-  echo "-- $what: $result after $((SECONDS - began)) s: $(tail -1 /tmp/out)"
-  if [[ $result != "$code" ]] || ! grep -q -- "$words" /tmp/out || ! cmp -s "$PROGRAM" "/releases/$after/vw_server_nexus" ||
+  local took=$((SECONDS - began))
+  echo "-- $what: $result after $took s: $(tail -1 /tmp/out)"
+  if [[ "$words" == Nothing* && "$(cat "$SERVICE/start")" != "$started" ]]; then
+    echo "FAIL: $what: the world was started again"
+    problems=$((problems + 1))
+  fi
+  if [[ $result != "$code" || $took -gt $limit ]] || ! grep -q -- "$words" /tmp/out || ! cmp -s "$PROGRAM" "/releases/$after/vw_server_nexus" ||
     ! systemctl is-active; then
     cat /tmp/out
     echo "FAIL: $what"
@@ -92,14 +114,18 @@ expect() {
 
 install -m 0755 /releases/first/vw_server_nexus "$PROGRAM"
 systemctl restart vision-world
-expect "an unknown protocol" 1 "protocol unknown" first /releases/second
+expect "an unknown protocol" 1 "Nothing was replaced" 2 first /releases/second
 echo 1 > /usr/local/share/vision-world/protocol
-expect "the same again" 0 "is current" first /releases/first
-expect "a newer world" 0 "a player came in" second /releases/second
-expect "another protocol" 1 "Nothing was replaced" second /releases/other-protocol
-expect "a world that ends at once" 1 "runs as before" second /releases/ends-at-once
-expect "a world that lets nobody in" 1 "runs as before" second /releases/lets-nobody-in
-expect "another protocol that is wanted" 0 "a player came in" other-protocol --new-protocol /releases/other-protocol
+expect "the same again" 0 "is current" 2 first /releases/first
+expect "a newer world" 0 "a player came in" 60 second /releases/second
+expect "another protocol" 1 "Nothing was replaced" 2 second /releases/other-protocol
+expect "a world without a library" 1 "Nothing was replaced.*libgone" 2 second /releases/lacks-a-library
+expect "a world for another processor" 1 "Nothing was replaced" 2 second /releases/other-processor
+expect "a world that ends at once" 1 "ended by itself" 10 second /releases/ends-at-once
+expect "a world that ends later" 1 "ended by itself" 15 second /releases/ends-later
+expect "a world that ends when it is open" 1 "ended by itself" 60 second /releases/ends-when-open
+expect "a world that lets nobody in" 1 "runs as before" 60 second /releases/lets-nobody-in
+expect "another protocol that is wanted" 0 "a player came in" 60 other-protocol --new-protocol /releases/other-protocol
 [[ "$(cat /usr/local/share/vision-world/protocol)" == 2 ]] || { echo "FAIL: protocol"; problems=1; }
 devices="$(find /var/lib/vision-world-bot -name identity.json | wc -l)"
 [[ "$devices" == 1 ]] || { echo "FAIL: $devices identities of the bot"; problems=1; }

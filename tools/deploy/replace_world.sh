@@ -53,6 +53,14 @@ if cmp --silent "$directory/vw_server_nexus" "$PROGRAM" && systemctl --quiet is-
   exit 0
 fi
 
+# A program that cannot even begin here costs nobody a second.
+for program in vw_server_nexus vw_bot_nexus; do
+  needs="$(ldd "$directory/$program" 2>&1)" ||
+    fail "Nothing was replaced: $program is no program for this machine. $needs"
+  ! missing="$(grep "not found" <<< "$needs")" ||
+    fail "Nothing was replaced: $program needs what this machine does not have. $missing"
+done
+
 id "$BOT" >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$BOT"
 install -d -m 0700 -o "$BOT" -g "$BOT" "$BOT_HOME"
 
@@ -62,12 +70,21 @@ log_of_this_start() {
   [[ -z "$start" ]] || journalctl --output cat "_SYSTEMD_INVOCATION_ID=$start"
 }
 
+restarts() { systemctl show --property NRestarts --value "$WORLD"; }
+
+# systemd starts a world that ended again and again.
+has_ended() {
+  ! systemctl --quiet is-active "$WORLD" || [[ "$(restarts)" != "$restarts_before" ]]
+}
+
 start_world() {
   systemctl reset-failed "$WORLD" 2>/dev/null || true
   systemctl restart "$WORLD" 9>&- || return 1
-  for _ in $(seq "$SECONDS_TO_START"); do
+  restarts_before="$(restarts)"
+  for _ in $(seq $((SECONDS_TO_START * 5))); do
     ! grep --quiet "$READY" <<< "$(log_of_this_start)" || return 0
-    sleep 1
+    ! has_ended || { echo "The world ended by itself." >&2; return 1; }
+    sleep 0.2
   done
   return 1
 }
@@ -78,6 +95,7 @@ a_player_comes_in() {
     ! timeout "$SECONDS_OF_A_VISIT" setpriv --reuid "$BOT" --regid "$BOT" --clear-groups \
       --no-new-privs --inh-caps=-all -- "$BOT_PROGRAM" --data "$BOT_HOME" --count 1 \
       --seconds 5 "$@" || return 0
+    ! has_ended || { echo "The world ended by itself." >&2; return 1; }
     sleep 2
   done
   return 1
