@@ -18,9 +18,14 @@ jobs:
   linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, release]
     env:
+      PRESET: ${{ matrix.preset }}
       CCACHE_DIR: ${{ github.workspace }}/.ccache
-      CCACHE_MAXSIZE: 2G
+      CCACHE_MAXSIZE: 1500M
       CMAKE_C_COMPILER_LAUNCHER: ccache
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       # Some tests measure time and cannot share a processor with many others.
@@ -36,15 +41,18 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
-          key: linux-${{ github.sha }}
-          restore-keys: linux-
-      - name: Build with address checks
-        run: cmake --preset debug && cmake --build --preset debug
+          key: linux-${{ matrix.preset }}-${{ github.sha }}
+          restore-keys: linux-${{ matrix.preset }}-
+      - name: Build
+        run: |
+          ccache --zero-stats > /dev/null
+          cmake --preset "$PRESET"
+          cmake --build --preset "$PRESET"
+          ccache --show-stats
+      # This build checks every use of memory while it runs.
       - name: Test
+        if: matrix.preset == 'debug'
         run: ctest --preset debug
-      - name: Build the release
-        run: cmake --preset release && cmake --build --preset release
-      - run: ccache --show-stats
 
   # The same archive that Xcode Cloud makes, but without anybody's signature.
   headset:
