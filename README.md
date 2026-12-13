@@ -54,7 +54,11 @@ come from the app itself, in Apple's simulator.*
 - **Land of your own:** claim a city, name it, cut it into pieces, join them, or make a road for everyone
 - **Options on everything:** pinch and hold on the ground, a person or the map to see what you can do
 
-![A snowy ridge high above green land, with more mountains in the haze](docs/pictures/mountains.jpg)
+| ![A snowy ridge high above green land, with more mountains in the haze](docs/pictures/mountains.jpg) | ![A woman in a purple shirt stands beside a window with people, skin and hair to choose from](docs/pictures/look.jpg) |
+|---|---|
+| High up in the snow, with land as far as 11 km | Choosing your look, with your figure beside you |
+| ![A woman on a beach. Beside her are the rows Go to, Ask to be friends and Block](docs/pictures/options.jpg) | ![A large round map of coasts and mountains hangs in the world, with the rows Jump here, Claim this land and Mark this place](docs/pictures/map.jpg) |
+| Pinch and hold on somebody to see what you can do | The large map: jump to a place, claim it or mark it |
 
 ## Coming next
 
