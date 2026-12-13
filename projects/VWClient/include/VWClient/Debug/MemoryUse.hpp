@@ -18,6 +18,10 @@ struct MemoryUse {
 
     [[nodiscard]] static MemoryUse now();
     [[nodiscard]] std::string in_words() const;
+
+    /// Call it after loading much, beside the drawing. The system keeps memory that is free again for
+    /// the program, as it may soon want it, but counts it as used.
+    static void give_back();
 };
 
 }  // namespace vw::client

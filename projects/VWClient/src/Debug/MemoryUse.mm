@@ -4,6 +4,7 @@
 
 #include <TargetConditionals.h>
 #include <mach/mach.h>
+#include <malloc/malloc.h>
 #if !TARGET_OS_OSX
 #include <os/proc.h>
 #endif
@@ -35,6 +36,10 @@ std::string MemoryUse::in_words() const {
         words += std::format(", {} MB more allowed", left / kMegabyte);
     }
     return words;
+}
+
+void MemoryUse::give_back() {
+    malloc_zone_pressure_relief(nullptr, 0);
 }
 
 }  // namespace vw::client
