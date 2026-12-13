@@ -21,6 +21,12 @@ LookLink::Look look_of(const char* person) {
     return std::make_shared<const avatar::AvatarLook>(std::move(look));
 }
 
+LookLink::Look painted(const char* person) {
+    auto look = *look_of(person);
+    look.set_painted_skin(Sha256::of({}));
+    return std::make_shared<const avatar::AvatarLook>(std::move(look));
+}
+
 class LookErrandTest : public testing::Test {
 protected:
     void pass() {
@@ -51,13 +57,24 @@ protected:
         pass();
     }
 
+    void settle_skin(files::FileState state) {
+        ASSERT_TRUE(files_->next_to_send());
+        files_->note(files_->next_to_send()->hash, {.sent = 0, .end = state});
+        pass();
+        pass();
+    }
+
     net::LoopbackNetwork network_;
     net::LoopbackTransport server_ = network_.attach(kServer);
     net::LoopbackTransport client_ = network_.attach(kHeadset);
     std::uint32_t visits_ = 0;
     WorldVisit<net::LoopbackTransport> visit_{client_, kServer, visits_, "Ann"};
     LookLink link_;
-    LookErrand errand_{link_};
+    std::shared_ptr<FileLink> files_ = std::make_shared<FileLink>();
+    SkinUpload skins_{files_, [](const Sha256::Digest& skin) {
+                          return std::vector{FileLink::Sending{skin, files::FileKind::Skin, std::make_shared<const ByteBuffer>()}};
+                      }};
+    LookErrand errand_{link_, skins_};
     std::vector<packets::VWLookRequestPacket> asked_;
 };
 
@@ -71,17 +88,38 @@ TEST_F(LookErrandTest, BringsWhatTheServerRemembers) {
     EXPECT_TRUE(asked_.empty());
 }
 
-TEST_F(LookErrandTest, APaintedSkinStaysOnTheDevice) {
-    auto painted = *look_of("ben");
-    painted.set_painted_skin(Sha256::of({}));
-    link_.save(std::make_shared<const avatar::AvatarLook>(painted));
+TEST_F(LookErrandTest, OthersHearOfAPaintedSkinWhenTheWorldHasIt) {
+    link_.save(painted("ben"));
     enter();
     server_says(nullptr);
+    EXPECT_TRUE(asked_.empty());
+    settle_skin(files::FileState::Kept);
+    ASSERT_EQ(asked_.size(), 1U);
+    EXPECT_EQ(asked_[0].deed().look, *painted("ben"));
+    answer();
+    server_says(painted("ben"));
+    EXPECT_EQ(link_.reach(), LookReach::Everyone);
+    EXPECT_EQ(*link_.own(), *painted("ben"));
+
+    // The world has it now.
+    link_.save(painted("emi"));
+    pass();
+    pass();
+    ASSERT_EQ(asked_.size(), 2U);
+    EXPECT_FALSE(files_->next_to_send());
+}
+
+TEST_F(LookErrandTest, TheRestOfALookGoesOnWithoutARefusedSkin) {
+    link_.save(painted("ben"));
+    enter();
+    server_says(nullptr);
+    settle_skin(files::FileState::TakenAway);
     ASSERT_EQ(asked_.size(), 1U);
     EXPECT_EQ(asked_[0].deed().look, *look_of("ben"));
     answer();
     server_says(look_of("ben"));
-    EXPECT_EQ(*link_.own(), painted);
+    EXPECT_EQ(link_.reach(), LookReach::WithoutSkin);
+    EXPECT_EQ(*link_.own(), *look_of("ben"));
 }
 
 TEST_F(LookErrandTest, AsksOnceForWhatWasSavedBeforeTheVisit) {
@@ -99,7 +137,7 @@ TEST_F(LookErrandTest, AsksOnceForWhatWasSavedBeforeTheVisit) {
 
 TEST_F(LookErrandTest, TellsTheServerWhatOnlyTheHeadsetKnows) {
     LookLink kept{{look_of("dora")}};
-    LookErrand errand{kept};
+    LookErrand errand{kept, skins_};
     enter();
     server_.send(kHeadset, packets::VWPlayerLookPacket{kAnn, nullptr});
     static_cast<void>(visit_.receive());
@@ -116,7 +154,7 @@ TEST_F(LookErrandTest, WhatWasSavedWithoutAConnectionOutlivesTheApp) {
     ASSERT_TRUE(device.waits);
 
     LookLink next_start{device, keep};
-    LookErrand errand{next_start};
+    LookErrand errand{next_start, skins_};
     const auto turn = [&] {
         static_cast<void>(visit_.receive());
         visit_.run(errand);

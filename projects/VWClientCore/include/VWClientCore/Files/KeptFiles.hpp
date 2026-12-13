@@ -11,6 +11,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 
 namespace vw::client {
 
@@ -41,6 +42,8 @@ private:
     /// What the disk would not take, until somebody asks for it.
     std::map<files::FileHash, FileLink::Content> in_hand_;
     std::map<files::FileHash, TimePoint> missing_since_;
+    /// Others may fetch files over the same link.
+    std::set<files::FileHash> asked_for_;
 };
 
 }  // namespace vw::client

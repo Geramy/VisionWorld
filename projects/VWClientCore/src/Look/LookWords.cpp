@@ -31,6 +31,7 @@ const char* LookWords::reach(LookReach reach) {
         case LookReach::Guest: return "Saved. Others only see it once you have an account.";
         case LookReach::Everyone: return "Everybody sees you as you were last saved.";
         case LookReach::Refused: return "The world did not take this look, so others see you as before.";
+        case LookReach::WithoutSkin: return "Saved, but the world did not take your painted skin.";
     }
     return "";
 }

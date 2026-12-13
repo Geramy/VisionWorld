@@ -48,6 +48,19 @@ std::vector<AccessList> lists_without(PersonId person, const Commands& base,
     return all;
 }
 
+/// Those who wear a painted skin that is meant.
+std::vector<Person> wearers(const LandBooks& books, const auto& is_meant) {
+    std::vector<Person> all;
+    books.people.people().for_each([&](const Person& person) {
+        const auto skin = person.look ? person.look->painted_skin() : std::nullopt;
+        const auto* known = skin ? books.models.find(*skin) : nullptr;
+        if (known != nullptr && is_meant(*known)) {
+            all.push_back(person);
+        }
+    });
+    return all;
+}
+
 }  // namespace
 
 OperatorCommands::Result OperatorCommands::done(Outcome<PeopleChanges> outcome, Deed deed,
@@ -84,8 +97,16 @@ OperatorCommands::Result OperatorCommands::suspend(PersonId person,
 }
 
 OperatorCommands::Result OperatorCommands::hide_things(PersonId person, bool is_hidden) const {
-    return done(PeopleRules{base_.books.people}.hide_things(person, is_hidden),
-                is_hidden ? Deed::ThingsHidden : Deed::ThingsShown, person);
+    auto outcome = PeopleRules{base_.books.people}.hide_things(person, is_hidden);
+    if (outcome) {
+        // Whoever wears a skin of theirs looks different from now on, too.
+        for (auto& wearer : wearers(base_.books, [&](const ImportedModel& skin) { return skin.importer == person; })) {
+            if (wearer.id != person) {
+                outcome->people.put.push_back(std::move(wearer));
+            }
+        }
+    }
+    return done(std::move(outcome), is_hidden ? Deed::ThingsHidden : Deed::ThingsShown, person);
 }
 
 OperatorCommands::Result OperatorCommands::take_thing(ThingId id) const {
@@ -108,13 +129,17 @@ OperatorCommands::Result OperatorCommands::take_model(const ImportedModel::Key& 
             changes.things.gone.push_back(placed.key());
         }
     });
+    for (auto& wearer : wearers(base_.books, [&](const ImportedModel& skin) { return skin.key() == file; })) {
+        wearer.look->set_painted_skin({});
+        changes.people.people.put.push_back(std::move(wearer));
+    }
     return base_.logged(std::move(changes), Deed::ModelTakenAway, model->importer);
 }
 
 OperatorCommands::Result OperatorCommands::forget_models(
     const std::vector<ImportedModel::Key>& files) const {
     LandChanges changes;
-    for (const auto& unused : ModelUse{base_.books}.without_things(Time::max())) {
+    for (const auto& unused : ModelUse{base_.books}.unused(Time::max())) {
         if (std::ranges::find(files, unused.file) != files.end()) {
             changes.models.gone.push_back(unused.file);
         }

@@ -10,9 +10,11 @@ enum class FileKind : std::uint8_t {
     Model = 0,
     /// Pictures that one or more models share.
     Page = 1,
+    /// What a painted skin is made of; see schemas/looks/SkinFile.fbs.
+    Skin = 2,
 };
 
-inline constexpr FileKind kLastFileKind = FileKind::Page;
+inline constexpr FileKind kLastFileKind = FileKind::Skin;
 
 /// What becomes of a file that someone offered. Part of the protocol.
 enum class FileState : std::uint8_t {

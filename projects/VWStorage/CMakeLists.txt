@@ -56,7 +56,7 @@ if(VW_BUILD_TESTS)
     target_compile_definitions(VWStorageTests PRIVATE
         VW_MIGRATIONS="${CMAKE_CURRENT_SOURCE_DIR}/migrations")
     target_link_libraries(VWStorageTests PRIVATE
-        VW::Storage VW::CompilerOptions GTest::gtest_main)
+        VW::Files VW::Storage VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWStorageTests)
 
     add_executable(vw_storage_trial src/Trial/Trial.cpp src/Trial/TrialMain.cpp)

@@ -49,6 +49,8 @@ public:
         /// What people can stand on beside the land. Null for nothing.
         const ThingsInTheWay* things = nullptr;
         GraphicsChoice graphics{};
+        /// What others painted on themselves. Null where only the player is shown.
+        std::shared_ptr<ImportedSkins> skins{};
         bool has_fine_details = true;
     };
     /// Before the picture.
@@ -73,7 +75,7 @@ private:
                     const ThingsInTheWay* things);
     /// Fills `placed_`, nearest first, so that the player's own body is the first of all.
     void place(std::span<const AvatarPose> poses, const WorldGround& ground, const Moment& moment);
-    void dress_nearest();
+    void dress_nearest(const std::shared_ptr<ImportedSkins>& skins);
     void draw_shadows(id<MTLRenderCommandEncoder> encoder) const;
     void draw_figures(id<MTLRenderCommandEncoder> encoder) const;
 

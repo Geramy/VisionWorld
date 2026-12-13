@@ -44,7 +44,7 @@ TEST(FilePacketsTest, OfferAnswerAndQuestionSurviveTheTrip) {
 }
 
 TEST(FilePacketsTest, NobodyMakesUpNewKinds) {
-    EXPECT_FALSE(sent(VWFileOfferPacket{kHash, 77, static_cast<FileKind>(2)}));
+    EXPECT_FALSE(sent(VWFileOfferPacket{kHash, 77, static_cast<FileKind>(3)}));
     EXPECT_FALSE(sent(VWFileAnswerPacket{kHash, static_cast<FileState>(9)}));
 }
 

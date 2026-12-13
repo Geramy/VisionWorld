@@ -152,7 +152,7 @@ TEST_F(ImportingTest, WhatNobodyUsesIsForgotten) {
         ASSERT_EQ(import(kBob, model(i, 100)), std::nullopt);
     }
     ASSERT_TRUE(place(kAnn, at(50, 50), look(model(1, 100))));
-    const auto unused = [&](Time since) { return ModelUse{office_.books()}.without_things(since); };
+    const auto unused = [&](Time since) { return ModelUse{office_.books()}.unused(since); };
     EXPECT_TRUE(unused(kNow).empty()) << "it just came";
     ASSERT_EQ(unused(kNow + std::chrono::seconds{1}).size(), 1U);
     ASSERT_TRUE(operate(&OperatorCommands::remove, kBob));

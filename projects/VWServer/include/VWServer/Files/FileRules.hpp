@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWLand/Models/ModelRules.hpp>
+#include <VWShared/Avatar/SkinFile.hpp>
 #include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Files/FileKind.hpp>
 #include <VWShared/Things/ImportLimits.hpp>
@@ -20,7 +21,12 @@ struct FileRules {
     std::uint32_t max_model_bytes = things::ImportLimits::kShapeBytes;
     std::uint32_t max_page_bytes = things::ImportLimits::kPageBytes;
     [[nodiscard]] std::uint32_t max_bytes(files::FileKind kind) const {
-        return kind == files::FileKind::Model ? max_model_bytes : max_page_bytes;
+        switch (kind) {
+            case files::FileKind::Model: return max_model_bytes;
+            case files::FileKind::Page: return max_page_bytes;
+            case files::FileKind::Skin: return avatar::SkinFile::kBytes;
+        }
+        return 0;
     }
 
     /// What one person may have in the world. See also land::ModelRules.

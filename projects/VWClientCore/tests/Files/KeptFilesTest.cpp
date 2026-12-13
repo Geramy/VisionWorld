@@ -65,6 +65,7 @@ TEST_F(KeptFilesTest, AsksAgainLaterForWhatTheWorldDidNotHave) {
 TEST_F(KeptFilesTest, GivesWhatTheDiskHasNoRoomFor) {
     const auto wood = file(1);
     auto files = open(1000);
+    EXPECT_FALSE(files.find(wish_for(wood), now_));
     bring(wood);
     files.tend(now_);
     EXPECT_TRUE(files.find(wish_for(wood), now_));
@@ -74,6 +75,7 @@ TEST_F(KeptFilesTest, GivesWhatTheDiskHasNoRoomFor) {
 TEST_F(KeptFilesTest, FetchesAgainWhatTheSystemTookAway) {
     const auto wood = file(1);
     auto files = open();
+    EXPECT_FALSE(files.find(wish_for(wood), now_));
     bring(wood);
     files.tend(now_);
     std::filesystem::remove_all(folder_);

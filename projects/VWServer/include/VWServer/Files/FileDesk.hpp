@@ -136,12 +136,12 @@ private:
         if (visitor.settling.contains(offer.hash())) {
             return true;
         }
-        if (offer.kind() != files::FileKind::Model || visitor.person == PersonId{} ||
+        if (offer.kind() == files::FileKind::Page || visitor.person == PersonId{} ||
             !shelf_->size(offer.hash()) || books.models.contains(offer.hash())) {
             return false;
         }
         visitor.settling.insert(offer.hash());
-        thread_.add(CheckModel{offer.hash()});
+        thread_.add(CheckModel{offer.hash(), offer.kind()});
         return true;
     }
 

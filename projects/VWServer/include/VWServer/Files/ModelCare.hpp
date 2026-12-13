@@ -24,7 +24,7 @@ public:
             next_at_ = now + kPause;
             const auto since =
                 std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()) - unused_for_;
-            inventories.find_unused(land::ModelUse{books}.without_things(since));
+            inventories.find_unused(land::ModelUse{books}.unused(since));
             files.sweep(books);
         }
         std::vector<Sha256::Digest> gone;

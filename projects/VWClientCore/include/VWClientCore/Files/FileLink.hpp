@@ -50,7 +50,8 @@ public:
 
     /// Asking twice for the same is asking once.
     void fetch(const Fetching& file);
-    [[nodiscard]] std::optional<Fetched> take_fetched();
+    /// Empty while it is on its way.
+    [[nodiscard]] std::optional<Fetched> take_fetched(const files::FileHash& hash);
 
     /// For the network thread. The first that has no end yet.
     [[nodiscard]] std::optional<Sending> next_to_send() const;
@@ -67,7 +68,7 @@ private:
     mutable std::mutex mutex_;
     std::deque<Sent> sending_;
     std::deque<Fetching> fetching_;
-    std::deque<Fetched> fetched_;
+    std::map<files::FileHash, Fetched> fetched_;
 };
 
 }  // namespace vw::client

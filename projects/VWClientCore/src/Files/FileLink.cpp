@@ -29,14 +29,10 @@ void FileLink::fetch(const Fetching& file) {
     }
 }
 
-std::optional<FileLink::Fetched> FileLink::take_fetched() {
+std::optional<FileLink::Fetched> FileLink::take_fetched(const files::FileHash& hash) {
     const std::scoped_lock lock{mutex_};
-    if (fetched_.empty()) {
-        return std::nullopt;
-    }
-    auto file = std::move(fetched_.front());
-    fetched_.pop_front();
-    return file;
+    auto file = fetched_.extract(hash);
+    return file ? std::optional{std::move(file.mapped())} : std::nullopt;
 }
 
 std::optional<FileLink::Sending> FileLink::next_to_send() const {
@@ -61,7 +57,7 @@ std::optional<FileLink::Fetching> FileLink::next_to_fetch() const {
 void FileLink::settle(Fetched file) {
     const std::scoped_lock lock{mutex_};
     std::erase_if(fetching_, [&](const Fetching& one) { return one.hash == file.hash; });
-    fetched_.push_back(std::move(file));
+    fetched_.insert_or_assign(file.hash, std::move(file));
 }
 
 }  // namespace vw::client

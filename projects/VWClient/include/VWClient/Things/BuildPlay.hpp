@@ -3,6 +3,7 @@
 #include <VWClient/Input/HandReader.hpp>
 #include <VWClient/Land/WorldGround.hpp>
 #include <VWClient/Models/ImportedModels.hpp>
+#include <VWClient/Models/ImportedSkins.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Options/OptionsLink.hpp>
 #include <VWClient/Render/WorldMoment.hpp>
@@ -40,6 +41,7 @@ public:
         moment.things = &things();
         moment.in_the_way = &in_the_way();
         moment.models = models_.get();
+        moment.skins = skins_;
     }
 
 private:
@@ -57,6 +59,7 @@ private:
     SolidThings solid_;
     /// Elsewhere, as this lives on the small stack of the drawing thread.
     std::unique_ptr<ImportedModels> models_;
+    std::shared_ptr<ImportedSkins> skins_;
 };
 
 }  // namespace vw::client

@@ -1,6 +1,7 @@
 #include "../Support/InventoryWorld.hpp"
 #include "../Support/LandWorld.hpp"
 
+#include <VWFiles/Shelf/FileName.hpp>
 #include <VWLand/Office/ModelCommands.hpp>
 #include <VWLand/Office/ThingCommands.hpp>
 #include <VWShared/Packets/Objects/ModelWire.hpp>
@@ -83,6 +84,25 @@ TEST_F(StoredModelsTest, WhatIsTakenAwayStaysAway) {
     const auto refused = again.ask(kAnn, &ModelCommands::add, model(1), ModelRules{});
     ASSERT_FALSE(refused);
     EXPECT_EQ(refused.refusal(), Refusal::TakenAway);
+}
+
+TEST_F(StoredModelsTest, ARestartKeepsPaintedSkinsAndWhoWearsThem) {
+    auto skin = model(9);
+    skin.kind = things::ModelKind::Skin;
+    skin.form = {.file = skin.form.file, .bytes = 200};
+    ASSERT_TRUE(world_->ask(kBob, &ModelCommands::add, skin, ModelRules{})) << world_->problem();
+    avatar::AvatarLook look;
+    look.set_painted_skin(skin.form.file);
+    ASSERT_TRUE(world_->ask(kAnn, &PeopleCommands::wear, look)) << world_->problem();
+    const LandWorld again{address(), 1};
+    ASSERT_NE(again.books().models.find(skin.form.file), nullptr);
+    EXPECT_EQ(*again.books().models.find(skin.form.file), *world_->books().models.find(skin.form.file));
+    EXPECT_EQ(again.books().people.people().find(kAnn)->look, look);
+    Connection connection{address()};
+    const auto lines = ModelTable{connection}.lines_about(kAnn);
+    ASSERT_EQ(lines.size(), 2U);
+    EXPECT_EQ(lines[1], "wears " + files::FileName::of(skin.form.file) + ", brought by person " +
+                            std::to_string(static_cast<std::uint64_t>(kBob)));
 }
 
 TEST_F(StoredModelsTest, FindsWhatNobodyKeeps) {
