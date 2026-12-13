@@ -30,7 +30,7 @@ public:
                                options_.name_of(number), std::move(behaviour), Clock::now(),
                                FriendMaker{options_.agree_after},
                                SmallTalk{options_.answer_after},
-                               HandActor::named(options_.hands, number));
+                               HandActor::named(options_.hands, number), options_.echo_after);
             // Those already connected keep playing while the rest arrive.
             step();
         }

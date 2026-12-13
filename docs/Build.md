@@ -34,6 +34,13 @@ wave, talk, point, look round and bow in turn, `wave`, `talk` and `point` only o
 back without cheating, cheats and gets away with it, or gets no land to stand on. The test
 suite runs the same check as `Headless.ServerAndBots`.
 
+With `--echo-after 2` each bot near you sends back two seconds later what you said. So you
+can try out voices alone:
+
+```sh
+build/debug/projects/VWBot/vw_bot --count 1 --seconds 0 --behaviour stand --echo-after 2
+```
+
 ## The server's address
 
 - Clients connect over TCP and UDP on the same port, 7777 unless you pass `--port`.

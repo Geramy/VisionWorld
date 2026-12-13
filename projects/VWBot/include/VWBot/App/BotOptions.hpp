@@ -20,6 +20,7 @@ struct BotOptions {
         "       [--people Grace,Alan: who they are, which only vw_trusting_server believes]\n"
         "       [--agree-after 0, or seconds until they agree to be friends]\n"
         "       [--answer-after 0, or seconds until the nearest one answers a message]\n"
+        "       [--echo-after 0, or seconds until people hear again what they said]\n"
         "       [--min-updates 80] percent of the server's, less on a bad link";
 
     [[nodiscard]] static BotOptions from(const CommandLine& line) {
@@ -34,6 +35,7 @@ struct BotOptions {
                 people,
                 std::chrono::seconds{line.number<std::uint32_t>("agree-after", 0)},
                 std::chrono::seconds{line.number<std::uint32_t>("answer-after", 0)},
+                std::chrono::seconds{line.number<std::uint32_t>("echo-after", 0)},
                 line.number<std::uint8_t>("min-updates", 80)};
     }
 
@@ -56,6 +58,7 @@ struct BotOptions {
     std::vector<std::string> people;
     std::chrono::seconds agree_after;
     std::chrono::seconds answer_after;
+    std::chrono::seconds echo_after;
     std::uint8_t min_updates_percent;
 
 private:

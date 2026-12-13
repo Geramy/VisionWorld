@@ -24,7 +24,8 @@ int main(int argc, char** argv) {
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         const auto options = vw::bot::BotOptions::from(
             {arguments, {"host", "port", "count", "seconds", "behaviour", "hands", "people",
-                                         "agree-after", "answer-after", "min-updates"}});
+                                         "agree-after", "answer-after", "echo-after",
+                                         "min-updates"}});
         if (options.count == 0) {
             throw std::invalid_argument("--count must be at least 1");
         }

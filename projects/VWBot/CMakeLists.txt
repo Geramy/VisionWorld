@@ -50,9 +50,11 @@ if(VW_BUILD_TESTS)
         tests/Link/BadLinkWorldTest.cpp
         tests/Link/LinkRelayTest.cpp
         tests/Ownership/LandStoryTest.cpp
+        tests/Voice/EchoTest.cpp
+        tests/Voice/VoiceStoryTest.cpp
     )
     target_link_libraries(VWBotTests
-        PRIVATE VW::Bot VW::Server VW::CompilerOptions GTest::gtest_main)
+        PRIVATE VW::Bot VW::Server VW::Voice VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWBotTests)
 
     # Believes everyone, so it must never be installed.

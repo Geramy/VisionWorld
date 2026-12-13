@@ -8,6 +8,7 @@
 #include <VWBot/Crowd/HandActor.hpp>
 #include <VWBot/Friends/FriendMaker.hpp>
 #include <VWBot/Land/LandCheck.hpp>
+#include <VWBot/Voice/Echo.hpp>
 #include <VWClientCore/World/WorldClient.hpp>
 #include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
@@ -31,7 +32,7 @@ class Bot {
 public:
     Bot(Transport transport, PeerId server, std::string name, AnyBehaviour behaviour, TimePoint now,
         FriendMaker friends = FriendMaker{}, SmallTalk talk = SmallTalk{},
-        HandActor hands = HandActor{})
+        HandActor hands = HandActor{}, std::chrono::seconds echo_after = {})
         : transport_(std::move(transport)),
           client_(transport_, server),
           name_(std::move(name)),
@@ -39,6 +40,7 @@ public:
           friends_(std::move(friends)),
           talk_(std::move(talk)),
           hands_(std::move(hands)),
+          echo_(echo_after),
           started_at_(now),
           last_step_at_(now) {
         client_.join(name_);
@@ -66,6 +68,7 @@ public:
         }
         friends_.run(client_, now);
         talk_.run(client_, now);
+        echo_.run(client_, now);
         most_others_seen_ = std::max(most_others_seen_, client_.others().in_view().size());
         total_age_ticks_ += client_.others().average_age_ticks();
         ++steps_in_world_;
@@ -180,6 +183,7 @@ private:
     FriendMaker friends_;
     SmallTalk talk_;
     HandActor hands_;
+    Echo echo_;
     TimePoint started_at_;
     TimePoint last_step_at_;
     TimePoint joined_at_{};
