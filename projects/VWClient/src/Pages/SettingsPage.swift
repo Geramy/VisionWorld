@@ -12,6 +12,7 @@ private struct SettingsPage: View {
     // Remembered between launches.
     @AppStorage("WalkingSpeed") private var walkingSpeed = "normal"
     @AppStorage("WalkingGesture") private var gesture = "normal"
+    @AppStorage("WalkOnAfterFlick") private var walksOn = false
     @AppStorage("Running") private var canRun = false
     @AppStorage("DarkEdges") private var darkEdges = "normal"
     @AppStorage("JumpByHopping") private var jumpsByHopping = true
@@ -46,6 +47,7 @@ private struct SettingsPage: View {
                     Text("Normal").tag("normal")
                     Text("Large").tag("large")
                 }
+                Toggle("Keep walking after a flick", isOn: $walksOn)
                 Toggle("Running", isOn: $canRun)
                 Picker("Darken the edges while moving", selection: $darkEdges) {
                     Text("Off").tag("off")

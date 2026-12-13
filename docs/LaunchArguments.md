@@ -19,6 +19,7 @@ Development builds only.
 | `-WalkingGesture small`, `large` | How far the hand moves |
 | `-WalkingSpeed slow`, `fast` | How fast you walk |
 | `-Running YES` | A much longer push runs |
+| `-WalkOnAfterFlick YES` | Letting go while the hand moves keeps walking until the next pinch |
 | `-DarkEdges off`, `strong` | How the edges of the view darken on the move |
 | `-JumpByHopping NO`, `-JumpBySwinging NO` | Switch off a way to jump |
 
@@ -40,6 +41,7 @@ The simulator has no hands to pinch with. These play them.
 | Argument | |
 |---|---|
 | `-ScriptedWalk YES` | Walks down the hill |
+| `-ScriptedFlick 8` | Flicks every eight seconds and stops half way, with `-WalkOnAfterFlick YES` |
 | `-ScriptedMap YES` | Plays the round and the large map |
 | `-ScriptedHold 8` | Holds every eight seconds and chooses the first row |
 | `-ScriptedHoldRow 2` | Chooses another row |

@@ -31,6 +31,9 @@ public:
     [[nodiscard]] WalkInput read(const std::optional<Pinch>& pinch, const BodyCarry::Body& body,
                                  float seconds);
 
+    /// How fast the hand last moved on the way it pushes, in metres a second.
+    [[nodiscard]] float onward() const;
+
 private:
     struct Push {
         float right = 0.0F;
@@ -46,6 +49,9 @@ private:
         PlayerStance stick;
         float stick_height = 0.0F;
         bool is_pushing = false;
+        /// Where the hand was, seen from the stick, and how fast it moves.
+        Push last{};
+        Push per_second{};
         /// In metres. First only smoothed, then without any trembling.
         Push smooth{};
         Push push{};
@@ -57,6 +63,7 @@ private:
     [[nodiscard]] float unsureness() const;
     [[nodiscard]] bool starts(const Push& push) const;
     void follow(const Push& push, float seconds);
+    void measure_speed(const Push& push, float seconds);
 
     GestureReach reach_;
     bool may_run_ = false;

@@ -14,6 +14,7 @@
 #include <VWClient/Menu/SideMenu.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClient/Options/OptionsDesk.hpp>
+#include <VWClient/Render/LayerState.hpp>
 #include <VWClient/Render/WorldRenderer.hpp>
 #include <VWClient/Weather/CloudView.hpp>
 #include <VWClientCore/Look/Showroom.hpp>
@@ -21,8 +22,6 @@
 #include <VWClientCore/View/EdgeFade.hpp>
 #include <VWClientCore/World/AvatarMotion.hpp>
 #include <VWClientCore/World/Whereabouts.hpp>
-
-#include <optional>
 
 namespace vw::client {
 
@@ -39,7 +38,6 @@ public:
     bool run();
 
 private:
-    void log_changes();
     void run_frame();
     /// False when the system cancelled the frame, as it does when the world closes.
     bool draw(cp_frame_t frame);
@@ -57,9 +55,8 @@ private:
     void move_others(float seconds);
 
     cp_layer_renderer_t layer_;
-    std::optional<cp_layer_renderer_state> logged_state_;
+    LayerState state_;
     bool has_drawn_ = false;
-    bool has_found_head_ = false;
     HeadTracker head_;
     WorldRenderer renderer_;
     FrameMeter meter_;

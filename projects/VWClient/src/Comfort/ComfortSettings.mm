@@ -30,6 +30,10 @@ GestureReach ComfortSettings::gesture() {
                                                             : GestureSize::Normal);
 }
 
+bool ComfortSettings::walks_on() {
+    return [NSUserDefaults.standardUserDefaults boolForKey:@"WalkOnAfterFlick"];
+}
+
 DarkEdges ComfortSettings::dark_edges() {
     NSString* const kEdges = @"DarkEdges";
     return is_set_to(kEdges, @"off")      ? DarkEdges::Off

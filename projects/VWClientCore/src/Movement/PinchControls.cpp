@@ -45,13 +45,16 @@ WalkInput PinchControls::read(const std::optional<Pinch>& pinch, const BodyCarry
                  .stick = {pinch->x, pinch->z, body.head.yaw},
                  .stick_height = pinch->y};
     } else if (grip_.hand.x != pinch->x || grip_.hand.y != pinch->y || grip_.hand.z != pinch->z) {
+        const auto passed = grip_.silent_seconds;
         carry_stick(*pinch, body);
+        measure_speed(pushed(*pinch), passed);
     }
     pull_stick(*pinch, seconds);
+    grip_.last = pushed(*pinch);
     if (grip_.is_pushing) {
-        follow(pushed(*pinch), seconds);
-    } else if (starts(pushed(*pinch))) {
-        grip_.smooth = grip_.push = pushed(*pinch);
+        follow(grip_.last, seconds);
+    } else if (starts(grip_.last)) {
+        grip_.smooth = grip_.push = grip_.last;
     } else {
         return {};
     }
@@ -72,6 +75,18 @@ WalkInput PinchControls::read(const std::optional<Pinch>& pinch, const BodyCarry
                  : 0.0F;
     const auto angle = straightened(std::atan2(push.right, push.forward));
     return {.right = std::sin(angle) * share, .forward = std::cos(angle) * share, .run = run};
+}
+
+float PinchControls::onward() const {
+    // Hands report at least this often while they move.
+    constexpr float kStillSeconds = 0.06F;
+    const auto& push = grip_.push;
+    const auto& speed = grip_.per_second;
+    const auto length = std::hypot(push.right, push.forward);
+    if (length <= 0.0F || grip_.silent_seconds > kStillSeconds) {
+        return 0.0F;
+    }
+    return (speed.right * push.right + speed.forward * push.forward) / length;
 }
 
 /// What the body does is not a push, so the stick goes with it.
@@ -119,6 +134,17 @@ void PinchControls::pull_stick(const Pinch& pinch, float seconds) {
     grip_.stick.x = std::lerp(grip_.stick.x, pinch.x, share);
     grip_.stick.z = std::lerp(grip_.stick.z, pinch.z, share);
     grip_.stick_height = std::lerp(grip_.stick_height, pinch.y, share);
+}
+
+void PinchControls::measure_speed(const Push& push, float seconds) {
+    constexpr float kRecentSeconds = 0.03F;
+    if (seconds <= 0.0F) {
+        return;
+    }
+    const auto passed = 1.0F - std::exp(-seconds / kRecentSeconds);
+    auto& speed = grip_.per_second;
+    speed = {std::lerp(speed.right, (push.right - grip_.last.right) / seconds, passed),
+             std::lerp(speed.forward, (push.forward - grip_.last.forward) / seconds, passed)};
 }
 
 /// Goes after the hand at once when it leaves the circle in which it trembles, and

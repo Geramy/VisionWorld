@@ -2,7 +2,6 @@
 
 #include <VWClient/Comfort/ComfortSettings.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
-#include <VWClient/Render/LayerState.hpp>
 #include <VWClientCore/Options/MapOptions.hpp>
 
 #include <algorithm>
@@ -33,7 +32,7 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
 
 bool FrameLoop::run() {
     for (;;) {
-        log_changes();
+        state_.note(cp_layer_renderer_get_state(layer_), head_.stance().has_value());
         switch (cp_layer_renderer_get_state(layer_)) {
             case cp_layer_renderer_state_paused:
                 smoothness_.finish();
@@ -48,18 +47,6 @@ bool FrameLoop::run() {
                 smoothness_.finish();
                 return has_drawn_;
         }
-    }
-}
-
-void FrameLoop::log_changes() {
-    const auto state = cp_layer_renderer_get_state(layer_);
-    if (logged_state_ != state) {
-        logged_state_ = state;
-        StartupLog::write(LayerState::words_for(state));
-    }
-    if (!has_found_head_ && head_.stance()) {
-        has_found_head_ = true;
-        StartupLog::write("Head tracking works");
     }
 }
 
@@ -187,6 +174,7 @@ void FrameLoop::travel(float seconds) {
     if (in_room && whereabouts_.advance(connection_.is_asking_to_travel(), has_land, seconds)) {
         ground_.leave_for(whereabouts_.visit());
         walker_.put_at(*in_room, 0.0F, 0.0F);
+        controls_.stop_walking_on();
         options_.close();
     }
 }
@@ -208,13 +196,16 @@ void FrameLoop::move_player(float seconds) {
         place != nullptr && !whereabouts_.journey().is_under_way()) {
         NSLog(@"The server moved the player back to %.1f, %.1f", place->x(), place->z());
         walker_.put_at(*in_room, place->x(), place->z());
+        controls_.stop_walking_on();
     }
+    controls_.notice_absence(shown_at_);
     walker_.set_pace(ComfortSettings::pace());
     auto input = controls_.read(*in_room, seconds);
     if (whereabouts_.journey().is_under_way()) {
         input = {};
     }
     walker_.step(input, *in_room, seconds);
+    controls_.notice_speed(walker_.metres_per_second(), seconds);
     edges_.follow(walker_.metres_per_second(), seconds);
     motion_.write(shown_at_, seconds, *in_room, controls_.body(), input, walker_.room(),
                   walker_.view_height());

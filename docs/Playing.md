@@ -5,6 +5,8 @@
 - **Walk:** pinch with either hand and move it a little, as if you scrolled. Up or away walks
   where you look, down or towards you walks backwards, clearly sideways walks sideways. Let
   go to stop. Walking begins at 8 mm, and 4.5 cm are a normal walk.
+- **Walk on after a flick:** off at first, in the settings. Let go while the hand still moves,
+  and you keep walking until the next pinch. Steer by looking.
 - **Jump:** hop, or swing both hands up quickly while neither pinches. The headset asks for
   permission to track hands, which only the swing needs.
 - **Game controller:** the left stick walks, the right one turns, the menu button opens the menu.

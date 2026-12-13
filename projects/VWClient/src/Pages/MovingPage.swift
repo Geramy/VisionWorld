@@ -9,6 +9,7 @@ extension MenuPage {
 private struct MovingPage: View {
     @AppStorage("JumpByHopping") private var jumpsByHopping = true
     @AppStorage("JumpBySwinging") private var jumpsBySwinging = true
+    @AppStorage("WalkOnAfterFlick") private var walksOn = false
     @AppStorage("Running") private var canRun = false
 
     var body: some View {
@@ -20,6 +21,9 @@ private struct MovingPage: View {
                 row(
                     "Move it further to walk faster, and down to walk backwards. Let go to stop.",
                     symbol: "figure.walk.motion")
+                if walksOn {
+                    row("Let go while your hand still moves to keep walking. Pinch to stop.", symbol: "hand.draw")
+                }
                 if canRun {
                     row("Move it much further to run.", symbol: "hare")
                 }

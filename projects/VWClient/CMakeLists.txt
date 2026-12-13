@@ -20,6 +20,7 @@ add_library(VWClient STATIC
     src/Debug/MotionLog.mm
     src/Debug/PinchLog.mm
     src/Debug/ScriptedButton.mm
+    src/Debug/ScriptedFlick.mm
     src/Debug/ScriptedHold.mm
     src/Debug/ScriptedMap.mm
     src/Debug/ScriptedWalk.mm
@@ -36,6 +37,7 @@ add_library(VWClient STATIC
     src/Hud/SideButtonsPass.mm
     src/Hud/SignPass.mm
     src/Input/EyeLeveling.mm
+    src/Input/FocusWatch.mm
     src/Input/HandTracker.mm
     src/Input/HeadTracker.mm
     src/Input/PlayerControls.mm

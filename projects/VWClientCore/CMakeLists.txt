@@ -59,6 +59,7 @@ add_library(VWClientCore
     src/Movement/RoomPlacement.cpp
     src/Movement/StickControls.cpp
     src/Movement/ViewHeight.cpp
+    src/Movement/WalkOn.cpp
     src/Movement/WalkingHand.cpp
     src/Names/DisplayName.cpp
     src/Names/NameShelf.cpp
@@ -166,6 +167,7 @@ if(VW_BUILD_TESTS)
         tests/Movement/SteeringTest.cpp
         tests/Movement/StickControlsTest.cpp
         tests/Movement/ViewHeightTest.cpp
+        tests/Movement/WalkOnTest.cpp
         tests/Movement/WalkerTest.cpp
         tests/Movement/WalkingHandTest.cpp
         tests/Names/DisplayNameTest.cpp
