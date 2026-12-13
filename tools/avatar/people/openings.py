@@ -78,7 +78,7 @@ class Person:
         meshes = [Mesh(glb, node) for node in nodes if "mesh" in node]
         self.worn = {mesh.name.split(".")[0] for mesh in meshes}
         # What a triangle of the plainest ones is cannot be told, as they have no picture.
-        levels = [level for level in definition.levels() if level["picture"]]
+        levels = [level for level in definition.levels() if level["texture"]]
         self.levels = [self._surface(glb, [mesh for mesh in meshes if mesh.level == number])
                        for number in range(len(levels))]
         self.usual = self.levels[0]
