@@ -88,8 +88,8 @@ The round button with the microphone, between the others and the map, switches i
 So does the M key while the menu is closed.
 
 - **Off:** grey and crossed out. It is off whenever you start, and after you took the headset
-  off. Nothing you say leaves the headset. When you speak all the same, you are told once.
-- **On:** green, and the green rises as you speak.
+  off. The app lets go of the microphone, so it hears nothing.
+- **On:** green, and the green rises as you speak. It turns green as soon as you can be heard.
 
 People up to 25 m away hear you from where you stand. The rim of a name shines green while
 that person speaks. To mute somebody, or everybody at once, pinch and hold on a person. Whom

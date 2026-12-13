@@ -27,8 +27,6 @@ public:
         std::function<void(std::size_t seat, std::span<float> out)> play;
         /// Takes what the microphone heard, at voice::kSampleRate.
         std::function<void(std::span<const float> sound)> hear;
-        /// The player speaks although set_deaf() is on. On any thread.
-        std::function<void()> spoke_while_deaf = [] {};
     };
 
     explicit VoiceDevice(Calls calls);
@@ -50,8 +48,6 @@ public:
     /// the headset was taken off.
     [[nodiscard]] bool is_running() const;
 
-    /// Whether the system throws away what the microphone hears.
-    void set_deaf(bool is_deaf);
     /// Switches echo cancellation off, only to measure how much it does.
     void set_bare(bool is_bare);
 

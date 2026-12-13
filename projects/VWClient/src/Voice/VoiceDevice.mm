@@ -89,12 +89,6 @@ bool VoiceDevice::is_running() const {
     return engine_.isRunning;
 }
 
-void VoiceDevice::set_deaf(bool is_deaf) {
-    if (has_microphone_) {
-        engine_.inputNode.voiceProcessingInputMuted = is_deaf;
-    }
-}
-
 void VoiceDevice::set_bare(bool is_bare) {
     if (has_microphone_) {
         engine_.inputNode.voiceProcessingBypassed = is_bare;
@@ -153,12 +147,6 @@ void VoiceDevice::add_microphone() {
     input.voiceProcessingOtherAudioDuckingConfiguration = {
         .enableAdvancedDucking = NO,
         .duckingLevel = AVAudioVoiceProcessingOtherAudioDuckingLevelMin};
-    const auto spoke = calls_.spoke_while_deaf;
-    [input setMutedSpeechActivityEventListener:^(AVAudioVoiceProcessingSpeechActivityEvent event) {
-      if (event == AVAudioVoiceProcessingSpeechActivityStarted) {
-          spoke();
-      }
-    }];
 
     AVAudioFormat* format = [input outputFormatForBus:0];
     const auto changer =

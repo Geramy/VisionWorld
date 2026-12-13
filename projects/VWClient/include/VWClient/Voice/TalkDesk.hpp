@@ -11,7 +11,6 @@
 #include <VWVoice/Microphone/MicrophoneSwitch.hpp>
 #include <VWVoice/People/HeardPlaces.hpp>
 
-#include <atomic>
 #include <memory>
 #include <mutex>
 #include <span>
@@ -76,11 +75,8 @@ private:
     bool has_neighbours_ = false;
     Need used_for_ = Need::Nothing;
     TimePoint next_try_{};
-    TimePoint switched_off_at_{};
-    /// Once for each time that it was switched off.
-    bool has_hinted_ = false;
+    TimePoint chimes_until_{};
     std::unique_lock<std::mutex> using_device_{link_.device, std::defer_lock};
-    std::atomic<bool> spoke_while_off_{false};
 
     /// Last, so it stops before the rest goes away.
     std::jthread thread_;

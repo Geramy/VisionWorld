@@ -5,6 +5,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <format>
 #include <string>
 #include <utility>
 #include <vector>
@@ -12,9 +13,8 @@
 namespace vw::client {
 namespace {
 
-/// The microphone stays at hand for a while after it was switched off, so that it is back
-/// at once and the player can be told when they speak in vain. Nothing it hears is kept.
-constexpr std::chrono::seconds kStaysAtHand{60};
+/// For the short sound that says that the microphone is off.
+constexpr std::chrono::seconds kChimeLasts{1};
 constexpr std::chrono::seconds kTimeBetweenTries{2};
 
 }  // namespace
@@ -29,8 +29,7 @@ TalkDesk::TalkDesk(VoiceLink& link, std::shared_ptr<NeighbourLink> neighbours,
                        exchange_.play(seat, out, std::chrono::steady_clock::now());
                    },
                .hear =
-                   [this](std::span<const float> sound) { exchange_.microphone().write(sound); },
-               .spoke_while_deaf = [this] { spoke_while_off_ = true; }}),
+                   [this](std::span<const float> sound) { exchange_.microphone().write(sound); }}),
       thread_([this](const std::stop_token& stop) { run(stop); }) {
     VoiceOptions::add(options, neighbours_);
 }
@@ -51,6 +50,8 @@ void TalkDesk::run(const std::stop_token& stop) {
         follow_neighbours();
         follow_player();
         tend_device(now);
+        // Not before it hears the player.
+        link_.is_microphone_on = switch_.is_on() && used_for_ == Need::Microphone;
         script_.speak(exchange_.microphone(), now);
         exchange_.step(now);
         script_.note(exchange_.conversation(), exchange_.packets_spoken(), now);
@@ -63,6 +64,7 @@ void TalkDesk::run(const std::stop_token& stop) {
     }
     switch_.switch_off();
     tell_all();
+    link_.is_microphone_on = false;
     release_device();
 }
 
@@ -101,23 +103,12 @@ void TalkDesk::follow_player() {
         VoiceDevice::ask_for_microphone([](bool) {});
     }
     if (switch_.is_on() != was_on) {
-        switched_off_at_ = std::chrono::steady_clock::now();
-        spoke_while_off_ = false;
         tell_all();
-        has_hinted_ = false;
-        if (used_for_ == Need::Microphone) {
-            device_.chime(switch_.is_on());
-        }
-    }
-    if (spoke_while_off_.exchange(false) && !switch_.is_on() && !std::exchange(has_hinted_, true)) {
-        static_cast<void>(link_.notices.post("You are muted."));
     }
 }
 
 void TalkDesk::tell_all() {
     exchange_.switch_microphone(switch_.is_on());
-    device_.set_deaf(!switch_.is_on());
-    link_.is_microphone_on = switch_.is_on();
     neighbours_->is_microphone_on = switch_.is_on();
 }
 
@@ -125,12 +116,11 @@ TalkDesk::Need TalkDesk::need(TimePoint now) const {
     if (link_.is_trying || !neighbours_->keeps_private) {
         return Need::Nothing;
     }
-    const auto was_just_on =
-        used_for_ == Need::Microphone && now - switched_off_at_ < kStaysAtHand;
-    if (switch_.is_on() || was_just_on) {
+    if (switch_.is_on()) {
         return Need::Microphone;
     }
-    return has_neighbours_ ? Need::Loudspeakers : Need::Nothing;
+    const auto was_just_on = used_for_ == Need::Microphone || now < chimes_until_;
+    return has_neighbours_ || was_just_on ? Need::Loudspeakers : Need::Nothing;
 }
 
 void TalkDesk::release_device() {
@@ -161,8 +151,13 @@ void TalkDesk::tend_device(TimePoint now) {
     if (!using_device_.owns_lock() && !using_device_.try_lock()) {
         return;
     }
+    // Whoever mutes themselves must not be heard by the app either, so it lets go of the
+    // microphone here, and not only stops listening to it.
     const auto trouble = device_.start(wanted == Need::Microphone && !script_.is_used());
-    StartupLog::write(trouble.empty() ? device_.in_words() : "Voice does not start: " + trouble);
+    const std::chrono::duration<double, std::milli> took = std::chrono::steady_clock::now() - now;
+    StartupLog::write(
+        trouble.empty() ? std::format("{}, ready after {:.0f} ms", device_.in_words(), took.count())
+                        : "Voice does not start: " + trouble);
     if (!trouble.empty()) {
         release_device();
         next_try_ = now + kTimeBetweenTries;
@@ -173,10 +168,12 @@ void TalkDesk::tend_device(TimePoint now) {
         }
         return;
     }
-    used_for_ = wanted;
-    device_.set_deaf(!switch_.is_on());
-    if (switch_.is_on()) {
+    const auto was_used_for = std::exchange(used_for_, wanted);
+    if (wanted == Need::Microphone) {
         device_.chime(true);
+    } else if (was_used_for == Need::Microphone) {
+        device_.chime(false);
+        chimes_until_ = std::chrono::steady_clock::now() + kChimeLasts;
     }
 }
 

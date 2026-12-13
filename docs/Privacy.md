@@ -38,9 +38,8 @@ will do.
   turned.
 - **Your room:** the app does not look at it. It uses no camera.
 - **Your microphone:** it is off until you press its button, at every start, and goes off when
-  you take the headset off. The first time, the system asks you. While it is off, nothing
-  you say is used or sent. For a minute after you switched it off the app still notices
-  that somebody speaks, only to tell you once that you are muted.
+  you take the headset off. The first time, the system asks you. When you switch it off, the
+  app lets go of it at once, so it hears nothing.
 
 ## What goes to the world
 
