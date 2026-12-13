@@ -22,7 +22,7 @@ UNDER = 0.005  # It ends so deep below the skin.
 # An edge under another piece is left alone, if it is so far from the edges of that one.
 DEEP = 0.035
 # Where a piece lies on itself, like a collar or a strip of buttons, nothing is open.
-LIES_ON = 0.012
+LIES_ON = 0.025
 DARK = 0.62  # Of the color of the cloth, as it looks.
 JUST = 0.0005  # Rays start this far from the surface that they leave.
 
@@ -75,7 +75,7 @@ class Lining:
 
     def __init__(self, part, whole, others, rings, over):
         self.part, self.whole, self.others, self.rings = part, whole, others, rings
-        self.below, self.new, self.made = Below(others), Rings(whole), {}
+        self.below, self.above, self.new, self.made = Below(others), Below(over), Rings(whole), {}
         self.corners = [[corner[0] for corner in face] for face in triangles_of(part.faces)]
         self.own = BVHTree.FromPolygons(part.points.tolist(), self.corners)
         self.edges, self.place = edges_of(part)
@@ -95,13 +95,13 @@ class Lining:
         return self.own.ray_cast(place + way * JUST, way, far)[0] is not None
 
     def _leave_out_hidden(self, over):
-        above, points = Below(over), self.part.points
+        points = self.part.points
         ends = np.array([piece.points[point] for piece in over for edge in edges_of(piece)[0] for point, _ in edge[:2]])
 
         def is_hidden(point, out):
             if self._has_own(points[point], -out, LIES_ON):
                 return True
-            return above.hides(points[point], out) and \
+            return self.above.hides(points[point], out) and \
                 (not len(ends) or np.linalg.norm(ends - points[point], axis=1).min() > DEEP)
 
         hidden = {point: is_hidden(point, out) for point, out in self.outwards.items()}
@@ -135,6 +135,13 @@ class Lining:
         shares = np.clip(barycentric(np.array(spot), self.part.points[corners]), 0, 1)
         return np.array(spot) - unit(facing) * DEPTH, facing, corners, shares / shares.sum()
 
+    def _far(self, here, out, found):
+        """How far the lining goes in. Little is seen of one that has other cloth over it, and
+        a long one would come out through the bends of its own."""
+        if self.above.hides(here, out):
+            return IN
+        return np.clip(np.linalg.norm(found[4] - here) * DEEPER, IN, WIDE_IN) if found else WIDE_IN
+
     def _ring_points(self, point):
         """The numbers of the new points that follow `point` to the inside."""
         key = self.place[point]
@@ -150,7 +157,7 @@ class Lining:
         if self.rings > 1:
             numbers.append(point if folded else self.new.add(here - out * THICK, -way, self.part, [point], np.ones(1)))
         if self.rings > 1 or not found:
-            far = np.clip(np.linalg.norm(found[4] - here) * DEEPER, IN, WIDE_IN) if found else WIDE_IN
+            far = self._far(here, out, found)
             inner = self._inner(here, way, out, far)
             if inner is not None:
                 spot, facing, corners, shares = inner

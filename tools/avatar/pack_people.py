@@ -12,6 +12,8 @@ import argparse
 import sys
 from pathlib import Path
 
+import numpy as np
+
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "ground")]
 
 from definition import Definition  # noqa: E402
@@ -53,7 +55,8 @@ def main():
         for mesh in meshes[:LEVELS_WITH_SHAPES]:
             add_joint_shapes(mesh, joints, definition)
         meshes = [with_moved_first(mesh) for mesh in meshes]
-        shade(meshes, Skin(definition, reader.places))
+        is_cloth = np.array([material.kind == CLOTH for material in reader.materials])
+        shade(meshes, Skin(definition, reader.places), is_cloth)
         materials, sliders = reader.materials, file.with_suffix(".slides.npz")
         form = Form(sliders, definition) if sliders.exists() else None
         if form:

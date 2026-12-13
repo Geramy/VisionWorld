@@ -25,6 +25,7 @@ from people.sliding import save as save_slides  # noqa: E402
 from people.slots import colors_of, slots_of  # noqa: E402
 from people.sources import Sources  # noqa: E402
 from people.thinning import count  # noqa: E402
+from people.tucking import tucked_in  # noqa: E402
 
 CAST = Path(__file__).parent / "people/cast.json"
 ROUGH = {"Head": 0.5, "Body": 0.5, "Eyes": 0.1, "Teeth": 0.3, "Tongue": 0.4, "Hair": 0.75, "Brows": 1.0,
@@ -43,6 +44,7 @@ def make(maker, places, wishes, folder):
     pictures = Pictures(folder / "pictures" / wishes["name"])
     skirts = wishes.get("skirts", ())
     parts = layer(person.parts, maker.ring, legs_of(maker.names) if skirts else (), skirts)
+    parts = tucked_in(parts, person.parts)
     materials, made_from = {}, {}
     for part in parts:
         look = part.material

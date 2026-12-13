@@ -4,6 +4,8 @@ import numpy as np
 
 DIRECTIONS = 96
 PIXEL = 0.005
+# Cloth lets so much through and throws so much back that its inside is never black.
+LEAST_CLOTH = 0.3
 # What is nearer than this does not count as something in the way.
 TOUCHING = 0.012
 STANDING = {"leftUpperArm": (2, -68), "rightUpperArm": (2, 68)}
@@ -67,9 +69,9 @@ def directions():
     return np.stack([np.cos(angle) * flat, height, np.sin(angle) * flat], axis=1)
 
 
-def shade(meshes, skin):
+def shade(meshes, skin, is_cloth):
     """Fills in `shade` of every mesh, from 0, nothing, to 1, the whole sky. The first
-    mesh is the one that stands in the way."""
+    mesh is the one that stands in the way. `is_cloth` tells it for each material."""
     points, _ = skin.stand(meshes[0])
     solid = scattered(points, np.vstack(meshes[0].triangles[:2]))
     standing = [skin.stand(mesh) for mesh in meshes]
@@ -94,4 +96,5 @@ def shade(meshes, skin):
             total += facing * free
             whole += facing
     for mesh, total, whole in zip(meshes, sums, wholes):
-        mesh.shade = total / np.maximum(whole, 1e-9)
+        free = total / np.maximum(whole, 1e-9)
+        mesh.shade = np.maximum(free, LEAST_CLOTH * is_cloth[mesh.materials])

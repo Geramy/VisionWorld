@@ -6,7 +6,7 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 
 from .hairline import laid_down
-from .layering import without_hidden
+from .layering import lifted, small_groups, without_hidden
 from .parts import barycentric
 from .rims import TUCKED, UNDER_CLOTH, away_from
 
@@ -87,6 +87,13 @@ def cover(skin, clothes, over=OVER, legs=(), below=BELOW, margin=MARGIN, kept=()
             covered[index], room[index] = True, away
         elif is_enclosed(tree, point, normal):
             covered[index] = True
+    if skin.name == "Body":
+        # In the navel and other folds a few points look past the cloth.
+        corners = [[corner for corner, _ in face] for face in skin.faces]
+        for index in small_groups(np.nonzero(~covered)[0].tolist(), corners):
+            place, _, _, away = tree.find_nearest(skin.points[index])
+            if away < over:
+                covered[index], room[index] = True, (np.array(place) - skin.points[index]) @ skin.normals[index]
     if skin.numbers is not None and len(kept):
         # The ring at the neck must meet the head.
         ring = np.isin(skin.numbers, kept)
@@ -179,6 +186,8 @@ def layer(parts, ring, legs, skirts=()):
     the bones of legs under the `skirts`."""
     clothes = [part for part in parts if part.name.startswith("Clothes")]
     layers, outer = [], []
+    body = next(part for part in parts if part.name == "Body")
+    clothes = [lifted(piece, clothes[number + 1:], body) for number, piece in enumerate(clothes)]
     for piece in map(without_hidden, clothes):
         for skirt in (other for other in outer if other.name in skirts):
             piece = without_tucked(piece, skirt)
@@ -189,7 +198,7 @@ def layer(parts, ring, legs, skirts=()):
     hair = [laid_down(part, head) for part in parts if part.name == "Hair"]
     hair = [replace(part, slides=beside_head(part, head)) for part in hair]
     found = []
-    for part in (part for part in parts if part not in clothes):
+    for part in (part for part in parts if not part.name.startswith("Clothes")):
         if part.name == "Body":
             part = cover(part, layers, legs=legs, kept=ring, hem=hem)
         elif part.name == "Head" and hair:

@@ -3,6 +3,7 @@ import numpy as np
 
 from .assets import Material
 from .covering import cover, legs_of
+from .creases import creased
 from .lining import with_linings
 from .parts import Part
 from .rims import TUCKED
@@ -36,15 +37,23 @@ def seam_of(parts, ring):
 
 def within(wanted, made, rings=3):
     """What `made` returns for a number of triangles, with linings that count among them."""
+    def finished(parts):
+        return with_linings(parts, rings) if rings else parts
+
     plain = made(wanted)
-    lining = sum(map(count, with_linings(plain, rings))) - sum(map(count, plain))
+    extra = sum(map(count, finished(plain))) - sum(map(count, plain))
     for _ in range(TRIES):
-        parts = with_linings(made(wanted - lining), rings)
+        parts = finished(made(wanted - extra))
         over = sum(map(count, parts)) - wanted
         if over <= 0:
             break
-        lining += over  # Other edges remain each time, so their linings differ a little.
-    return parts
+        # Other edges remain each time, with other linings, and some hair cannot get simpler.
+        extra += over
+    return with_creases(parts)
+
+
+def with_creases(parts):
+    return [creased(part) if part.name.startswith(("Clothes", "Hat")) else part for part in parts]
 
 
 def near(parts, wanted, ring):
@@ -103,7 +112,7 @@ def further(parts, level, definition, pictures, ring):
 
     size = level["texture"]
     wanted = level["triangles"] * 0.97
-    thinned = within(wanted, made, 1 if level["name"] in COARSE else 3) if size else made(wanted)
+    thinned = within(wanted, made, (1 if level["name"] in COARSE else 3) if size else 0)
     look = np.zeros((1024, 1024, 4), np.float32)
     for part in used:
         paint_tile(look, part, pictures.get(part.name))
