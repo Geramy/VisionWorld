@@ -33,9 +33,18 @@ def hem(needle, edge, wide):
     needle.pucker(edge, 0.013, 0.0004, 0.013)
 
 
+def vents(needle, lines):
+    for name in ("vent_a", "vent_b"):
+        if name in lines:
+            edge = needle.line(lines[name])
+            edge.signed = edge.away
+            needle.stitches(edge, 0.007)
+
+
 def drawn_front(needle, lines, is_left):
     seams(needle, lines, ("shoulder_a", "shoulder_b", "hole_a", "hole_b", "side_a", "side_b"))
     hem(needle, needle.line(lines["hem"], 0.05), 0.018)
+    vents(needle, lines)
     neck = needle.line(lines["neck"])
     neck.signed = neck.away
     needle.stitches(neck, 0.005)
@@ -69,6 +78,7 @@ def pocket(needle, top):
 def drawn_back(needle, lines, is_left):
     seams(needle, lines, ("shoulder_a", "shoulder_b", "hole_a", "hole_b", "side_a", "side_b"))
     hem(needle, needle.line(lines["hem"], 0.05), 0.018)
+    vents(needle, lines)
     high = lines["neck"][:, 1].max() - YOKE
     wide = max(abs(lines["hole_a"][:, 0]).max(), abs(lines["hole_b"][:, 0]).max())
     yoke = needle.line([[wide, high], [-wide, high]])

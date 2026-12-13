@@ -28,6 +28,7 @@ class ShirtCut:
     rib: float = 0.94  # The neckline is drawn in to this share.
     tucked: float = None  # Below this height over the crotch it lies close, under a waistband.
     collar: object = None  # See collar.py.
+    vent: float = 0.0  # So far up from the hem the sides are open, in metres.
 
 
 @dataclass

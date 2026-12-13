@@ -120,7 +120,7 @@ WOMANS_TEE = ShirtCut(0.5, sleeve=0.15, sleeve_ease=1.4, cuff=1.25, ease=0.1, wa
 MANS_TEE = ShirtCut(0.61, sleeve=0.215, sleeve_ease=1.42, cuff=1.25, ease=0.15, neck_width=0.062, neck_drop=0.062,
                     rib=0.95)
 MANS_SHIRT = ShirtCut(0.66, sleeve=0.23, sleeve_ease=1.5, cuff=1.4, ease=0.17, hem_ease=0.12, neck_width=0.046,
-                      neck_drop=0.125, neck_curve=1.0, rib=0.92, collar=Collar())
+                      neck_drop=0.125, neck_curve=1.0, rib=0.92, collar=Collar(), vent=0.1)
 
 WOMANS_TANK = ShirtCut(0.5, sleeve=None, ease=0.06, waist_ease=0.11, neck_width=0.062, neck_drop=0.125,
                        neck_drop_back=0.06, shoulder=0.5, rib=0.95, tucked=0.24)

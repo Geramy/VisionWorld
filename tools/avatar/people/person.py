@@ -7,6 +7,7 @@ from .assets import Material, load_fitted, load_material
 from .brows import Brow, painted_brows
 from .buttons import round_buttons
 from .covering import legs_of
+from .drop import hanging
 from .figure import BODY_POINTS, Figures
 from .flaps import even_weights, lying
 from .hanging import hair_weights
@@ -197,14 +198,17 @@ class Person:
             weights = limited(even_weights(points, weights, faces))
         if "hangs" in repairs:
             weights = limited(even_weights(points, weights, faces, in_front=True))
+            weights = hanging(points, weights, faces, self._thighs(), self.maker.names.index("hips"))
             weights = going_along(points, weights, faces)
         if "seat" in repairs:
-            legs = (self.maker.names.index(f"{side}UpperLeg") for side in ("left", "right"))
-            weights = limited(soft_seat(points, weights, faces, *legs))
+            weights = limited(soft_seat(points, weights, faces, *self._thighs()))
         part = Part(title, points, normals_of(points, faces), faces, fitted.uvs, weights, look, moved,
                     carried(slides, fresh, points) if repairs else slides)
         self.parts.append(part.without_unused() if repairs else part)
         return fitted
+
+    def _thighs(self):
+        return [self.maker.names.index(f"{side}UpperLeg") for side in ("left", "right")]
 
     def _look_file(self, folder, kind, name, variant, material):
         if material:

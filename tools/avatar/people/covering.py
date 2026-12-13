@@ -29,7 +29,7 @@ MARGIN = 0.06
 # In short pants one sees more of the thighs when they run.
 THIGH_MARGIN = 0.2
 # Shorts go on this far under a shirt that hangs over them, as it lifts when somebody sits.
-UNDER_SHIRT = 0.1
+UNDER_SHIRT = 0.25
 # There it sinks by this much more, from so far behind the edge on to so far, so that it
 # never comes through.
 SINKS, SINKS_FROM, SINKS_TO = 0.010, 0.008, 0.035

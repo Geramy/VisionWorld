@@ -8,7 +8,7 @@ from .draping import Skin, drape
 from .measures import measured
 from .nets import mirrored
 from .panels import Panel, held
-from .shirt_cut import cut_half, cut_sleeve
+from .shirt_cut import STEP, cut_half, cut_sleeve
 from .weave import Weave
 
 
@@ -43,7 +43,8 @@ def sewn_shirt(form, cut, cloth):
             middle = net.shape[1] // 2
             tight[:3, middle - half.shoulder:middle + half.shoulder + 1] = cut.rib
         weave.add_net(net, flat, tighter=tight)
-    seams = seams_of(numbers, front, back, sleeve is not None)
+    free = round(cut.vent / STEP)  # Rows that are open at the sides.
+    seams = seams_of(numbers, front, back, sleeve is not None, free)
     start = np.concatenate([net.reshape(-1, 3) for net in places])
     worn = form.rounded(size.pit[1])
     trunk, whole = worn.near(start), worn.near(start, with_arms=True)
@@ -54,7 +55,7 @@ def sewn_shirt(form, cut, cloth):
     points = drape(points, weave, Skin([whole], [np.ones(len(points), bool)]), cloth, now=now,
                    limits=None if cut.tucked is None else tucked_in(form, whole, cut))
     return points, panels_of([now[net] for net in numbers], table, front, back,
-                             None if cut.tucked is None else level_of(form, cut))
+                             None if cut.tucked is None else level_of(form, cut), free)
 
 
 def around(size, net, side):
@@ -91,14 +92,14 @@ def worn_sleeve(size, sleeve, side, ahead, behind):
     return places * [side, 1, 1]
 
 
-def seams_of(numbers, front, back, with_sleeves):
+def seams_of(numbers, front, back, with_sleeves, free=0):
     """Pairs of points that are sewn together."""
     ahead, behind = numbers[:2]
     middle = ahead.shape[1] // 2
     found = []
     for side in (1, -1):
         edge = -1 if side == 1 else 0
-        found.append((ahead[front.pit:, edge], behind[back.pit:, edge]))
+        found.append((ahead[front.pit:len(ahead) - free, edge], behind[back.pit:len(behind) - free, edge]))
         columns = np.arange(front.shoulder, middle + 1)
         found.append((ahead[0, middle + side * columns], behind[0, middle + side * columns]))
         if with_sleeves:
@@ -145,7 +146,7 @@ def tucked_in(form, tree, cut):
     return limit
 
 
-def panels_of(numbers, table, front, back, level):
+def panels_of(numbers, table, front, back, level, free=0):
     found = []
     for name, net, flat, half in (("front", numbers[0], table[0], front), ("back", numbers[1], table[1], back)):
         middle = net.shape[1] // 2
@@ -156,11 +157,13 @@ def panels_of(numbers, table, front, back, level):
         for side, edge, part in (("a", 0, flat[0, :low + 1]), ("b", -1, flat[0, high:])):
             lines |= {f"shoulder_{side}": part, f"hole_{side}": flat[:half.pit + 1, edge],
                       f"side_{side}": flat[half.pit:, edge]}
+            if free:
+                lines[f"vent_{side}"] = flat[-free - 1:, edge]
         columns = (*range(low, middle, 2), middle, *range(high, middle, -2))
         pins = held(flat[0, low, 1] - flat[..., 1], *HANGS)
         if level is not None:
             pins = np.maximum(pins, held(flat[..., 1] - level, 0, 0.04))
-        found.append(Panel(name, net, flat, lines, rows=(half.pit,), columns=columns, pins=pins))
+        found.append(Panel(name, net, flat, lines, rows=(half.pit, len(net) - 1 - free), columns=columns, pins=pins))
     for net, sleeve, is_left in zip(numbers[2:], table[2:], (True, False)):
         # Seen from outside with the cuff below, the front of the left sleeve is on the left.
         flat = np.stack([-sleeve[..., 1], -sleeve[..., 0]], axis=-1)
