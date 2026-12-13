@@ -1,5 +1,9 @@
 # Nexus Vision World
 
+[![A ship flies over the sea at sunset, past floating islands and a city of lights](docs/pictures/film.webp)](https://github.com/Geramy/VisionWorld/releases/download/media/vision_world_intro.mp4)
+
+*Our film of where we want to go, not of how it looks today. Click it to watch it with sound.*
+
 A shared virtual world for Apple Vision Pro. You stand in it as if you were there: mountains,
 beaches and sea around you, other people beside you, and land that can be yours.
 
