@@ -95,8 +95,7 @@ void WorldPasses::prepare_hud(id<MTLCommandBuffer> commands, const MapMoment& mo
     side_buttons_.prepare(hud_, moment.world.buttons,
                           is_replaced            ? Shown::No
                           : moment.world.options ? Shown::KeepsPlace
-                          : moment.world.has_grown_row ? Shown::Elsewhere
-                                                       : Shown::Yes);
+                                                 : Shown::Yes);
     map_.prepare(commands, moment, scene_.built_in(), hud_);
     large_map_.prepare(commands, moment, scene_.built_in(), map_.land());
 }
@@ -123,7 +122,7 @@ void WorldPasses::cover_plates(const simd_float4x4& world_from_room) {
         }
     };
     add(map_.target(hud_));
-    std::ranges::for_each(side_buttons_.row(), add);
+    std::ranges::for_each(side_buttons_.places(), add);
 }
 
 VWSceneUniforms WorldPasses::make_uniforms(const EyePicture& picture,

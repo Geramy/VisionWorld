@@ -11,12 +11,7 @@ public:
     [[nodiscard]] cp_time_t start_of(cp_frame_timing_t timing) const {
         return is_early_ ? FrameStart::early(timing) : FrameStart::usual(timing);
     }
-    [[nodiscard]] const char* name(bool has_grown_row) const {
-        if (has_grown_row) {
-            return is_early_ ? "started early, grown row" : "started as proposed, grown row";
-        }
-        return is_early_ ? "started early" : "started as proposed";
-    }
+    [[nodiscard]] const char* name() const { return is_early_ ? "started early" : "started as proposed"; }
 
     /// A picture is seen at `shown_at`, in seconds. True when the next one starts the other way.
     bool follow(double shown_at) {

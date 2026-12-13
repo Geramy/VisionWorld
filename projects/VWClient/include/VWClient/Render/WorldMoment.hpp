@@ -44,8 +44,6 @@ struct WorldMoment {
     LandBorders::Steps goal_mark{};
     /// Only where the player sees through the eyes of their avatar.
     std::optional<OwnFigure> own_body{};
-    /// The system shows the buttons now, so the app does not; see GrownRowLink.
-    bool has_grown_row = false;
 
     [[nodiscard]] bool shows_world() const { return darkness < 1.0F; }
 };

@@ -52,7 +52,6 @@ struct AppWindow: View {
         }
         .onAppear {
             entrance.windows.use(open: openWindow, close: dismissWindow)
-            entrance.grownRow.use(open: openWindow, close: dismissWindow)
             entrance.startDrill(leave: dismissImmersiveSpace)
         }
         .onDisappear { entrance.window(window, isShown: false) }

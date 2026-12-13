@@ -13,10 +13,6 @@ namespace vw::client {
 /// reaches their eyes.
 class HeadTracker {
 public:
-    /// A headset measures from the floor. The simulator reports the head at height zero, which
-    /// would leave the eyes inside the ground, so there the player's room begins lower.
-    static constexpr float kMissingEyeHeight = TARGET_OS_SIMULATOR ? 1.6F : 0.0F;
-
     HeadTracker();
     ~HeadTracker();
 

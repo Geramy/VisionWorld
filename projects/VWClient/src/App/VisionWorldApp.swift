@@ -1,5 +1,4 @@
 import CompositorServices
-import GameController
 import SwiftUI
 
 @main
@@ -13,18 +12,6 @@ struct VisionWorldApp: App {
             AppWindow(entrance: entrance)
         }
         .windowResizability(.contentSize)
-        .restorationBehavior(.disabled)
-
-        WindowGroup(id: GrownRowCare.group) {
-            GrownRowVolume(care: entrance.grownRow, press: entrance.pressMenu)
-                .volumeBaseplateVisibility(.hidden)
-                .persistentSystemOverlays(.hidden)
-                .handlesGameControllerEvents(matching: .gamepad)
-        }
-        .windowStyle(.volumetric)
-        .defaultSize(GrownRowCare.metres, in: .meters)
-        .defaultWindowPlacement { _, _ in WindowPlacement(.utilityPanel) }
-        .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
 
         ImmersiveSpace(id: Entrance.worldSpace) {

@@ -38,7 +38,6 @@ add_library(VWClientCore
     src/Look/Wardrobe.cpp
     src/Menu/MenuState.cpp
     src/Menu/SideButtons.cpp
-    src/Menu/VolumeKeeper.cpp
     src/Menu/WindowKeeper.cpp
     src/Hud/ButtonGroup.cpp
     src/Hud/RoundButton.cpp
@@ -48,8 +47,6 @@ add_library(VWClientCore
     src/Hud/HudFrame.cpp
     src/Hud/HudLayout.cpp
     src/Hud/HudWake.cpp
-    src/Hud/RowPlane.cpp
-    src/Hud/RowReach.cpp
     src/Map/HeldPlace.cpp
     src/Map/CityMap.cpp
     src/Map/CitySurvey.cpp
@@ -194,7 +191,6 @@ if(VW_BUILD_TESTS)
         tests/Look/WardrobeTest.cpp
         tests/Menu/MenuStateTest.cpp
         tests/Menu/SideButtonsTest.cpp
-        tests/Menu/VolumeKeeperTest.cpp
         tests/Menu/WindowKeeperTest.cpp
         tests/Hud/ButtonGroupTest.cpp
         tests/Hud/RoundButtonTest.cpp
@@ -203,7 +199,6 @@ if(VW_BUILD_TESTS)
         tests/Hud/HudFrameTest.cpp
         tests/Hud/HudRowTest.cpp
         tests/Hud/HudWakeTest.cpp
-        tests/Hud/RowReachTest.cpp
         tests/Map/HeldPlaceTest.cpp
         tests/Map/CitySurveyTest.cpp
         tests/Map/LandSurveyTest.cpp

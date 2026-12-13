@@ -23,8 +23,6 @@ public:
         Yes,
         /// Not now, but the rest of the row stays where it is.
         KeepsPlace,
-        /// The system shows them at this place; see GrownRowLink.
-        Elsewhere,
         No
     };
 
@@ -35,8 +33,6 @@ public:
 
     /// Where each is in the player's room, as last prepared.
     [[nodiscard]] std::span<const ButtonGroup::Place> places() const { return places_; }
-    /// The same, also while the system shows them.
-    [[nodiscard]] std::span<const ButtonGroup::Place> row() const { return row_; }
 
 private:
     void hang(PlayerHud& hud, std::span<const ButtonLook> buttons, bool is_hidden);
@@ -45,7 +41,6 @@ private:
     id<MTLDepthStencilState> depth_;
     ButtonPictures pictures_;
     std::vector<ButtonGroup::Place> places_;
-    std::vector<ButtonGroup::Place> row_;
     Shown shown_ = Shown::Yes;
     /// Where they were last hung.
     std::optional<HudPoint> point_;

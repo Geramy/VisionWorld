@@ -12,7 +12,6 @@ final class Entrance {
     let engine = VWClientEngine()
     let windows = WindowCare()
     let menu = WorldMenu()
-    let grownRow: GrownRowCare
     let server: ServerChoice
     private var care: PlayerCare?
     private var controller: ControllerMenuButton?
@@ -36,7 +35,6 @@ final class Entrance {
 
     init() {
         server = ServerChoice(engine: engine)
-        grownRow = GrownRowCare(row: engine.grownRow)
         care = PlayerCare(
             engine: engine, menu: menu, press: { [weak self] in self?.pressMenu($0) },
             open: { [weak self] in self?.openMenu($0) })
@@ -52,7 +50,6 @@ final class Entrance {
     private func lookAfterThePlayer() {
         let isInside = stage == .inside
         windows.tend(isInWorld: isInside, isMenuOpen: menu.isOpen)
-        grownRow.tend(isInWorld: isInside)
         care?.look(isInWorld: isInside, isMenuOpen: menu.isOpen)
         if wearsHands != (isInside && engine.avatarEditor.wearsHands) {
             wearsHands.toggle()

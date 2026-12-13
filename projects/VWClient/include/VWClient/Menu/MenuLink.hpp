@@ -1,6 +1,5 @@
 #pragma once
 
-#include <VWClient/Menu/GrownRowLink.hpp>
 #include <VWClient/Voice/VoiceLink.hpp>
 #include <VWClientCore/Look/DressingRoom.hpp>
 #include <VWClientCore/Menu/PageCounts.hpp>
@@ -26,7 +25,6 @@ struct MenuLink {
     std::vector<std::string> pages;
     PageCounts counts;
     std::shared_ptr<VoiceLink> voice = std::make_shared<VoiceLink>();
-    std::shared_ptr<GrownRowLink> grown_row = std::make_shared<GrownRowLink>();
     std::shared_ptr<DressingRoom> dressing_room = std::make_shared<DressingRoom>();
 };
 

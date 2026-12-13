@@ -57,8 +57,6 @@ add_library(VWClient STATIC
     src/Look/AvatarEditor.mm
     src/Look/OwnBody.mm
     src/Look/SavedLook.mm
-    src/Menu/GrownRow.mm
-    src/Menu/GrownRowDesk.mm
     src/Menu/MenuTrail.mm
     src/Menu/SideMenu.mm
     src/Menu/WindowKeeping.mm

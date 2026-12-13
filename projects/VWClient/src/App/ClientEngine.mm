@@ -2,19 +2,11 @@
 
 #include <VWClient/App/Visit.hpp>
 #include <VWClient/Comfort/ComfortSettings.hpp>
-#include <VWClient/Menu/GrownRowBridge.hpp>
 #include <VWClient/Render/FrameLoop.hpp>
 
 #include <optional>
 
 @implementation VWClientEngine
-
-- (instancetype)init {
-    if (self = [super init]) {
-        _grownRow = [[VWGrownRow alloc] initWithLink:self.menu.grown_row];
-    }
-    return self;
-}
 
 - (BOOL)runInLayer:(cp_layer_renderer_t)layer {
     const auto visit = [self beginVisit];

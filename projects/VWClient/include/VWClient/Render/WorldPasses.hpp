@@ -43,9 +43,6 @@ public:
     [[nodiscard]] std::span<const ButtonGroup::Place> side_buttons() const {
         return side_buttons_.places();
     }
-    [[nodiscard]] std::span<const ButtonGroup::Place> row_of_buttons() const {
-        return side_buttons_.row();
-    }
     [[nodiscard]] const HeadPose& head() const { return hud_.head(); }
     [[nodiscard]] BoardFit board_fit() const { return hud_.board_fit(); }
     [[nodiscard]] const OptionsPass& options() const { return options_; }
