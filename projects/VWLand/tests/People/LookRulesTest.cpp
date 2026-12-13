@@ -20,9 +20,17 @@ TEST_F(LookRulesTest, PeopleLookAsTheyChose) {
     EXPECT_EQ(run(look_rules_.wear(PersonId{99}, look)), Refusal::NoSuchPerson);
 }
 
-TEST_F(LookRulesTest, NobodyWearsWhatDoesNotExist) {
+TEST_F(LookRulesTest, ClothesMayBeNewerThanTheServer) {
     avatar::AvatarLook look;
-    look.wear(avatar::Skeleton::kSlots.id_at(1), {.id = avatar::LookItemId{5}});
+    look.wear(avatar::LookSlot::Outfit, {.id = avatar::LookItemId{70'000}});
+    look.wear(avatar::LookSlot::Hat, {.id = avatar::LookItemId{1}});
+    EXPECT_EQ(run(look_rules_.wear(kAnn, look)), std::nullopt);
+    EXPECT_EQ(people_.people().find(kAnn)->look, look);
+}
+
+TEST_F(LookRulesTest, NobodyWearsAnythingInsteadOfUnderwear) {
+    avatar::AvatarLook look;
+    look.wear(avatar::LookSlot::Underwear, {.id = avatar::LookItemId{5}});
     EXPECT_EQ(run(look_rules_.wear(kAnn, look)), Refusal::NoSuchItem);
     EXPECT_FALSE(people_.people().find(kAnn)->look);
 }

@@ -9,12 +9,16 @@
 namespace vw::client {
 namespace {
 
+/// Those with other clothes have a dot in their name, as in "ada.beach", and are no people.
 NSArray<NSURL*>* person_files(NSURL* folder) {
     NSArray<NSURL*>* all = [NSFileManager.defaultManager contentsOfDirectoryAtURL:folder
                                                        includingPropertiesForKeys:nil
                                                                           options:0
                                                                             error:nil];
-    return [all filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"pathExtension == 'vwperson'"]];
+    return [all filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSURL* url, NSDictionary*) {
+      const std::string name{url.lastPathComponent.stringByDeletingPathExtension.UTF8String};
+      return [url.pathExtension isEqualToString:@"vwperson"] && avatar::AvatarLook{}.set_person(name);
+    }]];
 }
 
 std::string wrong_format(std::uint32_t version) {
