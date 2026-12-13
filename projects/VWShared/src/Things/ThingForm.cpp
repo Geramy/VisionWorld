@@ -1,6 +1,7 @@
 #include <VWShared/Things/ThingForm.hpp>
 
 #include <algorithm>
+#include <cmath>
 
 namespace vw::things {
 
@@ -32,6 +33,11 @@ bool ThingForm::is_valid() const {
 float ThingForm::kilograms() const {
     const auto metres = size.metres();
     return metres.x * metres.y * metres.z * facts_of(shape)->filled * facts_of(material)->density;
+}
+
+float ThingForm::reach_metres() const {
+    const auto metres = size.metres();
+    return 0.5F * std::sqrt(metres.x * metres.x + metres.y * metres.y + metres.z * metres.z);
 }
 
 }  // namespace vw::things

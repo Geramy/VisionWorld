@@ -18,6 +18,8 @@ public:
     struct Cell {
         std::vector<ThingId> things;
         std::uint32_t triangles = 0;
+        /// None of them reaches further from its middle.
+        float reach_metres = 0.0F;
     };
     /// By the index of the cell. Those without things are missing.
     using Cells = std::map<std::size_t, Cell>;

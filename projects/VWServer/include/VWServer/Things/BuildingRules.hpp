@@ -15,6 +15,8 @@ struct BuildingRules {
     float reach_metres = 256.0F;
     /// How far people see things.
     float sight_metres = 512.0F;
+    /// Until everybody near has surely heard of something new, it stops nobody.
+    std::chrono::seconds time_to_hear{3};
 
     /// What a person may ask for in a row, and after that once in so long.
     std::size_t requests_in_a_row = 60;

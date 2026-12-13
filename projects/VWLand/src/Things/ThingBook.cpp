@@ -32,6 +32,7 @@ void ThingBook::enter(const PlacedThing& placed) {
     auto& cell = cells_[placed.city][ThingCell::containing(placed.tile()).index()];
     cell.things.push_back(placed.key());
     cell.triangles += placed.thing.form.triangles();
+    cell.reach_metres = std::max(cell.reach_metres, placed.thing.form.reach_metres());
 }
 
 void ThingBook::strike(ThingId id) {
@@ -45,6 +46,13 @@ void ThingBook::strike(ThingId id) {
     cell.triangles -= placed->thing.form.triangles();
     *std::ranges::find(cell.things, id) = cell.things.back();
     cell.things.pop_back();
+    if (placed->thing.form.reach_metres() >= cell.reach_metres) {
+        cell.reach_metres = 0.0F;
+        for (const auto other : cell.things) {
+            cell.reach_metres =
+                std::max(cell.reach_metres, things_.find(other)->thing.form.reach_metres());
+        }
+    }
     if (cell.things.empty()) {
         city->second.erase(found);
     }

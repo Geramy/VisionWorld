@@ -114,7 +114,10 @@ frame, so that a new city does not hold up the picture. People walk against wall
 kerbs, and stand on top. What the player is just moving lets them through.
 
 The server asks `ThingFooting` when somebody says that they stand above the land: on top of a
-thing they may, in the empty air they may not. It does not yet stop anybody at a wall.
+thing they may, in the empty air they may not. `ThingWalls` refuses whoever went right through a
+thing, also when they changed their app. It looks for a way around first, as moves get lost, and
+who leans into a wall may only come out where they went in. What somebody may move themselves, or
+was not told about, does not stop them.
 
 ## What it costs near a player
 

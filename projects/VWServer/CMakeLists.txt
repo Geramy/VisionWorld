@@ -39,6 +39,7 @@ add_library(VWServer
     src/Things/ThingFooting.cpp
     src/Things/ThingNews.cpp
     src/Things/ThingSurvey.cpp
+    src/Things/ThingWalls.cpp
     src/Travel/OpenView.cpp
     src/Travel/StandingPlace.cpp
     src/Travel/TravelDesk.cpp
@@ -99,6 +100,8 @@ if(VW_BUILD_TESTS)
         tests/Servers/ServerMapTest.cpp
         tests/Things/BuildingTest.cpp
         tests/Things/ThingNewsTest.cpp
+        tests/Things/ThingWallsTest.cpp
+        tests/Things/WallDeskTest.cpp
         tests/Presence/ReturningPersonTest.cpp
         tests/Travel/ArrivalTest.cpp
         tests/Travel/OpenViewTest.cpp
