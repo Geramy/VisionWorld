@@ -19,7 +19,7 @@ double middle(const std::vector<double>& times) { return FrameTally::percentile(
 }  // namespace
 
 ShaderTimes::ShaderTimes(id<MTLDevice> device)
-    : queue_([device newCommandQueue]),
+    : queue_([device newCommandQueueWithMaxCommandBufferCount:256]),
       count_([device newBufferWithLength:sizeof(std::uint64_t) options:MTLResourceStorageModeShared]) {}
 
 double ShaderTimes::pixels(const Encode& encode) const {
@@ -36,20 +36,28 @@ std::vector<std::vector<double>> ShaderTimes::race(const std::vector<Encode>& pi
     // The first turn only wakes the chip up.
     for (int turn = -1; turn < turns; ++turn) {
         std::vector<id<MTLCommandBuffer>> sent;
-        for (const auto& picture : pictures) {
+        const auto send = [&](const Encode& picture) {
             @autoreleasepool {
                 id<MTLCommandBuffer> commands = [queue_ commandBuffer];
                 for (int i = 0; i < in_a_row; ++i) {
                     picture(commands);
                 }
-                [commands commit];
+                [commands enqueue];
                 sent.push_back(commands);
             }
+        };
+        send(pictures.back());
+        for (const auto& picture : pictures) {
+            send(picture);
         }
-        for (std::size_t i = 0; i < sent.size(); ++i) {
+        // All at once, so that the chip never waits and each ends right before the next one begins.
+        for (id<MTLCommandBuffer> commands : sent) {
+            [commands commit];
+        }
+        for (std::size_t i = 1; i < sent.size(); ++i) {
             [sent[i] waitUntilCompleted];
             if (turn >= 0) {
-                times[i].push_back((sent[i].GPUEndTime - sent[i].GPUStartTime) * 1000.0 / in_a_row);
+                times[i - 1].push_back((sent[i].GPUEndTime - sent[i - 1].GPUEndTime) * 1000.0 / in_a_row);
             }
         }
     }
