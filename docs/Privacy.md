@@ -15,6 +15,11 @@ will do.
 - **A secret key**, made at random. It shows the world that you are the same person as last
   time. It lies in the Keychain, and can come to your other devices through iCloud Keychain, if
   you use that.
+- **The pair of your headset and your phone**, if you pair them: a key made at random and the day,
+  without any name. It stays in the Keychain of these two devices and goes to no other one. They
+  talk to each other only in your own network, encrypted, and no server takes part. While a phone
+  is paired, the headset makes itself known there under a number that changes every ten minutes, so
+  that others cannot follow it. Remove the pair on "My phone" or "My glasses", on both devices.
 - **The chat**, at most the last 100 messages of each conversation, until you close the app.
 - **A log** named `startup.log`: when the app started, its version and that of the system,
   how connecting went, how evenly the pictures came, how high your eyes are, and which

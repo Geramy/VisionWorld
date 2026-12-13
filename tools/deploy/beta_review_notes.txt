@@ -13,6 +13,10 @@ ON IPHONE AND IPAD
 ON A MAC
 - Walk with W A S D, run with Shift, jump with Space, drag to look around. Right click a person or a place to see what you can do. Esc opens the menu.
 
+PAIRING, NOT NEEDED FOR THE REVIEW
+- An iPhone or iPad can be paired with an Apple Vision Pro: "My phone" in the menu of the headset, "My glasses" on the phone's first page. Only for that the app looks for the other device in the local network, and the headset asks its owner to show who they are. No server takes part.
+- Whoever enters with a second device of their own goes on there, and the first device says so and leaves the world.
+
 PEOPLE AND SAFETY
 - The round buttons open the menu, the chat, the inventory and the map. One switches the microphone; it is off at every start.
 - What you write on the Chat page is read by everyone within 25 meters. One can also write to a friend or a group.
