@@ -108,6 +108,7 @@ add_library(VWScreen STATIC
     "${client}/Render/AvatarPass.mm"
     "${client}/Render/BodyWorkshop.mm"
     "${client}/Render/CloudPictures.mm"
+    "${client}/Render/KeptCloudPictures.mm"
     "${client}/Render/EdgeShadePass.mm"
     "${client}/Render/EyePicture.mm"
     "${client}/Render/GroundMask.mm"

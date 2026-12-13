@@ -1,9 +1,6 @@
 #pragma once
 
 #include <VWClient/Render/PipelineFactory.hpp>
-#include <VWClientCore/Graphics/GraphicsKind.hpp>
-
-#include <array>
 
 namespace vw::client {
 
@@ -12,11 +9,10 @@ class SkyPass {
 public:
     explicit SkyPass(const PipelineFactory& factory);
 
-    void encode(id<MTLRenderCommandEncoder> encoder, GraphicsStep step, bool is_painted) const;
+    void encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const;
 
 private:
-    /// One for each step up to GraphicsStep::Usual.
-    std::array<PaintablePipeline, 2> pipelines_;
+    PaintablePipeline pipeline_;
     id<MTLDepthStencilState> depth_;
 };
 
