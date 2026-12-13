@@ -23,8 +23,8 @@ struct PinchUpdate {
     std::optional<Ray> ray{};
 };
 
-/// Tells the hand that walks from the other one. Where the system names hands, one without
-/// a name only clicks, until it is named. Where it never does, every hand does both.
+/// Tells the hand that walks from the other one. One without a name only clicks, until it is
+/// named, so that the hand that chooses never walks.
 class PinchTracker {
 public:
     /// The system may report the release of one hand only when the other lets go
@@ -52,8 +52,6 @@ private:
     void drop_silent(double seconds);
 
     WalkingWith walking_with_;
-    /// Whether the system has ever named a hand.
-    bool names_hands_ = false;
     HeldPinches held_;
     Source walking_;
     Source other_;

@@ -45,6 +45,7 @@ add_library(VWClient STATIC
     src/Hud/SignPass.mm
     src/Input/EyeLeveling.mm
     src/Input/FocusWatch.mm
+    src/Input/HandReader.cpp
     src/Input/HandTracker.mm
     src/Input/HeadTracker.mm
     src/Input/PlayerControls.mm

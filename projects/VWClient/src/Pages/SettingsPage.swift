@@ -70,7 +70,7 @@ private struct SettingsPage: View {
                 Text("Comfort")
             } footer: {
                 #if os(visionOS)
-                Text("The other hand chooses things. With either hand, hold on something far away to walk there, and on something near to see what you can do with it.")
+                Text("The other hand chooses things. Choose either hand if you use only one, or do not allow hand tracking and cannot walk. Then hold on something far away to walk there, and on something near to see what you can do with it.")
                 #endif
                 Text("Slow walking and dark edges keep many people from feeling sick. People who come into your personal space fade from your sight; they do not notice.")
             }

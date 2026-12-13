@@ -68,13 +68,14 @@ TEST_F(HandRolesTest, EitherHandDoesBothAlsoWhenItIsUnknown) {
     }
 }
 
-TEST_F(HandRolesTest, EveryHandDoesBothUntilTheSystemNamesOne) {
+TEST_F(HandRolesTest, TheVeryFirstPinchOnlyClicksUntilItIsNamed) {
     hold(Hand::Unknown);
-    EXPECT_TRUE(may_walk() && may_click());
-    const auto named = tracker_.update({.id = 1, .hand = Hand::Right, .is_held = true});
-    ASSERT_TRUE(named.other);
-    EXPECT_FALSE(named.walking) << "the right hand stops walking as soon as it is named";
-    EXPECT_EQ(named.other->use, PinchUse::Clicks);
+    EXPECT_FALSE(may_walk()) << "it may be the right hand";
+    EXPECT_TRUE(may_click());
+    const auto named = tracker_.update({.id = 1, .hand = Hand::Left, .is_held = true});
+    ASSERT_TRUE(named.walking);
+    EXPECT_EQ(named.walking->use, PinchUse::Moves);
+    EXPECT_FALSE(named.other);
 }
 
 TEST_F(HandRolesTest, NoHandWalksForThoseWhoWalkWithKeys) {
@@ -87,16 +88,16 @@ TEST_F(HandRolesTest, NoHandWalksForThoseWhoWalkWithKeys) {
     }
 }
 
-TEST_F(HandRolesTest, AnUnknownHandOnlyClicksWhereHandsHaveNames) {
-    hold(Hand::Right);
-    let_go(Hand::Right);
-    hold(Hand::Unknown);
-    EXPECT_FALSE(may_walk());
-    EXPECT_TRUE(may_click());
-    tracker_.walk_with(WalkingWith::Right);
-    let_go(Hand::Unknown);
-    hold(Hand::Unknown);
-    EXPECT_FALSE(may_walk());
+TEST_F(HandRolesTest, TwoUnknownHandsBothOnlyClick) {
+    for (const auto walking_with : {WalkingWith::Left, WalkingWith::Right}) {
+        tracker_.walk_with(walking_with);
+        tracker_.update({.id = 8, .is_held = true});
+        const auto held = tracker_.update({.id = 9, .is_held = true});
+        EXPECT_TRUE(held.walking && held.other);
+        EXPECT_FALSE(held.moving().walking || held.moving().other);
+        tracker_.update({.id = 8});
+        tracker_.update({.id = 9});
+    }
 }
 
 TEST_F(HandRolesTest, AnUnknownHandThatTurnsOutToWalkBeginsAnew) {

@@ -43,6 +43,7 @@ add_library(VWScreen STATIC
     "${client}/Hud/SideButtonsPass.mm"
     "${client}/Hud/SignPass.mm"
     "${client}/Input/EyeLeveling.mm"
+    "${client}/Input/HandReader.cpp"
     "${client}/Input/StickReader.mm"
     "${client}/Land/BorderPass.mm"
     "${client}/Land/FarLandMaker.mm"

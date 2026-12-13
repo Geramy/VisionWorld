@@ -24,7 +24,7 @@
     <key>GCSupportsControllerUserInteraction</key>
     <true/>
     <key>NSHandsTrackingUsageDescription</key>
-    <string>Nexus Vision World sees when you swing both hands up, and lets you jump.</string>
+    <string>Nexus Vision World sees which of your hands pinches, so that one walks and the other one chooses, and lets you jump when you swing both hands up.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Nexus Vision World connects to its server, so you can meet the people there.</string>
     <key>UIApplicationSceneManifest</key>

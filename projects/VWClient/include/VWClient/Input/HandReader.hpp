@@ -1,8 +1,12 @@
 #pragma once
 
+#include <VWClientCore/Movement/HandHint.hpp>
+#include <VWClientCore/Movement/HandPlaces.hpp>
 #include <VWClientCore/Movement/PinchClaims.hpp>
 #include <VWClientCore/Movement/PinchTracker.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
+
+#include <string>
 
 namespace vw::client {
 
@@ -10,10 +14,11 @@ namespace vw::client {
 /// them, to the drawing thread.
 class HandReader {
 public:
-    void pinch(const PinchUpdate& update, WalkingWith hand) {
-        tracker_.walk_with(hand);
-        news_.publish(tracker_.update(update));
-    }
+    /// A pinch without a name gets that of the hand that is there.
+    void pinch(PinchUpdate update, WalkingWith hand);
+
+    /// What to tell a player whose hand nobody can name. For the main thread too.
+    [[nodiscard]] std::string take_hint() { return hint_.take(); }
 
     /// For the drawing thread, like all that follows. Without the pinches that someone
     /// claimed.
@@ -28,12 +33,23 @@ public:
         return claims_;
     }
 
+    /// Where the hands are now.
+    void notice(const HandPlaces& places) { place_news_.publish(places); }
+
     /// For trying things out without hands.
     void pretend(const HeldPinches& pinches) { claims_.update(pinches); }
 
 private:
+    void name(PinchUpdate& update);
+
+    /// These are the main thread's.
     PinchTracker tracker_{WalkingWith::Left};
+    HandPlaces places_;
+    HandHint hint_;
+    bool has_logged_names_ = false;
+
     LatestValue<HeldPinches> news_;
+    LatestValue<HandPlaces> place_news_;
     PinchClaims claims_;
 };
 

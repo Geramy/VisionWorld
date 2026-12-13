@@ -3,7 +3,6 @@
 namespace vw::client {
 
 const HeldPinches& PinchTracker::update(const PinchUpdate& update) {
-    names_hands_ = names_hands_ || update.hand != Hand::Unknown;
     learn_hand(update);
     if (has_room_for(update)) {
         const bool is_walking = walks(update);
@@ -60,7 +59,7 @@ PinchUse PinchTracker::use_of(Hand hand) const {
     if (walking_with_ == WalkingWith::None) {
         return PinchUse::Clicks;
     }
-    if (walking_with_ == WalkingWith::Either || !names_hands_) {
+    if (walking_with_ == WalkingWith::Either) {
         return PinchUse::Either;
     }
     const auto walking_hand = walking_with_ == WalkingWith::Left ? Hand::Left : Hand::Right;

@@ -62,6 +62,8 @@ private:
     /// For those who steer by moving the hand.
     [[nodiscard]] WalkInput read_push(const PlayerStance& stance, float seconds);
     [[nodiscard]] JumpInput read_jump(bool is_pinching);
+    /// Tells the reader of pinches whose hand is where.
+    void notice_hands();
 
     HandReader& hands_;
     const HeadTracker& head_;

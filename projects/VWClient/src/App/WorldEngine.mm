@@ -165,8 +165,11 @@
 }
 
 - (nullable NSString*)takeNotice {
-    const auto options = [self visit]->options;
-    const auto words = options ? options->take_notice() : std::string{};
+    const auto visit = [self visit];
+    auto words = visit->options ? visit->options->take_notice() : std::string{};
+    if (words.empty()) {
+        words = visit->hands.take_hint();
+    }
     return words.empty() ? nil : @(words.c_str());
 }
 

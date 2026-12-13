@@ -13,7 +13,7 @@ The left hand walks, and the right hand is a mouse whose pointer is your eyes.
 - **A person:** you stop beside them, and go on when they do.
 - **Run:** off at first, in the settings. Pinch briefly, and then at once pinch and hold.
 - **Jump:** hop, or swing both hands up quickly while neither pinches. The headset asks for
-  permission to track hands, which only the swing needs.
+  permission to track hands, which the swing needs and which helps to tell your hands apart.
 - **Game controller:** the left stick walks, the right one turns, the menu button opens the menu.
 
 The settings have the speed, running, how dark the edges of the view get on the move, and:
@@ -21,7 +21,9 @@ The settings have the speed, running, how dark the edges of the view get on the 
 - **Walk with:** the left hand, the right hand, or either hand for those who use only one.
   Then a pinch held on a person within 4 m or on ground within 6 m shows what you can do
   there, and one held on anything further away walks.
-  If the headset cannot tell your hands apart, both do this.
+- **If a sign says "Walk with your left hand":** the headset cannot tell which hand pinches,
+  and such a pinch never walks. Allow hand tracking for Nexus Vision World in the headset's Settings,
+  or choose "Either hand" here, so that every hand walks.
 - **Steer by moving the hand:** off at first. The hand that walks also pushes you: up or away
   is ahead, down or towards you is back, sideways is sideways. Walking begins at 8 mm, and
   4.5 cm are a normal walk. With "Keep walking after a flick" you let go while the hand still

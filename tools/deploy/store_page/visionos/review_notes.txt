@@ -3,7 +3,8 @@ There is no account and no sign-in. Open the app, type any name and choose Enter
 HOW TO MOVE
 - Walk: look at a place, pinch with the left hand and keep holding. Let go to stop. Looking at the sky walks wherever one faces. The page "How to move" in the menu explains it. To do everything with one hand, set "Walk with" in the settings to "Either hand".
 - The right hand chooses: look at something and pinch briefly.
-- Jump: hop, or swing both hands up. Only the swing needs hand tracking, so the app asks for that permission; everything else works when it is refused.
+- Jump: hop, or swing both hands up.
+- Hand tracking: the app asks for permission, to know which hand pinches and to let you jump by swinging both hands up. If it is refused and the left hand does not walk, open the menu, then Settings, and set "Walk with" to "Either hand".
 - The round buttons open the menu and its pages. Look at one and pinch.
 - To leave, choose Leave in the menu, or press the Digital Crown.
 

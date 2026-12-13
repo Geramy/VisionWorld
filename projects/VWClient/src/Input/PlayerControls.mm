@@ -19,11 +19,21 @@ bool is_on(NSString* setting) {
     return [NSUserDefaults.standardUserDefaults boolForKey:setting];
 }
 
+/// Where its thumb and index finger meet.
+std::optional<wire::Vec3> pinch_place(const std::optional<HandJoints>& hand) {
+    if (!hand) {
+        return std::nullopt;
+    }
+    const auto& index = hand->fingers.front().back();
+    const auto& thumb = hand->fingers.back().back();
+    return wire::Vec3{(index.x + thumb.x) / 2, (index.y + thumb.y) / 2, (index.z + thumb.z) / 2};
+}
+
 }  // namespace
 
 PlayerControls::PlayerControls(HandReader& hands, const HeadTracker& head)
     : hands_(hands), head_(head), jumps_(is_on(kByHopping), is_on(kBySwinging)) {
-    if (is_on(kBySwinging)) {
+    if (is_on(kBySwinging) || ComfortSettings::walks_with() != WalkingWith::Either) {
         hand_tracker_.start();
     }
 }
@@ -104,7 +114,15 @@ void PlayerControls::notice_absence(double now) {
 JumpInput PlayerControls::read_jump(bool is_pinching) {
     body_ = {.neck_seconds = head_.seen_at(), .neck = head_.neck_height()};
     hand_tracker_.read(body_);
+    notice_hands();
     return jumps_.read(body_, is_pinching);
+}
+
+void PlayerControls::notice_hands() {
+    const auto hands = hand_tracker_.at(head_.seen_at());
+    hands_.notice({.is_tracking = hand_tracker_.is_running(),
+                   .left = pinch_place(hands.left),
+                   .right = pinch_place(hands.right)});
 }
 
 void PlayerControls::set_paused(bool is_paused) {

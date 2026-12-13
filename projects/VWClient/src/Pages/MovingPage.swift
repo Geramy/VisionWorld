@@ -35,6 +35,11 @@ private struct MovingPage: View {
                 if steersByHand {
                     row("Move that hand up to go ahead, down to go back, or sideways.", symbol: "hand.draw")
                 }
+                if walkingHand != "either" {
+                    row(
+                        "If you do not walk, the headset cannot tell your hands apart. Allow hand tracking for Nexus Vision World in the headset's Settings, or let either hand walk in the settings here.",
+                        symbol: "hand.raised")
+                }
                 row("Turn your head or your body to turn.", symbol: "arrow.triangle.turn.up.right.diamond")
             }
             Section("Choose") {

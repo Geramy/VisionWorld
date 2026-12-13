@@ -77,15 +77,14 @@ TEST_F(WhoWalksTest, TheRightHandNeverMovesThePlayerWhateverItDoes) {
     EXPECT_GT(wave(Hand::Left), 100.0F) << "the left one does";
 }
 
-TEST_F(WhoWalksTest, AnUnknownHandDoesNotEitherWhereHandsHaveNames) {
-    report(Hand::Right, true);
-    report(Hand::Right, false);
+TEST_F(WhoWalksTest, AnUnknownHandDoesNotEitherFromTheFirstPinchOn) {
     walk_.set_may_run(true);
     EXPECT_FLOAT_EQ(wave(Hand::Unknown), 0.0F);
     EXPECT_FLOAT_EQ(wave(Hand::Unknown), 0.0F);
 }
 
-TEST_F(WhoWalksTest, AnUnknownHandWalksWhereNoHandHasAName) {
+TEST_F(WhoWalksTest, AnUnknownHandWalksForThoseWhoWalkWithEither) {
+    tracker_.walk_with(WalkingWith::Either);
     EXPECT_GT(wave(Hand::Unknown), 100.0F);
 }
 

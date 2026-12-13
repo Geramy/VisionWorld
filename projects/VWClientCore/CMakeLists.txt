@@ -69,6 +69,8 @@ add_library(VWClientCore
     src/Land/LandSnapshot.cpp
     src/Land/WaterMesh.cpp
     src/Movement/BodyCarry.cpp
+    src/Movement/HandHint.cpp
+    src/Movement/HandPlaces.cpp
     src/Movement/Heading.cpp
     src/Movement/HeldPinchDiary.cpp
     src/Movement/HeldWalk.cpp
@@ -210,6 +212,8 @@ if(VW_BUILD_TESTS)
         tests/Movement/HeadingTest.cpp
         tests/Movement/HeldPinchDiaryTest.cpp
         tests/Movement/HeldWalkTest.cpp
+        tests/Movement/HandHintTest.cpp
+        tests/Movement/HandPlacesTest.cpp
         tests/Movement/HandRolesTest.cpp
         tests/Movement/PinchClaimsTest.cpp
         tests/Movement/PinchControlsTest.cpp

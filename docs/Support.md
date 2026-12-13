@@ -18,6 +18,7 @@ If something is not for everyone, only say that, and we will find another way.
 | "The world has changed. Please update the app to come in." | Get the newest version from where you got the app. |
 | Walking makes you feel sick | Stop and take the headset off. Later try slow walking and strong dark edges in the settings, and sit down. |
 | The world is too high or too low | Choose "Set my height" in the settings while you are in the world. |
+| The left hand does not walk | The headset may not tell your hands apart. Allow hand tracking for the app in the settings of visionOS, or choose "Walk with: Either hand" in the settings of the app. |
 | Jumping by swinging your hands does nothing | Allow hand tracking for the app in the settings of visionOS. Hopping works without it. |
 | Pinching does nothing | Keep your hand where the headset sees it. If it happens in all apps, set up hands and eyes again in the settings of visionOS. |
 
