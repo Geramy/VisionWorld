@@ -1,10 +1,6 @@
 enable_language(OBJCXX)
 
-set(VW_SERVER_ADDRESS "127.0.0.1" CACHE STRING
-    "Server that the app joins, as host or host:port. Several, with commas between them, are tried in order")
-
-set(VW_TEST_PERSON "" CACHE STRING
-    "Who the player is on vw_trusting_server. Every other server sends such an app away, and Release builds ignore it")
+include(WorldDoor)
 
 # The world on the screen of a phone, a tablet or a computer. Everything that a headset shows
 # too is drawn by the same files, which are in VWClient.
@@ -19,7 +15,6 @@ add_library(VWScreen STATIC
     src/Visit/ScreenVisit.mm
     "${client}/App/LaunchSetting.mm"
     "${client}/App/OpenWorld.mm"
-    "${client}/App/ServerSetting.mm"
     "${client}/App/TestServer.mm"
     "${client}/App/WorldEngine.mm"
     "${client}/Avatar/FigureMesh.cpp"
@@ -63,7 +58,6 @@ add_library(VWScreen STATIC
     "${client}/Menu/MenuTrail.mm"
     "${client}/Menu/SideMenu.mm"
     "${client}/Net/ConnectionReport.cpp"
-    "${client}/Net/SocketDoor.cpp"
     "${client}/Net/WorldConnection.cpp"
     "${client}/Options/MakeOptionPage.mm"
     "${client}/Options/Offer.mm"
@@ -107,10 +101,6 @@ add_library(VWScreen STATIC
     "${client}/Weather/CloudView.mm"
 )
 target_include_directories(VWScreen PUBLIC include "${client}/../include")
-# Release builds are for players, who never choose a server.
-target_compile_definitions(VWScreen PRIVATE
-    VW_SERVER_ADDRESS="${VW_SERVER_ADDRESS}" $<$<NOT:$<CONFIG:Release>>:VW_DEVELOPMENT>
-    VW_TEST_PERSON="$<$<NOT:$<CONFIG:Release>>:${VW_TEST_PERSON}>")
 target_compile_options(VWScreen PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
 # The Xcode generator ignores options for one language.
 set_target_properties(VWScreen PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
@@ -119,10 +109,11 @@ target_link_libraries(VWScreen
            "-framework CoreText" "-framework Foundation" "-framework GameController"
            "-framework ImageIO" "-framework Metal" "-framework MetalKit" "-framework QuartzCore"
     PRIVATE VW::CompilerOptions)
-if(VW_WORLD_DOOR STREQUAL "public")
-    target_compile_definitions(VWScreen PRIVATE VW_WITH_PUBLIC_WORLD)
-    target_link_libraries(VWScreen PUBLIC VW::PublicWorld)
+# A single SDK is the headset's, and these apps then stay on the home network.
+if(CMAKE_GENERATOR STREQUAL "Xcode" AND EXISTS "${VW_NEXUS_SDK_DIR}/definitions.txt")
+    set(VW_WORLD_DOOR home)
 endif()
+vw_add_world_door(VWScreen)
 
 vw_show_folders()
 get_target_property(shared_sources VWScreen SOURCES)

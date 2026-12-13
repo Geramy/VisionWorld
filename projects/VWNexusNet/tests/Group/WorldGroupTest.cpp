@@ -84,6 +84,20 @@ TEST_F(WorldGroupTest, ANewPlayerFindsTheWorldAndConnects) {
     EXPECT_EQ(server.device_of(arrived.front()), player.key().bytes());
 }
 
+// As on a phone that showed another app for a while.
+TEST_F(WorldGroupTest, APlayerComesBackAfterASleep) {
+    auto server = open_world();
+    auto& player = join_as("player");
+    const auto servers = enter(player);
+    ASSERT_EQ(servers.size(), 1U);
+    const test::RunningServer serving{server};
+    static_cast<void>(connect(player, servers.front()));
+
+    player.session.sleep();
+    player.session.wake();
+    EXPECT_EQ(connect(player, servers.front()).peer_count(), 1U);
+}
+
 TEST_F(WorldGroupTest, TheServerKnowsWhichDeviceAPlayerIsOn) {
     constexpr std::uint16_t kPort = 7778;
     auto& first = join_as("first");

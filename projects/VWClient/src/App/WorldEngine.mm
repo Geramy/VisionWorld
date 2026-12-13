@@ -188,6 +188,18 @@
     return _door.door != nullptr;
 }
 
+- (void)sleep {
+    if (_door.door) {
+        _door.door->sleep();
+    }
+}
+
+- (void)wake {
+    if (_door.door) {
+        _door.door->wake();
+    }
+}
+
 - (NSString*)connectionText {
     return @([self report].in_words().c_str());
 }

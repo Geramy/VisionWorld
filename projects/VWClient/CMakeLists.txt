@@ -1,9 +1,6 @@
 enable_language(OBJCXX)
 
-set(VW_SERVER_ADDRESS "127.0.0.1" CACHE STRING
-    "Server that the app joins, as host or host:port. Several, with commas between them, are tried in order")
-set(VW_TEST_PERSON "" CACHE STRING
-    "Who the player is on vw_trusting_server. Every other server sends such an app away, and Release builds ignore it")
+include(WorldDoor)
 
 add_library(VWClient STATIC
     src/App/ClientEngine.mm
@@ -120,10 +117,6 @@ add_library(VWClient STATIC
     src/Weather/CloudView.mm
 )
 target_include_directories(VWClient PUBLIC include)
-# Release builds are for players, who never choose a server.
-target_compile_definitions(VWClient PRIVATE
-    VW_SERVER_ADDRESS="${VW_SERVER_ADDRESS}" $<$<NOT:$<CONFIG:Release>>:VW_DEVELOPMENT>
-    VW_TEST_PERSON="$<$<NOT:$<CONFIG:Release>>:${VW_TEST_PERSON}>")
 target_compile_options(VWClient PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
 # The Xcode generator ignores options for one language.
 set_target_properties(VWClient PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
@@ -134,24 +127,7 @@ target_link_libraries(VWClient
            "-framework QuartzCore" "-framework UIKit"
     PRIVATE VW::CompilerOptions)
 
-if(VW_WORLD_DOOR STREQUAL "nexus")
-    set(VW_DESK "" CACHE STRING
-        "Where a new app asks to be let into the world, as host or host:8443. Empty means no server")
-    set(VW_DESK_KEY "" CACHE STRING "Public key of the server, as vw_server_nexus prints it")
-    set(VW_NEXUS_SERVER "" CACHE STRING "Nexus server to begin with, instead of the region's")
-    set(VW_NEXUS_KEY "" CACHE STRING "Genesis key of the Nexus network, instead of asking for it")
-    target_sources(VWClient PRIVATE src/App/NexusServerSetting.mm src/Net/NexusDoor.cpp)
-    target_compile_definitions(VWClient PRIVATE VW_WITH_NEXUS VW_DESK="${VW_DESK}"
-        VW_DESK_KEY="${VW_DESK_KEY}" VW_NEXUS_SERVER="${VW_NEXUS_SERVER}"
-        VW_NEXUS_KEY="${VW_NEXUS_KEY}")
-    target_link_libraries(VWClient PUBLIC VW::NexusNet)
-else()
-    target_sources(VWClient PRIVATE src/App/ServerSetting.mm src/Net/SocketDoor.cpp)
-endif()
-if(VW_WORLD_DOOR STREQUAL "public")
-    target_compile_definitions(VWClient PRIVATE VW_WITH_PUBLIC_WORLD)
-    target_link_libraries(VWClient PUBLIC VW::PublicWorld)
-endif()
+vw_add_world_door(VWClient)
 
 # Only Xcode can build, sign and install the app itself.
 if(CMAKE_GENERATOR STREQUAL "Xcode")

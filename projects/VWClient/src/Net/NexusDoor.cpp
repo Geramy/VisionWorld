@@ -41,8 +41,21 @@ NexusDoor::Transport NexusDoor::open() {
         world_.emplace(settings_.network, settings_.desk,
                        nexus::NexusSession::Device{identity, "vision-world-player",
                                                    settings_.directory / "network.json"});
+        sleeper_ = &*world_;
     }
     return world_->open(person());
+}
+
+void NexusDoor::sleep() {
+    if (auto* world = sleeper_.load()) {
+        world->sleep();
+    }
+}
+
+void NexusDoor::wake() {
+    if (auto* world = sleeper_.load()) {
+        world->wake();
+    }
 }
 
 }  // namespace vw::client

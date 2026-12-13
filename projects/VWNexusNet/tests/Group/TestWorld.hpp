@@ -25,6 +25,9 @@ protected:
     static constexpr std::chrono::seconds kTimeout{45};
 
     struct Device {
+        Device(const NetworkSettings& network, const NexusSession::Device& device)
+            : identity(device.identity), session(network, device) {}
+
         [[nodiscard]] PublicKey key() const { return PublicKey{identity.public_key()}; }
         [[nodiscard]] lnsdk::LemonadeNexusClient& client() { return *session.join(); }
 
@@ -38,7 +41,7 @@ protected:
         const auto identity = somebody();
         const NexusSession::Device device{identity, name, directory_ / (name + ".json"), 0,
                                           std::move(invite)};
-        return devices_.emplace_back(Device{identity, {network_.settings(), device}});
+        return devices_.emplace_back(network_.settings(), device);
     }
 
     template <typename Condition>

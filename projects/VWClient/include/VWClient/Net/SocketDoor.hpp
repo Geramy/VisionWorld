@@ -22,6 +22,10 @@ public:
     /// For any thread.
     [[nodiscard]] Transport open();
 
+    /// A NexusDoor does something then. Here a new visit opens new sockets.
+    void sleep() {}
+    void wake() {}
+
 private:
     std::vector<ServerAddress> addresses_;
     std::string test_person_;

@@ -29,6 +29,10 @@ public:
     /// is taken only when there is none of the version of this app.
     [[nodiscard]] NexusTransport open(const std::optional<lnsdk::Identity>& person = {});
 
+    /// See NexusSession.
+    void sleep() { session_.sleep(); }
+    void wake() { session_.wake(); }
+
 private:
     [[nodiscard]] std::vector<WorldGroup::Candidate> in_order(
         std::vector<WorldGroup::Candidate> servers) const;

@@ -30,16 +30,29 @@ Run any of them without options to see these.
 
 ## The app
 
-Build the SDK for `visionos` or `visionos-simulator`, then configure with:
+Build the SDK once for each system that you want an app for, into folders with these names:
+`visionos`, `visionos-simulator`, `ios`, `ios-simulator` and `macos`.
+
+```sh
+for system in visionos ios macos; do
+  third_party/lemonade-nexus/build.sh $system build/nexus-sdk/$system
+done
+```
+
+The Xcode project takes the one that fits. Then configure with:
 
 | | |
 |---|---|
-| `-DVW_NEXUS_SDK_DIR=<folder>` | Where the SDK is |
+| `-DVW_WORLD_DOOR=nexus` | The app goes through the tunnel |
+| `-DVW_NEXUS_SDK_DIR=<folder>` | The folder with all these SDKs. With a single one, only the headset uses it |
 | `-DVW_DESK=<address>` | The desk of the world |
 | `-DVW_DESK_KEY=<key>` | The public key of the keeper |
 | `-DVW_NEXUS_KEY=<key>` | Optional, an extra lock: the network key from the server's log |
 
 The app finds the network by itself and remembers its key.
+
+A Mac app signed for development only has no share in the Keychain of your other devices, so
+you enter as a guest with it. From TestFlight and the App Store you are the same person on all.
 
 ## On a server
 

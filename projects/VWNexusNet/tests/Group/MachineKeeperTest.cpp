@@ -38,7 +38,7 @@ protected:
         const NexusSession::Device device{
             identity, name, directory_ / (name + ".json"), 0,
             [this, place, key] { return keepers_.answer({place, key.bytes()}); }, is_server};
-        auto& machine = devices_.emplace_back(Device{identity, {network_.settings(), device}});
+        auto& machine = devices_.emplace_back(network_.settings(), device);
         static_cast<void>(machine.client());
         return machine;
     }

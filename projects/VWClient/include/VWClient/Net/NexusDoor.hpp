@@ -2,6 +2,7 @@
 
 #include <VWNexusNet/Group/WorldDoor.hpp>
 
+#include <atomic>
 #include <filesystem>
 #include <mutex>
 #include <optional>
@@ -27,10 +28,16 @@ public:
     /// any thread.
     [[nodiscard]] Transport open();
 
+    /// See nexus::NexusSession. Nothing happens before the first open().
+    void sleep();
+    void wake();
+
 private:
     Settings settings_;
     std::mutex mutex_;
     std::optional<nexus::WorldDoor> world_;
+    /// For those who cannot wait until open() gives the lock back.
+    std::atomic<nexus::WorldDoor*> sleeper_ = nullptr;
 };
 
 }  // namespace vw::client

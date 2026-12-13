@@ -4,9 +4,9 @@
 #
 #   build.sh <platform> <output directory> [--sanitize]
 #
-# Platforms: macos, linux, visionos, visionos-simulator. Needs git, curl, cmake,
-# ninja, a C++ compiler and rustup; linux also needs libssl-dev. Everything it
-# downloads is pinned and stays below the output directory.
+# Platforms: macos, linux, visionos, visionos-simulator, ios, ios-simulator. Needs
+# git, curl, cmake, ninja, a C++ compiler and rustup; linux also needs libssl-dev.
+# Everything it downloads is pinned and stays below the output directory.
 set -euo pipefail
 
 readonly COMMIT=70da552ec5133eff52b0a72e98499c67d87f649d
@@ -14,7 +14,7 @@ readonly REPOSITORY="${VW_NEXUS_REPOSITORY:-https://github.com/lemonade-sdk/lemo
 readonly RUST=1.89.0
 readonly OPENSSL=openssl-3.5.9
 readonly OPENSSL_SHA256=603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a
-readonly VISIONOS_VERSION=26.0
+readonly MOBILE_VERSION=26.0
 
 usage() { sed -n '2,10s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 
@@ -66,10 +66,28 @@ patch_crate() {
   echo "$name = { path = \"$work/$crate\" }" >> "$source/.cargo/config.toml"
 }
 
+# prepare_mobile <system> <sdk> <openssl platform> <rust target>
+prepare_mobile() {
+  fetch "https://github.com/openssl/openssl/releases/download/$OPENSSL/$OPENSSL.tar.gz" \
+    "$OPENSSL_SHA256" "$work/$OPENSSL.tar.gz"
+  "$source/scripts/build-openssl-mobile.sh" "$3" "$work/$OPENSSL.tar.gz" \
+    "$work/openssl" > "$work/openssl.log"
+
+  options+=("-DCMAKE_SYSTEM_NAME=$1" "-DCMAKE_OSX_SYSROOT=$2" -DCMAKE_OSX_ARCHITECTURES=arm64
+            "-DCMAKE_OSX_DEPLOYMENT_TARGET=$MOBILE_VERSION" "-DRust_CARGO_TARGET=$4"
+            "-DLEMONADE_NEXUS_OPENSSL_ROOT=$work/openssl")
+}
+
+prepare_ios() {
+  export RUSTUP_HOME="$work/rustup" IOS_DEPLOYMENT_TARGET="$MOBILE_VERSION"
+  export IPHONEOS_DEPLOYMENT_TARGET="$MOBILE_VERSION"
+  rustup --quiet toolchain install "$RUST" --profile minimal --target "$3" --no-self-update
+  prepare_mobile iOS "$@"
+}
+
 # Rust builds its standard library for visionOS only from source.
 prepare_visionos() {
-  local sdk="$1" openssl_platform="$2" rust_target="$3"
-  export RUSTUP_HOME="$work/rustup" RUSTC_BOOTSTRAP=1 XROS_DEPLOYMENT_TARGET="$VISIONOS_VERSION"
+  export RUSTUP_HOME="$work/rustup" RUSTC_BOOTSTRAP=1 XROS_DEPLOYMENT_TARGET="$MOBILE_VERSION"
   rustup --quiet toolchain install "$RUST" --profile minimal --component rust-src --no-self-update
 
   mkdir -p "$source/.cargo"
@@ -80,15 +98,7 @@ prepare_visionos() {
   (cd "$source/crates/boringtun-ffi" &&
     cargo "+$RUST" update --quiet -p nix --precise 0.31.3 &&
     cargo "+$RUST" update --quiet -p boringtun --precise 0.7.1)
-
-  fetch "https://github.com/openssl/openssl/releases/download/$OPENSSL/$OPENSSL.tar.gz" \
-    "$OPENSSL_SHA256" "$work/$OPENSSL.tar.gz"
-  "$source/scripts/build-openssl-mobile.sh" "$openssl_platform" "$work/$OPENSSL.tar.gz" \
-    "$work/openssl" > "$work/openssl.log"
-
-  options+=(-DCMAKE_SYSTEM_NAME=visionOS "-DCMAKE_OSX_SYSROOT=$sdk" -DCMAKE_OSX_ARCHITECTURES=arm64
-            "-DCMAKE_OSX_DEPLOYMENT_TARGET=$VISIONOS_VERSION" "-DRust_CARGO_TARGET=$rust_target"
-            "-DLEMONADE_NEXUS_OPENSSL_ROOT=$work/openssl")
+  prepare_mobile visionOS "$@"
 }
 
 build() {
@@ -137,6 +147,10 @@ case "$platform" in
     prepare_visionos xros visionos-arm64 aarch64-apple-visionos ;;
   visionos-simulator)
     prepare_visionos xrsimulator visionossimulator-arm64 aarch64-apple-visionos-sim ;;
+  ios)
+    prepare_ios iphoneos ios-arm64 aarch64-apple-ios ;;
+  ios-simulator)
+    prepare_ios iphonesimulator iossimulator-arm64 aarch64-apple-ios-sim ;;
   *) usage ;;
 esac
 build

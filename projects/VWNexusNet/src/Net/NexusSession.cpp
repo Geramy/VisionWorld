@@ -34,6 +34,8 @@ NexusSession::NexusSession(const NetworkSettings& settings, const Device& device
 const NexusClient& NexusSession::join() {
     if (!client_) {
         client_ = find_network();
+        const std::scoped_lock lock{sleeper_mutex_};
+        sleeper_ = client_;
     }
     if (client_->is_mesh_active() && !client_->mesh_status().needs_rejoin) {
         remember_servers();
@@ -63,6 +65,20 @@ const NexusClient& NexusSession::join() {
     has_looked_again_ = false;
     remember_servers();
     return client_;
+}
+
+void NexusSession::sleep() {
+    const std::scoped_lock lock{sleeper_mutex_};
+    if (sleeper_) {
+        sleeper_->suspend();
+    }
+}
+
+void NexusSession::wake() {
+    const std::scoped_lock lock{sleeper_mutex_};
+    if (sleeper_) {
+        sleeper_->resume();
+    }
 }
 
 NexusClient NexusSession::find_network() {

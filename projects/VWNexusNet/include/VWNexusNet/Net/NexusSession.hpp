@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <mutex>
 #include <optional>
 #include <string>
 
@@ -48,6 +49,12 @@ public:
     /// seconds, and so also finds who came while its tunnel opened.
     const NexusClient& join();
 
+    /// Around the time that the system stops the app, as iOS does soon after a player has left
+    /// it: it takes the sockets away, and without new ones the tunnel stays silent. Both
+    /// return at once, for any thread.
+    void sleep();
+    void wake();
+
     [[nodiscard]] const DeviceKey& device_key() const { return device_.identity.public_key(); }
 
     /// The key that the network is recognised by from now on. Empty before join().
@@ -70,6 +77,9 @@ private:
     NetworkMemory memory_;
     /// Null until a server of the network is known.
     NexusClient client_;
+    /// The same for other threads than the one that joins.
+    std::mutex sleeper_mutex_;
+    NexusClient sleeper_;
     bool is_recognised_ = false;
     std::chrono::steady_clock::time_point opened_at_;
     bool has_looked_again_ = false;
