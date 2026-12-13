@@ -16,6 +16,7 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
             cp_layer_renderer_get_device(layer)),
       own_body_(body_.controls().hand_tracker(), *menu.dressing_room),
       scripts_(hands, body_.head()),
+      grown_row_(menu),
       motion_(hands),
       pinch_log_(hands) {}
 
@@ -63,7 +64,7 @@ void FrameLoop::run_frame() {
     if (!was_drawn) {
         return;
     }
-    watchers_.end_frame(timing, play_.people().size());
+    watchers_.end_frame(timing, play_.people().size(), grown_row_.hangs());
     if (!has_drawn_) {
         has_drawn_ = true;
         StartupLog::write("Drew the first frame");
@@ -81,6 +82,7 @@ bool FrameLoop::draw(cp_frame_t frame) {
     if (!watchers_.meter.shows_clouds()) {
         moment.clouds.cover = 0.0F;
     }
+    moment.has_grown_row = grown_row_.look();
     cp_frame_start_submission(frame);
     const auto drawables = cp_frame_query_drawables(frame);
     const auto count = cp_drawable_array_get_count(drawables);
@@ -93,6 +95,8 @@ bool FrameLoop::draw(cp_frame_t frame) {
                        watchers_);
     }
     cp_frame_end_submission(frame);
+    const auto& seen = renderer_.world();
+    grown_row_.tell(seen.head(), seen.row_of_buttons(), moment.buttons);
     return true;
 }
 

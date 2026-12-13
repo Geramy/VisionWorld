@@ -40,10 +40,15 @@ void SideButtonsPass::prepare(PlayerHud& hud, std::span<const ButtonLook> button
     if (std::ranges::any_of(buttons, [](const ButtonLook& look) { return look.pressed > 0.0F; })) {
         hud.wake();
     }
-    places_.clear();
-    std::ranges::transform(buttons, std::back_inserter(places_), [&](const ButtonLook& button) {
-        return shown == Shown::Yes ? hud.target_of(name_of(button), kRadius) : std::nullopt;
+    const bool is_seen = shown == Shown::Yes || shown == Shown::Elsewhere;
+    row_.clear();
+    std::ranges::transform(buttons, std::back_inserter(row_), [&](const ButtonLook& button) {
+        return is_seen ? hud.target_of(name_of(button), kRadius) : std::nullopt;
     });
+    places_ = row_;
+    if (shown != Shown::Yes) {
+        std::ranges::fill(places_, std::nullopt);
+    }
 }
 
 void SideButtonsPass::hang(PlayerHud& hud, std::span<const ButtonLook> buttons, bool is_hidden) {

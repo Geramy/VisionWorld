@@ -18,6 +18,15 @@ The symbols are painted at 128 pixels, with smaller copies for buttons that are 
 The colours are those of a finished picture of the simulator; the shader has them as linear
 light.
 
+In development builds the headset itself shows these buttons, as only then they can grow while
+the player looks at them; no app learns where the eyes look. This is a trial with a switch in
+the settings. `GrownRowView` draws the buttons by the same table: under the eyes all of them
+are 1.8 times as large and 7 degrees higher within 0.2 seconds, and they wait 0.4 seconds before
+they go back. `VWGrownRow` hangs them in a volume that the system keeps still in the room. Its
+floor is 45 cm below the eyes, so the lower the row, the nearer it hangs: 80 cm away at 30
+degrees. Whoever looks further down than 20 degrees sees the app's own row, and so does who
+turns round, until the volume has opened again before them.
+
 ## One more button
 
 For a page of the menu, add a line with its name, symbol and page to `SideButtons::kAll`. Its

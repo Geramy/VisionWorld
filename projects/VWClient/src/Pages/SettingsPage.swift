@@ -28,6 +28,7 @@ private struct SettingsPage: View {
     @AppStorage("ButtonsOnRight") private var hasButtonsOnRight = false
     @AppStorage("ButtonsAtSides") private var hasButtonsAtSides = false
     @AppStorage("HideButtons") private var hidesButtons = true
+    @AppStorage("GrownRow") private var hasGrownRow = true
     /// How far out the buttons and the map are; see HudFrame::side.
     @AppStorage("HudSide") private var hudSide = 33
     @AppStorage("ShowClock") private var showsClock = false
@@ -130,6 +131,9 @@ private struct SettingsPage: View {
                     places
                 } else {
                     Toggle("Fade the buttons while I do not use them", isOn: $hidesButtons)
+                    if VWGrownRow.isOffered {
+                        Toggle("Buttons that grow when you look, trial", isOn: $hasGrownRow)
+                    }
                 }
                 Picker("Distance from the middle", selection: $hudSide) {
                     Text("Closest to the middle").tag(27)

@@ -5,6 +5,7 @@
 #import <simd/simd.h>
 
 #import <VWClient/App/WorldEngine.h>
+#import <VWClient/Menu/GrownRow.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -27,6 +28,9 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
   lookingFrom:(simd_float3)eyes
         along:(simd_float3)gaze
       seconds:(NSTimeInterval)seconds;
+
+/// The row of buttons as the system shows it.
+@property(readonly) VWGrownRow* grownRow;
 
 @end
 

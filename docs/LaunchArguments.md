@@ -39,6 +39,8 @@ Development builds only.
 | `-GazeOnButtons NO` | The headset does not light up the round button or the small map that you look at |
 | `-GazeHighlight NO` | It lights up nothing at all, options neither |
 | `-HideButtons NO` | The row of buttons is bright all the time, also while you do not use it |
+| `-GrownRow NO` | Development builds only: the app draws the row of buttons itself, as in all others. Otherwise the headset shows it and lets it grow while you look at it, which is a trial. Once you have turned away from where it can, the app's own row is there again. `startup.log` says which one it was and names the frame times after it |
+| `-GrownRowRaised YES` | With that row, how it is while one looks at it, for simulators, which have no eyes |
 | `-ButtonsAtSides YES` | The buttons in a column at the left and the map in a corner, as `-MapPoint` says |
 | `-ButtonsOnRight YES` | With that, the buttons at the other side |
 | `-HudSide 39` | How far out everything at the sides ends, in degrees from the middle: 33 is usual, 22 the least. It ends earlier where not both eyes would see all of it. The row at the bottom hangs lower in the same measure: 30 degrees for 33, and 34 at most |

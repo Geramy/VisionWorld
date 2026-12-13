@@ -5,6 +5,7 @@
 #include <VWClient/Debug/PinchLog.hpp>
 #include <VWClient/Debug/Scripts.hpp>
 #include <VWClient/Input/HeadsetBody.hpp>
+#include <VWClient/Menu/GrownRowDesk.hpp>
 #include <VWClient/Play/WorldPlay.hpp>
 #include <VWClient/Render/LayerState.hpp>
 #include <VWClient/Render/WorldRenderer.hpp>
@@ -39,6 +40,7 @@ private:
     OwnBody own_body_;
     Scripts scripts_;
     FrameWatchers watchers_;
+    GrownRowDesk grown_row_;
     MotionLog motion_;
     PinchLog pinch_log_;
     /// When the last frame reached the player's eyes, in seconds.
