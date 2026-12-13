@@ -43,6 +43,8 @@ Our own eight people keep to these numbers. What they cost was measured on a Mac
 
 <!-- end -->
 
+The headset, iPhone and iPad keep pictures of at most 1024 x 1024 in memory, the Mac up to 2048 x 2048. `pack_people.py` writes the larger size of a color into a file of its own, `NAME-2048.ktx`, if your picture has that much.
+
 Only the first version is needed. Without the others a body may be left out of a big crowd. Put all of them into one file. `Body_LOD3` has no picture; its points carry the colors.
 
 The simple versions use fewer bones and face shapes. Give the weights of the others to their parents.

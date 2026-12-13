@@ -11,23 +11,43 @@ struct Shelf {
     NSUInteger side;
 };
 
+using Kinds = std::array<Shelf, VWPeoplePictureShelves>;
 /// Colors, then slopes, in all sizes that tools/avatar/packing/textures.py makes.
-constexpr std::array<Shelf, VWPeoplePictureShelves> kShelves{{{MTLPixelFormatASTC_8x8_sRGB, 1024},
-                                                              {MTLPixelFormatASTC_8x8_sRGB, 512},
-                                                              {MTLPixelFormatASTC_8x8_sRGB, 256},
-                                                              {MTLPixelFormatASTC_8x8_sRGB, 128},
-                                                              {MTLPixelFormatASTC_8x8_LDR, 1024},
-                                                              {MTLPixelFormatASTC_8x8_LDR, 512},
-                                                              {MTLPixelFormatASTC_8x8_LDR, 256},
-                                                              {MTLPixelFormatASTC_8x8_LDR, 128}}};
+constexpr Kinds kShelves{{{MTLPixelFormatASTC_8x8_sRGB, 1024},
+                         {MTLPixelFormatASTC_8x8_sRGB, 512},
+                         {MTLPixelFormatASTC_8x8_sRGB, 256},
+                         {MTLPixelFormatASTC_8x8_sRGB, 128},
+                         {MTLPixelFormatASTC_8x8_LDR, 1024},
+                         {MTLPixelFormatASTC_8x8_LDR, 512},
+                         {MTLPixelFormatASTC_8x8_LDR, 256},
+                         {MTLPixelFormatASTC_8x8_LDR, 128}}};
+/// After the name of a picture: a file with only a size of 2048, for colors whose source has it.
+constexpr const char* kFineMark = "-2048";
 constexpr NSUInteger kMaxLayers = 2048;
 constexpr VWPersonPicture kNone{VWPeopleNoPicture, 0};
 
-bool fits(id<MTLTexture> picture, const Shelf& shelf) {
-    // All sizes down to a single pixel: 11 for 1024.
-    const auto steps = static_cast<NSUInteger>(std::bit_width(shelf.side));
-    return picture.pixelFormat == shelf.format && picture.width == shelf.side && picture.height == shelf.side &&
-           picture.textureType == MTLTextureType2D && picture.mipmapLevelCount == steps;
+Kinds kinds_for(NSUInteger largest) {
+    auto kinds = kShelves;
+    if (largest >= PictureLibrary::kFinest) {
+        kinds.back() = {MTLPixelFormatASTC_8x8_sRGB, PictureLibrary::kFinest};
+    }
+    return kinds;
+}
+
+/// The number of shelves if there is none.
+std::size_t shelf_for(const Kinds& kinds, MTLPixelFormat format, NSUInteger side) {
+    const auto shelf =
+        std::ranges::find_if(kinds, [&](const Shelf& one) { return one.format == format && one.side == side; });
+    return static_cast<std::size_t>(shelf - kinds.begin());
+}
+
+bool is_square(id<MTLTexture> picture) {
+    return picture.width == picture.height && picture.textureType == MTLTextureType2D;
+}
+
+/// With all sizes down to a single pixel: 11 for 1024.
+bool is_whole(id<MTLTexture> picture) {
+    return is_square(picture) && picture.mipmapLevelCount == static_cast<NSUInteger>(std::bit_width(picture.width));
 }
 
 id<MTLTexture> make_shelf(id<MTLDevice> device, const Shelf& shelf, NSUInteger layers) {
@@ -43,41 +63,57 @@ id<MTLTexture> make_shelf(id<MTLDevice> device, const Shelf& shelf, NSUInteger l
     return [device newTextureWithDescriptor:descriptor];
 }
 
-/// The first `count` layers with all their sizes.
+/// The first `count` layers, each size to the same size. Sizes that `to` does not have are left out.
 void copy(id<MTLBlitCommandEncoder> encoder, id<MTLTexture> from, NSUInteger count, id<MTLTexture> to,
           NSUInteger first) {
+    const auto side = std::min(from.width, to.width);
+    const auto left_out = static_cast<NSUInteger>(std::bit_width(from.width / side)) - 1;
     [encoder copyFromTexture:from
                  sourceSlice:0
-                 sourceLevel:0
+                 sourceLevel:left_out
                    toTexture:to
             destinationSlice:first
-            destinationLevel:0
+            destinationLevel:static_cast<NSUInteger>(std::bit_width(to.width / side)) - 1
                   sliceCount:count
-                  levelCount:from.mipmapLevelCount];
+                  levelCount:from.mipmapLevelCount - left_out];
 }
 
 }  // namespace
 
-PictureLibrary::PictureLibrary(id<MTLDevice> device, NSURL* folder)
+PictureLibrary::PictureLibrary(id<MTLDevice> device, const Source& source)
     : device_(device),
       queue_([device newCommandQueue]),
       loader_([[MTKTextureLoader alloc] initWithDevice:device]),
-      folder_(folder) {}
+      source_(source) {}
+
+id<MTLTexture> PictureLibrary::load(const std::string& file) const {
+    return [loader_ newTextureWithContentsOfURL:[source_.folder URLByAppendingPathComponent:@((file + ".ktx").c_str())]
+                                        options:@{MTKTextureLoaderOptionTextureStorageMode : @(MTLStorageModePrivate)}
+                                          error:nil];
+}
+
+id<MTLTexture> PictureLibrary::finest_of(const std::string& name, id<MTLTexture> picture) const {
+    const auto format = kinds_for(source_.largest).back().format;
+    if (source_.largest < kFinest || picture.width * 2 != kFinest || picture.pixelFormat != format) {
+        return nil;
+    }
+    id<MTLTexture> finest = load(name + kFineMark);
+    const bool fits = is_square(finest) && finest.width == kFinest && finest.mipmapLevelCount == 1 &&
+                      finest.pixelFormat == format;
+    return fits ? finest : nil;
+}
 
 VWPersonPicture PictureLibrary::add(const std::string& name) {
     if (const auto known = known_.find(name); known != known_.end()) {
         return known->second;
     }
-    NSURL* file = [folder_ URLByAppendingPathComponent:[@(name.c_str()) stringByAppendingPathExtension:@"ktx"]];
-    return add(name,
-               [loader_ newTextureWithContentsOfURL:file
-                                            options:@{MTKTextureLoaderOptionTextureStorageMode : @(MTLStorageModePrivate)}
-                                              error:nil]);
+    id<MTLTexture> picture = load(name);
+    return known_.emplace(name, put({picture, finest_of(name, picture)})).first->second;
 }
 
 VWPersonPicture PictureLibrary::add(const std::string& name, id<MTLTexture> picture) {
     const auto known = known_.find(name);
-    return known != known_.end() ? known->second : known_.emplace(name, put(picture)).first->second;
+    return known != known_.end() ? known->second : known_.emplace(name, put({picture})).first->second;
 }
 
 VWPersonPicture PictureLibrary::find(const std::string& name) const {
@@ -85,22 +121,26 @@ VWPersonPicture PictureLibrary::find(const std::string& name) const {
     return known != known_.end() ? known->second : kNone;
 }
 
-VWPersonPicture PictureLibrary::put(id<MTLTexture> picture) {
-    const auto shelf = std::ranges::find_if(kShelves, [&](const Shelf& one) { return fits(picture, one); });
-    if (picture == nil || shelf == kShelves.end()) {
+VWPersonPicture PictureLibrary::put(const Loaded& loaded) {
+    if (loaded.picture == nil || !is_whole(loaded.picture)) {
         return kNone;
     }
-    const auto number = static_cast<std::size_t>(shelf - kShelves.begin());
+    const auto side = std::min(source_.largest, loaded.finest != nil ? kFinest : loaded.picture.width);
+    const auto number = shelf_for(kinds_for(source_.largest), loaded.picture.pixelFormat, side);
+    if (number == kShelves.size()) {
+        return kNone;
+    }
     const auto layer = counts_[number] + waiting_[number].size();
     if (layer == kMaxLayers) {
         return kNone;
     }
-    waiting_[number].push_back(picture);
+    waiting_[number].push_back(loaded);
     return {static_cast<unsigned short>(number), static_cast<unsigned short>(layer)};
 }
 
 void PictureLibrary::publish() {
     auto shelves = shown();
+    const auto kinds = kinds_for(source_.largest);
     id<MTLCommandBuffer> commands = [queue_ commandBuffer];
     id<MTLBlitCommandEncoder> encoder = [commands blitCommandEncoder];
     for (std::size_t number = 0; number < kShelves.size(); ++number) {
@@ -108,13 +148,17 @@ void PictureLibrary::publish() {
         id<MTLTexture> old = shelves[number];
         if (count > old.arrayLength) {
             const auto roomy = old == nil ? count : std::max<NSUInteger>(count, old.arrayLength * 3 / 2);
-            shelves[number] = make_shelf(device_, kShelves[number], std::min(roomy, kMaxLayers));
+            shelves[number] = make_shelf(device_, kinds[number], std::min(roomy, kMaxLayers));
             if (old != nil) {
                 copy(encoder, old, counts_[number], shelves[number], 0);
             }
         }
-        for (id<MTLTexture> picture : waiting_[number]) {
-            copy(encoder, picture, 1, shelves[number], counts_[number]++);
+        for (const auto& [picture, finest] : waiting_[number]) {
+            copy(encoder, picture, 1, shelves[number], counts_[number]);
+            if (finest != nil) {
+                copy(encoder, finest, 1, shelves[number], counts_[number]);
+            }
+            ++counts_[number];
         }
         waiting_[number].clear();
     }

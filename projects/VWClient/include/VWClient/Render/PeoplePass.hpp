@@ -24,7 +24,7 @@ class PeoplePass {
 public:
     static constexpr std::size_t kMaxPeople = packets::VWAvatarsPacket::kMaxInView;
 
-    PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, NSURL* folder);
+    PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, const PictureLibrary::Source& source);
 
     /// False until the people have been read from the app, and for ever when it has none.
     [[nodiscard]] bool is_ready() const { return !shelf_.models().empty(); }

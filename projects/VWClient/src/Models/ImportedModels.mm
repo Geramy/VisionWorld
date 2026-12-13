@@ -36,7 +36,7 @@ std::uint64_t free_for_others() {
 }  // namespace
 
 ImportedModels::ImportedModels(id<MTLDevice> device, std::shared_ptr<FileLink> files)
-    : device_(device), link_(std::move(files)), pictures_(device, nil) {
+    : device_(device), link_(std::move(files)), pictures_(device, {.folder = nil, .largest = 1024}) {
     thread_ = std::jthread{[this](const std::stop_token& stop) { run(stop); }};
 }
 
