@@ -35,7 +35,9 @@ add_library(VWScreen STATIC
     "${client}/Hud/FlatSpaces.mm"
     "${client}/Hud/HoldRingPass.mm"
     "${client}/Hud/HudClock.mm"
+    "${client}/Hud/MicrophonePass.mm"
     "${client}/Hud/PlayerHud.mm"
+    "${client}/Hud/RoundButtonPass.mm"
     "${client}/Hud/SideButtonsPass.mm"
     "${client}/Hud/SignPass.mm"
     "${client}/Input/EyeLeveling.mm"
@@ -102,10 +104,11 @@ add_library(VWScreen STATIC
     "${client}/Sign/SignPainter.mm"
     "${client}/Terrain/PreviewTerrain.cpp"
     "${client}/Voice/SoundSession.mm"
+    "${client}/Voice/TalkDesk.mm"
     "${client}/Voice/TrialSpeech.mm"
+    "${client}/Voice/VoiceButtons.mm"
     "${client}/Voice/VoiceDesk.mm"
     "${client}/Voice/VoiceDevice.mm"
-    "${client}/Voice/VoiceTrialButton.mm"
     "${client}/Weather/CloudView.mm"
 )
 target_include_directories(VWScreen PUBLIC include "${client}/../include")

@@ -9,6 +9,7 @@
 #include <VWClientCore/Land/LandSnapshot.hpp>
 #include <VWClientCore/Look/LookLink.hpp>
 #include <VWClientCore/Map/LandSurvey.hpp>
+#include <VWClientCore/Neighbours/NeighbourLink.hpp>
 #include <VWClientCore/Ownership/LandLink.hpp>
 #include <VWClientCore/Ownership/RightsLink.hpp>
 #include <VWClientCore/Speech/Remark.hpp>
@@ -66,6 +67,8 @@ public:
     [[nodiscard]] const wire::Vec3* take_correction() { return corrections_.take(); }
     /// The drawing thread asks, and takes the answers.
     [[nodiscard]] LandLink& land_link() { return land_link_; }
+    /// For voices, which have a thread of their own.
+    [[nodiscard]] const std::shared_ptr<NeighbourLink>& neighbours() const { return neighbours_; }
     /// `stance` is in the world, as `visit` counts its places; see AvatarSnapshot.
     void player_stands(std::uint32_t visit, const PlayerStance& stance) {
         stances_.publish({visit, stance});
@@ -97,6 +100,7 @@ private:
     std::shared_ptr<InventoryLink> inventory_;
     std::shared_ptr<RightsLink> rights_;
     LandLink land_link_;
+    std::shared_ptr<NeighbourLink> neighbours_ = std::make_shared<NeighbourLink>();
     LatestValue<AvatarSnapshot> avatars_;
     RemarkBox speech_;
     LatestValue<LandSnapshot> lands_;

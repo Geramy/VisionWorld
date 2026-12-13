@@ -10,11 +10,13 @@ namespace vw::client {
 /// and messages above it.
 struct ScreenLayout {
     static constexpr float kMarginPoints = 12.0F;
-    /// Narrow phones have all of them with smaller gaps.
-    static constexpr auto kThingsInRow = SideButtons::kAll.size() + 1;
+    /// The buttons, the microphone and the map. Narrow phones have smaller gaps, and the
+    /// narrowest the microphone at the upper right.
+    static constexpr auto kThingsInRow = SideButtons::kAll.size() + 2;
     /// Below the camera or a bar of the system.
     static constexpr float kMarginBelowSystem = 6.0F;
     static constexpr float kGapPoints = 10.0F;
+    static constexpr float kSmallestGapPoints = 2.0F;
     /// Wide enough for a finger.
     static constexpr float kButtonPoints = 22.0F;
     static constexpr float kMapPoints = 52.0F;

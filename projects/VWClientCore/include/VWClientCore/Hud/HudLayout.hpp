@@ -14,6 +14,8 @@ namespace vw::client {
 struct HudLayout {
     std::array<HudSpot, HudPoints::kCount> spots = HudSpots::kAll;
     std::optional<HudRow> row{};
+    /// False where the row is too short for it.
+    bool has_microphone_in_row = true;
     /// Things lie on the screen of a phone. In a headset they face the eyes.
     bool is_flat = false;
     /// Between two things at one point, in radians at the middle of the view.

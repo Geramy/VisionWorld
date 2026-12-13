@@ -15,7 +15,7 @@
 
 namespace vw::client {
 
-/// The symbols of the side buttons, each with the red dot that tells how much waits.
+/// The symbols of round buttons, each with the red dot that tells how much waits.
 class ButtonPictures {
 public:
     /// From the middle of a picture to its edge, in radii of the button, so that the dot

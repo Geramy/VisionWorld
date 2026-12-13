@@ -39,6 +39,7 @@ WorldPasses::WorldPasses(const PipelineFactory& factory, id<MTLDevice> device, S
       clock_sign_(factory, device, {.name = "clock", .point = HudPoint::TopLeft, .is_in_row = true}, clock_.news()),
       hold_ring_(factory),
       side_buttons_(factory, device),
+      microphone_(factory, device),
       options_(factory, device, options) {}
 
 void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
@@ -98,6 +99,10 @@ void WorldPasses::prepare_hud(id<MTLCommandBuffer> commands, const MapMoment& mo
                           is_replaced            ? Shown::No
                           : moment.world.options ? Shown::KeepsPlace
                                                  : Shown::Yes);
+    microphone_.prepare(hud_, moment.world.microphone, is_replaced || moment.world.options);
+    const auto places = side_buttons_.places();
+    button_places_.assign(places.begin(), places.end());
+    button_places_.push_back(microphone_.place());
     map_.prepare(commands, moment, scene_.built_in(), hud_);
     large_map_.prepare(commands, moment, scene_.built_in(), map_.land());
 }
@@ -116,6 +121,7 @@ void WorldPasses::encode_hud(id<MTLRenderCommandEncoder> encoder, const EyePictu
     FlatSpaces::bind(encoder, FlatSpaces::view(picture));
     map_.encode(encoder);
     side_buttons_.encode(encoder, hud_, moment.buttons);
+    microphone_.encode(encoder, hud_, moment.microphone);
     clock_sign_.encode(encoder, hud_);
     if (!moment.options) {
         sign_.encode(encoder, hud_);
@@ -131,7 +137,7 @@ void WorldPasses::cover_plates(const simd_float4x4& world_from_room) {
         }
     };
     add(map_.target(hud_));
-    std::ranges::for_each(side_buttons_.places(), add);
+    std::ranges::for_each(button_places_, add);
 }
 
 VWSceneUniforms WorldPasses::make_uniforms(const EyePicture& picture,

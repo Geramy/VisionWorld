@@ -31,6 +31,8 @@ struct AvatarPose {
     /// How they really hold themselves, for someone who shows it. Then `offset` and `yaw` are
     /// those of their body and not of their head.
     std::optional<avatar::TrackedBody> tracked{};
+    /// From 0 to 1, how much their voice moves the sign at their name.
+    float voice_level = 0.0F;
 };
 
 }  // namespace vw::client

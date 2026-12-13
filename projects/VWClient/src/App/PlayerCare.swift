@@ -20,6 +20,8 @@ final class PlayerCare {
     private(set) var farewell: LocalizedStringResource?
     /// Why the player could not do what they just asked for.
     @ObservationIgnored private var notice: Notice?
+    @ObservationIgnored private var microphoneKeys: MicrophoneKeys?
+    @ObservationIgnored private var isInWorld = false
 
     /// `press` is what a button at the side does, and `open` opens a page.
     init(
@@ -29,6 +31,11 @@ final class PlayerCare {
         self.engine = engine
         self.menu = menu
         sign = TroubleSign(engine: engine)
+        microphoneKeys = MicrophoneKeys { [weak self] in
+            // With the menu open the player may be writing.
+            guard let self, isInWorld, !menu.isOpen else { return }
+            engine.voice.pressMicrophone()
+        }
         engine.setMenuPages(MenuPages.all.map(\.id))
         engine.onMenuAsked { page in
             Task { @MainActor in press(page) }
@@ -59,10 +66,11 @@ final class PlayerCare {
         if isInWorld, engine.friends.isRemoved != (farewell != nil) {
             farewell = engine.friends.isRemoved ? forgetPlayer() : nil
         }
+        self.isInWorld = isInWorld
         engine.isMenuOpen = isMenuOpen
         engine.countWhatWaits()
         let trouble = engine.trouble(isInWorld: isInWorld)
-        if let text = engine.takeNotice() {
+        if let text = engine.takeNotice() ?? engine.voice.takeNotice() {
             notice = Notice(text: text, ends: .now + .seconds(4))
         }
         if let words = engine.meterWords() {

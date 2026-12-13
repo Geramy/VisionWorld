@@ -7,6 +7,7 @@
 #include <VWClient/Options/OptionsMoment.hpp>
 #include <VWClient/Render/FrameParts.hpp>
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClient/Voice/MicrophoneLook.hpp>
 #include <VWClientCore/Look/OwnFigure.hpp>
 #include <VWClientCore/Look/ShownFigure.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
@@ -38,6 +39,7 @@ struct WorldMoment {
     HoldRing hold{};
     /// At the side of the view.
     std::span<const ButtonLook> buttons{};
+    MicrophoneLook microphone{};
     std::optional<OptionsMoment> options{};
     /// While they change their look.
     std::optional<ShownFigure> own_figure{};

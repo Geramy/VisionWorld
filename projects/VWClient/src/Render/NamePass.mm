@@ -15,7 +15,8 @@ void NamePass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const Place
                       const PlateSight& sight) {
     plates_.begin_frame();
     for (const auto& person : people) {
-        const auto place = place_above(person, sight.eye());
+        auto place = place_above(person, sight.eye());
+        place.glow = person.voice_level;
         if (person.name.empty() || place.opacity <= 0.0F) {
             continue;
         }

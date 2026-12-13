@@ -6,7 +6,7 @@ Whoever needs one more uses it too, and does not draw a disc of their own.
 | Part | Look | Where it is set |
 |---|---|---|
 | Size | 4.6 cm in radius and 1.75 m away: 3 degrees across. 44 points on a screen | `SideButtons::kRadiusMetres`, `ScreenLayout` |
-| Disc | #1D2127, filled | `RoundButton.metal` |
+| Disc | #1D2127, filled. That of the microphone is grey, and green while it is on | `RoundButtonPass`, `MicrophonePass` |
 | Rim | #E7E7E7, the outer 9 % of the radius | `RoundButton.metal` |
 | Symbol | An SF Symbol, filled where there is such a kind, white at 98 %, bold. As large as letters of one radius, at most 1.3 radii wide | `ButtonPictures.mm`, `Brush` |
 | Number | White, bold, on #ED292E, at the upper right. Above 99 it says 99+ | `ButtonPictures.mm` |
@@ -25,7 +25,7 @@ place there is its place in the row, and it appears as soon as the page exists. 
 which number it shows.
 
 Anything else that stands in the row is a `HudItem` with `is_in_row`. The highest `importance`
-is at the left: the buttons count down from 100, and the map has 1. While it rests, it takes its
+is at the left: the buttons count down from 100, the microphone has 10 and the map has 1. While it rests, it takes its
 size and how visible it is from `RestLook::of(hud.awake())`.
 
 ## The row

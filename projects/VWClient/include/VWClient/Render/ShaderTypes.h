@@ -104,6 +104,8 @@ struct VWPlate {
     /// Which picture holds the text, and how much of its width and height.
     unsigned int picture;
     simd_float2 used;
+    /// How green its rim shines, from 0 to 1, for someone who speaks.
+    float glow;
 };
 
 /// How dark the edges of the view are, from 0 to 1, around where the head faces.
@@ -140,6 +142,10 @@ struct VWRoundButton {
     /// From the centre to the rim.
     simd_float3 right;
     simd_float3 up;
+    /// The colour below its symbol.
+    simd_float3 disc;
+    /// How high a lighter shade of that stands in it, from 0 to 1.
+    float level;
     /// From 0 to 1, while a pinch is on it.
     float pressed;
     /// The layer of the texture with its symbol.

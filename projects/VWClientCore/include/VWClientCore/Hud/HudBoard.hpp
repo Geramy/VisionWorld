@@ -29,6 +29,7 @@ public:
 
     /// False hides everything but what is always shown.
     void show(bool is_shown);
+    [[nodiscard]] bool is_shown() const { return is_shown_; }
 
     /// How far out everything may be.
     void fit(const HudFrame& frame);

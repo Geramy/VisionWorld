@@ -1,13 +1,30 @@
 #pragma once
 
+#include <VWClientCore/Threads/Mailbox.hpp>
+
 #include <atomic>
+#include <mutex>
+#include <string>
 
 namespace vw::client {
 
-/// What the pages of the menu ask of the voices in the world.
+/// Between the player, who presses a button, and the desks that look after voices.
 struct VoiceLink {
     /// The player wants to try out how voices sound; see voice::VoiceTrial.
     std::atomic<bool> wants_trial{false};
+    /// While it lasts, all other voices are silent.
+    std::atomic<bool> is_trying{false};
+    /// Held by the desk that uses the sound device.
+    std::mutex device;
+
+    /// The player pressed the button of the microphone, which many may do.
+    std::atomic<bool> was_pressed{false};
+    std::atomic<bool> is_microphone_on{false};
+    /// How loud it is, from 0 to 1.
+    std::atomic<float> loudness{0.0F};
+    /// What to tell the player. Only the desk of the voices posts, and only the main thread
+    /// takes.
+    Mailbox<std::string, 4> notices;
 };
 
 }  // namespace vw::client

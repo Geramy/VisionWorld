@@ -51,6 +51,11 @@ public:
     [[nodiscard]] std::optional<RoundTarget> target_of(std::string_view name, float radius,
                                                        HudOwner owner = {}) const;
 
+    /// False while the player hides all that may be hidden.
+    [[nodiscard]] bool is_shown() const { return board_.is_shown(); }
+
+    [[nodiscard]] const HudLayout& layout() const { return board_.layout(); }
+
     /// How much there is of the things in the row, from 0 while it rests to 1.
     [[nodiscard]] float awake() const { return awake_; }
     /// Call in each frame in which the player uses something in the row.

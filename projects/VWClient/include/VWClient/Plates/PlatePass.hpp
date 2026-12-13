@@ -39,6 +39,8 @@ public:
         /// Of a plate with one line.
         float line_metres;
         float opacity;
+        /// Of its rim, from 0 to 1.
+        float glow = 0.0F;
     };
 
     PlatePass(const PipelineFactory& factory, id<MTLDevice> device, const Supply& supply);

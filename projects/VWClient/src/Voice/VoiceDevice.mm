@@ -5,7 +5,9 @@
 #include <VWClient/Voice/SoundSession.hpp>
 #include <VWVoice/Codec/Sound.hpp>
 #include <VWVoice/Exchange/RateChanger.hpp>
+#include <VWVoice/Microphone/Chime.hpp>
 
+#include <algorithm>
 #include <memory>
 #include <stdexcept>
 #include <utility>
@@ -41,6 +43,16 @@ void VoiceDevice::ask_for_microphone(std::function<void(bool is_allowed)> answer
     }];
 }
 
+voice::MicrophoneSwitch::Permission VoiceDevice::microphone_permission() {
+    using Permission = voice::MicrophoneSwitch::Permission;
+    switch (AVAudioApplication.sharedInstance.recordPermission) {
+        case AVAudioApplicationRecordPermissionGranted: return Permission::Granted;
+        case AVAudioApplicationRecordPermissionDenied: return Permission::Refused;
+        case AVAudioApplicationRecordPermissionUndetermined: return Permission::NotAsked;
+    }
+    return Permission::Refused;
+}
+
 std::string VoiceDevice::start(bool with_microphone) {
     stop();
     // AVAudioEngine throws exceptions of its own when a connection is not possible.
@@ -67,6 +79,7 @@ void VoiceDevice::stop() {
         engine_ = nil;
         room_ = nil;
         voices_ = {};
+        bell_ = nil;
         has_microphone_ = false;
         SoundSession::close();
     }
@@ -88,6 +101,20 @@ void VoiceDevice::set_bare(bool is_bare) {
     }
 }
 
+void VoiceDevice::chime(bool rises) {
+    if (!is_running()) {
+        return;
+    }
+    const auto sound = voice::Chime::make(rises);
+    AVAudioPCMBuffer* buffer =
+        [[AVAudioPCMBuffer alloc] initWithPCMFormat:voice_format()
+                                      frameCapacity:static_cast<AVAudioFrameCount>(sound.size())];
+    buffer.frameLength = buffer.frameCapacity;
+    std::ranges::copy(sound, buffer.floatChannelData[0]);
+    [bell_ scheduleBuffer:buffer completionHandler:nil];
+    [bell_ play];
+}
+
 void VoiceDevice::place(const voice::HeardPlaces& places) {
     if (engine_ == nil) {
         return;
@@ -106,34 +133,52 @@ void VoiceDevice::place(const voice::HeardPlaces& places) {
 
 void VoiceDevice::build(bool with_microphone) {
     engine_ = [[AVAudioEngine alloc] init];
-    NSError* error = nil;
     if (with_microphone) {
         // Before anything else, as it changes the formats of both ends.
+        NSError* error = nil;
         SoundSession::check([engine_.inputNode setVoiceProcessingEnabled:YES error:&error], error,
               "echo cancellation");
         has_microphone_ = true;
-        engine_.inputNode.voiceProcessingOtherAudioDuckingConfiguration = {
-            .enableAdvancedDucking = NO,
-            .duckingLevel = AVAudioVoiceProcessingOtherAudioDuckingLevelMin};
-
-        AVAudioFormat* format = [engine_.inputNode outputFormatForBus:0];
-        const auto changer =
-            std::make_shared<voice::RateChanger>(format.sampleRate, double{voice::kSampleRate});
-        const auto hear = calls_.hear;
-        AVAudioSinkNode* sink = [[AVAudioSinkNode alloc]
-            initWithReceiverBlock:^OSStatus(const AudioTimeStamp*, AVAudioFrameCount count,
-                                            const AudioBufferList* sound) {
-              // The first channel is the voice when there are more.
-              const auto* samples = static_cast<const float*>(sound->mBuffers[0].mData);
-              if (samples != nullptr && sound->mBuffers[0].mNumberChannels == 1) {
-                  changer->change(std::span{samples, count}, hear);
-              }
-              return noErr;
-            }];
-        [engine_ attachNode:sink];
-        [engine_ connect:engine_.inputNode to:sink format:format];
+        add_microphone();
     }
+    add_voices();
+    bell_ = [[AVAudioPlayerNode alloc] init];
+    [engine_ attachNode:bell_];
+    [engine_ connect:bell_ to:engine_.mainMixerNode format:voice_format()];
+    [engine_ prepare];
+}
 
+void VoiceDevice::add_microphone() {
+    AVAudioInputNode* input = engine_.inputNode;
+    input.voiceProcessingOtherAudioDuckingConfiguration = {
+        .enableAdvancedDucking = NO,
+        .duckingLevel = AVAudioVoiceProcessingOtherAudioDuckingLevelMin};
+    const auto spoke = calls_.spoke_while_deaf;
+    [input setMutedSpeechActivityEventListener:^(AVAudioVoiceProcessingSpeechActivityEvent event) {
+      if (event == AVAudioVoiceProcessingSpeechActivityStarted) {
+          spoke();
+      }
+    }];
+
+    AVAudioFormat* format = [input outputFormatForBus:0];
+    const auto changer =
+        std::make_shared<voice::RateChanger>(format.sampleRate, double{voice::kSampleRate});
+    const auto hear = calls_.hear;
+    AVAudioSinkNode* sink = [[AVAudioSinkNode alloc]
+        initWithReceiverBlock:^OSStatus(const AudioTimeStamp*, AVAudioFrameCount count,
+                                        const AudioBufferList* sound) {
+          // The first channel is the voice when there are more.
+          const auto* samples = static_cast<const float*>(sound->mBuffers[0].mData);
+          if (samples != nullptr && sound->mBuffers[0].mNumberChannels == 1) {
+              changer->change(std::span{samples, count}, hear);
+          }
+          return noErr;
+        }];
+    [engine_ attachNode:sink];
+    [engine_ connect:input to:sink format:format];
+}
+
+void VoiceDevice::add_voices() {
     room_ = [[AVAudioEnvironmentNode alloc] init];
     [engine_ attachNode:room_];
     // Distance is our own matter; see voice::Earshot.
@@ -161,7 +206,6 @@ void VoiceDevice::build(bool with_microphone) {
         source.volume = 0.0F;
         voices_[seat] = source;
     }
-    [engine_ prepare];
 }
 
 std::string VoiceDevice::in_words() const {

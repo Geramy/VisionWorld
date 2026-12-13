@@ -2,6 +2,7 @@
 
 #import <AVFAudio/AVFAudio.h>
 
+#include <VWVoice/Microphone/MicrophoneSwitch.hpp>
 #include <VWVoice/People/Conversation.hpp>
 #include <VWVoice/People/HeardPlaces.hpp>
 
@@ -26,6 +27,8 @@ public:
         std::function<void(std::size_t seat, std::span<float> out)> play;
         /// Takes what the microphone heard, at voice::kSampleRate.
         std::function<void(std::span<const float> sound)> hear;
+        /// The player speaks although set_deaf() is on. On any thread.
+        std::function<void()> spoke_while_deaf = [] {};
     };
 
     explicit VoiceDevice(Calls calls);
@@ -34,6 +37,7 @@ public:
     VoiceDevice(const VoiceDevice&) = delete;
     VoiceDevice& operator=(const VoiceDevice&) = delete;
 
+    [[nodiscard]] static voice::MicrophoneSwitch::Permission microphone_permission();
     /// Asks the player for the microphone, if they were not asked before. `answer` comes on
     /// any thread.
     static void ask_for_microphone(std::function<void(bool is_allowed)> answer);
@@ -51,6 +55,9 @@ public:
     /// Switches echo cancellation off, only to measure how much it does.
     void set_bare(bool is_bare);
 
+    /// Plays voice::Chime. Does nothing while it is not running.
+    void chime(bool rises);
+
     void place(const voice::HeardPlaces& places);
 
     /// What the system gave us: rates, channels and delays.
@@ -58,11 +65,14 @@ public:
 
 private:
     void build(bool with_microphone);
+    void add_microphone();
+    void add_voices();
 
     Calls calls_;
     AVAudioEngine* engine_ = nil;
     AVAudioEnvironmentNode* room_ = nil;
     std::array<AVAudioSourceNode*, kSeats> voices_{};
+    AVAudioPlayerNode* bell_ = nil;
     bool has_microphone_ = false;
 };
 

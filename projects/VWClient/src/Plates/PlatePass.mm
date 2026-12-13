@@ -85,7 +85,8 @@ void PlatePass::add(const Written& written, const Place& place, const PlateSight
                        .opacity = opacity,
                        .corner = place.line_metres / size.y,
                        .picture = static_cast<unsigned int>(written.picture),
-                       .used = written.used});
+                       .used = written.used,
+                       .glow = place.glow});
 }
 
 void PlatePass::encode(id<MTLRenderCommandEncoder> encoder, std::size_t slot) {

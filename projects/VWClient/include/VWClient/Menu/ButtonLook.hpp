@@ -2,13 +2,16 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 namespace vw::client {
 
-/// One of the buttons at the side of the view, as it looks in a frame.
+/// One of the round buttons in the view, as it looks in a frame.
 struct ButtonLook {
-    /// Its place in SideButtons::kAll.
-    std::size_t number = 0;
+    /// In the HUD.
+    std::string_view name;
+    /// An SF Symbol.
+    std::string_view symbol;
     /// From 0 to 1, while a pinch is on it.
     float pressed = 0.0F;
     /// What waits behind it. 0 shows nothing.

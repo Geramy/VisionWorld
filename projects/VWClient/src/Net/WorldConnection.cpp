@@ -8,6 +8,7 @@
 #include <VWClientCore/Look/LookErrand.hpp>
 #include <VWClientCore/Net/Backoff.hpp>
 #include <VWClientCore/Net/WorldBusy.hpp>
+#include <VWClientCore/Neighbours/NeighbourErrand.hpp>
 #include <VWClientCore/Ownership/RightsErrand.hpp>
 #include <VWClientCore/World/PoseSender.hpp>
 #include <VWClientCore/World/WorldVisit.hpp>
@@ -109,6 +110,7 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
     LookErrand looks{*looks_};
     InventoryErrand inventory{*inventory_};
     RightsErrand rights{*rights_};
+    NeighbourErrand neighbours{*neighbours_, *chat_};
     const auto started_at = Clock::now();
     auto moved_at = started_at;
     ArrivalLog arrivals;
@@ -145,6 +147,7 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
         visit.run(looks);
         visit.run(inventory);
         visit.run(rights);
+        visit.run(neighbours);
         if (auto land = visit.take_land()) {
             lands_.publish(*std::move(land));
         }

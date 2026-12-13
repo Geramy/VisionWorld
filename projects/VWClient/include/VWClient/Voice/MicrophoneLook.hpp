@@ -1,0 +1,14 @@
+#pragma once
+
+namespace vw::client {
+
+/// The button of the microphone as it looks in a frame.
+struct MicrophoneLook {
+    bool is_on = false;
+    /// From 0 to 1, as the player speaks.
+    float level = 0.0F;
+    /// From 0 to 1, while a pinch is on it.
+    float pressed = 0.0F;
+};
+
+}  // namespace vw::client

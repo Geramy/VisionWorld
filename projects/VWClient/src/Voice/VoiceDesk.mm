@@ -1,6 +1,7 @@
 #include <VWClient/Voice/VoiceDesk.hpp>
 
 #include <VWClient/Debug/StartupLog.hpp>
+#include <VWVoice/Codec/Loudness.hpp>
 
 #include <chrono>
 #include <cmath>
@@ -11,18 +12,23 @@
 
 namespace vw::client {
 
-VoiceDesk::VoiceDesk(VoiceLink& link)
+VoiceDesk::VoiceDesk(VoiceLink& link, std::shared_ptr<NeighbourLink> neighbours,
+                     OptionList& options)
     : link_(link),
+      talks_(link, std::move(neighbours), options),
       device_({.play =
                    [this](std::size_t seat, std::span<float> out) {
                        exchange_.play(seat, out, std::chrono::steady_clock::now());
                    },
                .hear = [this](std::span<const float> sound) {
                    exchange_.microphone().write(sound);
-               }}) {}
+               }}) {
+    link_.is_trying = false;
+}
 
 void VoiceDesk::update(const Scene& scene, std::vector<Remark> remarks) {
     remarks_ = std::move(remarks);
+    talks_.update(scene.people, scene.head, scene.room);
     if (scene.player && link_.wants_trial.exchange(false) && !partner_) {
         begin_trial(scene);
     }
@@ -31,7 +37,12 @@ void VoiceDesk::update(const Scene& scene, std::vector<Remark> remarks) {
         exchange_.set_neighbours({});
     }
     people_.assign(scene.people.begin(), scene.people.end());
+    for (auto& person : people_) {
+        person.voice_level = voice::shown_level(talks_.loudness_of(person.player));
+    }
     if (partner_) {
+        partner_->voice_level =
+            voice::shown_level(exchange_.conversation().loudness_of(partner_->player));
         people_.push_back(*partner_);
     }
     places_.publish(
@@ -49,6 +60,7 @@ void VoiceDesk::begin_trial(const Scene& scene) {
     const auto towards = me.yaw + 0.3F;
     const auto x = me.x - 2.0F * std::sin(towards);
     const auto z = me.z - 2.0F * std::cos(towards);
+    link_.is_trying = true;
     partner_ = {.player = voice::TrialPartner::kPartner,
                 .offset = {x, scene.ground.at(x, z).height, z},
                 .yaw = towards + std::numbers::pi_v<float>,
@@ -87,6 +99,7 @@ void VoiceDesk::run(const std::stop_token& stop) {
         }
     }
     const auto has_microphone = is_allowed.get();
+    const std::scoped_lock using_device{link_.device};
     const auto trouble = device_.start(has_microphone);
     StartupLog::write(trouble.empty() ? device_.in_words() : "Voice does not start: " + trouble);
     if (!has_microphone) {
@@ -112,6 +125,7 @@ void VoiceDesk::run(const std::stop_token& stop) {
     for (const auto& line : trial.in_words()) {
         StartupLog::write(line);
     }
+    link_.is_trying = false;
     is_over_ = true;
 }
 

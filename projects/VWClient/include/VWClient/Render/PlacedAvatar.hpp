@@ -27,6 +27,8 @@ struct PlacedAvatar {
     std::shared_ptr<const avatar::AvatarLook> look{};
     /// For someone who changed the body of their look, and null for all others.
     std::shared_ptr<const PersonBody> body{};
+    /// See AvatarPose.
+    float voice_level = 0.0F;
     /// For someone who is turned like a thing and does not step: see ShownFigure.
     std::optional<float> turned{};
     /// How they really hold themselves, for someone whose headset says so.

@@ -75,9 +75,13 @@ ScreenLayout ScreenLayout::of(const ScreenEye& eye) {
     put(HudPoint::TopCenter, Side::Middle, true, signs);
     put(HudPoint::BottomCenter, Side::Middle, false, signs);
 
-    constexpr auto kThings = static_cast<float>(ScreenLayout::kThingsInRow);
-    const auto room = screen.width - 2.0F * margin - kThings * 2.0F * kButtonPoints;
-    const auto gap = std::min(kGapPoints, room / (kThings - 1.0F));
+    const auto widest_gap = [&](std::size_t things) {
+        const auto count = static_cast<float>(things);
+        return (screen.width - 2.0F * margin - count * 2.0F * kButtonPoints) / (count - 1.0F);
+    };
+    layout.has_microphone_in_row = widest_gap(kThingsInRow) >= kSmallestGapPoints;
+    const auto gap = std::min(
+        kGapPoints, widest_gap(layout.has_microphone_in_row ? kThingsInRow : kThingsInRow - 1));
     layout.row = HudRow{.pitch = ruler.up(bottom - kButtonPoints),
                         .rise = 0.0F,
                         .gap = std::atan(gap / eye.points_per_unit()),

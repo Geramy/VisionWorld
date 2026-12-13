@@ -10,6 +10,8 @@ struct RoundButtonFragment {
     /// From the centre; 1 is the rim.
     float2 place;
     float2 on_picture;
+    float3 disc [[flat]];
+    float level [[flat]];
     float pressed [[flat]];
     uint picture [[flat]];
     float opacity [[flat]];
@@ -28,27 +30,28 @@ vertex RoundButtonFragment round_button_vertex(
     const float size = mix(1.0, 0.88, button.pressed);
     const float3 at = button.centre + (button.right * place.x + button.up * place.y) * size;
     return {on_screen(at, view, space), place, float2(0.5 + 0.5 * corner.x, 0.5 - 0.5 * corner.y),
-            button.pressed, button.picture, button.opacity, 0, 0};
+            button.disc, button.level, button.pressed, button.picture, button.opacity, 0, 0};
 }
 
 fragment float4 round_button_fragment(RoundButtonFragment in [[stage_in]],
                                       texture2d_array<float> pictures [[texture(VWTextureIndexPicture)]]) {
     constexpr sampler smooth(filter::linear, mip_filter::linear, max_anisotropy(4));
-    constexpr float3 kDark = float3(0.012, 0.015, 0.02);
     constexpr float3 kPressed = float3(0.16, 0.18, 0.20);
     const float from_centre = length(in.place);
     const float pixel = fwidth(from_centre);
     const float rim = smoothstep(0.91 - pixel, 0.91 + pixel, from_centre);
-    const float3 disc = mix(mix(kDark, kPressed, in.pressed), float3(0.80), rim);
+    const float filled = 1.0 - smoothstep(-pixel, pixel, in.place.y - (2.0 * in.level - 1.0));
+    const float3 below = mix(in.disc, in.disc * 2.5, in.level > 0.0 ? filled : 0.0);
+    const float3 disc = mix(mix(below, kPressed, in.pressed), float3(0.80), rim);
     const float covered = 1.0 - smoothstep(1.0 - pixel, 1.0 + pixel, from_centre);
 
     // The symbol and the number are already multiplied by their alpha.
     const float4 picture = pictures.sample(smooth, in.on_picture, in.picture, bias(-0.5));
-    const float below = covered * (1.0 - picture.a);
-    const float alpha = picture.a + below;
+    const float seen = covered * (1.0 - picture.a);
+    const float alpha = picture.a + seen;
     // Nothing there must not hide what is behind.
     if (alpha < 0.01) {
         discard_fragment();
     }
-    return float4((picture.rgb + disc * below) / alpha, alpha * in.opacity);
+    return float4((picture.rgb + disc * seen) / alpha, alpha * in.opacity);
 }

@@ -1,7 +1,7 @@
 #pragma once
 
-#include <VWClient/Hud/ButtonPictures.hpp>
 #include <VWClient/Hud/PlayerHud.hpp>
+#include <VWClient/Hud/RoundButtonPass.hpp>
 #include <VWClient/Menu/ButtonLook.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClientCore/Hud/ButtonGroup.hpp>
@@ -13,8 +13,7 @@
 
 namespace vw::client {
 
-/// Draws the round buttons in the player's view, dark discs with the light rim of the
-/// small map. Where they are at the sides, "-ButtonsOnRight YES" takes the other one.
+/// Draws the round buttons that open pages of the menu. Where they are at the sides, "-ButtonsOnRight YES" takes the other one.
 class SideButtonsPass {
 public:
     SideButtonsPass(const PipelineFactory& factory, id<MTLDevice> device);
@@ -37,9 +36,7 @@ public:
 private:
     void hang(PlayerHud& hud, std::span<const ButtonLook> buttons, bool is_hidden);
 
-    id<MTLRenderPipelineState> pipeline_;
-    id<MTLDepthStencilState> depth_;
-    ButtonPictures pictures_;
+    RoundButtonPass drawing_;
     std::vector<ButtonGroup::Place> places_;
     Shown shown_ = Shown::Yes;
     /// Where they were last hung.

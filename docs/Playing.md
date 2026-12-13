@@ -19,7 +19,8 @@ The left hand walks, and the right hand is a mouse whose pointer is your eyes.
   tell your hands apart.
   People near you see you move your hands and your head. "Show others my hands" in the settings
   turns that off.
-- **Game controller:** the left stick walks, the right one turns, the menu button opens the menu.
+- **Game controller:** the left stick walks, the right one turns, the menu button opens the menu,
+  and X switches the microphone.
 
 The settings have the speed, running, how dark the edges of the view get on the move, and:
 
@@ -80,6 +81,20 @@ other person is not told.
 
 To leave for good, choose "Remove my data" in the settings while you are in the world. It
 says what goes and what stays, and lets you give your land to a friend.
+
+## Talk
+
+The round button with the microphone, between the others and the map, switches it on and off.
+So does the M key while the menu is closed.
+
+- **Off:** grey and crossed out. It is off whenever you start, and after you took the headset
+  off. Nothing you say leaves the headset. When you speak all the same, you are told once.
+- **On:** green, and the green rises as you speak.
+
+People up to 25 m away hear you from where you stand. The rim of a name shines green while
+that person speaks. To mute somebody, or everybody at once, pinch and hold on a person. Whom
+you mute in the chat, you do not hear either. Your microphone stays off in worlds to which
+the connection is not encrypted.
 
 ## Inventory
 

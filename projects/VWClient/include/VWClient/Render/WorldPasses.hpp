@@ -2,6 +2,7 @@
 
 #include <VWClient/Hud/HoldRingPass.hpp>
 #include <VWClient/Hud/HudClock.hpp>
+#include <VWClient/Hud/MicrophonePass.hpp>
 #include <VWClient/Hud/PlayerHud.hpp>
 #include <VWClient/Hud/SideButtonsPass.hpp>
 #include <VWClient/Hud/SignPass.hpp>
@@ -18,6 +19,7 @@
 #include <chrono>
 #include <optional>
 #include <span>
+#include <vector>
 
 namespace vw::client {
 
@@ -39,9 +41,9 @@ public:
 
     /// The small map in the player's room, as last drawn.
     [[nodiscard]] std::optional<RoundTarget> small_map() const { return map_.target(hud_); }
-    /// The same for the buttons at the side.
+    /// The same for the buttons, of which the microphone's is the last.
     [[nodiscard]] std::span<const ButtonGroup::Place> side_buttons() const {
-        return side_buttons_.places();
+        return button_places_;
     }
     [[nodiscard]] const HeadPose& head() const { return hud_.head(); }
     [[nodiscard]] BoardFit board_fit() const { return hud_.board_fit(); }
@@ -71,6 +73,8 @@ private:
     SignPass clock_sign_;
     HoldRingPass hold_ring_;
     SideButtonsPass side_buttons_;
+    MicrophonePass microphone_;
+    std::vector<ButtonGroup::Place> button_places_;
     OptionsPass options_;
     std::chrono::steady_clock::time_point started_at_ = std::chrono::steady_clock::now();
 };

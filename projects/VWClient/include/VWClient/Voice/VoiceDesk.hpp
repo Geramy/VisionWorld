@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Land/WorldGround.hpp>
+#include <VWClient/Voice/TalkDesk.hpp>
 #include <VWClient/Voice/TrialSpeech.hpp>
 #include <VWClient/Voice/VoiceDevice.hpp>
 #include <VWClient/Voice/VoiceLink.hpp>
@@ -23,8 +24,8 @@
 
 namespace vw::client {
 
-/// The voices of one visit. For now there is only the trial, in which the player talks to a
-/// figure that repeats what they say.
+/// The voices of one visit: those of people, which TalkDesk looks after, and the trial, in
+/// which the player talks to a figure that repeats what they say.
 class VoiceDesk {
 public:
     struct Scene {
@@ -36,8 +37,8 @@ public:
         const WorldGround& ground;
     };
 
-    /// `link` must outlive it.
-    explicit VoiceDesk(VoiceLink& link);
+    /// `link` must outlive it. Adds what the player can do about voices to `options`.
+    VoiceDesk(VoiceLink& link, std::shared_ptr<NeighbourLink> neighbours, OptionList& options);
 
     /// Call once a frame on the drawing thread, like everything else here.
     void update(const Scene& scene, std::vector<Remark> remarks);
@@ -46,6 +47,7 @@ public:
     [[nodiscard]] std::span<const AvatarPose> people() const { return people_; }
     /// What people said, and the partner of the trial.
     [[nodiscard]] std::vector<Remark> take_remarks() { return std::exchange(remarks_, {}); }
+    [[nodiscard]] TalkDesk& talks() { return talks_; }
 
 private:
     void begin_trial(const Scene& scene);
@@ -55,6 +57,7 @@ private:
     void step_trial(voice::VoiceTrial& trial, TimePoint now);
 
     VoiceLink& link_;
+    TalkDesk talks_;
     std::shared_ptr<net::PeerStreet> street_ = std::make_shared<net::PeerStreet>();
     voice::VoiceExchange<net::LoopbackPeerLink> exchange_{
         net::LoopbackPeerLink{voice::TrialPartner::kPlayer, street_}};

@@ -44,10 +44,10 @@ private struct SettingsPage: View {
                 }
             }
             #endif
-            if VWVoiceTrialButton.isOffered, entrance.stage == .inside {
+            if VWVoiceButtons.offersTrial, entrance.stage == .inside {
                 Section {
                     Button("Try out voices") {
-                        entrance.engine.voiceTrial.press()
+                        entrance.engine.voice.pressTrial()
                         entrance.closeMenu()
                     }
                 } footer: {

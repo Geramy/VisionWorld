@@ -2,7 +2,6 @@
 
 #include <VWClient/Hud/Brush.hpp>
 #include <VWClient/Sign/PictureUpload.hpp>
-#include <VWClientCore/Menu/SideButtons.hpp>
 
 #include <algorithm>
 
@@ -51,7 +50,7 @@ void paint(CGContextRef context, CGFloat side, const ButtonLook& button) {
     CGContextTranslateCTM(context, side / 2, side / 2);
     CGContextScaleCTM(context, radius, -radius);
     Brush brush{context};
-    paint_symbol(brush, SideButtons::kAll[button.number].symbol);
+    paint_symbol(brush, button.symbol);
     if (button.count > 0) {
         paint_count(brush, context, button.count);
     }
@@ -61,7 +60,7 @@ void paint(CGContextRef context, CGFloat side, const ButtonLook& button) {
 
 ButtonPictures::ButtonPictures(id<MTLDevice> device)
     : device_(device),
-      painting_(dispatch_queue_create("Side buttons", DISPATCH_QUEUE_SERIAL)) {}
+      painting_(dispatch_queue_create("Round buttons", DISPATCH_QUEUE_SERIAL)) {}
 
 void ButtonPictures::update(std::span<const ButtonLook> buttons) {
     if (const auto* news = news_->take()) {

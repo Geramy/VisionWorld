@@ -47,7 +47,8 @@ public:
           side_menu_(hands, menu),
           options_(hands, options, connection.land_link()),
           land_(device, connection, {land, nature::UsualWorld::start()}),
-          voices_(std::make_unique<VoiceDesk>(*menu.voice)),
+          voices_(std::make_unique<VoiceDesk>(*menu.voice, connection.neighbours(),
+                                              options.options)),
           showroom_(*menu.dressing_room) {
         MapOptions::add(options.options,
                         {.open_large_map = [this] { maps_.open_large_map(); },
@@ -85,7 +86,8 @@ public:
                            CloudView::of(sky_, whereabouts_.origin()), whereabouts_.origin(),
                            whereabouts_.journey().darkness(), maps_.moment(),
                            ring.progress > 0.0F ? ring : options_.ring(), side_menu_.looks(),
-                           options_.moment(), showroom_.figure(seen_room()), body_.goal_mark(ground_)};
+                           side_menu_.microphone(), options_.moment(),
+                           showroom_.figure(seen_room()), body_.goal_mark(ground_)};
         if (moment.large_map.new_tiles == nullptr) {
             moment.large_map.new_tiles = land_.take_overview();
         }

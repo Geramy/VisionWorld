@@ -9,7 +9,7 @@
 #import <VWClient/Inventory/Inventory.h>
 #import <VWClient/Look/AvatarEditor.h>
 #import <VWClient/Rights/Rights.h>
-#import <VWClient/Voice/VoiceTrialButton.h>
+#import <VWClient/Voice/VoiceButtons.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -54,7 +54,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property(readonly) VWRights* rights;
 /// Changes how the player looks.
 @property(readonly) VWAvatarEditor* avatarEditor;
-@property(readonly) VWVoiceTrialButton* voiceTrial;
+@property(readonly) VWVoiceButtons* voice;
 
 /// The names of all pages of the menu, as some have a button at the side of the view. Set it
 /// before the world opens.

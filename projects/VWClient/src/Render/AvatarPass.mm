@@ -80,6 +80,7 @@ void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& gro
         auto& placed = placed_.emplace_back(avatar, simd_distance(avatar.position, moment.eye) / avatar.scale,
                                             avatar.position + simd_float3{0, kFigureMetres * avatar.scale, 0},
                                             pose.name, pose.player, pose.is_blocked, pose.look);
+        placed.voice_level = pose.voice_level;
         placed.tracked = pose.tracked;
         return placed;
     };

@@ -13,6 +13,7 @@ struct PlateFragment {
     float round [[flat]];
     float2 used [[flat]];
     uint picture [[flat]];
+    float glow [[flat]];
     uint layer [[render_target_array_index]];
     uint viewport [[viewport_array_index]];
 };
@@ -25,7 +26,8 @@ vertex PlateFragment plate_vertex(uint id [[vertex_id]], uint instance [[instanc
     const float2 corner = float2(id & 1, id >> 1) * 2.0 - 1.0;
     const float3 world = plate.centre + plate.right * corner.x + plate.up * corner.y;
     return {scene.views[view].projection_from_world * float4(world, 1.0), corner,
-            length(plate.right) / length(plate.up), plate.opacity, plate.corner, plate.used, plate.picture, 0, 0};
+            length(plate.right) / length(plate.up), plate.opacity, plate.corner, plate.used, plate.picture,
+            plate.glow, 0, 0};
 }
 
 /// White letters on a dark plate with round corners, readable over snow and sky.
@@ -46,5 +48,8 @@ fragment float4 plate_fragment(PlateFragment in [[stage_in]],
     if (alpha < 0.01) {
         discard_fragment();
     }
-    return float4(float3(mix(0.012, 0.95, letters)), alpha);
+    const float inside = smoothstep(in.round - 0.14, in.round - 0.20, from_corner);
+    const float rim = in.glow * (1.0 - inside);
+    const float3 color = mix(float3(mix(0.012, 0.95, letters)), float3(0.10, 0.85, 0.30), rim);
+    return float4(color, max(alpha, plate * in.opacity * rim));
 }

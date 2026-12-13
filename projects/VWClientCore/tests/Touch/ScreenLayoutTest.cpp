@@ -24,6 +24,7 @@ protected:
         eye_.fit(GetParam());
         const auto [layout, frame] = ScreenLayout::of(eye_);
         board_.lay_out(layout, frame);
+        things_ = ScreenLayout::kThingsInRow - (layout.has_microphone_in_row ? 0 : 1);
     }
 
     void put(const std::string& name, HudPoint point, float metres) {
@@ -39,7 +40,7 @@ protected:
                     .importance = 100 - static_cast<int>(number)});
     }
     void put_row() {
-        for (std::size_t i = 0; i < ScreenLayout::kThingsInRow; ++i) {
+        for (std::size_t i = 0; i < things_; ++i) {
             put_in_row(i, SideButtons::kRadiusMetres);
         }
     }
@@ -67,13 +68,15 @@ protected:
 
     ScreenEye eye_{1.6F};
     HudBoard board_;
+    /// In the row, the map last.
+    std::size_t things_ = 0;
 };
 
 TEST_P(ScreenLayoutTest, TheButtonsAndTheMapStandInARowAtTheBottom) {
     put_row();
     const auto menu = drawn("0", SideButtons::kRadiusMetres);
     auto last = menu;
-    for (std::size_t i = 0; i < ScreenLayout::kThingsInRow; ++i) {
+    for (std::size_t i = 0; i < things_; ++i) {
         const auto thing = drawn(std::to_string(i), SideButtons::kRadiusMetres);
         EXPECT_GE(thing.radius, 21.99F) << "wide enough for a finger";
         expect_inside(thing);
@@ -86,11 +89,19 @@ TEST_P(ScreenLayoutTest, TheButtonsAndTheMapStandInARowAtTheBottom) {
     EXPECT_NEAR(menu.middle.x + last.middle.x, GetParam().width, 0.5F) << "in the middle";
 }
 
+TEST_P(ScreenLayoutTest, OnlyTheNarrowestPhoneHasTheMicrophoneAbove) {
+    EXPECT_EQ(board_.layout().has_microphone_in_row, GetParam().width >= 390);
+    put("microphone", HudPoint::TopRight, SideButtons::kRadiusMetres);
+    const auto above = drawn("microphone", SideButtons::kRadiusMetres);
+    EXPECT_GT(above.radius, 10.0F);
+    expect_inside(above);
+}
+
 TEST_P(ScreenLayoutTest, TheMapUnfoldsAboveTheButtons) {
     put_row();
     const auto button = drawn("0", SideButtons::kRadiusMetres);
-    put_in_row(ScreenLayout::kThingsInRow - 1, MapLook::kRadiusMetres);
-    const auto map = drawn(std::to_string(ScreenLayout::kThingsInRow - 1), MapLook::kRadiusMetres);
+    put_in_row(things_ - 1, MapLook::kRadiusMetres);
+    const auto map = drawn(std::to_string(things_ - 1), MapLook::kRadiusMetres);
     EXPECT_LT(map.middle.y + map.radius, button.middle.y - button.radius);
     EXPECT_GE(map.middle.y - map.radius, GetParam().safe_top);
     EXPECT_LE(map.middle.x + map.radius, GetParam().width);

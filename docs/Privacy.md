@@ -37,9 +37,10 @@ will do.
   hands" is on, it also sends how you hold your head: how high it is, how it leans and where it is
   turned.
 - **Your room:** the app does not look at it. It uses no camera.
-- **Your microphone:** it is off, and only development builds can use it so far, to try out
-  voices. Such a trial lasts a minute. A figure repeats what you said two seconds later, then
-  the app forgets it. It never leaves the device, and the log only says how loud it was.
+- **Your microphone:** it is off until you press its button, at every start, and goes off when
+  you take the headset off. The first time, the system asks you. While it is off, nothing
+  you say is used or sent. For a minute after you switched it off the app still notices
+  that somebody speaks, only to tell you once that you are muted.
 
 ## What goes to the world
 
@@ -52,6 +53,7 @@ without it:
 | The look you chose for your figure | Those near you | Until you remove it |
 | Where you are in the world, how you move and which way you face | Those near you | Only while you are there |
 | How you hold your head, your hands and your fingers, while "Show others my hands" is on | Those near you, but nobody whom you blocked or who blocked you | Not at all. It is passed on at once |
+| What you say while your microphone is on, and that it is on | The devices of the up to eight people nearest to you, within 55 m. They can hear you within 25 m | Not at all. It is passed on at once and never recorded |
 | What you write to those nearby | Everyone within 25 m | Not at all. It is passed on at once |
 | What you write to a friend or a group | Your friend, or everyone in the group | Until they have read it, at most 30 days. Not in backups |
 | A report about somebody: both names, your reason, and up to 10 of their messages | We do. The other person is not told | Until we have dealt with it, at most 90 days |
@@ -99,6 +101,7 @@ The first world that opens for everyone is a test. Two things are different ther
 
 - **It is not encrypted.** Whoever can listen on the way, such as on an open Wi-Fi, could read what
   you write, or pretend to be you in this world. Write nothing there that is not meant for everyone.
+  Your microphone therefore stays off there.
 - **It keeps nothing for long.** Names, friends, inventories and land are only in the memory of the
   server, and are gone each time it starts again.
 
@@ -129,8 +132,10 @@ The permanent world will use an encrypted connection and a database.
 
 ## Children
 
-Strangers can write to each other in the world. The app covers rude words in English, and
-anyone who is at least 18 can switch that off, but nobody checks messages before they appear. Parents should decide whether a child may go there, and stay near.
+Strangers can write and talk to each other in the world. The app covers rude words that are
+written in English, and anyone who is at least 18 can switch that off, but nobody checks what
+people write or say. To hear nobody, hold a pinch on a person and choose "Mute everybody near
+me". Parents should decide whether a child may go there, and stay near.
 
 ## Questions and changes
 

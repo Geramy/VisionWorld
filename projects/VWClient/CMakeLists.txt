@@ -38,7 +38,9 @@ add_library(VWClient STATIC
     src/Hud/HudFit.mm
     src/Hud/HoldRingPass.mm
     src/Hud/HudClock.mm
+    src/Hud/MicrophonePass.mm
     src/Hud/PlayerHud.mm
+    src/Hud/RoundButtonPass.mm
     src/Hud/SideButtonsPass.mm
     src/Hud/SignPass.mm
     src/Inventory/Entry.mm
@@ -119,10 +121,11 @@ add_library(VWClient STATIC
     src/Sign/SignPainter.mm
     src/Terrain/PreviewTerrain.cpp
     src/Voice/SoundSession.mm
+    src/Voice/TalkDesk.mm
     src/Voice/TrialSpeech.mm
+    src/Voice/VoiceButtons.mm
     src/Voice/VoiceDesk.mm
     src/Voice/VoiceDevice.mm
-    src/Voice/VoiceTrialButton.mm
     src/Weather/CloudView.mm
 )
 target_include_directories(VWClient PUBLIC include)

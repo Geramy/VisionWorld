@@ -117,6 +117,7 @@ add_library(VWClientCore
     src/Options/Sightline.cpp
     src/Options/TravelOptions.cpp
     src/Options/VisitorsOption.cpp
+    src/Options/VoiceOptions.cpp
     src/Net/ServerAddress.cpp
     src/Net/TroubleWatch.cpp
     src/Friends/FriendDeeds.cpp
@@ -291,6 +292,7 @@ if(VW_BUILD_TESTS)
         tests/Options/TargetFinderTest.cpp
         tests/Options/TravelOptionsTest.cpp
         tests/Options/VisitorsOptionTest.cpp
+        tests/Options/VoiceOptionsTest.cpp
         tests/Net/BackoffTest.cpp
         tests/Net/ServerAddressTest.cpp
         tests/Net/SocketVisitorTest.cpp
