@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <span>
 #include <utility>
 #include <vector>
@@ -104,7 +105,8 @@ private:
     std::vector<CellEntry> cells_;
     std::vector<Cell> free_cells_;
     std::vector<Looked> looked_;
-    std::vector<ThingBlock> blocks_;
+    /// They stay where they are when more are added.
+    std::deque<ThingBlock> blocks_;
     std::vector<std::uint32_t> free_blocks_;
     std::vector<Seen> seen_;
     std::size_t count_ = 0;

@@ -27,12 +27,6 @@ LandArea::LandArea(const TerrainMap& land, const Scene& scene, std::int32_t colu
     }
     const auto y = seen_height(scene, {x, 0.0, z}, double{*about});
     const auto piece = LandSpot::at(place(y)).piece;
-    const auto chunk = land.find(piece);
-    if (chunk == nullptr) {
-        return;
-    }
-    // The map keeps it alive.
-    chunk_ = chunk.get();
     middle_ = {static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)};
 
     const auto spot_at = [&](double right, double up, double back) {
@@ -40,6 +34,16 @@ LandArea::LandArea(const TerrainMap& land, const Scene& scene, std::int32_t colu
     };
     const auto here = spot_at(0.0, 0.0, 0.0);
     spot_ = {static_cast<float>(here.column), static_cast<float>(here.row)};
+    // Further than the nearer side nobody asks this area.
+    const auto is_low = [](double along) { return along < double{kCells} / 2; };
+    beside_ = {is_low(here.column) ? -kCells : kCells, is_low(here.row) ? -kCells : kCells};
+    for (std::size_t i = 0; i < chunks_.size(); ++i) {
+        auto its = piece;
+        its.column += i % 2 == 0 ? 0U : is_low(here.column) ? ~0U : 1U;
+        its.row += i / 2 == 0 ? 0U : is_low(here.row) ? ~0U : 1U;
+        // The map keeps it alive.
+        chunks_[i] = its.is_valid() ? land.find(its).get() : nullptr;
+    }
     const auto each_metre = [&](double right, double up, double back) -> Spot {
         const auto there = spot_at(right * kWay, up * kWay, back * kWay);
         const auto before = spot_at(-right * kWay, -up * kWay, -back * kWay);

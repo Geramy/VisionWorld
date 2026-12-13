@@ -10,9 +10,9 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <span>
 #include <utility>
-#include <vector>
 
 namespace vw::client {
 
@@ -72,8 +72,8 @@ private:
     std::size_t changed_ = 0;
     std::size_t renewed_ = 0;
     std::size_t worked_out_ = 0;
-    /// By the number of the block.
-    std::vector<Kept> kept_;
+    /// By the number of the block. They stay where they are when more are added.
+    std::deque<Kept> kept_;
 };
 
 }  // namespace vw::client

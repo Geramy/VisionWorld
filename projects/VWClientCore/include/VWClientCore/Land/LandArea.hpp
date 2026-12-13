@@ -4,7 +4,9 @@
 #include <VWShared/Terrain/TerrainMap.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -16,7 +18,7 @@ namespace vw::client {
 /// for the whole area, and then each height takes only a few sums.
 class LandArea {
 public:
-    static constexpr float kMetres = 8.0F;
+    static constexpr float kMetres = 16.0F;
 
     /// The number of an area along an axis.
     [[nodiscard]] static std::int32_t number_of(float metres) {
@@ -33,37 +35,49 @@ public:
     }
 
     /// The height of the land in the scene below or above a place in or near this area. Empty
-    /// where it lies in another piece of land than the middle of the area, or in none.
+    /// where there is none, and in the rare places where another side of the globe begins.
     [[nodiscard]] std::optional<float> height_at(float x, float y, float z) const {
         const auto spot = spot_at(x, y, z);
-        return spot ? std::optional{seen(x, z, chunk_->height_at(spot->column, spot->row))} : std::nullopt;
+        return spot ? std::optional{seen(x, z, spot->chunk->height_at(spot->column, spot->row))} : std::nullopt;
     }
     /// The same for the surface of the water.
     [[nodiscard]] std::optional<float> water_at(float x, float y, float z) const {
         const auto spot = spot_at(x, y, z);
-        return spot ? std::optional{seen(x, z, std::max(chunk_->water_at(spot->column, spot->row).value_or(kSeaLevelMetres),
+        return spot ? std::optional{seen(x, z, std::max(spot->chunk->water_at(spot->column, spot->row).value_or(kSeaLevelMetres),
                                                         kSeaLevelMetres))}
                     : std::nullopt;
     }
 
 private:
+    /// In cells, from the corner of the piece in the middle.
     struct Spot {
         float column = 0.0F;
         float row = 0.0F;
     };
+    struct Found {
+        const TerrainChunk* chunk;
+        float column;
+        float row;
+    };
 
-    [[nodiscard]] std::optional<Spot> spot_at(float x, float y, float z) const {
-        if (chunk_ == nullptr) {
-            return std::nullopt;
-        }
+    [[nodiscard]] std::optional<Found> spot_at(float x, float y, float z) const {
         const auto east = x - middle_.x();
         const auto up = y - middle_.y();
         const auto south = z - middle_.z();
-        const Spot spot{spot_.column + east_.column * east + up_.column * up + south_.column * south,
-                        spot_.row + east_.row * east + up_.row * up + south_.row * south};
-        constexpr auto kLast = static_cast<float>(globe::PieceId::kCells);
-        const bool is_inside = spot.column >= 0.0F && spot.column <= kLast && spot.row >= 0.0F && spot.row <= kLast;
-        return is_inside ? std::optional{spot} : std::nullopt;
+        Found spot{nullptr, spot_.column + east_.column * east + up_.column * up + south_.column * south,
+                   spot_.row + east_.row * east + up_.row * up + south_.row * south};
+        const auto is_inside = [](float along) { return along >= 0.0F && along <= kCells; };
+        std::size_t piece = 0;
+        if (!is_inside(spot.column)) {
+            spot.column -= beside_.column;
+            piece += 1;
+        }
+        if (!is_inside(spot.row)) {
+            spot.row -= beside_.row;
+            piece += 2;
+        }
+        spot.chunk = chunks_[piece];
+        return spot.chunk != nullptr && is_inside(spot.column) && is_inside(spot.row) ? std::optional{spot} : std::nullopt;
     }
     /// What lies so many metres above height 0, as a height in the scene.
     [[nodiscard]] float seen(float x, float z, float height) const {
@@ -72,8 +86,12 @@ private:
 
     std::int32_t column_ = std::numeric_limits<std::int32_t>::max();
     std::int32_t row_ = 0;
+    static constexpr auto kCells = static_cast<float>(globe::PieceId::kCells);
+    /// The piece below the middle, the next one along the columns, along the rows, and along both.
     /// Null where the land is not known.
-    const TerrainChunk* chunk_ = nullptr;
+    std::array<const TerrainChunk*, 4> chunks_{};
+    /// Where the next ones begin.
+    Spot beside_;
     /// On the ground.
     wire::Vec3 middle_;
     Spot spot_;
