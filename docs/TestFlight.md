@@ -10,8 +10,15 @@ that Apple has not seen and sends it. The second waits until Apple has the build
 what to test and gives it to the groups named there. Both programs say at their top what they
 need, such as a key for App Store Connect.
 
-The build knows no server, so people explore on their own there. With `VW_WORLD_DOOR=nexus` in front
-it goes to the live world, with the settings that [The app](Nexus.md#the-app) names. The check stops
+Whenever the live world moves to a new protocol, every app that is out there has to follow. This
+archives, checks and sends this commit for all three systems, and gives it to the groups:
+
+```sh
+VW_LIVE_PROTOCOLS=11 VW_GROUPS=NexusVisionWorld,Public tools/deploy/testflight_all.sh all
+```
+
+A build of `testflight.sh` alone knows no server, so people explore on their own there. With
+`VW_WORLD_DOOR=nexus` in front it goes to the live world, with the settings that [The app](Nexus.md#the-app) names. The check stops
 when such an app does not know the way there, when any other does, and when it finds an address of a
 private network or the name of a test person.
 
