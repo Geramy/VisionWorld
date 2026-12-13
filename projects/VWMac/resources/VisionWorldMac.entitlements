@@ -11,5 +11,10 @@
     <!-- Also for a client: the sandbox counts every answer over UDP as incoming. -->
     <key>com.apple.security.network.server</key>
     <true/>
+    <!-- A headset and a phone have this group by themselves. A Mac without it has no player. -->
+    <key>keychain-access-groups</key>
+    <array>
+        <string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+    </array>
 </dict>
 </plist>

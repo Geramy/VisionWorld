@@ -48,25 +48,30 @@ void Brush::write(NSString* text, const TextLook& look, CGPoint corner) {
 }
 
 void Brush::draw_symbol(NSString* name, CGPoint middle, CGFloat size, CGFloat widest) {
-    NSImageSymbolConfiguration* style = [[NSImageSymbolConfiguration
-        configurationWithPointSize:100
-                            weight:NSFontWeightBold]
-        configurationByApplyingConfiguration:
-            [NSImageSymbolConfiguration
-                configurationWithPaletteColors:@[ [NSColor colorWithWhite:0.98 alpha:1] ]]];
     NSImage* symbol = [[NSImage imageWithSystemSymbolName:name accessibilityDescription:nil]
-        imageWithSymbolConfiguration:style];
+        imageWithSymbolConfiguration:[NSImageSymbolConfiguration
+                                         configurationWithPointSize:100
+                                                             weight:NSFontWeightBold]];
     if (symbol == nil) {
         return;
     }
     const auto scale = std::min(size / 100, widest / symbol.size.width);
     const CGSize drawn{symbol.size.width * scale, symbol.size.height * scale};
-    [symbol drawInRect:{{middle.x - drawn.width / 2, middle.y - drawn.height / 2}, drawn}
+    const CGRect place{{middle.x - drawn.width / 2, middle.y - drawn.height / 2}, drawn};
+    // White over what was drawn, as a colour for the symbol itself also fills its holes.
+    CGContextSaveGState(context_);
+    CGContextBeginTransparencyLayerWithRect(context_, place, nullptr);
+    [symbol drawInRect:place
               fromRect:NSZeroRect
              operation:NSCompositingOperationSourceOver
               fraction:1
         respectFlipped:YES
                  hints:nil];
+    CGContextSetBlendMode(context_, kCGBlendModeSourceAtop);
+    CGContextSetGrayFillColor(context_, 0.98, 1);
+    CGContextFillRect(context_, place);
+    CGContextEndTransparencyLayer(context_);
+    CGContextRestoreGState(context_);
 }
 
 }  // namespace vw::client

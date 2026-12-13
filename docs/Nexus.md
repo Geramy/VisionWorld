@@ -51,8 +51,7 @@ The Xcode project takes the one that fits. Then configure with:
 
 The app finds the network by itself and remembers its key.
 
-A Mac app signed for development only has no share in the Keychain of your other devices, so
-you enter as a guest with it. From TestFlight and the App Store you are the same person on all.
+An app without your signature cannot use the Keychain, so you enter as a guest with it.
 
 ## On a server
 
