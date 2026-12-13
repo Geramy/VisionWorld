@@ -76,12 +76,12 @@ class Tables:
         rows = [[level["name"], f"`Head{level['suffix']}`, `Body{level['suffix']}`",
                  f"up to {level['up_to_metres']} m" if level["up_to_metres"] else "further",
                  f"{level['triangles']:,}", f"{level['texture']} x {level['texture']}" if level["texture"] else "none, colors of the points",
-                 level["bones"], level["shapes"]] for level in self.d["budgets"]["levels"]]
+                 level["bones"], level["shapes"]] for level in self.d.levels()]
         return table(["Version", "Mesh names", "Used", "Triangles, all meshes together", "Largest picture", "Bones", "Face shapes"], rows)
 
     def level_names(self):
         return "".join(f"- **{level['name']}**, {kind}: {code(level[key])}\n" for level in self.d["budgets"]["levels"]
-                       for key, kind in (("boneNames", "bones"), ("shapeNames", "face shapes")) if level[key])
+                       for key, kind in (("boneNames", "bones"), ("shapeNames", "face shapes")) if level.get(key))
 
     def budgets(self):
         budgets = self.d["budgets"]

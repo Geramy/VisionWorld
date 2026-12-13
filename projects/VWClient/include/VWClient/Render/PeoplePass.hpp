@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Render/ChosenPeople.hpp>
+#include <VWClient/Render/PeopleGroups.hpp>
 #include <VWClient/Render/PeopleSunlight.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/PlacedAvatar.hpp>

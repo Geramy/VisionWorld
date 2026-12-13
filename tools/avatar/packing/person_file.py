@@ -4,7 +4,7 @@ import struct
 
 import numpy as np
 
-MARK, VERSION = b"VWPERSON", 3  # Since 3 points of skin carry marks and no color, see skin_marks.py.
+MARK, VERSION = b"VWPERSON", 4  # Since 3 points of skin carry marks and no color, see skin_marks.py.
 POINT = np.dtype([("place", "<u2", 3), ("material", "<u2"), ("normal", "<i2", 2), ("uv", "<u2", 2),
                   ("bones", "u1", 4), ("weights", "u1", 4), ("tint", "u1", 3), ("shade", "u1")])
 MOVE = np.dtype([("offset", "<i2", 3), ("shape", "<u2")])
