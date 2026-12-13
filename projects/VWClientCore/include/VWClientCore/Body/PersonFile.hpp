@@ -17,7 +17,10 @@ namespace vw::client {
 /// without looking at it again.
 class PersonFile {
 public:
-    static constexpr std::uint32_t kVersion = 2;
+    /// Since 3 the points of skin carry what skin_marks.py says and no color. Those of 2 are all
+    /// white, which means no marks. Apps that do not know 3 refuse it and do not draw it wrongly.
+    static constexpr std::uint32_t kVersion = 3;
+    static constexpr std::uint32_t kOldestVersion = 2;
     static constexpr std::size_t kMaxSurfaces = 48;
     static constexpr std::size_t kSurfaceKinds = 4;
     static constexpr std::size_t kMaxPieces = 8;
@@ -26,7 +29,7 @@ public:
         avatar::Skeleton::kFaceShapes.size() + avatar::Skeleton::kJointShapes.size();
     static constexpr std::size_t kMaxDyes = 8;
 
-    /// Empty when the file is damaged or of another version.
+    /// Empty when the file is damaged or of a version that this app does not know.
     static std::optional<PersonFile> read(std::span<const std::byte> bytes);
     /// Empty when it is no such file at all.
     static std::optional<std::uint32_t> version_of(std::span<const std::byte> bytes);

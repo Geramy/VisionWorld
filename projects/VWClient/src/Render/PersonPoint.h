@@ -42,8 +42,9 @@ struct PictureAxes {
     float3 along_v;
 
     PictureAxes(float3 straight, float3 world, float2 uv) : normal(straight), along_u(0.0), along_v(0.0) {
-        const float3 across = metal::cross(metal::dfdy(world), normal);
-        const float3 down = metal::cross(normal, metal::dfdx(world));
+        // dfdy goes down the screen. The other way round everything bulges inwards.
+        const float3 across = metal::cross(normal, metal::dfdy(world));
+        const float3 down = metal::cross(metal::dfdx(world), normal);
         const float3 u = across * metal::dfdx(uv.x) + down * metal::dfdy(uv.x);
         const float3 v = across * metal::dfdx(uv.y) + down * metal::dfdy(uv.y);
         const float size = metal::max(metal::dot(u, u), metal::dot(v, v));
@@ -69,7 +70,7 @@ static inline float4 color_of(PersonFragment in, constant VWPersonSurface& surfa
         const PersonDye dye = {surface.usual, in.dye.rgb};
         color.rgb = surface.kind == VWPersonSkin
                         ? dye.skin(color.rgb, color_tint * blurred(textures, surface.color, in.uv).rgb, in.growth,
-                                   is_marked(surface) ? in.tint.x : 0.0)
+                                   is_marked(surface) ? in.tint.x : 0.0, is_marked(surface) ? in.tint.z : 0.0)
                     : surface.kind == VWPersonWet ? dye.eyes(color.rgb, in.uv)
                                                   : dye.hair(color.rgb);
     }

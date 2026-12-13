@@ -55,7 +55,8 @@ kernel void skin_relief(texture2d<float, access::write> relief [[texture(0)]],
     const float step = 1.0 / side;
     const float here = height_at(place);
     const float2 rise = float2(height_at(place + float2(step, 0.0)), height_at(place + float2(0.0, step))) - here;
-    const float2 slope = clamp(-rise * 1.5, -1.0, 1.0);
+    // As in pictures of slopes, whose second number points up.
+    const float2 slope = clamp(rise * float2(-1.5, 1.5), -1.0, 1.0);
     // Around 0.5 on average, so that it changes nobody's color.
     const float blood = -0.084 + 0.5 * repeating_noise(place * 5.0, 5.0) + 0.3 * repeating_noise(place * 11.0 + 3.0, 11.0) +
                         0.2 * repeating_noise(place * 27.0, 27.0);

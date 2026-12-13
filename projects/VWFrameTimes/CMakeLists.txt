@@ -105,13 +105,13 @@ target_link_libraries(vw_frame_times PRIVATE VW::ClientCore VW::CompilerOptions
     "-framework UniformTypeIdentifiers")
 
 # Where the app looks for its people; see VW_PEOPLE_DIR. Without them it draws simple figures.
-if(VW_PEOPLE_DIR)
-    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/people")
-    file(GLOB people RELATIVE "${VW_PEOPLE_DIR}" CONFIGURE_DEPENDS "${VW_PEOPLE_DIR}/*.vwperson" "${VW_PEOPLE_DIR}/*.ktx")
-    foreach(file IN LISTS people)
-        file(CREATE_LINK "${VW_PEOPLE_DIR}/${file}" "${CMAKE_CURRENT_BINARY_DIR}/people/${file}" SYMBOLIC)
-    endforeach()
-endif()
+include(PeopleFolder)
+vw_find_people(people)
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/people")
+foreach(file IN LISTS people)
+    get_filename_component(name "${file}" NAME)
+    file(CREATE_LINK "${file}" "${CMAKE_CURRENT_BINARY_DIR}/people/${name}" SYMBOLIC)
+endforeach()
 
 add_test(NAME Drawing.SkyBesidePeople COMMAND vw_frame_times -CheckSky YES)
 

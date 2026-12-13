@@ -23,8 +23,9 @@ struct PersonDye {
     static float brightness(float3 color) { return metal::dot(color, float3(0.2126, 0.7152, 0.0722)); }
 
     /// `around` is `own` blurred, and `growth` the color of the short hair that the picture of
-    /// the skin holds: beards, and what is under the hair of the head. `lips` is 1 on them.
-    float3 skin(float3 own, float3 around, float3 growth, float lips) const {
+    /// the skin holds: beards, and what is under the hair of the head. `lips` is 1 on them, and
+    /// `rosy` where blood shows through skin: cheeks, nose and ears.
+    float3 skin(float3 own, float3 around, float3 growth, float lips, float rosy) const {
         const float light = brightness(own) / brightness(usual);
         const float broad = brightness(around) / brightness(usual);
         const float lighter = brightness(wanted) / brightness(usual);
@@ -33,7 +34,10 @@ struct PersonDye {
         // but a little darker and redder than the rest of light skin.
         const float bare = metal::max(metal::smoothstep(1.15, 1.9, light), 0.85 * lips) * metal::saturate(lighter - 1.0);
         const float even = light > 1.0 ? 1.0 + (light - 1.0) / metal::max(metal::sqrt(lighter), 1.0) : light;
-        const float3 clear = wanted * metal::mix(float3(1.0), hue, 1.0 / metal::max(lighter, 1.0)) *
+        // Without it very light skin looks like plaster, as pictures of brown skin have no such places.
+        const float flush = rosy * metal::smoothstep(0.18, 0.65, brightness(wanted)) * metal::saturate(lighter - 0.8);
+        const float3 clear = wanted * metal::mix(float3(1.0), float3(1.02, 0.74, 0.69), flush) *
+                             metal::mix(float3(1.0), hue, 1.0 / metal::max(lighter, 1.0)) *
                              metal::mix(float3(even), float3(0.95, 0.66, 0.62), bare);
         // It is much darker than the skin around it, and wider than any wrinkle. Very dark skin
         // comes close to it, so only the darkest counts there, and only where it is not redder

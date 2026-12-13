@@ -23,7 +23,10 @@ struct CloseUpLight {
     PersonLight light;
 
     float3 skin(float3 own, CloseUpSkin skin) const {
-        const float3 color = own * (1.0 + skin.blood * float3(0.10, -0.16, -0.14)) * metal::mix(0.86, 1.0, skin.open);
+        // Blood shows most through light skin.
+        const float clear = 0.8 + 1.4 * metal::saturate(own.g);
+        const float3 color = own * (1.0 + skin.blood * clear * float3(0.10, -0.16, -0.14)) *
+                             metal::mix(0.86, 1.0, skin.open);
         PersonLight shine = light;
         shine.normal = skin.relief;
         // Red light wanders furthest inside the skin, so it shows the least of the relief.
@@ -31,7 +34,7 @@ struct CloseUpLight {
                                           float3(metal::dot(light.normal, light.sun)), float3(0.70, 0.40, 0.25));
         const float3 reach = float3(0.26, 0.17, 0.14);
         const float3 facing = (towards + metal::sqrt(towards * towards + reach * reach)) * 0.5;
-        const float3 deep = metal::pow(float3(light.shade), float3(0.7, 0.95, 1.05));
+        const float3 deep = PersonLight::in_hollow(color, light.shade);
         const float past = light.sun_reaching();
         float3 lit = color * (PersonLight::sun_color() * facing * past +
                               PersonLight::from_around(metal::mix(skin.relief.y, light.normal.y, 0.5)) * deep);
@@ -72,7 +75,8 @@ private:
     float3 shining_through(float3 own, float thin) const {
         const float behind = metal::saturate(0.25 - metal::dot(light.normal, light.sun));
         const float towards = metal::saturate(0.4 - metal::dot(light.to_eye, light.sun));
-        return PersonLight::sun_color() * light.sunlight * thin * behind * towards *
+        // Cheeks are a little thin too, but light comes out of ears only.
+        return PersonLight::sun_color() * light.sunlight * thin * thin * thin * behind * towards *
                (own * float3(0.15, 0.06, 0.04) + float3(0.015, 0.002, 0.001));
     }
 };

@@ -23,7 +23,7 @@ NSArray<NSURL*>* person_files(NSURL* folder) {
 }
 
 std::string wrong_format(std::uint32_t version) {
-    return ". People files have format " + std::to_string(version) + ", this app needs " +
+    return ". People files have format " + std::to_string(version) + ", this app knows up to " +
            std::to_string(PersonFile::kVersion);
 }
 
@@ -75,7 +75,7 @@ void PeopleShelf::load(Shared& shared, id<MTLDevice> device, id<MTLLibrary> libr
         }
         const auto version = PersonFile::version_of(bytes_of(data)).value_or(PersonFile::kVersion);
         StartupLog::write(std::string{"This person cannot be drawn: "} + url.lastPathComponent.UTF8String +
-                          (version == PersonFile::kVersion ? "" : wrong_format(version)));
+                          (version <= PersonFile::kVersion ? "" : wrong_format(version)));
     }
     shared.library.close();
     const PointColors points{device, library, shared.library};

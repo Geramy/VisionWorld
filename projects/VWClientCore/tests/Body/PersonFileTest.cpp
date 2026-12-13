@@ -38,6 +38,15 @@ TEST(PersonFileTest, TellsTheVersionOfFilesItCannotRead) {
     EXPECT_EQ(PersonFile::version_of({}), std::nullopt);
 }
 
+TEST(PersonFileTest, ReadsOnlyFormatsThatItKnows) {
+    PersonBytes person;
+    for (std::uint32_t version = 0; version <= PersonFile::kVersion + 1; ++version) {
+        person.version = version;
+        const bool is_known = version >= PersonFile::kOldestVersion && version <= PersonFile::kVersion;
+        EXPECT_EQ(PersonFile::read(person.bytes()).has_value(), is_known) << version;
+    }
+}
+
 struct Damage {
     const char* name;
     std::function<void(PersonBytes&)> apply;

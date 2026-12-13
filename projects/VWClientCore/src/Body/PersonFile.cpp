@@ -77,7 +77,8 @@ std::optional<PersonFile> PersonFile::read(std::span<const std::byte> bytes) {
     const auto mark = reader.take<std::array<char, kMark.size()>>();
     const auto version = reader.take<std::uint32_t>();
     const auto counts = reader.take<Counts>();
-    if (!reader.is_good() || !std::ranges::equal(mark, kMark) || version != kVersion ||
+    if (!reader.is_good() || !std::ranges::equal(mark, kMark) || version < kOldestVersion ||
+        version > kVersion ||
         counts.bones != Skeleton::kBones.size() || counts.surfaces > kMaxSurfaces ||
         counts.pieces > kMaxPieces || counts.levels == 0 || counts.levels > kMaxLevels ||
         counts.points > kMaxMany || counts.starts > kMaxMany || counts.moves > kMaxMany ||

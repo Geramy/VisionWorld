@@ -43,6 +43,17 @@ struct PersonLight {
         return sunlight * metal::saturate(towards + open - 0.35);
     }
 
+    /// How much light is in a hollow that sees this share of the sky. Its own sides hand light on,
+    /// the lighter they are the more, so the sockets of eyes stay bright in a light face. From
+    /// "Practical Realtime Strategies for Accurate Indirect Occlusion" by Jimenez and others.
+    static float3 in_hollow(float3 color, float shade) {
+        const float3 own = metal::saturate(color);
+        const float3 a = 2.0404 * own - 0.3324;
+        const float3 b = -4.7951 * own + 0.6417;
+        const float3 c = 2.7552 * own + 0.6903;
+        return metal::max(float3(shade), ((shade * a + b) * shade + c) * shade);
+    }
+
     /// What sky and grass send to this side. The sky is brightest just above the land, so
     /// faces and everything else that stands upright get more than daylight() gives.
     float3 from_around() const { return from_around(normal.y); }
@@ -93,7 +104,7 @@ private:
         const float3 reach = float3(0.26, 0.17, 0.14);
         const float towards = metal::dot(normal, sun);
         const float3 facing = (towards + metal::sqrt(towards * towards + reach * reach)) * 0.5;
-        const float3 deep = metal::pow(float3(shade), float3(0.7, 0.95, 1.05));
+        const float3 deep = in_hollow(color, shade);
         const float past = sun_reaching();
         float3 lit = color * (sun_color() * facing * past + from_around() * deep);
         lit += sun_color() * past * (glint(0.5, 0.028) * 0.8 + glint(0.32, 0.028) * 0.2);

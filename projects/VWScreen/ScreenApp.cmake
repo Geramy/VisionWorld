@@ -1,11 +1,10 @@
 enable_language(Swift)
 include(AppStore)
 include(Notices)
+include(PeopleFolder)
 
 set(VW_BUNDLE_ID "com.visionworld.client" CACHE STRING "Bundle identifier of the app")
 set(VW_APPLE_TEAM "" CACHE STRING "Apple developer team that signs the app")
-set(VW_PEOPLE_DIR "" CACHE PATH
-    "What tools/avatar/pack_people.py wrote. Without it the others are simple figures")
 
 set(VW_SCREEN_DIR "${CMAKE_CURRENT_LIST_DIR}")
 get_filename_component(VW_CLIENT_DIR "${VW_SCREEN_DIR}/../VWClient" ABSOLUTE)
@@ -25,10 +24,7 @@ function(vw_add_screen_app target)
     endforeach()
     file(GLOB shaders CONFIGURE_DEPENDS "${VW_CLIENT_DIR}/src/*/*.metal")
     file(GLOB textures CONFIGURE_DEPENDS "${VW_CLIENT_DIR}/resources/textures/*.ktx")
-    if(VW_PEOPLE_DIR)
-        file(GLOB people CONFIGURE_DEPENDS "${VW_PEOPLE_DIR}/*.vwperson" "${VW_PEOPLE_DIR}/*.vwform"
-            "${VW_PEOPLE_DIR}/*.ktx")
-    endif()
+    vw_find_people(people)
     # Only for the headset. Each app of a screen has its own page on how to move.
     list(FILTER shaders EXCLUDE REGEX "GazeArea")
     list(FILTER client_sources EXCLUDE REGEX "MovingPage|PhonePage")

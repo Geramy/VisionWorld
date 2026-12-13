@@ -1,6 +1,7 @@
 enable_language(Swift)
 include(AppStore)
 include(Notices)
+include(PeopleFolder)
 
 set(VW_BUNDLE_ID "com.visionworld.client" CACHE STRING "Bundle identifier of the app")
 set(VW_APPLE_TEAM "" CACHE STRING "Apple developer team that signs the app")
@@ -10,16 +11,7 @@ file(GLOB app_shaders CONFIGURE_DEPENDS src/*/*.metal)
 file(GLOB app_textures CONFIGURE_DEPENDS resources/textures/*.ktx)
 file(GLOB app_portraits CONFIGURE_DEPENDS resources/portraits/*.jpg)
 
-set(VW_PEOPLE_DIR "" CACHE PATH
-    "What tools/avatar/pack_people.py wrote. Without it the others are simple figures")
-if(VW_PEOPLE_DIR)
-    file(GLOB app_people CONFIGURE_DEPENDS ${VW_PEOPLE_DIR}/*.vwperson
-        ${VW_PEOPLE_DIR}/*.vwform ${VW_PEOPLE_DIR}/*.ktx)
-endif()
-if(NOT app_people MATCHES "\\.vwperson")
-    message(WARNING "No people in this app: VW_PEOPLE_DIR is \"${VW_PEOPLE_DIR}\" and has no "
-        ".vwperson files. The others will be simple figures.")
-endif()
+vw_find_people(app_people)
 
 add_executable(VisionWorld MACOSX_BUNDLE ${app_sources} ${app_shaders} ${app_textures} ${app_portraits}
     ${app_people} resources/Info.plist)
