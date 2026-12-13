@@ -19,6 +19,8 @@ TEST(BotReportTest, FindsEachKindOfTrouble) {
     auto jerky = good();
     jerky.updates = 200;
     EXPECT_TRUE(jerky.problem(4));
+    jerky.min_update_share = 0.6;
+    EXPECT_FALSE(jerky.problem(4)) << "enough on a bad link";
 
     auto alone = good();
     alone.most_others_seen = 3;

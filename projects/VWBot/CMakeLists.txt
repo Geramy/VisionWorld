@@ -9,6 +9,9 @@ add_library(VWBot
     src/Crowd/Gait.cpp
     src/Land/LandCheck.cpp
     src/Land/LandReport.cpp
+    src/Link/BadLink.cpp
+    src/Link/LinkQuality.cpp
+    src/Link/LinkRelay.cpp
     src/Weather/SkyCheck.cpp
 )
 add_library(VW::Bot ALIAS VWBot)
@@ -17,6 +20,10 @@ target_link_libraries(VWBot PUBLIC VW::ClientCore PRIVATE VW::CompilerOptions)
 
 add_executable(vw_bot src/main.cpp)
 target_link_libraries(vw_bot PRIVATE VW::Bot VW::CompilerOptions)
+
+# Stands between any player and a server, to try out a bad connection.
+add_executable(vw_bad_link src/Link/BadLinkMain.cpp)
+target_link_libraries(vw_bad_link PRIVATE VW::Bot VW::CompilerOptions)
 
 if(VW_BUILD_TESTS)
     add_executable(VWBotTests
@@ -32,6 +39,9 @@ if(VW_BUILD_TESTS)
         tests/Friends/FriendMakerTest.cpp
         tests/Friends/FriendStoryTest.cpp
         tests/Land/LandCheckTest.cpp
+        tests/Link/BadLinkTest.cpp
+        tests/Link/BadLinkWorldTest.cpp
+        tests/Link/LinkRelayTest.cpp
         tests/Ownership/LandStoryTest.cpp
     )
     target_link_libraries(VWBotTests

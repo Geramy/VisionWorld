@@ -18,7 +18,8 @@ struct BotOptions {
         "       [--behaviour mixed|stand|wander|circle|jump|travel|teleport]\n"
         "       [--people Grace,Alan: who they are, which only vw_trusting_server believes]\n"
         "       [--agree-after 0, or seconds until they agree to be friends]\n"
-        "       [--answer-after 0, or seconds until the nearest one answers a message]";
+        "       [--answer-after 0, or seconds until the nearest one answers a message]\n"
+        "       [--min-updates 80] percent of the server's, less on a bad link";
 
     [[nodiscard]] static BotOptions from(const CommandLine& line) {
         const auto people = names_in(line.text("people", ""));
@@ -30,7 +31,8 @@ struct BotOptions {
                 line.text("behaviour", "mixed"),
                 people,
                 std::chrono::seconds{line.number<std::uint32_t>("agree-after", 0)},
-                std::chrono::seconds{line.number<std::uint32_t>("answer-after", 0)}};
+                std::chrono::seconds{line.number<std::uint32_t>("answer-after", 0)},
+                line.number<std::uint8_t>("min-updates", 80)};
     }
 
     /// Bots count from 0.
@@ -50,6 +52,7 @@ struct BotOptions {
     std::vector<std::string> people;
     std::chrono::seconds agree_after;
     std::chrono::seconds answer_after;
+    std::uint8_t min_updates_percent;
 
 private:
     [[nodiscard]] static std::vector<std::string> names_in(const std::string& list) {

@@ -9,7 +9,7 @@ std::optional<std::string> BotReport::problem(std::size_t others_expected) const
         return "was never let in";
     }
     const auto updates_due = seconds_in_world * tick_rate_hz;
-    if (static_cast<double>(updates) < updates_due * kMinUpdateShare) {
+    if (static_cast<double>(updates) < updates_due * min_update_share) {
         return "got " + std::to_string(updates) + " updates where about " +
                std::to_string(static_cast<std::uint64_t>(updates_due)) + " were due";
     }

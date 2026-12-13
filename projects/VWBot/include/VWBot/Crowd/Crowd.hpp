@@ -61,6 +61,7 @@ public:
                 LandCheck::count_differences(bot.client().land(), first.land());
             report.sky_metres_apart =
                 SkyCheck::metres_apart(first_sky, bot.client().weather_at(now));
+            report.min_update_share = options_.min_updates_percent / 100.0;
         }
         // Travellers may have lost sight of the first before the last arrives.
         return CrowdReport::print(

@@ -11,6 +11,8 @@
 #include <VWShared/Core/Protocol.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
+#include <chrono>
+#include <concepts>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -34,8 +36,13 @@ public:
 
     /// Takes in what the server sent. Returns the others when there is news of them.
     [[nodiscard]] std::optional<AvatarSnapshot> receive() {
+        return receive(&std::chrono::steady_clock::now);
+    }
+    /// With another clock than that of the system, for tests.
+    template <std::invocable Clock>
+    [[nodiscard]] std::optional<AvatarSnapshot> receive(const Clock& clock) {
         const auto known = client_.update_count();
-        client_.receive();
+        client_.receive(clock);
         if (client_.is_joined() && !start_) {
             start_ = client_.own()->position();
         }
