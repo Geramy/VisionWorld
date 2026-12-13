@@ -30,5 +30,13 @@ TEST(TagLookTest, LooksNoLargerCloseByThanFromFourMetres) {
     EXPECT_GT(seen_from(4.0F), seen_from(5.0F));
 }
 
+TEST(TagLookTest, NeverFloatsFarAboveTheHair) {
+    for (const auto metres : {0.5F, 1.0F, 2.0F, 4.0F, 8.0F, 15.0F, 25.0F}) {
+        const auto look = TagLook::at(metres, 1.0F);
+        EXPECT_GT(look.gap_metres, 0.0F);
+        EXPECT_LT(look.gap_metres / metres, 0.0125F) << "less than a degree, from " << metres;
+    }
+}
+
 }  // namespace
 }  // namespace vw::client

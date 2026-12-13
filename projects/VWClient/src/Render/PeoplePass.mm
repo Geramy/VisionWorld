@@ -84,6 +84,7 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
     models_.clear();
     looks_.clear();
     presences_.clear();
+    tops_.assign(std::min(people.size(), kMaxPeople), std::nullopt);
     for (const auto& person : people.first(std::min(people.size(), kMaxPeople))) {
         const auto& avatar = person.avatar;
         const auto& model = shelf_.model_of(person.player, person.look.get());
@@ -162,6 +163,8 @@ std::size_t PeoplePass::write(std::size_t slot) {
             place.yaw += looks_[index].turned;
             const std::span<BoneFrames::Frame, VWPeopleBones> frames{bones + number * VWPeopleBones, VWPeopleBones};
             BoneFrames::write(pose, *person.shape, place, group.level <= kLastLevelWithHands, frames);
+            const auto top = frames[static_cast<std::size_t>(avatar::Bone::Head)].place_of(group.model->top());
+            tops_[index] = simd_float3{top.x, top.y, top.z};
             if (!looks_[index].has_head) {
                 BoneFrames::hide_head(*person.shape, frames);
             }

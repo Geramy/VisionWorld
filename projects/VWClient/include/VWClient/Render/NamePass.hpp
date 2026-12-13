@@ -24,7 +24,7 @@ public:
                 const PlateSight& sight);
 
     /// Where somebody's name hangs when the eye is at `eye`.
-    [[nodiscard]] static PlatePass::Place place_above(const VWAvatar& avatar, simd_float3 eye);
+    [[nodiscard]] static PlatePass::Place place_above(const PlacedAvatar& person, simd_float3 eye);
 
 private:
     PlatePass plates_;

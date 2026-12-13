@@ -5,6 +5,7 @@
 #include <VWShared/Avatar/BodyPose.hpp>
 
 #include <array>
+#include <cstddef>
 #include <span>
 
 namespace vw::client {
@@ -16,6 +17,15 @@ public:
     /// Three rows of a matrix.
     struct Frame {
         std::array<float, 12> rows;
+
+        /// Where a point of the rest pose is now, in the world.
+        [[nodiscard]] avatar::Vector3 place_of(const avatar::Vector3& rest) const {
+            const auto along = [&](std::size_t row) {
+                const auto* r = rows.data() + row * 4;
+                return r[0] * rest.x + r[1] * rest.y + r[2] * rest.z + r[3];
+            };
+            return {along(0), along(1), along(2)};
+        }
     };
     static constexpr std::size_t kCount = avatar::Skeleton::kDrawnBones;
 

@@ -10,6 +10,7 @@ constexpr float kHeightMetres = 0.11F;
 constexpr float kLeastHeightPerMetre = 0.0175F;
 /// Close by they take no more of the view than at four metres.
 constexpr float kMostHeightPerMetre = kHeightMetres / 4.0F;
+constexpr float kGapInHeights = 0.4F;
 
 /// Someone who stands where the viewer is has no name in the viewer's face.
 constexpr float kGoneCloserThanMetres = 0.4F;
@@ -23,8 +24,10 @@ float share(float from, float to, float value) {
 }  // namespace
 
 TagLook TagLook::at(float metres, float scale) {
-    return {.height_metres = std::clamp(kHeightMetres * scale, kLeastHeightPerMetre * metres,
-                                        kMostHeightPerMetre * metres),
+    const auto height = std::clamp(kHeightMetres * scale, kLeastHeightPerMetre * metres,
+                                   kMostHeightPerMetre * metres);
+    return {.height_metres = height,
+            .gap_metres = kGapInHeights * height,
             .opacity = share(kGoneCloserThanMetres, kClearFromMetres, metres) *
                        share(kMaxMetres, kFadeFromMetres, metres)};
 }

@@ -8,10 +8,12 @@ struct TagLook {
     static constexpr float kMaxMetres = 25.0F;
 
     float height_metres;
+    /// Between the hair and the name. Looks as small from nearby as from far away.
+    float gap_metres;
     /// From 0 to 1.
     float opacity;
 
-    /// `metres` is from the eye to the name. `scale` is the size of who bears it.
+    /// `metres` is from the eye to the top of the head. `scale` is the size of who bears it.
     [[nodiscard]] static TagLook at(float metres, float scale);
 };
 

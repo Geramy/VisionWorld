@@ -20,11 +20,7 @@ protected:
     }
     [[nodiscard]] Vector3 moved(std::size_t frame, const Vector3& point, const BodyPlace& place, bool with_hands) {
         BoneFrames::write(pose_, shape_, place, with_hands, frames_);
-        const auto& rows = frames_[frame].rows;
-        const auto row = [&](std::size_t i) {
-            return rows[i] * point.x + rows[i + 1] * point.y + rows[i + 2] * point.z + rows[i + 3];
-        };
-        return {row(0), row(4), row(8)};
+        return frames_[frame].place_of(point);
     }
     static void expect_near(const Vector3& a, const Vector3& b) {
         EXPECT_LT(body::length(a - b), 0.0005F) << a.x << ' ' << a.y << ' ' << a.z;

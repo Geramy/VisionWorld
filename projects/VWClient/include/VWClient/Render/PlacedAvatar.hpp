@@ -16,6 +16,8 @@ struct PlacedAvatar {
     VWAvatar avatar;
     /// From the eye, for a life-size avatar.
     float metres;
+    /// The highest point of the hair, or of the simple figure.
+    simd_float3 top{};
     std::string name;
     PlayerId player{};
     /// By this player, so they are only an outline.

@@ -28,6 +28,9 @@ public:
     /// to the server yet.
     [[nodiscard]] float scale() const;
 
+    /// The highest point of the hair above the head, in the rest pose.
+    [[nodiscard]] avatar::Vector3 top() const;
+
     /// Before the first dye().
     void learn_colors(const PersonFile& file, const PointColors& points);
     [[nodiscard]] const PersonColors& colors() const { return colors_; }

@@ -51,6 +51,11 @@ float PersonModel::scale() const {
     return avatar::Skeleton::kEyeHeightMetres / shape_.eye_height();
 }
 
+avatar::Vector3 PersonModel::top() const {
+    const auto& head = shape_.place(avatar::Bone::Head);
+    return {head.x, low_.y + size_.y, head.z};
+}
+
 void PersonModel::learn_colors(const PersonFile& file, const PointColors& points) {
     colors_ = PersonColors{file, points.of(points_, file.levels().front().points.count, surfaces_)};
     for (auto& surface : surfaces_) {

@@ -46,6 +46,9 @@ void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPo
         people_.advance(std::span{std::as_const(placed_)}, ground, moment.eye, moment.bounds,
                         moment.shown_at);
         people_.prepare(commands, moment.scene, slot_);
+        for (std::size_t i = 0; i < placed_.size(); ++i) {
+            placed_[i].top = people_.top_of(i).value_or(placed_[i].top);
+        }
     }
 }
 
@@ -64,10 +67,12 @@ void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder) const {
 
 void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& ground,
                        const Moment& moment) {
+    constexpr float kFigureMetres = 1.77F;
     placed_.clear();
     const auto add = [&](const AvatarPose& pose) -> PlacedAvatar& {
         const auto avatar = place_on_land(pose, ground);
         return placed_.emplace_back(avatar, simd_distance(avatar.position, moment.eye) / avatar.scale,
+                                    avatar.position + simd_float3{0, kFigureMetres * avatar.scale, 0},
                                     pose.name, pose.player, pose.is_blocked, pose.look);
     };
     std::ranges::for_each(poses, add);

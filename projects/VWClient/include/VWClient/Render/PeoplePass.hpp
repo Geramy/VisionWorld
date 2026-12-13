@@ -10,6 +10,7 @@
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -43,6 +44,9 @@ public:
     /// write; see SceneUniformRing.
     void prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, std::size_t slot);
     void encode(id<MTLRenderCommandEncoder> encoder) const;
+
+    /// The highest point of somebody's hair, in the order of advance(). Empty for those out of view.
+    [[nodiscard]] const std::optional<simd_float3>& top_of(std::size_t index) const { return tops_[index]; }
 
 private:
     /// People with the same look and level, drawn together.
@@ -89,6 +93,7 @@ private:
     std::vector<Look> looks_;
     /// How solid each of them is, from 0 to 1.
     std::vector<float> presences_;
+    std::vector<std::optional<simd_float3>> tops_;
     std::vector<Group> groups_;
     double shown_at_ = 0.0;
     std::size_t slot_ = 0;

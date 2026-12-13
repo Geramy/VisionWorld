@@ -15,7 +15,7 @@ void NamePass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const Place
                       const PlateSight& sight) {
     plates_.begin_frame();
     for (const auto& person : people) {
-        const auto place = place_above(person.avatar, sight.eye());
+        const auto place = place_above(person, sight.eye());
         if (person.name.empty() || place.opacity <= 0.0F) {
             continue;
         }
@@ -26,12 +26,11 @@ void NamePass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const Place
     plates_.encode(encoder, sight.slot);
 }
 
-PlatePass::Place NamePass::place_above(const VWAvatar& avatar, simd_float3 eye) {
-    /// For a life-size figure, which is 1.77 m tall.
-    constexpr float kLowerEdgeMetres = 1.86F;
-    const auto bottom = avatar.position + simd_float3{0, kLowerEdgeMetres * avatar.scale, 0};
-    const auto look = TagLook::at(simd_distance(bottom, eye), avatar.scale);
-    return {.bottom = bottom, .line_metres = look.height_metres, .opacity = look.opacity};
+PlatePass::Place NamePass::place_above(const PlacedAvatar& person, simd_float3 eye) {
+    const auto look = TagLook::at(simd_distance(person.top, eye), person.avatar.scale);
+    return {.bottom = person.top + simd_float3{0, look.gap_metres, 0},
+            .line_metres = look.height_metres,
+            .opacity = look.opacity};
 }
 
 }  // namespace vw::client

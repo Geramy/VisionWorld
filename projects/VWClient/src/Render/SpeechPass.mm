@@ -35,7 +35,7 @@ void SpeechPass::place(std::span<const PlacedAvatar> people, SpeechBoard& board,
 void SpeechPass::add(const PlacedAvatar& speaker, std::span<const PlacedAvatar> people,
                      Speech& speech, const PlateSight& sight) {
     constexpr float kGapInLines = 0.2F;
-    auto place = NamePass::place_above(speaker.avatar, sight.eye());
+    auto place = NamePass::place_above(speaker, sight.eye());
     place.bottom.y += place.line_metres * (1.0F + kGapInLines);
     place.opacity *= speech.opacity(now_);
     const auto written = plates_.find(speech.text(), place, sight);
