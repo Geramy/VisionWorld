@@ -131,7 +131,9 @@ PictureLibrary::Shelves PictureLibrary::shown() const {
 }
 
 void PictureLibrary::bind(id<MTLRenderCommandEncoder> encoder) const {
-    [encoder setFragmentTextures:shown().data() withRange:NSMakeRange(VWTextureIndexPeople, kShelves.size())];
+    const auto shelves = shown();
+    [encoder setFragmentTextures:shelves.data() withRange:NSMakeRange(VWTextureIndexPeople, shelves.size())];
+    [encoder setVertexTextures:shelves.data() withRange:NSMakeRange(VWTextureIndexPeople, shelves.size())];
 }
 
 void PictureLibrary::bind(id<MTLComputeCommandEncoder> encoder) const {

@@ -4,7 +4,7 @@ enable_language(OBJCXX)
 set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
 set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/FarLand Render/GroundNoise
     Render/KeepGround
-    Render/Painted Render/People Render/PeopleCloseUp Render/Plate Render/PointColors Render/SkinRelief Render/Sky Render/Terrain Render/Water Land/Border Hud/HoldRing
+    Render/Painted Render/People Render/PeopleAfar Render/PeopleCloseUp Render/Plate Render/PointColors Render/SkinRelief Render/Sky Render/Terrain Render/Water Land/Border Hud/HoldRing
     Hud/Sign Map/Map Map/MapLand Map/MapCities Map/OwnLand Models/Model Models/Packed Things/Thing Things/ThingShadow
     Waypoints/Waypoint)
 

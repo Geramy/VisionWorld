@@ -19,6 +19,10 @@ constexpr std::size_t kMaxShaped = 64;
 constexpr std::size_t kLastLevelWithShapes = 1;
 constexpr std::size_t kLastLevelWithHands = 1;
 
+/// From here on the triangles cover so few pixels that nobody sees whether light is worked out
+/// in between their corners.
+constexpr auto kAfarMetres = 2.5F;
+
 /// The finest light and relief cost the most, and from further away nobody sees them; the
 /// shader fades them out towards the same distance.
 constexpr std::size_t kMaxCloseUp = 2;
@@ -44,6 +48,9 @@ PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, NSU
       cut_(factory.make_paintable(@"person_vertex", @"person_cut_fragment", Blending::Opaque)),
       thick_(factory.make_paintable(@"person_vertex", @"person_thick_fragment", Blending::Opaque)),
       soft_(factory.make_paintable(@"person_vertex", @"person_soft_fragment", Blending::Transparent)),
+      afar_(factory.make_paintable(@"person_afar_vertex", @"person_afar_fragment", Blending::Opaque)),
+      afar_cut_(factory.make_paintable(@"person_afar_vertex", @"person_afar_cut_fragment", Blending::Opaque)),
+      afar_soft_(factory.make_paintable(@"person_afar_vertex", @"person_afar_soft_fragment", Blending::Transparent)),
       write_depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
       test_depth_(factory.make_depth_state(DepthUse::TestOnly)),
       sunlight_(device, factory.library()),
@@ -110,7 +117,7 @@ void PeoplePass::form_groups() {
         }
         const auto level = std::min(crowd_.detail(i).now, models_[i]->level_count() - 1);
         const bool has_head = looks_[i].has_head;
-        const auto finish = finish_of(i, others);
+        const auto finish = finish_of(i, level, others);
         others += has_head ? 1 : 0;
         auto group = std::ranges::find_if(groups_, [&](const Group& other) {
             return other.body == bodies_[i] && other.level == level && other.finish == finish &&
@@ -124,9 +131,12 @@ void PeoplePass::form_groups() {
     }
 }
 
-PeoplePass::Finish PeoplePass::finish_of(std::size_t person, std::size_t others) const {
+PeoplePass::Finish PeoplePass::finish_of(std::size_t person, std::size_t level, std::size_t others) const {
     if (presences_[person] < 1.0F) {
         return Finish::Fading;
+    }
+    if (level > 0 || people_[person].metres_away > kAfarMetres) {
+        return Finish::Afar;
     }
     if (!has_fine_details_) {
         return Finish::Plain;
@@ -209,6 +219,8 @@ void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) co
     draw(encoder, close_up_.get(is_painted), PersonModel::Part::Solid, Finish::CloseUp);
     draw(encoder, cut_.get(is_painted), PersonModel::Part::Cut, Finish::Plain);
     draw(encoder, thick_.get(is_painted), PersonModel::Part::Cut, Finish::CloseUp);
+    draw(encoder, afar_.get(is_painted), PersonModel::Part::Solid, Finish::Afar);
+    draw(encoder, afar_cut_.get(is_painted), PersonModel::Part::Cut, Finish::Afar);
     draw(encoder, cut_.get(is_painted), PersonModel::Part::Solid, Finish::Fading);
     draw(encoder, cut_.get(is_painted), PersonModel::Part::Cut, Finish::Fading);
     [encoder setDepthStencilState:test_depth_];
@@ -216,6 +228,7 @@ void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) co
     for (const auto finish : {Finish::Plain, Finish::CloseUp, Finish::Fading}) {
         draw(encoder, soft_.get(is_painted), PersonModel::Part::Soft, finish);
     }
+    draw(encoder, afar_soft_.get(is_painted), PersonModel::Part::Soft, Finish::Afar);
     [encoder setFrontFacingWinding:MTLWindingClockwise];
 }
 

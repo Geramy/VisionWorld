@@ -63,6 +63,11 @@ What does not change is worked out once and kept.
   `TriangleOrder` sorts them when they are read, and then it is 0.70. People cost 35 to 41 % less, with
   the same picture. What blends keeps its order. Call it for every mesh that does not come from a
   formula.
+- **Light of people at the corners.** From 2.5 m on, `PeopleAfar.metal` works out dyes and light of
+  people at the corners of their triangles, which are a few pixels large there. The pixel only reads
+  the picture and multiplies it by that light, so stripes, seams and eyes stay sharp. Who stands
+  nearer, and who fades because they are too near, has light in every pixel as before. Change both
+  ways together: `PersonDye.h` and `PersonLight.h` are shared by them.
 
 ### Packs
 

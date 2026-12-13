@@ -39,17 +39,22 @@ struct PersonDye {
         const float3 clear = wanted * metal::mix(float3(1.0), float3(1.02, 0.74, 0.69), flush) *
                              metal::mix(float3(1.0), hue, 1.0 / metal::max(lighter, 1.0)) *
                              metal::mix(float3(even), float3(0.95, 0.66, 0.62), bare);
-        // It is much darker than the skin around it, and wider than any wrinkle. Very dark skin
-        // comes close to it, so only the darkest counts there, and only where it is not redder
-        // than the rest, as the shadows around eyes and mouth are.
+        return metal::mix(clear, growth * metal::clamp(light / broad, 0.5, 1.5), grown(around));
+    }
+
+    /// How much of a place is short hair, from 0 to 1. It is much darker than the skin around it,
+    /// and wider than any wrinkle. Very dark skin comes close to it, so only the darkest counts
+    /// there, and only where it is not redder than the rest, as the shadows around eyes and mouth
+    /// are.
+    float grown(float3 around) const {
+        const float broad = brightness(around) / brightness(usual);
         const float is_light = metal::smoothstep(0.09, 0.2, brightness(usual));
         const float red = around.r * usual.g / metal::max(around.g * usual.r, 1e-4);
         // Stubble is lighter than full hair, but greyer than any skin.
         const float darkest_skin = metal::mix(0.85, 0.48, metal::smoothstep(0.72, 0.92, red));
         const float limit = metal::mix(darkest_skin, 0.72, is_light);
-        const float grown = (1 - metal::smoothstep(metal::max(0.34, limit - 0.38), limit, broad)) *
-                            metal::max(1 - metal::smoothstep(1.06, 1.16, red), is_light);
-        return metal::mix(clear, growth * metal::clamp(light / broad, 0.5, 1.5), grown);
+        return (1 - metal::smoothstep(metal::max(0.34, limit - 0.38), limit, broad)) *
+               metal::max(1 - metal::smoothstep(1.06, 1.16, red), is_light);
     }
 
     /// Only the irises of the picture of the eyes.
@@ -65,7 +70,9 @@ struct PersonDye {
     /// they reflect.
     float3 hair(float3 own) const {
         const float light = metal::clamp(brightness(own) / metal::max(brightness(usual), 1e-4), 0.2, 2.0);
-        const float structure = metal::saturate(0.15 + 25.0 * brightness(usual));
-        return wanted * metal::mix(1.0, light, structure);
+        return wanted * metal::mix(1.0, light, strands());
     }
+
+    /// How much of its picture hair keeps, from 0 to 1.
+    float strands() const { return metal::saturate(0.15 + 25.0 * brightness(usual)); }
 };

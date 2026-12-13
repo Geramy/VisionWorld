@@ -58,6 +58,8 @@ private:
         Plain,
         /// One of the few so near that pores and wet eyes can be seen.
         CloseUp,
+        /// Light and dyes are worked out at the corners of triangles.
+        Afar,
         /// Too close to the viewer to be solid, or blocked.
         Fading,
     };
@@ -87,7 +89,7 @@ private:
     [[nodiscard]] float seconds_until(double shown_at);
     void form_groups();
     /// `others` are in view and nearer than this person.
-    [[nodiscard]] Finish finish_of(std::size_t person, std::size_t others) const;
+    [[nodiscard]] Finish finish_of(std::size_t person, std::size_t level, std::size_t others) const;
     /// How many it wrote.
     [[nodiscard]] std::size_t write(FrameMemory& memory);
     void draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineState> pipeline,
@@ -98,6 +100,9 @@ private:
     PaintablePipeline cut_;
     PaintablePipeline thick_;
     PaintablePipeline soft_;
+    PaintablePipeline afar_;
+    PaintablePipeline afar_cut_;
+    PaintablePipeline afar_soft_;
     id<MTLDepthStencilState> write_depth_;
     id<MTLDepthStencilState> test_depth_;
     /// One for each frame on its way, as the graphics chip also writes into them.

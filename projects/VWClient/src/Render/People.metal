@@ -1,26 +1,9 @@
 #include "Clouds.h"
 #include "PersonLight.h"
 #include "PersonPoint.h"
+#include "PersonPose.h"
 
 using namespace metal;
-
-/// The other way round of folded() in tools/avatar/packing/person_file.py.
-static float3 unfolded(float2 flat) {
-    float3 normal = float3(flat, 1.0 - abs(flat.x) - abs(flat.y));
-    const float below = saturate(-normal.z);
-    normal.xy += select(float2(below), float2(-below), normal.xy >= 0.0);
-    return normalize(normal);
-}
-
-static float3 moved_by_shapes(uint point, constant VWPersonBody& body, const device uint* starts,
-                              const device VWPersonMove* moves, const device float* shares) {
-    float3 sum = 0.0;
-    for (uint i = starts[body.first_start + point]; i < starts[body.first_start + point + 1]; ++i) {
-        const device auto& move = moves[i];
-        sum += float3(move.offset[0], move.offset[1], move.offset[2]) * shares[move.shape];
-    }
-    return sum * (body.move_size / 32767.0);
-}
 
 /// For each person, before the picture; see PeopleSunlight.
 kernel void people_sunlight(uint number [[thread_position_in_grid]],
@@ -42,28 +25,14 @@ vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[insta
                                     constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const device auto& in = points[id];
     const device auto& person = people[instance];
-    float3 rest = body.low + body.size * float3(in.place[0], in.place[1], in.place[2]) / 65535.0;
-    const uint point = id - body.first_point;
-    if (point < body.moved_count) {
-        rest += moved_by_shapes(point, body, starts, moves, shapes + person.first_shape);
-    }
-    const device VWPersonBone* own = bones + person.first_bone;
-    float4 rows[3] = {0.0, 0.0, 0.0};
-    for (int i = 0; i < 4; ++i) {
-        const float weight = float(in.weights[i]) / 255.0;
-        for (int row = 0; row < 3; ++row) {
-            rows[row] += weight * own[in.bones[i]].rows[row];
-        }
-    }
-    const float4 at = float4(rest, 1.0);
-    const float3 world = float3(dot(rows[0], at), dot(rows[1], at), dot(rows[2], at));
-    const float3 normal = unfolded(float2(in.normal[0], in.normal[1]) / 32767.0);
+    const PosedPoint posed{in, body, bones + person.first_bone,
+                           moved_by_shapes(id - body.first_point, body, starts, moves, shapes + person.first_shape)};
     const float3 tint = float3(in.tint[0], in.tint[1], in.tint[2]) / 255.0;
 
     PersonFragment out;
-    out.position = scene.views[view].projection_from_world * float4(world, 1.0);
-    out.world = world;
-    out.normal = half3(normalize(float3(dot(rows[0].xyz, normal), dot(rows[1].xyz, normal), dot(rows[2].xyz, normal))));
+    out.position = scene.views[view].projection_from_world * float4(posed.world, 1.0);
+    out.world = posed.world;
+    out.normal = half3(posed.normal);
     out.uv = float2(in.uv[0], in.uv[1]) / 65535.0;
     out.dye = half4(person.dyes[surfaces[in.surface].part]);
     out.growth = half3(person.growth);
@@ -108,12 +77,6 @@ fragment float4 person_fragment(PersonFragment point [[stage_in]], bool is_front
     return float4(lit(in, color_of(in, surface, textures).rgb, surface, is_front, textures, scene), 1.0);
 }
 
-/// Leaves out a growing share of the pixels, spread evenly.
-static bool is_left_out(float2 pixel, float presence) {
-    const float spread = fract(52.9829189 * fract(dot(pixel, float2(0.06711056, 0.00583715))));
-    return presence <= spread;
-}
-
 /// For hair, which is cut out of its picture, and for people who are too close.
 fragment float4 person_cut_fragment(PersonFragment point [[stage_in]], bool is_front [[front_facing]],
                                     ushort view [[amplification_id]], PersonTextures textures,
@@ -121,13 +84,8 @@ fragment float4 person_cut_fragment(PersonFragment point [[stage_in]], bool is_f
                                     constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     constant auto& surface = surfaces[point.surface];
     const PersonSpot in{point, scene.views[view]};
-    float4 color = color_of(in, surface, textures);
-    if (surface.color.shelf != VWPeopleNoPicture) {
-        // Smaller pictures blur thin strands away, so further off less is enough.
-        const float blur = textures.shelves[surface.color.shelf].calculate_clamped_lod(kPicture, in.uv);
-        color.a *= 1.0 + 0.25 * blur;
-    }
-    if (color.a < 0.45 || is_left_out(in.pixel, in.presence)) {
+    const float4 color = color_of(in, surface, textures);
+    if (is_hole(color.a, surface.color, textures, in.uv) || is_left_out(in.pixel, in.presence)) {
         discard_fragment();
     }
     return float4(lit(in, color.rgb, surface, is_front, textures, scene), 1.0);
