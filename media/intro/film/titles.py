@@ -75,15 +75,16 @@ def title_metal():
 
 
 def vision_world():
-    ob = solid_text('VisionWorld', 'Vision World', 7.6, 1.15, 0.30, title_metal(), 1.04, width=54)
+    ob = solid_text('VisionWorld', 'Nexus Vision World', 7.6, 1.15, 0.22, title_metal(), 1.03, width=61)
     letters = split_letters(ob)
+    apart = 2.3 * 11 / len(letters)         # however long the name, it takes the same time
     pts, vel, start = [], [], []
     for i, (a, b, parts) in enumerate(letters):
-        f0 = TITLE_IN + i * 2.3
-        f1 = TITLE_UP - 18 + i * 2.3
+        f0 = TITLE_IN + i * apart
+        f1 = TITLE_UP - 18 + i * apart
         for p in parts:
             key(p, 'location', {1: (0, 0, -11.5), f0: (0, 0, -11.5), f1: (0, 0, 1.15), f1 + 13: (0, 0, 0.62), LAST: (0, 0, 0.62)})
-        n = 700                             # water thrown up as each letter breaks the surface
+        n = 480                             # water thrown up as each letter breaks the surface
         x = rng.uniform(a, b, n)
         pts.append(np.stack([x, rng.choice([-1.4, 1.4], n) + rng.normal(0, 0.3, n), np.zeros(n)], -1))
         vel.append(np.stack([rng.normal(0, 1.0, n), rng.normal(0, 1.6, n) - 0.4, rng.gamma(4, 1.35, n)], -1))

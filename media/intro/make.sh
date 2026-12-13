@@ -11,5 +11,5 @@ mkdir -p "$D/frames"
 "$FFMPEG" -v error -y -framerate 30 -i "$D/frames/f_%04d.png" -i "$D/sound.wav" \
   -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -preset slow -crf 14 -profile:v high \
   -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 256k \
-  -map_metadata -1 -metadata title="Vision World" -movflags +faststart "$D/vision_world_intro.mp4"
+  -map_metadata -1 -metadata title="Nexus Vision World" -movflags +faststart "$D/vision_world_intro.mp4"
 echo "$D/vision_world_intro.mp4"

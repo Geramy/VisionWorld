@@ -169,7 +169,8 @@ def build():
     prof = build_mark()
     xs = np.concatenate([np.array([(v.co.x, v.co.z) for v in o.data.vertices]) for o in bpy.data.objects if o.name.startswith('VisionWorld')])
     top = xs[(xs[:, 0] > 1.0) & (xs[:, 1] > xs[:, 1].max() - 0.8)]
-    corner = (float(top[:, 0].min()) + 1.0, 0.0, float(xs[:, 1].max()) + 0.62)
+    dot = top[top[:, 0] < top[:, 0].min() + 1.4]   # of the i in the middle of the name
+    corner = (float(dot[:, 0].min() + dot[:, 0].max()) / 2, 0.0, float(dot[:, 1].max()) + 0.5)
     ball('TitleNode', 0.42, corner, node, LINKS_A + 8)
     print('link rises from', corner)
     feeds = ((WORLD[3], 4), (WORLD[4], 9), (WORLD[5], 5), (corner, 0), (WORLD[0], 1), (WORLD[2], 5))
