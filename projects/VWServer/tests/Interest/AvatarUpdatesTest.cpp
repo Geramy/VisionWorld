@@ -33,6 +33,10 @@ protected:
     /// One tick. Checks what every player gets, and notes who hears about whom.
     void step() {
         ++tick_;
+        // All turn round, as whoever stands still is named less often; see StandingStillTest.
+        for (const auto& [peer, session] : sessions_) {
+            sessions_.find(peer)->face(0.1F * static_cast<float>(tick_ % 60));
+        }
         std::map<PeerId, std::size_t> bytes;
         updates_.send_all(sessions_, tick_, [&](PeerId viewer, const VWAvatarsPacket& packet) {
             const auto frame = packet.to_frame();
