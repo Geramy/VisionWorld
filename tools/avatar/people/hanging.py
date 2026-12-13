@@ -2,7 +2,12 @@
 follows which bone."""
 import numpy as np
 
-LEFT_BEHIND = 0.8  # How much of the longest hair stays with the shoulders.
+from .rims import away_from
+
+# How much of long hair stays with the shoulders, and how far below them, in metres.
+LEFT_BEHIND, LIES_AFTER = 0.8, 0.12
+# Hair so far from the skin hangs free, and hair so near to it lies on the skin.
+LIES_ON, HANGS = 0.008, 0.03
 
 
 def smooth(value):
@@ -21,9 +26,12 @@ def mixed(person, shares):
 
 
 def hair_weights(person, points, weights):
-    """Hair below the chin lies on the shoulders and follows the head only in part."""
-    chin = person.skin()[person.maker.definition.landmarks["chin"]["point"], 1]
-    shoulders = person.bones["leftUpperArm"][1]
-    share = np.clip((chin - points[:, 1]) / (chin - shoulders), 0, 1) * LEFT_BEHIND
-    half = np.full(len(points), 0.5)
-    return weights * (1 - share[:, None]) + mixed(person, {"neck": half, "upperChest": half}) * share[:, None]
+    """Hair that lies on the skin moves with it, as at the nape. Where a bob hangs free it goes
+    where the head goes, or its tips would be torn out of it. Hair that reaches below the
+    shoulders, such as a plait, lies on them and follows the head only in part."""
+    below = (person.bones["leftUpperArm"][1] - points[:, 1]) / LIES_AFTER
+    if below.max() < 1:
+        free = smooth((away_from(points, person.skin()) - LIES_ON) / (HANGS - LIES_ON))[:, None]
+        return weights * (1 - free) + mixed(person, {"head": np.ones(len(points))}) * free
+    share, half = smooth(below)[:, None] * LEFT_BEHIND, np.full(len(points), 0.5)
+    return weights * (1 - share) + mixed(person, {"neck": half, "upperChest": half}) * share

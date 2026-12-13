@@ -21,7 +21,7 @@ Blender --background --python tools/avatar/check_openings.py -- my_person.glb
 
 It lists skin or lower cloth that comes out where clothes cover it at rest, and triangles of cloth that are pulled to more than 2.5 times their length. Each line names the place, the pose and the side, so you can look for yourself. The simpler versions are compared with the finest one, so for the far version many lines only mean a coarser outline.
 
-Then it looks into the edges of all clothes from 0.25, 0.6 and 1.5 m away, and counts how often it sees the back of cloth, the inside of the skin, or through the body. The inside of a skirt is counted apart, because from below one does see it.
+Then it looks into the edges of all clothes from 0.25, 0.6 and 1.5 m away, and counts how often it sees the back of cloth, the inside of the skin, or through the body. The inside of a skirt is counted apart, because from below one does see it. So is the inner layer of a hem right in front of its outer one.
 
 Bent joints keep their form here as they do in the app. The steps come from the app itself. When the way people walk has changed, write them again with `vw_write_steps`; its source says how.
 

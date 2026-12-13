@@ -4,15 +4,15 @@ from dataclasses import replace
 
 import numpy as np
 from mathutils.bvhtree import BVHTree
-from mathutils.kdtree import KDTree
 
 from .hairline import laid_down
+from .layering import without_hidden
 from .parts import barycentric
+from .rims import TUCKED, UNDER_CLOTH, away_from
 
 # Clothes this close over the skin cover it, and skin this far outside them pokes through.
 OVER, THROUGH = 0.045, 0.03
 BELOW = 0.004
-UNDER_CLOTH = 0.010  # Two pieces that lie on each other never bend quite alike.
 # A point is below cloth if the way to it is as straight as this cosine.
 BESIDE = 0.8
 # Skirts hang this far from the legs. Legs under them would come through at every step.
@@ -26,8 +26,6 @@ MARGIN = 0.06
 # There it sinks by this much more, from so far behind the edge on to so far, so that it
 # never comes through.
 SINKS, SINKS_FROM, SINKS_TO = 0.010, 0.008, 0.035
-# How far cloth that is tucked into a skirt reaches down in it, in metres.
-TUCKED = 0.03
 TOUCHES = 0.01  # It may lie a little outside the skirt.
 # Legs go on under a skirt, because it lifts at every step: over this share of the way from
 # the hem to the hips, and so far under the cloth, in metres.
@@ -71,17 +69,6 @@ def neighbours_of(count, faces):
     """Pairs of points that share an edge."""
     pairs = {(face[i][0], face[(i + 1) % len(face)][0]) for face in faces for i in range(len(face))}
     return np.array([pair for a, b in pairs for pair in ((a, b), (b, a))])
-
-
-def away_from(points, others):
-    """How far each point is from the nearest of the others."""
-    if not len(others):
-        return np.full(len(points), np.inf)
-    tree = KDTree(len(others))
-    for index, other in enumerate(others):
-        tree.insert(other, index)
-    tree.balance()
-    return np.array([tree.find(point)[2] for point in points])
 
 
 def cover(skin, clothes, over=OVER, legs=(), below=BELOW, margin=MARGIN, kept=(), hem=0.0):
@@ -192,7 +179,7 @@ def layer(parts, ring, legs, skirts=()):
     the bones of legs under the `skirts`."""
     clothes = [part for part in parts if part.name.startswith("Clothes")]
     layers, outer = [], []
-    for piece in clothes:
+    for piece in map(without_hidden, clothes):
         for skirt in (other for other in outer if other.name in skirts):
             piece = without_tucked(piece, skirt)
         outer.append(cover(piece, outer, below=UNDER_CLOTH, margin=TUCKED))

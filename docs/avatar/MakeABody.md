@@ -42,4 +42,4 @@ A body with weights alone gets thin where it bends: the seat of somebody who sit
 
 ## What moves badly
 
-Arms that are raised far pull the sides of the chest with them. There is no cloth that swings. Coats and long hair follow the bones. For skirts there are [four bones of their own](Skeleton.md#helpers-for-skirts), which keep the cloth around both legs.
+Arms that are raised far pull the sides of the chest with them. There is no cloth that swings. Coats follow the bones. A bob goes with the head, and hair that reaches below the shoulders lies on them. For skirts there are [four bones of their own](Skeleton.md#helpers-for-skirts), which keep the cloth around both legs.

@@ -4,7 +4,7 @@ from dataclasses import replace
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
-from .lining import edges_of
+from .rims import edges_of
 
 # Hair whose edge lies closer to the head than this, for the most part, grows there
 # everywhere. A fringe or a bob hangs free and stays as it is.

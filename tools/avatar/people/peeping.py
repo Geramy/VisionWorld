@@ -16,6 +16,9 @@ EDGEWAYS = 0.1  # What is seen at a smaller angle than this has no clear side.
 # on nearly all sides of it.
 BEHIND, ENCLOSED = (0.02, 0.05, 0.09), 0.9
 VOID, SKIRT = -1, -2
+# Cloth that lies double, as at a hem, may show its inner layer. It hides what is behind it,
+# if its outer one follows so close, in metres.
+DOUBLE = 0.015
 FOLDED = 1.2  # Less than this for an angle of more than about 100 degrees.
 
 
@@ -60,7 +63,7 @@ class Peeping:
         hanging = surface.weights[:, list(helpers)].sum(axis=1) > 0.1
         self.kinds = np.where((surface.kinds >= first) & hanging[surface.triangles].any(axis=1), SKIRT, surface.kinds)
         self.edges, self.random = edges_in(surface, first), np.random.default_rng(seed)
-        self.looks, self.backs, self.worst = 0, Counter(), {}
+        self.looks, self.doubled, self.backs, self.worst = 0, 0, Counter(), {}
 
     def look(self, posed, bones, when):
         if not len(self.edges):
@@ -92,6 +95,11 @@ class Peeping:
             hit, index = aim, None
         elif normals[index] @ way < EDGEWAYS:
             return
+        else:
+            _, _, next_one, _ = tree.ray_cast(hit + Vector(way) * 1e-5, Vector(way), DOUBLE)
+            if next_one is not None and kinds[next_one] == kinds[index] and normals[next_one] @ way < 0:
+                self.doubled += 1
+                return
         bone = names[int(np.linalg.norm(spots - np.array(hit), axis=1).argmin())]
         key = (VOID if index is None else int(kinds[index]), bone)
         self.backs[key] += 1
@@ -103,7 +111,7 @@ class Peeping:
         wrong = Counter({key: times for key, times in self.backs.items() if key[0] != SKIRT})
         total = sum(wrong.values())
         print(f"  version {level}: {total} of {self.looks} looks into edges end at a back or go through the body, "
-              f"and {into_skirts} see the inside of a skirt")
+              f"{into_skirts} see the inside of a skirt, {self.doubled} the inner layer of a hem")
         for (kind, bone), times in wrong.most_common(6):
             when, most = self.worst[kind, bone].most_common(1)[0]
             what = "through the body" if kind == VOID else f"back of {name_of(kind)}"

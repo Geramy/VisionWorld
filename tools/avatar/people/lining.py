@@ -7,100 +7,33 @@ from dataclasses import replace
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
+from .covering import normal_of
+from .layering import large_pieces
 from .parts import barycentric
+from .rims import HIDDEN, Below, edges_of
 from .thinning import triangles_of
 
 THICK = 0.0025
-# How far the lining goes in before it turns to the skin, and in wide openings, such as
-# skirts, where there is none near by.
-IN, WIDE_IN = 0.012, 0.04
-# It looks this far for what is below, and ends so deep under it, in metres.
-REACH, UNDER = 0.07, 0.005
-# Loops shorter than this are button holes and the like.
-SHORTEST = 0.12
-# An edge with another piece this close over it is not seen, if it is so far from the edges
-# of that piece.
-HIDDEN, DEEP = 0.04, 0.035
-SUNK = 0.02
+# How far the lining goes in before it turns to the skin: so much times the gap between edge
+# and skin, as a collar that stands off would look stuffed, but within these limits. Skirts
+# take the most. There it lies so deep under its own cloth.
+DEEPER, IN, WIDE_IN, DEPTH = 1.8, 0.012, 0.04, 0.004
+UNDER = 0.005  # It ends so deep below the skin.
+# An edge under another piece is left alone, if it is so far from the edges of that one.
+DEEP = 0.035
 # Where a piece lies on itself, like a collar or a strip of buttons, nothing is open.
 LIES_ON = 0.012
-AROUND = np.array([(1.0, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1)])
 DARK = 0.62  # Of the color of the cloth, as it looks.
+JUST = 0.0005  # Rays start this far from the surface that they leave.
 
 
-class Below:
-    """The surfaces of the other parts, with all that their points carry."""
-
-    def __init__(self, parts):
-        self.surfaces = []
-        for part in parts:
-            faces = [[corner[0] for corner in face] for face in triangles_of(part.faces)]
-            self.surfaces.append((part, faces, BVHTree.FromPolygons(part.points.tolist(), faces)))
-
-    def under(self, place):
-        """(part, corners, shares, normal, place) of the nearest surface that lies below a
-        place. Skin may also lie a little over it: there the cloth has sunk in."""
-        best, least = None, REACH
-        for part, faces, tree in self.surfaces:
-            hit, normal, index, away = tree.find_nearest(place, least)
-            if hit is None:
-                continue
-            over = (place - np.array(hit)) @ np.array(normal)
-            if over < (-SUNK if part.name in ("Head", "Body") else 0.0):
-                continue
-            best, least = (part, faces[index], np.array(normal), np.array(hit)), away
-        if best is None:
-            return None
-        part, corners, normal, hit = best
-        shares = np.clip(barycentric(hit, part.points[corners]), 0, 1)
-        return part, corners, shares / shares.sum(), normal, hit
-
-    def hides(self, place, outwards):
-        """Whether one of these surfaces lies over a place, or all around it."""
-        def hit(way):
-            return any(tree.ray_cast(place + way * 0.001, way, HIDDEN)[0] is not None for _, _, tree in self.surfaces)
-
-        return hit(outwards) or all(any(tree.ray_cast(place, way)[0] is not None for _, _, tree in self.surfaces)
-                                    for way in AROUND)
-
-
-def edges_of(part):
-    """(point, uv) of both ends of each open edge as the face has them, and its face."""
-    _, place = np.unique(part.points.round(5), axis=0, return_inverse=True)
-    place, found = place.ravel(), defaultdict(list)
-    for face in part.faces:
-        for a, b in zip(face, face[1:] + face[:1]):
-            if place[a[0]] != place[b[0]]:
-                found[frozenset((place[a[0]], place[b[0]]))].append((a, b, face))
-    open_ones = [same[0] for same in found.values() if len(same) == 1]
-    beside = defaultdict(list)
-    for edge in open_ones:
-        for end in edge[:2]:
-            beside[place[end[0]]].append(edge)
-    kept, seen = [], set()
-    for start in list(beside):
-        loop, waiting = {}, [start]
-        while waiting:
-            at = waiting.pop()
-            if at in seen:
-                continue
-            seen.add(at)
-            for edge in beside[at]:
-                loop[id(edge)] = edge
-                waiting += [place[end[0]] for end in edge[:2]]
-        if sum(np.linalg.norm(part.points[a[0]] - part.points[b[0]]) for a, b, _ in loop.values()) > SHORTEST:
-            kept += loop.values()
-    return kept, place
+def unit(way):
+    return way / max(np.linalg.norm(way), 1e-9)
 
 
 def flat_on(way, normal):
     """The direction along a surface that comes closest to `way`."""
-    way = way - normal * (way @ normal)
-    return way / max(np.linalg.norm(way), 1e-9)
-
-
-def blended(moves, corners, shares):
-    return {name: shares @ offsets[corners] for name, offsets in moves.items()}
+    return unit(way - normal * (way @ normal))
 
 
 class Rings:
@@ -111,122 +44,166 @@ class Rings:
         self.moves = {"shapes": [], "slides": []}
 
     def add(self, point, normal, source, corners, shares):
+        """Adds a point that moves like a place on `source`. Returns its number."""
         self.points.append(point)
-        self.normals.append(normal / max(np.linalg.norm(normal), 1e-9))
+        self.normals.append(unit(normal))
         self.weights.append(shares @ source.weights[corners])
         for kind, moves in self.moves.items():
-            moves.append(blended(getattr(source, kind), corners, shares))
+            moves.append({name: shares @ offsets[corners] for name, offsets in getattr(source, kind).items()})
         return len(self.part.points) + len(self.points) - 1
 
+    def place(self, number):
+        count = len(self.part.points)
+        return self.part.points[number] if number < count else self.points[number - count]
+
     def finished(self, faces, uvs, names):
-        part, count = self.part, len(self.part.points)
-        colors = np.ones((count + len(self.points), 3)) if part.colors is None else np.vstack(
-            [part.colors, np.ones((len(self.points), 3))])
-        colors[count:] *= DARK
+        part, count = self.part, len(self.points)
+        colors = np.ones_like(part.points) if part.colors is None else part.colors
         moves = [{name: np.vstack([getattr(part, kind).get(name, np.zeros_like(part.points)),
                                    [own.get(name, np.zeros(3)) for own in self.moves[kind]]])
                   for name in names[kind]} for kind in ("shapes", "slides")]
-        return replace(part, points=np.vstack([part.points, self.points]), colors=colors,
+        return replace(part, points=np.vstack([part.points, self.points]),
+                       colors=np.vstack([colors, np.full((count, 3), DARK)]),
                        normals=np.vstack([part.normals, self.normals]), faces=part.faces + faces,
                        uvs=np.vstack([part.uvs, uvs]), weights=np.vstack([part.weights, self.weights]),
                        shapes=moves[0], slides=moves[1])
 
 
-def lined(part, others, rings=3, over=()):
-    """`part` with a hem and a lining that reaches the `others`, but for edges that the pieces
-    `over` it hide. `rings` is 1 far away, where the edge goes straight under the skin."""
-    edges, place = edges_of(part)
-    if not edges or not others:
-        return part
-    corners_of = [[corner[0] for corner in face] for face in triangles_of(part.faces)]
-    own = BVHTree.FromPolygons(part.points.tolist(), corners_of)
-    below, above, into = Below(others), Below(over), defaultdict(lambda: np.zeros(3))
-    outwards = {}
-    for point in {end[0] for edge in edges for end in edge[:2]}:
-        found = below.under(part.points[point])
-        outwards[point] = part.normals[point] if found is None else found[3]
-    ends = [piece.points[end[0]] for piece in over for edge in edges_of(piece)[0] for end in edge[:2]]
-    unseen = {point: above.hides(part.points[point], out) and
-              (not ends or np.linalg.norm(np.array(ends) - part.points[point], axis=1).min() > DEEP)
-              or own.ray_cast(part.points[point] - out * 0.0005, -out, LIES_ON)[0] is not None
-              for point, out in outwards.items()}
-    edges = [edge for edge in edges if not all(unseen[point] for point, _ in edge[:2])]
-    for a, b, face in edges:
-        along = part.points[b[0]] - part.points[a[0]]
-        inner = part.points[[corner[0] for corner in face]].mean(axis=0) - part.points[a[0]]
-        inner -= along * (inner @ along) / max(along @ along, 1e-12)
-        for end in (a, b):
-            into[place[end[0]]] += inner / max(np.linalg.norm(inner), 1e-9)
-    new, made = Rings(part), {}
+class Lining:
+    """Makes the lining of one piece of `whole` that reaches the `others`. The pieces `over` it
+    hide some of its edges. `rings` is 1 far away, where an edge goes straight under the skin."""
 
-    def ring_points(point):
+    def __init__(self, part, whole, others, rings, over):
+        self.part, self.whole, self.others, self.rings = part, whole, others, rings
+        self.below, self.new, self.made = Below(others), Rings(whole), {}
+        self.corners = [[corner[0] for corner in face] for face in triangles_of(part.faces)]
+        self.own = BVHTree.FromPolygons(part.points.tolist(), self.corners)
+        self.edges, self.place = edges_of(part)
+        self.outwards = {point: self._outwards(point) for edge in self.edges for point, _ in edge[:2]}
+        self._leave_out_hidden(over)
+        # For each place on an edge, the way into the cloth and where the cloth there looks.
+        self.into, self.looks = defaultdict(lambda: np.zeros(3)), defaultdict(lambda: np.zeros(3))
+        for edge in self.edges:
+            self._add_directions(*edge)
+
+    def _outwards(self, point):
+        found = self.below.under(self.part.points[point])
+        return self.part.normals[point] if found is None else found[3]
+
+    def _has_own(self, place, way, far):
+        """Whether the piece itself is hit on the way."""
+        return self.own.ray_cast(place + way * JUST, way, far)[0] is not None
+
+    def _leave_out_hidden(self, over):
+        above, points = Below(over), self.part.points
+        ends = np.array([piece.points[point] for piece in over for edge in edges_of(piece)[0] for point, _ in edge[:2]])
+
+        def is_hidden(point, out):
+            if self._has_own(points[point], -out, LIES_ON):
+                return True
+            return above.hides(points[point], out) and \
+                (not len(ends) or np.linalg.norm(ends - points[point], axis=1).min() > DEEP)
+
+        hidden = {point: is_hidden(point, out) for point, out in self.outwards.items()}
+        self.edges = [edge for edge in self.edges if not all(hidden[point] for point, _ in edge[:2])]
+
+    def _add_directions(self, a, b, face):
+        corners = self.part.points[[corner[0] for corner in face]]
+        start, along = self.part.points[a[0]], unit(self.part.points[b[0]] - self.part.points[a[0]])
+        inner = corners.mean(axis=0) - start
+        for point, _ in (a, b):
+            self.into[self.place[point]] += unit(inner - along * (inner @ along))
+            self.looks[self.place[point]] += normal_of(corners)
+
+    def _is_folded(self, point, out):
+        """Many clothes come with a hem: then the edge is inside already and does not look
+        outwards, and its own cloth lies over it on the side away from the edge too."""
+        key = self.place[point]
+        way = flat_on(-self.into[key], out)
+        return unit(self.looks[key]) @ out < 0.5 and \
+            self._has_own(self.part.points[point] + way * IN - out * THICK, out, HIDDEN)
+
+    def _inner(self, here, way, out, far):
+        """(place, normal, corners, shares) of the lining below the cloth, `far` from its edge."""
+        spot, facing, index, _ = self.own.find_nearest(here + way * far)
+        corners, facing = self.corners[index], np.array(facing)
+        if facing @ out < 0:  # The inside of a hem. The cloth is what lies over it.
+            spot, facing, index, _ = self.own.ray_cast(here + way * far + out * JUST, out, HIDDEN)
+            if spot is None:
+                return None
+            corners, facing = self.corners[index], np.array(facing)
+        shares = np.clip(barycentric(np.array(spot), self.part.points[corners]), 0, 1)
+        return np.array(spot) - unit(facing) * DEPTH, facing, corners, shares / shares.sum()
+
+    def _ring_points(self, point):
         """The numbers of the new points that follow `point` to the inside."""
-        key = place[point]
-        if key in made:
-            return made[key]
-        here, normal = part.points[point], part.normals[point]
-        found, numbers, one, whole = below.under(here), [], [point], np.ones(1)
-        # Many clothes come with a hem: then the edge is inside already, and its own cloth lies
-        # over it on the side away from the edge too.
+        key = self.place[point]
+        if key in self.made:
+            return self.made[key]
+        here, normal, numbers = self.part.points[point], self.part.normals[point], []
+        found = self.below.under(here)
         out = normal if found is None else found[3]
-        way = flat_on(-into[key], out)
-        folded = found is not None and own.ray_cast(here + way * IN - out * THICK, out, HIDDEN)[0] is not None
-        if not folded:
-            out = normal if found is None or normal @ found[3] > 0 else found[3]
-            way = flat_on(into[key], out)
-        if rings > 1 and not folded:
-            numbers.append(new.add(here - out * THICK, -way, part, one, whole))
-        elif rings > 1:
-            numbers.append(point)
-        if rings > 1 or not found:
-            inner, facing = here + way * IN, out
-            if not folded:
-                spot, facing, index, _ = own.find_nearest(here + way * (IN if found else WIDE_IN))
-                corners, facing = corners_of[index], np.array(facing)
-                shares = np.clip(barycentric(np.array(spot), part.points[corners]), 0, 1)
-                inner, one, whole = np.array(spot) - facing * THICK, corners, shares / shares.sum()
-            if own.ray_cast(inner + out * 0.0005, out, HIDDEN)[0] is None and numbers:
-                numbers.append(numbers[-1])  # Nothing would cover it there.
-            else:
-                numbers.append(new.add(inner, -facing, part, one, whole))
-            found = found and (below.under(inner) or found)
+        folded = found is not None and self._is_folded(point, out)
+        if not folded and found is not None and normal @ out > 0:
+            out = normal
+        way = flat_on(self.into[key] * (-1 if folded else 1), out)
+        if self.rings > 1:
+            numbers.append(point if folded else self.new.add(here - out * THICK, -way, self.part, [point], np.ones(1)))
+        if self.rings > 1 or not found:
+            far = np.clip(np.linalg.norm(found[4] - here) * DEEPER, IN, WIDE_IN) if found else WIDE_IN
+            inner = self._inner(here, way, out, far)
+            if inner is not None:
+                spot, facing, corners, shares = inner
+                numbers.append(self.new.add(spot, -facing, self.part, corners, shares))
+                found = found and (self.below.under(spot) or found)
         if found:
-            source, corners, shares, over_it, hit = found
-            numbers.append(new.add(hit - over_it * UNDER, -way, source, corners, shares))
-        numbers += numbers[-1:] * (rings - len(numbers))
-        made[key] = numbers
+            source, corners, shares, over, hit = found
+            numbers.append(self.new.add(hit - over * UNDER, -way, source, corners, shares))
+        numbers += (numbers[-1:] or [point]) * (self.rings - len(numbers))
+        self.made[key] = numbers
         return numbers
 
-    def lies_bare(quad, out):
-        """Whether new faces would lie on the cloth itself with nothing over them."""
-        count = len(part.points)
-        middle = np.mean([part.points[point] if point < count else new.points[point - count] for point in quad], axis=0)
-        return own.ray_cast(middle + out * 0.0005, out, HIDDEN)[0] is None and \
-            own.ray_cast(middle + out * 0.0005, -out, LIES_ON)[0] is not None
+    def _lies_bare(self, numbers, inner, out):
+        """Whether a new face without cloth over it would lie on the cloth itself, or show its
+        back. Its `inner` corners are looked at too: they may reach past the cloth over them."""
+        corners = np.array([self.new.place(number) for number in numbers])
+        middle = corners.mean(axis=0)
+        if not self._has_own(middle, out, HIDDEN) and normal_of(corners) @ out < 0:
+            return True
+        return any(not self._has_own(place, out, HIDDEN) and self._has_own(place + out * 2 * JUST, -out, LIES_ON)
+                   for place in (middle, *(self.new.place(number) for number in inner)))
 
-    faces, uvs = [], []
-    for a, b, face in edges:
-        out = outwards[a[0]] + outwards[b[0]]
-        out = out / max(np.linalg.norm(out), 1e-9)
-        middle = part.uvs[[uv for _, uv in face]].mean(axis=0)
-        left, right = [a[0], *ring_points(a[0])], [b[0], *ring_points(b[0])]
-        for step in range(rings):
-            quad = [(right[step], b[1], step), (left[step], a[1], step), (left[step + 1], a[1], step + 1),
-                    (right[step + 1], b[1], step + 1)]
-            if lies_bare([point for point, _, _ in quad], out):
-                break
-            corners, used = [], set()
-            for point, uv, depth in quad:
-                if point in used:
+    def sewn(self):
+        """The whole with the lining of this piece."""
+        faces, uvs, part = [], [], self.whole
+        for a, b, face in self.edges:
+            out = unit(self.outwards[a[0]] + self.outwards[b[0]])
+            middle = part.uvs[[uv for _, uv in face]].mean(axis=0)
+            left, right = [a[0], *self._ring_points(a[0])], [b[0], *self._ring_points(b[0])]
+            for step in range(self.rings):
+                corners = {right[step]: (b, step), left[step]: (a, step)}
+                for number, corner in ((left[step + 1], (a, step + 1)), (right[step + 1], (b, step + 1))):
+                    corners.setdefault(number, corner)
+                if len(corners) < 3:
                     continue
-                used.add(point)
-                uvs.append(part.uvs[uv] + (middle - part.uvs[uv]) * min(depth * 0.3, 0.9))
-                corners.append((point, len(part.uvs) + len(uvs) - 1))
-            if len(corners) > 2:
-                faces.append(corners)
-    names = {kind: sorted(set(getattr(part, kind)).union(*(getattr(other, kind) for other in others)))
-             for kind in ("shapes", "slides")}
-    return new.finished(faces, np.array(uvs), names) if faces else part
+                if self._lies_bare(list(corners), {left[step + 1], right[step + 1]} if step else (), out):
+                    break
+                first = len(part.uvs) + len(uvs)
+                uvs += [part.uvs[end[1]] + (middle - part.uvs[end[1]]) * 0.3 * depth
+                        for end, depth in corners.values()]
+                faces.append([(number, first + i) for i, number in enumerate(corners)])
+        names = {kind: sorted(set(getattr(part, kind)).union(*(getattr(other, kind) for other in self.others)))
+                 for kind in ("shapes", "slides")}
+        return self.new.finished(faces, np.array(uvs), names) if faces else part
+
+
+def lined(part, others, rings, over):
+    """`part` with all its linings. Of a suit in one file, the jacket closes onto the shirt."""
+    pieces, whole = large_pieces(part), part
+    for number, piece in enumerate(pieces):
+        rest = pieces[:number] + pieces[number + 1:]
+        whole = Lining(piece, whole, others + rest, rings, over + rest).sewn()
+    return whole
 
 
 def with_linings(parts, rings=3):

@@ -2,9 +2,10 @@
 import numpy as np
 
 from .assets import Material
-from .covering import TUCKED, cover, legs_of
+from .covering import cover, legs_of
 from .lining import with_linings
 from .parts import Part
+from .rims import TUCKED
 from .thinning import area, count, shared_out, thin
 
 # Inside the mouth and the eyes nobody looks closely, even from near by.
@@ -18,6 +19,7 @@ SKIRT_WORTH = {"middle": 3.0, "far": 2.5, "horizon": 2.0}
 USUAL_CLOTH, LEAST_WORTH, MOST_WORTH = 0.5, 0.65, 3.0
 BARE_WORTH = 1.6  # Of the body, as skirts are often worn with bare arms and legs.
 COARSE = ("far", "horizon")
+TRIES = 4
 # How far over the skin cloth covers it, how deep the skin goes, and how far it goes on.
 UNDER = {"middle": (0.06, 0.012, 0.05), "far": (0.12, 0.015, 0.04), "horizon": (0.12, 0.015, 0.0)}
 # Pixels of each part in a picture of 1024, and where they lie.
@@ -36,7 +38,13 @@ def within(wanted, made, rings=3):
     """What `made` returns for a number of triangles, with linings that count among them."""
     plain = made(wanted)
     lining = sum(map(count, with_linings(plain, rings))) - sum(map(count, plain))
-    return with_linings(made(wanted - lining), rings)
+    for _ in range(TRIES):
+        parts = with_linings(made(wanted - lining), rings)
+        over = sum(map(count, parts)) - wanted
+        if over <= 0:
+            break
+        lining += over  # Other edges remain each time, so their linings differ a little.
+    return parts
 
 
 def near(parts, wanted, ring):
