@@ -22,6 +22,8 @@ struct PersonBytes {
     float roughness = 0.8F;
     std::uint32_t kind = 1;
     std::uint32_t piece = 1;
+    /// The colors of more surfaces of the same kind, which belong to no piece.
+    std::vector<std::string_view> more_colors{};
     std::vector<PersonFile::Piece> pieces{{.dye_count = 2, .dyes = {{{1, 1, 1}, {0.2F, 0.4F, 1.5F}}}}};
     PersonFile::Level level{.points = {0, 3}, .first_start = 0, .moved_count = 1,
                             .solid = {0, 3}, .cut = {3, 0}, .soft = {3, 0}};
@@ -33,7 +35,7 @@ struct PersonBytes {
     [[nodiscard]] std::vector<std::byte> bytes() const {
         std::vector<std::byte> out;
         append(out, std::array{'V', 'W', 'P', 'E', 'R', 'S', 'O', 'N'});
-        for (const auto number : {std::size_t{version}, std::size_t{bones}, std::size_t{1}, std::size_t{1},
+        for (const auto number : {std::size_t{version}, std::size_t{bones}, 1 + more_colors.size(), std::size_t{1},
                                   points.size(), starts.size(), moves.size(), indices.size(),
                                   pieces.size()}) {
             append(out, static_cast<std::uint32_t>(number));
@@ -47,6 +49,13 @@ struct PersonBytes {
         append(out, roughness);
         append(out, kind);
         append(out, piece);
+        for (const auto more : more_colors) {
+            append(out, padded(more));
+            append(out, padded(slope));
+            append(out, roughness);
+            append(out, kind);
+            append(out, std::uint32_t{0});
+        }
         append_all(out, pieces);
         append(out, level);
         append_all(out, points);

@@ -35,5 +35,12 @@ TEST_F(LookRulesTest, NobodyWearsAnythingInsteadOfUnderwear) {
     EXPECT_FALSE(people_.people().find(kAnn)->look);
 }
 
+TEST_F(LookRulesTest, NobodyIsToldOfASkinThatTheWorldDoesNotHold) {
+    avatar::AvatarLook look;
+    look.set_painted_skin(Sha256::of({}));
+    EXPECT_EQ(run(look_rules_.wear(kAnn, look)), Refusal::NoSuchItem);
+    EXPECT_FALSE(people_.people().find(kAnn)->look);
+}
+
 }  // namespace
 }  // namespace vw::land

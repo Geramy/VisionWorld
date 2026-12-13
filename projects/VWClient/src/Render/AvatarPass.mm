@@ -32,7 +32,8 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
       levels_{FigureLevel{device, 0.02F, 8.0F}, FigureLevel{device, 0.04F, 30.0F},
               FigureLevel{device, 0.06F, std::numeric_limits<float>::infinity()}},
       people_(factory, device, people_folder()),
-      workshop_(device, people_folder()) {}
+      workshop_(device, people_folder()),
+      skins_(device, factory.library(), people_.shelf(), people_folder()) {}
 
 void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,
                          const WorldGround& ground, const Moment& moment) {
@@ -124,8 +125,10 @@ void AvatarPass::place_body(const OwnFigure& body, const WorldGround& ground,
 void AvatarPass::dress_nearest() {
     for (auto& person : std::span{placed_}.first(std::min(placed_.size(), kMostOwnBodies))) {
         person.body = workshop_.body_of(person.player, person.look);
+        person.skin = skins_.skin_of(person.player, person.look);
     }
     workshop_.end_frame();
+    skins_.end_frame();
 }
 
 /// Feet stand on the ground that is drawn, as the server's few reports a second would

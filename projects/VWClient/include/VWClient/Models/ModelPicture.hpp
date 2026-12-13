@@ -18,6 +18,8 @@ struct ModelPicture {
     /// The same for the processor, without points when the system cannot read it. Colours are
     /// times how solid they are.
     [[nodiscard]] static scan::Pixels unpack(ByteView file, bool is_color, std::size_t longest_side);
+    /// Gives colours alone instead.
+    static void make_plain(scan::Pixels& pixels);
 };
 
 }  // namespace vw::client

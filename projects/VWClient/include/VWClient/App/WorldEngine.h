@@ -10,6 +10,7 @@
 #import <VWClient/Import/Import.h>
 #import <VWClient/Inventory/Inventory.h>
 #import <VWClient/Look/AvatarEditor.h>
+#import <VWClient/Look/SkinChoice.h>
 #import <VWClient/Rights/Rights.h>
 #import <VWClient/Things/Building.h>
 #import <VWClient/Voice/OwnEchoButton.h>

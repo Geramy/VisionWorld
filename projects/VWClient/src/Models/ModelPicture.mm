@@ -60,6 +60,14 @@ scan::Pixels ModelPicture::unpack(ByteView file, bool is_color, std::size_t long
     return pixels;
 }
 
+void ModelPicture::make_plain(scan::Pixels& pixels) {
+    for (auto& point : pixels.points) {
+        for (std::size_t i = 0; i < 3 && point[3] > 0 && point[3] < 255; ++i) {
+            point[i] = static_cast<std::uint8_t>(std::min(255, (point[i] * 255 + point[3] / 2) / point[3]));
+        }
+    }
+}
+
 id<MTLTexture> ModelPicture::read(id<MTLDevice> device, ByteView file, bool is_color,
                                   std::size_t longest_side) {
     const auto pixels = unpack(file, is_color, longest_side);

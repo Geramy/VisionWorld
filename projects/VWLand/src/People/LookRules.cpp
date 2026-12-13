@@ -24,6 +24,10 @@ Outcome<PeopleChanges> LookRules::wear(PersonId by, const avatar::AvatarLook& lo
     if (std::ranges::any_of(kWithoutItems, [&](auto slot) { return look.item(slot).id != avatar::LookItemId{}; })) {
         return Refusal::NoSuchItem;
     }
+    // The world holds no painted skins yet, and never names to others what it does not hold.
+    if (look.painted_skin()) {
+        return Refusal::NoSuchItem;
+    }
     PeopleChanges changes;
     changes.people.put.push_back(*known);
     changes.people.put.back().look = look;

@@ -70,18 +70,23 @@ void PersonModel::dye(VWPerson& person, const Outfit& outfit) const {
     }
 }
 
-void PersonModel::dye(VWPerson& person, const avatar::AvatarLook& look) const {
+void PersonModel::dye(VWPerson& person, const avatar::AvatarLook& look, const PersonSkin* skin,
+                      std::size_t level) const {
     std::ranges::transform(colors_.dyes_for(look), person.dyes, [](const PersonColors::Dye& dye) {
         return simd_make_float4(simd_of(dye.color), dye.replaces ? 1.0F : 0.0F);
     });
     person.growth = simd_of(colors_.growth_for(look));
+    if (skin != nullptr) {
+        person.dyes[PersonColors::kSkin] = skin->dye_at(level);
+    }
 }
 
-void PersonModel::bind(id<MTLRenderCommandEncoder> encoder) const {
+void PersonModel::bind(id<MTLRenderCommandEncoder> encoder, const PersonSkin* skin) const {
+    id<MTLBuffer> surfaces = skin == nullptr ? drawn_surfaces_ : skin->surfaces();
     [encoder setVertexBuffer:starts_ offset:0 atIndex:VWPeopleBufferStarts];
     [encoder setVertexBuffer:moves_ offset:0 atIndex:VWPeopleBufferMoves];
-    [encoder setVertexBuffer:drawn_surfaces_ offset:0 atIndex:VWPeopleBufferSurfaces];
-    [encoder setFragmentBuffer:drawn_surfaces_ offset:0 atIndex:VWPeopleBufferSurfaces];
+    [encoder setVertexBuffer:surfaces offset:0 atIndex:VWPeopleBufferSurfaces];
+    [encoder setFragmentBuffer:surfaces offset:0 atIndex:VWPeopleBufferSurfaces];
 }
 
 void PersonModel::bind_level(id<MTLRenderCommandEncoder> encoder, const PersonBody& body, std::size_t level,

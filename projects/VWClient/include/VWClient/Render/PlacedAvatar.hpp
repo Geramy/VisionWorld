@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Render/PersonBody.hpp>
+#include <VWClient/Render/PersonSkin.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWShared/Avatar/AvatarLook.hpp>
 #include <VWShared/Avatar/TrackedBody.hpp>
@@ -27,6 +28,8 @@ struct PlacedAvatar {
     std::shared_ptr<const avatar::AvatarLook> look{};
     /// For someone who changed the body of their look, and null for all others.
     std::shared_ptr<const PersonBody> body{};
+    /// For someone with a painted skin, and null for all others.
+    std::shared_ptr<const PersonSkin> skin{};
     /// See AvatarPose.
     float voice_level = 0.0F;
     /// For someone who is turned like a thing and does not step: see ShownFigure.

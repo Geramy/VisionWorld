@@ -4,7 +4,7 @@ enable_language(OBJCXX)
 set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
 set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/FarLand Render/GroundNoise
     Render/KeepGround
-    Render/Painted Render/People Render/PeopleCloseUp Render/Plate Render/PointColors Render/SkinRelief Render/Sky Render/Terrain Render/Water Land/Border Hud/HoldRing
+    Render/Painted Render/People Render/PeopleCloseUp Render/Plate Render/PointColors Render/SkinCanvas Render/SkinRelief Render/Sky Render/Terrain Render/Water Land/Border Hud/HoldRing
     Hud/Sign Map/Map Map/MapLand Map/MapCities Map/OwnLand Models/Model Models/Packed Things/Thing Things/ThingShadow
     Waypoints/Waypoint)
 
@@ -48,6 +48,9 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Land/BorderPass.mm"
     "${client}/src/Land/FarLandMaker.mm"
     "${client}/src/Land/WorldGround.mm"
+    "${client}/src/Look/SavedLook.mm"
+    "${client}/src/Look/SkinPicture.mm"
+    "${client}/src/Look/SkinShelf.mm"
     "${client}/src/Map/LargeMapPass.mm"
     "${client}/src/Map/MapCitiesPass.mm"
     "${client}/src/Map/MapDiscPass.mm"
@@ -59,6 +62,7 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Map/OwnLandPass.mm"
     "${client}/src/Models/ImportedModels.mm"
     "${client}/src/Models/ModelPass.mm"
+    "${client}/src/Models/ModelPicture.mm"
     "${client}/src/Models/PackedModel.mm"
     "${client}/src/Models/PackedPass.mm"
     "${client}/src/Models/PageBlocks.mm"
@@ -94,7 +98,10 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Render/PointColors.mm"
     "${client}/src/Render/PipelineFactory.mm"
     "${client}/src/Render/ScenePasses.mm"
+    "${client}/src/Render/SkinCanvas.mm"
     "${client}/src/Render/SkinRelief.mm"
+    "${client}/src/Render/SkinTailor.mm"
+    "${client}/src/Render/SkinWorkshop.mm"
     "${client}/src/Render/SkyPass.mm"
     "${client}/src/Render/SpeechPass.mm"
     "${client}/src/Render/TerrainPass.mm"

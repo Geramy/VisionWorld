@@ -12,6 +12,9 @@ struct ImportLimits {
     static constexpr std::uint32_t kOpenedTriangles = 2'000'000;
     static constexpr std::uint32_t kOpenedPictureSide = 8192;
 
+    /// Of a picture of a painted skin.
+    static constexpr std::uint32_t kSkinPictureBytes = 64U << 20U;
+
     /// Of what the world takes: the finest shape of the model.
     static constexpr std::uint32_t kTriangles = 300'000;
     /// What a square of land carries together, so nothing finer can be placed for now.

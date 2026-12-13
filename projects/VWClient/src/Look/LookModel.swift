@@ -8,13 +8,18 @@ final class LookModel {
     private(set) var state: VWLookState?
     private(set) var reach = ""
     var part = LookPart.body
+    /// Not in the welcome, as it takes another program.
+    let offersSkins: Bool
+    private(set) var skinProblem: String?
+    private(set) var isPreparingSkin = false
     /// The titles of the groups whose sliders are shown.
     var open: Set<String> = []
 
     private let editor: VWAvatarEditor
 
-    init(editor: VWAvatarEditor) {
+    init(editor: VWAvatarEditor, offersSkins: Bool = true) {
         self.editor = editor
+        self.offersSkins = offersSkins
     }
 
     var people: [String] { editor.people }
@@ -36,6 +41,21 @@ final class LookModel {
 
     func end() { editor.end() }
 
+    func choose(skin: URL, isOfMakeHuman: Bool) async {
+        isPreparingSkin = true
+        skinProblem = await editor.choose(skin: skin, isOfMakeHuman: isOfMakeHuman)
+        isPreparingSkin = false
+        state = editor.state
+    }
+
+    func skinTemplate() async -> Data? {
+        isPreparingSkin = true
+        defer { isPreparingSkin = false }
+        return await editor.template()
+    }
+
+    var skinGuide: Data? { editor.skinGuide }
+
     func change(_ step: (VWAvatarEditor) -> Void) {
         guard state != nil else { return }
         step(editor)
@@ -44,7 +64,7 @@ final class LookModel {
 }
 
 enum LookPart: CaseIterable {
-    case body, face, clothes, colors
+    case body, face, clothes, colors, skin
 
     var title: LocalizedStringKey {
         switch self {
@@ -52,6 +72,7 @@ enum LookPart: CaseIterable {
         case .face: "Face"
         case .clothes: "Clothes"
         case .colors: "Colors"
+        case .skin: "Skin"
         }
     }
 }

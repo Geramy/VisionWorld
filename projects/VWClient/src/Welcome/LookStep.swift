@@ -28,7 +28,7 @@ struct LookStep: View {
         .padding(24)
         .hasWayOut { leave(.leave) }
         .task {
-            let model = LookModel(editor: editor)
+            let model = LookModel(editor: editor, offersSkins: false)
             self.model = model
             if let part = WelcomeDrill.part {
                 model.part = part

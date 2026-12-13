@@ -7,6 +7,7 @@
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/PlacedAvatar.hpp>
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClient/Render/SkinWorkshop.hpp>
 #include <VWClient/Render/ViewBounds.hpp>
 #include <VWClientCore/Look/OwnFigure.hpp>
 #include <VWClientCore/Look/ShownFigure.hpp>
@@ -85,6 +86,7 @@ private:
     PeoplePass people_;
     SceneFollower scene_;
     BodyWorkshop workshop_;
+    SkinWorkshop skins_;
     std::vector<PlacedAvatar> placed_;
     /// As they came, and in which order they go into `placed_`.
     std::vector<PlacedAvatar> unsorted_;

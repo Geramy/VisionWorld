@@ -21,6 +21,8 @@ table Look {
   person:string (required);
   sliders:[SliderSetting] (required);
   slots:[SlotSetting] (required);
+  /// The name of a SkinFile. Missing for the skin that the person came with.
+  painted_skin:[uint8];
 }
 
 root_type Look;

@@ -10,20 +10,23 @@ file(GLOB app_sources CONFIGURE_DEPENDS src/*/*.swift)
 file(GLOB app_shaders CONFIGURE_DEPENDS src/*/*.metal)
 file(GLOB app_textures CONFIGURE_DEPENDS resources/textures/*.ktx)
 file(GLOB app_portraits CONFIGURE_DEPENDS resources/portraits/*.jpg)
+file(GLOB app_skins CONFIGURE_DEPENDS resources/skins/*.png)
 
 vw_find_people(app_people)
 
-add_executable(VisionWorld MACOSX_BUNDLE ${app_sources} ${app_shaders} ${app_textures} ${app_portraits}
+add_executable(VisionWorld MACOSX_BUNDLE ${app_sources} ${app_shaders} ${app_textures} ${app_portraits} ${app_skins}
     ${app_people} resources/Info.plist)
 # Without this, CMake lists the shaders in the project but never compiles them.
 set_source_files_properties(${app_shaders} PROPERTIES LANGUAGE METAL)
 set_source_files_properties(${app_textures} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 set_source_files_properties(${app_portraits} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/portraits)
+set_source_files_properties(${app_skins} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/skins)
 set_source_files_properties(${app_people} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/people)
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/src" FILES ${app_sources})
 source_group("Shaders" FILES ${app_shaders})
 source_group("Textures" FILES ${app_textures})
 source_group("Portraits" FILES ${app_portraits})
+source_group("Skins" FILES ${app_skins})
 source_group("People" FILES ${app_people})
 target_link_libraries(VisionWorld PRIVATE VWClient "-framework SwiftUI")
 

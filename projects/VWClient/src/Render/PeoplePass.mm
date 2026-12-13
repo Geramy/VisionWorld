@@ -86,7 +86,8 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
                            .shape = &body.shape(),
                            .is_on_show = person.is_own || person.turned,
                            .tracked = person.tracked ? &*person.tracked : nullptr});
-        looks_.push_back({person.look.get(), person.turned.value_or(0.0F), !person.is_own, build.broader});
+        const auto* skin = person.skin != nullptr && person.skin->is_of(model) ? person.skin.get() : nullptr;
+        looks_.push_back({person.look.get(), person.turned.value_or(0.0F), !person.is_own, build.broader, skin});
         auto& added = people_.back();
         auto presence = added.is_on_show ? 1.0F : space_.presence_at(added.metres_away);
         if (!added.is_on_show && added.tracked != nullptr) {
@@ -98,8 +99,10 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
 }
 
 void PeoplePass::form_groups() {
-    // A body of one's own may be gone by now.
-    std::erase_if(groups_, [](const Group& group) { return group.body != &group.model->body_or(nullptr); });
+    // A body or skin of one's own may be gone by now.
+    std::erase_if(groups_, [](const Group& group) {
+        return group.skin != nullptr || group.body != &group.model->body_or(nullptr);
+    });
     for (auto& group : groups_) {
         group.people.clear();
     }
@@ -113,11 +116,11 @@ void PeoplePass::form_groups() {
         const auto finish = finish_of(i, others);
         others += has_head ? 1 : 0;
         auto group = std::ranges::find_if(groups_, [&](const Group& other) {
-            return other.body == bodies_[i] && other.level == level && other.finish == finish &&
-                   other.has_head == has_head;
+            return other.body == bodies_[i] && other.skin == looks_[i].skin && other.level == level &&
+                   other.finish == finish && other.has_head == has_head;
         });
         if (group == groups_.end()) {
-            groups_.push_back({models_[i], bodies_[i], level, finish, has_head, {}});
+            groups_.push_back({models_[i], bodies_[i], looks_[i].skin, level, finish, has_head, {}});
             group = std::prev(groups_.end());
         }
         group->people.push_back(i);
@@ -169,7 +172,7 @@ std::size_t PeoplePass::write(FrameMemory& memory) {
                    .dyes = {},
                    .growth = {}};
             if (const auto* look = looks_[index].look) {
-                models_[index]->dye(out, *look);
+                models_[index]->dye(out, *look, group.skin, group.level);
             } else {
                 models_[index]->dye(out, shelf_.outfit_of(person.player));
             }
@@ -227,7 +230,7 @@ void PeoplePass::draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineS
             (!group.has_head && part != PersonModel::Part::Solid)) {
             continue;
         }
-        group.model->bind(encoder);
+        group.model->bind(encoder, group.skin);
         group.model->bind_level(encoder, *group.body, group.level, group.level <= kLastLevelWithShapes);
         group.model->draw(encoder, group.level, part, group.first, group.people.size());
     }

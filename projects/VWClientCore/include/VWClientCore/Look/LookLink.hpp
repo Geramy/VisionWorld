@@ -73,11 +73,14 @@ public:
         }
     }
 
-    /// The server says how the player looks. Their newer wish counts more.
-    void hear(Look look) {
+    /// The server says how the player looks. Their newer wish counts more. It knows nothing of
+    /// a painted skin, which only this device has.
+    void hear(const Look& look) {
         const std::scoped_lock lock{mutex_};
         if (!wish_ && look != nullptr) {
-            own_ = std::move(look);
+            auto heard = *look;
+            heard.set_painted_skin(own_ == nullptr ? std::nullopt : own_->painted_skin());
+            own_ = std::make_shared<const avatar::AvatarLook>(std::move(heard));
             reach_ = LookReach::Everyone;
             keep();
         }
