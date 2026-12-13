@@ -11,7 +11,7 @@ from .covering import normal_of
 from .layering import large_pieces
 from .parts import barycentric
 from .rims import HIDDEN, REACH, Below, edges_of, nearest_alike
-from .thinning import triangles_of
+from .thinning import area, triangles_of
 
 THICK = 0.0025
 # How far the lining goes in before it turns to the skin: so much times the gap between edge
@@ -23,8 +23,12 @@ UNDER = 0.005  # It ends so deep below the skin.
 DEEP = 0.035
 # Where a piece lies on itself, like a collar or a strip of buttons, nothing is open.
 LIES_ON = 0.025
+# A collar or a pocket is sewn onto a piece that is so many times larger.
+LARGER = 4
+CLOSE = 0.008  # Nobody looks into a gap this small, so the lining goes straight under the skin.
 DARK = 0.62  # Of the color of the cloth, as it looks.
 JUST = 0.0005  # Rays start this far from the surface that they leave.
+SPOTS = (1 / 6, 1 / 2, 5 / 6)  # Where on a face of the lining to look, along both its sides.
 
 
 def unit(way):
@@ -71,10 +75,12 @@ class Rings:
 
 class Lining:
     """Makes the lining of one piece of `whole` that reaches the `others`. The pieces `over` it
-    hide some of its edges. `rings` is 1 far away, where an edge goes straight under the skin."""
+    hide some of its edges, and onto those in `onto` it is sewn. `rings` is 1 far away, where an
+    edge goes straight under the skin."""
 
-    def __init__(self, part, whole, others, rings, over):
+    def __init__(self, part, whole, others, rings, over, onto):
         self.part, self.whole, self.others, self.rings = part, whole, others, rings
+        self.onto = [tree for _, _, tree in Below(onto).surfaces]
         self.below, self.above, self.new, self.made = Below(others), Below(over), Rings(whole), {}
         self.corners = [[corner[0] for corner in face] for face in triangles_of(part.faces)]
         self.own = BVHTree.FromPolygons(part.points.tolist(), self.corners)
@@ -99,7 +105,8 @@ class Lining:
         ends = np.array([piece.points[point] for piece in over for edge in edges_of(piece)[0] for point, _ in edge[:2]])
 
         def is_hidden(point, out):
-            if self._has_own(points[point], -out, LIES_ON):
+            if self._has_own(points[point], -out, LIES_ON) or \
+                    any(tree.find_nearest(points[point], LIES_ON)[0] is not None for tree in self.onto):
                 return True
             return self.above.hides(points[point], out) and \
                 (not len(ends) or np.linalg.norm(ends - points[point], axis=1).min() > DEEP)
@@ -160,7 +167,8 @@ class Lining:
         way = flat_on(self.into[key] * (-1 if folded else 1), out)
         if self.rings > 1:
             numbers.append(point if folded else self.new.add(here - out * THICK, -way, self.part, [point], np.ones(1)))
-        if self.rings > 1 or not found:
+        is_close = found is not None and np.linalg.norm(found[4] - here) < CLOSE
+        if (self.rings > 1 and not is_close) or not found:
             far = self._far(here, out, found)
             inner = self._inner(point, way, out, far)
             if inner is not None:
@@ -174,15 +182,22 @@ class Lining:
         self.made[key] = numbers
         return numbers
 
-    def _lies_bare(self, numbers, inner, out):
+    def _lies_bare(self, left, right, numbers, out):
         """Whether a new face without cloth over it would lie on the cloth itself, or show its
-        back. Its `inner` corners are looked at too: they may reach past the cloth over them."""
+        back. `left` and `right` are its sides, if it lies inside: it may come out through a
+        bend of the cloth with a small part only."""
         corners = np.array([self.new.place(number) for number in numbers])
-        middle = corners.mean(axis=0)
+        middle, places = corners.mean(axis=0), []
         if not self._has_own(middle, out, HIDDEN) and normal_of(corners) @ out < 0:
             return True
+        if len(left):
+            sides = [np.array([self.new.place(number) for number in side]) for side in (left, right)]
+            places = [end[1] for end in sides]
+            for down in SPOTS:
+                a, b = (side[0] + (side[1] - side[0]) * down for side in sides)
+                places += [a + (b - a) * along for along in SPOTS]
         return any(not self._has_own(place, out, HIDDEN) and self._has_own(place + out * 2 * JUST, -out, LIES_ON)
-                   for place in (middle, *(self.new.place(number) for number in inner)))
+                   for place in (middle, *places))
 
     def sewn(self):
         """The whole with the lining of this piece."""
@@ -197,7 +212,8 @@ class Lining:
                     corners.setdefault(number, corner)
                 if len(corners) < 3:
                     continue
-                if self._lies_bare(list(corners), {left[step + 1], right[step + 1]} if step else (), out):
+                sides = (left[step:step + 2], right[step:step + 2]) if step else ((), ())
+                if self._lies_bare(*sides, list(corners), out):
                     break
                 first = len(part.uvs) + len(uvs)
                 uvs += [part.uvs[end[1]] + (middle - part.uvs[end[1]]) * 0.3 * depth
@@ -213,7 +229,8 @@ def lined(part, others, rings, over):
     pieces, whole = large_pieces(part), part
     for number, piece in enumerate(pieces):
         rest = pieces[:number] + pieces[number + 1:]
-        whole = Lining(piece, whole, others + rest, rings, over + rest).sewn()
+        onto = [other for other in rest if area(other) > LARGER * area(piece)]
+        whole = Lining(piece, whole, others + rest, rings, over + rest, onto).sewn()
     return whole
 
 
