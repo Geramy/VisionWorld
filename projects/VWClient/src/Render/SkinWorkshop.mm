@@ -95,9 +95,11 @@ std::shared_ptr<const PersonSkin> SkinWorkshop::skin_of(PlayerId player, const L
         const auto fitting = wearer.fitting;
         const auto table = table_;
         const auto shelf = shelf_;
+        // A block keeps no copy of what a reference names, and this one may outlive the picture.
+        const auto skins = others;
         dispatch_async(queue_, ^{
           fitting->work([&](const avatar::AvatarLook& wanted) {
-              return table->make(wanted, shelf.model_of(player, &wanted), shelf.pictures(), others.get());
+              return table->make(wanted, shelf.model_of(player, &wanted), shelf.pictures(), skins.get());
           });
         });
     }
