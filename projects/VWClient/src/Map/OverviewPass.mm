@@ -90,6 +90,7 @@ id<MTLTexture> OverviewPass::upload(const OverviewTile& tile) const {
                                                           height:kSide
                                                        mipmapped:NO];
     id<MTLTexture> heights = [device_ newTextureWithDescriptor:descriptor];
+    heights.label = @"Map: heights";
     [heights replaceRegion:MTLRegionMake2D(0, 0, kSide, kSide)
                mipmapLevel:0
                  withBytes:metres.data()

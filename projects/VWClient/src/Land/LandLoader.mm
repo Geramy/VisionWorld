@@ -104,8 +104,8 @@ std::shared_ptr<const LandPatch> LandLoader::make_patch(const TerrainChunk& chun
     const WaterMesh water{chunk};
     const auto [lowest, highest] = std::ranges::minmax(points, {}, &LandVertex::height);
     return std::make_shared<const LandPatch>(
-        LandPatch{upload(device_, points), lowest.height, highest.height,
-                  upload(device_, water.points()), water.points().size()});
+        LandPatch{upload(device_, points, @"Land: points"), lowest.height, highest.height,
+                  upload(device_, water.points(), @"Land: water"), water.points().size()});
 }
 
 }  // namespace vw::client

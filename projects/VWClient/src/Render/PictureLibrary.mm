@@ -60,7 +60,9 @@ id<MTLTexture> make_shelf(id<MTLDevice> device, const Shelf& shelf, NSUInteger l
     descriptor.arrayLength = layers;
     descriptor.storageMode = MTLStorageModePrivate;
     descriptor.usage = MTLTextureUsageShaderRead;
-    return [device newTextureWithDescriptor:descriptor];
+    id<MTLTexture> made = [device newTextureWithDescriptor:descriptor];
+    made.label = [NSString stringWithFormat:@"People: %lu pictures of %lu", layers, shelf.side];
+    return made;
 }
 
 /// The first `count` layers, each size to the same size. Sizes that `to` does not have are left out.

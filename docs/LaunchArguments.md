@@ -117,7 +117,7 @@ In its Documents folder:
 
 | File | |
 |---|---|
-| `startup.log` | When the window became active, whether the world opened, when it first drew, how connecting went, how much each eye sees, which hand held each pinch and what it was for, and how evenly the frames came: after 20 seconds, every minute and on leaving. A headset writes it every 20 seconds and starts its pictures 1.5 ms earlier in every other line, to find the better way |
+| `startup.log` | When the window became active, whether the world opened, when it first drew, how connecting went, how much each eye sees, which hand held each pinch and what it was for, how evenly the frames came, and how much memory the app has, the most so far and how much of it is for graphics: after 20 seconds, every minute and on leaving. A headset writes it every 20 seconds and starts its pictures 1.5 ms earlier in every other line, to find the better way |
 | `motion.csv` | With `-LogMotion YES`: where hand and head were in each frame, and how far the player moved |
 | Pictures | With `-EnterOnLaunch YES -SaveFrames 3`: colour and depth of three frames for each eye. A headset adds the uneven pixels as they were drawn and the areas that light up. `startup.log` then counts the pixels that a headset shows as black |
 

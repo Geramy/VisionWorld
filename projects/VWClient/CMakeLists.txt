@@ -30,6 +30,7 @@ add_library(VWClient STATIC
     src/Debug/ScriptedSpeech.mm
     src/Debug/ScriptedWalk.mm
     src/Debug/SmoothnessLog.mm
+    src/Debug/MemoryUse.mm
     src/Debug/StackUse.cpp
     src/Debug/StartupLog.mm
     src/Friends/Friends.mm

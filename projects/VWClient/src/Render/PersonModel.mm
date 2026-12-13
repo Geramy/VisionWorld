@@ -25,10 +25,11 @@ simd_float3 simd_of(const avatar::Vector3& v) {
 PersonModel::PersonModel(id<MTLDevice> device, const PersonFile& file, PictureLibrary& library)
     : body_(device, file.shape(), file.low(), file.size(), file.move_size(), file.points()),
       levels_(file.levels()),
-      starts_(upload(device, file.starts())),
+      starts_(upload(device, file.starts(), @"People: starts of moves")),
       // A buffer cannot be empty.
-      moves_(upload(device, file.moves().empty() ? std::vector<PersonFile::Move>(1) : file.moves())),
-      indices_(upload(device, file.indices())) {
+      moves_(upload(device, file.moves().empty() ? std::vector<PersonFile::Move>(1) : file.moves(),
+                    @"People: moves")),
+      indices_(upload(device, file.indices(), @"People: triangles")) {
     const auto parts = PersonColors::parts_of(file);
     const PictureLengths lengths{file};
     for (const auto& surface : file.surfaces()) {
@@ -65,7 +66,7 @@ void PersonModel::learn_colors(const PersonFile& file, const PointColors& points
     for (auto& surface : surfaces_) {
         surface.usual = simd_of(colors_.average(surface.part).value_or(avatar::Vector3{1, 1, 1}));
     }
-    drawn_surfaces_ = upload(starts_.device, surfaces_);
+    drawn_surfaces_ = upload(starts_.device, surfaces_, @"People: surfaces");
 }
 
 void PersonModel::dye(VWPerson& person, const Outfit& outfit) const {

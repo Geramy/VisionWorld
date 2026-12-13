@@ -1,5 +1,6 @@
 #include <VWClient/Debug/SmoothnessLog.hpp>
 
+#include <VWClient/Debug/MemoryUse.hpp>
 #include <VWClient/Debug/StackUse.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
 
@@ -118,6 +119,7 @@ void SmoothnessLog::next() {
     // Adding up and writing take longer than a frame may wait.
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
       StartupLog::write(stack);
+      StartupLog::write(MemoryUse::now().in_words());
       write(tallies, seconds, most_people, name, stages);
     });
 }
