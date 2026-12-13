@@ -143,6 +143,7 @@ add_library(VWClientCore
     src/Speech/FaceRoom.cpp
     src/Speech/Speech.cpp
     src/Speech/SpeechBoard.cpp
+    src/Things/BuildHistory.cpp
     src/Things/KnownThings.cpp
     src/Things/OwnChanges.cpp
     src/Things/ShapeMesh.cpp
@@ -337,6 +338,7 @@ if(VW_BUILD_TESTS)
         tests/Speech/FaceRoomTest.cpp
         tests/Speech/SpeechBoardTest.cpp
         tests/Speech/SpeechTest.cpp
+        tests/Things/BuildHistoryTest.cpp
         tests/Things/KnownThingsTest.cpp
         tests/Things/OwnChangesTest.cpp
         tests/Things/ShapeMeshTest.cpp

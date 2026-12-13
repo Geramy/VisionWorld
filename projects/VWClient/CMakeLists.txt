@@ -130,6 +130,7 @@ add_library(VWClient STATIC
     src/Sign/SignPainter.mm
     src/Terrain/PreviewTerrain.cpp
     src/Things/BuildChoice.mm
+    src/Things/Building.mm
     src/Things/BuildPlay.mm
     src/Things/PlacedThings.mm
     src/Things/ThingMeshes.mm

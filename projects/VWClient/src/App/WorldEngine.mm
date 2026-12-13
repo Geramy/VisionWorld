@@ -14,6 +14,7 @@
 #include <VWClient/Options/MakeOptionPage.hpp>
 #include <VWClient/Rights/RightsBridge.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
+#include <VWClient/Things/BuildingBridge.hpp>
 #include <VWClient/Voice/OwnEchoBridge.hpp>
 #include <VWClient/Voice/VoiceButtonsBridge.hpp>
 #include <VWClient/Welcome/FirstStepsGuideBridge.hpp>
@@ -113,10 +114,8 @@
     [self visit]->options->give_name(name.UTF8String);
 }
 
-- (void)build:(VWBuildChoice*)shape {
-    // Nobody picks so fast that it is full.
-    static_cast<void>([self visit]->options->link().shapes_to_build.post(
-        static_cast<vw::things::Shape>(shape.number)));
+- (VWBuilding*)building {
+    return [[VWBuilding alloc] initWithOptions:[self visit]->options];
 }
 
 - (void)showOptions:(CGImageRef)picture page:(VWOptionPage*)page {

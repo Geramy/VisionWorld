@@ -9,7 +9,7 @@
 #import <VWClient/Inventory/Inventory.h>
 #import <VWClient/Look/AvatarEditor.h>
 #import <VWClient/Rights/Rights.h>
-#import <VWClient/Things/BuildChoice.h>
+#import <VWClient/Things/Building.h>
 #import <VWClient/Voice/OwnEchoButton.h>
 #import <VWClient/Voice/VoiceButtons.h>
 #import <VWClient/Welcome/FirstStepsGuide.h>
@@ -50,6 +50,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property(readonly) VWChat* chat;
 /// Who may do what on the land that the player chose last.
 @property(readonly) VWRights* rights;
+
+/// What the player builds during the visit. Main thread only.
+@property(readonly) VWBuilding* building;
 /// Changes how the player looks.
 @property(readonly) VWAvatarEditor* avatarEditor;
 @property(readonly) VWVoiceButtons* voice;
@@ -80,9 +83,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Claims or renames that city. The answer comes as a notice. Main thread only.
 - (void)nameCity:(NSString*)name NS_SWIFT_NAME(nameCity(_:));
-
-/// Builds that on the ground before the player. Main thread only.
-- (void)build:(VWBuildChoice*)shape NS_SWIFT_NAME(build(_:));
 
 /// While the menu is open the player does not walk.
 @property BOOL isMenuOpen;

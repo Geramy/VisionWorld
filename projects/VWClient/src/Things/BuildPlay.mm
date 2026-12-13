@@ -31,6 +31,9 @@ void BuildPlay::update(const ThingDesk::Scene& scene, const WorldGround& ground,
     while (const auto shape = options_.shapes_to_build.take()) {
         desk_.place(ahead(scene, ground), *shape);
     }
+    while (options_.steps_back.take()) {
+        desk_.take_back();
+    }
     desk_.update(hands_.claims(), on_land, seconds);
     solid_.follow(desk_.moment(), scene.origin);
 }

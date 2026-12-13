@@ -25,9 +25,14 @@ private struct BuildPage: View {
     private var shapes: some View {
         Form {
             Section {
+                Button("Take back the last change", systemImage: "arrow.uturn.backward") {
+                    entrance.engine.building.takeBackLastChange()
+                }
+            }
+            Section {
                 ForEach(VWBuildChoice.all, id: \.number) { shape in
                     Button(LocalizedStringKey(shape.name), systemImage: shape.symbol) {
-                        entrance.engine.build(shape)
+                        entrance.engine.building.place(shape)
                         entrance.closeMenu()
                     }
                 }

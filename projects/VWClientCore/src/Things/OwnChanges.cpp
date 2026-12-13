@@ -18,14 +18,16 @@ void OwnChanges::add(std::uint32_t number, const Change& change) {
     waiting_.push_back({.number = number, .change = change});
 }
 
-bool OwnChanges::hear(std::uint32_t number, bool is_stored, ThingId made) {
+std::optional<OwnChanges::Change> OwnChanges::hear(std::uint32_t number, bool is_stored,
+                                                  ThingId made) {
     const auto found = std::ranges::find(waiting_, number, &Waiting::number);
     if (found == waiting_.end()) {
-        return false;
+        return std::nullopt;
     }
     if (!is_stored) {
+        const auto refused = found->change;
         waiting_.erase(found);
-        return true;
+        return refused;
     }
     found->is_stored = true;
     found->seconds = 0.0F;
@@ -33,11 +35,16 @@ bool OwnChanges::hear(std::uint32_t number, bool is_stored, ThingId made) {
         found->change.after->id = made;
     }
     // The server may never show what it was asked to change again.
-    const auto thing = found->change.thing();
+    const auto stored = found->change;
+    const auto thing = stored.thing();
     waiting_.erase(std::remove_if(waiting_.begin(), found, [&](const Waiting& earlier) {
         return earlier.is_stored && earlier.change.thing() == thing;
     }), found);
-    return true;
+    return stored;
+}
+
+bool OwnChanges::has_unanswered() const {
+    return !std::ranges::all_of(waiting_, &Waiting::is_stored);
 }
 
 void OwnChanges::update(const KnownThings::Squares& squares, float seconds) {

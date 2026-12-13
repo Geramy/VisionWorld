@@ -15,6 +15,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace vw::client {
@@ -45,6 +46,8 @@ struct OptionsLink {
     Mailbox<land::LandRequest> land_requests;
     /// What it wants to have built before the player.
     Mailbox<things::Shape> shapes_to_build;
+    /// One for each change of a thing that it wants to take back.
+    Mailbox<std::monostate> steps_back;
     /// What became of that, on the drawing thread.
     LandDesk::Tell on_land_news = [](const std::string&) {};
 };

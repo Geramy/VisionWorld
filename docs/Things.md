@@ -52,6 +52,10 @@ Equal shapes are drawn together (`ThingPass`), coarser from 64 m and again from 
 
 Things up to 24 m wide cast a soft shadow on the ground (`ThingShadows`), but none on each other.
 
+"Take back the last change" on the page of the hammer undoes what the player placed, changed
+or took away during the visit, the newest first (`BuildHistory`). The app asks the server for
+the opposite, so the same rights decide. What someone else changed since stays as it is.
+
 ## What travels
 
 `VWThingRequestPacket` asks to place, change or remove one thing, and gets a
@@ -63,5 +67,5 @@ they come, and afterwards only what changed. A change is told once it is stored.
 
 ## Not there yet
 
-Things that fall or are thrown, models from files, taking back the last change, and a look at
-someone's thing while they still move it.
+Things that fall or are thrown, models from files, and a look at someone's
+thing while they still move it.

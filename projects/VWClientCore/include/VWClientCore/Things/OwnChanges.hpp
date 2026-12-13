@@ -28,8 +28,9 @@ public:
 
     /// The server was asked for it, with that number.
     void add(std::uint32_t number, const Change& change);
-    /// `made` is the id of a new thing. False when it was another that asked.
-    bool hear(std::uint32_t number, bool is_stored, ThingId made);
+    /// `made` is the id of a new thing. Returns the change, with that id in it, or nothing when
+    /// it was another that asked.
+    std::optional<Change> hear(std::uint32_t number, bool is_stored, ThingId made);
     /// Forgets what the server shows by now, and what it will never show. Call it once a frame.
     void update(const KnownThings::Squares& squares, float seconds);
 
@@ -38,6 +39,8 @@ public:
                                     const std::optional<CityThing>& held) const;
 
     [[nodiscard]] bool empty() const { return waiting_.empty(); }
+    /// The server has not answered all yet.
+    [[nodiscard]] bool has_unanswered() const;
 
 private:
     struct Waiting {

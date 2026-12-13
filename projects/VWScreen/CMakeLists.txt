@@ -110,6 +110,7 @@ add_library(VWScreen STATIC
     "${client}/Sign/SignPainter.mm"
     "${client}/Terrain/PreviewTerrain.cpp"
     "${client}/Things/BuildChoice.mm"
+    "${client}/Things/Building.mm"
     "${client}/Things/BuildPlay.mm"
     "${client}/Things/PlacedThings.mm"
     "${client}/Things/ThingMeshes.mm"

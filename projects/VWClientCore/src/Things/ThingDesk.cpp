@@ -54,6 +54,11 @@ void ThingDesk::remove(ThingId id) {
     }
 }
 
+void ThingDesk::take_back() {
+    let_go();
+    ++steps_back_;
+}
+
 void ThingDesk::take(ThingId id, GripWay way) {
     if (const auto thing = find(id)) {
         held_ = Held{.thing = *thing, .way = way};
@@ -73,6 +78,33 @@ void ThingDesk::update(PinchClaims& claims, const Scene& scene, float seconds) {
                                                                     held_->pinched->thing}}
                                           : std::nullopt);
     moment_.player = player_;
+    if (steps_back_ > 0 && !changes_.has_unanswered()) {
+        --steps_back_;
+        undo_newest();
+    }
+}
+
+void ThingDesk::undo_newest() {
+    const auto* change = history_.newest();
+    if (change == nullptr) {
+        tell_("There is nothing to take back.");
+        return;
+    }
+    if (change->after) {
+        const auto now = find(change->thing());
+        if (!now || now->thing.form != change->after->form || now->thing.pose != change->after->pose) {
+            history_.forget_newest();
+            tell_("Someone has changed it since. It stays as it is.");
+            return;
+        }
+    } else if (change->before->owner != player_) {
+        history_.forget_newest();
+        tell_("It went back to its owner.");
+        return;
+    }
+    if (const auto number = ask(BuildHistory::opposite(*change))) {
+        history_.undo_newest(*number);
+    }
 }
 
 std::optional<CityThing> ThingDesk::find(ThingId id) const {
@@ -91,12 +123,14 @@ void ThingDesk::replace(const CityThing& thing, const things::Thing& after) {
     }
 }
 
-void ThingDesk::ask(const OwnChanges::Change& change) {
-    if (const auto number = link_.ask(change.request())) {
+std::optional<std::uint32_t> ThingDesk::ask(const OwnChanges::Change& change) {
+    const auto number = link_.ask(change.request());
+    if (number) {
         changes_.add(*number, change);
     } else {
         tell_(std::string{in_words(land::Refusal::Busy)});
     }
+    return number;
 }
 
 void ThingDesk::hear() {
@@ -105,9 +139,11 @@ void ThingDesk::hear() {
         player_ = around->player;
     }
     while (const auto answer = link_.take_answer()) {
-        const bool is_stored = !answer->refusal;
-        if (changes_.hear(answer->number, is_stored, answer->made) && !is_stored) {
+        const auto change = changes_.hear(answer->number, !answer->refusal, answer->made);
+        if (change && answer->refusal) {
             tell_(std::string{in_words(*answer->refusal)});
+        } else if (change) {
+            history_.hear(answer->number, *change);
         }
     }
 }

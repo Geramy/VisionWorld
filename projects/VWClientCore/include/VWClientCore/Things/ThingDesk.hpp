@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Movement/PinchClaims.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
+#include <VWClientCore/Things/BuildHistory.hpp>
 #include <VWClientCore/Things/OwnChanges.hpp>
 #include <VWClientCore/Things/ThingGrip.hpp>
 #include <VWClientCore/Things/ThingRest.hpp>
@@ -44,6 +45,9 @@ public:
             replace(*thing, after);
         }
     }
+    /// Undoes what the player did last, once the server has answered that. Again for the one
+    /// before.
+    void take_back();
     /// From now on the hand that clicks holds it whenever it pinches, until it only taps.
     void take(ThingId id, GripWay way);
     void let_go() { held_.reset(); }
@@ -84,8 +88,10 @@ private:
 
     [[nodiscard]] std::optional<CityThing> find(ThingId id) const;
     void replace(const CityThing& thing, const things::Thing& after);
-    void ask(const OwnChanges::Change& change);
+    /// Returns the number of the question. Empty when the server is asked too much already.
+    std::optional<std::uint32_t> ask(const OwnChanges::Change& change);
     void hear();
+    void undo_newest();
     void hold(PinchClaims& claims, const Scene& scene, float seconds);
     void begin(const Pinch& pinch, const Scene& scene);
     void drag(const Pinch& pinch, const Scene& scene, float seconds);
@@ -99,6 +105,9 @@ private:
     KnownThings::Squares squares_;
     PersonId player_{};
     OwnChanges changes_;
+    BuildHistory history_;
+    /// How many steps the player still wants to take back.
+    int steps_back_ = 0;
     ThingRest::Ground ground_;
     std::optional<Held> held_;
     ThingsMoment moment_;
