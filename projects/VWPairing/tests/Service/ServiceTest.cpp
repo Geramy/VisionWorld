@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <optional>
 #include <thread>
 
 namespace vw::pairing {
@@ -88,7 +89,9 @@ protected:
     double now_ = 0.0;
     MemoryStore on_glasses_;
     MemoryStore on_phone_;
-    GlassesService<SystemCrypto, MemoryStore> glasses_{kCrypto, on_glasses_};
+    using AllGlasses = GlassesService<SystemCrypto, MemoryStore>;
+    std::optional<AllGlasses> app_on_glasses_{std::in_place, kCrypto, on_glasses_};
+    AllGlasses& glasses_ = *app_on_glasses_;
     Phone phone_{kCrypto, on_phone_, DeviceKind::Phone};
 };
 
@@ -119,6 +122,16 @@ TEST_F(ServiceTest, PairsConnectsAndForgets) {
     EXPECT_TRUE(run_until([&] { return on_phone_.kept->empty(); })) << "the only phone, so the port closes";
     EXPECT_EQ(glasses_.end(), ExchangeEnd::None) << "nobody may read that they are still paired";
     EXPECT_EQ(phone_.news().end, ExchangeEnd::None);
+}
+
+TEST_F(ServiceTest, ConnectsAgainAfterTheAppOnTheGlassesStartsAnew) {
+    pair_up();
+    const auto name = on_glasses_.kept->front().keys.name;
+    ASSERT_TRUE(run_until([&] { return phone_.is_connected() && glasses_.is_connected(name); }));
+    app_on_glasses_.emplace(kCrypto, on_glasses_);
+    EXPECT_NE(glasses_.port(), 0);
+    EXPECT_FALSE(glasses_.is_connected(name));
+    EXPECT_TRUE(run_until([&] { return phone_.is_connected() && glasses_.is_connected(name); }));
 }
 
 TEST_F(ServiceTest, ThePhoneCanEndItToo) {

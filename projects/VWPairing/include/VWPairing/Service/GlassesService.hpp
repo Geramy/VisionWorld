@@ -32,8 +32,10 @@ public:
         std::vector<Phone> phones;
     };
 
-    /// `crypto` must outlive this.
-    GlassesService(const ICrypto<Crypto>& crypto, Store store) : crypto_(crypto), pairs_(std::move(store)) {}
+    /// `crypto` must outlive this. Phones from the time before can come at once.
+    GlassesService(const ICrypto<Crypto>& crypto, Store store) : crypto_(crypto), pairs_(std::move(store)) {
+        update_door();
+    }
 
     /// Only when the person has shown who they are.
     void open_page(double now) {
