@@ -70,6 +70,12 @@ std::shared_ptr<const DrawnLand> make_near(id<MTLDevice> device) {
                                                         globe::PieceId::kFinest)) {
         land.chunks.put(make_chunk(near.piece));
     }
+    return RouteLand::drawn(device, std::move(land));
+}
+
+}  // namespace
+
+std::shared_ptr<const DrawnLand> RouteLand::drawn(id<MTLDevice> device, LandSnapshot land) {
     auto drawn = std::make_shared<DrawnLand>();
     for (const auto& [id, chunk] : land.chunks) {
         const auto points = LandMesh::points(*chunk, land.chunks);
@@ -84,8 +90,6 @@ std::shared_ptr<const DrawnLand> make_near(id<MTLDevice> device) {
     drawn->land = std::move(land);
     return drawn;
 }
-
-}  // namespace
 
 Scene RouteLand::scene() {
     // Where the pieces are as large as they get, and meet with right angles.

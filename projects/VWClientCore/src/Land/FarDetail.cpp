@@ -62,19 +62,20 @@ std::array<FarDetail::Block, FarMesh::kBlocks> FarDetail::of(const OverviewTile&
 }
 
 std::size_t FarDetail::cell_for(const Block& block, std::size_t finest, float cell_metres, float metres_away) {
-    /// So much of the distance is as wide as a pixel in the middle of the view of a headset.
-    constexpr float kPixel = 0.0006F;
-    /// Nobody sees the light within such small cells.
-    constexpr float kSmallPixels = 4.0F;
+    /// So much of the distance is as wide as half a pixel in the middle of the view of a headset, which has 32
+    /// of them for a degree.
+    constexpr float kHalfPixel = 0.00027F;
+    /// In halves of a pixel. Nobody sees the light within such small cells.
+    constexpr float kSmallPixels = 8.0F;
     /// And this little changes it by less than one part in fifty.
     constexpr float kRise = 0.03F;
     constexpr float kSand = 0.1F;
     auto widest = finest;
     for (std::size_t size = 0; size < kSizes; ++size) {
         const auto cell = std::size_t{1} << size;
-        const auto pixel = kPixel * metres_away;
-        const bool is_small = static_cast<float>(cell) * cell_metres < kSmallPixels * pixel;
-        if (cell > finest && block[size].metres < pixel && (is_small || (block[size].rise < kRise && block[size].sand < kSand))) {
+        const auto half_pixel = kHalfPixel * metres_away;
+        const bool is_small = static_cast<float>(cell) * cell_metres < kSmallPixels * half_pixel;
+        if (cell > finest && block[size].metres < half_pixel && (is_small || (block[size].rise < kRise && block[size].sand < kSand))) {
             widest = cell;
         }
     }
