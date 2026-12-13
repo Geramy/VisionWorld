@@ -1,8 +1,10 @@
 The world is open now: you meet other people, and what you claim, build and keep stays there.
 
 Please try:
-- NEW, most important: bring a 3D model of your own into the world. It is a .glb file with up to 50,000 triangles. Claim free land first. Then choose Things in the inventory and Import, or open the file with the app. At first only you see it: move, turn and resize it, then choose "Finish import". Does it stand on your land, and does everybody near see it? "Put it in front of me" in the inventory places it again. Please bring only what is yours to share.
-- NEW: beach clothes. Open the menu and then Avatar, and choose "Beach clothes". Do they fit well, also while you walk?
+- NEW, most important: the world is a planet now, a real ball. Walk far, up hills and along the coast. Does the ground stay firm under your feet, and does the land ahead come up in time? Do you see holes, or do you get stuck anywhere?
+- NEW: type for your headset. When this device is paired with your Apple Vision Pro, and both have this new version, open a text field in the world on the headset, such as a message, a search or a note, and write here. Does it appear there at once? Start the app on the headset anew: does this device find it by itself?
+- Bring a 3D model of your own into the world. It is a .glb file with up to 50,000 triangles. Claim free land first. Then choose Things in the inventory and Import, or open the file with the app. At first only you see it: move, turn and resize it, then choose "Finish import". Does it stand on your land, and does everybody near see it? "Put it in front of me" in the inventory places it again. Please bring only what is yours to share.
+- Beach clothes: open the menu and then Avatar, and choose "Beach clothes". Do they fit well, also while you walk?
 - Type your name and press Enter. Are you in the world within a few seconds?
 - Go to another app for a few minutes and come back, several times. Are you back where you stood within seconds? It used to stay at "Connecting to the others".
 - The short welcome shows you your own figure. In its step about your voice, say a sentence with the microphone on: do you hear yourself? The cross in the upper left corner closes the welcome at any time. The settings bring it back.
