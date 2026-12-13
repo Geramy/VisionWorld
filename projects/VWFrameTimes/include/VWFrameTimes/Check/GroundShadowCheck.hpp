@@ -9,7 +9,8 @@
 namespace vw::frame_times {
 
 /// Fails when a shadow on the ground also darkens the people and things that stand on it. Shadows are
-/// drawn after them and a little nearer to the eye than the ground; see GroundMask.
+/// drawn after them and a little nearer to the eye than the ground; see GroundMask. Also fails when two
+/// shadows that lie over each other are darker than one.
 class GroundShadowCheck {
 public:
     GroundShadowCheck(id<MTLDevice> device, id<MTLLibrary> library, NSURL* resources, client::RoutePicture::Size size);

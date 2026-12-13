@@ -2,6 +2,7 @@
 #include <VWClient/Things/ThingShaderTypes.h>
 
 #include "../Render/Clouds.h"
+#include "../Render/ShadowOnce.h"
 
 using namespace metal;
 
@@ -118,9 +119,9 @@ static float3 turned_back(float4 turn, float3 way) {
 
 /// Looks from the ground towards the sun, and asks for how long the thing is in the way.
 [[early_fragment_tests]]
-fragment float4 thing_shadow_fragment(ThingShadowFragment in [[stage_in]],
-                                      const device VWThingShadow* shadows [[buffer(VWBufferIndexThings)]],
-                                      constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+fragment half4 thing_shadow_fragment(ThingShadowFragment in [[stage_in]], half4 seen [[color(0)]],
+                                     const device VWThingShadow* shadows [[buffer(VWBufferIndexThings)]],
+                                     constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     constexpr float kStrength = 0.6;
     const device auto& shadow = shadows[in.shadow];
     const device auto& thing = shadow.thing;
@@ -132,8 +133,8 @@ fragment float4 thing_shadow_fragment(ThingShadowFragment in [[stage_in]],
     const float soft = clamp(0.3 * smallest, 0.01, 0.12) + 0.03 * from;
     const float covered = smoothstep(0.0, soft, hidden.to - from);
     if (covered <= 0.0) {
-        return float4(0.0);
+        return seen;
     }
     const float sunlight = sunlight_at(in.world, scene.sun_direction, scene.clouds);
-    return float4(0.02, 0.03, 0.05, covered * kStrength * in.strength * mix(0.4, 1.0, sunlight));
+    return shadowed_once(seen, half(covered * kStrength * in.strength * mix(0.4, 1.0, sunlight)));
 }

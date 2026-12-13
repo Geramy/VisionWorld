@@ -1,6 +1,7 @@
 #include <VWClient/Render/ShaderTypes.h>
 
 #include "Clouds.h"
+#include "ShadowOnce.h"
 
 using namespace metal;
 
@@ -210,12 +211,22 @@ vertex ShadowFragment avatar_shadow_vertex(uint id [[vertex_id]], uint instance 
 }
 
 /// A long soft shape: narrow and dark at the feet, wide and faint at the head.
-fragment half4 avatar_shadow_fragment(ShadowFragment in [[stage_in]],
-                                      constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
-    const float end = shadow_length(scene.sun_direction);
+static half shadow_strength(ShadowFragment in, float3 sun) {
+    const float end = shadow_length(sun);
     const float along = saturate(in.place.y / end);
     const float distance = length(in.place - float2(0.0, along * end));
     const float cast_shadow = (1 - smoothstep(0.06, mix(kFeetReach, kHeadReach, along), distance)) * mix(0.62, 0.40, along);
     const float contact = (1 - smoothstep(0.0, kContactReach, length(in.place))) * 0.45;
-    return half4(0.02h, 0.03h, 0.05h, half(1.0 - (1.0 - cast_shadow) * (1.0 - contact)) * in.clear);
+    return half(1.0 - (1.0 - cast_shadow) * (1.0 - contact)) * in.clear;
+}
+
+fragment half4 avatar_shadow_fragment(ShadowFragment in [[stage_in]], half4 seen [[color(0)]],
+                                      constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+    return shadowed_once(seen, shadow_strength(in, scene.sun_direction));
+}
+
+/// Of one person before a window that is seen through, where nothing solid has been drawn.
+fragment half4 avatar_shadow_alone_fragment(ShadowFragment in [[stage_in]],
+                                            constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+    return half4(kShadowShade, shadow_strength(in, scene.sun_direction));
 }

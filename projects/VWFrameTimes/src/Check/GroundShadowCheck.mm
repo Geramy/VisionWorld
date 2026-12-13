@@ -1,6 +1,7 @@
 #include <VWFrameTimes/Check/GroundShadowCheck.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 
@@ -20,6 +21,17 @@ int difference(const std::vector<std::uint8_t>& a, const std::vector<std::uint8_
         most = std::max(most, std::abs(int{a[pixel + color]} - int{b[pixel + color]}));
     }
     return most;
+}
+
+/// Whether more light is gone than the strongest shadow of a thing takes, as if two of them counted.
+bool is_too_dark(const std::vector<std::uint8_t>& with, const std::vector<std::uint8_t>& without, std::size_t pixel) {
+    constexpr double kLeastLeft = 0.36;
+    constexpr int kBright = 60;
+    constexpr std::size_t kGreen = 1;
+    const auto light = [&](const std::vector<std::uint8_t>& picture) {
+        return std::pow(picture[pixel + kGreen] / 255.0, 2.2);
+    };
+    return without[pixel + kGreen] > kBright && light(with) < kLeastLeft * light(without);
 }
 
 }  // namespace
@@ -56,6 +68,7 @@ bool GroundShadowCheck::run() {
         std::size_t standing = 0;
         std::size_t wrong = 0;
         std::size_t shadows = 0;
+        std::size_t twice = 0;
         for (std::size_t i = 0; i < with.size(); i += kBytesPerPixel) {
             const bool is_changed = difference(with, without, i) > kClearly;
             if (difference(without, empty, i) > kClearly) {
@@ -63,11 +76,14 @@ bool GroundShadowCheck::run() {
                 wrong += is_changed ? 1 : 0;
             } else {
                 shadows += is_changed ? 1 : 0;
+                // The feet of a person have a shadow of their own.
+                twice += stop.people == 0 && is_too_dark(with, without, i) ? 1 : 0;
             }
         }
-        std::printf("%-12s %8zu pixels of people and things, %zu of them in a shadow, %zu on the ground\n", stop.name,
-                    standing, wrong, shadows);
-        is_good = is_good && shadows > 0 && static_cast<double>(wrong) < kMostWrong * static_cast<double>(standing);
+        std::printf("%-12s %8zu pixels of people and things, %zu of them in a shadow, %zu on the ground, %zu of them too dark\n",
+                    stop.name, standing, wrong, shadows, twice);
+        is_good = is_good && shadows > 0 && static_cast<double>(wrong) < kMostWrong * static_cast<double>(standing) &&
+                  static_cast<double>(twice) < kMostWrong * static_cast<double>(shadows);
     }
     return is_good;
 }

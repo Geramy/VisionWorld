@@ -28,7 +28,7 @@ FigureStage::FigureStage(id<MTLDevice> device, id<MTLLibrary> shaders, std::shar
       pipelines_(device, shaders, ScreenPicture::kFormats),
       picture_(device),
       memory_(device),
-      people_(pipelines_, device) {}
+      people_(pipelines_, device, AvatarPass::Behind::Window) {}
 
 void FigureStage::draw(id<CAMetalDrawable> drawable, double shown_at, FigureCamera::Part part) {
     const auto before = std::exchange(shown_at_, shown_at);

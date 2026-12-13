@@ -23,11 +23,13 @@ NSURL* people_folder() {
 
 }  // namespace
 
-AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
+AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device, Behind behind)
     : figure_pipeline_(
           factory.make_pipeline(@"avatar_vertex", @"avatar_fragment", Blending::Opaque)),
-      shadow_pipeline_(factory.make_pipeline(@"avatar_shadow_vertex", @"avatar_shadow_fragment",
-                                             Blending::Transparent)),
+      shadow_pipeline_(behind == Behind::Land
+                           ? factory.make_pipeline(@"avatar_shadow_vertex", @"avatar_shadow_fragment", Blending::Opaque)
+                           : factory.make_pipeline(@"avatar_shadow_vertex", @"avatar_shadow_alone_fragment",
+                                                   Blending::Transparent)),
       figure_depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
       shadow_depth_(factory.make_depth_state(DepthUse::OnGround)),
       levels_{FigureLevel{device, 0.02F, 8.0F}, FigureLevel{device, 0.04F, 30.0F},

@@ -69,6 +69,11 @@ keep it off feet and walls, `GroundMask` notes for each pixel whether the ground
 `DepthUse` that writes depth also writes that note, `Ground` for yes, the others for no, and `OnGround` draws only
 where it says yes. The mask lives inside the pass and needs no memory.
 
+Where shadows lie over each other, only the strongest counts (`ShadowOnce.h`): two walls in a row take the same sun
+away. All that is solid leaves 1 in the alpha of the picture. A shadow reads the pixel as it is, darkens it only by
+what it adds, and leaves in alpha how much light is still there. So a solid shader must return 1 as alpha, and
+nothing solid may come after the shadows.
+
 Measured with both orders in turns, by chance, on an M5 Max that did other work as well: a town 18 to 20 % faster, a
 crowd 2 to 6 %, open land the same. The pictures are equal, but for a few hairs and lashes before the sky, which
 it used to paint over.

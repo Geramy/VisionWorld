@@ -33,7 +33,10 @@ public:
     /// So many have the body that they gave themselves, as each takes more than a megabyte.
     static constexpr std::size_t kMostOwnBodies = 40;
 
-    AvatarPass(const PipelineFactory& factory, id<MTLDevice> device);
+    /// What people are drawn on: the land, or nothing, where a window shows through.
+    enum class Behind { Land, Window };
+
+    AvatarPass(const PipelineFactory& factory, id<MTLDevice> device, Behind behind = Behind::Land);
 
     struct Moment {
         simd_float3 eye;
