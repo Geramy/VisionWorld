@@ -13,6 +13,7 @@ that should be halves and for branches and calls that are left.
 """
 
 import argparse
+import re
 import shutil
 import subprocess
 import tempfile
@@ -20,10 +21,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CLIENT = ROOT / "projects/VWClient"
-SHADERS = ["Render/Avatar", "Render/CloudNoise", "Render/EdgeShade", "Render/FarLand",
-           "Render/GroundNoise", "Render/People", "Render/Plate", "Render/PointColors",
-           "Render/Sky", "Render/Terrain", "Render/Water", "Land/Border", "Hud/HoldRing", "Hud/Sign", "Map/Map",
-           "Map/MapLand", "Map/OwnLand"]
+# The same list that the program is built with.
+SHADERS = re.search(r"set\(shaders ([^)]*)\)", (ROOT / "projects/VWFrameTimes/CMakeLists.txt").read_text())[1].split()
 FLAGS = ["-O2", "-ffast-math", "-I", str(CLIENT / "include")]
 
 
@@ -33,7 +32,7 @@ def metal(*arguments):
 
 def sources(idea, folder):
     """The shaders of now with the files of one idea in their place."""
-    for part in ("Render", "Land", "Hud", "Map"):
+    for part in sorted({"Render", *(Path(shader).parent.name for shader in SHADERS)}):
         shutil.copytree(CLIENT / "src" / part, folder / part, ignore=shutil.ignore_patterns("*.mm", "*.cpp"))
     for file in idea.iterdir():
         old = next(folder.glob(f"*/{file.name}"), folder / "Render" / file.name)
