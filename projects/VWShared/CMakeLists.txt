@@ -6,6 +6,7 @@ add_library(VWShared
     src/Avatar/CoarsePoseWire.cpp
     src/Avatar/PoseWire.cpp
     src/Core/CommandLine.cpp
+    src/Core/FreedMemory.cpp
     src/Core/OpenFileLimit.cpp
     src/Core/Sha256.cpp
     src/Core/StopSignal.cpp

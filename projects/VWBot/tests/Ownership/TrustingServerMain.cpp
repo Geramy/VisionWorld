@@ -3,6 +3,7 @@
 #include <VWServer/App/ServeLoop.hpp>
 #include <VWServer/App/ServerOptions.hpp>
 #include <VWServer/Ownership/LandKeeping.hpp>
+#include <VWShared/Core/FreedMemory.hpp>
 #include <VWShared/Core/OpenFileLimit.hpp>
 #include <VWShared/Core/StopSignal.hpp>
 #include <VWShared/Net/SocketAddress.hpp>
@@ -42,6 +43,7 @@ int main(int argc, char** argv) {
     try {
         vw::StopSignal::listen();
         vw::OpenFileLimit::raise();
+        vw::FreedMemory::goes_back();
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         const auto options = vw::server::ServerOptions::from(
             {arguments, vw::server::ServerOptions::kNames});
