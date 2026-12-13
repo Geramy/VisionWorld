@@ -26,6 +26,8 @@ public:
         double covered_pixels = 0.0;
         /// Milliseconds, the middle of all turns and how far three quarters of them lie from one quarter.
         double for_million_pixels = 0.0;
+        /// With one even color for each, which is the least that so many pixels can cost.
+        double for_million_even = 0.0;
         double for_million_corners = 0.0;
         double spread = 0.0;
         /// Milliseconds of one picture: what its look costs, and what is gained without it.

@@ -17,11 +17,13 @@ public:
         std::string name{};
         /// Nil for a kernel.
         MTLRenderPipelineDescriptor* drawing = nil;
-        id<MTLComputePipelineState> kernel = nil;
+        id<MTLFunction> function = nil;
         /// With one even color for all that it covers.
         id<MTLRenderPipelineState> painted = nil;
         /// Adds its color to what is there, so that the chip cannot skip what is hidden by the next one.
         id<MTLRenderPipelineState> added = nil;
+        /// The same with one even color, which is the least that its pixels can cost.
+        id<MTLRenderPipelineState> added_even = nil;
 
         [[nodiscard]] bool is_transparent() const { return drawing.colorAttachments[0].blendingEnabled; }
     };

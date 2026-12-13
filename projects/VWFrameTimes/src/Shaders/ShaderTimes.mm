@@ -89,7 +89,7 @@ std::vector<ShaderTimes::Row> ShaderTimes::measure(const std::string& view, cons
         const auto& [entry, corners, draws] = works[i];
         Row row{.view = view, .shader = entry->name, .draws = draws, .corners = corners, .whole = whole};
         const auto* own = &times[2 + 3 * i];
-        row.look = entry->kernel != nil ? 0.0 : ((middle(own[0]) - painted) + (whole - middle(own[1]))) / 2.0;
+        row.look = entry->drawing == nil ? 0.0 : ((middle(own[0]) - painted) + (whole - middle(own[1]))) / 2.0;
         row.without = whole - middle(own[2]);
         if (entry->drawing != nil) {
             std::ignore = pixels([&](auto commands) { picture.encode(commands, all(Look::Usual)); });
@@ -105,9 +105,10 @@ std::vector<ShaderTimes::Row> ShaderTimes::measure(const std::string& view, cons
         };
         const auto for_pixels = times_over(kEnoughPixels, row.covered_pixels);
         const auto for_corners = times_over(kEnoughCorners, static_cast<double>(corners));
-        const auto look = entry->kernel != nil ? Look::Usual : Look::OnlyCorners;
+        const auto look = entry->drawing == nil ? Look::Usual : Look::OnlyCorners;
         const auto alone = race({[&](auto commands) { picture.encode_only(commands, *entry, look, for_corners); },
                                  [&](auto commands) { picture.encode_only(commands, *entry, Look::EveryPixel, for_pixels); },
+                                 [&](auto commands) { picture.encode_only(commands, *entry, Look::EveryPixelEven, for_pixels); },
                                  [&](auto commands) { picture.encode_only(commands, *entry, Look::OnlyCorners, for_pixels); }},
                                 turns, 1);
         if (corners > 0) {
@@ -115,7 +116,8 @@ std::vector<ShaderTimes::Row> ShaderTimes::measure(const std::string& view, cons
         }
         if (entry->drawing != nil && row.covered_pixels > 0) {
             const auto each = kMillion / (row.covered_pixels * for_pixels);
-            row.for_million_pixels = (middle(alone[1]) - middle(alone[2])) * each;
+            row.for_million_pixels = (middle(alone[1]) - middle(alone[3])) * each;
+            row.for_million_even = (middle(alone[2]) - middle(alone[3])) * each;
             row.spread = (FrameTally::percentile(alone[1], 0.75) - FrameTally::percentile(alone[1], 0.25)) * each;
         }
         rows.push_back(row);

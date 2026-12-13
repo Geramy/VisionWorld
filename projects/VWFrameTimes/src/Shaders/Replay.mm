@@ -82,9 +82,10 @@ void Replay::render(id<MTLCommandBuffer> commands, const RecordedStep& step, con
             if (call.kind == Kind::Pipeline) {
                 const auto* entry = book_.find(call.state);
                 look = entry == nullptr ? Look::LeftOut : order.choice(*entry);
-                id<MTLRenderPipelineState> changed = look == Look::Painted      ? entry->painted
-                                                     : look == Look::EveryPixel ? entry->added
-                                                                                : nil;
+                id<MTLRenderPipelineState> changed = look == Look::Painted          ? entry->painted
+                                                     : look == Look::EveryPixel     ? entry->added
+                                                     : look == Look::EveryPixelEven ? entry->added_even
+                                                                                    : nil;
                 [encoder setRenderPipelineState:changed != nil ? changed : call.state];
                 is_depth_old = true;
                 if (look == Look::OnlyCorners) {
@@ -97,7 +98,7 @@ void Replay::render(id<MTLCommandBuffer> commands, const RecordedStep& step, con
                 [call.call invokeWithTarget:encoder];
             } else if (look != Look::LeftOut) {
                 if (std::exchange(is_depth_old, false)) {
-                    id<MTLDepthStencilState> changed = look == Look::EveryPixel ? always_
+                    id<MTLDepthStencilState> changed = look == Look::EveryPixel || look == Look::EveryPixelEven ? always_
                                                        : order.is_seen_only     ? in_front_
                                                                                 : depth;
                     if (changed != nil && pass.depthAttachment.texture != nil) {

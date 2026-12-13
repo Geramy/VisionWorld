@@ -79,12 +79,14 @@ void PipelineBook::add(id<MTLRenderPipelineState> made, MTLRenderPipelineDescrip
     color.sourceRGBBlendFactor = color.sourceAlphaBlendFactor = MTLBlendFactorOne;
     color.destinationRGBBlendFactor = color.destinationAlphaBlendFactor = MTLBlendFactorOne;
     entry.added = make(changed);
+    changed.fragmentFunction = [library_ newFunctionWithName:@"painted_fragment"];
+    entry.added_even = make(changed);
     entries_.emplace(entry.name, std::move(entry));
 }
 
 void PipelineBook::add(id<MTLComputePipelineState> made, id<MTLFunction> from) {
     [names_ setObject:from.name forKey:made];
-    entries_.try_emplace(from.name.UTF8String, Entry{.name = from.name.UTF8String, .kernel = made});
+    entries_.try_emplace(from.name.UTF8String, Entry{.name = from.name.UTF8String, .function = from});
 }
 
 /// Nil where it cannot be done, as for a picture of whole numbers.
