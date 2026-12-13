@@ -130,6 +130,17 @@ check() {
   "$here/check_app.py" "$app" ${private[@]+"${private[@]}"}
 }
 
+# An app that says yes to encryption of its own also has to name Apple's code for its papers, or
+# Apple refuses it. Ours needs none, so it asks nothing here, and "testflight_builds.py
+# encryption" answers for the build.
+leave_encryption_open() {
+  local info
+  info="$(find_app)/Info.plist"
+  [[ -f "$info" ]] || info="$(find_app)/Contents/Info.plist"
+  ! plutil -extract ITSAppUsesNonExemptEncryption raw "$info" > /dev/null 2>&1 ||
+    plutil -remove ITSAppUsesNonExemptEncryption "$info"
+}
+
 # Apple signs the archive only when it is sent, so its number can still change.
 set_number() {
   local app info number
@@ -151,6 +162,7 @@ send() {
     fail "The app speaks protocol $spoken, and the live world only \"${VW_LIVE_PROTOCOLS:-}\"."
   team="$(setting VW_APPLE_TEAM)"
   [[ -n "$team" ]] || fail "VW_APPLE_TEAM is empty."
+  [[ "$door" != nexus ]] || leave_encryption_open
   keep_rights
   key="$("$here/store_connect.py" key)"
   id="$("$here/store_connect.py" id)"
