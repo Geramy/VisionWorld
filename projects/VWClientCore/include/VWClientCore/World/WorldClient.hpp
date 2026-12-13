@@ -99,8 +99,6 @@ public:
     }
 
     [[nodiscard]] bool is_joined() const { return own_.has_value(); }
-    /// The version of a server that did not let the player in because the app has another.
-    [[nodiscard]] std::optional<std::uint32_t> other_version() const { return other_version_; }
     [[nodiscard]] PlayerId player() const { return player_; }
     [[nodiscard]] std::uint16_t tick_rate_hz() const { return tick_rate_hz_; }
     /// Empty before the player has joined.
@@ -175,10 +173,6 @@ private:
         known_(packet);
     }
 
-    void handle(const packets::VWVersionRefusedPacket& packet) {
-        other_version_ = packet.server_version();
-    }
-
     void handle(const packets::VWPlayerLeftPacket& packet) {
         others_.left(packet.player());
         known_(packet);
@@ -233,7 +227,6 @@ private:
     std::uint16_t tick_rate_hz_ = 0;
     std::optional<OwnMovement> own_;
     AwaitedTravel travel_;
-    std::optional<std::uint32_t> other_version_;
     OtherPlayers others_;
     KnownCommunity known_;
     ReceivedLand land_;

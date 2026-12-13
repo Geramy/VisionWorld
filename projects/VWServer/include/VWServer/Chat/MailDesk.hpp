@@ -76,6 +76,9 @@ public:
 
     void left(PeerId peer) { carried_.erase(peer); }
 
+    [[nodiscard]] std::vector<land::SuspensionOrder> take_orders() { return room_.take_orders(); }
+    void finish(const land::SuspensionOrder& order) { room_.finish(order); }
+
     /// One step of the world.
     template <typename Transport>
     void step(net::ITransport<Transport>& transport, const SessionTable& sessions,

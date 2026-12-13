@@ -30,6 +30,8 @@ struct ChatRules {
     /// The same limits for reports.
     std::size_t reports_in_a_row = 5;
     std::chrono::minutes time_per_report{10};
+    /// How often the server looks for what was decided about people.
+    std::chrono::milliseconds time_between_orders{5'000};
 };
 
 }  // namespace vw::server

@@ -18,6 +18,7 @@
 #include <optional>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace vw::server {
 
@@ -30,6 +31,10 @@ public:
         : limit_(rules), nearby_(rules), reports_(rules), mail_(std::move(store), rules) {}
 
     void left(PeerId peer) { mail_.left(peer); }
+
+    /// What was decided about people after a report. Each comes until it is finished.
+    [[nodiscard]] std::vector<land::SuspensionOrder> take_orders() { return mail_.take_orders(); }
+    void finish(const land::SuspensionOrder& order) { mail_.finish(order); }
 
     template <typename Transport>
     void hear(net::ITransport<Transport>& transport, const PlayerSession& from,

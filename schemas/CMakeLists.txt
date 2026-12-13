@@ -41,6 +41,7 @@ vw_add_schemas(VWSchemas
     session/PersonProof.fbs
     session/PlayerJoined.fbs
     session/PlayerLeft.fbs
+    session/Suspended.fbs
     session/VersionRefused.fbs
     session/Welcome.fbs
     terrain/LandOverview.fbs

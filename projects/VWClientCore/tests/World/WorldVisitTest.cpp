@@ -61,16 +61,25 @@ TEST_F(WorldVisitTest, KnowsWhetherTheAppOrTheServerHasToBeUpdated) {
         server_.send(kVisitor, packets::VWVersionRefusedPacket{server_version});
         static_cast<void>(visit_.receive());
     };
-    EXPECT_FALSE(visit_.is_app_too_old());
-    EXPECT_FALSE(visit_.is_server_too_old());
+    EXPECT_FALSE(visit_.door().is_app_too_old());
+    EXPECT_FALSE(visit_.door().is_server_too_old());
 
     refuse(kProtocolVersion + 1);
-    EXPECT_TRUE(visit_.is_app_too_old());
-    EXPECT_FALSE(visit_.is_server_too_old());
+    EXPECT_TRUE(visit_.door().is_app_too_old());
+    EXPECT_FALSE(visit_.door().is_server_too_old());
 
     refuse(kProtocolVersion - 1);
-    EXPECT_FALSE(visit_.is_app_too_old());
-    EXPECT_TRUE(visit_.is_server_too_old());
+    EXPECT_FALSE(visit_.door().is_app_too_old());
+    EXPECT_TRUE(visit_.door().is_server_too_old());
+    EXPECT_FALSE(visit_.is_joined());
+}
+
+TEST_F(WorldVisitTest, KnowsForHowLongThePlayerIsSuspended) {
+    EXPECT_FALSE(visit_.door().suspension());
+    const land::Term term{.until = land::Time{std::chrono::hours{1}}};
+    server_.send(kVisitor, packets::VWSuspendedPacket{term});
+    static_cast<void>(visit_.receive());
+    EXPECT_EQ(visit_.door().suspension(), term);
     EXPECT_FALSE(visit_.is_joined());
 }
 

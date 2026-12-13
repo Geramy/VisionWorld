@@ -9,6 +9,7 @@ add_library(VWStorage
     src/Land/PeopleWriter.cpp
     src/Land/PostgresLandStore.cpp
     src/Mail/PostgresMailStore.cpp
+    src/Mail/OrderShelf.cpp
     src/Mail/ReportShelf.cpp
     src/Postgres/Connection.cpp
     src/Postgres/DatabaseAddress.cpp
@@ -35,6 +36,7 @@ if(VW_BUILD_TESTS)
         tests/Land/PostgresLandStoreTest.cpp
         tests/Land/SharedDatabaseTest.cpp
         tests/Mail/PostgresMailStoreTest.cpp
+        tests/Mail/OrderShelfTest.cpp
         tests/Mail/ReportShelfTest.cpp
         tests/Postgres/ConnectionTest.cpp
         tests/Postgres/DatabaseAddressTest.cpp

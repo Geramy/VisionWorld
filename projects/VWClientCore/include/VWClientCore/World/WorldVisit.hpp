@@ -159,14 +159,7 @@ public:
     void leave() { client_.leave(); }
 
     [[nodiscard]] bool is_joined() const { return client_.is_joined(); }
-    /// The server lets only newer apps in. To try again does not help.
-    [[nodiscard]] bool is_app_too_old() const {
-        return client_.other_version().value_or(0) > kProtocolVersion;
-    }
-    /// The app is newer than the server, which has yet to be updated.
-    [[nodiscard]] bool is_server_too_old() const {
-        return client_.other_version().value_or(kProtocolVersion) < kProtocolVersion;
-    }
+    [[nodiscard]] const ClosedDoor& door() const { return client_.known().door; }
     [[nodiscard]] std::size_t others_in_view() const { return client_.others().in_view().size(); }
 
 private:

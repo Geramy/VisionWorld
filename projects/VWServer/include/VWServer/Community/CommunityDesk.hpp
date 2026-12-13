@@ -90,6 +90,11 @@ public:
             friends_.note(changes, ownership_.books());
             looks_.note(transport, changes, ownership_.books(), sessions);
         }
+        for (const auto& order : chat_.take_orders()) {
+            if (ownership_.carries_out(order)) {
+                chat_.finish(order);
+            }
+        }
         friends_.step(transport, sessions, ownership_.books());
         chat_.step(transport, sessions, ownership_.books().people, now);
         inventories_.step(transport, ownership_.books().people, now);

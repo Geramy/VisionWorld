@@ -15,6 +15,7 @@ enum class PacketId : std::uint8_t {
     PlayerLeft = 0x05,
     PersonProof = 0x06,
     VersionRefused = 0x07,
+    Suspended = 0x08,
 
     // Movement
     Move = 0x10,

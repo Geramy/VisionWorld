@@ -1,0 +1,6 @@
+namespace vw.wire;
+
+struct Suspended {
+  /// Seconds since 1970, or 0 for good.
+  until:int64;
+}

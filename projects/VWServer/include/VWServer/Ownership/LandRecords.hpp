@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWLand/Mail/SuspensionOrder.hpp>
 #include <VWLand/Office/LandOffice.hpp>
 #include <VWLand/People/AdmissionRules.hpp>
 #include <VWLand/Storage/ThreadedJournal.hpp>
@@ -67,6 +68,30 @@ public:
     [[nodiscard]] bool is_welcome(PersonId id, land::Time now) const {
         const auto* person = office_.person(id);
         return person != nullptr && !person->is_suspended(now);
+    }
+
+    /// For how long someone who was not admitted has to stay away.
+    [[nodiscard]] land::Term suspension_of(const std::optional<PersonKey>& key,
+                                           const std::optional<DeviceKey>& device) const {
+        auto id = key ? office_.person_with(*key) : std::nullopt;
+        if (const auto* known = device ? books().people.devices().find(*device) : nullptr;
+            known != nullptr && (!id || is_welcome(*id, real_time()))) {
+            id = known->person;
+        }
+        const auto* person = id ? office_.person(*id) : nullptr;
+        return person != nullptr ? person->suspended.value_or(land::Term{}) : land::Term{};
+    }
+
+    /// True when the order is done already, or there is nobody whom it is about.
+    [[nodiscard]] bool carries_out(const land::SuspensionOrder& order) {
+        const auto* person = books().people.people().find(order.person);
+        if (person == nullptr || person->suspended == order.term) {
+            return true;
+        }
+        // Should it fail, the order comes again.
+        static_cast<void>(office_.operate(real_time(), &land::OperatorCommands::suspend,
+                                          order.person, order.term));
+        return false;
     }
 
     /// Waits until everything is stored. False when that takes too long.

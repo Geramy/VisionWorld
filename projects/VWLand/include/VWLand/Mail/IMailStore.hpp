@@ -3,6 +3,7 @@
 #include <VWLand/Mail/FiledReport.hpp>
 #include <VWLand/Mail/Letter.hpp>
 #include <VWLand/Mail/Mail.hpp>
+#include <VWLand/Mail/SuspensionOrder.hpp>
 
 #include <chrono>
 #include <cstddef>
@@ -12,13 +13,15 @@
 
 namespace vw::land {
 
-/// CRTP base of what keeps messages until they are read, or too old, and what people
-/// reported. Derived provides:
+/// CRTP base of what keeps messages until they are read, or too old, what people
+/// reported, and what was decided about it. Derived provides:
 ///   Keeping do_keep(const Letter& letter);
 ///   bool do_forget(PersonId reader, MessageId message);
 ///   std::optional<std::vector<Mail>> do_waiting_for(PersonId reader);
 ///   bool do_expire(std::int64_t sent_before_ms, std::int64_t now_ms);
 ///   bool do_file(const FiledReport& filed);
+///   std::vector<SuspensionOrder> do_orders();
+///   void do_finish(const SuspensionOrder& order);
 /// All may take long, so they do not belong on the thread of the world's tick.
 template <typename Derived>
 class IMailStore {
@@ -56,6 +59,11 @@ public:
 
     /// Returns false when it could not be done now.
     [[nodiscard]] bool file(const FiledReport& filed) { return self().do_file(filed); }
+
+    /// What the server still has to do, oldest first. Empty too when it cannot be read now.
+    [[nodiscard]] std::vector<SuspensionOrder> orders() { return self().do_orders(); }
+    /// It is done. If that cannot be noted now, the order comes again.
+    void finish(const SuspensionOrder& order) { self().do_finish(order); }
 
 protected:
     IMailStore() = default;

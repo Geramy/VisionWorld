@@ -3,6 +3,7 @@
 #include <VWLand/Mail/IMailStore.hpp>
 #include <VWServer/Chat/ChatRules.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
@@ -65,10 +66,13 @@ public:
     /// Gets what waits for someone, which comes through take_fetched().
     void fetch(PersonId reader) { add(reader); }
     void forget(PersonId reader, MessageId message) { add(Read{reader, message}); }
+    void finish(const land::SuspensionOrder& order) { add(order); }
 
     [[nodiscard]] std::vector<Posted> take_posted() { return take(posted_); }
     [[nodiscard]] std::vector<Filed> take_filed() { return take(filed_); }
     [[nodiscard]] std::vector<Fetched> take_fetched() { return take(fetched_); }
+    /// What the server has to do. Each comes again and again until finish() is called.
+    [[nodiscard]] std::vector<land::SuspensionOrder> take_orders() { return take(orders_); }
 
     /// Waits until all is done. False when that takes too long.
     [[nodiscard]] bool finish(std::chrono::milliseconds timeout) {
@@ -81,7 +85,7 @@ private:
         PersonId reader{};
         MessageId message{};
     };
-    using Job = std::variant<Posted, Filed, PersonId, Read>;
+    using Job = std::variant<Posted, Filed, PersonId, Read, land::SuspensionOrder>;
 
     static constexpr std::size_t kMostJobs = 2'000;
     static constexpr std::chrono::milliseconds kPause{500};
@@ -114,18 +118,26 @@ private:
 
     void work() {
         auto expire_at = std::chrono::steady_clock::now();
+        auto look_at = expire_at;
         std::unique_lock lock{mutex_};
         while (true) {
-            changed_.wait_until(lock, expire_at, [&] { return is_stopping_ || !jobs_.empty(); });
+            changed_.wait_until(lock, std::min(expire_at, look_at),
+                                [&] { return is_stopping_ || !jobs_.empty(); });
             if (is_stopping_) {
                 return;
             }
             is_working_ = true;
-            if (jobs_.empty()) {
+            if (const auto now = std::chrono::steady_clock::now(); now >= look_at) {
+                lock.unlock();
+                auto orders = store_->orders();
+                lock.lock();
+                orders_ = std::move(orders);
+                look_at = now + rules_.time_between_orders;
+            } else if (jobs_.empty()) {
                 lock.unlock();
                 expire();
                 lock.lock();
-                expire_at = std::chrono::steady_clock::now() + kBetweenExpiries;
+                expire_at = now + kBetweenExpiries;
             } else {
                 auto job = std::move(jobs_.front());
                 jobs_.pop_front();
@@ -167,6 +179,12 @@ private:
         lock.lock();
     }
 
+    void carry_out(const land::SuspensionOrder& order, std::unique_lock<std::mutex>& lock) {
+        lock.unlock();
+        store_->finish(order);
+        lock.lock();
+    }
+
     void expire() {
         const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::system_clock::now().time_since_epoch());
@@ -182,6 +200,7 @@ private:
     std::vector<Posted> posted_;
     std::vector<Filed> filed_;
     std::vector<Fetched> fetched_;
+    std::vector<land::SuspensionOrder> orders_;
     bool is_stopping_ = false;
     bool is_working_ = false;
     /// Last, so that all it uses is there before it starts.

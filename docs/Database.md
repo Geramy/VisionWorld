@@ -96,6 +96,12 @@ wrong seal are left out, so nobody can invent any. Keys change every 24 hours an
 last one is kept: a message can be proven for one to two days, and not after the server
 has started again.
 
+`vw_database suspend <person> <days|for-good>` keeps someone out, and `vw_database allow
+<person>` lets them in again. The number of the person is in the report. Both write down an
+order for the running server, which looks every 5 seconds, sends the person away and
+forgets the order. Their app says for how many days they have to stay away. What they own
+stays theirs.
+
 ## Several servers
 
 Each needs its own `--server-number`. The versions of rows make sure that of two servers that

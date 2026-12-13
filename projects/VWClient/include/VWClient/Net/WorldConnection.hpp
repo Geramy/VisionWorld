@@ -85,6 +85,7 @@ private:
     void visit(const std::stop_token& stop, AppDoor::Transport transport);
     void show_nobody();
     void report(ConnectionState state, std::size_t others_in_view = 0);
+    void report(const ConnectionReport& news);
     static void pause(const std::stop_token& stop, std::chrono::milliseconds time);
 
     std::string display_name_;

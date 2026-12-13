@@ -1,17 +1,28 @@
+#include <VWStorage/Mail/OrderShelf.hpp>
 #include <VWStorage/Mail/ReportShelf.hpp>
 #include <VWStorage/Schema/SchemaUpdate.hpp>
 #include <VWStorage/Tool/ReportPrinter.hpp>
 
 #include <algorithm>
 #include <array>
+#include <charconv>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
-#include <cstdlib>
 #include <exception>
+#include <optional>
+#include <span>
+#include <stdexcept>
+#include <string>
 #include <string_view>
+#include <system_error>
 
 namespace {
 
+using Arguments = std::span<const char* const>;
 using vw::storage::Connection;
+using vw::storage::OrderShelf;
 using vw::storage::ReportShelf;
 using vw::storage::SchemaUpdate;
 
@@ -20,6 +31,8 @@ constexpr const char* kUsage =
     "       vw_database version                           say how far they are\n"
     "       vw_database reports                           show what people reported\n"
     "       vw_database close-report <number>             forget one that was dealt with\n"
+    "       vw_database suspend <person> <days|for-good>  keep someone out of the world\n"
+    "       vw_database allow <person>                    let them in again\n"
     "Set VW_DATABASE_FILE to a file that only you can read, or VW_DATABASE. Either holds an\n"
     "address like: host=/run/postgresql dbname=vision_world\n";
 
@@ -29,46 +42,84 @@ void say_version(SchemaUpdate& schema) {
                 static_cast<long long>(SchemaUpdate::kVersion));
 }
 
-void update(Connection& connection, const char* folder) {
+void update(Connection& connection, Arguments given) {
     SchemaUpdate schema{connection};
-    for (const auto& name : schema.run(folder)) {
+    for (const auto& name : schema.run(given[0])) {
         std::printf("Ran %s\n", name.c_str());
     }
     say_version(schema);
 }
 
-void version(Connection& connection, const char*) {
+void version(Connection& connection, Arguments) {
     SchemaUpdate schema{connection};
     say_version(schema);
 }
 
-void reports(Connection& connection, const char*) {
+void reports(Connection& connection, Arguments) {
     for (const auto& filed : ReportShelf{connection}.all()) {
         std::printf("%s\n", vw::storage::ReportPrinter::text_of(filed).c_str());
     }
 }
 
-void close_report(Connection& connection, const char* number) {
-    const auto is_known =
-        ReportShelf{connection}.close(vw::MessageId{std::strtoull(number, nullptr, 10)});
+/// Throws std::invalid_argument for anything else than a whole number.
+std::uint64_t number_in(std::string_view text) {
+    std::uint64_t number = 0;
+    const auto* const end = text.data() + text.size();
+    const auto read = std::from_chars(text.data(), end, number);
+    if (text.empty() || read.ec != std::errc{} || read.ptr != end) {
+        throw std::invalid_argument{"This is not a number: " + std::string{text}};
+    }
+    return number;
+}
+
+void close_report(Connection& connection, Arguments given) {
+    const auto is_known = ReportShelf{connection}.close(vw::MessageId{number_in(given[0])});
     std::puts(is_known ? "Closed" : "There is no such report");
+}
+
+void place(Connection& connection, const char* person,
+           const std::optional<vw::land::Term>& term) {
+    const auto is_known = OrderShelf{connection}.place(vw::PersonId{number_in(person)}, term);
+    std::puts(is_known ? "The running server does it within seconds, or when it starts again"
+                       : "There is nobody with this number");
+}
+
+void suspend(Connection& connection, Arguments given) {
+    constexpr std::uint64_t kMostDays = 36'500;
+    vw::land::Term term;
+    if (std::string_view{given[1]} != "for-good") {
+        const auto days = number_in(given[1]);
+        if (days == 0 || days > kMostDays) {
+            throw std::invalid_argument{"Between 1 and 36500 days, or for-good"};
+        }
+        term.until = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()) +
+                     std::chrono::days{days};
+    }
+    place(connection, given[0], term);
+}
+
+void allow(Connection& connection, Arguments given) {
+    place(connection, given[0], std::nullopt);
 }
 
 int run(int argc, char** argv) {
     struct Command {
         std::string_view name;
-        bool has_argument;
-        void (*run)(Connection&, const char*);
+        std::size_t arguments;
+        void (*run)(Connection&, Arguments);
     };
     constexpr std::array kCommands{
-        Command{"update", true, update},
-        Command{"version", false, version},
-        Command{"reports", false, reports},
-        Command{"close-report", true, close_report},
+        Command{"update", 1, update},
+        Command{"version", 0, version},
+        Command{"reports", 0, reports},
+        Command{"close-report", 1, close_report},
+        Command{"suspend", 2, suspend},
+        Command{"allow", 1, allow},
     };
-    const std::string_view name = argc > 1 ? argv[1] : "";
+    const Arguments given{argv, static_cast<std::size_t>(argc)};
+    const std::string_view name = given.size() > 1 ? given[1] : "";
     const auto* const command = std::ranges::find_if(kCommands, [&](const Command& one) {
-        return one.name == name && argc == (one.has_argument ? 3 : 2);
+        return one.name == name && given.size() == 2 + one.arguments;
     });
     const auto address = vw::storage::DatabaseAddress::from_environment();
     if (command == kCommands.end() || !address) {
@@ -76,7 +127,7 @@ int run(int argc, char** argv) {
         return 2;
     }
     Connection connection{*address};
-    command->run(connection, command->has_argument ? argv[2] : nullptr);
+    command->run(connection, given.subspan(2));
     return 0;
 }
 

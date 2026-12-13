@@ -64,6 +64,12 @@ public:
         return person;
     }
 
+    /// For how long someone who could not arrive has to stay away.
+    [[nodiscard]] land::Term suspension_of(const std::optional<PersonKey>& key,
+                                           const std::optional<DeviceKey>& device) const {
+        return records_.suspension_of(key, device);
+    }
+
     void left(PeerId peer) { visitors_.erase(peer); }
 
     /// Takes a packet with a request or a question. Returns the packet that answers it, or
@@ -111,6 +117,12 @@ public:
     }
 
     [[nodiscard]] const land::LandBooks& books() const { return records_.books(); }
+
+    /// True when the order is done already, or there is nobody whom it is about. Whoever is
+    /// suspended has to go at their next turn in step().
+    [[nodiscard]] bool carries_out(const land::SuspensionOrder& order) {
+        return records_.carries_out(order);
+    }
 
     /// Waits until everything is stored. False when that takes too long.
     [[nodiscard]] bool finish(std::chrono::milliseconds timeout) {

@@ -1,6 +1,19 @@
 #include <VWClient/Net/ConnectionReport.hpp>
 
+#include <algorithm>
+#include <chrono>
+
 namespace vw::client {
+
+ConnectionReport ConnectionReport::suspended(const land::Term& term) {
+    ConnectionReport report{.state = ConnectionState::Suspended};
+    if (term.until) {
+        const auto left = std::chrono::ceil<std::chrono::days>(*term.until -
+                                                               std::chrono::system_clock::now());
+        report.days_away = static_cast<std::uint16_t>(std::clamp<std::int64_t>(left.count(), 1, 65'535));
+    }
+    return report;
+}
 
 std::string ConnectionReport::in_words() const {
     switch (state) {
@@ -28,6 +41,13 @@ std::string ConnectionReport::in_words() const {
             return "The world has changed. Please update the app to come in.";
         case ConnectionState::ServerTooOld:
             return "The world is being updated. You will be let in soon.";
+        case ConnectionState::Suspended:
+            if (days_away == 0) {
+                return "You are suspended and cannot come in any more.";
+            }
+            return days_away == 1 ? "You are suspended. You can come back in a day."
+                                  : "You are suspended. You can come back in " +
+                                        std::to_string(days_away) + " days.";
     }
     return {};
 }

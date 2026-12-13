@@ -54,6 +54,17 @@ public:
     /// Guests may say once who they are, before hello.
     [[nodiscard]] bool awaits_proof(PeerId peer) const;
     void recognise(PeerId guest, const PersonKey& person);
+    /// Whether that is true. An honest app sends one good proof at most, so anything else
+    /// has to end the visit. That also keeps it at one check for each connection.
+    template <typename Transport>
+    [[nodiscard]] bool believes(net::ITransport<Transport>& transport, PeerId guest,
+                                const auto& proof) {
+        const bool is_true = awaits_proof(guest) && transport.vouches_for(guest, proof);
+        if (is_true) {
+            recognise(guest, proof.person);
+        }
+        return is_true;
+    }
     /// Nothing for someone who did not say.
     [[nodiscard]] std::optional<PersonKey> person_of(PeerId peer) const;
 

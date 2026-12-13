@@ -1,5 +1,6 @@
 #include <VWStorage/Mail/PostgresMailStore.hpp>
 
+#include <VWStorage/Mail/OrderShelf.hpp>
 #include <VWStorage/Mail/ReportShelf.hpp>
 
 #include <variant>
@@ -105,6 +106,16 @@ void PostgresMailStore::note(const std::string& problem) {
         report_(problem);
     }
     last_problem_ = problem;
+}
+
+std::vector<land::SuspensionOrder> PostgresMailStore::do_orders() {
+    std::vector<land::SuspensionOrder> orders;
+    attempt("Reading orders", [&](Connection& open) { orders = OrderShelf{open}.all(); });
+    return orders;
+}
+
+void PostgresMailStore::do_finish(const land::SuspensionOrder& order) {
+    attempt("Finishing an order", [&](Connection& open) { OrderShelf{open}.remove(order.id); });
 }
 
 }  // namespace vw::storage

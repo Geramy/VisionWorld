@@ -28,20 +28,23 @@ protected:
 
     /// The world begins again with what the store kept, and both come back.
     void start() {
+        open_doors();
+        ASSERT_TRUE(ann_->client.is_joined());
+        ASSERT_TRUE(bob_->client.is_joined());
+    }
+    /// The same when not everyone may come in.
+    void open_doors() {
         bob_.reset();
         ann_.reset();
         world_.reset();
         network_ = {};
         server_ = std::make_unique<Transport>(network_.attach(kServer));
-        world_ = std::make_unique<World>(*server_, server::WorldRules{}, store_, mail_,
-                                         inventories_);
+        world_ = std::make_unique<World>(*server_, rules_, store_, mail_, inventories_);
         ann_ = std::make_unique<Player>(network_.attach(PeerId{1}), std::uint8_t{1}, "Ann");
         bob_ = std::make_unique<Player>(network_.attach(PeerId{2}), std::uint8_t{2}, "Bob");
         for (int i = 0; i < 30; ++i) {
             pass();
         }
-        ASSERT_TRUE(ann_->client.is_joined());
-        ASSERT_TRUE(bob_->client.is_joined());
     }
 
     std::chrono::milliseconds pass() {
@@ -58,6 +61,9 @@ protected:
     [[nodiscard]] Client& ann() { return ann_->client; }
     [[nodiscard]] Client& bob() { return bob_->client; }
 
+    server::WorldRules rules_;
+    std::shared_ptr<land::MemoryMailStore> mail_ = std::make_shared<land::MemoryMailStore>();
+
 private:
     struct Player {
         Player(net::LoopbackTransport own, std::uint8_t person, const std::string& name)
@@ -72,7 +78,6 @@ private:
 
     net::LoopbackNetwork network_;
     std::shared_ptr<land::MemoryLandStore> store_ = std::make_shared<land::MemoryLandStore>();
-    std::shared_ptr<land::MemoryMailStore> mail_ = std::make_shared<land::MemoryMailStore>();
     std::shared_ptr<inventory::MemoryInventoryStore> inventories_ =
         std::make_shared<inventory::MemoryInventoryStore>();
     std::unique_ptr<Transport> server_;

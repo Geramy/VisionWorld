@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace vw::storage {
 
@@ -29,6 +30,8 @@ private:
     bool do_expire(std::int64_t sent_before_ms, std::int64_t now_ms);
 
     [[nodiscard]] bool do_file(const land::FiledReport& filed);
+    [[nodiscard]] std::vector<land::SuspensionOrder> do_orders();
+    void do_finish(const land::SuspensionOrder& order);
 
     /// Calls `work` with a connection. False when the database did not do it.
     template <typename Work>

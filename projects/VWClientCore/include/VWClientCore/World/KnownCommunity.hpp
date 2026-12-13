@@ -5,19 +5,22 @@
 #include <VWClientCore/Inventory/KnownInventory.hpp>
 #include <VWClientCore/Look/KnownLooks.hpp>
 #include <VWClientCore/Ownership/KnownLand.hpp>
+#include <VWClientCore/World/ClosedDoor.hpp>
 
 #include <concepts>
 
 namespace vw::client {
 
-/// All that the server told this player about people and what they have.
+/// All that the server told this player about people and what they have, and why it does not
+/// let the player in.
 struct KnownCommunity {
     template <typename Packet>
     static constexpr bool kTakes = std::invocable<KnownLand&, const Packet&> ||
                                    std::invocable<KnownFriends&, const Packet&> ||
                                    std::invocable<ReceivedChat&, const Packet&> ||
                                    std::invocable<KnownLooks&, const Packet&> ||
-                                   std::invocable<KnownInventory&, const Packet&>;
+                                   std::invocable<KnownInventory&, const Packet&> ||
+                                   std::invocable<ClosedDoor&, const Packet&>;
 
     /// Gives a packet to each part that can use it.
     template <typename Packet>
@@ -33,6 +36,7 @@ struct KnownCommunity {
         give(chat);
         give(looks);
         give(inventory);
+        give(door);
     }
 
     /// A packet that asks for `wish`, with a number that the answer will have.
@@ -56,6 +60,7 @@ struct KnownCommunity {
     ReceivedChat chat;
     KnownLooks looks;
     KnownInventory inventory;
+    ClosedDoor door;
 };
 
 }  // namespace vw::client

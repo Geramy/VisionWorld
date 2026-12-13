@@ -114,15 +114,8 @@ private:
         return speaker && doorkeeper_.knows(*speaker);
     }
 
-    /// An honest app sends one good proof at most, so anything else ends the visit. That
-    /// also keeps it at one check for each connection.
     void handle(PeerId from, const packets::VWPersonProofPacket& packet, TimePoint) {
-        if (!meet_arrivals(from)) {
-            return;
-        }
-        if (doorkeeper_.awaits_proof(from) && transport_.vouches_for(from, packet.proof())) {
-            doorkeeper_.recognise(from, packet.proof().person);
-        } else {
+        if (meet_arrivals(from) && !doorkeeper_.believes(transport_, from, packet.proof())) {
             end_visit(from);
         }
     }
@@ -140,7 +133,13 @@ private:
                                 hello.display_name())
             : land::Refusal::Busy;
         if (!person) {
-            end_visit(from);
+            if (person.refusal() == land::Refusal::Suspended &&
+                hello.protocol_version() >= packets::VWSuspendedPacket::kSinceVersion) {
+                transport_.send(from, packets::VWSuspendedPacket{ownership_.suspension_of(
+                                          doorkeeper_.person_of(from), transport_.device_of(from))});
+            } else {
+                end_visit(from);
+            }
             return;
         }
         auto& joined = sessions_.join(from, hello.display_name(), rules_.spawn, now);

@@ -73,7 +73,8 @@ void WorldConnection::run(const std::stop_token& stop, AppDoor& door) {
         std::chrono::milliseconds before_next = kPauseAfterVisit;
         try {
             visit(stop, door.open());
-            if (logged_state_ == ConnectionState::AppTooOld) {
+            if (logged_state_ == ConnectionState::AppTooOld ||
+                logged_state_ == ConnectionState::Suspended) {
                 show_nobody();
                 return;
             }
@@ -152,9 +153,13 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
         if (const auto place = visit.take_correction()) {
             corrections_.publish(*place);
         }
-        if (visit.is_app_too_old() || visit.is_server_too_old()) {
-            report(visit.is_app_too_old() ? ConnectionState::AppTooOld
-                                          : ConnectionState::ServerTooOld);
+        if (const auto& term = visit.door().suspension()) {
+            report(ConnectionReport::suspended(*term));
+            return;
+        }
+        if (visit.door().is_app_too_old() || visit.door().is_server_too_old()) {
+            report(visit.door().is_app_too_old() ? ConnectionState::AppTooOld
+                                                 : ConnectionState::ServerTooOld);
             return;
         }
         if (!transport.take_departed().empty()) {
@@ -193,9 +198,12 @@ void WorldConnection::show_nobody() {
 }
 
 void WorldConnection::report(ConnectionState state, std::size_t others_in_view) {
-    const ConnectionReport news{state, static_cast<std::uint32_t>(others_in_view)};
-    if (logged_state_ != state) {
-        logged_state_ = state;
+    report({.state = state, .others_in_view = static_cast<std::uint32_t>(others_in_view)});
+}
+
+void WorldConnection::report(const ConnectionReport& news) {
+    if (logged_state_ != news.state) {
+        logged_state_ = news.state;
         StartupLog::write(news.in_words());
     }
     report_->store(news);

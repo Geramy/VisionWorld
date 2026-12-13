@@ -78,6 +78,7 @@ add_library(VWShared
     src/Packets/Session/VWPersonProofPacket.cpp
     src/Packets/Session/VWPlayerJoinedPacket.cpp
     src/Packets/Session/VWPlayerLeftPacket.cpp
+    src/Packets/Session/VWSuspendedPacket.cpp
     src/Packets/Session/VWVersionRefusedPacket.cpp
     src/Packets/Session/VWWelcomePacket.cpp
     src/Packets/Terrain/PackedLand.cpp
@@ -170,6 +171,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Movement/VWPosesPacketTest.cpp
         tests/Packets/Movement/VWTravelPacketsTest.cpp
         tests/Packets/Session/VWPersonProofPacketTest.cpp
+        tests/Packets/Session/VWSuspendedPacketTest.cpp
         tests/Packets/Session/VWVersionRefusedPacketTest.cpp
         tests/Packets/Session/VWPlayerPresencePacketsTest.cpp
         tests/Packets/Session/VWWelcomePacketTest.cpp
