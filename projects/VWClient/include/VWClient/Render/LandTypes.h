@@ -39,5 +39,25 @@ struct VWLandPiece {
     simd_float2 kept_corner;
 };
 
-/// This bit in the number of a point makes it hang below the land.
-enum VWFarSkirt { VWFarSkirtHangs = 0x8000 };
+/// Bits in the number of a point of far land; see FarMesh. The others count its points, or those along a side.
+enum VWFarPoint { VWFarAlongSide = 0x4000, VWFarHangs = 0x8000 };
+
+/// What is drawn of a block of far land: its number, for a skirt also the side times 64, and this bit for a
+/// deep one.
+enum VWFarBlock { VWFarBlockSides = 64, VWFarDeep = 0x8000 };
+
+/// The grid of FarMesh, and of FarSeams.
+enum VWFarGrid { VWFarBlocksPerSide = 8, VWFarCellsPerBlock = 16, VWFarSeamsPerSide = 10, VWFarWidestCells = 16 };
+
+/// The steepest land that the picture of a tile can tell, in metres for each metre.
+#define VW_FAR_MOST_RISE 8.0F
+
+/// One tile of far land. Its picture has the height from 0 for `lowest` to 1 for `height` metres above it,
+/// and the rise along x and z from -VW_FAR_MOST_RISE to VW_FAR_MOST_RISE.
+struct VWFarTile {
+    struct VWLandPiece piece;
+    float lowest;
+    float height;
+    /// See FarSeams::Table.
+    unsigned char cells[VWFarSeamsPerSide * VWFarSeamsPerSide];
+};

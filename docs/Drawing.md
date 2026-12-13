@@ -128,6 +128,21 @@ What does not change is worked out once and kept.
   nearer, and who fades because they are too near, has light in every pixel as before. Change both
   ways together: `PersonDye.h` and `PersonLight.h` are shared by them.
 
+### Far land
+
+Each tile of far land has 64 blocks, and each block is drawn with cells of 1, 2, 4, 8 or 16 points.
+
+- **Which cells:** the widest that put no hill more than half a pixel away from its place. How wrong each
+  width is gets worked out once, when the tile is made. Shores count eight times as much.
+- **When:** a block keeps its cells until the player has walked far enough to need others. At most 64 blocks
+  are looked at for one picture, and those of a new tile.
+- **Colour and light** are read for each pixel from a picture of the tile, so wide cells look like narrow ones.
+- **No gaps:** where two blocks with other cells meet, both use only the points that they share. Skirts hang only
+  beside finer land and at the end of what has arrived.
+
+`vw_frame_times -CheckFar planet.plan -Pictures folder` compares shore, hills and a mountain with the same land
+with all its corners: standing, from 100 m up, and on a way. At most 0.1 of 1000 pixels were more than a pixel off.
+
 ### Packs
 
 A thing has a mesh with one set of picture places (uv) and a record: which pack, which layer, where in

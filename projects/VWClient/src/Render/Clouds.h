@@ -60,13 +60,28 @@ inline float high_edge_of(float cover) {
     return edge_of(cover * 0.8);
 }
 
+/// Where the way from a place on the land to the sun goes through the low clouds, in their pattern.
+inline float2 below_clouds(float3 world, float3 sun, constant VWClouds& clouds) {
+    return world.xz + sun.xz / sun.y * (kLowCloudMetres - world.y) + clouds.pattern[0];
+}
+
+/// So much of the sun comes through as much cloud.
+inline float sunlight_through(float cloud) {
+    return 1.0 - 0.75 * cloud;
+}
+
 /// How much of the sun reaches a place on the land, from 0 to 1.
 inline float sunlight_at(float3 world, float3 sun, constant VWClouds& clouds) {
     if (clouds.cover <= 0.0) {
         return 1.0;
     }
-    const float2 above = world.xz + sun.xz / sun.y * (kLowCloudMetres - world.y);
-    return 1.0 - 0.75 * cloud_at(above + clouds.pattern[0], clouds.change, WorkedOutNoise{clouds.seed}, 0, edge_of(clouds.cover), 3);
+    return sunlight_through(cloud_at(below_clouds(world, sun, clouds), clouds.change, WorkedOutNoise{clouds.seed}, 0,
+                                     edge_of(clouds.cover), 3));
+}
+
+/// The same from the kept pictures, for pixels. `place` is from below_clouds().
+inline float sunlight_below(float2 place, constant VWClouds& clouds, KeptClouds kept) {
+    return clouds.cover <= 0.0 ? 1.0 : sunlight_through(kept.low(place, false).x);
 }
 
 /// The sky from a place in the world, in a direction.
