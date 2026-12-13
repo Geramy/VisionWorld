@@ -8,6 +8,7 @@
 #include <VWServer/Land/LandStreamer.hpp>
 #include <VWServer/Ownership/OwnershipDesk.hpp>
 #include <VWServer/Presence/Doorkeeper.hpp>
+#include <VWServer/Presence/KeptPlaces.hpp>
 #include <VWServer/Presence/PresenceNews.hpp>
 #include <VWServer/Travel/WaitingTravels.hpp>
 #include <VWServer/Weather/WeatherStation.hpp>
@@ -26,6 +27,7 @@
 #include <memory>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace vw::server {
 
@@ -70,7 +72,8 @@ public:
         for (const auto peer : transport_.take_departed()) {
             forget(peer);
         }
-        remove_silent(now);
+        end_visits(doorkeeper_.late_guests(now));
+        end_visits(sessions_.peers_silent_since(now - rules_.idle_timeout));
         travels_.answer_ready(transport_, travel_desk_, sessions_, land_,
                               [this](PeerId peer, const PlayerSession& traveller) {
                                   return TravelPermits{gate_for(peer),
@@ -108,9 +111,7 @@ private:
 
     /// Returns false for someone who may not stay.
     bool meet_arrivals(std::optional<PeerId> speaker = std::nullopt) {
-        for (const auto unwanted : doorkeeper_.meet(transport_, speaker)) {
-            end_visit(unwanted);
-        }
+        end_visits(doorkeeper_.meet(transport_, speaker));
         return speaker && doorkeeper_.knows(*speaker);
     }
 
@@ -142,9 +143,12 @@ private:
             }
             return;
         }
+        end_visits(doorkeeper_.earlier_visits_of(from));
         auto& joined = sessions_.join(from, hello.display_name(), rules_.spawn, now);
         joined.set_person(*person);
-        transport_.send(from, travel_desk_.let_in(joined, sessions_, land_, gate_for(from), now));
+        const auto kept = kept_places_.take(doorkeeper_.person_of(from), ticks_.now());
+        transport_.send(from,
+                        travel_desk_.let_in(joined, kept, sessions_, land_, gate_for(from), now));
         community_.arrived(transport_, joined);
         for (const auto& sky : weather_.forecast()) {
             transport_.send(from, sky);
@@ -196,9 +200,7 @@ private:
     }
 
     void carry_out(const typename OwnershipDesk<Store>::Orders& orders, TimePoint now) {
-        for (const auto peer : orders.end_visits) {
-            end_visit(peer);
-        }
+        end_visits(orders.end_visits);
         for (const auto& [peer, way_out] : orders.put_out) {
             if (auto* session = sessions_.find(peer)) {
                 travel_desk_.put_out(*session, way_out, sessions_, land_, gate_for(peer), now);
@@ -212,20 +214,18 @@ private:
         transport_.drop(peer);
     }
 
+    void end_visits(const std::vector<PeerId>& peers) {
+        for (const auto peer : peers) {
+            end_visit(peer);
+        }
+    }
+
     void forget(PeerId peer) {
+        kept_places_.keep(doorkeeper_.person_of(peer), sessions_.find(peer), ticks_.now());
         sessions_.leave(peer);
         ownership_.left(peer);
         community_.left(peer);
         doorkeeper_.left(peer);
-    }
-
-    void remove_silent(TimePoint now) {
-        for (const auto peer : doorkeeper_.late_guests(now)) {
-            end_visit(peer);
-        }
-        for (const auto peer : sessions_.peers_silent_since(now - rules_.idle_timeout)) {
-            end_visit(peer);
-        }
     }
 
     Transport& transport_;
@@ -236,6 +236,7 @@ private:
     AvatarUpdates avatar_updates_;
     PoseUpdates pose_updates_;
     PresenceNews presence_news_;
+    KeptPlaces kept_places_{rules_.tick_rate_hz};
     LandStore land_;
     LandStreamer land_streamer_;
     TravelDesk travel_desk_;

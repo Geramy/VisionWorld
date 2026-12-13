@@ -10,6 +10,7 @@
 #include <VWClientCore/Look/LookLink.hpp>
 #include <VWClientCore/Map/LandSurvey.hpp>
 #include <VWClientCore/Neighbours/NeighbourLink.hpp>
+#include <VWClientCore/Net/AwayLink.hpp>
 #include <VWClientCore/Ownership/LandLink.hpp>
 #include <VWClientCore/Ownership/RightsLink.hpp>
 #include <VWClientCore/Speech/Remark.hpp>
@@ -43,7 +44,7 @@ public:
                     SharedReport report, std::shared_ptr<TravelLink> travels,
                     std::shared_ptr<FriendsLink> friends, std::shared_ptr<ChatLink> chat,
                     std::shared_ptr<LookLink> looks, std::shared_ptr<InventoryLink> inventory,
-                    std::shared_ptr<RightsLink> rights);
+                    std::shared_ptr<RightsLink> rights, std::shared_ptr<AwayLink> away);
 
     /// While the server thinks about a wish to travel.
     [[nodiscard]] bool is_asking_to_travel() const { return travels_->is_asking(); }
@@ -74,6 +75,7 @@ public:
     /// `stance` is in the world, as `visit` counts its places; see AvatarSnapshot.
     void player_stands(std::uint32_t visit, const PlayerStance& stance) {
         stances_.publish({visit, stance});
+        away_->draws();
     }
     /// How the player holds their head and hands. While it is empty or nobody calls this,
     /// nothing is sent.
@@ -87,11 +89,10 @@ private:
 
     void run(const std::stop_token& stop, AppDoor& door);
     /// Returns when the player leaves or the server is gone.
-    void visit(const std::stop_token& stop, AppDoor::Transport transport);
+    void visit(const std::stop_token& stop, AwayLink::Stay& stay, AppDoor::Transport& transport);
     void show_nobody();
     void report(ConnectionState state, std::size_t others_in_view = 0);
     void report(const ConnectionReport& news);
-    static void pause(const std::stop_token& stop, std::chrono::milliseconds time);
 
     std::string display_name_;
     SharedReport report_;
@@ -101,6 +102,7 @@ private:
     std::shared_ptr<LookLink> looks_;
     std::shared_ptr<InventoryLink> inventory_;
     std::shared_ptr<RightsLink> rights_;
+    std::shared_ptr<AwayLink> away_;
     LandLink land_link_;
     std::shared_ptr<NeighbourLink> neighbours_ = std::make_shared<NeighbourLink>();
     ThingsLink things_link_;

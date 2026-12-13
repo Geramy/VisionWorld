@@ -6,7 +6,8 @@
 #include <VWClientCore/Friends/FriendsErrand.hpp>
 #include <VWClientCore/Inventory/InventoryErrand.hpp>
 #include <VWClientCore/Look/LookErrand.hpp>
-#include <VWClientCore/Net/Backoff.hpp>
+#include <VWClientCore/Net/NetworkAway.hpp>
+#include <VWClientCore/Net/ReturnPause.hpp>
 #include <VWClientCore/Net/WorldBusy.hpp>
 #include <VWClientCore/Neighbours/NeighbourErrand.hpp>
 #include <VWClientCore/Ownership/RightsErrand.hpp>
@@ -14,8 +15,6 @@
 #include <VWClientCore/World/WorldVisit.hpp>
 #include <VWShared/Core/TickClock.hpp>
 
-#include <condition_variable>
-#include <mutex>
 #include <stdexcept>
 #include <utility>
 
@@ -26,7 +25,6 @@ using Clock = std::chrono::steady_clock;
 
 /// A server that connects but never lets the player in speaks another version.
 constexpr std::chrono::seconds kWelcomeTimeout{5};
-constexpr std::chrono::seconds kPauseAfterVisit{2};
 
 constexpr std::uint16_t kPollsPerSecond = 60;
 constexpr std::uint32_t kPollsPerMove = 2;
@@ -43,7 +41,7 @@ WorldConnection::WorldConnection(const ServerSetting::Door& door, std::string di
                                  std::shared_ptr<FriendsLink> friends,
                                  std::shared_ptr<ChatLink> chat, std::shared_ptr<LookLink> looks,
                                  std::shared_ptr<InventoryLink> inventory,
-                                 std::shared_ptr<RightsLink> rights)
+                                 std::shared_ptr<RightsLink> rights, std::shared_ptr<AwayLink> away)
     : display_name_(std::move(display_name)),
       report_(std::move(report)),
       travels_(std::move(travels)),
@@ -51,7 +49,8 @@ WorldConnection::WorldConnection(const ServerSetting::Door& door, std::string di
       chat_(std::move(chat)),
       looks_(std::move(looks)),
       inventory_(std::move(inventory)),
-      rights_(std::move(rights)) {
+      rights_(std::move(rights)),
+      away_(std::move(away)) {
     if (!door.door) {
         this->report(door.reason_if_alone);
         return;
@@ -70,10 +69,14 @@ std::vector<Remark> WorldConnection::take_remarks() {
 }
 
 void WorldConnection::run(const std::stop_token& stop, AppDoor& door) {
-    for (Backoff backoff; !stop.stop_requested();) {
-        std::chrono::milliseconds before_next = kPauseAfterVisit;
+    for (ReturnPause wait; !stop.stop_requested();) {
+        away_->wait_until_awake(stop);
+        std::chrono::milliseconds before_next{};
         try {
-            visit(stop, door.open());
+            AwayLink::Stay stay{*away_};
+            auto transport = door.open();
+            const auto entered_at = Clock::now();
+            visit(stop, stay, transport);
             if (friends_->removal() == Removal::Underway) {
                 // Before the app hears of it and closes the world, or they would come back
                 // as the same person.
@@ -87,23 +90,32 @@ void WorldConnection::run(const std::stop_token& stop, AppDoor& door) {
                 show_nobody();
                 return;
             }
-            backoff.reset();
+            before_next = stay.was_called_off() ? wait.after_break()
+                                                : wait.after_visit(Clock::now() - entered_at);
         } catch (const WorldBusy& error) {
             StartupLog::write(error.what());
             report(ConnectionState::Busy);
-            before_next = backoff.next();
+            before_next = wait.after_busy();
+        } catch (const NetworkAway& error) {
+            if (logged_state_ != ConnectionState::NoAnswer) {
+                StartupLog::write(error.what());
+            }
+            report(ConnectionState::NoAnswer);
+            before_next = ReturnPause::after_no_network();
         } catch (const std::runtime_error& error) {
             StartupLog::write(error.what());
             report(ConnectionState::NoAnswer);
-            before_next = backoff.next();
+            before_next = wait.after_failure();
         }
         show_nobody();
-        pause(stop, before_next);
+        away_->pause(stop, before_next);
     }
 }
 
-void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport transport) {
+void WorldConnection::visit(const std::stop_token& stop, AwayLink::Stay& stay,
+                            AppDoor::Transport& transport) {
     constexpr auto kServer = AppDoor::Transport::kServer;
+    stay.begin();
     WorldVisit visit{transport, kServer, visit_number_, display_name_};
     FriendsErrand friends{*friends_};
     ChatErrand chat{*chat_, speech_};
@@ -126,6 +138,11 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
         const auto now = Clock::now();
         static_cast<void>(clock.take_due_steps(now));
         ++polls;
+        if (!stay.may_go_on(now)) {
+            StartupLog::write("The app was away or the network is another one");
+            report(ConnectionState::Connecting);
+            break;
+        }
 
         if (auto snapshot = visit.receive()) {
             report(ConnectionState::Connected, snapshot->avatars.size());
@@ -223,13 +240,6 @@ void WorldConnection::report(const ConnectionReport& news) {
         StartupLog::write(news.in_words());
     }
     report_->store(news);
-}
-
-void WorldConnection::pause(const std::stop_token& stop, std::chrono::milliseconds time) {
-    std::mutex mutex;
-    std::condition_variable_any stopped;
-    std::unique_lock lock{mutex};
-    stopped.wait_for(lock, stop, time, [] { return false; });
 }
 
 }  // namespace vw::client

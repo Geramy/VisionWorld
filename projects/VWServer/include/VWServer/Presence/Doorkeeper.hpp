@@ -4,6 +4,7 @@
 #include <VWServer/World/WorldRules.hpp>
 #include <VWShared/Core/Ids.hpp>
 #include <VWShared/Core/PersonKey.hpp>
+#include <VWShared/Core/PersonProof.hpp>
 #include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Net/ITransport.hpp>
 
@@ -67,6 +68,10 @@ public:
     }
     /// Nothing for someone who did not say.
     [[nodiscard]] std::optional<PersonKey> person_of(PeerId peer) const;
+
+    /// Other connections of the same person on the same device. The device has lost them, and
+    /// the server does not know it yet.
+    [[nodiscard]] std::vector<PeerId> earlier_visits_of(PeerId peer) const;
 
     /// A guest says hello. False when they cannot enter. Then they have to go.
     [[nodiscard]] bool admits(PeerId guest, TimePoint now);

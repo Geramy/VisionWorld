@@ -4,7 +4,6 @@ import SwiftUI
 struct PhoneWindow: View {
     let entrance: Entrance
     let mode: ModeModel
-    @Environment(\.scenePhase) private var phase
     @State private var showsGlasses = false
 
     var body: some View {
@@ -26,13 +25,6 @@ struct PhoneWindow: View {
         }
         .onChange(of: entrance.stage, initial: true) { _, stage in
             UIApplication.shared.isIdleTimerDisabled = stage == .inside
-        }
-        .onChange(of: phase) { _, now in
-            switch now {
-            case .background: entrance.engine.sleep()
-            case .active: entrance.engine.wake()
-            default: break
-            }
         }
         .sheet(isPresented: $showsGlasses) { GlassesPage(model: mode) }
     }

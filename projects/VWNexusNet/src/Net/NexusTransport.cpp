@@ -48,6 +48,8 @@ NexusTransport NexusTransport::connect(const NexusClient& client, TunnelAddress 
                                        const net::LinkTimes& times) {
     using Clock = std::chrono::steady_clock;
     constexpr std::chrono::milliseconds kLongestTry{2'000};
+    // What leaves before both tunnels know each other is lost, so the first tries are short.
+    std::chrono::milliseconds patience{500};
 
     const auto deadline = Clock::now() + timeout;
     const auto name = address.text() + " in the tunnel";
@@ -59,7 +61,8 @@ NexusTransport NexusTransport::connect(const NexusClient& client, TunnelAddress 
         const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline -
                                                                                 Clock::now());
         auto link = net::LinkHandshake::with(net::SocketAddress::from_ipv4(kLoopback, entrance),
-                                             std::min(left, kLongestTry));
+                                             std::min(left, patience));
+        patience = std::min(2 * patience, kLongestTry);
         if (link) {
             NexusTransport transport{NexusDatagrams::at_free_port(client), std::move(*link),
                                      net::SocketAddress::from_ipv4(address.number(), port), times};

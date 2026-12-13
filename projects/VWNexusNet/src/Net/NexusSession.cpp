@@ -37,7 +37,7 @@ const NexusClient& NexusSession::join() {
         const std::scoped_lock lock{sleeper_mutex_};
         sleeper_ = client_;
     }
-    if (client_->is_mesh_active() && !client_->mesh_status().needs_rejoin) {
+    if (is_open()) {
         remember_servers();
         look_for_early_arrivals();
         return client_;
@@ -85,6 +85,37 @@ void NexusSession::wake() {
         sleeper_->resume();
     }
 }
+
+bool NexusSession::go_on() {
+    if (!is_open()) {
+        return false;
+    }
+    if (!is_shared()) {
+        wake();
+    }
+    return true;
+}
+
+void NexusSession::start_again() {
+    if (!client_ || is_shared()) {
+        return;
+    }
+    tell("Joining the Nexus network anew");
+    {
+        const std::scoped_lock lock{sleeper_mutex_};
+        sleeper_.reset();
+    }
+    client_->disable_mesh();
+    client_.reset();
+    is_recognised_ = false;
+}
+
+bool NexusSession::is_open() const {
+    return client_ && client_->is_mesh_active() && !client_->mesh_status().needs_rejoin;
+}
+
+// The session itself holds it twice.
+bool NexusSession::is_shared() const { return client_.use_count() > 2; }
 
 void NexusSession::tell(std::string_view step) const {
     if (device_.on_step) {

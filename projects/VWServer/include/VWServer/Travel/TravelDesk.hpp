@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWServer/Land/LandStore.hpp>
+#include <VWServer/Presence/KeptPlaces.hpp>
 #include <VWServer/Travel/StandingPlace.hpp>
 #include <VWServer/Travel/TravelPermits.hpp>
 #include <VWServer/World/SessionTable.hpp>
@@ -39,9 +40,11 @@ public:
         return {request.request(), result, traveller.avatar().position()};
     }
 
-    /// Gives a newcomer a place of their own near the spawn, with an open view.
-    [[nodiscard]] packets::VWWelcomePacket let_in(PlayerSession& newcomer, SessionTable& sessions,
-                                                  LandStore& land,
+    /// Gives a newcomer a place of their own near the spawn, with an open view, or near
+    /// the place that was `kept` for them.
+    [[nodiscard]] packets::VWWelcomePacket let_in(PlayerSession& newcomer,
+                                                  const std::optional<KeptPlaces::Place>& kept,
+                                                  SessionTable& sessions, LandStore& land,
                                                   const StandingPlace::MayEnter& may_enter,
                                                   TimePoint now) const;
 

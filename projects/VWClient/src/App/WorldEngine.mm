@@ -9,6 +9,8 @@
 #include <VWClient/Inventory/InventoryBridge.hpp>
 #include <VWClient/Look/AvatarEditorBridge.hpp>
 #include <VWClient/Look/SavedLook.hpp>
+#include <VWClient/Net/PathWatch.hpp>
+#include <VWClient/Net/SleepWatch.hpp>
 #include <VWClient/Options/MakeOptionPage.hpp>
 #include <VWClient/Rights/RightsBridge.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
@@ -16,7 +18,9 @@
 #include <VWClientCore/Names/DisplayName.hpp>
 #include <VWClientCore/Net/TroubleWatch.hpp>
 
+#include <chrono>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -31,6 +35,9 @@
     std::shared_ptr<vw::client::Visit> _visit;
     std::shared_ptr<vw::client::ChatLink> _chat;
     std::shared_ptr<vw::client::LookLink> _looks;
+    std::shared_ptr<vw::client::AwayLink> _away;
+    std::optional<vw::client::SleepWatch> _sleeps;
+    std::optional<vw::client::PathWatch> _paths;
     std::shared_ptr<const vw::client::LandAhead> _land;
     std::shared_ptr<const vw::client::SignPicture> _sign;
     vw::client::TroubleWatch _trouble;
@@ -45,7 +52,14 @@
         _chat = std::make_shared<vw::client::ChatLink>();
         _looks = std::make_shared<vw::client::LookLink>(vw::client::SavedLook::read(),
                                                          &vw::client::SavedLook::write);
+        _away = std::make_shared<vw::client::AwayLink>();
         _land = std::make_shared<const vw::client::LandAhead>();
+        __weak VWWorldEngine* weakSelf = self;
+        _sleeps.emplace([weakSelf] { [weakSelf sleep]; }, [weakSelf] { [weakSelf wake]; });
+        _paths.emplace([away = _away] {
+            vw::client::StartupLog::write("The network is another one");
+            away->renew();
+        });
         _avatarEditor = [[VWAvatarEditor alloc] initWithRoom:_menu.dressing_room looks:_looks];
         _voice = [[VWVoiceButtons alloc] initWithLink:_menu.voice];
     }
@@ -59,6 +73,7 @@
     visit->door = _door;
     visit->chat = _chat;
     visit->looks = _looks;
+    visit->away = _away;
     visit->land = _land;
     visit->name = vw::client::DisplayName::from(
         vw::client::text_from([NSUserDefaults.standardUserDefaults stringForKey:@"DisplayName"]));
@@ -113,8 +128,7 @@
 }
 
 + (NSString*)nameOthersSeeFor:(NSString*)typed {
-    return vw::client::app_text(
-            vw::client::DisplayName::from(vw::client::text_from(typed)));
+    return vw::client::app_text(vw::client::DisplayName::from(vw::client::text_from(typed)));
 }
 
 + (void)log:(NSString*)line {
@@ -181,8 +195,7 @@
     }
     const auto report = [self report];
     const auto now = NSProcessInfo.processInfo.systemUptime;
-    const bool is_worth_telling = _trouble.is_worth_telling(report.health(), now);
-    return is_worth_telling ? @(report.in_words().c_str()) : nil;
+    return _trouble.is_worth_telling(report.health(), now) ? @(report.in_words().c_str()) : nil;
 }
 
 - (nullable NSString*)takeNotice {
@@ -212,16 +225,18 @@
     return _door.door != nullptr;
 }
 
+// The system takes a stopped app's sockets away without an error, so the app closes them.
 - (void)sleep {
+    vw::client::StartupLog::write("The app goes to sleep");
+    _away->sleep(std::chrono::milliseconds{500});
     if (_door.door) {
         _door.door->sleep();
     }
 }
 
 - (void)wake {
-    if (_door.door) {
-        _door.door->wake();
-    }
+    vw::client::StartupLog::write("The app is awake");
+    _away->wake();
 }
 
 - (NSString*)connectionText {

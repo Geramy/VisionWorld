@@ -35,6 +35,18 @@ std::optional<PersonKey> Doorkeeper::person_of(PeerId peer) const {
     return found == visitors_.end() ? std::nullopt : found->second.person;
 }
 
+std::vector<PeerId> Doorkeeper::earlier_visits_of(PeerId peer) const {
+    const auto& self = visitors_.at(peer);
+    std::vector<PeerId> earlier;
+    for (const auto& [other, visitor] : visitors_) {
+        if (other != peer && visitor.is_player && self.person && visitor.person == self.person &&
+            visitor.origin == self.origin) {
+            earlier.push_back(other);
+        }
+    }
+    return earlier;
+}
+
 bool Doorkeeper::admits(PeerId guest, TimePoint now) {
     auto& visitor = visitors_.at(guest);
     if (player_count_ >= max_players_ ||

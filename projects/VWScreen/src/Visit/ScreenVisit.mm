@@ -11,7 +11,7 @@ ScreenVisit::ScreenVisit(id<MTLDevice> device, id<MTLLibrary> shaders, Visit& vi
                          const MenuLink& menu, ScreenEvents& events)
     : events_(events),
       connection_(visit.door, visit.name, visit.report, visit.travels, visit.friends, visit.chat,
-                  visit.looks, visit.inventory, visit.rights),
+                  visit.looks, visit.inventory, visit.rights, visit.away),
       queue_([device newCommandQueue]),
       pipelines_(device, shaders, ScreenPicture::kFormats),
       world_(pipelines_, device, *visit.sign, visit.options->link()),

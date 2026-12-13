@@ -34,6 +34,8 @@ struct Visit {
     /// The same in every visit.
     std::shared_ptr<LookLink> looks;
     /// The same in every visit.
+    std::shared_ptr<AwayLink> away;
+    /// The same in every visit.
     std::shared_ptr<const LandAhead> land;
     HandReader hands;
     std::shared_ptr<EyeLevel> eye_level =

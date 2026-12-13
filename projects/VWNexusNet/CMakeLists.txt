@@ -93,6 +93,9 @@ if(VW_BUILD_TESTS)
     add_executable(vw_test_network tests/Network/StandInNetworkMain.cpp)
     target_link_libraries(vw_test_network PRIVATE VWStandInNetwork VW::CompilerOptions)
 
+    add_executable(vw_test_player tests/Network/TestPlayerMain.cpp)
+    target_link_libraries(vw_test_player PRIVATE VW::NexusNet VW::Bot VW::CompilerOptions)
+
     add_executable(VWNexusNetTests
         tests/Desk/CodeDeskTest.cpp
         tests/Desk/CodePlacesTest.cpp
@@ -102,6 +105,7 @@ if(VW_BUILD_TESTS)
         tests/Desk/SlowGuests.cpp
         tests/Desk/SlowGuestsTest.cpp
         tests/Group/BanListTest.cpp
+        tests/Group/ComingBackTest.cpp
         tests/Group/GroupLookupTest.cpp
         tests/Group/MachineGroupTest.cpp
         tests/Group/MachineKeeperTest.cpp
@@ -137,6 +141,11 @@ if(VW_BUILD_TESTS)
                 "$<TARGET_FILE:vw_test_network>" "$<TARGET_FILE:vw_keeper>"
                 "$<TARGET_FILE:vw_desk>" "$<TARGET_FILE:vw_server_nexus>"
                 "$<TARGET_FILE:vw_bot_nexus>")
+    add_test(NAME Nexus.PlayersComeBack
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/Network/returning_check.py"
+                "$<TARGET_FILE:vw_test_network>" "$<TARGET_FILE:vw_keeper>"
+                "$<TARGET_FILE:vw_desk>" "$<TARGET_FILE:vw_server_nexus>"
+                "$<TARGET_FILE:vw_test_player>")
 endif()
 
 vw_show_folders()

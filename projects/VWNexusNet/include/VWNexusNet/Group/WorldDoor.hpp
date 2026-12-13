@@ -8,6 +8,7 @@
 
 #include <LemonadeNexusSDK/Identity.hpp>
 
+#include <chrono>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -24,21 +25,41 @@ public:
               const NexusSession::Device& device);
 
     /// Takes seconds the first time. Throws std::runtime_error with the reason; try
-    /// again later, see Backoff. May be called for several visits at once, but from
+    /// again later, see client::ReturnPause. May be called for several visits at once, but from
     /// one thread. Without a `person` the player is a guest. A server of another version
-    /// is taken only when there is none of the version of this app.
+    /// is taken only when there is none of the version of this app. Who was in before
+    /// gets back to the same server at once, also after a long sleep.
     [[nodiscard]] NexusTransport open(const std::optional<lnsdk::Identity>& person = {});
 
-    /// See NexusSession.
+    /// Closes all sockets, as before the system stops the app. The next open() makes new ones.
+    /// For any thread.
     void sleep() { session_.sleep(); }
-    void wake() { session_.wake(); }
 
 private:
+    /// A server that takes longer to answer somebody who comes back is looked for anew.
+    static constexpr std::chrono::milliseconds kBackTimeout{1'500};
+    /// Over its time by this much, a try was stopped together with the app.
+    static constexpr std::chrono::seconds kStoodStill{2};
+    /// Some networks let nobody reach the desk. Then the app joins anew all the same.
+    static constexpr int kMostTriesWithoutNetwork = 10;
+
+    [[nodiscard]] std::optional<NexusTransport> go_back();
+    /// Throws client::NetworkAway when nothing answers, not even the desk.
+    void expect_network();
+    [[nodiscard]] NexusTransport go_in();
+    [[nodiscard]] std::vector<WorldGroup::Candidate> find_servers();
+    [[nodiscard]] NexusTransport connect(const WorldGroup::Candidate& server,
+                                         std::chrono::milliseconds timeout);
     [[nodiscard]] std::vector<WorldGroup::Candidate> in_order(
         std::vector<WorldGroup::Candidate> servers) const;
 
     NexusSession session_;
     DeskSettings desk_;
+    /// Where the last visit was.
+    std::optional<WorldGroup::Candidate> last_;
+    bool has_failed_ = false;
+    /// In a row.
+    int tries_without_network_ = 0;
 };
 
 }  // namespace vw::nexus

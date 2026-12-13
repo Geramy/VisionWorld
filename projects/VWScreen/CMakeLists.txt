@@ -65,6 +65,8 @@ add_library(VWScreen STATIC
     "${client}/Menu/MenuTrail.mm"
     "${client}/Menu/SideMenu.mm"
     "${client}/Net/ConnectionReport.cpp"
+    "${client}/Net/PathWatch.mm"
+    "${client}/Net/SleepWatch.mm"
     "${client}/Net/WorldConnection.cpp"
     "${client}/Options/MakeOptionPage.mm"
     "${client}/Options/Offer.mm"
@@ -126,7 +128,8 @@ set_target_properties(VWScreen PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC 
 target_link_libraries(VWScreen
     PUBLIC VW::ClientCore VW::Voice "-framework AVFAudio" "-framework CoreGraphics"
            "-framework CoreText" "-framework Foundation" "-framework GameController"
-           "-framework ImageIO" "-framework Metal" "-framework MetalKit" "-framework QuartzCore"
+           "-framework ImageIO" "-framework Metal" "-framework MetalKit" "-framework Network"
+           "-framework QuartzCore"
     PRIVATE VW::CompilerOptions)
 # A single SDK is the headset's, and these apps then stay on the home network.
 if(CMAKE_GENERATOR STREQUAL "Xcode" AND EXISTS "${VW_NEXUS_SDK_DIR}/definitions.txt")

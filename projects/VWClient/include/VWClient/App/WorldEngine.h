@@ -31,11 +31,6 @@ NS_ASSUME_NONNULL_BEGIN
 /// is alone. Main thread only, before the first visit and never while the world is open.
 - (BOOL)findServer;
 
-/// Call the first when the system is about to stop the app, as on a phone that shows another
-/// one, and the second when it goes on. Main thread only.
-- (void)sleep;
-- (void)wake;
-
 /// How the latest visit is going, in a sentence for the player. Any thread may ask.
 @property(readonly) NSString* connectionText;
 

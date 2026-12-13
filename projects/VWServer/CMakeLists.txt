@@ -31,6 +31,7 @@ add_library(VWServer
     src/Ownership/OwnLand.cpp
     src/Presence/ArrivalLimit.cpp
     src/Presence/Doorkeeper.cpp
+    src/Presence/KeptPlaces.cpp
     src/Presence/PresenceNews.cpp
     src/Presence/PresenceView.cpp
     src/Servers/ServerMap.cpp
@@ -95,6 +96,7 @@ if(VW_BUILD_TESTS)
         tests/Servers/ServerMapTest.cpp
         tests/Things/BuildingTest.cpp
         tests/Things/ThingNewsTest.cpp
+        tests/Presence/ReturningPersonTest.cpp
         tests/Travel/ArrivalTest.cpp
         tests/Travel/OpenViewTest.cpp
         tests/Travel/TravelDeskTest.cpp

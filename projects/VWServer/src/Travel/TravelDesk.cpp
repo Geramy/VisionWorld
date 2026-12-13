@@ -64,12 +64,14 @@ packets::VWTravelAnswerPacket TravelDesk::answer(PlayerSession& traveller,
     return reply(request, traveller, TravelResult::Granted);
 }
 
-packets::VWWelcomePacket TravelDesk::let_in(PlayerSession& newcomer, SessionTable& sessions,
-                                            LandStore& land,
+packets::VWWelcomePacket TravelDesk::let_in(PlayerSession& newcomer,
+                                            const std::optional<KeptPlaces::Place>& kept,
+                                            SessionTable& sessions, LandStore& land,
                                             const StandingPlace::MayEnter& may_enter,
                                             TimePoint now) const {
-    put_out(newcomer, std::nullopt, sessions, land, may_enter, now);
-    newcomer.face(OpenView{land, sessions.crowd()}.from(newcomer));
+    put_out(newcomer, kept ? std::optional{kept->position} : std::nullopt, sessions, land,
+            may_enter, now);
+    newcomer.face(kept ? kept->yaw : OpenView{land, sessions.crowd()}.from(newcomer));
     const auto& avatar = newcomer.avatar();
     return packets::VWWelcomePacket{newcomer.player(), rules_.tick_rate_hz, avatar.position(),
                                     newcomer.person(), avatar.yaw()};

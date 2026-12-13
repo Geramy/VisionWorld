@@ -30,7 +30,6 @@ public:
 
     /// See nexus::NexusSession. Nothing happens before the first open().
     void sleep();
-    void wake();
 
     /// The next visit is by someone new, on all devices of the player. False while the
     /// Nexus network still knows this device.

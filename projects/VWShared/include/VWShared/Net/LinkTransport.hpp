@@ -168,9 +168,7 @@ private:
             entrance_->take_in(links_, datagrams_, now);
         }
         receive_tcp();
-        datagrams_.receive([&](const SocketAddress& from, ByteView bytes) {
-            take_datagram(from, bytes, now);
-        });
+        datagrams_.receive([&](const auto& from, ByteView data) { take_datagram(from, data, now); });
         links_.drop_if([&](PeerId, const PeerLink& link) { return link.is_silent(now, times_); });
         show_presence(now);
         flush();
@@ -210,8 +208,10 @@ private:
         if (is_server() && !link.is_ready() && !link.learn_device(datagrams_, from)) {
             return;
         }
-        links_.heard_from(*peer, from, now);
-
+        // Only the echo of its own sign of life shows a client that the server hears it.
+        if (is_server() || !link.is_ready() || datagram->is_keep_alive()) {
+            links_.heard_from(*peer, from, now);
+        }
         if (!datagram->is_keep_alive()) {
             inbox_.push_back({*peer, packets::Channel::Unreliable,
                               {datagram->frame.begin(), datagram->frame.end()}});

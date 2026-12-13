@@ -20,9 +20,8 @@ public:
     /// For any thread.
     [[nodiscard]] Transport open();
 
-    /// A NexusDoor does something then. Here a new visit opens new sockets.
+    /// A NexusDoor does something then. Here nothing is open between visits.
     void sleep() {}
-    void wake() {}
 
     /// A person of the settings page stays. There is nothing else that could be left, so
     /// this is always true.

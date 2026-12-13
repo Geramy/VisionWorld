@@ -8,7 +8,7 @@ namespace vw::client {
 /// How long to wait before each next try to reach the others.
 class Backoff {
 public:
-    static constexpr std::chrono::seconds kFirst{5};
+    static constexpr std::chrono::seconds kFirst{1};
     static constexpr std::chrono::seconds kLongest{60};
 
     [[nodiscard]] std::chrono::seconds next() {

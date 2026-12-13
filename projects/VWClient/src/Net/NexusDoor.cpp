@@ -53,12 +53,6 @@ void NexusDoor::sleep() {
     }
 }
 
-void NexusDoor::wake() {
-    if (auto* world = sleeper_.load()) {
-        world->wake();
-    }
-}
-
 bool NexusDoor::forget_person() {
     try {
         nexus::SharedKeychain{}.remove_all();

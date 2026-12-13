@@ -75,6 +75,8 @@ add_library(VWClient STATIC
     src/Map/OverviewPass.mm
     src/Map/OwnLandPass.mm
     src/Net/ConnectionReport.cpp
+    src/Net/PathWatch.mm
+    src/Net/SleepWatch.mm
     src/Net/WorldConnection.cpp
     src/Options/MakeOptionPage.mm
     src/Options/Offer.mm
@@ -145,7 +147,8 @@ target_link_libraries(VWClient
     PUBLIC VW::ClientCore VW::Voice VWPairingApple "-framework ARKit"
            "-framework AVFAudio" "-framework CompositorServices" "-framework CoreGraphics"
            "-framework Foundation" "-framework GameController" "-framework ImageIO"
-           "-framework Metal" "-framework MetalKit" "-framework QuartzCore" "-framework UIKit"
+           "-framework Metal" "-framework MetalKit" "-framework Network"
+           "-framework QuartzCore" "-framework UIKit"
     PRIVATE VW::CompilerOptions)
 
 vw_add_world_door(VWClient)

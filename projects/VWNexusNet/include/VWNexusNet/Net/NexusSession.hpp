@@ -54,9 +54,19 @@ public:
 
     /// Around the time that the system stops the app, as iOS does soon after a player has left
     /// it: it takes the sockets away, and without new ones the tunnel stays silent. Both
-    /// return at once, for any thread.
+    /// return at once, for any thread. go_on() wakes it as well.
     void sleep();
     void wake();
+
+    /// Whether there is a tunnel and its network still knows this device.
+    [[nodiscard]] bool is_open() const;
+    /// For somebody who was in the world before and is back. The system may have taken the
+    /// sockets away meanwhile, so the tunnel gets new ones, unless others play through it.
+    /// False when there is no tunnel to go on with, and join() has to open one.
+    [[nodiscard]] bool go_on();
+    /// Forgets the tunnel and all that the SDK knows, so the next join() is that of an app
+    /// that was just started. Not while others play through it.
+    void start_again();
 
     [[nodiscard]] const DeviceKey& device_key() const { return device_.identity.public_key(); }
 
@@ -71,6 +81,7 @@ public:
 
 private:
     [[nodiscard]] NexusClient find_network();
+    [[nodiscard]] bool is_shared() const;
     void recognise_network();
     void use_invite();
     void remember_servers();

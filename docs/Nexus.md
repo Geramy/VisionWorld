@@ -53,6 +53,23 @@ The app finds the network by itself and remembers its key.
 
 An app without your signature cannot use the Keychain, so you enter as a guest with it.
 
+### When the app sleeps or the network changes
+
+The system stops an app that nobody uses, and takes its sockets away without an error. All apps
+handle that in the one thread that keeps the connection (`WorldConnection`, `AwayLink`):
+
+| What happens | What the app does |
+|---|---|
+| The system says that the app will sleep | Leaves the world and closes all sockets itself |
+| The app stood still for 2 s or more, announced or not | Takes its connections for dead |
+| The server is silent for 3 s | The same. A server answers every sign of life |
+| Another Wi-Fi, mobile network or VPN | The same |
+| The app is back | New sockets, and straight to the same world server |
+| That server does not answer within 1.5 s | Joins Nexus anew, as after a start |
+
+The server keeps the place of a person for 10 minutes. Sleep and network changes come from
+`SleepWatch` and `PathWatch`. `returning_check.py` stops a player in all these ways.
+
 ## On a server
 
 Build for Ubuntu 24.04 with `tools/deploy/build_server.sh` and run
