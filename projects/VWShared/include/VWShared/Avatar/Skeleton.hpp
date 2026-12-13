@@ -34,6 +34,8 @@ struct Skeleton {
 
     static constexpr std::span kSliderLengths{tables::kSliderLengths};
     static constexpr std::span kDrives{tables::kDrives};
+    /// The finest first.
+    static constexpr std::span kLevels{tables::kLevels};
 
     /// Over how many radians the lead goes from one leg to the other, and how much more than
     /// the legs a skirt opens. See SkirtBones in VWClientCore.

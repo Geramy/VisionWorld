@@ -18,6 +18,13 @@ LandPass::Look look_of_land(const ScenePasses::Scene& scene) {
     return scene.parts.has(FramePart::SoftLand) ? LandPass::Look::Kept : LandPass::Look::KeptWhole;
 }
 
+/// So many pixels cover a metre that is one metre away.
+float pixels_per_metre(const ScenePasses::Sight& sight) {
+    // How much of half the height it fills.
+    const auto up = simd_transpose(sight.uniforms.views[0].projection_from_world).columns[1].xyz;
+    return simd_length(up) * sight.pixels_high / 2.0F;
+}
+
 }  // namespace
 
 ScenePasses::ScenePasses(const PipelineFactory& factory, id<MTLDevice> device)
@@ -41,11 +48,9 @@ SceneView ScenePasses::view_from(const Sight& sight) {
     const auto& views = sight.uniforms.views;
     const std::array eyes{std::bit_cast<SceneView::Matrix>(views[0].projection_from_world),
                           std::bit_cast<SceneView::Matrix>(views[1].projection_from_world)};
-    // How much of half the height a metre fills that is one metre away.
-    const auto up = simd_transpose(views[0].projection_from_world).columns[1].xyz;
     return {{sight.eye.x, sight.eye.y, sight.eye.z},
             std::span{eyes}.first(sight.eye_count),
-            simd_length(up) * sight.pixels_high / 2.0F};
+            pixels_per_metre(sight)};
 }
 
 void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, const Sight& sight) {
@@ -64,7 +69,8 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
                           .things = scene.in_the_way,
                           .graphics = graphics,
                           .skins = scene.skins,
-                          .has_fine_details = scene.parts.has(FramePart::FineDetails)});
+                          .has_fine_details = scene.parts.has(FramePart::FineDetails),
+                          .pixels_per_metre = pixels_per_metre(sight) * sight.finer_people});
     }
     const bool has_things = scene.things != nullptr && scene.parts.has(FramePart::Things);
     things_.prepare({has_things ? *scene.things : ThingsMoment{}, scene.models}, scene.scene, view_from(sight),

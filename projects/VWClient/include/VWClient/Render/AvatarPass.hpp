@@ -52,6 +52,8 @@ public:
         /// What others painted on themselves. Null where only the player is shown.
         std::shared_ptr<ImportedSkins> skins{};
         bool has_fine_details = true;
+        /// So many pixels cover a metre that is one metre away.
+        float pixels_per_metre = DetailLevel::kPixelsPerMetre;
     };
     /// Before the picture.
     void prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,

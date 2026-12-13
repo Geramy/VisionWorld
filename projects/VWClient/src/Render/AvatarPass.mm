@@ -52,7 +52,7 @@ void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPo
     avatars_ = avatars.place;
     std::ranges::transform(placed_, avatars.values.begin(), &PlacedAvatar::avatar);
     if (has_people_) {
-        people_.choose(moment.graphics, moment.has_fine_details);
+        people_.choose(moment.graphics, moment.has_fine_details, moment.pixels_per_metre);
         skins_.follow(people_.shelf());
         dress_nearest(moment.skins);
         people_.advance(std::span{std::as_const(placed_)}, ground, moment.eye, moment.bounds,

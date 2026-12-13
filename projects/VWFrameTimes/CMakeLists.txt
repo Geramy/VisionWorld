@@ -99,6 +99,7 @@ add_executable(vw_frame_times src/main.mm src/Check/GlassesPlay.mm src/Check/Gro
     "${client}/src/Render/KeptGroundPictures.mm"
     "${client}/src/Render/LandPass.mm"
     "${client}/src/Render/NamePass.mm"
+    "${client}/src/Render/PeopleGroups.mm"
     "${client}/src/Render/PeoplePass.mm"
     "${client}/src/Render/PeopleShelf.mm"
     "${client}/src/Render/PeopleSunlight.mm"

@@ -36,8 +36,15 @@ public:
         }
     }
 
-    /// Everybody is drawn as finely as if they were `nearness` times as near.
-    void draw_as_near(float nearness) { nearness_ = nearness; }
+    /// So many at a time are on the way from one level to another, so never more are drawn in both.
+    static constexpr std::size_t kMostChanging = 6;
+
+    /// Everybody is drawn as finely as if they were `nearness` times as near. `sharpness` is that of
+    /// the picture, where 1 stands for DetailLevel::kPixelsPerMetre.
+    void draw_as_near(float nearness, float sharpness = 1.0F) {
+        nearness_ = nearness;
+        sharpness_ = sharpness;
+    }
 
     /// `people` are sorted by `metres_away`, and `viewer` is where the player's eyes are.
     template <typename Ground>
@@ -95,6 +102,7 @@ private:
     /// The most that were in view of late.
     float in_view_ = 0.0F;
     float nearness_ = 1.0F;
+    float sharpness_ = 1.0F;
     std::uint32_t frame_ = 0;
 };
 
