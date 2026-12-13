@@ -62,23 +62,40 @@ private struct JumpButton: View {
     }
 }
 
-/// Shows the stick under the thumb, and faintly where one belongs until then.
+/// The stick, faint until a thumb is on it. The engine hears where it is drawn, so that it
+/// takes just the fingers that come down there.
 private struct StickSign: View {
     let engine: VWScreenEngine
     let lift: CGFloat
 
     var body: some View {
-        TimelineView(.animation) { _ in
-            Canvas { picture, size in
+        GeometryReader { screen in
+            let middle = CGPoint(x: 110, y: screen.size.height - 120 - lift)
+            // What the stick says goes in as values: a drawing that only looks them up itself
+            // is not drawn anew when they change.
+            TimelineView(.animation) { _ in
                 let stick = engine.stick
-                let middle = stick.isHeld ? stick.middle : CGPoint(x: 110, y: size.height - 120 - lift)
-                let knob = stick.isHeld ? stick.knob : middle
-                let strength = stick.isHeld ? 0.9 : 0.35
-                draw(picture, middle, radius: stick.radius, fill: 0.18, rim: strength)
-                draw(picture, knob, radius: stick.radius * 0.42, fill: strength * 0.6, rim: strength)
+                StickPicture(middle: middle, knob: stick.isHeld ? stick.knob : middle,
+                             radius: stick.radius, isHeld: stick.isHeld)
             }
+            .onChange(of: middle, initial: true) { engine.placeStick(at: middle) }
         }
         .accessibilityHidden(true)
+    }
+}
+
+private struct StickPicture: View {
+    let middle: CGPoint
+    let knob: CGPoint
+    let radius: CGFloat
+    let isHeld: Bool
+
+    var body: some View {
+        let strength = isHeld ? 0.9 : 0.35
+        Canvas { picture, _ in
+            draw(picture, middle, radius: radius, fill: isHeld ? 0.3 : 0.18, rim: strength)
+            draw(picture, knob, radius: radius * 0.42, fill: strength * 0.6, rim: strength)
+        }
     }
 
     private func draw(_ picture: GraphicsContext, _ middle: CGPoint, radius: Double, fill: Double, rim: Double) {

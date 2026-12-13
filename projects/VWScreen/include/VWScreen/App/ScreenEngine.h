@@ -15,11 +15,10 @@ typedef NS_ENUM(NSInteger, VWWalkKey) {
     VWWalkKeyRun
 };
 
-/// Where the stick under a thumb is, in points.
+/// Where a thumb has pushed the stick, in points.
 typedef struct {
     bool isHeld;
-    CGPoint middle;
-    /// At most `radius` from the middle.
+    /// Only while it is held, and at most `radius` from the middle.
     CGPoint knob;
     CGFloat radius;
 } VWStickPlace;
@@ -40,6 +39,9 @@ typedef struct {
           right:(CGFloat)right
             top:(CGFloat)top
          bottom:(CGFloat)bottom NS_SWIFT_NAME(show(size:left:right:top:bottom:));
+
+/// Where the stick is drawn: only a finger that comes down on it walks.
+- (void)placeStickAt:(CGPoint)middle NS_SWIFT_NAME(placeStick(at:));
 
 /// A finger, or the button of a mouse. One that asks for options works like a right click.
 - (void)finger:(int64_t)finger

@@ -11,16 +11,13 @@
 
 namespace vw::client {
 
-/// Decides what each finger on the screen is for. The thumb at the bottom left walks, others
-/// turn the view. One that keeps still, or began on something in the view, is a pinch to the
+/// Decides what each finger on the screen is for. The thumb on the stick walks, others turn
+/// the view. One that keeps still, or began on something in the view, is a pinch to the
 /// rest of the app.
 class TouchDesk {
 public:
     /// A finger that keeps still on glass moves less than this.
     static constexpr float kStillPoints = 12.0F;
-    /// The part of the screen where a thumb walks, from the left and from the bottom.
-    static constexpr float kWalkWidth = 0.42F;
-    static constexpr float kWalkHeight = 0.62F;
     static constexpr double kLongSeconds = HoldStill::kHoldSeconds + 0.1;
     /// How far in front of the eye fingers pinch.
     static constexpr float kPinchMetres = 0.5F;
@@ -37,6 +34,8 @@ public:
         /// the finger is gone.
         ViewForOptions
     };
+    /// Where the stick is drawn. Without one, as on a computer, no finger walks.
+    void place_stick(const ScreenSpot& middle) { stick_place_ = middle; }
     void begin(std::int64_t finger, const ScreenSpot& spot, On on);
     void move(std::int64_t finger, const ScreenSpot& spot);
     void end(std::int64_t finger);
@@ -91,6 +90,7 @@ private:
                                        double seconds) const;
 
     ScreenEye& eye_;
+    std::optional<ScreenSpot> stick_place_;
     ThumbStick stick_;
     std::array<std::optional<Finger>, 3> fingers_;
 };

@@ -9,7 +9,7 @@ namespace {
 
 WalkInput pushed(float right, float down) {
     ThumbStick stick;
-    stick.begin({100, 300});
+    stick.begin({100, 300}, {100, 300});
     stick.move({100 + right, 300 + down});
     return stick.read();
 }
@@ -43,9 +43,17 @@ TEST(ThumbStickTest, RunsBeyondItsRim) {
     EXPECT_FLOAT_EQ(pushed(0, -half).run, 0.5F);
 }
 
+TEST(ThumbStickTest, AThumbBesideTheMiddlePushesAtOnce) {
+    ThumbStick stick;
+    stick.begin({100, 300}, {100, 260});
+    EXPECT_GT(stick.read().forward, 0.5F);
+    EXPECT_FLOAT_EQ(stick.middle()->y, 300.0F);
+    EXPECT_FLOAT_EQ(stick.knob().y, 260.0F);
+}
+
 TEST(ThumbStickTest, TheKnobStaysOnTheStick) {
     ThumbStick stick;
-    stick.begin({100, 300});
+    stick.begin({100, 300}, {100, 300});
     stick.move({100, 100});
     EXPECT_FLOAT_EQ(stick.knob().y, 300 - ThumbStick::kRadiusPoints);
     stick.end();

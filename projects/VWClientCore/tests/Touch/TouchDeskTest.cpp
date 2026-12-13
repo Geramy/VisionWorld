@@ -12,7 +12,10 @@ constexpr ScreenSpot kBottomLeft{100, 350};
 
 class TouchDeskTest : public testing::Test {
 protected:
-    TouchDeskTest() { eye_.fit({.width = 956, .height = 440}); }
+    TouchDeskTest() {
+        eye_.fit({.width = 956, .height = 440});
+        desk_.place_stick(kBottomLeft);
+    }
 
     /// What the rest of the app sees after one more frame.
     const HeldPinches& frame() {
@@ -29,7 +32,7 @@ protected:
     double seconds_ = 0.0;
 };
 
-TEST_F(TouchDeskTest, TheThumbAtTheBottomLeftWalks) {
+TEST_F(TouchDeskTest, TheThumbOnTheStickWalks) {
     desk_.begin(1, kBottomLeft, TouchDesk::On::View);
     desk_.move(1, {100, 280});
     frame();
@@ -38,6 +41,40 @@ TEST_F(TouchDeskTest, TheThumbAtTheBottomLeftWalks) {
     EXPECT_EQ(eye_.pose().yaw, 0.0F);
     desk_.end(1);
     EXPECT_EQ(desk_.stick().read().forward, 0.0F);
+}
+
+TEST_F(TouchDeskTest, AFingerBesideTheStickTurnsTheView) {
+    constexpr float kBeside = ThumbStick::kReachPoints + 1.0F;
+    std::int64_t finger = 0;
+    for (const auto& spot : {ScreenSpot{kBottomLeft.x + kBeside, kBottomLeft.y},
+                             ScreenSpot{kBottomLeft.x, kBottomLeft.y - kBeside},
+                             ScreenSpot{300, 250}}) {
+        const auto before = eye_.pose().yaw;
+        desk_.begin(++finger, spot, TouchDesk::On::View);
+        desk_.move(finger, {spot.x + 60, spot.y});
+        EXPECT_FALSE(desk_.stick().middle());
+        EXPECT_GT(eye_.pose().yaw, before);
+        desk_.end(finger);
+        frame();
+        frame();
+    }
+}
+
+TEST_F(TouchDeskTest, AThumbOnTheRimStillWalksAndMayLeaveTheStick) {
+    desk_.begin(1, {kBottomLeft.x + ThumbStick::kReachPoints - 1.0F, kBottomLeft.y},
+                TouchDesk::On::View);
+    EXPECT_GT(desk_.stick().read().right, 0.9F);
+    desk_.move(1, {kBottomLeft.x, kBottomLeft.y - 200.0F});
+    EXPECT_FLOAT_EQ(desk_.stick().read().run, 1.0F);
+    EXPECT_EQ(eye_.pose().yaw, 0.0F);
+}
+
+TEST_F(TouchDeskTest, WithoutAStickNoFingerWalks) {
+    TouchDesk computer{eye_};
+    computer.begin(1, kBottomLeft, TouchDesk::On::View);
+    computer.move(1, {160, 350});
+    EXPECT_FALSE(computer.stick().middle());
+    EXPECT_GT(eye_.pose().yaw, 0.0F);
 }
 
 TEST_F(TouchDeskTest, DraggingElsewhereTurnsTheViewAndHoldsNothing) {

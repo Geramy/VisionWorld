@@ -45,6 +45,7 @@ void ScreenBody::hear(std::vector<ScreenEvent> events, const ScreenThings& thing
 void ScreenBody::hear(const ScreenEvent& event, const ScreenThings& things) {
     using On = TouchDesk::On;
     std::visit(Match{[&](const ScreenShape& screen) { eye_.fit(screen); },
+                     [&](const StickPlaced& stick) { desk_.place_stick(stick.middle); },
                      [&](const FingerDown& down) {
                          const bool is_on_thing = things.is_at(eye_.through(down.spot));
                          const auto on = is_on_thing             ? On::Thing

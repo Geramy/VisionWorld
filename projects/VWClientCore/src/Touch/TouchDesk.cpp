@@ -14,7 +14,7 @@ void TouchDesk::begin(std::int64_t finger, const ScreenSpot& spot, On on) {
     Finger next{.id = finger, .first = spot, .now = spot, .ray = eye_.through(spot)};
     if (on == On::View && walks(spot)) {
         next.role = Role::Walk;
-        stick_.begin(spot);
+        stick_.begin(*stick_place_, spot);
     } else {
         next.role = on == On::Thing ? Role::Thing : Role::Look;
         next.is_long = on == On::ViewForOptions;
@@ -66,9 +66,9 @@ TouchDesk::Finger* TouchDesk::find(std::int64_t id) {
 }
 
 bool TouchDesk::walks(const ScreenSpot& spot) const {
-    const auto& screen = eye_.screen();
-    return !stick_.middle() && spot.x < screen.width * kWalkWidth &&
-           spot.y > screen.height * (1.0F - kWalkHeight);
+    return stick_place_ && !stick_.middle() &&
+           std::hypot(spot.x - stick_place_->x, spot.y - stick_place_->y) <=
+               ThumbStick::kReachPoints;
 }
 
 PinchUpdate TouchDesk::pinch_of(const Finger& finger, bool is_held, double seconds) const {

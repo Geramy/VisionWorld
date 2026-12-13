@@ -10,6 +10,7 @@
 #include <VWScreen/Visit/ScreenVisit.hpp>
 
 #include <memory>
+#include <optional>
 
 static_assert(static_cast<int>(vw::client::WalkKey::Run) == VWWalkKeyRun &&
               static_cast<int>(vw::client::WalkKey::Left) == VWWalkKeyLeft);
@@ -36,6 +37,7 @@ void choose_first_settings() {
 @implementation VWScreenEngine {
     vw::client::ScreenEvents _events;
     vw::client::ScreenShape _screen;
+    std::optional<vw::client::StickPlaced> _stick_place;
     /// As the drawing thread last had it.
     std::shared_ptr<vw::client::LatestValue<vw::client::ThumbStick>> _stick_news;
     vw::client::ThumbStick _stick;
@@ -61,6 +63,9 @@ void choose_first_settings() {
     auto* events = &_events;
     static_cast<void>(events->take());
     events->add(_screen);
+    if (_stick_place) {
+        events->add(*_stick_place);
+    }
     _drawing = [[VWDrawingThread alloc] initWithLayer:layer painter:^{
         // Built there, as the land and the people are for that thread.
         auto world = std::make_shared<vw::client::ScreenVisit>(
@@ -113,6 +118,11 @@ void choose_first_settings() {
     _events.add(_screen);
 }
 
+- (void)placeStickAt:(CGPoint)middle {
+    _stick_place = {spot_of(middle)};
+    _events.add(*_stick_place);
+}
+
 - (void)finger:(int64_t)finger downAt:(CGPoint)spot asksForOptions:(BOOL)asksForOptions {
     _events.add(vw::client::FingerDown{finger, spot_of(spot), static_cast<bool>(asksForOptions)});
 }
@@ -141,10 +151,8 @@ void choose_first_settings() {
     if (const auto* news = _stick_news ? _stick_news->take() : nullptr) {
         _stick = *news;
     }
-    const auto middle = _stick.middle().value_or(vw::client::ScreenSpot{});
     const auto knob = _stick.knob();
     return {.isHeld = _stick.middle().has_value(),
-            .middle = {middle.x, middle.y},
             .knob = {knob.x, knob.y},
             .radius = vw::client::ThumbStick::kRadiusPoints};
 }

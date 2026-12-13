@@ -25,6 +25,10 @@ struct FingerMoved {
 struct FingerUp {
     std::int64_t finger;
 };
+/// Where the stick for a thumb is drawn.
+struct StickPlaced {
+    ScreenSpot middle;
+};
 /// The view turns by so many points, to the left and upwards, with no finger down.
 struct ViewTurned {
     float right;
@@ -37,8 +41,8 @@ struct KeyChanged {
 struct KeysReleased {};
 struct JumpPressed {};
 
-using ScreenEvent = std::variant<ScreenShape, FingerDown, FingerMoved, FingerUp, ViewTurned,
-                                 KeyChanged, KeysReleased, JumpPressed>;
+using ScreenEvent = std::variant<ScreenShape, StickPlaced, FingerDown, FingerMoved, FingerUp,
+                                 ViewTurned, KeyChanged, KeysReleased, JumpPressed>;
 
 /// Brings events from the main thread to the drawing thread, in order and all of them.
 class ScreenEvents {
