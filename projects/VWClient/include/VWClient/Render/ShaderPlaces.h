@@ -16,6 +16,8 @@ enum VWTextureCounts {
     VWGroundNoises = 7,
     /// Low and high clouds.
     VWCloudLayers = 2,
+    /// See VWKeptCloudPictures.
+    VWKeptCloudLayers = 3,
 };
 
 #define VW_TEXTURES(name, count) VWTextureIndex##name, VWTextureIndex##name##Last = VWTextureIndex##name + (count)-1
@@ -23,7 +25,7 @@ enum VWTextureCounts {
 enum VWTextureIndex {
     VW_TEXTURES(GroundDetail, 1),
     VW_TEXTURES(GroundNoise, VWGroundNoises),
-    VW_TEXTURES(Clouds, VWCloudLayers),
+    VW_TEXTURES(Clouds, VWKeptCloudLayers),
     /// What a flat thing shows: a sign, a name, a button, a map or options. Each binds its own.
     VW_TEXTURES(Picture, 1),
     VW_TEXTURES(People, VWPeoplePictureShelves),

@@ -12,20 +12,20 @@
 
 namespace vw::client {
 
-/// The random numbers that the clouds are made of, worked out once instead of in every
-/// pixel. They are the numbers that cloud_noise gives every player for the same weather, so
+/// The random numbers that the clouds are made of, worked out once instead of for every
+/// point. They are the numbers that cloud_noise gives every player for the same weather, so
 /// everyone still sees the same clouds.
 class CloudPictures {
 public:
     CloudPictures(id<MTLDevice> device, id<MTLLibrary> library);
 
-    /// Before anything in `commands` draws the sky. Does nothing in most frames: a picture
+    /// Before anything in `commands` makes clouds. Does nothing in most frames: a picture
     /// holds for at least 40 s of ordinary weather. With GraphicsStep::Low the finest pictures
     /// are not there, which are most of the memory.
     void update(id<MTLCommandBuffer> commands, const VWClouds& clouds, GraphicsStep step);
 
-    /// For everything that draws the sky or mirrors it after this.
-    void bind(id<MTLRenderCommandEncoder> encoder) const;
+    /// For the pass that makes clouds of them; see KeptCloudPictures.
+    void bind(id<MTLComputeCommandEncoder> encoder) const;
 
 private:
     struct Moment {

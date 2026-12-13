@@ -50,7 +50,7 @@ SceneView ScenePasses::view_from(const Sight& sight) {
 
 void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, const Sight& sight) {
     const auto& graphics = scene.graphics;
-    clouds_.update(commands, sight.uniforms.clouds, graphics.step(GraphicsKind::Sky));
+    clouds_.update(commands, sight.uniforms, graphics.step(GraphicsKind::Sky));
     keep_ground(commands, scene, sight);
     if (scene.parts.has(FramePart::People)) {
         avatars_.prepare(commands, scene.people, scene.ground,
@@ -111,7 +111,7 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
     const PreviewPass::Sight preview_sight{scene.preview, scene.scene, sight.eye, sight.bounds};
     preview_.encode(encoder, preview_sight);
     if (scene.parts.has(FramePart::Sky)) {
-        sky_.encode(encoder, graphics.step(GraphicsKind::Sky), scene.painted.has(FramePart::Sky));
+        sky_.encode(encoder, scene.painted.has(FramePart::Sky));
     }
     if (scene.parts.has(FramePart::Land)) {
         things_.encode_shadows(encoder);

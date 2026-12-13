@@ -1,12 +1,12 @@
 #pragma once
 
-#include <VWClient/Render/ShaderTypes.h>
+#include <VWClient/Render/KeptCloudsTypes.h>
 
 #include <metal_stdlib>
 
 /// The same noise as repeating_noise(), read from pictures that CloudPictures makes.
-struct CloudPictures {
-    metal::array<metal::texture2d<float>, VWCloudLayers> numbers [[texture(VWTextureIndexClouds)]];
+struct CloudNumbers {
+    metal::array<metal::texture2d<float>, VWCloudLayers> numbers [[texture(VWKeepCloudsNoise)]];
 
     /// Detail `step` of a layer of clouds. `cells` is the place in cells of that step.
     float noise(uint layer, int step, float2 cells, float change) const {

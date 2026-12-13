@@ -1,13 +1,14 @@
 #include <VWClient/Render/CloudPictures.hpp>
 
 #include <VWClient/Render/FillPicture.hpp>
+#include <VWClient/Render/KeptCloudsTypes.h>
 
 #include <cmath>
 
 namespace vw::client {
 namespace {
 
-/// See PlainClouds in Clouds.h for what is left without the finest.
+/// See KeptCloudPictures::update for what is left without the finest.
 std::uint32_t steps_of(std::size_t layer, bool has_finest) {
     constexpr std::uint32_t kFinest = 2;
     return (layer == 0 ? VWLowCloudSteps : VWHighCloudSteps) - (has_finest ? 0 : kFinest);
@@ -87,8 +88,8 @@ void CloudPictures::update(id<MTLCommandBuffer> commands, const VWClouds& clouds
     [encoder endEncoding];
 }
 
-void CloudPictures::bind(id<MTLRenderCommandEncoder> encoder) const {
-    [encoder setFragmentTextures:layers_.data() withRange:NSMakeRange(VWTextureIndexClouds, layers_.size())];
+void CloudPictures::bind(id<MTLComputeCommandEncoder> encoder) const {
+    [encoder setTextures:layers_.data() withRange:NSMakeRange(VWKeepCloudsNoise, layers_.size())];
 }
 
 }  // namespace vw::client

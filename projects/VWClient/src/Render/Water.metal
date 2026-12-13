@@ -84,7 +84,7 @@ static float2 waves_slope(float2 point, float time, float distance) {
 }
 
 template <typename Detail>
-fragment float4 water_fragment(WaterFragment in [[stage_in]], CloudPictures pictures,
+fragment float4 water_fragment(WaterFragment in [[stage_in]], KeptClouds clouds,
                                constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const float3 from_eye = in.world - scene.views[in.view].eye_position;
     const float distance = length(from_eye);
@@ -100,15 +100,15 @@ fragment float4 water_fragment(WaterFragment in [[stage_in]], CloudPictures pict
     bounced.y = abs(bounced.y);
     const float fresnel = 0.02 + 0.98 * pow(1.0 - saturate(dot(-direction, normal)), 5.0);
     const float3 sky = Detail::mirrors_clouds
-                           ? cloudy_sky<UsualClouds>(in.world, bounced, scene.sun_direction, scene.clouds, pictures)
+                           ? cloudy_sky(in.world, bounced, scene, clouds)
                            : sky_color(bounced, scene.sun_direction);
     const float3 color = mix(float3(0.01, 0.10, 0.13), sky, fresnel);
     return float4(through_air(color, from_eye, scene.sun_direction), mix(0.78, 1.0, fresnel));
 }
 
 template [[host_name("water_plain_fragment")]] fragment float4 water_fragment<PlainWater>(
-    WaterFragment, CloudPictures, constant VWSceneUniforms&);
+    WaterFragment, KeptClouds, constant VWSceneUniforms&);
 template [[host_name("water_fragment")]] fragment float4 water_fragment<UsualWater>(
-    WaterFragment, CloudPictures, constant VWSceneUniforms&);
+    WaterFragment, KeptClouds, constant VWSceneUniforms&);
 template [[host_name("water_fine_fragment")]] fragment float4 water_fragment<FineWater>(
-    WaterFragment, CloudPictures, constant VWSceneUniforms&);
+    WaterFragment, KeptClouds, constant VWSceneUniforms&);
