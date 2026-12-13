@@ -32,6 +32,9 @@ TEST(FrameTallyTest, CountsLateFrames) {
     tally.add_gpu(0.006, 0.0);
     tally.add_gpu(0.012, -0.001);
     EXPECT_EQ(tally.late_count(), 1U);
+    EXPECT_EQ(tally.unseen_count(), 0U);
+    tally.add_unseen();
+    EXPECT_EQ(tally.unseen_count(), 1U);
     EXPECT_DOUBLE_EQ(tally.gpu_seconds(1.0), 0.012);
     EXPECT_DOUBLE_EQ(tally.spare_seconds(0.0), -0.001);
 }

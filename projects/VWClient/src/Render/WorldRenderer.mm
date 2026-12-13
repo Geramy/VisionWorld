@@ -49,7 +49,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, OwnBody& bod
 
     watchers.stages.end(FrameStage::Drawing);
     cp_drawable_encode_present(drawable, commands);
-    watchers.watch(commands, cp_drawable_get_frame_timing(drawable));
+    watchers.watch(commands, cp_drawable_get_frame_timing(drawable), !moment.shows_world());
     [commands commit];
 }
 

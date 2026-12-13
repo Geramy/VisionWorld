@@ -14,11 +14,14 @@ struct FrameWatchers {
     StartTrial start;
     StageWatch stages;
 
-    /// Call before `commands` start, with the time they must be ready.
-    void watch(id<MTLCommandBuffer> commands, cp_frame_timing_t timing) {
+    /// Call before `commands` start. `is_dark` when they hide the world.
+    void watch(id<MTLCommandBuffer> commands, cp_frame_timing_t timing, bool is_dark) {
         meter.watch(commands, timing);
-        smoothness.watch(commands, cp_time_to_cf_time_interval(
-                                       cp_frame_timing_get_rendering_deadline(timing)));
+        smoothness.watch(
+            commands,
+            {.deadline = cp_time_to_cf_time_interval(cp_frame_timing_get_rendering_deadline(timing)),
+             .shown_at = cp_time_to_cf_time_interval(cp_frame_timing_get_presentation_time(timing)),
+             .is_dark = is_dark});
     }
 
     /// With so many other people around.

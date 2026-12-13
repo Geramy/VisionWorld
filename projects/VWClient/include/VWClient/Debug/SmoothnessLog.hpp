@@ -15,8 +15,17 @@ namespace vw::client {
 /// minute, and when the world closes or pauses. Uneven ones make people feel sick.
 class SmoothnessLog {
 public:
-    /// Call before `commands` start, with the time they must be ready, in seconds.
-    void watch(id<MTLCommandBuffer> commands, double deadline) const;
+    /// What is planned for a picture. All times are in seconds.
+    struct Plan {
+        /// It must be ready by then.
+        double deadline;
+        double shown_at;
+        /// The world is hidden, so there is next to nothing to draw.
+        bool is_dark = false;
+    };
+
+    /// Call before `commands` start.
+    void watch(id<MTLCommandBuffer> commands, const Plan& plan) const;
     /// A frame the player sees at `shown_at`, in seconds, with so many other people around.
     /// `cpu_seconds` is the work of the drawing thread, or 0 when nobody measured it.
     void add(double shown_at, std::size_t people, double cpu_seconds = 0.0);
@@ -30,14 +39,20 @@ public:
     void finish();
 
 private:
+    struct Tallies {
+        FrameTally frames;
+        /// These are among the frames as well.
+        FrameTally dark;
+    };
+
     /// The graphics chip reports on a thread of its own, also after the world closed.
     struct Shared {
         std::mutex mutex;
-        FrameTally frames;
+        Tallies tallies;
     };
 
     /// All frames so far, and starts anew.
-    [[nodiscard]] FrameTally take();
+    [[nodiscard]] Tallies take();
 
     std::shared_ptr<Shared> shared_ = std::make_shared<Shared>();
     double started_at_ = 0.0;

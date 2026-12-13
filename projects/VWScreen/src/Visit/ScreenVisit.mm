@@ -36,7 +36,7 @@ id<MTLCommandBuffer> ScreenVisit::encode(id<MTLTexture> color, double shown_at) 
 }
 
 void ScreenVisit::finish(id<MTLCommandBuffer> commands, double shown_at) {
-    smoothness_.watch(commands, shown_at);
+    smoothness_.watch(commands, {.deadline = shown_at, .shown_at = shown_at});
     [commands commit];
     smoothness_.add(shown_at, play_.people().size());
     play_.tell_server();
