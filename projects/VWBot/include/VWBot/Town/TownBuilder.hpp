@@ -75,6 +75,7 @@ public:
                 if (first && first->refusal() == land::Refusal::AskedOnce) {
                     pause(kSecondThoughts);
                     story_.ask(builder_, land::LandRequest{land::LetGo{*own}}, "Letting go for good");
+                    story_.expect("the city is free", [&] { return !own_city(*city); });
                 }
             }
         }
