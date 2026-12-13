@@ -22,12 +22,12 @@ float freedom(const OptionBoard& board, const HeadPose& head, const PlateCover& 
 
 }  // namespace
 
-OptionBoard BoardPlace::hang(const Thing& thing, std::size_t rows, const HeadPose& head,
+OptionBoard BoardPlace::hang(const Thing& thing, const OptionLook& shown, const HeadPose& head,
                              const PlateCover& hung, const BoardFit& fit) {
     /// So much freer must the other side be.
     constexpr float kWorthChanging = 0.2F;
     const auto on = [&](Side side) {
-        return OptionBoard{thing.look, thing.metres_away, thing.half_width, side, rows, fit};
+        return OptionBoard{thing.look, thing.metres_away, thing.half_width, side, shown, fit};
     };
     const auto other = side_ == Side::Right ? Side::Left : Side::Right;
     const auto here = on(side_);

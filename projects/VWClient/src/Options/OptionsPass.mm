@@ -35,9 +35,9 @@ void OptionsPass::encode(id<MTLRenderCommandEncoder> encoder,
     const auto edges = edges_of(options->board.panel());
     VWOptions shape{edges.centre, edges.right, edges.up, {-1.0F, -1.0F}};
     if (options->pressed) {
-        const auto rows = options->board.height_in_points();
-        const auto bottom = OptionLook::height(*options->pressed + 1);
-        shape.pressed = simd_float2{bottom - OptionLook::kRow, bottom} / rows;
+        const auto& shown = options->board.shown();
+        const auto bottom = shown.down_to(*options->pressed + 1);
+        shape.pressed = simd_float2{bottom - OptionLook::kRow, bottom} / shown.height();
     }
     [encoder setRenderPipelineState:pipeline_];
     [encoder setDepthStencilState:depth_];

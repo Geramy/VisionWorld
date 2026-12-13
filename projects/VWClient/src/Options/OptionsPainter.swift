@@ -8,7 +8,8 @@ enum OptionsPainter {
     static func paint(_ page: VWOptionPage) -> CGImage? {
         let renderer = ImageRenderer(content: OptionsView(page: page))
         renderer.scale = pixelsPerPoint
-        AccessibilityNotification.Announcement(page.title).post()
+        let words = [page.title, page.note].filter { !$0.isEmpty }
+        AccessibilityNotification.Announcement(words.joined(separator: ". ")).post()
         return renderer.cgImage
     }
 }
@@ -19,6 +20,9 @@ private struct OptionsView: View {
     var body: some View {
         VStack(spacing: 0) {
             title.frame(height: VWOptionPage.titleHeight)
+            if !page.note.isEmpty {
+                note.frame(height: VWOptionPage.noteHeight).padding(.top, VWOptionPage.gap)
+            }
             ForEach(page.rows.indices, id: \.self) { row in
                 OptionRow(row: page.rows[row])
                     .frame(height: VWOptionPage.rowHeight)
@@ -44,6 +48,19 @@ private struct OptionsView: View {
         .background(.black.opacity(0.55), in: .capsule)
     }
 
+    /// As large as the rows, and without their rim, as it is nothing to press.
+    private var note: some View {
+        Text(LocalizedStringKey(page.note))
+            .font(.system(size: 26, weight: .semibold))
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.6)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.black.opacity(0.75), in: .rect(cornerRadius: 20))
+    }
+
     /// People choose their own names, so nothing in them may count as formatting.
     private var name: String {
         Bundle.main.localizedString(forKey: page.title, value: nil, table: nil)
@@ -54,8 +71,7 @@ private struct OptionsView: View {
         let ownPlaceInMetres: Float = 3
         let distance = page.metresAway < ownPlaceInMetres
             ? ""
-            : Measurement(value: Double(page.metresAway), unit: UnitLength.meters)
-                .formatted(.measurement(width: .abbreviated, usage: .road))
+            : Lengths.distance(metres: Double(page.metresAway))
         return [page.city, distance].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
@@ -67,7 +83,7 @@ private struct OptionRow: View {
     var body: some View {
         HStack(spacing: 14) {
             Image(systemName: row.symbol).frame(width: 36)
-            Text(LocalizedStringKey(row.name)).lineLimit(1).minimumScaleFactor(0.6)
+            name.lineLimit(1).minimumScaleFactor(0.6)
             Spacer(minLength: 0)
         }
         .font(.system(size: 26, weight: .semibold))
@@ -76,5 +92,11 @@ private struct OptionRow: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(white: 0.12), in: .capsule)
         .overlay(Capsule().strokeBorder(Color(white: 0.9), lineWidth: 2.5))
+    }
+
+    private var name: Text {
+        row.squareMetresWide > 0
+            ? Text(verbatim: Lengths.square(metresWide: Double(row.squareMetresWide)))
+            : Text(LocalizedStringKey(row.name))
     }
 }

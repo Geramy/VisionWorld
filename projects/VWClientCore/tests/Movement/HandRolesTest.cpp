@@ -164,7 +164,7 @@ TEST_F(HandRolesTest, TheWalkingHandPressesNoButton) {
 }
 
 TEST_F(HandRolesTest, TheWalkingHandNeitherChoosesNorClosesOptions) {
-    const OptionBoard board{kAhead, 2.0F, 0.0F, OptionBoard::Side::Right, 3};
+    const OptionBoard board{kAhead, 2.0F, 0.0F, OptionBoard::Side::Right, {3}};
     OptionPress press;
     press.begin(claims_);
     hold(Hand::Left, kAside);

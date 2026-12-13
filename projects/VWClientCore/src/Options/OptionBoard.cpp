@@ -45,24 +45,27 @@ struct Axes {
           forward(-std::sin(yaw) * std::cos(pitch), std::sin(pitch), -std::cos(yaw) * std::cos(pitch)) {}
 };
 
-Panel panel_at(const wire::Vec3& centre, const Axes& axes, float metres_per_point, std::size_t rows) {
+Panel panel_at(const wire::Vec3& centre, const Axes& axes, float metres_per_point,
+               const OptionLook& shown) {
     return {centre, scaled(axes.right, OptionLook::kWidth / 2 * metres_per_point),
-            scaled(axes.up, OptionLook::height(rows) / 2 * metres_per_point)};
+            scaled(axes.up, shown.height() / 2 * metres_per_point)};
 }
 
 /// Faces the player.
-Panel in_room(const Ray& look, float metres, float aside, std::size_t rows, const BoardFit& fit) {
+Panel in_room(const Ray& look, float metres, float aside, const OptionLook& shown,
+              const BoardFit& fit) {
     constexpr float kLowest = -35.0F * kDegree;
     constexpr float kHighest = 5.0F * kDegree;
     const auto& along = look.direction;
     const auto pitch = std::atan2(along.y(), std::hypot(along.x(), along.z()));
     const Axes axes{std::atan2(-along.x(), -along.z()) - aside, std::clamp(pitch, kLowest, kHighest)};
     return panel_at(sum(look.origin, scaled(axes.forward, metres)), axes,
-                    metres * fit.radians_per_point, rows);
+                    metres * fit.radians_per_point, shown);
 }
 
 /// Parallel to the screen, so that it looks straight wherever it is.
-Panel on_screen(const Ray& look, float metres, float aside, std::size_t rows, const BoardFit& fit) {
+Panel on_screen(const Ray& look, float metres, float aside, const OptionLook& shown,
+                const BoardFit& fit) {
     const auto& [eye, frame] = *fit.screen;
     const Axes axes{eye.yaw, eye.pitch};
     // What is behind the player counts as far to the side.
@@ -72,32 +75,32 @@ Panel on_screen(const Ray& look, float metres, float aside, std::size_t rows, co
                                 OptionLook::kWidth / 2 * fit.radians_per_point);
     const auto y = kept_between(std::tan(frame.bottom), std::tan(frame.top),
                                 dot(look.direction, axes.up) / ahead,
-                                OptionLook::height(rows) / 2 * fit.radians_per_point);
+                                shown.height() / 2 * fit.radians_per_point);
     const auto way = sum(axes.forward, sum(scaled(axes.right, x), scaled(axes.up, y)));
-    return panel_at(sum(look.origin, scaled(way, metres)), axes, metres * fit.radians_per_point, rows);
+    return panel_at(sum(look.origin, scaled(way, metres)), axes, metres * fit.radians_per_point, shown);
 }
 
 }  // namespace
 
 OptionBoard::OptionBoard(const Ray& look, float metres_away, float half_width, Side side,
-                         std::size_t rows, const BoardFit& fit)
-    : rows_(rows) {
+                         const OptionLook& shown, const BoardFit& fit)
+    : shown_(shown) {
     constexpr float kNearest = 0.8F;
     constexpr float kFurthest = 1.5F;
     const auto metres = std::clamp(metres_away, kNearest, kFurthest);
     const auto way = way_aside(metres_away, half_width, fit);
     const auto aside = side == Side::Right ? way : -way;
-    panel_ = fit.screen ? on_screen(look, metres, aside, rows, fit)
-                        : in_room(look, metres, aside, rows, fit);
+    panel_ = fit.screen ? on_screen(look, metres, aside, shown, fit)
+                        : in_room(look, metres, aside, shown, fit);
 }
 
 /// In points, to the middle of the row.
 float OptionBoard::from_top(std::size_t row) const {
-    return OptionLook::height(row + 1) - OptionLook::kRow / 2;
+    return shown_.down_to(row + 1) - OptionLook::kRow / 2;
 }
 
 Panel OptionBoard::row(std::size_t index) const {
-    const auto half_height = OptionLook::height(rows_) / 2;
+    const auto half_height = shown_.height() / 2;
     const auto above = 1.0F - from_top(index) / half_height;
     return {sum(panel_.centre, scaled(panel_.up, above)), panel_.right,
             scaled(panel_.up, OptionLook::kRow / 2 / half_height)};
@@ -113,21 +116,21 @@ std::optional<std::size_t> OptionBoard::row_at(const Ray& look) const {
     const auto towards = dot(look.direction, facing);
     const auto from_eyes = sum(panel_.centre, scaled(look.origin, -1.0F));
     const auto metres = towards > 0.0F ? dot(from_eyes, facing) / towards : -1.0F;
-    if (metres <= 0.0F || rows_ == 0) {
+    if (metres <= 0.0F || shown_.rows == 0) {
         return std::nullopt;
     }
     const auto spot = sum(scaled(look.direction, metres), scaled(from_eyes, -1.0F));
     const auto half_width = OptionLook::kWidth / 2;
-    const auto half_height = OptionLook::height(rows_) / 2;
+    const auto half_height = shown_.height() / 2;
     const auto beside = std::abs(dot(spot, panel_.right) / width) * half_width - half_width;
     const auto down = half_height - dot(spot, panel_.up) / height * half_height;
-    const auto below = down - OptionLook::kTitle - OptionLook::kGap / 2;
-    const auto rows_height = static_cast<float>(rows_) * (OptionLook::kRow + OptionLook::kGap);
+    const auto below = down - shown_.down_to(0) - OptionLook::kGap / 2;
+    const auto rows_height = static_cast<float>(shown_.rows) * (OptionLook::kRow + OptionLook::kGap);
     if (beside > kMarginPoints || below < -kMarginPoints || below > rows_height + kMarginPoints) {
         return std::nullopt;
     }
     const auto index = std::floor(below / (OptionLook::kRow + OptionLook::kGap));
-    return static_cast<std::size_t>(std::clamp(index, 0.0F, static_cast<float>(rows_ - 1)));
+    return static_cast<std::size_t>(std::clamp(index, 0.0F, static_cast<float>(shown_.rows - 1)));
 }
 
 }  // namespace vw::client

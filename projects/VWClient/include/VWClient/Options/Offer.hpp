@@ -31,6 +31,8 @@ struct Offer {
     std::vector<Option> options;
     /// The option whose steps these are. Empty for the first list.
     std::string step;
+    /// What to know before choosing one of them. Mostly empty.
+    std::string note{};
 };
 
 }  // namespace vw::client

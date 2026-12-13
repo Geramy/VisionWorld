@@ -35,35 +35,35 @@ float yaw_of(const OptionBoard& board) {
 
 TEST(BoardPlaceTest, HangsOnTheRightWhenAllIsFree) {
     BoardPlace place;
-    EXPECT_LT(yaw_of(place.hang(person_at(0), 2, kHead, {})), -5.0F);
+    EXPECT_LT(yaw_of(place.hang(person_at(0), {2}, kHead, {})), -5.0F);
 }
 
 TEST(BoardPlaceTest, LeavesTheButtonsFree) {
     BoardPlace place;
     PlateCover hung;
     hung.add(button_at(-12));
-    EXPECT_GT(yaw_of(place.hang(person_at(0), 2, kHead, hung)), 5.0F);
+    EXPECT_GT(yaw_of(place.hang(person_at(0), {2}, kHead, hung)), 5.0F);
 }
 
 TEST(BoardPlaceTest, StaysInsideTheView) {
     BoardPlace place;
-    EXPECT_GT(yaw_of(place.hang(person_at(-35), 2, kHead, {})), -35.0F);
+    EXPECT_GT(yaw_of(place.hang(person_at(-35), {2}, kHead, {})), -35.0F);
 }
 
 TEST(BoardPlaceTest, ChangesSidesOnlyWhenItMust) {
     BoardPlace place;
     PlateCover hung;
     hung.add(button_at(-12));
-    static_cast<void>(place.hang(person_at(0), 2, kHead, hung));
-    EXPECT_GT(yaw_of(place.hang(person_at(0), 2, kHead, {})), 0.0F) << "now both are free";
-    EXPECT_LT(yaw_of(place.hang(person_at(35), 2, kHead, {})), 35.0F);
+    static_cast<void>(place.hang(person_at(0), {2}, kHead, hung));
+    EXPECT_GT(yaw_of(place.hang(person_at(0), {2}, kHead, {})), 0.0F) << "now both are free";
+    EXPECT_LT(yaw_of(place.hang(person_at(35), {2}, kHead, {})), 35.0F);
 }
 
 TEST(BoardPlaceTest, KeepsToAScreen) {
     const BoardFit fit{1.0F / 600.0F, BoardFit::Screen{kHead, {.side = 0.6F, .top = 0.4F, .bottom = -0.4F}}};
     for (const auto yaw : {-60.0F, -30.0F, 0.0F, 30.0F, 170.0F}) {
         BoardPlace place;
-        const auto board = place.hang(person_at(yaw), 4, kHead, {}, fit);
+        const auto board = place.hang(person_at(yaw), {4}, kHead, {}, fit);
         const auto& panel = board.panel();
         EXPECT_FLOAT_EQ(panel.right.z(), 0.0F) << "parallel to the screen";
         EXPECT_FLOAT_EQ(panel.up.z(), 0.0F);

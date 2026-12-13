@@ -68,6 +68,7 @@ TEST_F(LandOptionsTest, CutsOffAPieceInTwoSteps) {
     const auto steps = split->steps(target);
     ASSERT_EQ(steps.size(), 4U);
     EXPECT_EQ(steps[1].name, "64 x 64 m");
+    EXPECT_EQ(steps[1].square_metres_wide, 64);
     EXPECT_EQ(steps[1].piece, land::TileSet::rectangle({.x = 0, .z = 0}, 4, 4));
     steps[1].act(target);
     ASSERT_TRUE(requested);
@@ -121,6 +122,7 @@ TEST_F(LandOptionsTest, LetsLandGoOnlyWhenItIsChosenTwice) {
     ASSERT_NE(let_go, options_there.end());
     let_go->act(target);
     EXPECT_EQ(requested, land::LandRequest(land::LetGo{AreaId{9}})) << "the server warns them";
+    EXPECT_FALSE(let_go->note.empty());
 
     const auto steps = let_go->steps(target);
     ASSERT_EQ(steps.size(), 2U);

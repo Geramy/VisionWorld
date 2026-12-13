@@ -2,6 +2,7 @@
 
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClientCore/Options/LandOptions.hpp>
+#include <VWClientCore/Ownership/LandWords.hpp>
 
 #include <algorithm>
 #include <format>
@@ -18,14 +19,14 @@ bool has(const Target& target, Ability ability) {
 }  // namespace
 
 OptionsDesk::OptionsDesk(HandReader& hands, OptionsLink& link, LandLink& land)
-    : hands_(hands), link_(link), land_(land, link.on_land_news) {
+    : hands_(hands), link_(link), land_(land, [this](auto words) { tell(std::move(words)); }) {
     LandOptions::add(link.options, {.ask_for_name = link.on_name_missing, .request = [this](const auto& request) {
                                         land_.request(request);
                                     }});
 }
 
 OptionsDesk::Open::Open(Offer offered, const Surroundings& around)
-    : offer(std::move(offered)), board(place.hang(thing(), rows(), around.head, around.hung, around.fit)) {
+    : offer(std::move(offered)), board(place.hang(thing(), shown(), around.head, around.hung, around.fit)) {
     if (offer.target.player != PlayerId{}) {
         person.emplace(offer.target.player, offer.look, offer.metres);
     } else if (has(offer.target, Ability::Ground)) {
@@ -146,6 +147,14 @@ void OptionsDesk::hear_of_land(const Scene& scene, float seconds) {
     }
 }
 
+void OptionsDesk::tell(std::string words) const {
+    const bool is_on_the_board = open_ && !open_->offer.note.empty() &&
+                                 words == in_words(land::Refusal::AskedOnce);
+    if (!is_on_the_board) {
+        link_.on_land_news(std::move(words));
+    }
+}
+
 void OptionsDesk::show(const HeldPlace& held, const Scene& scene) {
     look_around(scene);
     auto offer = Offer::of(held, scene, link_.options);
@@ -178,7 +187,9 @@ void OptionsDesk::light(const Scene& scene) {
 
 void OptionsDesk::show_page() {
     open_->number = ++pages_;
-    link_.on_page(page_of(open_->offer.target, open_->offer.step, open_->sheet, pages_));
+    auto page = page_of(open_->offer.target, open_->offer.step, open_->sheet, pages_);
+    page.note = open_->offer.note;
+    link_.on_page(page);
     StartupLog::write(std::format("Options for a thing {:.1f} m away", open_->offer.target.metres_away));
 }
 
@@ -212,6 +223,7 @@ void OptionsDesk::show_steps(const Option& option) {
     auto offer = open_->offer;
     offer.options = option.steps(offer.target);
     offer.step = option.name;
+    offer.note = option.note;
     auto borders = open_->borders;
     open_.emplace(std::move(offer), around_);
     open_->borders = std::move(borders);

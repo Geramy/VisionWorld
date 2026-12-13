@@ -19,8 +19,8 @@ public:
         float half_width = 0.0F;
     };
 
-    [[nodiscard]] OptionBoard hang(const Thing& thing, std::size_t rows, const HeadPose& head,
-                                   const PlateCover& hung, const BoardFit& fit = {});
+    [[nodiscard]] OptionBoard hang(const Thing& thing, const OptionLook& shown,
+                                   const HeadPose& head, const PlateCover& hung, const BoardFit& fit = {});
 
 private:
     OptionBoard::Side side_ = OptionBoard::Side::Right;

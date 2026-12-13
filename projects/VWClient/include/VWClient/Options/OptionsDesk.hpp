@@ -64,10 +64,11 @@ private:
         Open(Offer offered, const Surroundings& around);
 
         void hang(const Surroundings& around) {
-            board = place.hang(thing(), rows(), around.head, around.hung, around.fit);
+            board = place.hang(thing(), shown(), around.head, around.hung, around.fit);
         }
-        [[nodiscard]] std::size_t rows() const {
-            return sheet.shown().size() + (sheet.has_more() ? 1 : 0);
+        [[nodiscard]] OptionLook shown() const {
+            return {.rows = sheet.shown().size() + (sheet.has_more() ? 1 : 0),
+                    .has_note = !offer.note.empty()};
         }
         [[nodiscard]] BoardPlace::Thing thing() const;
 
@@ -91,6 +92,7 @@ private:
     void follow(const Scene& scene, float seconds);
     /// Takes in what the server says about the land there.
     void hear_of_land(const Scene& scene, float seconds);
+    void tell(std::string words) const;
     void ask_about_land(const Target& target);
     void open(Offer offer, const Scene& scene);
     void show_page();

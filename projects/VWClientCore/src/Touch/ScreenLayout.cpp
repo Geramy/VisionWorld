@@ -49,7 +49,7 @@ ScreenLayout ScreenLayout::of(const ScreenEye& eye) {
     const auto signs = ruler.metres_for(1.5F / 1360.0F, 1.0F);
 
     // Four options and one for more fit on the lowest screen.
-    const auto option_points = std::min(kOptionScale, (bottom - top) / OptionLook::height(5));
+    const auto option_points = std::min(kOptionScale, (bottom - top) / OptionLook{.rows = 5}.height());
 
     ScreenLayout screen_layout{
         .layout = {.spots = {},

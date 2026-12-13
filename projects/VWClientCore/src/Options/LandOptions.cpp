@@ -74,6 +74,7 @@ Option split_option(const std::function<void(const land::LandRequest&)>& request
                         steps.push_back({.id = "split-" + metres,
                                          .name = metres + " x " + metres + " m",
                                          .symbol = "square.dashed",
+                                         .square_metres_wide = cut.metres,
                                          .act = [request, piece = cut.piece](const Target& chosen) {
                                              request(land::SplitArea{
                                                  .area = *chosen.land->facts.area, .piece = piece});
@@ -150,7 +151,8 @@ Option let_go_option(const std::function<void(const land::LandRequest&)>& reques
                                                 .name = "Let it go for good",
                                                 .symbol = "hand.wave",
                                                 .act = let_go}};
-                }};
+                },
+            .note = "You will lose this land for good."};
 }
 
 }  // namespace

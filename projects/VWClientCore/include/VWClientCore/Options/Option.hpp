@@ -27,6 +27,9 @@ struct Option {
     std::string name{};
     /// The name of an SF Symbol.
     std::string symbol{};
+    /// For a square of land: the app shows how wide it is, in the units of the player's
+    /// region, in place of the name.
+    std::int32_t square_metres_wide = 0;
     OptionPlace place = OptionPlace::Middle;
     /// Whether it can be done now; without this it always can. An option that cannot is not
     /// shown.
@@ -35,6 +38,8 @@ struct Option {
     /// What is to be chosen next, such as how large a piece. It takes the place of the
     /// first list. `act`, if there is one, is called before that.
     std::function<std::vector<Option>(const Target&)> steps{};
+    /// What to know before choosing one of the steps. In English, two short lines at most.
+    std::string note{};
     /// The part of the city that this is about. Its border is shown before it is chosen.
     land::TileSet piece{};
 

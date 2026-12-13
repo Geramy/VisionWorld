@@ -10,6 +10,7 @@
     if (self = [super init]) {
         _name = @(row.name.c_str());
         _symbol = @(row.symbol.c_str());
+        _squareMetresWide = row.square_metres_wide;
     }
     return self;
 }
@@ -24,6 +25,7 @@
         _title = @(page.title.c_str());
         _city = @(page.city.c_str());
         _metresAway = page.metres_away;
+        _note = @(page.note.c_str());
         NSMutableArray<VWOptionRow*>* rows = [NSMutableArray array];
         for (const auto& row : page.rows) {
             [rows addObject:[[VWOptionRow alloc] initWithRow:row]];
@@ -39,6 +41,10 @@
 
 + (CGFloat)titleHeight {
     return vw::client::OptionLook::kTitle;
+}
+
++ (CGFloat)noteHeight {
+    return vw::client::OptionLook::kNote;
 }
 
 + (CGFloat)rowHeight {
