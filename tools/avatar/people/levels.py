@@ -7,7 +7,7 @@ from .creases import creased
 from .layering import largest
 from .lining import with_linings
 from .parts import Part
-from .rims import TUCKED
+from .rims import TUCKED, edges_of
 from .thinning import area, count, shared_out, thin
 
 # Inside the mouth and the eyes nobody looks closely, even from near by.
@@ -21,6 +21,7 @@ SKIRT_WORTH = {"middle": 3.0, "far": 2.5, "horizon": 2.0}
 USUAL_CLOTH, LEAST_WORTH, MOST_WORTH = 0.5, 0.65, 3.0
 BARE_WORTH = 1.6  # Of the body, as skirts are often worn with bare arms and legs.
 LOOSE = ("Clothes", "Hair", "Hat", "Glasses", "Sandals")  # What needs fewer triangles when there is more of it.
+HEM = 0.15  # Metres above the lowest point of a skirt that can belong to its hem.
 COARSE = ("far", "horizon")
 TRIES = 8
 LEAST = {("far", "Sandals"): 56}  # Or the soles break into splinters.
@@ -115,11 +116,16 @@ def further(parts, level, definition, pictures, ring):
     # Further away the arms need the triangles more than an exact seam at the neck.
     seam = () if level["name"] in COARSE else seam_of(parts, ring)
 
+    kept = {"Head": seam, "Body": seam}
+    if level["name"] == "middle":
+        # Without its points a hem would lose the folds that hang between the legs.
+        kept |= {part.name: hem_of(part) for part in used if part.name in skirts}
+
     def made(most):
         allowed = shared_out(used, most, worth)
         for name in allowed:
             allowed[name] = max(allowed[name], LEAST.get((level["name"], name), 12))
-        return [thin(part, allowed[part.name], seam if part.name in ("Head", "Body") else ()) for part in used]
+        return [thin(part, allowed[part.name], kept.get(part.name, ())) for part in used]
 
     size = level["texture"]
     wanted = level["triangles"] * 0.97
@@ -142,6 +148,11 @@ def further(parts, level, definition, pictures, ring):
         mine = slice(start, start + len(head.points))
         merged.colors[mine] = merged.colors[mine] * 0.25 + np.median(merged.colors[mine], axis=0) * 0.75
     return merged, smaller(look, size) if size else None
+
+
+def hem_of(skirt):
+    points = skirt.points[sorted({end[0] for edge in edges_of(skirt)[0] for end in edge[:2]})]
+    return points[points[:, 1] < points[:, 1].min() + HEM]
 
 
 def edges(part):
