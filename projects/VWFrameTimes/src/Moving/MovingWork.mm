@@ -71,21 +71,21 @@ public:
         connection_.things_link().run(news);
     }
 
-    /// The middle of a second, in thousands.
+    /// The middle of a second.
     [[nodiscard]] double count(bool is_walking) {
         // Until then all things stand, and the player walks evenly.
         constexpr int kBefore = 600;
         constexpr int kCounted = 90;
         body_.set_walking(is_walking);
-        std::vector<double> thousands;
+        std::vector<double> counts;
         for (int i = 0; i < kBefore + kCounted; ++i) {
             const auto before = instructions();
             step();
             if (i >= kBefore) {
-                thousands.push_back(static_cast<double>(instructions() - before) / 1e3);
+                counts.push_back(static_cast<double>(instructions() - before));
             }
         }
-        return client::FrameTally::percentile(thousands, 0.5);
+        return client::FrameTally::percentile(counts, 0.5);
     }
 
 private:
@@ -119,9 +119,9 @@ private:
 
 std::string MovingWork::run() const {
     const auto stay = std::make_unique<Stay>(device_, library_);
-    std::string table = "view,thousand instructions\n";
+    std::string table = "view,instructions\n";
     const auto add = [&](const char* name, bool is_walking) {
-        table += std::format("{},{:.1f}\n", name, stay->count(is_walking));
+        table += std::format("{},{:.0f}\n", name, stay->count(is_walking));
     };
     add("standing", false);
     add("walking", true);
