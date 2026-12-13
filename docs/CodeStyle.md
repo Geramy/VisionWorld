@@ -14,6 +14,7 @@ projects/<Project>/tests/<Subject>/<Name>Test.cpp
 | `VWShared` | Everything the client and server must agree on: ids, packets, transport, world rules |
 | `VWNature` | Makes the land that nobody has changed: the same seed always gives the same land. The server uses it, and the app while it has no server |
 | `VWClientCore` | A player's side of the game without graphics, used by the app and the bots |
+| `VWVoice` | What people say: packing it, sending it, and playing it evenly, without any microphone or speaker |
 | `VWNexusNet` | Joining the Nexus network, the transport through its tunnel, the keeper of the players' group and the desk for new players |
 | `VWLand` | Who owns which land and who may do what there: rules only, without networking or a database |
 | `VWStorage` | Keeps land in PostgreSQL. See [The database](Database.md) |
