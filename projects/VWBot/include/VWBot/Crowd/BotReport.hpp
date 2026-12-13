@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWBot/Land/LandReport.hpp>
+#include <VWBot/Things/ThingArrival.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -32,6 +33,7 @@ struct BotReport {
     double sky_metres_apart = 0.0;
     /// Of the pictures that the server made, the bot needs this share.
     double min_update_share = 0.8;
+    ThingArrival things{};
 };
 
 }  // namespace vw::bot

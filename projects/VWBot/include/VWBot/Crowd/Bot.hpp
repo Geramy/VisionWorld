@@ -10,6 +10,7 @@
 #include <VWBot/Crowd/Showcase.hpp>
 #include <VWBot/Friends/FriendMaker.hpp>
 #include <VWBot/Land/LandCheck.hpp>
+#include <VWBot/Things/ThingArrival.hpp>
 #include <VWBot/Voice/Echo.hpp>
 #include <VWClientCore/World/WorldClient.hpp>
 #include <VWShared/Core/TickClock.hpp>
@@ -73,6 +74,8 @@ public:
             const auto& arrived = client_.own()->position();
             middle_ = behaviour_.is_around_start() ? Showcase::middle(arrived) : arrived;
         }
+        things_.note(client_.known().things, std::chrono::duration<double>(now - joined_at_).count(),
+                     transport_.received_bytes());
         dresser_.run(client_);
         friends_.run(client_, now);
         talk_.run(client_, now);
@@ -123,7 +126,9 @@ public:
                 steps_in_world_ > 0 ? total_age_ticks_ / steps_in_world_ : 0.0,
                 transport_.received_bytes(),
                 joined ? land_report() : LandReport{},
-                0.0};
+                0.0,
+                0.8,
+                things_};
     }
 
 private:
@@ -206,6 +211,7 @@ private:
     HandActor hands_;
     Echo echo_;
     Dresser dresser_;
+    ThingArrival things_;
     wire::WorldPosition middle_{};
     TimePoint started_at_;
     TimePoint last_step_at_;

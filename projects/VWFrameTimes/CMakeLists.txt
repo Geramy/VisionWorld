@@ -38,7 +38,7 @@ add_shaders(measured "${CMAKE_CURRENT_SOURCE_DIR}/src/Measured" Sky Terrain Wate
 
 add_executable(vw_frame_times src/main.mm src/Check/GlassesPlay.mm src/Check/MeasuredPicture.mm src/Check/MemoryCheck.mm src/Check/PaceCheck.mm
     src/Check/SkyCheck.mm src/Check/StandInGlasses.mm src/Check/WornCheck.mm
-    src/Debug/StartupLog.mm src/Race/ShaderRace.mm src/Work/CountedCommands.mm src/Work/RouteWork.mm
+    src/Debug/StartupLog.mm src/Race/ShaderRace.mm src/Work/CountedCommands.mm src/Work/Instructions.cpp src/Work/RouteWork.mm
     src/Graphics/StepTimes.mm
     src/Shaders/CommandRecorder.mm src/Shaders/PipelineBook.mm src/Shaders/RecordedCall.mm src/Shaders/Replay.mm src/Shaders/ShaderReport.mm
     src/Shaders/ShaderFacts.mm src/Shaders/ShaderTimes.mm
@@ -138,6 +138,16 @@ target_link_libraries(vw_frame_times PRIVATE VW::ClientCore VW::ScanCore VW::Com
     "-late" "-framework CompositorServices" "-framework CoreGraphics" "-framework CoreText" "-framework Foundation"
     "-framework ImageIO" "-framework Metal" "-framework MetalKit" "-framework QuartzCore"
     "-framework UniformTypeIdentifiers")
+
+# Draws fixed heavy loads with the same code; see tools/performance/heavy_loads.py.
+get_target_property(drawing vw_frame_times SOURCES)
+list(REMOVE_ITEM drawing src/main.mm)
+add_executable(vw_heavy_loads ${drawing} src/Heavy/HeavyLoads.mm src/Heavy/HeavyTown.mm src/Heavy/ServedFiles.cpp src/Heavy/main.mm)
+add_dependencies(vw_heavy_loads VWFrameTimes-world)
+foreach(property INCLUDE_DIRECTORIES COMPILE_OPTIONS COMPILE_DEFINITIONS LINK_LIBRARIES)
+    get_target_property(value vw_frame_times ${property})
+    set_property(TARGET vw_heavy_loads PROPERTY ${property} "${value}")
+endforeach()
 
 # Counts what moving the world costs, with all that the apps for a screen have.
 add_executable(vw_moving_work src/Moving/main.mm src/Moving/MovingWork.mm

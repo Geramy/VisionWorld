@@ -4,6 +4,28 @@
 #include <cstdio>
 
 namespace vw::bot {
+namespace {
+
+/// Nothing where nothing is built.
+void tell_arrivals(const std::vector<BotReport>& reports) {
+    std::vector<ThingArrival> arrivals;
+    for (const auto& report : reports) {
+        if (report.things.most() > 0) {
+            arrivals.push_back(report.things);
+        }
+    }
+    if (arrivals.empty()) {
+        return;
+    }
+    std::ranges::sort(arrivals, {}, &ThingArrival::seconds);
+    const auto& middle = arrivals[arrivals.size() / 2];
+    std::printf("Things: %zu bots knew up to %zu after %.2f s in the middle and %.2f s at the latest, "
+                "with %.0f kB received by then\n",
+                arrivals.size(), middle.most(), middle.seconds(), arrivals.back().seconds(),
+                static_cast<double>(middle.bytes()) / 1000.0);
+}
+
+}  // namespace
 
 bool CrowdReport::print(const std::vector<BotReport>& reports, std::size_t others_expected) {
     std::size_t content = 0;
@@ -21,6 +43,7 @@ bool CrowdReport::print(const std::vector<BotReport>& reports, std::size_t other
                     report.land.chunks, report.sky_metres_apart, report.corrections,
                     problem ? "  - " : "", problem ? problem->c_str() : "");
     }
+    tell_arrivals(reports);
     std::printf("%zu of %zu bots ok\n", content, reports.size());
     return content == reports.size();
 }
