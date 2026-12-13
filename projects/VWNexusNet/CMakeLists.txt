@@ -15,6 +15,7 @@ add_library(VWNexusNet
     src/Group/GroupOwner.cpp
     src/Group/MachineGroup.cpp
     src/Group/MachineView.cpp
+    src/Group/WorldRoad.cpp
     src/Group/WorldDoor.cpp
     src/Group/WorldGroup.cpp
     src/Identity/FileIdentity.cpp

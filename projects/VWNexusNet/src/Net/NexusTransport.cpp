@@ -81,6 +81,7 @@ bool NexusTransport::is_world(const Trust& trust, TimePoint deadline) {
 
     WorldQuestion question;
     ::arc4random_buf(question.data(), question.size());
+    const auto asked = std::chrono::steady_clock::now();
     send(kServer, packets::VWWorldQuestionPacket{question});
     std::optional<bool> is_good;
     auto hear = [&](PeerId, packets::Channel channel, ByteView frame) {
@@ -90,6 +91,8 @@ bool NexusTransport::is_world(const Trust& trust, TimePoint deadline) {
                                                             std::chrono::system_clock::now());
             is_good = is_good.value_or(true) && is_proof;
             protocol_ = packet.proof().protocol;
+            answer_time_ = std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now() - asked);
         });
     };
     while (!is_good && peer_count() > 0 && std::chrono::steady_clock::now() < deadline) {

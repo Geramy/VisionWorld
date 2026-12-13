@@ -2,6 +2,7 @@
 #include <VWNexusNet/App/Housekeeping.hpp>
 #include <VWNexusNet/App/MachineOptions.hpp>
 #include <VWNexusNet/Group/MachineView.hpp>
+#include <VWNexusNet/Group/WorldRoad.hpp>
 #include <VWNexusNet/Identity/FileIdentity.hpp>
 #include <VWNexusNet/Net/PatientJoin.hpp>
 #include <VWShared/Core/StopSignal.hpp>
@@ -14,12 +15,16 @@
 #include <span>
 #include <string>
 #include <thread>
+#include <utility>
 
 namespace {
 
 using namespace vw::nexus;
 
+using Clock = std::chrono::steady_clock;
+
 constexpr std::chrono::milliseconds kPause{250};
+constexpr std::chrono::minutes kBetweenLooks{1};
 
 void say(const std::string& line) {
     std::printf("%s\n", line.c_str());
@@ -34,24 +39,45 @@ std::string invite_in(const std::filesystem::path& file) {
     return invite;
 }
 
-/// Says when there is a way to a device that had none, and how long one answer takes.
+/// Says when the way to a world server is another one than before.
 class Roads {
 public:
-    void look(const std::vector<lnsdk::MeshPeer>& devices) {
-        for (const auto& device : devices) {
-            auto& known = known_[device.node_id];
-            const auto is_new = device.is_online && device.latency_ms >= 0 &&
-                                known != device.path;
-            if (is_new) {
-                known = device.path;
-                say("Reaches " + device.hostname + " (" + device.path + ") in " +
-                    std::to_string(device.latency_ms) + " ms");
+    explicit Roads(WorldRoad road) : road_(std::move(road)) {}
+
+    void look() {
+        try {
+            for (const auto& trip : road_.go(kTries)) {
+                tell(trip);
             }
+        } catch (const std::exception& error) {
+            say(error.what());
         }
     }
 
 private:
-    std::map<std::string, std::string> known_;
+    static constexpr std::size_t kTries = 10;
+
+    void tell(const WorldRoad::Trip& trip) {
+        const auto way = trip.answers.empty() ? "nothing" : trip.path;
+        if (std::exchange(known_[trip.server], way) == way) {
+            return;
+        }
+        const auto name = "World server " + trip.server.fingerprint();
+        if (trip.answers.empty()) {
+            say(name + " does not answer");
+            return;
+        }
+        const auto text = [](std::chrono::microseconds time) {
+            return std::to_string(static_cast<double>(time.count()) / 1000.0) + " ms";
+        };
+        say(name + " answers through the tunnel (" + trip.path + "): " +
+            std::to_string(kTries) + " times, " + text(trip.answers.front()) + " at best, " +
+            text(trip.answers[kTries / 2]) + " median, " + text(trip.answers.back()) +
+            " at worst");
+    }
+
+    WorldRoad road_;
+    std::map<PublicKey, std::string> known_;
 };
 
 /// Does once what only an admin may, and takes it back.
@@ -108,8 +134,13 @@ void stand_by(const MachineOptions& options) {
         }
         known = lacks;
     }};
-    for (Roads roads; !vw::StopSignal::received(); std::this_thread::sleep_for(kPause)) {
-        roads.look(client->get_mesh_peers());
+    Roads roads{WorldRoad{client, options.founder, session.device_key()}};
+    for (auto next = Clock::now(); !vw::StopSignal::received();
+         std::this_thread::sleep_for(kPause)) {
+        if (options.is_helper && Clock::now() >= next) {
+            roads.look();
+            next = Clock::now() + kBetweenLooks;
+        }
     }
     say("Stopped");
 }

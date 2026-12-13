@@ -2,6 +2,9 @@
 
 #include <VWNexusNet/Group/GroupLookup.hpp>
 #include <VWNexusNet/Group/MachineView.hpp>
+#include <VWNexusNet/Group/WorldDoor.hpp>
+#include <VWNexusNet/Group/WorldRoad.hpp>
+#include <VWNexusNet/Net/NexusTransport.hpp>
 
 #include <algorithm>
 #include <fstream>
@@ -74,6 +77,34 @@ TEST_F(MachineKeeperTest, AHelperNeedsTier3AndAdmin) {
     name_in("helpers.txt", {helper.key()});
     static_cast<void>(keepers_.put_machines_in_order());
     EXPECT_EQ(view.lacks_as_helper(), "") << "it can come back";
+}
+
+TEST_F(MachineKeeperTest, AHelperReachesTheMainWorldServerAndNobodyElse) {
+    const auto certificate = keepers_.answer({Wish::WorldCertificate, world_.key().bytes()});
+    auto world = NexusTransport::listen(
+        world_.session.join(), WorldDoor::kWorldPort, 4,
+        std::make_shared<WorldBadge>(world_.identity, certificate));
+    const std::jthread serves{[&world](const std::stop_token& stop) {
+        auto hear = [](PeerId, packets::Channel, ByteView) {};
+        while (!stop.stop_requested()) {
+            static_cast<void>(world.poll(hear));
+            std::this_thread::sleep_for(std::chrono::milliseconds{2});
+        }
+    }};
+    auto& player = join_as("player");
+    ASSERT_TRUE(player.client().accept_invite(keepers_.answer({Wish::PlayerCode})).ok);
+    auto& helper = join_machine("helper", Wish::HelperPlace);
+    static_cast<void>(keepers_.put_machines_in_order());
+
+    WorldRoad road{helper.session.join(), owner_.key(), helper.session.device_key()};
+    std::vector<WorldRoad::Trip> trips;
+    ASSERT_TRUE(eventually([&] {
+        trips = road.go(3);
+        return !trips.empty() && !trips.front().answers.empty();
+    }));
+    ASSERT_EQ(trips.size(), 1U);
+    EXPECT_EQ(trips.front().server, world_.key());
+    EXPECT_EQ(trips.front().answers.size(), 3U);
 }
 
 TEST_F(MachineKeeperTest, NobodyBecomesAHelperAsADevice) {

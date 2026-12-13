@@ -53,6 +53,9 @@ public:
     /// For a client: what the server speaks, see kProtocolVersion.
     [[nodiscard]] std::uint32_t protocol() const { return protocol_; }
 
+    /// For a client: how long the server took to prove itself, there and back.
+    [[nodiscard]] std::chrono::microseconds answer_time() const { return answer_time_; }
+
     /// For a client: own_proof() then shows the server that `person` wears this device.
     void speak_for(const lnsdk::Identity& person, const DeviceKey& device) {
         wearer_.emplace(person, device);
@@ -87,6 +90,7 @@ private:
     std::shared_ptr<const WorldBadge> badge_;
     std::set<PeerId> answered_;
     std::uint32_t protocol_ = 0;
+    std::chrono::microseconds answer_time_{};
 };
 
 }  // namespace vw::nexus
