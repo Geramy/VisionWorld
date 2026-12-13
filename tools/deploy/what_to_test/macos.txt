@@ -3,7 +3,8 @@ The world is open now: you meet other people, and what you claim, build and keep
 Please try:
 - Type your name and press Enter. Are you in the world within a few seconds?
 - NEW, most important: let the Mac sleep for a few minutes and wake it, several times. Are you back where you stood within seconds? It used to stay at "Connecting to the others".
-- A short welcome shows you your own figure and lets you hear how you sound, then a sign says how to walk. Is it clear? The settings bring it back.
+- The short welcome shows you your own figure. In its step about your voice, say a sentence with the microphone on: do you hear yourself? The cross in the upper left corner closes the welcome at any time. The settings bring it back.
+- NEW: signs show where your land and your friends are, with the name and how far away. Click a sign: can you go there, or be led there? "Waypoints" in the menu switches them on and off.
 - Open the menu and then Avatar, and choose how you want to look.
 - Walk with W A S D or the arrow keys, run with Shift and jump with Space. Drag to look around, or press C to look with the mouse alone. Esc opens the menu.
 - Talk: switch your microphone on with its round button. It used to switch itself off at once. Does it stay on, and are others easy to understand within 25 meters?

@@ -3,8 +3,9 @@ The world is open now: you meet other people, and what you claim, build and keep
 Please try:
 - Type your name, press Enter and choose how you want to look. Are you in the world within a few seconds?
 - NEW, most important: take the headset off for a few minutes and put it on again, several times. Are you back where you stood within seconds? It used to stay at "Connecting to the others".
-- A short welcome shows you your own figure and lets you hear how you sound, then a sign says how to walk. Is it clear? The settings bring it back.
-- Pair your iPhone or iPad: open My phone in the menu and choose "Pair a phone". In the app on the phone, open My glasses, touch "Pair with your glasses" and type the number that the headset shows. Then choose Yes on the headset. Both must be on the same Wi-Fi.
+- The short welcome shows you your own figure. In its step about your voice, say a sentence with the microphone on: do you hear yourself? The cross in the upper left corner closes the welcome at any time. The settings bring it back.
+- NEW: signs show where your land and your friends are, with the name and how far away. Look at and pinch a sign: can you go there, or be led there? "Waypoints" in the menu switches them on and off.
+- Pair your iPhone or iPad: open My phone in the menu and choose "Pair a phone". In the app on the phone, open My glasses, touch "Pair with your glasses" and type the number that the headset shows. Then choose Yes on the headset. Both must be on the same Wi-Fi. Do both say clearly what to do next?
 - Walk: look at a place, pinch with your left hand and keep the fingers together. Choose: look at something and pinch briefly with your right hand.
 - Menu: one round button at the lower left of your view. Look at it and pinch briefly with either hand, and the whole menu slides out along the bottom. It hangs higher now. Is it comfortable to look at? "Map" switches the round map on and off.
 - Look down: do your arms and hands move as yours do? Others see them too. "Show others my hands" in the settings turns that off.
