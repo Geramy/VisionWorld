@@ -46,7 +46,6 @@ bool check_leaving(id<MTLDevice> device, const PeopleShelf& shelf, const avatar:
     static_cast<void>(shelf.model_of(kSomebody, &dressed));
     tidy_twice(now + client::LastUse::kKept - std::chrono::seconds{1});
     tidy_twice(now + client::LastUse::kKept + std::chrono::seconds{1});
-    std::this_thread::sleep_for(std::chrono::seconds{1});
     bool is_right = holds(!shelf.is_waiting_for(dressed), "Clothes stay while somebody wears them now and then");
     tidy_twice(now + 2 * client::LastUse::kKept + std::chrono::seconds{1});
     is_right &= holds(wait_for([&] { return shelf.is_waiting_for(dressed); }), "They go when nobody wears them");

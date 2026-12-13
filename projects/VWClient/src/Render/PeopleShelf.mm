@@ -174,8 +174,8 @@ bool PeopleShelf::tidy(Shared& shared, TimePoint now) {
 }
 
 void PeopleShelf::tidy(TimePoint now) const {
-    const auto shared = shared_;
-    dispatch_async(shared->queue, ^{
+    const auto& shared = shared_;
+    dispatch_sync(shared->queue, ^{
       static_cast<void>(tidy(*shared, now));
     });
 }

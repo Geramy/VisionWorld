@@ -7,7 +7,9 @@
 
 #import <QuartzCore/QuartzCore.h>
 
+#include <cstdint>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace vw::measure {
@@ -18,6 +20,7 @@ constexpr NSUInteger kWidth = 1888;
 constexpr NSUInteger kHeight = 1792;
 /// Points on the screen for each frame: a whole turn takes about a minute.
 constexpr float kTurnPoints = 1.0F;
+constexpr std::int64_t kFinger = 1;
 
 id<MTLTexture> make_picture(id<MTLDevice> device) {
     MTLTextureDescriptor* descriptor =
@@ -61,12 +64,21 @@ void UnseenVisit::run(const Plan& plan) const {
         const auto world = std::make_unique<client::ScreenVisit>(device_, shaders_, *visit, engine_.menu, events);
         id<MTLTexture> picture = make_picture(device_);
         id<MTLCommandBuffer> last = nil;
-        const auto end = CACurrentMediaTime() + plan.seconds;
+        const auto begin = CACurrentMediaTime();
+        const auto end = begin + plan.seconds;
+        auto tap = plan.taps.begin();
+        bool is_down = false;
         for (auto shown_at = CACurrentMediaTime(); shown_at < end; shown_at += 1.0 / plan.pictures_per_second) {
             @autoreleasepool {
                 [NSThread sleepForTimeInterval:shown_at - CACurrentMediaTime()];
                 if (plan.walks) {
                     events.add(client::ViewTurned{kTurnPoints, 0.0F});
+                }
+                if (std::exchange(is_down, false)) {
+                    events.add(client::FingerUp{kFinger});
+                } else if (tap != plan.taps.end() && shown_at - begin >= tap->seconds) {
+                    events.add(client::FingerDown{kFinger, (tap++)->spot});
+                    is_down = true;
                 }
                 world->draw(picture, shown_at, [&](id<MTLCommandBuffer> commands) { last = commands; });
             }

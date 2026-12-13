@@ -47,7 +47,8 @@ public:
     [[nodiscard]] const PersonModel& model_of(PlayerId player, const avatar::AvatarLook* look) const;
     /// True while model_of() gives somebody in their own clothes, as others are still to be read.
     [[nodiscard]] bool is_waiting_for(const avatar::AvatarLook& look) const;
-    /// Lets clothes go that nobody has worn for a while; see LastUse. It happens each minute by itself.
+    /// Lets clothes go that nobody has worn for a while; see LastUse. It happens each minute by
+    /// itself, and whoever calls this waits for it.
     void tidy(TimePoint now) const;
     /// Whether clothes are there that were left on the disk at first.
     [[nodiscard]] bool has_read_clothes() const;

@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <thread>
+#include <vector>
 
 using vw::client::MemoryUse;
 using vw::measure::MetalList;
@@ -20,6 +21,18 @@ namespace {
 double number(NSString* name, double fallback) {
     NSString* value = [NSUserDefaults.standardUserDefaults stringForKey:name];
     return value != nil ? value.doubleValue : fallback;
+}
+
+/// As "30:400:850,60:10:20": seconds, and points from the left and from the top.
+std::vector<UnseenVisit::Plan::Tap> taps_of(NSString* words) {
+    std::vector<UnseenVisit::Plan::Tap> taps;
+    for (NSString* word in [words componentsSeparatedByString:@","]) {
+        NSArray<NSString*>* parts = [word componentsSeparatedByString:@":"];
+        if (parts.count == 3) {
+            taps.push_back({parts[0].doubleValue, {parts[1].floatValue, parts[2].floatValue}});
+        }
+    }
+    return taps;
 }
 
 void list_memory(id<MTLDevice> device, const char* when) {
@@ -44,6 +57,7 @@ void put_skin_on(VWSkinChoice* skins, id<MTLDevice> device) {
 
 /// vw_visit -ServerAddress 127.0.0.1:7777 [-TestPerson Ada] [-Seconds 120] [-Walk YES] [-Visits 1]
 ///          [-ListEvery 30] [-Picture name] [-AvatarAfter 40] [-SkinAfter 60]
+///          [-Taps 30:400:850,60:10:20]
 /// vw_visit -CheckClothes YES
 /// vw_visit -CheckPictures YES
 /// Visits a world without a window and lists the memory that it takes.
@@ -67,7 +81,8 @@ int main() {
         }
         const UnseenVisit::Plan plan{.seconds = number(@"Seconds", 120.0),
                                      .walks = [settings boolForKey:@"Walk"] == YES,
-                                     .picture = [settings stringForKey:@"Picture"]};
+                                     .picture = [settings stringForKey:@"Picture"],
+                                     .taps = taps_of([settings stringForKey:@"Taps"])};
         const auto visits = static_cast<int>(number(@"Visits", 1.0));
         const auto pause = std::max(number(@"ListEvery", 30.0), 1.0);
         // Static, as blocks look at it until the program ends.
