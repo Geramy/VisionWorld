@@ -81,6 +81,10 @@ def watch(simulator, options):
             first_frame = time.monotonic()
         if first_frame is None and time.monotonic() - began > LONGEST_START_SECONDS:
             return "it never drew a frame"
+    # A busy Mac writes the pictures late.
+    while not PICTURE.search(said) and time.monotonic() - first_frame < LONGEST_START_SECONDS:
+        time.sleep(0.5)
+        said = errors.read_text(errors="replace")
     return black_on_a_headset(said)
 
 
