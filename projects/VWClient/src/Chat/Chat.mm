@@ -163,6 +163,11 @@ vw::chat::Audience audience_of(VWAudience audience) {
     [self tellLogWhoIsMuted];
 }
 
+- (void)forgetEverything {
+    [NSUserDefaults.standardUserDefaults removeObjectForKey:kMuted];
+    _link->with_log([](vw::client::ChatLog& log) { log = {}; });
+}
+
 - (void)tellLogWhoIsMuted {
     std::set<vw::PersonId> muted;
     for (id person in [NSUserDefaults.standardUserDefaults arrayForKey:kMuted]) {

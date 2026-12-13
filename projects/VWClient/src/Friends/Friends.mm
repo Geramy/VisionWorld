@@ -119,6 +119,31 @@ VWOpenness openness_of(const std::optional<land::Openness>& openness) {
     }
 }
 
+- (void)removeMeAndGiveLandTo:(VWPersonNumber)heir {
+    _link->wish(land::RemoveMe{heir == 0 ? std::nullopt : std::optional{vw::PersonId{heir}}});
+}
+
+- (BOOL)isBeingRemoved {
+    return _link->removal() == vw::client::Removal::Underway;
+}
+
+- (BOOL)isRemoved {
+    const auto removal = _link->removal();
+    return removal == vw::client::Removal::Done || self.isDeviceLeft;
+}
+
+- (BOOL)isDeviceLeft {
+    return _link->removal() == vw::client::Removal::DeviceIsLeft;
+}
+
++ (BOOL)leavesDevice {
+#ifdef VW_WITH_NEXUS
+    return YES;
+#else
+    return NO;
+#endif
+}
+
 - (nullable NSString*)takeProblem {
     const auto refusal = _link->take_refusal();
     return refusal ? vw::client::app_text(vw::client::FriendWords::about(*refusal)) : nil;

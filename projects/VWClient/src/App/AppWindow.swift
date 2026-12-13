@@ -55,6 +55,11 @@ struct AppWindow: View {
             entrance.startDrill(leave: dismissImmersiveSpace)
         }
         .onDisappear { entrance.window(window, isShown: false) }
+        .onChange(of: entrance.farewell) { _, farewell in
+            if farewell != nil {
+                Task { await entrance.leave(dismissImmersiveSpace) }
+            }
+        }
         .onChange(of: entrance.windows.isSpare(window)) { _, isSpare in
             if isSpare {
                 dismiss()

@@ -1,10 +1,12 @@
 #pragma once
 
 #include <VWClientCore/Friends/FriendsView.hpp>
+#include <VWClientCore/Friends/Removal.hpp>
 #include <VWShared/Friends/FriendRequest.hpp>
 #include <VWShared/Land/GroupRequest.hpp>
 #include <VWShared/Land/Refusal.hpp>
 
+#include <atomic>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -53,10 +55,14 @@ public:
         return std::exchange(refusal_, std::nullopt);
     }
 
+    void note(Removal removal) { removal_ = removal; }
+    [[nodiscard]] Removal removal() const { return removal_; }
+
 private:
     /// Nobody taps more often than this while there is no connection.
     static constexpr std::size_t kMostWishes = 20;
 
+    std::atomic<Removal> removal_ = Removal::None;
     mutable std::mutex mutex_;
     View view_ = std::make_shared<const FriendsView>();
     std::vector<Wish> wishes_;

@@ -20,6 +20,8 @@ enum class ConnectionState : std::uint16_t {
     AppTooOld,
     ServerTooOld,
     Suspended,
+    /// The player wanted it.
+    Removed,
 };
 
 /// How the visit to a server is going.

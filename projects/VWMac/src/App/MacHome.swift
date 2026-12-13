@@ -10,7 +10,7 @@ struct MacHome: View {
             VStack(spacing: 28) {
                 VStack(spacing: 8) {
                     Text("Nexus Vision World").font(.system(size: 56, weight: .bold))
-                    Text(entrance.server.welcome).font(.title3)
+                    Text(entrance.farewell ?? entrance.server.welcome).font(.title3)
                     OpenWorldWarning()
                 }
                 NameField()

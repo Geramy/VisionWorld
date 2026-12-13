@@ -48,8 +48,8 @@ without it:
 
 | What | Who sees it | How long the server keeps it |
 |---|---|---|
-| The name you typed | Everyone near you, your friends, and those who see whose land it is | Until you ask us to remove it |
-| The look you chose for your figure | Those near you | Until you ask us to remove it |
+| The name you typed | Everyone near you, your friends, and those who see whose land it is | Until you remove it |
+| The look you chose for your figure | Those near you | Until you remove it |
 | Where you are in the world, how you move and which way you face | Those near you | Only while you are there |
 | How you hold your head, your hands and your fingers, while "Show others my hands" is on | Those near you, but nobody whom you blocked or who blocked you | Not at all. It is passed on at once |
 | What you write to those nearby | Everyone within 25 m | Not at all. It is passed on at once |
@@ -59,7 +59,7 @@ without it:
 | Groups, their names, who is in them and what each may do | The people in the group. Everyone sees the name of a group that has land | Until you leave it, or the group ends |
 | Your inventory: folders, notes and the places you saved | Only you, and the server. A friend sees what you give them | Until you delete it and empty the trash. What a friend took from you is theirs |
 | Land, its name and its rights | Everyone | Until you let it go |
-| The public half of your key and of that of your device, and when the device last came | The server | Until you ask us to remove it |
+| The public half of your key and of that of your device, and when the device last came | The server | Until you remove it |
 | Your network address | The server, and the company whose machine it runs on | While you are connected, and some minutes longer, so that nobody can come in over and over |
 | In the permanent world: the public keys of your device and its last network address | The servers of Nexus, the network that carries the world, and the world's server. Other players do not see them | For now without an end, see [Getting rid of it](#getting-rid-of-it) |
 
@@ -112,12 +112,20 @@ The permanent world will use an encrypted connection and a database.
 - **Inventory:** delete what you want gone, then empty the trash.
 - **Land:** hold a pinch on it and choose "Let this land go".
 - **In the test world:** everything goes when it starts again.
+- **Everything at once:** choose "Remove my data" in the settings while you are in the world. It
+  removes your name, look, key, friends, groups, blocks, inventory, reports and waiting messages
+  from the server, and your name, look and key from the device. A friend can get your land;
+  otherwise it is free. What a friend took as a gift from you stays with them, without you as its
+  maker. Reports about you stay until we have dealt with them, at most 90 days.
+  The copies of the database that are described above keep what you removed for up to 14 days
+  more, and reports too.
+- **In the Nexus network**, which carries the permanent world, the entry of your device still stays
+  then, with its last network address and without your name. The app cannot remove it yet. The
+  servers of that network also keep a history of such entries, logs and copies, and no day is
+  fixed yet on which those are deleted.
 - **In the permanent world** the server writes down who claimed, split or gave away which land, by a
   number and without a name. That list only grows, so that nobody can take land by
-  rewriting it. To have everything else about you removed, [write to us](Support.md).
-  Your device's entry in the Nexus network, with its last network address and without your name,
-  still stays then. The app cannot remove it yet. The servers of that network also keep a history
-  of such entries, logs and copies, and no day is fixed yet on which those are deleted.
+  rewriting it. If you cannot enter the world any more, [write to us](Support.md) to be removed.
 
 ## Children
 

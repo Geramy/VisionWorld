@@ -86,6 +86,9 @@ typedef NS_ENUM(NSInteger, VWReportReason) {
 - (BOOL)isMuted:(VWPersonNumber)person;
 - (void)mute:(VWPersonNumber)person isOn:(BOOL)isOn NS_SWIFT_NAME(mute(_:_:));
 
+/// All conversations, and who is muted.
+- (void)forgetEverything;
+
 @end
 
 NS_ASSUME_NONNULL_END

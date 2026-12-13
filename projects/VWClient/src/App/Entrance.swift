@@ -31,6 +31,7 @@ final class Entrance {
     var trouble: String? { care?.trouble }
     /// Whether the player sees the hands of their avatar as their own.
     private(set) var wearsHands = false
+    var farewell: LocalizedStringResource? { care?.farewell }
     /// Launch with "-EnterOnLaunch YES" to enter without a tap.
     private(set) var entersByItself = UserDefaults.standard.bool(forKey: "EnterOnLaunch")
 

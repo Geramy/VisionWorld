@@ -32,6 +32,10 @@ public:
     void sleep();
     void wake();
 
+    /// The next visit is by someone new, on all devices of the player. False while the
+    /// Nexus network still knows this device.
+    static bool forget_person();
+
 private:
     Settings settings_;
     std::mutex mutex_;

@@ -48,7 +48,7 @@ struct HomePage: View {
 
     private var player: some View {
         VStack(spacing: 20) {
-            Text(entrance.server.welcome)
+            Text(entrance.farewell ?? entrance.server.welcome)
             OpenWorldWarning()
             NameField()
             Button {

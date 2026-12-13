@@ -48,4 +48,15 @@ SocketDoor::Transport SocketDoor::open() {
     throw std::runtime_error(problem);
 }
 
+bool SocketDoor::forget_person() {
+#ifdef VW_WITH_PUBLIC_WORLD
+    try {
+        publicworld::TestPersonKeychain::forget();
+    } catch (const std::runtime_error& error) {
+        StartupLog::write(error.what());
+    }
+#endif
+    return true;
+}
+
 }  // namespace vw::client

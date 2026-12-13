@@ -147,6 +147,7 @@ private struct SettingsPage: View {
                 Text("When this is off, the map, the time and everything else that comes along with your view is hidden. Warnings and the first button are always shown.")
             }
             RudeWordsSection()
+            RemoveDataSection()
             if VWTestServerField.isOffered, entrance.stage == .outside {
                 TestServerSection()
             }

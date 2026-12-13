@@ -59,4 +59,13 @@ void NexusDoor::wake() {
     }
 }
 
+bool NexusDoor::forget_person() {
+    try {
+        nexus::SharedKeychain{}.remove_all();
+    } catch (const std::runtime_error& error) {
+        StartupLog::write(error.what());
+    }
+    return false;
+}
+
 }  // namespace vw::client

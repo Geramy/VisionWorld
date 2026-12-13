@@ -73,6 +73,14 @@ void WorldConnection::run(const std::stop_token& stop, AppDoor& door) {
         std::chrono::milliseconds before_next = kPauseAfterVisit;
         try {
             visit(stop, door.open());
+            if (friends_->removal() == Removal::Underway) {
+                // Before the app hears of it and closes the world, or they would come back
+                // as the same person.
+                friends_->note(door.forget_person() ? Removal::Done : Removal::DeviceIsLeft);
+                report(ConnectionState::Removed);
+                show_nobody();
+                return;
+            }
             if (logged_state_ == ConnectionState::AppTooOld ||
                 logged_state_ == ConnectionState::Suspended) {
                 show_nobody();
@@ -130,6 +138,9 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
         }
         travels_->set_asking(visit.is_travelling());
         visit.run(friends);
+        if (friends_->removal() == Removal::Underway) {
+            return;
+        }
         visit.run(chat);
         visit.run(looks);
         visit.run(inventory);

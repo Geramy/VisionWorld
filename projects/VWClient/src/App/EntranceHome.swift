@@ -38,7 +38,7 @@ struct EntranceHome: View {
                     Text("Nexus Vision World")
                         .font(.extraLargeTitle)
                         .accessibilityAddTraits(.isHeader)
-                    Text(entrance.problem ?? entrance.server.welcome)
+                    Text(entrance.problem ?? entrance.farewell ?? entrance.server.welcome)
                         .foregroundStyle(.secondary)
                     OpenWorldWarning()
                 }

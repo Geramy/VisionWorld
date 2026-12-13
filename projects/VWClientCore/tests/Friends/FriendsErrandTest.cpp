@@ -96,6 +96,27 @@ TEST_F(FriendsErrandTest, KnowsAGuest) {
     EXPECT_TRUE(link_.view()->people.empty());
 }
 
+TEST_F(FriendsErrandTest, RemovesThePlayerOnlyWhenTheServerHasDoneSo) {
+    enter(kAnn);
+    const auto answer_to = [&](land::FriendRequest wish, auto answer) {
+        link_.wish(std::move(wish));
+        pass();
+        pass();
+        server_.send(kAnnsHeadset, answer(asked_.back().request()));
+        pass();
+        return link_.removal();
+    };
+    const auto refuse = [](std::uint32_t request) {
+        return packets::VWLandAnswerPacket::refused(request, land::Refusal::TooOften);
+    };
+    const auto agree = [](std::uint32_t request) {
+        return packets::VWLandAnswerPacket::done(request, 0);
+    };
+    EXPECT_EQ(answer_to(land::RemoveMe{}, refuse), Removal::None);
+    EXPECT_EQ(answer_to(land::AskFriend{PersonId{2}}, agree), Removal::None);
+    EXPECT_EQ(answer_to(land::RemoveMe{}, agree), Removal::Underway);
+}
+
 TEST_F(FriendsErrandTest, ForgetsWishesFromBeforeTheVisit) {
     link_.wish(land::AskFriend{PersonId{2}});
     const FriendsErrand next{link_};

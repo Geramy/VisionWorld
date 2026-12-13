@@ -11,9 +11,13 @@ final class PlayerCare {
     }
 
     @ObservationIgnored private let engine: VWWorldEngine
+    @ObservationIgnored private let menu: WorldMenu
     @ObservationIgnored private let sign: TroubleSign
     /// What is wrong in the world now, for the player. An open page hides the sign there.
     private(set) var trouble: String?
+    /// What to say to a player who had everything about them removed. The world has to close
+    /// when it appears. It stays until the next visit.
+    private(set) var farewell: LocalizedStringResource?
     /// Why the player could not do what they just asked for.
     @ObservationIgnored private var notice: Notice?
 
@@ -23,6 +27,7 @@ final class PlayerCare {
         open: @escaping @MainActor (String) -> Void
     ) {
         self.engine = engine
+        self.menu = menu
         sign = TroubleSign(engine: engine)
         engine.setMenuPages(MenuPages.all.map(\.id))
         engine.onMenuAsked { page in
@@ -51,6 +56,9 @@ final class PlayerCare {
 
     /// Call it a few times a second, and when the menu opens or closes.
     func look(isInWorld: Bool, isMenuOpen: Bool) {
+        if isInWorld, engine.friends.isRemoved != (farewell != nil) {
+            farewell = engine.friends.isRemoved ? forgetPlayer() : nil
+        }
         engine.isMenuOpen = isMenuOpen
         engine.countWhatWaits()
         let trouble = engine.trouble(isInWorld: isInWorld)
@@ -67,5 +75,20 @@ final class PlayerCare {
         if self.trouble != trouble {
             self.trouble = trouble
         }
+    }
+
+    /// The world has forgotten them already. Their settings stay.
+    private func forgetPlayer() -> LocalizedStringResource {
+        engine.chat.forgetEverything()
+        engine.chat.coversRudeWords = true
+        VWTestServerField.forgetPerson()
+        for key in ["DisplayName", "InventoryFolder", "Look", "WasAskedHowToLook"] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+        menu.conversation = nil
+        menu.reported = nil
+        return engine.friends.isDeviceLeft
+            ? "The world has forgotten you. Only the entry of this \(DeviceWords.name) is still in the Nexus network. You can enter again as someone new."
+            : "Everything about you was removed. You can enter again as someone new."
     }
 }

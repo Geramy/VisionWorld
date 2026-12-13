@@ -17,5 +17,10 @@ struct ScreenWorld: View {
         }
         .background(.black)
         .animation(.snappy, value: entrance.menu.isOpen)
+        .onChange(of: entrance.farewell) { _, farewell in
+            if farewell != nil {
+                entrance.leave()
+            }
+        }
     }
 }

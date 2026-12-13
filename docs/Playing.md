@@ -78,6 +78,9 @@ If someone is not kind, hold on them or on what they wrote and choose "Report". 
 who run the world then read it with both your names, and the messages that went along. The
 other person is not told.
 
+To leave for good, choose "Remove my data" in the settings while you are in the world. It
+says what goes and what stays, and lets you give your land to a friend.
+
 ## Inventory
 
 Your things lie in folders, as on a disk. The page is the round button with the backpack.

@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <set>
 #include <variant>
 #include <vector>
@@ -28,7 +29,13 @@ public:
             return;
         }
         for (const auto& deed : link_.take_wishes()) {
-            asked_.insert(std::visit([&](const auto& one) { return client.ask(one); }, deed));
+            const auto request =
+                std::visit([&](const auto& one) { return client.ask(one); }, deed);
+            asked_.insert(request);
+            const auto* about_player = std::get_if<land::FriendRequest>(&deed);
+            if (about_player && std::holds_alternative<land::RemoveMe>(*about_player)) {
+                removal_ = request;
+            }
         }
         for (const auto& answer : client.known().land.take_answers_to(asked_)) {
             hear(answer);
@@ -55,6 +62,8 @@ private:
         asked_.erase(answer.request());
         if (answer.refusal()) {
             link_.refuse(*answer.refusal());
+        } else if (removal_ == answer.request()) {
+            link_.note(Removal::Underway);
         }
     }
 
@@ -65,6 +74,7 @@ private:
 
     FriendsLink& link_;
     std::set<std::uint32_t> asked_;
+    std::optional<std::uint32_t> removal_;
     std::uint64_t shown_changes_ = 0;
     std::map<PlayerId, PersonId> shown_people_;
     std::vector<land::OwnGroup> shown_groups_;

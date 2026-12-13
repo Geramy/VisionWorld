@@ -71,4 +71,10 @@ TestPerson TestPersonKeychain::load_or_create() {
     return person;
 }
 
+void TestPersonKeychain::forget() {
+    if (const auto status = SecItemDelete(new_query().get()); status != errSecItemNotFound) {
+        require(status);
+    }
+}
+
 }  // namespace vw::publicworld

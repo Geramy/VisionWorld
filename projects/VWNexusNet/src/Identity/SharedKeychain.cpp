@@ -87,4 +87,11 @@ void SharedKeychain::add(const std::string& name, std::span<const std::uint8_t> 
     }
 }
 
+void SharedKeychain::remove_all() {
+    const auto status = SecItemDelete(new_query().get());
+    if (status != errSecSuccess && status != errSecItemNotFound) {
+        refuse(status);
+    }
+}
+
 }  // namespace vw::nexus

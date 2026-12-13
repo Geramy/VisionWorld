@@ -14,6 +14,7 @@ final class Entrance {
     @ObservationIgnored private var controller: ControllerMenuButton?
     private var care: PlayerCare?
     var trouble: String? { care?.trouble }
+    var farewell: LocalizedStringResource? { care?.farewell }
 
     init() {
         server = ServerChoice(engine: engine)

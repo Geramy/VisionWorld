@@ -64,6 +64,18 @@ typedef NS_ENUM(NSInteger, VWOpenness) {
 /// Stands next to a friend who lets the player come.
 - (void)goTo:(VWPersonNumber)person NS_SWIFT_NAME(go(to:));
 
+/// Has the server forget the player and all that is theirs. Their land goes to `heir`, a
+/// friend, or with 0 to nobody.
+- (void)removeMeAndGiveLandTo:(VWPersonNumber)heir NS_SWIFT_NAME(removeMe(givingLandTo:));
+/// The server has done so, and the app is removing the keys.
+@property(readonly) BOOL isBeingRemoved;
+/// Whether all that is done. The app then has to leave.
+@property(readonly) BOOL isRemoved;
+/// The Nexus network still knows this device.
+@property(readonly) BOOL isDeviceLeft;
+/// Whether that will be so after a removal.
+@property(class, readonly) BOOL leavesDevice;
+
 /// Why the server did not do what the player last wanted, once.
 - (nullable NSString*)takeProblem;
 

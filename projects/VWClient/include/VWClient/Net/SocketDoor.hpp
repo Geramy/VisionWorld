@@ -26,6 +26,10 @@ public:
     void sleep() {}
     void wake() {}
 
+    /// The next visit is by someone new. A person of the settings page stays. There is
+    /// nothing else that could be left, so this is always true.
+    static bool forget_person();
+
 private:
     std::vector<ServerAddress> addresses_;
     std::string test_person_;
