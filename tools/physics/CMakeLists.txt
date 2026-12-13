@@ -18,6 +18,10 @@ endif()
 add_executable(vw_physics_bench EXCLUDE_FROM_ALL bench/Scene.cpp bench/own.cpp)
 target_link_libraries(vw_physics_bench PRIVATE VW::Physics VW::CompilerOptions)
 
+# What the physics costs near one player, as the app measures it too.
+add_executable(vw_physics_near EXCLUDE_FROM_ALL near/main.cpp)
+target_link_libraries(vw_physics_near PRIVATE VW::ClientCore VW::CompilerOptions)
+
 option(VW_PHYSICS_YARDSTICKS "Build Jolt and Box3D to compare our physics with" OFF)
 if(VW_PHYSICS_YARDSTICKS)
     enable_language(C)

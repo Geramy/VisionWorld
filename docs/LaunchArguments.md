@@ -75,6 +75,13 @@ then says how the sound was set up, and how loud the microphone was in each part
 far below "bare" means that the system takes the figure's voice out of the microphone. Packets in
 the part "cancelled" are echo that others would hear.
 
+## Physics
+
+`-MeasurePhysics YES`, in development builds only, starts 30 seconds after the app. It plays
+physics near 1, 50 and 300 loose things, unseen and half a minute each, while the app goes on as
+usual. `startup.log` then says how many milliseconds a step took, the questions of the own body
+among the things, and going back six steps to play them again: median, 95 % and worst.
+
 ## Entering and leaving
 
 `-DrillVisits 10 -DrillSeconds 3` enters and leaves ten times by itself. With `-DrillEnding

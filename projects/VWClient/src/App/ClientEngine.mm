@@ -2,6 +2,7 @@
 
 #include <VWClient/App/Visit.hpp>
 #include <VWClient/Comfort/ComfortSettings.hpp>
+#include <VWClient/Debug/PhysicsMeasure.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Render/FrameLoop.hpp>
@@ -14,6 +15,7 @@
 }
 
 - (BOOL)runInLayer:(cp_layer_renderer_t)layer {
+    vw::client::PhysicsMeasure::start_if_wanted();
     const auto visit = [self beginVisit];
     vw::client::WorldConnection connection{visit->door, visit->name, visit->report,
                                            visit->travels, visit->friends, visit->chat,

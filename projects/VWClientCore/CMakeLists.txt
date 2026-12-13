@@ -167,6 +167,7 @@ add_library(VWClientCore
     src/View/PlateCover.cpp
     src/View/RoundTarget.cpp
     src/Weather/SharedSky.cpp
+    src/Timing/NearPhysics.cpp
     src/Timing/PlayOut.cpp
     src/Timing/ServerClock.cpp
     src/Timing/SpareTime.cpp
@@ -359,6 +360,7 @@ if(VW_BUILD_TESTS)
         tests/View/PagePlaceTest.cpp
         tests/View/PlateCoverTest.cpp
         tests/Weather/SharedSkyTest.cpp
+        tests/Timing/NearPhysicsTest.cpp
         tests/Timing/ServerClockTest.cpp
         tests/Timing/SpareTimeTest.cpp
         tests/Weather/ReceivedWeatherTest.cpp

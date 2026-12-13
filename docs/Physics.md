@@ -65,6 +65,15 @@ build/debug/tools/physics/vw_physics_playground
 
 With `--film FOLDER 8` it opens no window and writes the pictures of 8 seconds into a folder.
 
+## What it costs near a player
+
+```sh
+cmake --build build/release --target vw_physics_near
+build/release/tools/physics/vw_physics_near --real-time
+```
+
+The same runs in the app with [`-MeasurePhysics YES`](LaunchArguments.md#physics).
+
 ## Make it faster
 
 ```sh
