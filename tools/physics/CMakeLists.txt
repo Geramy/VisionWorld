@@ -22,6 +22,10 @@ target_link_libraries(vw_physics_bench PRIVATE VW::Physics VW::CompilerOptions)
 add_executable(vw_physics_near EXCLUDE_FROM_ALL near/main.cpp)
 target_link_libraries(vw_physics_near PRIVATE VW::ClientCore VW::CompilerOptions)
 
+# What loose things cost a server, with everybody's news.
+add_executable(vw_loose_cost EXCLUDE_FROM_ALL loose/main.cpp)
+target_link_libraries(vw_loose_cost PRIVATE VW::Loose VW::CompilerOptions)
+
 option(VW_PHYSICS_YARDSTICKS "Build Jolt and Box3D to compare our physics with" OFF)
 if(VW_PHYSICS_YARDSTICKS)
     enable_language(C)

@@ -65,6 +65,24 @@ build/debug/tools/physics/vw_physics_playground
 
 With `--film FOLDER 8` it opens no window and writes the pictures of 8 seconds into a folder.
 
+## Things that people hold and throw
+
+`VWLoose` is the game's use of the library for balls, boxes and whatever else people pick up.
+
+- **Holding** draws a thing to where the hand wants it, never harder than an arm can. So a wall
+  holds it back, and what cannot follow slips out of the hand.
+- **Throwing** is letting go: the thing keeps the speed it had in the hand.
+- **The server decides.** `LooseDesk` hears the hands, moves everything on, and tells each
+  person about the things within 60 m: near ones 10 times a second, far ones 3 times. What lies
+  still was told exactly once and costs nothing.
+
+What that costs a server, for example with 20 people and 200 things that are kept moving:
+
+```sh
+cmake --build build/release --target vw_loose_cost
+build/release/tools/physics/vw_loose_cost 20 200
+```
+
 ## What it costs near a player
 
 ```sh

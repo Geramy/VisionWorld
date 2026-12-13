@@ -21,6 +21,7 @@ add_library(VWServer
     src/Land/LandStore.cpp
     src/Land/LandStreamer.cpp
     src/Land/LandView.cpp
+    src/Loose/HolderNews.cpp
     src/Neighbours/NeighbourDesk.cpp
     src/Neighbours/NeighbourPicker.cpp
     src/Ownership/AccessReader.cpp
@@ -50,7 +51,7 @@ add_library(VWServer
 add_library(VW::Server ALIAS VWServer)
 target_include_directories(VWServer PUBLIC include)
 target_link_libraries(VWServer
-    PUBLIC VW::Shared VW::Land VW::Nature VW::Inventory PRIVATE VW::CompilerOptions)
+    PUBLIC VW::Shared VW::Land VW::Loose VW::Nature VW::Inventory PRIVATE VW::CompilerOptions)
 
 if(PostgreSQL_FOUND)
     target_link_libraries(VWServer PUBLIC VW::Storage)
@@ -80,6 +81,7 @@ if(VW_BUILD_TESTS)
         tests/Land/LandOverviewsTest.cpp
         tests/Land/LandStoreTest.cpp
         tests/Land/LandStreamerTest.cpp
+        tests/Loose/LooseDeskTest.cpp
         tests/Neighbours/NeighbourDeskTest.cpp
         tests/Neighbours/NeighbourPickerTest.cpp
         tests/Ownership/BordersTest.cpp
