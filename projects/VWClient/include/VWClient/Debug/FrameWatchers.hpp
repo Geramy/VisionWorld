@@ -13,7 +13,8 @@ struct FrameWatchers {
     /// Call before `commands` start, with the time they must be ready.
     void watch(id<MTLCommandBuffer> commands, cp_frame_timing_t timing) {
         meter.watch(commands, timing);
-        smoothness.watch(commands, timing);
+        smoothness.watch(commands, cp_time_to_cf_time_interval(
+                                       cp_frame_timing_get_rendering_deadline(timing)));
     }
 
     /// With so many other people around.

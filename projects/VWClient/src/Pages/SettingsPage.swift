@@ -29,6 +29,7 @@ private struct SettingsPage: View {
 
     var body: some View {
         Form {
+            #if os(visionOS)
             if entrance.stage == .inside {
                 Section {
                     Button("Set my height") { entrance.engine.setMyHeight() }
@@ -36,18 +37,21 @@ private struct SettingsPage: View {
                     Text("Sit or stand the way you want to play, look straight ahead and keep still for a second.")
                 }
             }
+            #endif
             Section {
                 Picker("Walking speed", selection: $walkingSpeed) {
                     Text("Slow").tag("slow")
                     Text("Normal").tag("normal")
                     Text("Fast").tag("fast")
                 }
+                #if os(visionOS)
                 Picker("Hand movement for walking", selection: $gesture) {
                     Text("Small").tag("small")
                     Text("Normal").tag("normal")
                     Text("Large").tag("large")
                 }
                 Toggle("Keep walking after a flick", isOn: $walksOn)
+                #endif
                 Toggle("Running", isOn: $canRun)
                 Picker("Darken the edges while moving", selection: $darkEdges) {
                     Text("Off").tag("off")
@@ -64,6 +68,7 @@ private struct SettingsPage: View {
             } footer: {
                 Text("Slow walking and dark edges keep many people from feeling sick. People who come into your personal space fade from your sight; they do not notice.")
             }
+            #if os(visionOS)
             Section {
                 Toggle("Jump by hopping", isOn: $jumpsByHopping)
                 Toggle("Jump by swinging both hands up", isOn: $jumpsBySwinging)
@@ -72,6 +77,7 @@ private struct SettingsPage: View {
             } footer: {
                 Text("Counts from the next time you enter the world.")
             }
+            #endif
             Section {
                 Toggle("Show the map", isOn: $showsMap)
                 Picker("Place of the map", selection: $mapPoint) {

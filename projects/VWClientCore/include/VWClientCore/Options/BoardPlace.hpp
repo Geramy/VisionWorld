@@ -20,7 +20,7 @@ public:
     };
 
     [[nodiscard]] OptionBoard hang(const Thing& thing, std::size_t rows, const HeadPose& head,
-                                   const PlateCover& hung);
+                                   const PlateCover& hung, const BoardFit& fit = {});
 
 private:
     OptionBoard::Side side_ = OptionBoard::Side::Right;

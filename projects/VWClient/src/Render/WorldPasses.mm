@@ -1,0 +1,143 @@
+#include <VWClient/Render/WorldPasses.hpp>
+
+#include <VWClient/Hud/FlatSpaces.hpp>
+#include <VWClient/Render/FarDepth.h>
+
+#include <algorithm>
+
+namespace vw::client {
+namespace {
+
+/// Takes a point in the player's room to its place in the world.
+simd_float4x4 world_from(const RoomPlacement& room) {
+    auto world_from_room = simd_matrix4x4(simd_quaternion(room.yaw(), simd_float3{0, 1, 0}));
+    world_from_room.columns[3] = {room.x(), room.height(), room.z(), 1.0F};
+    return world_from_room;
+}
+
+RoundTarget moved(const RoundTarget& thing, const simd_float4x4& to) {
+    const auto move = [&](const wire::Vec3& from, float w) {
+        const auto there = simd_mul(to, simd_float4{from.x(), from.y(), from.z(), w});
+        return wire::Vec3{there.x, there.y, there.z};
+    };
+    return {move(thing.centre, 1), move(thing.right, 0), move(thing.up, 0)};
+}
+
+}  // namespace
+
+WorldPasses::WorldPasses(const PipelineFactory& factory, id<MTLDevice> device, SignNews& sign,
+                         OptionsLink& options)
+    : uniforms_(device),
+      ground_textures_(device),
+      scene_(factory, device),
+      edge_shade_(factory),
+      map_(factory),
+      large_map_(factory, device),
+      sign_(factory, device,
+            {.name = "trouble", .point = HudPoint::BottomCenter, .always_shown = true}, sign),
+      clock_sign_(factory, device, {.name = "clock", .point = HudPoint::TopLeft}, clock_.news()),
+      hold_ring_(factory),
+      side_buttons_(factory, device),
+      options_(factory, device, options) {}
+
+void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
+                       const simd_float4x4& room_from_head, const WorldMoment& moment) {
+    const auto world_from_room = world_from(moment.room);
+    const auto world_from_head = simd_mul(world_from_room, room_from_head);
+    const auto uniforms = make_uniforms(picture, world_from_head, moment);
+    uniforms_.write(uniforms);
+
+    const ViewBounds bounds{{uniforms.views, picture.eye_count}};
+    const ScenePasses::Scene scene{
+        .people = moment.others,
+        .ground = moment.ground,
+        .ground_textures = ground_textures_,
+        .speech = &moment.speech,
+        .own_figure = moment.own_figure ? &*moment.own_figure : nullptr,
+        .borders = moment.options ? moment.options->borders : LandBorders::Steps{},
+        .parts = moment.shows_world() ? FrameParts::all() : FrameParts::none()};
+    const ScenePasses::Sight sight{.uniforms = uniforms,
+                                   .bounds = bounds,
+                                   .world_from_head = world_from_head,
+                                   .eye = world_from_head.columns[3].xyz,
+                                   .slot = uniforms_.slot(),
+                                   .shown_at = picture.shown_at};
+    prepare_hud(commands, {moment, world_from_room, room_from_head, uniforms.ground_offset},
+                picture.shown_at);
+    scene_.prepare(commands, scene, sight);
+
+    MTLRenderPassDescriptor* pass = picture.make_pass();
+    // A headset shows what is infinitely far as a hole.
+    pass.depthAttachment.clearDepth = moment.shows_world() ? 0.0F : VW_FAR_DEPTH;
+    id<MTLRenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
+    picture.set_views(encoder);
+    uniforms_.bind(encoder);
+    cover_plates(world_from_room);
+    if (moment.shows_world()) {
+        scene_.encode(encoder, scene, sight, plate_cover_);
+    }
+    edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
+                       moment.edges_darkened, moment.darkness);
+    encode_hud(encoder, picture, room_from_head, moment);
+    [encoder endEncoding];
+}
+
+void WorldPasses::prepare_hud(id<MTLCommandBuffer> commands, const MapMoment& moment,
+                              double shown_at) {
+    const bool is_replaced = moment.world.large_map.is_open();
+    hud_.begin_frame(moment.room_from_head, shown_at);
+    clock_.update();
+    side_buttons_.prepare(hud_, moment.world.buttons, is_replaced);
+    map_.prepare(commands, moment, scene_.built_in(), hud_);
+    large_map_.prepare(commands, moment, scene_.built_in(), map_.land());
+}
+
+void WorldPasses::encode_hud(id<MTLRenderCommandEncoder> encoder, const EyePicture& picture,
+                             const simd_float4x4& room_from_head, const WorldMoment& moment) {
+    FlatSpaces::bind(encoder, FlatSpaces::room(picture, room_from_head));
+    large_map_.encode(encoder);
+    hold_ring_.encode_in_room(encoder, moment.hold);
+    options_.encode(encoder, moment.options);
+    FlatSpaces::bind(encoder, FlatSpaces::view(picture));
+    map_.encode(encoder);
+    side_buttons_.encode(encoder, hud_, moment.buttons);
+    clock_sign_.encode(encoder, hud_);
+    sign_.encode(encoder, hud_);
+    hold_ring_.encode_in_view(encoder, moment.hold, hud_);
+}
+
+void WorldPasses::cover_plates(const simd_float4x4& world_from_room) {
+    plate_cover_.clear();
+    const auto add = [&](const std::optional<RoundTarget>& thing) {
+        if (thing) {
+            plate_cover_.add(moved(*thing, world_from_room));
+        }
+    };
+    add(map_.target(hud_));
+    std::ranges::for_each(side_buttons_.places(), add);
+}
+
+VWSceneUniforms WorldPasses::make_uniforms(const EyePicture& picture,
+                                           const simd_float4x4& world_from_head,
+                                           const WorldMoment& moment) const {
+    const std::chrono::duration<float> running = std::chrono::steady_clock::now() - started_at_;
+
+    VWSceneUniforms uniforms{};
+    uniforms.sun_direction = simd_normalize(simd_float3{0.45F, 0.55F, -0.35F});
+    uniforms.sea_level = moment.ground.sea_level();
+    uniforms.time_seconds = running.count();
+    uniforms.clouds = moment.clouds;
+    uniforms.ground_offset = {moment.origin.local().x(), moment.origin.local().z()};
+
+    for (std::size_t i = 0; i < picture.eye_count; ++i) {
+        const auto& eye = picture.eyes[i];
+        const auto world_from_eye = simd_mul(world_from_head, eye.head_from_eye);
+        auto& view = uniforms.views[i];
+        view.projection_from_world = simd_mul(eye.clip_from_eye, simd_inverse(world_from_eye));
+        view.world_from_clip = simd_inverse(view.projection_from_world);
+        view.eye_position = world_from_eye.columns[3].xyz;
+    }
+    return uniforms;
+}
+
+}  // namespace vw::client

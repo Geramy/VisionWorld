@@ -20,9 +20,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CLIENT = ROOT / "projects/VWClient"
-SHADERS = ["Render/Avatar", "Render/CloudNoise", "Render/EdgeShade", "Render/GroundNoise", "Render/Name",
-           "Render/People", "Render/Sky", "Render/Terrain", "Render/Water",
-           "Hud/HoldRing", "Hud/Sign", "Map/Map", "Map/MapLand"]
+SHADERS = ["Render/Avatar", "Render/CloudNoise", "Render/EdgeShade", "Render/FarLand",
+           "Render/GroundNoise", "Render/People", "Render/Plate", "Render/PointColors",
+           "Render/Sky", "Render/Terrain", "Render/Water", "Land/Border", "Hud/HoldRing", "Hud/Sign", "Map/Map",
+           "Map/MapLand", "Map/OwnLand"]
 FLAGS = ["-O2", "-ffast-math", "-I", str(CLIENT / "include")]
 
 
@@ -32,7 +33,7 @@ def metal(*arguments):
 
 def sources(idea, folder):
     """The shaders of now with the files of one idea in their place."""
-    for part in ("Render", "Hud", "Map"):
+    for part in ("Render", "Land", "Hud", "Map"):
         shutil.copytree(CLIENT / "src" / part, folder / part, ignore=shutil.ignore_patterns("*.mm", "*.cpp"))
     for file in idea.iterdir():
         old = next(folder.glob(f"*/{file.name}"), folder / "Render" / file.name)

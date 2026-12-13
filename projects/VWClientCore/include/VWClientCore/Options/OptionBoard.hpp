@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Movement/Ray.hpp>
+#include <VWClientCore/Options/BoardFit.hpp>
 
 #include <cstddef>
 #include <optional>
@@ -35,7 +36,7 @@ public:
     /// `look` is from the eyes to the middle of the thing, which is `metres_away` and
     /// reaches `half_width` to each side, in metres.
     OptionBoard(const Ray& look, float metres_away, float half_width, Side side,
-                std::size_t rows);
+                std::size_t rows, const BoardFit& fit = {});
 
     [[nodiscard]] const Panel& panel() const { return panel_; }
     [[nodiscard]] std::size_t rows() const { return rows_; }

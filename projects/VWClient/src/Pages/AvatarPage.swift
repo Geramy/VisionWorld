@@ -37,7 +37,7 @@ private struct AvatarPage: View {
             Section {
                 TurnStrip { editor.turn(by: $0) }
             } footer: {
-                Text("Your figure stands to the left of this window. Nobody else sees your look yet.")
+                Text("Your figure stands beside this page. Nobody else sees your look yet.")
             }
             Section("Start from") {
                 PersonRow(people: editor.people, chosen: state.person) { person in
@@ -55,7 +55,7 @@ private struct AvatarPage: View {
                 Button("Surprise me", systemImage: "dice") { change { $0.surprise() } }
                 Button("Take all my changes off", systemImage: "arrow.counterclockwise") { change { $0.reset() } }
             } footer: {
-                Text("Saved on this headset.")
+                Text("Saved on this \(DeviceWords.name).")
             }
         }
         .showsWhenThereIsMore()

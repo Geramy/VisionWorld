@@ -2,7 +2,7 @@
 
 #include <VWClientCore/Hud/HudFrame.hpp>
 #include <VWClientCore/Hud/HudItem.hpp>
-#include <VWClientCore/Hud/HudSpots.hpp>
+#include <VWClientCore/Hud/HudLayout.hpp>
 
 #include <optional>
 #include <string_view>
@@ -31,6 +31,10 @@ public:
     /// How far out everything may be.
     void fit(const HudFrame& frame);
 
+    /// For a device with another view than a headset.
+    void lay_out(const HudLayout& layout, const HudFrame& frame);
+    [[nodiscard]] const HudLayout& layout() const { return layout_; }
+
     /// Where the middle of a thing is. Empty when it is hidden, has no room at its
     /// point, or is not there.
     [[nodiscard]] std::optional<HudPlace> place_of(std::string_view name,
@@ -49,6 +53,7 @@ private:
     /// Those that come first at their point stand first.
     std::vector<Hung> hung_;
     HudFrame frame_;
+    HudLayout layout_;
     bool is_shown_ = true;
 };
 

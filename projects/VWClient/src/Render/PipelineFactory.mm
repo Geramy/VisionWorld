@@ -1,20 +1,6 @@
 #include <VWClient/Render/PipelineFactory.hpp>
 
 namespace vw::client {
-namespace {
-
-PipelineFactory::Formats formats_of(cp_layer_renderer_t layer) {
-    const auto configuration = cp_layer_renderer_get_configuration(layer);
-    return {cp_layer_renderer_configuration_get_color_format(configuration),
-            cp_layer_renderer_configuration_get_depth_format(configuration),
-            cp_layer_renderer_properties_get_view_count(cp_layer_renderer_get_properties(layer)),
-            cp_layer_renderer_configuration_get_tracking_areas_format(configuration)};
-}
-
-}  // namespace
-
-PipelineFactory::PipelineFactory(cp_layer_renderer_t layer, id<MTLDevice> device)
-    : PipelineFactory(device, [device newDefaultLibrary], formats_of(layer)) {}
 
 PipelineFactory::PipelineFactory(id<MTLDevice> device, id<MTLLibrary> library, Formats formats)
     : device_(device), library_(library), formats_(formats) {}

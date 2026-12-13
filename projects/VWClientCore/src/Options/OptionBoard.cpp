@@ -21,36 +21,74 @@ float dot(const wire::Vec3& a, const wire::Vec3& b) {
     return a.x() * b.x() + a.y() * b.y() + a.z() * b.z();
 }
 
+/// Keeps something that reaches `half` to both sides of `middle` between two edges.
+float kept_between(float low, float high, float middle, float half) {
+    return low + half > high - half ? (low + high) / 2 : std::clamp(middle, low + half, high - half);
+}
+
+/// How far it is from the middle of the thing to that of the board, in radians.
+float way_aside(float metres_away, float half_width, const BoardFit& fit) {
+    constexpr float kBeside = 3.0F * kDegree;
+    const auto half_board = OptionLook::kWidth / 2 * fit.radians_per_point;
+    return kBeside + std::atan2(half_width, std::max(metres_away, half_width)) + half_board;
+}
+
+/// Right and up as a head that looks this way has them.
+struct Axes {
+    wire::Vec3 right;
+    wire::Vec3 up;
+    wire::Vec3 forward;
+
+    Axes(float yaw, float pitch)
+        : right(std::cos(yaw), 0.0F, -std::sin(yaw)),
+          up(std::sin(yaw) * std::sin(pitch), std::cos(pitch), std::cos(yaw) * std::sin(pitch)),
+          forward(-std::sin(yaw) * std::cos(pitch), std::sin(pitch), -std::cos(yaw) * std::cos(pitch)) {}
+};
+
+Panel panel_at(const wire::Vec3& centre, const Axes& axes, float metres_per_point, std::size_t rows) {
+    return {centre, scaled(axes.right, OptionLook::kWidth / 2 * metres_per_point),
+            scaled(axes.up, OptionLook::height(rows) / 2 * metres_per_point)};
+}
+
+/// Faces the player.
+Panel in_room(const Ray& look, float metres, float aside, std::size_t rows, const BoardFit& fit) {
+    constexpr float kLowest = -35.0F * kDegree;
+    constexpr float kHighest = 5.0F * kDegree;
+    const auto& along = look.direction;
+    const auto pitch = std::atan2(along.y(), std::hypot(along.x(), along.z()));
+    const Axes axes{std::atan2(-along.x(), -along.z()) - aside, std::clamp(pitch, kLowest, kHighest)};
+    return panel_at(sum(look.origin, scaled(axes.forward, metres)), axes,
+                    metres * fit.radians_per_point, rows);
+}
+
+/// Parallel to the screen, so that it looks straight wherever it is.
+Panel on_screen(const Ray& look, float metres, float aside, std::size_t rows, const BoardFit& fit) {
+    const auto& [eye, frame] = *fit.screen;
+    const Axes axes{eye.yaw, eye.pitch};
+    // What is behind the player counts as far to the side.
+    const auto ahead = std::max(dot(look.direction, axes.forward), 0.05F);
+    const auto side = std::tan(frame.side);
+    const auto x = kept_between(-side, side, dot(look.direction, axes.right) / ahead + aside,
+                                OptionLook::kWidth / 2 * fit.radians_per_point);
+    const auto y = kept_between(std::tan(frame.bottom), std::tan(frame.top),
+                                dot(look.direction, axes.up) / ahead,
+                                OptionLook::height(rows) / 2 * fit.radians_per_point);
+    const auto way = sum(axes.forward, sum(scaled(axes.right, x), scaled(axes.up, y)));
+    return panel_at(sum(look.origin, scaled(way, metres)), axes, metres * fit.radians_per_point, rows);
+}
+
 }  // namespace
 
 OptionBoard::OptionBoard(const Ray& look, float metres_away, float half_width, Side side,
-                         std::size_t rows)
+                         std::size_t rows, const BoardFit& fit)
     : rows_(rows) {
-    // Text is as large as in a window at the same distance.
-    constexpr float kRadiansPerPoint = 1.0F / 1360.0F;
     constexpr float kNearest = 0.8F;
     constexpr float kFurthest = 1.5F;
-    constexpr float kBeside = 3.0F * kDegree;
-    constexpr float kLowest = -35.0F * kDegree;
-    constexpr float kHighest = 5.0F * kDegree;
-
-    const auto& along = look.direction;
-    const auto yaw = std::atan2(-along.x(), -along.z());
-    const auto pitch = std::clamp(std::atan2(along.y(), std::hypot(along.x(), along.z())), kLowest,
-                                  kHighest);
-    const auto half_board = OptionLook::kWidth / 2 * kRadiansPerPoint;
     const auto metres = std::clamp(metres_away, kNearest, kFurthest);
-    const auto thing = std::atan2(half_width, std::max(metres_away, half_width));
-    const auto beside = kBeside + thing + half_board;
-    const auto board_yaw = yaw + (side == Side::Left ? beside : -beside);
-    const auto point = metres * kRadiansPerPoint;
-    const auto c = std::cos(board_yaw);
-    const auto s = std::sin(board_yaw);
-    const wire::Vec3 forward{-s * std::cos(pitch), std::sin(pitch), -c * std::cos(pitch)};
-    const wire::Vec3 right{c, 0.0F, -s};
-    const wire::Vec3 up{s * std::sin(pitch), std::cos(pitch), c * std::sin(pitch)};
-    panel_ = {sum(look.origin, scaled(forward, metres)), scaled(right, OptionLook::kWidth / 2 * point),
-              scaled(up, OptionLook::height(rows) / 2 * point)};
+    const auto way = way_aside(metres_away, half_width, fit);
+    const auto aside = side == Side::Right ? way : -way;
+    panel_ = fit.screen ? on_screen(look, metres, aside, rows, fit)
+                        : in_room(look, metres, aside, rows, fit);
 }
 
 /// In points, to the middle of the row.

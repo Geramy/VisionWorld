@@ -1,0 +1,73 @@
+#include <VWClient/Render/ScenePasses.hpp>
+
+#include <VWClient/Terrain/PreviewTerrain.hpp>
+
+namespace vw::client {
+
+ScenePasses::ScenePasses(const PipelineFactory& factory, id<MTLDevice> device)
+    : clouds_(device, factory.library()),
+      ground_noise_(device, factory.library()),
+      terrain_(factory, device, PreviewTerrain{}),
+      land_(factory, device),
+      far_land_(factory, device),
+      avatars_(factory, device),
+      sky_(factory),
+      water_(factory),
+      borders_(factory, device),
+      names_(factory, device),
+      speech_(factory, device) {}
+
+void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, const Sight& sight) {
+    clouds_.update(commands, sight.uniforms.clouds);
+    if (scene.parts.has(FramePart::People)) {
+        avatars_.prepare(commands, scene.people, scene.ground,
+                         {.eye = sight.eye,
+                          .bounds = sight.bounds,
+                          .scene = sight.uniforms,
+                          .slot = sight.slot,
+                          .shown_at = sight.shown_at,
+                          .own = scene.own_figure});
+    }
+}
+
+void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene,
+                         const Sight& sight, PlateCover& cover) {
+    scene.ground_textures.bind(encoder);
+    clouds_.bind(encoder);
+    ground_noise_.bind(encoder);
+    if (scene.parts.has(FramePart::Land)) {
+        if (const auto* land = scene.ground.server_land()) {
+            land_.encode(encoder, *land, sight.eye, sight.bounds);
+            if (const auto* far = scene.ground.far_land()) {
+                far_land_.encode(encoder, *far, *land, sight.eye, sight.bounds);
+            }
+        } else {
+            terrain_.encode(encoder);
+        }
+    }
+    if (scene.parts.has(FramePart::People)) {
+        avatars_.encode(encoder);
+    }
+    if (scene.parts.has(FramePart::Sky)) {
+        sky_.encode(encoder);
+    }
+    if (scene.parts.has(FramePart::Water)) {
+        water_.encode(encoder);
+        if (const auto* land = scene.ground.server_land()) {
+            water_.encode_rivers(encoder, *land, far_land_.shown(), sight.bounds);
+        }
+    }
+    borders_.encode(encoder, scene.borders);
+    if (scene.parts.has(FramePart::Names)) {
+        const PlateSight plates{sight.world_from_head, sight.bounds, cover, sight.slot};
+        if (scene.speech != nullptr) {
+            speech_.place(avatars_.placed(), *scene.speech, plates);
+        }
+        names_.encode(encoder, avatars_.placed(), plates);
+        if (scene.speech != nullptr) {
+            speech_.encode(encoder, sight.slot);
+        }
+    }
+}
+
+}  // namespace vw::client

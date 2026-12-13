@@ -47,16 +47,9 @@ void OptionsPass::encode(id<MTLRenderCommandEncoder> encoder,
     [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
 }
 
-void OptionsPass::add_rows(GazeAreas& areas, const std::optional<OptionsMoment>& options) const {
-    constexpr std::uint64_t kMostRows = 256;
-    if (!is_painted(options)) {
-        return;
-    }
-    for (std::size_t i = 0; i < options->board.rows(); ++i) {
-        const auto edges = edges_of(options->board.row(i));
-        areas.add(options->number * kMostRows + i,
-                  {edges.centre, edges.right, edges.up, simd_length(edges.up), 0});
-    }
+VWGazeArea OptionsPass::area_of(const Panel& panel) {
+    const auto edges = edges_of(panel);
+    return {edges.centre, edges.right, edges.up, simd_length(edges.up), 0};
 }
 
 void OptionsPass::take_picture() {

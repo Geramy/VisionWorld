@@ -59,5 +59,19 @@ TEST(BoardPlaceTest, ChangesSidesOnlyWhenItMust) {
     EXPECT_LT(yaw_of(place.hang(person_at(35), 2, kHead, {})), 35.0F);
 }
 
+TEST(BoardPlaceTest, KeepsToAScreen) {
+    const BoardFit fit{1.0F / 600.0F, BoardFit::Screen{kHead, {.side = 0.6F, .top = 0.4F, .bottom = -0.4F}}};
+    for (const auto yaw : {-60.0F, -30.0F, 0.0F, 30.0F, 170.0F}) {
+        BoardPlace place;
+        const auto board = place.hang(person_at(yaw), 4, kHead, {}, fit);
+        const auto& panel = board.panel();
+        EXPECT_FLOAT_EQ(panel.right.z(), 0.0F) << "parallel to the screen";
+        EXPECT_FLOAT_EQ(panel.up.z(), 0.0F);
+        const auto metres = -panel.centre.z();
+        EXPECT_LE((std::abs(panel.centre.x()) + panel.right.x()) / metres, std::tan(0.6F) + 0.001F) << yaw;
+        EXPECT_LE((std::abs(panel.centre.y() - kHead.y) + panel.up.y()) / metres, std::tan(0.4F) + 0.001F);
+    }
+}
+
 }  // namespace
 }  // namespace vw::client

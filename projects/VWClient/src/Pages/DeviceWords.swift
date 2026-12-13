@@ -1,0 +1,29 @@
+import SwiftUI
+
+/// What pages call the player's device, and what the player does on it.
+enum DeviceWords {
+    #if os(visionOS)
+    static let name = "headset"
+    static let askAboutSomeone = "Look at someone, pinch and hold still"
+    static let drag = "Pinch and drag"
+    #elseif os(macOS)
+    static let name = "Mac"
+    static let askAboutSomeone = "Right click someone"
+    static let drag = "Drag"
+    #else
+    static let name = "device"
+    static let askAboutSomeone = "Hold a finger on someone"
+    static let drag = "Drag"
+    #endif
+}
+
+extension View {
+    /// Lights up where the eyes look. A Mac shows a pointer instead.
+    func lightsUpWhenMeant() -> some View {
+        #if os(macOS)
+        self
+        #else
+        hoverEffect()
+        #endif
+    }
+}

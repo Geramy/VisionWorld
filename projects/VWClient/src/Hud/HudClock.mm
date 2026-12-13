@@ -1,8 +1,9 @@
 #include <VWClient/Hud/HudClock.hpp>
 
+#include <VWClient/Hud/Brush.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
 
-#import <UIKit/UIKit.h>
+#import <Foundation/Foundation.h>
 
 #include <cmath>
 #include <utility>
@@ -19,29 +20,31 @@ constexpr CGFloat kFontSize = 30;
 constexpr CGSize kMargin{22, 10};
 
 std::shared_ptr<const SignPicture> paint(NSDate* time) {
+    constexpr TextLook kLook{.size = kFontSize, .weight = Weight::Semibold, .has_even_digits = true};
     NSString* text = [NSDateFormatter localizedStringFromDate:time
                                                     dateStyle:NSDateFormatterNoStyle
                                                     timeStyle:NSDateFormatterShortStyle];
-    NSDictionary* style = @{
-        NSFontAttributeName : [UIFont monospacedDigitSystemFontOfSize:kFontSize
-                                                               weight:UIFontWeightSemibold],
-        NSForegroundColorAttributeName : UIColor.whiteColor,
-    };
-    const auto letters = [text sizeWithAttributes:style];
+    const auto letters = Brush::size_of(text, kLook);
     const CGRect plate{CGPointZero, {std::ceil(letters.width + 2 * kMargin.width),
                                      std::ceil(letters.height + 2 * kMargin.height)}};
-
-    UIGraphicsImageRendererFormat* format = [UIGraphicsImageRendererFormat preferredFormat];
-    format.scale = kPixelsPerPoint;
-    UIGraphicsImageRenderer* renderer =
-        [[UIGraphicsImageRenderer alloc] initWithSize:plate.size format:format];
-    UIImage* image = [renderer imageWithActions:^(UIGraphicsImageRendererContext*) {
-        [[UIColor colorWithWhite:0 alpha:0.5] setFill];
-        [[UIBezierPath bezierPathWithRoundedRect:plate cornerRadius:plate.size.height / 2] fill];
-        [text drawAtPoint:CGPointMake(kMargin.width, kMargin.height) withAttributes:style];
-    }];
-    return SignPainter::paint(image.CGImage,
-                              static_cast<float>(plate.size.width) * kMetresPerPoint);
+    const auto colors = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    const auto context = CGBitmapContextCreate(
+        nullptr, static_cast<std::size_t>(plate.size.width * kPixelsPerPoint),
+        static_cast<std::size_t>(plate.size.height * kPixelsPerPoint), 8, 0, colors,
+        static_cast<CGBitmapInfo>(kCGImageAlphaPremultipliedLast));
+    CGContextTranslateCTM(context, 0, plate.size.height * kPixelsPerPoint);
+    CGContextScaleCTM(context, kPixelsPerPoint, -kPixelsPerPoint);
+    fill_pill(context, plate, 0, 0, 0, 0.5);
+    {
+        Brush brush{context};
+        brush.write(text, kLook, {kMargin.width, kMargin.height});
+    }
+    const auto image = CGBitmapContextCreateImage(context);
+    auto picture = SignPainter::paint(image, static_cast<float>(plate.size.width) * kMetresPerPoint);
+    CGImageRelease(image);
+    CGContextRelease(context);
+    CGColorSpaceRelease(colors);
+    return picture;
 }
 
 }  // namespace

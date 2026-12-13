@@ -1,0 +1,29 @@
+#pragma once
+
+#include <VWClient/Render/EyePicture.hpp>
+#include <VWClient/Render/PipelineFactory.hpp>
+#include <VWClientCore/Touch/ScreenEye.hpp>
+
+namespace vw::client {
+
+/// Says in plain Metal what a screen wants drawn.
+class ScreenPicture {
+public:
+    static constexpr PipelineFactory::Formats kFormats{.color = MTLPixelFormatBGRA8Unorm_sRGB,
+                                                       .depth = MTLPixelFormatDepth32Float,
+                                                       .view_count = 1};
+
+    explicit ScreenPicture(id<MTLDevice> device) : device_(device) {}
+
+    /// `shown_at` is in seconds.
+    [[nodiscard]] EyePicture into(id<MTLTexture> color, const ScreenEye& eye, double shown_at);
+
+    /// Where the eye is in the player's room.
+    [[nodiscard]] static simd_float4x4 room_from(const HeadPose& head);
+
+private:
+    id<MTLDevice> device_;
+    id<MTLTexture> depth_;
+};
+
+}  // namespace vw::client

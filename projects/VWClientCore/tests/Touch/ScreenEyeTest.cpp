@@ -1,0 +1,72 @@
+#include <VWClientCore/Touch/ScreenEye.hpp>
+
+#include <gtest/gtest.h>
+
+#include <cmath>
+
+namespace vw::client {
+namespace {
+
+constexpr float kTolerance = 1e-4F;
+constexpr ScreenShape kWide{.width = 956, .height = 440};
+
+void expect_way(const Ray& ray, float x, float y, float z) {
+    EXPECT_NEAR(ray.direction.x(), x, kTolerance);
+    EXPECT_NEAR(ray.direction.y(), y, kTolerance);
+    EXPECT_NEAR(ray.direction.z(), z, kTolerance);
+}
+
+class ScreenEyeTest : public testing::Test {
+protected:
+    ScreenEyeTest() { eye_.fit(kWide); }
+
+    ScreenEye eye_{1.6F};
+};
+
+TEST_F(ScreenEyeTest, LooksStraightAheadThroughTheMiddle) {
+    const auto ray = eye_.through({478, 220});
+    expect_way(ray, 0, 0, -1);
+    EXPECT_FLOAT_EQ(ray.origin.y(), 1.6F);
+}
+
+TEST_F(ScreenEyeTest, SeesAFixedAngleAcrossTheShortSide) {
+    const auto up = eye_.through({478, 0});
+    EXPECT_NEAR(std::atan2(up.direction.y(), -up.direction.z()) * 180.0F / std::numbers::pi_v<float>,
+                ScreenEye::kShortSideDegrees / 2.0F, 0.01F);
+    const auto wide = eye_.points_per_unit();
+    eye_.fit({.width = 440, .height = 956});
+    EXPECT_FLOAT_EQ(eye_.points_per_unit(), wide);
+}
+
+TEST_F(ScreenEyeTest, TheWorldFollowsTheFinger) {
+    eye_.drag(50, 0);
+    EXPECT_GT(eye_.pose().yaw, 0.0F) << "a finger to the right turns to the left";
+    eye_.drag(0, 50);
+    EXPECT_GT(eye_.pose().pitch, 0.0F) << "a finger downwards looks up";
+}
+
+TEST_F(ScreenEyeTest, DoesNotTipOver) {
+    eye_.drag(0, 10000);
+    EXPECT_FLOAT_EQ(eye_.pose().pitch, ScreenEye::kSteepest);
+    eye_.drag(0, -30000);
+    EXPECT_FLOAT_EQ(eye_.pose().pitch, -ScreenEye::kSteepest);
+}
+
+TEST_F(ScreenEyeTest, TurnsTheWayOfASpotToo) {
+    eye_.face(std::numbers::pi_v<float> / 2.0F);
+    expect_way(eye_.through({478, 220}), -1, 0, 0);
+    const auto right = eye_.through({900, 220});
+    EXPECT_LT(right.direction.z(), 0.0F) << "to the right of west is north";
+    const auto length = std::hypot(right.direction.x(), right.direction.y(), right.direction.z());
+    EXPECT_NEAR(length, 1.0F, kTolerance);
+}
+
+TEST_F(ScreenEyeTest, NodsBeforeItTurns) {
+    eye_.face(std::numbers::pi_v<float> / 2.0F);
+    eye_.drag(0, 10000);
+    const auto ray = eye_.through({478, 220});
+    expect_way(ray, -std::cos(ScreenEye::kSteepest), std::sin(ScreenEye::kSteepest), 0);
+}
+
+}  // namespace
+}  // namespace vw::client

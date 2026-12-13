@@ -9,21 +9,11 @@ final class Entrance {
 
     enum Stage { case outside, opening, inside, leaving }
 
-    private struct Notice {
-        let text: String
-        let ends: ContinuousClock.Instant
-    }
-
     let engine = VWClientEngine()
     let windows = WindowCare()
     let menu = WorldMenu()
-    /// Whether there are others to meet, or the player is alone.
-    private(set) var hasServer: Bool
-    /// The server that a tester chose on the settings page.
-    private(set) var testServer = VWTestServerField.address
-    /// The conversation that the chat page shows. Without one it lists them all.
-    var conversation: VWAudience?
-    private let sign: TroubleSign
+    let server: ServerChoice
+    private var care: PlayerCare?
     private var controller: ControllerMenuButton?
     private var drill: Task<Void, Never>?
     /// Tells the world that is opening from one that is still closing.
@@ -37,30 +27,16 @@ final class Entrance {
     private(set) var showsMenu = false
     /// Why the world is not open, for the player.
     private(set) var problem: LocalizedStringResource?
-    /// What is wrong in the world now, for the player. The window hides the sign there.
-    private(set) var trouble: String?
-    /// Why the player could not do what they just asked for.
-    @ObservationIgnored private var notice: Notice?
+    var trouble: String? { care?.trouble }
     /// Launch with "-EnterOnLaunch YES" to enter without a tap.
     private(set) var entersByItself = UserDefaults.standard.bool(forKey: "EnterOnLaunch")
 
     init() {
-        hasServer = engine.findServer()
-        sign = TroubleSign(engine: engine)
+        server = ServerChoice(engine: engine)
+        care = PlayerCare(
+            engine: engine, menu: menu, press: { [weak self] in self?.pressMenu($0) },
+            open: { [weak self] in self?.openMenu($0) })
         controller = ControllerMenuButton { [weak self] in self?.toggleMenu() }
-        engine.setMenuPages(MenuPages.all.map(\.id))
-        engine.onMenuAsked { [weak self] page in
-            Task { @MainActor in self?.pressMenu(page) }
-        }
-        engine.onOptions { [weak self] page in
-            self?.engine.showOptions(OptionsPainter.paint(page), page: page)
-        }
-        engine.onNameMissing { [weak self] page in
-            Task { @MainActor in self?.openMenu(page) }
-        }
-        engine.chat.onTurning { [weak self] person in
-            Task { @MainActor in self?.openChat(with: VWAudience(kind: .friend, number: person)) }
-        }
         Task {
             while true {
                 lookAfterThePlayer()
@@ -72,27 +48,13 @@ final class Entrance {
     private func lookAfterThePlayer() {
         let isInside = stage == .inside
         windows.tend(isInWorld: isInside, isMenuOpen: menu.isOpen)
-        engine.isMenuOpen = menu.isOpen
-        engine.countWhatWaits()
-        let trouble = engine.trouble(isInWorld: isInside)
-        if let text = engine.takeNotice() {
-            notice = Notice(text: text, ends: .now + .seconds(4))
-        }
-        if let trouble {
-            sign.show(trouble, symbol: "wifi.exclamationmark")
-        } else {
-            sign.show(notice.flatMap { $0.ends > .now ? $0.text : nil }, symbol: "exclamationmark.circle")
-        }
-        if self.trouble != trouble {
-            self.trouble = trouble
-        }
+        care?.look(isInWorld: isInside, isMenuOpen: menu.isOpen)
     }
 
     /// After the player chose another server.
     func findServerAgain() {
         guard stage == .outside else { return }
-        hasServer = engine.findServer()
-        testServer = VWTestServerField.address
+        server.look()
     }
 
     func toggleMenu() {
@@ -109,11 +71,6 @@ final class Entrance {
     func openMenu(_ page: String) {
         menu.open(page)
         menuChanged()
-    }
-
-    func openChat(with audience: VWAudience) {
-        conversation = audience
-        openMenu("chat")
     }
 
     func closeMenu() {
@@ -155,10 +112,7 @@ final class Entrance {
 
     func enter(_ open: OpenImmersiveSpaceAction) async {
         guard stage == .outside else { return }
-        if testServer != nil {
-            VWTestServerField.settlePerson()
-            findServerAgain()
-        }
+        server.settle()
         stage = .opening
         visit += 1
         VWClientEngine.log("Opening the world")

@@ -46,7 +46,7 @@ struct ConversationList: View {
 
     private func row(_ audience: VWAudience, @ViewBuilder title: () -> some View) -> some View {
         Button {
-            entrance.conversation = audience
+            entrance.menu.conversation = audience
         } label: {
             LabeledContent {
                 let unread = entrance.engine.chat.unread(with: audience)

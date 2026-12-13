@@ -22,7 +22,7 @@ OptionsDesk::OptionsDesk(HandReader& hands, OptionsLink& link, LandLink& land)
 }
 
 OptionsDesk::Open::Open(Offer offered, const Surroundings& around)
-    : offer(std::move(offered)), board(place.hang(thing(), rows(), around.head, around.hung)) {
+    : offer(std::move(offered)), board(place.hang(thing(), rows(), around.head, around.hung, around.fit)) {
     if (offer.target.player != PlayerId{}) {
         person.emplace(offer.target.player, offer.look, offer.metres);
     }
@@ -71,8 +71,7 @@ void OptionsDesk::watch(const std::optional<Pinch>& hand, bool is_walking, const
 }
 
 void OptionsDesk::look_around(const Scene& scene) {
-    around_.head = scene.head;
-    around_.hung.clear();
+    around_ = {.head = scene.head, .hung = {}, .fit = scene.fit};
     const auto add = [&](const std::optional<RoundTarget>& thing) {
         if (thing) {
             around_.hung.add(*thing);

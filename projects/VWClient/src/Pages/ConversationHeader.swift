@@ -9,7 +9,7 @@ struct ConversationHeader: View {
 
     var body: some View {
         HStack {
-            Button("All conversations", systemImage: "chevron.left") { entrance.conversation = nil }
+            Button("All conversations", systemImage: "chevron.left") { entrance.menu.conversation = nil }
                 .labelStyle(.iconOnly)
             title.font(.headline)
             Spacer()
@@ -52,14 +52,14 @@ struct ConversationHeader: View {
             } else {
                 Button("Leave the group", role: .destructive) {
                     groups.leave(group.number)
-                    entrance.conversation = nil
+                    entrance.menu.conversation = nil
                 }
             }
         }
         .confirmationDialog("End the group for everyone?", isPresented: $isEnding) {
             Button("End the group", role: .destructive) {
                 groups.end(group.number)
-                entrance.conversation = nil
+                entrance.menu.conversation = nil
             }
         }
     }

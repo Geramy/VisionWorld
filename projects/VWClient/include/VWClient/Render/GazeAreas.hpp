@@ -3,6 +3,8 @@
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 
+#import <CompositorServices/CompositorServices.h>
+
 #include <cstdint>
 #include <vector>
 

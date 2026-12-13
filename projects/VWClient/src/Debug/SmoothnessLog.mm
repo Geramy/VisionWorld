@@ -27,8 +27,7 @@ void write(const FrameTally& frames, double seconds, std::size_t people) {
 
 }  // namespace
 
-void SmoothnessLog::watch(id<MTLCommandBuffer> commands, cp_frame_timing_t timing) const {
-    const auto deadline = cp_time_to_cf_time_interval(cp_frame_timing_get_rendering_deadline(timing));
+void SmoothnessLog::watch(id<MTLCommandBuffer> commands, double deadline) const {
     const auto shared = shared_;
     [commands addCompletedHandler:^(id<MTLCommandBuffer> done) {
       const std::lock_guard lock{shared->mutex};

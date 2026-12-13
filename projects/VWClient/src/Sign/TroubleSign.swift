@@ -8,10 +8,10 @@ final class TroubleSign {
     private static let metresPerPoint = 1.5 / 1360
     private static let pixelsPerPoint = 2.0
 
-    private let engine: VWClientEngine
+    private let engine: VWWorldEngine
     private var text: String?
 
-    init(engine: VWClientEngine) {
+    init(engine: VWWorldEngine) {
         self.engine = engine
     }
 
@@ -23,7 +23,7 @@ final class TroubleSign {
             engine.showSign(nil, metresWide: 0)
             return
         }
-        VWClientEngine.log("Telling the player: \(text)")
+        VWWorldEngine.log("Telling the player: \(text)")
         let renderer = ImageRenderer(
             content: TroubleSignView(text: text, symbol: symbol).environment(\.dynamicTypeSize, textSize))
         renderer.scale = Self.pixelsPerPoint
@@ -34,7 +34,11 @@ final class TroubleSign {
     }
 
     private var textSize: DynamicTypeSize {
-        DynamicTypeSize(UIApplication.shared.preferredContentSizeCategory) ?? .large
+        #if os(macOS)
+            .large
+        #else
+            DynamicTypeSize(UIApplication.shared.preferredContentSizeCategory) ?? .large
+        #endif
     }
 }
 

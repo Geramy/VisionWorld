@@ -9,7 +9,7 @@ extension MenuPage {
 private struct ChatPage: View {
     @Environment(Entrance.self) private var entrance
 
-    private var engine: VWClientEngine { entrance.engine }
+    private var engine: VWWorldEngine { entrance.engine }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.5)) { time in
@@ -23,7 +23,7 @@ private struct ChatPage: View {
 
     @ViewBuilder
     private var connected: some View {
-        if let audience = entrance.conversation {
+        if let audience = entrance.menu.conversation {
             VStack(spacing: 0) {
                 ConversationHeader(audience: audience)
                 Divider()

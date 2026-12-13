@@ -20,7 +20,10 @@ projects/<Project>/tests/<Subject>/<Name>Test.cpp
 | `VWStorage` | Keeps land in PostgreSQL. See [The database](Database.md) |
 | `VWServer` | The Linux application server |
 | `VWBot` | Players without a headset, for tests |
-| `VWClient` | The Apple Vision Pro app |
+| `VWClient` | The Apple Vision Pro app, and the drawing that all apps share |
+| `VWScreen` | What the apps for Mac, iPhone and iPad share: a view onto the world, keys, mouse and fingers |
+| `VWMac`, `VWPhone` | The apps for the Mac and for iPhone and iPad: windows, input and the first page |
+| `VWPairing` | Whether a phone plays by itself or helps the headset |
 | `VWFrameTimes` | Draws the app's world on a Mac to measure what each part of it costs the graphics chip |
 | `VWScanCore` | Scanning things without any camera: which sides are missing, real size, the finished file |
 | `VWScanMaker` | Makes models from photos on a Mac. See [Scanning things](Scanning.md) |

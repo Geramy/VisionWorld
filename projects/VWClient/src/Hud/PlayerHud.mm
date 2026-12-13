@@ -55,8 +55,11 @@ void PlayerHud::begin_frame(const simd_float4x4& room_from_head, double shown_at
 
 std::optional<ViewPlace> PlayerHud::place_of(std::string_view name, HudOwner owner) const {
     const auto place = board_.place_of(name, owner);
-    return place ? std::optional{ViewPlace::at(place->yaw, place->pitch, place->metres)}
-                 : std::nullopt;
+    if (!place) {
+        return std::nullopt;
+    }
+    return board_.layout().is_flat ? ViewPlace::flat(place->yaw, place->pitch, place->metres)
+                                   : ViewPlace::at(place->yaw, place->pitch, place->metres);
 }
 
 std::optional<RoundTarget> PlayerHud::target_of(std::string_view name, float radius,
@@ -71,6 +74,12 @@ std::optional<RoundTarget> PlayerHud::target_of(std::string_view name, float rad
     };
     return RoundTarget{in_room(place->centre, 1), in_room(place->right * radius, 0),
                        in_room(place->up * radius, 0)};
+}
+
+BoardFit PlayerHud::board_fit() const {
+    const auto& layout = board_.layout();
+    return layout.is_flat ? BoardFit{layout.option_radians_per_point, BoardFit::Screen{head_, frame_}}
+                          : BoardFit{};
 }
 
 simd_float3 PlayerHud::in_view(const wire::Vec3& direction) const {

@@ -1,8 +1,6 @@
 #include <VWClient/Render/FrameLoop.hpp>
 
-#include <VWClient/Comfort/ComfortSettings.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
-#include <VWClientCore/Options/MapOptions.hpp>
 
 #include <algorithm>
 
@@ -12,27 +10,17 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
                      WorldConnection& connection, const nature::LandGenerator& land,
                      SignNews& sign, const MenuLink& menu, OptionsLink& options)
     : layer_(layer),
+      body_(hands),
       renderer_(layer, cp_layer_renderer_get_device(layer), sign, options),
-      controls_(hands, head_),
-      maps_(hands, connection),
-      eyes_(eye_level),
-      menu_(menu),
-      side_menu_(hands, menu),
-      options_(hands, options, connection.land_link()),
-      scripts_(hands, head_),
+      play_(body_, hands, eye_level, connection, land, menu, options,
+            cp_layer_renderer_get_device(layer)),
+      scripts_(hands, body_.head()),
       motion_(hands),
-      pinch_log_(hands),
-      connection_(connection),
-      land_(cp_layer_renderer_get_device(layer), connection, {land, nature::UsualWorld::start()}),
-      showroom_(*menu.dressing_room) {
-    MapOptions::add(options.options,
-                    {.open_large_map = [this] { maps_.open_large_map(); },
-                     .set_mark = [this](const auto& place) { maps_.set_mark(place); }});
-}
+      pinch_log_(hands) {}
 
 bool FrameLoop::run() {
     for (;;) {
-        state_.note(cp_layer_renderer_get_state(layer_), head_.stance().has_value());
+        state_.note(cp_layer_renderer_get_state(layer_), body_.stance().has_value());
         switch (cp_layer_renderer_get_state(layer_)) {
             case cp_layer_renderer_state_paused:
                 watchers_.smoothness.finish();
@@ -75,28 +63,17 @@ void FrameLoop::run_frame() {
     if (!was_drawn) {
         return;
     }
-    watchers_.end_frame(timing, others_.poses().size());
+    watchers_.end_frame(timing, play_.people().size());
     if (!has_drawn_) {
         has_drawn_ = true;
         StartupLog::write("Drew the first frame");
     }
-    if (const auto& stance = head_.stance()) {
-        auto in_world = walker_.room().to_world(*stance);
-        in_world.metres_up = walker_.metres_up();
-        connection_.player_stands(whereabouts_.visit(), in_world);
-    }
+
+    play_.tell_server();
 }
 
 bool FrameLoop::draw(cp_frame_t frame) {
-    const auto ring = maps_.ring();
-    WorldMoment moment{seen_room(), edges_.amount(), others_.poses(), talk_.board(), ground_,
-                       CloudView::of(sky_, whereabouts_.origin()), whereabouts_.origin(),
-                       whereabouts_.journey().darkness(), maps_.moment(),
-                       ring.progress > 0.0F ? ring : options_.ring(), side_menu_.looks(),
-                       options_.moment(), showroom_.figure(seen_room())};
-    if (moment.large_map.new_tiles == nullptr) {
-        moment.large_map.new_tiles = land_.take_overview();
-    }
+    auto moment = play_.moment();
     if (!watchers_.meter.shows_people()) {
         moment.others = {};
     }
@@ -111,7 +88,7 @@ bool FrameLoop::draw(cp_frame_t frame) {
         return false;
     }
     for (std::size_t i = 0; i < count; ++i) {
-        renderer_.draw(cp_drawable_array_get_drawable(drawables, i), head_, moment, watchers_);
+        renderer_.draw(cp_drawable_array_get_drawable(drawables, i), body_.head(), moment, watchers_);
     }
     cp_frame_end_submission(frame);
     return true;
@@ -122,126 +99,17 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     const auto seconds =
         shown_at_ > 0.0 ? static_cast<float>(std::max(shown_at - shown_at_, 0.0)) : 0.0F;
     shown_at_ = shown_at;
-    scripts_.advance(seconds, {renderer_.small_map(), renderer_.side_buttons(),
-                               maps_.large_map(), renderer_.head(), options_.moment(),
-                               others_.poses(), seen_room()});
-    pinch_log_.watch(renderer_.head(), seconds);
-    options_.press();
-    update_maps(seconds);
-    side_menu_.update(renderer_.side_buttons(), renderer_.small_map(), seconds);
-    if (menu_.is_open) {
-        options_.close();
+    const auto& seen = renderer_.world();
+    scripts_.advance(seconds, {seen.small_map(), seen.side_buttons(), play_.large_map(), seen.head(),
+                               play_.options(), play_.people(), play_.seen_room()});
+    pinch_log_.watch(seen.head(), seconds);
+    body_.controls().notice_absence(shown_at_);
+    play_.advance(seconds, seen);
+    if (const auto& stance = body_.stance()) {
+        const auto& walker = play_.walker();
+        motion_.write(shown_at_, seconds, *stance, body_.controls().body(), play_.input(),
+                      walker.room(), walker.view_height());
     }
-    controls_.set_paused(menu_.is_open);
-    change_land();
-    travel(seconds);
-    move_player(seconds);
-    offer_options(seconds);
-    eyes_.follow(head_.neck_height(), walker_.is_moving(), seconds);
-    move_others(seconds);
-    talk_.update(connection_.take_remarks(), others_.poses(), seconds);
-    menu_.dressing_room->introduce(renderer_.people());
-    showroom_.advance(head_.stance(), seconds);
-    if (const auto* weather = connection_.take_weather()) {
-        sky_.follow(*weather);
-    }
-    sky_.advance(seconds);
-}
-
-void FrameLoop::change_land() {
-    if (const auto* land = land_.take()) {
-        ground_.offer(*land);
-    }
-    if (const auto* far = land_.take_far()) {
-        ground_.offer(*far);
-    }
-    const auto& in_room = head_.stance();
-    if (!in_room) {
-        return;
-    }
-    const bool is_own = whereabouts_.visit() == 0;
-    if (is_own) {
-        land_.stand_at(here());
-    }
-    const auto place = walker_.room().to_world(*in_room);
-    if (ground_.update(place.x, place.z)) {
-        StartupLog::write(is_own ? "The app's own land is ready" : "The server's land has arrived");
-        walker_.put_at(*in_room, place.x, place.z);
-    }
-}
-
-void FrameLoop::travel(float seconds) {
-    if (const auto* news = connection_.take_avatars()) {
-        whereabouts_.hear(*news);
-    }
-    const auto& in_room = head_.stance();
-    const bool has_land = ground_.server_land() != nullptr;
-    if (in_room && whereabouts_.advance(connection_.is_asking_to_travel(), has_land, seconds)) {
-        ground_.leave_for(whereabouts_.visit());
-        walker_.put_at(*in_room, 0.0F, 0.0F);
-        controls_.stop_walking_on();
-        options_.close();
-    }
-}
-
-void FrameLoop::update_maps(float seconds) {
-    if (const auto& in_room = head_.stance()) {
-        maps_.update(renderer_.small_map(), renderer_.side_buttons(),
-                     {.head = renderer_.head(), .here = here(), .yaw = walker_.room().to_world(*in_room).yaw},
-                     seconds);
-    }
-}
-
-void FrameLoop::move_player(float seconds) {
-    const auto& in_room = head_.stance();
-    if (!in_room) {
-        return;
-    }
-    if (const auto* place = connection_.take_correction();
-        place != nullptr && !whereabouts_.journey().is_under_way()) {
-        NSLog(@"The server moved the player back to %.1f, %.1f", place->x(), place->z());
-        walker_.put_at(*in_room, place->x(), place->z());
-        controls_.stop_walking_on();
-    }
-    controls_.notice_absence(shown_at_);
-    walker_.set_pace(ComfortSettings::pace());
-    auto input = controls_.read(*in_room, seconds);
-    if (whereabouts_.journey().is_under_way()) {
-        input = {};
-    }
-    walker_.step(input, *in_room, seconds);
-    controls_.notice_speed(walker_.metres_per_second(), seconds);
-    edges_.follow(walker_.metres_per_second(), seconds);
-    motion_.write(shown_at_, seconds, *in_room, controls_.body(), input, walker_.room(),
-                  walker_.view_height());
-}
-
-void FrameLoop::offer_options(float seconds) {
-    const OptionsDesk::Scene scene{seen_room(),     renderer_.head(), here(),
-                                   others_.poses(), ground_,          whereabouts_.origin(),
-                                   renderer_.small_map(), renderer_.side_buttons()};
-    if (const auto held = maps_.take_held()) {
-        options_.show(*held, scene);
-    }
-    options_.watch(controls_.hand(), controls_.is_walking(), scene, seconds);
-}
-
-wire::WorldPosition FrameLoop::here() const {
-    const auto place = walker_.room().to_world(head_.stance().value_or(PlayerStance{}));
-    return moved_by(whereabouts_.origin(), {place.x, 0, place.z});
-}
-
-RoomPlacement FrameLoop::seen_room() const {
-    auto room = walker_.room();
-    room.set_height(walker_.view_height() + eyes_.lift());
-    return room;
-}
-
-void FrameLoop::move_others(float seconds) {
-    if (const auto news = whereabouts_.take_news()) {
-        others_.add(*news);
-    }
-    others_.advance(seconds);
 }
 
 }  // namespace vw::client

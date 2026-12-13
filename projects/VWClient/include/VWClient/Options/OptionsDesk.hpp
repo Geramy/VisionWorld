@@ -42,6 +42,7 @@ public:
         /// What hangs in front of them, which the options leave free.
         std::optional<RoundTarget> small_map;
         std::span<const std::optional<RoundTarget>> buttons;
+        BoardFit fit{};
     };
 
     /// All must outlive this.
@@ -80,13 +81,14 @@ private:
     struct Surroundings {
         HeadPose head;
         PlateCover hung;
+        BoardFit fit;
     };
 
     struct Open {
         Open(Offer offered, const Surroundings& around);
 
         void hang(const Surroundings& around) {
-            board = place.hang(thing(), rows(), around.head, around.hung);
+            board = place.hang(thing(), rows(), around.head, around.hung, around.fit);
         }
         [[nodiscard]] std::size_t rows() const {
             return sheet.shown().size() + (sheet.has_more() ? 1 : 0);

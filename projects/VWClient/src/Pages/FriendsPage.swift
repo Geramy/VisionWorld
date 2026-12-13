@@ -25,7 +25,7 @@ private struct FriendsPage: View {
         if friends.isGuest {
             ContentUnavailableView(
                 "You are here as a guest", systemImage: "person.crop.circle.badge.questionmark",
-                description: Text("This headset could not show who you are. Leave the world and enter it again. If that does not help, restart the headset and unlock it first."))
+                description: Text("This \(DeviceWords.name) could not show who you are. Leave the world and enter it again. If that does not help, restart the \(DeviceWords.name) and unlock it first."))
         } else {
             connected(to: friends)
         }
@@ -42,7 +42,7 @@ private struct FriendsPage: View {
             }
             if !everyone.contains(where: { $0.state == .friends }) {
                 Section {
-                    Text("You have no friends here yet. Look at someone, pinch and hold still, and choose \u{201C}Ask to be friends\u{201D}.")
+                    Text("You have no friends here yet. \(DeviceWords.askAboutSomeone), and choose \u{201C}Ask to be friends\u{201D}.")
                         .foregroundStyle(.secondary)
                 }
             }

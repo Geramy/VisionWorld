@@ -2,6 +2,7 @@
 
 #include <VWClient/Hud/ViewPlace.hpp>
 #include <VWClientCore/Hud/HudBoard.hpp>
+#include <VWClientCore/Options/BoardFit.hpp>
 #include <VWClientCore/View/HeadPose.hpp>
 #include <VWClientCore/View/RoundTarget.hpp>
 
@@ -27,6 +28,12 @@ public:
 
     /// Keeps everything where all eyes see it whole.
     void fit(std::span<const EyeWindow> eyes);
+
+    /// For a device with another view than a headset.
+    void lay_out(const HudLayout& layout, const HudFrame& frame) {
+        frame_ = frame;
+        board_.lay_out(layout, frame);
+    }
     [[nodiscard]] const HudFrame& frame() const { return frame_; }
 
     void put(const HudItem& item) { board_.put(item); }
@@ -42,6 +49,9 @@ public:
 
     /// The way from the eyes along which something in the room is seen now.
     [[nodiscard]] simd_float3 in_view(const wire::Vec3& direction) const;
+
+    /// For options that hang beside things in the world.
+    [[nodiscard]] BoardFit board_fit() const;
 
     /// Where the head is in the player's room.
     [[nodiscard]] const HeadPose& head() const { return head_; }

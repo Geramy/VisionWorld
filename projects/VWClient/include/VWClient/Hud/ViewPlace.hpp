@@ -2,6 +2,8 @@
 
 #include <simd/simd.h>
 
+#include <cmath>
+
 namespace vw::client {
 
 /// A place in the player's view, like a mark on glasses; see FlatSpaces::view. It faces
@@ -17,6 +19,12 @@ struct ViewPlace {
                                    simd_quaternion(pitch, simd_float3{1, 0, 0}));
         return {simd_act(turn, simd_float3{0, 0, -metres}), simd_act(turn, simd_float3{1, 0, 0}),
                 simd_act(turn, simd_float3{0, 1, 0})};
+    }
+
+    /// The same in one plane with all others at this distance, like ink on a screen.
+    [[nodiscard]] static ViewPlace flat(float yaw, float pitch, float metres) {
+        return {simd_float3{-std::tan(yaw), std::tan(pitch), -1} * metres, simd_float3{1, 0, 0},
+                simd_float3{0, 1, 0}};
     }
 };
 

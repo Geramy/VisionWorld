@@ -1,0 +1,52 @@
+#pragma once
+
+#import <VWClient/App/WorldEngine.h>
+
+#include <VWClient/App/ServerSetting.hpp>
+#include <VWClient/Input/EyeLeveling.hpp>
+#include <VWClient/Input/HandReader.hpp>
+#include <VWClient/Menu/MenuLink.hpp>
+#include <VWClient/Net/WorldConnection.hpp>
+#include <VWClient/Options/OptionsHelper.hpp>
+#include <VWClient/Sign/SignPicture.hpp>
+#include <VWClientCore/Land/LandAhead.hpp>
+#include <VWShared/Avatar/Skeleton.hpp>
+
+#include <atomic>
+#include <memory>
+#include <string>
+
+namespace vw::client {
+
+/// What the app and the drawing thread share during one visit to the world.
+struct Visit {
+    ServerSetting::Door door;
+    std::string name;
+    std::shared_ptr<std::atomic<ConnectionReport>> report =
+        std::make_shared<std::atomic<ConnectionReport>>();
+    std::shared_ptr<TravelLink> travels = std::make_shared<TravelLink>();
+    std::shared_ptr<FriendsLink> friends = std::make_shared<FriendsLink>();
+    /// The same in every visit.
+    std::shared_ptr<ChatLink> chat;
+    /// The same in every visit.
+    std::shared_ptr<const LandAhead> land;
+    HandReader hands;
+    std::shared_ptr<EyeLevel> eye_level =
+        std::make_shared<EyeLevel>(avatar::Skeleton::kEyeHeightMetres);
+    std::shared_ptr<SignNews> sign = std::make_shared<SignNews>();
+    /// Null before the first visit has begun.
+    std::shared_ptr<OptionsHelper> options;
+};
+
+}  // namespace vw::client
+
+/// For the engines of the devices.
+@interface VWWorldEngine (Visits)
+
+/// Call it when the world opens, on any thread.
+- (std::shared_ptr<vw::client::Visit>)beginVisit;
+/// The one that began last. Any thread may ask.
+- (std::shared_ptr<vw::client::Visit>)visit;
+@property(readonly) const vw::client::MenuLink& menu;
+
+@end

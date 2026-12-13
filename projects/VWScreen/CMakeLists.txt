@@ -1,0 +1,123 @@
+enable_language(OBJCXX)
+
+set(VW_SERVER_ADDRESS "127.0.0.1" CACHE STRING
+    "Server that the app joins, as host or host:port. Several, with commas between them, are tried in order")
+
+set(VW_TEST_PERSON "" CACHE STRING
+    "Who the player is on vw_trusting_server. Every other server sends such an app away, and Release builds ignore it")
+
+# The world on the screen of a phone, a tablet or a computer. Everything that a headset shows
+# too is drawn by the same files, which are in VWClient.
+get_filename_component(client ../VWClient/src ABSOLUTE)
+add_library(VWScreen STATIC
+    src/App/ScreenEngine.mm
+    src/Debug/ScreenCapture.mm
+    src/Input/ScreenThings.cpp
+    src/View/DrawingThread.mm
+    src/View/ScreenPicture.mm
+    src/Visit/ScreenBody.cpp
+    src/Visit/ScreenVisit.mm
+    "${client}/App/LaunchSetting.mm"
+    "${client}/App/OpenWorld.mm"
+    "${client}/App/ServerSetting.mm"
+    "${client}/App/TestServer.mm"
+    "${client}/App/WorldEngine.mm"
+    "${client}/Avatar/FigureMesh.cpp"
+    "${client}/Avatar/FigureShape.cpp"
+    "${client}/Comfort/ComfortSettings.mm"
+    "${client}/Chat/Chat.mm"
+    "${client}/Debug/ArrivalLog.cpp"
+    "${client}/Debug/PictureFile.mm"
+    "${client}/Debug/ScriptedSpeech.mm"
+    "${client}/Debug/SmoothnessLog.mm"
+    "${client}/Debug/StartupLog.mm"
+    "${client}/Friends/Friends.mm"
+    "${client}/Groups/Groups.mm"
+    "${client}/Hud/BrushMac.mm"
+    "${client}/Hud/BrushTouch.mm"
+    "${client}/Hud/ButtonPictures.mm"
+    "${client}/Hud/FlatSpaces.mm"
+    "${client}/Hud/HoldRingPass.mm"
+    "${client}/Hud/HudClock.mm"
+    "${client}/Hud/PlayerHud.mm"
+    "${client}/Hud/SideButtonsPass.mm"
+    "${client}/Hud/SignPass.mm"
+    "${client}/Input/EyeLeveling.mm"
+    "${client}/Input/StickReader.mm"
+    "${client}/Land/BorderPass.mm"
+    "${client}/Land/FarLandMaker.mm"
+    "${client}/Land/LandLoader.mm"
+    "${client}/Land/WorldGround.mm"
+    "${client}/Look/AvatarEditor.mm"
+    "${client}/Look/SavedLook.mm"
+    "${client}/Map/LargeMapPass.mm"
+    "${client}/Map/MapDesk.mm"
+    "${client}/Map/MapDiscPass.mm"
+    "${client}/Map/MapPass.mm"
+    "${client}/Map/MapPictures.mm"
+    "${client}/Map/MapSettings.mm"
+    "${client}/Map/MapSheetPass.mm"
+    "${client}/Map/OverviewPass.mm"
+    "${client}/Map/OwnLandPass.mm"
+    "${client}/Menu/MenuTrail.mm"
+    "${client}/Menu/SideMenu.mm"
+    "${client}/Net/ConnectionReport.cpp"
+    "${client}/Net/SocketDoor.cpp"
+    "${client}/Net/WorldConnection.cpp"
+    "${client}/Options/MakeOptionPage.mm"
+    "${client}/Options/OptionsDesk.mm"
+    "${client}/Options/OptionsHelper.mm"
+    "${client}/Options/OptionsPass.mm"
+    "${client}/Plates/PlateInk.mm"
+    "${client}/Plates/PlatePass.mm"
+    "${client}/Render/AvatarPass.mm"
+    "${client}/Render/CloudPictures.mm"
+    "${client}/Render/EdgeShadePass.mm"
+    "${client}/Render/EyePicture.mm"
+    "${client}/Render/GroundNoise.mm"
+    "${client}/Render/GroundTextures.mm"
+    "${client}/Render/FarLandPass.mm"
+    "${client}/Render/LandPass.mm"
+    "${client}/Render/NamePass.mm"
+    "${client}/Render/PeoplePass.mm"
+    "${client}/Render/PeopleShelf.mm"
+    "${client}/Render/PeopleSunlight.mm"
+    "${client}/Render/PersonModel.mm"
+    "${client}/Render/PictureLibrary.mm"
+    "${client}/Render/PipelineFactory.mm"
+    "${client}/Render/PointColors.mm"
+    "${client}/Render/ScenePasses.mm"
+    "${client}/Render/SceneUniformRing.mm"
+    "${client}/Render/SkyPass.mm"
+    "${client}/Render/SpeechPass.mm"
+    "${client}/Render/TerrainPass.mm"
+    "${client}/Render/ViewBounds.cpp"
+    "${client}/Render/WaterPass.mm"
+    "${client}/Render/WorldPasses.mm"
+    "${client}/Sign/PictureUpload.mm"
+    "${client}/Sign/SignPainter.mm"
+    "${client}/Terrain/PreviewTerrain.cpp"
+    "${client}/Weather/CloudView.mm"
+)
+target_include_directories(VWScreen PUBLIC include "${client}/../include")
+# Release builds are for players, who never choose a server.
+target_compile_definitions(VWScreen PRIVATE
+    VW_SERVER_ADDRESS="${VW_SERVER_ADDRESS}" $<$<NOT:$<CONFIG:Release>>:VW_DEVELOPMENT>
+    VW_TEST_PERSON="$<$<NOT:$<CONFIG:Release>>:${VW_TEST_PERSON}>")
+target_compile_options(VWScreen PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
+# The Xcode generator ignores options for one language.
+set_target_properties(VWScreen PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
+target_link_libraries(VWScreen
+    PUBLIC VW::ClientCore "-framework CoreGraphics" "-framework CoreText" "-framework Foundation"
+           "-framework GameController" "-framework ImageIO" "-framework Metal" "-framework MetalKit"
+           "-framework QuartzCore"
+    PRIVATE VW::CompilerOptions)
+if(VW_WORLD_DOOR STREQUAL "public")
+    target_compile_definitions(VWScreen PRIVATE VW_WITH_PUBLIC_WORLD)
+    target_link_libraries(VWScreen PUBLIC VW::PublicWorld)
+endif()
+
+vw_show_folders()
+get_target_property(shared_sources VWScreen SOURCES)
+list(FILTER shared_sources INCLUDE REGEX "^${client}/")
+source_group(TREE "${client}" PREFIX "All devices" FILES ${shared_sources})

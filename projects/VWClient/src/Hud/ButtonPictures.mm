@@ -1,9 +1,8 @@
 #include <VWClient/Hud/ButtonPictures.hpp>
 
+#include <VWClient/Hud/Brush.hpp>
 #include <VWClient/Sign/PictureUpload.hpp>
 #include <VWClientCore/Menu/SideButtons.hpp>
-
-#import <UIKit/UIKit.h>
 
 #include <algorithm>
 
@@ -11,8 +10,6 @@ namespace vw::client {
 namespace {
 
 constexpr std::size_t kBytes = 4;
-/// The system rounds sizes to whole points, so everything is drawn large and scaled down.
-constexpr CGFloat kPoints = 100;
 
 NSString* text_of(std::string_view words) {
     return [[NSString alloc] initWithBytes:words.data()
@@ -20,59 +17,44 @@ NSString* text_of(std::string_view words) {
                                   encoding:NSUTF8StringEncoding];
 }
 
-void draw_scaled(CGContextRef context, CGPoint middle, CGFloat scale, void (^draw)()) {
-    CGContextSaveGState(context);
-    CGContextTranslateCTM(context, middle.x, middle.y);
-    CGContextScaleCTM(context, scale, scale);
-    draw();
-    CGContextRestoreGState(context);
-}
-
 /// All lengths are in radii of the button, and y points down.
-void paint_symbol(CGContextRef context, std::string_view name) {
+void paint_symbol(Brush& brush, std::string_view name) {
     constexpr CGFloat kSize = 1.0;
     constexpr CGFloat kWidest = 1.3;
-    UIImageSymbolConfiguration* style =
-        [UIImageSymbolConfiguration configurationWithPointSize:kPoints weight:UIImageSymbolWeightBold];
-    UIImage* symbol = [[UIImage systemImageNamed:text_of(name) withConfiguration:style]
-        imageWithTintColor:[UIColor colorWithWhite:0.98 alpha:1]
-             renderingMode:UIImageRenderingModeAlwaysOriginal];
-    draw_scaled(context, CGPointZero, std::min(kSize / kPoints, kWidest / symbol.size.width), ^{
-        [symbol drawAtPoint:{-symbol.size.width / 2, -symbol.size.height / 2}];
-    });
+    brush.draw_symbol(text_of(name), CGPointZero, kSize, kWidest);
 }
 
-void paint_count(CGContextRef context, std::uint32_t count) {
+void paint_count(Brush& brush, CGContextRef context, std::uint32_t count) {
     constexpr CGFloat kHalfHeight = 0.5;
     constexpr CGPoint kMiddle{0.86, -0.86};
     constexpr CGFloat kSize = 0.72;
+    // The system rounds the size of letters to whole points, so they are measured large.
+    constexpr CGFloat kPoints = 100;
+    constexpr TextLook kLook{.size = kPoints, .weight = Weight::Bold};
     NSString* text = count > 99 ? @"99+" : @(count).stringValue;
-    NSDictionary* style = @{
-        NSFontAttributeName : [UIFont systemFontOfSize:kPoints weight:UIFontWeightBold],
-        NSForegroundColorAttributeName : UIColor.whiteColor,
-    };
-    const auto letters = [text sizeWithAttributes:style];
-    const auto half_width = std::max(kHalfHeight, letters.width * kSize / kPoints / 2 + 0.2);
+    const auto letters = Brush::size_of(text, kLook);
+    const auto scale = kSize / kPoints;
+    const auto half_width = std::max(kHalfHeight, letters.width * scale / 2 + 0.2);
     // Long numbers grow to the left, where there is room.
     const auto middle = std::min(kMiddle.x, ButtonPictures::kHalfSide - half_width - 0.04);
     const CGRect dot{{middle - half_width, kMiddle.y - kHalfHeight}, {2 * half_width, 2 * kHalfHeight}};
-    [[UIColor colorWithRed:0.93 green:0.16 blue:0.18 alpha:1] setFill];
-    [[UIBezierPath bezierPathWithRoundedRect:dot cornerRadius:kHalfHeight] fill];
-    draw_scaled(context, {middle, kMiddle.y}, kSize / kPoints, ^{
-        [text drawAtPoint:{-letters.width / 2, -letters.height / 2} withAttributes:style];
-    });
+    fill_pill(context, dot, 0.93, 0.16, 0.18, 1);
+    CGContextSaveGState(context);
+    CGContextTranslateCTM(context, middle, kMiddle.y);
+    CGContextScaleCTM(context, scale, scale);
+    brush.write(text, kLook, {-letters.width / 2, -letters.height / 2});
+    CGContextRestoreGState(context);
 }
 
 void paint(CGContextRef context, CGFloat side, const ButtonLook& button) {
     const auto radius = side / 2 / ButtonPictures::kHalfSide;
     CGContextTranslateCTM(context, side / 2, side / 2);
     CGContextScaleCTM(context, radius, -radius);
-    UIGraphicsPushContext(context);
-    paint_symbol(context, SideButtons::kAll[button.number].symbol);
+    Brush brush{context};
+    paint_symbol(brush, SideButtons::kAll[button.number].symbol);
     if (button.count > 0) {
-        paint_count(context, button.count);
+        paint_count(brush, context, button.count);
     }
-    UIGraphicsPopContext();
 }
 
 }  // namespace

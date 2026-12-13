@@ -2,9 +2,9 @@ enable_language(OBJCXX)
 
 # Draws the app's world on a Mac, without a headset, to measure what it costs.
 set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
-set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/GroundNoise Render/People
-    Render/Plate Render/PointColors Render/Sky Render/Terrain Render/Water Hud/HoldRing Hud/Sign Map/Map Map/MapLand
-    Map/OwnLand)
+set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/FarLand Render/GroundNoise
+    Render/People Render/Plate Render/PointColors Render/Sky Render/Terrain Render/Water Land/Border Hud/HoldRing
+    Hud/Sign Map/Map Map/MapLand Map/OwnLand)
 
 # world.metallib holds the app's shaders. measured.metallib holds those of the build that a
 # headset has measured, and must never change.
@@ -40,6 +40,8 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Hud/HoldRingPass.mm"
     "${client}/src/Hud/PlayerHud.mm"
     "${client}/src/Hud/SignPass.mm"
+    "${client}/src/Land/BorderPass.mm"
+    "${client}/src/Land/WorldGround.mm"
     "${client}/src/Map/LargeMapPass.mm"
     "${client}/src/Map/MapDiscPass.mm"
     "${client}/src/Map/MapPass.mm"
@@ -60,6 +62,8 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Render/EdgeShadePass.mm"
     "${client}/src/Render/GroundNoise.mm"
     "${client}/src/Render/GroundTextures.mm"
+    "${client}/src/Render/FarLandPass.mm"
+    "${client}/src/Render/LandPass.mm"
     "${client}/src/Render/NamePass.mm"
     "${client}/src/Render/PeoplePass.mm"
     "${client}/src/Render/PeopleShelf.mm"
@@ -68,7 +72,9 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Render/PictureLibrary.mm"
     "${client}/src/Render/PointColors.mm"
     "${client}/src/Render/PipelineFactory.mm"
+    "${client}/src/Render/ScenePasses.mm"
     "${client}/src/Render/SkyPass.mm"
+    "${client}/src/Render/SpeechPass.mm"
     "${client}/src/Render/TerrainPass.mm"
     "${client}/src/Render/ViewBounds.cpp"
     "${client}/src/Render/WaterPass.mm"

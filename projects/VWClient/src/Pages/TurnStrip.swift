@@ -10,11 +10,11 @@ struct TurnStrip: View {
     private let radiansPerPoint: Float = .pi / 400
 
     var body: some View {
-        Label("Pinch and drag here to turn it", systemImage: "arrow.left.and.right")
+        Label("\(DeviceWords.drag) here to turn it", systemImage: "arrow.left.and.right")
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, minHeight: 60)
             .contentShape(.rect)
-            .hoverEffect()
+            .lightsUpWhenMeant()
             .gesture(
                 DragGesture(minimumDistance: 2)
                     .onChanged { drag in

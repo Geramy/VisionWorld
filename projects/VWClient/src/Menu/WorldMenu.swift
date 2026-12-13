@@ -10,6 +10,8 @@ final class WorldMenu {
     private(set) var isOpen = false
     /// How high the first page is with all its rows.
     var homeHeight: CGFloat = 580
+    /// The one that the chat page shows. Without one it lists them all.
+    var conversation: VWAudience?
     /// The pages that are open, without the first.
     var pages: [String] = [] {
         didSet {

@@ -41,11 +41,12 @@ come from the app itself, in Apple's simulator.*
   already use.
 - **Connect safely, without an account.** People and worlds meet inside the encrypted
   [Lemonade Nexus](docs/Nexus.md) network.
-- **Grow.** More servers for more world, and the same world on Mac, iPhone and iPad.
+- **Grow.** More servers for more world.
 
 ## Works today
 
 - **A world to walk in:** mountains, beaches, sea, clouds and weather, with land in sight as far as 11 km
+- **On every screen too:** the same world on Mac, iPhone and iPad
 - **Moving without a controller:** a small pinch movement walks, a hop jumps; a game controller works too
 - **Your look:** choose who you are, your skin, hair and clothes, with a life-size figure beside you
 - **Maps:** a round map in the corner, a large one to pull and spread, and travel to a place or a person
@@ -68,7 +69,7 @@ come from the app itself, in Apple's simulator.*
 - Saying who may do what on your land
 - An inventory with folders
 - Building by hand, and scanning things and people into the world
-- Mac, iPhone and iPad, and the phone paired with the headset
+- The phone paired with the headset
 - Scripts that bring things to life, with a helper that writes them
 - Cities, floating islands and ships
 
@@ -77,6 +78,7 @@ come from the app itself, in Apple's simulator.*
 | Project | What it does |
 |---|---|
 | `VWClient` | The app for Apple Vision Pro: drawing, hands, menus |
+| `VWScreen`, `VWMac`, `VWPhone` | The apps for Mac, iPhone and iPad, with the same drawing |
 | `VWClientCore` | What every client shares and no headset is needed for: walking, maps, land, chat |
 | `VWServer` | The world itself. It checks every step and every claim |
 | `VWLand` | The rules of owning land |
@@ -92,6 +94,7 @@ come from the app itself, in Apple's simulator.*
 **Start here**
 - [Build and test](docs/Build.md)
 - [Run it on Apple Vision Pro](docs/VisionPro.md)
+- [Run it on Mac, iPhone and iPad](docs/Screens.md)
 - [How to play](docs/Playing.md)
 - [Help and contact](docs/Support.md)
 - [Privacy](docs/Privacy.md)

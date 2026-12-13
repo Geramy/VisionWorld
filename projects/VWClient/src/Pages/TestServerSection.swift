@@ -14,8 +14,10 @@ struct TestServerSection: View {
         Section {
             TextField("Address, such as 192.168.1.20", text: $typed)
                 .autocorrectionDisabled()
+                #if !os(macOS)
                 .textInputAutocapitalization(.never)
                 .keyboardType(.numbersAndPunctuation)
+                #endif
                 .submitLabel(.done)
                 .focused($isTyping)
             if let person {

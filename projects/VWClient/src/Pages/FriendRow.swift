@@ -34,7 +34,8 @@ struct FriendRow: View {
                 }
                 Spacer()
                 Button("Write") {
-                    entrance.openChat(with: VWAudience(kind: .friend, number: person.person))
+                    entrance.menu.conversation = VWAudience(kind: .friend, number: person.person)
+                    entrance.openMenu("chat")
                 }
                 if person.canBeVisited {
                     Button("Go to") { friends.go(to: person.person) }

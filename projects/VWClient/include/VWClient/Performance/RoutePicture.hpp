@@ -3,17 +3,11 @@
 #include <VWClient/Performance/EyeTargets.hpp>
 #include <VWClient/Performance/RouteHud.hpp>
 #include <VWClient/Performance/RouteStop.hpp>
-#include <VWClient/Render/AvatarPass.hpp>
-#include <VWClient/Render/CloudPictures.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
 #include <VWClient/Render/FrameParts.hpp>
-#include <VWClient/Render/GroundNoise.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
-#include <VWClient/Render/NamePass.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
-#include <VWClient/Render/SkyPass.hpp>
-#include <VWClient/Render/TerrainPass.hpp>
-#include <VWClient/Render/WaterPass.hpp>
+#include <VWClient/Render/ScenePasses.hpp>
 
 #include <vector>
 
@@ -45,14 +39,9 @@ private:
     PipelineFactory pipelines_;
     GroundTextures ground_textures_;
     GroundTextures even_ground_;
-    CloudPictures clouds_;
-    GroundNoise ground_noise_;
-    TerrainPass terrain_;
-    AvatarPass avatars_;
+    WorldGround ground_;
+    ScenePasses scene_;
     const RouteStop* last_stop_ = nullptr;
-    SkyPass sky_;
-    WaterPass water_;
-    NamePass names_;
     EdgeShadePass edge_shade_;
     RouteHud hud_;
 };

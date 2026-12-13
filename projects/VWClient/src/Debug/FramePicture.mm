@@ -1,9 +1,7 @@
 #include <VWClient/Debug/FramePicture.hpp>
 
+#include <VWClient/Debug/PictureFile.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
-
-#import <CoreGraphics/CoreGraphics.h>
-#import <ImageIO/ImageIO.h>
 
 #include <algorithm>
 #include <cmath>
@@ -15,8 +13,7 @@
 namespace vw::client {
 namespace {
 
-/// Blue, green, red and an unused byte, as the drawable stores it.
-using Pixel = std::uint32_t;
+using Pixel = PictureFile::Pixel;
 constexpr Pixel kRed = 0xFFFF0000;
 
 /// Full size would be slow to send and no clearer.
@@ -83,33 +80,6 @@ void log_contents(const FramePicture& picture, NSString* name) {
     StartupLog::write(contents.UTF8String);
 }
 
-void write_png(const std::vector<Pixel>& pixels, NSUInteger width, NSUInteger height,
-               NSString* name) {
-    NSURL* folder = [NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory
-                                                         inDomains:NSUserDomainMask]
-                        .firstObject;
-    NSURL* file = [folder URLByAppendingPathComponent:[name stringByAppendingString:@".png"]];
-    NSData* bytes = [NSData dataWithBytes:pixels.data() length:pixels.size() * sizeof(Pixel)];
-
-    const auto provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)bytes);
-    const auto space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-    const auto image = CGImageCreate(width, height, 8, 32, width * sizeof(Pixel), space,
-                                     static_cast<CGBitmapInfo>(kCGImageAlphaNoneSkipFirst) |
-                                         kCGBitmapByteOrder32Little,
-                                     provider, nullptr, false, kCGRenderingIntentDefault);
-    const auto destination =
-        CGImageDestinationCreateWithURL((__bridge CFURLRef)file, CFSTR("public.png"), 1, nullptr);
-    if (destination != nullptr) {
-        CGImageDestinationAddImage(destination, image, nullptr);
-        const bool written = CGImageDestinationFinalize(destination);
-        NSLog(@"%@ %@", written ? @"Saved" : @"Could not save", file.path);
-        CFRelease(destination);
-    }
-    CGImageRelease(image);
-    CGColorSpaceRelease(space);
-    CGDataProviderRelease(provider);
-}
-
 /// Far apart for the small numbers that follow each other.
 Pixel shade_of_area(std::uint32_t number) {
     return 0xFF000000 | (number * 0x3B5F97 & 0xFFFFFF);
@@ -122,7 +92,7 @@ void write_drawn(const FramePicture& picture, NSString* name) {
             colors.push_back(value_at<Pixel>(picture, picture.color, x, y));
         }
     }
-    write_png(colors, picture.width, picture.height, [name stringByAppendingString:@"-drawn"]);
+    PictureFile::write(colors, picture.width, picture.height, [name stringByAppendingString:@"-drawn"]);
 }
 
 void write_gaze(const FramePicture& picture, NSString* name) {
@@ -137,7 +107,7 @@ void write_gaze(const FramePicture& picture, NSString* name) {
             shades.push_back(shade_of_area(number));
         }
     }
-    write_png(shades, picture.width, picture.height, [name stringByAppendingString:@"-gaze"]);
+    PictureFile::write(shades, picture.width, picture.height, [name stringByAppendingString:@"-gaze"]);
 }
 
 /// Where to read each picture column and row, undoing the uneven pixel sizes.
@@ -179,9 +149,9 @@ void FramePicture::save(NSString* name) const {
             depths.push_back(shade_of(value_at<float>(*this, depth, x, y)));
         }
     }
-    write_png(colors, unwarp.columns.size(), unwarp.rows.size(),
+    PictureFile::write(colors, unwarp.columns.size(), unwarp.rows.size(),
               [name stringByAppendingString:@"-color"]);
-    write_png(depths, unwarp.columns.size(), unwarp.rows.size(),
+    PictureFile::write(depths, unwarp.columns.size(), unwarp.rows.size(),
               [name stringByAppendingString:@"-depth"]);
     if (rates != nil) {
         write_drawn(*this, name);

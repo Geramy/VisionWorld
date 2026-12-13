@@ -2,7 +2,6 @@
 
 #include <VWClientCore/Timing/FrameTally.hpp>
 
-#import <CompositorServices/CompositorServices.h>
 #import <Metal/Metal.h>
 
 #include <cstddef>
@@ -15,8 +14,8 @@ namespace vw::client {
 /// minute, and when the world closes or pauses. Uneven ones make people feel sick.
 class SmoothnessLog {
 public:
-    /// Call before `commands` start, with the time they must be ready.
-    void watch(id<MTLCommandBuffer> commands, cp_frame_timing_t timing) const;
+    /// Call before `commands` start, with the time they must be ready, in seconds.
+    void watch(id<MTLCommandBuffer> commands, double deadline) const;
     /// A frame the player sees at `shown_at`, in seconds, with so many other people around.
     void add(double shown_at, std::size_t people);
     /// No more frames for now.

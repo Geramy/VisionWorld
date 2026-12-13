@@ -1,0 +1,21 @@
+import SwiftUI
+
+/// The world over the whole window, with the menu beside it while that is open.
+struct ScreenWorld: View {
+    let entrance: Entrance
+
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            WorldSurface(entrance: entrance)
+                .ignoresSafeArea()
+                .accessibilityLabel("The world")
+            ScreenControls(engine: entrance.engine)
+            if entrance.menu.isOpen {
+                ScreenMenu(entrance: entrance)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .background(.black)
+        .animation(.snappy, value: entrance.menu.isOpen)
+    }
+}

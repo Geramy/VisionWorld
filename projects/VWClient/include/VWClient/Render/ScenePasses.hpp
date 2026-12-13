@@ -1,0 +1,80 @@
+#pragma once
+
+#include <VWClient/Land/BorderPass.hpp>
+#include <VWClient/Land/WorldGround.hpp>
+#include <VWClient/Render/AvatarPass.hpp>
+#include <VWClient/Render/CloudPictures.hpp>
+#include <VWClient/Render/FarLandPass.hpp>
+#include <VWClient/Render/FrameParts.hpp>
+#include <VWClient/Render/GroundNoise.hpp>
+#include <VWClient/Render/GroundTextures.hpp>
+#include <VWClient/Render/LandPass.hpp>
+#include <VWClient/Render/NamePass.hpp>
+#include <VWClient/Render/PipelineFactory.hpp>
+#include <VWClient/Render/SkyPass.hpp>
+#include <VWClient/Render/SpeechPass.hpp>
+#include <VWClient/Render/TerrainPass.hpp>
+#include <VWClient/Render/ViewBounds.hpp>
+#include <VWClient/Render/WaterPass.hpp>
+#include <VWClientCore/View/PlateCover.hpp>
+
+#include <cstddef>
+#include <span>
+
+namespace vw::client {
+
+/// Draws the world: land, people, sky, water, names and speech, but nothing that hangs in the view.
+class ScenePasses {
+public:
+    /// What there is.
+    struct Scene {
+        std::span<const AvatarPose> people;
+        const WorldGround& ground;
+        const GroundTextures& ground_textures;
+        /// What the people say. May be null.
+        SpeechBoard* speech = nullptr;
+        /// Null while the player does not change their look.
+        const ShownFigure* own_figure = nullptr;
+        /// To light up. May be null.
+        LandBorders::Steps borders{};
+        FrameParts parts = FrameParts::all();
+    };
+    /// From where and when it is seen.
+    struct Sight {
+        const VWSceneUniforms& uniforms;
+        const ViewBounds& bounds;
+        simd_float4x4 world_from_head;
+        /// What is near to it is drawn finest.
+        simd_float3 eye;
+        /// The memory that this frame may write; see SceneUniformRing.
+        std::size_t slot;
+        double shown_at;
+    };
+
+    ScenePasses(const PipelineFactory& factory, id<MTLDevice> device);
+
+    /// Before the picture.
+    void prepare(id<MTLCommandBuffer> commands, const Scene& scene, const Sight& sight);
+    /// With the uniforms bound. Names and speech fade behind `cover`.
+    void encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene, const Sight& sight,
+                PlateCover& cover);
+
+    /// The land that is there without a server.
+    [[nodiscard]] const TerrainPass& built_in() const { return terrain_; }
+    [[nodiscard]] const AvatarPass& avatars() const { return avatars_; }
+
+private:
+    CloudPictures clouds_;
+    GroundNoise ground_noise_;
+    TerrainPass terrain_;
+    LandPass land_;
+    FarLandPass far_land_;
+    AvatarPass avatars_;
+    SkyPass sky_;
+    WaterPass water_;
+    BorderPass borders_;
+    NamePass names_;
+    SpeechPass speech_;
+};
+
+}  // namespace vw::client

@@ -10,6 +10,7 @@ add_library(VWClient STATIC
     src/App/LaunchSetting.mm
     src/App/OpenWorld.mm
     src/App/TestServer.mm
+    src/App/WorldEngine.mm
     src/Avatar/FigureMesh.cpp
     src/Avatar/FigureShape.cpp
     src/Chat/Chat.mm
@@ -21,6 +22,7 @@ add_library(VWClient STATIC
     src/Debug/ViewLog.mm
     src/Debug/MotionLog.mm
     src/Debug/PinchLog.mm
+    src/Debug/PictureFile.mm
     src/Debug/ScriptedButton.mm
     src/Debug/ScriptedFlick.mm
     src/Debug/ScriptedHold.mm
@@ -31,6 +33,7 @@ add_library(VWClient STATIC
     src/Debug/StartupLog.mm
     src/Friends/Friends.mm
     src/Groups/Groups.mm
+    src/Hud/BrushTouch.mm
     src/Hud/ButtonPictures.mm
     src/Hud/EyeWindows.mm
     src/Hud/FlatSpaces.mm
@@ -75,10 +78,11 @@ add_library(VWClient STATIC
     src/Plates/PlatePass.mm
     src/Render/AvatarPass.mm
     src/Render/CloudPictures.mm
-    src/Render/DrawableViews.mm
     src/Render/EdgeShadePass.mm
+    src/Render/EyePicture.mm
     src/Render/FrameLoop.mm
     src/Render/GroundNoise.mm
+    src/Render/LayerReader.mm
     src/Render/LayerState.mm
     src/Render/GazeAreas.mm
     src/Render/NamePass.mm
@@ -92,12 +96,14 @@ add_library(VWClient STATIC
     src/Render/PictureLibrary.mm
     src/Render/PointColors.mm
     src/Render/PipelineFactory.mm
+    src/Render/ScenePasses.mm
     src/Render/SceneUniformRing.mm
     src/Render/SkyPass.mm
     src/Render/SpeechPass.mm
     src/Render/TerrainPass.mm
     src/Render/ViewBounds.cpp
     src/Render/WaterPass.mm
+    src/Render/WorldPasses.mm
     src/Render/WorldRenderer.mm
     src/Sign/PictureUpload.mm
     src/Sign/SignPainter.mm
