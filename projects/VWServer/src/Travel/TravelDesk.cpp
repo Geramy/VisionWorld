@@ -81,8 +81,8 @@ void TravelDesk::put_out(PlayerSession& who, const std::optional<wire::WorldPosi
                          SessionTable& sessions, LandStore& land,
                          const StandingPlace::MayEnter& may_enter, TimePoint now) const {
     const auto place = StandingPlace{land, sessions.crowd(), may_enter}.near(
-        way_out.value_or(rules_.spawn), who, StandingPlace::kCrowdMetres);
-    who.put_at(place.value_or(rules_.spawn), who.avatar().sequence(), now);
+        way_out.value_or(rules_.way_in()), who, StandingPlace::kCrowdMetres);
+    who.put_at(place.value_or(rules_.way_in()), who.avatar().sequence(), now);
     sessions.has_moved(who);
 }
 

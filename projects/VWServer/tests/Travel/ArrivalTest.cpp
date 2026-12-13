@@ -81,6 +81,27 @@ TEST_F(ArrivalTest, ACrowdStandsBesideEachOtherOnWalkableGround) {
     }
 }
 
+TEST_F(ArrivalTest, PeopleArriveWhereTheRulesSayAndNotAtTheStart) {
+    auto transport = network_.attach(PeerId{1001});
+    WorldRules rules;
+    rules.arrival = moved_by(rules.spawn, {631.0F, 0.0F, 0.0F});
+    WorldServer<net::LoopbackTransport> town{transport, rules};
+    for (std::uint32_t i = 0; i < 30; ++i) {
+        guests_.push_back(network_.attach(PeerId{i + 1}));
+        guests_.back().send(PeerId{1001}, packets::VWHelloPacket{kProtocolVersion, "p"});
+    }
+    for (int i = 0; i < 5; ++i) {
+        town.step(now_ += 33ms);
+    }
+    const auto all = welcomes();
+    ASSERT_EQ(all.size(), 30U);
+    for (const auto& welcome : all) {
+        // Over the ground, as they stand on land that is higher than the sea.
+        const auto way = offset_between(*rules.arrival, welcome.spawn());
+        EXPECT_LT(std::hypot(way.x(), way.z()), 8.0F);
+    }
+}
+
 TEST_F(ArrivalTest, APlaceIsFreeAgainWhenItsOwnerLeaves) {
     send_in(1);
     step();

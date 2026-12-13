@@ -23,7 +23,7 @@ struct ServerOptions {
 
     static constexpr std::initializer_list<std::string_view> kNames{
         "listen", "port", "max-players", "connections-per-device", "unencrypted-test",
-        PlanetOptions::kPlanet,
+        PlanetOptions::kPlanet, PlanetOptions::kArriveEast,
         OwnershipOptions::kPerPerson, OwnershipOptions::kPerDevice, OwnershipOptions::kPerHour,
         OwnershipOptions::kServer};
 

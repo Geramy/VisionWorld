@@ -32,6 +32,11 @@ protected:
         return PlanetOptions::from({arguments, {"planet"}});
     }
 
+    [[nodiscard]] static PlanetOptions arriving(const char* east) {
+        const std::vector<const char*> arguments{"--arrive-east", east};
+        return PlanetOptions::from({arguments, {"planet", "arrive-east"}});
+    }
+
     /// The tests run at the same time.
     std::filesystem::path directory_ =
         std::filesystem::path{testing::TempDir()} /
@@ -61,6 +66,20 @@ TEST_F(PlanetOptionsTest, SaysWhenSomethingIsMissing) {
     write("planet.plan", "this is no plan");
     write("places.txt", "start\tShore\t27\t-40\n");
     EXPECT_THROW(static_cast<void>(read()), std::runtime_error);
+}
+
+TEST_F(PlanetOptionsTest, PeopleMayArriveEastOfTheStartWhichStays) {
+    const auto options = arriving("631");
+    ASSERT_TRUE(options.arrival);
+    EXPECT_EQ(options.start, PlanetOptions{}.start);
+    const auto way = offset_between(options.start, *options.arrival);
+    EXPECT_NEAR(way.x(), 631.0F, 0.1F);
+    EXPECT_NEAR(way.z(), 0.0F, 0.1F);
+    EXPECT_FALSE(arriving("0").arrival);
+    EXPECT_TRUE(arriving("10000").arrival);
+    for (const auto* wrong : {"10001", "-5", "70000", "far"}) {
+        EXPECT_THROW(static_cast<void>(arriving(wrong)), std::invalid_argument) << wrong;
+    }
 }
 
 }  // namespace

@@ -59,9 +59,11 @@ cp projects/VWNature/resources/places.txt assets-built/planet/
 build/release/projects/VWServer/vw_server --planet assets-built/planet
 ```
 
-Newcomers arrive at the first start in `places.txt`. Without `--planet` the world is a smooth ball,
-which is what the tests use. `vw_server_nexus` reads `/usr/local/share/vision-world/planet`, where
-the scripts in `tools/deploy` put both files, and does not start without them.
+Newcomers arrive at the first start in `places.txt`, or so many metres east of it as `--arrive-east
+631` says: on the square of a town, for example. The grid of cities begins at the start in both
+cases, so never move the start of a world that has cities. Without `--planet` the world is a smooth
+ball, which is what the tests use. `vw_server_nexus` reads `/usr/local/share/vision-world/planet`,
+where the scripts in `tools/deploy` put both files, and does not start without them.
 
 Apps load no such file. They get their land from the server, also what they show from afar.
 

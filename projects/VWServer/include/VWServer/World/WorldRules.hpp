@@ -33,6 +33,11 @@ struct WorldRules {
     /// Players start on the ground here, whatever height this says.
     wire::WorldPosition spawn = position_of(globe::Place::above({0.0, 0.0, 1.0}, 0.0));
 
+    /// Where newcomers stand, when that is not the spawn: in a town, say. The spawn stays what the
+    /// grid of cities begins with, so it never moves.
+    std::optional<wire::WorldPosition> arrival{};
+    [[nodiscard]] const wire::WorldPosition& way_in() const { return arrival ? *arrival : spawn; }
+
     /// For a life-size avatar. A giant is faster by its scale.
     float max_speed_mps = 60.0F;
 

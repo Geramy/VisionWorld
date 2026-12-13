@@ -4,6 +4,7 @@
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -24,10 +25,7 @@ std::string content_of(const std::filesystem::path& path) {
     return content;
 }
 
-}  // namespace
-
-PlanetOptions PlanetOptions::from(const CommandLine& line, const char* usual) {
-    const std::filesystem::path directory = line.text(kPlanet, usual);
+PlanetOptions on_planet(const std::filesystem::path& directory) {
     if (directory.empty()) {
         return {};
     }
@@ -35,6 +33,20 @@ PlanetOptions PlanetOptions::from(const CommandLine& line, const char* usual) {
     const auto places = nature::Places::read(content_of(directory / "places.txt"));
     return {nature::LandMaker{std::make_shared<const nature::PlanetGround>(std::as_bytes(std::span{plan}))},
             position_of(globe::Place::above(nature::Places::first_start(places).direction, 0.0))};
+}
+
+}  // namespace
+
+PlanetOptions PlanetOptions::from(const CommandLine& line, const char* usual) {
+    auto options = on_planet(line.text(kPlanet, usual));
+    const auto east = line.number<std::uint16_t>(kArriveEast, 0);
+    if (east > kFarthestArrival) {
+        throw std::invalid_argument("--arrive-east is at most 10000 metres");
+    }
+    if (east > 0) {
+        options.arrival = moved_by(options.start, {static_cast<float>(east), 0.0F, 0.0F});
+    }
+    return options;
 }
 
 }  // namespace vw::server

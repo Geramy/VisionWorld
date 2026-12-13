@@ -32,6 +32,7 @@ ServerOptions ServerOptions::from(const CommandLine& line) {
 
 WorldRules ServerOptions::rules() const {
     WorldRules rules{.spawn = planet.start,
+                     .arrival = planet.arrival,
                      .max_players = max_players,
                      .connections_per_device = connections_per_device,
                      .ownership = ownership};

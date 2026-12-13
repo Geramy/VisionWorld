@@ -96,7 +96,8 @@ int main(int argc, char** argv) {
             {arguments,
              {"data", "name", "max-players", "connections-per-device", "tunnel-port", "keeper",
               "nexus-domain", "nexus-region", "nexus-server", "nexus-port", "nexus-key",
-              "nexus-ca", vw::server::PlanetOptions::kPlanet, Land::kPerPerson, Land::kPerDevice, Land::kPerHour, Land::kServer}}));
+              "nexus-ca", vw::server::PlanetOptions::kPlanet,
+              vw::server::PlanetOptions::kArriveEast, Land::kPerPerson, Land::kPerDevice, Land::kPerHour, Land::kServer}}));
         return 0;
     } catch (const std::invalid_argument& error) {
         std::fprintf(stderr, "%s\nUsage: %s\n%s\n%s\n", error.what(), WorldServerOptions::kUsage,
