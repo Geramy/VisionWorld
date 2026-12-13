@@ -26,6 +26,10 @@ def route(options):
     return [options.route, "-CountWork", "YES"]
 
 
+def moving(options):
+    return [options.moving]
+
+
 def app(options):
     return [sys.executable, Path(__file__).with_name("app_work.py"), "--simulator", options.simulator,
             "--build", options.build]
@@ -67,16 +71,18 @@ def renew(command, baseline):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--route", help="the program vw_frame_times, to count each view of the route")
+    parser.add_argument("--moving", help="the program vw_moving_work, to count moving the world without drawing it")
     parser.add_argument("--simulator", help="identifier of a simulator, to count a visit with the installed app")
     parser.add_argument("--build", default="build/release", help="where vw_server and vw_bot were built")
     parser.add_argument("--since", help="the last commit that was fine, to name fewer commits")
     parser.add_argument("--renew", action="store_true", help="keep what this version needs as the new baseline")
     options = parser.parse_args()
     chosen = [(command(options), BASELINES / name)
-              for command, name, wanted in ((route, "route.csv", options.route), (app, "app.csv", options.simulator))
+              for command, name, wanted in ((route, "route.csv", options.route), (moving, "moving.csv", options.moving),
+                                            (app, "app.csv", options.simulator))
               if wanted]
     if not chosen:
-        parser.error("give --route, --simulator or both")
+        parser.error("give --route, --moving or --simulator")
 
     if options.renew:
         for command, baseline in chosen:

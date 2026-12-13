@@ -5,6 +5,7 @@
 #include <VWShared/Movement/StandingHeight.hpp>
 
 #include <cmath>
+#include <cstdint>
 #include <optional>
 
 namespace vw::client {
@@ -43,12 +44,11 @@ public:
     /// The height of the feet. The water carries someone who is out of their depth.
     /// Empty where the land is unknown.
     [[nodiscard]] std::optional<float> height_at(float x, float z) const {
-        const auto ground = ground_.at(x, z);
-        if (!ground.is_known) {
-            return std::nullopt;
-        }
-        return standing_height(ground.height, ground_.water_at(x, z));
+        const auto ground = ground_.height_at(x, z);
+        return ground ? std::optional{standing_height(*ground, ground_.water_at(x, z))} : std::nullopt;
     }
+    /// See IGround::number().
+    [[nodiscard]] std::uint64_t ground_number() const { return ground_.number(); }
 
 private:
     /// `water` is its surface at `there`. Someone who got into a bad place can always leave

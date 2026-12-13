@@ -312,6 +312,7 @@ if(VW_BUILD_TESTS)
         tests/Land/LandMeshTest.cpp
         tests/Land/PieceShapeTest.cpp
         tests/Land/WaterMeshTest.cpp
+        tests/Movement/EvenGroundTest.cpp
         tests/Movement/EvenWalkTest.cpp
         tests/Movement/GoalMarkTest.cpp
         tests/Movement/HeadingTest.cpp

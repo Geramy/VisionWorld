@@ -5,7 +5,7 @@ set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
 set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/FarLand Render/GroundNoise
     Render/KeepGround
     Render/Painted Render/People Render/PeopleAfar Render/PeopleCloseUp Render/Plate Render/PointColors Render/SkinCanvas Render/SkinRelief Render/Sky Render/Terrain Render/Water Land/Border Hud/HoldRing
-    Hud/Sign Map/Map Map/MapLand Map/MapCities Map/OwnLand Models/Model Models/Packed Things/Thing Things/ThingShadow
+    Hud/Sign Map/Map Map/MapLand Map/MapCities Map/OwnLand Hud/MenuStrip Hud/RoundButton Options/Options Models/Model Models/Packed Things/Thing Things/ThingShadow
     Waypoints/Waypoint)
 
 # world.metallib holds the app's shaders. measured.metallib holds those of the build that a
@@ -138,6 +138,21 @@ target_link_libraries(vw_frame_times PRIVATE VW::ClientCore VW::ScanCore VW::Com
     "-late" "-framework CompositorServices" "-framework CoreGraphics" "-framework CoreText" "-framework Foundation"
     "-framework ImageIO" "-framework Metal" "-framework MetalKit" "-framework QuartzCore"
     "-framework UniformTypeIdentifiers")
+
+# Counts what moving the world costs, with all that the apps for a screen have.
+add_executable(vw_moving_work src/Moving/main.mm src/Moving/MovingWork.mm
+    "${client}/src/Performance/RouteLand.mm" "${client}/src/Performance/RouteTown.mm")
+add_dependencies(vw_moving_work VWFrameTimes-world)
+target_include_directories(vw_moving_work PRIVATE include)
+target_compile_options(vw_moving_work PRIVATE -fobjc-arc)
+target_compile_definitions(vw_moving_work PRIVATE VW_SHADERS="${CMAKE_CURRENT_BINARY_DIR}/world.metallib")
+target_link_libraries(vw_moving_work PRIVATE VWScreen VW::CompilerOptions "-framework AppKit")
+# An app has them in its bundle, and a program without one beside itself.
+file(GLOB pictures "${client}/resources/textures/*.ktx")
+foreach(file IN LISTS pictures)
+    get_filename_component(name "${file}" NAME)
+    file(CREATE_LINK "${file}" "${CMAKE_CURRENT_BINARY_DIR}/${name}" SYMBOLIC)
+endforeach()
 
 # Where the app looks for its people; see VW_PEOPLE_DIR. Without them it draws simple figures.
 include(PeopleFolder)

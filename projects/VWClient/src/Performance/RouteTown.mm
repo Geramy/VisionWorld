@@ -37,22 +37,27 @@ Scene RouteTown::scene() {
 }
 
 ThingsMoment RouteTown::around(const RouteStop& stop, float metres) {
+    return around(scene(), [](float x, float z) { return PreviewTerrain::surface_at(x, z).position.y; },
+                  stop.x, stop.z, metres);
+}
+
+ThingsMoment RouteTown::around(const Scene& scene, const std::function<float(float x, float z)>& ground,
+                               float middle_x, float middle_z, float metres) {
     constexpr float kTileMetres = 32.0F;
     constexpr float kGap = 3.2F;
     constexpr std::uint32_t kPerRow = 10;
     std::map<things::ThingSquare, std::vector<things::Thing>> squares;
     std::uint32_t count = 0;
-    const land::CityGrid cities{land::CityPlace::facing_north(scene().origin())};
+    const land::CityGrid cities{land::CityPlace::facing_north(scene.origin())};
     const auto column_of = [](float along) {
         return static_cast<std::int32_t>(std::floor(along / land::CityPlace::kSizeMetres + 0.5F));
     };
     for (float z = -metres; z < metres; z += kTileMetres) {
         for (float x = -metres; x < metres; x += kTileMetres) {
             for (std::uint32_t i = 0; i < kPerTile; ++i) {
-                const auto at_x = stop.x + x + static_cast<float>(i % kPerRow) * kGap;
-                const auto at_z = stop.z + z + static_cast<float>(i / kPerRow) * kGap;
-                const auto ground = PreviewTerrain::surface_at(at_x, at_z).position.y;
-                const auto place = scene().at({at_x, ground + 0.5F, at_z});
+                const auto at_x = middle_x + x + static_cast<float>(i % kPerRow) * kGap;
+                const auto at_z = middle_z + z + static_cast<float>(i / kPerRow) * kGap;
+                const auto place = scene.at({at_x, ground(at_x, at_z) + 0.5F, at_z});
                 const auto city = cities.at(column_of(at_x), column_of(at_z));
                 const things::ThingPose pose{
                     .place = things::ThingPlace::at(things::CityFrame{city}.local(place)),
