@@ -36,6 +36,7 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     src/Debug/StartupLog.mm src/Race/ShaderRace.mm
     "${client}/src/Avatar/FigureMesh.cpp"
     "${client}/src/Avatar/FigureShape.cpp"
+    "${client}/src/App/WatchedSetting.mm"
     "${client}/src/Comfort/ComfortSettings.mm"
     "${client}/src/Hud/HoldRingPass.mm"
     "${client}/src/Hud/PlayerHud.mm"

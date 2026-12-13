@@ -1,5 +1,6 @@
 #include <VWClient/Render/WorldRenderer.hpp>
 
+#include <VWClient/App/WatchedSetting.hpp>
 #include <VWClient/Hud/FlatSpaces.hpp>
 #include <VWClient/Render/LayerReader.hpp>
 
@@ -73,7 +74,7 @@ void WorldRenderer::draw_gaze_areas(id<MTLCommandBuffer> commands, cp_drawable_t
 }
 
 void WorldRenderer::add_row_of_buttons() {
-    if (![NSUserDefaults.standardUserDefaults boolForKey:kGazeOnButtons]) {
+    if (!WatchedSetting::now<[]() -> bool { return [NSUserDefaults.standardUserDefaults boolForKey:kGazeOnButtons]; }>()) {
         return;
     }
     // Below the names of options.

@@ -1,5 +1,6 @@
 #include <VWClient/Hud/SideButtonsPass.hpp>
 
+#include <VWClient/App/WatchedSetting.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClientCore/Hud/RestLook.hpp>
 #include <VWClientCore/Menu/SideButtons.hpp>
@@ -21,8 +22,10 @@ std::string_view name_of(const ButtonLook& button) {
 }
 
 HudPoint wanted_point() {
-    return [NSUserDefaults.standardUserDefaults boolForKey:@"ButtonsOnRight"] ? HudPoint::Right
-                                                                              : HudPoint::Left;
+    return WatchedSetting::now<[] {
+        return [NSUserDefaults.standardUserDefaults boolForKey:@"ButtonsOnRight"] ? HudPoint::Right
+                                                                                  : HudPoint::Left;
+    }>();
 }
 
 }  // namespace

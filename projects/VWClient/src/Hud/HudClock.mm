@@ -1,5 +1,6 @@
 #include <VWClient/Hud/HudClock.hpp>
 
+#include <VWClient/App/WatchedSetting.hpp>
 #include <VWClient/Hud/Brush.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
 
@@ -55,7 +56,8 @@ HudClock::HudClock() : painting_(dispatch_queue_create("clock", DISPATCH_QUEUE_S
 
 void HudClock::update() {
     constexpr std::time_t kMinute = 60;
-    const bool is_wanted = [NSUserDefaults.standardUserDefaults boolForKey:kSetting];
+    const auto is_wanted =
+        WatchedSetting::now<[]() -> bool { return [NSUserDefaults.standardUserDefaults boolForKey:kSetting]; }>();
     const auto minute = is_wanted ? std::time(nullptr) / kMinute : 0;
     if (std::exchange(minute_, minute) == minute) {
         return;

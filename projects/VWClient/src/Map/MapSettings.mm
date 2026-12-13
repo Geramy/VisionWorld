@@ -1,5 +1,7 @@
 #include <VWClient/Map/MapSettings.hpp>
 
+#include <VWClient/App/WatchedSetting.hpp>
+
 #include <VWShared/Core/WorldPosition.hpp>
 
 #import <Foundation/Foundation.h>
@@ -26,12 +28,14 @@ NSUserDefaults* settings() {
 }  // namespace
 
 bool MapSettings::is_shown() {
-    return [settings() boolForKey:kShow];
+    return WatchedSetting::now<[]() -> bool { return [settings() boolForKey:kShow]; }>();
 }
 
 HudPoint MapSettings::point() {
-    NSString* name = [settings() stringForKey:kPoint];
-    const auto point = HudPoints::named(name.UTF8String).value_or(HudPoint::TopRight);
+    const auto point = WatchedSetting::now<[] {
+        NSString* name = [settings() stringForKey:kPoint];
+        return HudPoints::named(name.UTF8String).value_or(HudPoint::TopRight);
+    }>();
     // Elsewhere is too little room.
     const bool is_corner = point == HudPoint::TopLeft || point == HudPoint::BottomLeft ||
                            point == HudPoint::BottomRight;
@@ -39,7 +43,7 @@ HudPoint MapSettings::point() {
 }
 
 bool MapSettings::is_folded() {
-    return [settings() boolForKey:kFold];
+    return WatchedSetting::now<[]() -> bool { return [settings() boolForKey:kFold]; }>();
 }
 
 void MapSettings::set_folded(bool is_folded) {

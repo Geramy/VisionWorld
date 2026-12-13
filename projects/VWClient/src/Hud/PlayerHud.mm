@@ -1,5 +1,7 @@
 #include <VWClient/Hud/PlayerHud.hpp>
 
+#include <VWClient/App/WatchedSetting.hpp>
+
 #include <VWClientCore/Movement/Heading.hpp>
 
 #import <Foundation/Foundation.h>
@@ -16,6 +18,10 @@ NSString* const kSetting = @"ShowHud";
 NSString* const kSide = @"HudSide";
 NSString* const kAtSides = @"ButtonsAtSides";
 NSString* const kHide = @"HideButtons";
+
+bool is_on(NSString* setting) {
+    return [NSUserDefaults.standardUserDefaults boolForKey:setting];
+}
 
 HeadPose pose_of(const simd_float4x4& from_head) {
     const auto place = from_head.columns[3];
@@ -38,8 +44,9 @@ PlayerHud::PlayerHud() {
 }
 
 void PlayerHud::fit(std::span<const EyeWindow> eyes) {
-    const auto side = [NSUserDefaults.standardUserDefaults floatForKey:kSide] * HudSpots::kDegree;
-    const bool is_at_sides = [NSUserDefaults.standardUserDefaults boolForKey:kAtSides];
+    const auto side =
+        WatchedSetting::now<[] { return [NSUserDefaults.standardUserDefaults floatForKey:kSide]; }>() * HudSpots::kDegree;
+    const bool is_at_sides = WatchedSetting::now<[] { return is_on(kAtSides); }>();
     if (side == wished_side_ && is_at_sides == is_at_sides_ && std::ranges::equal(eyes, eyes_)) {
         return;
     }
@@ -55,14 +62,13 @@ void PlayerHud::begin_frame(const simd_float4x4& room_from_head, double shown_at
     const auto passed = shown_at - std::exchange(shown_at_, shown_at);
     seconds_ = static_cast<float>(std::clamp(passed, 0.0, kLongestFrame));
     room_from_head_ = room_from_head;
-    board_.show([NSUserDefaults.standardUserDefaults boolForKey:kSetting]);
+    board_.show(WatchedSetting::now<[] { return is_on(kSetting); }>());
     head_ = pose_of(room_from_head);
     follow_.update(head_, seconds_);
     const auto way = follow_.way();
     wake_.update(std::exchange(is_used_, false) || board_.wakes_row(), seconds_);
     const auto& layout = board_.layout();
-    const bool may_rest = layout.row && !layout.is_flat &&
-                          [NSUserDefaults.standardUserDefaults boolForKey:kHide];
+    const bool may_rest = layout.row && !layout.is_flat && WatchedSetting::now<[] { return is_on(kHide); }>();
     awake_ = may_rest ? wake_.amount() : 1.0F;
     const simd_float3x3 room_from_view{room_from_head.columns[0].xyz, room_from_head.columns[1].xyz,
                                        room_from_head.columns[2].xyz};

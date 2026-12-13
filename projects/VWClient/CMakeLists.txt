@@ -5,6 +5,7 @@ include(WorldDoor)
 add_library(VWClient STATIC
     src/App/ClientEngine.mm
     src/App/LaunchSetting.mm
+    src/App/WatchedSetting.mm
     src/App/OpenWorld.mm
     src/App/TestServer.mm
     src/App/WorldEngine.mm
