@@ -37,7 +37,7 @@ MapSheetPass::MapSheetPass(id<MTLLibrary> library)
       own_land_(library),
       picture_(MapPictures::make_picture(library.device, MapSheet::kPixelsPerSide, true)) {
     const auto triangles = triangles_without_skirts();
-    triangles_ = upload(library.device, triangles);
+    triangles_ = upload(library.device, triangles, @"Map: triangles");
     index_count_ = triangles.size();
 }
 

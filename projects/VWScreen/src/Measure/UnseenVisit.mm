@@ -7,7 +7,9 @@
 #include <VWScreen/Visit/ScreenVisit.hpp>
 
 #import <QuartzCore/QuartzCore.h>
+#import <VWClient/App/OptionPage.h>
 
+#include <cstdint>
 #include <memory>
 #include <numbers>
 #include <vector>
@@ -20,6 +22,7 @@ constexpr NSUInteger kWidth = 1888;
 constexpr NSUInteger kHeight = 1792;
 /// Points on the screen for each frame: a whole turn takes about a minute.
 constexpr float kTurnPoints = 1.0F;
+constexpr std::int64_t kFinger = 1;
 
 id<MTLTexture> make_picture(id<MTLDevice> device) {
     MTLTextureDescriptor* descriptor =
@@ -31,6 +34,24 @@ id<MTLTexture> make_picture(id<MTLDevice> device) {
     descriptor.storageMode = MTLStorageModeShared;
     id<MTLTexture> picture = [device newTextureWithDescriptor:descriptor];
     picture.label = @"Picture in place of a window";
+    return picture;
+}
+
+/// A bright board in place of the painted one. Its rows stand where they always do.
+CGImageRef make_options(VWOptionPage* page) CF_RETURNS_RETAINED {
+    constexpr CGFloat kPixelsInPoint = 3;
+    const auto note = page.note.length > 0 ? VWOptionPage.noteHeight + VWOptionPage.gap : 0;
+    const auto height = VWOptionPage.titleHeight + note +
+                        static_cast<CGFloat>(page.rows.count) * (VWOptionPage.rowHeight + VWOptionPage.gap);
+    CGColorSpaceRef colors = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef context = CGBitmapContextCreate(nullptr, static_cast<std::size_t>(VWOptionPage.width * kPixelsInPoint),
+                                                 static_cast<std::size_t>(height * kPixelsInPoint), 8, 0, colors,
+                                                 kCGImageAlphaPremultipliedLast);
+    CGContextSetGrayFillColor(context, 0.9, 1);
+    CGContextFillRect(context, CGRectInfinite);
+    CGImageRef picture = CGBitmapContextCreateImage(context);
+    CGContextRelease(context);
+    CGColorSpaceRelease(colors);
     return picture;
 }
 
@@ -55,7 +76,13 @@ client::ViewTurned turned(const client::ScreenShape& shape, double left, double 
 
 UnseenVisit::UnseenVisit(id<MTLDevice> device, id<MTLLibrary> shaders)
     : device_(device), shaders_(shaders), engine_([VWWorldEngine new]) {
-    [engine_ onOptions:^(VWOptionPage*) {}];
+    VWWorldEngine* __weak engine = engine_;
+    [engine_ onOptions:^(VWOptionPage* page) {
+      if (CGImageRef picture = make_options(page)) {
+          [engine showOptions:picture page:page];
+          CGImageRelease(picture);
+      }
+    }];
     [engine_ onPageNeeded:^(NSString*) {}];
     [engine_ findServer];
 }
@@ -73,12 +100,23 @@ void UnseenVisit::run(const Plan& plan) const {
         const auto world = std::make_unique<client::ScreenVisit>(device_, shaders_, *visit, engine_.menu, events);
         id<MTLTexture> picture = make_picture(device_);
         id<MTLCommandBuffer> last = nil;
-        const auto end = CACurrentMediaTime() + plan.seconds;
+        const auto begin = CACurrentMediaTime();
+        const auto end = begin + plan.seconds;
+        auto tap = plan.taps.begin();
+        bool is_down = false;
         for (auto shown_at = CACurrentMediaTime(); shown_at < end; shown_at += 1.0 / plan.pictures_per_second) {
             @autoreleasepool {
                 [NSThread sleepForTimeInterval:shown_at - CACurrentMediaTime()];
                 if (plan.walks) {
                     events.add(client::ViewTurned{kTurnPoints, 0.0F});
+                }
+                if (is_down && shown_at - begin >= tap->ends_at) {
+                    events.add(client::FingerUp{kFinger});
+                    ++tap;
+                    is_down = false;
+                } else if (!is_down && tap != plan.taps.end() && shown_at - begin >= tap->begins_at) {
+                    events.add(client::FingerDown{kFinger, tap->spot});
+                    is_down = true;
                 }
                 world->draw(picture, shown_at, [&](id<MTLCommandBuffer> commands) { last = commands; });
             }

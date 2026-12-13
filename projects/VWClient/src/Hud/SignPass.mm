@@ -33,11 +33,11 @@ void SignPass::encode(id<MTLRenderCommandEncoder> encoder, PlayerHud& hud) {
 }
 
 void SignPass::take_news(PlayerHud& hud) {
-    const auto* news = news_.take();
+    auto* news = news_.take();
     if (news == nullptr) {
         return;
     }
-    const auto& sign = *news;
+    const auto sign = std::exchange(*news, nullptr);
     is_wanted_ = sign != nullptr;
     if (!is_wanted_) {
         return;
@@ -57,6 +57,7 @@ void SignPass::fade(PlayerHud& hud) {
         std::exchange(opacity_, std::clamp(opacity_ + (is_wanted_ ? change : -change), 0.0F, 1.0F));
     if (before > 0.0F && opacity_ <= 0.0F) {
         hud.take_off(item_.name, item_.owner);
+        picture_ = nil;
     }
 }
 

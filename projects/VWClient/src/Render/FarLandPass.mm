@@ -14,7 +14,7 @@ FarLandPass::FarLandPass(const PipelineFactory& factory, id<MTLDevice> device)
     : pipeline_(factory.make_paintable(@"far_land_vertex", @"far_land_fragment", Blending::Opaque)),
       depth_(factory.make_depth_state(DepthUse::Ground)) {
     for (const std::size_t cell : {1U, 2U, 4U}) {
-        triangles_.emplace(cell, upload(device, FarMesh::triangles(cell)));
+        triangles_.emplace(cell, upload(device, FarMesh::triangles(cell), @"Far land: triangles"));
     }
 }
 

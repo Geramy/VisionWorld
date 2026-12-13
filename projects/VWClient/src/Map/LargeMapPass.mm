@@ -4,6 +4,7 @@
 #include <VWClientCore/Movement/Heading.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
+#include <chrono>
 #include <cmath>
 
 namespace vw::client {
@@ -24,8 +25,9 @@ void LargeMapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& momen
                            const TerrainPass& built_in, const MapSheetPass& near_land) {
     const auto& large = moment.world.large_map;
     if (large.new_tiles != nullptr) {
-        overview_.load(*large.new_tiles);
-        has_overview_ = !large.new_tiles->empty();
+        overview_.learn(*large.new_tiles);
+    }
+    if (overview_.update(large.is_open(), std::chrono::steady_clock::now())) {
         drawn_.reset();
     }
     if (large.new_cities != nullptr) {
@@ -49,7 +51,7 @@ bool LargeMapPass::has_changed(const MapMoment& moment) {
     const auto own_land = moment.world.large_map.own_land_version;
     const bool is_same = drawn_ && drawn_->reach == view.reach() &&
                          length(offset_between(drawn_->middle, view.middle())) == 0.0F &&
-                         (has_overview_ || drawn_->near_land == near_land) &&
+                         (!overview_.is_empty() || drawn_->near_land == near_land) &&
                          drawn_->own_land == own_land;
     drawn_ = Drawn{view.middle(), view.reach(), near_land, own_land};
     return !is_same;
@@ -65,7 +67,7 @@ void LargeMapPass::draw_land(id<MTLCommandBuffer> commands, const MapMoment& mom
     const auto middle = moment.world.scene.from(view.middle());
     const VWMapSheet sheet{{middle.x(), middle.z()}, 2.0F * view.reach(),
                            moment.world.ground.sea_level(), moment.ground_offset};
-    if (has_overview_) {
+    if (!overview_.is_empty()) {
         overview_.encode(encoder, view, sheet);
     } else {
         near_land.encode_land(encoder, moment, built_in, sheet);

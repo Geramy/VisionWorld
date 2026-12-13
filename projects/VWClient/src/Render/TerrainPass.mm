@@ -8,8 +8,8 @@ TerrainPass::TerrainPass(const PipelineFactory& factory, id<MTLDevice> device,
                          const PreviewTerrain& terrain)
     : pipeline_(factory.make_pipeline(@"terrain_vertex", @"terrain_fragment", Blending::Opaque)),
       depth_(factory.make_depth_state(DepthUse::Ground)),
-      vertices_(upload(device, terrain.vertices())),
-      indices_(upload(device, terrain.indices())),
+      vertices_(upload(device, terrain.vertices(), @"Built-in land: points")),
+      indices_(upload(device, terrain.indices(), @"Built-in land: triangles")),
       index_count_(terrain.indices().size()) {}
 
 void TerrainPass::encode(id<MTLRenderCommandEncoder> encoder) const {

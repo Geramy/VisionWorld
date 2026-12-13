@@ -52,7 +52,6 @@ private:
     /// Only while the map is open.
     id<MTLTexture> picture_;
     std::optional<Drawn> drawn_;
-    bool has_overview_ = false;
 
     VWMapDisc disc_{.opacity = 1.0F};
     MapMarks marks_;

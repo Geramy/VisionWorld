@@ -19,7 +19,9 @@ id<MTLTexture> make_texture(id<MTLDevice> device, NSUInteger period) {
                                                        mipmapped:NO];
     descriptor.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
     descriptor.storageMode = MTLStorageModePrivate;
-    return [device newTextureWithDescriptor:descriptor];
+    id<MTLTexture> made = [device newTextureWithDescriptor:descriptor];
+    made.label = @"Ground: noise";
+    return made;
 }
 
 }  // namespace
