@@ -1,5 +1,6 @@
 #include <VWClient/Performance/RouteTimer.hpp>
 #include <VWFrameTimes/Check/GroundCheck.hpp>
+#include <VWFrameTimes/Check/GroundShadowCheck.hpp>
 #include <VWFrameTimes/Check/MemoryCheck.hpp>
 #include <VWFrameTimes/Check/PaceCheck.hpp>
 #include <VWFrameTimes/Check/ShadowCheck.hpp>
@@ -112,6 +113,7 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 /// vw_frame_times -CheckGround YES
 /// vw_frame_times -CheckMemory YES
 /// vw_frame_times -CheckShadows YES
+/// vw_frame_times -CheckGroundShadows YES
 /// vw_frame_times -CheckWorn YES [-Pictures folder]
 /// vw_frame_times -CountWork YES [-Parts land|people]
 /// vw_frame_times -Steps YES [-Turns 5] [-Pictures folder]
@@ -145,6 +147,10 @@ int main() {
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckGround"]) {
             vw::frame_times::GroundCheck ground{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
             return ground.run() ? EXIT_SUCCESS : EXIT_FAILURE;
+        }
+        if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckGroundShadows"]) {
+            vw::frame_times::GroundShadowCheck shadows{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
+            return shadows.run() ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CountWork"]) {
             vw::frame_times::RouteWork work{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};

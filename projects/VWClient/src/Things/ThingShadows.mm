@@ -8,7 +8,7 @@ namespace vw::client {
 ThingShadows::ThingShadows(const PipelineFactory& factory)
     : pipeline_(factory.make_pipeline(@"thing_shadow_vertex", @"thing_shadow_fragment",
                                       Blending::Transparent)),
-      depth_(factory.make_depth_state(DepthUse::TestOnly)) {}
+      depth_(factory.make_depth_state(DepthUse::OnGround)) {}
 
 void ThingShadows::prepare(const SceneList& list, const ThingScene& things, const WorldGround& ground,
                            const Sight& sight, FrameMemory& memory) {

@@ -1,5 +1,7 @@
 #include <VWClient/Performance/EyeTargets.hpp>
 
+#include <VWClient/Render/GroundMask.hpp>
+
 #import <ImageIO/ImageIO.h>
 
 #include <array>
@@ -27,7 +29,8 @@ id<MTLTexture> make_texture(id<MTLDevice> device, MTLPixelFormat format, EyeTarg
 }  // namespace
 
 EyeTargets::EyeTargets(id<MTLDevice> device, Size size)
-    : size_(size), color_(make_texture(device, kColor, size)), depth_(make_texture(device, kDepth, size)) {}
+    : size_(size), color_(make_texture(device, kColor, size)), depth_(make_texture(device, kDepth, size)),
+      ground_(GroundMask{device}.fitting(depth_)) {}
 
 PipelineFactory::Formats EyeTargets::formats() {
     return {.color = kColor, .depth = kDepth, .view_count = kEyes};
@@ -42,6 +45,9 @@ id<MTLRenderCommandEncoder> EyeTargets::begin(id<MTLCommandBuffer> commands, con
     pass.depthAttachment.loadAction = MTLLoadActionClear;
     pass.depthAttachment.storeAction = MTLStoreActionStore;
     pass.depthAttachment.clearDepth = 0;
+    pass.stencilAttachment.texture = ground_;
+    pass.stencilAttachment.loadAction = MTLLoadActionClear;
+    pass.stencilAttachment.storeAction = MTLStoreActionDontCare;
     pass.renderTargetArrayLength = kEyes;
 
     id<MTLRenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];

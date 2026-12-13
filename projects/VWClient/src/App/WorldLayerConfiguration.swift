@@ -7,7 +7,12 @@ struct WorldLayerConfiguration: CompositorLayerConfiguration {
         configuration: inout LayerRenderer.Configuration
     ) {
         configuration.colorFormat = .bgra8Unorm_srgb
+        #if targetEnvironment(simulator)
+        // It cannot keep a GroundMask apart from the depth.
+        configuration.depthFormat = .depth32Float_stencil8
+        #else
         configuration.depthFormat = .depth32Float
+        #endif
         configuration.isFoveationEnabled = capabilities.supportsFoveation
 
         // Lets the headset light up what the player looks at.

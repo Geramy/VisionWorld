@@ -17,6 +17,7 @@ EyePicture LayerReader::picture_of(cp_drawable_t drawable) {
     EyePicture picture{
         .color = cp_drawable_get_color_texture(drawable, 0),
         .depth = cp_drawable_get_depth_texture(drawable, 0),
+        .ground = nil,
         .rates = cp_drawable_get_rasterization_rate_map_count(drawable) > 0
                      ? cp_drawable_get_rasterization_rate_map(drawable, 0)
                      : nil,

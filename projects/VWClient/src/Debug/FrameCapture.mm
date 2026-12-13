@@ -31,6 +31,7 @@ id<MTLBuffer> copy(id<MTLBlitCommandEncoder> blit, id<MTLDevice> device, id<MTLT
     const auto row_bytes = row_bytes_of(texture);
     id<MTLBuffer> pixels = [device newBufferWithLength:row_bytes * texture.height
                                                options:MTLResourceStorageModeShared];
+    const bool has_mask = texture.pixelFormat == MTLPixelFormatDepth32Float_Stencil8;
     [blit copyFromTexture:texture
                      sourceSlice:slice
                      sourceLevel:0
@@ -39,7 +40,8 @@ id<MTLBuffer> copy(id<MTLBlitCommandEncoder> blit, id<MTLDevice> device, id<MTLT
                         toBuffer:pixels
                destinationOffset:0
           destinationBytesPerRow:row_bytes
-        destinationBytesPerImage:row_bytes * texture.height];
+        destinationBytesPerImage:row_bytes * texture.height
+                         options:has_mask ? MTLBlitOptionDepthFromDepthStencil : MTLBlitOptionNone];
     return pixels;
 }
 

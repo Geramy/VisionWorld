@@ -99,16 +99,26 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
         } else {
             terrain_.encode(encoder);
         }
-        things_.encode_shadows(encoder);
     }
-    if (scene.parts.has(FramePart::People)) {
-        avatars_.encode(encoder, scene.painted.has(FramePart::People));
+    // All that is solid first, then what lies on it. The chip works out only what is in front, but for
+    // something that blends it has to finish what is behind, also where somebody covers both later.
+    const bool has_people = scene.parts.has(FramePart::People);
+    const bool is_people_painted = scene.painted.has(FramePart::People);
+    if (has_people) {
+        avatars_.encode(encoder, is_people_painted);
     }
     things_.encode(encoder);
     const PreviewPass::Sight preview_sight{scene.preview, scene.scene, sight.eye, sight.bounds};
     preview_.encode(encoder, preview_sight);
     if (scene.parts.has(FramePart::Sky)) {
         sky_.encode(encoder, graphics.step(GraphicsKind::Sky), scene.painted.has(FramePart::Sky));
+    }
+    if (scene.parts.has(FramePart::Land)) {
+        things_.encode_shadows(encoder);
+    }
+    if (has_people) {
+        avatars_.encode_shadows(encoder);
+        avatars_.encode_soft(encoder, is_people_painted);
     }
     if (scene.parts.has(FramePart::Water)) {
         const bool is_painted = scene.painted.has(FramePart::Water);

@@ -33,6 +33,7 @@ MTLRenderPassDescriptor* GazeAreas::make_pass(MTLRenderPassDescriptor* pass) con
     own.colorAttachments[0].storeAction = MTLStoreActionStore;
     own.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0);
     own.depthAttachment = nil;
+    own.stencilAttachment = nil;
     return own;
 }
 
