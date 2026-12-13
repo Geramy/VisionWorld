@@ -29,7 +29,7 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
       shadow_pipeline_(factory.make_pipeline(@"avatar_shadow_vertex", @"avatar_shadow_fragment",
                                              Blending::Transparent)),
       figure_depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
-      shadow_depth_(factory.make_depth_state(DepthUse::TestOnly)),
+      shadow_depth_(factory.make_depth_state(DepthUse::OnGround)),
       levels_{FigureLevel{device, 0.02F, 8.0F}, FigureLevel{device, 0.04F, 30.0F},
               FigureLevel{device, 0.06F, std::numeric_limits<float>::infinity()}},
       people_(factory, device,

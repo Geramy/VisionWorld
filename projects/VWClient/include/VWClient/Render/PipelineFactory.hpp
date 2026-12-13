@@ -9,7 +9,11 @@ namespace vw::client {
 enum class Blending { Opaque, Transparent };
 enum class DepthUse {
     TestAndWrite,
+    /// The same for land, where shadows may lie. See GroundMask.
+    Ground,
     TestOnly,
+    /// For shadows, which lie on nothing but the ground.
+    OnGround,
     /// For what is fixed in the view: over everything else, and written without a test.
     CoverAll
 };
@@ -25,6 +29,8 @@ public:
         MTLPixelFormat gaze = MTLPixelFormatInvalid;
         /// Only for a measuring run, as it makes more pipelines.
         bool can_paint = false;
+        /// See GroundMask.
+        static constexpr MTLPixelFormat kGround = MTLPixelFormatStencil8;
     };
 
     PipelineFactory(id<MTLDevice> device, id<MTLLibrary> library, Formats formats);

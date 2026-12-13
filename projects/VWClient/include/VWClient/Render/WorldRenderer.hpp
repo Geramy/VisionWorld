@@ -6,6 +6,7 @@
 #include <VWClient/Input/HeadTracker.hpp>
 #include <VWClient/Look/OwnBody.hpp>
 #include <VWClient/Render/GazeAreas.hpp>
+#include <VWClient/Render/GroundMask.hpp>
 #include <VWClient/Render/WorldPasses.hpp>
 
 namespace vw::client {
@@ -34,6 +35,7 @@ private:
     PipelineFactory pipelines_;
     WorldPasses world_;
     HudFit hud_fit_;
+    GroundMask ground_;
     GazeAreas gaze_areas_;
     FrameCapture capture_;
 };

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Render/EyePicture.hpp>
+#include <VWClient/Render/GroundMask.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClientCore/Touch/ScreenEye.hpp>
 
@@ -13,7 +14,7 @@ public:
                                                        .depth = MTLPixelFormatDepth32Float,
                                                        .view_count = 1};
 
-    explicit ScreenPicture(id<MTLDevice> device) : device_(device) {}
+    explicit ScreenPicture(id<MTLDevice> device) : device_(device), ground_(device) {}
 
     /// `shown_at` is in seconds.
     [[nodiscard]] EyePicture into(id<MTLTexture> color, const ScreenEye& eye, double shown_at);
@@ -25,6 +26,7 @@ public:
 private:
     id<MTLDevice> device_;
     id<MTLTexture> depth_;
+    GroundMask ground_;
 };
 
 }  // namespace vw::client

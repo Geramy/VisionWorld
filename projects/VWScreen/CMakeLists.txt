@@ -109,6 +109,7 @@ add_library(VWScreen STATIC
     "${client}/Render/CloudPictures.mm"
     "${client}/Render/EdgeShadePass.mm"
     "${client}/Render/EyePicture.mm"
+    "${client}/Render/GroundMask.mm"
     "${client}/Render/GroundNoise.mm"
     "${client}/Render/GroundTextures.mm"
     "${client}/Render/FarLandChoice.mm"

@@ -91,6 +91,7 @@ add_executable(vw_frame_times src/main.mm src/Check/GlassesPlay.mm src/Check/Mea
     "${client}/src/Render/CloudPictures.mm"
     "${client}/src/Render/EdgeShadePass.mm"
     "${client}/src/Render/GroundNoise.mm"
+    "${client}/src/Render/GroundMask.mm"
     "${client}/src/Render/GroundTextures.mm"
     "${client}/src/Render/FarLandChoice.mm"
     "${client}/src/Render/FarLandPass.mm"
