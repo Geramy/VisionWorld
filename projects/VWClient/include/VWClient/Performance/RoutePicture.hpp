@@ -13,6 +13,9 @@
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/ScenePasses.hpp>
 
+#include <memory>
+#include <span>
+#include <utility>
 #include <vector>
 
 namespace vw::client {
@@ -30,6 +33,18 @@ public:
     /// the same.
     void encode(id<MTLCommandBuffer> commands, const RouteStop& stop, FrameParts parts,
                 double shown_at = 0.0);
+
+    /// What a heavy load has more than a stop. All of it must outlive the pictures.
+    struct Extras {
+        /// In place of the town around the stop.
+        const ThingsMoment* town = nullptr;
+        ImportedModels* models = nullptr;
+        std::shared_ptr<ImportedSkins> skins{};
+        /// Of the people, in turn.
+        std::span<const std::shared_ptr<const avatar::AvatarLook>> looks{};
+    };
+    /// From the next picture on.
+    void add(Extras extras) { extras_ = std::move(extras); }
 
     /// From the next picture on.
     void choose(const GraphicsChoice& graphics) { graphics_ = graphics; }
@@ -58,6 +73,7 @@ private:
     const RouteStop* last_stop_ = nullptr;
     id<MTLCommandBuffer> last_commands_ = nil;
     ThingsMoment town_;
+    Extras extras_;
     EdgeShadePass edge_shade_;
     RouteHud hud_;
     RouteSigns signs_;

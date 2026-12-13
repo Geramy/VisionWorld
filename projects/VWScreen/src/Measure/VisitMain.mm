@@ -42,7 +42,7 @@ void put_skin_on(VWSkinChoice* skins, id<MTLDevice> device) {
 }  // namespace
 
 /// vw_visit -ServerAddress 127.0.0.1:7777 [-TestPerson Ada] [-Seconds 120] [-Walk YES] [-Visits 1]
-///          [-ListEvery 30] [-Picture name] [-AvatarAfter 40] [-SkinAfter 60]
+///          [-ListEvery 30] [-Picture name] [-LookLeft 90] [-LookUp 10] [-AvatarAfter 40] [-SkinAfter 60]
 /// vw_visit -CheckClothes YES
 /// Visits a world without a window and lists the memory that it takes.
 int main() {
@@ -62,6 +62,8 @@ int main() {
         }
         const UnseenVisit::Plan plan{.seconds = number(@"Seconds", 120.0),
                                      .walks = [settings boolForKey:@"Walk"] == YES,
+                                     .looks_left = number(@"LookLeft", 0.0),
+                                     .looks_up = number(@"LookUp", 0.0),
                                      .picture = [settings stringForKey:@"Picture"]};
         const auto visits = static_cast<int>(number(@"Visits", 1.0));
         const auto pause = std::max(number(@"ListEvery", 30.0), 1.0);

@@ -45,6 +45,10 @@ public:
 
     explicit SampleModel(const Wishes& wishes);
 
+    /// What goes into the file, for those who name the pages themselves.
+    [[nodiscard]] static scan::Model model_of(const Wishes& wishes);
+    [[nodiscard]] static scan::ModelPack pack_of(const Wishes& wishes);
+
     [[nodiscard]] const scan::ModelFile& file() const { return file_; }
     /// What its pages are called in the library, with the colours first and then as many slopes.
     [[nodiscard]] const std::vector<std::string>& pages() const { return pages_; }

@@ -6,7 +6,7 @@
 namespace vw {
 
 CommandLine::CommandLine(std::span<const char* const> arguments,
-                         std::initializer_list<std::string_view> known_names) {
+                         std::span<const std::string_view> known_names) {
     for (std::size_t i = 0; i < arguments.size(); i += 2) {
         const std::string_view option = arguments[i];
         const auto name = option.substr(std::min<std::size_t>(2, option.size()));

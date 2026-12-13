@@ -46,7 +46,10 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
     }
     auto uniforms = RouteView::uniforms(stop, parts, size_);
     uniforms.ground_blur = graphics_.ground_blur();
-    const auto people = people_at(stop);
+    auto people = people_at(stop);
+    for (std::size_t i = 0; i < people.size() && !extras_.looks.empty(); ++i) {
+        people[i].look = extras_.looks[i % extras_.looks.size()];
+    }
     const bool has_hud = stop.has_hud && parts.has(FramePart::Hud);
     ScenePasses::Scene scene{
         .people = {},
@@ -75,14 +78,16 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
         [before waitUntilCompleted];
     }
     if (stop.is_built_up && parts.has(FramePart::Things)) {
-        if (town_.squares.empty()) {
+        if (extras_.town == nullptr && town_.squares.empty()) {
             constexpr float kSeenMetres = 256.0F;
             town_ = RouteTown::around(stop, kSeenMetres);
         }
-        scene.things = &town_;
+        scene.things = extras_.town != nullptr ? extras_.town : &town_;
+        scene.models = extras_.models;
         scene.scene = RouteTown::scene();
     }
     scene.people = people;
+    scene.skins = extras_.skins;
     // Several pictures may lie in the same commands, and then they share one frame's memory.
     if (std::exchange(last_commands_, commands) != commands) {
         memory_.begin_frame(commands);
