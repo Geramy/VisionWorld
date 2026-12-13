@@ -30,4 +30,13 @@ std::optional<std::size_t> ButtonGroup::update(PinchClaims& pinches, std::span<c
     return pinched;
 }
 
+std::optional<ButtonGroup::Missed> ButtonGroup::missed() const {
+    for (std::size_t i = 0; i < buttons_.size(); ++i) {
+        if (const auto why = buttons_[i].button.ignored(); why != RoundButton::Ignored::No) {
+            return Missed{i, why};
+        }
+    }
+    return std::nullopt;
+}
+
 }  // namespace vw::client

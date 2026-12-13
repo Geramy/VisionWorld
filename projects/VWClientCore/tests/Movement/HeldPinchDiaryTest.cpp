@@ -67,6 +67,21 @@ TEST_F(HeldPinchDiaryTest, TellsTheNearestButtonAndWhoTookIt) {
     EXPECT_TRUE(has(line(PinchUse::Clicks, {}), "no button was there; nobody took it."));
 }
 
+TEST_F(HeldPinchDiaryTest, NamesTheButtonThatWasLitAndARayThatBeganElsewhere) {
+    const auto at = [](float x, std::uint64_t area) {
+        return ButtonGroup::Place{RoundTarget{{x, 1.5F, -2}, {0.05F, 0, 0}, {0, 0.05F, 0}, area}};
+    };
+    const std::array places{at(0, 5), at(0.1F, 6)};
+    constexpr std::array<std::string_view, 2> kNames{"menu", "microphone"};
+    const HeadPose head{.y = 1.5F};
+    const Ray far{{0, 1.5F, -900}, {0, 0, -1}};
+    const auto held = HeldPinches{.walking = {}, .other = Pinch{.number = 1, .ray = far, .area = 6}}.from_eyes(head);
+    static_cast<void>(diary_.update(held.other, {.head = head, .buttons = places, .names = kNames}, 0.1F));
+    const auto line = diary_.update(std::nullopt, {}, 0.1F);
+    ASSERT_TRUE(line);
+    EXPECT_TRUE(has(*line, "(the system's ray began 900 m ahead), 2.9 degrees beside the lit button microphone")) << *line;
+}
+
 TEST_F(HeldPinchDiaryTest, TellsHowFarItWalkedOrWhyNot) {
     EXPECT_TRUE(has(line(PinchUse::Moves, {.walk = {.metres = 0.4F, .is_asked = true}}), 
                     "it walked 0.80 m, moving after 0.50 s, until the fingers opened"));

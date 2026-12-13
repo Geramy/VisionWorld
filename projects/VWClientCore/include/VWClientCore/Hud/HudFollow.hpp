@@ -8,7 +8,8 @@ namespace vw::client {
 ///
 /// They keep their place in the view whichever way it looks, up and down too. Small turns of the
 /// head move nothing, so one can look at them without chasing them. After larger ones they come
-/// along softly.
+/// along softly. As they hang below the middle, a head that tips down comes nearer to them: they
+/// stay in their place in the room until it is far below them.
 class HudFollow {
 public:
     /// Which way they face, in the player's room.
@@ -18,7 +19,7 @@ public:
     };
 
     /// Call once a frame. While things are `held`, because the player looks for them or uses
-    /// them, they wait for the head and do not run away from it.
+    /// them, they also wait for a head that turns aside.
     void update(const HeadPose& head, float seconds, bool is_held = false);
 
     [[nodiscard]] Way way() const;
@@ -43,6 +44,9 @@ private:
 
     Spring yaw_;
     Spring pitch_;
+    /// The pitch of a head that looks straight ahead.
+    float level_ = 0.0F;
+    bool is_far_below_ = false;
     bool has_begun_ = false;
 };
 

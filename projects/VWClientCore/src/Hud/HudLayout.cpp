@@ -14,16 +14,13 @@ constexpr float kBelowMiddle = 3 * kDegree;
 }  // namespace
 
 HudLayout HudLayout::with_menu_bar(float lowest) {
-    // At the bottom of the view, as low as eyes get without the head, which takes the bar along.
-    // A headset shows 50 degrees below the middle.
-    constexpr float kUsualPitch = -30 * kDegree;
     constexpr float kLeftEnd = 26 * kDegree;
     /// So that all buttons fit between both ends.
     constexpr float kBetween = 0.6F * kDegree;
     constexpr float kMessage = 2.2F * kDegree;
 
     HudLayout layout;
-    const auto pitch = std::max(kUsualPitch, lowest + kMessage + HudSpots::kGap + kBelowMiddle);
+    const auto pitch = std::max(kBarPitch, lowest + kMessage + HudSpots::kGap + kBelowMiddle);
     // So much makes it a straight line for the eyes: tan(pitch) * cos(yaw), near the middle.
     const auto rise = std::sin(-pitch) * std::cos(pitch) / 2;
     layout.row = HudRow{.pitch = pitch, .rise = rise, .gap = kBetween, .left_end = kLeftEnd};

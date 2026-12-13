@@ -77,7 +77,7 @@ TEST_F(HudRowTest, TheEyesSeeAStraightLine) {
         return std::tan(at.pitch) / std::cos(at.yaw);
     };
     for (const auto& button : SideButtons::kAll) {
-        EXPECT_NEAR(height(button.name), std::tan(-30 * kDegree), 0.01F) << button.name;
+        EXPECT_NEAR(height(button.name), std::tan(HudLayout::kBarPitch), 0.01F) << button.name;
     }
     EXPECT_LT(place("menu").roll, -8 * kDegree) << "and the discs stand level on it";
     EXPECT_GT(place("more").roll, 8 * kDegree);
@@ -98,8 +98,8 @@ TEST_F(HudRowTest, TheMapHangsAboveTheBarAtTheRight) {
     const auto half = std::atan(MapLook::kRadiusMetres / map.metres);
     const auto button = place("more");
     EXPECT_GT(map.pitch - half, button.pitch + std::atan(SideButtons::kRadiusMetres / button.metres));
-    EXPECT_LT(map.pitch + half, -5 * kDegree) << "leaves the way ahead and faces free";
-    EXPECT_LT(map.yaw + half, -3 * kDegree) << "and beside whom one talks to";
+    EXPECT_LT(map.pitch + half, -4 * kDegree) << "below the horizon";
+    EXPECT_LT(map.yaw + half, -15 * kDegree) << "and leaves the middle and faces free";
 }
 
 TEST_F(HudRowTest, MessagesHangBelowTheBar) {

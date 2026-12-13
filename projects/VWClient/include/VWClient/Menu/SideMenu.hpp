@@ -9,7 +9,9 @@
 #include <VWClientCore/Menu/SideButtons.hpp>
 #include <VWClientCore/View/HeadPose.hpp>
 
+#include <cstddef>
 #include <span>
+#include <string_view>
 #include <vector>
 
 namespace vw::client {
@@ -31,6 +33,7 @@ public:
     [[nodiscard]] const MicrophoneLook& microphone() const { return microphone_; }
 
 private:
+    [[nodiscard]] std::string_view name_of(std::size_t number) const;
     void press(const SideButtons::Shown& button);
     void update_looks();
     void update_microphone();

@@ -79,10 +79,12 @@ add_library(VWClientCore
     src/Movement/HandPlaces.cpp
     src/Movement/Heading.cpp
     src/Movement/HeldPinchDiary.cpp
+    src/Movement/HeldPinches.cpp
     src/Movement/HeldWalk.cpp
     src/Movement/PinchClaims.cpp
     src/Movement/PinchControls.cpp
     src/Movement/PinchTracker.cpp
+    src/Movement/Ray.cpp
     src/Movement/RoomPlacement.cpp
     src/Movement/StickControls.cpp
     src/Movement/ThingsInTheWay.cpp
@@ -268,6 +270,7 @@ if(VW_BUILD_TESTS)
         tests/Movement/PinchControlsTest.cpp
         tests/Movement/PinchQueueTest.cpp
         tests/Movement/PinchTrackerTest.cpp
+        tests/Movement/RayTest.cpp
         tests/Movement/RoomPlacementTest.cpp
         tests/Movement/SteeringTest.cpp
         tests/Movement/StickControlsTest.cpp

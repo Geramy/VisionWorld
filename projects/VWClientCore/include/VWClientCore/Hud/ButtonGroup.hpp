@@ -23,6 +23,13 @@ public:
                                                     std::span<const Place> places,
                                                     const Place& beside, float seconds);
 
+    /// One whose pinch did nothing in the last update(), and why.
+    struct Missed {
+        std::size_t number = 0;
+        RoundButton::Ignored why{};
+    };
+    [[nodiscard]] std::optional<Missed> missed() const;
+
     /// From 0 to 1, so that a button is seen to go down and come up again.
     [[nodiscard]] float pressed(std::size_t number) const { return buttons_[number].pressed; }
 

@@ -24,8 +24,10 @@ struct Pinch {
     float x = 0.0F;
     float y = 0.0F;
     float z = 0.0F;
-    /// What the player looked at when the pinch began, if the system told.
+    /// What the player looked at when the pinch began, if the system told. It begins at the eyes.
     std::optional<Ray> ray{};
+    /// Where it began as the system told it, in metres ahead of the eyes.
+    float ray_began_ahead = 0.0F;
     /// What the system says about it now. Nobody knows yet whether that follows the eyes.
     std::optional<Ray> ray_now{};
     /// The name of the GazeAreas one that lit up under their eyes then, and 0 without one.
@@ -43,6 +45,8 @@ struct HeldPinches {
     /// Those that may walk, and those that may click, hold and drag.
     [[nodiscard]] HeldPinches moving() const { return without(PinchUse::Clicks); }
     [[nodiscard]] HeldPinches clicking() const { return without(PinchUse::Moves); }
+    /// With all rays from the eyes, as a system may let them begin anywhere.
+    [[nodiscard]] HeldPinches from_eyes(const HeadPose& head) const;
 
 private:
     [[nodiscard]] HeldPinches without(PinchUse use) const {

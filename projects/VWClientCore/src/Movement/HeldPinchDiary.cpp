@@ -101,19 +101,25 @@ std::string HeldPinchDiary::look_of(const Pinch& pinch, const Scene& scene) {
                             std::abs(aside), aside < 0.0F ? "right" : "left", std::abs(up),
                             up < 0.0F ? "below" : "above", std::abs(scene.head.pitch / kDegree),
                             scene.head.pitch < 0.0F ? "below" : "above");
+    if (std::abs(pinch.ray_began_ahead) > 1.0F) {
+        text += std::format(" (the system's ray began {:.0f} m ahead)", pinch.ray_began_ahead);
+    }
     auto nearest = std::numeric_limits<float>::max();
     std::string_view name;
-    for (std::size_t i = 0; i < std::min(scene.buttons.size(), scene.names.size()); ++i) {
+    bool is_lit = false;
+    for (std::size_t i = 0; i < std::min(scene.buttons.size(), scene.names.size()) && !is_lit; ++i) {
         if (const auto& place = scene.buttons[i]) {
             const auto degrees = degrees_between(way, way_between(pinch.ray->origin, place->centre));
-            if (degrees < nearest) {
+            is_lit = pinch.area != 0 && place->area == pinch.area;
+            if (degrees < nearest || is_lit) {
                 nearest = degrees;
                 name = scene.names[i];
             }
         }
     }
     return text + (name.empty() ? std::string{", no button was there"}
-                                : std::format(", {:.1f} degrees beside the button {}", nearest, name));
+                                : std::format(", {:.1f} degrees beside the {}button {}", nearest,
+                                              is_lit ? "lit " : "", name));
 }
 
 std::string HeldPinchDiary::outcome_of(const Entry& entry) {

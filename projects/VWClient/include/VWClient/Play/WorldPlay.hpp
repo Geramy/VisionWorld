@@ -58,7 +58,7 @@ public:
 
     /// Moves everything on by one frame. `seen` is what the player touches.
     void advance(float seconds, const WorldPasses& seen) {
-        hands_.next_frame();
+        hands_.next_frame(seen.head());
         options_.press();
         update_maps(seconds, seen);
         side_menu_.update(seen.side_buttons(), seen.small_map(), seen.head(), seconds);

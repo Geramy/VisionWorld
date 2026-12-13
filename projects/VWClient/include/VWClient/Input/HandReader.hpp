@@ -26,9 +26,9 @@ public:
     [[nodiscard]] const HeldPinches& held() { return claims().unclaimed(); }
 
     /// Once a frame, before anyone reads them: takes in what the hands did next.
-    void next_frame() {
+    void next_frame(const HeadPose& head) {
         if (const auto news = news_.take()) {
-            claims_.update(*news);
+            claims_.update(news->from_eyes(head));
         }
     }
 

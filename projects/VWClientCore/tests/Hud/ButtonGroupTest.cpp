@@ -50,6 +50,16 @@ TEST_F(ButtonGroupTest, BetweenTwoTheNearerOneIsMeant) {
     EXPECT_FALSE(pinch(-0.15F)) << "that is the map's";
 }
 
+TEST_F(ButtonGroupTest, TellsWhosePinchDidNothing) {
+    const Ray ray{wire::Vec3{0, 0, 0}, wire::Vec3{0, -0.1F, -1}};
+    EXPECT_FALSE(frame({.walking = Pinch{.number = 1, .ray = ray}, .other = {}}));
+    EXPECT_FALSE(buttons_.missed());
+    EXPECT_FALSE(frame({.walking = Pinch{.number = 1, .x = 0.2F, .ray = ray}, .other = {}}));
+    ASSERT_TRUE(buttons_.missed());
+    EXPECT_EQ(buttons_.missed()->number, 2U);
+    EXPECT_EQ(buttons_.missed()->why, RoundButton::Ignored::HandMoved);
+}
+
 TEST_F(ButtonGroupTest, AHiddenOneDoesNothing) {
     places_[1].reset();
     EXPECT_FALSE(pinch(0.0F)) << "too far from the others";

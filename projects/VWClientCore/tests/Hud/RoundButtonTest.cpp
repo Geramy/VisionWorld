@@ -69,6 +69,7 @@ TEST_F(RoundButtonTest, TheHandThatWalksPressesBrieflyAndWalksWhenHeld) {
     held.number = 2;
     EXPECT_EQ(hold({.walking = held, .other = {}}, 1.0F), RoundButton::Press::None);
     EXPECT_TRUE(pinches_.unclaimed().walking) << "free to walk";
+    EXPECT_EQ(button_.ignored(), RoundButton::Ignored::No) << "told once, long ago";
     EXPECT_FALSE(button_.is_pressed());
     EXPECT_EQ(let_go(), RoundButton::Press::None);
 }
@@ -86,6 +87,20 @@ TEST_F(RoundButtonTest, AHandThatMovesAwayDoesNothing) {
     EXPECT_EQ(hold({.walking = {}, .other = pinch(1, 0, 0.1F)}, 1.0F), RoundButton::Press::None);
     EXPECT_FALSE(pinches_.unclaimed().other);
     EXPECT_EQ(let_go(), RoundButton::Press::None);
+}
+
+TEST_F(RoundButtonTest, SaysOnceWhyAPinchDidNothing) {
+    const auto frame = [&](const HeldPinches& held) {
+        pinches_.update(held);
+        EXPECT_EQ(button_.update(pinches_, map_, kFrame), RoundButton::Press::None);
+        return button_.ignored();
+    };
+    EXPECT_EQ(frame({.walking = {}, .other = pinch(1, 0)}), RoundButton::Ignored::No);
+    EXPECT_EQ(frame({.walking = {}, .other = pinch(1, 0, 0.1F)}), RoundButton::Ignored::HandMoved);
+    EXPECT_EQ(frame({.walking = {}, .other = pinch(1, 0, 0.1F)}), RoundButton::Ignored::No);
+    EXPECT_EQ(frame({.walking = {}, .other = pinch(2, 0)}), RoundButton::Ignored::No);
+    map_.reset();
+    EXPECT_EQ(frame({.walking = {}, .other = pinch(2, 0)}), RoundButton::Ignored::ButtonWentAway);
 }
 
 TEST_F(RoundButtonTest, WhatTheHeadsetLitUpIsMeant) {

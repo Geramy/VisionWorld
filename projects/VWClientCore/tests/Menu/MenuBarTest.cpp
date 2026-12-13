@@ -217,9 +217,11 @@ TEST_F(MenuBarTest, FoldsWhenNobodyLooksForAWhile) {
 
 TEST_F(MenuBarTest, StaysWhileTheHeadPointsAtIt) {
     static_cast<void>(pinch_button(0));
-    head_.pitch = -20 * kDegree;
-    wait(3 * MenuBar::kOpenSeconds);
-    EXPECT_TRUE(bar_.is_open());
+    for (const auto below : {-20.0F, -37.0F}) {
+        head_.pitch = below * kDegree;
+        wait(3 * MenuBar::kOpenSeconds);
+        EXPECT_TRUE(bar_.is_open()) << below << ", as deep as a player's head was who looked for a button";
+    }
     head_.pitch = 0;
     wait(MenuBar::kOpenSeconds + 0.2F);
     EXPECT_FALSE(bar_.is_open());

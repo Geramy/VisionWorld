@@ -97,7 +97,11 @@ bool MenuBar::looks_at_it(const HeadPose& head) const {
                     {-std::sin(head.yaw) * std::cos(head.pitch), std::sin(head.pitch),
                      -std::cos(head.yaw) * std::cos(head.pitch)}};
     const auto beside = radians_beside(ahead);
-    return beside && *beside < kNearRadians;
+    if (!beside) {
+        return false;
+    }
+    const bool is_below = ahead.direction.y() < way_to(ahead.origin, *places_.front()).y();
+    return *beside < (is_below ? kNearFromBelowRadians : kNearRadians);
 }
 
 std::optional<float> MenuBar::radians_beside(const Ray& way) const {

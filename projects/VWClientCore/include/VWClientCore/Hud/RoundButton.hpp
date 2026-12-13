@@ -20,6 +20,9 @@ public:
         Long
     };
 
+    /// Why a pinch that it took did nothing.
+    enum class Ignored { No, HandMoved, HandWalks, ButtonWentAway };
+
     /// The hand that walks presses it only so briefly. Held for longer, it walks: people look
     /// at the ground a few metres ahead, and that is where buttons hang.
     static constexpr float kWalkersSeconds = 0.3F;
@@ -29,6 +32,9 @@ public:
     /// A look between it and one of `others` means the nearer one.
     [[nodiscard]] Press update(PinchClaims& pinches, const std::optional<RoundTarget>& place,
                                float seconds, std::span<const RoundTarget> others = {});
+
+    /// About the last update().
+    [[nodiscard]] Ignored ignored() const { return ignored_; }
 
     /// Whether a pinch is on it that can still do something.
     [[nodiscard]] bool is_pressed() const { return pinch_.has_value(); }
@@ -47,6 +53,7 @@ private:
     /// As it began.
     std::optional<Pinch> pinch_;
     float held_seconds_ = 0.0F;
+    Ignored ignored_ = Ignored::No;
     /// The highest pinch number seen, as they count up.
     std::uint32_t newest_ = 0;
 };

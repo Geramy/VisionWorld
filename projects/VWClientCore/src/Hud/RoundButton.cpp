@@ -36,7 +36,9 @@ bool is_meant(const RoundTarget& place, const Pinch& pinch, std::span<const Roun
 
 RoundButton::Press RoundButton::update(PinchClaims& pinches, const std::optional<RoundTarget>& place,
                                        float seconds, std::span<const RoundTarget> others) {
-    if (!place) {
+    ignored_ = Ignored::No;
+    if (!place && pinch_) {
+        ignored_ = Ignored::ButtonWentAway;
         pinch_.reset();
     }
     if (!pinch_) {
@@ -64,6 +66,7 @@ RoundButton::Press RoundButton::update(PinchClaims& pinches, const std::optional
             pinches.give_back(now.number);
         }
         pinch_.reset();
+        ignored_ = walks ? Ignored::HandWalks : Ignored::HandMoved;
         return Press::None;
     }
     if (held_seconds_ >= HoldStill::kHoldSeconds) {

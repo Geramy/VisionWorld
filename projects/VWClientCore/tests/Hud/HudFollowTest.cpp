@@ -36,7 +36,7 @@ protected:
     /// How high the row is in the view, in degrees.
     [[nodiscard]] float height() const { return follow_.way().pitch / kDegree - pitch_ + kRow; }
 
-    static constexpr float kRow = -30;
+    static constexpr float kRow = HudLayout::kBarPitch / kDegree;
     HudFollow follow_;
     float fastest_ = 0.0F;
     float yaw_ = 0.0F;
@@ -51,30 +51,54 @@ TEST_F(HudFollowTest, SmallTurnsMoveNothing) {
     EXPECT_EQ(fastest_, 0.0F);
 }
 
-TEST_F(HudFollowTest, StaysAtTheBottomOfTheViewWhereverOneLooks) {
-    for (const auto pitch : {40.0F, -40.0F, 0.0F, 75.0F, -75.0F}) {
+TEST_F(HudFollowTest, StaysBelowTheMiddleWhereverOneLooks) {
+    for (const auto pitch : {40.0F, 0.0F, -60.0F, 0.0F, 75.0F, -75.0F, -30.0F}) {
         look(0, pitch, 3);
         EXPECT_NEAR(height(), kRow, 0.5F) << pitch;
     }
 }
 
 TEST_F(HudFollowTest, NeverLeavesTheViewOnTheWay) {
-    for (const auto pitch : {40.0F, -40.0F}) {
+    for (const auto pitch : {40.0F, -60.0F}) {
         look(0, pitch, 0.02F);
         for (int i = 0; i < 100; ++i) {
-            EXPECT_GE(height(), -44.1F) << "a headset shows 50 degrees";
-            EXPECT_LE(height(), -15.9F) << "and the middle stays free";
+            EXPECT_GE(height(), kRow - 14.1F) << "a headset shows 50 degrees";
+            EXPECT_LE(height(), kRow + 44.1F) << "and 45 upwards";
             look(0, pitch, 0.02F);
         }
     }
 }
 
-TEST_F(HudFollowTest, DoesNotRunAwayFromAGlance) {
-    look(0, -6, 2);
-    EXPECT_FLOAT_EQ(height(), kRow + 6) << "a small nod moves nothing";
-    look(0, 0, 1);
-    look(0, -14, 0.3F);
-    EXPECT_GT(height(), kRow + 10) << "a larger one hardly does while the eyes get there";
+TEST_F(HudFollowTest, AHeadThatTipsDownComesAsMuchNearer) {
+    for (const auto tip : {5.0F, 20.0F, 35.0F}) {
+        look(0, -tip, 10);
+        EXPECT_NEAR(height(), kRow + tip, 0.01F) << tip;
+        look(0, 0, 2);
+        EXPECT_NEAR(height(), kRow, 0.01F);
+    }
+    look(0, -45, 3);
+    EXPECT_NEAR(height(), kRow, 0.5F) << "it comes along to the feet";
+    look(0, -25, 3);
+    look(0, 0, 3);
+    look(0, -20, 10);
+    EXPECT_NEAR(height(), kRow + 20, 0.5F) << "and after that the same holds again";
+}
+
+TEST_F(HudFollowTest, ComesBackFromLookingUpAndStopsThere) {
+    look(0, 30, 3);
+    EXPECT_NEAR(height(), kRow, 0.5F);
+    look(0, 0, 3);
+    EXPECT_NEAR(height(), kRow, 0.5F) << "not before one's face";
+    look(0, 30, 3);
+    look(0, -20, 5);
+    EXPECT_NEAR(height(), kRow + 20, 0.5F);
+}
+
+TEST_F(HudFollowTest, TipsDownWhileItStillComesUp) {
+    look(0, -60, 3);
+    look(0, 0, 0.4F);
+    look(0, -20, 10);
+    EXPECT_GT(height(), kRow) << "no longer runs away";
 }
 
 TEST_F(HudFollowTest, TheOutermostButtonDoesNotRunAway) {
@@ -85,23 +109,23 @@ TEST_F(HudFollowTest, TheOutermostButtonDoesNotRunAway) {
 }
 
 TEST_F(HudFollowTest, WaitsForTheHeadWhileItIsHeld) {
-    look(20, -30, 3, true);
+    look(20, kRow, 3, true);
     EXPECT_NEAR(height(), 0, 0.01F) << "the head points right at it";
     EXPECT_NEAR(aside(), -20, 0.01F);
     look(0, 0, 1, true);
-    EXPECT_NEAR(height(), kRow, 7.1F);
+    EXPECT_NEAR(height(), kRow, 0.01F);
     look(90, 0, 3, true);
     EXPECT_NEAR(aside(), 0, 0.5F) << "whoever turns around takes it along";
 }
 
 TEST_F(HudFollowTest, GoesBackSoftlyWhenItIsLetGo) {
-    look(0, -30, 1, true);
+    look(20, 0, 1, true);
     for (int i = 0; i < 300; ++i) {
-        const auto before = height();
-        look(0, -30, 0.01F);
-        EXPECT_LT(std::abs(height() - before), 1.5F);
+        const auto before = aside();
+        look(20, 0, 0.01F);
+        EXPECT_LT(std::abs(aside() - before), 1.5F);
     }
-    EXPECT_NEAR(height(), kRow, 0.5F);
+    EXPECT_NEAR(aside(), 0, 0.5F);
 }
 
 TEST_F(HudFollowTest, ComesAlongSoftlyAfterALargeTurn) {
@@ -125,10 +149,23 @@ TEST_F(HudFollowTest, NeverSwingsPast) {
     }
 }
 
-TEST_F(HudFollowTest, WhoLiesFromTheBeginningHasItAtOnce) {
+TEST_F(HudFollowTest, WhoLiesFromTheBeginningHasTheirOwnLevel) {
     follow_ = {};
     look(0, 70, 0.1F);
     EXPECT_NEAR(height(), kRow, 0.1F);
+    look(0, 50, 5);
+    EXPECT_NEAR(height(), kRow + 20, 0.1F);
+    look(0, 0, 3);
+    EXPECT_NEAR(height(), kRow, 0.5F) << "they got up";
+    look(0, 30, 3);
+    look(0, 0, 3);
+    EXPECT_NEAR(height(), kRow, 0.5F);
+}
+
+TEST_F(HudFollowTest, BeginsLevelForWhoLooksAtTheirHands) {
+    follow_ = {};
+    look(0, -25, 1);
+    EXPECT_NEAR(height(), kRow + 25, 0.01F);
 }
 
 TEST_F(HudFollowTest, TurnsTheShortWayRound) {

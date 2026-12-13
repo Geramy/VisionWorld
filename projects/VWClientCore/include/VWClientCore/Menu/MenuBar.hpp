@@ -19,10 +19,12 @@ namespace vw::client {
 class MenuBar {
 public:
     /// How long it stays open after the player last looked.
-    static constexpr float kOpenSeconds = 5.0F;
+    static constexpr float kOpenSeconds = 8.0F;
     static constexpr float kSlideSeconds = 0.2F;
     /// No app learns where the eyes look, so the head counts when it points so near to the bar.
     static constexpr float kNearRadians = 0.262F;
+    /// The same from below. Eyes look up at it then, and the head came down for it.
+    static constexpr float kNearFromBelowRadians = 0.44F;
 
     struct Seen {
         /// The first button, then the pages, then others that always show. In the player's
@@ -51,6 +53,7 @@ public:
     /// How far the pages have come out, from 0 to 1.
     [[nodiscard]] float out() const;
     [[nodiscard]] float pressed(std::size_t number) const { return buttons_.pressed(number); }
+    [[nodiscard]] std::optional<ButtonGroup::Missed> missed() const { return buttons_.missed(); }
 
 private:
     /// How far a way that starts at the eyes is from the line through all buttons.

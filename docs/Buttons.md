@@ -36,8 +36,8 @@ how visible it is from `RestLook::of(hud.awake())`.
 In a headset only the first button is there at rest, at the lower left of the view, with the sum
 of all numbers. `MenuBar` says what happens then. One pinch of either hand lets the others slide
 out of it to the right in 0.2 seconds, and it becomes an arrow to the left. The second pinch opens
-a page, and the bar folds again. The arrow folds it too, and a pinch beside it, or five seconds in
-which the head did not point within 15 degrees of it. The bar takes only pinches on its buttons;
+a page, and the bar folds again. The arrow folds it too, and a pinch beside it, or eight seconds in
+which the head did not point within 15 degrees of it, or 25 from below. The bar takes only pinches on its buttons;
 all others walk and choose as without it. The hand that walks presses a button with less than 0.3
 seconds and walks with longer ones; see `RoundButton::kWalkersSeconds`.
 
@@ -50,10 +50,12 @@ switches it and folds nothing.
 "Map" unfolds the small round map above the right end of the bar, and folds it again. That is
 remembered, and at first it is folded.
 
-`HudLayout::with_menu_bar` says where the bar hangs: 30 degrees below the middle of the view,
-from 26 degrees at the left, in a line that looks straight. `HudFollow` keeps it there whichever
-way the player looks: nods of 7 degrees and turns of 8 move nothing, after larger ones it comes
-along softly, and while the bar is open or the head turns towards the first button it waits. On a
+`HudLayout::with_menu_bar` says where the bar hangs: 21 degrees below the middle of the view,
+from 26 degrees at the left, in a line that looks straight. `HudLayout::kBarPitch` alone moves it up
+or down. `HudFollow` keeps it there whichever way the player looks: nods of 7 degrees upwards and
+turns of 8 move nothing, after larger ones it comes along softly, and while the bar is open or the
+head turns towards the first button it waits for a head that turns aside. A head that tips down
+comes nearer to the bar, which stays where it is until the head is 38 degrees down. On a
 device that shows less, `HudFrame::lowest` raises it until both eyes see all of it, the names and
 the messages. `HudWake` lets the first button rest while nobody uses it. Messages with `wakes_row`
 hang below it at `HudPoint::BottomCenter`. While options are open, the buttons are gone.

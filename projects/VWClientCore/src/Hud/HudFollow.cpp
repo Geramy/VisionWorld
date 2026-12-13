@@ -22,13 +22,18 @@ struct Manner {
 };
 
 constexpr Manner kAside{.rest = 8 * kDegree, .most = 32 * kDegree, .stiffness = 5.0F};
-/// Who looks down at the row moves the head with the eyes, and it must not run away then, so it
-/// is slower. At most it is as far off as still shows all of it.
 constexpr Manner kUpAndDown{.rest = 7 * kDegree, .most = 14 * kDegree, .stiffness = 3.0F};
+/// Who looks down at the row brings the head along, and must get there. So it waits until the head
+/// is far below it, as that of somebody who looks at their feet.
+constexpr Manner kTowardsIt{.rest = 38 * kDegree, .most = 44 * kDegree, .stiffness = 3.0F};
 
 /// While they are held. The head may point right at them, and beyond.
 constexpr Manner kHeldAside{.rest = 22 * kDegree, .most = 32 * kDegree, .stiffness = 5.0F};
-constexpr Manner kHeldDown{.rest = 32 * kDegree, .most = 36 * kDegree, .stiffness = 3.0F};
+
+/// Who holds the head higher or lower than this when the world opens lies down, and has their own
+/// level until they get up.
+constexpr float kLies = 35 * kDegree;
+constexpr float kIsUp = 15 * kDegree;
 
 float turn_between(float to, float from) {
     return std::remainder(to - from, 2.0F * std::numbers::pi_v<float>);
@@ -38,16 +43,30 @@ float turn_between(float to, float from) {
 
 void HudFollow::update(const HeadPose& head, float seconds, bool is_held) {
     if (!std::exchange(has_begun_, true)) {
+        level_ = std::abs(head.pitch) > kLies ? head.pitch : 0.0F;
         yaw_.jump_to(head.yaw);
-        pitch_.jump_to(head.pitch);
+        pitch_.jump_to(level_);
         return;
     }
+    level_ = std::abs(head.pitch) < kIsUp ? 0.0F : level_;
     const auto follow = [&](Spring& spring, float error, const Manner& manner) {
         spring.follow(error, manner.rest, manner.most, manner.stiffness, seconds);
     };
-    const auto up = head.pitch - pitch_.angle();
     follow(yaw_, turn_between(head.yaw, yaw_.angle()), is_held ? kHeldAside : kAside);
-    follow(pitch_, up, is_held && up < 0.0F ? kHeldDown : kUpAndDown);
+
+    const auto up = head.pitch - pitch_.angle();
+    const auto below_rest = head.pitch - std::min(pitch_.angle(), level_);
+    is_far_below_ = is_far_below_ ? up < 0.0F : below_rest < -kTowardsIt.rest;
+    if (is_far_below_) {
+        follow(pitch_, up, kTowardsIt);
+    } else if (up >= 0.0F) {
+        follow(pitch_, up, kUpAndDown);
+    } else if (const auto above_level = pitch_.angle() - level_; above_level > 0.0F) {
+        // Back from looking up, but no further.
+        follow(pitch_, std::max(up, -above_level), kUpAndDown);
+    } else {
+        pitch_.jump_to(pitch_.angle());
+    }
 }
 
 HudFollow::Way HudFollow::way() const {

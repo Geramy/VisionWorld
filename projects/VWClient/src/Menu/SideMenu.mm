@@ -7,6 +7,23 @@
 #include <format>
 
 namespace vw::client {
+namespace {
+
+std::string_view words_for(RoundButton::Ignored why) {
+    switch (why) {
+        case RoundButton::Ignored::HandMoved:
+            return "the hand moved away";
+        case RoundButton::Ignored::HandWalks:
+            return "the hand that walks held on, and walks";
+        case RoundButton::Ignored::ButtonWentAway:
+            return "the button went away";
+        case RoundButton::Ignored::No:
+            break;
+    }
+    return "";
+}
+
+}  // namespace
 
 SideMenu::SideMenu(HandReader& hands, const MenuLink& menu, SideButtons::Form form)
     : hands_(hands),
@@ -32,7 +49,11 @@ void SideMenu::update(std::span<const ButtonGroup::Place> places, const ButtonGr
     if (was_open != bar_.is_open()) {
         StartupLog::write(was_open ? "The bar of the menu closes" : "The bar of the menu opens");
     }
+    if (const auto missed = is_bar ? bar_.missed() : row_.missed()) {
+        StartupLog::write(std::format("The button {} did nothing: {}", name_of(missed->number), words_for(missed->why)));
+    }
     if (pressed == shown_.size()) {
+        StartupLog::write("Pressed the button microphone");
         menu_.voice->was_pressed = true;
     } else if (pressed) {
         press(shown_[*pressed]);
@@ -42,6 +63,10 @@ void SideMenu::update(std::span<const ButtonGroup::Place> places, const ButtonGr
     }
     update_looks();
     update_microphone();
+}
+
+std::string_view SideMenu::name_of(std::size_t number) const {
+    return number < shown_.size() ? SideButtons::kAll[shown_[number].number].name : "microphone";
 }
 
 void SideMenu::press(const SideButtons::Shown& button) {
@@ -73,7 +98,11 @@ void SideMenu::update_looks() {
 void SideMenu::update_microphone() {
     const bool is_bar = form_ == SideButtons::Form::Bar;
     const auto number = shown_.size();
-    microphone_ = {.is_on = menu_.voice->is_microphone_on,
+    const bool is_on = menu_.voice->is_microphone_on;
+    if (is_on != microphone_.is_on) {
+        StartupLog::write(is_on ? "The microphone is on" : "The microphone is off");
+    }
+    microphone_ = {.is_on = is_on,
                    .level = voice::shown_level(menu_.voice->loudness),
                    .pressed = is_bar ? bar_.pressed(number) : row_.pressed(number),
                    .out = is_bar ? bar_.out() : 1.0F};
