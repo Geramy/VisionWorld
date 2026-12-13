@@ -28,7 +28,8 @@ TalkDesk::TalkDesk(VoiceLink& link, std::shared_ptr<NeighbourLink> neighbours,
                    [this](std::size_t seat, std::span<float> out) {
                        exchange_.play(seat, out, std::chrono::steady_clock::now());
                    },
-               .hear = [this](std::span<const float> sound) { exchange_.microphone().write(sound); },
+               .hear =
+                   [this](std::span<const float> sound) { exchange_.microphone().write(sound); },
                .spoke_while_deaf = [this] { spoke_while_off_ = true; }}),
       thread_([this](const std::stop_token& stop) { run(stop); }) {
     VoiceOptions::add(options, neighbours_);
@@ -50,7 +51,9 @@ void TalkDesk::run(const std::stop_token& stop) {
         follow_neighbours();
         follow_player();
         tend_device(now);
+        script_.speak(exchange_.microphone(), now);
         exchange_.step(now);
+        script_.note(exchange_.conversation(), exchange_.packets_spoken(), now);
         link_.loudness = exchange_.microphone_loudness();
         if (const auto* places = places_.take()) {
             device_.place(*places);
@@ -80,13 +83,14 @@ void TalkDesk::follow_neighbours() {
 voice::MicrophoneSwitch::Moment TalkDesk::moment() const {
     return {.is_in_world = neighbours_->is_in_world,
             .keeps_private = neighbours_->keeps_private,
-            .permission = VoiceDevice::microphone_permission()};
+            .permission = script_.is_used() ? voice::MicrophoneSwitch::Permission::Granted
+                                            : VoiceDevice::microphone_permission()};
 }
 
 void TalkDesk::follow_player() {
     const auto was_on = switch_.is_on();
     const auto now = moment();
-    if (link_.was_pressed.exchange(false)) {
+    if (link_.was_pressed.exchange(false) || script_.presses(has_neighbours_)) {
         if (const auto notice = switch_.press(now)) {
             static_cast<void>(link_.notices.post(std::string{*notice}));
         }
@@ -157,7 +161,7 @@ void TalkDesk::tend_device(TimePoint now) {
     if (!using_device_.owns_lock() && !using_device_.try_lock()) {
         return;
     }
-    const auto trouble = device_.start(wanted == Need::Microphone);
+    const auto trouble = device_.start(wanted == Need::Microphone && !script_.is_used());
     StartupLog::write(trouble.empty() ? device_.in_words() : "Voice does not start: " + trouble);
     if (!trouble.empty()) {
         release_device();

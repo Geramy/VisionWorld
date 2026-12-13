@@ -60,6 +60,7 @@ The simulator has no hands to pinch with. These play them.
 | `-ScriptedHoldHand left`, `either` | Holds with the hand that walks, or as if there were only one |
 | `-ScriptedHoldSeconds 6` | Holds for longer, to walk there |
 | `-ScriptedHoldWalking YES` | Walks ahead all the while with the other hand |
+| `-ScriptedVoice 3` | Switches the microphone on as soon as somebody is near, and sends a row of tones in its place every three seconds. The real microphone stays unused. `startup.log` then says how much went out and how loud others were |
 | `-ScriptedSpeech 2` | Lets someone nearby say something every two seconds, without a chat |
 | `-ScriptedButton 8` | Pinches a side button every eight seconds, each with the left and then the right hand. In between it walks with the left one, and pulls away from the button, which must do nothing |
 | `-ActHands 1` | Waves with the hands of your avatar; 2 talks with them, 3 points, 0 does all in turn |

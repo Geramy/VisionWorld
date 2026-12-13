@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClient/Debug/ScriptedMicrophone.hpp>
 #include <VWClient/Voice/VoiceDevice.hpp>
 #include <VWClient/Voice/VoiceLink.hpp>
 #include <VWClientCore/Neighbours/NeighbourLink.hpp>
@@ -70,6 +71,7 @@ private:
 
     /// Only the voices' thread uses these.
     voice::MicrophoneSwitch switch_;
+    ScriptedMicrophone script_;
     bool has_asked_ = false;
     bool has_neighbours_ = false;
     Need used_for_ = Need::Nothing;

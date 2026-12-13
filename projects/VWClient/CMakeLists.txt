@@ -25,6 +25,7 @@ add_library(VWClient STATIC
     src/Debug/ScriptedFlick.mm
     src/Debug/ScriptedHold.mm
     src/Debug/ScriptedMap.mm
+    src/Debug/ScriptedMicrophone.mm
     src/Debug/ScriptedSpeech.mm
     src/Debug/ScriptedWalk.mm
     src/Debug/SmoothnessLog.mm
