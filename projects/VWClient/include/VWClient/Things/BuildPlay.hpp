@@ -3,6 +3,7 @@
 #include <VWClient/Input/HandReader.hpp>
 #include <VWClient/Land/WorldGround.hpp>
 #include <VWClient/Options/OptionsLink.hpp>
+#include <VWClientCore/Things/SolidThings.hpp>
 #include <VWClientCore/Things/ThingDesk.hpp>
 
 namespace vw::client {
@@ -21,6 +22,8 @@ public:
 
     /// What people built around the player, as they see it now.
     [[nodiscard]] const ThingsMoment& things() const { return desk_.moment(); }
+    /// The same for whoever walks. It stays the same one.
+    [[nodiscard]] const ThingsInTheWay& in_the_way() const { return solid_.in_the_way(); }
 
 private:
     /// Near enough to look at from above, and not in the way.
@@ -32,6 +35,7 @@ private:
     HandReader& hands_;
     OptionsLink& options_;
     ThingDesk desk_;
+    SolidThings solid_;
 };
 
 }  // namespace vw::client

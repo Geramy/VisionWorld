@@ -83,6 +83,17 @@ cmake --build build/release --target vw_loose_cost
 build/release/tools/physics/vw_loose_cost 20 200
 ```
 
+## Things that people build
+
+What people build never moves, and nobody walks through it. `PlacedShapes` says what each
+shape is in the physics: boxes and balls as they are, round ones with twelve sides. On a device
+`SolidThings` follows what the server tells about the things around the player, a part in each
+frame, so that a new city does not hold up the picture. People walk against walls, up ramps and
+kerbs, and stand on top. What the player is just moving lets them through.
+
+The server asks `ThingFooting` when somebody says that they stand above the land: on top of a
+thing they may, in the empty air they may not. It does not yet stop anybody at a wall.
+
 ## What it costs near a player
 
 ```sh

@@ -146,6 +146,7 @@ add_library(VWClientCore
     src/Things/KnownThings.cpp
     src/Things/OwnChanges.cpp
     src/Things/ShapeMesh.cpp
+    src/Things/SolidThings.cpp
     src/Things/ThingDesk.cpp
     src/Things/ThingGrip.cpp
     src/Things/ThingOptions.cpp
@@ -185,7 +186,7 @@ add_library(VWClientCore
 )
 add_library(VW::ClientCore ALIAS VWClientCore)
 target_include_directories(VWClientCore PUBLIC include)
-target_link_libraries(VWClientCore PUBLIC VW::Shared VW::Nature VW::Physics PRIVATE VW::CompilerOptions)
+target_link_libraries(VWClientCore PUBLIC VW::Shared VW::Nature VW::Loose PRIVATE VW::CompilerOptions)
 
 if(VW_BUILD_TESTS)
     add_executable(VWClientCoreTests
@@ -338,6 +339,7 @@ if(VW_BUILD_TESTS)
         tests/Things/KnownThingsTest.cpp
         tests/Things/OwnChangesTest.cpp
         tests/Things/ShapeMeshTest.cpp
+        tests/Things/SolidThingsTest.cpp
         tests/Things/ThingDeskTest.cpp
         tests/Things/ThingGripTest.cpp
         tests/Things/ThingOptionsTest.cpp

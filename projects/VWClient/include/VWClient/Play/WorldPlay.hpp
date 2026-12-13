@@ -94,6 +94,7 @@ public:
                            side_menu_.microphone(), options_.moment(),
                            showroom_.figure(seen_room()), body_.goal_mark(ground_)};
         moment.things = &building_.things();
+        moment.in_the_way = &building_.in_the_way();
         if (moment.large_map.new_tiles == nullptr) {
             moment.large_map.new_tiles = land_.take_overview();
         }
@@ -104,7 +105,7 @@ public:
     void tell_server() {
         if (const auto& stance = body_.stance()) {
             auto in_world = walker_.room().to_world(*stance);
-            in_world.metres_up = walker_.metres_up();
+            in_world.metres_up = walker_.metres_above_land();
             connection_.player_stands(whereabouts_.visit(), in_world);
         }
     }
@@ -131,7 +132,7 @@ public:
     [[nodiscard]] std::span<const AvatarPose> people() const { return others_.poses(); }
     [[nodiscard]] const LargeMap& large_map() const { return maps_.large_map(); }
     [[nodiscard]] std::optional<OptionsMoment> options() const { return options_.moment(); }
-    [[nodiscard]] const Walker<WorldGround>& walker() const { return walker_; }
+    [[nodiscard]] const Walker<WorldGround, ThingsInTheWay>& walker() const { return walker_; }
     [[nodiscard]] const WalkFacts& walk_facts() const { return walk_facts_; }
     [[nodiscard]] std::span<const ButtonLook> buttons() const { return side_menu_.looks(); }
     /// What the player asked for in the last frame.
@@ -231,7 +232,7 @@ private:
     OptionsDesk options_;
     BuildPlay building_;
     WorldGround ground_;
-    Walker<WorldGround> walker_{ground_};
+    Walker<WorldGround, ThingsInTheWay> walker_{ground_, building_.in_the_way()};
     WalkInput input_;
     WalkFacts walk_facts_;
     EdgeFade edges_;

@@ -32,6 +32,7 @@ void BuildPlay::update(const ThingDesk::Scene& scene, const WorldGround& ground,
         desk_.place(ahead(scene, ground), *shape);
     }
     desk_.update(hands_.claims(), on_land, seconds);
+    solid_.follow(desk_.moment(), scene.origin);
 }
 
 wire::WorldPosition BuildPlay::ahead(const ThingDesk::Scene& scene, const WorldGround& ground) {

@@ -10,6 +10,7 @@
 #include <VWClient/Render/ViewBounds.hpp>
 #include <VWClientCore/Look/OwnFigure.hpp>
 #include <VWClientCore/Look/ShownFigure.hpp>
+#include <VWClientCore/Movement/ThingsInTheWay.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 
@@ -44,6 +45,8 @@ public:
         const ShownFigure* own = nullptr;
         /// Null while the player does not see their own body.
         const OwnFigure* body = nullptr;
+        /// What people can stand on beside the land. Null for nothing.
+        const ThingsInTheWay* things = nullptr;
         /// For the skin and eyes of whoever is very near.
         bool has_fine_details = true;
     };
@@ -63,9 +66,10 @@ public:
     [[nodiscard]] PeopleNotes notes() const { return people_.notes(); }
 
 private:
-    [[nodiscard]] static VWAvatar place_on_land(const AvatarPose& pose,
-                                                const WorldGround& ground);
-    void place_body(const OwnFigure& body, const WorldGround& ground);
+    [[nodiscard]] static VWAvatar place_on_land(const AvatarPose& pose, const WorldGround& ground,
+                                                const ThingsInTheWay* things);
+    void place_body(const OwnFigure& body, const WorldGround& ground,
+                    const ThingsInTheWay* things);
     /// Fills `placed_`, nearest first, so that the player's own body is the first of all.
     void place(std::span<const AvatarPose> poses, const WorldGround& ground, const Moment& moment);
     void dress_nearest();

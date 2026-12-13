@@ -36,6 +36,7 @@ add_library(VWServer
     src/Presence/PresenceNews.cpp
     src/Presence/PresenceView.cpp
     src/Servers/ServerMap.cpp
+    src/Things/ThingFooting.cpp
     src/Things/ThingNews.cpp
     src/Things/ThingSurvey.cpp
     src/Travel/OpenView.cpp

@@ -26,6 +26,8 @@ struct Shape {
     /// Things are 2 cm to 20 m in size, so that they neither tunnel nor wobble.
     static constexpr float kSmallest = 0.01F;
     static constexpr float kLargest = 20.0F;
+    /// What never moves may be larger: a wall, a hall.
+    static constexpr float kLargestFixed = 64.0F;
 
     [[nodiscard]] static Shape ball(float radius) {
         return {{}, radius, ShapeSort::Ball, radius, 0, 0};

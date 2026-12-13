@@ -11,6 +11,7 @@
 #include <VWClientCore/Look/OwnFigure.hpp>
 #include <VWClientCore/Look/ShownFigure.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
+#include <VWClientCore/Movement/ThingsInTheWay.hpp>
 #include <VWClientCore/Speech/SpeechBoard.hpp>
 #include <VWClientCore/Things/ThingsMoment.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
@@ -50,6 +51,8 @@ struct WorldMoment {
     std::optional<OwnFigure> own_body{};
     /// What people built. Null for nothing.
     const ThingsMoment* things = nullptr;
+    /// The same for whoever stands on it. Null for nothing.
+    const ThingsInTheWay* in_the_way = nullptr;
     /// What to draw while nothing hides the world.
     FrameParts parts = FrameParts::all();
     /// Drawn with one even color, in a measuring run; see PaintablePipeline.

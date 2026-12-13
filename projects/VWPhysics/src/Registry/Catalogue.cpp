@@ -31,7 +31,7 @@ template <typename T, typename Id>
     return value >= lowest && value <= highest;
 }
 
-[[nodiscard]] Refusal check_size(const Shape& shape) {
+[[nodiscard]] Refusal check_size(const Shape& shape, float largest) {
     const bool is_box = !shape.is_round();
     const Real3 half = is_box ? shape.half : Real3{shape.radius, shape.radius, shape.radius};
     const auto along = is_box ? 0.0F : shape.half.y;
@@ -41,7 +41,7 @@ template <typename T, typename Id>
     if (half.x < Shape::kSmallest || half.y < Shape::kSmallest || half.z < Shape::kSmallest) {
         return Refusal::TooSmall;
     }
-    return shape.reach > Shape::kLargest ? Refusal::TooLarge : Refusal::None;
+    return shape.reach > largest ? Refusal::TooLarge : Refusal::None;
 }
 
 }  // namespace
@@ -58,7 +58,7 @@ Refusal Catalogue::add(MaterialId id, const Material& material) {
 
 Refusal Catalogue::add(ShapeId id, const Shape& shape) {
     const auto refusal =
-        shape.sort == ShapeSort::Hull ? Refusal::BadValue : check_size(shape);
+        shape.sort == ShapeSort::Hull ? Refusal::BadValue : check_size(shape, Shape::kLargestFixed);
     return refusal == Refusal::None ? put(shapes_, id, shape) : refusal;
 }
 
@@ -69,7 +69,7 @@ Refusal Catalogue::add(ShapeId id, std::span<const Real3> points) {
     }
     const auto number = static_cast<std::uint32_t>(hulls_.size());
     const Shape shape{hull.half, 1.0F, ShapeSort::Hull, hull.reach, number, 0};
-    if (const auto refusal = check_size(shape); refusal != Refusal::None) {
+    if (const auto refusal = check_size(shape, Shape::kLargestFixed); refusal != Refusal::None) {
         return refusal;
     }
     const auto refusal = put(shapes_, id, shape);
@@ -113,7 +113,8 @@ Refusal Catalogue::check(const BodyKind& kind) const {
     if (!is_between(kind.kilograms, 0.0F, kHeaviest) || !fits) {
         return Refusal::BadValue;
     }
-    return check_size(shape->scaled(scale));
+    const auto largest = kind.motion == Motion::Fixed ? Shape::kLargestFixed : Shape::kLargest;
+    return check_size(shape->scaled(scale), largest);
 }
 
 Shape Catalogue::shape_of(const BodyKind& kind) const {

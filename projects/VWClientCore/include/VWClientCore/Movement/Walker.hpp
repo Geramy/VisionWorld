@@ -74,6 +74,7 @@ public:
         is_on_ground_ = false;
         takeoff_.reset();
         metres_up_ = 0.0F;
+        metres_on_thing_ = 0.0F;
     }
 
     /// Where the player's feet are.
@@ -82,6 +83,8 @@ public:
     [[nodiscard]] float view_height() const { return view_.metres(); }
     /// How far a jump has the feet above the ground.
     [[nodiscard]] float metres_up() const { return metres_up_; }
+    /// How far the feet are above the land, in a jump or on top of a thing.
+    [[nodiscard]] float metres_above_land() const { return metres_on_thing_ + metres_up_; }
     [[nodiscard]] float metres_per_second() const { return std::hypot(velocity_.x, velocity_.z); }
     /// Which way in the world they walk, as in PlayerStance. Empty while they stand.
     [[nodiscard]] std::optional<float> walks_towards() const {
@@ -195,6 +198,7 @@ private:
         }
         const auto thing = obstacles_.floor_at(feet_at(place), *land, scale_);
         is_on_thing_ = thing && *thing > *land;
+        metres_on_thing_ = is_on_thing_ ? *thing - *land : 0.0F;
         return is_on_thing_ ? thing : land;
     }
 
@@ -224,6 +228,7 @@ private:
     Vector velocity_;
     std::optional<Takeoff> takeoff_;
     float metres_up_ = 0.0F;
+    float metres_on_thing_ = 0.0F;
     float scale_ = 1.0F;
     float yaw_in_room_ = 0.0F;
     bool is_on_ground_ = false;

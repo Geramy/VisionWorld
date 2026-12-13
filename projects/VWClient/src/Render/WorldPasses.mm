@@ -60,6 +60,7 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
         .borders = moment.options ? moment.options->borders : LandBorders::Steps{},
         .goal_mark = moment.goal_mark,
         .things = moment.things,
+        .in_the_way = moment.in_the_way,
         .origin = moment.origin,
         .parts = moment.shows_world() ? moment.parts : FrameParts::none(),
         .painted = moment.painted};

@@ -32,6 +32,11 @@ class WorldState {
 public:
     WorldState(Catalogue catalogue, const Settings& settings);
 
+    /// The hull around some points, for a Thing::made from then on. It stays for good.
+    [[nodiscard]] Refusal add(ShapeId id, std::span<const Real3> points) {
+        return catalogue_.add(id, points);
+    }
+    [[nodiscard]] const Hull* find_hull(ShapeId id) const { return catalogue_.find_hull(id); }
     [[nodiscard]] Refusal put(const Thing& thing);
     void remove(BodyId body);
     [[nodiscard]] std::optional<BodyView> look_at(BodyId body) const;

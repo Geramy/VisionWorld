@@ -27,6 +27,11 @@ public:
           crew_(std::move(crew)),
           parts_(std::move(parts)...) {}
 
+    /// The hull around some points, for a Thing::made from then on, as when somebody builds
+    /// while the world runs. It stays for good.
+    [[nodiscard]] Refusal add(ShapeId id, std::span<const Real3> points) {
+        return state_.add(id, points);
+    }
     [[nodiscard]] Refusal put(const Thing& thing) { return state_.put(thing); }
     void remove(BodyId body) { state_.remove(body); }
     [[nodiscard]] std::optional<BodyView> look_at(BodyId body) const { return state_.look_at(body); }

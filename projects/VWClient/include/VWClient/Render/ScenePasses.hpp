@@ -44,6 +44,8 @@ public:
         LandBorders::Steps goal_mark{};
         /// What people built. May be null.
         const ThingsMoment* things = nullptr;
+        /// The same for whoever stands on it. May be null.
+        const ThingsInTheWay* in_the_way = nullptr;
         /// Where the middle of the drawn world is.
         wire::WorldPosition origin{};
         FrameParts parts = FrameParts::all();

@@ -1,5 +1,7 @@
 #include "../Ownership/LandTown.hpp"
 
+#include <VWServer/Things/ThingFooting.hpp>
+
 #include <map>
 
 namespace vw::server {
@@ -131,6 +133,23 @@ TEST_F(BuildingTest, TheLandDecidesWhoMayBuild) {
                               .to = person(kBob),
                               .grant = {{land::Action::Build}, {}}});
     EXPECT_FALSE(build(kBob, wish).refusal());
+}
+
+TEST_F(BuildingTest, PeopleStandOnWhatWasBuilt) {
+    const ThingForm hall{.size = {40'000, 6'000, 40'000}};
+    auto pose = standing_at(320, 300);
+    pose.place.y += static_cast<std::int32_t>(2.5F * ThingPlace::kStepsPerMetre);
+    place(kAnn, pose, hall);
+    const auto land = ground_at(kCity.x, kCity.z, 320, 300).local().y();
+    const auto stands_at = [&](float x, float above) {
+        const wire::WorldPosition feet{kCity.x, kCity.z, wire::Vec3{x, land + above, 300.0F}};
+        return ThingFooting::at(desk_->books(), feet, ground_).value_or(-1.0F) - land;
+    };
+    EXPECT_NEAR(stands_at(301.0F, 6.0F), 6.0F, 0.01F) << "19 m from its middle";
+    EXPECT_NEAR(stands_at(301.0F, 8.0F), 6.0F, 0.01F) << "in a jump";
+    EXPECT_NEAR(stands_at(301.0F, 0.0F), 0.0F, 0.01F) << "inside";
+    const auto beside = ground_at(kCity.x, kCity.z, 299, 300).local().y() - land;
+    EXPECT_NEAR(stands_at(299.0F, 6.0F), beside, 0.01F) << "beside it";
 }
 
 TEST_F(BuildingTest, NotTooHighNorTooFarAway) {

@@ -76,7 +76,7 @@ void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& gro
     constexpr float kFigureMetres = 1.77F;
     placed_.clear();
     const auto add = [&](const AvatarPose& pose) -> PlacedAvatar& {
-        const auto avatar = place_on_land(pose, ground);
+        const auto avatar = place_on_land(pose, ground, moment.things);
         auto& placed = placed_.emplace_back(avatar, simd_distance(avatar.position, moment.eye) / avatar.scale,
                                             avatar.position + simd_float3{0, kFigureMetres * avatar.scale, 0},
                                             pose.name, pose.player, pose.is_blocked, pose.look);
@@ -93,13 +93,14 @@ void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& gro
     std::ranges::sort(placed_, {}, &PlacedAvatar::metres);
     placed_.resize(std::min(placed_.size(), kMaxAvatars - (has_body_ ? 1 : 0)));
     if (has_body_) {
-        place_body(*moment.body, ground);
+        place_body(*moment.body, ground, moment.things);
     }
 }
 
 /// The feet go to the ground, and head and hands stay where the player has them.
-void AvatarPass::place_body(const OwnFigure& body, const WorldGround& ground) {
-    PlacedAvatar own{.avatar = place_on_land(body.pose, ground),
+void AvatarPass::place_body(const OwnFigure& body, const WorldGround& ground,
+                            const ThingsInTheWay* things) {
+    PlacedAvatar own{.avatar = place_on_land(body.pose, ground, things),
                      .metres = 0.0F,
                      .player = body.pose.player,
                      .look = body.look,
@@ -126,9 +127,17 @@ void AvatarPass::dress_nearest() {
 /// have them sink into it on the way over a hill. Only a clear difference means that
 /// someone jumps or swims. The built-in land has another shape, so there the server's
 /// heights say nothing.
-VWAvatar AvatarPass::place_on_land(const AvatarPose& pose, const WorldGround& ground) {
+VWAvatar AvatarPass::place_on_land(const AvatarPose& pose, const WorldGround& ground,
+                                   const ThingsInTheWay* things) {
     constexpr float kUnclearMetres = 0.1F;
-    const auto here = ground.at(pose.offset.x(), pose.offset.z());
+    auto here = ground.at(pose.offset.x(), pose.offset.z());
+    if (things != nullptr && here.is_known) {
+        const auto top = things->floor_at(pose.offset, here.height, pose.scale);
+        if (top && *top > here.height) {
+            here.height = *top;
+            here.rise_x = here.rise_z = 0.0F;
+        }
+    }
     auto metres_up = 0.0F;
     if (ground.server_land() != nullptr && here.is_known) {
         metres_up = std::max(pose.offset.y() - here.height - kUnclearMetres * pose.scale, 0.0F);

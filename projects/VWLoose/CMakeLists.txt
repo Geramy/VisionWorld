@@ -4,6 +4,7 @@ add_library(VWLoose
     src/News/LooseNews.cpp
     src/News/LooseWire.cpp
     src/Things/LooseCatalogue.cpp
+    src/Things/PlacedShapes.cpp
     src/World/People.cpp
     src/World/TouchRules.cpp
 )
@@ -15,6 +16,7 @@ if(VW_BUILD_TESTS)
     add_executable(VWLooseTests
         tests/News/LooseMoveWireTest.cpp
         tests/News/LooseNewsTest.cpp
+        tests/Things/PlacedShapesTest.cpp
         tests/World/LooseWorldTest.cpp
     )
     target_link_libraries(VWLooseTests

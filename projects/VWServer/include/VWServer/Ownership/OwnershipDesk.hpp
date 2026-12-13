@@ -9,6 +9,7 @@
 #include <VWServer/Ownership/OwnershipRules.hpp>
 #include <VWServer/Ownership/RequestDesk.hpp>
 #include <VWServer/Things/ThingDesk.hpp>
+#include <VWServer/Things/ThingFooting.hpp>
 #include <VWServer/Things/ThingNews.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWShared/Net/ITransport.hpp>
@@ -129,6 +130,11 @@ public:
     }
 
     [[nodiscard]] const land::LandBooks& books() const { return records_.books(); }
+    /// Where somebody stands, maybe on top of a thing. See ThingFooting.
+    [[nodiscard]] std::optional<float> footing_at(const wire::WorldPosition& feet,
+                                                  const LandStore& ground) const {
+        return ThingFooting::at(books(), feet, ground);
+    }
 
     /// True when the order is done already, or there is nobody whom it is about. Whoever is
     /// suspended has to go at their next turn in step().
