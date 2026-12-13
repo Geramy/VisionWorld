@@ -39,14 +39,15 @@ PersonNote PersonNote::of(std::string name, const PersonColors& colors) {
     return note;
 }
 
+const PersonNote* PersonNote::named(std::string_view name, std::span<const PersonNote> all) {
+    const auto note = std::ranges::find(all, name, &PersonNote::name);
+    return note == all.end() ? nullptr : &*note;
+}
+
 const PersonNote* PersonNote::worn_in(const avatar::AvatarLook& look, std::span<const PersonNote> all) {
-    const auto named = [&](std::string_view name) {
-        const auto note = std::ranges::find(all, name, &PersonNote::name);
-        return note == all.end() ? nullptr : &*note;
-    };
     const auto* set = ClothesSet::worn_in(look);
-    const auto* dressed = set == nullptr ? nullptr : named(set->file_name(look.person()));
-    return dressed == nullptr ? named(look.person()) : dressed;
+    const auto* dressed = set == nullptr ? nullptr : named(set->file_name(look.person()), all);
+    return dressed == nullptr ? named(look.person(), all) : dressed;
 }
 
 }  // namespace vw::client

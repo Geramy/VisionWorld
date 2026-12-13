@@ -39,6 +39,8 @@ Everything is in metres. A stitch is 3 mm long and a button 17 mm wide on shorts
 
 `people/sets.json` holds the same eight people in other clothes. A set is called like `ada.beach`, and has one number for all people in `wardrobe.json`, from 200. The piece that lies on top comes first in `clothes`: a shirt that hangs over the shorts comes before them, and one that is tucked in comes after them. Open shoes are `sandals`, because they cover no skin. A hat is a `hat`, and glasses are `glasses`.
 
+The app reads a person in such clothes only when somebody near wears them. It takes about 0.04 s for a person on a Mac, beside the drawing, and until then they are seen in their own clothes. `Screen.ClothesWhenWorn` checks that.
+
 ## Held and free
 
 Beside each piece lies `<name>.hang.npz`. Its list `pins` has a number for each point: 1 where the cloth is held to the body, as at a waistband or on the shoulders, and 0 where it hangs freely, as at a hem.

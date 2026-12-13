@@ -16,7 +16,7 @@ namespace vw::client {
 /// The pictures of all people, their clothes and placed things, each stored once. Those of one
 /// kind and size share a texture with many layers, so any number of them can be seen together:
 /// the graphics chip only has places for a few textures. Pictures may be added and published by
-/// one thread while another one draws.
+/// other threads while one draws.
 class PictureLibrary {
 public:
     static constexpr NSUInteger kFinest = 2048;
@@ -31,6 +31,9 @@ public:
         /// Nothing with a longer side is kept in memory: 256, 512, 1024 or 2048. Those of 2048
         /// take the place of slopes of 128.
         NSUInteger largest = kUsual;
+        /// For the shelf of people: false leaves clothes that nobody wears on the disk until somebody
+        /// near puts them on; see ClothesSet.
+        bool brings_all_clothes = true;
     };
     PictureLibrary(id<MTLDevice> device, const Source& source);
 
@@ -82,8 +85,11 @@ private:
     /// Layers that were ever used, and those of them that are free again.
     std::array<NSUInteger, VWPeoplePictureShelves> counts_{};
     std::array<std::vector<NSUInteger>, VWPeoplePictureShelves> free_;
+    /// For those who add, which takes long. Drawing never waits for it.
+    mutable std::mutex adding_;
+    /// For what drawing needs, too.
     mutable std::mutex mutex_;
-    /// With free layers at the end, so that not every new picture copies all others.
+    /// With some free layers at the end once it had to grow, so that not every new picture copies all others.
     Shelves shelves_{};
     std::vector<std::string> removed_;
 };
