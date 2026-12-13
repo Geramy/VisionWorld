@@ -58,9 +58,10 @@ neither a slow disk nor a full queue holds up the world or changes to land.
   `--exclude-table-data=mail`.
 - The price: PostgreSQL empties it after a crash of its own, or of the machine. Stopping it
   or the world properly, or killing the world, loses nothing.
-- Reports of problems never quote PostgreSQL there, as its words can repeat a message. Set
-  `log_parameter_max_length_on_error = 0` and leave `log_statement` off, so that its own
-  log does not either.
+- Reports of problems never quote PostgreSQL there, as its words can repeat a message. Its own
+  log must not either: `install_server.sh` sets `log_error_verbosity = terse`,
+  `log_parameter_max_length_on_error = 0` and `log_statement = none` for the user of the
+  service, or prints the commands when the database is on another machine.
 
 ## Several servers
 

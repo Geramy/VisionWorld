@@ -87,6 +87,18 @@ if [[ -f "$DATABASE" ]]; then
   chown "$WORLD:" "$DATABASE"
   chmod 0600 "$DATABASE"
   echo "VW_DATABASE_FILE=$DATABASE" > "$SETTINGS/database-file"
+  # PostgreSQL's own log must not repeat what people wrote or are called. Its DETAIL lines,
+  # which terse leaves out, can quote a whole row.
+  readonly QUIET="ALTER ROLE \"$WORLD\" SET log_error_verbosity = terse;
+ALTER ROLE \"$WORLD\" SET log_parameter_max_length_on_error = 0;
+ALTER ROLE \"$WORLD\" SET log_statement = none;"
+  if id postgres >/dev/null 2>&1; then
+    runuser -u postgres -- psql -X --quiet --set ON_ERROR_STOP=1 <<< "$QUIET" ||
+      fail "Cannot tell the database to keep people's words out of its log."
+  else
+    printf 'The database is not on this machine. Run this there, for the user of the world:\n%s\n' \
+      "$QUIET" >&2
+  fi
 fi
 
 # write_unit <name, also of the user> <description> <families of addresses> <program and options>
