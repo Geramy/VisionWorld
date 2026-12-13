@@ -42,6 +42,7 @@ Skins cannot be naked: underwear is a layer of its own above the skin, and no sk
 | Report you, or something you wrote. Those who run the world read it | **Works today** |
 | Take away what you placed on their land. It goes back into your inventory and is never deleted | **Works today** |
 | See a plain box in place of what you imported, after blocking you | **Works today** |
+| See a usual figure in place of your look and your painted skin, after blocking you | **Works today** |
 | Report a single thing or a skin | **Coming** |
 | See everybody only in our own looks | **Coming** with skins |
 

@@ -444,6 +444,7 @@ if(VW_BUILD_TESTS)
         tests/Welcome/FirstStepsTest.cpp
         tests/World/AroundTheWorldTest.cpp
         tests/World/AvatarMotionTest.cpp
+        tests/World/BlockedLooksTest.cpp
         tests/World/EvenMotionTest.cpp
         tests/World/NoStepBackTest.cpp
         tests/World/FadingErrorTest.cpp
