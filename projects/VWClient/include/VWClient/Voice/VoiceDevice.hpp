@@ -2,13 +2,17 @@
 
 #import <AVFAudio/AVFAudio.h>
 
-#include <VWVoice/Microphone/MicrophoneSwitch.hpp>
+#include <VWClient/Voice/SoundNotices.hpp>
 #include <VWVoice/People/Conversation.hpp>
 #include <VWVoice/People/HeardPlaces.hpp>
 
 #include <array>
+#include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
+#include <memory>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -16,7 +20,8 @@ namespace vw::client {
 
 /// The loudspeakers and the microphone of the headset. Every voice comes from its own place
 /// in the room. The system takes out of the microphone's sound what the loudspeakers play.
-/// All functions are for one thread; starting may take a second.
+/// All functions are for one thread; starting may take a second. voice::SoundKeeper brings it
+/// back when the system stops it, which happens right after a start too.
 class VoiceDevice {
 public:
     static constexpr std::size_t kSeats = voice::Conversation::kSeats;
@@ -35,18 +40,17 @@ public:
     VoiceDevice(const VoiceDevice&) = delete;
     VoiceDevice& operator=(const VoiceDevice&) = delete;
 
-    [[nodiscard]] static voice::MicrophoneSwitch::Permission microphone_permission();
-    /// Asks the player for the microphone, if they were not asked before. `answer` comes on
-    /// any thread.
-    static void ask_for_microphone(std::function<void(bool is_allowed)> answer);
-
     /// Starts anew when it was running. Without the microphone nothing can be heard by it,
     /// and the system shows no sign for it. Returns what went wrong, or nothing.
     std::string start(bool with_microphone);
+    /// Goes on after the system has stopped it, with the formats that the system has now.
+    std::string resume();
     void stop();
-    /// False also after the system has stopped it, for example for a phone call or because
-    /// the headset was taken off.
+    /// False also after the system has stopped it.
     [[nodiscard]] bool is_running() const;
+    /// What came from the microphone since the last start, also silence.
+    [[nodiscard]] std::uint64_t samples_heard() const { return *samples_heard_; }
+    [[nodiscard]] std::optional<voice::SoundNews> take_news() { return notices_.take(); }
 
     /// Switches echo cancellation off, only to measure how much it does.
     void set_bare(bool is_bare);
@@ -60,7 +64,14 @@ public:
     [[nodiscard]] std::string in_words() const;
 
 private:
+    /// Returns what went wrong, or nothing.
+    template <typename Deed>
+    std::string attempt(Deed deed);
     void build(bool with_microphone);
+    void stop_engine();
+    /// Whether the system's formats are still those that the engine was built for.
+    [[nodiscard]] bool fits() const;
+    void run_engine();
     void add_microphone();
     void add_voices();
 
@@ -70,6 +81,15 @@ private:
     std::array<AVAudioSourceNode*, kSeats> voices_{};
     AVAudioPlayerNode* bell_ = nil;
     bool has_microphone_ = false;
+    /// What the session is open for. Empty while it is closed.
+    std::optional<bool> session_has_microphone_;
+    voice::HeardPlaces heard_places_;
+    bool is_bare_ = false;
+    AVAudioFormat* format_in_ = nil;
+    double rate_out_ = 0.0;
+    std::shared_ptr<std::atomic<std::uint64_t>> samples_heard_ =
+        std::make_shared<std::atomic<std::uint64_t>>(0);
+    SoundNotices notices_;
 };
 
 }  // namespace vw::client

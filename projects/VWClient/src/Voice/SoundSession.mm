@@ -20,6 +20,8 @@ void SoundSession::check(BOOL was_done, NSError* error, const char* what) {
 
 void SoundSession::open(bool) {}
 
+void SoundSession::open_again() {}
+
 void SoundSession::close() {}
 
 std::string SoundSession::in_words() {
@@ -65,6 +67,12 @@ void SoundSession::open(bool with_microphone) {
           error, "spatial sound");
 #endif
     check([session setActive:YES error:&error], error, "switching sound on");
+}
+
+void SoundSession::open_again() {
+    NSError* error = nil;
+    check([AVAudioSession.sharedInstance setActive:YES error:&error], error,
+          "switching sound on again");
 }
 
 void SoundSession::close() {

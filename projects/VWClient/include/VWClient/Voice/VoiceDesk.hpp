@@ -10,6 +10,7 @@
 #include <VWClientCore/Threads/Mailbox.hpp>
 #include <VWShared/Neighbours/LoopbackPeerLink.hpp>
 #include <VWVoice/Exchange/VoiceExchange.hpp>
+#include <VWVoice/Microphone/SoundKeeper.hpp>
 #include <VWVoice/People/HeardPlaces.hpp>
 #include <VWVoice/Trial/VoiceTrial.hpp>
 
@@ -62,6 +63,7 @@ private:
     voice::VoiceExchange<net::LoopbackPeerLink> exchange_{
         net::LoopbackPeerLink{voice::TrialPartner::kPlayer, street_}};
     VoiceDevice device_;
+    voice::SoundKeeper<VoiceDevice> keeper_;
     LatestValue<voice::HeardPlaces> places_;
     Mailbox<std::string> captions_;
 

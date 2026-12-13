@@ -1,6 +1,7 @@
 #include <VWClient/Voice/OwnEcho.hpp>
 
 #include <VWClient/Debug/StartupLog.hpp>
+#include <VWClient/Voice/MicrophonePermission.hpp>
 #include <VWVoice/Codec/Loudness.hpp>
 #include <VWVoice/Trial/SpokenSentence.hpp>
 
@@ -24,7 +25,8 @@ OwnEcho::OwnEcho(std::shared_ptr<VoiceLink> link)
     : link_(std::move(link)),
       heard_(std::make_unique<voice::SampleRing>()),
       device_({.play = [this](std::size_t seat, std::span<float> out) { fill(seat, out); },
-               .hear = [this](std::span<const float> sound) { heard_->write(sound); }}) {}
+               .hear = [this](std::span<const float> sound) { heard_->write(sound); }}),
+      keeper_(device_, StartupLog::write) {}
 
 void OwnEcho::start() {
     stop();
@@ -47,7 +49,7 @@ void OwnEcho::run(const std::stop_token& stop) {
     if (start_device(true)) {
         state_ = State::Listening;
         auto said = listen(stop);
-        device_.stop();
+        keeper_.stop();
         echo_ = std::move(said);
         if (echo_.empty()) {
             state_ = State::NothingHeard;
@@ -57,7 +59,7 @@ void OwnEcho::run(const std::stop_token& stop) {
             state_ = State::Heard;
         }
     }
-    device_.stop();
+    keeper_.stop();
     std::ranges::fill(echo_, 0.0F);
     echo_ = {};
     loudness_ = 0.0F;
@@ -66,7 +68,7 @@ void OwnEcho::run(const std::stop_token& stop) {
 bool OwnEcho::may_listen(const std::stop_token& stop) {
     const auto answer = std::make_shared<std::promise<bool>>();
     auto is_allowed = answer->get_future();
-    VoiceDevice::ask_for_microphone([answer](bool yes) { answer->set_value(yes); });
+    MicrophonePermission::ask([answer](bool yes) { answer->set_value(yes); });
     while (is_allowed.wait_for(kRest) != std::future_status::ready) {
         if (stop.stop_requested()) {
             return false;
@@ -76,7 +78,7 @@ bool OwnEcho::may_listen(const std::stop_token& stop) {
 }
 
 bool OwnEcho::start_device(bool with_microphone) {
-    const auto trouble = device_.start(with_microphone);
+    const auto trouble = keeper_.start(with_microphone);
     if (!trouble.empty()) {
         StartupLog::write("The echo does not start: " + trouble);
         state_ = State::Failed;
@@ -86,13 +88,18 @@ bool OwnEcho::start_device(bool with_microphone) {
     return true;
 }
 
+bool OwnEcho::tend_device() {
+    keeper_.tend(std::chrono::steady_clock::now());
+    return keeper_.is_wanted();
+}
+
 std::vector<float> OwnEcho::listen(const std::stop_token& stop) {
     voice::SpokenSentence sentence;
     std::array<float, voice::kStepSamples> sound{};
     // What was left from the time before.
     while (heard_->read(sound) > 0) {
     }
-    while (!sentence.has_ended() && device_.is_running() && !stop.stop_requested()) {
+    while (!sentence.has_ended() && tend_device() && !stop.stop_requested()) {
         while (const auto count = heard_->read(sound)) {
             sentence.add(std::span{sound}.first(count));
         }
@@ -108,7 +115,7 @@ void OwnEcho::play(const std::stop_token& stop) {
     voice::HeardPlaces places;
     places.voices[0] = {.mouth = {0.0F, 0.0F, -1.0F}, .gain = 1.0F};
     device_.place(places);
-    while (played_ < echo_.size() && device_.is_running() && !stop.stop_requested()) {
+    while (played_ < echo_.size() && tend_device() && !stop.stop_requested()) {
         const auto from = std::min(played_.load(), echo_.size());
         loudness_ = voice::loudness_of(
             std::span{echo_}.subspan(from, std::min(voice::kStepSamples, echo_.size() - from)));

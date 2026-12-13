@@ -103,6 +103,8 @@ So does the M key while the menu is closed.
 - **Off:** grey and crossed out. It is off whenever you start, and after you took the headset
   off. The app lets go of the microphone, so it hears nothing.
 - **On:** green, and the green rises as you speak. It turns green as soon as you can be heard.
+- **Amber:** on, but nobody hears you yet, or a call needs the microphone. It turns green by
+  itself.
 
 People up to 25 m away hear you from where you stand. A name turns green while
 that person speaks. To mute somebody, or everybody at once, pinch and hold on a person. Whom

@@ -14,6 +14,7 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
                      SignNews& sign, const MenuLink& menu, OptionsLink& options,
                      PreviewLink& previews, MeterNews& meter)
     : layer_(layer),
+      voice_(*menu.voice),
       body_(hands),
       renderer_(layer, cp_layer_renderer_get_device(layer), sign, options),
       play_(body_, hands, eye_level, connection, land, menu, options, previews,
@@ -29,6 +30,7 @@ bool FrameLoop::run() {
         state_.note(cp_layer_renderer_get_state(layer_), body_.stance().has_value());
         switch (cp_layer_renderer_get_state(layer_)) {
             case cp_layer_renderer_state_paused:
+                voice_.has_left = true;
                 watchers_.smoothness.finish();
                 cp_layer_renderer_wait_until_running(layer_);
                 break;

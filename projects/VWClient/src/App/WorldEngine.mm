@@ -227,6 +227,7 @@
 
 // The system takes a stopped app's sockets away without an error, so the app closes them.
 - (void)sleep {
+    _menu.voice->has_left = true;
     _away->sleep(std::chrono::milliseconds{500});
     if (_door.door) {
         _door.door->sleep();

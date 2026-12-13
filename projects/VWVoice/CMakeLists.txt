@@ -23,6 +23,7 @@ if(VW_BUILD_TESTS)
         tests/Exchange/PoseExchangeTest.cpp
         tests/Exchange/VoiceExchangeTest.cpp
         tests/Microphone/MicrophoneSwitchTest.cpp
+        tests/Microphone/SoundKeeperTest.cpp
         tests/People/BadConnectionTest.cpp
         tests/People/ConversationTest.cpp
         tests/People/EarshotTest.cpp

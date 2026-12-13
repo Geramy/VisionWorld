@@ -3,6 +3,7 @@
 #include <VWClient/Voice/VoiceDevice.hpp>
 #include <VWClient/Voice/VoiceLink.hpp>
 #include <VWVoice/Exchange/SampleRing.hpp>
+#include <VWVoice/Microphone/SoundKeeper.hpp>
 
 #include <atomic>
 #include <cstdint>
@@ -37,6 +38,8 @@ private:
     [[nodiscard]] std::vector<float> listen(const std::stop_token& stop);
     void play(const std::stop_token& stop);
     [[nodiscard]] bool start_device(bool with_microphone);
+    /// Call it often while the device is needed. False once it is of no use any more.
+    [[nodiscard]] bool tend_device();
     /// On the system's own thread.
     void fill(std::size_t seat, std::span<float> out);
 
@@ -48,6 +51,7 @@ private:
     std::vector<float> echo_;
     std::atomic<std::size_t> played_{0};
     VoiceDevice device_;
+    voice::SoundKeeper<VoiceDevice> keeper_;
 
     /// Last, so it stops before the rest goes away.
     std::jthread thread_;

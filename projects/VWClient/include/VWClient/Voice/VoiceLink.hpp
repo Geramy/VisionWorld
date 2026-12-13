@@ -19,7 +19,12 @@ struct VoiceLink {
 
     /// The player pressed the button of the microphone, which many may do.
     std::atomic<bool> was_pressed{false};
+    /// The headset was taken off, or the app is out of sight. The microphone goes off then.
+    std::atomic<bool> has_left{false};
+    /// Others can hear the player.
     std::atomic<bool> is_microphone_on{false};
+    /// The player wants it on, and it is not open yet, or the system took it for a while.
+    std::atomic<bool> is_microphone_coming{false};
     /// How loud it is, from 0 to 1.
     std::atomic<float> loudness{0.0F};
     /// What to tell the player. Only the desk of the voices posts, and only the main thread

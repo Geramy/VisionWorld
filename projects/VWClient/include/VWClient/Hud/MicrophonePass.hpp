@@ -11,7 +11,8 @@
 namespace vw::client {
 
 /// Draws the button of the microphone, in a bar beside the first one, and else behind all. While the microphone is
-/// on it never rests or hides, so that nobody wonders whether others hear them.
+/// on it never rests or hides, so that nobody wonders whether others hear them. It is amber
+/// until they do.
 class MicrophonePass {
 public:
     MicrophonePass(const PipelineFactory& factory, id<MTLDevice> device);

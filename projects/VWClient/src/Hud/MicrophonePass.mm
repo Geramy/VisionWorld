@@ -21,6 +21,7 @@ constexpr std::array kPictures{
     ButtonLook{.name = kName, .symbol = "mic.slash.fill", .title = kTitle},
     ButtonLook{.name = kName, .symbol = "mic.fill", .title = kTitle}};
 constexpr simd_float4 kGreen{0.02F, 0.27F, 0.09F, 0.92F};
+constexpr simd_float4 kAmber{0.38F, 0.18F, 0.01F, 0.92F};
 /// Beside a folded bar, 1.9 degrees across.
 constexpr float kSmall = 0.63F;
 /// So that on looks different from off even in silence.
@@ -36,7 +37,7 @@ MicrophonePass::Wish MicrophonePass::wish(const PlayerHud& hud, const Microphone
     return {.is_in_row = is_in_row,
             .is_in_bar = hud.layout().has_menu_bar(),
             // Nobody may forget it because they hid everything in their view.
-            .is_always_shown = look.is_on && !hud.is_shown()};
+            .is_always_shown = (look.is_on || look.is_coming) && !hud.is_shown()};
 }
 
 void MicrophonePass::prepare(PlayerHud& hud, const MicrophoneLook& look, bool is_covered) {
@@ -57,19 +58,20 @@ void MicrophonePass::prepare(PlayerHud& hud, const MicrophoneLook& look, bool is
                  .always_shown = wanted.is_always_shown});
     }
     place_ = is_covered ? std::nullopt : hud.target_of(kName, kRadius);
-    is_drawn_ = look.is_on || !is_covered;
+    is_drawn_ = look.is_on || look.is_coming || !is_covered;
 }
 
 void MicrophonePass::encode(id<MTLRenderCommandEncoder> encoder, const PlayerHud& hud,
                             const MicrophoneLook& look) const {
-    auto rest = RestLook::of(look.is_on ? 1.0F : hud.awake());
+    const bool is_wanted = look.is_on || look.is_coming;
+    auto rest = RestLook::of(is_wanted ? 1.0F : hud.awake());
     rest.size *= std::lerp(kSmall, 1.0F, look.out);
-    const auto number = (look.is_on ? 1U : 0U) + (look.out > 0.5F ? 2U : 0U);
+    const auto number = (is_wanted ? 1U : 0U) + (look.out > 0.5F ? 2U : 0U);
     auto button = drawing_.button(number, hud.place_of(kName), {.pressed = look.pressed}, rest);
     if (!button || !is_drawn_) {
         return;
     }
-    button->disc = look.is_on ? kGreen : simd_float4{};
+    button->disc = look.is_on ? kGreen : look.is_coming ? kAmber : simd_float4{};
     button->level = look.is_on ? std::max(look.level, kLowestLevel) : 0.0F;
     drawing_.encode(encoder, {&*button, 1});
 }

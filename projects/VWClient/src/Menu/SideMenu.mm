@@ -103,6 +103,7 @@ void SideMenu::update_microphone() {
         StartupLog::write(is_on ? "The microphone is on" : "The microphone is off");
     }
     microphone_ = {.is_on = is_on,
+                   .is_coming = menu_.voice->is_microphone_coming,
                    .level = voice::shown_level(menu_.voice->loudness),
                    .pressed = is_bar ? bar_.pressed(number) : row_.pressed(number),
                    .out = is_bar ? bar_.out() : 1.0F};

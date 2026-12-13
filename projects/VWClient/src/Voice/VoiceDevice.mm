@@ -37,50 +37,75 @@ VoiceDevice::~VoiceDevice() {
     stop();
 }
 
-void VoiceDevice::ask_for_microphone(std::function<void(bool is_allowed)> answer) {
-    [AVAudioApplication requestRecordPermissionWithCompletionHandler:^(BOOL is_granted) {
-        answer(is_granted);
-    }];
-}
-
-voice::MicrophoneSwitch::Permission VoiceDevice::microphone_permission() {
-    using Permission = voice::MicrophoneSwitch::Permission;
-    switch (AVAudioApplication.sharedInstance.recordPermission) {
-        case AVAudioApplicationRecordPermissionGranted: return Permission::Granted;
-        case AVAudioApplicationRecordPermissionDenied: return Permission::Refused;
-        case AVAudioApplicationRecordPermissionUndetermined: return Permission::NotAsked;
-    }
-    return Permission::Refused;
-}
-
-std::string VoiceDevice::start(bool with_microphone) {
-    stop();
+template <typename Deed>
+std::string VoiceDevice::attempt(Deed deed) {
     // AVAudioEngine throws exceptions of its own when a connection is not possible.
     @try {
         try {
-            SoundSession::open(with_microphone);
-            build(with_microphone);
-            NSError* error = nil;
-            SoundSession::check([engine_ startAndReturnError:&error], error, "starting");
+            deed();
             return {};
         } catch (const std::runtime_error& error) {
-            stop();
             return error.what();
         }
     } @catch (NSException* exception) {
-        stop();
         return exception.reason == nil ? "exception" : exception.reason.UTF8String;
     }
 }
 
+std::string VoiceDevice::start(bool with_microphone) {
+    if (session_has_microphone_ == true && !with_microphone) {
+        // The system's sign for the microphone has to go.
+        stop();
+    } else {
+        stop_engine();
+    }
+    auto trouble = attempt([&] {
+        session_has_microphone_ = with_microphone;
+        SoundSession::open(with_microphone);
+        build(with_microphone);
+        run_engine();
+    });
+    if (!trouble.empty()) {
+        stop();
+    }
+    return trouble;
+}
+
+std::string VoiceDevice::resume() {
+    return attempt([&] {
+        SoundSession::open_again();
+        if (!fits()) {
+            stop_engine();
+            build(session_has_microphone_ == true);
+        }
+        run_engine();
+    });
+}
+
+void VoiceDevice::run_engine() {
+    *samples_heard_ = 0;
+    NSError* error = nil;
+    SoundSession::check([engine_ startAndReturnError:&error], error, "starting");
+    notices_.started(engine_);
+}
+
+bool VoiceDevice::fits() const {
+    return engine_ != nil && [engine_.outputNode outputFormatForBus:0].sampleRate == rate_out_ &&
+           (!has_microphone_ || [[engine_.inputNode outputFormatForBus:0] isEqual:format_in_]);
+}
+
+void VoiceDevice::stop_engine() {
+    [engine_ stop];
+    engine_ = nil;
+    room_ = nil;
+    voices_ = {};
+    bell_ = nil;
+    has_microphone_ = false;
+}
+
 void VoiceDevice::stop() {
-    if (engine_ != nil) {
-        [engine_ stop];
-        engine_ = nil;
-        room_ = nil;
-        voices_ = {};
-        bell_ = nil;
-        has_microphone_ = false;
+    stop_engine();
+    if (std::exchange(session_has_microphone_, std::nullopt)) {
         SoundSession::close();
     }
 }
@@ -90,6 +115,7 @@ bool VoiceDevice::is_running() const {
 }
 
 void VoiceDevice::set_bare(bool is_bare) {
+    is_bare_ = is_bare;
     if (has_microphone_) {
         engine_.inputNode.voiceProcessingBypassed = is_bare;
     }
@@ -110,6 +136,7 @@ void VoiceDevice::chime(bool rises) {
 }
 
 void VoiceDevice::place(const voice::HeardPlaces& places) {
+    heard_places_ = places;
     if (engine_ == nil) {
         return;
     }
@@ -127,15 +154,17 @@ void VoiceDevice::place(const voice::HeardPlaces& places) {
 
 void VoiceDevice::build(bool with_microphone) {
     engine_ = [[AVAudioEngine alloc] init];
+    notices_.watch(engine_);
     if (with_microphone) {
         // Before anything else, as it changes the formats of both ends.
         NSError* error = nil;
         SoundSession::check([engine_.inputNode setVoiceProcessingEnabled:YES error:&error], error,
-              "echo cancellation");
+                            "echo cancellation");
         has_microphone_ = true;
         add_microphone();
     }
     add_voices();
+    place(voice::HeardPlaces{heard_places_});
     bell_ = [[AVAudioPlayerNode alloc] init];
     [engine_ attachNode:bell_];
     [engine_ connect:bell_ to:engine_.mainMixerNode format:voice_format()];
@@ -148,13 +177,18 @@ void VoiceDevice::add_microphone() {
         .enableAdvancedDucking = NO,
         .duckingLevel = AVAudioVoiceProcessingOtherAudioDuckingLevelMin};
 
+    input.voiceProcessingBypassed = is_bare_;
+
     AVAudioFormat* format = [input outputFormatForBus:0];
+    format_in_ = format;
     const auto changer =
         std::make_shared<voice::RateChanger>(format.sampleRate, double{voice::kSampleRate});
     const auto hear = calls_.hear;
+    const auto samples_heard = samples_heard_;
     AVAudioSinkNode* sink = [[AVAudioSinkNode alloc]
         initWithReceiverBlock:^OSStatus(const AudioTimeStamp*, AVAudioFrameCount count,
                                         const AudioBufferList* sound) {
+          samples_heard->fetch_add(count, std::memory_order_relaxed);
           // The first channel is the voice when there are more.
           const auto* samples = static_cast<const float*>(sound->mBuffers[0].mData);
           if (samples != nullptr && sound->mBuffers[0].mNumberChannels == 1) {
@@ -172,6 +206,7 @@ void VoiceDevice::add_voices() {
     // Distance is our own matter; see voice::Earshot.
     room_.distanceAttenuationParameters.rolloffFactor = 0.0F;
     const auto rate = [engine_.outputNode outputFormatForBus:0].sampleRate;
+    rate_out_ = rate;
     [engine_ connect:room_
                   to:engine_.mainMixerNode
               format:[[AVAudioFormat alloc]

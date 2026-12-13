@@ -1,6 +1,7 @@
 #include <VWClient/Voice/VoiceDesk.hpp>
 
 #include <VWClient/Debug/StartupLog.hpp>
+#include <VWClient/Voice/MicrophonePermission.hpp>
 #include <VWVoice/Codec/Loudness.hpp>
 
 #include <chrono>
@@ -22,7 +23,8 @@ VoiceDesk::VoiceDesk(VoiceLink& link, std::shared_ptr<NeighbourLink> neighbours,
                    },
                .hear = [this](std::span<const float> sound) {
                    exchange_.microphone().write(sound);
-               }}) {
+               }}),
+      keeper_(device_, StartupLog::write) {
     link_.is_trying = false;
 }
 
@@ -92,7 +94,7 @@ void VoiceDesk::run(const std::stop_token& stop) {
     const auto words = sentences(stop);
     const auto answer = std::make_shared<std::promise<bool>>();
     auto is_allowed = answer->get_future();
-    VoiceDevice::ask_for_microphone([answer](bool yes) { answer->set_value(yes); });
+    MicrophonePermission::ask([answer](bool yes) { answer->set_value(yes); });
     while (is_allowed.wait_for(std::chrono::milliseconds{50}) != std::future_status::ready) {
         if (stop.stop_requested()) {
             return;
@@ -100,7 +102,7 @@ void VoiceDesk::run(const std::stop_token& stop) {
     }
     const auto has_microphone = is_allowed.get();
     const std::scoped_lock using_device{link_.device};
-    const auto trouble = device_.start(has_microphone);
+    const auto trouble = keeper_.start(has_microphone);
     StartupLog::write(trouble.empty() ? device_.in_words() : "Voice does not start: " + trouble);
     if (!has_microphone) {
         static_cast<void>(captions_.post("The microphone is not allowed."));
@@ -108,8 +110,9 @@ void VoiceDesk::run(const std::stop_token& stop) {
 
     exchange_.switch_microphone(has_microphone);
     voice::VoiceTrial trial{street_, words};
-    while (trouble.empty() && !trial.is_over() && !stop.stop_requested()) {
+    while (keeper_.is_wanted() && !trial.is_over() && !stop.stop_requested()) {
         const auto now = std::chrono::steady_clock::now();
+        keeper_.tend(now);
         exchange_.step(now);
         step_trial(trial, now);
         if (const auto* places = places_.take()) {
@@ -118,10 +121,7 @@ void VoiceDesk::run(const std::stop_token& stop) {
         std::this_thread::sleep_for(std::chrono::milliseconds{5});
     }
     exchange_.switch_microphone(false);
-    if (!device_.is_running() && trouble.empty()) {
-        StartupLog::write("The system stopped the voices");
-    }
-    device_.stop();
+    keeper_.stop();
     for (const auto& line : trial.in_words()) {
         StartupLog::write(line);
     }

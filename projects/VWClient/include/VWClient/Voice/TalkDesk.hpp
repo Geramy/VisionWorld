@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClient/Debug/MicrophoneLog.hpp>
 #include <VWClient/Debug/ScriptedMicrophone.hpp>
 #include <VWClient/Voice/VoiceDevice.hpp>
 #include <VWClient/Voice/VoiceLink.hpp>
@@ -9,6 +10,7 @@
 #include <VWClientCore/Threads/LatestValue.hpp>
 #include <VWVoice/Exchange/VoiceExchange.hpp>
 #include <VWVoice/Microphone/MicrophoneSwitch.hpp>
+#include <VWVoice/Microphone/SoundKeeper.hpp>
 #include <VWVoice/People/HeardPlaces.hpp>
 
 #include <memory>
@@ -52,18 +54,27 @@ private:
     /// The voices' own thread, as the sound device may keep one waiting for a second.
     void run(const std::stop_token& stop);
     void follow_neighbours();
-    void follow_player();
+    void follow_player(TimePoint now);
+    void press(const voice::MicrophoneSwitch::Moment& moment, TimePoint now);
     /// Whether the microphone is on.
     void tell_all();
+    /// The same to the player, and how loud it is.
+    void tell_player(TimePoint now);
     [[nodiscard]] voice::MicrophoneSwitch::Moment moment() const;
     [[nodiscard]] Need need(TimePoint now) const;
     void tend_device(TimePoint now);
+    void use_device(Need wanted, TimePoint now);
+    /// The player did not want it, so the microphone stays off until they press again.
+    void lose_device(TimePoint now);
     void release_device();
+    /// The short sounds that tell that the microphone is on or off.
+    void chime();
 
     VoiceLink& link_;
     std::shared_ptr<NeighbourLink> neighbours_;
     voice::VoiceExchange<ServedPeerLink> exchange_;
     VoiceDevice device_;
+    voice::SoundKeeper<VoiceDevice> keeper_;
     LatestValue<voice::HeardPlaces> places_;
     /// Only the drawing thread uses this.
     voice::PoseExchange::Distances metres_;
@@ -71,6 +82,9 @@ private:
     /// Only the voices' thread uses these.
     voice::MicrophoneSwitch switch_;
     ScriptedMicrophone script_;
+    MicrophoneLog log_;
+    /// Whether the player has heard that the microphone is on.
+    bool has_chimed_ = false;
     bool has_asked_ = false;
     bool has_neighbours_ = false;
     Need used_for_ = Need::Nothing;

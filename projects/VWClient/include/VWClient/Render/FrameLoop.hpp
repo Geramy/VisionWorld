@@ -8,6 +8,7 @@
 #include <VWClient/Play/WorldPlay.hpp>
 #include <VWClient/Render/LayerState.hpp>
 #include <VWClient/Render/WorldRenderer.hpp>
+#include <VWClient/Voice/VoiceLink.hpp>
 
 namespace vw::client {
 
@@ -32,6 +33,7 @@ private:
     void move_world(cp_frame_timing_t timing);
 
     cp_layer_renderer_t layer_;
+    VoiceLink& voice_;
     LayerState state_;
     bool has_drawn_ = false;
     HeadsetBody body_;

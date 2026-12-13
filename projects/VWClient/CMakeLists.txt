@@ -21,6 +21,7 @@ add_library(VWClient STATIC
     src/Debug/PinchLog.mm
     src/Debug/PhysicsMeasure.mm
     src/Debug/PictureFile.mm
+    src/Debug/MicrophoneLog.cpp
     src/Debug/ScriptedButton.mm
     src/Debug/ScriptedFlick.mm
     src/Debug/ScriptedHold.mm
@@ -145,8 +146,10 @@ add_library(VWClient STATIC
     src/Things/ThrownShadows.mm
     src/View/DrawingThread.mm
     src/View/ScreenPicture.mm
+    src/Voice/MicrophonePermission.mm
     src/Voice/OwnEcho.mm
     src/Voice/OwnEchoButton.mm
+    src/Voice/SoundNotices.mm
     src/Voice/SoundSession.mm
     src/Voice/TalkDesk.mm
     src/Voice/TrialSpeech.mm
