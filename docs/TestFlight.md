@@ -31,16 +31,19 @@ every app of the project. Nothing here submits an app to the App Store.
 Every change on `main` is built and tested on GitHub's machines, the server on Linux and the app
 on a Mac; see the [runs](https://github.com/Geramy/VisionWorld/actions). The branch `testflight`
 follows `main`: it moves to the newest commit that passed, at most every six hours, and not for
-text or tests alone. Xcode Cloud watches that branch, builds the app, signs it and gives it to
-the testers. No key for it lies in the repository or on GitHub.
+text or tests alone.
+
+Xcode Cloud is not connected yet, so builds are sent by hand as above. Once it is, it watches
+that branch, builds the app, signs it and gives it to the testers. No key for it has to lie in
+the repository or on GitHub.
 
 - `apple/VisionWorld.xcodeproj` is there for Xcode Cloud, which wants a project that is always in
   the repository. It holds no sources: its only step calls `testflight.sh visionos archive check`.
   To work on the app, use the project that [CMake makes](VisionPro.md).
 - `apple/ci_scripts` installs CMake there, and checks the finished archive.
-- Xcode Cloud counts its builds itself, from 1000 on. From its first build only it sends. A build
-  by hand would take the next number, which Xcode Cloud then needs; in an emergency set
-  `VW_BUILD_NUMBER` to one that neither has used.
+- Xcode Cloud counts its builds itself, from 1000 on, so builds by hand stay below that. From
+  its first build only it sends. A build by hand would take the next number, which Xcode Cloud
+  then needs; in an emergency set `VW_BUILD_NUMBER` to one that neither has used.
 - To archive with it on your own Mac, write `DEVELOPMENT_TEAM = <your team id>` into
   `apple/Team.xcconfig`, which git ignores.
 
