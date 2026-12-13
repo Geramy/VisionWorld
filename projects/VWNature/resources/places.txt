@@ -1,0 +1,28 @@
+# The names on the planet and where people start. Change them freely: the land stays as it is.
+# What it is, its name, degrees north, degrees east, with a tab between them.
+# The first start is the one for everybody who has no other.
+start	Cradle Shore	27.03	-39.91
+start	Warm Bay	25.00	-22.16
+start	Highwater	35.11	-6.28
+continent	Norrava	45.1	23.2
+continent	Tamarra	9.8	-161.4
+continent	Lirien	7.7	117.4
+continent	Kessary	-38.8	127.0
+sea	Lantern Sea	36.0	-26.9
+sea	Cradle Sea	27.9	-35.2
+sea	Meridian Ocean	-28.6	88.4
+sea	Northern Meridian	32.8	159.0
+sea	Evening Ocean	-25.5	-72.7
+sea	White Sea	59.2	168.9
+mountains	White Spine	59.2	-15.7
+mountains	The Highwall	20.4	-36.2
+mountains	Long Ridge	34.4	27.5
+region	The Amber	-26.3	178.3
+region	Copper Flats	23.7	20.4
+region	Pinemark	46.8	-48.0
+region	Greenmere	-6.6	-25.1
+region	Emberwood	0.5	57.8
+islands	Stepping Stones	50.4	-165.6
+islands	Lamplight Isles	-19.6	62.8
+river	Anvara	-6.9	-161.8
+river	Sunder	4.5	-39.9

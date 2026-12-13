@@ -110,6 +110,7 @@ come from the app itself, in Apple's simulator.*
 - [Send the app to TestFlight](docs/TestFlight.md)
 - [What others wrote, with their licences](docs/Notices.md)
 - [Packets](docs/Packets.md)
+- [The planet](docs/Planet.md)
 - [Owning land](docs/Land.md)
 - [Physics](docs/Physics.md)
 - [Scanning things](docs/Scanning.md)
