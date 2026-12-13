@@ -32,7 +32,17 @@ public:
     /// Null where no ground is known. Valid until the next follow().
     [[nodiscard]] const Thrown* find(const NearThing& thing, const WorldGround& ground);
 
+    /// How far from the things of a block their shadows may be seen; for SceneList::each_near.
+    /// No end for a new block, and now and then for each, as what has come near since counts too.
+    [[nodiscard]] float beyond(std::size_t block, std::uint32_t filled);
+    void note(const NearThing& thing, float metres);
+
 private:
+    struct Block {
+        std::uint32_t filled = 0;
+        std::uint32_t light = 0;
+        float furthest = 0.0F;
+    };
     struct Kept {
         Thrown thrown;
         /// That of the thing. 0 before there was one.
@@ -51,6 +61,8 @@ private:
     std::size_t renewed_ = 0;
     /// By the slot of the thing.
     std::vector<Kept> kept_;
+    std::vector<Block> blocks_;
+    std::size_t frame_ = 0;
 };
 
 }  // namespace vw::client

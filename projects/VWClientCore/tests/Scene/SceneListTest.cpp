@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace vw::client {
 namespace {
@@ -117,6 +118,8 @@ TEST_F(SceneListTest, ACellTakesItsThingsAlongAndTurnsThem) {
     EXPECT_EQ(moved[0].place, (avatar::Vector3{0, 0, -30}));
 }
 
+constexpr auto kNoEnd = [](std::size_t, std::uint32_t) { return std::numeric_limits<float>::infinity(); };
+
 TEST_F(SceneListTest, WhatIsNearIsKnownAlsoBehindTheViewer) {
     const auto cell = list_.add();
     const std::vector things{at(0, 0, -5, 1), at(0, 0, 5, 2), at(0, 0, 12, 3), at(0, 0, 6, 4)};
@@ -125,7 +128,7 @@ TEST_F(SceneListTest, WhatIsNearIsKnownAlsoBehindTheViewer) {
     (void)look();
     std::vector<std::size_t> slots;
     std::uint32_t filled = 0;
-    list_.each_near(10, [&](const NearThing& thing) {
+    list_.each_near(10, kNoEnd, [&](const NearThing& thing) {
         EXPECT_EQ(thing.instance.record, slots.size() + 1);
         EXPECT_LT(thing.slot, list_.room());
         slots.push_back(thing.slot);
@@ -135,7 +138,19 @@ TEST_F(SceneListTest, WhatIsNearIsKnownAlsoBehindTheViewer) {
     EXPECT_NE(slots[0], slots[1]);
     list_.fill(cell, things);
     (void)look();
-    list_.each_near(10, [&](const NearThing& thing) { EXPECT_NE(thing.filled, filled); });
+    list_.each_near(10, kNoEnd, [&](const NearThing& thing) { EXPECT_NE(thing.filled, filled); });
+}
+
+TEST_F(SceneListTest, WhatIsNearIsLeftOutWhenItAndAllAroundItAreOutOfView) {
+    list_.fill(list_.add(), std::vector{at(0, 0, 5, 1)});
+    (void)look();
+    const auto count = [&](float beyond) {
+        int found = 0;
+        list_.each_near(10, [&](std::size_t, std::uint32_t) { return beyond; }, [&](const NearThing&) { ++found; });
+        return found;
+    };
+    EXPECT_EQ(count(0.5F), 0);
+    EXPECT_EQ(count(20), 1);
 }
 
 TEST_F(SceneListTest, NearCellsComeFirstAndTheSameViewGivesTheSameOrder) {

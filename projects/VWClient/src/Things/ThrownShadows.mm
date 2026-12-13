@@ -1,7 +1,10 @@
 #include <VWClient/Things/ThrownShadows.hpp>
 
+#include <VWClientCore/Scene/ThingBlock.hpp>
+
 #include <algorithm>
 #include <array>
+#include <limits>
 
 namespace vw::client {
 namespace {
@@ -40,9 +43,26 @@ void ThrownShadows::follow(const WorldGround& ground, simd_float3 sun, std::size
         ++light_;
     }
     renewed_ = 0;
+    ++frame_;
     if (kept_.size() < slots) {
         kept_.resize(slots);
+        blocks_.resize(slots / ThingBlock::kThings);
     }
+}
+
+float ThrownShadows::beyond(std::size_t block, std::uint32_t filled) {
+    constexpr std::size_t kFrames = 16;
+    auto& known = blocks_[block];
+    if (known.filled != filled || known.light != light_) {
+        known = {.filled = filled, .light = light_};
+        return std::numeric_limits<float>::infinity();
+    }
+    return (block + frame_) % kFrames == 0 ? std::numeric_limits<float>::infinity() : known.furthest;
+}
+
+void ThrownShadows::note(const NearThing& thing, float metres) {
+    auto& furthest = blocks_[thing.slot / ThingBlock::kThings].furthest;
+    furthest = std::max(furthest, metres);
 }
 
 const ThrownShadows::Thrown* ThrownShadows::find(const NearThing& thing, const WorldGround& ground) {

@@ -38,10 +38,9 @@ void ThingShadows::prepare(const SceneList& list, const ThingScene& things, cons
         return;
     }
     thrown_.follow(ground, sight.sun, list.room());
-    list.each_near(kFurthest, [&](const NearThing& thing) {
-        // The outline of what was imported is not known here, and a round one is wrong least.
-        const auto* shape = things.shape_of(thing.model);
-        add(thing, shape != nullptr ? shape->shape : things::Shape::Ball, ground, sight);
+    const auto beyond = [&](std::size_t block, std::uint32_t filled) { return thrown_.beyond(block, filled); };
+    list.each_near(kFurthest, beyond, [&](const NearThing& thing) {
+        add(thing, things, ground, sight);
     });
     if (shadows_.empty()) {
         return;
@@ -49,7 +48,7 @@ void ThingShadows::prepare(const SceneList& list, const ThingScene& things, cons
     drawn_ = memory.write(std::span{std::as_const(shadows_)});
 }
 
-void ThingShadows::add(const NearThing& thing, things::Shape shape, const WorldGround& ground,
+void ThingShadows::add(const NearThing& thing, const ThingScene& things, const WorldGround& ground,
                        const Sight& sight) {
     constexpr float kMostReach = 12.0F;
     const auto& [x, y, z] = thing.instance.place;
@@ -66,7 +65,11 @@ void ThingShadows::add(const NearThing& thing, things::Shape shape, const WorldG
     }
     const simd_float3 wide{reach / sight.sun.y, reach, reach / sight.sun.y};
     const auto middle = place + thrown->from_thing;
+    thrown_.note(thing, simd_length(thrown->from_thing) + simd_length(wide));
     if (sight.bounds.may_see(middle - wide, middle + wide)) {
+        // The outline of what was imported is not known here, and a round one is wrong least.
+        const auto* facts = things.shape_of(thing.model);
+        const auto shape = facts != nullptr ? facts->shape : things::Shape::Ball;
         shadows_.push_back({.thing = std::bit_cast<VWThing>(thing.instance),
                             .ground = middle,
                             .ground_normal = thrown->ground_normal,

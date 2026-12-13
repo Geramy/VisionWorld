@@ -52,14 +52,16 @@ public:
     void write(std::span<SceneInstance> out);
 
     /// Calls `use(NearThing)` for all that are not hidden and have their middle so near to the
-    /// viewer of the last look(), also behind them.
-    template <typename Use>
-    void each_near(float metres, const Use& use) const {
+    /// viewer of the last look(), also behind them. Leaves out blocks of which even
+    /// `beyond(block, filled)` metres around their things are out of view; a slot belongs to the
+    /// block slot / ThingBlock::kThings.
+    template <typename Beyond, typename Use>
+    void each_near(float metres, const Beyond& beyond, const Use& use) const {
         ThingBlock::Places places;
         for (const auto& looked : looked_) {
             for (const auto number : cells_[looked.cell].blocks) {
                 const auto& block = blocks_[number];
-                const auto count = block.find_near(looked.sight, metres, places);
+                const auto count = block.find_near(looked.sight, {metres, beyond(number, block.filled())}, places);
                 for (std::size_t i = 0; i < count; ++i) {
                     use(NearThing{.model = block.model(places[i]),
                                   .slot = number * ThingBlock::kThings + places[i],

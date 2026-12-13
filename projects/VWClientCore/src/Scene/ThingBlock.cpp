@@ -80,10 +80,12 @@ std::size_t ThingBlock::find_seen(const CellSight& sight, Places& seen) const {
     return gather(is_seen, seen);
 }
 
-std::size_t ThingBlock::find_near(const CellSight& sight, float metres, Places& near) const {
+std::size_t ThingBlock::find_near(const CellSight& sight, const Near& wanted, Places& near) const {
+    const auto metres = wanted.metres;
     const auto viewer = sight.viewer;
     const auto way = middle_ - viewer;
-    if (std::hypot(way.x, way.y, way.z) > whole_ + metres) {
+    if (std::hypot(way.x, way.y, way.z) > whole_ + metres ||
+        sight.depth(middle_.x, middle_.y, middle_.z) < -(whole_ + wanted.beyond)) {
         return 0;
     }
     alignas(64) Marks is_near;

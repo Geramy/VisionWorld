@@ -36,7 +36,8 @@ public:
     void encode(id<MTLRenderCommandEncoder> encoder) const;
 
 private:
-    void add(const NearThing& thing, things::Shape shape, const WorldGround& ground, const Sight& sight);
+    void add(const NearThing& thing, const ThingScene& things, const WorldGround& ground,
+             const Sight& sight);
 
     id<MTLRenderPipelineState> pipeline_;
     id<MTLDepthStencilState> depth_;
