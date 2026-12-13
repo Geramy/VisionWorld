@@ -78,15 +78,16 @@ they come, and afterwards only what changed. A change is told once it is stored.
 walk into, a square with a fountain and a market, trees, and a place to look at the sea. It stands in the west
 of the city east of the start, 520 m from where people arrive. They walk there, or jump there on the large map.
 
-`TownBuilder` joins like a player, claims the city, and places the town piece by piece with the same requests,
-rights and limits as everybody. So it takes about nine minutes. It compares what stands with the plan first:
+`TownBuilder` joins like a player and places the town piece by piece with the same requests, rights and limits as
+everybody. So it takes about nine minutes. Nobody can claim less than a city, so it claims the city, makes the
+256 x 224 m of the town a parcel, and gives up the rest at once (`TownLand`). Anybody can claim that rest then. It compares what stands with the plan first:
 started twice, it changes nothing, and after a change of the plan it only does the difference.
 
 ```sh
 build/release/projects/VWBot/vw_trusting_server --each-second 1000 &
 build/release/projects/VWBot/vw_town --port 7777 --each-second 1000 --do build
 build/release/projects/VWBot/vw_town --port 7777 --each-second 1000 --do remove    # all its things
-build/release/projects/VWBot/vw_town --port 7777 --each-second 1000 --do leave     # and the city, too
+build/release/projects/VWBot/vw_town --port 7777 --each-second 1000 --do leave     # and the land, too
 ```
 
 In a world of the Nexus network it is `vw_town_nexus`, with `--desk`, `--desk-key` and `--data FOLDER`. **Keep

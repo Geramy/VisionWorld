@@ -2,6 +2,7 @@
 
 #include <VWBot/Story/Storyteller.hpp>
 #include <VWBot/Town/TownChanges.hpp>
+#include <VWBot/Town/TownLand.hpp>
 #include <VWBot/Town/TownPlan.hpp>
 #include <VWBot/Town/TownSite.hpp>
 #include <VWShared/Land/LandRequest.hpp>
@@ -23,7 +24,7 @@ namespace vw::bot {
 
 /// Builds the town as a player would, thing by thing, and takes it away again. Both look first at
 /// what stands there. So what was interrupted goes on, a changed plan changes only that, and
-/// doing it twice does nothing. The city belongs to whoever builds, and holds nothing but the town.
+/// doing it twice does nothing. The builder owns the ground of the town, and nothing on it but the town.
 template <typename Transport>
 class TownBuilder {
 public:
@@ -52,7 +53,7 @@ public:
 
     [[nodiscard]] Done build() {
         Done done;
-        if (const auto city = enter_city(); city && claim(*city) && go_there(*city)) {
+        if (const auto city = enter_city(); city && Land{story_, builder_, *city}.take() && go_there(*city)) {
             const auto plan = TownPlan::make([&, frame = things::CityFrame{*city}](float x, float z) {
                 const auto above = frame.on_ground(x, z);
                 return frame.local(at_height(above, builder_.land().height_at(above).value_or(0.0F))).y;
@@ -63,19 +64,15 @@ public:
         return done;
     }
 
-    /// `lets_go` also gives the city up, so that others can have it.
+    /// `lets_go` also gives the land up, so that others can have it.
     [[nodiscard]] Done remove(bool lets_go) {
         Done done;
-        const auto city = enter_city();
-        const auto own = city ? own_city(*city) : std::nullopt;
-        if (own && go_there(*city)) {
-            become(*city, {}, done);
-            if (lets_go && standing(*city).empty()) {
-                const auto first = story_.answer_to(builder_, land::LandRequest{land::LetGo{*own}}, "Letting go");
-                if (first && first->refusal() == land::Refusal::AskedOnce) {
-                    pause(kSecondThoughts);
-                    story_.ask(builder_, land::LandRequest{land::LetGo{*own}}, "Letting go for good");
-                    story_.expect("the city is free", [&] { return !own_city(*city); });
+        if (const auto city = enter_city()) {
+            Land land{story_, builder_, *city};
+            if (land.is_held() && go_there(*city)) {
+                become(*city, {}, done);
+                if (lets_go && standing(*city).empty()) {
+                    land.leave();
                 }
             }
         }
@@ -87,11 +84,11 @@ public:
     [[nodiscard]] const std::optional<land::CityPlace>& city() const { return city_; }
 
 private:
-    static constexpr const char* kName = "Lantern Shore";
+    using Land = TownLand<Transport>;
+
     static constexpr std::size_t kMostWaiting = 50;
     static constexpr std::chrono::seconds kPatience{60};
     static constexpr int kMostRounds = 4;
-    static constexpr std::chrono::milliseconds kSecondThoughts{5'000};
     static constexpr std::chrono::milliseconds kBetweenTravels{5'000};
 
     std::optional<land::CityPlace> enter_city() {
@@ -101,26 +98,12 @@ private:
         return city_;
     }
 
-    [[nodiscard]] std::optional<AreaId> own_city(const land::CityPlace& city) const {
-        const auto& own = builder_.known_land().own_land();
-        const auto found = std::ranges::find(*own, city, &land::OwnArea::place);
-        return found == own->end() ? std::nullopt : std::optional{found->city};
-    }
-
-    bool claim(const land::CityPlace& city) {
-        if (!own_city(city)) {
-            story_.ask(builder_, land::LandRequest{land::ClaimCity{city, kName}}, "Claiming the city");
-            story_.expect("the city is the builder's", [&] { return own_city(city).has_value(); });
-        }
-        return own_city(city).has_value();
-    }
-
     /// To the middle of the town, from where all of it is near enough to see and to build.
     bool go_there(const land::CityPlace& city) {
         const things::CityFrame frame{city};
         constexpr auto kField = TownPlan::kGround;
         // Whoever just travelled has to wait a little before the next time.
-        pause(kBetweenTravels);
+        story_.pause(kBetweenTravels);
         story_.travel(builder_, frame.on_ground((kField.low_x + kField.high_x) / 2.0F,
                                                 (kField.low_z + kField.high_z) / 2.0F - 10.0F));
         bool is_known = false;
@@ -135,12 +118,6 @@ private:
         });
         wait_for_things();
         return is_known;
-    }
-
-    void pause(std::chrono::milliseconds length) {
-        while (length > std::chrono::milliseconds{}) {
-            length -= story_.let_time_pass();
-        }
     }
 
     /// Things come after the land. Nobody says which one is the last.

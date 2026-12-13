@@ -25,6 +25,12 @@ public:
 
     std::chrono::milliseconds let_time_pass() { return let_time_pass_(); }
 
+    void pause(std::chrono::milliseconds length) {
+        while (length > std::chrono::milliseconds{}) {
+            length -= let_time_pass();
+        }
+    }
+
     /// Waits until `holds()`, but not for ever.
     template <typename Condition>
     void expect(const std::string& what, Condition&& holds) {

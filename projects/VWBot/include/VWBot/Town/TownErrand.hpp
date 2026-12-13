@@ -12,7 +12,7 @@
 namespace vw::bot {
 
 /// One visit of the builder, for a program that a person starts: `--do build`, or `remove`, or
-/// `leave`, which also gives the city up.
+/// `leave`, which also gives the land up.
 template <typename Transport>
 class TownErrand {
 public:
