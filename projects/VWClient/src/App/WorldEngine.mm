@@ -56,10 +56,7 @@
         _land = std::make_shared<const vw::client::LandAhead>();
         __weak VWWorldEngine* weakSelf = self;
         _sleeps.emplace([weakSelf] { [weakSelf sleep]; }, [weakSelf] { [weakSelf wake]; });
-        _paths.emplace([away = _away] {
-            vw::client::StartupLog::write("The network is another one");
-            away->renew();
-        });
+        _paths.emplace([away = _away] { away->renew(); });
         _avatarEditor = [[VWAvatarEditor alloc] initWithRoom:_menu.dressing_room looks:_looks];
         _voice = [[VWVoiceButtons alloc] initWithLink:_menu.voice];
     }
@@ -227,7 +224,6 @@
 
 // The system takes a stopped app's sockets away without an error, so the app closes them.
 - (void)sleep {
-    vw::client::StartupLog::write("The app goes to sleep");
     _away->sleep(std::chrono::milliseconds{500});
     if (_door.door) {
         _door.door->sleep();
@@ -235,7 +231,6 @@
 }
 
 - (void)wake {
-    vw::client::StartupLog::write("The app is awake");
     _away->wake();
 }
 

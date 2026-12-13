@@ -1,5 +1,7 @@
 #include <VWClient/Net/SleepWatch.hpp>
 
+#include <VWClient/Debug/StartupLog.hpp>
+
 #include <TargetConditionals.h>
 
 #if TARGET_OS_OSX
@@ -29,11 +31,17 @@ SleepWatch::SleepWatch(std::function<void()> on_sleep, std::function<void()> on_
     sleep_ = [center_ addObserverForName:sleep
                                   object:nil
                                    queue:nil
-                              usingBlock:^(NSNotification*) { on_sleep(); }];
+                              usingBlock:^(NSNotification*) {
+                                  StartupLog::write("The app goes to sleep");
+                                  on_sleep();
+                              }];
     wake_ = [center_ addObserverForName:wake
                                  object:nil
                                   queue:nil
-                             usingBlock:^(NSNotification*) { on_wake(); }];
+                             usingBlock:^(NSNotification*) {
+                                 StartupLog::write("The app is awake");
+                                 on_wake();
+                             }];
 }
 
 SleepWatch::~SleepWatch() {

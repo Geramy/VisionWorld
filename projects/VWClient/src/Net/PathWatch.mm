@@ -1,5 +1,7 @@
 #include <VWClient/Net/PathWatch.hpp>
 
+#include <VWClient/Debug/StartupLog.hpp>
+
 #include <arpa/inet.h>
 #include <ifaddrs.h>
 #include <net/if.h>
@@ -70,6 +72,7 @@ void PathWatch::look_at(nw_path_t path) {
     auto way = way_of(path);
     const auto before = std::exchange(way_, way);
     if (!before.empty() && before != way) {
+        StartupLog::write("The network is another one");
         on_another_();
     }
 }
