@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Installs or updates Vision World on Ubuntu 24.04. Run it on the server, as root:
 #
-#   install_server.sh <directory with the programs> [option for the world server]...
+#   install_server.sh <directory with the programs> [--prepare] [option for the world server]...
+#
+# With --prepare it does everything except start the programs, also after a reboot.
 #
 # The directory is the one of build_server.sh. The options are those of
 # vw_server_nexus, such as --max-players. Those that begin with --nexus- go to the
@@ -46,6 +48,8 @@ fail() { echo "$*" >&2; exit 1; }
 [[ "$ID $VERSION_ID" == "ubuntu 24.04" ]] || fail "This is for Ubuntu 24.04."
 directory="$1"
 shift
+prepare=
+if [[ "${1:-}" == --prepare ]]; then prepare=yes; shift; fi
 for program in "${PROGRAMS[@]}"; do
   [[ -f "$directory/$program" ]] || fail "$directory has no $program."
 done
@@ -159,6 +163,10 @@ rm -rf "$TABLES"
 install -d -m 0755 "$TABLES"
 install -m 0644 "$directory"/migrations/* "$TABLES/"
 systemctl daemon-reload
+if [[ -n "$prepare" ]]; then
+  echo "Everything is in place and nothing was started. Run this again without --prepare to start."
+  exit 0
+fi
 started="$(date '+%Y-%m-%d %H:%M:%S')"
 for service in "$KEEPER" "$DESK" "$WORLD"; do
   systemctl enable "$service"

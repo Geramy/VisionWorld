@@ -19,6 +19,14 @@ Only the signature of the keeper makes a world server: apps ask for it before th
 anything, and leave if there is none. The keeper signs only for keys that the world
 server on this machine named, and removes other devices that stand in its place.
 
+## Installing
+
+1. `tools/deploy/build_server.sh amd64 <directory>` builds the programs.
+2. `tools/deploy/install_server.sh <directory> --prepare` on the server installs them and
+   starts nothing.
+3. The same without `--prepare` starts them. The first start makes the group of all
+   players, which is a permanent record in the Nexus network.
+
 ## What to back up
 
 | File | If it is lost | If it is stolen |
