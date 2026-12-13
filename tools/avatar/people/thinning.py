@@ -27,8 +27,9 @@ def area(part):
     return np.linalg.norm(np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1).sum() / 2
 
 
-def thin(part, wanted, kept=()):
-    """`kept` are places of points that must stay, such as the seam at the neck."""
+def thin(part, wanted, kept=(), bends=0.0):
+    """`kept` are places of points that must stay, such as the seam at the neck. The more `bends`,
+    the more points stay where several bones pull."""
     now = count(part)
     if now <= wanted:
         return part
@@ -47,6 +48,12 @@ def thin(part, wanted, kept=()):
         group.add([int(point) for point in np.nonzero(away < 0.012)[0]], 1.0, "REPLACE")
         modifier.vertex_group, modifier.invert_vertex_group = KEPT, True
         modifier.vertex_group_factor = 1000.0
+    elif bends:
+        group = thing.vertex_groups.new(name=KEPT)
+        for point, share in enumerate(1 - (part.weights ** 2).sum(axis=1)):
+            group.add([point], float(share), "REPLACE")
+        modifier.vertex_group, modifier.invert_vertex_group = KEPT, True
+        modifier.vertex_group_factor = bends
     bpy.context.view_layer.update()
     fewer = thing.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
     points, uvs = np.empty(len(fewer.vertices) * 3), np.empty(len(fewer.loops) * 2)

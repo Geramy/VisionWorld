@@ -1,10 +1,11 @@
 """Looks for places where a person in motion shows what clothes should hide. Runs inside
 Blender."""
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 from checking.model import Mesh
 from packing.joints import Joints, shares
@@ -34,6 +35,7 @@ class Surface:
     triangles: np.ndarray
     kinds: np.ndarray  # Of each triangle.
     shapes: dict = field(default_factory=dict)  # What keeps joints from shrinking.
+    slid: np.ndarray = None  # How far the sliders move the points.
 
     def middles(self):
         return self.points[self.triangles].mean(axis=1)
@@ -63,7 +65,11 @@ def kinds_in_picture(middles, worn):
 
 
 class Person:
-    def __init__(self, glb, definition):
+    """`look` has sliders that are not at 0, and `slides` what they do, as sliding.py saves it.
+    Only the form changes: the lengths of the bones stay as they are."""
+
+    def __init__(self, glb, definition, look=None, slides=None):
+        self.look, self.slides = look or {}, slides
         nodes = glb.list("nodes")
         self.names = [nodes[joint]["name"] for joint in glb.list("skins")[0]["joints"]]
         self.definition = definition
@@ -73,6 +79,9 @@ class Person:
         meshes = [Mesh(glb, node) for node in nodes if "mesh" in node]
         self.worn = {mesh.name.split(".")[0] for mesh in meshes}
         self.levels = [self._surface(glb, [mesh for mesh in meshes if mesh.level == level]) for level in range(3)]
+        self.usual = self.levels[0]
+        if self.look:
+            self.levels = [replace(surface, points=surface.points + surface.slid) for surface in self.levels]
         places = {name: np.array(place) for name, place, _ in self.bones}
         order = definition.drawn(places)
         joints = Joints(definition, np.array([places[name] for name in order]))
@@ -90,7 +99,7 @@ class Person:
         return [(name, places[name], parents[name]) for name in self.definition.drawn(places)]
 
     def _surface(self, glb, meshes):
-        points, weights, triangles, kinds, first = [], [], [], [], 0
+        points, weights, triangles, kinds, slid, first = [], [], [], [], [], 0
         for mesh in meshes:
             if mesh.name.startswith(SEEN_THROUGH):
                 continue
@@ -105,9 +114,26 @@ class Person:
                 triangles.append(found + first)
                 first += len(uvs)
             points.append(np.array(mesh.points, float))
+            slid.append(self._slid(mesh))
             weights.append(here)
         triangles, kinds = np.vstack(triangles), np.concatenate(kinds)
-        return Surface(np.vstack(points), np.vstack(weights), triangles[kinds >= 0], kinds[kinds >= 0])
+        return Surface(np.vstack(points), np.vstack(weights), triangles[kinds >= 0], kinds[kinds >= 0],
+                       slid=np.vstack(slid))
+
+    def _slid(self, mesh):
+        points, moved = np.array(mesh.points, float), np.zeros((len(mesh.points), 3))
+        if not self.look:
+            return moved
+        tree = KDTree(len(self.slides[f"{mesh.name}/points"]))
+        for index, place in enumerate(self.slides[f"{mesh.name}/points"]):
+            tree.insert(place, index)
+        tree.balance()
+        same = [tree.find(point)[1] for point in points]
+        for slider, amount in self.look.items():
+            name = f"{mesh.name}/{slider}{'+' if amount > 0 else '-'}"
+            if name in self.slides:
+                moved += self.slides[name][same] * abs(amount)
+        return moved
 
     def placed(self, turns, hips):
         return {name: spot for name, (spot, _) in placed_bones(self.bones, turns, hips).items()}
