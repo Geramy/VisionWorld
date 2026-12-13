@@ -1,6 +1,7 @@
 #include <VWShared/Terrain/ChunkSight.hpp>
 
 #include <algorithm>
+#include <cstdlib>
 
 namespace vw {
 namespace {
@@ -33,7 +34,9 @@ const std::vector<TerrainChunkId>& ChunkSight::steps() {
 }
 
 bool ChunkSight::keeps(const TerrainChunkId& chunk, const TerrainChunkId& player) {
-    return distance_squared(chunk, player) <= kKept;
+    // The square of the way across the whole world does not fit 64 bits.
+    return std::abs(chunk.x - player.x) <= kRadius + 1 &&
+           std::abs(chunk.z - player.z) <= kRadius + 1 && distance_squared(chunk, player) <= kKept;
 }
 
 }  // namespace vw

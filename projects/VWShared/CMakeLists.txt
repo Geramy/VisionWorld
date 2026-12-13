@@ -175,6 +175,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Transport/WorldProofPacketsTest.cpp
         tests/Packets/Voice/VWVoicePacketTest.cpp
         tests/Packets/Weather/VWCloudWeatherPacketTest.cpp
+        tests/Terrain/ChunkSightTest.cpp
         tests/Terrain/HeightCodecTest.cpp
         tests/Terrain/OverviewTileIdTest.cpp
         tests/Terrain/TerrainChunkIdTest.cpp
