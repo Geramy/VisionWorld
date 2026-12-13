@@ -34,7 +34,7 @@ static inline float3 lit(ModelSurface surface, float3 normal, float3 world, floa
     using namespace metal;
     const float3 from_eye = world - eye;
     const float3 to_eye = -normalize(from_eye);
-    const float3 from_ground = float3(0.10, 0.11, 0.05) * (0.5 - 0.5 * normal.y);
+    const float3 from_ground = kLightFromGround * (0.5 - 0.5 * normal.y);
     const float edge = pow(1.0 - saturate(dot(normal, to_eye)), 5.0);
     const float straight = mix(0.04, 0.8, surface.metal);
     const float mirrors = straight + (1.0 - straight) * edge * (1.0 - surface.roughness);

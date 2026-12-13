@@ -13,6 +13,10 @@ inline float3 sky_color(float3 direction, float3 sun) {
                                              metal::smoothstep(0.9994, 0.9998, facing) * 4.0);
 }
 
+/// What the land gives back to what hangs over it: to a ceiling, or to the lower side of a bench. It is warm
+/// and nearly grey, as green light would make every room look olive.
+constant float3 kLightFromGround = float3(0.115, 0.10, 0.08);
+
 /// What reaches a surface from the sun and from the sky around it. `sunlight` is the
 /// share of the sun that the clouds let through.
 inline float3 daylight(float3 normal, float3 sun, float sunlight) {

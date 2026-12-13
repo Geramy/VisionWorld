@@ -81,7 +81,7 @@ fragment float4 thing_fragment(ThingFragment in [[stage_in]],
     const float3 normal = normalize(in.normal);
 
     const float3 own = painted(look.color, in.color);
-    const float3 from_ground = float3(0.10, 0.11, 0.05) * (0.5 - 0.5 * normal.y);
+    const float3 from_ground = kLightFromGround * (0.5 - 0.5 * normal.y);
     const float edge = pow(1.0 - saturate(dot(normal, to_eye)), 5.0);
     const float mirrors = look.mirrors + (1.0 - look.mirrors) * edge * (1.0 - look.roughness);
     const float3 mirrored = reflect(-to_eye, normal);
