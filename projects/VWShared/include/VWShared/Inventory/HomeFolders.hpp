@@ -20,12 +20,13 @@ struct HomeFolders {
         std::string_view name;
     };
 
+    static constexpr EntryId kThings{1};
     static constexpr EntryId kTrash{9};
     /// What people make gets this number or a higher one.
     static constexpr std::uint64_t kFirstOwnId = 100;
 
     static constexpr std::array kAll{
-        Home{EntryId{1}, EntryKind::Thing, "Things"},
+        Home{kThings, EntryKind::Thing, "Things"},
         Home{EntryId{2}, EntryKind::Look, "Looks"},
         Home{EntryId{3}, EntryKind::Clothes, "Clothes"},
         Home{EntryId{4}, EntryKind::Picture, "Pictures"},

@@ -106,7 +106,6 @@ TEST_F(SocketTransportTest, CarriesTheLargestFrames) {
     EXPECT_FALSE(
         client.send(SocketTransport::kServer, UdpBlob{packets::kMaxUnreliableFrameBytes + 1}));
 
-    EXPECT_GE(client.unsent_bytes(SocketTransport::kServer), packets::kMaxReliableFrameBytes);
     EXPECT_EQ(client.unsent_bytes(PeerId{99}), 0U);
 
     // The system takes a frame this long in several parts.
@@ -120,6 +119,22 @@ TEST_F(SocketTransportTest, CarriesTheLargestFrames) {
                                      ? reliable.to_frame()
                                      : unreliable.to_frame());
     }
+}
+
+TEST_F(SocketTransportTest, OnlyWhatTheLineDoesNotTakeIsWaiting) {
+    auto client = connect();
+    const TcpBlob piece{16 * 1024};
+    std::size_t sent = 0;
+    // Nobody reads, so the line is full at some time, but not at once.
+    while (client.unsent_bytes(SocketTransport::kServer) == 0 && sent < 10'000) {
+        ASSERT_TRUE(client.send(SocketTransport::kServer, piece));
+        ++sent;
+    }
+    EXPECT_GT(sent, 3U);
+    EXPECT_LT(sent, 10'000U);
+    ASSERT_TRUE(serve_until([&] {
+        return client.unsent_bytes(SocketTransport::kServer) == 0 && at_server_.size() == sent;
+    }));
 }
 
 TEST_F(SocketTransportTest, KeepsReliableFramesInOrder) {

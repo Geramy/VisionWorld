@@ -96,7 +96,11 @@ enum class Refusal : std::uint8_t {
     BadThing,
     /// Nobody can build that far from where they are.
     TooFarAway,
+    /// This person has as many files in the world as one may have, or imported many today.
+    ImportedEnough,
+    /// Those who run the world took this file away.
+    TakenAway,
 };
-inline constexpr auto kLastRefusal = Refusal::TooFarAway;
+inline constexpr auto kLastRefusal = Refusal::TakenAway;
 
 }  // namespace vw::land

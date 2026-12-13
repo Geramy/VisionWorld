@@ -11,7 +11,16 @@ add_library(VWScanCore
     src/Model/ModelReading.cpp
     src/Model/PictureSize.cpp
     src/Model/PlaceModel.cpp
+    src/Model/StandModel.cpp
     src/Model/WriteGlb.cpp
+    src/Pack/ModelFile.cpp
+    src/Pack/ModelFileCheck.cpp
+    src/Pack/ModelFileWriter.cpp
+    src/Pack/PackDesk.cpp
+    src/Pack/PackMaker.cpp
+    src/Pack/PackPage.cpp
+    src/Pack/PictureUse.cpp
+    src/Pack/PlaceBoard.cpp
     src/Size/PlaceInRoom.cpp
     src/Size/RealSize.cpp
     src/Size/UpDirection.cpp
@@ -32,8 +41,13 @@ if(VW_BUILD_TESTS)
         tests/Model/DamagedGlbTest.cpp
         tests/Model/PictureSizeTest.cpp
         tests/Model/PlaceModelTest.cpp
+        tests/Model/StandModelTest.cpp
         tests/Model/GlbReaderTest.cpp
         tests/Model/WriteGlbTest.cpp
+        tests/Pack/ModelFileTest.cpp
+        tests/Pack/PackMakerTest.cpp
+        tests/Pack/PackPageTest.cpp
+        tests/Pack/PlaceBoardTest.cpp
         tests/Size/PlaceInRoomTest.cpp
         tests/Size/RealSizeTest.cpp
         tests/Size/UpDirectionTest.cpp

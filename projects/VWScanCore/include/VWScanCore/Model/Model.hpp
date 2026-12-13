@@ -23,6 +23,10 @@ struct Model {
         /// Places in `pictures`.
         std::optional<std::uint32_t> color_picture{};
         std::optional<std::uint32_t> normal_picture{};
+        /// Roughness in green and the share of metal in blue, each times the number above.
+        std::optional<std::uint32_t> surface_picture{};
+        /// How much light of the sky reaches a point, in red.
+        std::optional<std::uint32_t> shade_picture{};
         /// Where the picture is less solid than this, there is nothing. 0 for everywhere.
         float cut_below = 0.0F;
         bool is_see_through = false;

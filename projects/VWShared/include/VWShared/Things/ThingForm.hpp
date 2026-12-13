@@ -1,10 +1,12 @@
 #pragma once
 
 #include <VWShared/Things/Material.hpp>
+#include <VWShared/Things/ModelForm.hpp>
 #include <VWShared/Things/Shape.hpp>
 #include <VWShared/Things/ThingSize.hpp>
 
 #include <cstdint>
+#include <optional>
 
 namespace vw::things {
 
@@ -16,7 +18,9 @@ struct ThingForm {
     [[nodiscard]] bool is_valid() const;
 
     /// The form must be valid.
-    [[nodiscard]] std::uint32_t triangles() const { return facts_of(shape)->triangles; }
+    [[nodiscard]] std::uint32_t triangles() const {
+        return model ? model->triangles : facts_of(shape)->triangles;
+    }
     [[nodiscard]] float kilograms() const;
     /// From its middle to the corner that is furthest away.
     [[nodiscard]] float reach_metres() const;
@@ -29,9 +33,14 @@ struct ThingForm {
     /// it is.
     std::uint32_t color = kWhite;
     ThingSize size{};
+    /// What is to be seen instead of the shape. The shape is then a box and stands for it
+    /// where only its outline matters.
+    std::optional<ModelForm> model{};
 };
 
 /// The size that comes nearest to `wanted` and that `shape` can have.
 [[nodiscard]] ThingSize fitted(Shape shape, const ThingSize& wanted);
+/// The same for a form, whatever size it has now.
+[[nodiscard]] ThingSize fitted(const ThingForm& form, const ThingSize& wanted);
 
 }  // namespace vw::things

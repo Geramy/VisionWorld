@@ -1,0 +1,83 @@
+namespace vw.wire;
+
+/// Where a picture is. Corner and size are shares of the page, of 65535.
+struct ModelPlace {
+  /// In `pages`, 65535 for none.
+  page:uint16;
+  corner_x:uint16;
+  corner_y:uint16;
+  /// 65535 for one that has the page for itself. Only that one may repeat.
+  width:uint16;
+  height:uint16;
+}
+
+struct ModelMaterial {
+  /// Amounts of light, and how solid it is.
+  tint:[float:4];
+  glow:[float:3];
+  cut_below:float;
+  roughness:float;
+  metal:float;
+  /// What 0 and 65535 of a point mean across and down the picture.
+  picture_low:[float:2];
+  picture_size:[float:2];
+  color:ModelPlace;
+  slope:ModelPlace;
+  mixed:ModelPlace;
+  /// See vw::scan::ModelPack::Solidity.
+  solidity:uint8;
+  has_two_sides:uint8;
+}
+
+struct ModelPoint {
+  /// Shares of the box, of 65535.
+  place:[uint16:3];
+  material:uint16;
+  /// The direction as a point of an octahedron laid flat, of 32767.
+  normal:[int16:2];
+  picture:[uint16:2];
+  /// Red, green and blue that the material is dyed with, from the lowest byte up.
+  dye:uint32;
+}
+
+/// Triangles that are drawn in the same way.
+struct ModelGroup {
+  first_corner:uint32;
+  corner_count:uint32;
+  solidity:uint8;
+  has_two_sides:uint8;
+}
+
+table ModelLevel {
+  points:[ModelPoint];
+  corners:[uint32];
+  groups:[ModelGroup];
+  /// Of one triangle on average, in square metres.
+  triangle_area:float;
+}
+
+/// A file of its own that other models may use too. Its bytes are the blocks of ASTC 8x8 of the
+/// page and of all its halved sizes, the largest first.
+struct ModelPage {
+  /// SHA-256 of them.
+  name:[ubyte:32];
+  side:uint16;
+  is_color:uint8;
+}
+
+struct ModelBounds {
+  low:[float:3];
+  size:[float:3];
+}
+
+/// A model ready to be drawn.
+table ModelFile {
+  box:ModelBounds;
+  pages:[ModelPage];
+  materials:[ModelMaterial];
+  /// The finest first.
+  levels:[ModelLevel];
+  /// Empty, or for each of `pages` a file with the same page twice as large and nothing else,
+  /// for whoever wants more than 1024 points. One without has a side of 0.
+  fine_pages:[ModelPage];
+}

@@ -6,11 +6,15 @@ namespace vw.wire;
 table PlaceThing {
   city:CityPlace (required);
   body:ThingBody (required);
+  /// The only one that `body` can name.
+  model:ModelForm;
 }
 
 table ChangeThing {
   thing:uint64;
   body:ThingBody (required);
+  /// The only one that `body` can name.
+  model:ModelForm;
 }
 
 table RemoveThing {

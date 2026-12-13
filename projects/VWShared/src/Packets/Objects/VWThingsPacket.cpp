@@ -3,9 +3,12 @@
 #include <VWSchemas/objects/Things_generated.h>
 #include <VWShared/Packets/Core/TablePayload.hpp>
 #include <VWShared/Packets/Land/LandWire.hpp>
+#include <VWShared/Packets/Objects/ModelWire.hpp>
 #include <VWShared/Packets/Objects/ThingWire.hpp>
 
+#include <algorithm>
 #include <cstdint>
+#include <iterator>
 
 namespace vw::packets {
 
@@ -21,10 +24,20 @@ std::optional<VWThingsPacket> VWThingsPacket::do_parse(ByteView payload) {
     News news{.square = things::ThingSquare::from_index(LandWire::read(*table.city()),
                                                         table.square()),
               .starts_over = table.starts_over()};
+    std::vector<things::ModelForm> models;
+    if (table.models() != nullptr) {
+        for (const auto* written : *table.models()) {
+            const auto model = ModelWire::read(*written);
+            if (!model) {
+                return std::nullopt;
+            }
+            models.push_back(*model);
+        }
+    }
     if (table.things() != nullptr) {
         news.things.reserve(table.things()->size());
         for (const auto* written : *table.things()) {
-            const auto thing = ThingWire::read(*written);
+            const auto thing = ThingWire::read(*written, models);
             if (!thing) {
                 return std::nullopt;
             }
@@ -44,9 +57,12 @@ void VWThingsPacket::do_write(ByteBuffer& out) const {
     flatbuffers::FlatBufferBuilder builder;
     std::vector<wire::Thing> things;
     things.reserve(news_.things.size());
+    ModelList named;
     for (const auto& thing : news_.things) {
-        things.push_back(ThingWire::write(thing));
+        things.push_back(ThingWire::write(thing, named));
     }
+    std::vector<wire::ModelForm> models;
+    std::ranges::transform(named.models(), std::back_inserter(models), &ModelWire::write);
     std::vector<std::uint64_t> gone;
     gone.reserve(news_.gone.size());
     for (const auto id : news_.gone) {
@@ -54,10 +70,11 @@ void VWThingsPacket::do_write(ByteBuffer& out) const {
     }
     const auto all = things.empty() ? 0 : builder.CreateVectorOfStructs(things);
     const auto missing = gone.empty() ? 0 : builder.CreateVector(gone);
+    const auto looks = models.empty() ? 0 : builder.CreateVectorOfStructs(models);
     const auto city = LandWire::write(news_.square.city);
     const auto root =
         wire::CreateThings(builder, &city, static_cast<std::uint8_t>(news_.square.index()),
-                           news_.starts_over, all, missing);
+                           news_.starts_over, all, missing, looks);
     TablePayload<wire::Things>::append(builder, root, out);
 }
 

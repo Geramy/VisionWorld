@@ -25,9 +25,16 @@ ThingSize fitted(Shape shape, const ThingSize& wanted) {
     return size;
 }
 
+ThingSize fitted(const ThingForm& form, const ThingSize& wanted) {
+    return form.model ? form.model->scaled_to(std::max({wanted.x, wanted.y, wanted.z})) : fitted(form.shape, wanted);
+}
+
 bool ThingForm::is_valid() const {
+    if (model && (shape != Shape::Box || !model->is_valid())) {
+        return false;
+    }
     return facts_of(shape) != nullptr && facts_of(material) != nullptr && color <= kWhite &&
-           size.is_valid() && fitted(shape, size) == size;
+           size.is_valid() && fitted(*this, size) == size;
 }
 
 float ThingForm::kilograms() const {

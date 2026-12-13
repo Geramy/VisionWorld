@@ -1,5 +1,17 @@
 namespace vw.wire;
 
+/// What somebody imported. See vw::things::ModelForm.
+struct ModelForm {
+  /// The SHA-256 of its file.
+  file:[uint8:32];
+  bytes:uint32;
+  triangles:uint32;
+  /// Millimetres.
+  made_x:int32;
+  made_y:int32;
+  made_z:int32;
+}
+
 /// What a thing is and where it stands in its city. See vw::things::Thing.
 struct ThingBody {
   /// Steps of 1/65536 m in the flat frame of the city.
@@ -17,6 +29,8 @@ struct ThingBody {
   turn_w:int16;
   shape:uint8;
   material:uint8;
+  /// Which of the models that come with it, counted from 1. 0 for none.
+  model:uint16;
 }
 
 struct Thing {

@@ -154,7 +154,8 @@ private:
     [[nodiscard]] std::vector<PeerId> do_take_arrived() { return links_.take_arrived(); }
     [[nodiscard]] std::size_t do_unsent_bytes(PeerId to) {
         auto* link = links_.find(to);
-        return link == nullptr ? 0 : link->tcp().unsent_bytes();
+        // Whose line is gone shows at the next flush of all.
+        return link != nullptr && link->tcp().flush() ? link->tcp().unsent_bytes() : 0;
     }
 
     [[nodiscard]] bool is_server() const { return entrance_.has_value(); }

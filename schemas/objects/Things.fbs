@@ -12,6 +12,8 @@ table Things {
   /// New ones, and those that changed.
   things:[Thing];
   gone:[uint64];
+  /// Each once, however many things look like it.
+  models:[ModelForm];
 }
 
 root_type Things;

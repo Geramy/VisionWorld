@@ -7,6 +7,10 @@
 #include <VWShared/Packets/Chat/VWChatReportPacket.hpp>
 #include <VWShared/Packets/Chat/VWChatSendPacket.hpp>
 #include <VWShared/Packets/Core/PacketDispatcher.hpp>
+#include <VWShared/Packets/Files/VWFileAnswerPacket.hpp>
+#include <VWShared/Packets/Files/VWFileOfferPacket.hpp>
+#include <VWShared/Packets/Files/VWFilePiecePacket.hpp>
+#include <VWShared/Packets/Files/VWFileQuestionPacket.hpp>
 #include <VWShared/Packets/Friends/VWFriendPresencePacket.hpp>
 #include <VWShared/Packets/Friends/VWFriendRequestPacket.hpp>
 #include <VWShared/Packets/Friends/VWFriendsPacket.hpp>
@@ -73,6 +77,7 @@ using ServerDispatcher = PacketDispatcher<VWPersonProofPacket, VWHelloPacket, VW
                                           VWLookRequestPacket,
                                           VWInventoryRequestPacket, VWInventoryLookPacket,
                                           VWInventoryReadPacket,
+                                          VWFileOfferPacket, VWFilePiecePacket, VWFileQuestionPacket,
                                           VWVoiceStatePacket, VWPassOnPacket>;
 
 /// What a headset accepts from the server.
@@ -91,6 +96,7 @@ using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacke
                                           VWPlayerLookPacket,
                                           VWInventoryPagePacket, VWInventoryContentPacket,
                                           VWGiftsPacket,
+                                          VWFileAnswerPacket, VWFilePiecePacket,
                                           VWNeighboursPacket, VWPassOnPacket>;
 
 /// What a headset accepts straight from another one; see IPeerLink.

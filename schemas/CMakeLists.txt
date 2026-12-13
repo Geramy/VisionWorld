@@ -10,6 +10,7 @@ vw_add_schemas(VWSchemas
     common/Land.fbs
     common/Space.fbs
     common/Thing.fbs
+    files/Files.fbs
     friends/FriendPresence.fbs
     friends/FriendRequest.fbs
     friends/Friends.fbs
@@ -32,6 +33,7 @@ vw_add_schemas(VWSchemas
     looks/Look.fbs
     looks/LookRequest.fbs
     looks/PlayerLook.fbs
+    models/ModelFile.fbs
     movement/Avatars.fbs
     movement/Move.fbs
     movement/Pose.fbs

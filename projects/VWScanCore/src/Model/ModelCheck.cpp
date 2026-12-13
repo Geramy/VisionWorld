@@ -43,7 +43,8 @@ bool is_good(const Model::Material& material, std::size_t pictures) {
     return std::ranges::all_of(material.color, is_share) && is_share(material.metal) &&
            is_share(material.roughness) && is_share(material.cut_below) &&
            std::ranges::all_of(material.glow, [](float g) { return g >= 0.0F && g <= 100.0F; }) &&
-           is_there(material.color_picture) && is_there(material.normal_picture);
+           is_there(material.color_picture) && is_there(material.normal_picture) &&
+           is_there(material.surface_picture) && is_there(material.shade_picture);
 }
 
 }  // namespace

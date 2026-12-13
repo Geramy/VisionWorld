@@ -42,6 +42,10 @@ add_library(VWShared
     src/Packets/Chat/VWChatReadPacket.cpp
     src/Packets/Chat/VWChatReportPacket.cpp
     src/Packets/Chat/VWChatSendPacket.cpp
+    src/Packets/Files/VWFileAnswerPacket.cpp
+    src/Packets/Files/VWFileOfferPacket.cpp
+    src/Packets/Files/VWFilePiecePacket.cpp
+    src/Packets/Files/VWFileQuestionPacket.cpp
     src/Packets/Friends/VWFriendPresencePacket.cpp
     src/Packets/Friends/VWFriendRequestPacket.cpp
     src/Packets/Friends/VWFriendsPacket.cpp
@@ -82,6 +86,8 @@ add_library(VWShared
     src/Packets/Movement/VWPosesPacket.cpp
     src/Packets/Movement/VWTravelAnswerPacket.cpp
     src/Packets/Movement/VWTravelRequestPacket.cpp
+    src/Packets/Objects/ModelList.cpp
+    src/Packets/Objects/ModelWire.cpp
     src/Packets/Objects/ThingWire.cpp
     src/Packets/Objects/VWThingRequestPacket.cpp
     src/Packets/Objects/VWThingsPacket.cpp
@@ -118,6 +124,7 @@ add_library(VWShared
     src/Text/Utf8.cpp
     src/Things/CityFrame.cpp
     src/Things/Footprint.cpp
+    src/Things/ModelForm.cpp
     src/Things/ThingForm.cpp
     src/Things/ThingTurn.cpp
     src/Weather/CloudWeather.cpp
@@ -163,6 +170,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Chat/VWChatReportPacketTest.cpp
         tests/Packets/Chat/VWChatSendPacketTest.cpp
         tests/Packets/Core/PacketDispatcherTest.cpp
+        tests/Packets/Files/FilePacketsTest.cpp
         tests/Packets/Friends/VWFriendPresencePacketTest.cpp
         tests/Packets/Friends/VWFriendRequestPacketTest.cpp
         tests/Packets/Friends/VWFriendsPacketTest.cpp
@@ -214,6 +222,7 @@ if(VW_BUILD_TESTS)
         tests/Text/Utf8Test.cpp
         tests/Things/CityFrameTest.cpp
         tests/Things/FootprintTest.cpp
+        tests/Things/ModelFormTest.cpp
         tests/Things/ThingFormTest.cpp
         tests/Things/ThingTurnTest.cpp
         tests/Weather/CloudWeatherTest.cpp

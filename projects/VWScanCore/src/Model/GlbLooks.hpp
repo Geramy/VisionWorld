@@ -23,6 +23,7 @@ public:
         float turn = 0.0F;
 
         [[nodiscard]] std::array<float, 2> of(const std::array<float, 2>& point) const;
+        bool operator==(const Places&) const = default;
     };
     struct Look {
         /// In the model.

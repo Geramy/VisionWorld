@@ -3,16 +3,27 @@
 #include <VWSchemas/objects/ThingRequest_generated.h>
 #include <VWShared/Packets/Core/TablePayload.hpp>
 #include <VWShared/Packets/Land/LandWire.hpp>
+#include <VWShared/Packets/Objects/ModelWire.hpp>
 #include <VWShared/Packets/Objects/ThingWire.hpp>
 
 namespace vw::packets {
 namespace {
 
+/// `Deed` places or changes a thing.
+template <typename Deed>
+std::optional<ThingWire::Body> body_of(const Deed& deed) {
+    if (deed.model() == nullptr) {
+        return ThingWire::read(*deed.body(), {});
+    }
+    const auto model = ModelWire::read(*deed.model());
+    return model ? ThingWire::read(*deed.body(), {&*model, 1}) : std::nullopt;
+}
+
 std::optional<things::ThingRequest> read(const wire::ThingRequest& request) {
     switch (request.deed_type()) {
         case wire::ThingDeed::PlaceThing: {
             const auto& place = *request.deed_as_PlaceThing();
-            const auto body = ThingWire::read(*place.body());
+            const auto body = body_of(place);
             return body ? std::optional{things::PlaceThing{.city = LandWire::read(*place.city()),
                                                            .form = body->form,
                                                            .pose = body->pose}}
@@ -20,7 +31,7 @@ std::optional<things::ThingRequest> read(const wire::ThingRequest& request) {
         }
         case wire::ThingDeed::ChangeThing: {
             const auto& change = *request.deed_as_ChangeThing();
-            const auto body = ThingWire::read(*change.body());
+            const auto body = body_of(change);
             return body ? std::optional{things::ChangeThing{.thing = ThingId{change.thing()},
                                                             .form = body->form,
                                                             .pose = body->pose}}
@@ -34,6 +45,10 @@ std::optional<things::ThingRequest> read(const wire::ThingRequest& request) {
 }
 
 struct Writer {
+    [[nodiscard]] static std::optional<wire::ModelForm> written(const ModelList& models) {
+        return models.models().empty() ? std::nullopt
+                                       : std::optional{ModelWire::write(models.models().front())};
+    }
     template <typename Table>
     [[nodiscard]] auto finish(flatbuffers::Offset<Table> deed) const {
         return wire::CreateThingRequest(builder, request,
@@ -42,13 +57,17 @@ struct Writer {
 
     auto operator()(const things::PlaceThing& place) const {
         const auto city = LandWire::write(place.city);
-        const auto body = ThingWire::write(place.form, place.pose);
-        return finish(wire::CreatePlaceThing(builder, &city, &body));
+        ModelList models;
+        const auto body = ThingWire::write(place.form, place.pose, models);
+        const auto model = written(models);
+        return finish(wire::CreatePlaceThing(builder, &city, &body, model ? &*model : nullptr));
     }
     auto operator()(const things::ChangeThing& change) const {
-        const auto body = ThingWire::write(change.form, change.pose);
+        ModelList models;
+        const auto body = ThingWire::write(change.form, change.pose, models);
+        const auto model = written(models);
         return finish(wire::CreateChangeThing(builder, static_cast<std::uint64_t>(change.thing),
-                                              &body));
+                                              &body, model ? &*model : nullptr));
     }
     auto operator()(const things::RemoveThing& remove) const {
         return finish(

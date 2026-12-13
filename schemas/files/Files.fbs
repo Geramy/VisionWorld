@@ -1,0 +1,28 @@
+namespace vw.wire;
+
+/// The SHA-256 of the whole content is the name of a file.
+struct FileOffer {
+  hash:[uint8:32];
+  size:uint32;
+  /// See FileKind.
+  kind:uint32;
+}
+
+struct FileAnswer {
+  hash:[uint8:32];
+  /// How much has arrived.
+  from:uint32;
+  /// See FileState.
+  state:uint32;
+}
+
+struct FileQuestion {
+  hash:[uint8:32];
+  from:uint32;
+}
+
+/// Pieces follow each other without a gap. The bytes of the piece come after it.
+struct FilePieceHeader {
+  hash:[uint8:32];
+  from:uint32;
+}

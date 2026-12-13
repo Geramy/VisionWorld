@@ -58,7 +58,6 @@ const GlbLooks::Look& GlbLooks::look_of(std::optional<std::size_t> material) {
 GlbLooks::Look GlbLooks::make(std::size_t material) {
     const flexbuffers::Map found = data_.entry("materials", material);
     const auto surface = found["pbrMetallicRoughness"].AsMap();
-    const auto color_texture = surface["baseColorTexture"];
     Model::Material made;
     made.color = GlbNumbers::list<4>(surface["baseColorFactor"], made.color);
     std::ranges::transform(made.color, made.color.begin(), [](float c) { return std::clamp(c, 0.0F, 1.0F); });
@@ -70,19 +69,30 @@ GlbLooks::Look GlbLooks::make(std::size_t material) {
     }
     made.metal = share(surface["metallicFactor"], 1.0F);
     made.roughness = share(surface["roughnessFactor"], 1.0F);
-    // The picture that says where it is metal is not read. Guessing "everywhere" looks worst.
-    if (!surface["metallicRoughnessTexture"].IsNull()) {
+    const auto surface_texture = surface["metallicRoughnessTexture"];
+    const std::array textures{surface["baseColorTexture"], found["normalTexture"], surface_texture,
+                              found["occlusionTexture"]};
+    // A point of a model has one place for all its pictures: that of the first.
+    const auto first = std::ranges::find_if(textures, [](const auto& texture) { return !texture.IsNull(); });
+    const auto places = first != textures.end() ? places_of(*first) : Places{};
+    const std::array wanted{&made.color_picture, &made.normal_picture, &made.surface_picture, &made.shade_picture};
+    for (std::size_t i = 0; i < textures.size(); ++i) {
+        if (!textures[i].IsNull() && places_of(textures[i]) == places) {
+            *wanted[i] = picture(textures[i]);
+        } else if (!textures[i].IsNull()) {
+            ++model_.missing_pictures;
+        }
+    }
+    // Without its picture "metal everywhere" would be the worst guess.
+    if (!made.surface_picture && !surface_texture.IsNull()) {
         made.metal = 0.0F;
     }
-    made.color_picture = picture(color_texture);
-    made.normal_picture = picture(found["normalTexture"]);
     const auto mode = found["alphaMode"].AsString().str();
     made.is_see_through = mode == "BLEND";
     made.cut_below = mode == "MASK" ? share(found["alphaCutoff"], 0.5F) : 0.0F;
     made.has_two_sides = found["doubleSided"].AsBool();
     model_.materials.push_back(made);
-    return {.material = model_.materials.size() - 1,
-            .places = places_of(made.color_picture ? color_texture : found["normalTexture"])};
+    return {.material = model_.materials.size() - 1, .places = places};
 }
 
 std::optional<std::uint32_t> GlbLooks::picture(flexbuffers::Reference texture) {

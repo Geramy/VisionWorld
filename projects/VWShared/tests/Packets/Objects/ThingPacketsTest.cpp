@@ -60,6 +60,36 @@ TEST(VWThingRequestPacketTest, RejectsThingsThatCannotBe) {
     EXPECT_FALSE(arrives());
 }
 
+ThingForm imported(std::uint8_t name) {
+    ModelForm model{.bytes = 5'000, .triangles = 12, .made = {1'500, 0, 40'000}};
+    model.file.fill(name);
+    return {.size = model.scaled_to(8'000), .model = model};
+}
+
+TEST(VWThingRequestPacketTest, SaysWhatWasImported) {
+    const auto thing = some_thing(1);
+    for (const ThingRequest& deed : {ThingRequest{PlaceThing{kCity, imported(7), thing.pose}},
+                                     ThingRequest{ChangeThing{thing.id, imported(7), thing.pose}}}) {
+        const auto arrived = round_trip(VWThingRequestPacket{77, deed});
+        ASSERT_TRUE(arrived);
+        EXPECT_EQ(arrived->deed(), deed);
+        expect_harmless(VWThingRequestPacket{77, deed});
+    }
+}
+
+TEST(VWThingsPacketTest, NamesEachModelOnce) {
+    VWThingsPacket::News news{.square = {.city = kCity}};
+    for (std::uint64_t i = 0; i < 100; ++i) {
+        news.things.push_back(some_thing(i + 1));
+        news.things.back().form = imported(static_cast<std::uint8_t>(i % 2 + 1));
+    }
+    news.things.push_back(some_thing(101));
+    EXPECT_LT(VWThingsPacket{news}.to_frame().size(), std::size_t{101 * 70 + 2 * 52 + 200});
+    const auto arrived = round_trip(VWThingsPacket{news});
+    ASSERT_TRUE(arrived);
+    EXPECT_EQ(arrived->news(), news);
+}
+
 TEST(VWThingsPacketTest, KeepsThingsAndWhatIsGone) {
     const VWThingsPacket::News news{.square = {.city = kCity, .x = 7, .z = 6},
                                     .starts_over = true,
