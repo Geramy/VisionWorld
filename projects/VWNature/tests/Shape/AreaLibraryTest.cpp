@@ -28,6 +28,22 @@ TEST(AreaLibraryTest, KeepsTheOnesUsedLast) {
     EXPECT_EQ(library.find({2, 0}, Need::Later), nullptr);
 }
 
+TEST(AreaLibraryTest, ForgetsWhatNobodyAsksForAnyMore) {
+    constexpr std::int64_t kMany = 30;
+    AreaLibrary library{1, 100};
+    for (std::int64_t x = 1; x <= kMany; ++x) {
+        static_cast<void>(library.find({x, 0}, Need::Now));
+    }
+    while (!library.find({0, 5}, Need::Now)) {
+        std::this_thread::sleep_for(std::chrono::milliseconds{10});
+    }
+    auto made = 0;
+    for (std::int64_t x = 1; x <= kMany; ++x) {
+        made += library.find({x, 0}, Need::Later) ? 1 : 0;
+    }
+    EXPECT_LT(made, kMany / 2);
+}
+
 TEST(AreaLibraryTest, GivesUpItsWorkAtTheEnd) {
     const auto before = std::chrono::steady_clock::now();
     {

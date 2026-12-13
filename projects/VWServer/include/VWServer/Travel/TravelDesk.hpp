@@ -32,6 +32,13 @@ public:
         SessionTable& sessions, LandStore& land, const TravelPermits& permits,
         TimePoint now) const;
 
+    /// What to tell the player, who stands where they are to be by now.
+    [[nodiscard]] static packets::VWTravelAnswerPacket reply(
+        const packets::VWTravelRequestPacket& request, const PlayerSession& traveller,
+        packets::TravelResult result) {
+        return {request.request(), result, traveller.avatar().position()};
+    }
+
     /// Gives a newcomer a place of their own near the spawn, with an open view.
     [[nodiscard]] packets::VWWelcomePacket let_in(PlayerSession& newcomer, SessionTable& sessions,
                                                   LandStore& land,

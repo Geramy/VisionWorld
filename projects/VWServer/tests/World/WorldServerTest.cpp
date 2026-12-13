@@ -1,107 +1,18 @@
-#include <VWServer/World/WorldServer.hpp>
+#include "TwoInAWorld.hpp"
 
 #include <VWShared/Core/WorldPosition.hpp>
-#include <VWShared/Net/LoopbackNetwork.hpp>
-#include <VWShared/Terrain/TerrainMap.hpp>
 
 #include <gtest/gtest.h>
 
-#include <map>
-#include <optional>
-#include <string>
+#include <chrono>
+#include <cstdint>
 
 namespace vw::server {
 namespace {
 
 using namespace std::chrono_literals;
 
-constexpr PeerId kServer{1000};
-
-/// Stands in for a headset and remembers what the server told it.
-class TestHeadset {
-public:
-    TestHeadset(net::LoopbackNetwork& network, PeerId id) : transport_(network.attach(id)) {}
-
-    template <packets::PacketType Packet>
-    void send(const Packet& packet) { transport_.send(kServer, packet); }
-
-    void receive() {
-        transport_.poll([&](PeerId, packets::Channel channel, ByteView frame) {
-            EXPECT_EQ(packets::ClientDispatcher::dispatch(channel, frame, *this),
-                      packets::DispatchResult::Handled);
-        });
-    }
-
-    void operator()(const packets::VWWelcomePacket& packet) { player = packet.player(); }
-    void operator()(const packets::VWVersionRefusedPacket& packet) {
-        needed_version = packet.server_version();
-    }
-    void operator()(const packets::VWPlayerJoinedPacket& packet) { names[packet.player()] = packet.display_name(); }
-    void operator()(const packets::VWPlayerLeftPacket& packet) { names.erase(packet.player()); }
-    void operator()(const packets::VWAvatarsPacket& packet) {
-        avatars.clear();
-        for (const auto& avatar : packet.avatars()) {
-            avatars.emplace(PlayerId{avatar.player_id()}, avatar);
-        }
-    }
-
-    void operator()(const packets::VWTerrainChunkPacket& packet) { land.put(packet.chunk()); }
-    void operator()(const packets::VWTerrainGonePacket& packet) { land.remove(packet.chunk()); }
-
-    void operator()(const packets::VWCloudWeatherPacket&) { ++skies; }
-    void operator()(const auto&) {}
-    void operator()(const packets::VWTravelAnswerPacket& packet) { travel = packet.result(); }
-
-    PlayerId player{};
-    std::map<PlayerId, std::string> names;
-    std::map<PlayerId, wire::AvatarState> avatars;
-    TerrainMap land;
-    int skies = 0;
-    std::optional<packets::TravelResult> travel;
-    std::optional<std::uint32_t> needed_version;
-
-private:
-    net::LoopbackTransport transport_;
-};
-
-class WorldServerTest : public testing::Test {
-protected:
-    void step(Duration after = 33ms) {
-        now_ += after;
-        world_.step(now_);
-        ada_.receive();
-        grace_.receive();
-    }
-
-    /// Waits, as the steps here take no time.
-    void work_out_land(const wire::WorldPosition& place) {
-        world_.land().generator().wait_for(place);
-    }
-
-    void join_both() {
-        ada_.send(packets::VWHelloPacket{kProtocolVersion, "Ada"});
-        grace_.send(packets::VWHelloPacket{kProtocolVersion, "Grace"});
-        wait_for_news();
-    }
-
-    void wait_for_news() {
-        for (auto i = 0U; i < PresenceNews::kStepsBetweenTurns; ++i) {
-            step();
-        }
-    }
-
-    packets::VWMovePacket move(std::uint32_t sequence, float metres) {
-        return packets::VWMovePacket{{sequence, 0, moved_by(rules_.spawn, {metres, 0, 0}), {}, 0}};
-    }
-
-    net::LoopbackNetwork network_;
-    net::LoopbackTransport transport_ = network_.attach(kServer);
-    WorldRules rules_;
-    WorldServer<net::LoopbackTransport> world_{transport_, rules_};
-    TestHeadset ada_{network_, PeerId{1}};
-    TestHeadset grace_{network_, PeerId{2}};
-    TimePoint now_{};
-};
+class WorldServerTest : public TwoInAWorld {};
 
 TEST_F(WorldServerTest, PlayersSeeEachOtherJoinAndMove) {
     join_both();
@@ -147,25 +58,6 @@ TEST_F(WorldServerTest, NobodySeesAnImpossibleMove) {
     step();
     EXPECT_FLOAT_EQ(offset_between(rules_.spawn, grace_.avatars.at(ada_.player).position()).x(), 0.0F);
     EXPECT_EQ(ada_.avatars.at(ada_.player).sequence(), 0U);
-}
-
-TEST_F(WorldServerTest, OthersSeeATravellerGoAndTheyGetTheNewLand) {
-    join_both();
-    const auto far = moved_by(rules_.spawn, {-200, 0, 1500});
-    ada_.send(packets::VWTravelRequestPacket::to_place(1, 0, far));
-    step();
-    EXPECT_FALSE(ada_.travel) << "nobody knows the land there yet";
-    work_out_land(far);
-    wait_for_news();
-    ASSERT_EQ(ada_.travel, packets::TravelResult::Granted);
-    EXPECT_FALSE(grace_.avatars.contains(ada_.player));
-    EXPECT_TRUE(grace_.names.empty());
-    for (int i = 0; i < 100; ++i) {
-        step();
-    }
-    const auto& place = ada_.avatars.at(ada_.player).position();
-    EXPECT_LT(length(offset_between(place, far)), 200.0F);
-    EXPECT_EQ(ada_.land.height_at(place), place.local().y());
 }
 
 TEST_F(WorldServerTest, OthersAreToldWhenAPlayerLeaves) {

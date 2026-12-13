@@ -8,6 +8,7 @@
 
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -26,8 +27,12 @@ class AreaLibrary {
 public:
     /// One takes 1 to 9 MB, more for more land.
     static constexpr std::size_t kMaxAreas = 24;
-    /// Nobody needs more at once, and older wishes of people who went on may be dropped.
+    /// Nobody needs more at once. One for later pushes out an older one, and one for now has
+    /// to be repeated until there is room.
     static constexpr std::size_t kMaxWanted = 32;
+    /// Who needs an area now asks again and again. After this long without that, they left
+    /// or went on.
+    static constexpr std::chrono::milliseconds kForgottenAfter{1'000};
 
     explicit AreaLibrary(std::uint64_t seed, std::size_t max_areas = kMaxAreas);
     /// Gives up what it is working on.
@@ -54,9 +59,15 @@ private:
         std::uint64_t last_use = 0;
     };
 
+    struct Wish {
+        LandAreaId id;
+        std::chrono::steady_clock::time_point asked_at;
+    };
+
     void work();
     [[nodiscard]] std::shared_ptr<const LandArea> take_out(const LandAreaId& id);
     void ask_for(const LandAreaId& id, Need need);
+    void drop_forgotten();
     void drop_longest_unused();
 
     LandPlan plan_;
@@ -68,7 +79,9 @@ private:
     std::condition_variable changed_;
     std::map<LandAreaId, Kept> areas_;
     /// By need. Nothing for later is begun while something is needed now.
-    std::array<std::deque<LandAreaId>, 2> wanted_;
+    std::array<std::deque<Wish>, 2> wanted_;
+    /// How many threads wait until something is ready. They do not ask again meanwhile.
+    std::size_t waiting_ = 0;
     std::optional<LandAreaId> making_;
     std::uint64_t use_count_ = 0;
     std::atomic<bool> is_stopping_ = false;

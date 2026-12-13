@@ -77,6 +77,7 @@ if(VW_BUILD_TESTS)
         tests/Travel/ArrivalTest.cpp
         tests/Travel/OpenViewTest.cpp
         tests/Travel/TravelDeskTest.cpp
+        tests/Travel/WaitingTravelsTest.cpp
         tests/Weather/WeatherStationTest.cpp
         tests/World/CrowdMapTest.cpp
         tests/World/HeightRulesTest.cpp

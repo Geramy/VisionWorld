@@ -173,8 +173,9 @@ private:
     }
 
     void handle(PeerId from, const packets::VWTravelRequestPacket& request, TimePoint now) {
-        if (sessions_.hear(from, now) != nullptr) {
-            travels_.put(from, request);
+        if (auto* session = sessions_.hear(from, now); session && !travels_.put(from, request)) {
+            transport_.send(from, TravelDesk::reply(request, *session,
+                                                    packets::TravelResult::TooSoon));
         }
     }
 

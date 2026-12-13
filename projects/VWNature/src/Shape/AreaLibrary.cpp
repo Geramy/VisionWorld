@@ -30,6 +30,7 @@ std::shared_ptr<const LandArea> AreaLibrary::find(const LandAreaId& id, Need nee
 
 std::shared_ptr<const LandArea> AreaLibrary::get(const LandAreaId& id) {
     std::unique_lock lock{mutex_};
+    ++waiting_;
     auto area = take_out(id);
     while (!area) {
         // Asked for each time, as others may have pushed it out again meanwhile.
@@ -37,16 +38,19 @@ std::shared_ptr<const LandArea> AreaLibrary::get(const LandAreaId& id) {
         changed_.wait(lock);
         area = take_out(id);
     }
+    --waiting_;
     return area;
 }
 
 void AreaLibrary::finish() {
     std::unique_lock lock{mutex_};
+    ++waiting_;
     changed_.wait(lock, [this] {
         return !making_ && std::ranges::all_of(wanted_, [](const auto& queue) {
             return queue.empty();
         });
     });
+    --waiting_;
 }
 
 std::shared_ptr<const LandArea> AreaLibrary::take_out(const LandAreaId& id) {
@@ -62,26 +66,43 @@ void AreaLibrary::ask_for(const LandAreaId& id, Need need) {
     if (making_ == id) {
         return;
     }
+    const Wish wish{id, std::chrono::steady_clock::now()};
     auto& [now, later] = wanted_;
-    if (std::ranges::find(now, id) != now.end()) {
+    if (const auto known = std::ranges::find(now, id, &Wish::id); known != now.end()) {
+        known->asked_at = wish.asked_at;
         return;
     }
-    const auto was_for_later = std::ranges::find(later, id);
+    const auto was_for_later = std::ranges::find(later, id, &Wish::id);
     if (need == Need::Later && was_for_later != later.end()) {
         return;
     }
-    if (was_for_later != later.end()) {
-        later.erase(was_for_later);
+    if (need == Need::Now) {
+        drop_forgotten();
+        if (now.size() >= kMaxWanted) {
+            return;
+        }
+        if (was_for_later != later.end()) {
+            later.erase(was_for_later);
+        }
+        now.push_back(wish);
+    } else {
+        if (later.size() >= kMaxWanted) {
+            later.pop_front();
+        }
+        later.push_back(wish);
     }
-    auto& queue = need == Need::Now ? now : later;
-    if (queue.size() >= kMaxWanted) {
-        queue.pop_front();
-    }
-    queue.push_back(id);
     if (!thread_.joinable()) {
         thread_ = std::thread{[this] { work(); }};
     }
     changed_.notify_all();
+}
+
+void AreaLibrary::drop_forgotten() {
+    if (waiting_ > 0) {
+        return;
+    }
+    const auto oldest = std::chrono::steady_clock::now() - kForgottenAfter;
+    std::erase_if(wanted_.front(), [&](const Wish& wish) { return wish.asked_at < oldest; });
 }
 
 void AreaLibrary::work() {
@@ -92,8 +113,12 @@ void AreaLibrary::work() {
         if (is_stopping_) {
             return;
         }
+        drop_forgotten();
+        if (now.empty() && later.empty()) {
+            continue;
+        }
         auto& queue = now.empty() ? later : now;
-        const auto id = queue.front();
+        const auto id = queue.front().id;
         queue.pop_front();
         making_ = id;
         lock.unlock();

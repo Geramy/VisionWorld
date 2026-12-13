@@ -6,42 +6,55 @@
 #include <VWShared/Net/ITransport.hpp>
 #include <VWShared/Packets/Movement/VWTravelRequestPacket.hpp>
 
-#include <map>
+#include <algorithm>
+#include <vector>
 
 namespace vw::server {
 
 /// Keeps requests to go somewhere far until the land there is worked out, which takes a
-/// second or two, and then has them answered. Most get their answer at once.
+/// second or two, and then has them answered. Most get their answer at once. Everybody may
+/// have one that waits, so that nobody can keep the land busy for others.
 class WaitingTravels {
 public:
-    /// Only the newest request of a player counts.
-    void put(PeerId peer, const packets::VWTravelRequestPacket& request) {
-        waiting_.insert_or_assign(peer, request);
+    /// False when an earlier request of this player still waits. The new one is ignored then.
+    [[nodiscard]] bool put(PeerId peer, const packets::VWTravelRequestPacket& request) {
+        if (std::ranges::find(waiting_, peer, &Waiting::peer) != waiting_.end()) {
+            return false;
+        }
+        waiting_.push_back({peer, request});
+        return true;
     }
 
-    /// `permits_for(peer, session)` tells what that player may do. Forgets those who left.
+    /// Who waits longest comes first. `permits_for(peer, session)` tells what that player may
+    /// do. Forgets those who left.
     template <typename Transport, typename PermitsFor>
     void answer_ready(net::ITransport<Transport>& transport, const TravelDesk& desk,
                       SessionTable& sessions, LandStore& land, const PermitsFor& permits_for,
                       TimePoint now) {
-        for (auto entry = waiting_.begin(); entry != waiting_.end();) {
-            const auto& [peer, request] = *entry;
-            auto* session = sessions.find(peer);
-            if (session != nullptr) {
-                const auto permits = permits_for(peer, *session);
-                if (!desk.can_answer(*session, request, sessions, land, permits, now)) {
-                    ++entry;
-                    continue;
-                }
-                transport.send(peer,
-                               desk.answer(*session, request, sessions, land, permits, now));
+        std::erase_if(waiting_, [&](const Waiting& entry) {
+            // Someone who waits sends nothing, and is not idle for that.
+            auto* session = sessions.hear(entry.peer, now);
+            if (session == nullptr) {
+                return true;
             }
-            entry = waiting_.erase(entry);
-        }
+            const auto permits = permits_for(entry.peer, *session);
+            if (!desk.can_answer(*session, entry.request, sessions, land, permits, now)) {
+                return false;
+            }
+            transport.send(entry.peer,
+                           desk.answer(*session, entry.request, sessions, land, permits, now));
+            return true;
+        });
     }
 
 private:
-    std::map<PeerId, packets::VWTravelRequestPacket> waiting_;
+    struct Waiting {
+        PeerId peer;
+        packets::VWTravelRequestPacket request;
+    };
+
+    /// In the order in which they came.
+    std::vector<Waiting> waiting_;
 };
 
 }  // namespace vw::server

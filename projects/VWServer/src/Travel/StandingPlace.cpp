@@ -26,15 +26,15 @@ constexpr float kSteepest = 0.8F;
 bool StandingPlace::is_known(const LandStore& land, const wire::WorldPosition& wanted,
                              const PlayerSession& who, float reach) {
     const auto far = (reach + kStepMetres) * who.avatar().scale();
-    auto is_known = true;
+    // Asks for one at a time, so that people who want different places take turns.
     for (const auto& way : {wire::Vec3{far, 0, far}, wire::Vec3{-far, 0, far},
                             wire::Vec3{far, 0, -far}, wire::Vec3{-far, 0, -far}}) {
         const auto place = moved_by(wanted, way);
-        // Asks for all four, so that they are worked out at once.
-        is_known = (!TerrainChunkId::containing(place).is_valid() ||
-                    land.known_height_at(place).has_value()) && is_known;
+        if (TerrainChunkId::containing(place).is_valid() && !land.known_height_at(place)) {
+            return false;
+        }
     }
-    return is_known;
+    return true;
 }
 
 std::optional<wire::WorldPosition> StandingPlace::near(const wire::WorldPosition& wanted,

@@ -42,30 +42,26 @@ packets::VWTravelAnswerPacket TravelDesk::answer(PlayerSession& traveller,
                                                  SessionTable& sessions, LandStore& land,
                                                  const TravelPermits& permits,
                                                  TimePoint now) const {
-    const auto reply = [&](TravelResult result) {
-        return packets::VWTravelAnswerPacket{request.request(), result,
-                                             traveller.avatar().position()};
-    };
     // Comes first, as looking for a place takes the server time.
     if (now < traveller.may_travel_at()) {
-        return reply(TravelResult::TooSoon);
+        return reply(request, traveller, TravelResult::TooSoon);
     }
     traveller.wait_to_travel_until(now + rules_.time_between_refused_travels);
 
     const auto goal = goal_of(traveller, request, sessions, permits);
     if (!goal) {
-        return reply(TravelResult::PersonNotHere);
+        return reply(request, traveller, TravelResult::PersonNotHere);
     }
     const auto place = StandingPlace{land, sessions.crowd(), permits.may_enter}.near(
         *goal, traveller, StandingPlace::kFewSteps);
     if (!place) {
-        return reply(permits.may_enter(*goal) ? TravelResult::NowhereToStand
-                                              : TravelResult::NotAllowed);
+        return reply(request, traveller, permits.may_enter(*goal) ? TravelResult::NowhereToStand
+                                                                  : TravelResult::NotAllowed);
     }
     traveller.put_at(*place, request.last_sequence(), now);
     sessions.has_moved(traveller);
     traveller.wait_to_travel_until(now + rules_.time_between_travels);
-    return reply(TravelResult::Granted);
+    return reply(request, traveller, TravelResult::Granted);
 }
 
 packets::VWWelcomePacket TravelDesk::let_in(PlayerSession& newcomer, SessionTable& sessions,
