@@ -13,7 +13,7 @@ static float closeness(float metres) {
     return smoothstep(VW_CLOSE_UP_METRES, VW_CLOSE_UP_METRES * 0.6, metres);
 }
 
-static float3 skin_light(PersonFragment in, float3 color, PictureAxes axes, float metres, PersonLight light,
+static float3 skin_light(PersonSpot in, float3 color, PictureAxes axes, float metres, PersonLight light,
                          constant VWPersonSurface& surface, texture2d<float> relief) {
     const float4 picture = relief.sample(kRepeating, in.uv * (surface.metres / VW_SKIN_RELIEF_METRES));
     const float close = closeness(metres);
@@ -26,13 +26,13 @@ static float3 skin_light(PersonFragment in, float3 color, PictureAxes axes, floa
 }
 
 /// The eye under its clear, wet front: the colored ring lies deeper than the glass over it.
-static float3 eye_light(PersonFragment in, PictureAxes axes, PersonLight light, constant VWPersonSurface& surface,
+static float3 eye_light(PersonSpot in, PictureAxes axes, PersonLight light, constant VWPersonSurface& surface,
                         PersonTextures textures) {
     const float2 from_middle = EyePlace::from_middle(in.uv);
     const float out = length(from_middle) / EyePlace::kIris;
     const float over_iris = smoothstep(1.12, 0.9, out);
     const float2 sideways = float2(dot(light.to_eye, axes.along_u), dot(light.to_eye, axes.along_v));
-    PersonFragment deeper = in;
+    PersonSpot deeper = in;
     deeper.uv -= sideways * EyePlace::kIris * 0.22 * over_iris * saturate(1.2 - out * out);
     const float3 color = color_of(deeper, surface, textures).rgb;
     const float2 dome = from_middle / EyePlace::kIris * 0.42 * over_iris;
@@ -43,15 +43,15 @@ static float3 eye_light(PersonFragment in, PictureAxes axes, PersonLight light, 
 
 /// For the few people who are nearest, where the rest of them is drawn by person_fragment.
 [[early_fragment_tests]]
-fragment float4 person_close_up_fragment(PersonFragment in [[stage_in]], bool is_front [[front_facing]],
-                                         PersonTextures textures,
-                                         texture2d<float> relief [[texture(VWTextureIndexSkinRelief)]],
+fragment float4 person_close_up_fragment(PersonFragment point [[stage_in]], bool is_front [[front_facing]],
+                                         ushort view [[amplification_id]], PersonTextures textures,
                                          constant VWPersonSurface* surfaces [[buffer(VWPeopleBufferSurfaces)]],
-                                         constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
-    constant auto& surface = surfaces[in.surface];
-    const float3 from_eye = in.world - scene.views[in.view].eye_position;
-    float3 normal = normalize(in.normal);
-    const bool is_inside = !is_front && dot(normal, from_eye) > 0.0;
+                                         constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]],
+                                         texture2d<float> relief [[texture(VWTextureIndexSkinRelief)]]) {
+    constant auto& surface = surfaces[point.surface];
+    const PersonSpot in{point, scene.views[view]};
+    float3 normal = in.normal;
+    const bool is_inside = !is_front && dot(normal, in.from_eye) > 0.0;
     if (is_inside) {
         normal = -normal;
     }
@@ -60,14 +60,14 @@ fragment float4 person_close_up_fragment(PersonFragment in [[stage_in]], bool is
         const float4 picture = textures.shelves[surface.slope.shelf].sample(kPicture, in.uv, surface.slope.layer);
         normal = axes.tilted(picture.ra * 2.0 - 1.0);
     }
-    const PersonLight light = {normal, -normalize(from_eye), scene.sun_direction, in.sunlight, in.shade,
+    const PersonLight light = {normal, -normalize(in.from_eye), scene.sun_direction, in.sunlight, in.shade,
                                surface.roughness};
     if (surface.kind == VWPersonWet && surface.part == VWPeopleEyes) {
         return float4(eye_light(in, axes, light, surface, textures), 1.0);
     }
     const float3 color = color_of(in, surface, textures).rgb;
     if (surface.kind == VWPersonSkin) {
-        return float4(skin_light(in, color, axes, length(from_eye), light, surface, relief), 1.0);
+        return float4(skin_light(in, color, axes, length(in.from_eye), light, surface, relief), 1.0);
     }
     const bool is_dark = is_inside && surface.kind == VWPersonCloth;
     return float4(light.on(color * (is_dark ? kInsideOfCloth : 1.0), surface.kind), 1.0);

@@ -14,14 +14,13 @@ class PeopleSunlight {
 public:
     PeopleSunlight(id<MTLDevice> device, id<MTLLibrary> library);
 
-    /// `people` holds `count` VWPerson from `offset` on.
-    void update(id<MTLCommandBuffer> commands, id<MTLBuffer> people, std::size_t offset,
-                std::size_t count, const VWSceneUniforms& scene);
-    void bind(id<MTLRenderCommandEncoder> encoder) const;
+    /// Writes it into the first `count` VWPerson of `people`. No other frame may read that
+    /// buffer, or this one would wait until the other is drawn.
+    void update(id<MTLCommandBuffer> commands, id<MTLBuffer> people, std::size_t count,
+                const VWSceneUniforms& scene);
 
 private:
     id<MTLComputePipelineState> pipeline_;
-    id<MTLBuffer> sunlight_;
 };
 
 }  // namespace vw::client

@@ -65,7 +65,6 @@ enum VWBufferIndex {
     VWPeopleBufferShapes,
     VWPeopleBufferBody,
     VWPeopleBufferSurfaces,
-    VWPeopleBufferSunlight,
     VWBufferPlaces,
 };
 

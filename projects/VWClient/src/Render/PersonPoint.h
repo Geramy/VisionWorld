@@ -10,21 +10,23 @@
 
 // What all ways of drawing a person share: one point of somebody, and its color.
 
+/// What each corner of a triangle hands to its pixels. Every number is paid for at each corner
+/// of everybody, so all that can do with 16 bits have no more. Reading what is the same for a
+/// whole person from a buffer in each pixel costs more than it saves here.
 struct PersonFragment {
     float4 position [[position]];
     float3 world;
-    float3 normal;
     float2 uv;
+    half3 normal;
     /// A color, or for skin how wet, how oily and how thin it is; see is_marked().
-    float3 tint;
+    half3 tint;
+    half shade;
     /// As in VWPerson, for this part.
-    float4 dye [[flat]];
-    float3 growth [[flat]];
-    float shade;
-    uint surface [[flat]];
-    float presence [[flat]];
-    float sunlight [[flat]];
-    uint view [[flat]];
+    half4 dye [[flat]];
+    half3 growth [[flat]];
+    half presence [[flat]];
+    half sunlight [[flat]];
+    ushort surface [[flat]];
     uint layer [[render_target_array_index]];
     uint viewport [[viewport_array_index]];
 };
@@ -33,6 +35,26 @@ struct PersonFragment {
 static inline bool is_marked(constant VWPersonSurface& surface) {
     return surface.kind == VWPersonSkin && surface.color.shelf != VWPeopleNoPicture;
 }
+
+/// One pixel of somebody, to calculate with.
+struct PersonSpot {
+    float2 pixel;
+    float3 world;
+    float3 from_eye;
+    float3 normal;
+    float2 uv;
+    float3 tint;
+    float4 dye;
+    float3 growth;
+    float shade;
+    float presence;
+    float sunlight;
+
+    PersonSpot(PersonFragment in, constant VWViewUniforms& view)
+        : pixel(in.position.xy), world(in.world), from_eye(in.world - view.eye_position),
+          normal(metal::normalize(float3(in.normal))), uv(in.uv), tint(float3(in.tint)), dye(float4(in.dye)),
+          growth(float3(in.growth)), shade(in.shade), presence(in.presence), sunlight(in.sunlight) {}
+};
 
 /// Tilts a normal by the slopes of a picture. The skin of the picture is found from how
 /// it changes from pixel to pixel, which saves a tangent at each point.
@@ -60,7 +82,7 @@ struct PictureAxes {
     }
 };
 
-static inline float4 color_of(PersonFragment in, constant VWPersonSurface& surface, PersonTextures textures) {
+static inline float4 color_of(PersonSpot in, constant VWPersonSurface& surface, PersonTextures textures) {
     const float3 color_tint = is_marked(surface) ? float3(1.0) : in.tint;
     float4 color = float4(color_tint, 1.0);
     if (surface.color.shelf != VWPeopleNoPicture) {

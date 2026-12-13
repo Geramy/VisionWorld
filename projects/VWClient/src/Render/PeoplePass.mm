@@ -3,7 +3,6 @@
 #include <VWClient/Comfort/ComfortSettings.hpp>
 
 #include <VWClient/Render/PersonSight.hpp>
-#include <VWClient/Render/SceneUniformRing.hpp>
 #include <VWClientCore/Body/BoneFrames.hpp>
 #include <VWClientCore/Body/JointShapes.hpp>
 
@@ -59,12 +58,15 @@ PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, NSU
       soft_(factory.make_pipeline(@"person_vertex", @"person_soft_fragment", Blending::Transparent)),
       write_depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
       test_depth_(factory.make_depth_state(DepthUse::TestOnly)),
-      persons_(make_ring(device, kPersonBytes)),
       bones_(make_ring(device, kBoneBytes)),
       shapes_(make_ring(device, kShapeBytes)),
       sunlight_(device, factory.library()),
       shelf_(device, factory.library(), folder),
-      relief_(device, factory.library()) {}
+      relief_(device, factory.library()) {
+    std::ranges::generate(persons_, [&] {
+        return [device newBufferWithLength:kPersonBytes options:MTLResourceStorageModeShared];
+    });
+}
 
 float PeoplePass::seconds_until(double shown_at) {
     constexpr double kLongestSeconds = 0.1;
@@ -155,11 +157,11 @@ void PeoplePass::prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& s
     has_fine_details_ = has_fine_details;
     form_groups();
     const auto count = write(slot);
-    sunlight_.update(commands, persons_, slot * kPersonBytes, count, scene);
+    sunlight_.update(commands, persons_[slot], count, scene);
 }
 
 std::size_t PeoplePass::write(std::size_t slot) {
-    auto* const persons = at<VWPerson>(persons_, slot * kPersonBytes);
+    auto* const persons = at<VWPerson>(persons_[slot], 0);
     auto* const bones = at<BoneFrames::Frame>(bones_, slot * kBoneBytes);
     auto* const shapes = at<float>(shapes_, slot * kShapeBytes);
     std::size_t number = 0;
@@ -204,10 +206,9 @@ std::size_t PeoplePass::write(std::size_t slot) {
 }
 
 void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder) const {
-    [encoder setVertexBuffer:persons_ offset:slot_ * kPersonBytes atIndex:VWPeopleBufferPeople];
+    [encoder setVertexBuffer:persons_[slot_] offset:0 atIndex:VWPeopleBufferPeople];
     [encoder setVertexBuffer:bones_ offset:slot_ * kBoneBytes atIndex:VWPeopleBufferBones];
     [encoder setVertexBuffer:shapes_ offset:slot_ * kShapeBytes atIndex:VWPeopleBufferShapes];
-    sunlight_.bind(encoder);
     shelf_.bind_pictures(encoder);
     relief_.bind(encoder);
 

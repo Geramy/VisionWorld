@@ -24,10 +24,9 @@ static float3 moved_by_shapes(uint point, constant VWPersonBody& body, const dev
 
 /// For each person, before the picture; see PeopleSunlight.
 kernel void people_sunlight(uint number [[thread_position_in_grid]],
-                            const device VWPerson* people [[buffer(VWPeopleBufferPeople)]],
-                            device float* sunlight [[buffer(VWPeopleBufferSunlight)]],
+                            device VWPerson* people [[buffer(VWPeopleBufferPeople)]],
                             constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
-    sunlight[number] = sunlight_at(people[number].place, scene.sun_direction, scene.clouds);
+    people[number].sunlight = sunlight_at(people[number].place, scene.sun_direction, scene.clouds);
 }
 
 vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[instance_id]],
@@ -40,7 +39,6 @@ vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[insta
                                     const device float* shapes [[buffer(VWPeopleBufferShapes)]],
                                     constant VWPersonBody& body [[buffer(VWPeopleBufferBody)]],
                                     constant VWPersonSurface* surfaces [[buffer(VWPeopleBufferSurfaces)]],
-                                    const device float* sunlight [[buffer(VWPeopleBufferSunlight)]],
                                     constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const device auto& in = points[id];
     const device auto& person = people[instance];
@@ -65,28 +63,27 @@ vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[insta
     PersonFragment out;
     out.position = scene.views[view].projection_from_world * float4(world, 1.0);
     out.world = world;
-    out.normal = float3(dot(rows[0].xyz, normal), dot(rows[1].xyz, normal), dot(rows[2].xyz, normal));
+    out.normal = half3(normalize(float3(dot(rows[0].xyz, normal), dot(rows[1].xyz, normal), dot(rows[2].xyz, normal))));
     out.uv = float2(in.uv[0], in.uv[1]) / 65535.0;
-    out.dye = person.dyes[surfaces[in.surface].part];
-    out.growth = person.growth;
-    out.tint = is_marked(surfaces[in.surface]) ? 1.0 - tint
-                                               : tint * tint * (out.dye.w > 0.0 ? float3(1.0) : out.dye.rgb);
-    out.shade = float(in.shade) / 255.0;
+    out.dye = half4(person.dyes[surfaces[in.surface].part]);
+    out.growth = half3(person.growth);
+    out.tint = half3(is_marked(surfaces[in.surface])
+                         ? 1.0 - tint
+                         : tint * tint * (out.dye.w > 0.0 ? float3(1.0) : float3(out.dye.rgb)));
+    out.shade = half(float(in.shade) / 255.0);
     out.surface = in.surface;
-    out.presence = person.presence;
-    out.sunlight = sunlight[instance];
-    out.view = view;
+    out.presence = half(person.presence);
+    out.sunlight = half(person.sunlight);
     out.layer = 0;
     out.viewport = 0;
     return out;
 }
 
-static float3 lit(PersonFragment in, float3 color, constant VWPersonSurface& surface, bool is_front,
+static float3 lit(PersonSpot in, float3 color, constant VWPersonSurface& surface, bool is_front,
                   PersonTextures textures, constant VWSceneUniforms& scene) {
-    const float3 from_eye = in.world - scene.views[in.view].eye_position;
-    float3 normal = normalize(in.normal);
+    float3 normal = in.normal;
     // The inside of cloth, but not a triangle that a fold has turned over.
-    if (!is_front && dot(normal, from_eye) > 0.0) {
+    if (!is_front && dot(normal, in.from_eye) > 0.0) {
         normal = -normal;
         color *= surface.kind == VWPersonCloth ? kInsideOfCloth : 1.0;
     }
@@ -95,18 +92,19 @@ static float3 lit(PersonFragment in, float3 color, constant VWPersonSurface& sur
         const float2 slope = picture.ra * 2.0 - 1.0;
         normal = PictureAxes{normal, in.world, in.uv}.tilted(slope);
     }
-    const PersonLight light = {normal, -normalize(from_eye), scene.sun_direction, in.sunlight, in.shade,
+    const PersonLight light = {normal, -normalize(in.from_eye), scene.sun_direction, in.sunlight, in.shade,
                                surface.roughness};
-    return through_air(light.on(color, surface.kind), from_eye, scene.sun_direction);
+    return through_air(light.on(color, surface.kind), in.from_eye, scene.sun_direction);
 }
 
 /// For triangles without holes, so the chip can skip what is behind them.
 [[early_fragment_tests]]
-fragment float4 person_fragment(PersonFragment in [[stage_in]], bool is_front [[front_facing]],
-                                PersonTextures textures,
+fragment float4 person_fragment(PersonFragment point [[stage_in]], bool is_front [[front_facing]],
+                                ushort view [[amplification_id]], PersonTextures textures,
                                 constant VWPersonSurface* surfaces [[buffer(VWPeopleBufferSurfaces)]],
                                 constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
-    constant auto& surface = surfaces[in.surface];
+    constant auto& surface = surfaces[point.surface];
+    const PersonSpot in{point, scene.views[view]};
     return float4(lit(in, color_of(in, surface, textures).rgb, surface, is_front, textures, scene), 1.0);
 }
 
@@ -117,29 +115,31 @@ static bool is_left_out(float2 pixel, float presence) {
 }
 
 /// For hair, which is cut out of its picture, and for people who are too close.
-fragment float4 person_cut_fragment(PersonFragment in [[stage_in]], bool is_front [[front_facing]],
-                                    PersonTextures textures,
+fragment float4 person_cut_fragment(PersonFragment point [[stage_in]], bool is_front [[front_facing]],
+                                    ushort view [[amplification_id]], PersonTextures textures,
                                     constant VWPersonSurface* surfaces [[buffer(VWPeopleBufferSurfaces)]],
                                     constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
-    constant auto& surface = surfaces[in.surface];
+    constant auto& surface = surfaces[point.surface];
+    const PersonSpot in{point, scene.views[view]};
     float4 color = color_of(in, surface, textures);
     if (surface.color.shelf != VWPeopleNoPicture) {
         // Smaller pictures blur thin strands away, so further off less is enough.
         const float blur = textures.shelves[surface.color.shelf].calculate_clamped_lod(kPicture, in.uv);
         color.a *= 1.0 + 0.25 * blur;
     }
-    if (color.a < 0.45 || is_left_out(in.position.xy, in.presence)) {
+    if (color.a < 0.45 || is_left_out(in.pixel, in.presence)) {
         discard_fragment();
     }
     return float4(lit(in, color.rgb, surface, is_front, textures, scene), 1.0);
 }
 
 /// The thick of somebody's hair who is near. person_soft_fragment adds the thin ends to it.
-fragment float4 person_thick_fragment(PersonFragment in [[stage_in]], bool is_front [[front_facing]],
-                                      PersonTextures textures,
+fragment float4 person_thick_fragment(PersonFragment point [[stage_in]], bool is_front [[front_facing]],
+                                      ushort view [[amplification_id]], PersonTextures textures,
                                       constant VWPersonSurface* surfaces [[buffer(VWPeopleBufferSurfaces)]],
                                       constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
-    constant auto& surface = surfaces[in.surface];
+    constant auto& surface = surfaces[point.surface];
+    const PersonSpot in{point, scene.views[view]};
     const float4 color = color_of(in, surface, textures);
     if (color.a < 0.9) {
         discard_fragment();
@@ -148,11 +148,12 @@ fragment float4 person_thick_fragment(PersonFragment in [[stage_in]], bool is_fr
 }
 
 /// For brows, lashes and the ends of hair, which lie on what is already there.
-fragment float4 person_soft_fragment(PersonFragment in [[stage_in]], bool is_front [[front_facing]],
-                                     PersonTextures textures,
+fragment float4 person_soft_fragment(PersonFragment point [[stage_in]], bool is_front [[front_facing]],
+                                     ushort view [[amplification_id]], PersonTextures textures,
                                      constant VWPersonSurface* surfaces [[buffer(VWPeopleBufferSurfaces)]],
                                      constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
-    constant auto& surface = surfaces[in.surface];
+    constant auto& surface = surfaces[point.surface];
+    const PersonSpot in{point, scene.views[view]};
     const float4 color = color_of(in, surface, textures);
     return float4(lit(in, color.rgb, surface, is_front, textures, scene), color.a * in.presence);
 }

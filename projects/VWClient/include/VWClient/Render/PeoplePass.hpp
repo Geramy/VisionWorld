@@ -4,12 +4,14 @@
 #include <VWClient/Render/PeopleSunlight.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/PlacedAvatar.hpp>
+#include <VWClient/Render/SceneUniformRing.hpp>
 #include <VWClient/Render/SkinRelief.hpp>
 #include <VWClient/Render/ViewBounds.hpp>
 #include <VWClientCore/Body/Crowd.hpp>
 #include <VWClientCore/Body/PersonalSpace.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -97,7 +99,8 @@ private:
     id<MTLRenderPipelineState> soft_;
     id<MTLDepthStencilState> write_depth_;
     id<MTLDepthStencilState> test_depth_;
-    id<MTLBuffer> persons_;
+    /// One for each frame on its way, as the graphics chip also writes into them.
+    std::array<id<MTLBuffer>, SceneUniformRing::kFramesInFlight> persons_;
     id<MTLBuffer> bones_;
     id<MTLBuffer> shapes_;
     PeopleSunlight sunlight_;
