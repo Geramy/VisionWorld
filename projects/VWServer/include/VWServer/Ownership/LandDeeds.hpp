@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <variant>
+#include <vector>
 
 namespace vw::server {
 
@@ -95,6 +96,28 @@ public:
     }
     Result operator()(const land::OpenToFriends& open) {
         return run(&Group::open_to_all, open.openness);
+    }
+
+    /// Land that cannot change hands stays behind like that of anyone who is no more.
+    Result operator()(const land::RemoveMe& remove) {
+        if (remove.heir) {
+            if (!office_.books().people.are_friends(by_.person, *remove.heir)) {
+                return land::Refusal::NoSuchPerson;
+            }
+            std::vector<AreaId> own;
+            office_.books().land.areas().for_each([&](const land::LandArea& area) {
+                if (area.is_owned_by(by_.person)) {
+                    own.push_back(area.id);
+                }
+            });
+            for (const auto area : own) {
+                const auto given = run(&Area::transfer, area, land::LandOwner{*remove.heir});
+                if (!given && given.refusal() == land::Refusal::Busy) {
+                    return given;
+                }
+            }
+        }
+        return office_.operate(now_, &land::OperatorCommands::remove, by_.person);
     }
 
     /// Finds the id of what a deed made among the changes that came of it, or 0.

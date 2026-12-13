@@ -17,6 +17,8 @@ TEST(VWFriendRequestPacketTest, EveryRequestArrivesAsItWas) {
         land::OpenToFriend{bob, land::Openness::Visits},
         land::OpenToFriend{bob, std::nullopt},
         land::OpenToFriends{land::Openness::City},
+        land::RemoveMe{},
+        land::RemoveMe{bob},
     };
     for (const auto& deed : all) {
         const VWFriendRequestPacket packet{7, deed};

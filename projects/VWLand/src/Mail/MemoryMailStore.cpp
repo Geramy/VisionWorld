@@ -46,6 +46,18 @@ bool MemoryMailStore::do_file(const FiledReport& filed) {
     return true;
 }
 
+bool MemoryMailStore::do_forget_all_of(PersonId person) {
+    waiting_.erase(person);
+    for (auto& [reader, all] : waiting_) {
+        std::erase_if(all, [&](const Waiting& one) {
+            return one.mail.message.from == person ||
+                   one.mail.message.audience == chat::Audience{person};
+        });
+    }
+    std::erase_if(reports_, [&](const FiledReport& filed) { return filed.reporter == person; });
+    return true;
+}
+
 bool MemoryMailStore::do_expire(std::int64_t sent_before_ms, std::int64_t now_ms) {
     std::vector<std::pair<PersonId, Waiting>> notices;
     for (auto& [reader, all] : waiting_) {

@@ -36,6 +36,9 @@ public:
     [[nodiscard]] std::vector<land::SuspensionOrder> take_orders() { return mail_.take_orders(); }
     void finish(const land::SuspensionOrder& order) { mail_.finish(order); }
 
+    /// For someone who is no more.
+    void forget_all_of(PersonId person) { mail_.forget_all_of(person); }
+
     template <typename Transport>
     void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
               const packets::VWChatSendPacket& packet, const SessionTable& sessions,

@@ -40,6 +40,7 @@ if(VW_BUILD_TESTS)
         tests/Mail/ReportShelfTest.cpp
         tests/Postgres/ConnectionTest.cpp
         tests/Postgres/DatabaseAddressTest.cpp
+        tests/Removal/RemovedPersonTest.cpp
         tests/Schema/SchemaUpdateTest.cpp
         tests/Support/UnreliableLink.cpp
         tests/Tool/ReportPrinterTest.cpp

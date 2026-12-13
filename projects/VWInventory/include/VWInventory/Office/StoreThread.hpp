@@ -112,6 +112,10 @@ private:
         return bytes ? std::optional<StoreNews>{WasRead{errand.ticket, *std::move(bytes)}}
                      : std::nullopt;
     }
+    [[nodiscard]] std::optional<StoreNews> run(const ClearErrand& errand) {
+        return store_->clear_after(errand.gone) ? std::optional<StoreNews>{Cleared{}}
+                                                : std::nullopt;
+    }
 
     std::shared_ptr<Store> store_;
     std::size_t max_waiting_;

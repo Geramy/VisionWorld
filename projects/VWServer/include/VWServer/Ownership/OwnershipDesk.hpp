@@ -174,7 +174,9 @@ private:
         auto& visitor = visitors_.at(peer);
         const auto is_guest = visitor.person == PersonId{};
         if (!is_guest && !records_.is_welcome(visitor.person, records_.real_time())) {
-            orders.end_visits.push_back(peer);
+            if (visitor.removed_and_gone_by.value_or(now) <= now) {
+                orders.end_visits.push_back(peer);
+            }
             return;
         }
         const auto guard = guard_for(visitor);

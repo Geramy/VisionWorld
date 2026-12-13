@@ -1,6 +1,7 @@
 #include <VWBot/Chat/ChatStory.hpp>
 #include <VWBot/Chat/MailStory.hpp>
 #include <VWBot/Friends/FriendStory.hpp>
+#include <VWBot/Friends/RemovalStory.hpp>
 #include <VWBot/Inventory/GiftStory.hpp>
 #include <VWBot/Ownership/LandStory.hpp>
 
@@ -44,6 +45,7 @@ Problems play(const std::string& part, Player& ann, Player& bob, const LetTimePa
     vw::bot::ChatStory<Transport> chat{ann.client, bob.client, pass};
     vw::bot::MailStory<Transport> mail{ann.client, bob.client, pass};
     vw::bot::GiftStory<Transport> gifts{ann.client, bob.client, pass};
+    vw::bot::RemovalStory<Transport> removal{ann.client, bob.client, pass};
     const std::map<std::string, std::function<Problems()>> parts{
         {"build", [&] { return land.build(); }},
         {"verify", [&] { return land.verify(); }},
@@ -60,6 +62,8 @@ Problems play(const std::string& part, Player& ann, Player& bob, const LetTimePa
         {"read", [&] { return mail.read(); }},
         {"read-nothing", [&] { return mail.read_nothing(); }},
         {"write-parted", [&] { return mail.write_parted(); }},
+        {"remove", [&] { return removal.remove(false); }},
+        {"verify-removed", [&] { return removal.verify(); }},
     };
     const auto found = parts.find(part);
     if (found == parts.end()) {

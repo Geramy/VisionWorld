@@ -63,6 +63,8 @@ protected:
 
     server::WorldRules rules_;
     std::shared_ptr<land::MemoryMailStore> mail_ = std::make_shared<land::MemoryMailStore>();
+    std::shared_ptr<inventory::MemoryInventoryStore> inventories_ =
+        std::make_shared<inventory::MemoryInventoryStore>();
 
 private:
     struct Player {
@@ -78,8 +80,6 @@ private:
 
     net::LoopbackNetwork network_;
     std::shared_ptr<land::MemoryLandStore> store_ = std::make_shared<land::MemoryLandStore>();
-    std::shared_ptr<inventory::MemoryInventoryStore> inventories_ =
-        std::make_shared<inventory::MemoryInventoryStore>();
     std::unique_ptr<Transport> server_;
     std::unique_ptr<World> world_;
     std::unique_ptr<Player> ann_;

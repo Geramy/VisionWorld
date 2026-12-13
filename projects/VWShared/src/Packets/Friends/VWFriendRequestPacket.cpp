@@ -37,6 +37,10 @@ std::optional<land::FriendRequest> read(const wire::FriendRequest& request) {
                              land::OpenToFriends{.openness = land::Openness{openness}}}}
                        : std::nullopt;
         }
+        case wire::FriendDeed::RemoveMe: {
+            const auto heir = request.deed_as_RemoveMe()->heir();
+            return land::RemoveMe{.heir = heir ? std::optional{PersonId{*heir}} : std::nullopt};
+        }
         default:
             return std::nullopt;
     }
@@ -70,6 +74,12 @@ struct Writer {
     }
     auto operator()(const land::OpenToFriends& open) const {
         return finish(wire::CreateOpenToFriends(builder, FriendWire::write(open.openness)));
+    }
+    auto operator()(const land::RemoveMe& remove) const {
+        const auto heir = remove.heir
+                              ? flatbuffers::Optional{static_cast<std::uint64_t>(*remove.heir)}
+                              : flatbuffers::nullopt;
+        return finish(wire::CreateRemoveMe(builder, heir));
     }
 
     flatbuffers::FlatBufferBuilder& builder;

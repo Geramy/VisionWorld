@@ -72,5 +72,39 @@ TEST_F(MemoryInventoryStoreTest, ContentsStayAsLongAsSomeoneHasThem) {
     EXPECT_EQ(store_.read(ContentHash::of(text("Other"))), ByteBuffer{});
 }
 
+TEST_F(MemoryInventoryStoreTest, NothingOfSomeoneWhoIsNoMoreStays) {
+    InventoryLedger ann{kAnn, *store_.load(kAnn)};
+    InventoryLedger bob{kBob, *store_.load(kBob)};
+    ASSERT_EQ(store_.save(*run(ann, &Rules::keep, kTop, EntryKind::Note, "A", text("Hers"))),
+              Saving::Saved);
+    ASSERT_EQ(store_.save(*run(bob, &Rules::keep, kTop, EntryKind::Note, "B", text("His"))),
+              Saving::Saved);
+    const auto note = *ann.tree().children_of(kTop).begin();
+    ASSERT_EQ(store_.save(*run(ann, &Rules::give, Rules::Ids{note}, kBob)), Saving::Saved);
+
+    EXPECT_TRUE(store_.clear_after(kAnn));
+    EXPECT_TRUE(store_.load(kAnn)->entries.empty());
+    EXPECT_TRUE(store_.load(kBob)->gifts.empty());
+    EXPECT_EQ(store_.load(kBob)->entries.size(), 1U);
+    EXPECT_EQ(store_.content_count(), 1U);
+}
+
+TEST_F(MemoryInventoryStoreTest, WhatHasNoCopyGoesBackToItsGiver) {
+    InventoryLedger ann{kAnn, *store_.load(kAnn)};
+    const auto note = run(ann, &Rules::keep, kTop, EntryKind::Note, "A", text("Hers"));
+    ASSERT_EQ(store_.save(*note), Saving::Saved);
+    const auto given = run(ann, &Rules::give,
+                           Rules::Ids{note->edits.entries.put.front().id}, kBob);
+    auto moved = *given;
+    moved.edits.given->is_moved = true;
+    ASSERT_EQ(store_.save(moved), Saving::Saved);
+
+    EXPECT_TRUE(store_.clear_after(kBob));
+    const auto back = store_.load(kAnn)->gifts;
+    ASSERT_EQ(back.size(), 1U);
+    EXPECT_TRUE(back.front().is_back);
+    EXPECT_EQ(store_.content_count(), 1U);
+}
+
 }  // namespace
 }  // namespace vw::inventory

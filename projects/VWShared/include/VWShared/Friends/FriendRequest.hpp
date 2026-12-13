@@ -51,8 +51,16 @@ struct OpenToFriends {
     Openness openness = Openness::Nothing;
 };
 
-/// What someone wants to do about their friends.
+/// Forgets the player and all that is theirs. They cannot come back as the same person.
+struct RemoveMe {
+    [[nodiscard]] bool operator==(const RemoveMe&) const = default;
+
+    /// The friend who gets their land. Without one it is nobody's.
+    std::optional<PersonId> heir;
+};
+
+/// What someone wants to do about their friends and themselves.
 using FriendRequest = std::variant<AskFriend, EndFriendship, BlockPerson, UnblockPerson,
-                                   OpenToFriend, OpenToFriends>;
+                                   OpenToFriend, OpenToFriends, RemoveMe>;
 
 }  // namespace vw::land

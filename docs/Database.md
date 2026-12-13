@@ -44,10 +44,8 @@ the land, over a connection of its own.
 - `inventory_entries` is a tree of folders and items. Nobody stores the folders that
   everyone has; their numbers, below 100, are in `VWShared/Inventory/HomeFolders.hpp`.
 - What is in an item lies in `contents` under its SHA-256, once for all who have the same.
-  It goes when the last item that names it goes. What a person leaves behind who is removed
-  stays until someone clears it:
-  `DELETE FROM contents WHERE NOT EXISTS (SELECT 1 FROM inventory_entries WHERE content = hash)
-  AND NOT EXISTS (SELECT 1 FROM gift_entries WHERE content = hash)`.
+  It goes when the last item that names it goes. The server clears what is left when a person
+  is removed, and when it starts.
 - `gifts` and `gift_entries` hold what waits for a friend's yes or no. It belongs to neither
   inventory then, so that giving, taking and refusing each change only one of them. What may
   not be copied leaves its giver at once, and comes back when it is refused.
@@ -102,6 +100,20 @@ order for the running server, which looks every 5 seconds, sends the person away
 forgets the order. Their app says for how many days they have to stay away. What they own
 stays theirs.
 
+## When somebody removes their data
+
+The app asks, and the server deletes in one transaction the person, their keys, devices,
+friendships, blocks, memberships, inventory and gifts, and what others' land says about them.
+Then go their waiting messages, their own reports and what was in their items. Should the
+server stop between the two, it does the rest within 10 minutes of the next start.
+
+- What others took from them stays with the others. Its `maker` becomes 0.
+- What waited for them and may not be copied goes back to the friend who gave it.
+- `land_log` keeps the number, which nobody gets again. So do reports about the person until
+  they are closed, at most 90 days.
+
+`RemovedPersonTest` looks for what is left in every table, also in one that is added later.
+
 ## Several servers
 
 Each needs its own `--server-number`. The versions of rows make sure that of two servers that
@@ -147,7 +159,9 @@ as `Database.RealPostgres`, and skips it when neither is there.
 `tools/deploy/backup_database.sh` makes an encrypted copy on the server each hour, and
 `tools/deploy/fetch_backup.sh` fetches the newest onto a second machine. Both keep the copies
 of 48 hours and one a day for 14 days. Losing the server costs at most what changed since the
-last fetch, so up to about 80 minutes.
+last fetch, so up to about 80 minutes. The page "Remove my data" in the app and
+[Privacy](Privacy.md) name the 14 days. Before that number grows, an app with the new one has to
+be out.
 
 Nobody on either machine can read a copy: they only have a certificate. Its private key is
 made somewhere else, and is needed only to restore. Keep it in two places, and its password

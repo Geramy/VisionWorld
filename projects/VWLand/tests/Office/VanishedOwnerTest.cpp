@@ -49,6 +49,26 @@ TEST_F(VanishedOwnerTest, LandOfAGroupPassesToItsNextHead) {
     EXPECT_TRUE(may(kBob, Action::Manage, city));
 }
 
+TEST_F(VanishedOwnerTest, NobodysLandNamesThemAnyMore) {
+    const auto open = claim(kBob);
+    const auto closed = claim(kCat, {1, 0});
+    const Grant building{{Action::Build}, {}};
+    ASSERT_EQ(run(kBob, &AreaCommands::give, open, kAnn, building), std::nullopt);
+    ASSERT_EQ(run(kBob, &AreaCommands::give, open, kCat, building), std::nullopt);
+    ASSERT_EQ(run(kCat, &AreaCommands::ban, closed, kAnn, Term{}), std::nullopt);
+    ASSERT_EQ(run(kBob, &AreaCommands::offer, open, Offer{.credits = 9, .buyer = kAnn}),
+              std::nullopt);
+
+    ASSERT_TRUE(operate(&OperatorCommands::remove, kAnn));
+    EXPECT_TRUE(may(kCat, Action::Build, open));
+    EXPECT_TRUE(area(open)->is_owned_by(kBob));
+    EXPECT_EQ(area(open)->offer, std::nullopt) << "nobody else was meant to buy it";
+    office_.books().access.lists().for_each([](const AccessList& list) {
+        EXPECT_FALSE(list.grants.contains(kAnn));
+        EXPECT_TRUE(list.bans.empty());
+    });
+}
+
 TEST_F(VanishedOwnerTest, AllTheirCitiesLeaveTheirStates) {
     const auto one = claim(kAnn);
     const auto two = claim(kBob, {1, 0});

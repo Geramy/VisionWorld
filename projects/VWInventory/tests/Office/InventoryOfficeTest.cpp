@@ -33,6 +33,7 @@ private:
         return now == Saving::Saved ? kept.save(change) : now;
     }
     std::optional<ByteBuffer> do_read(const ContentHash& hash) { return kept.read(hash); }
+    bool do_clear_after(PersonId gone) { return kept.clear_after(gone); }
 };
 
 class InventoryOfficeTest : public testing::Test {

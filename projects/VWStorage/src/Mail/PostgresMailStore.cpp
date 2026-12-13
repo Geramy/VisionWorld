@@ -94,11 +94,22 @@ bool PostgresMailStore::do_expire(std::int64_t sent_before_ms, std::int64_t now_
                  Parameters{sent_before_ms, now_ms});
         const std::chrono::milliseconds kept = kReportsKept;
         ReportShelf{open}.forget_before(now_ms - kept.count());
+        open.run("DELETE FROM mail WHERE reader NOT IN (SELECT person FROM people) "
+                 "OR writer NOT IN (SELECT person FROM people)");
+        open.run("DELETE FROM reports WHERE reporter NOT IN (SELECT person FROM people)");
     });
 }
 
 bool PostgresMailStore::do_file(const land::FiledReport& filed) {
     return attempt("Filing a report", [&](Connection& open) { ReportShelf{open}.file(filed); });
+}
+
+bool PostgresMailStore::do_forget_all_of(PersonId person) {
+    return attempt("Forgetting a person", [&](Connection& open) {
+        open.run("DELETE FROM mail WHERE reader = $1 OR writer = $1 OR (kind <> 2 AND about = $1)",
+                 Parameters{person});
+        open.run("DELETE FROM reports WHERE reporter = $1", Parameters{person});
+    });
 }
 
 void PostgresMailStore::note(const std::string& problem) {

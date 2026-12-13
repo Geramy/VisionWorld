@@ -30,7 +30,10 @@ class InventoryDesk {
 public:
     InventoryDesk(std::shared_ptr<Store> store, const WorldRules& rules)
         : office_(std::move(store)),
-          request_limit_(rules.inventory_requests_in_a_row, rules.time_per_inventory_request) {}
+          request_limit_(rules.inventory_requests_in_a_row, rules.time_per_inventory_request) {
+        // What the last server had no time for.
+        clear_after(PersonId{});
+    }
 
     template <typename Transport>
     void hear(net::ITransport<Transport>&, const PlayerSession& from,
@@ -66,6 +69,9 @@ public:
             visitors_.erase(found);
         }
     }
+
+    /// For someone who is no more.
+    void clear_after(PersonId gone) { office_.clear_after(gone); }
 
     /// One step of the world. `people` are those who are stored.
     template <typename Transport>

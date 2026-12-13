@@ -82,9 +82,14 @@ void EntryRows::put(const std::vector<Entry>& entries) {
     const auto sql =
         "INSERT INTO " + table_ + " (" + column_ + ", entry, folder, kind, name, made_at, changed_at, "
         "maker, allowed, next_owner, content, thrown_from) "
-        "SELECT $1, * FROM unnest($2::bigint[], $3::bigint[], $4::smallint[], $5::text[], "
+        "SELECT $1, e.entry, e.folder, e.kind, e.name, e.made_at, e.changed_at, "
+        // Nobody writes down a maker again who is no more.
+        "coalesce(people.person, 0), e.allowed, e.next_owner, e.content, e.thrown_from "
+        "FROM unnest($2::bigint[], $3::bigint[], $4::smallint[], $5::text[], "
         "$6::bigint[], $7::bigint[], $8::bigint[], $9::smallint[], $10::smallint[], "
-        "$11::bytea[], $12::bigint[]) "
+        "$11::bytea[], $12::bigint[]) AS e(entry, folder, kind, name, made_at, changed_at, "
+        "maker, allowed, next_owner, content, thrown_from) "
+        "LEFT JOIN people ON people.person = e.maker "
         "ON CONFLICT (" + column_ + ", entry) DO UPDATE SET folder = excluded.folder, "
         "name = excluded.name, changed_at = excluded.changed_at, allowed = excluded.allowed, "
         "next_owner = excluded.next_owner, content = excluded.content, "

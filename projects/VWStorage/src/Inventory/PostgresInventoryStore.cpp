@@ -7,6 +7,14 @@
 #include <cstdint>
 
 namespace vw::storage {
+namespace {
+
+constexpr auto kDeleteUnused =
+    "DELETE FROM contents WHERE hash = ANY($1::bytea[]) AND NOT EXISTS "
+    "(SELECT 1 FROM inventory_entries WHERE content = contents.hash) AND NOT EXISTS "
+    "(SELECT 1 FROM gift_entries WHERE content = contents.hash)";
+
+}  // namespace
 
 using inventory::ContentHash;
 using inventory::InventoryChange;
@@ -59,6 +67,36 @@ std::optional<ByteBuffer> PostgresInventoryStore::do_read(const ContentHash& has
     } catch (const DatabaseError& error) {
         failed(error);
         return std::nullopt;
+    }
+}
+
+bool PostgresInventoryStore::do_clear_after(PersonId) {
+    try {
+        auto& open = link_.open();
+        for (const auto* sql :
+             {"UPDATE inventory_entries SET maker = 0 WHERE maker <> 0 AND NOT EXISTS "
+              "(SELECT 1 FROM people WHERE person = maker)",
+              "UPDATE gift_entries SET maker = 0 WHERE maker <> 0 AND NOT EXISTS "
+              "(SELECT 1 FROM people WHERE person = maker)"}) {
+            open.run(sql);
+        }
+        Transaction transaction{open};
+        // Whoever is about to use one of them waits for its row. The second statement then
+        // sees all that others did before this one locked it.
+        const auto rows = open.run(
+            "SELECT hash FROM contents WHERE NOT EXISTS "
+            "(SELECT 1 FROM inventory_entries WHERE content = contents.hash) AND NOT EXISTS "
+            "(SELECT 1 FROM gift_entries WHERE content = contents.hash) FOR UPDATE SKIP LOCKED");
+        std::vector<std::optional<Sha256::Digest>> unused;
+        for (int i = 0; i < rows.size(); ++i) {
+            unused.emplace_back(rows.key(i, 0));
+        }
+        open.run(kDeleteUnused, Parameters{unused});
+        transaction.commit();
+        link_.note({});
+        return true;
+    } catch (const DatabaseError& error) {
+        return failed(error) != Saving::Unreachable;
     }
 }
 
@@ -125,11 +163,7 @@ void PostgresInventoryStore::forget_unused(const std::vector<ContentHash>& hashe
         keys.emplace_back(hash.bytes);
     }
     try {
-        link_.open().run(
-            "DELETE FROM contents WHERE hash = ANY($1::bytea[]) AND NOT EXISTS "
-            "(SELECT 1 FROM inventory_entries WHERE content = contents.hash) AND NOT EXISTS "
-            "(SELECT 1 FROM gift_entries WHERE content = contents.hash)",
-            Parameters{keys});
+        link_.open().run(kDeleteUnused, Parameters{keys});
     } catch (const DatabaseError& error) {
         // Someone else may just have taken one of them. The change itself is kept.
         if (error.kind() == DatabaseError::Kind::TryAgain) {

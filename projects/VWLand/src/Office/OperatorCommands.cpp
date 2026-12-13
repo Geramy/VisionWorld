@@ -5,6 +5,7 @@
 #include <VWLand/People/PeopleRules.hpp>
 #include <VWLand/Regions/RegionRules.hpp>
 
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -29,6 +30,20 @@ Changes<Region> left_regions(const Commands& base, const AreaChanges& land) {
     for (const auto city : land.cities.gone) {
         leave(city);
     }
+    return all;
+}
+
+/// The lists that name a person, without them.
+std::vector<AccessList> lists_without(PersonId person, const Commands& base,
+                                      const Changes<LandArea>& areas) {
+    std::vector<AccessList> all;
+    base.books.access.lists().for_each([&](const AccessList& list) {
+        auto left = list;
+        if (left.grants.erase(person) + left.bans.erase(person) > 0 &&
+            std::ranges::find(areas.gone, list.area) == areas.gone.end()) {
+            all.push_back(std::move(left));
+        }
+    });
     return all;
 }
 
@@ -79,6 +94,7 @@ OperatorCommands::Result OperatorCommands::remove(PersonId person) const {
     gone.insert(gone.end(), changes.people.groups.gone.begin(), changes.people.groups.gone.end());
     changes.land = LandRules{base_.books.land, base_.ids}.vacate(gone);
     changes.access.gone = changes.land.areas.gone;
+    changes.access.put = lists_without(person, base_, changes.land.areas);
 
     changes.regions = left_regions(base_, changes.land);
     return base_.logged(std::move(changes), Deed::AccountRemoved, person);

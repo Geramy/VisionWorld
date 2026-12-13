@@ -17,6 +17,7 @@
 #include <memory>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace vw::server {
 
@@ -89,6 +90,10 @@ public:
         for (const auto& changes : orders.stored) {
             friends_.note(changes, ownership_.books());
             looks_.note(transport, changes, ownership_.books(), sessions);
+            for (const auto person : changes ? changes->people.people.gone : kNobody) {
+                chat_.forget_all_of(person);
+                inventories_.clear_after(person);
+            }
         }
         for (const auto& order : chat_.take_orders()) {
             if (ownership_.carries_out(order)) {
@@ -123,6 +128,8 @@ private:
                                                                  const SessionTable&, TimePoint) {
         return std::nullopt;
     }
+
+    static inline const std::vector<PersonId> kNobody;
 
     OwnershipDesk<Store>& ownership_;
     FriendsDesk friends_;

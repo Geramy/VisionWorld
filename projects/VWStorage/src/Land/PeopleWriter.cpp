@@ -31,6 +31,10 @@ void PeopleWriter::write(const land::PeopleChanges& changes) {
     }
     // Last, as friendships and groups must let go of them first.
     for (const auto id : changes.people.gone) {
+        // What waits for them and has no copy still belongs to the friend who gave it.
+        connection_.run("UPDATE gifts SET receiver = giver, is_back = true "
+                        "WHERE receiver = $1 AND giver <> $1 AND is_moved",
+                        Parameters{id});
         rows_.remove(versions_.people, id, "DELETE FROM people WHERE person = $1 AND version = $2",
                      Parameters{id});
     }

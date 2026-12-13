@@ -78,6 +78,7 @@ public:
 
     [[nodiscard]] std::vector<land::SuspensionOrder> take_orders() { return room_.take_orders(); }
     void finish(const land::SuspensionOrder& order) { room_.finish(order); }
+    void forget_all_of(PersonId person) { room_.forget_all_of(person); }
 
     /// One step of the world.
     template <typename Transport>

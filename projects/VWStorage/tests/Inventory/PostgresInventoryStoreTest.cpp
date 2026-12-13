@@ -3,6 +3,7 @@
 #include <VWShared/Inventory/HomeFolders.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <thread>
 
@@ -114,6 +115,49 @@ TEST_F(PostgresInventoryStoreTest, GoesWithThePersonAndNeedsOne) {
     EXPECT_NE(ann.run(&Rules::make_folder, kTop, "House"), Saving::Saved);
     InventoryWorld nobody{address(), PersonId{77}};
     EXPECT_NE(nobody.run(&Rules::make_folder, kTop, "House"), Saving::Saved);
+}
+
+TEST_F(PostgresInventoryStoreTest, NothingOfSomeoneWhoIsNoMoreStays) {
+    InventoryWorld ann{address(), kAnn};
+    InventoryWorld bob{address(), kBob};
+    ann.note("List", "Milk");
+    ann.note("Mine", "Only hers");
+    bob.note("List", "Milk");
+    Connection{address()}.run("DELETE FROM people WHERE person = 1");
+    EXPECT_EQ(count("SELECT count(*) FROM contents"), 2);
+    EXPECT_TRUE(bob.store().clear_after(kAnn)) << bob.problem();
+    EXPECT_EQ(count("SELECT count(*) FROM contents"), 1);
+    EXPECT_EQ(bob.store().read(ContentHash::of(bob.bytes_of("Milk"))), bob.bytes_of("Milk"));
+}
+
+TEST_F(PostgresInventoryStoreTest, ClearingNeverTakesAContentThatSomeoneIsAboutToUse) {
+    std::atomic<bool> is_done = false;
+    std::thread clearing{[&] {
+        PostgresInventoryStore store{address()};
+        while (!is_done) {
+            EXPECT_TRUE(store.clear_after(kAnn));
+        }
+    }};
+    InventoryWorld bob{address(), kBob};
+    for (int i = 0; i < 200; ++i) {
+        // Left behind by someone, so that it is just being cleared when Bob writes the same.
+        Connection{address()}.run("INSERT INTO contents (hash, bytes) VALUES ($1, $2) "
+                                  "ON CONFLICT DO NOTHING",
+                                  Parameters{ContentHash::of(bob.bytes_of("Milk")).bytes,
+                                             ByteView{bob.bytes_of("Milk")}});
+        const auto note = bob.note("List", "Milk");
+        EXPECT_EQ(bob.store().read(ContentHash::of(bob.bytes_of("Milk"))), bob.bytes_of("Milk"));
+        EXPECT_EQ(bob.run(&Rules::give, Rules::Ids{note}, kAnn), Saving::Saved) << bob.problem();
+        EXPECT_EQ(bob.run(&Rules::throw_away, Rules::Ids{note}), Saving::Saved);
+        EXPECT_EQ(bob.run(&Rules::empty_trash), Saving::Saved) << bob.problem();
+        // Only the gift names it now.
+        EXPECT_EQ(bob.store().read(ContentHash::of(bob.bytes_of("Milk"))), bob.bytes_of("Milk"));
+        Connection{address()}.run("DELETE FROM gifts");
+    }
+    is_done = true;
+    clearing.join();
+    EXPECT_TRUE(bob.store().clear_after(kAnn));
+    EXPECT_EQ(count("SELECT count(*) FROM contents"), 0);
 }
 
 TEST_F(PostgresInventoryStoreTest, TenThousandItemsTakeNoLongerThanAMoment) {

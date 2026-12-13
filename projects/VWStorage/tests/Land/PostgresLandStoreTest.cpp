@@ -126,6 +126,18 @@ TEST_F(PostgresLandStoreTest, WhatIsTakenAwayStaysAway) {
     EXPECT_NE(again.claim(kBob, {1, 0}), AreaId{}) << "and work goes on";
 }
 
+TEST_F(PostgresLandStoreTest, AGiftWithoutCopyOutlivesWhoItWaitedFor) {
+    LandWorld world{address(), 1};
+    world.enrol_everyone();
+    // Two from Bob to Ann, of which he still has the second, and one from Ann to Cat.
+    Connection{address()}.run("INSERT INTO gifts (gift, giver, receiver, is_moved, is_back) VALUES "
+                              "(1, 2, 1, true, false), (2, 2, 1, false, false), "
+                              "(3, 1, 3, true, false)");
+    ASSERT_TRUE(world.operate(&OperatorCommands::remove, kAnn)) << world.problem();
+    EXPECT_EQ(count("SELECT count(*) FROM gifts"), 1);
+    EXPECT_EQ(count("SELECT count(*) FROM gifts WHERE gift = 1 AND receiver = 2 AND is_back"), 1);
+}
+
 TEST_F(PostgresLandStoreTest, IdsGoOnAfterARestart) {
     AreaId first{};
     {

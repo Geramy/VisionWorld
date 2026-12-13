@@ -31,6 +31,12 @@ table OpenToFriends {
   openness:uint8;
 }
 
+/// Forgets the player and all that is theirs.
+table RemoveMe {
+  /// The friend who gets their land. Without one it is nobody's.
+  heir:uint64 = null;
+}
+
 union FriendDeed {
   AskFriend,
   EndFriendship,
@@ -38,6 +44,7 @@ union FriendDeed {
   UnblockPerson,
   OpenToFriend,
   OpenToFriends,
+  RemoveMe,
 }
 
 table FriendRequest {

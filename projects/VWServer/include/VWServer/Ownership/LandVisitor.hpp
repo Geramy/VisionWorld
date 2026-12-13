@@ -37,6 +37,9 @@ struct LandVisitor {
     TimePoint next_refusal_at{};
 
     SecondAsk letting_go{};
+
+    /// They asked to be removed. Their app goes by itself once it hears that it is done.
+    std::optional<TimePoint> removed_and_gone_by{};
 };
 
 }  // namespace vw::server

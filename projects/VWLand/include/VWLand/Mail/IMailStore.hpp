@@ -20,6 +20,7 @@ namespace vw::land {
 ///   std::optional<std::vector<Mail>> do_waiting_for(PersonId reader);
 ///   bool do_expire(std::int64_t sent_before_ms, std::int64_t now_ms);
 ///   bool do_file(const FiledReport& filed);
+///   bool do_forget_all_of(PersonId person);
 ///   std::vector<SuspensionOrder> do_orders();
 ///   void do_finish(const SuspensionOrder& order);
 /// All may take long, so they do not belong on the thread of the world's tick.
@@ -59,6 +60,11 @@ public:
 
     /// Returns false when it could not be done now.
     [[nodiscard]] bool file(const FiledReport& filed) { return self().do_file(filed); }
+
+    /// For someone who is no more: what waits for them or from them, and what they reported.
+    /// What others reported about them stays. Returns false when it could not be done now;
+    /// expire() does it later.
+    bool forget_all_of(PersonId person) { return self().do_forget_all_of(person); }
 
     /// What the server still has to do, oldest first. Empty too when it cannot be read now.
     [[nodiscard]] std::vector<SuspensionOrder> orders() { return self().do_orders(); }

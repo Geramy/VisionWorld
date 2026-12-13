@@ -21,9 +21,12 @@ struct ReadErrand {
     Ticket ticket{};
     ContentHash hash;
 };
+struct ClearErrand {
+    PersonId gone{};
+};
 
 /// What a store is to do.
-using StoreErrand = std::variant<LoadErrand, SaveErrand, ReadErrand>;
+using StoreErrand = std::variant<LoadErrand, SaveErrand, ReadErrand, ClearErrand>;
 
 struct Loaded {
     PersonId owner{};
@@ -38,8 +41,9 @@ struct WasRead {
     Ticket ticket{};
     ByteBuffer bytes;
 };
+struct Cleared {};
 
 /// What came of it.
-using StoreNews = std::variant<Loaded, Saved, WasRead>;
+using StoreNews = std::variant<Loaded, Saved, WasRead, Cleared>;
 
 }  // namespace vw::inventory

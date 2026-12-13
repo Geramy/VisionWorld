@@ -67,6 +67,8 @@ public:
     void fetch(PersonId reader) { add(reader); }
     void forget(PersonId reader, MessageId message) { add(Read{reader, message}); }
     void finish(const land::SuspensionOrder& order) { add(order); }
+    /// For someone who is no more.
+    void forget_all_of(PersonId person) { add(Gone{person}); }
 
     [[nodiscard]] std::vector<Posted> take_posted() { return take(posted_); }
     [[nodiscard]] std::vector<Filed> take_filed() { return take(filed_); }
@@ -85,7 +87,10 @@ private:
         PersonId reader{};
         MessageId message{};
     };
-    using Job = std::variant<Posted, Filed, PersonId, Read, land::SuspensionOrder>;
+    struct Gone {
+        PersonId person{};
+    };
+    using Job = std::variant<Posted, Filed, PersonId, Read, land::SuspensionOrder, Gone>;
 
     static constexpr std::size_t kMostJobs = 2'000;
     static constexpr std::chrono::milliseconds kPause{500};
@@ -182,6 +187,12 @@ private:
     void carry_out(const land::SuspensionOrder& order, std::unique_lock<std::mutex>& lock) {
         lock.unlock();
         store_->finish(order);
+        lock.lock();
+    }
+
+    void carry_out(const Gone& gone, std::unique_lock<std::mutex>& lock) {
+        lock.unlock();
+        static_cast<void>(store_->forget_all_of(gone.person));
         lock.lock();
     }
 

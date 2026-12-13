@@ -31,6 +31,7 @@ private:
     bool do_expire(std::int64_t sent_before_ms, std::int64_t now_ms);
 
     [[nodiscard]] bool do_file(const FiledReport& filed);
+    bool do_forget_all_of(PersonId person);
     [[nodiscard]] std::vector<SuspensionOrder> do_orders() {
         const std::scoped_lock lock{mutex_};
         return orders_;

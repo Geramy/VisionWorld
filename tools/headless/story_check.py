@@ -44,7 +44,8 @@ def in_memory(program, story):
     with Server(program, "--port", "0", environment=without_database()) as server:
         problems = play(story, server, "build", "talk", "verify", "befriend", "verify-friends",
                         "write", "read", "read-nothing", "give", "take", "part", "verify-parted",
-                        "talk-parted", "write-parted")
+                        "talk-parted", "write-parted", "remove",
+                        "verify-removed")
     if "NO DATABASE" not in server.output:
         problems.append("the server did not say that it forgets the land")
 
@@ -89,7 +90,10 @@ def in_database(program, story, tools):
         print("-- after the server was killed", flush=True)
         with Server(program, "--port", "0", environment=environment) as server:
             problems += play(story, server, "verify", "verify-parted", "talk-parted",
-                             "read-nothing", "write-parted")
+                             "read-nothing", "write-parted", "remove", "verify-removed")
+        print("-- after Ann was removed", flush=True)
+        with Server(program, "--port", "0", environment=environment) as server:
+            problems += play(story, server, "verify-removed")
         if postgres.password in server.output:
             problems.append("the server printed the password")
     return problems

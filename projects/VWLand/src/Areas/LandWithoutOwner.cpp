@@ -75,6 +75,15 @@ AreaChanges LandRules::vacate(const std::vector<LandOwner>& gone) const {
             }
         }
     }
+    const auto is_gone = [&](const std::optional<LandOwner>& owner) {
+        return owner && std::ranges::find(gone, *owner) != gone.end();
+    };
+    map_.areas().for_each([&](const LandArea& area) {
+        if (area.offer && is_gone(area.offer->buyer) && !is_gone(area.owner)) {
+            changes.areas.put.push_back(area);
+            changes.areas.put.back().offer.reset();
+        }
+    });
     return changes;
 }
 

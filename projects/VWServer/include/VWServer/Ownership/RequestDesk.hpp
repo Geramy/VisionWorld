@@ -17,10 +17,12 @@
 #include <VWShared/Packets/Land/VWLandFactsPacket.hpp>
 #include <VWShared/Packets/Land/VWLandQuestionPacket.hpp>
 
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
+#include <type_traits>
 #include <variant>
 
 namespace vw::server {
@@ -49,6 +51,11 @@ public:
         const auto ticket = take(visitor, deed, now);
         if (!ticket) {
             return packets::VWLandAnswerPacket::refused(packet.request(), ticket.refusal());
+        }
+        if constexpr (std::is_same_v<std::decay_t<decltype(deed)>, land::FriendRequest>) {
+            if (std::holds_alternative<land::RemoveMe>(deed)) {
+                visitor.removed_and_gone_by = now + kTimeToGo;
+            }
         }
         waiting_.add(*ticket, peer, packet.request(), Deeds::made_by(deed));
         return std::nullopt;
@@ -94,6 +101,9 @@ public:
 
 private:
     using Deeds = LandDeeds<Office>;
+
+    /// Longer than it takes to store the removal and to tell them.
+    static constexpr std::chrono::seconds kTimeToGo{60};
 
     template <typename Id>
     [[nodiscard]] static std::string number(Id id) {

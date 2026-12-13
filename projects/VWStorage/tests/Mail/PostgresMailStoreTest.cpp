@@ -18,6 +18,10 @@ protected:
         TestDatabase::SetUp();
         if (!IsSkipped()) {
             make_tables();
+            for (const auto person : {kAnn, kBob, kCat}) {
+                Connection{address()}.run("INSERT INTO people (person, is_suspended) VALUES ($1, false)",
+                                          Parameters{person});
+            }
             store_.emplace(address());
         }
     }
@@ -69,6 +73,33 @@ TEST_F(PostgresMailStoreTest, NobodysBoxGrowsWithoutEnd) {
     EXPECT_EQ(store_->keep(letter(9'998, GroupId{4}, {kBob, kCat})), Keeping::Kept);
     EXPECT_EQ(store_->waiting_for(kBob)->size(), PostgresMailStore::kMostWaiting);
     EXPECT_EQ(store_->waiting_for(kCat)->size(), 1U);
+}
+
+TEST_F(PostgresMailStoreTest, ForgetsAllOfSomeoneWhoIsNoMore) {
+    const auto report = [](std::uint64_t id, PersonId by, PersonId about) {
+        return FiledReport{.id = MessageId{id}, .reporter = by, .made_at_ms = 1'000'000,
+                           .name = "Name", .report = {about, chat::ReportReason::Name, {}}};
+    };
+    EXPECT_TRUE(store_->file(report(1, kAnn, kBob)));
+    EXPECT_TRUE(store_->file(report(2, kBob, kAnn)));
+    EXPECT_EQ(store_->keep(letter(1, kAnn, {kBob})), Keeping::Kept);
+    auto from_bob = letter(2, kBob, {kAnn, kCat});
+    from_bob.message.from = kBob;
+    EXPECT_EQ(store_->keep(from_bob), Keeping::Kept);
+
+    EXPECT_TRUE(store_->forget_all_of(kAnn));
+    EXPECT_TRUE(store_->waiting_for(kBob)->empty());
+    EXPECT_TRUE(store_->waiting_for(kAnn)->empty());
+    EXPECT_EQ(store_->waiting_for(kCat)->size(), 1U);
+    EXPECT_EQ(count("SELECT count(*) FROM reports"), 1);
+    EXPECT_EQ(count("SELECT count(*) FROM reports WHERE reported < 0"), 1) << "about Ann";
+}
+
+TEST_F(PostgresMailStoreTest, TheRestGoesLaterWhenTheServerStoppedInBetween) {
+    EXPECT_EQ(store_->keep(letter(1, kAnn, {kBob})), Keeping::Kept);
+    Connection{address()}.run("DELETE FROM people WHERE person = $1", Parameters{kAnn});
+    EXPECT_TRUE(store_->expire(50, 100));
+    EXPECT_TRUE(store_->waiting_for(kBob)->empty());
 }
 
 TEST_F(PostgresMailStoreTest, NoProblemRepeatsAMessage) {

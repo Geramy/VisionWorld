@@ -65,6 +65,25 @@ std::optional<ByteBuffer> MemoryInventoryStore::do_read(const ContentHash& hash)
     return found == contents_.end() ? ByteBuffer{} : found->second.bytes;
 }
 
+bool MemoryInventoryStore::do_clear_after(PersonId gone) {
+    const auto gifts = gifts_;
+    for (const auto& [id, gift] : gifts) {
+        if (gift.receiver == gone && gift.is_moved && gift.giver != gone) {
+            gifts_.at(id) = sent_back(gift);
+        } else if (gift.receiver == gone || gift.giver == gone) {
+            remove_gift(id);
+        }
+    }
+    const auto left = inventories_.extract(gone);
+    if (!left.empty()) {
+        for (const auto& entry : left.mapped().entries.everything().put) {
+            count_users(&entry, -1);
+        }
+    }
+    std::erase_if(contents_, [](const auto& content) { return content.second.users == 0; });
+    return true;
+}
+
 bool MemoryInventoryStore::allows(const InventoryChange& change) const {
     const auto& [entries, contents, given, taken, refused] = change.edits;
     for (const auto* settled : {&taken, &refused}) {

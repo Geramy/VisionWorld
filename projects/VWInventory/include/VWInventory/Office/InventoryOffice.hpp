@@ -84,6 +84,9 @@ public:
         return ticket;
     }
 
+    /// See IInventoryStore::clear_after.
+    void clear_after(PersonId gone) { thread_.add(ClearErrand{gone}); }
+
     /// What happened since the last call. Call it every tick.
     [[nodiscard]] std::vector<InventoryNews> settle() {
         std::vector<InventoryNews> all;
@@ -180,6 +183,7 @@ private:
     static void take(WasRead read, std::vector<InventoryNews>& all) {
         all.emplace_back(std::move(read));
     }
+    static void take(Cleared, std::vector<InventoryNews>&) {}
 
     [[nodiscard]] Ticket next_ticket() { return Ticket{++last_ticket_}; }
 

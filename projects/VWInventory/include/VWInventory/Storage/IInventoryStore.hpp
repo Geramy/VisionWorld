@@ -14,6 +14,7 @@ namespace vw::inventory {
 ///   std::optional<StoredInventory> do_load(PersonId owner);
 ///   land::Saving do_save(const InventoryChange& change);
 ///   std::optional<ByteBuffer> do_read(const ContentHash& hash);
+///   bool do_clear_after(PersonId gone);
 /// All may take long, so they do not belong on the thread of the world's tick.
 template <typename Derived>
 class IInventoryStore {
@@ -33,6 +34,11 @@ public:
     [[nodiscard]] std::optional<ByteBuffer> read(const ContentHash& hash) {
         return self().do_read(hash);
     }
+
+    /// For someone who is no more: their inventory, their gifts, and contents that nobody has
+    /// now. What may not be copied goes back to the friend who gave it. Also does what was
+    /// left undone for others before, so nobody, 0, will do. False when nobody answers.
+    [[nodiscard]] bool clear_after(PersonId gone) { return self().do_clear_after(gone); }
 
 protected:
     IInventoryStore() = default;

@@ -30,6 +30,7 @@ private:
     bool do_expire(std::int64_t sent_before_ms, std::int64_t now_ms);
 
     [[nodiscard]] bool do_file(const land::FiledReport& filed);
+    bool do_forget_all_of(PersonId person);
     [[nodiscard]] std::vector<land::SuspensionOrder> do_orders();
     void do_finish(const land::SuspensionOrder& order);
 
