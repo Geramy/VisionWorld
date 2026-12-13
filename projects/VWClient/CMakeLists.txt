@@ -40,6 +40,7 @@ add_library(VWClient STATIC
     src/Input/PlayerControls.mm
     src/Input/StickReader.mm
     src/Land/BorderPass.mm
+    src/Land/FarLandMaker.mm
     src/Land/LandLoader.mm
     src/Land/WorldGround.mm
     src/Names/NameInk.mm
@@ -63,6 +64,7 @@ add_library(VWClient STATIC
     src/Options/OptionsPass.mm
     src/Render/AvatarPass.mm
     src/Render/CloudPictures.mm
+    src/Render/DrawableViews.mm
     src/Render/EdgeShadePass.mm
     src/Render/FrameLoop.mm
     src/Render/GroundNoise.mm
@@ -70,6 +72,7 @@ add_library(VWClient STATIC
     src/Render/GazeAreas.mm
     src/Render/NamePass.mm
     src/Render/GroundTextures.mm
+    src/Render/FarLandPass.mm
     src/Render/LandPass.mm
     src/Render/PeoplePass.mm
     src/Render/PeopleShelf.mm

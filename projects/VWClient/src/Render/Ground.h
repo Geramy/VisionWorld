@@ -16,10 +16,14 @@ struct GroundSight {
     float strength;
 };
 
-/// Rock looks alike at any size. Soft ground is only uneven, from further away and, for
-/// grass, also from closer by.
+/// Rock looks alike at any size, but its largest tiles only show faintly, as their cracks
+/// are all of one size. Soft ground is only uneven, from further away and, for grass, also
+/// from closer by.
 inline GroundSight ground_sight(VWGround ground, int level) {
-    if (ground == VWGroundRock || level == 0) {
+    if (ground == VWGroundRock) {
+        return {ground, level < 2 ? 1.0 : 0.5};
+    }
+    if (level == 0) {
         return {ground, 1.0};
     }
     if (level > 0) {
@@ -89,7 +93,7 @@ inline GroundSurface rock_ground(GroundTextures textures, GroundPlace place, Gro
     GroundSurface surface{1.0, normal};
 #pragma clang loop unroll(full)
     for (int i = 0; i < GroundLevels::kCount; ++i) {
-        const float share = levels.shares[i];
+        const float share = levels.shares[i] * ground_sight(VWGroundRock, levels.levels[i]).strength;
         if (share <= 0.0) {
             continue;
         }

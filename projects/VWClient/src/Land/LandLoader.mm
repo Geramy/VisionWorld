@@ -23,6 +23,7 @@ static_assert(sizeof(LandVertex) == sizeof(VWLandVertex) &&
 LandLoader::LandLoader(id<MTLDevice> device, WorldConnection& connection)
     : device_(device),
       connection_(connection),
+      far_maker_(device),
       thread_([this](const std::stop_token& stop) { run(stop); }) {}
 
 void LandLoader::run(const std::stop_token& stop) {
@@ -30,6 +31,9 @@ void LandLoader::run(const std::stop_token& stop) {
         @autoreleasepool {
             if (const auto* land = connection_.take_land()) {
                 ready_.publish(prepare(*land));
+            }
+            if (const auto* tiles = connection_.take_far_land()) {
+                far_ready_.publish(far_maker_.make(*tiles));
             }
         }
         std::this_thread::sleep_for(kPause);

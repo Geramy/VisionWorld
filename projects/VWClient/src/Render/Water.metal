@@ -4,7 +4,7 @@
 
 using namespace metal;
 
-constant float kSeaHalfSizeMetres = 8000.0;
+constant float kSeaHalfSizeMetres = 11000.0;
 
 struct WaterFragment {
     float4 position [[position]];

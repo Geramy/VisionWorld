@@ -159,6 +159,9 @@ void FrameLoop::change_land() {
     if (const auto* land = land_.take()) {
         ground_.offer(*land);
     }
+    if (const auto* far = land_.take_far()) {
+        ground_.offer(*far);
+    }
     const auto& in_room = head_.stance();
     if (!in_room) {
         return;

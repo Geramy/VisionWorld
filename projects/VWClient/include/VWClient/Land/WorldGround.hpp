@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Land/DrawnLand.hpp>
+#include <VWClient/Land/FarLand.hpp>
 #include <VWClient/Terrain/PreviewGround.hpp>
 
 #include <cstdint>
@@ -18,6 +19,9 @@ public:
     /// Hands over newer land. It is shown as soon as it reaches all around (x, z).
     void offer(std::shared_ptr<const DrawnLand> land) { waiting_ = std::move(land); }
 
+    /// Hands over newer land that is only seen from afar.
+    void offer(std::shared_ptr<const FarLand> land) { far_ = std::move(land); }
+
     /// Goes to the place of another visit. Its land is shown once it has arrived.
     void leave_for(std::uint32_t visit) {
         visit_ = visit;
@@ -30,6 +34,9 @@ public:
 
     /// Null while the built-in landscape is shown.
     [[nodiscard]] const DrawnLand* server_land() const { return shown_.get(); }
+
+    /// Null before any has arrived.
+    [[nodiscard]] const FarLand* far_land() const { return far_.get(); }
 
 private:
     friend IGround<WorldGround>;
@@ -45,6 +52,7 @@ private:
     PreviewGround built_in_;
     std::shared_ptr<const DrawnLand> shown_;
     std::shared_ptr<const DrawnLand> waiting_;
+    std::shared_ptr<const FarLand> far_;
 };
 
 }  // namespace vw::client

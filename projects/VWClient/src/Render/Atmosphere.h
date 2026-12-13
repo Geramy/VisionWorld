@@ -20,9 +20,17 @@ inline float3 daylight(float3 normal, float3 sun, float sunlight) {
            float3(0.30, 0.38, 0.50) * (0.5 + 0.5 * normal.y);
 }
 
+/// How much of a colour is left after so many metres of air. Behind the first hills it
+/// fades faster, so that a mountain looks further away than they do, and then slower again,
+/// so that far coasts still show.
+inline float clearness(float distance) {
+    const float behind = metal::max(distance - 600.0, 0.0);
+    return metal::exp(-distance * 0.0004 - 0.9 * behind / (behind + 900.0));
+}
+
 inline float3 through_air(float3 color, float3 from_eye, float3 sun) {
     const float distance = metal::length(from_eye);
     const float3 direction = from_eye / distance;
     const float3 level = metal::normalize(float3(direction.x, 0.02, direction.z));
-    return metal::mix(sky_color(level, sun), color, metal::exp(-distance * 0.0016));
+    return metal::mix(sky_color(level, sun), color, clearness(distance));
 }

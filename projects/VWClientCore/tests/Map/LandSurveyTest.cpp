@@ -1,5 +1,8 @@
 #include <VWClientCore/Map/LandSurvey.hpp>
 
+#include <VWClientCore/Land/FarSight.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
+
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -90,6 +93,34 @@ TEST_F(LandSurveyTest, ATileThatDoesNotExistIsAskedForOnce) {
     survey_.take(packets::VWLandOverviewPacket{question.tile});
     EXPECT_NE(survey_.next()->tile, question.tile);
     EXPECT_TRUE(survey_.tiles().empty());
+}
+
+TEST_F(LandSurveyTest, AsksForWhatThePlayerSeesAfterWhatTheMapShows) {
+    survey_.stand_at(kHere);
+    survey_.look_at(MapView{kHere, 1'200.0F});
+    const auto asked = answer_all();
+    const auto map_only = FarSight::tiles_within(1'200.0F, kHere, OverviewTileId::kNear).size() + 4;
+    EXPECT_EQ(asked[map_only - 1].tile.level, OverviewTileId::kNear);
+    EXPECT_EQ(asked[map_only].tile.level, OverviewTileId::kFar);
+    EXPECT_EQ(asked.size(), FarSight::tiles_around(kHere).size());
+
+    survey_.stand_at(moved_by(kHere, {-5, 0, 0}));
+    EXPECT_FALSE(survey_.next()) << "still on the same tile";
+    survey_.stand_at(moved_by(kHere, {-5'000, 0, 0}));
+    EXPECT_TRUE(survey_.next());
+}
+
+TEST_F(LandSurveyTest, KeepsWhatThePlayerSeesWhileTheMapIsFarAway) {
+    survey_.stand_at(kHere);
+    answer_all();
+    for (auto x = 0; x < 20; ++x) {
+        survey_.look_at(MapView{{100 + x * 5, 0, wire::Vec3{512, 0, 512}}, 2'200.0F});
+        answer_all();
+    }
+    for (const auto& tile : FarSight::tiles_around(kHere)) {
+        EXPECT_TRUE(survey_.tiles().contains(tile));
+    }
+    EXPECT_LE(survey_.tiles().size(), LandSurvey::kMaxTiles);
 }
 
 TEST_F(LandSurveyTest, ForgetsTilesFarFromWhereTheMapIs) {

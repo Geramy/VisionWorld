@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Land/DrawnLand.hpp>
+#include <VWClient/Land/FarLandMaker.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
 
@@ -20,6 +21,9 @@ public:
     /// For the drawing thread. Null when there is nothing new.
     [[nodiscard]] const std::shared_ptr<const DrawnLand>* take() { return ready_.take(); }
 
+    /// The same for the land further away.
+    [[nodiscard]] const std::shared_ptr<const FarLand>* take_far() { return far_ready_.take(); }
+
 private:
     /// A chunk and the four around it, which its light depends on.
     using Sources = std::array<std::shared_ptr<const TerrainChunk>, 5>;
@@ -36,8 +40,10 @@ private:
     id<MTLDevice> device_;
     WorldConnection& connection_;
     LatestValue<std::shared_ptr<const DrawnLand>> ready_;
-    /// Only the loader's thread uses this.
+    LatestValue<std::shared_ptr<const FarLand>> far_ready_;
+    /// Only the loader's thread uses these.
     std::map<TerrainChunkId, Made> made_;
+    FarLandMaker far_maker_;
 
     /// Last, so it stops before the rest goes away.
     std::jthread thread_;

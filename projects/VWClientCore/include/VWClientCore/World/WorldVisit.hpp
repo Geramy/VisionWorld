@@ -164,6 +164,9 @@ private:
         if (const auto answer = client_.take_overview()) {
             survey_.take(*answer);
         }
+        if (start_) {
+            survey_.stand_at(client_.own()->position());
+        }
         if (client_.awaits_overview()) {
             return;
         }

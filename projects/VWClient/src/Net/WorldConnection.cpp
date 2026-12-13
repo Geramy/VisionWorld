@@ -114,6 +114,7 @@ void WorldConnection::visit(const std::stop_token& stop, AppDoor::Transport tran
             lands_.publish(*std::move(land));
         }
         if (auto overview = visit.take_overview()) {
+            far_lands_.publish(*overview);
             overviews_.publish(*std::move(overview));
         }
         if (const auto* view = map_views_.take()) {

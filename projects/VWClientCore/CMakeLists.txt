@@ -33,6 +33,8 @@ add_library(VWClientCore
     src/Jump/HeightTrack.cpp
     src/Jump/HopDetector.cpp
     src/Jump/SwingDetector.cpp
+    src/Land/FarMesh.cpp
+    src/Land/FarSight.cpp
     src/Land/LandDetail.cpp
     src/Land/LandGround.cpp
     src/Land/LandMesh.cpp
@@ -128,6 +130,8 @@ if(VW_BUILD_TESTS)
         tests/Jump/HopDetectorTest.cpp
         tests/Jump/JumpTest.cpp
         tests/Jump/SwingDetectorTest.cpp
+        tests/Land/FarMeshTest.cpp
+        tests/Land/FarSightTest.cpp
         tests/Land/LandDetailTest.cpp
         tests/Land/LandGroundTest.cpp
         tests/Land/LandMeshTest.cpp

@@ -48,6 +48,8 @@ public:
     void show_map(const std::optional<MapView>& view) { map_views_.publish(view); }
     /// The far land that has arrived for it. Null when nothing came since the last call.
     [[nodiscard]] const LandSurvey::Tiles* take_overview() { return overviews_.take(); }
+    /// The same for the far land around the player, for another thread.
+    [[nodiscard]] const LandSurvey::Tiles* take_far_land() { return far_lands_.take(); }
     /// The server's sky at about this moment. Null when it has not been heard of since
     /// the last call.
     [[nodiscard]] const CloudWeather* take_weather() { return weathers_.take(); }
@@ -83,6 +85,7 @@ private:
     LatestValue<LandSnapshot> lands_;
     LatestValue<std::optional<MapView>> map_views_;
     LatestValue<LandSurvey::Tiles> overviews_;
+    LatestValue<LandSurvey::Tiles> far_lands_;
     LatestValue<CloudWeather> weathers_;
     LatestValue<wire::Vec3> corrections_;
     LatestValue<PlaceOfPlayer> stances_;

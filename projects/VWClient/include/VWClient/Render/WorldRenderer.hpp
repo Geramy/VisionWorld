@@ -19,6 +19,7 @@
 #include <VWClient/Render/GazeAreas.hpp>
 #include <VWClient/Render/GroundNoise.hpp>
 #include <VWClient/Render/GroundTextures.hpp>
+#include <VWClient/Render/FarLandPass.hpp>
 #include <VWClient/Render/LandPass.hpp>
 #include <VWClient/Render/NamePass.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
@@ -64,8 +65,6 @@ private:
     /// Tells the headset what can be pinched.
     void draw_gaze_areas(id<MTLCommandBuffer> commands, cp_drawable_t drawable,
                          const WorldMoment& moment, const simd_float4x4& room_from_head);
-    [[nodiscard]] static MTLRenderPassDescriptor* make_pass(cp_drawable_t drawable);
-    static void set_views(id<MTLRenderCommandEncoder> encoder, cp_drawable_t drawable);
 
     id<MTLCommandQueue> queue_;
     PipelineFactory pipelines_;
@@ -75,6 +74,7 @@ private:
     GroundNoise ground_noise_;
     TerrainPass terrain_;
     LandPass land_;
+    FarLandPass far_land_;
     AvatarPass avatars_;
     SkyPass sky_;
     WaterPass water_;

@@ -13,9 +13,10 @@
 
 namespace vw::client {
 
-/// Finds out how the world looks from far above, as far as the large map shows it. It
-/// asks for one tile at a time: first coarse ones, so that there is soon something to
-/// see, then finer ones from the middle outwards.
+/// Finds out how the world looks from far above, as far as the large map shows it and as
+/// far as the player sees; see FarSight. It asks for one tile at a time: first coarse
+/// ones, so that there is soon something to see, then finer ones from the middle outwards.
+/// The map goes first.
 class LandSurvey {
 public:
     using Tiles = std::map<OverviewTileId, std::shared_ptr<const OverviewTile>>;
@@ -35,7 +36,10 @@ public:
     /// tiles at hand are asked for once more, as someone may have changed the land.
     void look_at(const std::optional<MapView>& view);
 
-    /// What to ask next. Empty when the map has all it needs.
+    /// Where the player is. Cheap while they stay on the same tile.
+    void stand_at(const wire::WorldPosition& here);
+
+    /// What to ask next. Empty when all is there that anyone looks at.
     [[nodiscard]] std::optional<Question> next() const;
 
     void take(const packets::VWLandOverviewPacket& answer);
@@ -45,10 +49,13 @@ public:
     [[nodiscard]] std::uint64_t change_count() const { return change_count_; }
 
 private:
+    [[nodiscard]] bool is_seen(const OverviewTileId& tile) const;
     void make_room();
 
     std::vector<OverviewTileId> wanted_;
     bool is_open_ = false;
+    std::optional<OverviewTileId> standing_on_;
+    std::vector<OverviewTileId> around_;
     Tiles tiles_;
     /// Tiles answered since the map opened, also those that do not exist.
     std::map<OverviewTileId, std::uint64_t> answered_;

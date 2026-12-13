@@ -44,6 +44,16 @@ struct VWLandVertex {
     float rise_z;
 };
 
+/// A tile of far land; see FarMesh. Its points are VWLandVertex, too.
+struct VWFarTile {
+    simd_float3 corner;
+    /// From point to point.
+    float metres_apart;
+};
+
+/// This bit in the number of a point makes it hang below the land.
+enum VWFarSkirt { VWFarSkirtHangs = 0x8000 };
+
 /// How high the eyes of a life-size figure are, in metres.
 #define VW_FIGURE_EYE_HEIGHT 1.640F
 

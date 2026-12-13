@@ -1,5 +1,6 @@
 #include <VWClientCore/World/WorldVisit.hpp>
 
+#include <VWClientCore/Land/FarSight.hpp>
 #include <VWShared/Net/LoopbackNetwork.hpp>
 
 #include <gtest/gtest.h>
@@ -137,12 +138,11 @@ TEST_F(WorldVisitTest, StandsOnTheServersLand) {
     EXPECT_FLOAT_EQ(last_move()->position().local().y(), kSeaLevelMetres - 1.0F);
 }
 
-TEST_F(WorldVisitTest, GetsTheFarLandThatTheMapShowsOneTileAfterTheOther) {
+TEST_F(WorldVisitTest, GetsTheFarLandAroundThePlayerOneTileAfterTheOther) {
     server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
     static_cast<void>(visit_.receive());
     EXPECT_FALSE(visit_.take_overview());
-    visit_.show_map(MapView{kSpawn, 7'000.0F});
-    auto rounds = 0;
+    auto rounds = 0U;
     LandSurvey::Tiles tiles;
     for (auto has_asked = true; has_asked; ++rounds) {
         static_cast<void>(visit_.receive());
@@ -162,8 +162,8 @@ TEST_F(WorldVisitTest, GetsTheFarLandThatTheMapShowsOneTileAfterTheOther) {
         });
         tiles = visit_.take_overview().value_or(tiles);
     }
-    EXPECT_EQ(tiles.size(), 4U) << "four coarse tiles meet at the start";
-    EXPECT_EQ(rounds, 5);
+    EXPECT_EQ(tiles.size(), FarSight::tiles_around(kSpawn).size());
+    EXPECT_EQ(rounds, tiles.size() + 1);
 }
 
 TEST_F(WorldVisitTest, TellsOnceWhereTheServerPutThePlayer) {

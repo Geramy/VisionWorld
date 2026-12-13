@@ -25,8 +25,10 @@ inline GroundMix ground_mix(Noise source, float2 place, float height_above_sea, 
     const float height = height_above_sea + (broad - 0.5) * 5.0;
 
     const float land = metal::smoothstep(2.0, 4.0, height);
-    const float bare = metal::max(metal::smoothstep(45.0, 70.0, height), metal::smoothstep(0.80, 0.62, upright));
-    const float white = metal::smoothstep(85.0, 105.0, height) * metal::smoothstep(0.45, 0.65, upright);
+    // Steep places lose their grass and their snow further down than flat ones.
+    const float exposed = height + (1.0 - upright) * 150.0;
+    const float bare = metal::max(metal::smoothstep(92.0, 113.0, exposed), metal::smoothstep(0.80, 0.62, upright));
+    const float white = metal::smoothstep(150.0, 185.0, height) * metal::smoothstep(0.66, 0.80, upright);
     const float patches = 0.78 * source.noise(VWGroundNoiseWorn, place * 0.3125, VWGroundPeriodMetres * 0.3125) +
                           0.22 * source.noise(VWGroundNoiseWornFine, place * 1.75, VWGroundPeriodMetres * 1.75);
     const float worn = metal::smoothstep(0.77, 0.87, patches + 0.5 * bare);
