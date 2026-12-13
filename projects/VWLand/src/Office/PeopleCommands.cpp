@@ -46,6 +46,10 @@ PeopleCommands::Result PeopleCommands::open_to_all(Openness openness) const {
     return done(friends_.open_to_all(base_.by, openness));
 }
 
+PeopleCommands::Result PeopleCommands::wear(const avatar::AvatarLook& look) const {
+    return done(looks_.wear(base_.by, look));
+}
+
 PeopleCommands::Result PeopleCommands::found_group(const std::string& name) const {
     return done(groups_.found(base_.by, name));
 }

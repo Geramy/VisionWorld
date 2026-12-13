@@ -51,6 +51,7 @@ void AvatarMotion::advance(float seconds) {
                                                     .yaw = person.motion.yaw(),
                                                     .scale = person.motion.scale(),
                                                     .name = person.name,
+                                                    .look = person.look,
                                                     .is_blocked = person.is_blocked});
         if (person.last_pose && seconds > 0.0F && pose.scale > 0.0F) {
             walk(pose, *person.last_pose, seconds);
@@ -79,6 +80,7 @@ void AvatarMotion::meet(const AvatarSnapshot& snapshot) {
         auto& person = people_[player];
         person.name = i < snapshot.names.size() ? snapshot.names[i] : std::string{};
         person.is_blocked = snapshot.blocked.contains(player);
+        person.look = i < snapshot.looks.size() ? snapshot.looks[i] : nullptr;
     }
 }
 

@@ -19,6 +19,7 @@ public:
     void operator()(const VWChatSendPacket&) { seen = "chat"; }
     void operator()(const VWChatReadPacket&) { seen = "read"; }
     void operator()(const VWFriendRequestPacket&) { seen = "friend"; }
+    void operator()(const VWLookRequestPacket&) { seen = "look"; }
     void operator()(const VWLandQuestionPacket&) { seen = "question"; }
     void operator()(const VWLandAccessQuestionPacket&) { seen = "access"; }
     void operator()(const VWCityUsesQuestionPacket&) { seen = "uses"; }

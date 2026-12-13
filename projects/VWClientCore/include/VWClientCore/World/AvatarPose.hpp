@@ -1,8 +1,10 @@
 #pragma once
 
 #include <VWSchemas/common/Space_generated.h>
+#include <VWShared/Avatar/AvatarLook.hpp>
 #include <VWShared/Core/Ids.hpp>
 
+#include <memory>
 #include <string>
 
 namespace vw::client {
@@ -20,6 +22,8 @@ struct AvatarPose {
     float stride = 0.0F;
     /// Empty while nobody has said what they are called, and for someone blocked.
     std::string name{};
+    /// Null for someone who has not chosen, and for someone blocked.
+    std::shared_ptr<const avatar::AvatarLook> look{};
     /// By this player.
     bool is_blocked = false;
 };

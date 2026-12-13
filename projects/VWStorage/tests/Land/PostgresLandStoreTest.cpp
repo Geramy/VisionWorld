@@ -65,6 +65,10 @@ TEST_F(PostgresLandStoreTest, ARestartKeepsEverything) {
     ASSERT_TRUE(world.ask(kAnn, &PeopleCommands::block, kCat, "C'at"));
     ASSERT_TRUE(world.ask(kBob, &PeopleCommands::block, kCat, "Cat"));
     ASSERT_TRUE(world.ask(kBob, &PeopleCommands::unblock, kCat));
+    avatar::AvatarLook look;
+    ASSERT_TRUE(look.set_person("gita"));
+    look.wear(avatar::Skeleton::kSlots.id_at(0), {{}, 0x8D5524});
+    ASSERT_TRUE(world.ask(kAnn, &PeopleCommands::wear, look));
     const auto state = world.ask(kAnn, &RegionCommands::found, city, "State");
     ASSERT_TRUE(state);
     ASSERT_TRUE(world.ask(kAnn, &RegionCommands::invite, state->regions.put.front().id,
@@ -86,6 +90,7 @@ TEST_F(PostgresLandStoreTest, ARestartKeepsEverything) {
         EXPECT_EQ(before.access.of(area), after.access.of(area));
     }
     EXPECT_EQ(after.people.person_with(key), kAnn);
+    EXPECT_EQ(after.people.people().find(kAnn)->look, look);
     EXPECT_EQ(after.people.openness_of(kBob, kAnn), Openness::City);
     EXPECT_EQ(after.people.openness_of(kAnn, kBob), Openness::Visits);
     EXPECT_TRUE(after.people.has_blocked(kAnn, kCat));

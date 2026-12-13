@@ -90,6 +90,22 @@ TEST_F(PresenceViewTest, WalkingAlongTheEdgeIsNotNews) {
     EXPECT_EQ(update().size(), 1U) << "coming back is news again";
 }
 
+TEST_F(PresenceViewTest, ANewLookIsNewsOnceForThoseWhoKnowThePlayer) {
+    add(1, 0);
+    add(2, 1);
+    sessions_.find(PeerId{2})->set_look(std::make_shared<const avatar::AvatarLook>(), 1);
+    ASSERT_EQ(update().size(), 1U);
+    EXPECT_TRUE(update().empty()) << "it came with the player";
+    sessions_.find(PeerId{2})->set_look(nullptr, 2);
+    const auto changes = update(0);
+    ASSERT_EQ(changes.size(), 1U);
+    EXPECT_TRUE(changes[0].was_known);
+    EXPECT_TRUE(update().empty());
+    add(3, 2);
+    sessions_.find(PeerId{3})->set_look(nullptr, 3);
+    EXPECT_FALSE(update().at(0).was_known);
+}
+
 TEST_F(PresenceViewTest, AnnouncesAFewAtATimeAndTheLongestHereFirst) {
     add(1, 0);
     for (std::uint64_t i = 0; i < 10; ++i) {

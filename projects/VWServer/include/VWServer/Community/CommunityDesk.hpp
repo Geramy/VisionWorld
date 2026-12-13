@@ -2,6 +2,7 @@
 
 #include <VWServer/Chat/ChatDesk.hpp>
 #include <VWServer/Friends/FriendsDesk.hpp>
+#include <VWServer/Looks/LookDesk.hpp>
 #include <VWServer/Ownership/OwnershipDesk.hpp>
 #include <VWServer/Travel/TravelPermits.hpp>
 #include <VWServer/World/SessionTable.hpp>
@@ -27,6 +28,13 @@ public:
                   const WorldRules& rules)
         : ownership_(ownership), friends_(rules), chat_(std::move(mail), rules.chat) {}
 
+    /// Someone enters, whose session says who they are.
+    template <typename Transport>
+    void arrived(net::ITransport<Transport>& transport, PlayerSession& session) {
+        if (session.person() != PersonId{}) {
+            looks_.arrived(transport, session, ownership_.books());
+        }
+    }
     void left(PeerId peer) {
         friends_.left(peer);
         chat_.left(peer);
@@ -59,10 +67,11 @@ public:
 
     /// One step of the world, after that of the ownership desk, which returned `orders`.
     template <typename Transport>
-    void step(net::ITransport<Transport>& transport, const SessionTable& sessions,
+    void step(net::ITransport<Transport>& transport, SessionTable& sessions,
               const typename OwnershipDesk<Store>::Orders& orders) {
         for (const auto& changes : orders.stored) {
             friends_.note(changes, ownership_.books());
+            looks_.note(transport, changes, ownership_.books(), sessions);
         }
         friends_.step(transport, sessions, ownership_.books());
         chat_.step(transport, sessions, ownership_.books().people);
@@ -94,6 +103,7 @@ private:
     OwnershipDesk<Store>& ownership_;
     FriendsDesk friends_;
     ChatDesk<MailStore> chat_;
+    LookDesk looks_;
 };
 
 }  // namespace vw::server

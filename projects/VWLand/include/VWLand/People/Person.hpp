@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWShared/Avatar/AvatarLook.hpp>
 #include <VWShared/Core/Ids.hpp>
 #include <VWShared/Friends/Openness.hpp>
 #include <VWShared/Land/Term.hpp>
@@ -24,6 +25,8 @@ struct Person {
     std::optional<Term> suspended;
     /// What friends may see of them, unless a friendship says otherwise.
     Openness openness = Openness::Nothing;
+    /// Empty until they choose.
+    std::optional<avatar::AvatarLook> look{};
 };
 
 }  // namespace vw::land

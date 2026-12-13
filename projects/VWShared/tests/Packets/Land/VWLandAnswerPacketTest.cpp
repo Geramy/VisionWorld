@@ -15,7 +15,7 @@ TEST(VWLandAnswerPacketTest, SaysWhatWasMadeOrWhyNot) {
     EXPECT_EQ(done->refusal(), std::nullopt);
     EXPECT_EQ(done->made(), 99U);
 
-    for (const auto why : {land::Refusal::NoSuchArea, land::Refusal::AskedOnce}) {
+    for (const auto why : {land::Refusal::NoSuchArea, land::Refusal::NoSuchItem}) {
         const auto refused = round_trip(VWLandAnswerPacket::refused(5, why));
         ASSERT_TRUE(refused);
         EXPECT_EQ(refused->refusal(), why);
@@ -23,7 +23,7 @@ TEST(VWLandAnswerPacketTest, SaysWhatWasMadeOrWhyNot) {
 }
 
 TEST(VWLandAnswerPacketTest, RejectsAReasonThatDoesNotExist) {
-    const auto last = static_cast<std::uint8_t>(land::Refusal::AskedOnce);
+    const auto last = static_cast<std::uint8_t>(land::Refusal::NoSuchItem);
     EXPECT_FALSE(round_trip(VWLandAnswerPacket::refused(5, land::Refusal{std::uint8_t(last + 1)})));
     expect_harmless(VWLandAnswerPacket::done(4, 99));
 }

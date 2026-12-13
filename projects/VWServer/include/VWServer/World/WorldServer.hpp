@@ -146,6 +146,7 @@ private:
         auto& joined = sessions_.join(from, hello.display_name(), rules_.spawn, now);
         joined.set_person(*person);
         transport_.send(from, travel_desk_.let_in(joined, sessions_, land_, gate_for(from), now));
+        community_.arrived(transport_, joined);
         for (const auto& sky : weather_.forecast()) {
             transport_.send(from, sky);
         }

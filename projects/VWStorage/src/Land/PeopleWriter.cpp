@@ -1,5 +1,6 @@
 #include <VWStorage/Land/PeopleWriter.hpp>
 
+#include <VWShared/Avatar/LookWire.hpp>
 #include <VWStorage/Land/LandFormat.hpp>
 
 #include <vector>
@@ -37,14 +38,15 @@ void PeopleWriter::write(const land::PeopleChanges& changes) {
 
 void PeopleWriter::write(const land::Person& person) {
     rows_.put(versions_.people, person.id,
-              "INSERT INTO people (person, is_suspended, suspended_until, name, openness) "
-              "VALUES ($1, $2, $3, $4, $5) RETURNING version",
+              "INSERT INTO people (person, is_suspended, suspended_until, name, openness, look) "
+              "VALUES ($1, $2, $3, $4, $5, $6) RETURNING version",
               "UPDATE people SET is_suspended = $2, suspended_until = $3, name = $4, "
-              "openness = $5, version = version + 1 "
-              "WHERE person = $1 AND version = $6 RETURNING version",
+              "openness = $5, look = $6, version = version + 1 "
+              "WHERE person = $1 AND version = $7 RETURNING version",
               Parameters{person.id, person.suspended.has_value(),
                          LandFormat::column_of(person.suspended.value_or(land::Term{})),
-                         person.name, person.openness});
+                         person.name, person.openness,
+                         person.look ? std::optional{avatar::LookWire::to_bytes(*person.look)} : std::nullopt});
 }
 
 void PeopleWriter::write(const land::Changes<land::Identity>& identities) {

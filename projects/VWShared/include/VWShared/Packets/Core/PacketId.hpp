@@ -70,6 +70,10 @@ enum class PacketId : std::uint8_t {
     KeepAlive = 0xC1,
     WorldQuestion = 0xC2,
     WorldProof = 0xC3,
+
+    // Looks
+    LookRequest = 0xD0,
+    PlayerLook = 0xD1,
 };
 
 }  // namespace vw::packets

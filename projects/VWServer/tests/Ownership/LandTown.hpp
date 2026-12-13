@@ -28,6 +28,8 @@ struct Heard {
     std::vector<chat::Message> messages;
     std::vector<packets::VWChatAnswerPacket> chat_answers;
     std::vector<packets::VWChatLostPacket> lost;
+    /// Of the player they heard about last.
+    std::shared_ptr<const avatar::AvatarLook> own_look;
 
     void operator()(const packets::VWLandAnswerPacket& answer) {
         answers.insert_or_assign(answer.request(), answer);
@@ -60,6 +62,7 @@ struct Heard {
     }
     void operator()(const packets::VWChatAnswerPacket& answer) { chat_answers.push_back(answer); }
     void operator()(const packets::VWChatLostPacket& packet) { lost.push_back(packet); }
+    void operator()(const packets::VWPlayerLookPacket& packet) { own_look = packet.look(); }
     void operator()(const auto&) {}
 };
 

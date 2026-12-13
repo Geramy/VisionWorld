@@ -52,7 +52,7 @@ struct LandWire {
                        : std::uint8_t{0};
     }
     [[nodiscard]] static bool is_refusal(std::uint8_t written) {
-        return written <= static_cast<unsigned>(land::Refusal::AskedOnce) + 1U;
+        return written <= static_cast<unsigned>(land::Refusal::NoSuchItem) + 1U;
     }
     [[nodiscard]] static std::optional<land::Refusal> read_refusal(std::uint8_t written) {
         return written == 0 ? std::nullopt

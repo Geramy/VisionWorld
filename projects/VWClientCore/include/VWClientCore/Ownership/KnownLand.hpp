@@ -19,6 +19,7 @@
 #include <VWShared/Packets/Land/VWLandRequestPacket.hpp>
 #include <VWShared/Packets/Land/VWLandRightsPacket.hpp>
 #include <VWShared/Packets/Land/VWOwnLandPacket.hpp>
+#include <VWShared/Packets/Looks/VWLookRequestPacket.hpp>
 #include <VWShared/Packets/Session/VWPlayerJoinedPacket.hpp>
 #include <VWShared/Packets/Session/VWPlayerLeftPacket.hpp>
 #include <VWShared/Packets/Session/VWWelcomePacket.hpp>
@@ -98,6 +99,9 @@ public:
         return {++request_count_, std::move(deed)};
     }
     [[nodiscard]] packets::VWFriendRequestPacket request_for(land::FriendRequest deed) {
+        return {++request_count_, std::move(deed)};
+    }
+    [[nodiscard]] packets::VWLookRequestPacket request_for(avatar::WearLook deed) {
         return {++request_count_, std::move(deed)};
     }
     /// The same for a question about the land at a place, which must be valid.

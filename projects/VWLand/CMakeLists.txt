@@ -19,6 +19,7 @@ add_library(VWLand
     src/People/AdmissionRules.cpp
     src/People/FriendRules.cpp
     src/People/GroupRules.cpp
+    src/People/LookRules.cpp
     src/People/People.cpp
     src/People/PeopleRules.cpp
     src/Regions/RegionMap.cpp
@@ -49,6 +50,7 @@ if(VW_BUILD_TESTS)
         tests/People/AdmissionRulesTest.cpp
         tests/People/FriendRulesTest.cpp
         tests/People/GroupRulesTest.cpp
+        tests/People/LookRulesTest.cpp
         tests/People/PeopleRulesTest.cpp
         tests/Regions/RegionRulesTest.cpp
         tests/Storage/LandStorageTest.cpp

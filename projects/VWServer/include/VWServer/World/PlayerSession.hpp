@@ -3,18 +3,23 @@
 #include <VWSchemas/movement/Avatars_generated.h>
 #include <VWSchemas/movement/Move_generated.h>
 #include <VWServer/World/Footing.hpp>
+#include <VWShared/Avatar/AvatarLook.hpp>
 #include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Core/Ids.hpp>
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
+#include <utility>
 
 namespace vw::server {
 
 /// One player who has joined, and where the server says they are.
 class PlayerSession {
 public:
+    using Look = std::shared_ptr<const avatar::AvatarLook>;
+
     PlayerSession(PlayerId player, PeerId peer, std::string display_name,
                   const wire::WorldPosition& spawn, TimePoint now, std::size_t slot = 0);
 
@@ -26,6 +31,14 @@ public:
     /// Nobody for a guest, who did not prove who they are.
     [[nodiscard]] PersonId person() const { return person_; }
     void set_person(PersonId person) { person_ = person; }
+    /// Null for someone who has not chosen.
+    [[nodiscard]] const Look& look() const { return look_; }
+    /// Higher than for every look that anyone in the world put on before.
+    [[nodiscard]] std::uint64_t look_number() const { return look_number_; }
+    void set_look(Look look, std::uint64_t number) {
+        look_ = std::move(look);
+        look_number_ = number;
+    }
     [[nodiscard]] const wire::AvatarState& avatar() const { return avatar_; }
     [[nodiscard]] TimePoint last_moved_at() const { return last_moved_at_; }
     [[nodiscard]] TimePoint last_heard_at() const { return last_heard_at_; }
@@ -61,6 +74,8 @@ private:
     std::size_t slot_;
     std::string display_name_;
     PersonId person_{};
+    Look look_{};
+    std::uint64_t look_number_ = 0;
     wire::AvatarState avatar_;
     TimePoint last_moved_at_;
     float travel_budget_ = 0.0F;

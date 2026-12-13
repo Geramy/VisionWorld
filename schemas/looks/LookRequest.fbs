@@ -1,0 +1,11 @@
+include "looks/Look.fbs";
+
+namespace vw.wire;
+
+table LookRequest {
+  /// Comes back in the LandAnswer. It shares one count with the requests about land.
+  request:uint32;
+  look:Look (required);
+}
+
+root_type LookRequest;

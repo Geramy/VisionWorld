@@ -83,6 +83,8 @@ std::string_view in_words(land::Refusal refusal) {
             return "You blocked this person. Unblock them first.";
         case Refusal::AskedOnce:
             return "You will lose this land for good. Choose it again if you are sure.";
+        case Refusal::NoSuchItem:
+            return "You cannot wear this here.";
     }
     return "That did not work.";
 }

@@ -29,6 +29,7 @@ public:
     void add(float value);
     void add(const std::string& value) { add_text(value); }
     void add(ByteView value);
+    void add(const ByteBuffer& value) { add(ByteView{value}); }
     void add(const std::array<std::uint8_t, 32>& key) { add(std::as_bytes(std::span{key})); }
 
     /// Ids go through as the signed number with the same bits.

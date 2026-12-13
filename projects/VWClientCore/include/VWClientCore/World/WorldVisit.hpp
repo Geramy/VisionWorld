@@ -63,6 +63,7 @@ public:
             const bool is_blocked = client_.known().has_blocked(player);
             snapshot.avatars.push_back(avatar);
             snapshot.names.push_back(is_blocked ? "" : client_.others().name_of(player));
+            snapshot.looks.push_back(is_blocked ? nullptr : client_.known().looks.of(player));
             if (is_blocked) {
                 snapshot.blocked.insert(player);
             }

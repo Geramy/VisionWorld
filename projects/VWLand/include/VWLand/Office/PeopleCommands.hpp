@@ -3,6 +3,7 @@
 #include <VWLand/Office/Commands.hpp>
 #include <VWLand/People/FriendRules.hpp>
 #include <VWLand/People/GroupRules.hpp>
+#include <VWLand/People/LookRules.hpp>
 
 #include <optional>
 #include <string>
@@ -15,7 +16,8 @@ public:
     using Result = Commands::Result;
 
     explicit PeopleCommands(const Commands& base)
-        : base_(base), friends_(base.books.people), groups_(base.books.people, base.ids) {}
+        : base_(base), friends_(base.books.people), groups_(base.books.people, base.ids),
+          looks_(base.books.people) {}
 
     [[nodiscard]] Result befriend(PersonId other) const;
     [[nodiscard]] Result unfriend(PersonId other) const;
@@ -23,6 +25,8 @@ public:
     [[nodiscard]] Result unblock(PersonId other) const;
     [[nodiscard]] Result open_to(PersonId other, const std::optional<Openness>& openness) const;
     [[nodiscard]] Result open_to_all(Openness openness) const;
+
+    [[nodiscard]] Result wear(const avatar::AvatarLook& look) const;
 
     [[nodiscard]] Result found_group(const std::string& name) const;
     [[nodiscard]] Result invite(GroupId group, PersonId person) const;
@@ -42,6 +46,7 @@ private:
     Commands base_;
     FriendRules friends_;
     GroupRules groups_;
+    LookRules looks_;
 };
 
 }  // namespace vw::land

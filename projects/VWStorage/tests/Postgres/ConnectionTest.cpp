@@ -32,7 +32,7 @@ TEST_F(ConnectionTest, ValuesComeBackAsTheyWere) {
     const auto rows = connection.run(
         "SELECT $1::bigint, $2::bigint, $3::text, $4::bytea, $5::real, $6::boolean, $7::bigint, "
         "$8::smallint, $9::bigint[] = ARRAY[1, NULL, -3]::bigint[]",
-        Parameters{low, AreaId{~std::uint64_t{0}}, text, ByteView{bytes}, 0.1F, true,
+        Parameters{low, AreaId{~std::uint64_t{0}}, text, std::optional{bytes}, 0.1F, true,
                    std::optional<std::int64_t>{}, -5,
                    std::vector<std::optional<std::int64_t>>{1, std::nullopt, -3}});
     ASSERT_EQ(rows.size(), 1);

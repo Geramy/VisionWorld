@@ -5,6 +5,7 @@
 #include <VWServer/World/SessionTable.hpp>
 #include <VWServer/World/WorldRules.hpp>
 #include <VWShared/Net/ITransport.hpp>
+#include <VWShared/Packets/Looks/VWPlayerLookPacket.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 #include <VWShared/Packets/Session/VWPlayerJoinedPacket.hpp>
 #include <VWShared/Packets/Session/VWPlayerLeftPacket.hpp>
@@ -53,10 +54,16 @@ private:
              views_[viewer.slot()].update(viewer, around, by_slot_, kMaxChangesPerTurn)) {
             if (change.arrived == nullptr) {
                 transport.send(viewer.peer(), packets::VWPlayerLeftPacket{change.player});
-            } else {
+                continue;
+            }
+            if (!change.was_known) {
                 transport.send(viewer.peer(), packets::VWPlayerJoinedPacket{
                                                   change.player, change.arrived->display_name(),
                                                   change.arrived->person()});
+            }
+            if (change.was_known || change.arrived->look() != nullptr) {
+                transport.send(viewer.peer(), packets::VWPlayerLookPacket{
+                                                  change.player, change.arrived->look()});
             }
         }
     }

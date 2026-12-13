@@ -32,8 +32,9 @@ packet.
 | `Weather` | `0xA8`-`0xAF` | Clouds and wind | yes |
 | `Market` | `0xB0`-`0xBF` | Inventory, listings, purchases | |
 | `Transport` | `0xC0`-`0xCF` | Keeping a connection working; `SocketTransport` handles them itself | yes |
+| `Looks` | `0xD0`-`0xD7` | What people look like | yes |
 
-Ids `0xD0` and above are free.
+Ids `0xD8` and above are free.
 
 ## On the wire
 

@@ -2,9 +2,11 @@
 
 #include <VWClientCore/World/Sighting.hpp>
 #include <VWSchemas/movement/Avatars_generated.h>
+#include <VWShared/Avatar/AvatarLook.hpp>
 #include <VWShared/Core/Ids.hpp>
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -24,7 +26,9 @@ struct AvatarSnapshot {
     std::vector<wire::AvatarState> avatars{};
     /// What each of them is called, in the same order.
     std::vector<std::string> names{};
-    /// Those whom the player blocked. They have no names here.
+    /// What each of them looks like, in the same order. Null for those who have not chosen.
+    std::vector<std::shared_ptr<const avatar::AvatarLook>> looks{};
+    /// Those whom the player blocked. They have neither names nor looks here.
     std::set<PlayerId> blocked{};
     /// Where they truly were in the last moments, so that a lost snapshot loses nothing.
     std::vector<Sighting> sightings{};

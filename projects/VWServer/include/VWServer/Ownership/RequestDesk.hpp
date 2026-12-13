@@ -39,8 +39,8 @@ public:
           request_limit_(rules.requests_in_a_row, rules.time_per_request),
           question_limit_(rules.questions_in_a_row, rules.time_per_question) {}
 
-    /// Takes a packet with a land::LandRequest, GroupRequest or FriendRequest. Empty when
-    /// the answer comes later, from `answer_for`.
+    /// Takes a packet with a land::LandRequest, GroupRequest, FriendRequest or WearLook.
+    /// Empty when the answer comes later, from `answer_for`.
     template <typename Request>
     [[nodiscard]] std::optional<packets::VWLandAnswerPacket> ask(PeerId peer, LandVisitor& visitor,
                                                                  const Request& packet,

@@ -6,6 +6,7 @@ add_library(VWServer
     src/Chat/NewMessage.cpp
     src/Friends/FriendBook.cpp
     src/Friends/FriendsDesk.cpp
+    src/Looks/LookDesk.cpp
     src/Interest/AvatarSchedule.cpp
     src/Interest/AvatarUpdates.cpp
     src/Interest/InterestCell.cpp
@@ -54,6 +55,7 @@ if(VW_BUILD_TESTS)
         tests/Chat/ChatDeskTest.cpp
         tests/Chat/MailDeskTest.cpp
         tests/Friends/FriendsDeskTest.cpp
+        tests/Looks/LookDeskTest.cpp
         tests/Interest/AvatarUpdatesTest.cpp
         tests/Interest/InterestGridTest.cpp
         tests/Land/ChangedLandTest.cpp

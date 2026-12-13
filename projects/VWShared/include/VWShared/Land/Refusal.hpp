@@ -69,6 +69,8 @@ enum class Refusal : std::uint8_t {
     YouBlocked,
     /// This is for good, so it has to be asked for again a moment later.
     AskedOnce,
+    /// Nobody can wear it, or this person cannot.
+    NoSuchItem,
 };
 
 }  // namespace vw::land

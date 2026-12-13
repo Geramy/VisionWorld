@@ -23,6 +23,8 @@
 #include <VWShared/Packets/Land/VWLandRequestPacket.hpp>
 #include <VWShared/Packets/Land/VWLandRightsPacket.hpp>
 #include <VWShared/Packets/Land/VWOwnLandPacket.hpp>
+#include <VWShared/Packets/Looks/VWLookRequestPacket.hpp>
+#include <VWShared/Packets/Looks/VWPlayerLookPacket.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 #include <VWShared/Packets/Movement/VWMovePacket.hpp>
 #include <VWShared/Packets/Movement/VWTravelAnswerPacket.hpp>
@@ -51,7 +53,8 @@ using ServerDispatcher = PacketDispatcher<VWPersonProofPacket, VWHelloPacket, VW
                                           VWLandQuestionPacket, VWLandAccessQuestionPacket,
                                           VWCityUsesQuestionPacket,
                                           VWFriendRequestPacket, VWChatSendPacket,
-                                          VWChatReadPacket>;
+                                          VWChatReadPacket,
+                                          VWLookRequestPacket>;
 
 /// What a headset accepts from the server.
 using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacket,
@@ -64,7 +67,8 @@ using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacke
                                           VWOwnGroupsPacket,
                                           VWFriendsPacket, VWFriendPresencePacket,
                                           VWChatAnswerPacket, VWChatMessagePacket,
-                                          VWChatLostPacket>;
+                                          VWChatLostPacket,
+                                          VWPlayerLookPacket>;
 
 /// What a headset accepts straight from another one; see IPeerLink.
 using PeerDispatcher = PacketDispatcher<VWVoicePacket>;

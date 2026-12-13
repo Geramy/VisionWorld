@@ -4,6 +4,7 @@
 #include <VWLand/Office/Asker.hpp>
 #include <VWLand/Office/LandOffice.hpp>
 #include <VWLand/Office/PeopleCommands.hpp>
+#include <VWShared/Avatar/WearLook.hpp>
 #include <VWShared/Friends/FriendRequest.hpp>
 #include <VWShared/Land/GroupRequest.hpp>
 #include <VWShared/Land/LandRequest.hpp>
@@ -27,6 +28,9 @@ public:
     template <typename Request>
     [[nodiscard]] Result carry_out(const Request& deed) {
         return std::visit(*this, deed);
+    }
+    [[nodiscard]] Result carry_out(const avatar::WearLook& wear) {
+        return run(&Group::wear, wear.look);
     }
 
     Result operator()(const land::ClaimCity& claim) {
@@ -112,6 +116,7 @@ public:
         return nothing;
     }
     [[nodiscard]] static Made made_by(const land::FriendRequest&) { return nothing; }
+    [[nodiscard]] static Made made_by(const avatar::WearLook&) { return nothing; }
 
 private:
     using Area = land::AreaCommands;

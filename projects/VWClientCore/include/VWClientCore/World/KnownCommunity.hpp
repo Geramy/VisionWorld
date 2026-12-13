@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Chat/ReceivedChat.hpp>
 #include <VWClientCore/Friends/KnownFriends.hpp>
+#include <VWClientCore/Look/KnownLooks.hpp>
 #include <VWClientCore/Ownership/KnownLand.hpp>
 
 #include <concepts>
@@ -13,7 +14,8 @@ struct KnownCommunity {
     template <typename Packet>
     static constexpr bool kTakes = std::invocable<KnownLand&, const Packet&> ||
                                    std::invocable<KnownFriends&, const Packet&> ||
-                                   std::invocable<ReceivedChat&, const Packet&>;
+                                   std::invocable<ReceivedChat&, const Packet&> ||
+                                   std::invocable<KnownLooks&, const Packet&>;
 
     /// Gives a packet to each part that can use it.
     template <typename Packet>
@@ -27,6 +29,7 @@ struct KnownCommunity {
         give(land);
         give(friends);
         give(chat);
+        give(looks);
     }
 
     /// A packet that asks for `wish`, with a number that the answer will have.
@@ -46,6 +49,7 @@ struct KnownCommunity {
     KnownLand land;
     KnownFriends friends;
     ReceivedChat chat;
+    KnownLooks looks;
 };
 
 }  // namespace vw::client

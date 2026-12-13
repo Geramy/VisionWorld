@@ -1,0 +1,12 @@
+include "looks/Look.fbs";
+
+namespace vw.wire;
+
+/// How someone in sight looks, or the player themselves.
+table PlayerLook {
+  player:uint64;
+  /// Left out for someone who has not chosen.
+  look:Look;
+}
+
+root_type PlayerLook;

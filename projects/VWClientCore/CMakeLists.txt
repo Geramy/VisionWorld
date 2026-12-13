@@ -157,6 +157,7 @@ if(VW_BUILD_TESTS)
         tests/Body/SkirtBonesTest.cpp
         tests/Body/UpperBodyTest.cpp
         tests/Look/LookEditorTest.cpp
+        tests/Look/LookErrandTest.cpp
         tests/Look/PersonColorsTest.cpp
         tests/Look/ShowroomTest.cpp
         tests/Look/ToneTest.cpp

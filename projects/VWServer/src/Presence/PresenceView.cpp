@@ -21,11 +21,14 @@ std::vector<PresenceView::Change> PresenceView::update(
     if (owner_ != viewer.player()) {
         owner_ = viewer.player();
         known_.clear();
+        known_look_ = 0;
     }
     known_.resize(std::max(known_.size(), by_slot.size()), kNobody);
     std::vector<Change> changes;
     forget_the_gone(viewer, by_slot, limit, changes);
+    const auto looks = new_looks(by_slot);
     meet_the_near(viewer, around, limit, changes);
+    changes.insert(changes.end(), looks.begin(), looks.end());
     return changes;
 }
 
@@ -43,6 +46,22 @@ void PresenceView::forget_the_gone(const PlayerSession& viewer,
             known_[slot] = kNobody;
         }
     }
+}
+
+std::vector<PresenceView::Change> PresenceView::new_looks(
+    std::span<const PlayerSession* const> by_slot) {
+    std::vector<Change> changes;
+    auto newest = known_look_;
+    for (std::size_t slot = 0; slot < by_slot.size(); ++slot) {
+        const auto* there = by_slot[slot];
+        if (there != nullptr && there->player() == known_[slot] &&
+            there->look_number() > known_look_) {
+            changes.push_back({there->player(), there, true});
+            newest = std::max(newest, there->look_number());
+        }
+    }
+    known_look_ = newest;
+    return changes;
 }
 
 void PresenceView::meet_the_near(const PlayerSession& viewer,
@@ -63,6 +82,7 @@ void PresenceView::meet_the_near(const PlayerSession& viewer,
     std::for_each(strangers.begin(), end, [&](const PlayerSession* other) {
         changes.push_back({other->player(), other});
         known_[other->slot()] = other->player();
+        known_look_ = std::max(known_look_, other->look_number());
     });
 }
 

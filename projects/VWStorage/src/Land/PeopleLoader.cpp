@@ -1,5 +1,6 @@
 #include <VWStorage/Land/PeopleLoader.hpp>
 
+#include <VWShared/Avatar/LookWire.hpp>
 #include <VWStorage/Land/LandFormat.hpp>
 
 #include <chrono>
@@ -18,7 +19,8 @@ void PeopleLoader::load(land::PeopleChanges& all) {
 
 void PeopleLoader::load_people(land::Changes<land::Person>& all) {
     const auto rows =
-        connection_.run("SELECT person, is_suspended, suspended_until, version, name, openness FROM people");
+        connection_.run("SELECT person, is_suspended, suspended_until, version, name, "
+                        "openness, look FROM people");
     all.put.reserve(static_cast<std::size_t>(rows.size()));
     for (int i = 0; i < rows.size(); ++i) {
         land::Person person{.id = rows.id<PersonId>(i, 0), .name = rows.text(i, 4), .suspended = {}};
@@ -27,6 +29,8 @@ void PeopleLoader::load_people(land::Changes<land::Person>& all) {
                 rows.is_null(i, 2) ? std::nullopt : std::optional{rows.integer(i, 2)});
         }
         person.openness = rows.id<land::Openness>(i, 5);
+        // An older app may have stored what no longer exists.
+        person.look = rows.is_null(i, 6) ? std::nullopt : avatar::LookWire::from_bytes(rows.bytes(i, 6));
         all.put.push_back(person);
         versions_.people.know(person.id, rows.integer(i, 3));
     }

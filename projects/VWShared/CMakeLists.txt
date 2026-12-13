@@ -52,6 +52,8 @@ add_library(VWShared
     src/Packets/Land/VWLandRequestPacket.cpp
     src/Packets/Land/VWLandRightsPacket.cpp
     src/Packets/Land/VWOwnLandPacket.cpp
+    src/Packets/Looks/VWLookRequestPacket.cpp
+    src/Packets/Looks/VWPlayerLookPacket.cpp
     src/Packets/Movement/VWAvatarsPacket.cpp
     src/Packets/Session/VWHelloPacket.cpp
     src/Packets/Movement/VWMovePacket.cpp
@@ -130,6 +132,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Land/VWLandFactsPacketTest.cpp
         tests/Packets/Land/VWLandRequestPacketTest.cpp
         tests/Packets/Land/VWOwnLandPacketTest.cpp
+        tests/Packets/Looks/LookPacketsTest.cpp
         tests/Packets/Session/VWHelloPacketTest.cpp
         tests/Packets/Movement/VWAvatarsPacketTest.cpp
         tests/Packets/Movement/VWMovePacketTest.cpp

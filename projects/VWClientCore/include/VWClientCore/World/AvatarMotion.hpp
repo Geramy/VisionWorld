@@ -29,6 +29,7 @@ private:
     struct Person {
         PersonMotion motion;
         std::string name;
+        std::shared_ptr<const avatar::AvatarLook> look;
         bool is_blocked = false;
         std::optional<AvatarPose> last_pose;
     };
