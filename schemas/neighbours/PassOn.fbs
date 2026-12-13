@@ -1,0 +1,7 @@
+namespace vw.wire;
+
+/// Followed by one frame, as it would go straight from device to device.
+struct PassOnHeader {
+  /// To the server: whom it is for. From the server: whom it is from.
+  player_id:uint64;
+}

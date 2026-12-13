@@ -50,6 +50,7 @@ private:
     static std::size_t do_unsent_bytes(PeerId) { return 0; }
     void do_drop(PeerId peer) { dropped.insert(peer); }
     static std::string do_origin_of(PeerId) { return "device"; }
+    static bool do_keeps_private(PeerId) { return true; }
     static std::optional<DeviceKey> do_device_of(PeerId) { return DeviceKey{}; }
     static std::optional<PersonProof> do_own_proof() { return std::nullopt; }
     bool do_vouches_for(PeerId, const PersonProof& proof) {

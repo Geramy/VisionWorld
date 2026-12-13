@@ -27,6 +27,7 @@ namespace vw::net {
 ///   std::size_t do_unsent_bytes(PeerId to);
 ///   void do_drop(PeerId peer);
 ///   std::string do_origin_of(PeerId peer);
+///   bool do_keeps_private(PeerId peer);
 ///   std::optional<DeviceKey> do_device_of(PeerId peer);
 ///   std::optional<PersonProof> do_own_proof();
 ///   bool do_vouches_for(PeerId peer, const PersonProof& proof);
@@ -70,6 +71,10 @@ public:
     /// The address of the machine a peer is on, the same however often it connects. Empty
     /// when that is unknown.
     [[nodiscard]] std::string origin_of(PeerId peer) { return self().do_origin_of(peer); }
+
+    /// False when somebody on the way to the peer could listen: the connection is neither
+    /// encrypted nor within one home.
+    [[nodiscard]] bool keeps_private(PeerId peer) { return self().do_keeps_private(peer); }
 
     /// The device a peer is on, as the network has proven it and not as the peer says.
     /// The same for as long as the peer is connected. Empty without such a network.

@@ -34,6 +34,7 @@ protected:
     std::size_t do_unsent_bytes(PeerId to) { return inner_.unsent_bytes(to); }
     void do_drop(PeerId peer) { inner_.drop(peer); }
     std::string do_origin_of(PeerId peer) { return inner_.origin_of(peer); }
+    bool do_keeps_private(PeerId peer) { return inner_.keeps_private(peer); }
     std::optional<DeviceKey> do_device_of(PeerId peer) { return inner_.device_of(peer); }
     std::optional<PersonProof> do_own_proof() { return inner_.own_proof(); }
     bool do_vouches_for(PeerId peer, const PersonProof& proof) {

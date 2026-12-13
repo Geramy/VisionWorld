@@ -8,6 +8,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -33,6 +34,9 @@ struct Heard {
     std::vector<inventory::InventoryPage> inventory_pages;
     std::map<std::uint32_t, ByteBuffer> contents;
     std::vector<inventory::ShownGift> gifts;
+    std::vector<PlayerId> neighbours;
+    std::size_t neighbour_packets = 0;
+    std::vector<packets::VWPassOnPacket> passed_on;
 
     void operator()(const packets::VWLandAnswerPacket& answer) {
         answers.insert_or_assign(answer.request(), answer);
@@ -73,6 +77,11 @@ struct Heard {
     void operator()(const packets::VWInventoryContentPacket& packet) {
         contents[packet.request()] = packet.bytes();
     }
+    void operator()(const packets::VWNeighboursPacket& packet) {
+        ++neighbour_packets;
+        neighbours = packet.players();
+    }
+    void operator()(const packets::VWPassOnPacket& packet) { passed_on.push_back(packet); }
     void operator()(const auto&) {}
 };
 
@@ -80,6 +89,8 @@ struct Heard {
 class HearingTransport : public net::ITransport<HearingTransport> {
 public:
     std::map<PeerId, Heard> heard;
+    /// Those far away without a tunnel.
+    std::set<PeerId> overheard;
 
 private:
     friend class net::ITransport<HearingTransport>;
@@ -92,6 +103,7 @@ private:
         return true;
     }
     static std::size_t do_unsent_bytes(PeerId) { return 0; }
+    bool do_keeps_private(PeerId peer) { return !overheard.contains(peer); }
 };
 
 /// Players and the desk they ask for land, without the rest of a world. The spawn is in

@@ -135,6 +135,7 @@ public:
         return packet.request();
     }
     void tell(const auto& packet) { transport_.send(server_, packet); }
+    [[nodiscard]] bool keeps_private() { return transport_.keeps_private(server_); }
 
     /// The sky, also after the last receive(). Empty before the server has described it.
     [[nodiscard]] std::optional<CloudWeather> weather_at(TimePoint now) const {
@@ -214,8 +215,7 @@ private:
         others_.heard_of(avatars, player_, packet.server_tick());
         const auto self = std::ranges::find(avatars, static_cast<std::uint64_t>(player_),
                                             &wire::AvatarState::player_id);
-        const auto is_newest = packet.server_tick() == newest_tick_;
-        if (is_newest && self != avatars.end()) {
+        if (packet.server_tick() == newest_tick_ && self != avatars.end()) {
             clock_.heard_move(self->sequence(), newest_tick_, now_);
             correction_count_ += own_->reconcile(*self) ? 1 : 0;
         }

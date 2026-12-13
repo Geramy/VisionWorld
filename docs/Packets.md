@@ -34,8 +34,9 @@ packet.
 | `Market` | `0xB8`-`0xBF` | Listings, purchases | |
 | `Transport` | `0xC0`-`0xCF` | Keeping a connection working; `SocketTransport` handles them itself | yes |
 | `Looks` | `0xD0`-`0xD7` | What people look like | yes |
+| `Neighbours` | `0xD8`-`0xDF` | Whose devices exchange voices and movements, and passing them on | yes |
 
-Ids `0xD8` and above are free.
+Ids `0xE0` and above are free.
 
 ## On the wire
 

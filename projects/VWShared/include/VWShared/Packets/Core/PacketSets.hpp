@@ -38,6 +38,8 @@
 #include <VWShared/Packets/Movement/VWPosesPacket.hpp>
 #include <VWShared/Packets/Movement/VWTravelAnswerPacket.hpp>
 #include <VWShared/Packets/Movement/VWTravelRequestPacket.hpp>
+#include <VWShared/Packets/Neighbours/VWNeighboursPacket.hpp>
+#include <VWShared/Packets/Neighbours/VWPassOnPacket.hpp>
 #include <VWShared/Packets/Session/VWHelloPacket.hpp>
 #include <VWShared/Packets/Session/VWLeavePacket.hpp>
 #include <VWShared/Packets/Session/VWPersonProofPacket.hpp>
@@ -51,6 +53,7 @@
 #include <VWShared/Packets/Terrain/VWTerrainChunkPacket.hpp>
 #include <VWShared/Packets/Terrain/VWTerrainGonePacket.hpp>
 #include <VWShared/Packets/Voice/VWVoicePacket.hpp>
+#include <VWShared/Packets/Voice/VWVoiceStatePacket.hpp>
 #include <VWShared/Packets/Weather/VWCloudWeatherPacket.hpp>
 
 namespace vw::packets {
@@ -66,7 +69,8 @@ using ServerDispatcher = PacketDispatcher<VWPersonProofPacket, VWHelloPacket, VW
                                           VWChatReadPacket, VWChatReportPacket,
                                           VWLookRequestPacket,
                                           VWInventoryRequestPacket, VWInventoryLookPacket,
-                                          VWInventoryReadPacket>;
+                                          VWInventoryReadPacket,
+                                          VWVoiceStatePacket, VWPassOnPacket>;
 
 /// What a headset accepts from the server.
 using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacket,
@@ -83,7 +87,8 @@ using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacke
                                           VWChatLostPacket,
                                           VWPlayerLookPacket,
                                           VWInventoryPagePacket, VWInventoryContentPacket,
-                                          VWGiftsPacket>;
+                                          VWGiftsPacket,
+                                          VWNeighboursPacket, VWPassOnPacket>;
 
 /// What a headset accepts straight from another one; see IPeerLink.
 using PeerDispatcher = PacketDispatcher<VWPosePacket, VWVoicePacket>;

@@ -36,6 +36,8 @@ vw_add_schemas(VWSchemas
     movement/Pose.fbs
     movement/Poses.fbs
     movement/Travel.fbs
+    neighbours/Neighbours.fbs
+    neighbours/PassOn.fbs
     nexus/WorldCode.fbs
     session/Hello.fbs
     session/PersonProof.fbs
@@ -49,6 +51,7 @@ vw_add_schemas(VWSchemas
     transport/UdpTicket.fbs
     transport/WorldProof.fbs
     voice/VoiceFrame.fbs
+    voice/VoiceState.fbs
     weather/CloudWeather.fbs
 )
 add_library(VW::Schemas ALIAS VWSchemas)

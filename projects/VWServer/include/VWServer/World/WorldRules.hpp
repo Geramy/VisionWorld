@@ -69,6 +69,10 @@ struct WorldRules {
     /// cannot hold up the world.
     std::size_t new_land_per_tick = 2;
 
+    /// Whether voices and movements go from one player to another through the server, for a
+    /// network that cannot join two devices directly.
+    bool passes_on_for_neighbours = true;
+
     OwnershipRules ownership{};
     ChatRules chat{};
 

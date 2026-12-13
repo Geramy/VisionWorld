@@ -35,6 +35,7 @@ enum class PacketId : std::uint8_t {
 
     // Voice
     Voice = 0x30,
+    VoiceState = 0x31,
 
     // Friends
     FriendRequest = 0x40,
@@ -85,6 +86,10 @@ enum class PacketId : std::uint8_t {
     // Looks
     LookRequest = 0xD0,
     PlayerLook = 0xD1,
+
+    // Neighbours
+    Neighbours = 0xD8,
+    PassOn = 0xD9,
 };
 
 }  // namespace vw::packets

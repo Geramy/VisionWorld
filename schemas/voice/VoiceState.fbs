@@ -1,0 +1,8 @@
+namespace vw.wire;
+
+/// Followed by the ids of neighbours, 8 bytes each, whom the player does not want to hear.
+struct VoiceState {
+  /// Both 0 or 1.
+  is_microphone_on:uint8;
+  takes_voices:uint8;
+}

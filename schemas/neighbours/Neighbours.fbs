@@ -1,0 +1,6 @@
+namespace vw.wire;
+
+/// One of those whom a VWNeighboursPacket names.
+struct NeighbourEntry {
+  player_id:uint64;
+}

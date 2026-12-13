@@ -26,6 +26,7 @@ private:
     static std::string do_origin_of(PeerId peer) {
         return peer == PeerId{1} ? "192.0.2.1" : "198.51.100.7";
     }
+    static bool do_keeps_private(PeerId) { return false; }
     static std::optional<DeviceKey> do_device_of(PeerId) { return std::nullopt; }
     static std::optional<PersonProof> do_own_proof() { return std::nullopt; }
     static bool do_vouches_for(PeerId, const PersonProof&) { return false; }

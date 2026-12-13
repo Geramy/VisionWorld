@@ -52,6 +52,7 @@ private:
     void do_drop(PeerId peer);
     [[nodiscard]] bool has_refused(PeerId peer) const;
     [[nodiscard]] std::string do_origin_of(PeerId peer) const;
+    [[nodiscard]] static bool do_keeps_private(PeerId) { return true; }
     [[nodiscard]] static std::optional<DeviceKey> do_device_of(PeerId) { return std::nullopt; }
     [[nodiscard]] static std::optional<PersonProof> do_own_proof() { return std::nullopt; }
     [[nodiscard]] static bool do_vouches_for(PeerId, const PersonProof&) { return false; }

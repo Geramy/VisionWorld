@@ -139,6 +139,12 @@ private:
         return address ? address->host() : std::string{};
     }
 
+    /// Who knows devices has a tunnel, which encrypts.
+    [[nodiscard]] bool do_keeps_private(PeerId peer) {
+        const auto way = address_of(peer);
+        return way && (Datagrams::kKnowsDevices || way->is_private());
+    }
+
     [[nodiscard]] std::optional<DeviceKey> do_device_of(PeerId peer) {
         const auto* link = links_.find(peer);
         return link == nullptr ? std::nullopt : link->device();
@@ -147,9 +153,7 @@ private:
     /// For a Derived that can do better.
     [[nodiscard]] static std::optional<PersonProof> do_own_proof() { return std::nullopt; }
     [[nodiscard]] static bool do_vouches_for(PeerId, const PersonProof&) { return false; }
-
     [[nodiscard]] std::vector<PeerId> do_take_arrived() { return links_.take_arrived(); }
-
     [[nodiscard]] std::size_t do_unsent_bytes(PeerId to) {
         auto* link = links_.find(to);
         return link == nullptr ? 0 : link->tcp().unsent_bytes();

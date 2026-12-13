@@ -69,6 +69,8 @@ add_library(VWShared
     src/Packets/Looks/VWLookRequestPacket.cpp
     src/Packets/Looks/VWPlayerLookPacket.cpp
     src/Packets/Movement/VWAvatarsPacket.cpp
+    src/Packets/Neighbours/VWNeighboursPacket.cpp
+    src/Packets/Neighbours/VWPassOnPacket.cpp
     src/Packets/Session/VWHelloPacket.cpp
     src/Packets/Movement/VWMovePacket.cpp
     src/Packets/Movement/VWPosePacket.cpp
@@ -90,6 +92,7 @@ add_library(VWShared
     src/Packets/Transport/VWWorldProofPacket.cpp
     src/Packets/Transport/VWWorldQuestionPacket.cpp
     src/Packets/Voice/VWVoicePacket.cpp
+    src/Packets/Voice/VWVoiceStatePacket.cpp
     src/Packets/Weather/VWCloudWeatherPacket.cpp
     src/Terrain/ChunkSight.cpp
     src/Terrain/HeightCodec.cpp
@@ -164,6 +167,8 @@ if(VW_BUILD_TESTS)
         tests/Packets/Land/VWLandRequestPacketTest.cpp
         tests/Packets/Land/VWOwnLandPacketTest.cpp
         tests/Packets/Looks/LookPacketsTest.cpp
+        tests/Packets/Neighbours/VWNeighboursPacketTest.cpp
+        tests/Packets/Neighbours/VWPassOnPacketTest.cpp
         tests/Packets/Session/VWHelloPacketTest.cpp
         tests/Packets/Movement/VWAvatarsPacketTest.cpp
         tests/Packets/Movement/VWMovePacketTest.cpp
@@ -180,6 +185,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Transport/TransportPacketsTest.cpp
         tests/Packets/Transport/WorldProofPacketsTest.cpp
         tests/Packets/Voice/VWVoicePacketTest.cpp
+        tests/Packets/Voice/VWVoiceStatePacketTest.cpp
         tests/Packets/Weather/VWCloudWeatherPacketTest.cpp
         tests/Terrain/ChunkSightTest.cpp
         tests/Terrain/HeightCodecTest.cpp

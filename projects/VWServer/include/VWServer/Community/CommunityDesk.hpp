@@ -5,6 +5,7 @@
 #include <VWServer/Friends/FriendsDesk.hpp>
 #include <VWServer/Inventory/InventoryDesk.hpp>
 #include <VWServer/Looks/LookDesk.hpp>
+#include <VWServer/Neighbours/NeighbourDesk.hpp>
 #include <VWServer/Ownership/OwnershipDesk.hpp>
 #include <VWServer/Travel/TravelPermits.hpp>
 #include <VWServer/World/SessionTable.hpp>
@@ -12,6 +13,8 @@
 #include <VWShared/Net/ITransport.hpp>
 #include <VWShared/Packets/Friends/VWFriendRequestPacket.hpp>
 #include <VWShared/Packets/Land/VWLandAnswerPacket.hpp>
+#include <VWShared/Packets/Neighbours/VWPassOnPacket.hpp>
+#include <VWShared/Packets/Voice/VWVoiceStatePacket.hpp>
 
 #include <chrono>
 #include <memory>
@@ -34,7 +37,8 @@ public:
         : ownership_(ownership),
           friends_(rules),
           chat_(std::move(mail), rules.chat),
-          inventories_(std::move(inventories), rules) {}
+          inventories_(std::move(inventories), rules),
+          neighbours_(rules) {}
 
     /// Someone enters, whose session says who they are.
     template <typename Transport>
@@ -47,6 +51,7 @@ public:
         friends_.left(peer);
         chat_.left(peer);
         inventories_.left(peer);
+        neighbours_.left(peer);
     }
 
     /// Takes what a player in the world asks for.
@@ -82,6 +87,17 @@ public:
               const packets::VWChatReportPacket& packet, const SessionTable&, TimePoint now) {
         chat_.hear(transport, from, packet, ownership_.books().people, now);
     }
+    /// Takes how they want to speak and hear, and what is for a neighbour.
+    template <typename Transport>
+    void hear(net::ITransport<Transport>&, const PlayerSession& from,
+              const packets::VWVoiceStatePacket& packet, const SessionTable&, TimePoint) {
+        neighbours_.hear(from, packet);
+    }
+    template <typename Transport>
+    void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
+              const packets::VWPassOnPacket& packet, const SessionTable&, TimePoint now) {
+        neighbours_.pass_on(transport, from, packet, now);
+    }
 
     /// One step of the world, after that of the ownership desk, which returned `orders`.
     template <typename Transport>
@@ -103,6 +119,7 @@ public:
         friends_.step(transport, sessions, ownership_.books());
         chat_.step(transport, sessions, ownership_.books().people, now);
         inventories_.step(transport, ownership_.books().people, now);
+        neighbours_.step(transport, sessions, ownership_.books().people, now);
     }
 
     /// Says who lets a player come to them from anywhere.
@@ -136,6 +153,7 @@ private:
     ChatDesk<MailStore> chat_;
     LookDesk looks_;
     InventoryDesk<Inventories> inventories_;
+    NeighbourDesk neighbours_;
 };
 
 }  // namespace vw::server

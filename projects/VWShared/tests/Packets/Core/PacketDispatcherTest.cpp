@@ -28,6 +28,8 @@ public:
     void operator()(const VWInventoryLookPacket&) { seen = "look"; }
     void operator()(const VWInventoryReadPacket&) { seen = "read"; }
     void operator()(const VWCityUsesQuestionPacket&) { seen = "uses"; }
+    void operator()(const VWVoiceStatePacket&) { seen = "voice"; }
+    void operator()(const VWPassOnPacket&) { seen = "pass on"; }
     void operator()(const VWMovePacket& packet) { seen = "move " + std::to_string(packet.move().sequence()); }
 
     std::string seen;
