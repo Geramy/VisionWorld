@@ -15,6 +15,7 @@ from people.beard import beard_on  # noqa: E402
 from people.cast import cast  # noqa: E402
 from people.colors import NAME, number_pieces, pieces, suiting  # noqa: E402
 from people.covering import hair_over, layer  # noqa: E402
+from people.hair_edge import hanging, on_ears, ragged, rooted, short_hairs, strands  # noqa: E402
 from people.levels import further, near  # noqa: E402
 from people.person import Maker  # noqa: E402
 from people.pictures import Pictures, average, pixels_of, save_pixels  # noqa: E402
@@ -106,8 +107,18 @@ def shade_skin(parts, pictures, definition, wishes):
         def solid(uv):
             return hair[int(uv[1] * high) % high, int(uv[0] * wide) % wide, 3] > 0.5
 
-        pictures.shade(pictures.made["Head"], head, np.maximum(hair_over(head, parts["Hair"], solid, cheeks), grown),
-                       average(pictures.made["Hair"]), grain=0.35 if grown.any() else 0)
+        covered = np.maximum(hair_over(head, parts["Hair"], solid, cheeks), grown)
+        color, roots = average(pictures.made["Hair"]), rooted(parts["Hair"], head)
+        pictures.shade(pictures.made["Head"], head, covered, color, grain=0.35 if grown.any() else 0)
+        if roots.any():
+            skin = pixels_of(pictures.made["Head"])
+            bare = np.maximum(cheeks, on_ears(head.points, at["left_ear"]))
+            hairs = short_hairs(head, covered, bare, skin.shape[:2])[:, :, None]
+            skin[:, :, :3] = skin[:, :, :3] * (1 - hairs) + color * hairs
+            save_pixels(pictures.made["Head"], skin)
+            save_pixels(pictures.made["Hair"], ragged(hair, parts["Hair"], roots))
+        else:
+            save_pixels(pictures.made["Hair"], strands(hair, parts["Hair"], hanging(parts["Hair"], at["left_ear"])))
 
 
 def main():
