@@ -116,11 +116,12 @@ xcrun devicectl device copy from --domain-type appDataContainer \
 
 ## Checks
 
-- `tools/headset/frame_times.py --device <id>` measures the installed app for about a minute. It
-  launches it with `-MeasureFrames YES`: 20 seconds after the world opened the player sees, for six
-  seconds each, the usual picture, one without people, only the sky, nothing, and the usual one
-  again. A sentence in the view says so before and after. Look straight ahead at land and sky all
-  the time. The times are in `frame-times.txt` and `startup.log`. It needs
+- `tools/headset/frame_times.py --device <id>` measures the installed app for about three minutes.
+  It launches it with `-MeasureFrames YES`: 20 seconds after the world opened the player sees, for
+  six seconds each, the usual picture, some with parts in one colour, some without a part, and a
+  dark one, and then all of them again in the opposite order. A sentence in the view says so before
+  and after. Look straight ahead at land and sky all the time. The times are in `startup.log` as
+  soon as they are known, and in `frame-times.txt` at the end. It needs
   `cmake --build --preset release` first. `--simulator <id>` works too.
 - `tools/headset/check_drawing.py <simulator> <app>` runs the app with Metal's own checks on
   and fails when they complain, or when a headset would show black somewhere. Run it after a change to drawing code.

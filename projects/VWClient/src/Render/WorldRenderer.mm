@@ -39,7 +39,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, OwnBody& bod
     const auto picture = LayerReader::picture_of(drawable);
     hud_fit_.apply(world_.hud(), drawable);
     watchers.stages.end(FrameStage::Head);
-    if (moment.shows_world()) {
+    if (moment.shows_world() && moment.sees_own_body) {
         moment.own_body = body.figure(room_from_head, picture.shown_at, moment.room);
     }
     watchers.stages.end(FrameStage::OwnBody);

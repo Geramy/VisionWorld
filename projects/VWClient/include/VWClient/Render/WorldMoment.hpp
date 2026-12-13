@@ -49,6 +49,7 @@ struct WorldMoment {
     LandBorders::Steps goal_mark{};
     /// Only where the player sees through the eyes of their avatar.
     std::optional<OwnFigure> own_body{};
+    bool sees_own_body = true;
     /// What people built. Null for nothing.
     const ThingsMoment* things = nullptr;
     /// The same for whoever stands on it. Null for nothing.

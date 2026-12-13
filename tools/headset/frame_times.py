@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 
 APP = "com.visionworld.client"
-LONGEST_SECONDS = 180
+LONGEST_SECONDS = 300
 MAC_CRASHES = Path.home() / "Library/Logs/DiagnosticReports"
 
 

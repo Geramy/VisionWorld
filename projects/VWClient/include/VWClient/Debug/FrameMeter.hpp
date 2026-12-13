@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClient/Debug/MeasuredPart.hpp>
 #include <VWClient/Debug/MeterNews.hpp>
 #include <VWClient/Render/WorldMoment.hpp>
 #include <VWClientCore/Timing/FrameTally.hpp>
@@ -7,6 +8,7 @@
 #import <CompositorServices/CompositorServices.h>
 #import <Metal/Metal.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <memory>
@@ -15,18 +17,11 @@
 
 namespace vw::client {
 
-/// A kind of picture whose times are measured.
-struct MeasuredPart {
-    const char* name;
-    FrameParts parts = FrameParts::all();
-    /// Hides the world as a journey does.
-    bool is_dark = false;
-};
-
-/// Finds out whether the time of the graphics chip says anything about what we draw. It
-/// draws pictures with very different work, one after the other, and writes what each took
-/// into frame-times.txt and startup.log. Launch with "-MeasureFrames YES"; it starts 20
-/// seconds after the world opened, takes half a minute, and tells the player before and after.
+/// Finds out what each part of a frame costs on a real headset. It draws pictures with very
+/// different work, one kind after the other and all of them once more in the opposite order, and
+/// writes what each took into startup.log at once and into frame-times.txt at the end. Launch with
+/// "-MeasureFrames YES"; it starts 20 seconds after the world opened, takes two and a half
+/// minutes, and tells the player before and after.
 class FrameMeter {
 public:
     /// `news` must outlive the meter.
@@ -34,7 +29,8 @@ public:
 
     /// The player sees a picture that is there for measuring only.
     [[nodiscard]] bool is_measuring() const { return is_on_ && turn_ > 0; }
-    void leave_out_parts(WorldMoment& moment) const;
+    /// Makes the picture one of the kind that has its turn.
+    void apply_to(WorldMoment& moment) const;
 
     /// The processor starts to work on a frame, or goes on after a wait.
     void start_work();
@@ -46,14 +42,7 @@ public:
     void end_frame(cp_frame_timing_t timing, std::size_t people);
 
 private:
-    static constexpr std::array kParts{
-        MeasuredPart{.name = "normal"},
-        MeasuredPart{.name = "no people", .parts = FrameParts::all().without(FramePart::People).without(FramePart::Names)},
-        MeasuredPart{.name = "only sky",
-                     .parts = FrameParts::only(FramePart::Sky).with(FramePart::Clouds)},
-        MeasuredPart{.name = "nothing", .parts = FrameParts::none(), .is_dark = true},
-        MeasuredPart{.name = "normal again"},
-    };
+    static constexpr std::size_t kTurns = 2 * kMeasuredParts.size();
 
     /// How a turn went.
     struct Result {
@@ -65,16 +54,20 @@ private:
     /// The graphics chip reports on a thread of its own, also after the world closed.
     struct Shared {
         std::mutex mutex;
-        std::array<Result, kParts.size()> results;
+        std::array<Result, kTurns> results;
     };
 
-    /// Turn 0 waits until everyone has arrived.
-    [[nodiscard]] const MeasuredPart& part() const { return kParts[turn_ - 1]; }
+    /// Turn 0 waits until everyone has arrived. The second round goes backwards, so what changes
+    /// slowly, such as the heat, weighs the same on all parts.
+    [[nodiscard]] static const MeasuredPart& part_of(std::size_t turn) {
+        return kMeasuredParts[std::min(turn - 1, kTurns - turn)];
+    }
+    [[nodiscard]] const MeasuredPart& part() const { return part_of(turn_); }
     [[nodiscard]] bool is_settled(double now) const;
     /// Tells the player in time what comes, and that it is over.
     void keep_informed(double now);
     void start_turn(std::size_t turn, double now);
-    [[nodiscard]] std::string report(std::size_t people) const;
+    [[nodiscard]] std::string report(std::size_t turn) const;
 
     MeterNews& news_;
     bool is_on_;

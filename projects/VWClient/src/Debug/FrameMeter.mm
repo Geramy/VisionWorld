@@ -60,18 +60,33 @@ void save(const std::string& text) {
                           error:nil];
 }
 
+std::string about_the_run(std::size_t people) {
+    utsname machine{};
+    uname(&machine);
+    return std::format("{}, {}, {} other people\n", machine.machine,
+                       NSProcessInfo.processInfo.operatingSystemVersionString.UTF8String, people);
+}
+
 }  // namespace
 
 FrameMeter::FrameMeter(MeterNews& news)
     : news_(news), is_on_([NSUserDefaults.standardUserDefaults boolForKey:@"MeasureFrames"]) {}
 
-void FrameMeter::leave_out_parts(WorldMoment& moment) const {
+void FrameMeter::apply_to(WorldMoment& moment) const {
     if (!is_measuring()) {
         return;
     }
-    moment.parts = part().parts;
-    if (part().is_dark) {
+    const auto& part = this->part();
+    const bool has_details = part.has_fine_details.value_or(moment.parts.has(FramePart::FineDetails));
+    moment.parts = has_details ? part.parts : part.parts.without(FramePart::FineDetails);
+    moment.painted = part.painted;
+    moment.sees_own_body = part.has_own_body;
+    if (part.is_dark) {
         moment.darkness = 1.0F;
+    }
+    if (part.reads_settings) {
+        [NSNotificationCenter.defaultCenter postNotificationName:NSUserDefaultsDidChangeNotification
+                                                          object:NSUserDefaults.standardUserDefaults];
     }
 }
 
@@ -124,25 +139,32 @@ void FrameMeter::end_frame(cp_frame_timing_t timing, std::size_t people) {
         return;
     }
     if (turn_ > 0) {
-        const std::lock_guard lock{shared_->mutex};
-        shared_->results[turn_ - 1].heat = NSProcessInfo.processInfo.thermalState;
+        {
+            const std::lock_guard lock{shared_->mutex};
+            shared_->results[turn_ - 1].heat = NSProcessInfo.processInfo.thermalState;
+        }
+        // At once, so that nothing is lost when the player leaves early.
+        StartupLog::write(report(turn_));
     }
-    if (turn_ < kParts.size()) {
+    if (turn_ < kTurns) {
         start_turn(turn_ + 1, now);
         return;
     }
     is_on_ = false;
     ended_at_ = now;
-    const auto text = report(people);
+    auto text = about_the_run(people);
+    for (std::size_t turn = 1; turn <= kTurns; ++turn) {
+        text += report(turn) + '\n';
+    }
     save(text + "Done\n");
-    StartupLog::write("Frame times are ready\n" + text);
+    StartupLog::write("Frame times are ready");
 }
 
 void FrameMeter::keep_informed(double now) {
     if (is_on_) {
         // It stays until the end, so the first and the last pictures are alike.
         if (turn_ == 0 && turn_started_at_ > 0.0 && now - turn_started_at_ > kWaitSeconds - kWarningSeconds) {
-            news_.words = "Measuring for 30 seconds. Look straight ahead. It will go dark for a moment.";
+            news_.words = "Measuring for two and a half minutes. Look straight ahead. Colours will go, and twice it gets dark.";
         }
     } else if (ended_at_ > 0.0) {
         const bool is_old = now - ended_at_ > kThanksSeconds;
@@ -160,21 +182,12 @@ void FrameMeter::start_turn(std::size_t turn, double now) {
     turn_started_at_ = now;
 }
 
-std::string FrameMeter::report(std::size_t people) const {
-    utsname machine{};
-    uname(&machine);
-    auto text = std::format("{}, {}, {} other people\n", machine.machine,
-                            NSProcessInfo.processInfo.operatingSystemVersionString.UTF8String, people);
+std::string FrameMeter::report(std::size_t turn) const {
     const std::lock_guard lock{shared_->mutex};
-    for (std::size_t i = 0; i < kParts.size(); ++i) {
-        const auto& result = shared_->results[i];
-        text += std::format("{:<12} {:.2f} million pixels, {}, {} | to spare half {:.2f}, 5% {:.2f} ms\n",
-                            kParts[i].name,
-                            static_cast<double>(result.pixels) / 1e6, heat_of(result.heat),
-                            result.tally.summary(), result.tally.spare_seconds(0.5) * 1e3,
-                            result.tally.spare_seconds(0.05) * 1e3);
-    }
-    return text;
+    const auto& result = shared_->results[turn - 1];
+    return std::format("{:<27} {:.2f} million pixels, {}, {} | to spare half {:.2f}, 5% {:.2f} ms", part_of(turn).name,
+                       static_cast<double>(result.pixels) / 1e6, heat_of(result.heat), result.tally.summary(),
+                       result.tally.spare_seconds(0.5) * 1e3, result.tally.spare_seconds(0.05) * 1e3);
 }
 
 }  // namespace vw::client
