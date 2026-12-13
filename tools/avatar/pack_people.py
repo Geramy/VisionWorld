@@ -56,7 +56,7 @@ def main():
         materials, sliders = reader.materials, file.with_suffix(".slides.npz")
         form = Form(sliders, definition) if sliders.exists() else None
         if form:
-            materials, slots = split_surfaces(form, meshes, materials)
+            materials, slots = split_surfaces(form, meshes, materials, surface)
         person = PersonFile(reader.places[:len(definition.bones)], materials, reader.pieces, meshes)
         packed = person.bytes()
         (options.output / f"{file.stem}.vwperson").write_bytes(packed)

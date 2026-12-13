@@ -2,6 +2,8 @@
 import bpy
 import numpy as np
 
+from .flared import repainted
+
 SIZES = {"Head": 2048, "Body": 2048, "Eyes": 512, "Teeth": 256, "Tongue": 256, "Brows": 512, "Lashes": 256,
          "Hair": 1024, "Beard": 512}
 CLOTHES_SIZE = 1024
@@ -67,6 +69,8 @@ class Pictures:
         if not file:
             return None
         picture = bpy.data.images.load(str(file))
+        if part.material.repeat and kind == "color":
+            picture.pixels.foreach_set(repainted(pixels_of(picture), part, part.material.repeat).ravel())
         if picture.size[0] > size or picture.size[1] > size:
             largest = max(picture.size)
             picture.scale(max(1, picture.size[0] * size // largest), max(1, picture.size[1] * size // largest))

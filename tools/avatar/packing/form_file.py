@@ -2,6 +2,7 @@
 part of a look each surface belongs to. VWClientCore/Body/FormFile.hpp reads it and has the
 same records; change both together, and VERSION with them."""
 import struct
+from dataclasses import replace
 
 import numpy as np
 
@@ -27,6 +28,7 @@ class Form:
     def __init__(self, path, definition):
         self.rows = np.load(path)
         self.sliders = [slider["name"] for slider in definition["sliders"]]
+        self.parts = list(self.rows["parts"])
         self.slots = [slot["name"] for slot in definition["lookSlots"]]
         self.colors = np.zeros((len(self.slots), 3))
         for number, name in enumerate(self.slots):
@@ -52,22 +54,17 @@ class Form:
                 raise ValueError("The sliders were made for another .glb")
         return names, owner[at], number[at]
 
-    def slots_at(self, mesh, level):
-        """The slot of each point, or -1."""
+    def parts_at(self, mesh, level):
+        """The number of the part that each point belongs to or came from."""
         names, owner, number = self._found(mesh, level)
-        parts, slots = list(self.rows["parts"]), list(self.rows["slots"])
-        found = np.full(len(mesh.points), -1)
+        found = np.zeros(len(mesh.points), int)
         for index, name in enumerate(names):
             mine = owner == index
             if f"{name}/pieces" in self.rows:
-                of_part = np.array([self._slot(slot) for slot in slots])
-                found[mine] = of_part[self.rows[f"{name}/pieces"][number[mine]].astype(int) - 1]
+                found[mine] = self.rows[f"{name}/pieces"][number[mine]].astype(int) - 1
             else:
-                found[mine] = self._slot(slots[parts.index(name)])
+                found[mine] = self.parts.index(name)
         return found
-
-    def _slot(self, name):
-        return self.slots.index(name) if name else -1
 
     def slides(self, meshes):
         """(slider, is high, offsets of all points, places of the loose bones) for each end."""
@@ -85,17 +82,21 @@ class Form:
                 yield slider, is_high, np.vstack(offsets), self.rows[f"bones/{name}{sign}"]
 
 
-def split_surfaces(form, meshes, materials):
-    """One surface never covers two slots. Returns all surfaces and the slot of each."""
+def split_surfaces(form, meshes, materials, kind_of):
+    """One surface never covers two slots, nor skin and cloth: the simple versions have one
+    material for all. Returns all surfaces and the slot of each."""
+    slot_of = np.array([form.slots.index(slot) if slot else -1 for slot in form.rows["slots"]])
+    kind_of = np.array([kind_of(part) for part in form.parts])
     every, keys = [], {}
     for level, mesh in enumerate(meshes):
-        slots = form.slots_at(mesh, level)
+        parts = form.parts_at(mesh, level)
+        own = np.stack([mesh.materials, slot_of[parts], kind_of[parts]], axis=1)
         now = np.zeros(len(mesh.points), int)
-        for old, slot in sorted(set(zip(mesh.materials.tolist(), slots.tolist()))):
-            if (old, slot) not in keys:
-                keys[old, slot] = len(every)
-                every.append((materials[old], slot))
-            now[(mesh.materials == old) & (slots == slot)] = keys[old, slot]
+        for key in map(tuple, np.unique(own, axis=0).tolist()):
+            if key not in keys:
+                keys[key] = len(every)
+                every.append((replace(materials[key[0]], kind=key[2]), key[1]))
+            now[(own == key).all(axis=1)] = keys[key]
         mesh.materials = now
     return [material for material, _ in every], [slot for _, slot in every]
 

@@ -25,6 +25,9 @@ add_test(NAME Avatar.TemplateFits
             "${CMAKE_CURRENT_SOURCE_DIR}/template/template.glb")
 add_test(NAME Avatar.CheckerSelfTest
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/check_avatar_test.py")
+add_test(NAME Avatar.PatternsOnSkirts
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/flared_test.py")
+set_tests_properties(Avatar.PatternsOnSkirts PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME Avatar.GuidesAreUpToDate
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/guide_tables.py" --check)
 

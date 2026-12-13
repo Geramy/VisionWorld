@@ -7,6 +7,7 @@ from .assets import Material, load_fitted, load_material
 from .buttons import round_buttons
 from .covering import legs_of
 from .figure import BODY_POINTS, Figures
+from .flaps import even_weights, lying
 from .hanging import hair_weights
 from .hems import even_edge, sewn, without_strip
 from .parts import Part, normals_of, split_at
@@ -14,6 +15,7 @@ from .rest_pose import RestPose
 from .skinning import limited, load_weights
 from .sliding import Slides, carried
 from .skirts import HELPERS, middles, skirt_weights
+from .softening import below, soft_chest, soft_seat, tips
 from .teeth import rows_of_teeth
 
 LOWER_MOUTH = ((13380, 13606), (14992, 15060))  # The tongue and the lower teeth.
@@ -24,7 +26,7 @@ RELAXED = {"mouth/mouth-angles-up": 0.5, "faceunits/mouthSmileLeft": 0.16, "face
 STRENGTHS = {"mouthSmile": 0.7, "browDown": 1.4, "noseSneer": 1.6, "cheekSquint": 1.5, "mouthStretch": 1.3,
              "mouthDimple": 1.4}
 # What cast.json may ask for, for a piece of clothing.
-REPAIRS = ("buttons", "hems", "sewn")
+REPAIRS = ("buttons", "hems", "sewn", "flaps", "even", "seat", "chest")
 SMALLEST_MOVE = 0.00005  # Metres; smaller ones cannot be seen.
 SKIN = Material(color=(0.8, 0.6, 0.5))
 
@@ -66,6 +68,7 @@ class Person:
         self.slides = Slides(maker, self.posing, wishes.get("macro") or {}, {**rest, **wishes.get("targets", {})})
         self.shaped = {name: self._shaped(name) for name in maker.definition.shapes}
         self.parts = []
+        self.tips = ()
         hidden = self._add_worn()
         hidden[maker.ring] = False  # Head and body always meet.
         self._add_skin(hidden)
@@ -129,6 +132,8 @@ class Person:
                 # A skirt lifts at every step, and covering.py knows how much of the legs may go.
                 under = under[self.maker.weights[under][:, legs_of(self.maker.names)].sum(axis=1) < 0.5]
             hidden[under] = True
+        if self.tips:
+            hidden |= below(self.tips, self.skin())
         return hidden
 
     def _add(self, title, kind, name, material=None, shapes=False):
@@ -153,12 +158,17 @@ class Person:
         if title in ("Hair", "Beard", "Brows", "Lashes"):
             look.see_through = True
         look.paint = self.wishes.get("paints", {}).get(title)
+        look.repeat = self.wishes.get("flared", {}).get(title)
         moved = {}
         for shape, shaped in self.shaped.items():
             if shapes or (title == "Tongue" and shape == "tongueOut"):
                 moved[shape] = self.posing.move(fitted.place(shaped), weights) - points
         slides, fresh = self.slides.offsets(points, weights, fitted.place), points
         faces, repairs = fitted.faces, [kind for kind in REPAIRS if title in self.wishes.get(kind, ())]
+        if "chest" in repairs:
+            self.tips = tips(points, faces, self.bones["chest"][1])
+            points, slides = soft_chest(points, faces, slides, self.tips)
+            fresh = points
         if "buttons" in repairs:
             points, weights, faces = round_buttons(points, weights, faces)
         if "hems" in repairs:
@@ -166,6 +176,13 @@ class Person:
             points = even_edge(points, faces)
         if "sewn" in repairs:
             points, weights, faces = sewn(points, weights, faces)
+        if "flaps" in repairs:
+            weights = limited(lying(points, weights, faces))
+        if "even" in repairs:
+            weights = limited(even_weights(points, weights, faces))
+        if "seat" in repairs:
+            legs = (self.maker.names.index(f"{side}UpperLeg") for side in ("left", "right"))
+            weights = limited(soft_seat(points, weights, faces, *legs))
         part = Part(title, points, normals_of(points, faces), faces, fitted.uvs, weights, look, moved,
                     carried(slides, fresh, points) if repairs else slides)
         self.parts.append(part.without_unused() if repairs else part)
