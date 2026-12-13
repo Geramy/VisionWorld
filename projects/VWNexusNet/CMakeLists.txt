@@ -39,6 +39,7 @@ add_library(VWNexusNet
     src/Net/NexusSession.cpp
     src/Net/NexusTransport.cpp
     src/Net/PatientJoin.cpp
+    src/Net/RootCertificates.cpp
     src/Net/TunnelAddress.cpp
 )
 add_library(VW::NexusNet ALIAS VWNexusNet)
@@ -105,6 +106,7 @@ if(VW_BUILD_TESTS)
         tests/Net/DeviceDirectoryTest.cpp
         tests/Net/LoginChallengeTest.cpp
         tests/Net/NetworkMemoryTest.cpp
+        tests/Net/RootCertificatesTest.cpp
         tests/Net/TunnelAddressTest.cpp
     )
     target_include_directories(VWNexusNetTests PRIVATE tests/Support)

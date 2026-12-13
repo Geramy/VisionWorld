@@ -29,6 +29,8 @@ function(vw_prepare_for_store target)
     # Nexus brings OpenSSL, libsodium and a tunnel of its own. What the system brings,
     # such as CryptoKit, does not count.
     if(VW_WORLD_DOOR STREQUAL "nexus")
+        include(RootCertificates)
+        vw_add_root_certificates(${target})
         set(has_own_encryption YES)
     else()
         set(has_own_encryption NO)

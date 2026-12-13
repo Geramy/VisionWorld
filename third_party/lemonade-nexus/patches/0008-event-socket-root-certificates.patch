@@ -1,0 +1,14 @@
+diff --git a/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp b/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
+index 5544f90..3d649d0 100644
+--- a/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
++++ b/projects/LemonadeNexusSDK/src/LemonadeNexusClient.cpp
+@@ -272,6 +272,9 @@ std::shared_ptr<EventSocketHandle> make_event_socket([[maybe_unused]] const std:
+         handle->client = std::move(client);
+         if (!ws.is_valid()) return handle;
+         ws.set_hostname_addr_map({{fqdn, "127.0.0.1"}});
++        // The bundle of apply_client_socket_options: without it the socket
++        // fails on a system whose own roots OpenSSL cannot read.
++        if (const auto bundle = ca_bundle_path(); !bundle.empty()) ws.set_ca_cert_path(bundle);
+         ws.set_websocket_ping_interval(ping_sec);
+         ws.set_websocket_max_missed_pongs(max_missed_pongs);
+         // Runs on the connecting thread while the handle, which owns the

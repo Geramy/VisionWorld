@@ -1,6 +1,7 @@
 #include <VWNexusNet/Net/NexusSession.hpp>
 
 #include <VWNexusNet/Net/NexusLog.hpp>
+#include <VWNexusNet/Net/RootCertificates.hpp>
 
 #include <LemonadeNexusSDK/ServerDiscovery.hpp>
 
@@ -26,7 +27,7 @@ NexusSession::NexusSession(const NetworkSettings& settings, const Device& device
     : settings_(settings), device_(device), memory_(NetworkMemory::read(device.memory)) {
     NexusLog::silence();
     if (!settings_.ca_file.empty()) {
-        lnsdk::set_ca_bundle_path(settings_.ca_file);
+        RootCertificates::trust(settings_.ca_file);
     }
 }
 
