@@ -39,8 +39,8 @@ class LostTests:
 
     def _tests_at(self, commit):
         found = subprocess.run(
-            ["git", "-C", self.repository, "grep", "-h", "-A1", "-E", "TEST(_F|_P)?\\(|def test_", commit,
-             "--", "*.cpp", "*.mm", "*.py"],
+            ["git", "-C", self.repository, "grep", "-h", "-A1", "-E",
+             "TEST(_F|_P)?\\(|def test_", commit, "--", "*.cpp", "*.mm", "*.py"],
             capture_output=True, text=True, check=False)
         if found.returncode > 1:
             raise RuntimeError(found.stderr)
