@@ -17,6 +17,11 @@ float drawn(const Corner& corner, float u, float v) {
     return corner(1, 1) + (corner(0, 1) - corner(1, 1)) * (1.0F - u) + (corner(1, 0) - corner(1, 1)) * (1.0F - v);
 }
 
+/// How much grass there is so many metres above the sea; see GroundMix.h.
+float grass_at(float height) {
+    return std::clamp((height - kSeaLevelMetres - 2.0F) / 2.0F, 0.0F, 1.0F);
+}
+
 FarDetail::Loss loss_of(const std::vector<LandVertex>& points, std::size_t left, std::size_t top, std::size_t cell) {
     FarDetail::Loss most;
     for (std::size_t z = 0; z <= FarMesh::kCellsPerBlock; ++z) {
@@ -26,14 +31,16 @@ FarDetail::Loss loss_of(const std::vector<LandVertex>& points, std::size_t left,
             const auto row = std::min(z / cell * cell, FarMesh::kCellsPerBlock - cell);
             const auto u = static_cast<float>(x - column) / static_cast<float>(cell);
             const auto v = static_cast<float>(z - row) / static_cast<float>(cell);
-            const auto off = [&](float LandVertex::* what) {
+            const auto off = [&](const auto& what) {
                 const auto corner = [&](std::size_t east, std::size_t south) {
-                    return points[(top + row + south * cell) * kSide + left + column + east * cell].*what;
+                    return what(points[(top + row + south * cell) * kSide + left + column + east * cell]);
                 };
-                return std::abs(drawn(corner, u, v) - points[(top + z) * kSide + left + x].*what);
+                return std::abs(drawn(corner, u, v) - what(points[(top + z) * kSide + left + x]));
             };
-            most.metres = std::max(most.metres, off(&LandVertex::height));
-            most.rise = std::max({most.rise, off(&LandVertex::rise_x), off(&LandVertex::rise_z)});
+            most.metres = std::max(most.metres, off([](const auto& point) { return point.height; }));
+            most.rise = std::max({most.rise, off([](const auto& point) { return point.rise_x; }),
+                                  off([](const auto& point) { return point.rise_z; })});
+            most.sand = std::max(most.sand, off([](const auto& point) { return grass_at(point.height); }));
         }
     }
     return most;
@@ -61,12 +68,13 @@ std::size_t FarDetail::cell_for(const Block& block, std::size_t finest, float ce
     constexpr float kSmallPixels = 4.0F;
     /// And this little changes it by less than one part in fifty.
     constexpr float kRise = 0.03F;
+    constexpr float kSand = 0.1F;
     auto widest = finest;
     for (std::size_t size = 0; size < kSizes; ++size) {
         const auto cell = std::size_t{1} << size;
         const auto pixel = kPixel * metres_away;
         const bool is_small = static_cast<float>(cell) * cell_metres < kSmallPixels * pixel;
-        if (cell > finest && block[size].metres < pixel && (is_small || block[size].rise < kRise)) {
+        if (cell > finest && block[size].metres < pixel && (is_small || (block[size].rise < kRise && block[size].sand < kSand))) {
             widest = cell;
         }
     }

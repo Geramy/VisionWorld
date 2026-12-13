@@ -20,6 +20,8 @@ public:
         float metres = 0.0F;
         /// Metres for each metre along the ground. That is what the light shows.
         float rise = 0.0F;
+        /// Of the change from sand to grass, where all of it is 1.
+        float sand = 0.0F;
     };
     using Block = std::array<Loss, kSizes>;
 
