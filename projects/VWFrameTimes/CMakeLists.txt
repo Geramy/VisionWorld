@@ -144,7 +144,13 @@ add_dependencies(vw_moving_work VWFrameTimes-world)
 target_include_directories(vw_moving_work PRIVATE include)
 target_compile_options(vw_moving_work PRIVATE -fobjc-arc)
 target_compile_definitions(vw_moving_work PRIVATE VW_SHADERS="${CMAKE_CURRENT_BINARY_DIR}/world.metallib")
-target_link_libraries(vw_moving_work PRIVATE VWScreen VW::CompilerOptions)
+target_link_libraries(vw_moving_work PRIVATE VWScreen VW::CompilerOptions "-framework AppKit")
+# An app has them in its bundle, and a program without one beside itself.
+file(GLOB pictures "${client}/resources/textures/*.ktx")
+foreach(file IN LISTS pictures)
+    get_filename_component(name "${file}" NAME)
+    file(CREATE_LINK "${file}" "${CMAKE_CURRENT_BINARY_DIR}/${name}" SYMBOLIC)
+endforeach()
 
 # Where the app looks for its people; see VW_PEOPLE_DIR. Without them it draws simple figures.
 include(PeopleFolder)
