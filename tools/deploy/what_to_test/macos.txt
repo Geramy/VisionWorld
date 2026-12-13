@@ -11,5 +11,6 @@ Please try:
 - Change the size of the window, and try full screen.
 - Let the Mac sleep for a few minutes and wake it. Are you back with the others?
 - Does the picture stutter? Tell us which Mac it is.
+- Report: right click somebody and choose Report or Block. To try it, report a friend who knows, and write that it is a trial. We read every report.
 
-If somebody is not kind, right click them and choose Report or Block. If something goes wrong, take a screenshot and send it through TestFlight.
+If something goes wrong, take a screenshot and send it through TestFlight.

@@ -2,6 +2,7 @@ The world is open now: you meet other people, and what you claim, build and keep
 
 Please try:
 - Type your name and press Enter. Are you in the world within a few seconds?
+- Pair with your Apple Vision Pro: on the headset, open My phone in the menu and choose "Pair a phone". Here, open My glasses, touch "Pair with your glasses" and type the number that the headset shows. Then choose Yes on the headset. Both must be on the same Wi-Fi. Open the app again later: does it say that your glasses are here?
 - Open the menu and then Avatar, and choose how you want to look.
 - Walk: push with your left thumb on the left half of the screen. Drag on the right half to look around, and touch the arrow to jump.
 - Talk: switch your microphone on with its round button. People within 25 meters hear you. Are they easy to understand?
@@ -11,5 +12,6 @@ Please try:
 - Turn the device, and on an iPad change the size of the window. Can you still reach every button?
 - Go to another app for a few minutes and come back. Are you back with the others?
 - Does the device get hot, or does the picture stutter? Tell us which device it is.
+- Report: hold a finger on somebody and choose Report or Block. To try it, report a friend who knows, and write that it is a trial. We read every report.
 
-If somebody is not kind, hold a finger on them and choose Report or Block. If something goes wrong, take a screenshot and send it through TestFlight.
+If something goes wrong, take a screenshot and send it through TestFlight.
