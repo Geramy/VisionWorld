@@ -1,5 +1,3 @@
-#include "../World/Cities.hpp"
-
 #include <VWClientCore/Land/LandGround.hpp>
 #include <VWClientCore/Land/LandSnapshot.hpp>
 
@@ -21,23 +19,31 @@ wire::WorldPosition place_in(double column, double row) {
 }
 
 TEST(LandGroundTest, CountsFromWhereTheSceneBeginsAndHeightsAsInTheWorld) {
-    const Scene scene{kCities.place(0, 0, {100, 3, 50})};
+    const Scene scene{place_in(100, 50)};
     const auto land = HillyLand::chunks(2, 1);
     const LandGround ground{land, scene};
     // Across the edge of the chunk.
-    for (const auto x : {10.4F, 27.9F, 28.0F, 28.1F, 60.0F}) {
-        const auto expected = land.height_at(kCities.place(0, 0, {100 + x, 0, 45.5F}));
-        EXPECT_NEAR(ground.at(x, -4.5F).height, *expected, 1e-3F) << x;
+    for (const auto column : {110.4, 127.9, 128.0, 128.1, 160.0}) {
+        const auto place = place_in(column, 45.5);
+        const auto expected = land.height_at(place);
+        ASSERT_TRUE(expected) << column;
+        // The planet bends away below the scene, by 1.3 mm at 60 m.
+        const auto in_scene = scene.from(at_height(place, *expected));
+        const auto found = ground.at(in_scene.x(), in_scene.z());
+        ASSERT_TRUE(found.is_known) << column;
+        EXPECT_NEAR(found.height, in_scene.y(), 1e-4F) << column;
     }
     EXPECT_FLOAT_EQ(ground.sea_level(), kSeaLevelMetres);
 }
 
 TEST(LandGroundTest, KnowsWhichWayItClimbs) {
     const auto land = HillyLand::chunks(2, 1);
-    const LandGround ground{land, {}};
-    const auto here = ground.at(60.0F, 60.0F);
-    EXPECT_FLOAT_EQ(here.rise_x, (ground.at(61, 60).height - ground.at(59, 60).height) / 2);
-    EXPECT_FLOAT_EQ(here.rise_z, (ground.at(60, 61).height - ground.at(60, 59).height) / 2);
+    const LandGround ground{land, Scene{place_in(64, 64)}};
+    const auto here = ground.at(10.0F, 10.0F);
+    ASSERT_TRUE(here.is_known);
+    EXPECT_GT(std::hypot(here.rise_x, here.rise_z), 0.1F) << "nothing to find out on level land";
+    EXPECT_NEAR(here.rise_x, (ground.at(11, 10).height - ground.at(9, 10).height) / 2, 1e-3F);
+    EXPECT_NEAR(here.rise_z, (ground.at(10, 11).height - ground.at(10, 9).height) / 2, 1e-3F);
 }
 
 TEST(LandGroundTest, TellsTheSameHeightWithoutTheSlope) {
