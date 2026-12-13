@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <list>
 #include <thread>
@@ -26,11 +27,14 @@ public:
     Crowd(const BotOptions& options, Connect&& connect) : options_(options) {
         for (std::uint32_t number = 0; number < options_.count; ++number) {
             auto behaviour = AnyBehaviour::named(options_.behaviour, number);
+            const auto look = options_.look_of(number);
             bots_.emplace_back(PictureLog{connect(), made_}, Transport::kServer,
                                options_.name_of(number), std::move(behaviour), Clock::now(),
                                FriendMaker{options_.agree_after},
                                SmallTalk{options_.answer_after},
-                               HandActor::named(options_.hands, number), options_.echo_after);
+                               // Those who show how they look stand still.
+                               look ? HandActor{} : HandActor::named(options_.hands, number),
+                               options_.echo_after, Dresser{look});
             // Those already connected keep playing while the rest arrive.
             step();
         }
@@ -44,6 +48,10 @@ public:
             std::this_thread::sleep_until(clock.next_step_at());
             if (clock.take_due_steps(Clock::now()) > 0) {
                 step();
+            }
+            if (!has_told_places_ && Clock::now() - started_at_ > kSettled) {
+                has_told_places_ = true;
+                tell_places();
             }
         }
         for (auto& bot : bots_) {
@@ -78,6 +86,8 @@ public:
 
 private:
     using Clock = std::chrono::steady_clock;
+    /// Everybody is where they want to be by then.
+    static constexpr std::chrono::seconds kSettled{60};
     static constexpr std::uint16_t kStepsPerSecond = 30;
 
     void step() {
@@ -87,6 +97,23 @@ private:
         }
     }
 
+    void tell_places() {
+        for (const auto& bot : bots_) {
+            const auto& client = bot.client();
+            if (!client.is_joined()) {
+                continue;
+            }
+            const auto at = bot.from_middle();
+            const auto look = client.known().looks.of(client.player());
+            std::printf("%s (%s) is %.1f m from its middle, %.1f east and %.1f south, %.2f m up\n", bot.name().c_str(),
+                        look ? Showcase::name(*look).c_str() : "guest", std::hypot(at.x(), at.z()), at.x(), at.z(),
+                        height_of(client.own()->position()));
+        }
+        std::fflush(stdout);
+    }
+
+    const Clock::time_point started_at_ = Clock::now();
+    bool has_told_places_ = false;
     BotOptions options_;
     MadePictures made_;
     std::list<Bot<PictureLog<Transport>>> bots_;

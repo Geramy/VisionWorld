@@ -47,6 +47,7 @@ One visit on 13 December 2026 with 21 others around, the middle of two minutes: 
 | Pages and the large map come in front of the head | One comparison of angles ten times a second for a page, once a picture for the open map. Time not measured | — | A few numbers | — |
 | Waypoints, map, menus, welcome | Not measured | Not measured | Not measured | Not measured |
 | Typing on the phone | Not measured | — | Not measured | — |
+| 24 bots at the start: 16 show every person in both sets of clothes, 8 walk | Not measured | Not measured | Not measured | Not measured. On the network, calculated from a run of one minute: 47 kB/s to each player who stands among them |
 | Choosing the nearest people, server, 256 people | 3.4 ms a step | — | Not measured | — |
 | Round planet, server, 100 people | 4.2 ms a step; the flat world took 2.9 | — | 550 MB; the flat world took 75 | — |
 | Physics: heaps, water, carried things | Not measured here | — | Not measured | Not measured |

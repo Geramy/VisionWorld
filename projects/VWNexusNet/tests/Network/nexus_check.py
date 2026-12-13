@@ -82,7 +82,7 @@ def check(root, network_program, keeper_program, desk_program, server_program, b
         port = re.search(r"port (\d+)", desk_output).group(1)
         desk = ["--desk", f"127.0.0.1:{port}", "--desk-key", key]
         player = directory(root, "player")
-        visit("new players", player, desk, ["--count", "20", "--seconds", "5"], 0)
+        visit("new players", player, desk, ["--count", "24", "--behaviour", "show", "--seconds", "5"], 0)
         nobody = ["--desk", "127.0.0.1:1", "--desk-key", key]
         visit("the same device without the desk", player, nobody, ["--seconds", "3"], 0)
         another_key = "A" * 42 + "E"
@@ -115,7 +115,7 @@ def check(root, network_program, keeper_program, desk_program, server_program, b
         for name, program in programs.items():
             if program.process.returncode != 0 or not program.output.rstrip().endswith("Stopped"):
                 problems.append(f"{name} did not stop cleanly")
-        if "Players: 20" not in server.output:
+        if "Players: 24" not in server.output:
             problems.append("the server did not count the players")
         output = "".join(program.output for program in programs.values())
         # The stand-in network counts its invites up from here.

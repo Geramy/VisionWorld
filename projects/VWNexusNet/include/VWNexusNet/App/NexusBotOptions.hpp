@@ -14,7 +14,7 @@ struct NexusBotOptions {
     static constexpr const char* kUsage =
         "vw_bot_nexus --desk host[:8443] --desk-key key --data directory for its identity\n"
         "       [--count 5] [--seconds 10, or 0 until Ctrl-C]\n"
-        "       [--behaviour mixed|stand|wander|circle|travel|teleport]";
+        "       [--behaviour mixed|stand|show|wander|circle|travel|teleport]";
 
     [[nodiscard]] static NexusBotOptions from(const CommandLine& line) {
         return {bot::BotOptions::from(line),

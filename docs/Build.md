@@ -24,6 +24,7 @@ Bots are players without a headset. They use the same client code as the app.
 | `--behaviour` | What they do |
 |---|---|
 | `stand`, `wander`, `circle` | Stay, stroll, or walk in a circle |
+| `show` | The first 16 stand in a half circle 6 to 9 m east of the start and look at it: each of the eight people in their own clothes and in beach clothes. The others stroll around further out. The clothes need `--people` with 16 names and a [server that believes names](#a-world-that-knows-people), or the Nexus network |
 | `travel` | Walk away from everyone |
 | `teleport` | Cheat, which the server must refuse |
 | `mixed` | Some of each |

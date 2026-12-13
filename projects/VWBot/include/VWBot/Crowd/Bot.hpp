@@ -3,9 +3,11 @@
 #include <VWBot/Behaviours/AnyBehaviour.hpp>
 #include <VWBot/Chat/SmallTalk.hpp>
 #include <VWBot/Crowd/BotReport.hpp>
+#include <VWBot/Crowd/Dresser.hpp>
 #include <VWBot/Crowd/ElbowRoom.hpp>
 #include <VWBot/Crowd/Gait.hpp>
 #include <VWBot/Crowd/HandActor.hpp>
+#include <VWBot/Crowd/Showcase.hpp>
 #include <VWBot/Friends/FriendMaker.hpp>
 #include <VWBot/Land/LandCheck.hpp>
 #include <VWBot/Voice/Echo.hpp>
@@ -19,6 +21,7 @@
 #include <cmath>
 #include <concepts>
 #include <cstdint>
+#include <numbers>
 #include <optional>
 #include <string>
 #include <utility>
@@ -32,7 +35,8 @@ class Bot {
 public:
     Bot(Transport transport, PeerId server, std::string name, AnyBehaviour behaviour, TimePoint now,
         FriendMaker friends = FriendMaker{}, SmallTalk talk = SmallTalk{},
-        HandActor hands = HandActor{}, std::chrono::seconds echo_after = {})
+        HandActor hands = HandActor{}, std::chrono::seconds echo_after = {},
+        Dresser dresser = Dresser{})
         : transport_(std::move(transport)),
           client_(transport_, server),
           name_(std::move(name)),
@@ -41,6 +45,7 @@ public:
           talk_(std::move(talk)),
           hands_(std::move(hands)),
           echo_(echo_after),
+          dresser_(std::move(dresser)),
           started_at_(now),
           last_step_at_(now) {
         client_.join(name_);
@@ -65,7 +70,10 @@ public:
         }
         if (!was_joined) {
             joined_at_ = now;
+            const auto& arrived = client_.own()->position();
+            middle_ = behaviour_.is_around_start() ? Showcase::middle(arrived) : arrived;
         }
+        dresser_.run(client_);
         friends_.run(client_, now);
         talk_.run(client_, now);
         echo_.run(client_, now);
@@ -78,9 +86,8 @@ public:
         const auto running = std::chrono::duration_cast<std::chrono::milliseconds>(now - started_at_);
         const auto client_time_ms = static_cast<std::uint32_t>(running.count());
         const auto offset = along_the_ground(next_step(seconds), seconds);
-        behaviour_.went(offset);
         const bool is_walking = std::hypot(offset.x(), offset.z()) > kStandingMetresPerSecond * seconds;
-        const auto yaw = client_.own()->yaw();
+        const auto yaw = client_.own()->yaw() + (is_walking ? 0.0F : turn_by(seconds));
         const auto leaned = hands_.step(yaw, is_walking, seconds);
         client_.move_by({offset.x() + leaned.x(), offset.y(), offset.z() + leaned.z()}, seconds, client_time_ms,
                         is_walking ? std::nullopt : std::optional{yaw});
@@ -90,6 +97,10 @@ public:
     }
 
     void leave() { client_.leave(); }
+
+    [[nodiscard]] const std::string& name() const { return name_; }
+    /// Seen from its middle, see IBotBehaviour. Only for a bot that has joined.
+    [[nodiscard]] wire::Vec3 from_middle() const { return offset_between(middle_, client_.own()->position()); }
 
     /// Of the first picture of the world. Empty before that came.
     [[nodiscard]] std::optional<std::uint32_t> first_tick() const { return first_tick_; }
@@ -123,7 +134,17 @@ private:
     /// Nobody turns towards where they go as slowly as this.
     static constexpr float kStandingMetresPerSecond = 0.05F;
 
+    /// How far it turns on the spot, in radians.
+    [[nodiscard]] float turn_by(float seconds) const {
+        const auto wanted = behaviour_.yaw();
+        const auto most = Gait::kRadiansPerSecond * seconds;
+        return wanted ? std::clamp(std::remainder(*wanted - client_.own()->yaw(), 2.0F * std::numbers::pi_v<float>),
+                                   -most, most)
+                      : 0.0F;
+    }
+
     [[nodiscard]] wire::Vec3 next_step(float seconds) {
+        behaviour_.is_at(from_middle());
         const auto step = behaviour_.step(seconds);
         if (behaviour_.breaks_rules()) {
             return step;
@@ -184,6 +205,8 @@ private:
     SmallTalk talk_;
     HandActor hands_;
     Echo echo_;
+    Dresser dresser_;
+    wire::WorldPosition middle_{};
     TimePoint started_at_;
     TimePoint last_step_at_;
     TimePoint joined_at_{};

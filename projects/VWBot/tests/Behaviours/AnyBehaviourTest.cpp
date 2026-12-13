@@ -17,8 +17,8 @@ float furthest(AnyBehaviour behaviour) {
     float z = 0;
     float result = 0;
     for (int i = 0; i < 10 * 60 * 30; ++i) {
+        behaviour.is_at({x, 0, z});
         const auto offset = behaviour.step(kStep);
-        behaviour.went(offset);
         x += offset.x();
         z += offset.z();
         result = std::max(result, std::hypot(x, z));

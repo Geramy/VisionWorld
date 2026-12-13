@@ -1,10 +1,12 @@
 #pragma once
 
+#include <VWBot/Crowd/Showcase.hpp>
 #include <VWShared/Core/CommandLine.hpp>
 
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -15,7 +17,7 @@ namespace vw::bot {
 struct BotOptions {
     static constexpr const char* kUsage =
         "vw_bot [--host 127.0.0.1] [--port 7777] [--count 5] [--seconds 10, or 0 until Ctrl-C]\n"
-        "       [--behaviour mixed|stand|wander|circle|jump|travel|teleport]\n"
+        "       [--behaviour mixed|stand|show|wander|circle|jump|travel|teleport]\n"
         "       [--hands mixed|off|wave|talk|point]\n"
         "       [--people Grace,Alan: who they are, which only vw_trusting_server believes]\n"
         "       [--agree-after 0, or seconds until they agree to be friends]\n"
@@ -46,6 +48,11 @@ struct BotOptions {
     /// Empty for a guest.
     [[nodiscard]] std::string person_of(std::size_t bot) const {
         return bot < people.size() ? people[bot] : "";
+    }
+
+    /// What it has to look like. Empty when that does not matter.
+    [[nodiscard]] std::optional<avatar::AvatarLook> look_of(std::uint32_t bot) const {
+        return behaviour == "show" ? Showcase::look(bot) : std::nullopt;
     }
 
     std::string host;

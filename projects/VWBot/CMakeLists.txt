@@ -1,6 +1,7 @@
 add_library(VWBot
     src/Behaviours/AnyBehaviour.cpp
     src/Behaviours/CircleBehaviour.cpp
+    src/Behaviours/ShowBehaviour.cpp
     src/Behaviours/WanderBehaviour.cpp
     src/Chat/SmallTalk.cpp
     src/Crowd/BotReport.cpp
@@ -8,6 +9,7 @@ add_library(VWBot
     src/Crowd/ElbowRoom.cpp
     src/Crowd/Gait.cpp
     src/Crowd/HandActor.cpp
+    src/Crowd/Showcase.cpp
     src/Land/LandCheck.cpp
     src/Land/LandReport.cpp
     src/Link/BadLink.cpp
@@ -41,6 +43,7 @@ if(VW_BUILD_TESTS)
         tests/Crowd/HandActorTest.cpp
         tests/Crowd/OverThePoleTest.cpp
         tests/Crowd/PictureLogTest.cpp
+        tests/Crowd/ShowcaseTest.cpp
         tests/Crowd/SmoothWalkTest.cpp
         tests/Crowd/WatchedCrowdTest.cpp
         tests/Friends/FriendMakerTest.cpp

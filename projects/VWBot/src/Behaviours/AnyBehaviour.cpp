@@ -1,5 +1,7 @@
 #include <VWBot/Behaviours/AnyBehaviour.hpp>
 
+#include <VWBot/Crowd/Showcase.hpp>
+
 #include <array>
 #include <stdexcept>
 #include <string>
@@ -13,6 +15,10 @@ AnyBehaviour AnyBehaviour::named(std::string_view name, std::uint32_t number) {
     }
     if (name == "stand") {
         return AnyBehaviour{StandBehaviour{}};
+    }
+    if (name == "show") {
+        return number < Showcase::kBots ? AnyBehaviour{ShowBehaviour{number}}
+                                        : AnyBehaviour{WanderBehaviour{number, Showcase::kClearMetres}};
     }
     if (name == "wander") {
         return AnyBehaviour{WanderBehaviour{number}};
