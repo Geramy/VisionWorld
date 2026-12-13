@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Options/Target.hpp>
+#include <VWShared/Land/TileSet.hpp>
 
 #include <cstdint>
 #include <functional>
@@ -34,6 +35,8 @@ struct Option {
     /// What is to be chosen next, such as how large a piece. It takes the place of the
     /// first list, and only `act` of the one chosen there is called.
     std::function<std::vector<Option>(const Target&)> steps{};
+    /// The part of the city that this is about. Its border is shown before it is chosen.
+    land::TileSet piece{};
 
     /// This can change while the player still reads the list.
     [[nodiscard]] bool is_possible(const Target& target) const {

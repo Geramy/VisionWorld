@@ -68,6 +68,7 @@ TEST_F(LandOptionsTest, CutsOffAPieceInTwoSteps) {
     const auto steps = split->steps(target);
     ASSERT_EQ(steps.size(), 4U);
     EXPECT_EQ(steps[1].name, "64 x 64 m");
+    EXPECT_EQ(steps[1].piece, land::TileSet::rectangle({.x = 0, .z = 0}, 4, 4));
     steps[1].act(target);
     ASSERT_TRUE(requested);
     const auto* wish = std::get_if<land::SplitArea>(&*requested);
@@ -87,6 +88,7 @@ TEST_F(LandOptionsTest, JoinsWithAPieceBesideIt) {
     const auto steps = join->steps(target);
     ASSERT_EQ(steps.size(), 1U);
     EXPECT_EQ(steps.front().name, "To the west");
+    EXPECT_EQ(steps.front().piece, land::TileSet::rectangle({.x = 0, .z = 0}, 60, 64));
     steps.front().act(target);
     EXPECT_EQ(requested, land::LandRequest(land::MergeAreas{.area = AreaId{9}, .other = DividedCity::kCity}));
 }

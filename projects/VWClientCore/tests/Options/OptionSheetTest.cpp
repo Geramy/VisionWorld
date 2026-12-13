@@ -40,6 +40,17 @@ TEST(OptionSheetTest, ShowsEveryOptionOfALongListOnce) {
     }
 }
 
+TEST(OptionSheetTest, KnowsTheLandOfOneRowAndOfAll) {
+    auto list = options(3);
+    list[0].piece = land::TileSet::rectangle({.x = 0, .z = 0}, 2, 2);
+    list[2].piece = land::TileSet::rectangle({.x = 0, .z = 0}, 4, 4);
+    const OptionSheet sheet{list};
+    EXPECT_EQ(sheet.pieces({}), (std::vector{list[0].piece, list[2].piece}));
+    EXPECT_EQ(sheet.pieces(2), std::vector{list[2].piece});
+    EXPECT_TRUE(sheet.pieces(1).empty());
+    EXPECT_EQ(sheet.pieces(OptionSheet::kMostRows).size(), 2U) << "More";
+}
+
 TEST(OptionSheetTest, GoesBack) {
     const auto list = options(14);
     OptionSheet sheet{list};

@@ -55,6 +55,7 @@ void OptionsDesk::watch(const std::optional<Pinch>& hand, bool is_walking, const
     look_around(scene);
     follow(scene, seconds);
     hear_of_land(scene, seconds);
+    light(scene);
     const bool is_complete = hold_.update(hand, is_walking, seconds);
     const auto& pinch = hold_.pinch();
     if (pinch && pinch->number != offer_.pinch) {
@@ -157,10 +158,21 @@ void OptionsDesk::open(Offer offer, const Scene& scene) {
     is_waiting_ = false;
     press_.begin(hands_.claims());
     open_.emplace(std::move(offer), around_);
-    if (const auto& land = open_->offer.target.land) {
-        open_->borders = LandBorders::around(*land, scene.ground, scene.origin);
-    }
     show_page();
+    light(scene);
+}
+
+void OptionsDesk::light(const Scene& scene) {
+    if (!open_ || !open_->offer.target.land) {
+        return;
+    }
+    const std::pair wanted{open_->number, press_.pressed()};
+    if (open_->lit != wanted) {
+        open_->lit = wanted;
+        open_->borders = LandBorders::around(*open_->offer.target.land,
+                                             open_->sheet.pieces(wanted.second), scene.ground,
+                                             scene.origin);
+    }
 }
 
 OptionsDesk::Offer OptionsDesk::offer(const Pinch& pinch, const Scene& scene) const {

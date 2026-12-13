@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Ownership/Neighbours.hpp>
 #include <VWClientCore/Ownership/ParcelCuts.hpp>
+#include <VWClientCore/Ownership/PlanTiles.hpp>
 
 #include <array>
 #include <cstdint>
@@ -76,7 +77,8 @@ Option split_option(const std::function<void(const land::LandRequest&)>& request
                                          .act = [request, piece = cut.piece](const Target& chosen) {
                                              request(land::SplitArea{
                                                  .area = *chosen.land->facts.area, .piece = piece});
-                                         }});
+                                         },
+                                         .piece = cut.piece});
                     }
                     return steps;
                 }};
@@ -102,7 +104,8 @@ Option join_option(const std::function<void(const land::LandRequest&)>& request)
                                          .act = [request, other = next.area](const Target& chosen) {
                                              request(land::MergeAreas{
                                                  .area = *chosen.land->facts.area, .other = other});
-                                         }});
+                                         },
+                                         .piece = PlanTiles::of(*target.land->city, next.area)});
                     }
                     return steps;
                 }};

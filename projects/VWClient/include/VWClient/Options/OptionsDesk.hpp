@@ -23,6 +23,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace vw::client {
@@ -99,6 +100,8 @@ private:
         OptionBoard board;
         std::uint32_t number = 0;
         LandBorders::Steps borders;
+        /// The page and the row that they are for.
+        std::pair<std::uint32_t, std::optional<std::size_t>> lit;
     };
 
     void look_around(const Scene& scene);
@@ -113,6 +116,8 @@ private:
     [[nodiscard]] Offer offer(const Pinch& pinch, const Scene& scene) const;
     void open(Offer offer, const Scene& scene);
     void show_page();
+    /// Lights the borders of the land, and of the pieces that can be chosen.
+    void light(const Scene& scene);
     void choose(std::size_t row);
     void show_steps(const Option& option);
 

@@ -1,5 +1,7 @@
 #include <VWClientCore/Ownership/AreaOutline.hpp>
 
+#include <VWClientCore/Ownership/PlanTiles.hpp>
+
 namespace vw::client {
 namespace {
 
@@ -24,12 +26,9 @@ void add_lines(std::vector<AreaOutline::Line>& lines, const IsEdge& is_edge,
 
 }  // namespace
 
-std::vector<AreaOutline::Line> AreaOutline::of(const land::CityPlan& city,
-                                               const std::optional<AreaId>& area) {
+std::vector<AreaOutline::Line> AreaOutline::of(const land::TileSet& tiles) {
     const auto is_inside = [&](std::int32_t x, std::int32_t z) {
-        const bool is_in_city = x >= 0 && z >= 0 && x < kPerSide && z < kPerSide;
-        return is_in_city &&
-               (!area || (city.is_claimed() && city.at({.x = x, .z = z}).id == *area));
+        return x >= 0 && z >= 0 && x < kPerSide && z < kPerSide && tiles.contains({.x = x, .z = z});
     };
     const auto corner = [](std::int32_t x, std::int32_t z) {
         return Corner{x * land::Tile::kSizeMetres, z * land::Tile::kSizeMetres};
@@ -44,6 +43,14 @@ std::vector<AreaOutline::Line> AreaOutline::of(const land::CityPlan& city,
             [&](auto step) { return corner(side, step); });
     }
     return lines;
+}
+
+std::vector<AreaOutline::Line> AreaOutline::of(const land::CityPlan& city,
+                                               const std::optional<AreaId>& area) {
+    if (!area) {
+        return of(land::TileSet::whole_city());
+    }
+    return city.is_claimed() ? of(PlanTiles::of(city, *area)) : std::vector<Line>{};
 }
 
 }  // namespace vw::client

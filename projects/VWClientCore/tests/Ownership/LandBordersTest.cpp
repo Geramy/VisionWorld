@@ -24,14 +24,22 @@ constexpr std::size_t kStepsPerSide = land::CityPlace::kSizeMetres / OutlineWalk
 
 TEST(LandBordersTest, GoAroundTheWholeCityWhileItIsFree) {
     const LandNews free{.facts = {.city = {5, 7}}};
-    const auto steps = LandBorders::around(free, kFlat, kOrigin);
+    const auto steps = LandBorders::around(free, {}, kFlat, kOrigin);
     ASSERT_NE(steps, nullptr);
     EXPECT_EQ(steps->size(), 4 * kStepsPerSide);
 }
 
+TEST(LandBordersTest, GoAroundThePiecesToo) {
+    const LandNews free{.facts = {.city = {5, 7}}};
+    const std::vector pieces{land::TileSet::rectangle({.x = 2, .z = 4}, 2, 2)};
+    const auto steps = LandBorders::around(free, pieces, kFlat, kOrigin);
+    ASSERT_NE(steps, nullptr);
+    EXPECT_EQ(steps->size(), 4 * kStepsPerSide + 4 * 32 / OutlineWalk::kStepMetres);
+}
+
 TEST(LandBordersTest, AreUnknownForAParcelInAFarCity) {
     const LandNews far{.facts = {.city = {5, 7}, .area = AreaId{9}}};
-    EXPECT_EQ(LandBorders::around(far, kFlat, kOrigin), nullptr);
+    EXPECT_EQ(LandBorders::around(far, {}, kFlat, kOrigin), nullptr);
 }
 
 }  // namespace

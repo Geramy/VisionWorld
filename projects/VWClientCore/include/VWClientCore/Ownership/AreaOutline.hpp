@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWShared/Land/CityPlan.hpp>
+#include <VWShared/Land/TileSet.hpp>
 
 #include <cstdint>
 #include <optional>
@@ -23,6 +24,7 @@ public:
         Corner to;
     };
 
+    [[nodiscard]] static std::vector<Line> of(const land::TileSet& tiles);
     /// `area` is empty for the whole city.
     [[nodiscard]] static std::vector<Line> of(const land::CityPlan& city,
                                               const std::optional<AreaId>& area);
