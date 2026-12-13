@@ -41,8 +41,8 @@ struct HomePage: View {
     }
 
     private var companion: some View {
-        Situation(symbol: "vision.pro", title: "This phone helps your glasses",
-                  detail: "You stay in the world with your glasses.")
+        Situation(symbol: "vision.pro", title: "Your glasses are here",
+                  detail: "Go on with them, or play on this \(DeviceWords.name).")
     }
 
     private var player: some View {
@@ -62,10 +62,10 @@ struct HomePage: View {
 
     private var actions: some View {
         VStack(spacing: 12) {
-            Button {
-                model.choose(model.mode == .companion ? .player : .companion)
-            } label: {
-                Text(model.mode == .companion ? "Play on this phone" : "Help my glasses").wideButton()
+            if model.mode == .companion {
+                Button { model.choose(.player) } label: {
+                    Text("Play on this \(DeviceWords.name)").wideButton()
+                }
             }
             SettingsButton(entrance: entrance)
         }
