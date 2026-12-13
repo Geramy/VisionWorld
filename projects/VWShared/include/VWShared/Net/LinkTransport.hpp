@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <optional>
 #include <set>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -25,6 +26,8 @@ namespace vw::net {
 /// Datagrams provides, as UdpSocket does:
 ///   void send(const SocketAddress& to, ByteView datagram);
 ///   void receive(handler);    // calls handler(const SocketAddress&, ByteView)
+///   void queue(const SocketAddress& to, ByteView head, ByteView body);    // if it is cheaper to
+///   void flush();                                                         // send many at once
 ///   void wait(std::chrono::milliseconds timeout) const;
 ///   std::string host_of(const SocketAddress& tcp_peer) const;    // empty: cannot tell
 ///   static constexpr bool kKnowsDevices;    // if so, also device_of() as in NexusDatagrams
@@ -35,6 +38,9 @@ public:
 
     /// Sends what is queued now. Otherwise it leaves with the next poll().
     void flush() {
+        if constexpr (kGathers) {
+            datagrams_.flush();
+        }
         links_.drop_if([](PeerId, PeerLink& link) { return !link.tcp().flush(); });
     }
 
@@ -112,6 +118,7 @@ private:
     /// How often a client that still waits for the first datagram asks again.
     static constexpr std::chrono::milliseconds kKnockInterval{100};
     static constexpr std::chrono::milliseconds kPause{5};
+    static constexpr bool kGathers = requires(Datagrams& datagrams) { datagrams.flush(); };
 
     bool do_send(PeerId to, packets::Channel channel, ByteBuffer frame) {
         auto* link = links_.find(to);
@@ -230,9 +237,18 @@ private:
     }
 
     void send_datagram(const PeerLink& link, ByteView frame) {
-        if (link.udp_address()) {
-            datagrams_.send(*link.udp_address(), Datagram{link.ticket(), frame}.to_bytes());
+        if (!link.udp_address()) {
+            return;
         }
+        if constexpr (kGathers) {
+            // A client has only one now and then, which should not wait.
+            if (is_server()) {
+                const auto ticket = link.ticket().to_wire();
+                datagrams_.queue(*link.udp_address(), std::as_bytes(std::span{&ticket, 1}), frame);
+                return;
+            }
+        }
+        datagrams_.send(*link.udp_address(), Datagram{link.ticket(), frame}.to_bytes());
     }
 
     Datagrams datagrams_;

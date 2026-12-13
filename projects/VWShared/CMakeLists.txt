@@ -23,6 +23,7 @@ add_library(VWShared
     src/Land/TileSet.cpp
     src/Neighbours/LoopbackPeerLink.cpp
     src/Net/Datagram.cpp
+    src/Net/DatagramBatch.cpp
     src/Net/Entrance.cpp
     src/Net/FrameReader.cpp
     src/Net/LinkHandshake.cpp
@@ -159,6 +160,7 @@ if(VW_BUILD_TESTS)
         tests/Land/CityPlacingTest.cpp
         tests/Land/TileSetTest.cpp
         tests/Neighbours/LoopbackPeerLinkTest.cpp
+        tests/Net/DatagramBatchTest.cpp
         tests/Net/DatagramSourceTest.cpp
         tests/Net/FrameReaderTest.cpp
         tests/Net/LoopbackTransportTest.cpp
