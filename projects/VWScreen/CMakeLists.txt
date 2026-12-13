@@ -23,6 +23,7 @@ add_library(VWScreen STATIC
     "${client}/Comfort/ComfortSettings.mm"
     "${client}/Chat/Chat.mm"
     "${client}/Debug/ArrivalLog.cpp"
+    "${client}/Debug/PassTimes.mm"
     "${client}/Debug/PictureFile.mm"
     "${client}/Debug/MicrophoneLog.cpp"
     "${client}/Debug/ScriptedMicrophone.mm"

@@ -33,6 +33,18 @@ as `RelWithDebInfo`. That finds work outside the drawing, such as settings read 
 
 Which shader costs what, and whether one got cheaper: [What every shader costs](Shaders.md).
 
+## Corners or pixels
+
+The whole time of the graphics chip does not say what limits it. So `startup.log` also has, for every minute
+and for both passes, how long it worked on the corners and on the pixels:
+
+```
+Of the graphics chip's time, half and 95%: corners of the world ... ms, its pixels ... ms, ...
+```
+
+Pixels need less when shaders get shorter, corners when there are fewer triangles. The two may overlap, so they
+do not add up to the whole. A simulator cannot measure it.
+
 ## Where the memory goes
 
 `vw_visit` makes the visit of the Mac app without a window: server, land, people, map and signs, all but

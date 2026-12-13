@@ -17,6 +17,7 @@ MTLRenderPassDescriptor* EyePicture::make_pass() const {
     pass.stencilAttachment.loadAction = MTLLoadActionClear;
     pass.stencilAttachment.storeAction = MTLStoreActionDontCare;
     pass.rasterizationRateMap = rates;
+    stamps.attach(pass);
     if (color.textureType == MTLTextureType2DArray) {
         pass.renderTargetArrayLength = eye_count;
     }

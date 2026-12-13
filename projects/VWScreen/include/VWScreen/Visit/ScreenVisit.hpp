@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/App/Visit.hpp>
+#include <VWClient/Debug/PassTimes.hpp>
 #include <VWClient/Debug/SmoothnessLog.hpp>
 #include <VWClient/Play/WorldPlay.hpp>
 #include <VWClient/Render/WorldPasses.hpp>
@@ -23,7 +24,7 @@ public:
     void draw(id<MTLTexture> color, double shown_at, const Present& present) {
         id<MTLCommandBuffer> commands = encode(color, shown_at);
         present(commands);
-        finish(commands, shown_at);
+        finish(commands, color.width * color.height, shown_at);
     }
 
     [[nodiscard]] const ScreenBody& body() const { return body_; }
@@ -31,7 +32,7 @@ public:
 
 private:
     [[nodiscard]] id<MTLCommandBuffer> encode(id<MTLTexture> color, double shown_at);
-    void finish(id<MTLCommandBuffer> commands, double shown_at);
+    void finish(id<MTLCommandBuffer> commands, std::size_t pixels, double shown_at);
     void move_world(double shown_at);
 
     ScreenEvents& events_;
@@ -43,6 +44,7 @@ private:
     ScreenBody body_;
     WorldPlay<ScreenBody> play_;
     SmoothnessLog smoothness_;
+    PassTimes passes_;
     ScreenShape laid_out_{};
     double shown_at_ = 0.0;
 };
