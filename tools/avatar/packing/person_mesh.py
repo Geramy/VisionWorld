@@ -10,9 +10,8 @@ from packing.fine_skin import with_fine_color
 from packing.mesh import CUT, SMALLEST_MOVE, SOFT, SOLID, Mesh, joined, round_normals, without_unused
 from packing.skin_marks import as_tints, is_face
 
-LEVELS = ("", "_LOD1", "_LOD2", "_LOD3")
-# How near each level is looked at, in metres. It decides how fine its pictures are.
-NEAREST = (1.0, 4.0, 12.0, 40.0)
+# How near the finest level is looked at, in metres. It decides how fine its pictures are.
+NEAREST = 1.0
 CLOTH, SKIN, HAIR, WET = range(4)  # As VWPersonSurfaceKind in PeopleShaderTypes.h.
 # Faces are looked at from nearer than everything else, so they get a picture of their own.
 FACE_NEAREST = 0.4
@@ -46,6 +45,14 @@ class Reader:
     def __init__(self, glb, definition, textures, kinds):
         self.glb, self.textures, self.kinds = glb, textures, kinds
         self.shapes = list(definition.shapes)
+        levels = list(definition.levels())
+        self.suffixes = [level["suffix"] for level in levels]
+        # Levels with the same picture are looked at from as near as the first of them.
+        self.nearest, ends = [], [NEAREST, *(level["up_to_metres"] for level in levels)]
+        for level in levels:
+            self.nearest.append(ends[[other["like"] for other in levels].index(level["like"])])
+        # Where the pictures of coarse levels went.
+        self.cuts = {}
         nodes, skin = glb.list("nodes"), glb.list("skins")[0]
         names = [nodes[joint]["name"] for joint in skin["joints"]]
         helpers = [helper["name"] for helper in definition["helpers"]]
@@ -90,9 +97,8 @@ class Reader:
                   if "mesh" in node and self._level_of(node["name"]) == number]
         return joined([part for parts in meshes for part in parts])
 
-    @staticmethod
-    def _level_of(name):
-        return next(i for i in reversed(range(len(LEVELS))) if name.endswith(LEVELS[i]))
+    def _level_of(self, name):
+        return next(i for i in reversed(range(len(self.suffixes))) if name.endswith(self.suffixes[i]))
 
     def _part(self, node, number):
         mesh = self.glb.list("meshes")[node["mesh"]]
@@ -104,10 +110,10 @@ class Reader:
         corners = numbers(self.glb, part["indices"]).astype(int).reshape(-1, 3)
         if name != "Head":
             is_in_face = level == 0 and name in ("Brows", "Lashes")
-            return [self._primitive(name, part, shape_names, level, corners, FACE_NEAREST if is_in_face else NEAREST[level])]
+            return [self._primitive(name, part, shape_names, level, corners, FACE_NEAREST if is_in_face else self.nearest[level])]
         face = is_face(numbers(self.glb, part["attributes"]["TEXCOORD_0"]).astype(float), corners)
         return [without_unused(self._primitive(name, part, shape_names, level, corners[chosen], away))
-                for chosen, away in ((face, FACE_NEAREST), (~face, NEAREST[level])) if chosen.any()]
+                for chosen, away in ((face, FACE_NEAREST), (~face, self.nearest[level])) if chosen.any()]
 
     def _primitive(self, name, part, shape_names, level, triangles, away):
         glb, at = self.glb, part["attributes"]
@@ -127,7 +133,7 @@ class Reader:
         tints = tints * record["pbrMetallicRoughness"].get("baseColorFactor", [1, 1, 1, 1])[:3]
         if level == 0 and name in ("Head", "Body"):
             tints = as_tints(uvs)
-        uvs, material = self._material(name, record, points, uvs, triangles, away)
+        uvs, material = self._material(name, record, points, uvs, triangles, away, level > 0)
         moves = {}
         for shape, target in zip(shape_names, part.get("targets", [])):
             offsets = numbers(glb, target["POSITION"]).astype(float)
@@ -191,10 +197,10 @@ class Reader:
             return [triangles[:0], triangles[:0], triangles[~clear]]
         return [triangles[whole], triangles[~whole & ~clear], triangles[:0]]
 
-    def _material(self, name, record, points, uvs, triangles, away):
+    def _material(self, name, record, points, uvs, triangles, away, is_coarse):
         surface = record["pbrMetallicRoughness"]
         used = uvs[np.unique(triangles)]
-        low, high = used.min(axis=0), used.max(axis=0)
+        low, high = (np.zeros(2), np.ones(2)) if is_coarse else (used.min(axis=0), used.max(axis=0))
         metres = metres_of_picture(points, uvs, triangles) / away
         found = Material(rough=surface.get("roughnessFactor", 1.0), kind=self.kinds(name))
         moved = uvs
@@ -207,8 +213,13 @@ class Reader:
             if name == "Head" and away == FACE_NEAREST:
                 def finish(pixels, first, last):
                     return with_fine_color(pixels, first, last, metres * away)
-            file, first, last = self.textures.add(picture, "color", low, high,
-                                                  metres * (STRANDS if found.kind == HAIR else 1), see_through, finish)
+            if picture in self.cuts:
+                file, first, last = self.cuts[picture]
+            else:
+                file, first, last = self.textures.add(
+                    picture, "color", low, high, metres * (STRANDS if found.kind == HAIR else 1), see_through, finish)
+            if is_coarse:
+                self.cuts[picture] = file, first, last
             found.color, moved = file.removesuffix(".ktx"), (uvs - first) / (last - first)
             if "normalTexture" in record:
                 slope = self._bytes(record["normalTexture"])

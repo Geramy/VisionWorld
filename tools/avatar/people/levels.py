@@ -12,8 +12,10 @@ from .thinning import area, count, shared_out, thin
 
 # Inside the mouth and the eyes nobody looks closely, even from near by.
 NEAR_AT_MOST = {"Eyes": 1100, "Tongue": 240}
-WORTH = {"middle": {"Head": 2.2, "Body": 1.2, "Eyes": 0.12, "Teeth": 0.12, "Brows": 0.1, "Beard": 0.4},
+WORTH = {"middle": {"Head": 2.6, "Body": 1.1, "Eyes": 0.25, "Teeth": 0.12, "Brows": 0.5, "Beard": 0.5, "Hair": 1.7},
+         "halfway": {"Head": 3.2, "Body": 1.0, "Eyes": 0.35, "Teeth": 0.12, "Brows": 0.2, "Beard": 0.5, "Hair": 2.2},
          "far": {"Head": 1.8, "Body": 1.0, "Eyes": 0.1, "Brows": 0.06, "Beard": 0.3},
+         "remote": {"Head": 1.5, "Body": 0.9, "Eyes": 0.1, "Beard": 0.3, "Hair": 2.4, "Hat": 1.4},
          "horizon": {"Head": 0.8, "Body": 0.8}}
 # What lies flat in a skirt at rest bends at the knees.
 SKIRT_WORTH = {"middle": 3.0, "far": 2.5, "horizon": 2.0}
@@ -24,6 +26,8 @@ LOOSE = ("Clothes", "Hair", "Hat", "Glasses", "Sandals")  # What needs fewer tri
 HEM = 0.15  # Metres above the lowest point of a skirt that can belong to its hem.
 COARSE = ("far", "horizon")
 TRIES = 8
+# Where cloth has few points, a lining of many comes through it as soon as arms move.
+LINING_RINGS = {"middle": 3, "halfway": 1, "far": 1}
 BENDS = 0.03  # Cloth folds in the wrong places where it bends if few points are left there.
 LEAST = {("far", "Sandals"): 56}  # Or the soles break into splinters.
 # How far over the skin cloth covers it, how deep the skin goes, and how far it goes on: that of
@@ -109,38 +113,40 @@ def by_size(parts):
 
 
 def further(parts, level, definition, pictures, ring):
-    """One mesh with one picture."""
-    worth = WORTH[level["name"]]
+    """One mesh with one picture. Levels that are `like` the same one get the same picture."""
+    like = level["like"]
+    is_plain = like in COARSE or level["name"] != like
+    worth = WORTH.get(level["name"], WORTH[like])
     used = [part for part in parts
             if part.name in worth or part.name.startswith(LOOSE)]
-    if level["name"] in COARSE:  # Of sandals only the soles can be seen.
+    if like in COARSE:  # Of sandals only the soles can be seen.
         used = [largest(part, 2) if part.name == "Sandals" else part for part in used]
     # Few triangles lie loosely on each other, so each layer goes deeper under the next.
     skirts = [part.name for part in used if part.weights[:, len(definition.bones):].any()]
     hem = min((part.points[:, 1].min() for part in used if part.name in skirts), default=0.0)
-    used = deeper(used, *UNDER[level["name"]], ring, legs_of(definition.bones), skirts, hem)
+    used = deeper(used, *UNDER[like], ring, legs_of(definition.bones), skirts, hem)
     worth = {**worth, **by_size(used)}
     if skirts:
-        worth = {**worth, "Body": max(worth["Body"], BARE_WORTH), **dict.fromkeys(skirts, SKIRT_WORTH[level["name"]])}
+        worth = {**worth, "Body": max(worth["Body"], BARE_WORTH), **dict.fromkeys(skirts, SKIRT_WORTH[like])}
     # Further away the arms need the triangles more than an exact seam at the neck.
-    seam = () if level["name"] in COARSE else seam_of(parts, ring)
+    seam = () if like in COARSE else seam_of(parts, ring)
 
     kept = {"Head": seam, "Body": seam}
-    if level["name"] == "middle":
+    if like == "middle":
         # Without its points a hem would lose the folds that hang between the legs.
         kept |= {part.name: hem_of(part) for part in used if part.name in skirts}
 
     def made(most):
         allowed = shared_out(used, most, worth)
         for name in allowed:
-            allowed[name] = max(allowed[name], LEAST.get((level["name"], name), 12))
+            allowed[name] = max(allowed[name], LEAST.get((like, name), 12))
         return [thin(part, allowed[part.name], kept.get(part.name, ()),
-                     BENDS if level["name"] in COARSE and part.name.startswith("Clothes") else 0)
+                     BENDS if is_plain and part.name.startswith("Clothes") else 0)
                 for part in used]
 
     size = level["texture"]
     wanted = level["triangles"] * 0.97
-    thinned = within(wanted, made, (1 if level["name"] in COARSE else 3) if size else 0)
+    thinned = within(wanted, made, LINING_RINGS.get(level["name"], 0))
     look = np.zeros((1024, 1024, 4), np.float32)
     for part in used:
         paint_tile(look, part, pictures.get(part.name))

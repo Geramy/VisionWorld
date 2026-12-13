@@ -109,10 +109,12 @@ fast avatar:
 
 | Version | Mesh names | Used | Triangles, all meshes together | Largest picture | Bones | Face shapes |
 | --- | --- | --- | --- | --- | --- | --- |
-| near | `Head`, `Body` | up to 4 m | 30,000 | 2048 x 2048 | 65 | 52 |
-| middle | `Head_LOD1`, `Body_LOD1` | up to 12 m | 8,000 | 1024 x 1024 | 65 | 15 |
-| far | `Head_LOD2`, `Body_LOD2` | up to 40 m | 1,500 | 256 x 256 | 22 | 0 |
-| horizon | `Head_LOD3`, `Body_LOD3` | further | 300 | none, colors of the points | 13 | 0 |
+| near | `Head`, `Body` | up to 2.5 m | 30,000 | 2048 x 2048 | 65 | 52 |
+| middle | `Head_LOD1`, `Body_LOD1` | up to 6 m | 8,000 | 1024 x 1024 | 65 | 15 |
+| halfway | `Head_LOD2`, `Body_LOD2` | up to 12 m | 3,400 | 1024 x 1024 | 65 | 15 |
+| far | `Head_LOD3`, `Body_LOD3` | up to 25 m | 1,500 | 256 x 256 | 22 | 0 |
+| remote | `Head_LOD4`, `Body_LOD4` | up to 40 m | 750 | 256 x 256 | 22 | 0 |
+| horizon | `Head_LOD5`, `Body_LOD5` | further | 300 | none, colors of the points | 13 | 0 |
 
 <!-- end -->
 
@@ -122,8 +124,8 @@ Only the first is needed. Making the others:
 2. Give `Body_LOD1` a Decimate modifier and apply it. A mesh with shape keys cannot be thinned like
    that: first delete the shape keys that this version does not need, or make the head's version
    from a copy without any.
-3. Do the same from there for `_LOD2` and `_LOD3`. `_LOD3` has no picture, only colours at its
-   points.
+3. Do the same from there for each of the next ones. The last, `_LOD5`, has no picture, only
+   colours at its points.
 4. Look at each from its distance. The outline must stay: shoulders, hair, skirt.
 
 The app will make missing versions itself. That is **coming**, and your own will look better.

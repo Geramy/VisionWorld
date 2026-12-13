@@ -14,7 +14,6 @@ from .covering import OVER, SKIRT
 from .levels import TILES
 from .posing import placed_bones
 
-LAST_WITH_SHAPES = 1  # The app does the same.
 # Cloth slides. What lies this close to what is seen at rest may come out, in metres.
 SLIDES = 0.04
 # Cloth gives this many times its length, and more only over this many metres.
@@ -78,7 +77,10 @@ class Person:
                         if helper["name"] in self.names]
         meshes = [Mesh(glb, node) for node in nodes if "mesh" in node]
         self.worn = {mesh.name.split(".")[0] for mesh in meshes}
-        self.levels = [self._surface(glb, [mesh for mesh in meshes if mesh.level == level]) for level in range(3)]
+        # What a triangle of the plainest ones is cannot be told, as they have no picture.
+        levels = [level for level in definition.levels() if level["texture"]]
+        self.levels = [self._surface(glb, [mesh for mesh in meshes if mesh.level == number])
+                       for number in range(len(levels))]
         self.usual = self.levels[0]
         if self.look:
             self.levels = [replace(surface, points=surface.points + surface.slid) for surface in self.levels]
@@ -86,7 +88,7 @@ class Person:
         order = definition.drawn(places)
         joints = Joints(definition, np.array([places[name] for name in order]))
         numbers = np.array([order.index(name) for name in self.names])
-        for surface in self.levels[:LAST_WITH_SHAPES + 1]:
+        for surface in (surface for surface, level in zip(self.levels, levels) if level["shapes"]):
             most = np.argsort(-surface.weights, axis=1)[:, :4]
             surface.shapes = joints.shapes(surface.points, numbers[most], np.take_along_axis(surface.weights, most, 1))
 

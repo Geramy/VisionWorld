@@ -27,12 +27,16 @@ Our own eight people keep to these numbers. What they cost was measured on a Mac
 
 | Version | Mesh names | Used | Triangles, all meshes together | Largest picture | Bones | Face shapes |
 | --- | --- | --- | --- | --- | --- | --- |
-| near | `Head`, `Body` | up to 4 m | 30,000 | 2048 x 2048 | 65 | 52 |
-| middle | `Head_LOD1`, `Body_LOD1` | up to 12 m | 8,000 | 1024 x 1024 | 65 | 15 |
-| far | `Head_LOD2`, `Body_LOD2` | up to 40 m | 1,500 | 256 x 256 | 22 | 0 |
-| horizon | `Head_LOD3`, `Body_LOD3` | further | 300 | none, colors of the points | 13 | 0 |
+| near | `Head`, `Body` | up to 2.5 m | 30,000 | 2048 x 2048 | 65 | 52 |
+| middle | `Head_LOD1`, `Body_LOD1` | up to 6 m | 8,000 | 1024 x 1024 | 65 | 15 |
+| halfway | `Head_LOD2`, `Body_LOD2` | up to 12 m | 3,400 | 1024 x 1024 | 65 | 15 |
+| far | `Head_LOD3`, `Body_LOD3` | up to 25 m | 1,500 | 256 x 256 | 22 | 0 |
+| remote | `Head_LOD4`, `Body_LOD4` | up to 40 m | 750 | 256 x 256 | 22 | 0 |
+| horizon | `Head_LOD5`, `Body_LOD5` | further | 300 | none, colors of the points | 13 | 0 |
 
 <!-- end -->
+
+The distances are for a person of life size in the middle of a headset's view, with 32 pixels for each degree. What counts is how many pixels a triangle covers: on a screen with fewer pixels the simpler versions begin nearer, and a giant is drawn finely from further away. When many people are in view, only the nearest have the finer versions. From one version to the next takes 0.2 seconds, in which both are drawn and share the pixels. `DetailLevel` and `Crowd` decide this.
 
 <!-- table: budgets -->
 
@@ -45,7 +49,7 @@ Our own eight people keep to these numbers. What they cost was measured on a Mac
 
 iPhone and iPad keep pictures of at most 1024 x 1024 in memory, the headset and the Mac up to 2048 x 2048. `pack_people.py` writes the larger size of a color into a file of its own, `NAME-2048.ktx`, if your picture has that much.
 
-Only the first version is needed. Without the others a body may be left out of a big crowd. Put all of them into one file. `Body_LOD3` has no picture; its points carry the colors.
+Only the first version is needed. Without the others a body may be left out of a big crowd. Put all of them into one file. `Body_LOD5` has no picture; its points carry the colors.
 
 The simple versions use fewer bones and face shapes. Give the weights of the others to their parents.
 

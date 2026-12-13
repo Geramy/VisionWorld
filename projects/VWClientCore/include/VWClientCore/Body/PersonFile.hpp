@@ -18,8 +18,9 @@ namespace vw::client {
 class PersonFile {
 public:
     /// Since 3 the points of skin carry what skin_marks.py says and no color. Those of 2 are all
-    /// white, which means no marks. Apps that do not know 3 refuse it and do not draw it wrongly.
-    static constexpr std::uint32_t kVersion = 3;
+    /// white, which means no marks. Since 4 there are the versions of Skeleton::kLevels, and before
+    /// there were four. Apps that do not know a number refuse it and do not draw it wrongly.
+    static constexpr std::uint32_t kVersion = 4;
     static constexpr std::uint32_t kOldestVersion = 2;
     static constexpr std::size_t kMaxSurfaces = 48;
     static constexpr std::size_t kSurfaceKinds = 4;
