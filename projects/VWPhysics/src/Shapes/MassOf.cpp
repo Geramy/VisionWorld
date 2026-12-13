@@ -3,16 +3,6 @@
 namespace vw::physics {
 namespace {
 
-constexpr float kPi = 3.14159265F;
-
-[[nodiscard]] float volume_of(const Shape& shape) {
-    const auto ball = 4.0F / 3.0F * kPi * shape.radius * shape.radius * shape.radius;
-    if (shape.sort == ShapeSort::Box) {
-        return 8.0F * shape.half.x * shape.half.y * shape.half.z;
-    }
-    return ball + 2.0F * kPi * shape.radius * shape.radius * shape.half.y;
-}
-
 [[nodiscard]] Real3 inertia_of(const Shape& shape, float kilograms) {
     if (shape.sort == ShapeSort::Box) {
         const auto third = kilograms / 3.0F;
@@ -35,14 +25,12 @@ constexpr float kPi = 3.14159265F;
 }  // namespace
 
 MassOf MassOf::shape(const Shape& shape, Hulls hulls, float density, float kilograms) {
+    const auto weight = kilograms > 0.0F ? kilograms : shape.cubic_metres * density;
     if (shape.sort == ShapeSort::Hull) {
         const auto& hull = hulls[shape.hull];
         const auto squared = shape.radius * shape.radius;
-        const auto weight =
-            kilograms > 0.0F ? kilograms : hull.cubic_metres * squared * shape.radius * density;
         return {weight, hull.inertia * (squared * weight)};
     }
-    const auto weight = kilograms > 0.0F ? kilograms : volume_of(shape) * density;
     return {weight, inertia_of(shape, weight)};
 }
 

@@ -75,6 +75,13 @@ build/debug/tools/physics/vw_physics_playground
 
 With `--film FOLDER 8` it opens no window and writes the pictures of 8 seconds into a folder.
 
+## Water
+
+- **`IWater`** tells where the surface is and how the water streams. `Floating` lifts what is under
+  it, part by part, so that planks turn flat, and holds back what moves through it. It looks for
+  the speed at the end of the step at which all forces fit. Light things would bounce otherwise,
+  as they swing faster than the world steps.
+
 ## Things that people hold and throw
 
 `VWLoose` is the game's use of the library for balls, boxes and whatever else people pick up.

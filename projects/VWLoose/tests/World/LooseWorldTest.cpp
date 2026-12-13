@@ -1,12 +1,14 @@
 #include "LevelLand.hpp"
 
 #include <VWLoose/World/LooseWorld.hpp>
+#include <VWPhysics/Water/IWater.hpp>
 #include <VWShared/Globe/LocalFrame.hpp>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace vw::loose::test {
 namespace {
@@ -14,6 +16,19 @@ namespace {
 constexpr PlayerId kAda{70};
 constexpr PlayerId kBen{50};
 constexpr physics::BodyId kThing{1};
+
+/// Three metres of water on the level land.
+class Flood : public physics::IWater<Flood> {
+public:
+    static constexpr physics::PartId kId{40};
+
+private:
+    friend class physics::IWater<Flood>;
+    [[nodiscard]] std::optional<physics::WaterHere> do_water_at(const globe::Place& place) const {
+        return physics::WaterHere{.metres_over = static_cast<float>(3.0 - place.height()),
+                                  .up = physics::Real3::from(place.up())};
+    }
+};
 
 class LooseWorldTest : public testing::Test {
 protected:
@@ -195,6 +210,18 @@ TEST_F(LooseWorldTest, TheSameNewsGivesTheSameToTheLastBit) {
         EXPECT_EQ(world_.look_at(physics::BodyId{i})->place, other.look_at(physics::BodyId{i})->place);
         EXPECT_EQ(world_.look_at(physics::BodyId{i})->speed, other.look_at(physics::BodyId{i})->speed);
     }
+}
+
+TEST_F(LooseWorldTest, ABallFloatsWhereItFellIntoTheWater) {
+    LooseWorld<LevelLand, Flood> sea{LevelLand{}, 1, Flood{}};
+    ASSERT_EQ(sea.put({.card = {kThing, LooseCatalogue::number(LooseKind::Ball)},
+                       .place = at(0.0, 8.0, 0.0)}),
+              physics::Refusal::None);
+    for (int i = 0; i < 900; ++i) {
+        sea.tick();
+    }
+    EXPECT_NEAR(frame_.from(sea.look_at(kThing)->place).y, 3.0, 0.11);
+    EXPECT_TRUE(sea.look_at(kThing)->is_asleep);
 }
 
 }  // namespace

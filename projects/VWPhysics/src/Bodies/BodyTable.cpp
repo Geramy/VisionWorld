@@ -33,7 +33,7 @@ BodyView BodyTable::view(std::uint32_t slot) const {
     const auto& stand = stands[slot];
     const auto& flight = flights[slot];
     return {body.card,   stand.place, stand.turn,     flight.speed,
-            flight.spin, body.kilograms, body.is_asleep};
+            flight.spin, body.kilograms, body.is_asleep, body.shape};
 }
 
 }  // namespace vw::physics

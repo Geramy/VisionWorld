@@ -3,6 +3,7 @@
 #include <VWPhysics/Core/Real3.hpp>
 #include <VWPhysics/Core/Turn.hpp>
 #include <VWPhysics/Registry/BodyCard.hpp>
+#include <VWPhysics/Shapes/Shape.hpp>
 #include <VWShared/Globe/Place.hpp>
 
 namespace vw::physics {
@@ -19,6 +20,7 @@ struct BodyView {
     Real3 spin;
     float kilograms = 0.0F;
     bool is_asleep = false;
+    Shape shape;
 };
 
 }  // namespace vw::physics

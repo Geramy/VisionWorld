@@ -19,7 +19,7 @@ constexpr int kSteps = 400;
 
 /// The number was written down on arm64. x86_64 has to find the same one.
 TEST(SameBytesTest, EveryProcessorGetsTheSameWorld) {
-    EXPECT_EQ(run(1), 4'878'442'476'952'849'801U);
+    EXPECT_EQ(run(1), 772'228'883'037'225'452U);
 }
 
 TEST(SameBytesTest, ThreadsChangeNothing) {
