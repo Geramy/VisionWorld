@@ -27,9 +27,9 @@ const wire::WorldPosition kOrigin{5, 7, wire::Vec3{24.0F, 0.0F, 0.0F}};
 TEST(OutlineWalkTest, FollowsTheHillsInSmallSteps) {
     const std::vector<AreaOutline::Line> lines{{{32, 16}, {64, 16}}};
     const auto steps = OutlineWalk::of(lines, {5, 7}, kSlope, kOrigin);
-    ASSERT_EQ(steps.size(), 8U);
-    EXPECT_EQ(steps.front().from.x(), 8.0F);
-    EXPECT_EQ(steps.front().from.y(), 0.0F) << "on the water";
+    ASSERT_EQ(steps.size(), 5U) << "the sea ends at x = 20";
+    EXPECT_EQ(steps.front().from.x(), 20.0F);
+    EXPECT_EQ(steps.front().from.y(), 0.0F);
     EXPECT_EQ(steps.front().from.z(), 16.0F);
     EXPECT_EQ(steps.back().to.x(), 40.0F);
     EXPECT_EQ(steps.back().to.y(), 10.0F);

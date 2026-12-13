@@ -22,7 +22,8 @@ public:
         wire::Vec3 to;
     };
 
-    /// Leaves out where no land has arrived. Over water the outline is at its surface.
+    /// Leaves out where no land has arrived, and what is under water: seen from afar, a light
+    /// on the sea is a line across it.
     template <typename Ground>
     [[nodiscard]] static std::vector<Step> of(std::span<const AreaOutline::Line> lines,
                                               const land::CityPlace& city, const Ground& ground,
@@ -41,7 +42,7 @@ public:
             auto last = at(0);
             for (std::int32_t step = 1; step <= count; ++step) {
                 const auto next = at(step);
-                if (last.is_known && next.is_known) {
+                if (last.is_known && next.is_known && (last.is_dry || next.is_dry)) {
                     steps.push_back({last.place, next.place});
                 }
                 last = next;
@@ -54,12 +55,13 @@ private:
     struct Point {
         wire::Vec3 place;
         bool is_known;
+        bool is_dry;
     };
 
     template <typename Ground>
     [[nodiscard]] static Point point(const Ground& ground, float x, float z) {
         const auto under = ground.at(x, z);
-        return {{x, std::max(under.height, ground.sea_level()), z}, under.is_known};
+        return {{x, under.height, z}, under.is_known, under.height > ground.water_at(x, z)};
     }
 };
 
