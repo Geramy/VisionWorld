@@ -81,18 +81,6 @@ private:
     std::map<PublicKey, std::string> known_;
 };
 
-/// Does once what only an admin may, and takes it back.
-void try_rights(MachineView& view, bool is_spare) {
-    for (const auto& group : view.administered()) {
-        say(std::string{view.tries_right_in(group) ? "Used" : "WARNING: could not use"} +
-            " its right in " + group);
-    }
-    if (is_spare) {
-        say(std::string{view.tries_right_over_machines() ? "Used" : "WARNING: could not use"} +
-            " its right over the world servers");
-    }
-}
-
 /// Empty when this machine may sign for others in the place of the first keeper.
 std::string problem_with(const KeeperLicence& licence) {
     try {
@@ -143,9 +131,6 @@ void stand_by(const MachineOptions& options) {
         if (lacks.empty()) {
             say(options.is_helper ? "May run a part of the world: Tier 3 and admin"
                                   : "Stands by for the keeper: admin of the players' group");
-            if (options.tries_rights) {
-                try_rights(view, !options.is_helper);
-            }
         } else {
             say("Waits. " + lacks);
         }
@@ -171,7 +156,7 @@ int main(int argc, char** argv) {
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         stand_by(MachineOptions::from(
             {arguments,
-             {"place", "founder", "data", "name", "invite", "show-address", "try-rights",
+             {"place", "founder", "data", "name", "invite", "show-address",
               "nexus-domain", "nexus-region", "nexus-server", "nexus-port", "nexus-key",
               "nexus-ca"}}));
         return 0;

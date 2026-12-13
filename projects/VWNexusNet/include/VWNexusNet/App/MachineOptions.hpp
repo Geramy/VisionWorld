@@ -15,8 +15,7 @@ struct MachineOptions {
     static constexpr const char* kUsage =
         "vw_machine --place helper|spare --founder key of the first keeper\n"
         "       --data directory for its identity [--name vision-world-<place>]\n"
-        "       [--invite file with the invite, needed once] [--show-address yes]\n"
-        "       [--try-rights yes]";
+        "       [--invite file with the invite, needed once] [--show-address yes]";
 
     [[nodiscard]] static MachineOptions from(const CommandLine& line) {
         const auto place = line.text("place", "");
@@ -31,7 +30,6 @@ struct MachineOptions {
                 line.text("name", "vision-world-" + place),
                 line.text("invite", (data / "invite").string()),
                 line.text("show-address", "no") == "yes",
-                line.text("try-rights", "no") == "yes",
                 NetworkSettings::from(line)};
     }
 
@@ -42,8 +40,6 @@ struct MachineOptions {
     std::string name;
     std::filesystem::path invite;
     bool shows_address;
-    /// Makes an empty group and removes it again wherever it is an admin, once.
-    bool tries_rights;
     NetworkSettings network;
 };
 

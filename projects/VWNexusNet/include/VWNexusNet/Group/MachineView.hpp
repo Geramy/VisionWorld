@@ -29,12 +29,6 @@ public:
     /// than before.
     [[nodiscard]] std::string lacks_as_spare();
 
-    /// Makes an empty group in `group` and removes it. False when the network refuses.
-    [[nodiscard]] bool tries_right_in(const std::string& group);
-    /// For an admin of the players: takes the right to talk to the helpers from a main
-    /// world server for a moment. False when the network refuses or there is none.
-    [[nodiscard]] bool tries_right_over_machines();
-
 private:
     NexusClient client_;
     PublicKey founder_;

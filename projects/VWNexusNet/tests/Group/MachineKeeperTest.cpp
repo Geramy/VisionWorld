@@ -47,6 +47,12 @@ protected:
         return {device.session.join(), owner_.key(), directory_ / "group.txt"};
     }
 
+    /// Only an admin can make an invite. Nothing is deleted for this: Nexus takes the
+    /// rights of a deleted record's key away from the whole group.
+    static bool rules(Device& device, const std::string& group) {
+        return device.client().create_link_token(600, group, {"read"}).ok;
+    }
+
     MachineGroup::Permissions rights_among_players(const Device& device) {
         for (const auto& entry : MachineGroup::entries_of(owner_.client(), group_)) {
             if (entry.key == device.key()) {
@@ -139,7 +145,7 @@ TEST_F(MachineKeeperTest, AHelperHasNoSayOverThePlayers) {
     EXPECT_FALSE(client.remove_group_member(
         group_, player.identity.pubkey_string()).ok);
     EXPECT_FALSE(client.delete_node(world_.client().node_id()).ok);
-    EXPECT_FALSE(view_of(helper).tries_right_in(group_));
+    EXPECT_FALSE(rules(helper, group_));
     EXPECT_NE(view_of(helper).lacks_as_spare(), "");
 }
 
@@ -173,9 +179,9 @@ TEST_F(MachineKeeperTest, APlayerGetsIntoNoGroupOfMachines) {
         }
         EXPECT_FALSE(player.client().create_link_token(600, group.id, {"read"}).ok);
         EXPECT_FALSE(player.client().move_node(player.client().node_id(), group.id).ok);
-        EXPECT_FALSE(view_of(player).tries_right_in(group.id));
+        EXPECT_FALSE(rules(player, group.id));
     }
-    EXPECT_FALSE(view_of(player).tries_right_in(group_));
+    EXPECT_FALSE(rules(player, group_));
 }
 
 TEST_F(MachineKeeperTest, ASpareKeeperIsAnAdminOfBothAndGoesWhenTheListSaysSo) {
@@ -185,14 +191,16 @@ TEST_F(MachineKeeperTest, ASpareKeeperIsAnAdminOfBothAndGoesWhenTheListSaysSo) {
     EXPECT_NE(view.lacks_as_spare(), "");
     static_cast<void>(keepers_.put_machines_in_order());
     EXPECT_EQ(view.lacks_as_spare(), "");
-    EXPECT_TRUE(view.tries_right_in(group_));
-    EXPECT_TRUE(view.tries_right_over_machines());
-    EXPECT_FALSE(view_of(helper).tries_right_over_machines());
+    EXPECT_TRUE(rules(spare, group_));
+    const auto machines = helper.client().get_tree_node(helper.client().node_id()).value.parent_id;
+    EXPECT_TRUE(rules(spare, machines));
+    EXPECT_TRUE(rules(helper, machines));
+    EXPECT_FALSE(rules(helper, group_));
 
     name_in("spares.txt", {});
     static_cast<void>(keepers_.put_machines_in_order());
     EXPECT_NE(view.lacks_as_spare(), "");
-    EXPECT_FALSE(view.tries_right_in(group_));
+    EXPECT_FALSE(rules(spare, group_));
 }
 
 TEST_F(MachineKeeperTest, TheSpareKeeperTakesOver) {
@@ -208,8 +216,8 @@ TEST_F(MachineKeeperTest, TheSpareKeeperTakesOver) {
     auto& player = join_as("player");
     EXPECT_TRUE(player.client().accept_invite(keeper.answer({Wish::PlayerCode})).ok);
     static_cast<void>(keeper.put_machines_in_order());
-    EXPECT_FALSE(view_of(owner_).tries_right_in(group_)) << "the first one is an admin no more";
-    EXPECT_TRUE(view_of(spare).tries_right_in(group_));
+    EXPECT_FALSE(rules(owner_, group_)) << "the first one is an admin no more";
+    EXPECT_TRUE(rules(spare, group_));
 }
 
 TEST_F(MachineKeeperTest, ABanWinsOverTheList) {

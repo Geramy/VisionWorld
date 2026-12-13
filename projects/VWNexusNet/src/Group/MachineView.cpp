@@ -1,7 +1,6 @@
 #include <VWNexusNet/Group/MachineView.hpp>
 
 #include <VWNexusNet/Group/GroupLookup.hpp>
-#include <VWNexusNet/Group/MachineGroup.hpp>
 
 #include <nlohmann/json.hpp>
 
@@ -9,11 +8,6 @@
 #include <stdexcept>
 
 namespace vw::nexus {
-namespace {
-
-constexpr const char* kTrial = "trial of a right";
-
-}  // namespace
 
 std::vector<std::string> MachineView::administered() {
     const auto answer = client_->list_memberships();
@@ -53,29 +47,6 @@ std::string MachineView::lacks_as_spare() {
     return std::ranges::find(groups, players) != groups.end()
                ? ""
                : "It is no admin of the players' group";
-}
-
-bool MachineView::tries_right_in(const std::string& group) {
-    lnsdk::TreeNode node;
-    node.type = lnsdk::NodeType::Customer;
-    node.hostname = kTrial;
-    const auto made = client_->create_child_node(group, node);
-    return made.ok && client_->delete_node(made.value.node_id).ok;
-}
-
-bool MachineView::tries_right_over_machines() {
-    if (!lacks_as_spare().empty()) {
-        return false;
-    }
-    MachineGroup machines{client_, GroupLookup::known(*client_, founder_, memory_),
-                          MachineGroup::kWorldServers};
-    for (const auto& entry : machines.entries()) {
-        if (entry.permissions.size() == MachineGroup::kColleague.size()) {
-            const auto is_taken = machines.assign(entry.key, {"read"});
-            return machines.assign(entry.key, entry.permissions) && is_taken;
-        }
-    }
-    return false;
 }
 
 }  // namespace vw::nexus
