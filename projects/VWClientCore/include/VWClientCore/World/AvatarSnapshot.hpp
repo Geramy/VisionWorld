@@ -5,6 +5,7 @@
 #include <VWShared/Core/Ids.hpp>
 
 #include <cstdint>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -27,6 +28,9 @@ struct AvatarSnapshot {
     std::set<PlayerId> blocked{};
     /// Where they truly were in the last moments, so that a lost snapshot loses nothing.
     std::vector<Sighting> sightings{};
+    /// Which way to look at the beginning of this visit, as in AvatarState. Empty after a
+    /// travel, which leaves that as it was.
+    std::optional<float> start_yaw{};
 };
 
 }  // namespace vw::client

@@ -44,6 +44,9 @@ public:
     /// are about the old place and no longer count.
     void put_at(const wire::WorldPosition& position, std::uint32_t sequence, TimePoint now);
 
+    /// Turns a newcomer before they have moved.
+    void face(float yaw);
+
     [[nodiscard]] const Footing& footing() const { return footing_; }
     void set_footing(const Footing& footing) { footing_ = footing; }
 

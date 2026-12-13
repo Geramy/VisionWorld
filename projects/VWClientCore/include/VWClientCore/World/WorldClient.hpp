@@ -154,7 +154,7 @@ private:
     void handle(const packets::VWWelcomePacket& welcome) {
         player_ = welcome.player();
         tick_rate_hz_ = welcome.tick_rate_hz();
-        own_.emplace(welcome.spawn());
+        own_.emplace(welcome.spawn(), welcome.yaw());
         known_(welcome);
     }
 

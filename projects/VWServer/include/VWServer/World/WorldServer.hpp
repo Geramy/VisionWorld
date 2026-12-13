@@ -137,8 +137,7 @@ private:
         }
         auto& joined = sessions_.join(from, hello.display_name(), rules_.spawn, now);
         joined.set_person(*person);
-        transport_.send(from, packets::VWWelcomePacket{joined.player(), rules_.tick_rate_hz,
-                                                       rules_.spawn, *person});
+        transport_.send(from, travel_desk_.let_in(joined, sessions_, land_, gate_for(from), now));
         for (const auto& sky : weather_.forecast()) {
             transport_.send(from, sky);
         }
@@ -160,6 +159,7 @@ private:
             (!rules_.checks_height ||
              HeightRules::allow(*session, move, land_.known_height_at(move.position()), now))) {
             session->accept(move, now, *budget);
+            sessions_.has_moved(*session);
         }
     }
 

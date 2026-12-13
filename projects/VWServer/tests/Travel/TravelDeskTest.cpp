@@ -124,8 +124,17 @@ TEST_F(TravelDeskTest, GoesNextToAPersonAndNotOnTopOfAnyone) {
     const auto answer = ask(VWTravelRequestPacket::to_person(1, 0, grace.player()));
     ASSERT_EQ(answer.result(), TravelResult::Granted);
     const auto distance = flat_distance(answer.position(), grace.avatar().position());
-    EXPECT_GE(distance, 0.8F);
-    EXPECT_LE(distance, 4.0F);
+    EXPECT_GE(distance, 1.5F);
+    EXPECT_LE(distance, 2.0F);
+
+    sessions_.has_moved(ada_);
+    auto& linus = sessions_.join(PeerId{3}, "Linus", from_spawn(0, 0), now_);
+    const auto to_grace = VWTravelRequestPacket::to_person(1, 0, grace.player());
+    const auto next = desk_.answer(linus, to_grace, sessions_, land_, {may_enter_, may_visit_}, now_);
+    ASSERT_EQ(next.result(), TravelResult::Granted) << "the place on that side is taken";
+    EXPECT_GE(flat_distance(next.position(), grace.avatar().position()), 1.5F);
+    EXPECT_GE(flat_distance(next.position(), answer.position()), 1.5F);
+    EXPECT_LE(flat_distance(next.position(), grace.avatar().position()), 5.0F);
 }
 
 TEST_F(TravelDeskTest, FindsNobodyWhoCouldNotBeSeen) {

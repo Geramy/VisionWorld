@@ -45,6 +45,7 @@ public:
         client_.receive(clock);
         if (client_.is_joined() && !start_) {
             start_ = client_.own()->position();
+            start_yaw_ = client_.own()->yaw();
         }
         take_in_answer();
         take_in_land();
@@ -53,6 +54,7 @@ public:
             return std::nullopt;
         }
         AvatarSnapshot snapshot{number_, client_.newest_tick(), client_.tick_rate_hz(), *start_, {}};
+        snapshot.start_yaw = start_yaw_;
         for (const auto& [player, avatar] : client_.others().in_view()) {
             const bool is_blocked = client_.known().has_blocked(player);
             snapshot.avatars.push_back(avatar);
@@ -151,6 +153,7 @@ private:
         travel_answer_ = answer->result();
         if (answer->result() == packets::TravelResult::Granted) {
             start_ = client_.own()->position();
+            start_yaw_.reset();
             number_ = ++visits_;
             corrections_taken_ = client_.correction_count();
             height_ = 0.0F;
@@ -186,6 +189,7 @@ private:
     std::uint32_t& visits_;
     std::uint32_t number_;
     std::optional<wire::WorldPosition> start_;
+    std::optional<float> start_yaw_;
     std::uint32_t corrections_taken_ = 0;
     std::optional<packets::TravelResult> travel_answer_;
     LandGround ground_;

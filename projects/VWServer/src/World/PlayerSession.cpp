@@ -38,4 +38,9 @@ void PlayerSession::put_at(const wire::WorldPosition& position, std::uint32_t se
     footing_ = {position.local().y(), std::nullopt};
 }
 
+void PlayerSession::face(float yaw) {
+    avatar_ = {avatar_.player_id(), avatar_.sequence(), avatar_.position(),
+               avatar_.velocity(),  yaw,                avatar_.scale()};
+}
+
 }  // namespace vw::server

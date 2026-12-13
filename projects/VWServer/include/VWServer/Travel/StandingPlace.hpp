@@ -2,7 +2,7 @@
 
 #include <VWSchemas/common/Space_generated.h>
 #include <VWServer/Land/LandStore.hpp>
-#include <VWServer/World/SessionTable.hpp>
+#include <VWServer/World/CrowdMap.hpp>
 
 #include <functional>
 #include <optional>
@@ -17,27 +17,35 @@ public:
     /// Whether someone may be at a place.
     using MayEnter = std::function<bool(const wire::WorldPosition&)>;
 
-    StandingPlace(LandStore& land, const SessionTable& sessions, MayEnter may_enter)
-        : land_(land), sessions_(sessions), may_enter_(std::move(may_enter)) {}
+    /// What people of life size keep between each other.
+    static constexpr float kRoomMetres = 1.5F;
+    /// How far to look around a place that someone chose, and around the start, where a
+    /// whole crowd arrives. Both for a life-size person.
+    static constexpr float kFewSteps = 10.0F;
+    static constexpr float kCrowdMetres = 30.0F;
 
-    /// False while the land around `wanted` is being worked out. Nobody can stand there yet.
+    StandingPlace(const LandStore& land, const CrowdMap& crowd, MayEnter may_enter)
+        : land_(land), crowd_(crowd), may_enter_(std::move(may_enter)) {}
+
+    /// False while the land within `reach` metres is being worked out. Nobody can stand there
+    /// yet.
     [[nodiscard]] static bool is_known(const LandStore& land, const wire::WorldPosition& wanted,
-                                       const PlayerSession& who);
+                                       const PlayerSession& who, float reach);
 
     /// On the ground at `wanted`, or else as near to it as possible. `who` is the one to
-    /// stand there. Empty when there is nothing within a few steps.
+    /// stand there. Empty when there is nothing within `reach` metres.
     [[nodiscard]] std::optional<wire::WorldPosition> near(const wire::WorldPosition& wanted,
-                                                          const PlayerSession& who);
+                                                          const PlayerSession& who, float reach);
 
 private:
     /// On the ground below or above `place`, when one can stand there.
     [[nodiscard]] std::optional<wire::WorldPosition> at(const wire::WorldPosition& place,
                                                         const PlayerSession& who);
     [[nodiscard]] bool is_steep(const wire::WorldPosition& ground, float step);
-    [[nodiscard]] bool is_taken(const wire::WorldPosition& ground, const PlayerSession& who) const;
+    [[nodiscard]] bool is_taken(const wire::WorldPosition& place, const PlayerSession& who) const;
 
-    LandStore& land_;
-    const SessionTable& sessions_;
+    const LandStore& land_;
+    const CrowdMap& crowd_;
     MayEnter may_enter_;
 };
 

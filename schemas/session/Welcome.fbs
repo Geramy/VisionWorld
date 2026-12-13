@@ -8,6 +8,8 @@ table Welcome {
   spawn:WorldPosition (required);
   /// 0 for a guest, who did not prove who they are.
   person_id:uint64;
+  /// Which way the player looks first, as in AvatarState.
+  yaw:float32;
 }
 
 root_type Welcome;

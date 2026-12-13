@@ -21,7 +21,8 @@ public:
     /// accept the next one.
     static constexpr std::uint32_t kMaxPicturesWithoutNews = 30;
 
-    explicit OwnMovement(const wire::WorldPosition& start) : position_(start) {}
+    explicit OwnMovement(const wire::WorldPosition& start, float yaw = 0.0F)
+        : position_(start), yaw_(yaw) {}
 
     /// Moves by `offset` metres over `seconds`, and returns what to tell the server.
     /// Without a `yaw` the player faces the way they go.
@@ -36,6 +37,8 @@ public:
     void put_at(const wire::WorldPosition& position);
 
     [[nodiscard]] const wire::WorldPosition& position() const { return position_; }
+    /// Which way they look: 0 is towards -z, and it grows to the left.
+    [[nodiscard]] float yaw() const { return yaw_; }
     /// Of the last move.
     [[nodiscard]] std::uint32_t sequence() const { return sequence_; }
 
@@ -46,7 +49,7 @@ private:
     std::uint32_t corrected_at_ = 0;
     std::uint32_t confirmed_ = 0;
     std::uint32_t pictures_without_news_ = 0;
-    float yaw_ = 0.0F;
+    float yaw_;
 };
 
 }  // namespace vw::client

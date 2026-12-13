@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWServer/World/CrowdMap.hpp>
 #include <VWServer/World/PlayerSession.hpp>
 
 #include <cstddef>
@@ -23,6 +24,11 @@ public:
     [[nodiscard]] PlayerSession* find(PeerId peer);
     /// The same for someone who just said something.
     [[nodiscard]] PlayerSession* hear(PeerId peer, TimePoint now);
+
+    /// To be called whenever a session has got another place.
+    void has_moved(const PlayerSession& session) { crowd_.put(session); }
+    [[nodiscard]] const CrowdMap& crowd() const { return crowd_; }
+
     [[nodiscard]] std::vector<PeerId> peers_silent_since(TimePoint time) const;
     [[nodiscard]] std::size_t size() const { return sessions_.size(); }
 
@@ -31,6 +37,7 @@ public:
 
 private:
     std::map<PeerId, PlayerSession> sessions_;
+    CrowdMap crowd_;
     std::uint64_t next_player_ = 1;
     /// Slots given up by those who left.
     std::vector<std::size_t> free_slots_;

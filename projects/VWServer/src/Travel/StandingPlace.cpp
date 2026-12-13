@@ -10,11 +10,13 @@
 namespace vw::server {
 namespace {
 
-/// All for a life-size avatar.
-constexpr std::array kRingMetres{2.0F, 4.0F, 6.0F, 8.0F};
-constexpr int kPlacesPerRing = 8;
+/// For a life-size avatar.
 constexpr float kStepMetres = 0.5F;
-constexpr float kRoomMetres = 0.8F;
+
+/// Places in the order of sunflower seeds fill the ground evenly from the middle outwards.
+/// Neighbours are then kSeedsApart times as far from each other as the first is from the middle.
+const auto kGoldenAngle = std::numbers::pi_v<float> * (3.0F - std::sqrt(5.0F));
+constexpr float kSeedsApart = 1.7F;
 
 /// How far the ground may rise or fall in one metre.
 constexpr float kSteepest = 0.8F;
@@ -22,8 +24,8 @@ constexpr float kSteepest = 0.8F;
 }  // namespace
 
 bool StandingPlace::is_known(const LandStore& land, const wire::WorldPosition& wanted,
-                             const PlayerSession& who) {
-    const auto far = (kRingMetres.back() + kStepMetres) * who.avatar().scale();
+                             const PlayerSession& who, float reach) {
+    const auto far = (reach + kStepMetres) * who.avatar().scale();
     auto is_known = true;
     for (const auto& way : {wire::Vec3{far, 0, far}, wire::Vec3{-far, 0, far},
                             wire::Vec3{far, 0, -far}, wire::Vec3{-far, 0, -far}}) {
@@ -36,27 +38,30 @@ bool StandingPlace::is_known(const LandStore& land, const wire::WorldPosition& w
 }
 
 std::optional<wire::WorldPosition> StandingPlace::near(const wire::WorldPosition& wanted,
-                                                       const PlayerSession& who) {
+                                                       const PlayerSession& who, float reach) {
     if (const auto place = at(wanted, who)) {
         return place;
     }
-    for (const auto ring : kRingMetres) {
-        const auto metres = ring * who.avatar().scale();
-        for (int i = 0; i < kPlacesPerRing; ++i) {
-            const auto angle = 2.0F * std::numbers::pi_v<float> * static_cast<float>(i) /
-                               static_cast<float>(kPlacesPerRing);
-            if (const auto place = at(moved_by(wanted, {metres * std::sin(angle), 0.0F,
-                                                        metres * std::cos(angle)}), who)) {
-                return place;
-            }
+    const auto room = kRoomMetres * who.avatar().scale();
+    for (auto seed = 1.0F;; ++seed) {
+        const auto metres = room / kSeedsApart * std::sqrt(seed);
+        if (metres > reach * who.avatar().scale()) {
+            return std::nullopt;
+        }
+        if (metres < room) {
+            continue;
+        }
+        const auto angle = seed * kGoldenAngle;
+        if (const auto place = at(moved_by(wanted, {metres * std::sin(angle), 0.0F,
+                                                    metres * std::cos(angle)}), who)) {
+            return place;
         }
     }
-    return std::nullopt;
 }
 
 std::optional<wire::WorldPosition> StandingPlace::at(const wire::WorldPosition& place,
                                                      const PlayerSession& who) {
-    if (!TerrainChunkId::containing(place).is_valid()) {
+    if (!TerrainChunkId::containing(place).is_valid() || is_taken(place, who)) {
         return std::nullopt;
     }
     const auto height = land_.known_height_at(place);
@@ -68,8 +73,7 @@ std::optional<wire::WorldPosition> StandingPlace::at(const wire::WorldPosition& 
         place.sector_x(), place.sector_z(),
         wire::Vec3{local.x(), *height, local.z()}};
     if (ground.local().y() < kSeaLevelMetres ||
-        is_steep(ground, kStepMetres * who.avatar().scale()) || is_taken(ground, who) ||
-        !may_enter_(ground)) {
+        is_steep(ground, kStepMetres * who.avatar().scale()) || !may_enter_(ground)) {
         return std::nullopt;
     }
     return ground;
@@ -88,12 +92,13 @@ bool StandingPlace::is_steep(const wire::WorldPosition& ground, float step) {
     });
 }
 
-bool StandingPlace::is_taken(const wire::WorldPosition& ground, const PlayerSession& who) const {
-    return std::ranges::any_of(sessions_, [&](const auto& entry) {
-        const auto& other = entry.second;
-        const auto room = kRoomMetres * std::max(who.avatar().scale(), other.avatar().scale());
-        return other.player() != who.player() &&
-               length(offset_between(ground, other.avatar().position())) < room;
+bool StandingPlace::is_taken(const wire::WorldPosition& place, const PlayerSession& who) const {
+    const auto scale = who.avatar().scale();
+    const auto people = crowd_.near(place, kRoomMetres * std::max(scale, crowd_.largest_scale()));
+    return std::ranges::any_of(people, [&](const CrowdMap::Person& other) {
+        const auto way = offset_between(place, other.position);
+        return other.player != who.player() &&
+               std::hypot(way.x(), way.z()) < kRoomMetres * std::max(scale, other.scale);
     });
 }
 
