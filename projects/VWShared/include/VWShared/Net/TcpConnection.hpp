@@ -65,6 +65,8 @@ public:
         return true;
     }
 
+    [[nodiscard]] const Socket& socket() const { return socket_; }
+
     /// Waits until something arrives. May return early.
     void wait(std::chrono::milliseconds timeout) const;
 

@@ -25,6 +25,7 @@ public:
           heard_at_(now) {}
 
     [[nodiscard]] TcpConnection& tcp() { return tcp_; }
+    [[nodiscard]] const TcpConnection& tcp() const { return tcp_; }
     [[nodiscard]] const UdpTicket& ticket() const { return ticket_; }
 
     /// Where datagrams for the peer go, once known.

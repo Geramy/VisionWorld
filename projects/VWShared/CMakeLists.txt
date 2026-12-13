@@ -22,6 +22,7 @@ add_library(VWShared
     src/Land/CityPlacing.cpp
     src/Land/TileSet.cpp
     src/Neighbours/LoopbackPeerLink.cpp
+    src/Net/ArrivedDatagrams.cpp
     src/Net/Datagram.cpp
     src/Net/DatagramBatch.cpp
     src/Net/Entrance.cpp
@@ -30,6 +31,7 @@ add_library(VWShared
     src/Net/LinkTable.cpp
     src/Net/LoopbackNetwork.cpp
     src/Net/PeerLink.cpp
+    src/Net/ReadySockets.cpp
     src/Net/LoopbackTransport.cpp
     src/Net/Socket.cpp
     src/Net/SocketAddress.cpp
