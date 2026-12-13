@@ -7,20 +7,26 @@
 namespace vw::client {
 namespace {
 
-NSString* const kKey = @"Look";
+NSString* const kLook = @"Look";
+NSString* const kWaits = @"LookWaits";
 
 }  // namespace
 
-std::shared_ptr<const avatar::AvatarLook> SavedLook::read() {
-    NSData* data = [NSUserDefaults.standardUserDefaults dataForKey:kKey];
+KeptLook SavedLook::read() {
+    NSUserDefaults* saved = NSUserDefaults.standardUserDefaults;
+    NSData* data = [saved dataForKey:kLook];
     const auto look = avatar::LookWire::from_bytes({static_cast<const std::byte*>(data.bytes), data.length});
-    return look ? std::make_shared<const avatar::AvatarLook>(*look) : nullptr;
+    if (!look) {
+        return {};
+    }
+    return {std::make_shared<const avatar::AvatarLook>(*look), [saved boolForKey:kWaits] == YES};
 }
 
-void SavedLook::write(const avatar::AvatarLook& look) {
-    const auto bytes = avatar::LookWire::to_bytes(look);
-    [NSUserDefaults.standardUserDefaults setObject:[NSData dataWithBytes:bytes.data() length:bytes.size()]
-                                            forKey:kKey];
+void SavedLook::write(const KeptLook& kept) {
+    NSUserDefaults* saved = NSUserDefaults.standardUserDefaults;
+    const auto bytes = avatar::LookWire::to_bytes(*kept.look);
+    [saved setObject:[NSData dataWithBytes:bytes.data() length:bytes.size()] forKey:kLook];
+    [saved setBool:kept.waits forKey:kWaits];
 }
 
 }  // namespace vw::client

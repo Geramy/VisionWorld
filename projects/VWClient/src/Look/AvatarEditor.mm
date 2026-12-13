@@ -1,6 +1,5 @@
 #include <VWClient/Look/AvatarEditorBridge.hpp>
 
-#include <VWClient/Look/SavedLook.hpp>
 #include <VWClientCore/Look/LookEditor.hpp>
 #include <VWClientCore/Look/LookWords.hpp>
 #include <VWClientCore/Look/Wardrobe.hpp>
@@ -12,7 +11,6 @@ using vw::avatar::AvatarLook;
 using vw::avatar::LookSlot;
 using vw::client::LookEditor;
 using vw::client::LookLink;
-using vw::client::SavedLook;
 using vw::client::Wardrobe;
 
 @implementation VWColorChoice
@@ -133,12 +131,7 @@ using vw::client::Wardrobe;
 
 - (void)save {
     _saved = std::make_shared<const AvatarLook>(_editor->save());
-    [self keep:_saved];
-}
-
-- (void)keep:(const LookLink::Look&)look {
-    SavedLook::write(*look);
-    _looks->save(look);
+    _looks->save(_saved);
 }
 
 - (BOOL)hasChosen {
@@ -146,7 +139,7 @@ using vw::client::Wardrobe;
 }
 
 - (void)startAs:(NSString*)person {
-    [self keep:std::make_shared<const AvatarLook>(Wardrobe::with_person({}, person.UTF8String))];
+    _looks->save(std::make_shared<const AvatarLook>(Wardrobe::with_person({}, person.UTF8String)));
 }
 
 - (NSString*)reach {

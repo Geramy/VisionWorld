@@ -1,16 +1,13 @@
 #pragma once
 
-#include <VWShared/Avatar/AvatarLook.hpp>
-
-#include <memory>
+#include <VWClientCore/Look/LookLink.hpp>
 
 namespace vw::client {
 
-/// The player's look as this headset remembers it. Any thread may use it.
+/// The player's look as this device remembers it. Any thread may use it.
 struct SavedLook {
-    /// Null for someone who has not chosen.
-    static std::shared_ptr<const avatar::AvatarLook> read();
-    static void write(const avatar::AvatarLook& look);
+    static KeptLook read();
+    static void write(const KeptLook& kept);
 };
 
 }  // namespace vw::client

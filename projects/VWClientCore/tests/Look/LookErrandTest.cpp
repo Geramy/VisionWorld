@@ -83,7 +83,7 @@ TEST_F(LookErrandTest, AsksOnceForWhatWasSavedBeforeTheVisit) {
 }
 
 TEST_F(LookErrandTest, TellsTheServerWhatOnlyTheHeadsetKnows) {
-    LookLink kept{look_of("dora")};
+    LookLink kept{{look_of("dora")}};
     LookErrand errand{kept};
     enter();
     server_.send(kHeadset, packets::VWPlayerLookPacket{kAnn, nullptr});
@@ -92,6 +92,41 @@ TEST_F(LookErrandTest, TellsTheServerWhatOnlyTheHeadsetKnows) {
     pass();
     ASSERT_EQ(asked_.size(), 1U);
     EXPECT_EQ(asked_[0].deed().look, *look_of("dora"));
+}
+
+TEST_F(LookErrandTest, WhatWasSavedWithoutAConnectionOutlivesTheApp) {
+    KeptLook device;
+    const auto keep = [&device](const KeptLook& kept) { device = kept; };
+    LookLink{{look_of("emi")}, keep}.save(look_of("dora"));
+    ASSERT_TRUE(device.waits);
+
+    LookLink next_start{device, keep};
+    LookErrand errand{next_start};
+    const auto turn = [&] {
+        static_cast<void>(visit_.receive());
+        visit_.run(errand);
+    };
+    enter();
+    server_.send(kHeadset, packets::VWPlayerLookPacket{kAnn, look_of("emi")});
+    turn();
+    pass();
+    ASSERT_EQ(asked_.size(), 1U);
+    EXPECT_EQ(asked_[0].deed().look, *look_of("dora"));
+    EXPECT_TRUE(device.waits);
+
+    server_.send(kHeadset, packets::VWLandAnswerPacket::done(asked_[0].request(), 0));
+    turn();
+    EXPECT_FALSE(device.waits);
+    EXPECT_EQ(*device.look, *look_of("dora"));
+}
+
+TEST_F(LookErrandTest, WhatAnotherDeviceSavedIsRememberedHere) {
+    KeptLook device;
+    LookLink link{{look_of("emi")}, [&device](const KeptLook& kept) { device = kept; }};
+    link.hear(look_of("ben"));
+    ASSERT_NE(device.look, nullptr);
+    EXPECT_EQ(*device.look, *look_of("ben"));
+    EXPECT_FALSE(device.waits);
 }
 
 TEST_F(LookErrandTest, AnAnswerToAnOlderLookSaysNothingAboutANewerOne) {

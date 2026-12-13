@@ -4,12 +4,21 @@
 #include <VWShared/Avatar/AvatarLook.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <utility>
 
 namespace vw::client {
+
+/// What the device remembers between two starts of the app.
+struct KeptLook {
+    /// Null for someone who has never chosen.
+    std::shared_ptr<const avatar::AvatarLook> look;
+    /// Whether the server has yet to hear of it.
+    bool waits = false;
+};
 
 /// Carries the player's own look between the editor and the network thread. Any thread may
 /// call anything. It lasts longer than a visit, so what was saved without a connection
@@ -24,8 +33,13 @@ public:
         std::uint32_t number = 0;
     };
 
-    /// `kept` is what this headset remembers, or null.
-    explicit LookLink(Look kept = nullptr) : own_(std::move(kept)) {}
+    /// `keep` is called from any thread with what to remember, and must not call this.
+    explicit LookLink(KeptLook kept = {}, std::function<void(const KeptLook&)> keep = {})
+        : own_(std::move(kept.look)), keep_(std::move(keep)) {
+        if (own_ != nullptr && kept.waits) {
+            wish_ = Wish{own_, ++wishes_};
+        }
+    }
 
     /// Null for someone who has never chosen, here or elsewhere.
     [[nodiscard]] Look own() const {
@@ -42,6 +56,7 @@ public:
         own_ = std::move(look);
         wish_ = Wish{own_, ++wishes_};
         reach_ = reach_ == LookReach::Guest ? LookReach::Guest : LookReach::OnlyHere;
+        keep();
     }
     /// What the server has yet to agree to.
     [[nodiscard]] std::optional<Wish> wish() const {
@@ -54,6 +69,7 @@ public:
         if (wish_ && wish_->number == number) {
             wish_.reset();
             reach_ = reach;
+            keep();
         }
     }
 
@@ -63,6 +79,7 @@ public:
         if (!wish_ && look != nullptr) {
             own_ = std::move(look);
             reach_ = LookReach::Everyone;
+            keep();
         }
     }
     void set_reach(LookReach reach) {
@@ -71,8 +88,15 @@ public:
     }
 
 private:
+    void keep() const {
+        if (keep_) {
+            keep_({own_, wish_.has_value()});
+        }
+    }
+
     mutable std::mutex mutex_;
     Look own_;
+    std::function<void(const KeptLook&)> keep_;
     std::optional<Wish> wish_;
     std::uint32_t wishes_ = 0;
     LookReach reach_ = LookReach::OnlyHere;

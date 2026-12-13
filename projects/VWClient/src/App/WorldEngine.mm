@@ -40,7 +40,8 @@
     if (self = [super init]) {
         _visit = std::make_shared<vw::client::Visit>();
         _chat = std::make_shared<vw::client::ChatLink>();
-        _looks = std::make_shared<vw::client::LookLink>(vw::client::SavedLook::read());
+        _looks = std::make_shared<vw::client::LookLink>(vw::client::SavedLook::read(),
+                                                         &vw::client::SavedLook::write);
         _land = std::make_shared<const vw::client::LandAhead>();
         _avatarEditor = [[VWAvatarEditor alloc] initWithRoom:_menu.dressing_room looks:_looks];
     }
