@@ -53,7 +53,7 @@ come from the app itself, in Apple's simulator.*
 - **People:** bodies that walk, run, look around and blink, in clothes that bend with them
 - **Being together:** friends, and chat with everyone around you, with one friend or in a group. What people say nearby hangs above their heads
 - **Land of your own:** claim a city, name it, cut it into pieces, join them, or make a road for everyone
-- **An inventory like a disk:** folders in folders with your notes and places, kept by the server
+- **An inventory like a disk:** folders in folders with your notes and places, to keep or give to friends
 - **Options on everything:** pinch and hold on the ground, a person or the map to see what you can do
 
 | ![A snowy ridge high above green land, with more mountains in the haze](docs/pictures/mountains.jpg) | ![A woman in a purple shirt stands beside a window with people, skin and hair to choose from](docs/pictures/look.jpg) |
@@ -67,7 +67,7 @@ come from the app itself, in Apple's simulator.*
 - Your own face and shape for your avatar, and others seeing it
 - Voice, and meetings with seats and rooms
 - Saying who may do what on your land
-- Looks, clothes and objects in the inventory, and giving them to friends
+- Looks, clothes and objects in the inventory
 - Building by hand, and scanning things and people into the world
 - The phone paired with the headset
 - Scripts that bring things to life, with a helper that writes them

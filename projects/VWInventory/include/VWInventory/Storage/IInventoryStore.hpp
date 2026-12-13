@@ -5,6 +5,7 @@
 #include <VWLand/Storage/Saving.hpp>
 #include <VWShared/Core/Bytes.hpp>
 
+#include <cstddef>
 #include <optional>
 
 namespace vw::inventory {
@@ -17,6 +18,9 @@ namespace vw::inventory {
 template <typename Derived>
 class IInventoryStore {
 public:
+    /// More do not wait for one person. Who gives them one more is told `Impossible`.
+    static constexpr std::size_t kMostGifts = 50;
+
     /// Empty when nobody answers. Someone who never had anything gets nothing.
     [[nodiscard]] std::optional<StoredInventory> load(PersonId owner) {
         return self().do_load(owner);

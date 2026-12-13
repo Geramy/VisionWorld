@@ -1,5 +1,6 @@
 add_library(VWStorage
     src/Inventory/EntryRows.cpp
+    src/Inventory/GiftRows.cpp
     src/Inventory/PostgresInventoryStore.cpp
     src/Land/LandFormat.cpp
     src/Land/LandLoader.cpp

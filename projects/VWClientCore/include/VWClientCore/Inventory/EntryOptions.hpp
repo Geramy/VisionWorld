@@ -17,6 +17,8 @@ enum class EntryOption {
     Copy,
     /// What the next owner may do.
     Rights,
+    /// To a friend.
+    GiveAway,
     ThrowAway,
     Restore,
     /// For good.

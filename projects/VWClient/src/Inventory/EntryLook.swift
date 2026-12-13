@@ -71,6 +71,7 @@ extension VWEntryOption {
         case .move: "folder"
         case .copy: "plus.square.on.square"
         case .rights: "lock.open"
+        case .giveAway: "gift"
         case .throwAway: "trash"
         case .restore: "arrow.uturn.backward"
         case .remove, .emptyTrash: "trash.slash"

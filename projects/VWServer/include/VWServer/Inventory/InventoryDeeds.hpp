@@ -2,6 +2,7 @@
 
 #include <VWInventory/Office/InventoryOffice.hpp>
 #include <VWInventory/Rules/InventoryRules.hpp>
+#include <VWLand/People/People.hpp>
 #include <VWSchemas/inventory/PlaceMark_generated.h>
 #include <VWServer/World/PlayerSession.hpp>
 #include <VWShared/Inventory/InventoryRequest.hpp>
@@ -19,8 +20,8 @@ class InventoryDeeds {
 public:
     using Result = land::Outcome<inventory::Ticket>;
 
-    InventoryDeeds(Office& office, PersonId by, land::Time now)
-        : office_(office), by_(by), now_(now) {}
+    InventoryDeeds(Office& office, const land::People& people, PersonId by, land::Time now)
+        : office_(office), people_(people), by_(by), now_(now) {}
 
     [[nodiscard]] Result carry_out(const inventory::InventoryRequest& deed) {
         return std::visit(*this, deed);
@@ -60,6 +61,22 @@ public:
     }
     Result operator()(const inventory::EmptyTrash&) { return run(&Rules::empty_trash); }
 
+    Result operator()(const inventory::GiveEntries& give) {
+        if (!people_.are_friends(by_, give.to) || people_.has_blocked(by_, give.to) ||
+            people_.has_blocked(give.to, by_)) {
+            return land::Refusal::NoSuchPerson;
+        }
+        return run(&Rules::give, give.entries, give.to);
+    }
+    Result operator()(const inventory::AnswerGift& answer) {
+        const auto* ledger = office_.find(by_);
+        const auto* gift = ledger == nullptr ? nullptr : ledger->gift(answer.gift);
+        if (gift == nullptr) {
+            return land::Refusal::NoSuchEntry;
+        }
+        return run(answer.takes_it ? &Rules::take : &Rules::refuse, *gift);
+    }
+
     /// Fills in where the player stands now, for a deed that asks for it.
     [[nodiscard]] static inventory::InventoryRequest with_place(
         const inventory::InventoryRequest& deed, const PlayerSession& player) {
@@ -92,6 +109,7 @@ private:
     }
 
     Office& office_;
+    const land::People& people_;
     PersonId by_;
     land::Time now_;
 };

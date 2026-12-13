@@ -172,6 +172,14 @@ vw::ByteBuffer bytes_of(NSString* text) {
     return [self wish:in::EmptyTrash{}];
 }
 
+- (VWInventoryWish)give:(NSArray<NSNumber*>*)entries toPerson:(uint64_t)person {
+    return [self wish:in::GiveEntries{ids_of(entries), vw::PersonId{person}}];
+}
+
+- (VWInventoryWish)answerGift:(uint64_t)gift takesIt:(BOOL)takesIt {
+    return [self wish:in::AnswerGift{in::GiftId{gift}, static_cast<bool>(takesIt)}];
+}
+
 - (nullable VWInventoryOutcome*)takeOutcome:(VWInventoryWish)wish {
     auto outcome = _link->take_outcome(wish);
     return outcome ? [[VWInventoryOutcome alloc] initWithOutcome:*std::move(outcome)] : nil;

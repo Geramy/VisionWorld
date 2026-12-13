@@ -24,7 +24,8 @@ TEST(VWInventoryRequestPacketTest, EveryDeedSurvivesTheTrip) {
              WriteItem{EntryId{101}, words}, RenameEntry{EntryId{101}, "Other"},
              MoveEntries{some, EntryId{1}}, CopyEntries{some, kTop},
              LetNextOwner{some, Rights{Right::Copy} | Right::GiveAway}, ThrowAway{some},
-             RestoreEntries{some}, RemoveEntries{some}, RemoveEntries{}, EmptyTrash{}}) {
+             RestoreEntries{some}, RemoveEntries{some}, RemoveEntries{}, EmptyTrash{},
+             GiveEntries{some, PersonId{9}}, AnswerGift{GiftId{7}, true}, AnswerGift{}}) {
         const auto packet = sent(deed);
         ASSERT_TRUE(packet) << deed.index();
         EXPECT_EQ(packet->request(), 7U);

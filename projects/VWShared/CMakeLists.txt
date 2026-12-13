@@ -45,6 +45,7 @@ add_library(VWShared
     src/Packets/Friends/VWFriendsPacket.cpp
     src/Packets/Groups/VWGroupRequestPacket.cpp
     src/Packets/Groups/VWOwnGroupsPacket.cpp
+    src/Packets/Inventory/VWGiftsPacket.cpp
     src/Packets/Inventory/VWInventoryContentPacket.cpp
     src/Packets/Inventory/VWInventoryLookPacket.cpp
     src/Packets/Inventory/VWInventoryPagePacket.cpp

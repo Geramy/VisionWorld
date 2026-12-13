@@ -11,6 +11,7 @@
 #include <VWShared/Packets/Friends/VWFriendsPacket.hpp>
 #include <VWShared/Packets/Groups/VWGroupRequestPacket.hpp>
 #include <VWShared/Packets/Groups/VWOwnGroupsPacket.hpp>
+#include <VWShared/Packets/Inventory/VWGiftsPacket.hpp>
 #include <VWShared/Packets/Inventory/VWInventoryContentPacket.hpp>
 #include <VWShared/Packets/Inventory/VWInventoryLookPacket.hpp>
 #include <VWShared/Packets/Inventory/VWInventoryPagePacket.hpp>
@@ -78,7 +79,8 @@ using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacke
                                           VWChatAnswerPacket, VWChatMessagePacket,
                                           VWChatLostPacket,
                                           VWPlayerLookPacket,
-                                          VWInventoryPagePacket, VWInventoryContentPacket>;
+                                          VWInventoryPagePacket, VWInventoryContentPacket,
+                                          VWGiftsPacket>;
 
 /// What a headset accepts straight from another one; see IPeerLink.
 using PeerDispatcher = PacketDispatcher<VWVoicePacket>;

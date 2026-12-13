@@ -5,9 +5,12 @@
 #include <VWLand/People/People.hpp>
 #include <VWServer/Inventory/InventoryVisitor.hpp>
 #include <VWShared/Inventory/InventoryPage.hpp>
+#include <VWShared/Inventory/ShownGift.hpp>
 
 #include <cstddef>
 #include <optional>
+#include <string>
+#include <vector>
 
 namespace vw::server {
 
@@ -26,6 +29,9 @@ public:
     /// Something in the inventory changed.
     void note(InventoryVisitor& visitor, const inventory::RequestSettled& settled) const;
 
+    /// What waits for the owner, without what comes back to them by itself.
+    [[nodiscard]] std::vector<inventory::ShownGift> gifts() const;
+
 private:
     /// Searching takes longer than anything else here.
     static constexpr std::chrono::milliseconds kTimePerSearch{200};
@@ -39,6 +45,8 @@ private:
     void add_unsent(InventoryVisitor& visitor, inventory::EntryId folder,
                     inventory::InventoryPage& page) const;
     [[nodiscard]] inventory::ShownEntry shown(const inventory::Entry& entry) const;
+    /// Empty when nobody knows any more.
+    [[nodiscard]] std::string name_of(PersonId person) const;
 
     const inventory::InventoryLedger& ledger_;
     const land::People& people_;

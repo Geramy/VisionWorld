@@ -99,6 +99,16 @@ Deed read(const wire::InventoryRequest& request) {
             return named<in::RemoveEntries>(*request.deed_as_RemoveEntries()->entries());
         case wire::InventoryDeed::EmptyTrash:
             return in::EmptyTrash{};
+        case wire::InventoryDeed::GiveEntries: {
+            const auto& give = *request.deed_as_GiveEntries();
+            return are_few(*give.entries())
+                       ? Deed{in::GiveEntries{read(*give.entries()), PersonId{give.person()}}}
+                       : std::nullopt;
+        }
+        case wire::InventoryDeed::AnswerGift: {
+            const auto& answer = *request.deed_as_AnswerGift();
+            return in::AnswerGift{in::GiftId{answer.gift()}, answer.takes_it()};
+        }
         default:
             return std::nullopt;
     }
@@ -161,6 +171,14 @@ struct Writer {
     }
     auto operator()(const in::EmptyTrash&) const {
         return finish(wire::CreateEmptyTrash(builder));
+    }
+    auto operator()(const in::GiveEntries& give) const {
+        return finish(wire::CreateGiveEntries(builder, ids(give.entries),
+                                              static_cast<std::uint64_t>(give.to)));
+    }
+    auto operator()(const in::AnswerGift& answer) const {
+        return finish(wire::CreateAnswerGift(builder, static_cast<std::uint64_t>(answer.gift),
+                                             answer.takes_it));
     }
 
     flatbuffers::FlatBufferBuilder& builder;

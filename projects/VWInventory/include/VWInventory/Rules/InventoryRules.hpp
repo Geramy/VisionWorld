@@ -55,6 +55,12 @@ public:
     [[nodiscard]] Result remove(const Ids& ids) const;
     [[nodiscard]] Result empty_trash() const;
 
+    /// The owner keeps theirs only when all of it may be copied.
+    [[nodiscard]] Result give(const Ids& ids, PersonId receiver) const;
+    /// Puts a gift where its kinds belong, with the rights that the giver left.
+    [[nodiscard]] Result take(const Gift& gift) const;
+    [[nodiscard]] Result refuse(const Gift& gift) const;
+
 private:
     /// Those that do not lie in another one of them. Refused unless all exist and the owner
     /// may move them.

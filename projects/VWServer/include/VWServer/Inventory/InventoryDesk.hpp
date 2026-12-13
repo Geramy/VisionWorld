@@ -8,6 +8,7 @@
 #include <VWServer/Presence/ArrivalLimit.hpp>
 #include <VWServer/World/WorldRules.hpp>
 #include <VWShared/Net/ITransport.hpp>
+#include <VWShared/Packets/Inventory/VWGiftsPacket.hpp>
 #include <VWShared/Packets/Inventory/VWInventoryContentPacket.hpp>
 #include <VWShared/Packets/Inventory/VWInventoryLookPacket.hpp>
 #include <VWShared/Packets/Inventory/VWInventoryPagePacket.hpp>
@@ -33,7 +34,8 @@ public:
 
     template <typename Transport>
     void hear(net::ITransport<Transport>&, const PlayerSession& from,
-              const packets::VWInventoryLookPacket& packet, TimePoint) {
+              const packets::VWInventoryLookPacket& packet, const land::People&,
+              TimePoint) {
         auto& visitor = visitor_at(from);
         visitor.look = packet.request();
         visitor.what = packet.what();
@@ -41,15 +43,18 @@ public:
     }
     template <typename Transport>
     void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
-              const packets::VWInventoryRequestPacket& packet, TimePoint now) {
+              const packets::VWInventoryRequestPacket& packet, const land::People& people,
+              TimePoint now) {
         take(transport, from,
              packets::VWInventoryRequestPacket{packet.request(),
-                                               Deeds::with_place(packet.deed(), from)}, now);
+                                               Deeds::with_place(packet.deed(), from)},
+             people, now);
     }
     template <typename Transport>
     void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
-              const packets::VWInventoryReadPacket& packet, TimePoint now) {
-        take(transport, from, packet, now);
+              const packets::VWInventoryReadPacket& packet, const land::People& people,
+              TimePoint now) {
+        take(transport, from, packet, people, now);
     }
 
     void left(PeerId peer) {
@@ -78,9 +83,11 @@ public:
                 continue;
             }
             for (const auto& waiting : std::exchange(visitor.waiting, {})) {
-                std::visit([&](const auto& packet) { carry_out(transport, peer, visitor, packet); },
-                           waiting);
+                std::visit([&](const auto& packet) {
+                    carry_out(transport, peer, visitor, packet, people);
+                }, waiting);
             }
+            show_gifts(transport, peer, visitor, *ledger, people);
             show(transport, peer, visitor, InventoryPages{*ledger, people}, now);
         }
     }
@@ -111,7 +118,7 @@ private:
 
     template <typename Transport, typename Packet>
     void take(net::ITransport<Transport>& transport, const PlayerSession& from,
-              const Packet& packet, TimePoint now) {
+              const Packet& packet, const land::People& people, TimePoint now) {
         const auto refuse = [&](land::Refusal why) {
             transport.send(from.peer(), Answer::refused(packet.request(), why));
         };
@@ -123,7 +130,7 @@ private:
         }
         auto& visitor = visitor_at(from);
         if (visitor.is_open && office_.find(visitor.person) != nullptr) {
-            carry_out(transport, from.peer(), visitor, packet);
+            carry_out(transport, from.peer(), visitor, packet, people);
         } else if (visitor.waiting.size() < kMostWaiting) {
             visitor.waiting.emplace_back(packet);
         } else {
@@ -133,21 +140,24 @@ private:
 
     template <typename Transport, typename Packet>
     void carry_out(net::ITransport<Transport>& transport, PeerId peer,
-                   const InventoryVisitor& visitor, const Packet& packet) {
-        const auto ticket = begin(visitor.person, packet);
+                   const InventoryVisitor& visitor, const Packet& packet,
+                   const land::People& people) {
+        const auto ticket = begin(visitor.person, packet, people);
         if (ticket) {
             asked_.emplace(*ticket, Asked{.peer = peer, .request = packet.request()});
         } else {
             transport.send(peer, Answer::refused(packet.request(), ticket.refusal()));
         }
     }
-    [[nodiscard]] auto begin(PersonId person, const packets::VWInventoryRequestPacket& packet) {
+    [[nodiscard]] auto begin(PersonId person, const packets::VWInventoryRequestPacket& packet,
+                             const land::People& people) {
         // Wall-clock time, as it is stored.
         const auto now =
             std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
-        return Deeds{office_, person, now}.carry_out(packet.deed());
+        return Deeds{office_, people, person, now}.carry_out(packet.deed());
     }
-    [[nodiscard]] auto begin(PersonId person, const packets::VWInventoryReadPacket& packet) {
+    [[nodiscard]] auto begin(PersonId person, const packets::VWInventoryReadPacket& packet,
+                             const land::People&) {
         return office_.read(person, packet.item());
     }
 
@@ -155,7 +165,10 @@ private:
     void take_news(net::ITransport<Transport>&, const inventory::InventoryReady& ready,
                    const land::People&) {
         for (auto& [peer, visitor] : visitors_) {
-            visitor.starts_over |= visitor.person == ready.owner;
+            if (visitor.person == ready.owner) {
+                visitor.starts_over = true;
+                visitor.gifts_shown.reset();
+            }
         }
     }
     template <typename Transport>
@@ -190,6 +203,16 @@ private:
                 transport.send(found->second.peer, make(found->second.request));
             }
             asked_.erase(found);
+        }
+    }
+
+    template <typename Transport>
+    static void show_gifts(net::ITransport<Transport>& transport, PeerId peer,
+                           InventoryVisitor& visitor, const inventory::InventoryLedger& ledger,
+                           const land::People& people) {
+        if (visitor.gifts_shown != ledger.gift_changes()) {
+            visitor.gifts_shown = ledger.gift_changes();
+            transport.send(peer, packets::VWGiftsPacket{InventoryPages{ledger, people}.gifts()});
         }
     }
 

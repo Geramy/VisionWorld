@@ -28,12 +28,10 @@ TEST_F(InventoryDeskTest, KeepsANoteAndReadsItBack) {
     EXPECT_EQ(screen(kAnn).entries.at(note).maker, "") << "it is Ann's own";
 
     EXPECT_EQ(ask(kAnn, WriteItem{note, text("Milk, eggs")}).refusal(), std::nullopt);
-    hall_->hear(transport_, *sessions_.find(kAnn), packets::VWInventoryReadPacket{7, note}, now_);
-    pass();
+    read(kAnn, 7, note);
     EXPECT_EQ(heard(kAnn).contents.at(7), text("Milk, eggs"));
 
-    hall_->hear(transport_, *sessions_.find(kBob), packets::VWInventoryReadPacket{8, note}, now_);
-    pass();
+    read(kBob, 8, note);
     EXPECT_FALSE(heard(kBob).contents.contains(8)) << "nobody reads what is another's";
     EXPECT_EQ(heard(kBob).answers.at(8).refusal(), Refusal::NoSuchEntry);
 }
@@ -41,8 +39,7 @@ TEST_F(InventoryDeskTest, KeepsANoteAndReadsItBack) {
 TEST_F(InventoryDeskTest, APlaceIsWhereTheServerSeesThePlayer) {
     stand(kAnn, {3, 4, wire::Vec3{5, 6, 7}});
     const auto place = make(kAnn, KeepThisPlace{kPlaces, "Beach"});
-    hall_->hear(transport_, *sessions_.find(kAnn), packets::VWInventoryReadPacket{7, place}, now_);
-    pass();
+    read(kAnn, 7, place);
     const auto mark =
         packets::StructPayload<wire::PlaceMark>::read_exact(heard(kAnn).contents.at(7));
     ASSERT_TRUE(mark);

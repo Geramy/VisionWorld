@@ -142,10 +142,29 @@ inventory::ShownEntry InventoryPages::shown(const inventory::Entry& entry) const
     one.entry.content.reset();
     one.entry.thrown_from.reset();
     if (entry.maker != ledger_.owner()) {
-        const auto* maker = people_.people().find(entry.maker);
-        one.maker = maker == nullptr ? std::string{} : maker->name;
+        one.maker = name_of(entry.maker);
     }
     return one;
+}
+
+std::string InventoryPages::name_of(PersonId person) const {
+    const auto* known = people_.people().find(person);
+    return known == nullptr ? std::string{} : known->name;
+}
+
+std::vector<inventory::ShownGift> InventoryPages::gifts() const {
+    std::vector<inventory::ShownGift> all;
+    for (const auto& gift : ledger_.gifts()) {
+        if (!gift.is_back && !gift.entries.empty()) {
+            all.push_back({.id = gift.id,
+                           .giver = gift.giver,
+                           .giver_name = name_of(gift.giver),
+                           .kind = gift.entries.front().kind,
+                           .name = gift.entries.front().name,
+                           .count = static_cast<std::uint32_t>(gift.entries.size())});
+        }
+    }
+    return all;
 }
 
 }  // namespace vw::server

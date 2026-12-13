@@ -54,10 +54,16 @@ private struct InventoryContent: View {
         .asks(model)
         .sheet(item: $model.note) { NoteEditor(model: model, note: $0) }
         .sheet(item: $model.rights) { RightsSheet(model: model, draft: $0) }
+        .sheet(item: $model.giving) {
+            GiveSheet(model: model, giving: $0, friends: entrance.engine.friends.everyone)
+        }
     }
 
     private func folder(_ view: VWInventoryView) -> some View {
         VStack(spacing: 0) {
+            if let gift = view.gifts.first {
+                GiftBar(model: model, gift: gift, othersWaiting: view.gifts.count - 1)
+            }
             if !view.isSearch {
                 PathBar(model: model, path: view.path)
             }

@@ -32,6 +32,7 @@ struct Heard {
     std::shared_ptr<const avatar::AvatarLook> own_look;
     std::vector<inventory::InventoryPage> inventory_pages;
     std::map<std::uint32_t, ByteBuffer> contents;
+    std::vector<inventory::ShownGift> gifts;
 
     void operator()(const packets::VWLandAnswerPacket& answer) {
         answers.insert_or_assign(answer.request(), answer);
@@ -68,6 +69,7 @@ struct Heard {
     void operator()(const packets::VWInventoryPagePacket& packet) {
         inventory_pages.push_back(packet.page());
     }
+    void operator()(const packets::VWGiftsPacket& packet) { gifts = packet.gifts(); }
     void operator()(const packets::VWInventoryContentPacket& packet) {
         contents[packet.request()] = packet.bytes();
     }

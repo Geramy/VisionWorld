@@ -125,6 +125,7 @@ private:
         found->second.is_loading = false;
         found->second.ledger.emplace(loaded.owner, loaded.inventory);
         all.emplace_back(InventoryReady{loaded.owner});
+        bring_back(loaded.owner);
         forget_if_done(found);
     }
 
@@ -138,12 +139,42 @@ private:
                                   ? land::Refusal::Overtaken
                                   : land::Refusal::NotStored;
             one.is_lost = true;
+        } else {
+            deliver((*settled.outcome)->edits);
         }
         all.emplace_back(std::move(settled));
         if (one.is_lost && one.ledger->waiting() == 0) {
             load(saved.owner, one);
         }
         forget_if_done(found);
+    }
+
+    /// Tells the other person, if they are here. Otherwise the store does when they come.
+    void deliver(const InventoryEdits& edits) {
+        const auto hand_over = [&](Gift gift) {
+            const auto receiver = gift.receiver;
+            if (find(receiver) != nullptr) {
+                inventories_.at(receiver).ledger->receive(std::move(gift));
+                bring_back(receiver);
+            }
+        };
+        if (edits.given) {
+            hand_over(*edits.given);
+        }
+        if (edits.refused && edits.refused->is_moved) {
+            hand_over(sent_back(*edits.refused));
+        }
+    }
+
+    /// Puts what nobody wanted back into its owner's inventory. What finds no room now goes
+    /// on waiting.
+    void bring_back(PersonId owner) {
+        const auto gifts = find(owner)->gifts();
+        for (const auto& gift : gifts) {
+            if (gift.is_back) {
+                static_cast<void>(run(owner, {}, &InventoryRules::take, gift));
+            }
+        }
     }
 
     static void take(WasRead read, std::vector<InventoryNews>& all) {

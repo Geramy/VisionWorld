@@ -16,6 +16,7 @@ bool works_for_many(EntryOption option) {
         case EntryOption::Move:
         case EntryOption::Copy:
         case EntryOption::Rights:
+        case EntryOption::GiveAway:
         case EntryOption::ThrowAway:
         case EntryOption::Restore:
         case EntryOption::Remove:
@@ -51,7 +52,11 @@ std::vector<EntryOption> EntryOptions::of(const inventory::Entry& entry, bool is
     if (entry.is_folder() || entry.allowed.include(Right::Copy)) {
         options.push_back(EntryOption::Copy);
     }
-    options.insert(options.end(), {EntryOption::Rights, EntryOption::ThrowAway});
+    options.push_back(EntryOption::Rights);
+    if (entry.is_folder() || entry.allowed.include(Right::GiveAway)) {
+        options.push_back(EntryOption::GiveAway);
+    }
+    options.push_back(EntryOption::ThrowAway);
     return options;
 }
 
@@ -85,6 +90,8 @@ std::string_view EntryOptions::name_of(EntryOption option) {
             return "Make a copy";
         case EntryOption::Rights:
             return "When I give it away";
+        case EntryOption::GiveAway:
+            return "Give to a friend";
         case EntryOption::ThrowAway:
             return "Move to trash";
         case EntryOption::Restore:

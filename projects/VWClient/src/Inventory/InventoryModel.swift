@@ -10,6 +10,15 @@ final class InventoryModel {
         let isCopy: Bool
     }
 
+    /// What the player is about to give to a friend.
+    struct Giving: Identifiable {
+        let entries: [VWEntry]
+        var id: VWEntryNumber { entries.first?.number ?? 0 }
+        /// Whether all of it may be copied. The contents of folders are for the server to see.
+        var isCopy: Bool { entries.allSatisfy { $0.kind == .folder || $0.allowed.contains(.copy) } }
+        var hasFolders: Bool { entries.contains { $0.kind == .folder } }
+    }
+
     /// Something that has to be asked or typed before it happens.
     enum Question {
         case newFolder
@@ -24,6 +33,7 @@ final class InventoryModel {
     var question: Question?
     var note: NoteDraft?
     var rights: RightsDraft?
+    var giving: Giving?
     var carried: Carried?
     var problem: String?
     /// Nothing unless the player is choosing several.
@@ -111,6 +121,8 @@ final class InventoryModel {
             carried = Carried(entries: entries, isCopy: true)
         case .rights:
             rights = RightsDraft(entries: entries)
+        case .giveAway:
+            giving = Giving(entries: entries)
         case .throwAway:
             run { $0.throwAway(numbers) }
         case .restore:
@@ -140,6 +152,13 @@ final class InventoryModel {
     func emptyTrash() { run { $0.emptyTrash() } }
     func allow(_ rights: VWEntryRights, of entries: [VWEntry]) {
         run { $0.letNextOwner(rights, of: entries.map { NSNumber(value: $0.number) }) }
+    }
+
+    func give(_ giving: Giving, to person: VWPersonNumber) {
+        run { $0.give(giving.entries.map { NSNumber(value: $0.number) }, to: person) }
+    }
+    func answer(_ gift: VWGift, takesIt: Bool) {
+        run { $0.answer(gift: gift.number, takesIt: takesIt) }
     }
 
     func putDown() {

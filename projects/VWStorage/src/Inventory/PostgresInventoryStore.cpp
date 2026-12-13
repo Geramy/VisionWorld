@@ -1,6 +1,7 @@
 #include <VWStorage/Inventory/PostgresInventoryStore.hpp>
 
 #include <VWStorage/Inventory/EntryRows.hpp>
+#include <VWStorage/Inventory/GiftRows.hpp>
 #include <VWStorage/Postgres/Transaction.hpp>
 
 #include <cstdint>
@@ -23,8 +24,9 @@ std::optional<inventory::StoredInventory> PostgresInventoryStore::do_load(Person
             stored = {.stamp = {.version = head.id<std::uint64_t>(0, 0),
                                 .mark = head.id<std::uint64_t>(0, 1)},
                       .last_id = head.id<std::uint64_t>(0, 2),
-                      .entries = EntryRows{open}.load(owner)};
+                      .entries = EntryRows{open, owner}.load()};
         }
+        stored.gifts = GiftRows{open}.load_for(owner);
         transaction.commit();
         link_.note({});
         return stored;
@@ -75,9 +77,12 @@ Saving PostgresInventoryStore::write(const InventoryChange& change) {
                  "ON CONFLICT (hash) DO UPDATE SET hash = excluded.hash",
                  Parameters{content.hash.bytes, ByteView{content.bytes}});
     }
-    EntryRows rows{open};
-    rows.put(change.owner, change.edits.entries.put);
-    rows.remove(change.owner, change.edits.entries.gone);
+    EntryRows rows{open, change.owner};
+    rows.put(change.edits.entries.put);
+    rows.remove(change.edits.entries.gone);
+    if (!move_gifts(change.edits)) {
+        return Saving::Impossible;
+    }
     transaction.commit();
     return Saving::Saved;
 }
@@ -99,6 +104,18 @@ bool PostgresInventoryStore::take_over(const InventoryChange& change) {
                .changed() == 1;
 }
 
+bool PostgresInventoryStore::move_gifts(const inventory::InventoryEdits& edits) {
+    GiftRows gifts{link_.open()};
+    if (edits.given && !gifts.add(*edits.given)) {
+        return false;
+    }
+    if (edits.taken && !gifts.remove(*edits.taken)) {
+        return false;
+    }
+    return !edits.refused || (edits.refused->is_moved ? gifts.send_back(*edits.refused)
+                                                      : gifts.remove(*edits.refused));
+}
+
 void PostgresInventoryStore::forget_unused(const std::vector<ContentHash>& hashes) {
     if (hashes.empty()) {
         return;
@@ -110,7 +127,8 @@ void PostgresInventoryStore::forget_unused(const std::vector<ContentHash>& hashe
     try {
         link_.open().run(
             "DELETE FROM contents WHERE hash = ANY($1::bytea[]) AND NOT EXISTS "
-            "(SELECT 1 FROM inventory_entries WHERE content = contents.hash)",
+            "(SELECT 1 FROM inventory_entries WHERE content = contents.hash) AND NOT EXISTS "
+            "(SELECT 1 FROM gift_entries WHERE content = contents.hash)",
             Parameters{keys});
     } catch (const DatabaseError& error) {
         // Someone else may just have taken one of them. The change itself is kept.

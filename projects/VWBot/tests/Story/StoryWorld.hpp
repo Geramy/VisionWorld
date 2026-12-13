@@ -33,7 +33,8 @@ protected:
         world_.reset();
         network_ = {};
         server_ = std::make_unique<Transport>(network_.attach(kServer));
-        world_ = std::make_unique<World>(*server_, server::WorldRules{}, store_, mail_);
+        world_ = std::make_unique<World>(*server_, server::WorldRules{}, store_, mail_,
+                                         inventories_);
         ann_ = std::make_unique<Player>(network_.attach(PeerId{1}), std::uint8_t{1}, "Ann");
         bob_ = std::make_unique<Player>(network_.attach(PeerId{2}), std::uint8_t{2}, "Bob");
         for (int i = 0; i < 30; ++i) {
@@ -72,6 +73,8 @@ private:
     net::LoopbackNetwork network_;
     std::shared_ptr<land::MemoryLandStore> store_ = std::make_shared<land::MemoryLandStore>();
     std::shared_ptr<land::MemoryMailStore> mail_ = std::make_shared<land::MemoryMailStore>();
+    std::shared_ptr<inventory::MemoryInventoryStore> inventories_ =
+        std::make_shared<inventory::MemoryInventoryStore>();
     std::unique_ptr<Transport> server_;
     std::unique_ptr<World> world_;
     std::unique_ptr<Player> ann_;

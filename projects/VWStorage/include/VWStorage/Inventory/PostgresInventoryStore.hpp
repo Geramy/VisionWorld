@@ -26,6 +26,8 @@ private:
     [[nodiscard]] land::Saving write(const inventory::InventoryChange& change);
     /// False when the stored inventory is not the one that the change was built on.
     [[nodiscard]] bool take_over(const inventory::InventoryChange& change);
+    /// False when a gift does not wait any more, or the receiver has too many.
+    [[nodiscard]] bool move_gifts(const inventory::InventoryEdits& edits);
     void forget_unused(const std::vector<inventory::ContentHash>& hashes);
     /// Notes the problem, and says what it means for a change.
     land::Saving failed(const DatabaseError& error);

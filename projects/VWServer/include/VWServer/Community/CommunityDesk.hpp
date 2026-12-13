@@ -52,8 +52,9 @@ public:
     template <typename Transport, typename Packet>
     void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
               const Packet& packet, const SessionTable& sessions, TimePoint now) {
-        if constexpr (requires { inventories_.hear(transport, from, packet, now); }) {
-            inventories_.hear(transport, from, packet, now);
+        const auto& people = ownership_.books().people;
+        if constexpr (requires { inventories_.hear(transport, from, packet, people, now); }) {
+            inventories_.hear(transport, from, packet, people, now);
         } else if (const auto refusal = refusal_of(from, packet, sessions, now)) {
             transport.send(from.peer(),
                            packets::VWLandAnswerPacket::refused(packet.request(), *refusal));

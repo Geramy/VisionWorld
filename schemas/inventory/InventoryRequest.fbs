@@ -59,6 +59,16 @@ table RemoveEntries {
 table EmptyTrash {
 }
 
+table GiveEntries {
+  entries:[uint64] (required);
+  person:uint64;
+}
+
+table AnswerGift {
+  gift:uint64;
+  takes_it:bool;
+}
+
 union InventoryDeed {
   MakeFolder,
   KeepItem,
@@ -72,6 +82,8 @@ union InventoryDeed {
   RestoreEntries,
   RemoveEntries,
   EmptyTrash,
+  GiveEntries,
+  AnswerGift,
 }
 
 table InventoryRequest {

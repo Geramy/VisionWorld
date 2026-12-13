@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <vector>
 
 namespace vw::inventory {
 
@@ -32,9 +33,15 @@ private:
     [[nodiscard]] std::optional<ByteBuffer> do_read(const ContentHash& hash) const;
 
     void count_users(const Entry* entry, int more);
+    void put_gift(const Gift& gift);
+    void remove_gift(GiftId id);
+    /// False when the change names a gift that does not wait, or one person has too many.
+    [[nodiscard]] bool allows(const InventoryChange& change) const;
+    [[nodiscard]] std::vector<Gift> gifts_for(PersonId receiver) const;
 
     std::map<PersonId, Inventory> inventories_;
     std::map<ContentHash, Content> contents_;
+    std::map<GiftId, Gift> gifts_;
 };
 
 }  // namespace vw::inventory

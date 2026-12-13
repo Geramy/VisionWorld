@@ -36,14 +36,23 @@ protected:
         for (int i = 0; i < steps; ++i) {
             EXPECT_TRUE(hall_->finish(std::chrono::seconds{10}));
             now_ += std::chrono::milliseconds{100};
-            hall_->step(transport_, desk_->books().people, now_);
+            hall_->step(transport_, people(), now_);
         }
+    }
+
+    [[nodiscard]] const land::People& people() { return desk_->books().people; }
+
+    /// The answer is in heard(peer), after a `pass`.
+    void read(PeerId peer, std::uint32_t request, EntryId item) {
+        hall_->hear(transport_, *sessions_.find(peer),
+                    packets::VWInventoryReadPacket{request, item}, people(), now_);
+        pass();
     }
 
     std::uint32_t send(PeerId peer, const inventory::InventoryRequest& deed) {
         const auto request = ++requests_;
         hall_->hear(transport_, *sessions_.find(peer),
-                    packets::VWInventoryRequestPacket{request, deed}, now_);
+                    packets::VWInventoryRequestPacket{request, deed}, people(), now_);
         return request;
     }
     packets::VWLandAnswerPacket ask(PeerId peer, const inventory::InventoryRequest& deed) {
@@ -60,7 +69,7 @@ protected:
 
     void look(PeerId peer, const inventory::InventoryLook& what) {
         hall_->hear(transport_, *sessions_.find(peer),
-                    packets::VWInventoryLookPacket{++looks_, what}, now_);
+                    packets::VWInventoryLookPacket{++looks_, what}, people(), now_);
         pass();
     }
 

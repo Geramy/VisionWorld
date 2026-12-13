@@ -44,7 +44,11 @@ the land, over a connection of its own.
 - What is in an item lies in `contents` under its SHA-256, once for all who have the same.
   It goes when the last item that names it goes. What a person leaves behind who is removed
   stays until someone clears it:
-  `DELETE FROM contents WHERE NOT EXISTS (SELECT 1 FROM inventory_entries WHERE content = hash)`.
+  `DELETE FROM contents WHERE NOT EXISTS (SELECT 1 FROM inventory_entries WHERE content = hash)
+  AND NOT EXISTS (SELECT 1 FROM gift_entries WHERE content = hash)`.
+- `gifts` and `gift_entries` hold what waits for a friend's yes or no. It belongs to neither
+  inventory then, so that giving, taking and refusing each change only one of them. What may
+  not be copied leaves its giver at once, and comes back when it is refused.
 - One request is one transaction, which leaves a new version and a random `mark` in
   `inventories`. A server that changes an older version gets `Overtaken`, and loads the
   inventory of that person again.

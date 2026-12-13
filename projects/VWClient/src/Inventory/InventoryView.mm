@@ -23,6 +23,21 @@ static_assert(static_cast<int>(vw::client::EntryOrder::By::Newest) == VWEntrySor
 
 @end
 
+@implementation VWGift
+
+- (instancetype)initWithGift:(const vw::inventory::ShownGift&)gift {
+    if (self = [super init]) {
+        _number = static_cast<uint64_t>(gift.id);
+        _giver = vw::client::app_text(gift.giver_name);
+        _kind = static_cast<VWEntryKind>(gift.kind);
+        _name = vw::client::app_text(gift.name);
+        _count = gift.count;
+    }
+    return self;
+}
+
+@end
+
 @implementation VWInventoryView {
     vw::client::InventoryLink::View _view;
     VWEntrySort _sort;
@@ -43,6 +58,11 @@ static_assert(static_cast<int>(vw::client::EntryOrder::By::Newest) == VWEntrySor
             [path addObject:[[VWFolderStep alloc] initWithStep:step]];
         }
         _path = path;
+        NSMutableArray* gifts = [NSMutableArray array];
+        for (const auto& gift : _view->gifts) {
+            [gifts addObject:[[VWGift alloc] initWithGift:gift]];
+        }
+        _gifts = gifts;
         auto sorted = _view->entries;
         vw::client::EntryOrder::sort(sorted, static_cast<vw::client::EntryOrder::By>(sort));
         NSMutableArray* entries = [NSMutableArray arrayWithCapacity:sorted.size()];

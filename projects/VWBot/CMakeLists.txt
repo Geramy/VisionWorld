@@ -40,6 +40,7 @@ if(VW_BUILD_TESTS)
         tests/Crowd/SmoothWalkTest.cpp
         tests/Friends/FriendMakerTest.cpp
         tests/Friends/FriendStoryTest.cpp
+        tests/Inventory/GiftStoryTest.cpp
         tests/Land/LandCheckTest.cpp
         tests/Link/BadLinkTest.cpp
         tests/Link/BadLinkWorldTest.cpp

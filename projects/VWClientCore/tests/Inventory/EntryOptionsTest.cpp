@@ -38,6 +38,9 @@ TEST(EntryOptionsTest, WhatMayNotBeCopiedIsNotOffered) {
     chair.allowed = Right::GiveAway;
     EXPECT_FALSE(offers(EntryOptions::of(chair, false), Option::Copy));
     EXPECT_TRUE(offers(EntryOptions::of(chair, false), Option::ThrowAway));
+    EXPECT_TRUE(offers(EntryOptions::of(chair, false), Option::GiveAway));
+    chair.allowed = Right::Copy;
+    EXPECT_FALSE(offers(EntryOptions::of(chair, false), Option::GiveAway));
 }
 
 TEST(EntryOptionsTest, TheTrashGivesBackOrForgets) {
@@ -50,7 +53,7 @@ TEST(EntryOptionsTest, SeveralOfferOnlyWhatWorksForAll) {
     chair.allowed = Right::GiveAway;
     const std::array both{own(EntryKind::Note), chair};
     EXPECT_EQ(EntryOptions::of(both, false),
-              (Options{Option::Move, Option::Rights, Option::ThrowAway}));
+              (Options{Option::Move, Option::Rights, Option::GiveAway, Option::ThrowAway}));
     const std::array with_home{own(EntryKind::Note), Entry{.id = EntryId{5}}};
     EXPECT_TRUE(EntryOptions::of(with_home, false).empty());
     EXPECT_TRUE(EntryOptions::of(std::span<const Entry>{}, false).empty());

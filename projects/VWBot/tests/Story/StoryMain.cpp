@@ -1,6 +1,7 @@
 #include <VWBot/Chat/ChatStory.hpp>
 #include <VWBot/Chat/MailStory.hpp>
 #include <VWBot/Friends/FriendStory.hpp>
+#include <VWBot/Inventory/GiftStory.hpp>
 #include <VWBot/Ownership/LandStory.hpp>
 
 #include <VWClientCore/Net/SocketVisitor.hpp>
@@ -42,11 +43,15 @@ Problems play(const std::string& part, Player& ann, Player& bob, const LetTimePa
     vw::bot::FriendStory<Transport> friends{ann.client, bob.client, pass};
     vw::bot::ChatStory<Transport> chat{ann.client, bob.client, pass};
     vw::bot::MailStory<Transport> mail{ann.client, bob.client, pass};
+    vw::bot::GiftStory<Transport> gifts{ann.client, bob.client, pass};
     const std::map<std::string, std::function<Problems()>> parts{
         {"build", [&] { return land.build(); }},
         {"verify", [&] { return land.verify(); }},
         {"befriend", [&] { return friends.build(); }},
         {"verify-friends", [&] { return friends.verify(); }},
+        {"give", [&] { return gifts.give(); }},
+        {"verify-given", [&] { return gifts.verify_given(); }},
+        {"take", [&] { return gifts.take(); }},
         {"part", [&] { return friends.part(); }},
         {"verify-parted", [&] { return friends.verify_parted(); }},
         {"talk", [&] { return chat.talk(); }},

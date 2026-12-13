@@ -7,6 +7,7 @@
 #include <VWShared/Packets/Inventory/VWInventoryRequestPacket.hpp>
 
 #include <cstdint>
+#include <optional>
 #include <set>
 #include <variant>
 #include <vector>
@@ -33,6 +34,9 @@ struct InventoryVisitor {
     /// What may have changed in the folder since the last page.
     std::set<inventory::EntryId> changed{};
     TimePoint next_search_at{};
+
+    /// The ledger's count of changes when the gifts were last sent.
+    std::optional<std::uint64_t> gifts_shown{};
 };
 
 }  // namespace vw::server

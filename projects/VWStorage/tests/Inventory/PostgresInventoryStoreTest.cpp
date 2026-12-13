@@ -144,5 +144,45 @@ TEST_F(PostgresInventoryStoreTest, TenThousandItemsTakeNoLongerThanAMoment) {
     EXPECT_LT(emptied - start, std::chrono::seconds{20});
 }
 
+TEST_F(PostgresInventoryStoreTest, AGiftBelongsToNobodyUntilItIsAnswered) {
+    InventoryWorld ann{address(), kAnn};
+    const auto list = ann.note("List", "Milk");
+    ASSERT_EQ(ann.run(&Rules::give, Rules::Ids{list}, kBob), Saving::Saved);
+    ASSERT_EQ(ann.run(&Rules::throw_away, Rules::Ids{list}), Saving::Saved);
+    ASSERT_EQ(ann.run(&Rules::empty_trash), Saving::Saved);
+    EXPECT_EQ(ann.store().read(ContentHash::of(ann.bytes_of("Milk"))), ann.bytes_of("Milk"));
+
+    InventoryWorld bob{address(), kBob};
+    const auto gifts = bob.loaded().gifts;
+    ASSERT_EQ(gifts.size(), 1U);
+    EXPECT_EQ(gifts.front().giver, kAnn);
+    EXPECT_EQ(gifts.front().entries.front().name, "List");
+    InventoryWorld second{address(), kBob};
+    ASSERT_EQ(bob.run(&Rules::take, gifts.front()), Saving::Saved);
+    EXPECT_EQ(second.run(&Rules::take, gifts.front()), Saving::Overtaken);
+    EXPECT_TRUE(bob.loaded().gifts.empty());
+    EXPECT_EQ(bob.loaded().entries.size(), 1U);
+}
+
+TEST_F(PostgresInventoryStoreTest, AGiftThatNobodyWantsGoesBackOrAway) {
+    InventoryWorld ann{address(), kAnn};
+    const auto list = ann.note("List", "Milk");
+    ASSERT_EQ(ann.run(&Rules::give, Rules::Ids{list}, kBob), Saving::Saved);
+    InventoryWorld bob{address(), kBob};
+    ASSERT_EQ(bob.run(&Rules::refuse, bob.loaded().gifts.front()), Saving::Saved);
+    EXPECT_TRUE(bob.loaded().gifts.empty());
+    EXPECT_TRUE(ann.loaded().gifts.empty()) << "Ann still has hers";
+
+    Connection{address()}.run("UPDATE inventory_entries SET allowed = 4, next_owner = 4",
+                              Parameters{});
+    InventoryWorld again{address(), kAnn};
+    ASSERT_EQ(again.run(&Rules::give, Rules::Ids{list}, kBob), Saving::Saved);
+    EXPECT_TRUE(again.loaded().entries.empty());
+    ASSERT_EQ(bob.run(&Rules::refuse, bob.loaded().gifts.front()), Saving::Saved);
+    const auto back = again.loaded().gifts;
+    ASSERT_EQ(back.size(), 1U);
+    EXPECT_TRUE(back.front().is_back);
+}
+
 }  // namespace
 }  // namespace vw::storage

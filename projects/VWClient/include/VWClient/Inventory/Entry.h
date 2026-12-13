@@ -27,6 +27,7 @@ typedef NS_ENUM(NSInteger, VWEntryOption) {
     VWEntryOptionMove,
     VWEntryOptionCopy,
     VWEntryOptionRights,
+    VWEntryOptionGiveAway,
     VWEntryOptionThrowAway,
     VWEntryOptionRestore,
     VWEntryOptionRemove,

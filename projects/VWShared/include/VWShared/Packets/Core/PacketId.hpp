@@ -72,6 +72,7 @@ enum class PacketId : std::uint8_t {
     InventoryRead = 0xB2,
     InventoryPage = 0xB3,
     InventoryContent = 0xB4,
+    Gifts = 0xB5,
 
     // Transport
     UdpTicket = 0xC0,

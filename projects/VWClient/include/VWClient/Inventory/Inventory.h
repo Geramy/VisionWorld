@@ -12,6 +12,16 @@ typedef NS_ENUM(NSInteger, VWEntrySort) { VWEntrySortName, VWEntrySortNewest, VW
 @property(readonly) NSString* name;
 @end
 
+/// Something that another person gave, and that waits for a yes or no.
+@interface VWGift : NSObject
+@property(readonly) uint64_t number;
+@property(readonly) NSString* giver;
+/// The first thing in it, and how many there are.
+@property(readonly) VWEntryKind kind;
+@property(readonly) NSString* name;
+@property(readonly) NSInteger count;
+@end
+
 /// What the player looks at, as it was at one moment.
 @interface VWInventoryView : NSObject
 @property(readonly) BOOL isConnected;
@@ -26,6 +36,8 @@ typedef NS_ENUM(NSInteger, VWEntrySort) { VWEntrySortName, VWEntrySortNewest, VW
 @property(readonly) NSArray<VWFolderStep*>* path;
 /// Sorted, folders first.
 @property(readonly) NSArray<VWEntry*>* entries;
+/// Whatever the player looks at.
+@property(readonly) NSArray<VWGift*>* gifts;
 /// What can be done with all of these at once, as VWEntryOption.
 - (NSArray<NSNumber*>*)optionsForEntries:(NSSet<NSNumber*>*)numbers NS_SWIFT_NAME(options(for:));
 @end
@@ -79,6 +91,12 @@ typedef uint64_t VWInventoryWish;
 /// For good, and only from the trash.
 - (VWInventoryWish)remove:(NSArray<NSNumber*>*)entries;
 - (VWInventoryWish)emptyTrash;
+
+/// To a friend, who is asked first.
+- (VWInventoryWish)give:(NSArray<NSNumber*>*)entries
+               toPerson:(uint64_t)person NS_SWIFT_NAME(give(_:to:));
+- (VWInventoryWish)answerGift:(uint64_t)gift
+                      takesIt:(BOOL)takesIt NS_SWIFT_NAME(answer(gift:takesIt:));
 
 /// Nothing while it is under way. Each outcome is there once.
 - (nullable VWInventoryOutcome*)takeOutcome:(VWInventoryWish)wish;

@@ -1,4 +1,5 @@
 #include <VWShared/Inventory/SmallContent.hpp>
+#include <VWShared/Packets/Inventory/VWGiftsPacket.hpp>
 #include <VWShared/Packets/Inventory/VWInventoryContentPacket.hpp>
 #include <VWShared/Packets/Inventory/VWInventoryLookPacket.hpp>
 #include <VWShared/Packets/Inventory/VWInventoryReadPacket.hpp>
@@ -41,6 +42,22 @@ TEST(InventoryPacketsTest, AContentAndItsQuestionSurviveTheTrip) {
         EXPECT_EQ(answer->bytes(), bytes);
     }
     EXPECT_FALSE(sent(VWInventoryContentPacket{8, ByteBuffer(SmallContent::kMaxBytes + 1)}));
+}
+
+TEST(InventoryPacketsTest, GiftsSurviveTheTrip) {
+    const ShownGift chair{.id = GiftId{1ULL << 62U},
+                          .giver = PersonId{2},
+                          .giver_name = "Bob",
+                          .kind = EntryKind::Thing,
+                          .name = "Chair",
+                          .count = 3};
+    for (const std::size_t count : {std::size_t{0}, std::size_t{1}, VWGiftsPacket::kMaxGifts}) {
+        const std::vector gifts(count, chair);
+        const auto packet = sent(VWGiftsPacket{gifts});
+        ASSERT_TRUE(packet);
+        EXPECT_EQ(packet->gifts(), gifts);
+    }
+    EXPECT_FALSE(sent(VWGiftsPacket{std::vector(VWGiftsPacket::kMaxGifts + 1, chair)}));
 }
 
 }  // namespace

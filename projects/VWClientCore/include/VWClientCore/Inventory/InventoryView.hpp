@@ -2,6 +2,7 @@
 
 #include <VWShared/Inventory/InventoryLook.hpp>
 #include <VWShared/Inventory/InventoryPage.hpp>
+#include <VWShared/Inventory/ShownGift.hpp>
 
 #include <cstdint>
 #include <variant>
@@ -32,6 +33,8 @@ struct InventoryView {
     /// Everything has arrived.
     bool is_complete = false;
     std::uint64_t version = 0;
+    /// What others gave and the player has not answered, whatever they look at.
+    std::vector<inventory::ShownGift> gifts{};
 };
 
 }  // namespace vw::client

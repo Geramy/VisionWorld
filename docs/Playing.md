@@ -78,6 +78,8 @@ Your things lie in folders, as on a disk. The page is the round button with the 
 - To move things, choose "Move to", open the folder, then "Put here".
 - What you delete lies in the trash until you empty it, and can go back to where it was.
 - Search looks in all folders.
+- "Give to a friend" asks the friend first. You keep what may be copied. What may not be
+  copied comes back when they say no. A number on the round button shows gifts for you.
 
 The server keeps it all, so each of your devices shows the same. Guests have no inventory.
 

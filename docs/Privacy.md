@@ -52,7 +52,7 @@ without it:
 | What you write to a friend or a group | Your friend, or everyone in the group | Until they have read it, at most 30 days. Not in backups |
 | Friends, requests and blocks | You and the other person. Nobody is told that they were blocked | Until you end them |
 | Groups, their names, who is in them and what each may do | The people in the group. Everyone sees the name of a group that has land | Until you leave it, or the group ends |
-| Your inventory: folders, notes and the places you saved | Only you, and the server | Until you delete it and empty the trash |
+| Your inventory: folders, notes and the places you saved | Only you, and the server. A friend sees what you give them | Until you delete it and empty the trash |
 | Land, its name and its rights | Everyone | Until you let it go |
 | The public half of your key and of that of your device, and when the device last came | The server | Until you ask us to remove it |
 | Your network address | The server, and the company whose machine it runs on | While you are connected, and some minutes longer, so that nobody can come in over and over |

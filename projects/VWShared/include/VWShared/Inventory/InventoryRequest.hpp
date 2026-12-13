@@ -1,8 +1,10 @@
 #pragma once
 
 #include <VWShared/Core/Bytes.hpp>
+#include <VWShared/Core/Ids.hpp>
 #include <VWShared/Inventory/EntryId.hpp>
 #include <VWShared/Inventory/EntryKind.hpp>
+#include <VWShared/Inventory/GiftId.hpp>
 #include <VWShared/Inventory/Rights.hpp>
 
 #include <string>
@@ -95,9 +97,25 @@ struct EmptyTrash {
     [[nodiscard]] bool operator==(const EmptyTrash&) const = default;
 };
 
+/// To a friend, who then says yes or no.
+struct GiveEntries {
+    [[nodiscard]] bool operator==(const GiveEntries&) const = default;
+
+    std::vector<EntryId> entries{};
+    PersonId to{};
+};
+
+struct AnswerGift {
+    [[nodiscard]] bool operator==(const AnswerGift&) const = default;
+
+    GiftId gift{};
+    bool takes_it = false;
+};
+
 /// What someone wants to do with their things.
 using InventoryRequest =
     std::variant<MakeFolder, KeepItem, KeepThisPlace, WriteItem, RenameEntry, MoveEntries,
-                 CopyEntries, LetNextOwner, ThrowAway, RestoreEntries, RemoveEntries, EmptyTrash>;
+                 CopyEntries, LetNextOwner, ThrowAway, RestoreEntries, RemoveEntries, EmptyTrash,
+                 GiveEntries, AnswerGift>;
 
 }  // namespace vw::inventory

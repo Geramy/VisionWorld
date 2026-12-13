@@ -29,6 +29,15 @@ public:
     [[nodiscard]] PersonId owner() const { return owner_; }
     [[nodiscard]] const EntryTree& tree() const { return tree_; }
     [[nodiscard]] const InventoryStamp& stamp() const { return stamp_; }
+    /// What waits for the owner's yes or no.
+    [[nodiscard]] const std::vector<Gift>& gifts() const { return gifts_; }
+    /// Null for one that does not wait, or not any more.
+    [[nodiscard]] const Gift* gift(GiftId id) const;
+    /// Grows with every change to gifts().
+    [[nodiscard]] std::uint64_t gift_changes() const { return gift_changes_; }
+    /// One that another person has just given.
+    void receive(Gift gift);
+
     [[nodiscard]] std::size_t waiting() const { return waiting_.size(); }
 
     /// What the next request starts from.
@@ -37,7 +46,7 @@ public:
     }
 
     /// Does the edits, and returns what has to be stored for that. `mark` is a new random
-    /// number.
+    /// number. A gift gets its id from it.
     Change add(Ticket ticket, InventoryEdits edits, std::uint64_t mark);
 
     /// The change that has waited longest is stored now, or never will be.
@@ -49,6 +58,8 @@ private:
     InventoryStamp stamp_;
     land::IdSource ids_{0};
     std::deque<Waiting> waiting_;
+    std::vector<Gift> gifts_;
+    std::uint64_t gift_changes_ = 0;
 };
 
 }  // namespace vw::inventory

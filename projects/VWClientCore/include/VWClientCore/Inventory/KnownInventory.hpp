@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Inventory/InventoryView.hpp>
+#include <VWShared/Packets/Inventory/VWGiftsPacket.hpp>
 #include <VWShared/Packets/Inventory/VWInventoryContentPacket.hpp>
 #include <VWShared/Packets/Inventory/VWInventoryLookPacket.hpp>
 #include <VWShared/Packets/Inventory/VWInventoryPagePacket.hpp>
@@ -16,6 +17,10 @@ namespace vw::client {
 class KnownInventory {
 public:
     void operator()(const packets::VWInventoryPagePacket& packet);
+    void operator()(const packets::VWGiftsPacket& packet) {
+        gifts_ = packet.gifts();
+        ++changes_;
+    }
     void operator()(const packets::VWInventoryContentPacket& packet) {
         contents_.push_back(packet);
     }
@@ -42,6 +47,7 @@ private:
     std::map<inventory::EntryId, inventory::ShownEntry> entries_;
     std::uint64_t version_ = 0;
     bool is_complete_ = false;
+    std::vector<inventory::ShownGift> gifts_;
     std::uint64_t changes_ = 0;
     std::vector<packets::VWInventoryContentPacket> contents_;
 };

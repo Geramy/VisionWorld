@@ -1,0 +1,18 @@
+namespace vw.wire;
+
+table WaitingGift {
+  id:uint64;
+  giver:uint64;
+  giver_name:string (required);
+  /// Of the first thing in it.
+  kind:uint8;
+  name:string (required);
+  count:uint32;
+}
+
+/// All that wait for the player's yes or no.
+table Gifts {
+  gifts:[WaitingGift] (required);
+}
+
+root_type Gifts;

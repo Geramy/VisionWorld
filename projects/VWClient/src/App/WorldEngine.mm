@@ -139,6 +139,7 @@
 - (void)countWhatWaits {
     const auto requests = [self visit]->friends->view()->friends.request_count();
     _menu.counts.set("friends", static_cast<std::uint32_t>(requests));
+    _menu.counts.set("inventory", [self visit]->inventory->gift_count());
     _menu.counts.set("chat", static_cast<std::uint32_t>(self.chat.unread));
 }
 

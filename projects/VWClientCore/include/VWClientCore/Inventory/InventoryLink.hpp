@@ -31,6 +31,10 @@ public:
 
     /// Never null. It stays as it is when something new comes.
     [[nodiscard]] View view() const;
+    /// For the number on the button.
+    [[nodiscard]] std::uint32_t gift_count() const {
+        return static_cast<std::uint32_t>(view()->gifts.size());
+    }
     /// What to show from now on, also after the connection was lost and came back.
     void look_at(inventory::InventoryLook what);
     /// Returns the number under which `take_outcome` knows it.

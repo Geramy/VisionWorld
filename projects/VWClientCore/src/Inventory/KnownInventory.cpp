@@ -45,6 +45,7 @@ InventoryView KnownInventory::view() const {
     }
     view.is_complete = is_complete_;
     view.version = version_;
+    view.gifts = gifts_;
     return view;
 }
 
