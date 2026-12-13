@@ -64,7 +64,7 @@ void PipelineBook::add(id<MTLRenderPipelineState> made, MTLRenderPipelineDescrip
     Entry entry{.drawing = [from copy]};
     entry.name = std::string{from.vertexFunction.name.UTF8String} + " > " + from.fragmentFunction.name.UTF8String;
     if (entry.is_transparent()) {
-        entry.name += ", see-through";
+        entry.name += " (see-through)";
     }
     [names_ setObject:@(entry.name.c_str()) forKey:made];
     if (entries_.contains(entry.name)) {
