@@ -10,7 +10,7 @@ namespace {
 constexpr float kFew = 12.0F;
 constexpr float kMany = 60.0F;
 /// As fine as nobody sees a difference: from the third row on others hide most of everybody.
-constexpr DetailLimits::PerLevel kMostWithMany{6, 20, 30, 100, 256};
+constexpr DetailLimits::PerLevel kMostWithMany{6, 20, 30, 60, 100};
 
 }  // namespace
 

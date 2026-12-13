@@ -32,9 +32,9 @@ from people.posing import STANDING  # noqa: E402
 STEPS = Path(__file__).parent / "people/steps.json"
 # How many cells a fault must be wide and high, for each version. The further away a version
 # is drawn, the less its outline fits.
-WIDTHS = (2, 3, 6)
+WIDTHS = (2, 3, 4, 6, 10)
 # And so far behind or in front of the finest one cloth is in a wrong place, in metres.
-APART = (0.0, 0.05, 0.10)
+APART = (0.0, 0.05, 0.07, 0.10, 0.15)
 EDGEWAYS = 0.1  # What is seen at a smaller angle than this has no clear side.
 POSES, STEPS_TO_POSE = ("sitting", "arms_up"), 5
 PEEP_EVERY = 4

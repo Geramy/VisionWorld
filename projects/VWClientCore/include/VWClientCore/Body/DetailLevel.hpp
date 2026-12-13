@@ -40,7 +40,6 @@ public:
     /// The same for someone who was at `last`. They keep it until they are clearly
     /// nearer or further, so that nobody flickers between two.
     static Number next(Number last, float metres_away, std::size_t rank, const DetailLimits& limits = {});
-
 };
 
 /// Someone who may be on the way from one level to another.

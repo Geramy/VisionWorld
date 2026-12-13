@@ -4,6 +4,7 @@
 #include <VWClientCore/Body/DetailLevel.hpp>
 #include <VWShared/Core/Ids.hpp>
 
+#include <algorithm>
 #include <map>
 #include <span>
 #include <vector>
@@ -40,10 +41,11 @@ public:
     static constexpr std::size_t kMostChanging = 6;
 
     /// Everybody is drawn as finely as if they were `nearness` times as near. `sharpness` is that of
-    /// the picture, where 1 stands for DetailLevel::kPixelsPerMetre.
+    /// the picture, where 1 stands for DetailLevel::kPixelsPerMetre. A
+    /// sharper one, on a small screen, makes nobody finer.
     void draw_as_near(float nearness, float sharpness = 1.0F) {
         nearness_ = nearness;
-        sharpness_ = sharpness;
+        sharpness_ = std::min(sharpness, 1.0F);
     }
 
     /// `people` are sorted by `metres_away`, and `viewer` is where the player's eyes are.
