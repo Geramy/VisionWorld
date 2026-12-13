@@ -5,7 +5,7 @@
 #include <VWClient/Play/WorldPlay.hpp>
 #include <VWClient/Render/WorldPasses.hpp>
 #include <VWScreen/Input/ScreenEvents.hpp>
-#include <VWScreen/View/ScreenPicture.hpp>
+#include <VWClient/View/ScreenPicture.hpp>
 #include <VWScreen/Visit/ScreenBody.hpp>
 
 namespace vw::client {

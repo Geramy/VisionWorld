@@ -6,7 +6,7 @@
 #include <VWClientCore/Touch/ThumbStick.hpp>
 #include <VWScreen/Debug/ScreenCapture.hpp>
 #include <VWScreen/Input/ScreenEvents.hpp>
-#include <VWScreen/View/DrawingThread.h>
+#include <VWClient/View/DrawingThread.h>
 #include <VWScreen/Visit/ScreenVisit.hpp>
 
 #include <memory>

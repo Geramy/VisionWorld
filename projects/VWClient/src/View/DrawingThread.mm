@@ -1,4 +1,4 @@
-#import <VWScreen/View/DrawingThread.h>
+#import <VWClient/View/DrawingThread.h>
 
 @interface VWDrawingThread () <CAMetalDisplayLinkDelegate>
 @end

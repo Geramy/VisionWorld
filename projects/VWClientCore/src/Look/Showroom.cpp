@@ -32,7 +32,7 @@ void Showroom::advance(const std::optional<PlayerStance>& player, float seconds)
             return;
         }
         place_ = beside(*player);
-        table_ = {};
+        table_ = Turntable{};
     }
     table_.turn(turned);
     table_.advance(seconds);

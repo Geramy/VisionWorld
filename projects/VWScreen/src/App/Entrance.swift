@@ -9,6 +9,7 @@ final class Entrance {
 
     @ObservationIgnored let engine = VWScreenEngine()
     let menu = WorldMenu()
+    let welcome = WelcomeModel()
     let server: ServerChoice
     private(set) var stage = Stage.outside
     @ObservationIgnored private var controller: ControllerMenuButton?

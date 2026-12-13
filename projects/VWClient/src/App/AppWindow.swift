@@ -21,7 +21,9 @@ struct AppWindow: View {
     /// In the world narrow enough to leave the small map free, and no higher than needed.
     private var size: CGSize {
         let height: CGFloat = 680
-        guard entrance.showsMenu else { return CGSize(width: 560, height: height) }
+        guard entrance.showsMenu else {
+            return entrance.welcome.isOpen ? Welcome.size : CGSize(width: 560, height: height)
+        }
         return CGSize(width: 480, height: menu.pages.isEmpty ? min(menu.homeHeight, height) : height)
     }
 

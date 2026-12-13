@@ -29,6 +29,7 @@ add_library(VWClientCore
     src/Body/Trunk.cpp
     src/Body/TwoBones.cpp
     src/Body/UpperBody.cpp
+    src/Look/FigureCamera.cpp
     src/Look/LookEditor.cpp
     src/Look/LookWords.cpp
     src/Look/PersonColors.cpp
@@ -209,6 +210,7 @@ if(VW_BUILD_TESTS)
         tests/Body/RealHandsTest.cpp
         tests/Body/SkirtBonesTest.cpp
         tests/Body/UpperBodyTest.cpp
+        tests/Look/FigureCameraTest.cpp
         tests/Look/FittingTest.cpp
         tests/Look/LookEditorTest.cpp
         tests/Look/LookErrandTest.cpp

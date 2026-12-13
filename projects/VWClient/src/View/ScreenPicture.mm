@@ -1,4 +1,4 @@
-#include <VWScreen/View/ScreenPicture.hpp>
+#include <VWClient/View/ScreenPicture.hpp>
 
 namespace vw::client {
 namespace {
@@ -17,6 +17,10 @@ simd_float4x4 projection_of(const ScreenEye& eye) {
 }  // namespace
 
 EyePicture ScreenPicture::into(id<MTLTexture> color, const ScreenEye& eye, double shown_at) {
+    return into(color, projection_of(eye), shown_at);
+}
+
+EyePicture ScreenPicture::into(id<MTLTexture> color, const simd_float4x4& clip_from_eye, double shown_at) {
     if (depth_.width != color.width || depth_.height != color.height) {
         MTLTextureDescriptor* descriptor =
             [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:kFormats.depth
@@ -35,7 +39,7 @@ EyePicture ScreenPicture::into(id<MTLTexture> color, const ScreenEye& eye, doubl
                        .eye_count = 1,
                        .shown_at = shown_at};
     picture.eyes[0] = {.head_from_eye = matrix_identity_float4x4,
-                       .clip_from_eye = projection_of(eye),
+                       .clip_from_eye = clip_from_eye,
                        .viewport = {0, 0, static_cast<double>(color.width),
                                     static_cast<double>(color.height), 0, 1}};
     return picture;

@@ -18,7 +18,11 @@ struct MacHome: View {
                 }
                 .buttonStyle(.glassProminent)
                 .keyboardShortcut(.defaultAction)
-                SettingsButton(entrance: entrance).buttonStyle(.glass)
+                HStack(spacing: 12) {
+                    AvatarButton(entrance: entrance)
+                    SettingsButton(entrance: entrance)
+                }
+                .buttonStyle(.glass)
                 KeyGuide().padding(.top, 8)
             }
             .padding(32)

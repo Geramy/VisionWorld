@@ -7,6 +7,8 @@ struct MacWindow: View {
         Group {
             if entrance.stage == .inside {
                 ScreenWorld(entrance: entrance)
+            } else if entrance.welcome.isOpen {
+                ScreenWelcome(entrance: entrance) { entrance.enter() }
             } else {
                 MacHome(entrance: entrance)
             }

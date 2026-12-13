@@ -1,5 +1,6 @@
 #include <VWClient/Look/AvatarEditorBridge.hpp>
 
+#include <VWClient/Look/FigureDisplayBridge.hpp>
 #include <VWClientCore/Look/LookEditor.hpp>
 #include <VWClientCore/Look/LookWords.hpp>
 #include <VWClientCore/Look/Wardrobe.hpp>
@@ -118,7 +119,9 @@ using vw::client::Wardrobe;
     if (!_editor || (own != nullptr && (_saved == nullptr || *own != *_saved))) {
         _saved = own;
         const auto saved = own == nullptr ? AvatarLook{} : *own;
-        _editor.emplace(saved, _wardrobe->colors(saved).empty() ? [self anybody] : saved);
+        // A newcomer begins as one of the people in the portraits, in the same colors.
+        const auto newcomer = [&] { return Wardrobe::with_person({}, [self anybody].person()); };
+        _editor.emplace(saved, _wardrobe->colors(saved).empty() ? newcomer() : saved);
     }
     [self show];
     return YES;
@@ -189,8 +192,8 @@ using vw::client::Wardrobe;
     return _looks->own() != nullptr;
 }
 
-- (void)startAs:(NSString*)person {
-    _looks->save(std::make_shared<const AvatarLook>(Wardrobe::with_person({}, person.UTF8String)));
+- (VWFigureDisplay*)displayIn:(CAMetalLayer*)layer {
+    return [[VWFigureDisplay alloc] initWithLayer:layer room:_room];
 }
 
 - (NSString*)reach {

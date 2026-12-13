@@ -24,6 +24,9 @@ public:
     /// own eyes, in the axes of the body. Empty when nobody is there.
     void advance(const std::optional<avatar::Vector3>& somebody, float effort, float seconds);
 
+    /// Not at anybody and nowhere else, for the next second.
+    void look_ahead();
+
     /// For someone whose head is tracked: it already looks there, and only the eyes choose.
     void hold_head(const Direction& head) { head_ = head; }
 

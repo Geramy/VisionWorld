@@ -1,0 +1,61 @@
+import SwiftUI
+
+/// Chooses which part of the look LookSections shows.
+struct LookPartPicker: View {
+    @Bindable var model: LookModel
+
+    var body: some View {
+        if model.state?.sliderGroups.isEmpty == false {
+            Picker("Change", selection: $model.part) {
+                ForEach(LookPart.allCases, id: \.self) { Text($0.title) }
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+}
+
+/// The sliders or colors of one part of the look, for a Form.
+struct LookSections: View {
+    let model: LookModel
+    let state: VWLookState
+
+    var body: some View {
+        if state.sliderGroups.isEmpty || model.part == .colors {
+            colors
+        } else {
+            sliders(in: state.sliderGroups.filter { $0.isOfFace == (model.part == .face) })
+        }
+    }
+
+    private var colors: some View {
+        ForEach(state.choices, id: \.part) { choice in
+            Section(LocalizedStringKey(choice.title)) {
+                ColorRow(colors: choice.colors.map(\.uint32Value), chosen: choice.chosen.uint32Value) { color in
+                    model.change { $0.choose(color: color, part: choice.part) }
+                }
+            }
+        }
+    }
+
+    private func sliders(in groups: [VWSliderGroup]) -> some View {
+        Section {
+            ForEach(groups, id: \.title) { group in
+                DisclosureGroup(LocalizedStringKey(group.title), isExpanded: isOpen(group.title)) {
+                    ForEach(group.sliders, id: \.number) { slider in
+                        LookSliderRow(slider: slider) { amount, isDragging in
+                            model.change { $0.slide(slider.number, to: amount, isDragging: isDragging) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func isOpen(_ group: String) -> Binding<Bool> {
+        Binding {
+            model.open.contains(group)
+        } set: { isOpen in
+            if isOpen { model.open.insert(group) } else { model.open.remove(group) }
+        }
+    }
+}

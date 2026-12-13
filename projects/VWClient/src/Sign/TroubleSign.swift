@@ -27,6 +27,7 @@ final class TroubleSign {
         let renderer = ImageRenderer(
             content: TroubleSignView(text: text, symbol: symbol).environment(\.dynamicTypeSize, textSize))
         renderer.scale = Self.pixelsPerPoint
+        renderer.proposedSize = .init(width: TroubleSignView.widest, height: nil)
         let picture = renderer.cgImage
         let points = Double(picture?.width ?? 0) / Self.pixelsPerPoint
         engine.showSign(picture, metresWide: Float(points * Self.metresPerPoint))
@@ -47,7 +48,7 @@ private struct TroubleSignView: View {
     let symbol: String
 
     /// On a phone there is the stick beside it.
-    private var widest: CGFloat {
+    static var widest: CGFloat {
         #if os(iOS)
             UIDevice.current.userInterfaceIdiom == .phone ? 300 : 440
         #else
@@ -63,7 +64,7 @@ private struct TroubleSignView: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 16)
             .background(.black.opacity(0.65), in: .rect(cornerRadius: 28))
-            .frame(maxWidth: widest)
+            .frame(maxWidth: Self.widest)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

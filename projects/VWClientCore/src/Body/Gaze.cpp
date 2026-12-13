@@ -39,6 +39,12 @@ void Gaze::choose(bool is_somebody_near, float effort, float seconds) {
     has_jumped_ = true;
 }
 
+void Gaze::look_ahead() {
+    is_attentive_ = false;
+    wander_ = {};
+    seconds_left_ = 1.0F;
+}
+
 void Gaze::advance(const std::optional<Vector3>& somebody, float effort, float seconds) {
     auto goal = wander_;
     bool is_near = false;

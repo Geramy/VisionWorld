@@ -1,33 +1,27 @@
 #include <VWClientCore/Look/Turntable.hpp>
 
-#include <VWClientCore/Body/BodyMath.hpp>
-
-#include <algorithm>
+#include <cmath>
 
 namespace vw::client {
 namespace {
 
-/// Once around in 24 seconds.
-constexpr float kRadiansPerSecond = body::kFullTurn / 24.0F;
-constexpr float kSecondsToSpeedUp = 1.0F;
+/// To the other side and back.
+constexpr float kSeconds = 14.0F;
 
 }  // namespace
 
 void Turntable::turn(float angle) {
     if (angle != 0.0F) {
         angle_ = body::shortest_turn(0.0F, angle_ + angle);
-        speed_ = 0.0F;
-        wait_ = kWaitAfterHand;
+        is_held_ = true;
     }
 }
 
 void Turntable::advance(float seconds) {
-    if (wait_ > 0.0F) {
-        wait_ -= seconds;
-        return;
+    if (!is_held_) {
+        seconds_ = std::fmod(seconds_ + seconds, kSeconds);
+        angle_ = swing_ * std::cos(body::kFullTurn * seconds_ / kSeconds);
     }
-    speed_ = std::min(speed_ + kRadiansPerSecond * seconds / kSecondsToSpeedUp, kRadiansPerSecond);
-    angle_ = body::shortest_turn(0.0F, angle_ + speed_ * seconds);
 }
 
 }  // namespace vw::client

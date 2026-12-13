@@ -17,6 +17,7 @@ public:
 
     /// `shown_at` is in seconds.
     [[nodiscard]] EyePicture into(id<MTLTexture> color, const ScreenEye& eye, double shown_at);
+    [[nodiscard]] EyePicture into(id<MTLTexture> color, const simd_float4x4& clip_from_eye, double shown_at);
 
     /// Where the eye is in the player's room.
     [[nodiscard]] static simd_float4x4 room_from(const HeadPose& head);

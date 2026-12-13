@@ -9,8 +9,6 @@ add_library(VWScreen STATIC
     src/App/ScreenEngine.mm
     src/Debug/ScreenCapture.mm
     src/Input/ScreenThings.cpp
-    src/View/DrawingThread.mm
-    src/View/ScreenPicture.mm
     src/Visit/ScreenBody.cpp
     src/Visit/ScreenVisit.mm
     "${client}/App/LaunchSetting.mm"
@@ -53,6 +51,8 @@ add_library(VWScreen STATIC
     "${client}/Land/LandLoader.mm"
     "${client}/Land/WorldGround.mm"
     "${client}/Look/AvatarEditor.mm"
+    "${client}/Look/FigureDisplay.mm"
+    "${client}/Look/FigureStage.mm"
     "${client}/Look/SavedLook.mm"
     "${client}/Map/LargeMapPass.mm"
     "${client}/Map/MapDesk.mm"
@@ -115,6 +115,8 @@ add_library(VWScreen STATIC
     "${client}/Things/ThingPass.mm"
     "${client}/Things/ThingShadows.mm"
     "${client}/Things/ThrownShadows.mm"
+    "${client}/View/DrawingThread.mm"
+    "${client}/View/ScreenPicture.mm"
     "${client}/Voice/SoundSession.mm"
     "${client}/Voice/TalkDesk.mm"
     "${client}/Voice/TrialSpeech.mm"

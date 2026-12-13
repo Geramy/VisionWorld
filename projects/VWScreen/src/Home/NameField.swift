@@ -16,6 +16,7 @@ struct NameField: View {
                 if !isTyping { showTheNameOthersSee() }
             }
             .onSubmit { isNaming = false }
+            .onDisappear { showTheNameOthersSee() }
             .multilineTextAlignment(.center)
             .padding(.horizontal, 16)
             .frame(maxWidth: 360, minHeight: 40)

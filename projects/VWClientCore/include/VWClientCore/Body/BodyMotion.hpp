@@ -34,6 +34,8 @@ public:
         float seconds = 0.0F;
         /// Null for someone of whom only the place is known.
         const avatar::TrackedBody* tracked = nullptr;
+        /// Otherwise they look around.
+        bool looks_ahead = false;
     };
 
     template <typename Ground>

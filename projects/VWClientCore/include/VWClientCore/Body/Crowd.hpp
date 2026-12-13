@@ -43,7 +43,7 @@ public:
                 continue;
             }
             member.motion.advance({person.place, person.metres_up, seen_by(i, viewer), member.waited_seconds,
-                                   person.tracked},
+                                   person.tracked, person.is_on_show && person.tracked == nullptr},
                                   ground);
             member.waited_seconds = 0.0F;
         }

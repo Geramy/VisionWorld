@@ -8,24 +8,12 @@ struct EntranceHome: View {
 
     @Environment(\.openImmersiveSpace) private var openImmersiveSpace
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("DisplayName") private var displayName = ""
-    @AppStorage("WasAskedHowToLook") private var wasAskedHowToLook = false
-    @State private var isChoosing = false
-    @State private var entersAfterChoice = false
-    @FocusState private var isNaming: Bool
 
     private var shouldEnter: Bool { entrance.entersByItself && scenePhase == .active && isInUse }
 
     var body: some View {
-        if isChoosing {
-            FirstLook { person in
-                wasAskedHowToLook = true
-                isChoosing = false
-                if let person { entrance.engine.avatarEditor.start(as: person) }
-                if entersAfterChoice {
-                    Task { await entrance.enter(openImmersiveSpace) }
-                }
-            }
+        if entrance.welcome.isOpen {
+            Welcome(enter: enter)
         } else {
             home
         }
@@ -41,37 +29,21 @@ struct EntranceHome: View {
                     Text(entrance.problem ?? entrance.farewell ?? entrance.server.welcome)
                         .foregroundStyle(.secondary)
                 }
-                TextField("Your name, which others see", text: $displayName)
-                    .textFieldStyle(.roundedBorder)
-                    .textContentType(.nickname)
-                    .autocorrectionDisabled()
-                    .submitLabel(.done)
-                    .focused($isNaming)
-                    .onChange(of: isNaming, initial: true) { _, isTyping in
-                        if !isTyping { showTheNameOthersSee() }
-                    }
+                NameField()
                     .frame(maxWidth: 360)
                     .disabled(entrance.stage != .outside)
-                Button {
-                    showTheNameOthersSee()
-                    enter()
-                } label: {
+                Button(action: enter) {
                     Text("Enter")
                         .font(.title2)
                         .frame(minWidth: 200, minHeight: 60)
                 }
                 .disabled(entrance.stage != .outside)
                 VStack(spacing: 12) {
-                    if !FirstLook.people.isEmpty {
-                        Button {
-                            entersAfterChoice = false
-                            isChoosing = true
-                        } label: {
-                            MenuRow(title: MenuPage.avatar.title, symbol: MenuPage.avatar.symbol)
-                        }
-                        .buttonBorderShape(.roundedRectangle)
-                        .disabled(entrance.stage != .outside)
+                    Button { entrance.welcome.open(at: .look) } label: {
+                        MenuRow(title: MenuPage.avatar.title, symbol: MenuPage.avatar.symbol)
                     }
+                    .buttonBorderShape(.roundedRectangle)
+                    .disabled(entrance.stage != .outside)
                     ForEach(MenuPages.atTheEntrance) { page in
                         NavigationLink(value: page.id) {
                             MenuRow(title: page.title, symbol: page.symbol)
@@ -96,16 +68,6 @@ struct EntranceHome: View {
     }
 
     private func enter() {
-        entersAfterChoice = true
-        isChoosing = !wasAskedHowToLook && !entrance.engine.avatarEditor.hasChosen && !FirstLook.people.isEmpty
-        if !isChoosing {
-            Task { await entrance.enter(openImmersiveSpace) }
-        }
-    }
-
-    /// Not while they type, as the space before the next word would go.
-    private func showTheNameOthersSee() {
-        guard !displayName.isEmpty else { return }
-        displayName = VWClientEngine.nameOthersSee(for: displayName)
+        Task { await entrance.enter(openImmersiveSpace) }
     }
 }

@@ -1,7 +1,9 @@
+#include <VWClientCore/Body/BodyMath.hpp>
 #include <VWClientCore/Look/Showroom.hpp>
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -55,22 +57,37 @@ TEST(ShowroomTest, ItStaysWhereItIsWhilePlayersMoveAndComesAlongWhenAskedAgain) 
     EXPECT_NEAR(showroom.figure(RoomPlacement{})->pose.offset.x(), first.x() + 5.0F, 1e-4F);
 }
 
-TEST(ShowroomTest, ItTurnsSlowlyUntilAHandTurnsIt) {
+TEST(ShowroomTest, ItSwingsWithItsFaceInSightUntilAHandTurnsIt) {
     DressingRoom room;
     Showroom showroom{room};
     room.show(some_look());
-    const auto angle_after = [&](float seconds) {
+    auto least = 1.0F;
+    auto most = -1.0F;
+    const auto wait = [&](float seconds) {
         for (float t = 0.0F; t < seconds; t += kFrame) {
             showroom.advance(PlayerStance{}, kFrame);
+            const auto turned = showroom.figure(RoomPlacement{})->turned;
+            least = std::min(least, turned);
+            most = std::max(most, turned);
         }
         return showroom.figure(RoomPlacement{})->turned;
     };
-    EXPECT_EQ(angle_after(2.0F), 0.0F) << "first the face";
-    EXPECT_NEAR(angle_after(7.5F), 2.0F * std::numbers::pi_v<float> / 24.0F * 6.0F, 0.1F);
+    EXPECT_NEAR(wait(kFrame), body::degrees(35.0F), 0.01F) << "half turned to the player";
+    wait(30.0F);
+    EXPECT_NEAR(least, body::degrees(-35.0F), 0.01F);
+    EXPECT_NEAR(most, body::degrees(35.0F), 0.01F);
     const auto before = showroom.figure(RoomPlacement{})->turned;
-    room.turn(-0.5F);
-    EXPECT_NEAR(angle_after(3.0F), before - 0.5F, 1e-4F);
-    EXPECT_GT(angle_after(8.0F), before - 0.4F);
+    room.turn(-2.0F);
+    EXPECT_NEAR(wait(20.0F), before - 2.0F, 1e-4F) << "it stays as the player leaves it";
+}
+
+TEST(ShowroomTest, WithoutASwingItLooksAtThePlayer) {
+    Turntable table{0.0F};
+    table.advance(5.0F);
+    EXPECT_EQ(table.angle(), 0.0F);
+    table.turn(0.5F);
+    table.advance(5.0F);
+    EXPECT_EQ(table.angle(), 0.5F);
 }
 
 }  // namespace

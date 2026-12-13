@@ -14,6 +14,7 @@ final class Entrance {
     let phones = VWMyPhones()
     let windows = WindowCare()
     let menu = WorldMenu()
+    let welcome = WelcomeModel()
     let server: ServerChoice
     private var care: PlayerCare?
     private var controller: ControllerMenuButton?

@@ -60,6 +60,8 @@ add_library(VWClient STATIC
     src/Land/LandLoader.mm
     src/Land/WorldGround.mm
     src/Look/AvatarEditor.mm
+    src/Look/FigureDisplay.mm
+    src/Look/FigureStage.mm
     src/Look/OwnBody.mm
     src/Look/SavedLook.mm
     src/Menu/MenuTrail.mm
@@ -132,6 +134,8 @@ add_library(VWClient STATIC
     src/Things/ThingPass.mm
     src/Things/ThingShadows.mm
     src/Things/ThrownShadows.mm
+    src/View/DrawingThread.mm
+    src/View/ScreenPicture.mm
     src/Voice/SoundSession.mm
     src/Voice/TalkDesk.mm
     src/Voice/TrialSpeech.mm

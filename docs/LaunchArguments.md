@@ -11,6 +11,9 @@ Development builds only.
 | `-ServerAddress 192.168.1.20` | The server to join |
 | `-TestPerson Ada` | Who you are on a [server that believes names](Build.md#a-world-that-knows-people) |
 | `-EnterOnLaunch YES` | Enter the world at once, and keep trying until it works |
+| `-WasWelcomed NO` | Show the welcome for newcomers, also to someone who saw it |
+| `-WelcomeAs dora` | With it, go through the welcome without hands, as that person. `-WelcomeSeconds 6` is how long each step stays |
+| `-WelcomePart face`, `body`, `colors` | Begin with the sliders or colors of that part |
 
 ## Moving
 

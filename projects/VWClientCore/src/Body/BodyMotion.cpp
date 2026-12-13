@@ -99,6 +99,9 @@ void BodyMotion::move(const Moment& moment) {
     }
     upper_.advance(moment.tracked, seconds);
     upper_.hold_head(gaze_);
+    if (moment.looks_ahead) {
+        gaze_.look_ahead();
+    }
     gaze_.advance(somebody, gait_.effort, seconds);
     if (gaze_.has_jumped()) {
         blinking_.blink_soon();

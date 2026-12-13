@@ -90,7 +90,7 @@ final class PlayerCare {
         engine.chat.forgetEverything()
         engine.chat.coversRudeWords = true
         VWTestServerField.forgetPerson()
-        for key in ["DisplayName", "InventoryFolder", "Look", "WasAskedHowToLook"] {
+        for key in ["DisplayName", "InventoryFolder", "Look", WelcomeModel.wasWelcomed] {
             UserDefaults.standard.removeObject(forKey: key)
         }
         menu.conversation = nil

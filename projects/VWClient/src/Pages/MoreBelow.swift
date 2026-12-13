@@ -2,10 +2,12 @@ import SwiftUI
 
 extension View {
     /// Fades the lower edge of a page that scrolls, with an arrow, while it goes on below.
-    func showsWhenThereIsMore() -> some View { modifier(MoreBelow()) }
+    /// Without `darkens` there is only the arrow, for a page that the room shines through.
+    func showsWhenThereIsMore(darkens: Bool = true) -> some View { modifier(MoreBelow(darkens: darkens)) }
 }
 
 private struct MoreBelow: ViewModifier {
+    let darkens: Bool
     @State private var isMore = false
 
     func body(content: Content) -> some View {
@@ -22,7 +24,7 @@ private struct MoreBelow: ViewModifier {
                         .frame(maxWidth: .infinity, minHeight: 84, alignment: .bottom)
                         .padding(.bottom, 8)
                         .background(LinearGradient(
-                            colors: [.clear, .black.opacity(0.85)], startPoint: .top,
+                            colors: [.clear, .black.opacity(darkens ? 0.85 : 0)], startPoint: .top,
                             endPoint: .center))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)

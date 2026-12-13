@@ -1,5 +1,7 @@
 #pragma once
 
+#import <VWClient/Look/FigureDisplay.h>
+
 #import <Foundation/Foundation.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -46,8 +48,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(readonly) BOOL isChanged;
 @end
 
-/// Changes how the player looks. The figure that shows it stands in the world from begin to
-/// end and follows every change. Main thread only.
+/// Changes how the player looks. The figure that shows it stands in the world, or before that
+/// in a window, from begin to end and follows every change. Main thread only.
 @interface VWAvatarEditor : NSObject
 
 /// Whom the player can start from. Empty until begin was successful.
@@ -59,8 +61,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Whether the player ever saved a look.
 @property(readonly) BOOL hasChosen;
-/// Saves how one of the people came, without a figure to see.
-- (void)startAs:(NSString*)person NS_SWIFT_NAME(start(as:));
+
+/// Shows the figure in a window. Never while the world is open, which shows it too.
+- (VWFigureDisplay*)displayIn:(CAMetalLayer*)layer NS_SWIFT_NAME(display(in:));
 
 /// NO while the people are still being read from the app; ask again soon. Changes that were
 /// not saved before the last end are still there.

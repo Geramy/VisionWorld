@@ -13,6 +13,11 @@ struct PhoneWindow: View {
                     .persistentSystemOverlays(.hidden)
                     .statusBarHidden()
                     .defersSystemGestures(on: .all)
+            } else if entrance.welcome.isOpen, mode.mode != .companion {
+                ScreenWelcome(entrance: entrance) {
+                    mode.choose(.player)
+                    entrance.enter()
+                }
             } else {
                 HomePage(entrance: entrance, model: mode, showGlasses: { showsGlasses = true })
             }

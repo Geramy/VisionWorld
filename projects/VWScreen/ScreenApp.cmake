@@ -25,19 +25,22 @@ function(vw_add_screen_app target)
     file(GLOB shaders CONFIGURE_DEPENDS "${VW_CLIENT_DIR}/src/*/*.metal")
     file(GLOB textures CONFIGURE_DEPENDS "${VW_CLIENT_DIR}/resources/textures/*.ktx")
     vw_find_people(people)
+    file(GLOB portraits CONFIGURE_DEPENDS "${VW_CLIENT_DIR}/resources/portraits/*.jpg")
     # Only for the headset. Each app of a screen has its own page on how to move.
     list(FILTER shaders EXCLUDE REGEX "GazeArea")
     list(FILTER client_sources EXCLUDE REGEX "MovingPage|PhonePage")
 
     add_executable(${target} MACOSX_BUNDLE ${own_sources} ${shared_sources} ${client_sources}
-        ${shaders} ${textures} ${people} resources/Info.plist)
+        ${shaders} ${textures} ${portraits} ${people} resources/Info.plist)
     # Without this, CMake lists the shaders in the project but never compiles them.
     set_source_files_properties(${shaders} PROPERTIES LANGUAGE METAL)
     set_source_files_properties(${textures} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_source_files_properties(${portraits} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/portraits)
     set_source_files_properties(${people} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/people)
     source_group(TREE "${VW_SCREEN_DIR}/src" PREFIX "All screens" FILES ${shared_sources})
     source_group(TREE "${VW_CLIENT_DIR}/src" PREFIX "All devices" FILES ${client_sources} ${shaders})
     source_group("Textures" FILES ${textures})
+    source_group("Portraits" FILES ${portraits})
     source_group("People" FILES ${people})
     target_link_libraries(${target} PRIVATE VWScreen "-framework SwiftUI")
 

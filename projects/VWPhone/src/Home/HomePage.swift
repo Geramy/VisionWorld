@@ -70,6 +70,9 @@ struct HomePage: View {
                     Text("Play on this \(DeviceWords.name)").wideButton()
                 }
             }
+            if model.mode != .companion {
+                AvatarButton(entrance: entrance)
+            }
             SettingsButton(entrance: entrance)
         }
         .buttonStyle(.glass)

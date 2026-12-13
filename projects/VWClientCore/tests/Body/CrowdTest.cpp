@@ -67,6 +67,17 @@ TEST_F(CrowdTest, NobodyLooksAtAFigureOnShow) {
     EXPECT_LT(2 * shown.second, seen.second);
 }
 
+TEST_F(CrowdTest, AFigureOnShowLooksStraightAhead) {
+    auto shown = person(1, {0.0F, 0.0F, 30.0F});
+    shown.is_on_show = true;
+    for (int frame = 0; frame < 2700; ++frame) {
+        crowd_.advance(std::array{shown}, kViewer, ground_, kFrameSeconds);
+        const auto& pose = crowd_.pose(0);
+        const auto look = (pose.rotation(Bone::Neck) * pose.rotation(Bone::Head)).turn({0.0F, 0.0F, 1.0F});
+        ASSERT_LT(std::abs(look.x), 0.1F) << frame;
+    }
+}
+
 TEST_F(CrowdTest, ABodyMayChangeWithoutAnyoneNoticingInTheirMotion) {
     auto places = BodyShape::Places{};
     for (std::size_t i = 0; i < places.size(); ++i) {
