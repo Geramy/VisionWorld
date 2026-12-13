@@ -19,10 +19,12 @@ public:
     /// Until the program is asked to stop. See WorldStores for `stores`. Prints `ready` once
     /// people can come, and then how many players there are.
     template <typename Transport, typename Stores>
-    static void run(Transport& transport, const WorldRules& rules, Stores stores,
+    static void run(Transport& transport, const WorldRules& given, Stores stores,
                     const std::string& ready) {
+        auto rules = given;
+        rules.files = FileRules::from_environment();
         WorldServer world{transport, rules, std::move(stores.land), std::move(stores.mail),
-                          std::move(stores.inventories)};
+                          std::move(stores.inventories), std::move(stores.files)};
         // So that nobody who comes has to wait for the land around the spawn.
         world.land().generator().prepare_around(rules.spawn);
         world.land().generator().wait_for(rules.spawn);

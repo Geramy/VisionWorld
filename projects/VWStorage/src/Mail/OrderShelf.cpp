@@ -39,6 +39,13 @@ bool OrderShelf::place(const land::TakeThing& order) {
                .changed() != 0;
 }
 
+bool OrderShelf::place(const land::TakeModel& order) {
+    return connection_.run("INSERT INTO thing_orders (model) "
+                           "SELECT model FROM imported_models WHERE model = $1",
+                           Parameters{order.file})
+               .changed() != 0;
+}
+
 std::vector<land::OperatorOrder> OrderShelf::all() {
     const auto rows =
         connection_.run("SELECT id, person, is_suspended, until FROM suspension_orders ORDER BY id");
@@ -52,10 +59,12 @@ std::vector<land::OperatorOrder> OrderShelf::all() {
         orders.push_back({.id = rows.integer(row, 0), .what = order});
     }
     const auto about_things =
-        connection_.run("SELECT id, person, is_hidden, thing FROM thing_orders ORDER BY id");
+        connection_.run("SELECT id, person, is_hidden, thing, model FROM thing_orders ORDER BY id");
     for (int row = 0; row < about_things.size(); ++row) {
         land::OperatorOrder order{.id = about_things.integer(row, 0), .what = {}};
-        if (about_things.is_null(row, 3)) {
+        if (!about_things.is_null(row, 4)) {
+            order.what = land::TakeModel{about_things.key(row, 4)};
+        } else if (about_things.is_null(row, 3)) {
             order.what = land::HideThings{.person = about_things.id<PersonId>(row, 1),
                                           .is_hidden = about_things.boolean(row, 2)};
         } else {

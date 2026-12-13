@@ -31,8 +31,7 @@ public:
     InventoryDesk(std::shared_ptr<Store> store, const WorldRules& rules)
         : office_(std::move(store)),
           request_limit_(rules.inventory_requests_in_a_row, rules.time_per_inventory_request) {
-        // What the last server had no time for.
-        clear_after(PersonId{});
+        clear_after(PersonId{});  // What the last server had no time for.
     }
 
     template <typename Transport>
@@ -70,6 +69,9 @@ public:
         }
     }
 
+    /// `take_unused` later tells which of these nobody keeps.
+    void find_unused(std::vector<things::ModelForm> models) { office_.find_unused(std::move(models)); }
+    [[nodiscard]] auto take_unused() { return std::exchange(unused_, {}); }
     /// For someone who is no more.
     void clear_after(PersonId gone) { office_.clear_after(gone); }
 
@@ -98,7 +100,7 @@ public:
         }
     }
 
-    /// Waits until everything is stored. False when that takes too long.
+    /// False when storing everything takes too long.
     [[nodiscard]] bool finish(std::chrono::milliseconds timeout) { return office_.finish(timeout); }
 
 private:
@@ -113,7 +115,7 @@ private:
 
     static constexpr std::size_t kMostWaiting = 20;
     static constexpr int kPagesPerStep = 4;
-    /// Nothing is added while this much waits for a player, as in `PresenceNews`.
+    /// See `PresenceNews`.
     static constexpr std::size_t kMaxWaitingBytes = std::size_t{64} * 1024;
 
     InventoryVisitor& visitor_at(const PlayerSession& from) {
@@ -200,6 +202,10 @@ private:
         });
     }
 
+    void take_news(auto&, const inventory::FoundUnused& found, const land::People&) {
+        unused_ = found.models;
+    }
+
     /// Does nothing when the one who asked has left.
     template <typename Transport, typename Make>
     void answer(net::ITransport<Transport>& transport, inventory::Ticket ticket, Make&& make) {
@@ -238,6 +244,7 @@ private:
     ArrivalLimit request_limit_;
     std::map<PeerId, InventoryVisitor> visitors_;
     std::map<inventory::Ticket, Asked> asked_;
+    std::vector<things::ModelForm> unused_;
 };
 
 }  // namespace vw::server

@@ -5,6 +5,7 @@
 #include <VWStorage/Land/PeopleLoader.hpp>
 #include <VWStorage/Land/PeopleWriter.hpp>
 #include <VWStorage/Postgres/Transaction.hpp>
+#include <VWStorage/Models/ModelRows.hpp>
 #include <VWStorage/Things/ThingLoader.hpp>
 
 #include <vector>
@@ -26,6 +27,7 @@ std::optional<land::LandChanges> PostgresLandStore::do_load(std::uint16_t server
         all.last_id = seat_->last_id;
         PeopleLoader{open, versions_}.load(all.people);
         LandLoader{open, versions_}.load(all);
+        ModelRows{open}.load(all.models);
         ThingLoader{open}.load(all);
         transaction.commit();
         link_.note({});
@@ -72,6 +74,7 @@ Saving PostgresLandStore::write(const land::LandChanges& changes) {
     }
     versions_.forget_plans();
     PeopleWriter{open, versions_}.write(changes.people);
+    ModelRows{open}.write(changes.models);
     LandWriter{open, versions_}.write(changes);
     log(changes);
     is_uncertain_ = true;

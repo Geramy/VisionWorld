@@ -1,5 +1,6 @@
 #include <VWStorage/Inventory/PostgresInventoryStore.hpp>
 
+#include <VWShared/Packets/Objects/ModelWire.hpp>
 #include <VWStorage/Inventory/EntryRows.hpp>
 #include <VWStorage/Inventory/GiftRows.hpp>
 #include <VWStorage/Postgres/Transaction.hpp>
@@ -97,6 +98,33 @@ bool PostgresInventoryStore::do_clear_after(PersonId) {
         return true;
     } catch (const DatabaseError& error) {
         return failed(error) != Saving::Unreachable;
+    }
+}
+
+std::optional<PostgresInventoryStore::Models> PostgresInventoryStore::do_unused_of(
+    const Models& models) {
+    std::vector<std::optional<Sha256::Digest>> files;
+    std::vector<std::optional<Sha256::Digest>> contents;
+    for (const auto& model : models) {
+        files.emplace_back(model.file);
+        contents.emplace_back(ContentHash::of(packets::ModelWire::bytes_of(model)).bytes);
+    }
+    try {
+        const auto rows = link_.open().run(
+            "SELECT asked.place FROM unnest($1::bytea[], $2::bytea[]) WITH ORDINALITY "
+            "AS asked (file, content, place) WHERE NOT EXISTS "
+            "(SELECT 1 FROM contents WHERE hash = asked.content) AND NOT EXISTS "
+            "(SELECT 1 FROM things_at_home WHERE model = asked.file) ORDER BY asked.place",
+            Parameters{files, contents});
+        link_.note({});
+        Models unused;
+        for (int i = 0; i < rows.size(); ++i) {
+            unused.push_back(models.at(rows.id<std::size_t>(i, 0) - 1));
+        }
+        return unused;
+    } catch (const DatabaseError& error) {
+        failed(error);
+        return std::nullopt;
     }
 }
 

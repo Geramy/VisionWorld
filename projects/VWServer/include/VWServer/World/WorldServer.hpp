@@ -34,15 +34,16 @@ namespace vw::server {
 /// each player what they can see.
 template <typename Transport, typename Store = land::MemoryLandStore,
           typename MailStore = land::MemoryMailStore,
-          typename Inventories = inventory::MemoryInventoryStore>
+          typename Inventories = inventory::MemoryInventoryStore, typename Files = files::MemoryShelf>
     requires std::derived_from<Transport, net::ITransport<Transport>>
 class WorldServer {
 public:
-    /// The stores keep land, unread mail and inventories. Without them that ends with the world.
+    /// The stores keep land, unread mail, inventories and files. Without them that ends with the world.
     WorldServer(Transport& transport, const WorldRules& rules,
                 std::shared_ptr<Store> store = std::make_shared<Store>(),
                 std::shared_ptr<MailStore> mail = std::make_shared<MailStore>(),
-                std::shared_ptr<Inventories> inventories = std::make_shared<Inventories>())
+                std::shared_ptr<Inventories> inventories = std::make_shared<Inventories>(),
+                std::shared_ptr<Files> files = std::make_shared<Files>())
         : transport_(transport),
           rules_(rules),
           ticks_(rules.tick_rate_hz, rules.began_at),
@@ -55,7 +56,7 @@ public:
           travel_desk_(rules),
           weather_(rules.weather, rules.tick_rate_hz),
           ownership_(std::move(store), rules.ownership, rules.spawn),
-          community_(ownership_, std::move(mail), rules, std::move(inventories)) {
+          community_(ownership_, std::move(mail), rules, std::move(inventories), std::move(files)) {
         rules_.spawn = at_height(rules.spawn, land_.height_at(rules.spawn));
     }
 
@@ -127,13 +128,12 @@ private:
             return;
         }
         const auto person = rules_.runs(rules_.spawn) && doorkeeper_.admits(from, now)
-            ? ownership_.arrive(from, doorkeeper_.person_of(from), transport_.device_of(from),
-                                hello.display_name())
+            ? ownership_.arrive(from, doorkeeper_.person_of(from), transport_.device_of(from), hello.display_name())
             : land::Refusal::Busy;
         if (!person) {
             if (person.refusal() == land::Refusal::Suspended &&
                 hello.protocol_version() >= packets::VWSuspendedPacket::kSinceVersion) {
-                transport_.send(from, packets::VWSuspendedPacket{ownership_.suspension_of(
+                transport_.send(from, packets::VWSuspendedPacket{ownership_.records().suspension_of(
                                           doorkeeper_.person_of(from), transport_.device_of(from))});
             } else {
                 end_visit(from);
@@ -239,7 +239,7 @@ private:
     WaitingTravels travels_;
     WeatherStation weather_;
     OwnershipDesk<Store> ownership_;
-    CommunityDesk<Store, MailStore, Inventories> community_;
+    CommunityDesk<Store, MailStore, Inventories, Files> community_;
     SessionTable sessions_{rules_.server_number};
 };
 

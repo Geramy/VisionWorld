@@ -1,6 +1,7 @@
 #include <VWLand/Office/OperatorCommands.hpp>
 
 #include <VWLand/Areas/LandRules.hpp>
+#include <VWLand/Office/ModelUse.hpp>
 #include <VWLand/People/AdmissionRules.hpp>
 #include <VWLand/People/PeopleRules.hpp>
 #include <VWLand/Regions/RegionRules.hpp>
@@ -94,6 +95,33 @@ OperatorCommands::Result OperatorCommands::take_thing(ThingId id) const {
     return base_.sent_home(id);
 }
 
+OperatorCommands::Result OperatorCommands::take_model(const ImportedModel::Key& file) const {
+    const auto* model = base_.books.models.find(file);
+    if (model == nullptr) {
+        return Refusal::NoSuchThing;
+    }
+    LandChanges changes;
+    changes.models.put.push_back(*model);
+    changes.models.put.back().is_taken_away = true;
+    base_.books.things.things().for_each([&](const PlacedThing& placed) {
+        if (placed.thing.form.model && placed.thing.form.model->file == file) {
+            changes.things.gone.push_back(placed.key());
+        }
+    });
+    return base_.logged(std::move(changes), Deed::ModelTakenAway, model->importer);
+}
+
+OperatorCommands::Result OperatorCommands::forget_models(
+    const std::vector<ImportedModel::Key>& files) const {
+    LandChanges changes;
+    for (const auto& unused : ModelUse{base_.books}.without_things(Time::max())) {
+        if (std::ranges::find(files, unused.file) != files.end()) {
+            changes.models.gone.push_back(unused.file);
+        }
+    }
+    return changes;
+}
+
 OperatorCommands::Result OperatorCommands::remove(PersonId person) const {
     auto outcome = PeopleRules{base_.books.people}.remove(person);
     if (!outcome) {
@@ -101,6 +129,12 @@ OperatorCommands::Result OperatorCommands::remove(PersonId person) const {
     }
     LandChanges changes;
     changes.people = std::move(*outcome);
+    base_.books.models.for_each([&](const ImportedModel& model) {
+        if (model.importer == person) {
+            changes.models.put.push_back(model);
+            changes.models.put.back().importer = {};
+        }
+    });
 
     std::vector<LandOwner> gone{person};
     gone.insert(gone.end(), changes.people.groups.gone.begin(), changes.people.groups.gone.end());

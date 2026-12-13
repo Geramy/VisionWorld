@@ -87,6 +87,11 @@ public:
     /// See IInventoryStore::clear_after.
     void clear_after(PersonId gone) { thread_.add(ClearErrand{gone}); }
 
+    /// Asks which of these nobody keeps.
+    void find_unused(std::vector<things::ModelForm> models) {
+        thread_.add(UnusedErrand{std::move(models)});
+    }
+
     /// What happened since the last call. Call it every tick.
     [[nodiscard]] std::vector<InventoryNews> settle() {
         std::vector<InventoryNews> all;
@@ -182,6 +187,9 @@ private:
 
     static void take(WasRead read, std::vector<InventoryNews>& all) {
         all.emplace_back(std::move(read));
+    }
+    static void take(FoundUnused found, std::vector<InventoryNews>& all) {
+        all.emplace_back(std::move(found));
     }
     static void take(Cleared, std::vector<InventoryNews>&) {}
 

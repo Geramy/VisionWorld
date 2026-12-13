@@ -29,6 +29,7 @@ enum class Deed : std::uint8_t {
     ThingSentHome = 18,
     ThingsHidden = 19,
     ThingsShown = 20,
+    ModelTakenAway = 21,
 };
 
 /// A line of the log of who did what. The log only grows.
@@ -39,7 +40,7 @@ struct LandEvent {
     /// 0 for the operator.
     PersonId by{};
     Deed deed{};
-    /// The area, group, person or thing it was done to.
+    /// The area, group, person or thing it was done to. Of a model, who imported it.
     std::uint64_t about = 0;
 };
 

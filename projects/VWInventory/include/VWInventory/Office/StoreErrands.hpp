@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <memory>
 #include <variant>
+#include <vector>
 
 namespace vw::inventory {
 
@@ -25,8 +26,12 @@ struct ClearErrand {
     PersonId gone{};
 };
 
+struct UnusedErrand {
+    std::vector<things::ModelForm> models;
+};
+
 /// What a store is to do.
-using StoreErrand = std::variant<LoadErrand, SaveErrand, ReadErrand, ClearErrand>;
+using StoreErrand = std::variant<LoadErrand, SaveErrand, ReadErrand, ClearErrand, UnusedErrand>;
 
 struct Loaded {
     PersonId owner{};
@@ -42,8 +47,12 @@ struct WasRead {
     ByteBuffer bytes;
 };
 struct Cleared {};
+/// The models that nobody keeps.
+struct FoundUnused {
+    std::vector<things::ModelForm> models;
+};
 
 /// What came of it.
-using StoreNews = std::variant<Loaded, Saved, WasRead, Cleared>;
+using StoreNews = std::variant<Loaded, Saved, WasRead, Cleared, FoundUnused>;
 
 }  // namespace vw::inventory

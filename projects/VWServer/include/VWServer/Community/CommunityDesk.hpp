@@ -1,7 +1,10 @@
 #pragma once
 
+#include <VWFiles/Shelf/MemoryShelf.hpp>
 #include <VWInventory/Storage/MemoryInventoryStore.hpp>
 #include <VWServer/Chat/ChatDesk.hpp>
+#include <VWServer/Files/FileDesk.hpp>
+#include <VWServer/Files/ModelCare.hpp>
 #include <VWServer/Friends/FriendsDesk.hpp>
 #include <VWServer/Inventory/InventoryDesk.hpp>
 #include <VWServer/Looks/LookDesk.hpp>
@@ -11,6 +14,7 @@
 #include <VWServer/World/SessionTable.hpp>
 #include <VWServer/World/WorldRules.hpp>
 #include <VWShared/Net/ITransport.hpp>
+#include <VWShared/Packets/Objects/ModelWire.hpp>
 #include <VWShared/Packets/Friends/VWFriendRequestPacket.hpp>
 #include <VWShared/Packets/Land/VWLandAnswerPacket.hpp>
 #include <VWShared/Packets/Neighbours/VWPassOnPacket.hpp>
@@ -27,17 +31,21 @@ namespace vw::server {
 /// What players ask of the people who run the world and of one another. The ownership desk
 /// keeps it all in order, as it knows who everyone is.
 template <typename Store, typename MailStore,
-          typename Inventories = inventory::MemoryInventoryStore>
+          typename Inventories = inventory::MemoryInventoryStore,
+          typename Files = files::MemoryShelf>
 class CommunityDesk {
 public:
     /// `ownership` must outlive this.
     CommunityDesk(OwnershipDesk<Store>& ownership, std::shared_ptr<MailStore> mail,
                   const WorldRules& rules,
-                  std::shared_ptr<Inventories> inventories = std::make_shared<Inventories>())
+                  std::shared_ptr<Inventories> inventories = std::make_shared<Inventories>(),
+                  std::shared_ptr<Files> files = std::make_shared<Files>())
         : ownership_(ownership),
           friends_(rules),
           chat_(std::move(mail), rules.chat),
           inventories_(std::move(inventories), rules),
+          files_(std::move(files), rules.files),
+          models_(rules.files.models.unused_for),
           neighbours_(rules) {}
 
     /// Someone enters, whose session says who they are.
@@ -51,6 +59,7 @@ public:
         friends_.left(peer);
         chat_.left(peer);
         inventories_.left(peer);
+        files_.left(peer);
         neighbours_.left(peer);
     }
 
@@ -61,7 +70,16 @@ public:
               TimePoint now) {
         const auto& people = ownership_.books().people;
         if constexpr (requires { inventories_.hear(transport, from, packet, people, now); }) {
+            if (const auto refusal = refusal_of(packet)) {
+                transport.send(from.peer(),
+                               packets::VWLandAnswerPacket::refused(packet.request(), *refusal));
+                return;
+            }
             inventories_.hear(transport, from, packet, people, now);
+        } else if constexpr (requires {
+                                 files_.hear(transport, from, packet, ownership_.books());
+                             }) {
+            files_.hear(transport, from, packet, ownership_.books());
         } else if (const auto refusal = refusal_of(from, packet, sessions, now)) {
             transport.send(from.peer(),
                            packets::VWLandAnswerPacket::refused(packet.request(), *refusal));
@@ -120,9 +138,11 @@ public:
         for (const auto& changes : orders.stored) {
             friends_.note(changes, ownership_.books());
             looks_.note(transport, changes, ownership_.books(), sessions);
+            files_.note(transport, changes, ownership_.books());
             for (const auto person : changes ? changes->people.people.gone : kNobody) {
                 chat_.forget_all_of(person);
                 inventories_.clear_after(person);
+                models_.look_now();
             }
         }
         for (const auto& order : chat_.take_orders()) {
@@ -133,6 +153,8 @@ public:
         friends_.step(transport, sessions, ownership_.books());
         chat_.step(transport, sessions, ownership_.books().people, now);
         inventories_.step(transport, ownership_.books().people, now);
+        files_.step(transport, ownership_.records());
+        models_.step(ownership_.records(), inventories_, files_, now);
         neighbours_.step(transport, sessions, ownership_.books().people, now);
     }
 
@@ -150,6 +172,17 @@ public:
     }
 
 private:
+    /// Nobody keeps a model that is not in the world.
+    [[nodiscard]] std::optional<land::Refusal> refusal_of(
+        const packets::VWInventoryRequestPacket& packet) const {
+        const auto* keep = std::get_if<inventory::KeepItem>(&packet.deed());
+        const auto model = keep != nullptr && keep->kind == inventory::EntryKind::Thing
+                               ? packets::ModelWire::read_bytes(keep->content)
+                               : std::nullopt;
+        return model ? land::ModelUse{ownership_.books()}.objection_to(*model) : std::nullopt;
+    }
+    [[nodiscard]] static std::optional<land::Refusal> refusal_of(const auto&) { return std::nullopt; }
+
     [[nodiscard]] std::optional<land::Refusal> refusal_of(
         const PlayerSession& from, const packets::VWFriendRequestPacket& packet,
         const SessionTable& sessions, TimePoint now) {
@@ -167,6 +200,8 @@ private:
     ChatDesk<MailStore> chat_;
     LookDesk looks_;
     InventoryDesk<Inventories> inventories_;
+    FileDesk<Files> files_;
+    ModelCare models_;
     NeighbourDesk neighbours_;
 };
 

@@ -3,6 +3,7 @@
 #include <VWNature/Land/UsualWorld.hpp>
 #include <VWSchemas/common/Space_generated.h>
 #include <VWServer/Chat/ChatRules.hpp>
+#include <VWServer/Files/FileRules.hpp>
 #include <VWServer/Ownership/OwnershipRules.hpp>
 #include <VWServer/Servers/ServerMap.hpp>
 #include <VWShared/Core/TickClock.hpp>
@@ -92,6 +93,7 @@ struct WorldRules {
 
     OwnershipRules ownership{};
     ChatRules chat{};
+    FileRules files{};
 
     /// How many people someone may ask to be friends in a row, and after that one in so long.
     std::size_t friend_requests_in_a_row = 10;

@@ -29,10 +29,15 @@ public:
     /// Another server changed things, and nobody knows which.
     void start_over();
 
-    /// The turn of the player who stands at `place`.
+    /// The turn of `viewer`, who stands at `place`.
     template <typename Transport>
-    void tell(net::ITransport<Transport>& transport, PeerId peer, ThingView& view,
+    void tell(net::ITransport<Transport>& transport, PeerId peer, PersonId viewer, ThingView& view,
               const wire::WorldPosition& place, const land::LandBooks& books) {
+        if (const auto changed = new_eyes_.find(viewer);
+            changed != new_eyes_.end() && view.eyes != changed->second) {
+            view.eyes = changed->second;
+            view.look_again();
+        }
         view.bytes_left = std::min(view.bytes_left + bytes_per_turn_, bytes_per_turn_);
         if (knows_all(view, place)) {
             return;
@@ -49,7 +54,7 @@ public:
             if (view.bytes_left <= 0 || transport.unsent_bytes(peer) >= kMaxWaitingBytes) {
                 return;
             }
-            for (auto& part : news_of(square, told, books)) {
+            for (auto& part : news_of(square, told, viewer, books)) {
                 view.bytes_left -= size_of(part);
                 transport.send(peer, packets::VWThingsPacket{std::move(part)});
             }
@@ -87,10 +92,11 @@ private:
     [[nodiscard]] std::uint64_t edition_of(const things::ThingSquare& square) const;
     /// What someone who was told that much has to hear.
     [[nodiscard]] std::vector<News> news_of(const things::ThingSquare& square,
-                                            ThingView::Told& told,
+                                            ThingView::Told& told, PersonId viewer,
                                             const land::LandBooks& books) const;
     /// Without those of people whose things are hidden.
     [[nodiscard]] static std::vector<things::Thing> things_in(const things::ThingSquare& square,
+                                                              PersonId viewer,
                                                               const land::LandBooks& books);
     [[nodiscard]] static std::int64_t size_of(const News& news);
 
@@ -99,6 +105,8 @@ private:
     /// Counts up with every change. What nobody changed has the edition of the start.
     std::uint64_t edition_ = 1;
     std::uint64_t start_ = 1;
+    /// When people last blocked somebody or stopped it, as they see things differently then.
+    std::map<PersonId, std::uint64_t> new_eyes_;
     /// The last changes of each square, the oldest first.
     std::map<things::ThingSquare, std::vector<Change>> changes_;
 };

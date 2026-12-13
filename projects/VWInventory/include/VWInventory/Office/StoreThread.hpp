@@ -117,6 +117,11 @@ private:
                                                 : std::nullopt;
     }
 
+    [[nodiscard]] std::optional<StoreNews> run(const UnusedErrand& errand) {
+        auto unused = store_->unused_of(errand.models);
+        return unused ? std::optional<StoreNews>{FoundUnused{*std::move(unused)}} : std::nullopt;
+    }
+
     std::shared_ptr<Store> store_;
     std::size_t max_waiting_;
     mutable std::mutex mutex_;

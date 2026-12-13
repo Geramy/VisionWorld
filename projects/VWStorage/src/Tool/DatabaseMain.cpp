@@ -1,6 +1,8 @@
+#include <VWFiles/Shelf/FileName.hpp>
 #include <VWStorage/Mail/OrderShelf.hpp>
 #include <VWStorage/Mail/ReportShelf.hpp>
 #include <VWStorage/Schema/SchemaUpdate.hpp>
+#include <VWStorage/Tool/ModelTable.hpp>
 #include <VWStorage/Tool/ReportPrinter.hpp>
 #include <VWStorage/Tool/ThingList.hpp>
 
@@ -38,6 +40,8 @@ constexpr const char* kUsage =
     "       vw_database hide-things <person>              let nobody see any of it\n"
     "       vw_database show-things <person>              show it again\n"
     "       vw_database take-thing <number>               send one thing home to its owner\n"
+    "       vw_database models <person>                   list what they imported\n"
+    "       vw_database take-model <name>                 remove it and all that looks like it\n"
     "Set VW_DATABASE_FILE to a file that only you can read, or VW_DATABASE. Either holds an\n"
     "address like: host=/run/postgresql dbname=vision_world\n";
 
@@ -113,6 +117,21 @@ void things(Connection& connection, Arguments given) {
     }
 }
 
+void models(Connection& connection, Arguments given) {
+    for (const auto& line :
+         vw::storage::ModelTable{connection}.lines_about(vw::PersonId{number_in(given[0])})) {
+        std::printf("%s\n", line.c_str());
+    }
+}
+
+void take_model(Connection& connection, Arguments given) {
+    const auto file = vw::files::FileName::read(given[0]);
+    if (!file) {
+        throw std::invalid_argument{"A name has 64 letters and digits, as `models` shows them"};
+    }
+    place(connection, vw::land::TakeModel{*file});
+}
+
 void hide_things(Connection& connection, Arguments given) {
     place(connection, vw::land::HideThings{vw::PersonId{number_in(given[0])}, true});
 }
@@ -142,6 +161,8 @@ int run(int argc, char** argv) {
         Command{"hide-things", 1, hide_things},
         Command{"show-things", 1, show_things},
         Command{"take-thing", 1, take_thing},
+        Command{"models", 1, models},
+        Command{"take-model", 1, take_model},
     };
     const Arguments given{argv, static_cast<std::size_t>(argc)};
     const std::string_view name = given.size() > 1 ? given[1] : "";

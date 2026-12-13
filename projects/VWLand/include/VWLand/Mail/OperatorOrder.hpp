@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWShared/Core/Ids.hpp>
+#include <VWShared/Core/Sha256.hpp>
 #include <VWShared/Land/Term.hpp>
 
 #include <cstdint>
@@ -31,12 +32,19 @@ struct TakeThing {
     ThingId thing{};
 };
 
+/// Takes what somebody imported, and all that looks like it, out of the world for good.
+struct TakeModel {
+    [[nodiscard]] bool operator==(const TakeModel&) const = default;
+
+    Sha256::Digest file{};
+};
+
 /// What those who run the world decided, until the server has done it.
 struct OperatorOrder {
     [[nodiscard]] bool operator==(const OperatorOrder&) const = default;
 
     std::int64_t id = 0;
-    std::variant<SuspendPerson, HideThings, TakeThing> what;
+    std::variant<SuspendPerson, HideThings, TakeThing, TakeModel> what;
 };
 
 }  // namespace vw::land

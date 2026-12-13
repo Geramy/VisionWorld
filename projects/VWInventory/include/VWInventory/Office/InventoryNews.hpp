@@ -26,6 +26,6 @@ struct RequestSettled {
 };
 
 /// What becomes of all that was asked of an InventoryOffice.
-using InventoryNews = std::variant<InventoryReady, RequestSettled, WasRead>;
+using InventoryNews = std::variant<InventoryReady, RequestSettled, WasRead, FoundUnused>;
 
 }  // namespace vw::inventory

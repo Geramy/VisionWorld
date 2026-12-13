@@ -21,6 +21,8 @@ public:
     [[nodiscard]] bool place(const land::HideThings& order);
     /// False when no such thing stands anywhere.
     [[nodiscard]] bool place(const land::TakeThing& order);
+    /// False when nobody imported it, or it was forgotten.
+    [[nodiscard]] bool place(const land::TakeModel& order);
 
     /// Those about people who may not come in first, then the oldest first.
     [[nodiscard]] std::vector<land::OperatorOrder> all();

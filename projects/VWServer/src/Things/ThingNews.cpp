@@ -1,5 +1,6 @@
 #include <VWServer/Things/ThingNews.hpp>
 
+#include <VWLand/Office/ModelUse.hpp>
 #include <VWSchemas/common/Thing_generated.h>
 #include <VWShared/Core/WorldPosition.hpp>
 
@@ -63,6 +64,12 @@ std::vector<ThingSquare> ThingNews::squares_around(const wire::WorldPosition& pl
 }
 
 void ThingNews::note(const land::LandChanges& changes, const land::LandBooks& books) {
+    for (const auto& block : changes.people.blocks.put) {
+        new_eyes_[block.who.by] = ++edition_;
+    }
+    for (const auto& block : changes.people.blocks.gone) {
+        new_eyes_[block.by] = ++edition_;
+    }
     const auto people = hidden_or_shown(changes);
     if (changes.things.empty() && people.empty()) {
         return;
@@ -82,7 +89,10 @@ void ThingNews::note(const land::LandChanges& changes, const land::LandBooks& bo
     std::ranges::for_each(changes.things.put, remember);
     if (!people.empty()) {
         books.things.things().for_each([&](const land::PlacedThing& placed) {
-            if (people.contains(placed.thing.owner)) {
+            const auto& look = placed.thing.form.model;
+            const auto* model = look ? books.models.find(look->file) : nullptr;
+            if (people.contains(placed.thing.owner) ||
+                (model != nullptr && people.contains(model->importer))) {
                 remember(placed);
             }
         });
@@ -119,8 +129,10 @@ std::uint64_t ThingNews::edition_of(const ThingSquare& square) const {
 }
 
 std::vector<ThingNews::News> ThingNews::news_of(const ThingSquare& square, ThingView::Told& told,
+                                                PersonId viewer,
                                                 const land::LandBooks& books) const {
     constexpr auto kMost = packets::VWThingsPacket::kMostThings;
+    const land::ModelUse looks{books};
     const auto found = changes_.find(square);
     const auto is_whole = told.edition < start_ || found == changes_.end() ||
                           (found->second.size() >= kMostRemembered &&
@@ -135,7 +147,7 @@ std::vector<ThingNews::News> ThingNews::news_of(const ThingSquare& square, Thing
             const auto* placed = books.things.things().find(id);
             if (placed != nullptr && books.shows(*placed) &&
                 ThingSquare::containing(placed->place, placed->thing.pose.place) == square) {
-                news.things.push_back(placed->thing);
+                news.things.push_back(looks.seen_by(viewer, *placed));
                 told.has_things = true;
             } else {
                 news.gone.push_back(id);
@@ -145,7 +157,7 @@ std::vector<ThingNews::News> ThingNews::news_of(const ThingSquare& square, Thing
             return {std::move(news)};
         }
     }
-    const auto things = things_in(square, books);
+    const auto things = things_in(square, viewer, books);
     const auto had_things = std::exchange(told.has_things, !things.empty());
     if (things.empty() && !had_things) {
         return {};
@@ -161,9 +173,10 @@ std::vector<ThingNews::News> ThingNews::news_of(const ThingSquare& square, Thing
     return parts;
 }
 
-std::vector<things::Thing> ThingNews::things_in(const ThingSquare& square,
+std::vector<things::Thing> ThingNews::things_in(const ThingSquare& square, PersonId viewer,
                                                 const land::LandBooks& books) {
     constexpr auto kCells = land::ThingCell::kPerSide / ThingSquare::kPerSide;
+    const land::ModelUse looks{books};
     std::vector<things::Thing> things;
     const auto* ground = books.land.ground_at(square.city);
     if (ground == nullptr) {
@@ -180,7 +193,7 @@ std::vector<things::Thing> ThingNews::things_in(const ThingSquare& square,
             for (const auto id : cell.things) {
                 const auto& placed = *books.things.things().find(id);
                 if (books.shows(placed)) {
-                    things.push_back(placed.thing);
+                    things.push_back(looks.seen_by(viewer, placed));
                 }
             }
         }

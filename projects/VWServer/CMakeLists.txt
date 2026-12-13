@@ -7,6 +7,9 @@ add_library(VWServer
     src/Chat/NewMessage.cpp
     src/Chat/ReportDesk.cpp
     src/Chat/Sealer.cpp
+    src/Files/FileCheck.cpp
+    src/Files/FileRules.cpp
+    src/Files/ReadyFiles.cpp
     src/Friends/FriendBook.cpp
     src/Friends/FriendsDesk.cpp
     src/Looks/LookDesk.cpp
@@ -53,7 +56,8 @@ add_library(VWServer
 add_library(VW::Server ALIAS VWServer)
 target_include_directories(VWServer PUBLIC include)
 target_link_libraries(VWServer
-    PUBLIC VW::Shared VW::Land VW::Loose VW::Nature VW::Inventory PRIVATE VW::CompilerOptions)
+    PUBLIC VW::Shared VW::Files VW::Land VW::Loose VW::Nature VW::Inventory
+    PRIVATE VW::ScanCore VW::CompilerOptions)
 
 if(PostgreSQL_FOUND)
     target_link_libraries(VWServer PUBLIC VW::Storage)
@@ -71,6 +75,8 @@ if(VW_BUILD_TESTS)
         tests/Chat/MailDeskTest.cpp
         tests/Chat/ReportDeskTest.cpp
         tests/Chat/SealerTest.cpp
+        tests/Files/BringingModelsTest.cpp
+        tests/Files/FileDeskTest.cpp
         tests/Friends/FriendsDeskTest.cpp
         tests/Looks/LookDeskTest.cpp
         tests/Interest/AvatarUpdatesTest.cpp
@@ -100,6 +106,7 @@ if(VW_BUILD_TESTS)
         tests/Presence/PresenceViewTest.cpp
         tests/Servers/ServerMapTest.cpp
         tests/Things/BuildingTest.cpp
+        tests/Things/SeeingModelsTest.cpp
         tests/Things/ThingNewsTest.cpp
         tests/Things/ThingWallsTest.cpp
         tests/Things/WallDeskTest.cpp
@@ -116,7 +123,7 @@ if(VW_BUILD_TESTS)
         tests/World/SeveralServersTest.cpp
         tests/World/WorldServerTest.cpp
     )
-    target_link_libraries(VWServerTests PRIVATE VW::Server VW::CompilerOptions GTest::gtest_main)
+    target_link_libraries(VWServerTests PRIVATE VW::Server VW::ScanCore VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWServerTests)
 endif()
 

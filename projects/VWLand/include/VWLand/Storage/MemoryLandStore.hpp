@@ -31,6 +31,7 @@ private:
     Shelf<Group> groups_;
     Shelf<AccessList> access_;
     Shelf<PlacedThing> things_;
+    Shelf<ImportedModel> models_;
     std::vector<PlacedThing> sent_home_;
     std::vector<LandEvent> log_;
     std::map<std::uint16_t, std::uint64_t> last_ids_;

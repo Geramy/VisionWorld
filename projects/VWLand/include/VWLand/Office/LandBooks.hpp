@@ -17,6 +17,7 @@ struct LandBooks {
         regions.apply(changes.regions);
         access.apply(changes.access);
         things.apply(changes.things);
+        models.apply(changes.models);
     }
 
     /// What would take `changes` back after `apply`. The log stays empty.
@@ -33,6 +34,7 @@ struct LandBooks {
                        .groups = people.groups().undo_of(changes.people.groups)};
         undo.access = access.lists().undo_of(changes.access);
         undo.things = things.things().undo_of(changes.things);
+        undo.models = models.undo_of(changes.models);
         return undo;
     }
 
@@ -47,6 +49,7 @@ struct LandBooks {
     People people;
     AccessBook access;
     ThingBook things;
+    Shelf<ImportedModel> models;
 };
 
 }  // namespace vw::land

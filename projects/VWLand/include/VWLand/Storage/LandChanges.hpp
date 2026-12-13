@@ -2,6 +2,7 @@
 
 #include <VWLand/Access/AccessList.hpp>
 #include <VWLand/Areas/AreaChanges.hpp>
+#include <VWLand/Models/ImportedModel.hpp>
 #include <VWLand/People/PeopleChanges.hpp>
 #include <VWLand/Regions/Region.hpp>
 #include <VWLand/Storage/LandEvent.hpp>
@@ -19,6 +20,7 @@ struct LandChanges {
     PeopleChanges people;
     Changes<AccessList> access;
     Changes<PlacedThing> things;
+    Changes<ImportedModel> models;
     /// Those of the things that are gone which their owners did not take away themselves. They
     /// are kept for them.
     std::vector<ThingId> sent_home;

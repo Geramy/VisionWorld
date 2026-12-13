@@ -1,5 +1,7 @@
 #include <VWLand/Office/ThingCommands.hpp>
 
+#include <VWLand/Office/ModelUse.hpp>
+
 namespace vw::land {
 
 ThingCommands::Result ThingCommands::place(const CityPlace& city, const things::ThingForm& form,
@@ -8,6 +10,11 @@ ThingCommands::Result ThingCommands::place(const CityPlace& city, const things::
     const auto* ground = base_.books.land.ground_at(city);
     if (ground == nullptr) {
         return Refusal::NotAllowedHere;
+    }
+    if (form.model) {
+        if (const auto refusal = ModelUse{base_.books}.objection_to(*form.model)) {
+            return *refusal;
+        }
     }
     const auto& where = *base_.books.land.cities().find(ground->areas().front()->city);
     const ThingRules::Wish wish{base_.by, form, pose, highest_metres, base_.now};
@@ -31,6 +38,9 @@ ThingCommands::Result ThingCommands::change(ThingId id, const things::ThingForm&
     const auto* placed = base_.books.things.things().find(id);
     if (placed == nullptr) {
         return Refusal::NoSuchThing;
+    }
+    if (form.model != placed->thing.form.model) {
+        return Refusal::BadThing;
     }
     const ThingRules::Wish wish{base_.by, form, pose, highest_metres, base_.now};
     if (const auto refusal = rules_.objection_to(wish, *placed)) {

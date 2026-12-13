@@ -72,12 +72,6 @@ public:
         return person;
     }
 
-    /// For how long someone who could not arrive has to stay away.
-    [[nodiscard]] land::Term suspension_of(const std::optional<PersonKey>& key,
-                                           const std::optional<DeviceKey>& device) const {
-        return records_.suspension_of(key, device);
-    }
-
     void left(PeerId peer) { visitors_.erase(peer); }
 
     /// Takes a packet with a request or a question. Returns the packet that answers it, or
@@ -94,6 +88,9 @@ public:
         return things_.ask(player.peer(), visitors_.at(player.peer()), packet,
                            player.avatar().position(), ground, now);
     }
+
+    /// Who is suspended, and where imports are written down. `step` says when they are stored.
+    [[nodiscard]] LandRecords<Store>& records() { return records_; }
 
     /// False when the land does not let the player in. They may always go on from where
     /// they should not be, so that they can walk out.
@@ -219,7 +216,7 @@ private:
         news_.tell(transport, session, visitor, books(), guard, now);
 
         const auto& place = session.avatar().position();
-        thing_news_.tell(transport, peer, visitor.things, place, books());
+        thing_news_.tell(transport, peer, visitor.person, visitor.things, place, books());
         const auto closed = closed_at(place, visitor, ground);
         if (!closed) {
             visitor.leaves_by.reset();

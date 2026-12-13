@@ -34,6 +34,7 @@ private:
     }
     std::optional<ByteBuffer> do_read(const ContentHash& hash) { return kept.read(hash); }
     bool do_clear_after(PersonId gone) { return kept.clear_after(gone); }
+    std::optional<Models> do_unused_of(const Models& models) { return kept.unused_of(models); }
 };
 
 class InventoryOfficeTest : public testing::Test {

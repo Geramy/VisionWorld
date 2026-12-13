@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWLand/Mail/OperatorOrder.hpp>
+#include <VWLand/Office/ModelCommands.hpp>
 #include <VWLand/Office/LandOffice.hpp>
 #include <VWLand/People/AdmissionRules.hpp>
 #include <VWLand/Storage/ThreadedJournal.hpp>
@@ -89,6 +90,18 @@ public:
         return std::visit([&](const auto& one) { return carries_out(one); }, order.what);
     }
 
+    /// Writes down what somebody brought. Returns why that is refused.
+    [[nodiscard]] std::optional<land::Refusal> import_model(PersonId by, const things::ModelFacts& facts,
+                                                            const land::ModelRules& rules) {
+        const auto ticket =
+            office_.run(land::Asker{by}, real_time(), &land::ModelCommands::add, facts, rules);
+        return ticket ? std::nullopt : std::optional{ticket.refusal()};
+    }
+    /// Forgets those that no thing looks like.
+    void forget_models(const std::vector<Sha256::Digest>& files) {
+        static_cast<void>(office_.operate(real_time(), &land::OperatorCommands::forget_models, files));
+    }
+
     /// Waits until everything is stored. False when that takes too long.
     [[nodiscard]] bool finish(std::chrono::milliseconds timeout) { return journal_.drain(timeout); }
 
@@ -117,6 +130,16 @@ private:
         }
         static_cast<void>(office_.operate(real_time(), &land::OperatorCommands::take_thing,
                                           order.thing));
+        return false;
+    }
+
+    [[nodiscard]] bool carries_out(const land::TakeModel& order) {
+        const auto* model = books().models.find(order.file);
+        if (model == nullptr || model->is_taken_away) {
+            return true;
+        }
+        static_cast<void>(office_.operate(real_time(), &land::OperatorCommands::take_model,
+                                          order.file));
         return false;
     }
 

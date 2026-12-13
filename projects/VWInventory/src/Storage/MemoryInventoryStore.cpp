@@ -1,5 +1,10 @@
 #include <VWInventory/Storage/MemoryInventoryStore.hpp>
 
+#include <VWShared/Packets/Objects/ModelWire.hpp>
+
+#include <algorithm>
+#include <iterator>
+
 namespace vw::inventory {
 
 std::optional<StoredInventory> MemoryInventoryStore::do_load(PersonId owner) const {
@@ -82,6 +87,15 @@ bool MemoryInventoryStore::do_clear_after(PersonId gone) {
     }
     std::erase_if(contents_, [](const auto& content) { return content.second.users == 0; });
     return true;
+}
+
+std::optional<MemoryInventoryStore::Models> MemoryInventoryStore::do_unused_of(
+    const Models& models) const {
+    Models unused;
+    std::ranges::copy_if(models, std::back_inserter(unused), [&](const auto& model) {
+        return !contents_.contains(ContentHash::of(packets::ModelWire::bytes_of(model)));
+    });
+    return unused;
 }
 
 bool MemoryInventoryStore::allows(const InventoryChange& change) const {

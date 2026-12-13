@@ -4,6 +4,7 @@
 #include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Inventory/SmallContent.hpp>
 #include <VWShared/Packets/Core/StructPayload.hpp>
+#include <VWShared/Packets/Objects/ModelWire.hpp>
 #include <VWShared/Text/PlainText.hpp>
 
 #include <cmath>
@@ -33,6 +34,8 @@ bool ContentCheck::is_good(EntryKind kind, ByteView content) {
             return is_note(content);
         case EntryKind::Place:
             return is_place(content);
+        case EntryKind::Thing:
+            return packets::ModelWire::read_bytes(content).has_value();
         default:
             return false;
     }

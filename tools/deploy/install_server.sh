@@ -183,7 +183,9 @@ write_unit "$DESK" "Vision World: codes for new players" "AF_INET AF_INET6 AF_UN
   "$KEEPER.service" "" 128M 32
 write_unit "$WORLD" "Vision World: the world server" "$ALL_FAMILIES" \
   "vw_server_nexus --data /var/lib/$WORLD --keeper $KEEPER_SOCKET --tunnel-port $TUNNEL_PORT \$NETWORK_OPTIONS \$WORLD_OPTIONS" \
-  "$KEEPER.service" "EnvironmentFile=-$SETTINGS/database-file" 2G 64
+  "$KEEPER.service" "Environment=VW_FILES_DIRECTORY=/var/lib/$WORLD/files
+EnvironmentFile=-$SETTINGS/database-file
+EnvironmentFile=-$SETTINGS/files" 2G 64
 
 # Ubuntu cuts what a socket may ask for to 208 KiB. The tunnel asks for 1 MiB, so that
 # a burst from many players is not lost.

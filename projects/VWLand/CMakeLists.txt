@@ -13,6 +13,8 @@ add_library(VWLand
     src/Mail/MemoryMailStore.cpp
     src/Office/AreaCommands.cpp
     src/Office/LandLedger.cpp
+    src/Office/ModelCommands.cpp
+    src/Office/ModelUse.cpp
     src/Office/OperatorCommands.cpp
     src/Office/PeopleCommands.cpp
     src/Office/RegionCommands.cpp
@@ -49,6 +51,7 @@ if(VW_BUILD_TESTS)
         tests/Core/ChangesTest.cpp
         tests/Core/NameTest.cpp
         tests/Mail/MemoryMailStoreTest.cpp
+        tests/Models/ImportingTest.cpp
         tests/Office/LandOfficeTest.cpp
         tests/Office/VanishedOwnerTest.cpp
         tests/People/AdmissionRulesTest.cpp

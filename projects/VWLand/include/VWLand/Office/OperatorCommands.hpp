@@ -27,6 +27,10 @@ public:
     [[nodiscard]] Result hide_things(PersonId person, bool is_hidden) const;
     /// Sends it home to its owner.
     [[nodiscard]] Result take_thing(ThingId id) const;
+    /// Removes everything that looks like this, for good. Nobody can import it again.
+    [[nodiscard]] Result take_model(const ImportedModel::Key& file) const;
+    /// Those of them that no thing has meanwhile.
+    [[nodiscard]] Result forget_models(const std::vector<ImportedModel::Key>& files) const;
 
     /// Also ends the groups that only they were in, and leaves the land of all of
     /// them without an owner.

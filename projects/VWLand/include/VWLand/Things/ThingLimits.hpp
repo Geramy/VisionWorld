@@ -1,5 +1,7 @@
 #pragma once
 
+#include <VWShared/Things/ImportLimits.hpp>
+
 #include <cstdint>
 
 namespace vw::land {
@@ -9,7 +11,7 @@ namespace vw::land {
 struct ThingLimits {
     std::uint32_t things = 100;
     /// Of the finest picture of each.
-    std::uint32_t triangles = 50'000;
+    std::uint32_t triangles = things::ImportLimits::kPlacedTriangles;
 };
 
 }  // namespace vw::land

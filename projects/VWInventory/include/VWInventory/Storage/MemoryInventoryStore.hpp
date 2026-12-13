@@ -32,6 +32,7 @@ private:
     [[nodiscard]] land::Saving do_save(const InventoryChange& change);
     [[nodiscard]] std::optional<ByteBuffer> do_read(const ContentHash& hash) const;
     [[nodiscard]] bool do_clear_after(PersonId gone);
+    [[nodiscard]] std::optional<Models> do_unused_of(const Models& models) const;
 
     void count_users(const Entry* entry, int more);
     void put_gift(const Gift& gift);

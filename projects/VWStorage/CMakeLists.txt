@@ -18,17 +18,19 @@ add_library(VWStorage
     src/Postgres/Rows.cpp
     src/Schema/SchemaUpdate.cpp
     src/Schema/StoreLink.cpp
+    src/Models/ModelRows.cpp
     src/Things/ThingLoader.cpp
     src/Things/ThingWriter.cpp
     src/Tool/ReportPrinter.cpp
+    src/Tool/ModelTable.cpp
     src/Tool/ThingList.cpp
 )
 add_library(VW::Storage ALIAS VWStorage)
 target_include_directories(VWStorage PUBLIC include)
-target_link_libraries(VWStorage PUBLIC VW::Inventory VW::Land PostgreSQL::PostgreSQL PRIVATE VW::CompilerOptions)
+target_link_libraries(VWStorage PUBLIC VW::Inventory VW::Land PostgreSQL::PostgreSQL PRIVATE VW::Files VW::CompilerOptions)
 
 add_executable(vw_database src/Tool/DatabaseMain.cpp)
-target_link_libraries(vw_database PRIVATE VW::Storage VW::CompilerOptions)
+target_link_libraries(vw_database PRIVATE VW::Files VW::Storage VW::CompilerOptions)
 
 if(VW_BUILD_TESTS)
     add_executable(VWStorageTests
@@ -46,6 +48,7 @@ if(VW_BUILD_TESTS)
         tests/Removal/RemovedPersonTest.cpp
         tests/Schema/SchemaUpdateTest.cpp
         tests/Support/UnreliableLink.cpp
+        tests/Models/StoredModelsTest.cpp
         tests/Things/StoredThingsTest.cpp
         tests/Tool/ReportPrinterTest.cpp
         tests/Tool/ThingListTest.cpp

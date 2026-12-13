@@ -24,6 +24,7 @@ private:
     [[nodiscard]] std::optional<ByteBuffer> do_read(const inventory::ContentHash& hash);
     /// The rest went with the person.
     [[nodiscard]] bool do_clear_after(PersonId gone);
+    [[nodiscard]] std::optional<Models> do_unused_of(const Models& models);
 
     [[nodiscard]] land::Saving write(const inventory::InventoryChange& change);
     /// False when the stored inventory is not the one that the change was built on.
