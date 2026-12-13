@@ -48,6 +48,8 @@ public:
 
     [[nodiscard]] bool is_empty() const { return spots_.empty(); }
     [[nodiscard]] double newest() const { return spots_.back().at; }
+    /// Whether the newest place is as near to this one.
+    [[nodiscard]] bool is_at_end(const Vector3& place, float metres) const;
     /// Seconds between the newest place and the one before. 0 with only one.
     [[nodiscard]] double newest_gap() const;
 
