@@ -51,24 +51,26 @@ float PersonModel::scale() const {
     return avatar::Skeleton::kEyeHeightMetres / shape_.eye_height();
 }
 
-void PersonModel::learn_colors(const PersonFile& file, const PictureMeans& means) {
-    std::vector<avatar::Vector3> pictures;
-    for (const auto& surface : surfaces_) {
-        pictures.push_back(means.of(surface.color));
+void PersonModel::learn_colors(const PersonFile& file, const PointColors& points) {
+    colors_ = PersonColors{file, points.of(points_, file.levels().front().points.count, surfaces_)};
+    for (auto& surface : surfaces_) {
+        surface.usual = simd_of(colors_.average(surface.part).value_or(avatar::Vector3{1, 1, 1}));
     }
-    colors_ = PersonColors{file, pictures};
 }
 
-void PersonModel::dye_for(const Outfit& outfit, Dyes dyes) const {
-    std::ranges::fill(dyes, simd_float3{1, 1, 1});
+void PersonModel::dye(VWPerson& person, const Outfit& outfit) const {
+    std::ranges::fill(person.dyes, simd_float4{1, 1, 1, 0});
     const auto& pieces = colors_.pieces();
     for (std::size_t i = 0; i < pieces.size(); ++i) {
-        dyes[i + 1] = simd_of(pieces[i].dyes[outfit.pick(i, pieces[i].dye_count)]);
+        person.dyes[i + 1] = simd_make_float4(simd_of(pieces[i].dyes[outfit.pick(i, pieces[i].dye_count)]), 0);
     }
 }
 
-void PersonModel::dye_for(const avatar::AvatarLook& look, Dyes dyes) const {
-    std::ranges::transform(colors_.dyes_for(look), dyes.begin(), simd_of);
+void PersonModel::dye(VWPerson& person, const avatar::AvatarLook& look) const {
+    std::ranges::transform(colors_.dyes_for(look), person.dyes, [](const PersonColors::Dye& dye) {
+        return simd_make_float4(simd_of(dye.color), dye.replaces ? 1.0F : 0.0F);
+    });
+    person.growth = simd_of(colors_.growth_for(look));
 }
 
 void PersonModel::bind(id<MTLRenderCommandEncoder> encoder) const {

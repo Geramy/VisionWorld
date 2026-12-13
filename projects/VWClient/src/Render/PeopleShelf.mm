@@ -56,10 +56,10 @@ void PeopleShelf::load(Shared& shared, id<MTLDevice> device, id<MTLLibrary> libr
                           (version == PersonFile::kVersion ? "" : wrong_format(version)));
     }
     shared.library.close();
-    const PictureMeans means{device, library, shared.library.shelves()};
+    const PointColors points{device, library, shared.library};
     auto notes = std::make_shared<std::vector<PersonNote>>();
     for (std::size_t i = 0; i < files.size(); ++i) {
-        shared.models[i].learn_colors(files[i], means);
+        shared.models[i].learn_colors(files[i], points);
         notes->push_back(PersonNote::of(names[i], shared.models[i].colors()));
     }
     shared.notes = std::move(notes);

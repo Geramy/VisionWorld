@@ -20,17 +20,34 @@ public:
     static constexpr std::size_t kHair = kSkin + 1;
     static constexpr std::size_t kBrows = kHair + 1;
     static constexpr std::size_t kParts = kBrows + 1;
-    using Dyes = std::array<avatar::Vector3, kParts>;
+
+    /// What a point looks like: its light, and how solid it is there, from 0 to 1.
+    struct Seen {
+        avatar::Vector3 light;
+        float solid;
+    };
+    /// Multiplies what a part looks like, or is what it looks like on average instead.
+    struct Dye {
+        avatar::Vector3 color;
+        bool replaces;
+
+        friend bool operator==(const Dye&, const Dye&) = default;
+    };
+    using Dyes = std::array<Dye, kParts>;
 
     /// The part that each surface belongs to.
     static std::vector<std::size_t> parts_of(const PersonFile& file);
 
     PersonColors() = default;
-    /// `pictures` holds the average light of the picture of each surface, white for none.
-    PersonColors(const PersonFile& file, std::span<const avatar::Vector3> pictures);
+    /// `seen` holds the points of the first level.
+    PersonColors(const PersonFile& file, std::span<const Seen> seen);
 
-    /// What the light of each part is multiplied by.
+    /// The skin also gets a color when only the hair has a new one, as beards are part of its
+    /// picture.
     [[nodiscard]] Dyes dyes_for(const avatar::AvatarLook& look) const;
+
+    /// The color of beards and of the skin under the hair.
+    [[nodiscard]] avatar::Vector3 growth_for(const avatar::AvatarLook& look) const;
 
     /// What a part looks like on average, without any dye. Nothing for what is not there.
     [[nodiscard]] const std::optional<avatar::Vector3>& average(std::size_t part) const { return averages_[part]; }
@@ -39,7 +56,8 @@ public:
     [[nodiscard]] const std::vector<PersonFile::Piece>& pieces() const { return pieces_; }
 
 private:
-    [[nodiscard]] avatar::Vector3 dye(std::size_t part, std::uint32_t tint) const;
+    [[nodiscard]] avatar::Vector3 piece_dye(std::size_t part, std::uint32_t tint) const;
+    [[nodiscard]] avatar::Vector3 color(std::size_t part, std::uint32_t tint) const;
 
     std::array<std::optional<avatar::Vector3>, kParts> averages_{};
     std::vector<avatar::LookSlot> slots_;

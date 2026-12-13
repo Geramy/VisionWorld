@@ -2,6 +2,8 @@
 #include <VWClient/Render/ShaderTypes.h>
 
 #include "Clouds.h"
+#include "PeoplePictures.h"
+#include "PersonDye.h"
 #include "PersonLight.h"
 
 using namespace metal;
@@ -12,6 +14,9 @@ struct PersonFragment {
     float3 normal;
     float2 uv;
     float3 tint;
+    /// As in VWPerson, for this part.
+    float4 dye [[flat]];
+    float3 growth [[flat]];
     float shade;
     uint surface [[flat]];
     float presence [[flat]];
@@ -19,10 +24,6 @@ struct PersonFragment {
     uint view [[flat]];
     uint layer [[render_target_array_index]];
     uint viewport [[viewport_array_index]];
-};
-
-struct PersonTextures {
-    array<texture2d_array<float>, VWPeoplePictureShelves> shelves [[texture(VWTextureIndexPeople)]];
 };
 
 /// The other way round of folded() in tools/avatar/packing/person_file.py.
@@ -88,7 +89,9 @@ vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[insta
     out.world = world;
     out.normal = float3(dot(rows[0].xyz, normal), dot(rows[1].xyz, normal), dot(rows[2].xyz, normal));
     out.uv = float2(in.uv[0], in.uv[1]) / 65535.0;
-    out.tint = tint * tint * person.dyes[surfaces[in.surface].part];
+    out.dye = person.dyes[surfaces[in.surface].part];
+    out.growth = person.growth;
+    out.tint = tint * tint * (out.dye.w > 0.0 ? float3(1.0) : out.dye.rgb);
     out.shade = float(in.shade) / 255.0;
     out.surface = in.surface;
     out.presence = person.presence;
@@ -98,8 +101,6 @@ vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[insta
     out.viewport = 0;
     return out;
 }
-
-constexpr sampler kPicture(filter::linear, mip_filter::linear, max_anisotropy(4));
 
 /// Tilts a normal by the slopes of a picture. The skin of the picture is found from how
 /// it changes from pixel to pixel, which saves a tangent at each point.
@@ -120,6 +121,12 @@ static float4 color_of(PersonFragment in, constant VWPersonSurface& surface, Per
     float4 color = float4(in.tint, 1.0);
     if (surface.color.shelf != VWPeopleNoPicture) {
         color *= textures.shelves[surface.color.shelf].sample(kPicture, in.uv, surface.color.layer);
+    }
+    if (in.dye.w > 0.0) {
+        const PersonDye dye = {surface.usual, in.dye.rgb};
+        color.rgb = surface.kind == VWPersonSkin
+                        ? dye.skin(color.rgb, in.tint * blurred(textures, surface.color, in.uv).rgb, in.growth)
+                        : dye.hair(color.rgb);
     }
     return color;
 }

@@ -148,11 +148,12 @@ std::size_t PeoplePass::write(std::size_t slot) {
                    .first_bone = static_cast<unsigned int>(number * VWPeopleBones),
                    .first_shape = static_cast<unsigned int>(std::min(shaped, kMaxShaped - 1) * VWPeopleShapes),
                    .presence = presences_[index],
-                   .dyes = {}};
+                   .dyes = {},
+                   .growth = {}};
             if (const auto* look = looks_[index].look) {
-                models_[index]->dye_for(*look, out.dyes);
+                models_[index]->dye(out, *look);
             } else {
-                models_[index]->dye_for(shelf_.outfit_of(person.player), out.dyes);
+                models_[index]->dye(out, shelf_.outfit_of(person.player));
             }
             auto place = person.place;
             place.yaw += looks_[index].turned;

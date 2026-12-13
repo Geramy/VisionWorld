@@ -98,7 +98,9 @@ private:
     float3 hair(float3 color) const {
         const float facing = metal::saturate((metal::dot(normal, sun) + 0.25) / 1.25);
         const float past = sun_reaching();
-        float3 lit = color * (sun_color() * facing * past + from_around() * shade);
+        // Light hair hands the light on from strand to strand, so it is never black inside.
+        const float3 inside = metal::mix(float3(shade), float3(1.0), 0.6 * metal::sqrt(color));
+        float3 lit = color * (sun_color() * facing * past + from_around() * inside);
         // Two broad shines: one of the light itself and one tinted by the strand.
         lit += sun_color() * past * (glint(0.42, 0.04) * 0.35 + glint(0.6, 0.04) * 0.6 * (color + 0.1));
         return lit + float3(0.30, 0.38, 0.50) * edge() * 0.12 * shade;
@@ -108,7 +110,9 @@ private:
     float3 wet(float3 color) const {
         const float facing = metal::saturate((metal::dot(normal, sun) + 0.2) / 1.2);
         const float past = sun_reaching();
-        float3 lit = color * (sun_color() * facing * past + from_around() * shade);
+        // The pictures show them as bright as paper, but light also goes into them and is lost,
+        // and lids and lashes shade them more than the rest of the face.
+        float3 lit = color * 0.6 * (sun_color() * facing * past + from_around() * shade * metal::sqrt(shade));
         const float3 mirrored = metal::reflect(-to_eye, normal);
         const float seen = 0.03 + 0.97 * metal::pow(1.0 - metal::saturate(metal::dot(normal, to_eye)), 5.0);
         lit += sky_color(metal::normalize(mirrored + float3(0.0, 0.2, 0.0)), sun) * seen * shade * shade;

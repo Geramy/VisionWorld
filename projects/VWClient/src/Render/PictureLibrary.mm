@@ -102,4 +102,8 @@ void PictureLibrary::bind(id<MTLRenderCommandEncoder> encoder) const {
     [encoder setFragmentTextures:shelves_.data() withRange:NSMakeRange(VWTextureIndexPeople, shelves_.size())];
 }
 
+void PictureLibrary::bind(id<MTLComputeCommandEncoder> encoder) const {
+    [encoder setTextures:shelves_.data() withRange:NSMakeRange(VWTextureIndexPeople, shelves_.size())];
+}
+
 }  // namespace vw::client

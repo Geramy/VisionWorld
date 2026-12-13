@@ -7,7 +7,6 @@
 
 #include <array>
 #include <map>
-#include <span>
 #include <string>
 #include <vector>
 
@@ -28,8 +27,7 @@ public:
     void close();
 
     void bind(id<MTLRenderCommandEncoder> encoder) const;
-    /// After close(). Nil where no picture is.
-    [[nodiscard]] std::span<const id<MTLTexture>> shelves() const { return shelves_; }
+    void bind(id<MTLComputeCommandEncoder> encoder) const;
 
 private:
     [[nodiscard]] VWPersonPicture read(const std::string& name);

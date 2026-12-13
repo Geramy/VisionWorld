@@ -72,6 +72,8 @@ struct VWPersonSurface {
     VWPersonPicture slope;
     float roughness;
     unsigned int part;
+    /// The color of that part on average.
+    simd_float3 usual;
 };
 
 /// One person in one frame.
@@ -81,6 +83,8 @@ struct VWPerson {
     unsigned int first_shape;
     /// From 1, solid, to 0 for someone who stands where the viewer is.
     float presence;
-    /// What each part is multiplied by.
-    simd_float3 dyes[VWPeopleParts];
+    /// What each part is multiplied by, or with a 1 at the end, which color it has instead.
+    simd_float4 dyes[VWPeopleParts];
+    /// The color of beards and of what is under the hair, where the skin gets another color.
+    simd_float3 growth;
 };

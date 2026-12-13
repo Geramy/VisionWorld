@@ -2,7 +2,7 @@
 
 #include <VWClient/Render/PeopleShaderTypes.h>
 #include <VWClient/Render/PictureLibrary.hpp>
-#include <VWClient/Render/PictureMeans.hpp>
+#include <VWClient/Render/PointColors.hpp>
 #include <VWClientCore/Body/Outfit.hpp>
 #include <VWClientCore/Body/PersonFile.hpp>
 #include <VWClientCore/Look/PersonColors.hpp>
@@ -28,14 +28,13 @@ public:
     /// to the server yet.
     [[nodiscard]] float scale() const;
 
-    /// Before the first dye_for().
-    void learn_colors(const PersonFile& file, const PictureMeans& means);
+    /// Before the first dye().
+    void learn_colors(const PersonFile& file, const PointColors& points);
     [[nodiscard]] const PersonColors& colors() const { return colors_; }
 
-    using Dyes = std::span<simd_float3, VWPeopleParts>;
     /// For someone who has not chosen.
-    void dye_for(const Outfit& outfit, Dyes dyes) const;
-    void dye_for(const avatar::AvatarLook& look, Dyes dyes) const;
+    void dye(VWPerson& person, const Outfit& outfit) const;
+    void dye(VWPerson& person, const avatar::AvatarLook& look) const;
 
     /// For the draw() calls that follow.
     void bind(id<MTLRenderCommandEncoder> encoder) const;

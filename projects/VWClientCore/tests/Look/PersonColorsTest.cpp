@@ -33,39 +33,74 @@ AvatarLook tinted(LookSlot slot, std::uint32_t tint) {
     return look;
 }
 
-constexpr std::array kPicture{Vector3{0.5F, 0.4F, 0.2F}};
+std::vector<PersonColors::Seen> all_like(const Vector3& light) { return std::vector(3, PersonColors::Seen{light, 1.0F}); }
+
+constexpr Vector3 kTan{0.5F, 0.3F, 0.2F};
 
 TEST(PersonColorsTest, SkinGetsTheToneThatWasChosen) {
-    const PersonColors colors{person(1, 0), kPicture};
+    const PersonColors colors{person(1, 0), all_like(kTan)};
     const auto dye = colors.dyes_for(tinted(LookSlot::Skin, 0xC0'88'62))[PersonColors::kSkin];
-    EXPECT_EQ(Tone::to_color({dye.x * 0.5F, dye.y * 0.4F, dye.z * 0.2F}), 0xC0'88'62U);
+    EXPECT_TRUE(dye.replaces);
+    EXPECT_EQ(Tone::to_color(dye.color), 0xC0'88'62U);
 }
 
 TEST(PersonColorsTest, WithoutAChoiceNothingChanges) {
-    const PersonColors colors{person(1, 0), kPicture};
+    const PersonColors colors{person(1, 0), all_like(kTan)};
     for (const auto& dye : colors.dyes_for({})) {
-        EXPECT_EQ(dye, (Vector3{1, 1, 1}));
+        EXPECT_EQ(dye, (PersonColors::Dye{{1, 1, 1}, false}));
     }
+}
+
+TEST(PersonColorsTest, AHairColorAlsoChangesTheHairThatIsPartOfTheSkin) {
+    const PersonColors colors{person(1, 0), all_like(kTan)};
+    const auto dyes = colors.dyes_for(tinted(LookSlot::Hair, 0xC2'A0'6A));
+    EXPECT_EQ(dyes[PersonColors::kSkin], (PersonColors::Dye{*colors.average(PersonColors::kSkin), true}));
+    EXPECT_EQ(Tone::to_color(dyes[PersonColors::kHair].color), 0xC2'A0'6AU);
+    EXPECT_LT(dyes[PersonColors::kBrows].color.x, dyes[PersonColors::kHair].color.x);
+    // Blond gets brown brows, and not green ones.
+    EXPECT_GT(dyes[PersonColors::kBrows].color.x / dyes[PersonColors::kBrows].color.y,
+              dyes[PersonColors::kHair].color.x / dyes[PersonColors::kHair].color.y);
+    EXPECT_EQ(colors.growth_for(tinted(LookSlot::Hair, 0xC2'A0'6A)), dyes[PersonColors::kBrows].color);
+}
+
+TEST(PersonColorsTest, ABeardDoesNotCountAsSkin) {
+    auto seen = all_like(kTan);
+    seen[1].light = {0.01F, 0.01F, 0.01F};
+    const PersonColors colors{person(1, 0), seen};
+    const auto skin = colors.average(PersonColors::kSkin);
+    ASSERT_TRUE(skin);
+    EXPECT_FLOAT_EQ(skin->x, kTan.x);
+    EXPECT_FLOAT_EQ(skin->z, kTan.z);
+}
+
+TEST(PersonColorsTest, WhatIsCutOutOfAPictureDoesNotCount) {
+    auto seen = all_like({0.1F, 0.1F, 0.1F});
+    seen[2] = {{1.0F, 1.0F, 1.0F}, 0.0F};
+    const PersonColors colors{person(2, 0), seen};
+    EXPECT_FLOAT_EQ(colors.average(PersonColors::kHair).value_or(Vector3{}).x, 0.1F);
 }
 
 TEST(PersonColorsTest, ClothesComeInTheirFirstColorOrTheChosenOne) {
     PersonBytes bytes;
     bytes.pieces[0].dyes[0] = {0.3F, 0.2F, 0.1F};
-    const PersonColors colors{PersonFile::read(bytes.bytes()).value(), kPicture};
-    EXPECT_EQ(colors.dyes_for({})[1], (Vector3{0.3F, 0.2F, 0.1F}));
+    const PersonColors colors{PersonFile::read(bytes.bytes()).value(), all_like(kTan)};
+    EXPECT_EQ(colors.dyes_for({})[1], (PersonColors::Dye{{0.3F, 0.2F, 0.1F}, false}));
     EXPECT_FALSE(colors.average(PersonColors::kSkin));
 }
 
-TEST(PersonColorsTest, BlackHairCanBecomeLight) {
-    const std::array dark{Vector3{0.01F, 0.01F, 0.01F}};
-    const PersonColors colors{person(2, 0), dark};
-    const auto dye = colors.dyes_for(tinted(LookSlot::Hair, 0xC2'A0'6A))[PersonColors::kHair];
-    EXPECT_EQ(Tone::to_color(dye * 0.01F), 0xC2'A0'6AU);
+TEST(PersonColorsTest, BlackClothesKeepTheHueOfTheirNewColor) {
+    const Vector3 dark{0.0065F, 0.0086F, 0.0116F};
+    const PersonColors colors{person(0, 1, 0.0F, 0.1F), all_like(dark)};
+    const auto dye = colors.dyes_for(tinted(LookSlot::Shoes, 0xE6'C8'8A))[1].color;
+    const auto wanted = Tone::to_light(0xE6'C8'8A);
+    EXPECT_LT(dye.x * dark.x, wanted.x);
+    EXPECT_NEAR(dye.y * dark.y / (dye.x * dark.x), wanted.y / wanted.x, 1e-3F);
+    EXPECT_NEAR(dye.z * dark.z / (dye.x * dark.x), wanted.z / wanted.x, 1e-3F);
 }
 
 TEST(PersonColorsTest, TellsWhereAPieceIsWorn) {
     const auto slot = [](float low, float high) {
-        return PersonColors{person(0, 1, low, high), kPicture}.slots().front();
+        return PersonColors{person(0, 1, low, high), all_like(kTan)}.slots().front();
     };
     EXPECT_EQ(slot(0.0F, 0.12F), LookSlot::Shoes);
     EXPECT_EQ(slot(0.05F, 1.05F), LookSlot::Bottom);
@@ -75,7 +110,7 @@ TEST(PersonColorsTest, TellsWhereAPieceIsWorn) {
 }
 
 TEST(PersonColorsTest, TheNoteNamesTheColorsAsTheyAreSeen) {
-    const auto note = PersonNote::of("ada", PersonColors{person(0, 1), std::array{Vector3{1, 1, 1}}});
+    const auto note = PersonNote::of("ada", PersonColors{person(0, 1), all_like({1, 1, 1})});
     EXPECT_EQ(note.name, "ada");
     EXPECT_FALSE(note.hair);
     ASSERT_EQ(note.pieces.size(), 1U);
