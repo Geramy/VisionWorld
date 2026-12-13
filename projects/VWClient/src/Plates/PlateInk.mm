@@ -1,5 +1,7 @@
 #include <VWClient/Plates/PlateInk.hpp>
 
+#include <VWClientCore/Names/NameShelf.hpp>
+
 #import <CoreGraphics/CoreGraphics.h>
 #import <CoreText/CoreText.h>
 #import <Foundation/Foundation.h>
@@ -117,15 +119,7 @@ simd_float2 write(const std::string& text, const Paper& paper, id<MTLTexture> pi
     return {static_cast<float>(used_width / full_width), static_cast<float>(used_height / full_height)};
 }
 
-}  // namespace
-
-PlateInk::PlateInk(id<MTLDevice> device, Paper paper, std::size_t count)
-    : paper_(paper),
-      progress_(std::make_shared<Progress>()),
-      queue_(dispatch_queue_create(
-          "plates", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL,
-                                                            QOS_CLASS_USER_INITIATED, 0))) {
-    progress_->pictures.resize(count);
+id<MTLTexture> make_pictures(id<MTLDevice> device, const Paper& paper, std::size_t count) {
     MTLTextureDescriptor* descriptor = [MTLTextureDescriptor new];
     descriptor.textureType = MTLTextureType2DArray;
     descriptor.pixelFormat = MTLPixelFormatR8Unorm;
@@ -135,8 +129,33 @@ PlateInk::PlateInk(id<MTLDevice> device, Paper paper, std::size_t count)
     descriptor.mipmapLevelCount = kSizes;
     descriptor.usage = MTLTextureUsageShaderRead;
     descriptor.storageMode = MTLStorageModeShared;
-    pictures_ = [device newTextureWithDescriptor:descriptor];
-    pictures_.label = @"Plates";
+    id<MTLTexture> pictures = [device newTextureWithDescriptor:descriptor];
+    pictures.label = @"Plates";
+    return pictures;
+}
+
+void copy(id<MTLTexture> from, id<MTLTexture> to) {
+    std::vector<std::uint8_t> pixels(from.width * from.height);
+    for (NSUInteger picture = 0; picture < from.arrayLength; ++picture) {
+        for (NSUInteger size = 0; size < kSizes; ++size) {
+            const auto width = from.width >> size;
+            const auto whole = MTLRegionMake2D(0, 0, width, from.height >> size);
+            [from getBytes:pixels.data() bytesPerRow:width bytesPerImage:0 fromRegion:whole mipmapLevel:size slice:picture];
+            [to replaceRegion:whole mipmapLevel:size slice:picture withBytes:pixels.data() bytesPerRow:width bytesPerImage:0];
+        }
+    }
+}
+
+}  // namespace
+
+PlateInk::PlateInk(id<MTLDevice> device, Paper paper, std::size_t count)
+    : device_(device),
+      paper_(paper),
+      progress_(std::make_shared<Progress>()),
+      queue_(dispatch_queue_create(
+          "plates", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL,
+                                                            QOS_CLASS_USER_INITIATED, 0))) {
+    progress_->pictures.resize(count);
 }
 
 void PlateInk::start(const std::string& text, std::size_t picture) {
@@ -144,16 +163,28 @@ void PlateInk::start(const std::string& text, std::size_t picture) {
     auto& waiting = progress_->pictures[picture];
     waiting.used.reset();
     const auto number = ++waiting.text;
-    dispatch_async(queue_, [=, paper = paper_, pictures = pictures_, progress = progress_] {
+    dispatch_async(queue_, [=, device = device_, paper = paper_, progress = progress_] {
         @autoreleasepool {
+            id<MTLTexture> const before = progress->paper;
+            auto pictures = before;
+            if (picture >= before.arrayLength) {
+                pictures = make_pictures(device, paper, NameShelf::room_for(picture, progress->pictures.size()));
+                copy(before, pictures);
+            }
             const auto used = write(text, paper, pictures, picture);
             const std::scoped_lock done{progress->mutex};
+            progress->paper = pictures;
             auto& written = progress->pictures[picture];
             if (written.text == number) {
                 written.used = used;
             }
         }
     });
+}
+
+id<MTLTexture> PlateInk::pictures() const {
+    const std::scoped_lock lock{progress_->mutex};
+    return progress_->paper;
 }
 
 std::optional<simd_float2> PlateInk::used(std::size_t picture) const {

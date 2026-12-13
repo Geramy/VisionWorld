@@ -4,6 +4,8 @@
 #include <VWClientCore/Body/FormFile.hpp>
 #include <VWClientCore/Look/ClothesSet.hpp>
 
+#include <malloc/malloc.h>
+
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -103,7 +105,12 @@ PeopleShelf::PeopleShelf(id<MTLDevice> device, id<MTLLibrary> library, const Pic
     const auto shared = shared_;
     NSURL* folder = source.folder;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-      load(*shared, device, library, folder);
+      // Files and pictures that were copied go at once, and not whenever this thread ends.
+      @autoreleasepool {
+          load(*shared, device, library, folder);
+      }
+      // The program would keep what is free again for later, and the system counts that as used.
+      malloc_zone_pressure_relief(nullptr, 0);
     });
 }
 
@@ -111,7 +118,7 @@ void PeopleShelf::load(Shared& shared, id<MTLDevice> device, id<MTLLibrary> libr
     std::vector<PersonFile> files;
     std::vector<std::string> names;
     OrderNote order;
-    for (NSURL* url in person_files(folder)) {
+    for (NSURL* url in person_files(folder)) @autoreleasepool {
         NSData* data = [NSData dataWithContentsOfURL:url];
         auto file = PersonFile::read(bytes_of(data));
         if (file) {

@@ -25,6 +25,10 @@ public:
     /// Where to draw `name`, which find() did not know. Empty when no place is free.
     [[nodiscard]] std::optional<std::size_t> put(std::string_view name);
 
+    /// For how many places to make pictures so that `place` has one: some more than needed, as each
+    /// further step copies the pictures, but never more than `most`. Places are taken in order.
+    [[nodiscard]] static std::size_t room_for(std::size_t place, std::size_t most);
+
 private:
     struct Place {
         std::string name;
