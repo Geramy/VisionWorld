@@ -95,18 +95,21 @@ public:
 
     template <typename Transport>
     void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
-              const packets::VWChatReportPacket& packet, const SessionTable&, TimePoint now) {
+              const packets::VWChatReportPacket& packet, const SessionTable&, const LandStore&,
+              TimePoint now) {
         chat_.hear(transport, from, packet, ownership_.books().people, now);
     }
     /// Takes how they want to speak and hear, and what is for a neighbour.
     template <typename Transport>
     void hear(net::ITransport<Transport>&, const PlayerSession& from,
-              const packets::VWVoiceStatePacket& packet, const SessionTable&, TimePoint) {
+              const packets::VWVoiceStatePacket& packet, const SessionTable&, const LandStore&,
+              TimePoint) {
         neighbours_.hear(from, packet);
     }
     template <typename Transport>
     void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
-              const packets::VWPassOnPacket& packet, const SessionTable&, TimePoint now) {
+              const packets::VWPassOnPacket& packet, const SessionTable&, const LandStore&,
+              TimePoint now) {
         neighbours_.pass_on(transport, from, packet, now);
     }
 

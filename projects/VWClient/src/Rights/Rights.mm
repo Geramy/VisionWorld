@@ -53,6 +53,16 @@ land::ActionSet with(land::ActionSet actions, Action action, bool is_allowed) {
                             static_cast<std::uint8_t>(actions.bits() & ~one.bits()));
 }
 
+Action action_of(VWLandRight right) {
+    switch (right) {
+        case VWLandRightCome: return Action::Enter;
+        case VWLandRightBuild: return Action::Build;
+        case VWLandRightMoveThings: return Action::MoveObjects;
+        case VWLandRightDecide: return Action::Manage;
+    }
+    return Action::Enter;
+}
+
 }  // namespace
 
 @interface VWRightHolder ()
@@ -70,14 +80,16 @@ land::ActionSet with(land::ActionSet actions, Action action, bool is_allowed) {
         _key = @(key_of(_given.to).c_str());
         _name = vw::client::app_text(_given.name);
         _isGroup = !std::holds_alternative<vw::PersonId>(_given.to);
-        _mayCome = _given.grant.actions.contains(Action::Enter);
-        _mayDecide = _given.grant.actions.contains(Action::Manage);
     }
     return self;
 }
 
 - (const Given&)given {
     return _given;
+}
+
+- (BOOL)has:(VWLandRight)right {
+    return _given.grant.actions.contains(action_of(right));
 }
 
 @end
@@ -156,10 +168,9 @@ land::ActionSet with(land::ActionSet actions, Action action, bool is_allowed) {
     }
 }
 
-- (void)change:(VWRightHolder*)holder mayCome:(BOOL)mayCome mayDecide:(BOOL)mayDecide {
+- (void)change:(VWRightHolder*)holder right:(VWLandRight)right to:(BOOL)isAllowed {
     const auto& given = holder.given;
-    const auto actions = with(with(given.grant.actions, Action::Enter, mayCome),
-                              Action::Manage, mayDecide);
+    const auto actions = with(given.grant.actions, action_of(right), isAllowed);
     _link->give({_view->place.area, given.to, {actions, given.grant.term}}, given.name);
 }
 

@@ -124,6 +124,19 @@ The land you look at lights up at its borders, and the rows say whose it is.
   decides that with you. Everyone may always walk on roads.
 - Give your city another name.
 - Give land to a friend or to one of your groups, or let it go. Both warn you first, as you
-  cannot take it back.
+  cannot take it back. What you built there is put away.
+
+## Building
+
+On your own land, and where its owner lets you, you can put boxes, balls, cylinders, cones and
+ramps. Everyone near sees them at once, and they stay.
+
+- The hammer lists the shapes. The one that you pick stands before you. Holding still on the
+  ground shows the same under "Build here".
+- Hold still on a thing to see what you can do with it. After "Move", "Turn" or "Size" pinch and
+  drag, as often as you like, and tap when it is right. You can also choose one of seven
+  materials and ten colours, or take it away.
+- On your land you can send the things of others back to their owners. On the page behind
+  "Choose people" you say who may build there, and who may move what others put there.
 
 The server decides what you may do. [Owning land](Land.md) has the rules.

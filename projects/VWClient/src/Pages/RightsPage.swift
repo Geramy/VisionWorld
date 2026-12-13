@@ -68,16 +68,18 @@ private struct HolderRow: View {
 
     var body: some View {
         DisclosureGroup(isExpanded: $isOpen) {
-            Toggle("May come here", isOn: Binding { holder.mayCome } set: {
-                rights.change(holder, mayCome: $0, mayDecide: holder.mayDecide)
-            })
-            Toggle("May decide who comes", isOn: Binding { holder.mayDecide } set: {
-                rights.change(holder, mayCome: holder.mayCome, mayDecide: $0)
-            })
+            toggle("May come here", .come)
+            toggle("May build here", .build)
+            toggle("May move things that others put here", .moveThings)
+            toggle("May decide who comes", .decide)
             Button("Take all rights away", role: .destructive) { rights.remove(holder) }
         } label: {
             HolderLabel(holder: holder)
         }
+    }
+
+    private func toggle(_ title: LocalizedStringKey, _ right: VWLandRight) -> some View {
+        Toggle(title, isOn: Binding { holder.has(right) } set: { rights.change(holder, right, to: $0) })
     }
 }
 
@@ -109,7 +111,7 @@ private struct CandidateMenu: View {
             Menu("Let someone in", systemImage: "person.fill.badge.plus") {
                 ForEach(candidates, id: \.key) { candidate in
                     Button {
-                        rights.change(candidate, mayCome: true, mayDecide: false)
+                        rights.change(candidate, .come, to: true)
                     } label: {
                         HolderLabel(holder: candidate)
                     }

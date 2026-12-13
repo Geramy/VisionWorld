@@ -18,6 +18,7 @@ struct RemoveDataView: View {
                     Text("Your inventory, and gifts from you that nobody has taken yet")
                     Text("Messages from you or to you that nobody has read yet")
                     Text("What you reported")
+                    Text("What you built, also on the land of others")
                 } header: {
                     Text("This goes at once, for good")
                 }

@@ -11,15 +11,22 @@ typedef NS_ENUM(NSInteger, VWVisitors) {
     VWVisitorsNobody,
 };
 
+typedef NS_ENUM(NSInteger, VWLandRight) {
+    VWLandRightCome,
+    VWLandRightBuild,
+    /// Those that others put there.
+    VWLandRightMoveThings,
+    /// Whether they decide who may do what there, like the player.
+    VWLandRightDecide,
+};
+
 /// A person or a group with a right of their own on land, or who may get one.
 @interface VWRightHolder : NSObject
 /// Different for each of them.
 @property(readonly) NSString* key;
 @property(readonly) NSString* name;
 @property(readonly) BOOL isGroup;
-@property(readonly) BOOL mayCome;
-/// Whether they decide who may do what there, like the player.
-@property(readonly) BOOL mayDecide;
+- (BOOL)has:(VWLandRight)right NS_SWIFT_NAME(has(_:));
 @end
 
 /// Who may do what on the land that the player chose in the world last, as it is at this
@@ -41,8 +48,8 @@ typedef NS_ENUM(NSInteger, VWVisitors) {
 - (void)letIn:(VWVisitors)visitors NS_SWIFT_NAME(letIn(_:));
 /// Also gives a candidate their first right. Without any right they are candidates again.
 - (void)change:(VWRightHolder*)holder
-       mayCome:(BOOL)mayCome
-     mayDecide:(BOOL)mayDecide NS_SWIFT_NAME(change(_:mayCome:mayDecide:));
+         right:(VWLandRight)right
+            to:(BOOL)isAllowed NS_SWIFT_NAME(change(_:_:to:));
 - (void)remove:(VWRightHolder*)holder;
 
 /// Why the server did not do what the player last wanted here, once.

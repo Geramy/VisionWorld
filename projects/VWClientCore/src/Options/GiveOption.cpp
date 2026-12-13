@@ -35,7 +35,7 @@ Option row_for(const Heir& heir, const GiveOption::Request& request) {
             .name = heir.name,
             .symbol = is_group ? "person.3.fill" : "person.fill",
             .steps = [to = heir.who, request](const Target&) { return last_step(to, request); },
-            .note = "It will be theirs, and you cannot take it back."};
+            .note = "You cannot take it back. What you built there is put away."};
 }
 
 }  // namespace

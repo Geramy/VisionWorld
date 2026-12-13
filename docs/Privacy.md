@@ -61,6 +61,7 @@ without it:
 | Groups, their names, who is in them and what each may do | The people in the group. Everyone sees the name of a group that has land | Until you leave it, or the group ends |
 | Your inventory: folders, notes and the places you saved | Only you, and the server. A friend sees what you give them | Until you delete it and empty the trash. What a friend took from you is theirs |
 | Land, its name and its rights | Everyone | Until you let it go |
+| What you built, and where it stands | Everyone who comes near | Until you take it away |
 | The public half of your key and of that of your device, and when the device last came | The server | Until you remove it |
 | Your network address | The server, and the company whose machine it runs on | While you are connected, and some minutes longer, so that nobody can come in over and over |
 | In the permanent world: the public keys of your device and its last network address | The servers of Nexus, the network that carries the world, and the world's server. Other players do not see them | For now without an end, see [Getting rid of it](#getting-rid-of-it) |
@@ -116,8 +117,8 @@ The permanent world will use an encrypted connection and a database.
 - **Land:** hold a pinch on it and choose "Let this land go".
 - **In the test world:** everything goes when it starts again.
 - **Everything at once:** choose "Remove my data" in the settings while you are in the world. It
-  removes your name, look, key, friends, groups, blocks, inventory, reports and waiting messages
-  from the server, and your name, look and key from the device. A friend can get your land;
+  removes your name, look, key, friends, groups, blocks, inventory, reports, waiting messages and
+  all that you built from the server, and your name, look and key from the device. A friend can get your land;
   otherwise it is free. What a friend took as a gift from you stays with them, without you as its
   maker. Reports about you stay until we have dealt with them, at most 90 days.
   The copies of the database that are described above keep what you removed for up to 14 days
