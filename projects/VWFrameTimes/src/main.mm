@@ -1,4 +1,5 @@
 #include <VWClient/Performance/RouteTimer.hpp>
+#include <VWFrameTimes/Check/GroundCheck.hpp>
 #include <VWFrameTimes/Check/MemoryCheck.hpp>
 #include <VWFrameTimes/Check/PaceCheck.hpp>
 #include <VWFrameTimes/Check/ShadowCheck.hpp>
@@ -39,7 +40,7 @@ id<MTLLibrary> load(id<MTLDevice> device, NSString* file) {
 /// "land" and "people" draw only those. Anything else draws the whole picture.
 FrameParts parts_to_draw(NSString* name) {
     if ([name isEqualToString:@"land"]) {
-        return FrameParts::only(FramePart::Land).with(FramePart::GroundPictures).with(FramePart::KeptGround);
+        return FrameParts::only(FramePart::Land).with(FramePart::GroundPictures).with(FramePart::KeptGround).with(FramePart::SoftLand);
     }
     if ([name isEqualToString:@"people"]) {
         return FrameParts::only(FramePart::People);
@@ -103,6 +104,7 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 /// vw_frame_times -Against one.metallib,two.metallib [-Parts land|people]
 /// vw_frame_times -Check reference.txt
 /// vw_frame_times -CheckSky YES
+/// vw_frame_times -CheckGround YES
 /// vw_frame_times -CheckMemory YES
 /// vw_frame_times -CheckShadows YES
 /// vw_frame_times -CheckWorn YES [-Pictures folder]
@@ -134,6 +136,10 @@ int main() {
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckSky"]) {
             vw::frame_times::SkyCheck sky{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
             return sky.run() ? EXIT_SUCCESS : EXIT_FAILURE;
+        }
+        if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckGround"]) {
+            vw::frame_times::GroundCheck ground{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
+            return ground.run() ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CountWork"]) {
             vw::frame_times::RouteWork work{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};

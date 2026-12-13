@@ -26,6 +26,8 @@ enum class FramePart : std::uint16_t {
     FarLand,
     /// Reads the look of the server's land from pictures instead of working it out in each pixel.
     KeptGround,
+    /// Draws land that can have no bare rock with a smaller shader. It looks the same; see LandPass.
+    SoftLand,
 };
 
 /// A choice of them.

@@ -22,7 +22,7 @@ constant int kCoarsestGroundLevel = 3;
 constant float kGroundSoftness = 1.5;
 
 struct GroundTextures {
-    metal::texture2d_array<float> detail [[texture(VWTextureIndexGroundDetail)]];
+    metal::texture2d_array<half> detail [[texture(VWTextureIndexGroundDetail)]];
     /// Reads more often or less for a pixel that looks along the ground, as the player chose.
     metal::sampler tiled [[sampler(VWSamplerIndexGround)]];
     GroundNoisePictures noise;
@@ -34,7 +34,7 @@ struct GroundTextures {
 struct GroundLevels {
     static constant int kCount = 3;
     int levels[kCount];
-    float shares[kCount];
+    half shares[kCount];
 };
 
 inline GroundLevels ground_levels(float distance) {
@@ -43,8 +43,8 @@ inline GroundLevels ground_levels(float distance) {
     const int fine = int(metal::floor(level));
     const float part = level - float(fine);
     return {{fine, fine + 1, 0},
-            {1.0 - metal::smoothstep(0.55, 1.0, part), fine == -1 ? 1.0 : metal::smoothstep(0.0, 0.5, part),
-             fine < -1 ? 1.0 : 0.0}};
+            {half(1.0 - metal::smoothstep(0.55, 1.0, part)),
+             half(fine == -1 ? 1.0 : metal::smoothstep(0.0, 0.5, part)), half(fine < -1 ? 1.0 : 0.0)}};
 }
 
 /// Where a texture is read, with how fast that place changes from pixel to pixel.
@@ -58,7 +58,7 @@ struct GroundSpot {
 /// repeats. Two kinds of patch take turns; only where they meet are both read.
 struct GroundPatches {
     float2 shift[2];
-    float second_share;
+    half second_share;
 };
 
 inline float2 patch_shift(float number) {
@@ -75,32 +75,33 @@ inline GroundPatches ground_patches(GroundNoisePictures pictures, int level, flo
     const float nearest_even = 2.0 * metal::round(number * 0.5);
     const float nearest_odd = 2.0 * metal::floor(number * 0.5) + 1.0;
     return {{patch_shift(nearest_even), patch_shift(nearest_odd)},
-            metal::smoothstep(0.42, 0.58, metal::abs(number - nearest_even))};
+            half(metal::smoothstep(0.42, 0.58, metal::abs(number - nearest_even)))};
 }
 
 struct GroundDetail {
     /// To multiply the colour with; 1 on average.
-    float3 color;
+    half3 color;
     /// How the surface leans along the two directions of the texture.
-    float2 slope;
+    half2 slope;
 };
 
 /// From what make_textures.py stores: a slope in red and alpha, and between them the brightness
 /// and how far the color leans along the one line of hues on which the colors of a ground lie.
-inline GroundDetail ground_detail(VWGround ground, float4 read) {
-    const float3 hue = ground == VWGroundGrass || ground == VWGroundWide ? float3(-0.31, 0.81, -0.50)
-                                                                        : float3(-0.65, -0.10, 0.75);
-    return {4.0 * (read.g + (read.b - 128.0 / 255.0) * hue), (read.ra - 128.0 / 255.0) * (255.0 / 127.0)};
+inline GroundDetail ground_detail(VWGround ground, half4 read) {
+    constexpr half kMiddle = 128.0h / 255.0h;
+    const half3 hue = ground == VWGroundGrass || ground == VWGroundWide ? half3(-0.31h, 0.81h, -0.50h)
+                                                                       : half3(-0.65h, -0.10h, 0.75h);
+    return {4.0h * (read.g + (read.b - kMiddle) * hue), (read.ra - kMiddle) * (255.0h / 127.0h)};
 }
 
 /// As it is stored; see ground_detail().
-inline float4 read_stored(GroundTextures textures, VWGround ground, GroundSpot spot, GroundPatches patches) {
+inline half4 read_stored(GroundTextures textures, VWGround ground, GroundSpot spot, GroundPatches patches) {
     const metal::gradient2d change(spot.across * kGroundSoftness, spot.down * kGroundSoftness);
-    const float shares[] = {1.0 - patches.second_share, patches.second_share};
-    float4 read = 0.0;
+    const half shares[] = {1.0h - patches.second_share, patches.second_share};
+    half4 read = 0.0h;
 #pragma clang loop unroll(full)
     for (int i = 0; i < 2; ++i) {
-        if (shares[i] <= 0.0) {
+        if (shares[i] <= 0.0h) {
             continue;
         }
         const float2 place = spot.place + patches.shift[i];

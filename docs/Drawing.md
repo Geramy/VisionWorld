@@ -69,6 +69,11 @@ What does not change is worked out once and kept.
   much there is of each kind of ground, and near the player the tiles of 8 m. The pixel adds blades
   and stones, as a picture that is sharp enough for those would need 100 MB for each ring. 46 MB.
   Roads, floors and footprints can be added to the same pictures.
+- **Where no rock can be.** When land arrives, `BareRock` looks whether any of it is steep or high enough
+  for bare rock. All other land is drawn with a smaller shader, which looks the same (`Drawing.SoftLand`).
+  Color, light and weights count with 16 bits, places and distances with 32. The air between land and eye is
+  worked out at the corners. Together the pixels of land cost 13 to 22 % less, 15 % on average (Mac, 8 kinds
+  of view). What is left is nearly all arithmetic: without any reading of pictures it costs 3 % less.
 - **People and houses.** `BodyWorkshop` makes one mesh from all parts, also from what is attached,
   away from the thread that draws. Skin under clothes is left out, all levels are made at once, and one
   draw shows it: each point knows its material, and that its place in a shared pack. The recipe goes
@@ -120,6 +125,7 @@ it and how large. Things that share a pack are drawn together.
 | Drawing depth first | The chip does that by itself |
 | Splitting the pass, for blur or reflections | Storing and reading color and depth once more is 130 MB a picture, 0.9 ms at full speed on an M5 (calculated) |
 | Fewer sizes or kinds of ground in the pixel | Tried: no gain beyond the noise |
+| A copy of the ground's code for each size of tiles, chosen in the pixel | Tried: fewer instructions on the way, but 2 to 5 % slower |
 | Reading what is the same for a whole person in each pixel | Tried: dearer than handing it over from the corners |
 
 ## The order
