@@ -3,6 +3,7 @@
 #import <VWClient/App/WorldEngine.h>
 
 #include <VWClient/App/ServerSetting.hpp>
+#include <VWClient/Debug/MeterNews.hpp>
 #include <VWClient/Input/EyeLeveling.hpp>
 #include <VWClient/Input/HandReader.hpp>
 #include <VWClient/Menu/MenuLink.hpp>
@@ -37,6 +38,7 @@ struct Visit {
     std::shared_ptr<EyeLevel> eye_level =
         std::make_shared<EyeLevel>(avatar::Skeleton::kEyeHeightMetres);
     std::shared_ptr<SignNews> sign = std::make_shared<SignNews>();
+    std::shared_ptr<MeterNews> meter = std::make_shared<MeterNews>();
     /// Null before the first visit has begun.
     std::shared_ptr<OptionsHelper> options;
 };

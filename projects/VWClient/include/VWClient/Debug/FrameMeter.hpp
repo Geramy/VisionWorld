@@ -1,5 +1,7 @@
 #pragma once
 
+#include <VWClient/Debug/MeterNews.hpp>
+#include <VWClient/Render/WorldMoment.hpp>
 #include <VWClientCore/Timing/FrameTally.hpp>
 
 #import <CompositorServices/CompositorServices.h>
@@ -9,57 +11,77 @@
 #include <cstddef>
 #include <memory>
 #include <mutex>
+#include <string>
 
 namespace vw::client {
 
-/// Measures frames with and without the costly parts of the world, and writes
-/// frame-times.txt in the app's Documents folder. Launch with "-MeasureFrames YES";
-/// it takes about a minute and a half.
+/// A kind of picture whose times are measured.
+struct MeasuredPart {
+    const char* name;
+    FrameParts parts = FrameParts::all();
+    /// Hides the world as a journey does.
+    bool is_dark = false;
+};
+
+/// Finds out whether the time of the graphics chip says anything about what we draw. It
+/// draws pictures with very different work, one after the other, and writes what each took
+/// into frame-times.txt and startup.log. Launch with "-MeasureFrames YES"; it starts 20
+/// seconds after the world opened, takes half a minute, and tells the player before and after.
 class FrameMeter {
 public:
-    FrameMeter();
+    /// `news` must outlive the meter.
+    explicit FrameMeter(MeterNews& news);
 
-    [[nodiscard]] bool is_on() const { return is_on_; }
-    /// What to draw in this frame.
-    [[nodiscard]] bool shows_clouds() const { return !is_on_ || kParts[part_].clouds; }
-    [[nodiscard]] bool shows_people() const { return !is_on_ || kParts[part_].people; }
+    /// The player sees a picture that is there for measuring only.
+    [[nodiscard]] bool is_measuring() const { return is_on_ && turn_ > 0; }
+    void leave_out_parts(WorldMoment& moment) const;
 
     /// The processor starts to work on a frame, or goes on after a wait.
     void start_work();
     void stop_work();
     /// So far for this frame, in seconds.
     [[nodiscard]] double worked() const { return worked_; }
-    /// Call before `commands` start, with the time they must be ready.
-    void watch(id<MTLCommandBuffer> commands, cp_frame_timing_t timing);
+    /// Call before `commands` start.
+    void watch(id<MTLCommandBuffer> commands, cp_drawable_t drawable);
     void end_frame(cp_frame_timing_t timing, std::size_t people);
 
 private:
-    struct Part {
-        const char* name;
-        bool clouds;
-        bool people;
-    };
     static constexpr std::array kParts{
-        Part{"everything", true, true},
-        Part{"no clouds", false, true},
-        Part{"no people", true, false},
-        Part{"neither", false, false},
+        MeasuredPart{.name = "normal"},
+        MeasuredPart{.name = "no people", .parts = FrameParts::all().without(FramePart::People).without(FramePart::Names)},
+        MeasuredPart{.name = "only sky",
+                     .parts = FrameParts::only(FramePart::Sky).with(FramePart::Clouds)},
+        MeasuredPart{.name = "nothing", .parts = FrameParts::none(), .is_dark = true},
+        MeasuredPart{.name = "normal again"},
     };
-    using Tallies = std::array<FrameTally, kParts.size()>;
 
+    /// How a turn went.
+    struct Result {
+        FrameTally tally;
+        /// For all eyes together.
+        std::size_t pixels = 0;
+        NSProcessInfoThermalState heat = NSProcessInfoThermalStateNominal;
+    };
     /// The graphics chip reports on a thread of its own, also after the world closed.
     struct Shared {
         std::mutex mutex;
-        Tallies tallies;
+        std::array<Result, kParts.size()> results;
     };
 
-    void write_report(bool is_done, std::size_t people) const;
+    /// Turn 0 waits until everyone has arrived.
+    [[nodiscard]] const MeasuredPart& part() const { return kParts[turn_ - 1]; }
+    [[nodiscard]] bool is_settled(double now) const;
+    /// Tells the player in time what comes, and that it is over.
+    void keep_informed(double now);
+    void start_turn(std::size_t turn, double now);
+    [[nodiscard]] std::string report(std::size_t people) const;
 
+    MeterNews& news_;
     bool is_on_;
     std::shared_ptr<Shared> shared_ = std::make_shared<Shared>();
-    std::size_t part_ = 0;
     std::size_t turn_ = 0;
     double turn_started_at_ = 0.0;
+    double ended_at_ = 0.0;
     double working_since_ = 0.0;
     double worked_ = 0.0;
 };

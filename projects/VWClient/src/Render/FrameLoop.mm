@@ -8,7 +8,8 @@ namespace vw::client {
 
 FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye_level,
                      WorldConnection& connection, const nature::LandGenerator& land,
-                     SignNews& sign, const MenuLink& menu, OptionsLink& options)
+                     SignNews& sign, const MenuLink& menu, OptionsLink& options,
+                     MeterNews& meter)
     : layer_(layer),
       body_(hands),
       renderer_(layer, cp_layer_renderer_get_device(layer), sign, options),
@@ -16,6 +17,7 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
             cp_layer_renderer_get_device(layer)),
       own_body_(body_.controls().hand_tracker(), *menu.dressing_room),
       scripts_(hands, body_.head()),
+      watchers_(meter),
       motion_(hands),
       pinch_log_(hands) {}
 
@@ -78,12 +80,7 @@ void FrameLoop::run_frame() {
 
 bool FrameLoop::draw(cp_frame_t frame) {
     auto moment = play_.moment();
-    if (!watchers_.meter.shows_people()) {
-        moment.others = {};
-    }
-    if (!watchers_.meter.shows_clouds()) {
-        moment.clouds.cover = 0.0F;
-    }
+    watchers_.meter.leave_out_parts(moment);
     cp_frame_start_submission(frame);
     const auto drawables = cp_frame_query_drawables(frame);
     const auto count = cp_drawable_array_get_count(drawables);

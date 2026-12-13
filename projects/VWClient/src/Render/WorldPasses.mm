@@ -58,7 +58,7 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
         .own_body = moment.own_body ? &*moment.own_body : nullptr,
         .borders = moment.options ? moment.options->borders : LandBorders::Steps{},
         .goal_mark = moment.goal_mark,
-        .parts = moment.shows_world() ? FrameParts::all() : FrameParts::none()};
+        .parts = moment.shows_world() ? moment.parts : FrameParts::none()};
     const ScenePasses::Sight sight{.uniforms = uniforms,
                                    .bounds = bounds,
                                    .world_from_head = world_from_head,
@@ -81,7 +81,9 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
     }
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
                        moment.edges_darkened, moment.darkness);
-    encode_hud(encoder, picture, room_from_head, moment);
+    if (moment.parts.has(FramePart::Hud)) {
+        encode_hud(encoder, picture, room_from_head, moment);
+    }
     [encoder endEncoding];
 }
 

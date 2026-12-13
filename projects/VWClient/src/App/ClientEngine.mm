@@ -15,7 +15,7 @@
                                            visit->looks, visit->inventory};
     return vw::client::FrameLoop{layer,        visit->hands, *visit->eye_level,
                                  connection,   visit->land->generator(), *visit->sign,
-                                 self.menu,    visit->options->link()}
+                                 self.menu,    visit->options->link(), *visit->meter}
         .run();
 }
 

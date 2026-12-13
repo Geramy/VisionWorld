@@ -55,8 +55,8 @@ std::size_t FrameTally::missed_count() const {
 
 std::string FrameTally::summary() const {
     char text[96];
-    std::snprintf(text, sizeof(text), "%5.1f Hz, %4zu frames, %3zu missed, %3zu late", refresh_hz(),
-                  frame_count(), missed_count(), late_count());
+    std::snprintf(text, sizeof(text), "%5.1f Hz, %4zu frames, %3zu missed, %3zu late, %3zu of them after their moment",
+                  refresh_hz(), frame_count(), missed_count(), late_count(), unseen_count());
     return std::string{text} + " | CPU " + in_words(cpu_) + " | GPU " + in_words(gpu_);
 }
 

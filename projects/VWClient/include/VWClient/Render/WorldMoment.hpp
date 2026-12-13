@@ -5,6 +5,7 @@
 #include <VWClient/Menu/ButtonLook.hpp>
 #include <VWClient/Menu/HoldRing.hpp>
 #include <VWClient/Options/OptionsMoment.hpp>
+#include <VWClient/Render/FrameParts.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClientCore/Look/OwnFigure.hpp>
 #include <VWClientCore/Look/ShownFigure.hpp>
@@ -44,6 +45,8 @@ struct WorldMoment {
     LandBorders::Steps goal_mark{};
     /// Only where the player sees through the eyes of their avatar.
     std::optional<OwnFigure> own_body{};
+    /// What to draw while nothing hides the world.
+    FrameParts parts = FrameParts::all();
 
     [[nodiscard]] bool shows_world() const { return darkness < 1.0F; }
 };

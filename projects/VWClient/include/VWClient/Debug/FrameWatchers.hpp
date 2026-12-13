@@ -14,9 +14,15 @@ struct FrameWatchers {
     StartTrial start;
     StageWatch stages;
 
+    explicit FrameWatchers(MeterNews& news) : meter(news) {}
+
     /// Call before `commands` start. `is_dark` when they hide the world.
-    void watch(id<MTLCommandBuffer> commands, cp_frame_timing_t timing, bool is_dark) {
-        meter.watch(commands, timing);
+    void watch(id<MTLCommandBuffer> commands, cp_drawable_t drawable, bool is_dark) {
+        if (meter.is_measuring()) {
+            meter.watch(commands, drawable);
+            return;
+        }
+        const auto timing = cp_drawable_get_frame_timing(drawable);
         smoothness.watch(
             commands,
             {.deadline = cp_time_to_cf_time_interval(cp_frame_timing_get_rendering_deadline(timing)),
@@ -26,6 +32,13 @@ struct FrameWatchers {
 
     /// With so many other people around.
     void end_frame(cp_frame_timing_t timing, std::size_t people) {
+        if (meter.is_measuring()) {
+            // Other pictures than the player usually sees would spoil the log. All start the same way.
+            smoothness.finish();
+            (void)stages.take();
+            meter.end_frame(timing, people);
+            return;
+        }
         const auto shown_at = cp_time_to_cf_time_interval(cp_frame_timing_get_presentation_time(timing));
         smoothness.name(start.name());
         smoothness.add_stages(stages.take());

@@ -88,6 +88,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// What the player should know about the last thing they asked for, once, such as why they
 /// could not go somewhere. Main thread only.
 - (nullable NSString*)takeNotice;
+/// What to tell a player whose pictures are measured. It matters more than trouble.
+- (nullable NSString*)meterWords;
 
 /// Hangs a small sign in the world, or takes it away. Main thread only.
 - (void)showSign:(nullable CGImageRef)picture metresWide:(float)metres;

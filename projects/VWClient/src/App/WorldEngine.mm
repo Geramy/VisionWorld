@@ -182,6 +182,11 @@
     return words.empty() ? nil : @(words.c_str());
 }
 
+- (nullable NSString*)meterWords {
+    const char* words = [self visit]->meter->words;
+    return words == nullptr ? nil : @(words);
+}
+
 - (void)showSign:(CGImageRef)picture metresWide:(float)metres {
     auto sign = vw::client::SignPainter::paint(picture, metres);
     @synchronized(self) {

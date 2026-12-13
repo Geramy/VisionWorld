@@ -17,7 +17,7 @@ public:
     /// All of them must outlive the loop.
     FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye_level,
               WorldConnection& connection, const nature::LandGenerator& land, SignNews& sign,
-              const MenuLink& menu, OptionsLink& options);
+              const MenuLink& menu, OptionsLink& options, MeterNews& meter);
 
     /// Returns when the immersive space has closed. False when that was before
     /// anything was drawn.

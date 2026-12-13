@@ -50,7 +50,9 @@ final class PlayerCare {
         if let text = engine.takeNotice() {
             notice = Notice(text: text, ends: .now + .seconds(4))
         }
-        if let trouble {
+        if let words = engine.meterWords() {
+            sign.show(words, symbol: "stopwatch")
+        } else if let trouble {
             sign.show(trouble, symbol: "wifi.exclamationmark")
         } else {
             sign.show(notice.flatMap { $0.ends > .now ? $0.text : nil }, symbol: "exclamationmark.circle")
