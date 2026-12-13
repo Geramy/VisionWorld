@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWPhysics/Backends/SpareThreads.hpp>
 #include <VWPhysics/Stages/IBackEnd.hpp>
 #include <VWPhysics/Stages/StagePlan.hpp>
 
@@ -44,6 +45,11 @@ public:
     template <typename Member>
     [[nodiscard]] Member& member() { return std::get<Member>(members_); }
 
+    /// For work between the stages.
+    [[nodiscard]] SpareThreads spare_threads() const {
+        return std::get<Processor>(members_).spare_threads();
+    }
+
     /// How long each stage has taken since the last call.
     [[nodiscard]] std::array<double, kStages> take_times() {
         return std::exchange(milliseconds_, {});
@@ -78,7 +84,7 @@ private:
 
     template <typename Member>
     void lend_threads(Member& member) {
-        const auto threads = std::get<Processor>(members_).spare_threads();
+        const auto threads = spare_threads();
         if constexpr (requires { member.take_threads(threads); }) {
             member.take_threads(threads);
         }

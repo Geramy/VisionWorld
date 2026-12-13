@@ -108,7 +108,7 @@ public:
             crew.run(group_job(group), plan);
         }
         crew.run(movement_job(), plan);
-        desk_.look_at_touches(memory_);
+        desk_.look_at_touches(memory_, crew.spare_threads());
         put_to_sleep();
     }
 

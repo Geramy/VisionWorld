@@ -67,6 +67,7 @@ if(VW_BUILD_TESTS)
         tests/Solver/TeamTest.cpp
         tests/Stages/BackEndTest.cpp
         tests/Walking/MoverTest.cpp
+        tests/World/EventOrderTest.cpp
         tests/World/HullPileTest.cpp
         tests/World/PileTest.cpp
         tests/World/RegisteringTest.cpp

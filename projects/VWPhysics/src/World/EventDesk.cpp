@@ -31,24 +31,35 @@ struct Impact {
     return impact;
 }
 
+[[nodiscard]] TouchEnded end_of(const BodyTable& table, const Pair& pair) {
+    return {table.bodies[pair.a].card, table.bodies[pair.b].card};
+}
+
 }  // namespace
 
 void EventDesk::ended(const BodyTable& table, const Pair& pair) {
-    events_.emplace_back(TouchEnded{table.bodies[pair.a].card, table.bodies[pair.b].card});
+    events_.emplace_back(end_of(table, pair));
 }
 
-void EventDesk::look_at_touches(WorldMemory& memory) {
-    look_at_pairs(memory);
-    look_at_ground(memory);
+void EventDesk::look_at_touches(WorldMemory& memory, const SpareThreads& threads) {
+    harvest_.gather(threads, memory.pairs.size(), events_,
+                    [&](const Share& share, std::vector<Event>& events) {
+                        look_at_pairs(memory, share, events);
+                    });
+    harvest_.gather(threads, memory.awake.size(), events_,
+                    [&](const Share& share, std::vector<Event>& events) {
+                        look_at_ground(memory, share, events);
+                    });
 }
 
-void EventDesk::look_at_pairs(WorldMemory& memory) {
-    for (auto& pair : memory.pairs.pairs()) {
+void EventDesk::look_at_pairs(WorldMemory& memory, const Share& share,
+                              std::vector<Event>& events) const {
+    for (auto& pair : memory.pairs.pairs().subspan(share.first, share.size())) {
         const auto& manifold = memory.manifolds[pair.manifold];
         if (manifold.count == 0) {
             if (pair.is_touching) {
                 pair.is_touching = false;
-                ended(memory.table, pair);
+                events.emplace_back(end_of(memory.table, pair));
             }
             continue;
         }
@@ -60,19 +71,20 @@ void EventDesk::look_at_pairs(WorldMemory& memory) {
         const auto& b = memory.table.bodies[pair.b];
         if (!pair.is_touching) {
             pair.is_touching = true;
-            events_.emplace_back(TouchBegan{a.card, b.card});
+            events.emplace_back(TouchBegan{a.card, b.card});
         }
         if (impact.speed > hit_speed_) {
-            events_.emplace_back(Hit{a.card, b.card,
-                                     moved_on(memory.table.stands[pair.a].place, impact.arm),
-                                     manifold.normal, impact.speed, impact.strength, a.material,
-                                     b.material});
+            events.emplace_back(Hit{a.card, b.card,
+                                    moved_on(memory.table.stands[pair.a].place, impact.arm),
+                                    manifold.normal, impact.speed, impact.strength, a.material,
+                                    b.material});
         }
     }
 }
 
-void EventDesk::look_at_ground(WorldMemory& memory) {
-    for (const auto slot : memory.awake) {
+void EventDesk::look_at_ground(WorldMemory& memory, const Share& share,
+                               std::vector<Event>& events) const {
+    for (const auto slot : std::span{memory.awake}.subspan(share.first, share.size())) {
         auto& body = memory.table.bodies[slot];
         if (!body.is_free()) {
             continue;
@@ -92,15 +104,15 @@ void EventDesk::look_at_ground(WorldMemory& memory) {
         }
         body.is_on_ground = is_on_ground;
         if (is_on_ground && !was_on_ground) {
-            events_.emplace_back(TouchBegan{body.card, kGroundCard});
+            events.emplace_back(TouchBegan{body.card, kGroundCard});
         } else if (was_on_ground && !is_on_ground) {
-            events_.emplace_back(TouchEnded{body.card, kGroundCard});
+            events.emplace_back(TouchEnded{body.card, kGroundCard});
         }
         if (hardest.speed > hit_speed_) {
-            events_.emplace_back(Hit{body.card, kGroundCard,
-                                     moved_on(memory.table.stands[slot].place, hardest.arm),
-                                     direction, hardest.speed, hardest.strength, body.material,
-                                     ground_material_});
+            events.emplace_back(Hit{body.card, kGroundCard,
+                                    moved_on(memory.table.stands[slot].place, hardest.arm),
+                                    direction, hardest.speed, hardest.strength, body.material,
+                                    ground_material_});
         }
     }
 }
