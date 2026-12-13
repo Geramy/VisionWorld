@@ -30,8 +30,8 @@ static inline bool is_hole(float solid, VWPersonPicture picture, PersonTextures 
     return solid < 0.45;
 }
 
-/// Leaves out a growing share of the pixels, spread evenly.
+/// Leaves out a growing share of the pixels, spread evenly. Below 0 those that stay above 0.
 static inline bool is_left_out(float2 pixel, float presence) {
     const float spread = metal::fract(52.9829189 * metal::fract(metal::dot(pixel, float2(0.06711056, 0.00583715))));
-    return presence <= spread;
+    return presence < 0.0 ? -presence > spread : presence <= spread;
 }

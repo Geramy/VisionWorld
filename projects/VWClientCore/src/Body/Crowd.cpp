@@ -21,9 +21,7 @@ constexpr std::uint32_t kWaitTrait = 900;
 /// A view that fills costs time at once. When it empties, finer levels can wait.
 constexpr float kEmptiesSeconds = 3.0F;
 /// How long someone takes from one level to the next.
-constexpr float kChangeSeconds = 0.3F;
-/// Both levels are drawn until then, so never for many at a time.
-constexpr std::ptrdiff_t kMostChanging = 6;
+constexpr float kChangeSeconds = 0.2F;
 
 }  // namespace
 
@@ -62,7 +60,8 @@ void Crowd::choose_levels(std::span<const Person> people, float seconds) {
     const auto fewer = in_view_ + (now - in_view_) * std::min(seconds / kEmptiesSeconds, 1.0F);
     in_view_ = people.empty() ? 0.0F : std::max(now, fewer);
     const auto limits = DetailLimits::with_in_view(in_view_).times(nearness_);
-    auto changing = std::ranges::count_if(members_, [](const Member* member) { return member->detail.share < 1.0F; });
+    auto changing = static_cast<std::size_t>(
+        std::ranges::count_if(members_, [](const Member* member) { return member->detail.share < 1.0F; }));
     std::size_t rank = 0;
     for (std::size_t i = 0; i < people.size(); ++i) {
         auto& [level, before, share] = members_[i]->detail;
@@ -71,7 +70,7 @@ void Crowd::choose_levels(std::span<const Person> people, float seconds) {
             share = 1.0F;
             continue;
         }
-        const auto metres = people[i].metres_away / nearness_;
+        const auto metres = people[i].metres_away / (nearness_ * sharpness_);
         const auto next = was_in_view ? DetailLevel::next(level, metres, rank, limits)
                                       : DetailLevel::at(metres, rank, limits);
         ++rank;

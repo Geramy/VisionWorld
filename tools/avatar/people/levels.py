@@ -12,7 +12,8 @@ from .thinning import area, count, shared_out, thin
 
 # Inside the mouth and the eyes nobody looks closely, even from near by.
 NEAR_AT_MOST = {"Eyes": 1100, "Tongue": 240}
-WORTH = {"middle": {"Head": 2.2, "Body": 1.2, "Eyes": 0.12, "Teeth": 0.12, "Brows": 0.1, "Beard": 0.4},
+WORTH = {"middle": {"Head": 2.6, "Body": 1.1, "Eyes": 0.25, "Teeth": 0.12, "Brows": 0.5, "Beard": 0.5},
+         "halfway": {"Head": 3.2, "Body": 1.0, "Eyes": 0.35, "Teeth": 0.12, "Brows": 0.2, "Beard": 0.5, "Hair": 2.2},
          "far": {"Head": 1.8, "Body": 1.0, "Eyes": 0.1, "Brows": 0.06, "Beard": 0.3},
          "horizon": {"Head": 0.8, "Body": 0.8}}
 # What lies flat in a skirt at rest bends at the knees.
@@ -111,7 +112,7 @@ def by_size(parts):
 def further(parts, level, definition, pictures, ring):
     """One mesh with one picture. Levels that are `like` the same one get the same picture."""
     like = level["like"]
-    worth = WORTH[like]
+    worth = WORTH.get(level["name"], WORTH[like])
     used = [part for part in parts
             if part.name in worth or part.name.startswith(LOOSE)]
     if like in COARSE:  # Of sandals only the soles can be seen.

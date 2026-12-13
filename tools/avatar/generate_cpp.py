@@ -9,6 +9,7 @@ from definition import Definition
 from skin_template import patches
 
 HEADER = "// Made from tools/avatar/skeleton.json by generate_cpp.py.\n#pragma once\n\n"
+FOR_EVER = 1e9  # Metres.
 
 
 def camel(name):
@@ -90,6 +91,8 @@ def tables(definition):
     yield table("DriveRecord", "kDrives", (
         (f"FaceShape::{camel(drive['shape'])}", f"Bone::{camel(drive['bone'])}", vector(drive["turn"]),
          number(drive["degrees"]), vector(drive["move"])) for drive in definition["drives"]))
+    yield table("LevelRecord", "kLevels", (
+        (text(level["name"]), number(level["up_to_metres"] or FOR_EVER)) for level in definition.levels()))
     yield "}  // namespace vw::avatar::tables\n"
 
 
