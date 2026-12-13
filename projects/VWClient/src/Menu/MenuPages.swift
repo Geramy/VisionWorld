@@ -14,6 +14,7 @@ enum MenuPages {
         .friends,
         .chat,
         .inventory,
+        .build,
         .settings,
         .moving,
         .about,

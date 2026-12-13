@@ -9,6 +9,7 @@
 #import <VWClient/Inventory/Inventory.h>
 #import <VWClient/Look/AvatarEditor.h>
 #import <VWClient/Rights/Rights.h>
+#import <VWClient/Things/BuildChoice.h>
 #import <VWClient/Voice/VoiceButtons.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -80,6 +81,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Claims or renames that city. The answer comes as a notice. Main thread only.
 - (void)nameCity:(NSString*)name NS_SWIFT_NAME(nameCity(_:));
+
+/// Builds that on the ground before the player. Main thread only.
+- (void)build:(VWBuildChoice*)shape NS_SWIFT_NAME(build(_:));
 
 /// While the menu is open the player does not walk.
 @property BOOL isMenuOpen;

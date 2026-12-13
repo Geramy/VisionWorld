@@ -16,7 +16,8 @@ Offer Offer::of(const Pinch& pinch, const OptionsScene& scene, const OptionList&
     if (!pinch.ray) {
         return offer;
     }
-    auto target = TargetFinder{scene.ground}.find({*pinch.ray, scene.room}, scene.people, scene.origin);
+    auto target = TargetFinder{scene.ground}.find({*pinch.ray, scene.room}, scene.people, scene.origin,
+                                                 scene.things != nullptr ? *scene.things : ThingsMoment{});
     const auto level = offset_between(scene.here, target.place);
     if (meaning_of_hold(pinch.use, target, std::hypot(level.x(), level.z())) == HoldMeaning::Walk) {
         return offer;

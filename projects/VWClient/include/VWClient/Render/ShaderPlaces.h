@@ -49,6 +49,7 @@ enum VWBufferIndex {
     VWBufferIndexGazeArea,
     VWBufferIndexOptions,
     VWBufferIndexBorder,
+    VWBufferIndexThings,
     VWMapBufferIndexSheet,
     VWMapBufferIndexPiece,
     VWMapBufferIndexDisc,

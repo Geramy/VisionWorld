@@ -4,7 +4,7 @@ enable_language(OBJCXX)
 set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
 set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/FarLand Render/GroundNoise
     Render/People Render/PeopleCloseUp Render/Plate Render/PointColors Render/SkinRelief Render/Sky Render/Terrain Render/Water Land/Border Hud/HoldRing
-    Hud/Sign Map/Map Map/MapLand Map/OwnLand)
+    Hud/Sign Map/Map Map/MapLand Map/OwnLand Things/Thing)
 
 # world.metallib holds the app's shaders. measured.metallib holds those of the build that a
 # headset has measured, and must never change.
@@ -57,6 +57,7 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Performance/RouteLand.mm"
     "${client}/src/Performance/RoutePicture.mm"
     "${client}/src/Performance/RouteTimer.mm"
+    "${client}/src/Performance/RouteTown.mm"
     "${client}/src/Performance/RouteView.mm"
     "${client}/src/Plates/PlateInk.mm"
     "${client}/src/Plates/PlatePass.mm"
@@ -86,6 +87,9 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Render/WaterPass.mm"
     "${client}/src/Sign/PictureUpload.mm"
     "${client}/src/Terrain/PreviewTerrain.cpp"
+    "${client}/src/Things/PlacedThings.mm"
+    "${client}/src/Things/ThingMeshes.mm"
+    "${client}/src/Things/ThingPass.mm"
 )
 add_dependencies(vw_frame_times VWFrameTimes-world VWFrameTimes-measured)
 target_include_directories(vw_frame_times PRIVATE include "${client}/include")

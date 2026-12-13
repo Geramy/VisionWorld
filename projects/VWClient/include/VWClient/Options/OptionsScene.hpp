@@ -3,6 +3,7 @@
 #include <VWClient/Land/WorldGround.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/Options/BoardFit.hpp>
+#include <VWClientCore/Things/ThingsMoment.hpp>
 #include <VWClientCore/View/HeadPose.hpp>
 #include <VWClientCore/View/RoundTarget.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
@@ -24,6 +25,8 @@ struct OptionsScene {
     std::optional<RoundTarget> small_map;
     std::span<const std::optional<RoundTarget>> buttons;
     BoardFit fit{};
+    /// What people built. May be null.
+    const ThingsMoment* things = nullptr;
 };
 
 }  // namespace vw::client

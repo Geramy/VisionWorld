@@ -31,6 +31,7 @@ constexpr std::array kChoices{
     Choice{"no dark edges", kAll.without(FramePart::DarkEdges)},
     Choice{"no names", kAll.without(FramePart::Names)},
     Choice{"no hud", kAll.without(FramePart::Hud)},
+    Choice{"no things", kAll.without(FramePart::Things)},
 };
 
 std::string line(const std::string& stop, const std::string& choice, const RouteTimer::Times& times) {

@@ -97,6 +97,12 @@
     [self visit]->options->give_name(name.UTF8String);
 }
 
+- (void)build:(VWBuildChoice*)shape {
+    // Nobody picks so fast that it is full.
+    static_cast<void>([self visit]->options->link().shapes_to_build.post(
+        static_cast<vw::things::Shape>(shape.number)));
+}
+
 - (void)showOptions:(CGImageRef)picture page:(VWOptionPage*)page {
     auto painted = vw::client::SignPainter::paint(picture, 0.0F);
     [self visit]->options->link().pictures.publish({page.number, std::move(painted)});

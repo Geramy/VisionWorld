@@ -1,5 +1,6 @@
 #include <VWClient/Performance/RoutePicture.hpp>
 
+#include <VWClient/Performance/RouteTown.hpp>
 #include <VWClient/Performance/RouteView.hpp>
 
 #include <chrono>
@@ -60,6 +61,14 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
     if (std::exchange(last_stop_, &stop) != &stop) {
         // Other people, not the same ones who jumped here from the stop before.
         scene_.prepare(commands, scene, sight);
+    }
+    if (stop.is_built_up && parts.has(FramePart::Things)) {
+        if (town_.squares.empty()) {
+            constexpr float kSeenMetres = 256.0F;
+            town_ = RouteTown::around(stop, kSeenMetres);
+        }
+        scene.things = &town_;
+        scene.origin = RouteTown::origin();
     }
     scene.people = people;
     scene_.prepare(commands, scene, sight);

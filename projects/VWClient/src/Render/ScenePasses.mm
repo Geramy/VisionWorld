@@ -11,6 +11,7 @@ ScenePasses::ScenePasses(const PipelineFactory& factory, id<MTLDevice> device)
       land_(factory, device),
       far_land_(factory, device),
       avatars_(factory, device),
+      things_(factory, device),
       sky_(factory),
       water_(factory),
       borders_(factory, device, BorderPass::kWallMetres),
@@ -31,6 +32,9 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
                           .body = scene.own_body,
                           .has_fine_details = scene.parts.has(FramePart::FineDetails)});
     }
+    const bool has_things = scene.things != nullptr && scene.parts.has(FramePart::Things);
+    things_.prepare(has_things ? *scene.things : ThingsMoment{}, scene.origin, sight.eye,
+                    sight.bounds, sight.slot);
 }
 
 void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene,
@@ -51,6 +55,7 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
     if (scene.parts.has(FramePart::People)) {
         avatars_.encode(encoder);
     }
+    things_.encode(encoder);
     if (scene.parts.has(FramePart::Sky)) {
         sky_.encode(encoder);
     }

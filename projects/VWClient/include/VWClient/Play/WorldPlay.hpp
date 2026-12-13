@@ -12,6 +12,7 @@
 #include <VWClient/Options/OptionsDesk.hpp>
 #include <VWClient/Render/WorldPasses.hpp>
 #include <VWClient/Speech/PeopleTalk.hpp>
+#include <VWClient/Things/BuildPlay.hpp>
 #include <VWClient/Voice/VoiceDesk.hpp>
 #include <VWClient/Weather/CloudView.hpp>
 #include <VWClientCore/Look/Showroom.hpp>
@@ -46,6 +47,7 @@ public:
           menu_(menu),
           side_menu_(hands, menu),
           options_(hands, options, connection.land_link()),
+          building_(hands, options, connection.things_link()),
           land_(device, connection, {land, nature::UsualWorld::start()}),
           voices_(std::make_unique<VoiceDesk>(*menu.voice, connection.neighbours(),
                                               options.options)),
@@ -61,6 +63,7 @@ public:
         options_.press();
         update_maps(seconds, seen);
         side_menu_.update(seen.side_buttons(), seen.small_map(), seconds);
+        building_.update({seen_room(), seen.head(), whereabouts_.origin()}, ground_, menu_.is_open, seconds);
         body_.set_paused(menu_.is_open);
         change_land();
         travel(seconds);
@@ -88,6 +91,7 @@ public:
                            ring.progress > 0.0F ? ring : options_.ring(), side_menu_.looks(),
                            side_menu_.microphone(), options_.moment(),
                            showroom_.figure(seen_room()), body_.goal_mark(ground_)};
+        moment.things = &building_.things();
         if (moment.large_map.new_tiles == nullptr) {
             moment.large_map.new_tiles = land_.take_overview();
         }
@@ -204,9 +208,10 @@ private:
     }
 
     void offer_options(float seconds, const WorldPasses& seen) {
-        const OptionsDesk::Scene scene{
-            seen_room(),        seen.head(),      here(),              others_.poses(), ground_,
-            whereabouts_.origin(), seen.small_map(), seen.side_buttons(), seen.board_fit()};
+        const OptionsDesk::Scene scene{seen_room(),     seen.head(), here(),
+                                       others_.poses(), ground_,     whereabouts_.origin(),
+                                       seen.small_map(), seen.side_buttons(),
+                                       seen.board_fit(), &building_.things()};
         if (const auto held = maps_.take_held()) {
             options_.show(*held, scene);
         }
@@ -232,6 +237,7 @@ private:
     const MenuLink& menu_;
     SideMenu side_menu_;
     OptionsDesk options_;
+    BuildPlay building_;
     WorldGround ground_;
     Walker<WorldGround> walker_{ground_};
     WalkInput input_;

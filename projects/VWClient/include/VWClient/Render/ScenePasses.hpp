@@ -16,6 +16,7 @@
 #include <VWClient/Render/TerrainPass.hpp>
 #include <VWClient/Render/ViewBounds.hpp>
 #include <VWClient/Render/WaterPass.hpp>
+#include <VWClient/Things/ThingPass.hpp>
 #include <VWClientCore/View/PlateCover.hpp>
 
 #include <cstddef>
@@ -41,6 +42,10 @@ public:
         LandBorders::Steps borders{};
         /// Where the player walks to. May be null.
         LandBorders::Steps goal_mark{};
+        /// What people built. May be null.
+        const ThingsMoment* things = nullptr;
+        /// Where the middle of the drawn world is.
+        wire::WorldPosition origin{};
         FrameParts parts = FrameParts::all();
     };
     /// From where and when it is seen.
@@ -74,6 +79,7 @@ private:
     LandPass land_;
     FarLandPass far_land_;
     AvatarPass avatars_;
+    ThingPass things_;
     SkyPass sky_;
     WaterPass water_;
     BorderPass borders_;

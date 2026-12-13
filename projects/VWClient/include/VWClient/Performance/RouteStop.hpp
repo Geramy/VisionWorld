@@ -30,6 +30,8 @@ struct RouteStop {
     /// 1 hides the world, as in the middle of a journey.
     float darkness = 0.0F;
     Land land = Land::BuiltIn;
+    /// All land as far as one sees has as much built on it as it may.
+    bool is_built_up = false;
 };
 
 inline constexpr std::array kRoute{
@@ -54,6 +56,8 @@ inline constexpr std::array kRoute{
               .land = RouteStop::Land::ServerAndFar},
     RouteStop{.name = "far hills", .x = 0, .z = 0, .yaw = 0, .pitch = -8, .people = 20, .is_walking = true,
               .land = RouteStop::Land::ServerAndFar},
+    RouteStop{.name = "town", .x = 0, .z = 0, .yaw = 180, .pitch = -8, .people = 20, .is_walking = true,
+              .is_built_up = true},
 };
 
 }  // namespace vw::client

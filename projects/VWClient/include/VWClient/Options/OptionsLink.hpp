@@ -9,6 +9,7 @@
 #include <VWClientCore/Threads/LatestValue.hpp>
 #include <VWClientCore/Threads/Mailbox.hpp>
 #include <VWShared/Land/LandRequest.hpp>
+#include <VWShared/Things/Shape.hpp>
 
 #include <cstdint>
 #include <functional>
@@ -42,6 +43,8 @@ struct OptionsLink {
     std::function<void()> on_rights_page = [] {};
     /// What the app wants to do with land.
     Mailbox<land::LandRequest> land_requests;
+    /// What it wants to have built before the player.
+    Mailbox<things::Shape> shapes_to_build;
     /// What became of that, on the drawing thread.
     LandDesk::Tell on_land_news = [](const std::string&) {};
 };

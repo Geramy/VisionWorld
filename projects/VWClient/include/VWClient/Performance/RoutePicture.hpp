@@ -46,6 +46,7 @@ private:
     WorldGround far_land_;
     ScenePasses scene_;
     const RouteStop* last_stop_ = nullptr;
+    ThingsMoment town_;
     EdgeShadePass edge_shade_;
     RouteHud hud_;
 };

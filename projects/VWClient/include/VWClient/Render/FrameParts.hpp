@@ -20,6 +20,8 @@ enum class FramePart : std::uint16_t {
     Hud,
     /// What only those see who stand close. Left out while time is short; see SpareTime.
     FineDetails,
+    /// What people built.
+    Things,
 };
 
 /// A choice of them.

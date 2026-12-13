@@ -36,8 +36,17 @@ removed, all that they built goes, also on the land of others.
 For each square of 32 m there may be 100 things with 50,000 triangles, and nothing may stand
 higher above the ground than the land allows.
 
+## By hand
 
+The hammer in the row of buttons lists the shapes, and one that is picked stands on the ground
+before the player. Who holds still on land where they may build finds the same under "Build
+here". Holding still on a thing shows what can be done with it. "Move", "Turn" and "Size" put
+it in the player's hand: each pinch that drags changes it, and a tap lets go of it. The player
+sees their change at once and others see it when the hand opens; if the server refuses it, it
+is taken back and a sentence says why (`ThingDesk`, `OwnChanges`).
 
+Equal shapes are drawn together (`ThingPass`), coarser from 64 m and again from 128 m.
+`vw_frame_times` measures it at the stop "town".
 
 ## What travels
 

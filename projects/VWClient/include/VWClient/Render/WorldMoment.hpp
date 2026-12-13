@@ -12,6 +12,7 @@
 #include <VWClientCore/Look/ShownFigure.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/Speech/SpeechBoard.hpp>
+#include <VWClientCore/Things/ThingsMoment.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
@@ -47,6 +48,8 @@ struct WorldMoment {
     LandBorders::Steps goal_mark{};
     /// Only where the player sees through the eyes of their avatar.
     std::optional<OwnFigure> own_body{};
+    /// What people built. Null for nothing.
+    const ThingsMoment* things = nullptr;
     /// What to draw while nothing hides the world.
     FrameParts parts = FrameParts::all();
 
