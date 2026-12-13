@@ -3,6 +3,7 @@ add_library(VWClientCore
     src/Body/ArmReach.cpp
     src/Body/Blinking.cpp
     src/Body/BodyMotion.cpp
+    src/Body/BodyUnderHead.cpp
     src/Body/BoneFrames.cpp
     src/Body/Cast.cpp
     src/Body/Crowd.cpp
@@ -14,11 +15,13 @@ add_library(VWClientCore
     src/Body/Gait.cpp
     src/Body/Gaze.cpp
     src/Body/Growth.cpp
+    src/Body/HandJoints.cpp
     src/Body/HeldHand.cpp
     src/Body/LegReach.cpp
     src/Body/PersonFile.cpp
     src/Body/JointShapes.cpp
     src/Body/Posture.cpp
+    src/Body/RealHands.cpp
     src/Body/SkirtBones.cpp
     src/Body/SurfaceNormals.cpp
     src/Body/Trunk.cpp
@@ -146,6 +149,7 @@ if(VW_BUILD_TESTS)
         tests/Body/ArmReachTest.cpp
         tests/Body/BlinkingTest.cpp
         tests/Body/BodyMotionTest.cpp
+        tests/Body/BodyUnderHeadTest.cpp
         tests/Body/BoneFramesTest.cpp
         tests/Body/CastTest.cpp
         tests/Body/CrowdLevelTest.cpp
@@ -154,11 +158,13 @@ if(VW_BUILD_TESTS)
         tests/Body/FormFileTest.cpp
         tests/Body/FingerBendsTest.cpp
         tests/Body/GazeTest.cpp
+        tests/Body/HandJointsTest.cpp
         tests/Body/LegReachTest.cpp
         tests/Body/OutfitTest.cpp
         tests/Body/PersonFileTest.cpp
         tests/Body/PersonalSpaceTest.cpp
         tests/Body/JointShapesTest.cpp
+        tests/Body/RealHandsTest.cpp
         tests/Body/SkirtBonesTest.cpp
         tests/Body/UpperBodyTest.cpp
         tests/Look/LookEditorTest.cpp
