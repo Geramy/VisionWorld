@@ -39,9 +39,44 @@ needs less.
 ## Triangles
 
 What counts is not how many there are but **how large each one looks**. The graphics chip works in
-small blocks of points. A triangle much smaller than such a block costs nearly as much as one that
-fills it, and shows less. So when the usual triangle covers fewer than 8 points of the display, the
-app takes the next simpler version, if your thing has one.
+small blocks of points. A tiny triangle costs about as much as one of 16 points, and shows less.
+This is the same view, always full, cut into smaller and smaller triangles:
+
+<!-- table: cost-of-sizes -->
+
+| Each triangle covers | Triangles for the whole view | Mac, measured | First headset, calculated |
+| --- | --- | --- | --- |
+| 3,000 points of the display | 1,152 | 0.15 ms | about 1.5 ms |
+| 200 points of the display | 16,928 | 0.17 ms | about 1.7 ms |
+| 50 points of the display | 67,712 | 0.22 ms | about 2.2 ms |
+| 16 points of the display | 211,250 | 0.32 ms | about 3.2 ms |
+| 8 points of the display | 423,200 | 0.46 ms | about 4.5 ms |
+| 4 points of the display | 845,000 | 0.69 ms | about 6.9 ms |
+| 2 points of the display | 1,692,800 | 1.33 ms | about 13 ms |
+| 1 point | 3,385,202 | 2.45 ms | about 24 ms |
+
+<!-- end -->
+
+So when the usual triangle covers fewer than 8 points of the display, the app takes the next simpler
+version, if your thing has one.
+
+So much one single thing costs, close before you:
+
+<!-- table: cost-of-triangles -->
+
+| One thing near by, with | Mac, measured | First headset, calculated |
+| --- | --- | --- |
+| 1,000 triangles | 0.04 ms | about 0.4 ms |
+| 10,000 triangles | 0.05 ms | about 0.5 ms |
+| 50,000 triangles | 0.07 ms | about 0.7 ms |
+| 100,000 triangles | 0.09 ms | about 0.9 ms |
+| 300,000 triangles | 0.17 ms | about 1.7 ms |
+| 1,000,000 triangles | 0.45 ms | about 4.5 ms |
+
+<!-- end -->
+
+[How the headset's times were calculated](#where-the-numbers-come-from). A whole picture has 11 ms,
+and the world needs most of it.
 
 Until this distance triangles of a given size are worth having:
 
@@ -76,6 +111,19 @@ look at from nearer than about 3 m.
 - Screws, seams, carvings and cloth folds: into the normal map, not into triangles.
 - Scans and sculptures have a hundred times too many. Make a simple mesh over them and bake the
   detail into a normal map.
+- Shade round and soft things smooth. Where every face is flat, no two triangles share a point, and
+  each point is worked out again and again:
+
+<!-- table: cost-of-corners -->
+
+| Triangles | Smooth, points shared | Flat, no point shared |
+| --- | --- | --- |
+| 100,000 | 0.09 ms | 0.20 ms |
+| 300,000 | 0.17 ms | 0.48 ms |
+| 1,000,000 | 0.45 ms | 1.46 ms |
+
+<!-- end -->
+
 - Avoid long, thin splinters. They cover few points and cost like others.
 - Delete what nobody sees, such as the inside of a drawer that does not open.
 
@@ -96,6 +144,33 @@ Nothing helps as much. The same town, drawn in both ways:
 *A town of 25,600 of our own shapes and 20 people, M5 Max, two eyes of 1888 x 1792 points, 50 calls for drawing in the whole picture, shortest times, 2026-12-12.*
 
 <!-- end -->
+
+And 200 imported things, once with only their finest version and once with simpler ones:
+
+<!-- table: cost-of-versions -->
+
+| 200 things of | Mac, one version | Mac, all versions | Headset, one version | Headset, all versions |
+| --- | --- | --- | --- | --- |
+| 10,000 triangles each | 0.78 ms | 0.17 ms | about 7.8 ms | about 1.7 ms |
+| 100,000 triangles each | 6.85 ms | 0.14 ms | about 68 ms | about 1.4 ms |
+| 300,000 triangles each | 20.99 ms | 0.15 ms | about 210 ms | about 1.6 ms |
+
+<!-- end -->
+
+With versions it hardly matters how fine the finest one is. Without them, twenty things of 100,000
+triangles already take most of a headset's time, by the same calculation.
+
+The same chair, a hundred times:
+
+<!-- table: cost-of-chairs -->
+
+| 100 chairs of 20,000 triangles | Mac, measured | First headset, calculated |
+| --- | --- | --- |
+| Only the finest version | 0.80 ms | about 8.0 ms |
+| All versions | 0.15 ms | about 1.5 ms |
+
+<!-- end -->
+
 
 People have four versions. This is what they cost when the whole crowd is further away. A part of
 the gain is that they also cover less of the view:
@@ -214,14 +289,19 @@ Behind something solid nothing has to be drawn. Behind glass everything is drawn
 on top, point by point. Three panes behind each other are three times that work. Glass costs by
 **how much of the view it covers**, not by its triangles.
 
-We are measuring how much a layer costs on a headset, and the number will stand here. The order
-follows from how the chip draws:
+<!-- table: cost-of-layers -->
 
-| | Cost |
-|---|---|
-| Opaque | The least. What is hidden behind costs nearly nothing |
-| Mask: each point is there or not | More, because the chip cannot know early what is hidden |
-| Blend: half see-through | The most, and once again for each layer |
+| Layers over the whole view | Opaque | Mask, half of it holes | Blend | Blend on the first headset, calculated |
+| --- | --- | --- | --- | --- |
+| 1 | 0.16 ms | 0.13 ms | 0.17 ms | about 1.7 ms |
+| 2 | 0.17 ms | 0.24 ms | 0.37 ms | about 3.7 ms |
+| 4 | 0.18 ms | 0.36 ms | 0.77 ms | about 7.7 ms |
+| 8 | 0.19 ms | 0.59 ms | 1.57 ms | about 16 ms |
+
+<!-- end -->
+
+A second opaque layer costs nearly nothing, because it is hidden. A second pane costs as much as the
+first. "Mask" lies between.
 
 **What to do**
 
@@ -244,6 +324,20 @@ In many engines each material costs a call for drawing of its own. In ours it do
 materials of a thing lie in one list, and each point knows its number. What costs is a new **way of
 drawing**. There are three: opaque, mask and blend, each with one or two sides. So a thing needs
 between one and six calls for drawing, whether it has two materials or two hundred.
+
+<!-- table: cost-of-materials -->
+
+| One thing over the whole view, with | Mac, measured |
+| --- | --- |
+| 1 material | 0.17 ms |
+| 256 materials | 0.17 ms |
+| 1 page of pictures | 0.18 ms |
+| 32 pages of pictures | 0.18 ms |
+| 32 pages, and normal maps | 0.24 ms |
+
+<!-- end -->
+
+Pages of pictures cost memory, but no time. Normal maps cost a little time wherever they are seen.
 
 **What to do:** use as many colours as you like. But do not set one thing "Blend" or "Double Sided"
 by habit, when only its window needs it.
@@ -277,8 +371,15 @@ You need not think about these:
 
 ## Where the numbers come from
 
-Times are from a Mac with an M5 Max, measured with our own programs, and they say what is cheaper
-than what. A headset has a smaller chip and takes several times as long. How we measure is in
-[Keeping the app fast](../Performance.md) and [Drawing the world](../Drawing.md). The tables on this
-page are made from the code and from a list of our measurements, and a test fails when they no
-longer agree.
+**Measured:** all times of the Mac, with an M5 Max and our own programs. They are for both eyes and
+only for the thing itself, without land and sky.
+
+**Calculated:** the times of the first headset, with an M2. We have not measured one. They are ten
+times those of the Mac, and the truth may lie anywhere between five and fourteen times. So use them
+to compare, not as exact times. One visit with such a headset would settle it: the place of our
+[other headset times](../../tools/performance/baseline/headset.csv), with and without one ball of
+300,000 triangles at 1.5 m.
+
+How we measure is in [Keeping the app fast](../Performance.md) and [Drawing the
+world](../Drawing.md). The tables on this page are made from the code and from our lists of
+measurements, and a test fails when they no longer agree.

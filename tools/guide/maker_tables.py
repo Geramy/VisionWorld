@@ -3,6 +3,7 @@
   python3 tools/guide/maker_tables.py [--check]
 Works like tools/avatar/guide_tables.py, whose tables can be used here as well.
 """
+import csv
 import json
 import math
 import re
@@ -22,12 +23,30 @@ PAGES = ROOT / "docs/create"
 SCRIPT_GUIDE = ROOT / "docs/scripting/ScriptGuide.md"
 SCRIPTS = ScriptDefinition()
 MEASURED = json.loads(Path(__file__).with_name("measured.json").read_text(encoding="utf-8"))
+MODELS = ROOT / "tools/performance/baseline/models.csv"
 LINK = re.compile(r"\]\((?!https?:|mailto:)([^)#\s]*)(?:#([^)\s]+))?\)")
 CODE = re.compile(r"```.*?```", re.DOTALL)
 MEGABYTE = 1 << 20
 # What the headset shows on average, measured by others; textures.py calculates with about 30.
 PIXELS_PER_DEGREE = 34
 PIXELS_AT_A_METRE = PIXELS_PER_DEGREE * math.degrees(1)
+
+
+def rows_of_models():
+    lines = [line for line in MODELS.read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
+    return {(row["group"], row["case"]): row for row in csv.DictReader(lines)}
+
+
+def costs(row):
+    """Milliseconds of the Mac, measured, and of the headset, calculated and therefore rounded."""
+    headset = float(row["M2 headset calculated"])
+    return f"{float(row['chip best']):.2f} ms", f"about {headset:.{1 if headset < 10 else 0}f} ms"
+
+
+ROWS = rows_of_models()
+COSTS = {case: costs(row) for case, row in ROWS.items()}
+TRIANGLES = {case: int(row["triangles"]) for case, row in ROWS.items()}
+MAC, HEADSET = "Mac, measured", "First headset, calculated"
 
 
 def rounded(metres):
@@ -129,6 +148,48 @@ class MakerTables(Tables):
     def measured_pictures(self):
         return self.measured("pictures", "The picture repeats", "Time for the whole view")
 
+
+    def cost_of_triangles(self):
+        return table(["One thing near by, with", MAC, HEADSET],
+                     [[f"{count:,} triangles", *COSTS["one near", f"{count} triangles"]]
+                      for count in (1_000, 10_000, 50_000, 100_000, 300_000, 1_000_000)])
+
+    def cost_of_versions(self):
+        rows = []
+        for count in (10_000, 100_000, 300_000):
+            alone, more = (COSTS[f"200 things with {what}", f"{count} triangles"] for what in ("one version", "all versions"))
+            rows.append([f"{count:,} triangles each", alone[0], more[0], alone[1], more[1]])
+        return table(["200 things of", "Mac, one version", "Mac, all versions", "Headset, one version", "Headset, all versions"], rows)
+
+    def cost_of_corners(self):
+        rows = []
+        for count in (100_000, 300_000, 1_000_000):
+            rows.append([f"{count:,}", COSTS["corners", f"{count} ordered"][0], COSTS["corners", f"{count} not shared"][0]])
+        return table(["Triangles", "Smooth, points shared", "Flat, no point shared"], rows)
+
+    def cost_of_sizes(self):
+        return table(["Each triangle covers", "Triangles for the whole view", MAC, HEADSET],
+                     [[f"{size:,} points of the display" if size > 1 else "1 point", f"{TRIANGLES['size of triangles', f'{size} pixels each']:,}",
+                       *COSTS["size of triangles", f"{size} pixels each"]] for size in (3_000, 200, 50, 16, 8, 4, 2, 1)])
+
+    def cost_of_chairs(self):
+        return table(["100 chairs of 20,000 triangles", MAC, HEADSET],
+                     [["Only the finest version", *COSTS["100 chairs", "one version"]],
+                      ["All versions", *COSTS["100 chairs", "all versions"]]])
+
+    def cost_of_layers(self):
+        rows = []
+        for count in (1, 2, 4, 8):
+            solid, cut, glass = (COSTS["layers", f"{count} {what}"] for what in ("solid", "cut out", "see-through"))
+            rows.append([count, solid[0], cut[0], glass[0], glass[1]])
+        return table(["Layers over the whole view", "Opaque", "Mask, half of it holes", "Blend", "Blend on the first headset, calculated"], rows)
+
+    def cost_of_materials(self):
+        return table(["One thing over the whole view, with", MAC],
+                     [[what, COSTS[key][0]] for what, key in (
+                         ("1 material", ("materials", "1 materials")), ("256 materials", ("materials", "256 materials")),
+                         ("1 page of pictures", ("pages", "1 of 1024")), ("32 pages of pictures", ("pages", "32 of 1024")),
+                         ("32 pages, and normal maps", ("pages", "32 of 1024 with slopes")))])
 
     def script_events(self):
         return table(["Event", "When"], SCRIPTS.members("Events"))

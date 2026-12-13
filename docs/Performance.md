@@ -9,6 +9,7 @@ and every later version is compared with it on a Mac, so that nobody has to put 
 | `headset-route.csv` | The route of that same version, counted on a Mac |
 | `route.csv` | What each view of the route asks of both chips, counted on a Mac |
 | `app.csv` | What one picture costs the whole app in a simulator |
+| `models.csv` | What imported models cost a Mac, by triangles, versions, layers, materials and pages. Its last column, for a headset, is calculated |
 
 ## Compare
 
