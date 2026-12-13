@@ -28,6 +28,9 @@ server on this machine named, and removes other devices that stand in its place.
 3. The same without `--prepare` starts them. The first start makes the group of all
    players, which is a permanent record in the Nexus network.
 
+After that, `tools/deploy/replace_world.sh` puts a newer world server in place, and goes back
+to the one before when no player gets in. Land that is in no database is lost each time.
+
 ## What to back up
 
 | File | If it is lost | If it is stolen |
