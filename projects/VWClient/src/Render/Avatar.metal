@@ -153,18 +153,40 @@ fragment float4 avatar_fragment(AvatarFragment in [[stage_in]],
 
 struct ShadowFragment {
     float4 position [[position]];
-    float3 world;
     /// Across the shadow and along it away from the feet, for a life-size figure.
     float2 place;
-    uint view [[flat]];
+    /// How much of it the air leaves.
+    half clear;
     uint layer [[render_target_array_index]];
     uint viewport [[viewport_array_index]];
 };
 
-constant float kShadowHalfWidth = 0.55;
+/// How far the shadow reaches around the feet, and to both sides of where the feet and the head throw it.
+constant float kContactReach = 0.36;
+constant float kFeetReach = 0.22;
+constant float kHeadReach = 0.34;
 
 static float shadow_length(float3 sun) {
     return 1.65 * length(sun.xz) / sun.y;
+}
+
+/// Half the width and the place of one of VWSpotBands + 1 lines that enclose all that is not clear: two halves of an
+/// octagon and what lies between them. Pixels beside it would cost as much and change nothing.
+static float2 shadow_outline(uint line, float end) {
+    const float corner = tan(M_PI_F / 8.0);
+    const float neck = 0.27;
+    if (end < 2.0 * neck) {
+        return {kContactReach, mix(-kContactReach, end + kContactReach, float(line) / VWSpotBands)};
+    }
+    switch (line) {
+        case 0: return {kContactReach * corner, -kContactReach};
+        case 1: return {kContactReach, -kContactReach * corner};
+        case 2: return {kContactReach, kContactReach * corner};
+        case 3: return {mix(kFeetReach, kHeadReach, neck / end) + 0.002, neck};
+        case 4: return {kHeadReach, end};
+        case 5: return {kHeadReach, end + kHeadReach * corner};
+        default: return {kHeadReach * corner, end + kHeadReach};
+    }
 }
 
 vertex ShadowFragment avatar_shadow_vertex(uint id [[vertex_id]], uint instance [[instance_id]],
@@ -174,26 +196,26 @@ vertex ShadowFragment avatar_shadow_vertex(uint id [[vertex_id]], uint instance 
     constexpr float2 corners[] = {{-1, 0}, {-1, 1}, {1, 0}, {1, 0}, {-1, 1}, {1, 1}};
     constant auto& avatar = avatars[instance];
     const float2 away = -normalize(scene.sun_direction.xz);
-    const float2 place = float2(corners[id].x * kShadowHalfWidth,
-                                mix(-kShadowHalfWidth, shadow_length(scene.sun_direction) + kShadowHalfWidth,
-                                    corners[id].y));
+    const float2 corner = corners[id % 6];
+    const float2 outline = shadow_outline(id / 6 + uint(corner.y), shadow_length(scene.sun_direction));
+    const float2 place = float2(corner.x * outline.x, outline.y);
     // The higher they are, the further away the sun throws their shadow.
     const float thrown = avatar.metres_up * length(scene.sun_direction.xz) / scene.sun_direction.y;
     const float2 flat = (float2(-away.y, away.x) * place.x + away * place.y) * avatar.scale + away * thrown;
     const float3 up = avatar.ground_normal;
     const float rise = -dot(up.xz, flat) / up.y;
     const float3 world = avatar.position + float3(flat.x, rise + 0.01 - avatar.metres_up, flat.y);
-    return {scene.views[view].projection_from_world * float4(world, 1.0), world, place, view, 0, 0};
+    const float haze = exp(-length(world - scene.views[view].eye_position) * 0.0016);
+    return {scene.views[view].projection_from_world * float4(world, 1.0), place, half(haze), 0, 0};
 }
 
 /// A long soft shape: narrow and dark at the feet, wide and faint at the head.
-fragment float4 avatar_shadow_fragment(ShadowFragment in [[stage_in]],
-                                       constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+fragment half4 avatar_shadow_fragment(ShadowFragment in [[stage_in]],
+                                      constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const float end = shadow_length(scene.sun_direction);
     const float along = saturate(in.place.y / end);
     const float distance = length(in.place - float2(0.0, along * end));
-    const float cast_shadow = (1 - smoothstep(0.06, mix(0.22, 0.34, along), distance)) * mix(0.62, 0.40, along);
-    const float contact = (1 - smoothstep(0.0, 0.36, length(in.place))) * 0.45;
-    const float haze = exp(-length(in.world - scene.views[in.view].eye_position) * 0.0016);
-    return float4(0.02, 0.03, 0.05, (1.0 - (1.0 - cast_shadow) * (1.0 - contact)) * haze);
+    const float cast_shadow = (1 - smoothstep(0.06, mix(kFeetReach, kHeadReach, along), distance)) * mix(0.62, 0.40, along);
+    const float contact = (1 - smoothstep(0.0, kContactReach, length(in.place))) * 0.45;
+    return half4(0.02h, 0.03h, 0.05h, half(1.0 - (1.0 - cast_shadow) * (1.0 - contact)) * in.clear);
 }
