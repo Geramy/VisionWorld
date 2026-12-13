@@ -117,7 +117,7 @@ TEST_F(WorldPlacementTest, ADeviceThatNobodyNamedIsNoWorldServer) {
 }
 
 TEST_F(WorldPlacementTest, ARoundThatSeesNobodyIsNoGoodRound) {
-    owner_.client().disable_mesh();
+    owner_.client().set_session_token("");
     EXPECT_THROW(static_cast<void>(keeper_.put_out()), std::runtime_error);
 }
 
