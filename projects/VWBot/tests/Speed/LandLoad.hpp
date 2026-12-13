@@ -48,12 +48,18 @@ public:
     /// The first `count` bots have their large map open from now on, over the far cities.
     void open_maps(std::uint32_t count) { open_maps_ = count; }
 
+    /// So many of them paint one of their things each second from now on.
+    void paint(std::uint32_t per_second) { paints_per_second_ = per_second; }
+
     /// Everybody walks. `changes_per_second` of them do something with their land.
     void walk(std::chrono::seconds time, std::uint32_t changes_per_second) {
         const auto ends_at = Clock::now() + time;
         for (std::uint32_t i = 0; Clock::now() < ends_at; ++i) {
             if (changes_per_second > 0 && i % (kStepsPerSecond / changes_per_second) == 0) {
                 claim(1);
+            }
+            if (paints_per_second_ > 0 && i % (kStepsPerSecond / paints_per_second_) == 0) {
+                paint_one(i);
             }
             look_at_maps(i);
             step();
@@ -132,6 +138,36 @@ private:
         }
     }
 
+    void paint_one(std::uint32_t color) {
+        next_ = next_ == bots_.end() || std::next(next_) == bots_.end() ? bots_.begin()
+                                                                        : std::next(next_);
+        auto& client = next_->client();
+        const auto person = client.known_land().person_of(client.player());
+        for (const auto& [square, things] : client.known().things.squares()) {
+            for (const auto& thing : *things) {
+                if (thing.owner == person) {
+                    auto form = thing.form;
+                    form.color = color;
+                    const auto request = client.ask(
+                        things::ThingRequest{things::ChangeThing{thing.id, form, thing.pose}});
+                    asked_[Asked{&*next_, request}] = Clock::now();
+                    return;
+                }
+            }
+        }
+    }
+
+    /// How many each of them knows.
+    [[nodiscard]] std::size_t things_known() {
+        std::size_t count = 0;
+        for (auto& bot : bots_) {
+            for (const auto& [square, things] : bot.client().known().things.squares()) {
+                count += things->size();
+            }
+        }
+        return count / bots_.size();
+    }
+
     void claim(std::uint32_t count) {
         for (std::uint32_t i = 0; i < count; ++i) {
             next_ = next_ == bots_.end() || std::next(next_) == bots_.end() ? bots_.begin()
@@ -154,7 +190,8 @@ private:
         print("  step of the world", steps_);
         print("  from request to answer", waits_);
         print("  storing one change", store_->take_times());
-        std::printf("  %zu refused, %zu not answered\n", refusals_, asked_.size());
+        std::printf("  %zu refused, %zu not answered, %zu things known to each\n", refusals_,
+                    asked_.size(), things_known());
         std::fflush(stdout);
         steps_.clear();
         waits_.clear();
@@ -182,6 +219,7 @@ private:
     typename std::list<Bot<Transport>>::iterator next_ = bots_.end();
     std::int32_t claims_ = 0;
     std::uint32_t open_maps_ = 0;
+    std::uint32_t paints_per_second_ = 0;
     std::map<Asked, Clock::time_point> asked_;
     std::vector<Clock::duration> steps_;
     std::vector<Clock::duration> waits_;

@@ -8,6 +8,8 @@
 #include <VWServer/Ownership/LandVisitor.hpp>
 #include <VWServer/Ownership/OwnershipRules.hpp>
 #include <VWServer/Ownership/RequestDesk.hpp>
+#include <VWServer/Things/ThingDesk.hpp>
+#include <VWServer/Things/ThingNews.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWShared/Net/ITransport.hpp>
 #include <VWShared/Packets/Land/VWEntryRefusedPacket.hpp>
@@ -50,7 +52,9 @@ public:
         : rules_(rules),
           records_(std::move(store), rules),
           requests_(records_, rules, land::CityPlace::containing(spawn)),
-          news_(records_.books()) {}
+          things_(records_, rules.building),
+          news_(records_.books()),
+          thing_news_(rules.building, kTurnsPerSecond) {}
 
     /// Someone enters, after proving who they are or not. Returns the person, nobody for
     /// a guest, or `Suspended` for someone who has to go.
@@ -77,6 +81,14 @@ public:
     template <typename Packet>
     [[nodiscard]] auto ask(PeerId peer, const Packet& packet, TimePoint now) {
         return requests_.ask(peer, visitors_.at(peer), packet, now);
+    }
+
+    /// Takes what a player wants to do with a thing, like `ask`.
+    [[nodiscard]] auto build(const PlayerSession& player,
+                             const packets::VWThingRequestPacket& packet, const LandStore& ground,
+                             TimePoint now) {
+        return things_.ask(player.peer(), visitors_.at(player.peer()), packet,
+                           player.avatar().position(), ground, now);
     }
 
     /// False when the land does not let the player in. They may always go on from where
@@ -132,6 +144,8 @@ public:
 private:
     /// Each player's turn comes once in this many steps.
     static constexpr std::size_t kStepsBetweenTurns = 8;
+    /// In a world with 30 steps a second.
+    static constexpr float kTurnsPerSecond = 30.0F / kStepsBetweenTurns;
     static constexpr std::chrono::seconds kTimeBetweenRefusals{3};
 
     [[nodiscard]] BorderGuard guard_for(const LandVisitor& visitor) const {
@@ -152,7 +166,16 @@ private:
         for (const auto& [ticket, outcome] : records_.office().settle()) {
             orders.stored.push_back(outcome ? std::optional{*outcome} : std::nullopt);
             news_.note(orders.stored.back(), books());
-            if (const auto answer = requests_.answer_for(ticket, outcome)) {
+            if (outcome) {
+                thing_news_.note(*outcome);
+            } else if (outcome.refusal() == land::Refusal::Overtaken) {
+                thing_news_.start_over();
+            }
+            auto answer = requests_.answer_for(ticket, outcome);
+            if (!answer) {
+                answer = things_.answer_for(ticket, outcome);
+            }
+            if (answer) {
                 transport.send(answer->to, answer->packet);
             }
         }
@@ -183,6 +206,7 @@ private:
         news_.tell(transport, session, visitor, books(), guard, now);
 
         const auto& place = session.avatar().position();
+        thing_news_.tell(transport, peer, visitor.things, place, books());
         const auto closed = closed_at(place, visitor, ground);
         if (!closed) {
             visitor.leaves_by.reset();
@@ -200,7 +224,9 @@ private:
     OwnershipRules rules_;
     LandRecords<Store> records_;
     RequestDesk<Store> requests_;
+    ThingDesk<Store> things_;
     LandNews news_;
+    ThingNews thing_news_;
     std::map<PeerId, LandVisitor> visitors_;
     std::vector<std::pair<PeerId, AreaId>> refused_;
     std::size_t step_ = 0;

@@ -1,0 +1,77 @@
+#include <VWShared/Packets/Objects/VWThingRequestPacket.hpp>
+
+#include <VWSchemas/objects/ThingRequest_generated.h>
+#include <VWShared/Packets/Core/TablePayload.hpp>
+#include <VWShared/Packets/Land/LandWire.hpp>
+#include <VWShared/Packets/Objects/ThingWire.hpp>
+
+namespace vw::packets {
+namespace {
+
+std::optional<things::ThingRequest> read(const wire::ThingRequest& request) {
+    switch (request.deed_type()) {
+        case wire::ThingDeed::PlaceThing: {
+            const auto& place = *request.deed_as_PlaceThing();
+            const auto body = ThingWire::read(*place.body());
+            return body ? std::optional{things::PlaceThing{.city = LandWire::read(*place.city()),
+                                                           .form = body->form,
+                                                           .pose = body->pose}}
+                        : std::nullopt;
+        }
+        case wire::ThingDeed::ChangeThing: {
+            const auto& change = *request.deed_as_ChangeThing();
+            const auto body = ThingWire::read(*change.body());
+            return body ? std::optional{things::ChangeThing{.thing = ThingId{change.thing()},
+                                                            .form = body->form,
+                                                            .pose = body->pose}}
+                        : std::nullopt;
+        }
+        case wire::ThingDeed::RemoveThing:
+            return things::RemoveThing{.thing = ThingId{request.deed_as_RemoveThing()->thing()}};
+        default:
+            return std::nullopt;
+    }
+}
+
+struct Writer {
+    template <typename Table>
+    [[nodiscard]] auto finish(flatbuffers::Offset<Table> deed) const {
+        return wire::CreateThingRequest(builder, request,
+                                        wire::ThingDeedTraits<Table>::enum_value, deed.Union());
+    }
+
+    auto operator()(const things::PlaceThing& place) const {
+        const auto city = LandWire::write(place.city);
+        const auto body = ThingWire::write(place.form, place.pose);
+        return finish(wire::CreatePlaceThing(builder, &city, &body));
+    }
+    auto operator()(const things::ChangeThing& change) const {
+        const auto body = ThingWire::write(change.form, change.pose);
+        return finish(wire::CreateChangeThing(builder, static_cast<std::uint64_t>(change.thing),
+                                              &body));
+    }
+    auto operator()(const things::RemoveThing& remove) const {
+        return finish(
+            wire::CreateRemoveThing(builder, static_cast<std::uint64_t>(remove.thing)));
+    }
+
+    flatbuffers::FlatBufferBuilder& builder;
+    std::uint32_t request;
+};
+
+}  // namespace
+
+std::optional<VWThingRequestPacket> VWThingRequestPacket::do_parse(ByteView payload) {
+    const auto request = TablePayload<wire::ThingRequest>::parse(payload);
+    const auto deed = request ? read(request->table()) : std::nullopt;
+    return deed ? std::optional{VWThingRequestPacket{request->table().request(), *deed}}
+                : std::nullopt;
+}
+
+void VWThingRequestPacket::do_write(ByteBuffer& out) const {
+    flatbuffers::FlatBufferBuilder builder;
+    const auto root = std::visit(Writer{builder, request_}, deed_);
+    TablePayload<wire::ThingRequest>::append(builder, root, out);
+}
+
+}  // namespace vw::packets

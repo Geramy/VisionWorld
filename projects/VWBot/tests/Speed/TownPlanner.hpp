@@ -58,6 +58,36 @@ public:
         }
     }
 
+    /// Puts boxes on the land around the start, as many to a square of 32 m as there may be,
+    /// each owned by who owns the land.
+    void furnish(std::uint32_t count) {
+        constexpr std::int32_t kSquares = 8;
+        constexpr std::uint32_t kInSquare = 100;
+        const auto stored = load();
+        land::LandMap map;
+        map.apply(stored.land);
+        for (std::uint32_t done = 0; done < count;) {
+            const auto square = static_cast<std::int32_t>(done / kInSquare);
+            const land::Tile tile{.x = 16 + square % kSquares * 2, .z = 16 + square / kSquares * 2};
+            land::LandChanges changes;
+            for (std::uint32_t i = 0; i < kInSquare && done < count; ++i, ++done) {
+                const auto x = static_cast<float>(tile.x * 16) + static_cast<float>(i % 10) * 3.0F;
+                const auto z = static_cast<float>(tile.z * 16) + static_cast<float>(i / 10) * 3.0F;
+                const auto* area = map.area_at({0, 0, wire::Vec3{x, 0.0F, z}});
+                changes.things.put.push_back(
+                    {.thing = {.id = ids_.take<ThingId>(),
+                               .pose = {.place = things::ThingPlace::at({x + 1.0F, 60.0F, z + 1.0F})},
+                               .owner = std::get<PersonId>(*area->owner)},
+                     .city = area->city,
+                     .place = area->place});
+            }
+            changes.last_id = ids_.last();
+            if (store_.save(changes) != land::Saving::Saved) {
+                throw std::runtime_error{"Cannot store things"};
+            }
+        }
+    }
+
     [[nodiscard]] std::size_t area_count() const { return area_count_; }
 
 private:

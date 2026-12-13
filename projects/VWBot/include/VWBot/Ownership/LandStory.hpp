@@ -191,17 +191,7 @@ private:
     }
 
     void travel(Client& who, const Spot& spot) {
-        who.travel_to(wire::WorldPosition{scene_.city.x, scene_.city.z,
-                                          wire::Vec3{spot.x, 0.0F, spot.z}});
-        std::optional<packets::VWTravelAnswerPacket> answer;
-        expect("travelling is answered", [&] {
-            answer = who.take_travel_answer();
-            return answer.has_value();
-        });
-        if (answer && answer->result() != packets::TravelResult::Granted) {
-            story_.complain("cannot stand in the city, for reason " +
-                                std::to_string(static_cast<int>(answer->result())));
-        }
+        story_.travel(who, {scene_.city.x, scene_.city.z, wire::Vec3{spot.x, 0.0F, spot.z}});
     }
 
     /// Walks east for 20 m, 12 of them outside.

@@ -95,9 +95,9 @@ in between, so a double tap or a packet sent twice loses nothing. Afterwards onl
 claim, or a gift from the new owner, brings the land back.
 
 **What stands on it.** The ground stays as people shaped it. Rights and bans on the land
-end at once. There are no objects in the world yet; when there are, they go back to the
-belongings of their owners and are never deleted or left to the next owner of the land,
-the same as when a landowner sends them home.
+end at once. [Things](Things.md) of the former owner, and all when nobody owns the land
+afterwards, go back to the belongings of their owners. They are never deleted or left to the
+next owner of the land.
 
 ## Free cities
 

@@ -77,6 +77,9 @@ add_library(VWShared
     src/Packets/Movement/VWPosesPacket.cpp
     src/Packets/Movement/VWTravelAnswerPacket.cpp
     src/Packets/Movement/VWTravelRequestPacket.cpp
+    src/Packets/Objects/ThingWire.cpp
+    src/Packets/Objects/VWThingRequestPacket.cpp
+    src/Packets/Objects/VWThingsPacket.cpp
     src/Packets/Session/VWPersonProofPacket.cpp
     src/Packets/Session/VWPlayerJoinedPacket.cpp
     src/Packets/Session/VWPlayerLeftPacket.cpp
@@ -179,6 +182,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Movement/VWPosePacketTest.cpp
         tests/Packets/Movement/VWPosesPacketTest.cpp
         tests/Packets/Movement/VWTravelPacketsTest.cpp
+        tests/Packets/Objects/ThingPacketsTest.cpp
         tests/Packets/Session/VWPersonProofPacketTest.cpp
         tests/Packets/Session/VWSuspendedPacketTest.cpp
         tests/Packets/Session/VWVersionRefusedPacketTest.cpp

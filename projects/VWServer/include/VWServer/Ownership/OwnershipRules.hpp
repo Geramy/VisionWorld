@@ -2,6 +2,7 @@
 
 #include <VWLand/Areas/FreeCities.hpp>
 #include <VWNature/Land/LandGenerator.hpp>
+#include <VWServer/Things/BuildingRules.hpp>
 
 #include <chrono>
 #include <cstddef>
@@ -27,6 +28,8 @@ struct OwnershipRules {
     /// The same for questions about land, which change nothing.
     std::size_t questions_in_a_row = 20;
     std::chrono::milliseconds time_per_question{200};
+
+    BuildingRules building{};
 
     /// Someone who may no longer be where they are can walk out for this long.
     std::chrono::seconds time_to_leave{10};

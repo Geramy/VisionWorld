@@ -22,6 +22,7 @@
 #include <VWShared/Packets/Land/VWLandRightsPacket.hpp>
 #include <VWShared/Packets/Land/VWOwnLandPacket.hpp>
 #include <VWShared/Packets/Looks/VWLookRequestPacket.hpp>
+#include <VWShared/Packets/Objects/VWThingRequestPacket.hpp>
 #include <VWShared/Packets/Session/VWPlayerJoinedPacket.hpp>
 #include <VWShared/Packets/Session/VWPlayerLeftPacket.hpp>
 #include <VWShared/Packets/Session/VWWelcomePacket.hpp>
@@ -112,6 +113,9 @@ public:
     /// The same for what is in an item.
     [[nodiscard]] packets::VWInventoryReadPacket request_for(inventory::EntryId item) {
         return {++request_count_, item};
+    }
+    [[nodiscard]] packets::VWThingRequestPacket request_for(const things::ThingRequest& deed) {
+        return {++request_count_, deed};
     }
     /// The same for a question about the land at a place, which must be valid.
     [[nodiscard]] packets::VWLandQuestionPacket request_for(const wire::WorldPosition& place) {

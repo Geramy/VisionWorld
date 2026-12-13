@@ -40,6 +40,8 @@
 #include <VWShared/Packets/Movement/VWTravelRequestPacket.hpp>
 #include <VWShared/Packets/Neighbours/VWNeighboursPacket.hpp>
 #include <VWShared/Packets/Neighbours/VWPassOnPacket.hpp>
+#include <VWShared/Packets/Objects/VWThingRequestPacket.hpp>
+#include <VWShared/Packets/Objects/VWThingsPacket.hpp>
 #include <VWShared/Packets/Session/VWHelloPacket.hpp>
 #include <VWShared/Packets/Session/VWLeavePacket.hpp>
 #include <VWShared/Packets/Session/VWPersonProofPacket.hpp>
@@ -64,7 +66,7 @@ using ServerDispatcher = PacketDispatcher<VWPersonProofPacket, VWHelloPacket, VW
                                           VWLandOverviewRequestPacket,
                                           VWLandRequestPacket, VWGroupRequestPacket,
                                           VWLandQuestionPacket, VWLandAccessQuestionPacket,
-                                          VWCityUsesQuestionPacket,
+                                          VWCityUsesQuestionPacket, VWThingRequestPacket,
                                           VWFriendRequestPacket, VWChatSendPacket,
                                           VWChatReadPacket, VWChatReportPacket,
                                           VWLookRequestPacket,
@@ -81,7 +83,7 @@ using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacke
                                           VWLandAnswerPacket, VWOwnLandPacket, VWCityPacket,
                                           VWLandRightsPacket, VWEntryRefusedPacket,
                                           VWLandFactsPacket, VWLandAccessPacket, VWCityUsesPacket,
-                                          VWOwnGroupsPacket,
+                                          VWOwnGroupsPacket, VWThingsPacket,
                                           VWFriendsPacket, VWFriendPresencePacket,
                                           VWChatAnswerPacket, VWChatMessagePacket,
                                           VWChatLostPacket,

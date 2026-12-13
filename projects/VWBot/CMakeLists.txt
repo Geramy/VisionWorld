@@ -50,6 +50,7 @@ if(VW_BUILD_TESTS)
         tests/Link/BadLinkWorldTest.cpp
         tests/Link/LinkRelayTest.cpp
         tests/Ownership/LandStoryTest.cpp
+        tests/Things/ThingStoryTest.cpp
         tests/Voice/EchoTest.cpp
         tests/Voice/VoiceStoryTest.cpp
     )

@@ -33,6 +33,8 @@ add_library(VWServer
     src/Presence/Doorkeeper.cpp
     src/Presence/PresenceNews.cpp
     src/Presence/PresenceView.cpp
+    src/Things/ThingNews.cpp
+    src/Things/ThingSurvey.cpp
     src/Travel/OpenView.cpp
     src/Travel/StandingPlace.cpp
     src/Travel/TravelDesk.cpp
@@ -89,6 +91,8 @@ if(VW_BUILD_TESTS)
         tests/Presence/DoorkeeperTest.cpp
         tests/Presence/HostileCrowdTest.cpp
         tests/Presence/PresenceViewTest.cpp
+        tests/Things/BuildingTest.cpp
+        tests/Things/ThingNewsTest.cpp
         tests/Travel/ArrivalTest.cpp
         tests/Travel/OpenViewTest.cpp
         tests/Travel/TravelDeskTest.cpp

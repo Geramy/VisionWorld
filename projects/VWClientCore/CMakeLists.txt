@@ -134,6 +134,7 @@ add_library(VWClientCore
     src/Speech/FaceRoom.cpp
     src/Speech/Speech.cpp
     src/Speech/SpeechBoard.cpp
+    src/Things/KnownThings.cpp
     src/Timing/ArrivalTally.cpp
     src/Timing/FrameTally.cpp
     src/Timing/StageTally.cpp
@@ -307,6 +308,7 @@ if(VW_BUILD_TESTS)
         tests/Speech/FaceRoomTest.cpp
         tests/Speech/SpeechBoardTest.cpp
         tests/Speech/SpeechTest.cpp
+        tests/Things/KnownThingsTest.cpp
         tests/Timing/ArrivalTallyTest.cpp
         tests/Timing/FrameTallyTest.cpp
         tests/Timing/StageTallyTest.cpp

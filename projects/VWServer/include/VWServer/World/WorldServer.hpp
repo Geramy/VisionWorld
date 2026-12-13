@@ -187,7 +187,7 @@ private:
 
     /// Anything else is for the community.
     void take(const PlayerSession& from, const auto& packet, TimePoint now) {
-        community_.hear(transport_, from, packet, sessions_, now);
+        community_.hear(transport_, from, packet, sessions_, land_, now);
     }
 
     /// Says whether the land lets a player in.

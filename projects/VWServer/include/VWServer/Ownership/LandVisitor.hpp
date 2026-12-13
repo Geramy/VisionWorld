@@ -2,6 +2,7 @@
 
 #include <VWServer/Ownership/CityPlans.hpp>
 #include <VWServer/Ownership/SecondAsk.hpp>
+#include <VWServer/Things/ThingView.hpp>
 #include <VWShared/Core/DeviceKey.hpp>
 #include <VWShared/Core/Ids.hpp>
 #include <VWShared/Core/TickClock.hpp>
@@ -40,6 +41,8 @@ struct LandVisitor {
 
     /// They asked to be removed. Their app goes by itself once it hears that it is done.
     std::optional<TimePoint> removed_and_gone_by{};
+
+    ThingView things{};
 };
 
 }  // namespace vw::server

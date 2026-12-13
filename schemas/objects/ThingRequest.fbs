@@ -1,0 +1,32 @@
+include "common/Land.fbs";
+include "common/Thing.fbs";
+
+namespace vw.wire;
+
+table PlaceThing {
+  city:CityPlace (required);
+  body:ThingBody (required);
+}
+
+table ChangeThing {
+  thing:uint64;
+  body:ThingBody (required);
+}
+
+table RemoveThing {
+  thing:uint64;
+}
+
+union ThingDeed {
+  PlaceThing,
+  ChangeThing,
+  RemoveThing,
+}
+
+table ThingRequest {
+  /// Comes back in the answer.
+  request:uint32;
+  deed:ThingDeed (required);
+}
+
+root_type ThingRequest;

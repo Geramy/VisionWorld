@@ -1,0 +1,17 @@
+include "common/Land.fbs";
+include "common/Thing.fbs";
+
+namespace vw.wire;
+
+table Things {
+  city:CityPlace (required);
+  /// Which of the 8 x 8 squares of 128 m in the city, row after row along z.
+  square:uint8;
+  /// Forget what was there before.
+  starts_over:bool;
+  /// New ones, and those that changed.
+  things:[Thing];
+  gone:[uint64];
+}
+
+root_type Things;

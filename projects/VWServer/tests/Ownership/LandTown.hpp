@@ -37,6 +37,8 @@ struct Heard {
     std::vector<PlayerId> neighbours;
     std::size_t neighbour_packets = 0;
     std::vector<packets::VWPassOnPacket> passed_on;
+    std::map<things::ThingSquare, std::map<ThingId, things::Thing>> things;
+    std::size_t thing_count = 0;
 
     void operator()(const packets::VWLandAnswerPacket& answer) {
         answers.insert_or_assign(answer.request(), answer);
@@ -82,6 +84,23 @@ struct Heard {
         neighbours = packet.players();
     }
     void operator()(const packets::VWPassOnPacket& packet) { passed_on.push_back(packet); }
+    void operator()(const packets::VWThingsPacket& packet) {
+        const auto& news = packet.news();
+        auto& there = things[news.square];
+        if (news.starts_over) {
+            there.clear();
+        }
+        for (const auto& thing : news.things) {
+            there.insert_or_assign(thing.id, thing);
+        }
+        for (const auto id : news.gone) {
+            there.erase(id);
+        }
+        if (there.empty()) {
+            things.erase(news.square);
+        }
+        thing_count += news.things.size();
+    }
     void operator()(const auto&) {}
 };
 

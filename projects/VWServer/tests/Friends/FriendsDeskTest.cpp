@@ -37,7 +37,7 @@ protected:
     std::optional<Refusal> ask(PeerId peer, const FriendRequest& deed) {
         const auto request = ++requests_;
         community_->hear(transport_, *sessions_.find(peer),
-                        packets::VWFriendRequestPacket{request, deed}, sessions_, now_);
+                        packets::VWFriendRequestPacket{request, deed}, sessions_, ground_, now_);
         pass();
         return heard(peer).answers.at(request).refusal();
     }

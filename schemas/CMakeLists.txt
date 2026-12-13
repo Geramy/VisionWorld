@@ -9,6 +9,7 @@ vw_add_schemas(VWSchemas
     chat/ChatSend.fbs
     common/Land.fbs
     common/Space.fbs
+    common/Thing.fbs
     friends/FriendPresence.fbs
     friends/FriendRequest.fbs
     friends/Friends.fbs
@@ -39,6 +40,8 @@ vw_add_schemas(VWSchemas
     neighbours/Neighbours.fbs
     neighbours/PassOn.fbs
     nexus/WorldCode.fbs
+    objects/ThingRequest.fbs
+    objects/Things.fbs
     session/Hello.fbs
     session/PersonProof.fbs
     session/PlayerJoined.fbs

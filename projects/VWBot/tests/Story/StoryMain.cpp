@@ -4,6 +4,7 @@
 #include <VWBot/Friends/RemovalStory.hpp>
 #include <VWBot/Inventory/GiftStory.hpp>
 #include <VWBot/Ownership/LandStory.hpp>
+#include <VWBot/Things/ThingStory.hpp>
 
 #include <VWClientCore/Net/SocketVisitor.hpp>
 #include <VWShared/Core/CommandLine.hpp>
@@ -41,6 +42,7 @@ using Problems = std::vector<std::string>;
 template <typename LetTimePass>
 Problems play(const std::string& part, Player& ann, Player& bob, const LetTimePass& pass) {
     vw::bot::LandStory<Transport> land{ann.client, bob.client, {.city = {0, 1}}, pass};
+    vw::bot::ThingStory<Transport> things{ann.client, bob.client, {0, 1}, pass};
     vw::bot::FriendStory<Transport> friends{ann.client, bob.client, pass};
     vw::bot::ChatStory<Transport> chat{ann.client, bob.client, pass};
     vw::bot::MailStory<Transport> mail{ann.client, bob.client, pass};
@@ -49,6 +51,8 @@ Problems play(const std::string& part, Player& ann, Player& bob, const LetTimePa
     const std::map<std::string, std::function<Problems()>> parts{
         {"build", [&] { return land.build(); }},
         {"verify", [&] { return land.verify(); }},
+        {"furnish", [&] { return things.build(); }},
+        {"verify-things", [&] { return things.verify(); }},
         {"befriend", [&] { return friends.build(); }},
         {"verify-friends", [&] { return friends.verify(); }},
         {"give", [&] { return gifts.give(); }},

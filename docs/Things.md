@@ -1,0 +1,54 @@
+# Things on land
+
+People put things on land: so far five shapes in seven materials and any colour. A thing
+has a number, a form, a place with a turn, and an owner.
+
+## What is kept
+
+| | |
+|---|---|
+| `ThingForm` | Shape, material, colour and size, from 1 cm to 64 m on each side |
+| `ThingPlace` | From the lowest corner of the city, in 1/65536 m, with y from the sea |
+| `ThingTurn` | Four numbers of 16 bits |
+| `Hold` | Whether it stays where it was put. So far all do |
+
+A place is never kept as a place in the world. `CityFrame` is the only way from one to the
+other, so the world may change its shape and the things stay where they are in their city.
+The material says how heavy, rough and bouncy a thing is, for the day when it can be
+pushed.
+
+## Who may
+
+`ThingRules` decides, with the rights of [the land](Land.md) under the whole thing:
+
+| To | one needs |
+|---|---|
+| place something | the right to build, on every piece of land that it stands on |
+| change one's own | the same, where it goes |
+| move what is not one's own | the right to move objects, on the land where it is and where it goes |
+| take away what is not one's own | the right to manage the land. The owner of the thing gets it back |
+
+Anyone may take their own things away, at any time. When a right ends, what was built stays.
+When land gets another owner, the things of the former owner go back to them, and those of
+others stay. When it is left without an owner, all go back. When people have their data
+removed, all that they built goes, also on the land of others.
+
+For each square of 32 m there may be 100 things with 50,000 triangles, and nothing may stand
+higher above the ground than the land allows.
+
+
+
+
+## What travels
+
+`VWThingRequestPacket` asks to place, change or remove one thing, and gets a
+`VWLandAnswerPacket` like any request about land. People can build up to 256 m from where they
+stand, 60 things in a row and then 5 each second.
+
+`VWThingsPacket` tells everyone within 512 m what stands in a square of 128 m: all of it when
+they come, and afterwards only what changed. A change is told once it is stored.
+
+## Not there yet
+
+Things that fall or are thrown, models from files, taking back the last change, and a look at
+someone's thing while they still move it.

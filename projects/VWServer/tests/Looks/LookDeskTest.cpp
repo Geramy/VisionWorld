@@ -18,7 +18,7 @@ protected:
     std::optional<land::Refusal> wear(PeerId peer, const avatar::AvatarLook& look) {
         const auto request = ++requests_;
         community_->hear(transport_, *sessions_.find(peer),
-                         packets::VWLookRequestPacket{request, {look}}, sessions_, now_);
+                         packets::VWLookRequestPacket{request, {look}}, sessions_, ground_, now_);
         community_->step(transport_, sessions_, step(), now_);
         return heard(peer).answers.at(request).refusal();
     }

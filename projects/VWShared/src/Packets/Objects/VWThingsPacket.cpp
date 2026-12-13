@@ -1,0 +1,61 @@
+#include <VWShared/Packets/Objects/VWThingsPacket.hpp>
+
+#include <VWSchemas/objects/Things_generated.h>
+#include <VWShared/Packets/Core/TablePayload.hpp>
+#include <VWShared/Packets/Land/LandWire.hpp>
+#include <VWShared/Packets/Objects/ThingWire.hpp>
+
+#include <cstdint>
+
+namespace vw::packets {
+
+std::optional<VWThingsPacket> VWThingsPacket::do_parse(ByteView payload) {
+    const auto parsed = TablePayload<wire::Things>::parse(payload);
+    if (!parsed || parsed->table().square() >= things::ThingSquare::kPerCity) {
+        return std::nullopt;
+    }
+    const auto& table = parsed->table();
+    News news{.square = things::ThingSquare::from_index(LandWire::read(*table.city()),
+                                                        table.square()),
+              .starts_over = table.starts_over()};
+    if (table.things() != nullptr) {
+        news.things.reserve(table.things()->size());
+        for (const auto* written : *table.things()) {
+            const auto thing = ThingWire::read(*written);
+            if (!thing) {
+                return std::nullopt;
+            }
+            news.things.push_back(*thing);
+        }
+    }
+    if (table.gone() != nullptr) {
+        news.gone.reserve(table.gone()->size());
+        for (const auto id : *table.gone()) {
+            news.gone.push_back(ThingId{id});
+        }
+    }
+    return VWThingsPacket{std::move(news)};
+}
+
+void VWThingsPacket::do_write(ByteBuffer& out) const {
+    flatbuffers::FlatBufferBuilder builder;
+    std::vector<wire::Thing> things;
+    things.reserve(news_.things.size());
+    for (const auto& thing : news_.things) {
+        things.push_back(ThingWire::write(thing));
+    }
+    std::vector<std::uint64_t> gone;
+    gone.reserve(news_.gone.size());
+    for (const auto id : news_.gone) {
+        gone.push_back(static_cast<std::uint64_t>(id));
+    }
+    const auto all = things.empty() ? 0 : builder.CreateVectorOfStructs(things);
+    const auto missing = gone.empty() ? 0 : builder.CreateVector(gone);
+    const auto city = LandWire::write(news_.square.city);
+    const auto root =
+        wire::CreateThings(builder, &city, static_cast<std::uint8_t>(news_.square.index()),
+                           news_.starts_over, all, missing);
+    TablePayload<wire::Things>::append(builder, root, out);
+}
+
+}  // namespace vw::packets

@@ -57,7 +57,8 @@ public:
     /// Takes what a player in the world asks for.
     template <typename Transport, typename Packet>
     void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
-              const Packet& packet, const SessionTable& sessions, TimePoint now) {
+              const Packet& packet, const SessionTable& sessions, const LandStore&,
+              TimePoint now) {
         const auto& people = ownership_.books().people;
         if constexpr (requires { inventories_.hear(transport, from, packet, people, now); }) {
             inventories_.hear(transport, from, packet, people, now);
@@ -73,13 +74,23 @@ public:
     template <typename Transport>
     void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
               const packets::VWChatSendPacket& packet, const SessionTable& sessions,
-              TimePoint now) {
+              const LandStore&, TimePoint now) {
         chat_.hear(transport, from, packet, sessions, ownership_.books().people, now);
     }
     template <typename Transport>
     void hear(net::ITransport<Transport>&, const PlayerSession& from,
-              const packets::VWChatReadPacket& packet, const SessionTable&, TimePoint) {
+              const packets::VWChatReadPacket& packet, const SessionTable&, const LandStore&,
+              TimePoint) {
         chat_.hear(from, packet);
+    }
+    /// Takes what a player in the world builds on `ground`.
+    template <typename Transport>
+    void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
+              const packets::VWThingRequestPacket& packet, const SessionTable&,
+              const LandStore& ground, TimePoint now) {
+        if (const auto answer = ownership_.build(from, packet, ground, now)) {
+            transport.send(from.peer(), *answer);
+        }
     }
 
     template <typename Transport>

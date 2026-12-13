@@ -42,9 +42,9 @@ def refusal_of(program, environment, *arguments):
 
 def in_memory(program, story):
     with Server(program, "--port", "0", environment=without_database()) as server:
-        problems = play(story, server, "build", "talk", "verify", "befriend", "verify-friends",
-                        "write", "read", "read-nothing", "give", "take", "part", "verify-parted",
-                        "talk-parted", "write-parted", "remove",
+        problems = play(story, server, "build", "talk", "verify", "furnish", "verify-things",
+                        "befriend", "verify-friends", "write", "read", "read-nothing", "give",
+                        "take", "part", "verify-parted", "talk-parted", "write-parted", "remove",
                         "verify-removed")
     if "NO DATABASE" not in server.output:
         problems.append("the server did not say that it forgets the land")
@@ -80,17 +80,18 @@ def in_database(program, story, tools):
                        env=environment, check=True)
 
         with Server(program, "--port", "0", environment=environment) as server:
-            problems = play(story, server, "build", "verify", "befriend", "verify-friends",
-                            "write", "give")
+            problems = play(story, server, "build", "verify", "furnish", "befriend",
+                            "verify-friends", "write", "give")
         print("-- after the server was stopped", flush=True)
         with Server(program, "--port", "0", environment=environment) as server:
-            problems += play(story, server, "verify", "verify-friends", "read", "verify-given",
-                             "take", "part")
+            problems += play(story, server, "verify", "verify-things", "verify-friends", "read",
+                             "verify-given", "take", "part")
             server.process.kill()
         print("-- after the server was killed", flush=True)
         with Server(program, "--port", "0", environment=environment) as server:
-            problems += play(story, server, "verify", "verify-parted", "talk-parted",
-                             "read-nothing", "write-parted", "remove", "verify-removed")
+            problems += play(story, server, "verify", "verify-things", "verify-parted",
+                             "talk-parted", "read-nothing", "write-parted", "remove",
+                             "verify-removed")
         print("-- after Ann was removed", flush=True)
         with Server(program, "--port", "0", environment=environment) as server:
             problems += play(story, server, "verify-removed")

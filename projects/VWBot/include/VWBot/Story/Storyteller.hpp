@@ -65,6 +65,19 @@ public:
         return answer;
     }
 
+    void travel(Client& who, const wire::WorldPosition& place) {
+        who.travel_to(place);
+        std::optional<packets::VWTravelAnswerPacket> answer;
+        expect("travelling is answered", [&] {
+            answer = who.take_travel_answer();
+            return answer.has_value();
+        });
+        if (answer && answer->result() != packets::TravelResult::Granted) {
+            complain("cannot stand in the city, for reason " +
+                     std::to_string(static_cast<int>(answer->result())));
+        }
+    }
+
     void complain(const std::string& problem) { problems_.push_back(problem); }
     /// What went wrong since the last call.
     [[nodiscard]] std::vector<std::string> take_problems() {

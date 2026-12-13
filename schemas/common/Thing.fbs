@@ -1,0 +1,27 @@
+namespace vw.wire;
+
+/// What a thing is and where it stands in its city. See vw::things::Thing.
+struct ThingBody {
+  /// Steps of 1/65536 m in the flat frame of the city.
+  x:int32;
+  y:int32;
+  z:int32;
+  /// Millimetres.
+  size_x:int32;
+  size_y:int32;
+  size_z:int32;
+  color:uint32;
+  turn_x:int16;
+  turn_y:int16;
+  turn_z:int16;
+  turn_w:int16;
+  shape:uint8;
+  material:uint8;
+}
+
+struct Thing {
+  id:uint64;
+  owner:uint64;
+  body:ThingBody;
+  hold:uint8;
+}
