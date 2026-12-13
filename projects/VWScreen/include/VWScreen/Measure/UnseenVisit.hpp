@@ -21,11 +21,11 @@ public:
         bool walks = false;
         /// The name of a picture of the end, in the Documents folder. Nil for none.
         NSString* picture = nil;
-        /// A finger that touches the picture for a moment, after so many seconds. In order.
+        /// A finger that touches the picture. In order.
         struct Tap {
-            double seconds;
+            double begins_at;
+            double ends_at;
             client::ScreenSpot spot;
-            bool asks_for_options;
         };
         std::vector<Tap> taps;
     };

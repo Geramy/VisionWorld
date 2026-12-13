@@ -10,7 +10,6 @@
 
 #include <cstdint>
 #include <memory>
-#include <utility>
 #include <vector>
 
 namespace vw::measure {
@@ -99,11 +98,12 @@ void UnseenVisit::run(const Plan& plan) const {
                 if (plan.walks) {
                     events.add(client::ViewTurned{kTurnPoints, 0.0F});
                 }
-                if (std::exchange(is_down, false)) {
+                if (is_down && shown_at - begin >= tap->ends_at) {
                     events.add(client::FingerUp{kFinger});
-                } else if (tap != plan.taps.end() && shown_at - begin >= tap->seconds) {
-                    events.add(client::FingerDown{kFinger, tap->spot, tap->asks_for_options});
                     ++tap;
+                    is_down = false;
+                } else if (!is_down && tap != plan.taps.end() && shown_at - begin >= tap->begins_at) {
+                    events.add(client::FingerDown{kFinger, tap->spot});
                     is_down = true;
                 }
                 world->draw(picture, shown_at, [&](id<MTLCommandBuffer> commands) { last = commands; });
