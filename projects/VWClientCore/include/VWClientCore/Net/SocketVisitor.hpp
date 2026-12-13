@@ -20,7 +20,10 @@ public:
 
     /// With an empty `test_person` the player is a guest.
     SocketVisitor(net::SocketTransport connection, std::string_view test_person)
-        : WrappedTransport(std::move(connection)), claim_(claim_of(test_person)) {}
+        : SocketVisitor(std::move(connection), claim_of(test_person)) {}
+    /// For a server that takes something else than a name.
+    SocketVisitor(net::SocketTransport connection, const std::optional<PersonProof>& claim)
+        : WrappedTransport(std::move(connection)), claim_(claim) {}
 
     /// The same name is always the same person, and only its first 32 bytes count. The
     /// signature stays empty, so nobody can take this for a proof.

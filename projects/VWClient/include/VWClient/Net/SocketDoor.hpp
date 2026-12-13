@@ -8,12 +8,14 @@
 
 namespace vw::client {
 
-/// Connects straight to a server whose address is known.
+/// Connects straight to a server whose address is known: the public test world, or one in
+/// the own network.
 class SocketDoor {
 public:
     using Transport = SocketVisitor;
 
-    /// There must be at least one. See SocketVisitor for `test_person`.
+    /// There must be at least one. See SocketVisitor for `test_person`,
+    /// which the public test world is not told.
     SocketDoor(std::vector<ServerAddress> addresses, std::string test_person);
 
     /// Tries the addresses in order. Throws std::runtime_error when none answers.

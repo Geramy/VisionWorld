@@ -8,6 +8,7 @@ set(VW_TEST_PERSON "" CACHE STRING
 add_library(VWClient STATIC
     src/App/ClientEngine.mm
     src/App/LaunchSetting.mm
+    src/App/OpenWorld.mm
     src/App/TestServer.mm
     src/Avatar/FigureMesh.cpp
     src/Avatar/FigureShape.cpp
@@ -115,7 +116,7 @@ target_link_libraries(VWClient
            "-framework MetalKit" "-framework QuartzCore" "-framework UIKit"
     PRIVATE VW::CompilerOptions)
 
-if(VW_NEXUS_SDK_DIR)
+if(VW_WORLD_DOOR STREQUAL "nexus")
     set(VW_DESK "" CACHE STRING
         "Where a new app asks to be let into the world, as host or host:8443. Empty means no server")
     set(VW_DESK_KEY "" CACHE STRING "Public key of the server, as vw_server_nexus prints it")
@@ -128,6 +129,10 @@ if(VW_NEXUS_SDK_DIR)
     target_link_libraries(VWClient PUBLIC VW::NexusNet)
 else()
     target_sources(VWClient PRIVATE src/App/ServerSetting.mm src/Net/SocketDoor.cpp)
+endif()
+if(VW_WORLD_DOOR STREQUAL "public")
+    target_compile_definitions(VWClient PRIVATE VW_WITH_PUBLIC_WORLD)
+    target_link_libraries(VWClient PUBLIC VW::PublicWorld)
 endif()
 
 # Only Xcode can build, sign and install the app itself.

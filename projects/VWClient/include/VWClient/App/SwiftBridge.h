@@ -1,6 +1,7 @@
 // What Swift can call.
 
 #include <VWClient/App/ClientEngine.h>
+#include <VWClient/App/OpenWorld.h>
 #include <VWClient/App/OptionPage.h>
 #include <VWClient/App/TestServerField.h>
 #include <VWClient/Menu/MenuTrail.h>

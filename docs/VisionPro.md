@@ -19,6 +19,7 @@ in Xcode, and run the first command again after adding a file.
 
 | When configuring | |
 |---|---|
+| `-DVW_WORLD_DOOR=home` | How the app reaches the world: `home`, a server in your own network, `public`, the open test world without encryption, or `nexus`, which needs the [SDK](Nexus.md) |
 | `-DVW_SERVER_ADDRESS=world.example.com` | The server to join. Add `:port` when it is not 7777, and commas between several to try them in order |
 | `-DVW_TEST_PERSON=Ada` | Who you are on a [server that believes names](Build.md#a-world-that-knows-people). Any other server turns such an app away |
 

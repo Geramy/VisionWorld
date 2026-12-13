@@ -1,7 +1,10 @@
 #include <VWShared/Packets/Session/VWHelloPacket.hpp>
 
+#include <VWSchemas/session/Hello_generated.h>
+
 #include <gtest/gtest.h>
 
+#include <span>
 #include <string>
 
 namespace vw::packets {
@@ -23,6 +26,15 @@ TEST(VWHelloPacketTest, LimitsTheNameLength) {
     EXPECT_FALSE(round_trip(""));
     EXPECT_TRUE(round_trip(std::string(VWHelloPacket::kMaxNameBytes, 'a')));
     EXPECT_FALSE(round_trip(std::string(VWHelloPacket::kMaxNameBytes + 1, 'a')));
+}
+
+TEST(VWHelloPacketTest, RefusesAHelloWithoutAName) {
+    flatbuffers::FlatBufferBuilder builder;
+    const auto table = builder.StartTable();
+    builder.AddElement<std::uint32_t>(wire::Hello::VT_PROTOCOL_VERSION, 3, 0);
+    builder.Finish(flatbuffers::Offset<wire::Hello>{builder.EndTable(table)});
+    EXPECT_FALSE(VWHelloPacket::parse(
+        std::as_bytes(std::span{builder.GetBufferPointer(), builder.GetSize()})));
 }
 
 TEST(VWHelloPacketTest, SurvivesTruncatedAndCorruptedBytes) {
