@@ -13,7 +13,9 @@ constexpr float kHidden = -std::numeric_limits<float>::infinity();
 
 }  // namespace
 
-void ThingBlock::fill(std::span<const SceneThing> things, const SceneModels& models) {
+void ThingBlock::fill(std::span<const SceneThing> things, const SceneModels& models,
+                      std::uint32_t number) {
+    filled_ = number;
     count_ = std::min(things.size(), kThings);
     reach_.fill(kHidden);
     for (std::size_t i = 0; i < count_; ++i) {
@@ -65,7 +67,7 @@ std::size_t ThingBlock::find_seen(const CellSight& sight, Places& seen) const {
     }
     const auto look = sight;
     const auto share = look.pixels / kSmallestPixels;
-    alignas(64) std::array<std::int32_t, kThings> is_seen;
+    alignas(64) Marks is_seen;
     for (std::size_t i = 0; i < kThings; ++i) {
         const auto depth = look.depth(x_[i], y_[i], z_[i]) + reach_[i];
         const auto x = x_[i] - look.viewer.x;
@@ -75,10 +77,31 @@ std::size_t ThingBlock::find_seen(const CellSight& sight, Places& seen) const {
         const auto is_large = covers * covers - (x * x + y * y + z * z);
         is_seen[i] = std::min(depth, is_large) >= 0.0F ? 1 : 0;
     }
+    return gather(is_seen, seen);
+}
+
+std::size_t ThingBlock::find_near(const CellSight& sight, float metres, Places& near) const {
+    const auto viewer = sight.viewer;
+    const auto way = middle_ - viewer;
+    if (std::hypot(way.x, way.y, way.z) > whole_ + metres) {
+        return 0;
+    }
+    alignas(64) Marks is_near;
+    for (std::size_t i = 0; i < kThings; ++i) {
+        const auto x = x_[i] - viewer.x;
+        const auto y = y_[i] - viewer.y;
+        const auto z = z_[i] - viewer.z;
+        // What is hidden has a reach of less than nothing.
+        is_near[i] = std::min(metres * metres - (x * x + y * y + z * z), reach_[i]) >= 0.0F ? 1 : 0;
+    }
+    return gather(is_near, near);
+}
+
+std::size_t ThingBlock::gather(const Marks& marks, Places& places) const {
     std::size_t count = 0;
     for (std::size_t i = 0; i < count_; ++i) {
-        seen[count] = static_cast<std::uint8_t>(i);
-        count += static_cast<std::size_t>(is_seen[i]);
+        places[count] = static_cast<std::uint8_t>(i);
+        count += static_cast<std::size_t>(marks[i]);
     }
     return count;
 }

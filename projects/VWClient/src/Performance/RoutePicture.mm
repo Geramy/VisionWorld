@@ -56,6 +56,8 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
                                    .bounds = bounds,
                                    .world_from_head = RouteView::world_from_head(stop),
                                    .eye = uniforms.views[0].eye_position,
+                                   .pixels_high = static_cast<float>(size_.height),
+                                   .eye_count = 2,
                                    .slot = 0,
                                    .shown_at = shown_at};
     if (std::exchange(last_stop_, &stop) != &stop) {

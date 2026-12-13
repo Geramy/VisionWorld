@@ -1,7 +1,5 @@
 #include <VWClientCore/Scene/SceneView.hpp>
 
-#include <VWShared/Core/WorldPosition.hpp>
-
 #include <cmath>
 #include <cstddef>
 
@@ -32,22 +30,21 @@ CellSight::Eye eye_of(const SceneView::Matrix& matrix) {
 
 }  // namespace
 
-SceneView::SceneView(const wire::WorldPosition& origin, const avatar::Vector3& viewer,
-                     std::span<const Matrix> eyes, float pixels)
-    : origin_(origin),
-      scene_{.eyes = {eye_of(eyes.front()), eye_of(eyes.back())},
+SceneView::SceneView(const avatar::Vector3& viewer, std::span<const Matrix> eyes, float pixels)
+    : scene_{.eyes = {eye_of(eyes.front()), eye_of(eyes.back())},
              .viewer = viewer,
-             .corner = {},
+             .stand = {},
              .pixels = pixels} {}
 
-CellSight SceneView::from(const wire::WorldPosition& corner) const {
-    const auto offset = offset_between(origin_, corner);
+CellSight SceneView::from(const SceneStand& stand) const {
     auto sight = scene_;
-    sight.corner = {offset.x(), offset.y(), offset.z()};
-    sight.viewer = scene_.viewer - sight.corner;
+    sight.stand = stand;
+    sight.viewer = stand.inside_of(scene_.viewer);
+    const auto back = stand.turn.inverse();
     for (auto& eye : sight.eyes) {
         for (auto& side : eye) {
-            side.away = side.inside(offset.x(), offset.y(), offset.z());
+            const auto way = back.turn({side.x, side.y, side.z});
+            side = {way.x, way.y, way.z, side.inside(stand.place.x, stand.place.y, stand.place.z)};
         }
     }
     return sight;

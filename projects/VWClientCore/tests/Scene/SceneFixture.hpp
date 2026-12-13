@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-#include <cmath>
+#include <array>
 #include <vector>
 
 namespace vw::client {
@@ -19,13 +19,15 @@ protected:
     static constexpr float kWidth = 1.0F;
     static constexpr float kEye = 0.03F;
 
-    /// An eye that far to the right. Depth grows towards the eye, as in the app.
-    [[nodiscard]] static SceneView::Matrix eye(float right) {
-        return {1.0F / kWidth, 0, 0, 0, 0, 1.0F / kWidth, 0, 0, 0, 0, 0, -1, -right / kWidth, 0, 0.1F, 0};
-    }
-    [[nodiscard]] static SceneView view(const wire::WorldPosition& origin = {}) {
-        static const std::vector kEyes{eye(-kEye), eye(kEye)};
-        return {origin, {}, kEyes, kPixels};
+    [[nodiscard]] static SceneView view(const avatar::Vector3& viewer = {}) {
+        // An eye at (x, y, z) that looks to -z.
+        const auto eye = [&](float right) -> SceneView::Matrix {
+            const auto x = viewer.x + right;
+            return {1.0F / kWidth, 0, 0, 0, 0, 1.0F / kWidth, 0, 0, 0, 0, 0, -1,
+                    -x / kWidth, -viewer.y / kWidth, 0.1F, viewer.z};
+        };
+        const std::array eyes{eye(-kEye), eye(kEye)};
+        return {viewer, eyes, kPixels};
     }
 
     [[nodiscard]] static SceneThing at(float x, float y, float z, std::uint32_t record = 0) {

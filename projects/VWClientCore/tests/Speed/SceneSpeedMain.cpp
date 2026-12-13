@@ -1,5 +1,4 @@
 #include <VWClientCore/Scene/SceneList.hpp>
-#include <VWShared/Core/WorldPosition.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -34,10 +33,11 @@ namespace {
 constexpr std::size_t kPerCell = 50;
 constexpr float kCellMetres = 32.0F;
 
-SceneView::Matrix eye(float angle, float right) {
+SceneView::Matrix eye(float angle, float right, const avatar::Vector3& viewer) {
     const auto across = std::cos(angle);
     const auto ahead = std::sin(angle);
-    return {across, 0, 0, ahead, 0, 1, 0, 0, ahead, 0, 0, -across, -right, -1.7F, 0.1F, 0};
+    return {across, 0, 0, ahead, 0, 1, 0, 0, ahead, 0, 0, -across,
+            -right - ahead * viewer.z, -viewer.y, 0.1F, across * viewer.z};
 }
 
 /// Balls and boxes of 0.6 to 2 m on a square of land, with the player in the middle.
@@ -61,8 +61,9 @@ void fill(SceneList& list, std::size_t things) {
                                .turn = {},
                                .size = {size, size, size}});
         }
-        const wire::Vec3 corner{from_middle(cell % per_side), 0, from_middle(cell / per_side)};
-        list.fill(list.add(), moved_by({}, corner), in_cell);
+        const auto number = list.add();
+        list.place(number, {.place = {from_middle(cell % per_side), 0, from_middle(cell / per_side)}, .turn = {}});
+        list.fill(number, in_cell);
     }
 }
 
@@ -74,7 +75,7 @@ void measure(std::size_t things, Stand stand) {
     SceneList list{things};
     fill(list, things);
     const auto side = std::sqrt(static_cast<float>(things / kPerCell)) * kCellMetres;
-    const auto origin = moved_by({}, {0, 0, stand == Stand::InTheMiddle ? 0.0F : side});
+    const avatar::Vector3 viewer{0, 1.7F, stand == Stand::InTheMiddle ? 0.0F : side};
     std::vector<SceneInstance> out(things);
     std::vector<double> times;
     times.reserve(kPictures);
@@ -87,9 +88,9 @@ void measure(std::size_t things, Stand stand) {
         }
         const auto turned = stand == Stand::InTheMiddle ? 6.283F : 0.1F;
         const auto angle = turned * static_cast<float>(picture) / static_cast<float>(kPictures);
-        const std::array eyes{eye(angle, -0.03F), eye(angle, 0.03F)};
+        const std::array eyes{eye(angle, -0.03F, viewer), eye(angle, 0.03F, viewer)};
         const auto start = std::chrono::steady_clock::now();
-        list.look({origin, {0, 1.7F, 0}, eyes, 1'950.0F});
+        list.look({viewer, eyes, 1'950.0F});
         list.write(out);
         times.push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start)
                             .count());

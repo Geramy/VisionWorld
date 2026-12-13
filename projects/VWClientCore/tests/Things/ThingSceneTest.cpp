@@ -30,8 +30,8 @@ protected:
     }
     /// From there in the city, to the north.
     Instances look_from(const wire::Vec3& place) {
-        scene_.follow(moment_);
-        return look(view({kCity.x, kCity.z, place}));
+        scene_.follow(moment_, {kCity.x, kCity.z, place});
+        return look();
     }
 
     ThingScene scene_{list_};
@@ -93,6 +93,18 @@ TEST_F(ThingSceneTest, AThingInTheHandIsDrawnOnlyThere) {
     const auto put_back = look_from({500, 2, 490});
     ASSERT_EQ(put_back.size(), 2U);
     EXPECT_EQ(std::max(put_back[0].place.x, put_back[1].place.x), 2.0F);
+}
+
+TEST_F(ThingSceneTest, AMovedSceneShowsEverythingWhereItWas) {
+    build({thing(1, {500, 2, 480})});
+    moment_.own = {{kCity, thing(2, {502, 2, 480})}};
+    (void)look_from({500, 2, 490});
+    const auto seen = look_from({499, 2, 512});
+    ASSERT_EQ(seen.size(), 2U);
+    EXPECT_EQ(std::min(seen[0].place.x, seen[1].place.x), 1.0F);
+    EXPECT_EQ(std::max(seen[0].place.x, seen[1].place.x), 3.0F);
+    EXPECT_EQ(seen[0].place.z, -32.0F);
+    EXPECT_EQ(seen[1].place.z, -32.0F);
 }
 
 TEST_F(ThingSceneTest, SquaresThatTheServerForgetsAreGone) {

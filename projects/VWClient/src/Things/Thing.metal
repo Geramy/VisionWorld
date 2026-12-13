@@ -17,6 +17,12 @@ struct ThingFragment {
     uint viewport [[viewport_array_index]];
 };
 
+/// Screens show each colour as about the square of its number.
+static float3 linear(uint color) {
+    const float3 shown = float3(color >> 16 & 0xFF, color >> 8 & 0xFF, color & 0xFF) / 255.0;
+    return shown * shown;
+}
+
 static float3 turned(float4 turn, float3 way) {
     const float3 twice = 2.0 * cross(turn.xyz, way);
     return way + turn.w * twice + cross(turn.xyz, twice);
@@ -29,12 +35,13 @@ vertex ThingFragment thing_vertex(uint id [[vertex_id]], uint instance [[instanc
                                   constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const device auto& in = points[id];
     const device auto& thing = things[instance];
-    const float3 world = thing.place + turned(thing.turn, in.place * thing.size);
+    const float3 size = thing.size;
+    const float3 world = thing.place + turned(thing.turn, in.place * size);
     return {scene.views[view].projection_from_world * float4(world, 1.0),
             world,
-            normalize(turned(thing.turn, in.normal / thing.size)),
+            normalize(turned(thing.turn, in.normal / size)),
             sunlight_at(world, scene.sun_direction, scene.clouds),
-            thing.color,
+            linear(thing.color),
             thing.material,
             view,
             0,

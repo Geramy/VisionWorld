@@ -9,11 +9,10 @@ protected:
 
     /// The level of a ball whose surface is that far away.
     std::uint32_t level_at(float metres) {
-        const wire::WorldPosition origin{0, 0, wire::Vec3{0, 0, 500.0F + metres + kRadius}};
-        (void)look(view(origin));
+        (void)look(view({0, 0, metres + kRadius}));
         return list_.groups().empty() ? ~0U : list_.groups().front().level;
     }
-    void put_ball() { list_.fill(list_.add(), {0, 0, wire::Vec3{0, 0, 500.0F}}, std::vector{at(0, 0, 0)}); }
+    void put_ball() { list_.fill(list_.add(), std::vector{at(0, 0, 0)}); }
 
     static constexpr float kRadius = 0.866'026F;
     /// 1950 * sqrt(3.14 / 960 / 2 / 8): here the finest triangles cover 8 pixels.
@@ -45,7 +44,7 @@ TEST_F(SceneLevelTest, SomethingLargeIsFineFromFurtherAway) {
     auto large = at(0, 0, -100);
     large.size = {10, 10, 10};
     const std::vector things{at(1, 0, -100), large};
-    list_.fill(list_.add(), {}, things);
+    list_.fill(list_.add(), things);
     (void)look();
     ASSERT_EQ(list_.groups().size(), 2U);
     EXPECT_EQ(list_.groups()[0], (SceneGroup{.model = 0, .level = 0, .first = 0, .count = 1}));

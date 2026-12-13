@@ -53,7 +53,8 @@ more than 6 cm (`ThingRest`). The player
 sees their change at once and others see it when the hand opens; if the server refuses it, it
 is taken back and a sentence says why (`ThingDesk`, `OwnChanges`).
 
-Equal shapes are drawn together (`ThingPass`), coarser from 64 m and again from 128 m.
+Equal shapes are drawn together (`ThingPass`). `SceneList` finds what is in view, and takes the finest
+level of a shape whose triangles still cover 8 pixels.
 `vw_frame_times` measures it at the stop "town".
 
 Things up to 24 m wide cast a soft shadow on the ground (`ThingShadows`), but none on each other.

@@ -119,7 +119,6 @@ add_library(VWScreen STATIC
     "${client}/Things/BuildChoice.mm"
     "${client}/Things/Building.mm"
     "${client}/Things/BuildPlay.mm"
-    "${client}/Things/PlacedThings.mm"
     "${client}/Things/ThingMeshes.mm"
     "${client}/Things/ThingPass.mm"
     "${client}/Things/ThingShadows.mm"

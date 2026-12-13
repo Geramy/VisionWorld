@@ -61,6 +61,9 @@ public:
         simd_float4x4 world_from_head;
         /// What is near to it is drawn finest.
         simd_float3 eye;
+        /// How many pixels lie above one another in the picture of an eye, where it is finest.
+        float pixels_high;
+        std::size_t eye_count;
         /// The memory that this frame may write; see SceneUniformRing.
         std::size_t slot;
         double shown_at;
@@ -79,6 +82,8 @@ public:
     [[nodiscard]] const AvatarPass& avatars() const { return avatars_; }
 
 private:
+    [[nodiscard]] static SceneView view_from(const Sight& sight);
+
     CloudPictures clouds_;
     GroundNoise ground_noise_;
     TerrainPass terrain_;

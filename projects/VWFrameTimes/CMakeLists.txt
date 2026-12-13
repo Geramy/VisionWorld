@@ -91,7 +91,6 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Render/WaterPass.mm"
     "${client}/src/Sign/PictureUpload.mm"
     "${client}/src/Terrain/PreviewTerrain.cpp"
-    "${client}/src/Things/PlacedThings.mm"
     "${client}/src/Things/ThingMeshes.mm"
     "${client}/src/Things/ThingPass.mm"
     "${client}/src/Things/ThingShadows.mm"

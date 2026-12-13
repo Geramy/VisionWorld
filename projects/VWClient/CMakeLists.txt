@@ -139,7 +139,6 @@ add_library(VWClient STATIC
     src/Things/BuildChoice.mm
     src/Things/Building.mm
     src/Things/BuildPlay.mm
-    src/Things/PlacedThings.mm
     src/Things/ThingMeshes.mm
     src/Things/ThingPass.mm
     src/Things/ThingShadows.mm

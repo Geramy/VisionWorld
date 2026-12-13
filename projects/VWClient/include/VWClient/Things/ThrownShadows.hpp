@@ -1,43 +1,56 @@
 #pragma once
 
 #include <VWClient/Land/WorldGround.hpp>
-#include <VWClient/Things/ThingShaderTypes.h>
-#include <VWShared/Things/Shape.hpp>
+#include <VWClientCore/Scene/NearThing.hpp>
+
+#include <simd/simd.h>
 
 #include <cstddef>
 #include <cstdint>
-#include <unordered_map>
 #include <utility>
+#include <vector>
 
 namespace vw::client {
 
 /// Where the shadows of things fall. Things seldom move, so it is worked out once for each, and
-/// again when the ground or the sun has changed.
+/// again when the ground or the sun has changed, for some things in each frame.
 class ThrownShadows {
 public:
-    /// Call it once a frame, before `find`. `sun` is the way to it.
-    void follow(const WorldGround& ground, simd_float3 sun);
+    struct Thrown {
+        /// From the middle of the thing to where that throws its shadow.
+        simd_float3 from_thing;
+        simd_float3 ground_normal;
+        /// As in VWThingShadow.
+        simd_float2 along;
+        simd_float2 across;
+    };
 
-    /// With no strength yet. Null where no ground is known. Valid until the next call.
-    [[nodiscard]] const VWThingShadow* find(const VWThing& thing, things::Shape shape,
-                                            const WorldGround& ground);
+    /// Call it once a frame, before `find`. `sun` is the way to it, and `slots` is the room in
+    /// the list that the things come from.
+    void follow(const WorldGround& ground, simd_float3 sun, std::size_t slots);
+
+    /// Null where no ground is known. Valid until the next follow().
+    [[nodiscard]] const Thrown* find(const NearThing& thing, const WorldGround& ground);
 
 private:
-    struct PlaceHash {
-        std::size_t operator()(const simd_float3& place) const;
-    };
-    struct IsSamePlace {
-        bool operator()(const simd_float3& a, const simd_float3& b) const { return simd_equal(a, b); }
+    struct Kept {
+        Thrown thrown;
+        /// That of the thing. 0 before there was one.
+        std::uint32_t filled = 0;
+        std::uint32_t light = 0;
+        bool is_known = false;
     };
 
-    /// False where no ground is known.
-    bool work_out(VWThingShadow& shadow, const WorldGround& ground) const;
+    [[nodiscard]] Kept work_out(const NearThing& thing, const WorldGround& ground) const;
 
     simd_float3 sun_{};
     /// Which land it is: its visit and the land itself.
     std::pair<std::uint32_t, const DrawnLand*> land_{};
-    /// By the middle of the thing.
-    std::unordered_map<simd_float3, VWThingShadow, PlaceHash, IsSamePlace> shadows_;
+    /// Another one for each other land or sun.
+    std::uint32_t light_ = 1;
+    std::size_t renewed_ = 0;
+    /// By the slot of the thing.
+    std::vector<Kept> kept_;
 };
 
 }  // namespace vw::client

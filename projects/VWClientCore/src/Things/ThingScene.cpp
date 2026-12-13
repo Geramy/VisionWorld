@@ -1,6 +1,7 @@
 #include <VWClientCore/Things/ThingScene.hpp>
 
 #include <VWClientCore/Things/ShapeMesh.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Things/CityFrame.hpp>
 
 #include <algorithm>
@@ -65,7 +66,14 @@ const things::ShapeFacts* ThingScene::shape_of(std::uint32_t model) const {
                : &things::kShapes[static_cast<std::size_t>(found - models_.begin())];
 }
 
-void ThingScene::follow(const ThingsMoment& things) {
+SceneStand ThingScene::stand_of(const land::CityPlace& city, const things::ThingPlace& corner) const {
+    const auto place = offset_between(origin_, things::CityFrame{city}.world(corner));
+    return {.place = {place.x(), place.y(), place.z()}, .turn = {}};
+}
+
+void ThingScene::follow(const ThingsMoment& things, const wire::WorldPosition& origin) {
+    const bool is_moved = length(offset_between(origin_, origin)) != 0.0F;
+    origin_ = origin;
     const bool hides_others = things.hidden != hidden_;
     if (hides_others) {
         hidden_ = things.hidden;
@@ -83,16 +91,19 @@ void ThingScene::follow(const ThingsMoment& things) {
         if (is_new) {
             square.cell = list_.add();
         }
+        if (is_new || is_moved) {
+            list_.place(square.cell, stand_of(key.city, corner_of(key)));
+        }
         const bool is_other = square.things != known;
         if (is_other) {
             square.things = known;
-            fill(key, square);
+            fill(corner_of(key), square);
         }
         if (is_other ? !hidden_.empty() : hides_others) {
             hide(square);
         }
     }
-    if (things.own != own_) {
+    if (is_moved || things.own != own_) {
         own_ = things.own;
         show_own(own_);
     }
@@ -108,15 +119,14 @@ SceneThing ThingScene::scene_thing(const things::Thing& thing, const Vector3& pl
             .color = thing.form.color};
 }
 
-void ThingScene::fill(const things::ThingSquare& key, const Square& square) {
-    const auto corner = corner_of(key);
+void ThingScene::fill(const things::ThingPlace& corner, const Square& square) {
     filling_.clear();
     for (const auto& thing : *square.things) {
         const auto& at = thing.pose.place;
         const things::ThingPlace inside{.x = at.x - corner.x, .y = at.y, .z = at.z - corner.z};
         filling_.push_back(scene_thing(thing, inside.metres()));
     }
-    list_.fill(square.cell, things::CityFrame{key.city}.world(corner), filling_);
+    list_.fill(square.cell, filling_);
 }
 
 void ThingScene::hide(const Square& square) {
@@ -131,12 +141,11 @@ void ThingScene::show_own(const std::vector<CityThing>& own) {
     }
     for (std::size_t i = 0; i < own_cells_.size(); ++i) {
         filling_.clear();
-        wire::WorldPosition corner;
         if (i < own.size()) {
-            corner = things::CityFrame{own[i].city}.world(own[i].thing.pose.place);
+            list_.place(own_cells_[i], stand_of(own[i].city, own[i].thing.pose.place));
             filling_.push_back(scene_thing(own[i].thing, {}));
         }
-        list_.fill(own_cells_[i], corner, filling_);
+        list_.fill(own_cells_[i], filling_);
     }
 }
 

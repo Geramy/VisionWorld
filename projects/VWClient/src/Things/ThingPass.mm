@@ -1,10 +1,18 @@
 #include <VWClient/Things/ThingPass.hpp>
 
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClient/Things/ThingShaderTypes.h>
 
 #include <algorithm>
+#include <cstddef>
 
 namespace vw::client {
+
+static_assert(sizeof(VWThing) == sizeof(SceneInstance) &&
+              offsetof(VWThing, material) == offsetof(SceneInstance, record) &&
+              offsetof(VWThing, turn) == offsetof(SceneInstance, turn) &&
+              offsetof(VWThing, size) == offsetof(SceneInstance, size) &&
+              offsetof(VWThing, color) == offsetof(SceneInstance, color));
 
 ThingPass::ThingPass(const PipelineFactory& factory, id<MTLDevice> device)
     : device_(device),
@@ -13,31 +21,26 @@ ThingPass::ThingPass(const PipelineFactory& factory, id<MTLDevice> device)
       meshes_(device),
       shadows_(factory, device) {}
 
-void ThingPass::prepare(const ThingsMoment& things, const wire::WorldPosition& origin, simd_float3 eye,
-                        const ViewBounds& bounds, std::size_t slot) {
+void ThingPass::prepare(const ThingsMoment& things, const wire::WorldPosition& origin, const SceneView& view,
+                        std::size_t slot) {
     slot_ = slot;
-    placed_.update(things, origin, eye, bounds);
-    count_ = 0;
-    for (std::size_t number = 0; number < ThingMeshes::kCount; ++number) {
-        count_ += placed_.with_mesh(number).size();
-    }
-    if (count_ == 0) {
+    scene_.follow(things, origin);
+    list_.look(view);
+    const auto count = list_.count();
+    if (count == 0) {
         return;
     }
     auto& buffer = buffers_[slot_];
-    if (buffer.length < count_ * sizeof(VWThing)) {
+    if (buffer.length < count * sizeof(SceneInstance)) {
         constexpr std::size_t kFewest = 256;
-        buffer = [device_ newBufferWithLength:std::max(kFewest, count_ * 2) * sizeof(VWThing)
+        buffer = [device_ newBufferWithLength:std::max(kFewest, count * 2) * sizeof(SceneInstance)
                                       options:MTLResourceStorageModeShared];
     }
-    auto* next = static_cast<VWThing*>(buffer.contents);
-    for (std::size_t number = 0; number < ThingMeshes::kCount; ++number) {
-        next = std::ranges::copy(placed_.with_mesh(number), next).out;
-    }
+    list_.write({static_cast<SceneInstance*>(buffer.contents), count});
 }
 
 void ThingPass::encode(id<MTLRenderCommandEncoder> encoder) const {
-    if (count_ == 0) {
+    if (list_.count() == 0) {
         return;
     }
     [encoder setRenderPipelineState:pipeline_];
@@ -45,23 +48,21 @@ void ThingPass::encode(id<MTLRenderCommandEncoder> encoder) const {
     [encoder setFrontFacingWinding:MTLWindingCounterClockwise];
     [encoder setCullMode:MTLCullModeBack];
     [encoder setVertexBuffer:buffers_[slot_] offset:0 atIndex:VWBufferIndexThings];
-    std::size_t first = 0;
-    for (std::size_t number = 0; number < ThingMeshes::kCount; ++number) {
-        const auto count = placed_.with_mesh(number).size();
-        if (count == 0) {
+    for (const auto& group : list_.groups()) {
+        const auto* shape = scene_.shape_of(group.model);
+        if (shape == nullptr) {
             continue;
         }
-        const auto& mesh = meshes_.at(number);
+        const auto& mesh = meshes_.at(*shape, group.level);
         [encoder setVertexBuffer:mesh.points offset:0 atIndex:VWBufferIndexVertices];
         [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                             indexCount:mesh.corner_count
                              indexType:MTLIndexTypeUInt16
                            indexBuffer:mesh.corners
                      indexBufferOffset:0
-                         instanceCount:count
+                         instanceCount:group.count
                             baseVertex:0
-                          baseInstance:first];
-        first += count;
+                          baseInstance:group.first];
     }
     [encoder setCullMode:MTLCullModeNone];
 }

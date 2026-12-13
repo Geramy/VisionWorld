@@ -2,19 +2,19 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 
 namespace vw::client {
 namespace {
 
 /// Half the sides of the rectangle on the ground that holds the shadow, as x and z.
-simd_float2x2 sides_of(const VWThing& thing, simd_float3 normal, simd_float3 sun) {
+simd_float2x2 sides_of(const SceneInstance& thing, simd_float3 normal, simd_float3 sun) {
     constexpr float kSoftEdge = 0.05F;
-    const simd_quatf turn{.vector = thing.turn};
+    const auto turn = simd_quaternion(thing.turn.x, thing.turn.y, thing.turn.z, thing.turn.w);
+    const simd_float3 size{thing.size.x, thing.size.y, thing.size.z};
     std::array<simd_float2, 3> thrown{};
     for (std::size_t side = 0; side < thrown.size(); ++side) {
         simd_float3 way{};
-        way[side] = thing.size[side] / 2;
+        way[side] = size[side] / 2;
         way = simd_act(turn, way);
         const auto on_ground = way - sun * (simd_dot(way, normal) / std::max(simd_dot(sun, normal), 0.05F));
         thrown[side] = on_ground.xz;
@@ -31,61 +31,51 @@ simd_float2x2 sides_of(const VWThing& thing, simd_float3 normal, simd_float3 sun
 
 }  // namespace
 
-std::size_t ThrownShadows::PlaceHash::operator()(const simd_float3& place) const {
-    std::uint64_t mixed = 0;
-    for (const auto side : {place.x, place.y, place.z}) {
-        mixed = (mixed ^ std::bit_cast<std::uint32_t>(side)) * 0x9E37'79B9'7F4A'7C15U;
-        mixed ^= mixed >> 32U;
-    }
-    return mixed;
-}
-
-void ThrownShadows::follow(const WorldGround& ground, simd_float3 sun) {
-    // One that is carried around leaves one behind in every frame.
-    constexpr std::size_t kMost = 20'000;
+void ThrownShadows::follow(const WorldGround& ground, simd_float3 sun, std::size_t slots) {
     const auto* drawn = ground.server_land();
     const std::pair land{drawn != nullptr ? drawn->ground.land().visit : 0, drawn};
-    if (land != land_ || !simd_equal(sun, sun_) || shadows_.size() > kMost) {
-        shadows_.clear();
+    if (land != land_ || !simd_equal(sun, sun_)) {
         land_ = land;
         sun_ = sun;
+        ++light_;
+    }
+    renewed_ = 0;
+    if (kept_.size() < slots) {
+        kept_.resize(slots);
     }
 }
 
-const VWThingShadow* ThrownShadows::find(const VWThing& thing, things::Shape shape,
-                                         const WorldGround& ground) {
-    const auto [found, is_new] = shadows_.try_emplace(thing.place);
-    auto& shadow = found->second;
-    const auto number = static_cast<unsigned int>(shape);
-    if (!is_new && shadow.shape == number && simd_equal(shadow.thing.size, thing.size) &&
-        simd_equal(shadow.thing.turn, thing.turn)) {
-        return &shadow;
+const ThrownShadows::Thrown* ThrownShadows::find(const NearThing& thing, const WorldGround& ground) {
+    // A shadow that is a little old looks right, and looking up the ground takes time.
+    constexpr std::size_t kMostRenewed = 200;
+    auto& kept = kept_[thing.slot];
+    const bool is_other = kept.filled != thing.filled;
+    if (is_other || (kept.light != light_ && renewed_ < kMostRenewed)) {
+        renewed_ += is_other ? 0 : 1;
+        kept = work_out(thing, ground);
     }
-    shadow = {.thing = thing, .shape = number};
-    if (work_out(shadow, ground)) {
-        return &shadow;
-    }
-    shadows_.erase(found);
-    return nullptr;
+    return kept.is_known ? &kept.thrown : nullptr;
 }
 
-bool ThrownShadows::work_out(VWThingShadow& shadow, const WorldGround& ground) const {
-    const auto& place = shadow.thing.place;
+ThrownShadows::Kept ThrownShadows::work_out(const NearThing& thing, const WorldGround& ground) const {
+    Kept kept{.thrown = {}, .filled = thing.filled, .light = light_};
+    const auto& place = thing.instance.place;
     const auto below = ground.at(place.x, place.z);
     // The higher it is, the further away the sun throws its shadow.
     const auto thrown = std::max(place.y - below.height, 0.0F) / sun_.y;
     const auto x = place.x - sun_.x * thrown;
     const auto z = place.z - sun_.z * thrown;
     const auto there = ground.at(x, z);
-    if (!below.is_known || !there.is_known) {
-        return false;
+    kept.is_known = below.is_known && there.is_known;
+    if (kept.is_known) {
+        const auto normal = simd_normalize(simd_float3{-there.rise_x, 1.0F, -there.rise_z});
+        const auto sides = sides_of(thing.instance, normal, sun_);
+        kept.thrown = {.from_thing = simd_float3{x - place.x, there.height - place.y, z - place.z},
+                       .ground_normal = normal,
+                       .along = sides.columns[0],
+                       .across = sides.columns[1]};
     }
-    shadow.ground = {x, there.height, z};
-    shadow.ground_normal = simd_normalize(simd_float3{-there.rise_x, 1.0F, -there.rise_z});
-    const auto sides = sides_of(shadow.thing, shadow.ground_normal, sun_);
-    shadow.along = sides.columns[0];
-    shadow.across = sides.columns[1];
-    return true;
+    return kept;
 }
 
 }  // namespace vw::client

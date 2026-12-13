@@ -1,7 +1,7 @@
 #include "SceneFixture.hpp"
 
 #include <algorithm>
-#include <random>
+#include <cmath>
 
 namespace vw::client {
 namespace {
@@ -21,7 +21,7 @@ TEST_F(SceneListTest, NothingIsLostThatOnlyOneEyeSees) {
     for (const auto side : {-1.0F, 1.0F}) {
         const std::vector things{at(side * (edge + kEye - 0.01F), 0, -kAhead, 1),
                                  at(side * (edge + kEye + 0.01F), 0, -kAhead, 2)};
-        list_.fill(cell, {}, things);
+        list_.fill(cell, things);
         const auto seen = look();
         ASSERT_EQ(seen.size(), 1U);
         EXPECT_EQ(seen[0].record, 1U);
@@ -32,7 +32,7 @@ TEST_F(SceneListTest, NothingIsLostThatOnlyOneEyeSees) {
 
 TEST_F(SceneListTest, NothingBehindTheEyesIsDrawn) {
     const std::vector things{at(0, 0, 5), at(0, 0, -5, 7), at(0, 50, -5), at(0, 0, 0.2F, 8)};
-    list_.fill(list_.add(), {}, things);
+    list_.fill(list_.add(), things);
     const auto seen = look();
     ASSERT_EQ(seen.size(), 2U);
     EXPECT_EQ(seen[0].record, 7U);
@@ -43,7 +43,7 @@ TEST_F(SceneListTest, WhatIsTooSmallToSeeIsLeftOut) {
     auto near = at(0, 0, -100, 1);
     auto far = at(0, 0, -150, 2);
     near.size = far.size = {0.1F, 0.1F, 0.1F};
-    list_.fill(list_.add(), {}, std::vector{near, far});
+    list_.fill(list_.add(), std::vector{near, far});
     const auto seen = look();
     ASSERT_EQ(seen.size(), 1U);
     EXPECT_EQ(seen[0].record, 1U) << "1.95 pixels, and the other one 1.3";
@@ -55,13 +55,13 @@ TEST_F(SceneListTest, AModelIsHeldByItsOwnBoxHoweverItIsTurned) {
     auto pole = at(12, 0, -10);
     pole.model = model;
     const auto cell = list_.add();
-    list_.fill(cell, {}, std::vector{pole});
+    list_.fill(cell, std::vector{pole});
     EXPECT_EQ(look().size(), 1U) << "its middle is 2 m up, so the ball around it is in view";
     pole.place.x = 14;
-    list_.fill(cell, {}, std::vector{pole});
+    list_.fill(cell, std::vector{pole});
     EXPECT_TRUE(look().empty());
     pole.turn = {0, 0, std::sqrt(0.5F), std::sqrt(0.5F)};
-    list_.fill(cell, {}, std::vector{pole});
+    list_.fill(cell, std::vector{pole});
     EXPECT_EQ(look().size(), 1U);
 }
 
@@ -75,7 +75,7 @@ TEST_F(SceneListTest, GroupsFollowOneAnotherByStateAndHoldAllThings) {
         thing.model = i % 3;
         things.push_back(thing);
     }
-    list_.fill(list_.add(), {}, things);
+    list_.fill(list_.add(), things);
     const auto seen = look();
     ASSERT_EQ(seen.size(), things.size());
     std::size_t next = 0;
@@ -94,21 +94,53 @@ TEST_F(SceneListTest, GroupsFollowOneAnotherByStateAndHoldAllThings) {
     EXPECT_EQ(list_.groups().size(), 5U) << "three levels of the ball, and two models with one";
 }
 
-TEST_F(SceneListTest, ANewOriginMovesEverythingWithoutFillingAgain) {
-    const wire::WorldPosition corner{100'000, -70'000, wire::Vec3{10, 5, 1'000}};
-    list_.fill(list_.add(), corner, std::vector{at(0.25F, 0, -8)});
-    EXPECT_TRUE(look().empty()) << "100,000 km away";
-    const auto here = look(view(corner));
-    ASSERT_EQ(here.size(), 1U);
-    EXPECT_EQ(here[0].place, (avatar::Vector3{0.25F, 0, -8}));
-    const auto beside = look(view({100'000, -69'999, wire::Vec3{8, 5, 8}}));
-    ASSERT_EQ(beside.size(), 1U);
-    EXPECT_EQ(beside[0].place, (avatar::Vector3{2.25F, 0, -40}));
+TEST_F(SceneListTest, ACellTakesItsThingsAlongAndTurnsThem) {
+    const auto cell = list_.add();
+    // 8 m to the right of the corner, and 3 m long in that direction.
+    auto plank = at(8, 0, 0);
+    plank.size = {3, 0.1F, 0.1F};
+    list_.fill(cell, std::vector{plank});
+    EXPECT_TRUE(look().empty()) << "beside the viewer";
+    const auto half = std::sqrt(0.5F);
+    const avatar::Rotation left{0, half, 0, half};
+    list_.place(cell, {.place = {0.5F, 1, 0}, .turn = left});
+    const auto seen = look();
+    ASSERT_EQ(seen.size(), 1U) << "now it is ahead";
+    EXPECT_NEAR(seen[0].place.x, 0.5F, 1e-5F);
+    EXPECT_NEAR(seen[0].place.y, 1.0F, 1e-5F);
+    EXPECT_NEAR(seen[0].place.z, -8.0F, 1e-5F);
+    EXPECT_EQ(seen[0].turn, left);
+    EXPECT_EQ(look(view({0.5F, 1, -20})).size(), 0U) << "behind the viewer";
+    list_.place(cell, {.place = {-8, 0, -30}, .turn = {}});
+    const auto moved = look();
+    ASSERT_EQ(moved.size(), 1U);
+    EXPECT_EQ(moved[0].place, (avatar::Vector3{0, 0, -30}));
+}
+
+TEST_F(SceneListTest, WhatIsNearIsKnownAlsoBehindTheViewer) {
+    const auto cell = list_.add();
+    const std::vector things{at(0, 0, -5, 1), at(0, 0, 5, 2), at(0, 0, 12, 3), at(0, 0, 6, 4)};
+    list_.fill(cell, things);
+    list_.hide(cell, 3, true);
+    (void)look();
+    std::vector<std::size_t> slots;
+    std::uint32_t filled = 0;
+    list_.each_near(10, [&](const NearThing& thing) {
+        EXPECT_EQ(thing.instance.record, slots.size() + 1);
+        EXPECT_LT(thing.slot, list_.room());
+        slots.push_back(thing.slot);
+        filled = thing.filled;
+    });
+    ASSERT_EQ(slots.size(), 2U);
+    EXPECT_NE(slots[0], slots[1]);
+    list_.fill(cell, things);
+    (void)look();
+    list_.each_near(10, [&](const NearThing& thing) { EXPECT_NE(thing.filled, filled); });
 }
 
 TEST_F(SceneListTest, NearCellsComeFirstAndTheSameViewGivesTheSameOrder) {
     for (const auto metres : {60.0F, 5.0F, 40.0F, 20.0F}) {
-        list_.fill(list_.add(), {},
+        list_.fill(list_.add(),
                    std::vector{at(0, 0, -metres, static_cast<std::uint32_t>(metres)), at(1, 0, -metres, 1)});
     }
     const auto first = look();
@@ -127,12 +159,12 @@ TEST_F(SceneListTest, NearCellsComeFirstAndTheSameViewGivesTheSameOrder) {
 TEST_F(SceneListTest, WhatIsHiddenOrRemovedIsNotDrawn) {
     const auto cell = list_.add();
     const std::vector<SceneThing> many(130, at(0, 0, -5));
-    list_.fill(cell, {}, many);
+    list_.fill(cell, many);
     list_.hide(cell, 129, true);
     EXPECT_EQ(look().size(), 129U);
     list_.hide(cell, 129, false);
     EXPECT_EQ(look().size(), 130U);
-    list_.fill(cell, {}, std::span{many}.first(3));
+    list_.fill(cell, std::span{many}.first(3));
     EXPECT_EQ(look().size(), 3U);
     list_.remove(cell);
     EXPECT_TRUE(look().empty());

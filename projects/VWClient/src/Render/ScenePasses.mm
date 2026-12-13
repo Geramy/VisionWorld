@@ -2,6 +2,9 @@
 
 #include <VWClient/Terrain/PreviewTerrain.hpp>
 
+#include <array>
+#include <bit>
+
 namespace vw::client {
 
 ScenePasses::ScenePasses(const PipelineFactory& factory, id<MTLDevice> device)
@@ -20,6 +23,17 @@ ScenePasses::ScenePasses(const PipelineFactory& factory, id<MTLDevice> device)
       names_(factory, device),
       speech_(factory, device) {}
 
+SceneView ScenePasses::view_from(const Sight& sight) {
+    const auto& views = sight.uniforms.views;
+    const std::array eyes{std::bit_cast<SceneView::Matrix>(views[0].projection_from_world),
+                          std::bit_cast<SceneView::Matrix>(views[1].projection_from_world)};
+    // How much of half the height a metre fills that is one metre away.
+    const auto up = simd_transpose(views[0].projection_from_world).columns[1].xyz;
+    return {{sight.eye.x, sight.eye.y, sight.eye.z},
+            std::span{eyes}.first(sight.eye_count),
+            simd_length(up) * sight.pixels_high / 2.0F};
+}
+
 void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, const Sight& sight) {
     clouds_.update(commands, sight.uniforms.clouds);
     if (scene.parts.has(FramePart::People)) {
@@ -35,8 +49,7 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
                           .has_fine_details = scene.parts.has(FramePart::FineDetails)});
     }
     const bool has_things = scene.things != nullptr && scene.parts.has(FramePart::Things);
-    things_.prepare(has_things ? *scene.things : ThingsMoment{}, scene.origin, sight.eye,
-                    sight.bounds, sight.slot);
+    things_.prepare(has_things ? *scene.things : ThingsMoment{}, scene.origin, view_from(sight), sight.slot);
     things_.prepare_shadows(scene.ground, {sight.uniforms.sun_direction, sight.eye, sight.bounds});
 }
 

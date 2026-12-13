@@ -20,8 +20,10 @@ public:
     /// Places of things in the block.
     using Places = std::array<std::uint8_t, kThings>;
 
-    /// Takes as many as it has room for.
-    void fill(std::span<const SceneThing> things, const SceneModels& models);
+    /// Takes as many as it has room for. `number` is another one each time.
+    void fill(std::span<const SceneThing> things, const SceneModels& models, std::uint32_t number);
+    [[nodiscard]] std::uint32_t filled() const { return filled_; }
+    [[nodiscard]] std::uint32_t model(std::size_t place) const { return models_[place]; }
     /// Of the ball around all its things, from the corner of the cell.
     [[nodiscard]] const avatar::Vector3& middle() const { return middle_; }
 
@@ -30,13 +32,21 @@ public:
     /// Writes down which things an eye may see that are not too small, and returns how many.
     [[nodiscard]] std::size_t find_seen(const CellSight& sight, Places& seen) const;
 
+    /// The same for those whose middle is so near to the viewer, wherever they look.
+    [[nodiscard]] std::size_t find_near(const CellSight& sight, float metres, Places& near) const;
+
     /// The mesh that a thing in view is drawn with.
     [[nodiscard]] std::uint32_t choose_mesh(std::size_t place, const CellSight& sight,
                                             const SceneModels& models);
 
-    [[nodiscard]] SceneInstance instance(std::size_t place, const avatar::Vector3& corner) const {
+    [[nodiscard]] SceneInstance instance(std::size_t place, const SceneStand& cell) const {
         auto placed = instances_[place];
-        placed.place = placed.place + corner;
+        if (cell.turn == avatar::Rotation{}) {
+            placed.place = placed.place + cell.place;
+        } else {
+            placed.place = cell.place_of(placed.place);
+            placed.turn = cell.turn * placed.turn;
+        }
         return placed;
     }
 
@@ -45,6 +55,10 @@ private:
     static constexpr float kSmallestPixels = 1.5F;
 
     using Row = std::array<float, kThings>;
+    using Marks = std::array<std::int32_t, kThings>;
+
+    /// Writes down the places with a mark, and returns how many there are.
+    [[nodiscard]] std::size_t gather(const Marks& marks, Places& places) const;
 
     void fit_around_all();
 
@@ -61,9 +75,10 @@ private:
     Row scale_{};
     std::array<std::uint32_t, kThings> models_{};
     std::array<std::uint8_t, kThings> levels_{};
-    /// The places are measured from the corner of the cell.
+    /// As they stand in the cell.
     std::array<SceneInstance, kThings> instances_{};
     std::size_t count_ = 0;
+    std::uint32_t filled_ = 0;
     /// The ball around all of them.
     avatar::Vector3 middle_;
     float whole_ = 0.0F;

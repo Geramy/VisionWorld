@@ -13,8 +13,6 @@ namespace vw::client {
 /// All shapes in all levels of detail, in the memory of the graphics chip.
 class ThingMeshes {
 public:
-    static constexpr std::size_t kCount = things::kShapes.size() * ShapeMesh::kLevels;
-
     struct Mesh {
         id<MTLBuffer> points;
         id<MTLBuffer> corners;
@@ -23,17 +21,13 @@ public:
 
     explicit ThingMeshes(id<MTLDevice> device);
 
-    /// The number of the mesh, below kCount, for a thing that is so far away.
-    [[nodiscard]] static std::size_t number_of(things::Shape shape, float metres);
-
-    [[nodiscard]] static things::Shape shape_of(std::size_t number) {
-        return things::kShapes[number / ShapeMesh::kLevels].shape;
+    [[nodiscard]] const Mesh& at(const things::ShapeFacts& shape, std::size_t level) const {
+        return meshes_[static_cast<std::size_t>(&shape - things::kShapes.data())][level];
     }
 
-    [[nodiscard]] const Mesh& at(std::size_t number) const { return meshes_[number]; }
-
 private:
-    std::array<Mesh, kCount> meshes_;
+    /// In the order of things::kShapes.
+    std::array<std::array<Mesh, ShapeMesh::kLevels>, things::kShapes.size()> meshes_;
 };
 
 }  // namespace vw::client

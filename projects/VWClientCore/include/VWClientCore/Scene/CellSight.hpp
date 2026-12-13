@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClientCore/Scene/SceneStand.hpp>
 #include <VWShared/Avatar/Vector3.hpp>
 
 #include <algorithm>
@@ -7,7 +8,7 @@
 
 namespace vw::client {
 
-/// What both eyes see, measured from the corner of a cell.
+/// What both eyes see, in the frame of a cell.
 struct CellSight {
     /// A side of the view of an eye: how far a place is inside, in metres.
     struct Side {
@@ -36,8 +37,8 @@ struct CellSight {
     std::array<Eye, 2> eyes;
     /// Between the eyes.
     avatar::Vector3 viewer;
-    /// From the origin of the scene to the corner of the cell.
-    avatar::Vector3 corner;
+    /// That of the cell in the scene.
+    SceneStand stand;
     /// How many pixels a metre covers that is one metre away.
     float pixels;
 };

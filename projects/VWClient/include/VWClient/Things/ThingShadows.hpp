@@ -4,8 +4,9 @@
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/SceneUniformRing.hpp>
 #include <VWClient/Render/ViewBounds.hpp>
-#include <VWClient/Things/PlacedThings.hpp>
+#include <VWClient/Things/ThingShaderTypes.h>
 #include <VWClient/Things/ThrownShadows.hpp>
+#include <VWClientCore/Things/ThingScene.hpp>
 
 #import <Metal/Metal.h>
 
@@ -28,14 +29,15 @@ public:
         const ViewBounds& bounds;
     };
 
-    /// `slot` is that of SceneUniformRing.
-    void prepare(const PlacedThings& placed, const WorldGround& ground, const Sight& sight,
-                 std::size_t slot);
+    /// After `list` has looked, with the things that `things` put there. Those out of view count
+    /// too, as their shadows may be in view. `slot` is that of SceneUniformRing.
+    void prepare(const SceneList& list, const ThingScene& things, const WorldGround& ground,
+                 const Sight& sight, std::size_t slot);
     /// After the land and before all that stands on it.
     void encode(id<MTLRenderCommandEncoder> encoder) const;
 
 private:
-    void add(const VWThing& thing, things::Shape shape, const WorldGround& ground, const Sight& sight);
+    void add(const NearThing& thing, things::Shape shape, const WorldGround& ground, const Sight& sight);
 
     id<MTLDevice> device_;
     id<MTLRenderPipelineState> pipeline_;

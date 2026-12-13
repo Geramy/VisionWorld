@@ -69,6 +69,8 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
                                    .bounds = bounds,
                                    .world_from_head = world_from_head,
                                    .eye = world_from_head.columns[3].xyz,
+                                   .pixels_high = static_cast<float>(picture.eyes[0].viewport.height),
+                                   .eye_count = picture.eye_count,
                                    .slot = uniforms_.slot(),
                                    .shown_at = picture.shown_at};
     prepare_hud(commands, {moment, world_from_room, room_from_head, uniforms.ground_offset},
