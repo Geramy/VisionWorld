@@ -104,6 +104,11 @@ void WorldPasses::prepare_hud(id<MTLCommandBuffer> commands, const MapMoment& mo
 
 void WorldPasses::encode_hud(id<MTLRenderCommandEncoder> encoder, const EyePicture& picture,
                              const simd_float4x4& room_from_head, const WorldMoment& moment) {
+    if (moment.options) {
+        // Nothing may hide what someone is choosing from.
+        FlatSpaces::bind(encoder, FlatSpaces::view(picture));
+        sign_.encode(encoder, hud_);
+    }
     FlatSpaces::bind(encoder, FlatSpaces::room(picture, room_from_head));
     large_map_.encode(encoder);
     hold_ring_.encode_in_room(encoder, moment.hold);
@@ -112,7 +117,9 @@ void WorldPasses::encode_hud(id<MTLRenderCommandEncoder> encoder, const EyePictu
     map_.encode(encoder);
     side_buttons_.encode(encoder, hud_, moment.buttons);
     clock_sign_.encode(encoder, hud_);
-    sign_.encode(encoder, hud_);
+    if (!moment.options) {
+        sign_.encode(encoder, hud_);
+    }
     hold_ring_.encode_in_view(encoder, moment.hold, hud_);
 }
 
