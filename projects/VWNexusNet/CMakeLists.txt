@@ -105,6 +105,7 @@ if(VW_BUILD_TESTS)
         tests/Net/NetworkMemoryTest.cpp
         tests/Net/TunnelAddressTest.cpp
     )
+    target_include_directories(VWNexusNetTests PRIVATE tests/Support)
     target_link_libraries(VWNexusNetTests
         PRIVATE VWStandInNetwork VW::Server VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWNexusNetTests)

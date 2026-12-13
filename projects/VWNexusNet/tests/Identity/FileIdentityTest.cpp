@@ -1,3 +1,5 @@
+#include "FileOfTest.hpp"
+
 #include <VWNexusNet/Identity/FileIdentity.hpp>
 
 #include <gtest/gtest.h>
@@ -14,7 +16,7 @@ protected:
     static constexpr auto kOnlyItsUser =
         std::filesystem::perms::owner_read | std::filesystem::perms::owner_write;
 
-    std::filesystem::path file_ = std::filesystem::path{::testing::TempDir()} / "identity.json";
+    std::filesystem::path file_ = test::FileOfTest::named("identity.json");
 };
 
 TEST_F(FileIdentityTest, KeepsTheSameIdentityWhereOnlyItsUserCanReadIt) {

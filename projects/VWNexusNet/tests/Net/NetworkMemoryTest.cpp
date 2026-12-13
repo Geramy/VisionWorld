@@ -1,3 +1,5 @@
+#include "FileOfTest.hpp"
+
 #include <VWNexusNet/Net/NetworkMemory.hpp>
 
 #include <gtest/gtest.h>
@@ -11,7 +13,7 @@ namespace {
 
 class NetworkMemoryTest : public ::testing::Test {
 protected:
-    std::filesystem::path file_ = std::filesystem::path{::testing::TempDir()} / "network.json";
+    std::filesystem::path file_ = test::FileOfTest::named("network.json");
 };
 
 TEST_F(NetworkMemoryTest, ReadsWhatItWrites) {

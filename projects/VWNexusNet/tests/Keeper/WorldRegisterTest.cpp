@@ -1,3 +1,5 @@
+#include "FileOfTest.hpp"
+
 #include <VWNexusNet/Keeper/WorldRegister.hpp>
 
 #include <gtest/gtest.h>
@@ -12,13 +14,12 @@ protected:
     WorldRegisterTest() { std::filesystem::remove(file_); }
 
     [[nodiscard]] BanList bans(const PublicKey& device) const {
-        const auto file = std::filesystem::path{::testing::TempDir()} / "register-bans.txt";
+        const auto file = test::FileOfTest::named("bans.txt");
         std::ofstream{file} << device.fingerprint() << '\n';
         return BanList::read(file);
     }
 
-    const std::filesystem::path file_ =
-        std::filesystem::path{::testing::TempDir()} / "worlds.txt";
+    const std::filesystem::path file_ = test::FileOfTest::named("worlds.txt");
     const PublicKey first_{PublicKey::Bytes{1}};
     const PublicKey second_{PublicKey::Bytes{2}};
 };
