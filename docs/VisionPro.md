@@ -22,3 +22,13 @@ in Xcode, and run the first command again after adding a file.
 The address is `127.0.0.1` at first, which in the simulator is the Mac. Development builds,
 so all but `Release`, also take both as [launch arguments](LaunchArguments.md). `Release`
 builds ignore the test person.
+
+## The icon
+
+A script draws the icon for all systems. After changing it, run this again and commit the
+pictures:
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup \
+    --python tools/icon/draw_icon.py -- projects/VWClient/resources/Assets.xcassets
+```
