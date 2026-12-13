@@ -8,6 +8,7 @@
 #include <malloc/malloc.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <optional>
 #include <string>
 
@@ -161,8 +162,7 @@ void PeopleShelf::load(Shared& shared) {
         notes->push_back(person.learn(points, folder));
         auto& dressed = shared.models.emplace_back();
         dressed.model = std::move(person.model);
-        dressed.is_there = true;
-        dressed.is_wanted = true;
+        dressed.state = State::There;
     }
     people.clear();
     // Whoever chooses clothes has to know their colors, which come from the pictures.
@@ -189,36 +189,58 @@ void PeopleShelf::load(Shared& shared, std::size_t number) {
     NSURL* folder = shared.source.folder;
     NSURL* url = [[folder URLByAppendingPathComponent:@((*shared.notes)[number].name.c_str())]
         URLByAppendingPathExtension:@"vwperson"];
-    if (auto person = read(url, order, shared.device, shared.library)) {
-        shared.library.publish();
-        static_cast<void>(person->learn({shared.device, shared.shaders, shared.library}, folder));
-        auto& dressed = shared.models[number];
-        dressed.model = std::move(person->model);
-        dressed.is_there = true;
+    auto& dressed = shared.models[number];
+    auto person = read(url, order, shared.device, shared.library);
+    if (!person) {
+        dressed.state = State::Broken;
+        return;
     }
+    shared.library.publish();
+    static_cast<void>(person->learn({shared.device, shared.shaders, shared.library}, folder));
+    dressed.model = std::move(person->model);
+    dressed.state = State::There;
+}
+
+PeopleShelf::Dressed* PeopleShelf::chosen_by(const avatar::AvatarLook& look) const {
+    const auto& notes = *shared_->notes;
+    const auto* chosen = PersonNote::worn_in(look, notes);
+    return chosen == nullptr ? nullptr : &shared_->models[static_cast<std::size_t>(chosen - notes.data())];
+}
+
+bool PeopleShelf::is_waiting_for(const avatar::AvatarLook& look) const {
+    const auto* dressed = chosen_by(look);
+    const auto state = dressed == nullptr ? State::There : dressed->state.load();
+    return state == State::Left || state == State::Wanted;
+}
+
+bool PeopleShelf::has_read_clothes() const {
+    if (!shared_->is_ready) {
+        return false;
+    }
+    // Those in other clothes come after all in their own.
+    const auto own = static_cast<std::ptrdiff_t>(shared_->cast.size());
+    return std::any_of(shared_->models.begin() + own, shared_->models.end(),
+                       [](const Dressed& one) { return one.state == State::There; });
 }
 
 const PersonModel& PeopleShelf::model_of(PlayerId player, const avatar::AvatarLook* look) const {
-    const auto& notes = *shared_->notes;
-    const auto number_of = [&](const PersonNote* note) { return static_cast<std::size_t>(note - notes.data()); };
-    if (look != nullptr) {
-        if (const auto* chosen = PersonNote::worn_in(*look, notes)) {
-            const auto number = number_of(chosen);
-            auto& dressed = shared_->models[number];
-            if (dressed.is_there) {
-                return *dressed.model;
-            }
-            if (!dressed.is_wanted.exchange(true)) {
-                const auto shared = shared_;
-                dispatch_async(shared->queue, ^{
-                  @autoreleasepool {
-                      load(*shared, number);
-                  }
-                });
-            }
-            if (const auto* plain = PersonNote::named(look->person(), notes)) {
-                return *shared_->models[number_of(plain)].model;
-            }
+    auto* dressed = look == nullptr ? nullptr : chosen_by(*look);
+    if (dressed != nullptr && dressed->state == State::There) {
+        return *dressed->model;
+    }
+    if (auto left = State::Left; dressed != nullptr && dressed->state.compare_exchange_strong(left, State::Wanted)) {
+        const auto shared = shared_;
+        const auto number = static_cast<std::size_t>(PersonNote::worn_in(*look, *shared->notes) - shared->notes->data());
+        dispatch_async(shared->queue, ^{
+          @autoreleasepool {
+              load(*shared, number);
+          }
+          malloc_zone_pressure_relief(nullptr, 0);
+        });
+    }
+    if (dressed != nullptr) {
+        if (const auto* own = PersonNote::named(look->person(), *shared_->notes)) {
+            return *shared_->models[static_cast<std::size_t>(own - shared_->notes->data())].model;
         }
     }
     return *shared_->models[shared_->cast.pick(player)].model;

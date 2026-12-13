@@ -164,7 +164,8 @@ void PictureLibrary::publish() {
         const auto count = counts_[number];
         id<MTLTexture> old = shelves[number];
         if (count > old.arrayLength) {
-            const auto roomy = old == nil ? count : count + kSpareLayers * 1024 / kinds[number].side;
+            const auto spare = std::max(kSpareLayers * 1024 / kinds[number].side, count / 8);
+            const auto roomy = old == nil ? count : count + spare;
             shelves[number] = make_shelf(device_, kinds[number], std::min(roomy, kMaxLayers));
             if (old != nil) {
                 copy(encoder, old, old.arrayLength, shelves[number], 0);

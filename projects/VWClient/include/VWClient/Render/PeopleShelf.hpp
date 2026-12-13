@@ -25,7 +25,7 @@ public:
     /// True for a copy, which shares its models.
     [[nodiscard]] bool operator==(const PeopleShelf& other) const { return shared_ == other.shared_; }
 
-    /// True until all are there, and for ever when there are none.
+    /// True while they are being read, and for ever when there are none.
     [[nodiscard]] bool is_empty() const { return !shared_->is_ready || shared_->models.empty(); }
 
     /// True as soon as is_empty() will not change any more.
@@ -38,6 +38,10 @@ public:
     /// that this app does not know. Clothes that nobody wore so far are read now, on another thread,
     /// and until then it is the person in their own. It must not be empty. The model stays.
     [[nodiscard]] const PersonModel& model_of(PlayerId player, const avatar::AvatarLook* look) const;
+    /// True while model_of() gives somebody in their own clothes, as others are still to be read.
+    [[nodiscard]] bool is_waiting_for(const avatar::AvatarLook& look) const;
+    /// Whether somebody wore clothes that were left on the disk.
+    [[nodiscard]] bool has_read_clothes() const;
     [[nodiscard]] Outfit outfit_of(PlayerId player) const { return shared_->cast.outfit(player); }
 
     /// For more pictures of people. It lives as long as somebody has it.
@@ -47,11 +51,11 @@ public:
     void bind_pictures(id<MTLRenderCommandEncoder> encoder) const { shared_->library.bind(encoder); }
 
 private:
-    /// A person in some clothes.
+    enum class State { Left, Wanted, There, Broken };
+    /// A person in some clothes. The model does not change once it is there.
     struct Dressed {
         std::unique_ptr<const PersonModel> model;
-        std::atomic<bool> is_there{false};
-        std::atomic<bool> is_wanted{false};
+        std::atomic<State> state{State::Left};
     };
     struct Shared {
         Shared(id<MTLDevice> its_device, id<MTLLibrary> its_shaders, const PictureLibrary::Source& its_source);
@@ -70,6 +74,8 @@ private:
     static void load(Shared& shared);
     /// Reads clothes that were left on the disk.
     static void load(Shared& shared, std::size_t number);
+    /// Null when nobody here looks like that.
+    [[nodiscard]] Dressed* chosen_by(const avatar::AvatarLook& look) const;
 
     std::shared_ptr<Shared> shared_;
 };
