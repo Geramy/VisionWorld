@@ -152,6 +152,8 @@ private:
     std::vector<std::uint32_t> round_free_;
     std::vector<Bounds> boxes_;
     std::vector<std::uint32_t> movers_;
+    /// What the search for neighbours writes into, and then what it found.
+    std::vector<Pair> room_;
     std::vector<Pair> candidates_;
     std::atomic<std::uint32_t> found_{0};
     std::vector<std::uint32_t> wanted_;

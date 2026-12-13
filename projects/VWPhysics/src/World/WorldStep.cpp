@@ -67,19 +67,21 @@ void WorldState::move_in_tree() {
 
 NeighboursJob WorldState::neighbours_job() {
     constexpr std::size_t kUsual = 16;
-    const auto room = std::max(candidates_.capacity(), movers_.size() * kUsual);
-    candidates_.resize(room);
+    // It only grows. To clear it in each step would take longer than the search.
+    if (room_.size() < movers_.size() * kUsual) {
+        room_.resize(movers_.size() * kUsual);
+    }
     found_.store(0, std::memory_order_relaxed);
-    return {movers_, memory_.table.bodies, memory_.tree, candidates_, found_};
+    return {movers_, memory_.table.bodies, memory_.tree, room_, found_};
 }
 
 bool WorldState::has_no_room() {
     const auto found = found_.load(std::memory_order_relaxed);
-    if (found > candidates_.size()) {
-        candidates_.reserve(found);
+    if (found > room_.size()) {
+        room_.resize(found);
         return true;
     }
-    candidates_.resize(found);
+    candidates_.assign(room_.begin(), room_.begin() + found);
     return false;
 }
 
