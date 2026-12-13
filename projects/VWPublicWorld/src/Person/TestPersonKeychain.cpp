@@ -64,7 +64,7 @@ TestPerson TestPersonKeychain::load_or_create() {
     const Held<CFDataRef> value{CFDataCreate(nullptr, person.secret().data(),
                                              static_cast<CFIndex>(person.secret().size()))};
     CFDictionarySetValue(item.get(), kSecValueData, value.get());
-    CFDictionarySetValue(item.get(), kSecAttrLabel, CFSTR("Vision World, test world"));
+    CFDictionarySetValue(item.get(), kSecAttrLabel, CFSTR("Nexus Vision World, test world"));
     CFDictionarySetValue(item.get(), kSecAttrAccessible,
                          kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly);
     require(SecItemAdd(item.get(), nullptr));

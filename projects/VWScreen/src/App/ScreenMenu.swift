@@ -48,6 +48,6 @@ struct ScreenMenu: View {
             }
         }
         .buttonStyle(.plain)
-        .navigationTitle("Vision World")
+        .navigationTitle("Nexus Vision World")
     }
 }

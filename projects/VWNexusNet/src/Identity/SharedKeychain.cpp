@@ -79,7 +79,7 @@ void SharedKeychain::add(const std::string& name, std::span<const std::uint8_t> 
         CFDataCreate(nullptr, bytes.data(), static_cast<CFIndex>(bytes.size()))};
     CFDictionarySetValue(item.get(), kSecAttrAccount, account.get());
     CFDictionarySetValue(item.get(), kSecValueData, value.get());
-    CFDictionarySetValue(item.get(), kSecAttrLabel, CFSTR("Vision World"));
+    CFDictionarySetValue(item.get(), kSecAttrLabel, CFSTR("Nexus Vision World"));
     // An item that only opens on this headset would not be carried to another.
     CFDictionarySetValue(item.get(), kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlock);
     if (const auto status = SecItemAdd(item.get(), nullptr); status != errSecSuccess) {

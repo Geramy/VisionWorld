@@ -14,8 +14,8 @@ If something is not for everyone, only say that, and we will find another way.
 | What happens | What helps |
 |---|---|
 | "You are exploring on your own." | This version has no world to connect to. Everything that needs no other people works. |
-| "Can't reach Vision World. Trying again." | Check the internet connection. If other apps work, the world is probably being updated; the app comes in by itself. |
-| "Vision World has changed. Please update the app to come in." | Get the newest version from where you got the app. |
+| "Can't reach the world. Trying again." | Check the internet connection. If other apps work, the world is probably being updated; the app comes in by itself. |
+| "The world has changed. Please update the app to come in." | Get the newest version from where you got the app. |
 | Walking makes you feel sick | Stop and take the headset off. Later try slow walking and strong dark edges in the settings, and sit down. |
 | The world is too high or too low | Choose "Set my height" in the settings while you are in the world. |
 | Jumping by swinging your hands does nothing | Allow hand tracking for the app in the settings of visionOS. Hopping works without it. |

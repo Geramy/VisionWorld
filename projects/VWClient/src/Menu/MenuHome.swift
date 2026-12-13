@@ -38,6 +38,6 @@ struct MenuHome: View {
         } action: { _, height in
             entrance.menu.homeHeight = height ?? entrance.menu.homeHeight
         }
-        .navigationTitle("Vision World")
+        .navigationTitle("Nexus Vision World")
     }
 }

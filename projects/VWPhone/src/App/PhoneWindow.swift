@@ -4,7 +4,6 @@ import SwiftUI
 struct PhoneWindow: View {
     let entrance: Entrance
     let mode: ModeModel
-    @State private var isScanning = false
 
     var body: some View {
         Group {
@@ -14,7 +13,7 @@ struct PhoneWindow: View {
                     .statusBarHidden()
                     .defersSystemGestures(on: .all)
             } else {
-                HomePage(entrance: entrance, model: mode) { isScanning = true }
+                HomePage(entrance: entrance, model: mode)
             }
         }
         .preferredColorScheme(.dark)
@@ -25,9 +24,6 @@ struct PhoneWindow: View {
         }
         .onChange(of: entrance.stage, initial: true) { _, stage in
             UIApplication.shared.isIdleTimerDisabled = stage == .inside
-        }
-        .fullScreenCover(isPresented: $isScanning) {
-            ScanEntry { isScanning = false }
         }
     }
 }

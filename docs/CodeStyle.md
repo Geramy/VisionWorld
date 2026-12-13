@@ -61,6 +61,8 @@ those that a commit took out. If that was the plan, the message names the test.
 
 `PascalCase` types, `snake_case` functions, `member_` with a trailing underscore,
 `kConstant`. Packets are `VW<Name>Packet`.
+- The app is "Nexus Vision World" wherever a person reads its name. The place people meet in is
+  "the world". In code both stay `VisionWorld` and `VW`.
 
 ## Packets
 

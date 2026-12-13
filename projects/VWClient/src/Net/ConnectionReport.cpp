@@ -19,15 +19,15 @@ std::string ConnectionReport::in_words() const {
                        : "Connected. " + std::to_string(others_in_view) +
                              " other people are nearby.";
         case ConnectionState::NoAnswer:
-            return "Can't reach Vision World. Trying again.";
+            return "Can't reach the world. Trying again.";
         case ConnectionState::Busy:
             return "Many people are arriving. You will be let in soon.";
         case ConnectionState::Lost:
             return "The connection was lost. Connecting again.";
         case ConnectionState::AppTooOld:
-            return "Vision World has changed. Please update the app to come in.";
+            return "The world has changed. Please update the app to come in.";
         case ConnectionState::ServerTooOld:
-            return "Vision World is being updated. You will be let in soon.";
+            return "The world is being updated. You will be let in soon.";
     }
     return {};
 }

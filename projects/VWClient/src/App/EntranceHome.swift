@@ -35,7 +35,7 @@ struct EntranceHome: View {
         ScrollView {
             VStack(spacing: 32) {
                 VStack(spacing: 12) {
-                    Text("Vision World")
+                    Text("Nexus Vision World")
                         .font(.extraLargeTitle)
                         .accessibilityAddTraits(.isHeader)
                     Text(entrance.problem ?? entrance.server.welcome)

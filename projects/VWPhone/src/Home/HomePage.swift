@@ -4,14 +4,13 @@ import SwiftUI
 struct HomePage: View {
     let entrance: Entrance
     let model: ModeModel
-    let scan: () -> Void
 
     var body: some View {
         ZStack {
             Backdrop()
             ScrollView {
                 VStack(spacing: 24) {
-                    Text("Vision World").font(.largeTitle.bold())
+                    Text("Nexus Vision World").font(.largeTitle.bold())
                     if model.mode == .companion {
                         companion
                     } else {
@@ -22,7 +21,7 @@ struct HomePage: View {
                     }
                     actions
                     if model.explainsPermission {
-                        Text("To use this phone with your glasses, turn on Local Network for Vision World in Settings.")
+                        Text("To use this phone with your glasses, turn on Local Network for Nexus Vision World in Settings.")
                             .font(.footnote)
                     }
                 }
@@ -63,9 +62,6 @@ struct HomePage: View {
 
     private var actions: some View {
         VStack(spacing: 12) {
-            Button(action: scan) {
-                Label("Scan something", systemImage: "cube.transparent").wideButton()
-            }
             Button {
                 model.choose(model.mode == .companion ? .player : .companion)
             } label: {

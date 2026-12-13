@@ -9,7 +9,7 @@ struct MacHome: View {
             Backdrop()
             VStack(spacing: 28) {
                 VStack(spacing: 8) {
-                    Text("Vision World").font(.system(size: 56, weight: .bold))
+                    Text("Nexus Vision World").font(.system(size: 56, weight: .bold))
                     Text(entrance.server.welcome).font(.title3)
                     OpenWorldWarning()
                 }

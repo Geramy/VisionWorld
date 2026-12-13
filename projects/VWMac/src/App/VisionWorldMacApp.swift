@@ -5,7 +5,7 @@ struct VisionWorldMacApp: App {
     @State private var entrance = Entrance()
 
     var body: some Scene {
-        Window("Vision World", id: "World") {
+        Window("Nexus Vision World", id: "World") {
             MacWindow(entrance: entrance)
         }
         .defaultSize(width: 1280, height: 800)
