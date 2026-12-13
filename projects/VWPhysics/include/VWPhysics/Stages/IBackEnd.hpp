@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWPhysics/Stages/Seat.hpp>
 #include <VWPhysics/Stages/Share.hpp>
 #include <VWPhysics/Stages/StageId.hpp>
 
@@ -22,6 +23,10 @@ concept StageJob = requires(const T& job) {
     { T::kAgreement } -> std::convertible_to<Agreement>;
     { job.units() } -> std::convertible_to<std::size_t>;
 };
+
+/// A job that cannot be cut, but that a team of threads can do together.
+template <typename T>
+concept TeamJob = StageJob<T> && requires(const T& job, const Seat& seat) { job.work(seat); };
 
 /// CRTP base of what can run stages. Derived provides:
 ///   static constexpr BackEndId kId;

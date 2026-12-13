@@ -26,7 +26,10 @@ public:
     /// Sets threads to work on pieces of `share`, each of at most `piece` units. `job` has
     /// to stay until finish().
     void start(Work work, const void* job, const Share& share, std::size_t piece);
+    /// Waits for pieces that are being done, not for threads that have not come yet.
     void finish();
+    /// How many threads there are, with the one that calls.
+    [[nodiscard]] std::size_t count() const { return threads_.size() + 1; }
 
 private:
     void live();
@@ -37,6 +40,7 @@ private:
     std::condition_variable done_;
     std::uint64_t round_ = 0;
     unsigned busy_ = 0;
+    bool is_open_ = false;
     bool is_ending_ = false;
 
     Work work_ = nullptr;

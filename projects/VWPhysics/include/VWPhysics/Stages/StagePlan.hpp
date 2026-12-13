@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <limits>
 
 namespace vw::physics {
 
@@ -31,6 +32,12 @@ public:
     }
     void leave_to_processor(StageId stage) { at(stage) = {}; }
 
+    /// Groups with more touches than this are solved one after the other, each by all threads
+    /// together. It changes no result. At first it is off: on a machine whose cores are all
+    /// busy it is slower, because a colour ends only with its last piece.
+    void solve_together_above(std::size_t touches) { together_above_ = touches; }
+    [[nodiscard]] std::size_t together_above() const { return together_above_; }
+
     /// How many of `units` the back end gets this time.
     [[nodiscard]] std::size_t units_for(StageId stage, BackEndId back_end, std::size_t units) {
         auto& help = at(stage)[static_cast<std::size_t>(back_end)];
@@ -48,6 +55,7 @@ private:
     [[nodiscard]] Helpers& at(StageId stage) { return helpers_[static_cast<std::size_t>(stage)]; }
 
     std::array<Helpers, kStages> helpers_{};
+    std::size_t together_above_ = std::numeric_limits<std::size_t>::max();
 };
 
 }  // namespace vw::physics

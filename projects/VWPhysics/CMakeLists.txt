@@ -22,16 +22,18 @@ add_library(VWPhysics
     src/Shapes/HullMaker.cpp
     src/Shapes/HullMass.cpp
     src/Shapes/MassOf.cpp
-    src/Solver/ChunkSolver.cpp
     src/Solver/ContactBatch.cpp
+    src/Solver/GroupSolver.cpp
     src/Solver/Grouper.cpp
     src/Solver/MovementJob.cpp
     src/Solver/SolverJob.cpp
+    src/Solver/TouchOrder.cpp
     src/Walking/Mover.cpp
     src/Walking/Slide.cpp
     src/World/EventDesk.cpp
     src/World/Sleepers.cpp
     src/World/WorldSleep.cpp
+    src/World/WorldSolve.cpp
     src/World/WorldState.cpp
     src/World/WorldStep.cpp
 )
@@ -53,6 +55,8 @@ if(VW_BUILD_TESTS)
         tests/Contacts/ShapeTouchTest.cpp
         tests/Queries/ShapeRayTest.cpp
         tests/Shapes/HullMakerTest.cpp
+        tests/Solver/LaneMatesTest.cpp
+        tests/Solver/TeamTest.cpp
         tests/Stages/BackEndTest.cpp
         tests/Walking/MoverTest.cpp
         tests/World/HullPileTest.cpp

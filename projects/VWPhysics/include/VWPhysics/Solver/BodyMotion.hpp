@@ -18,6 +18,15 @@ struct alignas(16) BodyMotion {
     /// Radians since the step began, about an axis of that length.
     Real3 turned;
     float unused_d = 0.0F;
+
+    [[nodiscard]] BodyMotion without_minus_zero() const {
+        auto clean = *this;
+        clean.speed = speed.without_minus_zero();
+        clean.spin = spin.without_minus_zero();
+        clean.moved = moved.without_minus_zero();
+        clean.turned = turned.without_minus_zero();
+        return clean;
+    }
 };
 static_assert(sizeof(BodyMotion) == 64);
 

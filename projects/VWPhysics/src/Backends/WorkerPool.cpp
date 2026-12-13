@@ -30,7 +30,7 @@ void WorkerPool::start(Work work, const void* job, const Share& share, std::size
         last_ = share.last;
         piece_ = piece;
         next_.store(share.first, std::memory_order_relaxed);
-        busy_ = static_cast<unsigned>(threads_.size());
+        is_open_ = true;
         ++round_;
     }
     wake_.notify_all();
@@ -49,6 +49,7 @@ void WorkerPool::take_pieces() {
 void WorkerPool::finish() {
     take_pieces();
     std::unique_lock lock{mutex_};
+    is_open_ = false;
     done_.wait(lock, [this] { return busy_ == 0; });
 }
 
@@ -62,6 +63,10 @@ void WorkerPool::live() {
                 return;
             }
             seen = round_;
+            if (!is_open_) {
+                continue;
+            }
+            ++busy_;
         }
         take_pieces();
         const std::lock_guard lock{mutex_};

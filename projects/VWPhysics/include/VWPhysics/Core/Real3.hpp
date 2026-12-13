@@ -32,6 +32,12 @@ struct Real3 {
     constexpr Real3& operator+=(const Real3& other) { return *this = *this + other; }
     constexpr Real3& operator-=(const Real3& other) { return *this = *this - other; }
 
+    /// The same with 0 in place of -0. Whether a sum of nothing ends as 0 or -0 can depend on
+    /// what was worked out beside it, and results have to be the same to the last bit.
+    [[nodiscard]] constexpr Real3 without_minus_zero() const {
+        return {x + 0.0F, y + 0.0F, z + 0.0F};
+    }
+
     [[nodiscard]] constexpr float dot(const Real3& other) const {
         return x * other.x + y * other.y + z * other.z;
     }

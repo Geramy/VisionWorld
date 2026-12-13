@@ -51,8 +51,41 @@ private:
         return true;
     }
 
+    /// There are as many pieces as threads, and each is one seat. The job gets done with any
+    /// number of them, so a thread that is busy elsewhere is only missed.
+    template <TeamJob Job>
+    void do_start(const Job& job, const Share& share) {
+        is_shared_ = pool_ != nullptr && share.size() > 0;
+        if (is_shared_) {
+            board_->clear();
+            team_ = {&job, board_.get(), pool_->count()};
+            pool_->start([](const void* any, const Share&) {
+                const auto& team = *static_cast<const Team*>(any);
+                static_cast<const Job*>(team.job)->work(Seat{*team.board, team.count});
+            }, &team_, {0, pool_->count()}, 1);
+        }
+    }
+
+    template <TeamJob Job>
+    [[nodiscard]] bool do_finish(const Job& job, const Share& share) {
+        if (is_shared_) {
+            pool_->finish();
+        } else if (share.size() > 0) {
+            job.work(Seat{});
+        }
+        return true;
+    }
+
+    struct Team {
+        const void* job = nullptr;
+        StepBoard* board = nullptr;
+        std::size_t count = 1;
+    };
+
     std::size_t threads_;
     std::unique_ptr<WorkerPool> pool_;
+    std::unique_ptr<StepBoard> board_ = std::make_unique<StepBoard>();
+    Team team_;
     bool is_shared_ = false;
 };
 

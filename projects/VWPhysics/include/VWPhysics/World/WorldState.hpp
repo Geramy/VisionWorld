@@ -7,6 +7,8 @@
 #include <VWPhysics/Ground/GroundShelf.hpp>
 #include <VWPhysics/Registry/Catalogue.hpp>
 #include <VWPhysics/Registry/ForcesJob.hpp>
+#include <VWPhysics/Solver/GroupJob.hpp>
+#include <VWPhysics/Solver/GroupSolver.hpp>
 #include <VWPhysics/Solver/Grouper.hpp>
 #include <VWPhysics/Solver/MovementJob.hpp>
 #include <VWPhysics/Solver/SolverJob.hpp>
@@ -100,7 +102,11 @@ public:
     template <typename Crew>
     void solve(Crew& crew, StagePlan& plan) {
         gather_groups();
+        share_out_groups(plan.together_above());
         crew.run(solver_job(), plan);
+        for (const auto& group : large_groups_) {
+            crew.run(group_job(group), plan);
+        }
         crew.run(movement_job(), plan);
         desk_.look_at_touches(memory_);
         put_to_sleep();
@@ -112,6 +118,7 @@ private:
     [[nodiscard]] PairContactsJob pair_contacts_job();
     [[nodiscard]] GroundContactsJob ground_contacts_job();
     [[nodiscard]] SolverJob solver_job();
+    [[nodiscard]] GroupJob group_job(const Group& group);
     [[nodiscard]] MovementJob movement_job();
 
     void move_in_tree();
@@ -122,6 +129,7 @@ private:
     [[nodiscard]] bool is_hit(const Pair& pair) const;
     void gather_motions();
     void gather_groups();
+    void share_out_groups(std::size_t together_above);
     void put_to_sleep();
     void rest_pairs();
 
@@ -153,6 +161,10 @@ private:
     std::vector<std::uint8_t> is_free_;
     std::vector<std::uint8_t> is_solved_;
     Grouper grouper_;
+    std::vector<Group> small_groups_;
+    std::vector<Group> large_groups_;
+    TouchOrder touch_order_;
+    GroupSolver group_solver_;
 };
 
 }  // namespace vw::physics

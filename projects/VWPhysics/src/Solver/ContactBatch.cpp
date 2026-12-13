@@ -223,15 +223,16 @@ void ContactBatch::bounce(BodyMotion* motions, float slowest) {
 
 void ContactBatch::take(std::size_t lane, Manifold& manifold) const {
     for (std::uint32_t i = 0; i < manifold.count; ++i) {
-        manifold.points[i].pressed = points_[i].pressed[lane];
-        manifold.points[i].strongest = points_[i].strongest[lane];
+        manifold.points[i].pressed = points_[i].pressed[lane] + 0.0F;
+        manifold.points[i].strongest = points_[i].strongest[lane] + 0.0F;
         manifold.points[i].apart = points_[i].apart[lane];
     }
     const auto& x = slides_[0].way;
     const auto& y = slides_[1].way;
-    manifold.dragged = Real3{x.x[lane], x.y[lane], x.z[lane]} * slid_[0][lane] +
-                       Real3{y.x[lane], y.y[lane], y.z[lane]} * slid_[1][lane];
-    manifold.twisted = twisted_[lane];
+    const auto dragged = Real3{x.x[lane], x.y[lane], x.z[lane]} * slid_[0][lane] +
+                         Real3{y.x[lane], y.y[lane], y.z[lane]} * slid_[1][lane];
+    manifold.dragged = dragged.without_minus_zero();
+    manifold.twisted = twisted_[lane] + 0.0F;
 }
 
 }  // namespace vw::physics
