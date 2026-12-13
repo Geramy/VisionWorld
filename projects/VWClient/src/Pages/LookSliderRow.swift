@@ -12,23 +12,25 @@ struct LookSliderRow: View {
     @State private var isDragging = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(LocalizedStringKey(slider.title))
+        VStack(spacing: 0) {
+            HStack {
+                end(slider.low)
+                Spacer()
+                Text(LocalizedStringKey(slider.title))
+                Spacer()
+                end(slider.high)
+            }
             Slider(value: amount, in: slider.lowest...1) {
                 Text(LocalizedStringKey(slider.title))
             } onEditingChanged: { isHeld in
                 isDragging = isHeld
                 if !isHeld { slide(slider.amount, false) }
             }
-            HStack {
-                Text(LocalizedStringKey(slider.low))
-                Spacer()
-                Text(LocalizedStringKey(slider.high))
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 4)
+    }
+
+    private func end(_ words: String) -> some View {
+        Text(LocalizedStringKey(words)).font(.caption).foregroundStyle(.secondary)
     }
 
     private var amount: Binding<Float> {

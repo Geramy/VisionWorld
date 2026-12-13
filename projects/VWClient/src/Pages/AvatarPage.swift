@@ -12,6 +12,8 @@ private struct AvatarPage: View {
     @State private var state: VWLookState?
     @State private var reach = ""
     @State private var part = LookPart.body
+    /// The titles of the groups whose sliders are shown.
+    @State private var open: Set<String> = []
 
     private var editor: VWAvatarEditor { entrance.engine.avatarEditor }
 
@@ -30,6 +32,9 @@ private struct AvatarPage: View {
                 try? await Task.sleep(for: .milliseconds(250))
             }
             state = editor.state
+            // So that there is something to drag right away.
+            let groups = state?.sliderGroups ?? []
+            open = Set([groups.first { !$0.isOfFace }, groups.first(where: \.isOfFace)].compactMap { $0?.title })
             while !Task.isCancelled {
                 reach = editor.reach
                 try? await Task.sleep(for: .milliseconds(500))
@@ -41,26 +46,24 @@ private struct AvatarPage: View {
     private func choices(in state: VWLookState) -> some View {
         Form {
             Section {
-                TurnStrip { editor.turn(by: $0) }
-            } footer: {
-                Text("Your figure stands beside this page.")
-            }
-            Section("Start from") {
-                PersonRow(people: editor.people, chosen: state.person) { person in
-                    change { $0.choose(person: person) }
+                Group {
+                    TurnStrip { editor.turn(by: $0) }
+                    PersonRow(people: editor.people, chosen: state.person) { person in
+                        change { $0.choose(person: person) }
+                    }
+                    if !state.sliderGroups.isEmpty {
+                        Picker("Change", selection: $part) {
+                            ForEach(LookPart.allCases, id: \.self) { Text($0.title) }
+                        }
+                        .pickerStyle(.segmented)
+                    }
                 }
+                .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
             }
-            if state.sliderGroups.isEmpty {
+            if state.sliderGroups.isEmpty || part == .colors {
                 colors(in: state)
             } else {
-                Picker("Change", selection: $part) {
-                    ForEach(LookPart.allCases, id: \.self) { Text($0.title) }
-                }
-                .pickerStyle(.segmented)
-                switch part {
-                case .body, .face: sliders(in: state.sliderGroups.filter { $0.isOfFace == (part == .face) })
-                case .colors: colors(in: state)
-                }
+                sliders(in: state.sliderGroups.filter { $0.isOfFace == (part == .face) })
             }
             Section {
                 Button("Surprise me", systemImage: "dice") { change { $0.surprise() } }
@@ -69,6 +72,7 @@ private struct AvatarPage: View {
                 Text(reach)
             }
         }
+        .environment(\.defaultMinListRowHeight, 44)
         .showsWhenThereIsMore()
         .safeAreaInset(edge: .bottom) { finishing(state) }
     }
@@ -86,7 +90,7 @@ private struct AvatarPage: View {
     private func sliders(in groups: [VWSliderGroup]) -> some View {
         Section {
             ForEach(groups, id: \.title) { group in
-                DisclosureGroup(LocalizedStringKey(group.title)) {
+                DisclosureGroup(LocalizedStringKey(group.title), isExpanded: isOpen(group.title)) {
                     ForEach(group.sliders, id: \.number) { slider in
                         LookSliderRow(slider: slider) { amount, isDragging in
                             change { $0.slide(slider.number, to: amount, isDragging: isDragging) }
@@ -94,6 +98,14 @@ private struct AvatarPage: View {
                     }
                 }
             }
+        }
+    }
+
+    private func isOpen(_ group: String) -> Binding<Bool> {
+        Binding {
+            open.contains(group)
+        } set: { isOpen in
+            if isOpen { open.insert(group) } else { open.remove(group) }
         }
     }
 
@@ -138,14 +150,19 @@ private struct PersonRow: View {
     let choose: (String) -> Void
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
-            ForEach(people, id: \.self) { person in
-                Button(person.capitalized) { choose(person) }
-                    .buttonStyle(.bordered)
-                    .tint(person == chosen ? .accentColor : nil)
-                    .accessibilityAddTraits(person == chosen ? .isSelected : [])
+        ScrollViewReader { row in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(people, id: \.self) { person in
+                        Button(person.capitalized) { choose(person) }
+                            .buttonStyle(.bordered)
+                            .tint(person == chosen ? .accentColor : nil)
+                            .accessibilityAddTraits(person == chosen ? .isSelected : [])
+                    }
+                }
             }
+            .onAppear { row.scrollTo(chosen, anchor: .center) }
         }
-        .padding(.vertical, 4)
+        .accessibilityLabel("Start from")
     }
 }

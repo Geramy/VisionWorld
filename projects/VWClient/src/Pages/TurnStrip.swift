@@ -10,9 +10,9 @@ struct TurnStrip: View {
     private let radiansPerPoint: Float = .pi / 400
 
     var body: some View {
-        Label("\(DeviceWords.drag) here to turn it", systemImage: "arrow.left.and.right")
+        Label("\(DeviceWords.drag) here to turn your figure", systemImage: "arrow.left.and.right")
             .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, minHeight: 60)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(.rect)
             .lightsUpWhenMeant()
             .gesture(
