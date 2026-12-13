@@ -15,6 +15,8 @@ struct HeavyScene {
         Town,
         /// With imported things, and painted skins on the people.
         TownOfImports,
+        /// The one that bot::TownBuilder builds, with streets and houses.
+        SmallTown,
     };
 
     const char* name;
@@ -52,6 +54,10 @@ inline constexpr std::array kHeavyScenes{
     HeavyScene{.name = "town imports 100 people", .built = HeavyScene::Built::TownOfImports, .people = 100},
     HeavyScene{.name = "town imports walking", .built = HeavyScene::Built::TownOfImports, .people = 100, .metres_per_second = 6.0F},
     HeavyScene{.name = "open land 20 people", .built = HeavyScene::Built::Nothing, .people = 20},
+    HeavyScene{.name = "small town", .built = HeavyScene::Built::SmallTown},
+    HeavyScene{.name = "small town walking", .built = HeavyScene::Built::SmallTown, .metres_per_second = 6.0F},
+    HeavyScene{.name = "small town turning", .built = HeavyScene::Built::SmallTown, .degrees_per_second = 180.0F},
+    HeavyScene{.name = "small town 20 people", .built = HeavyScene::Built::SmallTown, .people = 20},
 };
 
 }  // namespace vw::frame_times
