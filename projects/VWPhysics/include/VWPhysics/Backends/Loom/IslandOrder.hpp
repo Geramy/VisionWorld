@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWPhysics/Backends/Hands.hpp>
 #include <VWPhysics/Solver/SolverJob.hpp>
 #include <VWPhysics/Solver/TouchOrder.hpp>
 #include <VWPhysics/Stages/Share.hpp>
@@ -35,7 +36,7 @@ public:
         std::uint32_t unused[2] = {};
     };
 
-    void sort(const SolverJob& job, const Share& share);
+    void sort(const SolverJob& job, const Share& share, const Hands& hands = {});
 
     /// False when a group is so large that one workgroup would take too long with it. Then
     /// all of them are one island, and each phase should be a launch of its own.
@@ -47,11 +48,27 @@ public:
     [[nodiscard]] std::span<const Island> islands() const { return islands_; }
 
 private:
+    /// The touches that become one island, and what TouchOrder makes of them.
+    struct Piece {
+        std::uint32_t first_touch = 0;
+        std::uint32_t last_touch = 0;
+        std::vector<std::uint32_t> members;
+        std::vector<Range> phases;
+        Island island;
+    };
+
     [[nodiscard]] static std::uint32_t touches_for_one(std::uint32_t all);
-    void add(std::span<const Touch> touches, std::size_t motions);
+    void cut(std::span<const Group> groups);
+    void sort(Piece& piece, TouchOrder& order, const SolverJob& job);
+    void add_up();
+    void join(const Piece& piece);
 
     std::uint32_t largest_group_;
-    TouchOrder order_;
+    /// One for each thread.
+    std::vector<TouchOrder> orders_;
+    /// Only the first `piece_count_` are of this step. The others keep their memory.
+    std::vector<Piece> pieces_;
+    std::size_t piece_count_ = 0;
     std::vector<std::uint32_t> members_;
     std::vector<Touch> touches_;
     std::vector<Range> phases_;

@@ -20,7 +20,9 @@ class Crew {
 public:
     Crew() = default;
     explicit Crew(Processor processor, Others... others)
-        : members_(std::move(processor), std::move(others)...) {}
+        : members_(std::move(processor), std::move(others)...) {
+        (lend_hands(std::get<Others>(members_)), ...);
+    }
 
     /// Runs a stage, cut as the plan says. The processor does its own share while the
     /// others work, and then whatever they did not manage.
@@ -71,6 +73,13 @@ private:
             if (share.size() > 0 && !std::get<Member>(members_).finish(job, share)) {
                 alone(job, share);
             }
+        }
+    }
+
+    template <typename Member>
+    void lend_hands(Member& member) {
+        if constexpr (requires { member.take_hands(std::get<Processor>(members_).hands()); }) {
+            member.take_hands(std::get<Processor>(members_).hands());
         }
     }
 

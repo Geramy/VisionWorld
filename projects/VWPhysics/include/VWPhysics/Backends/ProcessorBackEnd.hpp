@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWPhysics/Backends/Hands.hpp>
 #include <VWPhysics/Backends/WorkerPool.hpp>
 #include <VWPhysics/Stages/IBackEnd.hpp>
 
@@ -19,6 +20,9 @@ public:
     /// With 1 everything happens on the thread that calls.
     explicit ProcessorBackEnd(unsigned threads = 1)
         : threads_(threads), pool_(threads > 1 ? std::make_unique<WorkerPool>(threads - 1) : nullptr) {}
+
+    /// They work as long as this back end exists, also after it has been moved.
+    [[nodiscard]] Hands hands() const { return Hands{pool_.get()}; }
 
 private:
     friend class IBackEnd<ProcessorBackEnd>;

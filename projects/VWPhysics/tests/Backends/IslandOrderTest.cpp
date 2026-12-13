@@ -25,13 +25,13 @@ protected:
         group.last_touch = static_cast<std::uint32_t>(touches_.size());
         groups_.push_back(group);
     }
-    void sort(IslandOrder& order, Share share) {
+    void sort(IslandOrder& order, Share share, const Hands& hands = {}) {
         moving_.resize(motions_);
         SolverJob job;
         job.motions = moving_;
         job.touches = touches_;
         job.groups = groups_;
-        order.sort(job, share);
+        order.sort(job, share, hands);
     }
     static void expect_each_phase_to_hold_a_thing_once(const IslandOrder& order) {
         for (const auto& phase : order.phases()) {
@@ -72,6 +72,28 @@ TEST_F(IslandOrderTest, EveryTouchIsInOneIslandWithItsThings) {
     }
     EXPECT_EQ(manifolds.size(), touches_.size());
     expect_each_phase_to_hold_a_thing_once(order);
+}
+
+TEST_F(IslandOrderTest, ManyThreadsGiveTheSameOrder) {
+    for (std::uint32_t i = 0; i < 300; ++i) {
+        add_row(1 + i % 40);
+    }
+    WorkerPool pool{3};
+    IslandOrder alone;
+    IslandOrder together;
+    sort(alone, {0, groups_.size()});
+    for (int round = 0; round < 20; ++round) {
+        sort(together, {0, groups_.size()}, Hands{&pool});
+        EXPECT_TRUE(std::ranges::equal(alone.members(), together.members()));
+        EXPECT_TRUE(std::ranges::equal(
+            alone.touches(), together.touches(), [](const Touch& a, const Touch& b) {
+                return a.manifold == b.manifold && a.a == b.a && a.b == b.b;
+            }));
+        EXPECT_TRUE(std::ranges::equal(
+            alone.phases(), together.phases(), [](const auto& a, const auto& b) {
+                return a.first == b.first && a.count == b.count;
+            }));
+    }
 }
 
 TEST_F(IslandOrderTest, TakesOnlyTheGroupsOfItsShare) {

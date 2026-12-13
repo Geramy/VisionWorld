@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWPhysics/Backends/Hands.hpp>
 #include <VWPhysics/Backends/Loom/ChipSolver.hpp>
 #include <VWPhysics/Stages/IBackEnd.hpp>
 
@@ -23,6 +24,9 @@ public:
         : chip_(std::move(chip)), solver_(largest_group) {
         is_ready_ = chip_ != nullptr && chip_->is_ready() && solver_.load(*chip_);
     }
+
+    /// Who helps with packing and unpacking.
+    void take_hands(const Hands& hands) { solver_.take_hands(hands); }
 
     /// False on a machine without the chip, or without its kernels.
     [[nodiscard]] bool is_ready() const { return is_ready_; }
