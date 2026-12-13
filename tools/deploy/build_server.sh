@@ -51,12 +51,15 @@ if [[ "$TEST" == --test ]]; then
   ctest --test-dir /debug --output-on-failure | grep -vE " Passed |Start " || exit 1
 fi
 build --preset release -B /release -DVW_BUILD_TESTS=OFF
-programs="vw_keeper vw_desk vw_server_nexus vw_database"
+programs="vw_keeper vw_desk vw_server_nexus vw_database vw_bot_nexus"
 compile /release --target $programs -- -k 0
 for program in $programs; do
   install -m 0755 "$(find /release/projects -type f -name "$program")" /output/
 done
 rm -rf /output/migrations
 cp -r /source/projects/VWStorage/migrations /output/
+sed -n "s/.*kProtocolVersion = \([0-9]*\);.*/\1/p" \
+  /source/projects/VWShared/include/VWShared/Core/Protocol.hpp > /output/protocol
+[[ -s /output/protocol ]] || { echo "Found no protocol version." >&2; exit 1; }
 '
-echo "Built for linux/$1 in $output: the programs and the tables of the database"
+echo "Built for linux/$1 in $output: the programs, the tables of the database, and the protocol"

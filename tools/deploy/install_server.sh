@@ -27,7 +27,8 @@
 set -euo pipefail
 
 readonly PROGRAMS=(vw_keeper vw_desk vw_server_nexus vw_database)
-readonly TABLES=/usr/local/share/vision-world/migrations
+readonly SHARED=/usr/local/share/vision-world
+readonly TABLES="$SHARED/migrations"
 readonly KEEPER=vision-world-keeper
 readonly DESK=vision-world-desk
 readonly WORLD=vision-world
@@ -54,6 +55,7 @@ for program in "${PROGRAMS[@]}"; do
   [[ -f "$directory/$program" ]] || fail "$directory has no $program."
 done
 [[ -d "$directory/migrations" ]] || fail "$directory has no migrations."
+[[ -s "$directory/protocol" ]] || fail "$directory has no protocol."
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
@@ -162,6 +164,7 @@ done
 rm -rf "$TABLES"
 install -d -m 0755 "$TABLES"
 install -m 0644 "$directory"/migrations/* "$TABLES/"
+install -m 0644 "$directory/protocol" "$SHARED/protocol"
 systemctl daemon-reload
 if [[ -n "$prepare" ]]; then
   echo "Everything is in place and nothing was started. Run this again without --prepare to start."
