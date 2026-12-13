@@ -41,10 +41,10 @@ private:
     static constexpr std::int64_t kPlaces = 32;
     /// After this many steps without anything the speaker is taken to be silent.
     static constexpr int kMostConcealed = 5;
-    /// When more than kEnoughSpare packets were always waiting for a second, one is merged
-    /// away.
+    /// When more than kEnoughSpare packets were always waiting for five seconds, one is
+    /// merged away. Over Wi-Fi pauses of 150 ms can come seconds apart.
     static constexpr std::int64_t kEnoughSpare = 2;
-    static constexpr int kStepsToJudge = 50;
+    static constexpr int kStepsToJudge = 250;
 
     struct Place {
         /// Counted without end, unlike in the packet.

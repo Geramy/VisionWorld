@@ -3,6 +3,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cstdint>
 #include <vector>
 
 namespace vw::voice {
@@ -88,7 +90,7 @@ TEST_F(JitterBufferTest, PlaysSoonerAgainAfterTheConnectionGotBetter) {
     for (int step = 0; step < 8; ++step) {
         arrive(step, milliseconds{190 - 20 * step}, step == 0);
     }
-    constexpr int kSteps = 1'000;
+    constexpr int kSteps = 2'500;
     int newest_played = 0;
     for (int step = 0; step < kSteps; ++step) {
         // It arrives 10 ms before this call.
@@ -101,6 +103,29 @@ TEST_F(JitterBufferTest, PlaysSoonerAgainAfterTheConnectionGotBetter) {
     const auto waiting = kSteps - 1 + 8 - newest_played;
     EXPECT_LE(waiting, 3);
     EXPECT_GE(waiting, 1);
+}
+
+TEST_F(JitterBufferTest, KeepsWaitingWhileTheLinePausesAgainAndAgain) {
+    // As a headset does over Wi-Fi: a pause every 520 ms, and each third one is long.
+    const auto arrival = [](int step) {
+        const auto sent = step * kStep + milliseconds{30};
+        const auto number = sent / milliseconds{520};
+        const auto end = number * milliseconds{520} + milliseconds{number % 3 == 2 ? 140 : 80};
+        return std::max<milliseconds>(sent, end);
+    };
+    int arrived = 0;
+    std::uint64_t missing_at_first = 0;
+    for (int step = 0; step < 3'000; ++step) {
+        for (; arrival(arrived) <= step * kStep + milliseconds{70}; ++arrived) {
+            arrive(arrived, arrival(arrived) - arrived * kStep, arrived == 0);
+        }
+        static_cast<void>(take(step));
+        if (step == 150) {
+            missing_at_first = buffer_.tally().concealed;
+        }
+    }
+    EXPECT_EQ(buffer_.tally().concealed, missing_at_first);
+    EXPECT_GE(buffer_.tally().played, 2'980U);
 }
 
 TEST_F(JitterBufferTest, CountsOnPastTheLargestNumber) {
