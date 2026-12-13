@@ -1,0 +1,47 @@
+namespace vw.wire;
+
+/// See vw::avatar::TrackedHand.
+struct CoarseHand {
+  /// From the eyes. 1 is 12 mm.
+  wrist_x:int8;
+  wrist_y:int8;
+  wrist_z:int8;
+  /// A unit quaternion; 127 is 1.
+  turn_x:int8;
+  turn_y:int8;
+  turn_z:int8;
+  turn_w:int8;
+  /// 1 is 5 mm.
+  elbow_x:int8;
+  elbow_y:int8;
+  elbow_z:int8;
+  /// How far each finger is bent, from the index finger to the thumb. 1 is 1 degree for each
+  /// of its joints.
+  bends:[int8:5];
+}
+
+/// See vw::avatar::TrackedBody.
+struct CoarsePose {
+  player_id:uint64;
+  /// 32768 is half a turn.
+  yaw:int16;
+  /// Bits: 1 left, 2 right. A hand that is not there is all zeros. From 4 on, how many
+  /// ticks before the packet the server heard of it, 63 at most.
+  hands:uint8;
+  /// How far the eyes are from where the body stands, and how high. 1 is 10 mm.
+  lean_x:int8;
+  lean_z:int8;
+  height:uint8;
+  head_x:int8;
+  head_y:int8;
+  head_z:int8;
+  head_w:int8;
+  left:CoarseHand;
+  right:CoarseHand;
+}
+
+/// Followed by `count` CoarsePose structs.
+struct PosesHeader {
+  server_tick:uint32;
+  count:uint16;
+}

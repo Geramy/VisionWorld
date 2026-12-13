@@ -2,9 +2,11 @@
 
 #include <VWSchemas/common/Space_generated.h>
 #include <VWShared/Avatar/AvatarLook.hpp>
+#include <VWShared/Avatar/TrackedBody.hpp>
 #include <VWShared/Core/Ids.hpp>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace vw::client {
@@ -26,6 +28,9 @@ struct AvatarPose {
     std::shared_ptr<const avatar::AvatarLook> look{};
     /// By this player.
     bool is_blocked = false;
+    /// How they really hold themselves, for someone who shows it. Then `offset` and `yaw` are
+    /// those of their body and not of their head.
+    std::optional<avatar::TrackedBody> tracked{};
 };
 
 }  // namespace vw::client

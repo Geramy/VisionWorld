@@ -3,8 +3,9 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstring>
 #include <limits>
 #include <random>
 
@@ -84,25 +85,53 @@ TEST(VWPosePacketTest, RejectsEveryWrongLength) {
     }
 }
 
+/// Where in the bytes the parts are.
+constexpr std::size_t kEyesAt = 8;
+constexpr std::size_t kHeadAt = 14;
+constexpr std::size_t kLeftWristAt = 22;
+constexpr std::size_t kLeftTurnAt = 28;
+
+ByteBuffer payload_of(const TrackedBody& body) {
+    auto bytes = VWPosePacket{1, body}.to_frame();
+    bytes.erase(bytes.begin());
+    return bytes;
+}
+
+void put(ByteBuffer& bytes, std::size_t at, std::array<std::int16_t, 3> numbers) {
+    std::memcpy(bytes.data() + at, numbers.data(), sizeof(numbers));
+}
+
 TEST(VWPosePacketTest, RejectsWhatNobodyCanDo) {
-    const auto with = [](auto change) {
-        auto body = someone();
-        change(body);
-        return round_trip(body);
+    const auto accepts = [](std::size_t at, std::array<std::int16_t, 3> numbers) {
+        auto bytes = payload_of(someone());
+        put(bytes, at, numbers);
+        return VWPosePacket::parse(bytes).has_value();
     };
-    EXPECT_FALSE(with([](auto& body) { body.eyes = {0.0F, 3.0F, 0.0F}; }));
-    EXPECT_FALSE(with([](auto& body) { body.eyes = {0.0F, 0.1F, 0.0F}; }));
-    EXPECT_FALSE(with([](auto& body) { body.eyes = {1.0F, 1.6F, 1.0F}; }));
-    EXPECT_FALSE(with([](auto& body) { body.head = {}, body.head.w = 0.0F; }));
-    EXPECT_FALSE(with([](auto& body) { body.head = {1.0F, 1.0F, 1.0F, 1.0F}; }));
+    EXPECT_TRUE(accepts(kEyesAt, {100, 1600, 200}));
+    EXPECT_FALSE(accepts(kEyesAt, {0, 3000, 0}));
+    EXPECT_FALSE(accepts(kEyesAt, {0, 100, 0}));
+    EXPECT_FALSE(accepts(kEyesAt, {1000, 1600, 1000}));
+    EXPECT_FALSE(accepts(kHeadAt, {0, 0, 0}));
+    EXPECT_FALSE(accepts(kHeadAt, {30000, 30000, 30000}));
     // Into somebody's face from afar.
-    EXPECT_FALSE(with([](auto& body) { body.left->wrist = {0.0F, 1.5F, 4.0F}; }));
-    EXPECT_FALSE(with([](auto& body) { body.right->turn = {0.1F, 0.0F, 0.0F, 0.1F}; }));
+    EXPECT_FALSE(accepts(kLeftWristAt, {0, 1500, 4000}));
+    EXPECT_FALSE(accepts(kLeftTurnAt, {100, 0, 0}));
+}
+
+TEST(VWPosePacketTest, BringsTheSenderBackIntoTheLimits) {
+    auto body = someone();
+    // On the floor, far from where they stood, with a hand that the cameras have wrong.
+    body.eyes = {1.5F, 0.05F, 1.5F};
+    body.left->wrist = {6.0F, 0.0F, 0.0F};
+    const auto parsed = round_trip(body);
+    ASSERT_TRUE(parsed);
+    EXPECT_NEAR(parsed->body().eyes.x, parsed->body().eyes.z, 0.001F);
+    EXPECT_GT(parsed->body().eyes.x, 0.8F);
+    EXPECT_GT(parsed->body().left->wrist.x, 2.0F);
 }
 
 TEST(VWPosePacketTest, RejectsAThirdHand) {
-    auto bytes = VWPosePacket{1, someone()}.to_frame();
-    bytes.erase(bytes.begin());
+    auto bytes = payload_of(someone());
     constexpr std::size_t kHandsAt = 6;
     ASSERT_EQ(bytes[kHandsAt], std::byte{3});
     bytes[kHandsAt] = std::byte{7};
@@ -121,17 +150,34 @@ TEST(VWPosePacketTest, SendsNothingThatIsNotANumber) {
     EXPECT_LT(parsed->body().left->to_elbow.x, 0.7F);
 }
 
-TEST(VWPosePacketTest, AnyBytesGiveEitherNothingOrAPerson) {
+TEST(VWPosePacketTest, ChangedBytesGiveEitherNothingOrAPerson) {
     std::mt19937 random{7};
-    ByteBuffer bytes(sizeof(wire::Pose));
+    const auto good = payload_of(someone());
+    auto accepted = 0;
     for (int i = 0; i < 20'000; ++i) {
-        std::ranges::generate(bytes, [&] { return static_cast<std::byte>(random()); });
-        if (const auto parsed = VWPosePacket::parse(bytes)) {
-            const auto& body = parsed->body();
-            EXPECT_TRUE(std::isfinite(body.head.w) && std::abs(body.yaw) < 3.2F);
-            EXPECT_LE(std::hypot(body.eyes.x, body.eyes.z), avatar::PoseWire::kMaxLeanMetres);
+        auto bytes = good;
+        for (auto changes = 1 + random() % 3; changes > 0; --changes) {
+            bytes[random() % bytes.size()] = static_cast<std::byte>(random());
+        }
+        const auto parsed = VWPosePacket::parse(bytes);
+        if (!parsed) {
+            continue;
+        }
+        ++accepted;
+        const auto& body = parsed->body();
+        const auto& head = body.head;
+        EXPECT_NEAR(std::hypot(std::hypot(head.x, head.y), std::hypot(head.z, head.w)), 1.0F, 1e-4F);
+        EXPECT_LE(std::abs(body.yaw), 3.1416F);
+        EXPECT_LE(std::hypot(body.eyes.x, body.eyes.z), avatar::PoseWire::kMaxLeanMetres);
+        for (const auto& hand : {body.left, body.right}) {
+            if (hand) {
+                const auto way = hand->wrist - body.eyes;
+                EXPECT_LE(std::hypot(way.x, way.y, way.z), avatar::PoseWire::kMaxReachMetres);
+            }
         }
     }
+    EXPECT_GT(accepted, 2'000);
+    EXPECT_LT(accepted, 20'000);
 }
 
 }  // namespace

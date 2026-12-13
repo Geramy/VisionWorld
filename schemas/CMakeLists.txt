@@ -26,6 +26,7 @@ vw_add_schemas(VWSchemas
     movement/Avatars.fbs
     movement/Move.fbs
     movement/Pose.fbs
+    movement/Poses.fbs
     movement/Travel.fbs
     nexus/WorldCode.fbs
     session/Hello.fbs

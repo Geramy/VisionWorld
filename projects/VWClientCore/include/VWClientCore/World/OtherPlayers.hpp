@@ -1,7 +1,9 @@
 #pragma once
 
+#include <VWClientCore/World/HeldPose.hpp>
 #include <VWClientCore/World/Sighting.hpp>
 #include <VWSchemas/movement/Avatars_generated.h>
+#include <VWSchemas/movement/Poses_generated.h>
 #include <VWShared/Core/Ids.hpp>
 
 #include <cstdint>
@@ -26,6 +28,9 @@ public:
     /// left out.
     void heard_of(std::span<const wire::AvatarState> avatars, PlayerId self, std::uint32_t tick);
 
+    /// Takes in how some of them held themselves, as a packet of `tick` says. `self` is left out.
+    void heard_poses(std::span<const wire::CoarsePose> poses, PlayerId self, std::uint32_t tick);
+
     /// Empty when the player is unknown.
     [[nodiscard]] std::string name_of(PlayerId player) const;
 
@@ -34,6 +39,8 @@ public:
 
     /// Everything heard of them about the last few ticks, as it came.
     [[nodiscard]] const std::vector<Sighting>& recent() const { return recent_; }
+
+    [[nodiscard]] const std::vector<HeldPose>& recent_poses() const { return recent_poses_; }
 
     /// How old the news of those in view is, on average.
     [[nodiscard]] double average_age_ticks() const;
@@ -49,6 +56,7 @@ private:
     std::map<PlayerId, std::string> names_;
     std::map<PlayerId, Sighting> news_;
     std::vector<Sighting> recent_;
+    std::vector<HeldPose> recent_poses_;
     std::map<PlayerId, wire::AvatarState> in_view_;
     /// Who left, and when. Datagrams about them may still be on their way.
     std::map<PlayerId, std::uint32_t> left_;

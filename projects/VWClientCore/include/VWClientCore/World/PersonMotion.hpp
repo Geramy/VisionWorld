@@ -1,14 +1,13 @@
 #pragma once
 
-#include <VWClientCore/Timing/RecentMinimum.hpp>
+#include <VWClientCore/Timing/PlayOut.hpp>
 #include <VWClientCore/World/FadingError.hpp>
 #include <VWClientCore/World/PersonPath.hpp>
 
 namespace vw::client {
 
-/// Shows one person walking evenly, however unevenly the news of them comes. They are
-/// shown slightly in the past: as little as their own news allows, so that there is nearly
-/// always a later place to walk towards.
+/// Shows one person walking evenly, however unevenly the news of them comes, slightly in the
+/// past; see PlayOut.
 class PersonMotion {
 public:
     /// Takes in where they were. `server_now` is the server's time in seconds, as the
@@ -19,28 +18,21 @@ public:
     void advance(float seconds, double server_now);
 
     [[nodiscard]] bool is_empty() const { return path_.is_empty(); }
-    [[nodiscard]] avatar::Vector3 place() const { return path_.place_at(shown_at_) + error_.metres(); }
-    [[nodiscard]] float yaw() const { return path_.yaw_at(shown_at_); }
-    [[nodiscard]] float scale() const { return path_.scale_at(shown_at_); }
+    [[nodiscard]] avatar::Vector3 place() const { return path_.place_at(play_out_.shown_at()) + error_.metres(); }
+    [[nodiscard]] float yaw() const { return path_.yaw_at(play_out_.shown_at()); }
+    [[nodiscard]] float scale() const { return path_.scale_at(play_out_.shown_at()); }
 
     /// Seconds from the moment that is shown to the server's present.
-    [[nodiscard]] double delay(double server_now) const { return server_now - shown_at_; }
+    [[nodiscard]] double delay(double server_now) const { return server_now - play_out_.shown_at(); }
     /// True while they go on without news, or stand for want of it.
-    [[nodiscard]] bool is_guessing() const { return shown_at_ > path_.newest(); }
+    [[nodiscard]] bool is_guessing() const { return play_out_.shown_at() > path_.newest(); }
 
 private:
-    void learn_delay(double server_now);
-    [[nodiscard]] double wanted_delay() const;
     /// Of the path alone, at the moment that is shown.
     [[nodiscard]] avatar::Vector3 path_speed() const;
 
     PersonPath path_;
-    /// The moment of the server's time that is shown.
-    double shown_at_ = 0.0;
-    /// Usual seconds between two places, and minus the longest delay that was needed
-    /// lately.
-    double usual_gap_ = 0.0;
-    RecentMinimum needed_;
+    PlayOut play_out_;
     FadingError error_;
 };
 

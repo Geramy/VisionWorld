@@ -2,6 +2,7 @@ add_library(VWShared
     src/Avatar/AvatarLook.cpp
     src/Avatar/BodyProportions.cpp
     src/Avatar/LookWire.cpp
+    src/Avatar/CoarsePoseWire.cpp
     src/Avatar/PoseWire.cpp
     src/Core/CommandLine.cpp
     src/Core/OpenFileLimit.cpp
@@ -62,6 +63,7 @@ add_library(VWShared
     src/Packets/Session/VWHelloPacket.cpp
     src/Packets/Movement/VWMovePacket.cpp
     src/Packets/Movement/VWPosePacket.cpp
+    src/Packets/Movement/VWPosesPacket.cpp
     src/Packets/Movement/VWTravelAnswerPacket.cpp
     src/Packets/Movement/VWTravelRequestPacket.cpp
     src/Packets/Session/VWPersonProofPacket.cpp
@@ -149,6 +151,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Movement/VWAvatarsPacketTest.cpp
         tests/Packets/Movement/VWMovePacketTest.cpp
         tests/Packets/Movement/VWPosePacketTest.cpp
+        tests/Packets/Movement/VWPosesPacketTest.cpp
         tests/Packets/Movement/VWTravelPacketsTest.cpp
         tests/Packets/Session/VWPersonProofPacketTest.cpp
         tests/Packets/Session/VWVersionRefusedPacketTest.cpp

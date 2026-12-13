@@ -7,7 +7,7 @@ namespace vw::client {
 /// Where a body stands in the world, and how large it is.
 struct BodyPlace {
     /// On the ground below the hips, or in the air during a jump.
-    avatar::Vector3 feet;
+    avatar::Vector3 feet{};
     /// The world's: 0 looks along -z.
     float yaw = 0.0F;
     /// Metres in the world for each metre of the body.

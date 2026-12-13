@@ -1,5 +1,6 @@
 #include <VWClientCore/World/AvatarMotion.hpp>
 
+#include <VWClientCore/Body/BodyMath.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <gtest/gtest.h>
@@ -129,6 +130,37 @@ TEST_F(AvatarMotionTest, TurnsTheShortWay) {
         advance();
         EXPECT_GT(std::abs(motion_.poses().front().yaw), kPi - 0.11F);
     }
+}
+
+TEST_F(AvatarMotionTest, BodyOfSomeoneWhoLeansStaysBehindTheirHead) {
+    // They look to the north, their body faces west, and they lean half a metre towards it.
+    const avatar::TrackedBody body{.yaw = body::kPi / 2.0F, .eyes = {0.0F, 1.4F, 0.5F}};
+    AvatarPose before;
+    for (std::uint32_t tick = 0; tick < 60; ++tick) {
+        const wire::AvatarState avatar{1, tick, kOrigin, {}, 0.0F, 1.0F};
+        motion_.add({.visit = 1,
+                     .server_tick = tick,
+                     .tick_rate_hz = kTicksPerSecond,
+                     .origin = kOrigin,
+                     .avatars = {avatar},
+                     .names = {""},
+                     .sightings = {{avatar, tick}},
+                     .held = tick % 3 == 0 && tick > 9 ? std::vector<HeldPose>{{PlayerId{1}, tick, tick, body}}
+                                                       : std::vector<HeldPose>{}});
+        for (int frame = 0; frame < kFramesPerTick; ++frame) {
+            advance();
+            const auto& pose = motion_.poses().front();
+            if (tick > 3) {
+                EXPECT_LT(std::abs(pose.offset.x() - before.offset.x()), 0.04F) << tick;
+            }
+            before = pose;
+        }
+    }
+    ASSERT_TRUE(before.tracked);
+    EXPECT_NEAR(before.yaw, body::kPi / 2.0F, 0.001F);
+    EXPECT_NEAR(before.offset.x(), 0.5F, 0.001F);
+    EXPECT_NEAR(before.offset.z(), 0.0F, 0.001F);
+    EXPECT_NEAR(before.tracked->eyes.z, 0.5F, 0.001F);
 }
 
 }  // namespace

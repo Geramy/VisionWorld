@@ -4,6 +4,7 @@
 #include <VWClientCore/World/AvatarPose.hpp>
 #include <VWClientCore/World/AvatarSnapshot.hpp>
 #include <VWClientCore/World/PersonMotion.hpp>
+#include <VWClientCore/World/PoseStream.hpp>
 
 #include <cstdint>
 #include <map>
@@ -32,12 +33,21 @@ private:
         std::shared_ptr<const avatar::AvatarLook> look;
         bool is_blocked = false;
         std::optional<AvatarPose> last_pose;
+        PoseStream held{};
+        /// The last of it, and how much of it counts, from 0 to 1.
+        avatar::TrackedBody body{};
+        float body_share = 0.0F;
+        /// Which way the head faces, as the server tells it.
+        float yaw = 0.0F;
     };
 
     void start_again(const AvatarSnapshot& snapshot);
     void meet(const AvatarSnapshot& snapshot);
     void hear(const Sighting& sighting);
-    /// Turns them gradually, and has their legs follow how far they come.
+    void hear(const HeldPose& pose);
+    /// Takes the body from below the head to where it really is.
+    static void hold(AvatarPose& pose, Person& person, float seconds);
+    /// Has their legs follow how far they come.
     static void walk(AvatarPose& pose, const AvatarPose& last, float seconds);
 
     /// Seconds of the server's time, from the first tick that this visit heard of.

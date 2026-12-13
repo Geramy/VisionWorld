@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClientCore/Land/ReceivedLand.hpp>
 #include <VWClientCore/Timing/ServerClock.hpp>
 #include <VWClientCore/Weather/ReceivedWeather.hpp>
 #include <VWClientCore/World/AwaitedTravel.hpp>
@@ -9,7 +10,6 @@
 #include <VWShared/Core/Protocol.hpp>
 #include <VWShared/Net/ITransport.hpp>
 #include <VWShared/Packets/Core/PacketSets.hpp>
-#include <VWShared/Terrain/TerrainMap.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -74,6 +74,13 @@ public:
         }
     }
 
+    /// Tells how the player holds their head and hands.
+    void hold(const avatar::TrackedBody& body, std::uint32_t client_time_ms) {
+        if (own_) {
+            transport_.send(server_, packets::VWPosePacket{client_time_ms, body});
+        }
+    }
+
     /// Asks the server to stand at a place, however far, or next to a person. The answer
     /// comes through take_travel_answer(). Until then the player stands still, and
     /// asking again does nothing.
@@ -101,11 +108,10 @@ public:
     [[nodiscard]] const OtherPlayers& others() const { return others_; }
 
     /// The land around the player, as far as it has arrived.
-    [[nodiscard]] const TerrainMap& land() const { return land_; }
-    /// Grows with every change to land().
-    [[nodiscard]] std::uint64_t land_change_count() const { return land_change_count_; }
-    /// Chunks sent again although nothing about them had changed.
-    [[nodiscard]] std::uint32_t repeated_land_count() const { return repeated_land_count_; }
+    [[nodiscard]] const TerrainMap& land() const { return land_.land(); }
+    /// See ReceivedLand.
+    [[nodiscard]] std::uint64_t land_change_count() const { return land_.change_count(); }
+    [[nodiscard]] std::uint32_t repeated_land_count() const { return land_.repeated_count(); }
 
     /// Asks how a piece of the world looks from far above. `known_version` is the one at
     /// hand, or 0. Does nothing while an earlier question waits for its answer.
@@ -178,15 +184,6 @@ private:
         known_(packet);
     }
 
-    void handle(const packets::VWTerrainChunkPacket& packet) {
-        const auto known = land_.find(packet.chunk()->id());
-        if (known && known->version() == packet.chunk()->version()) {
-            ++repeated_land_count_;
-        }
-        land_.put(packet.chunk());
-        ++land_change_count_;
-    }
-
     void handle(const packets::VWLandOverviewPacket& packet) {
         overview_ = packet;
         awaits_overview_ = false;
@@ -194,9 +191,14 @@ private:
 
     void handle(const packets::VWCloudWeatherPacket& packet) { weather_.take(packet); }
 
-    void handle(const packets::VWTerrainGonePacket& packet) {
-        land_.remove(packet.chunk());
-        ++land_change_count_;
+    template <typename Packet>
+        requires std::invocable<ReceivedLand&, const Packet&>
+    void handle(const Packet& packet) {
+        land_(packet);
+    }
+
+    void handle(const packets::VWPosesPacket& packet) {
+        others_.heard_poses(packet.poses(), player_, packet.server_tick());
     }
 
     void handle(const packets::VWAvatarsPacket& packet) {
@@ -234,9 +236,7 @@ private:
     std::optional<std::uint32_t> other_version_;
     OtherPlayers others_;
     KnownCommunity known_;
-    TerrainMap land_;
-    std::uint64_t land_change_count_ = 0;
-    std::uint32_t repeated_land_count_ = 0;
+    ReceivedLand land_;
     bool awaits_overview_ = false;
     std::optional<packets::VWLandOverviewPacket> overview_;
     ServerClock clock_;

@@ -69,6 +69,7 @@ public:
             }
         }
         snapshot.sightings = client_.others().recent();
+        snapshot.held = client_.others().recent_poses();
         return snapshot;
     }
 
@@ -96,6 +97,9 @@ public:
                             client_time_ms, stance.yaw);
         }
     }
+
+    /// Tells the server how the player holds their head and hands.
+    void hold(const avatar::TrackedBody& body, std::uint32_t client_time_ms) { client_.hold(body, client_time_ms); }
 
     /// All land that is there now. Empty when nothing came or went since the last call.
     [[nodiscard]] std::optional<LandSnapshot> take_land() {

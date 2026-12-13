@@ -9,6 +9,7 @@ add_library(VWServer
     src/Looks/LookDesk.cpp
     src/Interest/AvatarSchedule.cpp
     src/Interest/AvatarUpdates.cpp
+    src/Interest/PoseUpdates.cpp
     src/Interest/InterestCell.cpp
     src/Interest/InterestGrid.cpp
     src/Land/ChangedLand.cpp
@@ -57,6 +58,7 @@ if(VW_BUILD_TESTS)
         tests/Friends/FriendsDeskTest.cpp
         tests/Looks/LookDeskTest.cpp
         tests/Interest/AvatarUpdatesTest.cpp
+        tests/Interest/PoseUpdatesTest.cpp
         tests/Interest/InterestGridTest.cpp
         tests/Land/ChangedLandTest.cpp
         tests/Land/LandOverviewsTest.cpp

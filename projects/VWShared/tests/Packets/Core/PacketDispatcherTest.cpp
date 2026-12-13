@@ -13,6 +13,7 @@ public:
     void operator()(const VWLeavePacket&) { seen = "leave"; }
     void operator()(const VWPersonProofPacket&) { seen = "proof"; }
     void operator()(const VWLandOverviewRequestPacket&) { seen = "overview"; }
+    void operator()(const VWPosePacket&) { seen = "pose"; }
     void operator()(const VWTravelRequestPacket&) { seen = "travel"; }
     void operator()(const VWLandRequestPacket&) { seen = "land"; }
     void operator()(const VWGroupRequestPacket&) { seen = "group"; }

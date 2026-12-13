@@ -22,6 +22,7 @@ enum class PacketId : std::uint8_t {
     TravelRequest = 0x12,
     TravelAnswer = 0x13,
     Pose = 0x14,
+    Poses = 0x15,
 
     // Chat
     ChatSend = 0x20,

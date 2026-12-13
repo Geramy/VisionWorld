@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClientCore/World/HeldPose.hpp>
 #include <VWClientCore/World/Sighting.hpp>
 #include <VWSchemas/movement/Avatars_generated.h>
 #include <VWShared/Avatar/AvatarLook.hpp>
@@ -32,6 +33,8 @@ struct AvatarSnapshot {
     std::set<PlayerId> blocked{};
     /// Where they truly were in the last moments, so that a lost snapshot loses nothing.
     std::vector<Sighting> sightings{};
+    /// How some of them held their heads and hands, in the same way.
+    std::vector<HeldPose> held{};
     /// Which way to look at the beginning of this visit, as in AvatarState. Empty after a
     /// travel, which leaves that as it was.
     std::optional<float> start_yaw{};

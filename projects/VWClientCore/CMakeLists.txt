@@ -134,6 +134,7 @@ add_library(VWClientCore
     src/View/PlateCover.cpp
     src/View/RoundTarget.cpp
     src/Weather/SharedSky.cpp
+    src/Timing/PlayOut.cpp
     src/Timing/ServerClock.cpp
     src/Weather/ReceivedWeather.cpp
     src/World/AvatarMotion.cpp
@@ -142,6 +143,8 @@ add_library(VWClientCore
     src/World/OwnMovement.cpp
     src/World/PersonMotion.cpp
     src/World/PersonPath.cpp
+    src/World/PoseSender.cpp
+    src/World/PoseStream.cpp
     src/World/TravelWords.cpp
 )
 add_library(VW::ClientCore ALIAS VWClientCore)
@@ -296,6 +299,8 @@ if(VW_BUILD_TESTS)
         tests/World/OwnMovementTest.cpp
         tests/World/PersonPathTest.cpp
         tests/World/WorldClientTest.cpp
+        tests/World/PoseSenderTest.cpp
+        tests/World/PoseStreamTest.cpp
         tests/World/WhereaboutsTest.cpp
         tests/World/WorldVisitMapTest.cpp
         tests/World/WorldVisitTest.cpp

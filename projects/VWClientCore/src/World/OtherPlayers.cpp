@@ -1,5 +1,6 @@
 #include <VWClientCore/World/OtherPlayers.hpp>
 
+#include <VWShared/Avatar/CoarsePoseWire.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 
@@ -37,6 +38,7 @@ void OtherPlayers::left(PlayerId player) {
     news_.erase(player);
     in_view_.erase(player);
     std::erase_if(recent_, [&](const auto& news) { return PlayerId{news.avatar.player_id()} == player; });
+    std::erase_if(recent_poses_, [&](const auto& pose) { return pose.player == player; });
     left_.insert_or_assign(player, tick_);
 }
 
@@ -49,6 +51,7 @@ void OtherPlayers::advance_to(std::uint32_t tick, std::uint16_t tick_rate_hz) {
     std::erase_if(left_, [&](const auto& entry) { return is_over(entry.second); });
     std::erase_if(news_, [&](const auto& entry) { return is_over(entry.second.tick); });
     std::erase_if(recent_, [&](const auto& news) { return age_of(news.tick) > kRecentTicks; });
+    std::erase_if(recent_poses_, [&](const auto& pose) { return age_of(pose.told_tick) > kRecentTicks; });
     std::erase_if(in_view_, [&](const auto& entry) { return !news_.contains(entry.first); });
     for (const auto& [player, news] : news_) {
         show(player, news);
@@ -66,6 +69,17 @@ void OtherPlayers::heard_of(std::span<const wire::AvatarState> avatars, PlayerId
         const auto known = news_.find(player);
         if (known == news_.end() || age_of(tick) < age_of(known->second.tick)) {
             show(player, news_.insert_or_assign(player, Sighting{avatar, tick}).first->second);
+        }
+    }
+}
+
+void OtherPlayers::heard_poses(std::span<const wire::CoarsePose> poses, PlayerId self, std::uint32_t tick) {
+    using avatar::CoarsePoseWire;
+    for (const auto& pose : poses) {
+        const PlayerId player{pose.player_id()};
+        const auto body = CoarsePoseWire::read(pose);
+        if (body && player != self && !left_.contains(player)) {
+            recent_poses_.push_back({player, tick - CoarsePoseWire::age_of(pose), tick, *body});
         }
     }
 }

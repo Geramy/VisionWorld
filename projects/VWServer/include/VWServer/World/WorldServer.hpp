@@ -3,6 +3,7 @@
 #include <VWLand/Mail/MemoryMailStore.hpp>
 #include <VWServer/Community/CommunityDesk.hpp>
 #include <VWServer/Interest/AvatarUpdates.hpp>
+#include <VWServer/Interest/PoseUpdates.hpp>
 #include <VWServer/Land/LandStore.hpp>
 #include <VWServer/Land/LandStreamer.hpp>
 #include <VWServer/Ownership/OwnershipDesk.hpp>
@@ -75,9 +76,9 @@ public:
                                                        community_.welcome_for(traveller)};
                               }, now);
         ticks_.advance(now);
-        avatar_updates_.send_all(sessions_, ticks_.now(), [this](PeerId peer, const auto& packet) {
-            transport_.send(peer, packet);
-        });
+        const auto send = [this](PeerId peer, const auto& packet) { transport_.send(peer, packet); };
+        avatar_updates_.send_all(sessions_, ticks_.now(), send);
+        pose_updates_.send_all(avatar_updates_.grid(), ticks_.now(), ownership_.books().people, send);
         presence_news_.tell(transport_, avatar_updates_.grid(), sessions_);
         land_streamer_.stream(transport_, sessions_);
         const auto orders = ownership_.step(transport_, sessions_, land_, now);
@@ -93,9 +94,7 @@ public:
     [[nodiscard]] WeatherStation& weather() { return weather_; }
     [[nodiscard]] OwnershipDesk<Store>& ownership() { return ownership_; }
     /// Waits until all that was asked is stored. False when that takes too long.
-    [[nodiscard]] bool finish(std::chrono::milliseconds timeout) {
-        return community_.finish(timeout);
-    }
+    [[nodiscard]] bool finish(std::chrono::milliseconds timeout) { return community_.finish(timeout); }
 
 private:
     void receive(TimePoint now) {
@@ -152,49 +151,48 @@ private:
         }
     }
 
-    void handle(PeerId from, const packets::VWLeavePacket&, TimePoint) {
-        end_visit(from);
-    }
+    void handle(PeerId from, const packets::VWLeavePacket&, TimePoint) { end_visit(from); }
 
-    void handle(PeerId from, const packets::VWMovePacket& packet, TimePoint now) {
-        auto* session = sessions_.hear(from, now);
-        if (session == nullptr) {
-            return;
-        }
-        const auto& move = packet.move();
-        const auto budget = move_validator_.budget_after(*session, move, now);
-        if (budget &&
-            ownership_.may_go(from, session->avatar().position(), move.position(), land_) &&
-            (!rules_.checks_height ||
-             HeightRules::allow(*session, move, land_.known_footing_at(move.position()), now))) {
-            session->accept(move, now, *budget);
-            sessions_.has_moved(*session);
-        }
-    }
-
-    void handle(PeerId from, const packets::VWTravelRequestPacket& request, TimePoint now) {
-        if (auto* session = sessions_.hear(from, now); session && !travels_.put(from, request)) {
-            transport_.send(from, TravelDesk::reply(request, *session,
-                                                    packets::TravelResult::TooSoon));
-        }
-    }
-
-    void handle(PeerId from, const packets::VWLandOverviewRequestPacket& question, TimePoint now) {
+    /// What only someone in the world may send.
+    void handle(PeerId from, const auto& packet, TimePoint now) {
         if (auto* session = sessions_.hear(from, now)) {
-            land_streamer_.ask(*session, question);
+            take(*session, packet, now);
         }
+    }
+
+    void take(PlayerSession& from, const packets::VWMovePacket& packet, TimePoint now) {
+        const auto& move = packet.move();
+        const auto budget = move_validator_.budget_after(from, move, now);
+        if (budget && ownership_.may_go(from.peer(), from.avatar().position(), move.position(), land_) &&
+            (!rules_.checks_height ||
+             HeightRules::allow(from, move, land_.known_footing_at(move.position()), now))) {
+            from.accept(move, now, *budget);
+            sessions_.has_moved(from);
+        }
+    }
+
+    void take(const PlayerSession& from, const packets::VWPosePacket& packet, TimePoint) {
+        pose_updates_.hear(from, packet.body(), ticks_.now());
+    }
+
+    void take(const PlayerSession& from, const packets::VWTravelRequestPacket& request, TimePoint) {
+        if (!travels_.put(from.peer(), request)) {
+            transport_.send(from.peer(), TravelDesk::reply(request, from, packets::TravelResult::TooSoon));
+        }
+    }
+
+    void take(PlayerSession& from, const packets::VWLandOverviewRequestPacket& question, TimePoint) {
+        land_streamer_.ask(from, question);
+    }
+
+    /// Anything else is for the community.
+    void take(const PlayerSession& from, const auto& packet, TimePoint now) {
+        community_.hear(transport_, from, packet, sessions_, now);
     }
 
     /// Says whether the land lets a player in.
     [[nodiscard]] StandingPlace::MayEnter gate_for(PeerId peer) {
         return [this, peer](const auto& at) { return ownership_.may_enter(peer, at, land_); };
-    }
-
-    /// Anything else is for the community.
-    void handle(PeerId from, const auto& packet, TimePoint now) {
-        if (const auto* session = sessions_.hear(from, now)) {
-            community_.hear(transport_, *session, packet, sessions_, now);
-        }
     }
 
     void carry_out(const typename OwnershipDesk<Store>::Orders& orders, TimePoint now) {
@@ -236,6 +234,7 @@ private:
     MoveValidator move_validator_;
     Doorkeeper doorkeeper_;
     AvatarUpdates avatar_updates_;
+    PoseUpdates pose_updates_;
     PresenceNews presence_news_;
     LandStore land_;
     LandStreamer land_streamer_;

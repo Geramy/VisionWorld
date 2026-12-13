@@ -1,6 +1,7 @@
 #include <VWClientCore/World/AvatarMotion.hpp>
 
 #include <VWClientCore/Body/BodyMath.hpp>
+#include <VWClientCore/Body/BodyPlace.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <algorithm>
@@ -12,6 +13,8 @@ namespace {
 /// Seconds to cover most of the way to a new direction or speed.
 constexpr float kTurnSeconds = 0.10F;
 constexpr float kSpeedSeconds = 0.15F;
+/// Seconds to come from the pose of a head alone to a real one, and back.
+constexpr float kHoldSeconds = 0.4F;
 
 /// Two steps. People lengthen their steps as they go faster.
 float stride_metres(float metres_per_second) {
@@ -34,6 +37,7 @@ void AvatarMotion::add(const AvatarSnapshot& snapshot) {
         for (const auto& sighting : snapshot.sightings) {
             hear(sighting);
         }
+        std::ranges::for_each(snapshot.held, [this](const HeldPose& pose) { hear(pose); });
     }
 }
 
@@ -45,14 +49,18 @@ void AvatarMotion::advance(float seconds) {
             continue;
         }
         person.motion.advance(seconds, server_now());
+        person.yaw += body::shortest_turn(person.yaw, person.motion.yaw()) *
+                      (person.last_pose ? body::share_of_way(seconds, kTurnSeconds) : 1.0F);
         const auto place = person.motion.place();
         auto& pose = poses_.emplace_back(AvatarPose{.player = player,
                                                     .offset = {place.x, place.y, place.z},
-                                                    .yaw = person.motion.yaw(),
+                                                    .yaw = person.yaw,
                                                     .scale = person.motion.scale(),
                                                     .name = person.name,
                                                     .look = person.look,
                                                     .is_blocked = person.is_blocked});
+        person.held.advance(seconds, server_now());
+        hold(pose, person, seconds);
         if (person.last_pose && seconds > 0.0F && pose.scale > 0.0F) {
             walk(pose, *person.last_pose, seconds);
         }
@@ -81,6 +89,9 @@ void AvatarMotion::meet(const AvatarSnapshot& snapshot) {
         person.name = i < snapshot.names.size() ? snapshot.names[i] : std::string{};
         person.is_blocked = snapshot.blocked.contains(player);
         person.look = i < snapshot.looks.size() ? snapshot.looks[i] : nullptr;
+        if (person.is_blocked) {
+            person.held = {};
+        }
     }
 }
 
@@ -99,10 +110,30 @@ void AvatarMotion::hear(const Sighting& sighting) {
                                server_now());
 }
 
+void AvatarMotion::hear(const HeldPose& pose) {
+    const auto person = people_.find(pose.player);
+    if (person != people_.end() && !person->second.is_blocked) {
+        person->second.held.hear(seconds_at(pose.tick), pose.body, server_now());
+    }
+}
+
+void AvatarMotion::hold(AvatarPose& pose, Person& person, float seconds) {
+    if (person.held.body()) {
+        person.body = *person.held.body();
+        pose.tracked = person.body;
+    }
+    const auto way = pose.tracked ? seconds : -seconds;
+    person.body_share = std::clamp(person.body_share + way / kHoldSeconds, 0.0F, 1.0F);
+    const auto share = body::smooth(0.0F, 1.0F, person.body_share);
+    pose.yaw += body::shortest_turn(pose.yaw, person.body.yaw) * share;
+    const auto to_head =
+        BodyPlace{.yaw = pose.yaw, .scale = pose.scale}.to_world({person.body.eyes.x, 0.0F, person.body.eyes.z});
+    pose.offset = {pose.offset.x() - to_head.x * share, pose.offset.y(), pose.offset.z() - to_head.z * share};
+}
+
 void AvatarMotion::walk(AvatarPose& pose, const AvatarPose& last, float seconds) {
     const auto metres =
         std::hypot(pose.offset.x() - last.offset.x(), pose.offset.z() - last.offset.z()) / pose.scale;
-    pose.yaw = last.yaw + body::shortest_turn(last.yaw, pose.yaw) * body::share_of_way(seconds, kTurnSeconds);
     pose.metres_per_second = std::lerp(last.metres_per_second, metres / seconds,
                                        body::share_of_way(seconds, kSpeedSeconds));
     pose.stride = std::remainder(

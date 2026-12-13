@@ -17,9 +17,9 @@ struct TrackedHand {
     static constexpr std::size_t kFingerAngles = 22;
     static constexpr std::size_t kThumb = 16;
 
-    Vector3 wrist;
+    Vector3 wrist{};
     /// Compared with the rest pose, in which the arms point to the sides, palms down.
-    Rotation turn;
+    Rotation turn{};
     /// From the wrist. Nothing when nobody knows where the elbow is.
     Vector3 to_elbow{};
     std::array<float, kFingerAngles> fingers{};

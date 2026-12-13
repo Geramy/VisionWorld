@@ -16,12 +16,12 @@ struct TrackedBody {
     float yaw = 0.0F;
     /// The middle between the eyes. VWMovePacket has the place on the ground below them, so
     /// someone who leans stands beside it.
-    Vector3 eyes;
+    Vector3 eyes{};
     /// Against the body.
-    Rotation head;
+    Rotation head{};
     /// Empty while the cameras do not see it, or the wearer does not show it.
-    std::optional<TrackedHand> left;
-    std::optional<TrackedHand> right;
+    std::optional<TrackedHand> left{};
+    std::optional<TrackedHand> right{};
 
     friend bool operator==(const TrackedBody&, const TrackedBody&) = default;
 };

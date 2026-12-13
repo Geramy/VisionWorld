@@ -41,6 +41,18 @@ Vector3 read_place(const wire::Millimetres& place) {
            (1.0F / kMillimetres);
 }
 
+/// No further than `most` from the origin, and a little less for the rounding.
+Vector3 within(const Vector3& way, float most) {
+    const auto metres = length(way);
+    constexpr float kRounding = 0.002F;
+    return metres > most - kRounding ? way * ((most - kRounding) / metres) : way;
+}
+
+Vector3 eyes_within_limits(const Vector3& eyes) {
+    const auto lean = within({eyes.x, 0.0F, eyes.z}, PoseWire::kMaxLeanMetres);
+    return {lean.x, std::clamp(eyes.y, PoseWire::kMinEyeMetres + 0.001F, PoseWire::kMaxEyeMetres - 0.001F), lean.z};
+}
+
 wire::PackedRotation write_turn(const Rotation& turn) {
     return {round_to<std::int16_t>(turn.x * kOne), round_to<std::int16_t>(turn.y * kOne),
             round_to<std::int16_t>(turn.z * kOne), round_to<std::int16_t>(turn.w * kOne)};
@@ -58,11 +70,11 @@ std::optional<Rotation> read_turn(const wire::PackedRotation& turn) {
     return Rotation{parts[0] / size, parts[1] / size, parts[2] / size, parts[3] / size};
 }
 
-wire::PoseHand write_hand(const TrackedHand& hand) {
+wire::PoseHand write_hand(const TrackedHand& hand, const Vector3& eyes) {
     std::array<std::int8_t, TrackedHand::kFingerAngles> fingers{};
     std::ranges::transform(hand.fingers, fingers.begin(),
                            [](float angle) { return round_to<std::int8_t>(angle * kDegrees); });
-    return {write_place(hand.wrist),
+    return {write_place(eyes + within(hand.wrist - eyes, PoseWire::kMaxReachMetres)),
             write_turn(hand.turn),
             round_to<std::int8_t>(hand.to_elbow.x * kPerElbowMetre),
             round_to<std::int8_t>(hand.to_elbow.y * kPerElbowMetre),
@@ -92,13 +104,14 @@ std::optional<TrackedHand> read_hand(const wire::PoseHand& hand, const Vector3& 
 wire::Pose PoseWire::write(std::uint32_t time_ms, const TrackedBody& body) {
     const auto yaw = std::isfinite(body.yaw) ? std::remainder(body.yaw, 2.0F * kPi) : 0.0F;
     const auto hands = (body.left ? kLeft : 0U) | (body.right ? kRight : 0U);
+    const auto eyes = eyes_within_limits(body.eyes);
     return {time_ms,
             round_to<std::int16_t>(yaw / kPi * kHalfTurn),
             static_cast<std::uint8_t>(hands),
-            write_place(body.eyes),
+            write_place(eyes),
             write_turn(body.head),
-            body.left ? write_hand(*body.left) : wire::PoseHand{},
-            body.right ? write_hand(*body.right) : wire::PoseHand{}};
+            body.left ? write_hand(*body.left, eyes) : wire::PoseHand{},
+            body.right ? write_hand(*body.right, eyes) : wire::PoseHand{}};
 }
 
 std::optional<TrackedBody> PoseWire::read(const wire::Pose& pose) {
