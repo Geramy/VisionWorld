@@ -93,6 +93,7 @@ AvatarLook Wardrobe::with_person(const AvatarLook& look, std::string_view name) 
     next.wear(LookSlot::Hair, look.item(LookSlot::Hair));
     next.wear(LookSlot::Eyes, look.item(LookSlot::Eyes));
     next.wear(LookSlot::Outfit, {.id = look.item(LookSlot::Outfit).id});
+    next.set_painted_skin(look.painted_skin());
     return next;
 }
 

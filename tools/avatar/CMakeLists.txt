@@ -5,12 +5,13 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(vw_skeleton_root "${CMAKE_CURRENT_BINARY_DIR}/generated")
 set(vw_skeleton_headers
     "${vw_skeleton_root}/VWSkeleton/SkeletonIds_generated.hpp"
-    "${vw_skeleton_root}/VWSkeleton/SkeletonTables_generated.hpp")
+    "${vw_skeleton_root}/VWSkeleton/SkeletonTables_generated.hpp"
+    "${vw_skeleton_root}/VWSkeleton/SkinTemplate_generated.hpp")
 add_custom_command(
     OUTPUT ${vw_skeleton_headers}
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/generate_cpp.py"
             "${vw_skeleton_root}/VWSkeleton"
-    DEPENDS generate_cpp.py definition.py skeleton.json
+    DEPENDS generate_cpp.py definition.py skeleton.json skin_template.py skin_template.json
     COMMENT "Generating the tables of the skeleton"
     VERBATIM)
 
@@ -34,6 +35,9 @@ set_tests_properties(Avatar.MarksOnSkin PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME Avatar.FineSkin
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/fine_skin_test.py")
 set_tests_properties(Avatar.FineSkin PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME Avatar.TemplateForSkins
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/skin_template_test.py")
+set_tests_properties(Avatar.TemplateForSkins PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME Avatar.ToneAndHairs
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/skin_tone_test.py")
 set_tests_properties(Avatar.ToneAndHairs PROPERTIES SKIP_RETURN_CODE 77)

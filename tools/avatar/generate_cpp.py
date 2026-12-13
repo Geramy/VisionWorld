@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from definition import Definition
+from skin_template import patches
 
 HEADER = "// Made from tools/avatar/skeleton.json by generate_cpp.py.\n#pragma once\n\n"
 
@@ -92,12 +93,21 @@ def tables(definition):
     yield "}  // namespace vw::avatar::tables\n"
 
 
+def skin_template():
+    yield HEADER.replace("skeleton.json", "skin_template.json")
+    yield "#include <VWClientCore/Look/SkinTemplate.hpp>\n\nnamespace vw::client::tables {\n\n"
+    yield table("SkinTemplate::Patch", "kSkinPatches", (
+        (vector(patch.cut), vector((*patch.start, *patch.end)), str(patch.turned).lower()) for patch in patches()))
+    yield "}  // namespace vw::client::tables\n"
+
+
 def main():
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
     definition = Definition()
     (folder / "SkeletonIds_generated.hpp").write_text("".join(ids(definition)), encoding="utf-8")
     (folder / "SkeletonTables_generated.hpp").write_text("".join(tables(definition)), encoding="utf-8")
+    (folder / "SkinTemplate_generated.hpp").write_text("".join(skin_template()), encoding="utf-8")
 
 
 if __name__ == "__main__":

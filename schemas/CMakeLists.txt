@@ -33,6 +33,7 @@ vw_add_schemas(VWSchemas
     looks/Look.fbs
     looks/LookRequest.fbs
     looks/PlayerLook.fbs
+    looks/SkinFile.fbs
     models/ModelFile.fbs
     movement/Avatars.fbs
     movement/Move.fbs

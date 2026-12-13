@@ -74,8 +74,12 @@ add_library(VWClient STATIC
     src/Look/AvatarEditor.mm
     src/Look/FigureDisplay.mm
     src/Look/FigureStage.mm
+    src/Look/LookState.mm
     src/Look/OwnBody.mm
     src/Look/SavedLook.mm
+    src/Look/SkinChoice.mm
+    src/Look/SkinPicture.mm
+    src/Look/SkinShelf.mm
     src/Menu/MenuTrail.mm
     src/Menu/SideMenu.mm
     src/Menu/WindowKeeping.mm
@@ -139,7 +143,10 @@ add_library(VWClient STATIC
     src/Render/PipelineFactory.mm
     src/Render/ScenePasses.mm
     src/Render/FrameMemory.mm
+    src/Render/SkinCanvas.mm
     src/Render/SkinRelief.mm
+    src/Render/SkinTailor.mm
+    src/Render/SkinWorkshop.mm
     src/Render/SkyPass.mm
     src/Render/SpeechPass.mm
     src/Render/TerrainPass.mm

@@ -7,7 +7,7 @@ struct LookPartPicker: View {
     var body: some View {
         if model.state?.sliderGroups.isEmpty == false {
             Picker("Change", selection: $model.part) {
-                ForEach(LookPart.allCases, id: \.self) { Text($0.title) }
+                ForEach(LookPart.allCases.filter { $0 != .skin || model.offersSkins }, id: \.self) { Text($0.title) }
             }
             .pickerStyle(.segmented)
         }
@@ -23,6 +23,7 @@ struct LookSections: View {
         if state.sliderGroups.isEmpty {
             clothes
             colors(of: state.choices)
+            if model.offersSkins { SkinSection(model: model, isWorn: state.wearsPaintedSkin) }
         } else {
             switch model.part {
             case .body, .face: sliders(in: state.sliderGroups.filter { $0.isOfFace == (model.part == .face) })
@@ -30,6 +31,7 @@ struct LookSections: View {
                 clothes
                 colors(of: state.choices.filter(\.isOfClothes))
             case .colors: colors(of: state.choices.filter { !$0.isOfClothes })
+            case .skin: SkinSection(model: model, isWorn: state.wearsPaintedSkin)
             }
         }
     }

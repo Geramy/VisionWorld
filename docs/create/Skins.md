@@ -3,33 +3,32 @@
 | | |
 |---|---|
 | Choosing a skin and its tone from ours | **Works today** |
-| Your own skin, seen by yourself | **Coming** first |
-| Your own skin, seen by others | **Coming** after that |
+| Your own skin, seen by yourself | **Works today** |
+| Your own skin, seen by others | **Coming** next |
 
 A skin is **one square picture** with your face, hands and body laid out flat. You can paint it with
 any program: Procreate, Photoshop, Krita, GIMP.
 
 ## The steps
 
-1. In the app open the avatar page and choose "Skin". Save two pictures: **your own skin** as it is
-   now, and **the lines with names**.
+1. In the app open "Avatar" in the menu and choose "Skin". Save two pictures: **my skin** as it is now, and
+   **the lines and names**.
 2. Open your skin in your painting program and lay the lines above it as a layer of its own.
 3. Paint. Freckles, make-up, scars, tattoos, another face.
 4. **Hide the lines,** and save as `.png` or `.jpg`, square.
-5. Choose the picture in the app. You see it on yourself at once.
+5. Press "Choose a painted skin" and take the picture. You see it on yourself at once.
 6. Look at it from near and from 10 m, in the sun and in the shade. Then wear it.
 
 Keep the file with the layers. The app only gets the flat picture.
 
 ## Where everything lies
 
-This is the plan, and places may still move. The picture has two halves. The **upper half is the
+The picture has two halves. The **upper half is the
 face** from ear to ear, and nothing else. The lower half has the body with arms and legs, the back
 of the head, the hands, the feet, and the inside of the mouth.
 
-The exact template comes with the app and is being finished now. Please do not prepare whole skins
-for a layout from elsewhere, with one exception: skins in the layout of **MakeHuman** are taken as
-well, with a button of their own. There are many free ones.
+The exact template comes with the app. Other layouts do not fit, with one exception: skins in the
+layout of **MakeHuman** are taken as well, with a button of their own. There are many free ones.
 
 What to know about every layout of this kind:
 
@@ -42,7 +41,8 @@ What to know about every layout of this kind:
 ## Size: 1024 or 2048
 
 **One upload serves both.** Give the largest you have, up to 2048 x 2048. The app makes the smaller
-one by itself. Larger pictures are brought down to 2048.
+one by itself. Larger pictures are brought down to 2048. A file may have 64 MB and 8192 points a
+side.
 
 | You upload | Others see from near |
 |---|---|

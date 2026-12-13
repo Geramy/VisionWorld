@@ -130,12 +130,21 @@ VWPersonPicture PictureLibrary::put(const Loaded& loaded) {
     if (number == kShelves.size()) {
         return kNone;
     }
-    const auto layer = counts_[number] + waiting_[number].size();
-    if (layer == kMaxLayers) {
+    take_removed();
+    auto& free = free_[number];
+    if (free.empty() && counts_[number] == kMaxLayers) {
         return kNone;
     }
-    waiting_[number].push_back(loaded);
+    const auto layer = free.empty() ? counts_[number]++ : free.back();
+    if (!free.empty()) {
+        free.pop_back();
+    }
+    waiting_[number].push_back({loaded, layer});
     return {static_cast<unsigned short>(number), static_cast<unsigned short>(layer)};
+}
+
+NSUInteger PictureLibrary::side_of(const VWPersonPicture& picture) const {
+    return kinds_for(source_.largest)[picture.shelf].side;
 }
 
 void PictureLibrary::publish() {
@@ -144,21 +153,20 @@ void PictureLibrary::publish() {
     id<MTLCommandBuffer> commands = [queue_ commandBuffer];
     id<MTLBlitCommandEncoder> encoder = [commands blitCommandEncoder];
     for (std::size_t number = 0; number < kShelves.size(); ++number) {
-        const auto count = counts_[number] + waiting_[number].size();
+        const auto count = counts_[number];
         id<MTLTexture> old = shelves[number];
         if (count > old.arrayLength) {
             const auto roomy = old == nil ? count : std::max<NSUInteger>(count, old.arrayLength * 3 / 2);
             shelves[number] = make_shelf(device_, kinds[number], std::min(roomy, kMaxLayers));
             if (old != nil) {
-                copy(encoder, old, counts_[number], shelves[number], 0);
+                copy(encoder, old, old.arrayLength, shelves[number], 0);
             }
         }
-        for (const auto& [picture, finest] : waiting_[number]) {
-            copy(encoder, picture, 1, shelves[number], counts_[number]);
-            if (finest != nil) {
-                copy(encoder, finest, 1, shelves[number], counts_[number]);
+        for (const auto& [loaded, layer] : waiting_[number]) {
+            copy(encoder, loaded.picture, 1, shelves[number], layer);
+            if (loaded.finest != nil) {
+                copy(encoder, loaded.finest, 1, shelves[number], layer);
             }
-            ++counts_[number];
         }
         waiting_[number].clear();
     }
@@ -167,6 +175,28 @@ void PictureLibrary::publish() {
     [commands waitUntilCompleted];
     const std::lock_guard lock{mutex_};
     shelves_ = shelves;
+}
+
+void PictureLibrary::remove(const std::string& name) {
+    const std::lock_guard lock{mutex_};
+    removed_.push_back(name);
+}
+
+void PictureLibrary::take_removed() {
+    std::vector<std::string> names;
+    {
+        const std::lock_guard lock{mutex_};
+        names.swap(removed_);
+    }
+    for (const auto& name : names) {
+        const auto known = known_.find(name);
+        if (known != known_.end()) {
+            if (known->second.shelf != VWPeopleNoPicture) {
+                free_[known->second.shelf].push_back(known->second.layer);
+            }
+            known_.erase(known);
+        }
+    }
 }
 
 PictureLibrary::Shelves PictureLibrary::shown() const {

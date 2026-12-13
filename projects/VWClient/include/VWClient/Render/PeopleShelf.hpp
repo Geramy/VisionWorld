@@ -21,6 +21,9 @@ public:
     /// `source.folder` holds what tools/avatar/pack_people.py wrote.
     PeopleShelf(id<MTLDevice> device, id<MTLLibrary> library, const PictureLibrary::Source& source);
 
+    /// True for a copy, which shares its models.
+    [[nodiscard]] bool operator==(const PeopleShelf& other) const { return shared_ == other.shared_; }
+
     /// Empty until all are there, and for ever when there are none.
     [[nodiscard]] const std::vector<PersonModel>& models() const;
 
@@ -34,6 +37,9 @@ public:
     /// that this app does not know. `models()` must not be empty.
     [[nodiscard]] const PersonModel& model_of(PlayerId player, const avatar::AvatarLook* look) const;
     [[nodiscard]] Outfit outfit_of(PlayerId player) const { return shared_->cast.outfit(player); }
+
+    /// For more pictures of people. It lives as long as somebody has it.
+    [[nodiscard]] std::shared_ptr<PictureLibrary> pictures() const { return {shared_, &shared_->library}; }
 
     /// For all people that are drawn after it.
     void bind_pictures(id<MTLRenderCommandEncoder> encoder) const { shared_->library.bind(encoder); }

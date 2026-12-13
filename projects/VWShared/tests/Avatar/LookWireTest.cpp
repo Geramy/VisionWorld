@@ -22,13 +22,15 @@ struct Rows {
     std::string person = "ada";
     std::vector<wire::SliderSetting> sliders;
     std::vector<wire::SlotSetting> slots;
+    std::vector<std::uint8_t> painted_skin{};
 
     [[nodiscard]] bool is_accepted() const {
         flatbuffers::FlatBufferBuilder builder;
         const auto name = builder.CreateString(person);
         const auto slider_rows = builder.CreateVectorOfStructs(sliders);
         const auto slot_rows = builder.CreateVectorOfStructs(slots);
-        builder.Finish(wire::CreateLook(builder, name, slider_rows, slot_rows));
+        const auto skin = painted_skin.empty() ? 0 : builder.CreateVector(painted_skin);
+        builder.Finish(wire::CreateLook(builder, name, slider_rows, slot_rows, skin));
         return LookWire::from_bytes(std::as_bytes(builder.GetBufferSpan())).has_value();
     }
 };
@@ -36,6 +38,13 @@ struct Rows {
 TEST(LookWireTest, ArrivesAsItWas) {
     EXPECT_EQ(LookWire::from_bytes(LookWire::to_bytes(changed())), changed());
     EXPECT_EQ(LookWire::from_bytes(LookWire::to_bytes({})), AvatarLook{});
+}
+
+TEST(LookWireTest, NamesAPaintedSkin) {
+    auto look = changed();
+    look.set_painted_skin(Sha256::of({}));
+    EXPECT_EQ(LookWire::from_bytes(LookWire::to_bytes(look)), look);
+    EXPECT_NE(LookWire::from_bytes(LookWire::to_bytes(look)), changed());
 }
 
 TEST(LookWireTest, AnyLookIsSmall) {
@@ -53,6 +62,8 @@ TEST(LookWireTest, AnyLookIsSmall) {
 
 TEST(LookWireTest, ValuesThatCannotBeAreRefused) {
     EXPECT_TRUE((Rows{"ada", {{0, 127}, {1, -127}}, {{0, 0, 0xFF'FF'FF}}}.is_accepted()));
+    EXPECT_TRUE((Rows{"ada", {}, {}, std::vector<std::uint8_t>(32)}.is_accepted()));
+    EXPECT_FALSE((Rows{"ada", {}, {}, std::vector<std::uint8_t>(31)}.is_accepted()));
     EXPECT_FALSE((Rows{"../ada", {}, {}}.is_accepted()));
     EXPECT_FALSE((Rows{"Ada", {}, {}}.is_accepted()));
     EXPECT_FALSE((Rows{std::string(AvatarLook::kMaxPersonName + 1, 'x'), {}, {}}.is_accepted()));

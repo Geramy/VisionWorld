@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <set>
+#include <utility>
 
 namespace vw::client {
 
@@ -34,7 +35,10 @@ public:
         const auto wish = link_.wish();
         if (wish && wish->number != asked_wish_) {
             asked_wish_ = wish->number;
-            request_ = {client.ask(avatar::WearLook{*wish->look})};
+            // Painted skins do not leave the device yet.
+            auto shown = *wish->look;
+            shown.set_painted_skin({});
+            request_ = {client.ask(avatar::WearLook{std::move(shown)})};
         }
     }
 

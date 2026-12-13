@@ -100,6 +100,9 @@ inventory with a few things first; instead of `list` it can also be `note`, `rig
 in the world. `startup.log` says how many triangles and pictures it has, or why it cannot be
 shown. With `-DrillImport finish` it is imported as soon as it is shown. `-DrillMenu inventory -DrillInventory import` opens the system's file chooser.
 
+`-DrillMenu avatar -PaintSkin PATH` puts on the painted skin in that picture, as if the player had
+chosen it on the page "Avatar". `-SavePaintedSkin YES` saves it, too.
+
 ## The video of the Persona
 
 `-PersonaTest YES` asks for the camera and then looks at the video of the wearer's own Persona:

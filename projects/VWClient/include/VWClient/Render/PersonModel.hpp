@@ -2,6 +2,7 @@
 
 #include <VWClient/Render/PeopleShaderTypes.h>
 #include <VWClient/Render/PersonBody.hpp>
+#include <VWClient/Render/PersonSkin.hpp>
 #include <VWClient/Render/PictureLibrary.hpp>
 #include <VWClient/Render/PointColors.hpp>
 #include <VWClientCore/Body/BuildRule.hpp>
@@ -41,20 +42,25 @@ public:
 
     /// For someone who has not chosen.
     void dye(VWPerson& person, const Outfit& outfit) const;
-    void dye(VWPerson& person, const avatar::AvatarLook& look) const;
+    /// `skin` is null for the one that comes with the look.
+    void dye(VWPerson& person, const avatar::AvatarLook& look, const PersonSkin* skin = nullptr,
+             std::size_t level = 0) const;
 
-    /// For the draw() calls that follow.
-    void bind(id<MTLRenderCommandEncoder> encoder) const;
+    [[nodiscard]] const std::vector<VWPersonSurface>& surfaces() const { return surfaces_; }
+
+    /// For the draw() calls that follow. `skin` is null for the one that comes with the look.
+    void bind(id<MTLRenderCommandEncoder> encoder, const PersonSkin* skin) const;
     /// For the level that is drawn next. `with_shapes` moves the points of the face and at the joints.
     void bind_level(id<MTLRenderCommandEncoder> encoder, const PersonBody& body, std::size_t level,
-                    bool with_shapes) const;
+                    bool with_shapes, const PersonSkin* skin) const;
 
     enum class Part { Solid, Cut, Soft };
     void draw(id<MTLRenderCommandEncoder> encoder, const PersonBody& body, std::size_t level, Part part,
               NSUInteger first_person, NSUInteger person_count) const;
 
 private:
-    void bind_surfaces(id<MTLRenderCommandEncoder> encoder, const WornThings& worn) const;
+    void bind_surfaces(id<MTLRenderCommandEncoder> encoder, const WornThings& worn,
+                       const PersonSkin* skin) const;
     [[nodiscard]] VWPersonPicture picture(const std::string& name, PictureLibrary& library);
 
     PersonBody body_;

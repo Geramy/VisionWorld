@@ -8,13 +8,20 @@ final class LookModel {
     private(set) var state: VWLookState?
     private(set) var reach = ""
     var part = LookPart.body
+    /// Not in the welcome, as it takes another program.
+    let offersSkins: Bool
+    private(set) var skinProblem: String?
+    private(set) var isPreparingSkin = false
     /// The titles of the groups whose sliders are shown.
     var open: Set<String> = []
 
     private let editor: VWAvatarEditor
+    private let skins: VWSkinChoice
 
-    init(editor: VWAvatarEditor) {
+    init(editor: VWAvatarEditor, offersSkins: Bool = true) {
         self.editor = editor
+        skins = VWSkinChoice(editor: editor)
+        self.offersSkins = offersSkins
     }
 
     var people: [String] { editor.people }
@@ -28,13 +35,41 @@ final class LookModel {
         // So that there is something to drag right away.
         let groups = state?.sliderGroups ?? []
         open = Set([groups.first { !$0.isOfFace }, groups.first(where: \.isOfFace)].compactMap { $0?.title })
+        await paintAsLaunched()
         while !Task.isCancelled {
             reach = editor.reach
             try? await Task.sleep(for: .milliseconds(500))
         }
     }
 
+    /// Launch with "-PaintSkin <path>" to put a skin on without the chooser.
+    private func paintAsLaunched() async {
+        guard offersSkins, let path = UserDefaults.standard.string(forKey: "PaintSkin") else { return }
+        part = .skin
+        // Some systems end the app when all of the page changes before it was drawn once.
+        try? await Task.sleep(for: .seconds(1))
+        await choose(skin: URL(filePath: path), isOfMakeHuman: false)
+        if UserDefaults.standard.bool(forKey: "SavePaintedSkin") { change { $0.save() } }
+    }
+
     func end() { editor.end() }
+
+    func choose(skin: URL, isOfMakeHuman: Bool) async {
+        isPreparingSkin = true
+        skinProblem = await skins.choose(skin: skin, isOfMakeHuman: isOfMakeHuman)
+        isPreparingSkin = false
+        state = editor.state
+    }
+
+    func takeSkinOff() { change { _ in skins.takeSkinOff() } }
+
+    func skinTemplate() async -> Data? {
+        isPreparingSkin = true
+        defer { isPreparingSkin = false }
+        return await skins.template()
+    }
+
+    var skinGuide: Data? { skins.skinGuide }
 
     func change(_ step: (VWAvatarEditor) -> Void) {
         guard state != nil else { return }
@@ -44,7 +79,7 @@ final class LookModel {
 }
 
 enum LookPart: CaseIterable {
-    case body, face, clothes, colors
+    case body, face, clothes, colors, skin
 
     var title: LocalizedStringKey {
         switch self {
@@ -52,6 +87,7 @@ enum LookPart: CaseIterable {
         case .face: "Face"
         case .clothes: "Clothes"
         case .colors: "Colors"
+        case .skin: "Skin"
         }
     }
 }

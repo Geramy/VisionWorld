@@ -71,6 +71,19 @@ TEST_F(LookErrandTest, BringsWhatTheServerRemembers) {
     EXPECT_TRUE(asked_.empty());
 }
 
+TEST_F(LookErrandTest, APaintedSkinStaysOnTheDevice) {
+    auto painted = *look_of("ben");
+    painted.set_painted_skin(Sha256::of({}));
+    link_.save(std::make_shared<const avatar::AvatarLook>(painted));
+    enter();
+    server_says(nullptr);
+    ASSERT_EQ(asked_.size(), 1U);
+    EXPECT_EQ(asked_[0].deed().look, *look_of("ben"));
+    answer();
+    server_says(look_of("ben"));
+    EXPECT_EQ(*link_.own(), painted);
+}
+
 TEST_F(LookErrandTest, AsksOnceForWhatWasSavedBeforeTheVisit) {
     link_.save(look_of("ben"));
     enter();

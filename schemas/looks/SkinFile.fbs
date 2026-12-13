@@ -1,0 +1,19 @@
+namespace vw.wire;
+
+/// A skin that somebody painted, ready to be worn by anybody. Its pictures are files of their own,
+/// named by the SHA-256 of their content, as the pages of a model are: 1024 x 1024 with all
+/// smaller sizes. They show the skin in the cuts of SkinLayout.
+table SkinFile {
+  face:[uint8] (required);
+  /// With the face once more, and without the body.
+  head:[uint8] (required);
+  body:[uint8] (required);
+  /// The same in 2048 x 2048 alone. All zeros for a skin that is not that fine, so that every
+  /// file is as long as the others.
+  fine_face:[uint8] (required);
+  fine_body:[uint8] (required);
+  /// Counts up when the cuts change, so that later ones can convert what older ones hold.
+  layout:uint16;
+}
+
+root_type SkinFile;

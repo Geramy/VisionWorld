@@ -2,6 +2,7 @@ add_library(VWShared
     src/Avatar/AvatarLook.cpp
     src/Avatar/BodyProportions.cpp
     src/Avatar/LookWire.cpp
+    src/Avatar/SkinFile.cpp
     src/Avatar/CoarsePoseWire.cpp
     src/Avatar/PoseWire.cpp
     src/Core/CommandLine.cpp
@@ -143,6 +144,7 @@ if(VW_BUILD_TESTS)
         tests/Avatar/BodyProportionsTest.cpp
         tests/Avatar/LookWireTest.cpp
         tests/Avatar/SkeletonTest.cpp
+        tests/Avatar/SkinFileTest.cpp
         tests/Core/CommandLineTest.cpp
         tests/Core/Sha256Test.cpp
         tests/Core/TickClockTest.cpp

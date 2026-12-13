@@ -1,9 +1,11 @@
 #pragma once
 
 #include <VWShared/Avatar/Skeleton.hpp>
+#include <VWShared/Core/Sha256.hpp>
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -45,12 +47,18 @@ public:
     }
     void wear(LookSlot slot, const Item& item) { items_[static_cast<std::size_t>(slot)] = item; }
 
+    /// The name of the SkinFile of a skin that somebody painted. Empty for the skin that the
+    /// person came with, which also shows where the painted one is see-through.
+    [[nodiscard]] const std::optional<Sha256::Digest>& painted_skin() const { return painted_skin_; }
+    void set_painted_skin(const std::optional<Sha256::Digest>& name) { painted_skin_ = name; }
+
     friend bool operator==(const AvatarLook&, const AvatarLook&) = default;
 
 private:
     std::string person_;
     std::array<std::int8_t, Skeleton::kSliders.size()> sliders_{};
     std::array<Item, Skeleton::kSlots.size()> items_{};
+    std::optional<Sha256::Digest> painted_skin_;
 };
 
 }  // namespace vw::avatar

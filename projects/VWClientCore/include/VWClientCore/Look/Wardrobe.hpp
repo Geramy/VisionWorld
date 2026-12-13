@@ -38,8 +38,9 @@ public:
     /// What the person in the look can change of their body and face.
     [[nodiscard]] std::vector<SliderGroup> sliders(const avatar::AvatarLook& look) const;
 
-    /// Skin, hair and eyes that somebody chose stay theirs, and so does a whole set of clothes.
-    /// The colors of clothes do not, nor does the form, which counts from the person.
+    /// Skin, hair and eyes that somebody chose stay theirs, and so do a painted skin and a whole
+    /// set of clothes. The colors of clothes do not, nor does the form, which counts from the
+    /// person.
     [[nodiscard]] static avatar::AvatarLook with_person(const avatar::AvatarLook& look, std::string_view name);
     [[nodiscard]] static avatar::AvatarLook with_color(avatar::AvatarLook look, avatar::LookSlot slot,
                                                        std::uint32_t color);

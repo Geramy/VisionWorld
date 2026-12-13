@@ -35,6 +35,8 @@ public:
     [[nodiscard]] bool has_looked() const { return shelf_.has_finished(); }
 
     [[nodiscard]] PeopleNotes notes() const { return shelf_->notes(); }
+    /// Another one after choose() took other pictures.
+    [[nodiscard]] const PeopleShelf& shelf() const { return *shelf_; }
 
     void carry(const SceneMove& move) { crowd_.carry(move); }
 
@@ -84,6 +86,8 @@ private:
     struct Group {
         const PersonModel* model;
         const PersonBody* body;
+        /// Null for the one that comes with the model.
+        const PersonSkin* skin;
         std::size_t level;
         Finish finish;
         /// Without it there is no hair either, whose ends hang over the chest.
@@ -100,6 +104,7 @@ private:
         /// More than 1 for someone heavy without a body of their own.
         float broader;
         std::span<const Hanging> hangings;
+        const PersonSkin* skin;
     };
 
     void gather(std::span<const PlacedAvatar> people, simd_float3 eye, const ViewBounds& bounds);

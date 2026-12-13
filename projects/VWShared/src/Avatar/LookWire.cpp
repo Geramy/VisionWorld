@@ -2,6 +2,7 @@
 
 #include <VWShared/Packets/Core/TablePayload.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -46,7 +47,9 @@ flatbuffers::Offset<wire::Look> LookWire::write(flatbuffers::FlatBufferBuilder& 
     const auto person = builder.CreateString(look.person());
     const auto slider_rows = builder.CreateVectorOfStructs(sliders);
     const auto slot_rows = builder.CreateVectorOfStructs(slots);
-    return wire::CreateLook(builder, person, slider_rows, slot_rows);
+    const auto& skin = look.painted_skin();
+    const auto painted = skin ? builder.CreateVector(skin->data(), skin->size()) : 0;
+    return wire::CreateLook(builder, person, slider_rows, slot_rows, painted);
 }
 
 std::optional<AvatarLook> LookWire::read(const wire::Look& look) {
@@ -71,6 +74,14 @@ std::optional<AvatarLook> LookWire::read(const wire::Look& look) {
             return std::nullopt;
         }
         found.wear(Skeleton::kSlots.id_at(row->slot()), {LookItemId{row->item()}, row->tint()});
+    }
+    if (const auto* painted = look.painted_skin()) {
+        Sha256::Digest name;
+        if (painted->size() != name.size()) {
+            return std::nullopt;
+        }
+        std::ranges::copy(*painted, name.begin());
+        found.set_painted_skin(name);
     }
     return found;
 }
