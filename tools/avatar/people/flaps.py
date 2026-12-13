@@ -37,9 +37,10 @@ def lying(points, weights, faces):
     return result
 
 
-def even_weights(points, weights, faces):
+def even_weights(points, weights, faces, in_front=False):
     """Lets the edge of a shirt or a jacket follow both legs on a soft curve at the sides and
-    behind. Otherwise it shows the gap between the legs of somebody who sits."""
+    behind, and `in_front` as well if nothing opens there. Otherwise it shows the gap between
+    the legs of somebody who sits, and goes up in a sharp fold with each step."""
     result = weights.copy()
     for piece in pieces(edge for face in faces for edge in edges_of(face)):
         own = set(piece)
@@ -57,6 +58,6 @@ def even_weights(points, weights, faces):
         wanted = np.clip(waves[piece] @ curve, 0, None)
         wanted /= wanted.sum(axis=1, keepdims=True)
         behind = smooth(0.5 - (points[piece, 2] - points[hem, 2].mean()) / FRONT)
-        share = (smooth((lowest + UP - points[piece, 1]) / UP) * behind)[:, None]
+        share = (smooth((lowest + UP - points[piece, 1]) / UP) * (1 if in_front else behind))[:, None]
         result[piece] = weights[piece] * (1 - share) + wanted * share
     return result

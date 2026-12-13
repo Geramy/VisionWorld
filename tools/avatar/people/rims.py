@@ -18,6 +18,9 @@ SUNK = 0.02  # So far the skin may lie over cloth that has sunk in.
 AROUND = np.array([(1.0, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1)])
 
 UNDER_CLOTH = 0.010  # Two pieces that lie on each other never bend quite alike.
+# Two places move alike if their bones have so much in common. One leg is close to the other,
+# but goes its own way.
+ALIKE = 0.3
 # How far cloth that is tucked into another piece reaches down in it, in metres.
 TUCKED = 0.03
 
@@ -33,6 +36,20 @@ def away_from(points, others):
     return np.array([tree.find(point)[2] for point in points])
 
 
+def nearest_alike(tree, part, faces, place, reach, weights):
+    """What find_nearest returns, but of a surface that moves like `weights`, if there is one."""
+    def is_alike(hit):
+        spot, _, index, _ = hit
+        shares = np.clip(barycentric(np.array(spot), part.points[faces[index]]), 0, 1)
+        return np.minimum(shares / shares.sum() @ part.weights[faces[index]], weights).sum() > ALIKE
+
+    first = tree.find_nearest(place, reach)
+    if first[0] is None or is_alike(first):
+        return first
+    around = sorted(tree.find_nearest_range(place, reach), key=lambda hit: hit[3])
+    return next(filter(is_alike, around), first)
+
+
 class Below:
     """The surfaces of the other parts, with all that their points carry."""
 
@@ -42,12 +59,12 @@ class Below:
             faces = [[corner[0] for corner in face] for face in triangles_of(part.faces)]
             self.surfaces.append((part, faces, BVHTree.FromPolygons(part.points.tolist(), faces)))
 
-    def under(self, place):
+    def under(self, place, weights):
         """(part, corners, shares, normal, place) of the nearest surface that lies below a
-        place. Skin may also lie a little over it: there the cloth has sunk in."""
+        place, and moves like its `weights`. Skin may also lie a little over it: there the cloth has sunk in."""
         best, least = None, REACH
         for part, faces, tree in self.surfaces:
-            hit, normal, index, away = tree.find_nearest(place, least)
+            hit, normal, index, away = nearest_alike(tree, part, faces, place, least, weights)
             if hit is None:
                 continue
             over = (place - np.array(hit)) @ np.array(normal)

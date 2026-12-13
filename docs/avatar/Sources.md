@@ -10,7 +10,7 @@ The template and the eight people are made from MakeHuman's base mesh and from p
 
 The program MPFB itself is GPL. None of its code is in this repository or in the app. The scripts here read only its data files.
 
-Teeth, Farid's short beard and the simple versions are our own work.
+Teeth, Farid's short beard and the simple versions are our own work. So are all beach clothes: shorts, swimwear, T-shirts, tank tops, beach shirts, summer dresses, flip-flops, the sun hat and the sunglasses. They are cut, sewn and dropped by the scripts in `tools/avatar/tailor`, with their patterns, prints, seams and buttons, and they are CC0 like the rest. [Wardrobe.md](Wardrobe.md) explains it.
 
 ## Every piece
 
@@ -79,7 +79,7 @@ Blender --background --python tools/avatar/make_template.py -- <sources> <folder
 Blender --background --python tools/avatar/make_people.py -- <sources> <folder> [names]
 ```
 
-`people/cast.json` says who wears what, and `people/colors.json` which colours suit each piece. Some pieces need a repair, which `cast.json` asks for by the name of the part: `hems` evens out a ragged edge, `skirts` lets cloth hang between the legs, `sewn` closes a vent, `flaps` keeps lapels down, `even` lets the edge of a shirt or jacket follow both legs, `seat` keeps the seam of trousers from hanging down when somebody sits, `chest` rounds cloth over the breast, `buttons` makes square buttons round, and `flared` lays the pattern on a wide skirt as if it was cut in a ring. `flared` needs to know how far the pattern goes until it starts again, across and up, as shares of the picture. Look at each new person with `check_openings.py` ([Checking.md](Checking.md)).
+`people/cast.json` says who wears what, and `people/colors.json` which colours suit each piece. Some pieces need a repair, which `cast.json` asks for by the name of the part: `hems` evens out a ragged edge, `skirts` lets cloth hang between the legs, `sewn` closes a vent, `flaps` keeps lapels down, `even` lets the edge of a shirt or jacket follow both legs, `hangs` does the same all around for a shirt that is closed in front, `seat` keeps the seam of trousers from hanging down when somebody sits, `chest` rounds cloth over the breast, `buttons` makes square buttons round, and `flared` lays the pattern on a wide skirt as if it was cut in a ring. `flared` needs to know how far the pattern goes until it starts again, across and up, as shares of the picture. Look at each new person with `check_openings.py` ([Checking.md](Checking.md)).
 
 The order of the clothes in `cast.json` matters: what lies on top comes first. `make_people.py` turns in every edge of a piece and closes it onto the skin and the pieces named after it, so that nobody can look in. A hem that is folded in already stays as it is. So a shirt that is made to be tucked in comes after the trousers. They are held far enough off the skin to have room for it, and where it ends right below their edge it gets a longer tail.
 

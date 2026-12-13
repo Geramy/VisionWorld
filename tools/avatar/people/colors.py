@@ -32,7 +32,7 @@ def suiting(piece, usual):
 def pieces(wishes):
     """What each part is called in MakeHuman's files."""
     named = {f"Clothes{number}": piece for number, piece in enumerate(wishes["clothes"])}
-    return named | ({"Hat": wishes["hat"]} if "hat" in wishes else {})
+    return named | {part: wishes[part.lower()] for part in ("Hat", "Glasses", "Sandals") if part.lower() in wishes}
 
 
 def number_pieces(path, names):

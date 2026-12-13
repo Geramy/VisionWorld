@@ -59,7 +59,8 @@ class Pictures:
         save_pixels(picture, pixels)
 
     def normal(self, part):
-        picture = self._copy(part.material.normal_file, SIZES.get(part.name, CLOTHES_SIZE) // 2, False, "normal", part)
+        size = SIZES.get(part.name, CLOTHES_SIZE) // (1 if part.material.relief_full else 2)
+        picture = self._copy(part.material.normal_file, size, False, "normal", part)
         if picture and part.name == "Hair":
             pixels = pixels_of(picture)
             pixels[:, :, :2] = 0.5 + (pixels[:, :, :2] - 0.5) * HAIR_SLOPES

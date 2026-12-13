@@ -14,6 +14,7 @@ from .hems import even_edge, sewn, without_strip
 from .lashes import lash_material
 from .parts import Part, normals_of, split_at
 from .rest_pose import RestPose
+from .sewn_on import going_along
 from .skin_tone import Areas
 from .skinning import limited, load_weights
 from .sliding import Slides, carried
@@ -29,7 +30,7 @@ RELAXED = {"mouth/mouth-angles-up": 0.5, "faceunits/mouthSmileLeft": 0.16, "face
 STRENGTHS = {"mouthSmile": 0.7, "browDown": 1.4, "noseSneer": 1.6, "cheekSquint": 1.5, "mouthStretch": 1.3,
              "mouthDimple": 1.4}
 # What cast.json may ask for, for a piece of clothing.
-REPAIRS = ("buttons", "hems", "sewn", "flaps", "even", "seat", "chest")
+REPAIRS = ("buttons", "hems", "sewn", "flaps", "even", "hangs", "seat", "chest")
 SMALLEST_MOVE = 0.00005  # Metres; smaller ones cannot be seen.
 SKIN = Material(color=(0.8, 0.6, 0.5))
 
@@ -130,6 +131,8 @@ class Person:
         self._add("Lashes", "eyelashes", wishes.get("eyelashes"), shapes=True)
         self._add("Hair", "hair", wishes.get("hair"))
         self._add("Hat", "clothes", wishes.get("hat"))
+        self._add("Glasses", "clothes", wishes.get("glasses"))
+        self._add("Sandals", "clothes", wishes.get("sandals"))  # They cover no skin.
         self._add("Beard", "clothes", wishes.get("beard"), shapes=True)
         for number, piece in enumerate(wishes.get("clothes", [])):
             fitted = self._add(f"Clothes{number}", "clothes", piece)
@@ -192,6 +195,9 @@ class Person:
             weights = limited(lying(points, weights, faces))
         if "even" in repairs:
             weights = limited(even_weights(points, weights, faces))
+        if "hangs" in repairs:
+            weights = limited(even_weights(points, weights, faces, in_front=True))
+            weights = going_along(points, weights, faces)
         if "seat" in repairs:
             legs = (self.maker.names.index(f"{side}UpperLeg") for side in ("left", "right"))
             weights = limited(soft_seat(points, weights, faces, *legs))

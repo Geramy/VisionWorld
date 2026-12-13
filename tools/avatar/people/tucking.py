@@ -26,14 +26,14 @@ def with_tail(piece, outer, skin):
             into[place[end]] += unit(inner - along * (inner @ along))
 
     def lengthened(point):
-        here, below = piece.points[point], body.under(piece.points[point])
+        here, below = piece.points[point], body.under(piece.points[point], piece.weights[point])
         if below is None or not over.hides(here, below[3]):
             return None
         way, rim = flat_on(-into[place[point]], below[3]), rims[np.linalg.norm(rims - here, axis=1).argmin()]
         deep = (here - rim) @ way
         if not 0 <= deep < DEEP or np.linalg.norm(here - rim) > DEEP:
             return None
-        end = body.under(here + way * (LONG - deep))
+        end = body.under(here + way * (LONG - deep), piece.weights[point])
         if end is None:
             return None
         source, corners, shares, normal, hit = end

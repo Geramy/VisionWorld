@@ -22,6 +22,7 @@ class Material:
     iris: tuple = None  # Darkens the colored part of an eye.
     areas: object = None  # Only of skin: see skin_tone.py.
     lids: float = 0.0  # Only of skin: how much closer to the cheeks their tone comes, up to 1.
+    relief_full: bool = False  # Its normal picture holds stitches and is not halved.
 
 
 @dataclass
@@ -131,6 +132,8 @@ def load_material(path):
         name, rest = words[0].lower(), line.split(None, 1)[1].strip()
         if name in ("diffusetexture", "normalmaptexture") and (path.parent / rest).exists():
             setattr(material, "color_file" if name[0] == "d" else "normal_file", path.parent / rest)
+        elif name == "reliefsize":
+            material.relief_full = rest.lower() == "full"
         elif name == "transparent":
             material.see_through = rest.lower() == "true"
         elif name == "diffusecolor":

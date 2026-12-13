@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Makes the clothed people of people/cast.json from MakeHuman's free files:
+"""Makes the clothed people of people/cast.json and people/sets.json from MakeHuman's free files:
   Blender --background --python tools/avatar/make_people.py -- <sources> <output> [names]
 docs/avatar/Sources.md says what to put into <sources>.
 """
-import json
 import sys
 from pathlib import Path
 
@@ -13,8 +12,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from definition import Definition  # noqa: E402
 from people.beard import beard_on  # noqa: E402
+from people.cast import cast  # noqa: E402
 from people.colors import NAME, number_pieces, pieces, suiting  # noqa: E402
-from people.covering import hair_over, layer, legs_of  # noqa: E402
+from people.covering import hair_over, layer  # noqa: E402
 from people.levels import further, near  # noqa: E402
 from people.person import Maker  # noqa: E402
 from people.pictures import Pictures, average, pixels_of, save_pixels  # noqa: E402
@@ -27,9 +27,8 @@ from people.sources import Sources  # noqa: E402
 from people.thinning import count  # noqa: E402
 from people.tucking import tucked_in  # noqa: E402
 
-CAST = Path(__file__).parent / "people/cast.json"
-ROUGH = {"Head": 0.5, "Body": 0.5, "Eyes": 0.1, "Teeth": 0.3, "Tongue": 0.4, "Hair": 0.75, "Brows": 1.0,
-         "Lashes": 1.0, "Beard": 1.0}  # With 1 short hairs do not shine, as PersonLight.h knows.
+ROUGH = {"Head": 0.5, "Body": 0.5, "Eyes": 0.1, "Teeth": 0.3, "Tongue": 0.4, "Hair": 0.75, "Glasses": 0.15,
+         "Brows": 1.0, "Lashes": 1.0, "Beard": 1.0}  # With 1 short hairs do not shine, as PersonLight.h knows.
 # Fine hairs blend with the skin behind them. Thick hair is cut out, so that its layers
 # need no sorting.
 CUTOFF = {"Brows": 0, "Lashes": 0}
@@ -43,7 +42,7 @@ def make(maker, places, wishes, folder):
     scene.add_points(places.on(person))
     pictures = Pictures(folder / "pictures" / wishes["name"])
     skirts = wishes.get("skirts", ())
-    parts = layer(person.parts, maker.ring, legs_of(maker.names) if skirts else (), skirts)
+    parts = layer(person.parts, maker.ring, maker.names, skirts)
     parts = tucked_in(parts, person.parts)
     materials, made_from = {}, {}
     for part in parts:
@@ -117,7 +116,7 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     maker = Maker(Sources(sources), Definition())
     places = Places(maker.definition, maker.standard())
-    for wishes in json.loads(CAST.read_text(encoding="utf-8")):
+    for wishes in cast():
         if not names or wishes["name"] in names:
             make(maker, places, wishes, folder)
 

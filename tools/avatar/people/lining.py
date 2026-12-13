@@ -10,7 +10,7 @@ from mathutils.bvhtree import BVHTree
 from .covering import normal_of
 from .layering import large_pieces
 from .parts import barycentric
-from .rims import HIDDEN, Below, edges_of
+from .rims import HIDDEN, REACH, Below, edges_of, nearest_alike
 from .thinning import triangles_of
 
 THICK = 0.0025
@@ -87,7 +87,7 @@ class Lining:
             self._add_directions(*edge)
 
     def _outwards(self, point):
-        found = self.below.under(self.part.points[point])
+        found = self.below.under(self.part.points[point], self.part.weights[point])
         return self.part.normals[point] if found is None else found[3]
 
     def _has_own(self, place, way, far):
@@ -123,9 +123,13 @@ class Lining:
         return unit(self.looks[key]) @ out < 0.5 and \
             self._has_own(self.part.points[point] + way * IN - out * THICK, out, HIDDEN)
 
-    def _inner(self, here, way, out, far):
+    def _inner(self, point, way, out, far):
         """(place, normal, corners, shares) of the lining below the cloth, `far` from its edge."""
-        spot, facing, index, _ = self.own.find_nearest(here + way * far)
+        here = self.part.points[point]
+        spot, facing, index, _ = nearest_alike(self.own, self.part, self.corners, here + way * far, REACH,
+                                               self.part.weights[point])
+        if spot is None:
+            return None
         corners, facing = self.corners[index], np.array(facing)
         if facing @ out < 0:  # The inside of a hem. The cloth is what lies over it.
             spot, facing, index, _ = self.own.ray_cast(here + way * far + out * JUST, out, HIDDEN)
@@ -148,7 +152,7 @@ class Lining:
         if key in self.made:
             return self.made[key]
         here, normal, numbers = self.part.points[point], self.part.normals[point], []
-        found = self.below.under(here)
+        found = self.below.under(here, self.part.weights[point])
         out = normal if found is None else found[3]
         folded = found is not None and self._is_folded(point, out)
         if not folded and found is not None and normal @ out > 0:
@@ -158,11 +162,11 @@ class Lining:
             numbers.append(point if folded else self.new.add(here - out * THICK, -way, self.part, [point], np.ones(1)))
         if self.rings > 1 or not found:
             far = self._far(here, out, found)
-            inner = self._inner(here, way, out, far)
+            inner = self._inner(point, way, out, far)
             if inner is not None:
                 spot, facing, corners, shares = inner
                 numbers.append(self.new.add(spot, -facing, self.part, corners, shares))
-                found = found and (self.below.under(spot) or found)
+                found = found and (self.below.under(spot, self.part.weights[point]) or found)
         if found:
             source, corners, shares, over, hit = found
             numbers.append(self.new.add(hit - over * UNDER, -way, source, corners, shares))

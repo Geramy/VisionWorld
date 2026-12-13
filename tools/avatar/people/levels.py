@@ -4,6 +4,7 @@ import numpy as np
 from .assets import Material
 from .covering import cover, legs_of
 from .creases import creased
+from .layering import largest
 from .lining import with_linings
 from .parts import Part
 from .rims import TUCKED
@@ -19,14 +20,19 @@ SKIRT_WORTH = {"middle": 3.0, "far": 2.5, "horizon": 2.0}
 # Square metres of cloth that are worth as much as hair, and the least and most for a piece.
 USUAL_CLOTH, LEAST_WORTH, MOST_WORTH = 0.5, 0.65, 3.0
 BARE_WORTH = 1.6  # Of the body, as skirts are often worn with bare arms and legs.
+LOOSE = ("Clothes", "Hair", "Hat", "Glasses", "Sandals")  # What needs fewer triangles when there is more of it.
 COARSE = ("far", "horizon")
-TRIES = 4
-# How far over the skin cloth covers it, how deep the skin goes, and how far it goes on.
-UNDER = {"middle": (0.06, 0.012, 0.05), "far": (0.12, 0.015, 0.04), "horizon": (0.12, 0.015, 0.0)}
+TRIES = 8
+LEAST = {("far", "Sandals"): 56}  # Or the soles break into splinters.
+# How far over the skin cloth covers it, how deep the skin goes, and how far it goes on: that of
+# the legs further, as one looks into short pants when they run.
+UNDER = {"middle": (0.06, 0.012, 0.05, 0.1), "far": (0.12, 0.02, 0.02, 0.2), "horizon": (0.12, 0.015, 0.0, 0.0)}
+CLOTH_BELOW = 0.006  # Cloth under cloth goes this much deeper, as each piece moves on its own.
 # Pixels of each part in a picture of 1024, and where they lie.
 TILES = {"Head": (0, 0, 512), "Body": (512, 0, 512), "Clothes0": (0, 512, 512), "Clothes1": (512, 512, 256),
-         "Clothes2": (768, 512, 256), "Hair": (512, 768, 256), "Hat": (512, 768, 256), "Beard": (768, 768, 128),
-         "Teeth": (896, 768, 64), "Eyes": (768, 896, 128), "Brows": (896, 896, 128)}
+         "Clothes2": (768, 512, 256), "Sandals": (768, 512, 256), "Hair": (512, 768, 256), "Hat": (512, 768, 256),
+         "Beard": (768, 768, 128), "Teeth": (896, 768, 64), "Glasses": (896, 832, 64), "Eyes": (768, 896, 128),
+         "Brows": (896, 896, 128)}
 
 
 def seam_of(parts, ring):
@@ -63,20 +69,23 @@ def near(parts, wanted, ring):
 def thinner(parts, wanted, ring):
     seam = seam_of(parts, ring)
     parts = [thin(part, NEAR_AT_MOST.get(part.name, count(part))) for part in parts]
-    free = [part for part in parts if part.name == "Body" or part.name.startswith(("Clothes", "Hair", "Hat"))]
+    free = [part for part in parts if part.name == "Body" or part.name.startswith(LOOSE)]
     allowed = shared_out(free, wanted - sum(count(part) for part in parts if part not in free), {"Body": 2})
     return [thin(part, allowed[part.name], seam if part.name == "Body" else ()) if part in free else part
             for part in parts]
 
 
-def deeper(parts, over, below, margin, ring, legs, hem):
+def deeper(parts, over, below, margin, leg_margin, ring, legs, skirts, hem):
     """Moves and cuts what lies under clothes."""
     done, outer = [], []
     for part in sorted(parts, key=lambda part: not part.name.startswith("Clothes")):
         if part.name == "Body" or part.name.startswith("Clothes"):
-            own = {"kept": ring, "legs": legs, "hem": hem} if part.name == "Body" else {}
-            far = margin if part.name == "Body" else min(margin, TUCKED)
-            part = cover(part, outer, over, below=below, margin=far, **own)
+            if part.name == "Body":
+                far = np.where(part.weights[:, legs].sum(axis=1) > 0.5, leg_margin, margin)
+                part = cover(part, outer, over, below=below, margin=far, kept=ring, hem=hem,
+                             legs=legs if skirts else ())
+            else:
+                part = cover(part, outer, over, below=below + CLOTH_BELOW, margin=TUCKED if margin else 0)
         done.append(part)
         if part.name.startswith("Clothes"):
             outer.append(part)
@@ -86,19 +95,20 @@ def deeper(parts, over, below, margin, ring, legs, hem):
 def by_size(parts):
     """What clothes are worth: the corners of a whole suit show sooner than those of a shoe."""
     return {part.name: float(np.clip(area(part) / USUAL_CLOTH, LEAST_WORTH, MOST_WORTH))
-            for part in parts if part.name.startswith(("Clothes", "Hat"))}
+            for part in parts if part.name.startswith(("Clothes", "Hat", "Glasses", "Sandals"))}
 
 
 def further(parts, level, definition, pictures, ring):
     """One mesh with one picture."""
     worth = WORTH[level["name"]]
     used = [part for part in parts
-            if part.name in worth or part.name.startswith(("Clothes", "Hair", "Hat"))]
+            if part.name in worth or part.name.startswith(LOOSE)]
+    if level["name"] in COARSE:  # Of sandals only the soles can be seen.
+        used = [largest(part, 2) if part.name == "Sandals" else part for part in used]
     # Few triangles lie loosely on each other, so each layer goes deeper under the next.
     skirts = [part.name for part in used if part.weights[:, len(definition.bones):].any()]
-    legs = legs_of(definition.bones) if skirts else ()
     hem = min((part.points[:, 1].min() for part in used if part.name in skirts), default=0.0)
-    used = deeper(used, *UNDER[level["name"]], ring, legs, hem)
+    used = deeper(used, *UNDER[level["name"]], ring, legs_of(definition.bones), skirts, hem)
     worth = {**worth, **by_size(used)}
     if skirts:
         worth = {**worth, "Body": max(worth["Body"], BARE_WORTH), **dict.fromkeys(skirts, SKIRT_WORTH[level["name"]])}
@@ -107,8 +117,9 @@ def further(parts, level, definition, pictures, ring):
 
     def made(most):
         allowed = shared_out(used, most, worth)
-        return [thin(part, max(allowed[part.name], 12), seam if part.name in ("Head", "Body") else ())
-                for part in used]
+        for name in allowed:
+            allowed[name] = max(allowed[name], LEAST.get((level["name"], name), 12))
+        return [thin(part, allowed[part.name], seam if part.name in ("Head", "Body") else ()) for part in used]
 
     size = level["texture"]
     wanted = level["triangles"] * 0.97

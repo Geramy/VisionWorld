@@ -1,0 +1,23 @@
+[
+  {"number": 100, "name": "chino_shorts_woman", "slot": "bottom", "title": "Chino shorts", "licence": "CC0"},
+  {"number": 101, "name": "chino_shorts_man", "slot": "bottom", "title": "Chino shorts", "licence": "CC0"},
+  {"number": 102, "name": "swim_shorts_palms", "slot": "bottom", "title": "Swim shorts with palm leaves", "licence": "CC0"},
+  {"number": 103, "name": "swim_shorts_stripes", "slot": "bottom", "title": "Striped swim shorts", "licence": "CC0"},
+  {"number": 104, "name": "beach_shorts_palms", "slot": "bottom", "title": "Beach shorts with palm leaves", "licence": "CC0"},
+  {"number": 105, "name": "beach_shorts_stripes", "slot": "bottom", "title": "Striped beach shorts", "licence": "CC0"},
+  {"number": 106, "name": "tee_woman", "slot": "top", "title": "T-shirt", "licence": "CC0"},
+  {"number": 107, "name": "tee_man", "slot": "top", "title": "T-shirt", "licence": "CC0"},
+  {"number": 108, "name": "flip_flops_woman", "slot": "shoes", "title": "Flip-flops", "licence": "CC0"},
+  {"number": 109, "name": "flip_flops_man", "slot": "shoes", "title": "Flip-flops", "licence": "CC0"},
+  {"number": 110, "name": "beach_shirt_palms", "slot": "top", "title": "Beach shirt with palm leaves", "licence": "CC0"},
+  {"number": 111, "name": "linen_shirt_man", "slot": "top", "title": "Linen shirt", "licence": "CC0"},
+  {"number": 112, "name": "swimsuit", "slot": "outfit", "title": "Swimsuit", "licence": "CC0"},
+  {"number": 113, "name": "bikini", "slot": "outfit", "title": "Bikini", "licence": "CC0"},
+  {"number": 114, "name": "tank_top_woman", "slot": "top", "title": "Tank top for a woman", "licence": "CC0"},
+  {"number": 115, "name": "tank_top_man", "slot": "top", "title": "Tank top for a man", "licence": "CC0"},
+  {"number": 116, "name": "summer_dress_palms", "slot": "outfit", "title": "Summer dress with palm leaves", "licence": "CC0"},
+  {"number": 117, "name": "summer_dress_stripes", "slot": "outfit", "title": "Striped summer dress", "licence": "CC0"},
+  {"number": 118, "name": "sun_hat", "slot": "hat", "title": "Sun hat", "licence": "CC0"},
+  {"number": 119, "name": "sunglasses", "slot": "glasses", "title": "Sunglasses", "licence": "CC0"},
+  {"number": 200, "name": "beach", "slot": "outfit", "title": "Beach clothes", "licence": "CC0"}
+]

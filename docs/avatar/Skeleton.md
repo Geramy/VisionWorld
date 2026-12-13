@@ -10,6 +10,7 @@ Every person in Vision World has the same skeleton: the same bones with the same
 - [Sizes.md](Sizes.md): limits, versions for each distance, sliders
 - [Checking.md](Checking.md): check your file, and what each message means
 - [Sources.md](Sources.md): what the template and the eight people were made from
+- [Wardrobe.md](Wardrobe.md): how our own clothes are cut, sewn and added
 
 `tools/avatar/skeleton.json` is the only place where all of this is written down. The tables on these pages come from it.
 

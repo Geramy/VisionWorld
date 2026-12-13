@@ -63,6 +63,13 @@ def small_groups(points, faces):
     return found
 
 
+def largest(part, count):
+    """`part` with only so many of its connected pieces."""
+    piece = pieces_of(part)
+    kept = [number for number, _ in Counter(piece.tolist()).most_common(count)]
+    return replace(part, faces=[face for face, own in zip(part.faces, piece) if own in kept]).without_unused()
+
+
 def rooms(part, faces, tree):
     """For each point of these faces the way out to cloth that lies over it, or infinity. A few
     points that stick out through the cloth, with hidden ones all around, count as hidden too."""

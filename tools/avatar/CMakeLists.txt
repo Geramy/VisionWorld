@@ -34,6 +34,9 @@ set_tests_properties(Avatar.MarksOnSkin PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME Avatar.ToneAndHairs
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/skin_tone_test.py")
 set_tests_properties(Avatar.ToneAndHairs PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME Avatar.Tailor
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tailor_test.py")
+set_tests_properties(Avatar.Tailor PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME Avatar.GuidesAreUpToDate
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/guide_tables.py" --check)
 

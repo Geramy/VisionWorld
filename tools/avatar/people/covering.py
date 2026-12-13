@@ -5,6 +5,7 @@ from dataclasses import replace
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
+from .buried import without_buried
 from .hairline import laid_down
 from .layering import lifted, small_groups, without_hidden
 from .parts import barycentric
@@ -12,6 +13,8 @@ from .rims import TUCKED, UNDER_CLOTH, away_from
 
 # Clothes this close over the skin cover it, and skin this far outside them pokes through.
 OVER, THROUGH = 0.045, 0.03
+OVER_ARMS = 0.1  # Sleeves are wide and still hide the arm and the arm pit.
+ARMS = "UpperArm", "Shoulder", "upperChest", "chest"
 BELOW = 0.004
 # A point is below cloth if the way to it is as straight as this cosine.
 BESIDE = 0.8
@@ -23,6 +26,10 @@ CLOSE_HAIR = 0.014
 BY_THE_HEAD = 0.04
 # Skin goes on this far under the edge of clothes, in metres, for who looks into them from near.
 MARGIN = 0.06
+# In short pants one sees more of the thighs when they run.
+THIGH_MARGIN = 0.2
+# Shorts go on this far under a shirt that hangs over them, as it lifts when somebody sits.
+UNDER_SHIRT = 0.1
 # There it sinks by this much more, from so far behind the edge on to so far, so that it
 # never comes through.
 SINKS, SINKS_FROM, SINKS_TO = 0.010, 0.008, 0.035
@@ -36,6 +43,8 @@ FREE_SHARE, FREE_ABOVE = 0.35, 0.06
 # Looking out from a point in this many directions, so few may miss the clothes before
 # somebody could see it.
 DIRECTIONS, SLIPS = 96, 0.04
+# From an arm pit one looks down out of a wide shirt, but nobody looks up there.
+ARM_PIT, ARM_PIT_SLIPS = 0.2, 0.2  # The share of the upper arm, and the directions.
 
 
 def directions(count):
@@ -49,11 +58,11 @@ def directions(count):
 LOOKS = directions(DIRECTIONS)
 
 
-def is_enclosed(tree, point, normal):
+def is_enclosed(tree, point, normal, slips=SLIPS):
     """Whether cloth is all around, however far from the skin."""
     ahead = LOOKS[LOOKS @ normal > 0.1]
     free = sum(tree.ray_cast(point + normal * 1e-3, look)[0] is None for look in ahead)
-    return free <= SLIPS * len(ahead)
+    return free <= slips * len(ahead)
 
 
 def tree_of(parts):
@@ -71,28 +80,29 @@ def neighbours_of(count, faces):
     return np.array([pair for a, b in pairs for pair in ((a, b), (b, a))])
 
 
-def cover(skin, clothes, over=OVER, legs=(), below=BELOW, margin=MARGIN, kept=(), hem=0.0):
+def cover(skin, clothes, over=OVER, legs=(), below=BELOW, margin=MARGIN, kept=(), hem=0.0, slips=SLIPS):
     """Returns the skin without its covered faces."""
     tree = tree_of(clothes)
     if not tree:
         return skin
     covered, room = np.zeros(len(skin.points), bool), np.full(len(skin.points), np.inf)
+    over, slips = (np.broadcast_to(value, len(skin.points)) for value in (over, slips))
     wide = skin.weights[:, legs].sum(axis=1) > 0.5 if len(legs) else np.zeros(len(skin.points), bool)
     for index, (point, normal) in enumerate(zip(skin.points, skin.normals)):
-        _, _, _, away = tree.ray_cast(point + normal * 1e-4, normal, SKIRT if wide[index] else over)
+        _, _, _, away = tree.ray_cast(point + normal * 1e-4, normal, SKIRT if wide[index] else over[index])
         _, cloth_normal, _, inside = tree.ray_cast(point, -normal, THROUGH)
         if inside is not None and cloth_normal.dot(normal.tolist()) > 0.3 and (away is None or inside < away):
             covered[index], room[index] = True, -inside
         elif away is not None:
             covered[index], room[index] = True, away
-        elif is_enclosed(tree, point, normal):
+        elif is_enclosed(tree, point, normal, slips[index]):
             covered[index] = True
     if skin.name == "Body":
         # In the navel and other folds a few points look past the cloth.
         corners = [[corner for corner, _ in face] for face in skin.faces]
         for index in small_groups(np.nonzero(~covered)[0].tolist(), corners):
             place, _, _, away = tree.find_nearest(skin.points[index])
-            if away < over:
+            if away < over[index]:
                 covered[index], room[index] = True, (np.array(place) - skin.points[index]) @ skin.normals[index]
     if skin.numbers is not None and len(kept):
         # The ring at the neck must meet the head.
@@ -181,9 +191,14 @@ def legs_of(bones):
     return [number for number, name in enumerate(bones) if name.endswith(("UpperLeg", "LowerLeg"))]
 
 
-def layer(parts, ring, legs, skirts=()):
-    """Covers the skin with the clothes, and each piece with those named before it. `legs` are
-    the bones of legs under the `skirts`."""
+def mostly(part, bones, name, share=0.5):
+    """Which points move with the bones that end in `name` by more than this share."""
+    return part.weights[:, [number for number, bone in enumerate(bones) if bone.endswith(name)]].sum(axis=1) > share
+
+
+def layer(parts, ring, bones, skirts=()):
+    """Covers the skin with the clothes, and each piece with those named before it."""
+    legs = legs_of(bones) if skirts else ()
     clothes = [part for part in parts if part.name.startswith("Clothes")]
     layers, outer = [], []
     body = next(part for part in parts if part.name == "Body")
@@ -191,7 +206,10 @@ def layer(parts, ring, legs, skirts=()):
     for piece in map(without_hidden, clothes):
         for skirt in (other for other in outer if other.name in skirts):
             piece = without_tucked(piece, skirt)
-        outer.append(cover(piece, outer, below=UNDER_CLOTH, margin=TUCKED))
+        if outer:
+            piece = without_buried(piece, tree_of(outer))
+        margin = np.where(mostly(piece, bones, "UpperLeg"), UNDER_SHIRT, TUCKED)
+        outer.append(cover(piece, outer, below=UNDER_CLOTH, margin=margin))
     layers += outer
     hem = min((piece.points[:, 1].min() for piece in layers if piece.name in skirts), default=0.0)
     head = next(part for part in parts if part.name == "Head")
@@ -200,7 +218,10 @@ def layer(parts, ring, legs, skirts=()):
     found = []
     for part in (part for part in parts if not part.name.startswith("Clothes")):
         if part.name == "Body":
-            part = cover(part, layers, legs=legs, kept=ring, hem=hem)
+            margin = np.where(mostly(part, bones, "UpperLeg"), THIGH_MARGIN, MARGIN)
+            over = np.where(mostly(part, bones, ARMS), OVER_ARMS, OVER)
+            part = cover(part, layers, over, legs, margin=margin, kept=ring, hem=hem,
+                         slips=np.where(mostly(part, bones, "UpperArm", ARM_PIT), ARM_PIT_SLIPS, SLIPS))
         elif part.name == "Head" and hair:
             part = replace(part, slides=taken_along(part, hair, tree_of(hair), set(ring), CLOSE_HAIR))
         found.append(hair[0] if part.name == "Hair" else part)

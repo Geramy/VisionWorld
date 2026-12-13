@@ -10,12 +10,12 @@ from .pictures import average
 
 CLOTHES = json.loads(Path(__file__).with_name("slots.json").read_text(encoding="utf-8"))
 PARTS = {"Head": "skin", "Body": "skin", "Eyes": "eyes", "Brows": "eyebrows", "Lashes": "eyebrows", "Hair": "hair",
-         "Beard": "beard", "Hat": "hat"}
+         "Beard": "beard", "Hat": "hat", "Glasses": "glasses"}
 
 
 def slots_of(names, wishes):
     """The slot of each part, or nothing for what has none, such as teeth."""
-    worn = {part: CLOTHES[piece] for part, piece in pieces(wishes).items() if part != "Hat"}
+    worn = {part: CLOTHES[piece] for part, piece in pieces(wishes).items() if part not in PARTS}
     return [PARTS.get(name) or worn.get(name, "") for name in names]
 
 

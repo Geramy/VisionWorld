@@ -21,7 +21,7 @@ STRETCH, GROWN, SHORTEST = 2.5, 0.04, 0.002
 # Degrees around and up from where somebody looks.
 SIDES = tuple((around, 5) for around in range(0, 360, 45)) + ((0, 45), (180, 45), (0, -15), (180, -15))
 NOTHING, OTHER, SKIN, CLOTH = range(4)  # Clothes0 is CLOTH, Clothes1 is CLOTH + 1 and so on.
-SEEN_THROUGH = ("Hair", "Hat", "Beard", "Brows", "Lashes")
+SEEN_THROUGH = ("Hair", "Hat", "Glasses", "Sandals", "Beard", "Brows", "Lashes")
 # So much of what is around a patch must be cloth, for the patch to come through and not out.
 AROUND = 0.85
 
