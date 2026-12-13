@@ -56,7 +56,12 @@ public:
     /// Before the picture.
     void prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,
                  const WorldGround& ground, const Moment& moment);
+    /// All that is solid.
     void encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const;
+    /// On the ground, once all that is solid is drawn.
+    void encode_shadows(id<MTLRenderCommandEncoder> encoder) const;
+    /// Brows, lashes and the ends of hair, which blend with what is behind them.
+    void encode_soft(id<MTLRenderCommandEncoder> encoder, bool is_painted) const;
 
     /// True when it is decided whether people or simple figures are drawn.
     [[nodiscard]] bool has_looked_for_people() const { return people_.has_looked(); }
@@ -76,7 +81,6 @@ private:
     /// Fills `placed_`, nearest first, so that the player's own body is the first of all.
     void place(std::span<const AvatarPose> poses, const WorldGround& ground, const Moment& moment);
     void dress_nearest(const std::shared_ptr<ImportedSkins>& skins);
-    void draw_shadows(id<MTLRenderCommandEncoder> encoder) const;
     void draw_figures(id<MTLRenderCommandEncoder> encoder) const;
 
     id<MTLRenderPipelineState> figure_pipeline_;

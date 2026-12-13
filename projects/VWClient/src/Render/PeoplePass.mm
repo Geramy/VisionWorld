@@ -53,11 +53,6 @@ PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, con
     });
 }
 
-float PeoplePass::seconds_until(double shown_at) {
-    constexpr double kLongestSeconds = 0.1;
-    return static_cast<float>(std::clamp(shown_at - std::exchange(shown_at_, shown_at), 0.0, kLongestSeconds));
-}
-
 void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, const ViewBounds& bounds) {
     space_ = ComfortSettings::personal_space();
     people_.clear();
@@ -200,24 +195,33 @@ std::size_t PeoplePass::write(FrameMemory& memory) {
     return number;
 }
 
-void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const {
+void PeoplePass::bind(id<MTLRenderCommandEncoder> encoder) const {
     [encoder setVertexBuffer:persons_[slot_] offset:0 atIndex:VWPeopleBufferPeople];
     bones_.bind_to_vertices(encoder, VWPeopleBufferBones);
     shapes_.bind_to_vertices(encoder, VWPeopleBufferShapes);
     shelf_->bind_pictures(encoder);
     relief_.bind(encoder);
-
     // Their triangles run the other way round than those of the world.
     [encoder setFrontFacingWinding:MTLWindingCounterClockwise];
+}
+
+void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const {
+    bind(encoder);
     [encoder setDepthStencilState:write_depth_];
     draw(encoder, solid_.get(is_painted), PersonModel::Part::Solid, Finish::Plain);
     draw(encoder, close_up_.get(is_painted), PersonModel::Part::Solid, Finish::CloseUp);
+    draw(encoder, afar_.get(is_painted), PersonModel::Part::Solid, Finish::Afar);
+    // What has holes comes last, as the chip has to work out its pixels to know what is behind.
     draw(encoder, cut_.get(is_painted), PersonModel::Part::Cut, Finish::Plain);
     draw(encoder, thick_.get(is_painted), PersonModel::Part::Cut, Finish::CloseUp);
-    draw(encoder, afar_.get(is_painted), PersonModel::Part::Solid, Finish::Afar);
     draw(encoder, afar_cut_.get(is_painted), PersonModel::Part::Cut, Finish::Afar);
     draw(encoder, cut_.get(is_painted), PersonModel::Part::Solid, Finish::Fading);
     draw(encoder, cut_.get(is_painted), PersonModel::Part::Cut, Finish::Fading);
+    [encoder setFrontFacingWinding:MTLWindingClockwise];
+}
+
+void PeoplePass::encode_soft(id<MTLRenderCommandEncoder> encoder, bool is_painted) const {
+    bind(encoder);
     [encoder setDepthStencilState:test_depth_];
     draw(encoder, soft_.get(is_painted), PersonModel::Part::Cut, Finish::CloseUp);
     for (const auto finish : {Finish::Plain, Finish::CloseUp, Finish::Fading}) {

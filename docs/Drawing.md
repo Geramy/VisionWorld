@@ -56,9 +56,22 @@ differences mean little. "Changed" is how many of 1000 pixels are another color 
 | **Pictures and buffers** | `PictureLibrary`: pictures of one size and format lie in one array, and a small record (shelf, layer) names each. `FrameMemory`: what the processor writes anew for each frame lies in one buffer, and every pass takes a part of it. Three frames are on their way, each with its own | Packs for everything that is placed, with the place and size inside the picture in the record |
 | **Scene** | `PieceShape`, `LandScene`, `Crowd` | A list of drawn things: model, place relative to the eye, bounds, pack. The planet's radius is 1440 km, so nothing holds a place from its middle in 32 bits |
 | **What is seen** | `ViewBounds` for both eyes, levels by distance | Levels by the size of a triangle in pixels. The horizon for far land |
-| **Passes** | One pass for the world, one for what the eyes can choose, small calculations before | Each says what it reads and writes. Buffers that the chip writes exist once for each frame on its way |
+| **Passes** | One pass for the world, one for what the eyes can choose, small calculations before. The order in the first is below | Each says what it reads and writes. Buffers that the chip writes exist once for each frame on its way |
 | **Materials** | Land, people, water, sky, flat things | One more for placed things, with a few variants that are chosen when the app is built |
 | **Pace** | Three frames, a semaphore, `SpareTime` | Room as the measure |
+
+### The order in the pass of the world
+
+Solid things first, then shadows on the ground, then what blends. The chip works out only the nearest solid
+thing of each pixel, but it has to finish what lies below something that blends, even if a person or house is
+drawn over both later. A shadow lies a little nearer to the eye than the ground, so that bumps do not hide it. To
+keep it off feet and walls, `GroundMask` notes for each pixel whether the ground is what one sees: every
+`DepthUse` that writes depth also writes that note, `Ground` for yes, the others for no, and `OnGround` draws only
+where it says yes. The mask lives inside the pass and needs no memory.
+
+Measured with both orders in turns, by chance, on an M5 Max that did other work as well: a town 18 to 20 % faster, a
+crowd 2 to 6 %, open land the same. The pictures are equal, but for a few hairs and lashes before the sky, which
+it used to paint over.
 
 ### Worked out once
 

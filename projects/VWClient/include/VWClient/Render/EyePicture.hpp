@@ -24,6 +24,8 @@ struct EyePicture {
     /// With a layer for each eye, or plain when there is one.
     id<MTLTexture> color;
     id<MTLTexture> depth;
+    /// From a GroundMask.
+    id<MTLTexture> ground;
     /// Nil where all parts are drawn equally fine.
     id<MTLRasterizationRateMap> rates;
     std::array<Eye, kMostEyes> eyes;

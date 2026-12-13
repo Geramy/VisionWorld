@@ -10,7 +10,7 @@ static_assert(VWLandPointsPerSide == LandMesh::kPointsPerSide);
 LandPass::LandPass(const PipelineFactory& factory, id<MTLDevice> device)
     : worked_out_(factory.make_paintable(@"land_vertex", @"terrain_fragment", Blending::Opaque)),
       kept_(factory.make_pipeline(@"land_vertex", @"kept_land_fragment", Blending::Opaque)),
-      depth_(factory.make_depth_state(DepthUse::TestAndWrite)) {
+      depth_(factory.make_depth_state(DepthUse::Ground)) {
     for (std::size_t level = 0; level < levels_.size(); ++level) {
         const auto triangles = LandMesh::triangles(level);
         levels_[level] = {upload(device, triangles), triangles.size()};

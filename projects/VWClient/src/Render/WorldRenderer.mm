@@ -24,6 +24,7 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
     : queue_([device newCommandQueue]),
       pipelines_(device, [device newDefaultLibrary], LayerReader::formats_of(layer)),
       world_(pipelines_, device, sign, options),
+      ground_(device),
       gaze_areas_(pipelines_),
       capture_(device) {
     [NSUserDefaults.standardUserDefaults registerDefaults:@{kGazeOnButtons : @YES}];
@@ -36,7 +37,8 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, OwnBody& bod
 
     cp_drawable_set_depth_range(drawable, kDepthRange);
     const auto room_from_head = head.place(drawable);
-    const auto picture = LayerReader::picture_of(drawable);
+    auto picture = LayerReader::picture_of(drawable);
+    picture.ground = ground_.fitting(picture.color);
     hud_fit_.apply(world_.hud(), drawable);
     watchers.stages.end(FrameStage::Head);
     if (moment.shows_world() && moment.sees_own_body) {

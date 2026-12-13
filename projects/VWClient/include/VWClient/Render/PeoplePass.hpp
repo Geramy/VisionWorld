@@ -13,10 +13,12 @@
 #include <VWClientCore/Graphics/GraphicsChoice.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace vw::client {
@@ -62,6 +64,8 @@ public:
     /// After advance() and before the picture.
     void prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, FrameMemory& memory);
     void encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const;
+    /// What blends with what is behind it, once all that is solid is drawn.
+    void encode_soft(id<MTLRenderCommandEncoder> encoder, bool is_painted) const;
 
     /// The highest point of somebody's hair, in the order of advance(). Empty for those out of view.
     [[nodiscard]] const std::optional<simd_float3>& top_of(std::size_t index) const { return tops_[index]; }
@@ -108,12 +112,16 @@ private:
     };
 
     void gather(std::span<const PlacedAvatar> people, simd_float3 eye, const ViewBounds& bounds);
-    [[nodiscard]] float seconds_until(double shown_at);
+    [[nodiscard]] float seconds_until(double shown_at) {
+        constexpr double kLongestSeconds = 0.1;
+        return static_cast<float>(std::clamp(shown_at - std::exchange(shown_at_, shown_at), 0.0, kLongestSeconds));
+    }
     void form_groups();
     /// `others` are in view and nearer than this person.
     [[nodiscard]] Finish finish_of(std::size_t person, std::size_t level, std::size_t others) const;
     /// How many it wrote.
     [[nodiscard]] std::size_t write(FrameMemory& memory);
+    void bind(id<MTLRenderCommandEncoder> encoder) const;
     void draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineState> pipeline,
               PersonModel::Part part, Finish finish) const;
 

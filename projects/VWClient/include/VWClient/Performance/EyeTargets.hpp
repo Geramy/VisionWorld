@@ -36,6 +36,7 @@ private:
     Size size_;
     id<MTLTexture> color_;
     id<MTLTexture> depth_;
+    id<MTLTexture> ground_;
 };
 
 }  // namespace vw::client

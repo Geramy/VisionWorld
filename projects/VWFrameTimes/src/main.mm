@@ -1,6 +1,7 @@
 #include <VWClient/Performance/RouteTimer.hpp>
 #include <VWFrameTimes/Check/MemoryCheck.hpp>
 #include <VWFrameTimes/Check/PaceCheck.hpp>
+#include <VWFrameTimes/Check/ShadowCheck.hpp>
 #include <VWFrameTimes/Check/SkyCheck.hpp>
 #include <VWFrameTimes/Check/WornCheck.hpp>
 #include <VWFrameTimes/Graphics/StepTimes.hpp>
@@ -102,6 +103,7 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 /// vw_frame_times -Against one.metallib,two.metallib [-Parts land|people]
 /// vw_frame_times -Check reference.txt
 /// vw_frame_times -CheckSky YES
+/// vw_frame_times -CheckShadows YES
 /// vw_frame_times -CheckMemory YES
 /// vw_frame_times -CheckWorn YES [-Pictures folder]
 /// vw_frame_times -CountWork YES [-Parts land|people]
@@ -129,6 +131,10 @@ int main() {
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckSky"]) {
             vw::frame_times::SkyCheck sky{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
             return sky.run() ? EXIT_SUCCESS : EXIT_FAILURE;
+        }
+        if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckShadows"]) {
+            vw::frame_times::ShadowCheck shadows{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
+            return shadows.run() ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CountWork"]) {
             vw::frame_times::RouteWork work{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};

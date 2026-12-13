@@ -78,11 +78,15 @@ void FigureStage::draw(id<CAMetalDrawable> drawable, double shown_at, FigureCame
     MTLRenderPassDescriptor* pass = picture.make_pass();
     // The window shows through.
     pass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0);
+    // All around the figure is ground for its shadow.
+    pass.stencilAttachment.clearStencil = 1;
     id<MTLRenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
     picture.set_views(encoder);
     memory_.write(std::span{&scene, 1}).bind(encoder, VWBufferIndexScene);
     if (is_seen) {
         people_.encode(encoder, false);
+        people_.encode_shadows(encoder);
+        people_.encode_soft(encoder, false);
     }
     [encoder endEncoding];
     [commands presentDrawable:drawable];

@@ -29,7 +29,7 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
       shadow_pipeline_(factory.make_pipeline(@"avatar_shadow_vertex", @"avatar_shadow_fragment",
                                              Blending::Transparent)),
       figure_depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
-      shadow_depth_(factory.make_depth_state(DepthUse::TestOnly)),
+      shadow_depth_(factory.make_depth_state(DepthUse::OnGround)),
       levels_{FigureLevel{device, 0.02F, 8.0F}, FigureLevel{device, 0.04F, 30.0F},
               FigureLevel{device, 0.06F, std::numeric_limits<float>::infinity()}},
       people_(factory, device,
@@ -69,13 +69,16 @@ void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) co
         return;
     }
     avatars_.bind_to_vertices(encoder, VWBufferIndexAvatars);
-    if (has_shadows_) {
-        draw_shadows(encoder);
-    }
     if (has_people_) {
         people_.encode(encoder, is_painted);
     } else {
         draw_figures(encoder);
+    }
+}
+
+void AvatarPass::encode_soft(id<MTLRenderCommandEncoder> encoder, bool is_painted) const {
+    if (has_people_ && !placed_.empty()) {
+        people_.encode_soft(encoder, is_painted);
     }
 }
 
@@ -171,7 +174,11 @@ VWAvatar AvatarPass::place_on_land(const AvatarPose& pose, const WorldGround& gr
             .look = look_of(pose.player)};
 }
 
-void AvatarPass::draw_shadows(id<MTLRenderCommandEncoder> encoder) const {
+void AvatarPass::encode_shadows(id<MTLRenderCommandEncoder> encoder) const {
+    if (!has_shadows_ || placed_.empty()) {
+        return;
+    }
+    avatars_.bind_to_vertices(encoder, VWBufferIndexAvatars);
     [encoder setRenderPipelineState:shadow_pipeline_];
     [encoder setDepthStencilState:shadow_depth_];
     // Towards the eye, so the ground it lies on does not hide it.

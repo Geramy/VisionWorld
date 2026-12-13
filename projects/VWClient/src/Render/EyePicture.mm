@@ -13,6 +13,9 @@ MTLRenderPassDescriptor* EyePicture::make_pass() const {
     pass.depthAttachment.storeAction =
         depth.storageMode == MTLStorageModeMemoryless ? MTLStoreActionDontCare : MTLStoreActionStore;
     pass.depthAttachment.clearDepth = 0;
+    pass.stencilAttachment.texture = ground;
+    pass.stencilAttachment.loadAction = MTLLoadActionClear;
+    pass.stencilAttachment.storeAction = MTLStoreActionDontCare;
     pass.rasterizationRateMap = rates;
     if (color.textureType == MTLTextureType2DArray) {
         pass.renderTargetArrayLength = eye_count;

@@ -34,6 +34,7 @@ EyePicture ScreenPicture::into(id<MTLTexture> color, const simd_float4x4& clip_f
     }
     EyePicture picture{.color = color,
                        .depth = depth_,
+                       .ground = ground_.fitting(color),
                        .rates = nil,
                        .eyes = {},
                        .eye_count = 1,

@@ -123,6 +123,7 @@ add_library(VWClient STATIC
     src/Render/DetailKeeper.mm
     src/Render/EdgeShadePass.mm
     src/Render/EyePicture.mm
+    src/Render/GroundMask.mm
     src/Render/FrameLoop.mm
     src/Render/FrameStart.mm
     src/Render/GroundNoise.mm

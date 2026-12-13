@@ -35,18 +35,28 @@ bool SkyCheck::run() {
         const auto people = draw(stop, FrameParts::only(FramePart::People));
         const auto with = draw(stop, kWorld);
         const auto without = draw(stop, kWorld.without(FramePart::People));
+        const auto is_same = [](const Pixels& a, const Pixels& b, std::size_t pixel, int allowed) {
+            const auto at = static_cast<std::ptrdiff_t>(pixel * kBytesPerPixel);
+            return std::equal(a.begin() + at, a.begin() + at + static_cast<std::ptrdiff_t>(kBytesPerPixel), b.begin() + at,
+                              [allowed](int x, int y) { return std::abs(x - y) <= allowed; });
+        };
+        // The thin ends of dark hair and lashes show before the sky, but not before nothing, which is black.
+        const auto is_at_somebody = [&](std::size_t pixel) {
+            constexpr std::size_t kHair = 3;
+            const auto all = nothing.size() / kBytesPerPixel;
+            for (auto near = pixel - std::min(pixel, kHair); near <= std::min(pixel + kHair, all - 1); ++near) {
+                if (!is_same(nothing, people, near, 0)) {
+                    return true;
+                }
+            }
+            return false;
+        };
         std::size_t seen = 0;
         std::size_t wrong = 0;
-        for (std::size_t i = 0; i < nothing.size(); i += kBytesPerPixel) {
-            const auto is_same = [i](const Pixels& a, const Pixels& b, int allowed) {
-                return std::equal(a.begin() + static_cast<std::ptrdiff_t>(i),
-                                  a.begin() + static_cast<std::ptrdiff_t>(i + kBytesPerPixel),
-                                  b.begin() + static_cast<std::ptrdiff_t>(i),
-                                  [allowed](int x, int y) { return std::abs(x - y) <= allowed; });
-            };
-            if (is_same(nothing, land, 0) && is_same(nothing, people, 0)) {
+        for (std::size_t i = 0; i < nothing.size() / kBytesPerPixel; ++i) {
+            if (is_same(nothing, land, i, 0) && is_same(nothing, people, i, 0)) {
                 ++seen;
-                wrong += is_same(with, without, kAllowedDifference) ? 0 : 1;
+                wrong += is_same(with, without, i, kAllowedDifference) || is_at_somebody(i) ? 0 : 1;
             }
         }
         std::printf("%-12s %8zu pixels of sky and sea beside %3zu people, %zu wrong\n", stop.name, seen,

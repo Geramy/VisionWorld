@@ -9,6 +9,7 @@ id<MTLRenderPipelineState> PipelineFactory::make_pipeline(NSString* vertex, NSSt
                                                           Blending blending) const {
     MTLRenderPipelineDescriptor* descriptor = describe(vertex, fragment);
     descriptor.depthAttachmentPixelFormat = formats_.depth;
+    descriptor.stencilAttachmentPixelFormat = Formats::kGround;
 
     MTLRenderPipelineColorAttachmentDescriptor* color = descriptor.colorAttachments[0];
     color.pixelFormat = formats_.color;
@@ -59,7 +60,19 @@ id<MTLDepthStencilState> PipelineFactory::make_depth_state(DepthUse use) const {
     // Depth is reversed: 1 is near and 0 is infinitely far.
     descriptor.depthCompareFunction =
         use == DepthUse::CoverAll ? MTLCompareFunctionAlways : MTLCompareFunctionGreaterEqual;
-    descriptor.depthWriteEnabled = use != DepthUse::TestOnly;
+    descriptor.depthWriteEnabled = use != DepthUse::TestOnly && use != DepthUse::OnGround;
+
+    // Whoever is in front says whether the ground is seen there: 0 for no, more for yes.
+    MTLStencilDescriptor* ground = [MTLStencilDescriptor new];
+    if (descriptor.depthWriteEnabled) {
+        ground.depthStencilPassOperation =
+            use == DepthUse::Ground ? MTLStencilOperationIncrementClamp : MTLStencilOperationZero;
+    }
+    if (use == DepthUse::OnGround) {
+        ground.stencilCompareFunction = MTLCompareFunctionNotEqual;
+    }
+    descriptor.frontFaceStencil = ground;
+    descriptor.backFaceStencil = ground;
     return [device_ newDepthStencilStateWithDescriptor:descriptor];
 }
 
