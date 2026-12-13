@@ -8,8 +8,9 @@
 #import <Metal/Metal.h>
 
 #include <atomic>
+#include <cstddef>
+#include <deque>
 #include <memory>
-#include <vector>
 
 namespace vw::client {
 
@@ -24,17 +25,18 @@ public:
     /// True for a copy, which shares its models.
     [[nodiscard]] bool operator==(const PeopleShelf& other) const { return shared_ == other.shared_; }
 
-    /// Empty until all are there, and for ever when there are none.
-    [[nodiscard]] const std::vector<PersonModel>& models() const;
+    /// True until all are there, and for ever when there are none.
+    [[nodiscard]] bool is_empty() const { return !shared_->is_ready || shared_->models.empty(); }
 
-    /// True as soon as models() will not change any more.
+    /// True as soon as is_empty() will not change any more.
     [[nodiscard]] bool has_finished() const { return shared_->is_ready; }
 
     /// What can be said of them to someone who chooses. Null until all are there.
     [[nodiscard]] PeopleNotes notes() const { return shared_->is_ready ? shared_->notes : nullptr; }
 
     /// `look` is null for someone who has not chosen; see Cast. The same goes for a person
-    /// that this app does not know. `models()` must not be empty.
+    /// that this app does not know. Clothes that nobody wore so far are read now, on another thread,
+    /// and until then it is the person in their own. It must not be empty. The model stays.
     [[nodiscard]] const PersonModel& model_of(PlayerId player, const avatar::AvatarLook* look) const;
     [[nodiscard]] Outfit outfit_of(PlayerId player) const { return shared_->cast.outfit(player); }
 
@@ -45,16 +47,29 @@ public:
     void bind_pictures(id<MTLRenderCommandEncoder> encoder) const { shared_->library.bind(encoder); }
 
 private:
+    /// A person in some clothes.
+    struct Dressed {
+        std::unique_ptr<const PersonModel> model;
+        std::atomic<bool> is_there{false};
+        std::atomic<bool> is_wanted{false};
+    };
     struct Shared {
-        Shared(id<MTLDevice> device, const PictureLibrary::Source& source) : library(device, source) {}
+        Shared(id<MTLDevice> its_device, id<MTLLibrary> its_shaders, const PictureLibrary::Source& its_source);
 
+        id<MTLDevice> device;
+        id<MTLLibrary> shaders;
+        PictureLibrary::Source source;
+        dispatch_queue_t queue;
         PictureLibrary library;
-        std::vector<PersonModel> models;
+        /// In the order of the notes.
+        std::deque<Dressed> models;
         PeopleNotes notes;
         Cast cast;
         std::atomic<bool> is_ready{false};
     };
-    static void load(Shared& shared, id<MTLDevice> device, id<MTLLibrary> library, NSURL* folder);
+    static void load(Shared& shared);
+    /// Reads clothes that were left on the disk.
+    static void load(Shared& shared, std::size_t number);
 
     std::shared_ptr<Shared> shared_;
 };

@@ -91,6 +91,10 @@ std::shared_ptr<const PersonSkin> SkinWorkshop::skin_of(PlayerId player, const L
         wearer.look = look;
         wearer.recipe = std::make_shared<const avatar::AvatarLook>(recipe_of(*look));
     }
+    if (const auto* model = &shelf_.model_of(player, wearer.recipe.get()); wearer.model != model) {
+        wearer.model = model;
+        wearer.fitting = std::make_shared<Fitting<PersonSkin>>();
+    }
     if (has_files(wearer, others) && wearer.fitting->want(wearer.recipe)) {
         const auto fitting = wearer.fitting;
         const auto table = table_;

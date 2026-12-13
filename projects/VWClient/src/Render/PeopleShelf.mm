@@ -98,55 +98,114 @@ std::optional<FormFile> form_of(NSURL* folder, const std::string& name, const Pe
     return FormFile::read(bytes_of([NSData dataWithContentsOfURL:url]), person);
 }
 
+/// Empty when it cannot be drawn, and the log says why.
+std::optional<PersonFile> person_in(NSURL* url, OrderNote& order) {
+    NSData* data = [NSData dataWithContentsOfURL:url];
+    auto file = PersonFile::read(bytes_of(data));
+    if (file) {
+        order.improve(*file);
+        return file;
+    }
+    const auto version = PersonFile::version_of(bytes_of(data)).value_or(PersonFile::kVersion);
+    StartupLog::write(std::string{"This person cannot be drawn: "} + url.lastPathComponent.UTF8String +
+                      (version <= PersonFile::kVersion ? "" : wrong_format(version)));
+    return std::nullopt;
+}
+
+/// Someone whose pictures are in a library, and what can be said of them.
+struct Reading {
+    std::string name;
+    PersonFile file;
+    std::unique_ptr<PersonModel> model;
+
+    /// After the pictures were published.
+    PersonNote learn(const PointColors& points, NSURL* folder) {
+        model->learn_colors(file, points);
+        auto note = PersonNote::of(name, model->colors());
+        if (const auto form = form_of(folder, name, file)) {
+            note.sliders = sliders_of(*form);
+            model->learn_build({file, *form});
+        }
+        return note;
+    }
+};
+
+std::optional<Reading> read(NSURL* url, OrderNote& order, id<MTLDevice> device, PictureLibrary& library) {
+    auto file = person_in(url, order);
+    if (!file) {
+        return std::nullopt;
+    }
+    auto model = std::make_unique<PersonModel>(device, *file, library);
+    if (!model->is_whole()) {
+        StartupLog::write(std::string{"Pictures of this person are missing: "} + url.lastPathComponent.UTF8String);
+        return std::nullopt;
+    }
+    return Reading{name_of(url), *std::move(file), std::move(model)};
+}
+
 }  // namespace
 
+PeopleShelf::Shared::Shared(id<MTLDevice> its_device, id<MTLLibrary> its_shaders,
+                            const PictureLibrary::Source& its_source)
+    : device(its_device),
+      shaders(its_shaders),
+      source(its_source),
+      queue(dispatch_queue_create("People", dispatch_queue_attr_make_with_qos_class(
+                                                DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0))),
+      library(its_device, its_source) {}
+
 PeopleShelf::PeopleShelf(id<MTLDevice> device, id<MTLLibrary> library, const PictureLibrary::Source& source)
-    : shared_(std::make_shared<Shared>(device, source)) {
+    : shared_(std::make_shared<Shared>(device, library, source)) {
     const auto shared = shared_;
-    NSURL* folder = source.folder;
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    dispatch_async(shared->queue, ^{
       // Files and pictures that were copied go at once, and not whenever this thread ends.
       @autoreleasepool {
-          load(*shared, device, library, folder);
+          load(*shared);
       }
       // The program would keep what is free again for later, and the system counts that as used.
       malloc_zone_pressure_relief(nullptr, 0);
     });
 }
 
-void PeopleShelf::load(Shared& shared, id<MTLDevice> device, id<MTLLibrary> library, NSURL* folder) {
-    std::vector<PersonFile> files;
-    std::vector<std::string> names;
+void PeopleShelf::load(Shared& shared) {
     OrderNote order;
+    NSURL* folder = shared.source.folder;
+    const auto is_left_out = [&](NSURL* url) {
+        return !shared.source.brings_all_clothes && ClothesSet::is_file_name(name_of(url));
+    };
+    std::vector<Reading> people;
     for (NSURL* url in person_files(folder)) @autoreleasepool {
-        NSData* data = [NSData dataWithContentsOfURL:url];
-        auto file = PersonFile::read(bytes_of(data));
-        if (file) {
-            order.improve(*file);
-            PersonModel model{device, *file, shared.library};
-            if (model.is_whole()) {
-                shared.models.push_back(std::move(model));
-                names.push_back(name_of(url));
-                if (!ClothesSet::is_file_name(names.back())) {
-                    shared.cast.add(names.back());
-                }
-                files.push_back(std::move(*file));
-                continue;
-            }
+        if (is_left_out(url)) {
+            continue;
         }
-        const auto version = PersonFile::version_of(bytes_of(data)).value_or(PersonFile::kVersion);
-        StartupLog::write(std::string{"This person cannot be drawn: "} + url.lastPathComponent.UTF8String +
-                          (version <= PersonFile::kVersion ? "" : wrong_format(version)));
+        if (auto person = read(url, order, shared.device, shared.library)) {
+            if (!ClothesSet::is_file_name(person->name)) {
+                shared.cast.add(person->name);
+            }
+            people.push_back(*std::move(person));
+        }
     }
     shared.library.publish();
-    const PointColors points{device, library, shared.library};
     auto notes = std::make_shared<std::vector<PersonNote>>();
-    for (std::size_t i = 0; i < files.size(); ++i) {
-        shared.models[i].learn_colors(files[i], points);
-        notes->push_back(PersonNote::of(names[i], shared.models[i].colors()));
-        if (const auto form = form_of(folder, names[i], files[i])) {
-            notes->back().sliders = sliders_of(*form);
-            shared.models[i].learn_build({files[i], *form});
+    const PointColors points{shared.device, shared.shaders, shared.library};
+    for (auto& person : people) @autoreleasepool {
+        notes->push_back(person.learn(points, folder));
+        auto& dressed = shared.models.emplace_back();
+        dressed.model = std::move(person.model);
+        dressed.is_there = true;
+        dressed.is_wanted = true;
+    }
+    people.clear();
+    // Whoever chooses clothes has to know their colors, which come from the pictures.
+    for (NSURL* url in person_files(folder)) @autoreleasepool {
+        if (!is_left_out(url)) {
+            continue;
+        }
+        PictureLibrary only_now{shared.device, shared.source};
+        if (auto person = read(url, order, shared.device, only_now)) {
+            only_now.publish();
+            notes->push_back(person->learn({shared.device, shared.shaders, only_now}, folder));
+            shared.models.emplace_back();
         }
     }
     shared.notes = std::move(notes);
@@ -156,18 +215,44 @@ void PeopleShelf::load(Shared& shared, id<MTLDevice> device, id<MTLLibrary> libr
     shared.is_ready = true;
 }
 
-const std::vector<PersonModel>& PeopleShelf::models() const {
-    static const std::vector<PersonModel> kNobody;
-    return shared_->is_ready ? shared_->models : kNobody;
+void PeopleShelf::load(Shared& shared, std::size_t number) {
+    OrderNote order;
+    NSURL* folder = shared.source.folder;
+    NSURL* url = [[folder URLByAppendingPathComponent:@((*shared.notes)[number].name.c_str())]
+        URLByAppendingPathExtension:@"vwperson"];
+    if (auto person = read(url, order, shared.device, shared.library)) {
+        shared.library.publish();
+        static_cast<void>(person->learn({shared.device, shared.shaders, shared.library}, folder));
+        auto& dressed = shared.models[number];
+        dressed.model = std::move(person->model);
+        dressed.is_there = true;
+    }
 }
 
 const PersonModel& PeopleShelf::model_of(PlayerId player, const avatar::AvatarLook* look) const {
+    const auto& notes = *shared_->notes;
+    const auto number_of = [&](const PersonNote* note) { return static_cast<std::size_t>(note - notes.data()); };
     if (look != nullptr) {
-        if (const auto* chosen = PersonNote::worn_in(*look, *shared_->notes)) {
-            return shared_->models[static_cast<std::size_t>(chosen - shared_->notes->data())];
+        if (const auto* chosen = PersonNote::worn_in(*look, notes)) {
+            const auto number = number_of(chosen);
+            auto& dressed = shared_->models[number];
+            if (dressed.is_there) {
+                return *dressed.model;
+            }
+            if (!dressed.is_wanted.exchange(true)) {
+                const auto shared = shared_;
+                dispatch_async(shared->queue, ^{
+                  @autoreleasepool {
+                      load(*shared, number);
+                  }
+                });
+            }
+            if (const auto* plain = PersonNote::named(look->person(), notes)) {
+                return *shared_->models[number_of(plain)].model;
+            }
         }
     }
-    return shared_->models[shared_->cast.pick(player)];
+    return *shared_->models[shared_->cast.pick(player)].model;
 }
 
 }  // namespace vw::client

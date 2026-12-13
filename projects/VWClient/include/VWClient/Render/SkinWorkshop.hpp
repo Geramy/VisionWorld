@@ -51,6 +51,8 @@ private:
         /// Whose skin was asked for last, and what counts of it.
         Look look;
         Look recipe;
+        /// What the skin was made for. Another one when clothes were read that somebody wears.
+        const PersonModel* model = nullptr;
         std::shared_ptr<Search> search;
         std::uint64_t seen_in = 0;
     };

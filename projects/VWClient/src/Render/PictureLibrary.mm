@@ -24,6 +24,8 @@ constexpr Kinds kShelves{{{MTLPixelFormatASTC_8x8_sRGB, 1024},
 /// After the name of a picture: a file with only a size of 2048, for colors whose source has it.
 constexpr const char* kFineMark = "-2048";
 constexpr NSUInteger kMaxLayers = 2048;
+/// Free layers of 1024 points when there are too few; more of smaller pictures, as they take less.
+constexpr NSUInteger kSpareLayers = 8;
 constexpr VWPersonPicture kNone{VWPeopleNoPicture, 0};
 
 Kinds kinds_for(NSUInteger largest) {
@@ -106,6 +108,7 @@ id<MTLTexture> PictureLibrary::finest_of(const std::string& name, id<MTLTexture>
 }
 
 VWPersonPicture PictureLibrary::add(const std::string& name) {
+    const std::lock_guard adding{adding_};
     if (const auto known = known_.find(name); known != known_.end()) {
         return known->second;
     }
@@ -114,11 +117,13 @@ VWPersonPicture PictureLibrary::add(const std::string& name) {
 }
 
 VWPersonPicture PictureLibrary::add(const std::string& name, id<MTLTexture> picture) {
+    const std::lock_guard adding{adding_};
     const auto known = known_.find(name);
     return known != known_.end() ? known->second : known_.emplace(name, put({picture})).first->second;
 }
 
 VWPersonPicture PictureLibrary::find(const std::string& name) const {
+    const std::lock_guard adding{adding_};
     const auto known = known_.find(name);
     return known != known_.end() ? known->second : kNone;
 }
@@ -150,6 +155,7 @@ NSUInteger PictureLibrary::side_of(const VWPersonPicture& picture) const {
 }
 
 void PictureLibrary::publish() {
+    const std::lock_guard adding{adding_};
     auto shelves = shown();
     const auto kinds = kinds_for(source_.largest);
     id<MTLCommandBuffer> commands = [queue_ commandBuffer];
@@ -158,7 +164,7 @@ void PictureLibrary::publish() {
         const auto count = counts_[number];
         id<MTLTexture> old = shelves[number];
         if (count > old.arrayLength) {
-            const auto roomy = old == nil ? count : std::max<NSUInteger>(count, old.arrayLength * 3 / 2);
+            const auto roomy = old == nil ? count : count + kSpareLayers * 1024 / kinds[number].side;
             shelves[number] = make_shelf(device_, kinds[number], std::min(roomy, kMaxLayers));
             if (old != nil) {
                 copy(encoder, old, old.arrayLength, shelves[number], 0);

@@ -8,6 +8,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -26,6 +27,9 @@ struct PersonNote {
     /// The person in the look, in the clothes of the look if they have them. Null for a person
     /// that is not among `all`.
     [[nodiscard]] static const PersonNote* worn_in(const avatar::AvatarLook& look, std::span<const PersonNote> all);
+
+    /// Null when nobody has that name.
+    [[nodiscard]] static const PersonNote* named(std::string_view name, std::span<const PersonNote> all);
 
     /// Of the person, or of one in other clothes; see ClothesSet.
     std::string name;
