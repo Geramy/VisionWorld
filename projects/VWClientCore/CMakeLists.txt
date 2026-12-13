@@ -34,6 +34,8 @@ add_library(VWClientCore
     src/Hud/EyeWindow.cpp
     src/Hud/HudFrame.cpp
     src/Map/HeldPlace.cpp
+    src/Map/CityMap.cpp
+    src/Map/CitySurvey.cpp
     src/Map/LandSurvey.cpp
     src/Map/LargeMap.cpp
     src/Map/MapGrip.cpp
@@ -149,6 +151,7 @@ if(VW_BUILD_TESTS)
         tests/Hud/HudBoardTest.cpp
         tests/Hud/HudFrameTest.cpp
         tests/Map/HeldPlaceTest.cpp
+        tests/Map/CitySurveyTest.cpp
         tests/Map/LandSurveyTest.cpp
         tests/Map/LargeMapTest.cpp
         tests/Map/MapLensTest.cpp
@@ -239,6 +242,7 @@ if(VW_BUILD_TESTS)
         tests/World/PersonPathTest.cpp
         tests/World/WorldClientTest.cpp
         tests/World/WhereaboutsTest.cpp
+        tests/World/WorldVisitMapTest.cpp
         tests/World/WorldVisitTest.cpp
     )
     target_link_libraries(VWClientCoreTests

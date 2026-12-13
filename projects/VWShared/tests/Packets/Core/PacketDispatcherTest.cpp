@@ -20,6 +20,7 @@ public:
     void operator()(const VWFriendRequestPacket&) { seen = "friend"; }
     void operator()(const VWLandQuestionPacket&) { seen = "question"; }
     void operator()(const VWLandAccessQuestionPacket&) { seen = "access"; }
+    void operator()(const VWCityUsesQuestionPacket&) { seen = "uses"; }
     void operator()(const VWMovePacket& packet) { seen = "move " + std::to_string(packet.move().sequence()); }
 
     std::string seen;

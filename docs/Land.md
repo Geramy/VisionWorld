@@ -24,6 +24,7 @@ on this machine or a home network, and uses a database only when nobody else can
 | `VWGroupRequestPacket` | Found a group, invite, join, remove, change a role, dissolve |
 | `VWLandQuestionPacket` | What can I do with the land at this place? |
 | `VWLandAccessQuestionPacket` | Who may do what on this land, and who is banned? |
+| `VWCityUsesQuestionPacket` | Which of these 40 by 40 cities are free? |
 
 A request has a number, and gets one `VWLandAnswerPacket` with that number once it is
 stored, or at once with the reason why not. The server takes 60 requests in a row from a
@@ -50,6 +51,11 @@ disagree. It still checks a request when it comes.
 A question about access gets a `VWLandAccessPacket`. Only the owner and those with the
 right to manage get the list; others get a refusal. It is not sent again by itself, so ask
 after each change.
+
+A question about many cities gets a `VWCityUsesPacket` with one byte for each: free, partly
+free (its owner left, and the rest can be claimed), owned, or kept for all. It is for the large map, which asks again every five seconds
+while it is open (`CitySurvey`). The app adds its own land from `VWOwnLandPacket`
+(`CityMap`).
 
 The server tells on its own, whenever it changes:
 

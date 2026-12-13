@@ -1,0 +1,17 @@
+include "common/Land.fbs";
+
+namespace vw.wire;
+
+struct CityUsesQuestion {
+  /// Comes back in the answer.
+  request:uint32;
+  /// The city with the lowest x and z.
+  corner:CityPlace;
+}
+
+struct CityUses {
+  request:uint32;
+  corner:CityPlace;
+  /// One vw::land::CityUse for each of 40 by 40 cities, row after row along z.
+  uses:[ubyte:1600];
+}

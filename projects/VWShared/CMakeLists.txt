@@ -8,6 +8,7 @@ add_library(VWShared
     src/Core/TickClock.cpp
     src/Core/WorldPosition.cpp
     src/Hud/HudPoints.cpp
+    src/Land/CityUses.cpp
     src/Land/TileSet.cpp
     src/Net/Datagram.cpp
     src/Net/Entrance.cpp
@@ -36,6 +37,8 @@ add_library(VWShared
     src/Packets/Groups/VWOwnGroupsPacket.cpp
     src/Packets/Land/LandWire.cpp
     src/Packets/Land/VWCityPacket.cpp
+    src/Packets/Land/VWCityUsesPacket.cpp
+    src/Packets/Land/VWCityUsesQuestionPacket.cpp
     src/Packets/Land/VWEntryRefusedPacket.cpp
     src/Packets/Land/VWLandAccessPacket.cpp
     src/Packets/Land/VWLandAccessQuestionPacket.cpp
@@ -107,6 +110,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Groups/VWGroupRequestPacketTest.cpp
         tests/Packets/Groups/VWOwnGroupsPacketTest.cpp
         tests/Packets/Land/VWCityPacketTest.cpp
+        tests/Packets/Land/VWCityUsesPacketTest.cpp
         tests/Packets/Land/VWLandAccessPacketTest.cpp
         tests/Packets/Land/VWLandAnswerPacketTest.cpp
         tests/Packets/Land/VWLandFactsPacketTest.cpp

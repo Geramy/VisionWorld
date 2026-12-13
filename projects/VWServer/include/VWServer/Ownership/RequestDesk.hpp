@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWServer/Ownership/AccessReader.hpp>
+#include <VWServer/Ownership/CityUseReader.hpp>
 #include <VWServer/Ownership/LandDeeds.hpp>
 #include <VWServer/Ownership/LandInspector.hpp>
 #include <VWServer/Ownership/LandRecords.hpp>
@@ -8,6 +9,8 @@
 #include <VWServer/Ownership/OwnershipRules.hpp>
 #include <VWServer/Ownership/WaitingRequests.hpp>
 #include <VWServer/Presence/ArrivalLimit.hpp>
+#include <VWShared/Packets/Land/VWCityUsesPacket.hpp>
+#include <VWShared/Packets/Land/VWCityUsesQuestionPacket.hpp>
 #include <VWShared/Packets/Land/VWLandAccessPacket.hpp>
 #include <VWShared/Packets/Land/VWLandAccessQuestionPacket.hpp>
 #include <VWShared/Packets/Land/VWLandAnswerPacket.hpp>
@@ -15,6 +18,7 @@
 #include <VWShared/Packets/Land/VWLandQuestionPacket.hpp>
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <variant>
@@ -70,6 +74,16 @@ public:
         const auto access = reader.read(visitor.person, packet.area(), records_.real_time());
         return access ? packets::VWLandAccessPacket{packet.request(), *access}
                       : packets::VWLandAccessPacket{packet.request(), access.refusal()};
+    }
+    /// Empty for someone who asks too often.
+    [[nodiscard]] std::optional<packets::VWCityUsesPacket> ask(
+        PeerId peer, LandVisitor&, const packets::VWCityUsesQuestionPacket& packet, TimePoint now) {
+        if (!question_limit_.allows(number(peer), now)) {
+            return std::nullopt;
+        }
+        const CityUseReader reader{records_.books().land, kept_for_all_};
+        return packets::VWCityUsesPacket{
+            packet.request(), std::make_shared<const land::CityUses>(reader.read(packet.square()))};
     }
 
     /// Empty when no player asked for what was settled.

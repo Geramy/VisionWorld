@@ -11,6 +11,7 @@ vw_add_schemas(VWSchemas
     groups/GroupRequest.fbs
     groups/OwnGroups.fbs
     land/City.fbs
+    land/CityUses.fbs
     land/LandAccess.fbs
     land/LandAnswer.fbs
     land/LandFacts.fbs

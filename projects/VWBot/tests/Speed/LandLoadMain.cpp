@@ -19,7 +19,7 @@ constexpr const char* kUsage =
     "[--bots 150, at most 200] [--guests no] [--cities 0, far away]\n"
     "       [--cut 0, sides in tiles of the parcels in the nine cities around the bots]\n"
     "       [--seconds 30] [--changes 0, each second] [--claims 0, one by one, then at once]\n"
-    "       [--pause 0, milliseconds that the store takes longer]\n"
+    "       [--pause 0, milliseconds that the store takes longer] [--maps 0, large maps open]\n"
     "With VW_DATABASE it fills that database with rubbish.";
 
 template <typename Inner>
@@ -42,6 +42,7 @@ void run(const std::shared_ptr<Inner>& inner, const vw::CommandLine& line) {
     const std::chrono::milliseconds pause{line.number<std::uint32_t>("pause", 0)};
     auto store = std::make_shared<vw::bot::TimedStore<Inner>>(inner, pause);
     vw::bot::LandLoad<Inner> load{std::move(store), bots, line.text("guests", "no") == "yes"};
+    load.open_maps(line.number<std::uint32_t>("maps", 0));
     load.walk(std::chrono::seconds{line.number<std::uint32_t>("seconds", 30)},
               line.number<std::uint32_t>("changes", 0));
     if (const auto claims = line.number<std::uint32_t>("claims", 0); claims > 0) {
@@ -56,7 +57,7 @@ int main(int argc, char** argv) {
     try {
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         const vw::CommandLine line{arguments, {"bots", "guests", "cities", "cut", "seconds",
-                                               "changes", "claims", "pause"}};
+                                               "changes", "claims", "pause", "maps"}};
 #ifdef VW_HAS_DATABASE
         if (const auto address = vw::storage::DatabaseAddress::from_environment()) {
             run(std::make_shared<vw::storage::PostgresLandStore>(*address), line);

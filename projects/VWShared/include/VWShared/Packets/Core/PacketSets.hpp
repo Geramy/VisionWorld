@@ -10,6 +10,8 @@
 #include <VWShared/Packets/Groups/VWGroupRequestPacket.hpp>
 #include <VWShared/Packets/Groups/VWOwnGroupsPacket.hpp>
 #include <VWShared/Packets/Land/VWCityPacket.hpp>
+#include <VWShared/Packets/Land/VWCityUsesPacket.hpp>
+#include <VWShared/Packets/Land/VWCityUsesQuestionPacket.hpp>
 #include <VWShared/Packets/Land/VWEntryRefusedPacket.hpp>
 #include <VWShared/Packets/Land/VWLandAccessPacket.hpp>
 #include <VWShared/Packets/Land/VWLandAccessQuestionPacket.hpp>
@@ -44,6 +46,7 @@ using ServerDispatcher = PacketDispatcher<VWPersonProofPacket, VWHelloPacket, VW
                                           VWLandOverviewRequestPacket,
                                           VWLandRequestPacket, VWGroupRequestPacket,
                                           VWLandQuestionPacket, VWLandAccessQuestionPacket,
+                                          VWCityUsesQuestionPacket,
                                           VWFriendRequestPacket, VWChatSendPacket>;
 
 /// What a headset accepts from the server.
@@ -53,7 +56,7 @@ using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacke
                                           VWLandOverviewPacket, VWCloudWeatherPacket, VWTravelAnswerPacket,
                                           VWLandAnswerPacket, VWOwnLandPacket, VWCityPacket,
                                           VWLandRightsPacket, VWEntryRefusedPacket,
-                                          VWLandFactsPacket, VWLandAccessPacket,
+                                          VWLandFactsPacket, VWLandAccessPacket, VWCityUsesPacket,
                                           VWOwnGroupsPacket,
                                           VWFriendsPacket, VWFriendPresencePacket,
                                           VWChatAnswerPacket, VWChatMessagePacket>;

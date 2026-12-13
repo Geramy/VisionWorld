@@ -1,6 +1,8 @@
 #pragma once
 
 #include <VWClientCore/Land/LandGround.hpp>
+#include <VWClientCore/Map/CityMap.hpp>
+#include <VWClientCore/Map/CitySurvey.hpp>
 #include <VWClientCore/Map/LandSurvey.hpp>
 #include <VWClientCore/Movement/Footing.hpp>
 #include <VWClientCore/Ownership/LandLink.hpp>
@@ -9,6 +11,7 @@
 #include <VWClientCore/World/TravelLink.hpp>
 #include <VWClientCore/World/WorldClient.hpp>
 #include <VWShared/Core/Protocol.hpp>
+#include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <chrono>
@@ -50,6 +53,7 @@ public:
         take_in_answer();
         take_in_land();
         survey_land();
+        survey_cities(std::chrono::steady_clock::now());
         if (client_.update_count() == known) {
             return std::nullopt;
         }
@@ -98,7 +102,22 @@ public:
     }
 
     /// What the large map shows, so that the land there is asked for. Empty while closed.
-    void show_map(const std::optional<MapView>& view) { survey_.look_at(view); }
+    void show_map(const std::optional<MapView>& view) {
+        survey_.look_at(view);
+        city_survey_.look_at(view);
+    }
+
+    /// Which cities are free and which are not. Empty when nothing came since the last call.
+    [[nodiscard]] std::optional<CityMap> take_city_map() {
+        const auto& land = client_.known().land;
+        const auto has_new_own = own_land_mapped_ != land.own_land_change_count();
+        if (!city_survey_.uses() || !(has_new_cities_ || has_new_own)) {
+            return std::nullopt;
+        }
+        has_new_cities_ = false;
+        own_land_mapped_ = land.own_land_change_count();
+        return CityMap{*city_survey_.uses(), *land.own_land()};
+    }
 
     /// The far land that is there now. Empty when nothing came since the last call.
     [[nodiscard]] std::optional<LandSurvey::Tiles> take_overview() {
@@ -185,6 +204,19 @@ private:
         }
     }
 
+    void survey_cities(TimePoint now) {
+        if (auto uses = client_.known().land.take_city_uses()) {
+            city_survey_.take(std::move(uses), now);
+            has_new_cities_ = true;
+        }
+        if (!client_.is_joined()) {
+            return;
+        }
+        if (const auto square = city_survey_.next(now)) {
+            client_.ask(*square);
+        }
+    }
+
     WorldClient<Transport> client_;
     std::uint32_t& visits_;
     std::uint32_t number_;
@@ -194,6 +226,9 @@ private:
     std::optional<packets::TravelResult> travel_answer_;
     LandGround ground_;
     LandSurvey survey_;
+    CitySurvey city_survey_;
+    bool has_new_cities_ = false;
+    std::uint64_t own_land_mapped_ = 0;
     std::uint64_t overviews_taken_ = 0;
     std::uint64_t land_changes_ = 0;
     bool has_new_land_ = false;

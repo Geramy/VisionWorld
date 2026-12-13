@@ -4,6 +4,7 @@
 #include "TimedStore.hpp"
 
 #include <VWBot/Crowd/Bot.hpp>
+#include <VWClientCore/Map/CitySurvey.hpp>
 #include <VWServer/World/WorldServer.hpp>
 #include <VWShared/Net/LoopbackNetwork.hpp>
 
@@ -44,6 +45,9 @@ public:
         static_cast<void>(store_->take_times());
     }
 
+    /// The first `count` bots have their large map open from now on, over the far cities.
+    void open_maps(std::uint32_t count) { open_maps_ = count; }
+
     /// Everybody walks. `changes_per_second` of them do something with their land.
     void walk(std::chrono::seconds time, std::uint32_t changes_per_second) {
         const auto ends_at = Clock::now() + time;
@@ -51,6 +55,7 @@ public:
             if (changes_per_second > 0 && i % (kStepsPerSecond / changes_per_second) == 0) {
                 claim(1);
             }
+            look_at_maps(i);
             step();
         }
         check_that_all_are_here();
@@ -116,6 +121,17 @@ private:
         }
     }
 
+    void look_at_maps(std::uint32_t step) {
+        constexpr auto kSteps = std::uint32_t{client::CitySurvey::kTimeToTrust.count()} *
+                                kStepsPerSecond;
+        std::uint32_t number = 0;
+        for (auto& bot : bots_) {
+            if (++number <= open_maps_ && (step + number) % kSteps == 0) {
+                static_cast<void>(bot.client().ask(land::CitySquare::around({60, 10})));
+            }
+        }
+    }
+
     void claim(std::uint32_t count) {
         for (std::uint32_t i = 0; i < count; ++i) {
             next_ = next_ == bots_.end() || std::next(next_) == bots_.end() ? bots_.begin()
@@ -165,6 +181,7 @@ private:
 
     typename std::list<Bot<Transport>>::iterator next_ = bots_.end();
     std::int32_t claims_ = 0;
+    std::uint32_t open_maps_ = 0;
     std::map<Asked, Clock::time_point> asked_;
     std::vector<Clock::duration> steps_;
     std::vector<Clock::duration> waits_;

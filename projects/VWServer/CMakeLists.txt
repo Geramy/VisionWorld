@@ -40,6 +40,7 @@ add_library(VWServer
     src/Ownership/AccessReader.cpp
     src/Ownership/BorderGuard.cpp
     src/Ownership/CityPlans.cpp
+    src/Ownership/CityUseReader.cpp
     src/Ownership/LandNames.cpp
     src/Ownership/OwnLand.cpp
     src/Presence/ArrivalLimit.cpp
@@ -87,6 +88,7 @@ if(VW_BUILD_TESTS)
         tests/Nature/LandAreaTest.cpp
         tests/Nature/LandPlanTest.cpp
         tests/Ownership/BordersTest.cpp
+        tests/Ownership/CityUsesTest.cpp
         tests/Ownership/LandInspectorTest.cpp
         tests/Ownership/LandNewsTest.cpp
         tests/Ownership/OwnersRowsTest.cpp

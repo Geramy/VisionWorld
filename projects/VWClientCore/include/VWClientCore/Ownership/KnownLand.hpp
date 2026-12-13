@@ -8,6 +8,8 @@
 #include <VWShared/Packets/Groups/VWGroupRequestPacket.hpp>
 #include <VWShared/Packets/Groups/VWOwnGroupsPacket.hpp>
 #include <VWShared/Packets/Land/VWCityPacket.hpp>
+#include <VWShared/Packets/Land/VWCityUsesPacket.hpp>
+#include <VWShared/Packets/Land/VWCityUsesQuestionPacket.hpp>
 #include <VWShared/Packets/Land/VWEntryRefusedPacket.hpp>
 #include <VWShared/Packets/Land/VWLandAccessPacket.hpp>
 #include <VWShared/Packets/Land/VWLandAccessQuestionPacket.hpp>
@@ -44,6 +46,7 @@ public:
     void operator()(const packets::VWLandAnswerPacket& packet) { answers_.push_back(packet); }
     void operator()(const packets::VWLandFactsPacket& packet) { facts_ = packet; }
     void operator()(const packets::VWLandAccessPacket& packet) { access_ = packet; }
+    void operator()(const packets::VWCityUsesPacket& packet) { city_uses_ = packet.uses(); }
 
     void operator()(const packets::VWWelcomePacket& packet) {
         people_[packet.player()] = packet.person();
@@ -106,6 +109,10 @@ public:
     [[nodiscard]] packets::VWLandAccessQuestionPacket request_for(AreaId area) {
         return {++request_count_, area};
     }
+    /// The same for a question about which cities are free.
+    [[nodiscard]] packets::VWCityUsesQuestionPacket request_for(const land::CitySquare& square) {
+        return {++request_count_, square};
+    }
     /// What the server last said about a place that the player asked about, once. Who owns
     /// it and where its borders are is in city_at().
     [[nodiscard]] std::optional<packets::VWLandFactsPacket> take_facts() {
@@ -114,6 +121,10 @@ public:
     /// The same about who may do what on a piece of land.
     [[nodiscard]] std::optional<packets::VWLandAccessPacket> take_access() {
         return std::exchange(access_, std::nullopt);
+    }
+    /// The last answer about which cities are free, once. Null when none came.
+    [[nodiscard]] std::shared_ptr<const land::CityUses> take_city_uses() {
+        return std::exchange(city_uses_, nullptr);
     }
     /// The answers that came since the last call.
     [[nodiscard]] std::vector<packets::VWLandAnswerPacket> take_answers() {
@@ -146,6 +157,7 @@ private:
     std::vector<packets::VWLandAnswerPacket> answers_;
     std::optional<packets::VWLandFactsPacket> facts_;
     std::optional<packets::VWLandAccessPacket> access_;
+    std::shared_ptr<const land::CityUses> city_uses_;
     std::uint32_t request_count_ = 0;
 };
 

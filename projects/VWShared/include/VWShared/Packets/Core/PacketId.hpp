@@ -47,6 +47,8 @@ enum class PacketId : std::uint8_t {
     LandFacts = 0x77,
     LandAccessQuestion = 0x78,
     LandAccess = 0x79,
+    CityUsesQuestion = 0x7A,
+    CityUses = 0x7B,
 
     // Terrain
     TerrainChunk = 0xA0,
