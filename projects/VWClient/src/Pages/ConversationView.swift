@@ -84,6 +84,9 @@ struct ConversationView: View {
                 .frame(minHeight: 60)
                 .background(.black.opacity(0.35), in: .rect(cornerRadius: 24))
                 .onSubmit(send)
+                .phoneMayType(
+                    into: $typed, while: reported == nil && entrance.menu.reported == nil,
+                    PhoneField(label: receiver, hasManyLines: true, receiver: audience.id, button: .send, press: send))
             if typed.count > Self.mostCharacters - 50 {
                 Text("\(Self.mostCharacters - typed.unicodeScalars.count)")
                     .monospacedDigit()
@@ -96,6 +99,15 @@ struct ConversationView: View {
         }
         .padding([.horizontal, .bottom], Self.margin)
         .padding(.top)
+    }
+
+    private var receiver: String {
+        let friends = entrance.engine.friends
+        return switch audience.kind {
+        case .friend: "Message to " + (friends.everyone.first { $0.person == audience.number }?.name ?? "a friend")
+        case .group: "Message to " + (friends.groups.all.first { $0.number == audience.number }?.name ?? "the group")
+        default: "Message to everyone nearby"
+        }
     }
 
     private var canSend: Bool {

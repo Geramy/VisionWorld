@@ -9,12 +9,14 @@ final class ModeModel {
     private(set) var explainsPermission = false
 
     let link = VWMyGlasses()
+    let text: GlassesText
     private(set) var glasses: VWMyGlassesNews
 
     private let keeper = VWModeKeeper()
 
     init() {
         glasses = link.news
+        text = GlassesText(link.field)
     }
 
     /// Runs as long as a page shows it.

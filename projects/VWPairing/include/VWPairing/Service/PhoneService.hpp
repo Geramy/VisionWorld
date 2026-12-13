@@ -2,19 +2,18 @@
 
 #include <VWPairing/Finding/Announcement.hpp>
 #include <VWPairing/Finding/Finder.hpp>
-#include <VWPairing/Mode/Sighting.hpp>
 #include <VWPairing/Phone/PairingCall.hpp>
 #include <VWPairing/Phone/PhoneLink.hpp>
 #include <VWPairing/Service/PairList.hpp>
+#include <VWPairing/Service/PhoneNews.hpp>
+#include <VWPairing/Typing/GlassesWords.hpp>
 
 #include <chrono>
+#include <functional>
 #include <memory>
 #include <optional>
 
 namespace vw::pairing {
-
-/// Why the person cannot pair now.
-enum class PhoneRefusal { None, NoGlasses, SeveralGlasses, NoAnswer, TooManyTries };
 
 /// Pairing on the phone as it goes on from moment to moment: it looks for glasses, connects to
 /// its own, and pairs when the person asks for it. Calls may wait for the network, so it needs
@@ -22,30 +21,13 @@ enum class PhoneRefusal { None, NoGlasses, SeveralGlasses, NoAnswer, TooManyTrie
 template <typename Crypto, typename Store>
 class PhoneService {
 public:
-    /// How things stand, for the page and for ModeChooser.
-    struct News {
-        /// False when the person does not let the app look at their network.
-        bool may_look = true;
-        Glasses sighting = Glasses::None;
-        PhoneRefusal refusal = PhoneRefusal::None;
-        bool is_pairing = false;
-        bool asks_for_number = false;
-        bool waits_for_yes = false;
-        /// How often the person typed a number that is not that of the glasses.
-        int wrong_numbers = 0;
-        /// How the last try ended.
-        ExchangeEnd end = ExchangeEnd::None;
-        std::vector<Pair> pairs;
-        /// The name of the pair that is connected.
-        std::optional<Bytes32> connected;
-        /// The glasses of the person are there, but did not let this phone in.
-        bool is_refused = false;
-    };
+    using News = PhoneNews;
+
+    using Listener = std::function<void(const std::optional<GlassesWord>&)>;
 
     /// `crypto` must outlive this.
     PhoneService(const ICrypto<Crypto>& crypto, Store store, DeviceKind kind)
         : crypto_(crypto), kind_(kind), pairs_(std::move(store)) {}
-
 
     void open_page() {
         limit_.page_opened();
@@ -64,11 +46,19 @@ public:
         return call_ ? call_->type(number, now) : PhonePairing<Crypto>::Typed::Over;
     }
 
+    /// Gets what the glasses say, on the thread of this service. Nothing when they are gone.
+    void set_listener(Listener listener) { listener_ = std::move(listener); }
+    void tell(const PhoneWord& word) {
+        if (link_) {
+            link_->connection.say(to_bytes(word));
+        }
+    }
+
     /// Tells the glasses if they are there, and does not wait for them.
     void remove(const Bytes32& name) {
         if (link_ && link_->pair == name) {
             link_->connection.say(LinkWord::Removed);
-            link_.reset();
+            end_link();
         }
         forget(name);
     }
@@ -180,8 +170,16 @@ private:
             if (link_->connection.is_removed()) {
                 forget(link_->pair);
             }
+            for (const auto& message : link_->connection.take_heard()) {
+                const auto word = read_glasses_word(message);
+                if (word) {
+                    listener_(word);
+                } else {
+                    link_->connection.end();
+                }
+            }
             if (!link_->connection.is_open()) {
-                link_.reset();
+                end_link();
             }
             return;
         }
@@ -205,6 +203,11 @@ private:
         }
     }
 
+    void end_link() {
+        link_.reset();
+        listener_(std::nullopt);
+    }
+
     void connect(const PairKeys& pair, const net::SocketAddress& glasses) {
         auto connection = PhoneLink<Crypto>::open(crypto_, pair, glasses, kPatience);
         is_refused_ = !connection;
@@ -220,6 +223,7 @@ private:
     ExchangeLimit limit_;
     std::unique_ptr<PairingCall<Crypto>> call_;
     std::optional<Link> link_;
+    Listener listener_ = [](const auto&) {};
     double connect_at_ = 0.0;
     std::size_t next_way_ = 0;
     double look_at_ = 0.0;

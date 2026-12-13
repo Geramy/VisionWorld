@@ -16,6 +16,7 @@ final class Entrance {
     let menu = WorldMenu()
     let welcome = WelcomeModel()
     let server: ServerChoice
+    let phoneTyping: PhoneTyping
     private var care: PlayerCare?
     private var controller: ControllerMenuButton?
     private var drill: Task<Void, Never>?
@@ -44,9 +45,11 @@ final class Entrance {
 
     init() {
         server = ServerChoice(engine: engine)
+        phoneTyping = PhoneTyping(phones)
         care = PlayerCare(
             engine: engine, menu: menu, press: { [weak self] in self?.pressMenu($0) },
             open: { [weak self] in self?.openMenu($0) })
+        phoneTyping.say = { [weak self] in self?.care?.sayNearby($0) ?? false }
         controller = ControllerMenuButton { [weak self] in self?.toggleMenu() }
         #if VW_PERSONA_TEST
             Task { await PersonaTrial().run(self) }
@@ -63,6 +66,7 @@ final class Entrance {
         let isInside = stage == .inside
         windows.tend(isInWorld: isInside, isMenuOpen: menu.isOpen)
         care?.look(isInWorld: isInside, isMenuOpen: menu.isOpen, isSettled: isSettled)
+        phoneTyping.look(isInWorld: isInside, isMenuOpen: menu.isOpen)
         if wearsHands != (isInside && engine.avatarEditor.wearsHands) {
             wearsHands.toggle()
         }

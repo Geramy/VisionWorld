@@ -1,6 +1,7 @@
 #pragma once
 
 #import <VWPairing/App/PairedDevice.h>
+#import <VWPairing/App/PhoneWriting.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -24,6 +25,7 @@ NS_SWIFT_UI_ACTOR
 
 /// Ask a few times a second while somebody looks at it.
 @property(readonly) VWMyPhonesNews* news;
+@property(readonly) VWPhoneWriting* writing;
 
 /// Only when the person has shown who they are. Closing is the same as a no.
 - (void)openPage;

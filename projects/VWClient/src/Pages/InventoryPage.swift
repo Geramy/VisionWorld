@@ -80,6 +80,7 @@ private struct InventoryContent: View {
             }
         }
         .searchable(text: $model.search, prompt: "Search everything")
+        .phoneMayType(into: $model.search, PhoneField(label: "Search everything in your inventory"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 if !view.isConnected {

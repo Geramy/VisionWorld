@@ -9,6 +9,7 @@ extension MenuPage {
 private struct PhonePage: View {
     @Environment(Entrance.self) private var entrance
     @Environment(\.openImmersiveSpace) private var openImmersiveSpace
+    @AppStorage(PhoneTyping.maySpeak) private var maySpeak = true
     @State private var hasSaidYes = false
     @State private var isOpening = false
     @State private var isLocked = false
@@ -56,7 +57,16 @@ private struct PhonePage: View {
                 } header: {
                     Text("Paired")
                 } footer: {
-                    Text("To see your iPhone in your hand while you are in the world, open Settings on the iPhone, then Face ID & Passcode, and turn on these glasses under \u{201C}Unlock with Nearby Devices\u{201D}.")
+                    Text("Removing a phone ends its connection at once.")
+                }
+                Section {
+                    Toggle("My phone may speak for me in the chat", isOn: $maySpeak)
+                } footer: {
+                    Text("While you are in the world, you can type on your phone for the text field that is open here. With this on, the phone can also write to people nearby when no field is open.")
+                }
+                Section("See your iPhone in the world") {
+                    Text("Open Settings on the iPhone, then Face ID & Passcode, and turn on these glasses under \u{201C}Unlock with Nearby Devices\u{201D}. Then you see it in your hand.")
+                        .foregroundStyle(.secondary)
                 }
             }
         }

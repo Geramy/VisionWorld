@@ -4,6 +4,7 @@
 #include <VWPairing/Link/Handshake.hpp>
 #include <VWPairing/Link/Knock.hpp>
 #include <VWPairing/Link/PairedConnection.hpp>
+#include <VWPairing/Typing/GlassesWords.hpp>
 #include <VWShared/Net/TcpListener.hpp>
 
 #include <algorithm>
@@ -52,6 +53,7 @@ public:
         desk_.advance(now);
         for (auto& [pair, phone] : phones_) {
             phone.advance();
+            hear(pair, phone);
             if (phone.is_removed()) {
                 removed_.push_back(pair);
             }
@@ -63,6 +65,20 @@ public:
     [[nodiscard]] std::size_t connected() const { return phones_.size(); }
     /// The pairs that their phone has deleted since the last call.
     [[nodiscard]] std::vector<Bytes32> take_removed() { return std::exchange(removed_, {}); }
+
+    struct News {
+        Bytes32 phone;
+        /// Nothing when it has just connected.
+        std::optional<PhoneWord> word;
+    };
+    /// What the phones have done since the last call, in that order.
+    [[nodiscard]] std::vector<News> take_news() { return std::exchange(news_, {}); }
+    /// A phone that is gone hears nothing.
+    void tell(const Bytes32& phone, const GlassesWord& word) {
+        if (const auto found = phones_.find(phone); found != phones_.end()) {
+            found->second.say(to_bytes(word));
+        }
+    }
 
 private:
     struct Guest {
@@ -130,8 +146,20 @@ private:
                 return !entry.connection.is_open() || now >= entry.until;
             }
             phones_.insert_or_assign(entry.pair, std::move(entry.connection));
+            news_.push_back({entry.pair, std::nullopt});
             return true;
         });
+    }
+
+    void hear(const Bytes32& name, PairedConnection<Crypto>& phone) {
+        for (const auto& message : phone.take_heard()) {
+            auto word = read_phone_word(message);
+            if (!word) {
+                phone.end();
+                return;
+            }
+            news_.push_back({name, std::move(word)});
+        }
     }
 
     [[nodiscard]] bool is_pair(const Bytes32& name) const {
@@ -146,6 +174,7 @@ private:
     std::vector<Unproven> unproven_;
     std::map<Bytes32, PairedConnection<Crypto>> phones_;
     std::vector<Bytes32> removed_;
+    std::vector<News> news_;
 };
 
 }  // namespace vw::pairing

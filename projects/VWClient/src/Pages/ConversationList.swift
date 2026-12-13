@@ -42,6 +42,13 @@ struct ConversationList: View {
                 name = ""
             }
         }
+        .phoneMayType(
+            into: $name, while: isNaming,
+            PhoneField(label: "Name of the group", button: .done) {
+                groups.found(name)
+                name = ""
+                isNaming = false
+            })
     }
 
     private func row(_ audience: VWAudience, @ViewBuilder title: () -> some View) -> some View {

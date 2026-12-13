@@ -37,6 +37,7 @@ private struct CityNamePage: View {
                     .focused($isTyping)
                     .submitLabel(.done)
                     .onSubmit(finish)
+                    .phoneMayType(into: $name, PhoneField(label: "Name of your city", button: .done, press: finish))
             } footer: {
                 Text(footer)
             }

@@ -144,6 +144,33 @@ TEST_F(ServiceTest, ThePhoneCanEndItToo) {
     EXPECT_EQ(glasses_.end(), ExchangeEnd::None);
 }
 
+TEST_F(ServiceTest, CarriesWhatBothSay) {
+    std::vector<GlassesDoor<SystemCrypto>::News> at_glasses;
+    std::vector<std::optional<GlassesWord>> at_phone;
+    glasses_.set_listener([&](const auto& news) { at_glasses.push_back(news); });
+    phone_.set_listener([&](const auto& word) { at_phone.push_back(word); });
+    pair_up();
+    const auto name = on_glasses_.kept->front().keys.name;
+    ASSERT_TRUE(run_until([&] { return phone_.is_connected() && !at_glasses.empty(); }));
+    EXPECT_EQ(at_glasses[0].phone, name);
+    EXPECT_FALSE(at_glasses[0].word) << "it has just come";
+
+    const std::string most(TextLimits::kField, 'x');
+    glasses_.tell(name, FieldWord{.label = std::string(TextLimits::kLabel, 'l'), .text = most});
+    phone_.tell(TypeWord{{1, 2, 3}, most});
+    ASSERT_TRUE(run_until([&] { return at_glasses.size() == 2 && at_phone.size() == 1; }));
+    ASSERT_TRUE(at_phone[0] && std::holds_alternative<FieldWord>(*at_phone[0]));
+    EXPECT_EQ(std::get<FieldWord>(*at_phone[0]).text, most);
+    ASSERT_TRUE(at_glasses[1].word && std::holds_alternative<TypeWord>(*at_glasses[1].word));
+    EXPECT_EQ(std::get<TypeWord>(*at_glasses[1].word).text, most);
+
+    glasses_.remove(name, now_);
+    phone_.tell(OpenWord{1});
+    ASSERT_TRUE(run_until([&] { return at_phone.size() == 2; }));
+    EXPECT_FALSE(at_phone[1]) << "the glasses are gone";
+    EXPECT_EQ(at_glasses.size(), 2U);
+}
+
 TEST_F(ServiceTest, ThreeTriesCloseThePage) {
     glasses_.open_page(now_);
     phone_.open_page();

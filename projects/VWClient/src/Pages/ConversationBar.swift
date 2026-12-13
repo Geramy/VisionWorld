@@ -69,4 +69,6 @@ struct ConversationBar: ViewModifier {
 
 extension VWAudience {
     static let nearby = VWAudience(kind: .nearby, number: 0)
+
+    var id: String { "\(kind.rawValue) \(number)" }
 }

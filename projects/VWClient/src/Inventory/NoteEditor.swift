@@ -6,6 +6,7 @@ struct NoteEditor: View {
     @State var note: NoteDraft
 
     @Environment(\.dismiss) private var dismiss
+    @FocusState private var isNaming: Bool
     @State private var isSaving = false
     @State private var asksToDrop = false
     @State private var problem: String?
@@ -19,6 +20,7 @@ struct NoteEditor: View {
                         .padding(.horizontal, 20)
                         .frame(minHeight: 52)
                         .background(.black.opacity(0.35), in: .rect(cornerRadius: 20))
+                        .focused($isNaming)
                 }
                 text
                 if let problem {
@@ -65,6 +67,10 @@ struct NoteEditor: View {
                 .scrollContentBackground(.hidden)
                 .padding(12)
                 .background(.black.opacity(0.35), in: .rect(cornerRadius: 20))
+                .phoneMayType(into: $note.text, PhoneField(label: "Note", hasManyLines: true))
+                .phoneMayType(
+                    into: $note.name, while: isNaming,
+                    PhoneField(label: "Name of the note", button: .done, press: { isNaming = false }))
         }
     }
 

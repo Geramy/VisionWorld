@@ -43,15 +43,9 @@ struct HomePage: View {
     private var companion: some View {
         VStack(spacing: 16) {
             Situation(symbol: "vision.pro", title: "Your glasses are here",
-                      detail: "Choose Enter on your glasses to go into the world.")
-            Group {
-                if SeenInTheWorld.isPossible {
-                    SeenInTheWorld()
-                } else {
-                    Text("For now this iPad has nothing to do while you wear them, so you can put it away.")
-                }
-            }
-            .font(.callout)
+                      detail: model.text.isInWorld ? "When a text field is open in the world, you can type into it here." : "Choose Enter on your glasses to go into the world.")
+            TypingCard(model: model.text)
+            if SeenInTheWorld.isPossible { SeenInTheWorld().font(.callout) }
         }
     }
 

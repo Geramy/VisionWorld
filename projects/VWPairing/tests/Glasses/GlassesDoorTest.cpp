@@ -89,6 +89,19 @@ TEST_F(GlassesDoorTest, PairsAndThenConnects) {
     EXPECT_TRUE(run_until(nullptr, [&] { return door_.is_connected(pair.name); }));
 }
 
+TEST_F(GlassesDoorTest, APhoneThatSpeaksForTheGlassesIsCutOff) {
+    const auto pair = pair_up();
+    door_.set_pairs({pair});
+    auto phone = connect(pair);
+    ASSERT_TRUE(phone);
+    ASSERT_TRUE(run_until(nullptr, [&] { return door_.is_connected(pair.name); }));
+    phone->say(to_bytes(SayWord{1, "hello"}));
+    phone->say(to_bytes(NoFieldWord{}));
+    phone->say(to_bytes(SayWord{2, "hello again"}));
+    EXPECT_TRUE(run_until(nullptr, [&] { return !door_.is_connected(pair.name); }));
+    EXPECT_EQ(door_.take_news().size(), 2U) << "that it came, and the first word";
+}
+
 TEST_F(GlassesDoorTest, NobodyPairsWhileThePageIsClosed) {
     auto phone = call();
     EXPECT_TRUE(run_until(phone.get(), [&] { return phone->pairing().state() == Asking::Over; }));

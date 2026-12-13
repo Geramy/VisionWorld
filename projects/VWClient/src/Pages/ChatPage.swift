@@ -34,6 +34,8 @@ private struct ChatPage: View {
                 lines: engine.chat.lines(with: audience)
             )
             .modifier(ConversationBar(audience: audience))
+            // What somebody has begun to write to one never goes to another.
+            .id(audience.id)
         } else {
             ConversationList().navigationTitle("Chat")
         }

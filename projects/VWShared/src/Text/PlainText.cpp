@@ -118,6 +118,28 @@ std::string PlainText::shortened(std::string_view text, Lines lines, std::size_t
     return cleaner.take();
 }
 
+std::optional<std::string> PlainText::while_typing(std::string_view text, Lines lines,
+                                                   std::size_t most_bytes) {
+    if (text.size() > most_bytes) {
+        return std::nullopt;
+    }
+    std::string typed;
+    while (!text.empty()) {
+        if (text.starts_with("\r\n")) {
+            text.remove_prefix(1);
+        }
+        const auto character = Utf8::take(text);
+        if (character == 0) {
+            text.remove_prefix(1);
+        } else if (is_in(character, kLineBreaks)) {
+            typed += lines == Lines::Many ? '\n' : ' ';
+        } else if (!is_in(character, kForbidden)) {
+            Utf8::append(typed, character);
+        }
+    }
+    return typed;
+}
+
 std::size_t PlainText::length_of(std::string_view text) {
     return static_cast<std::size_t>(std::ranges::count_if(
         text, [](char one) { return (static_cast<std::uint8_t>(one) & 0xC0U) != 0x80U; }));

@@ -1,5 +1,6 @@
 #pragma once
 
+#import <VWPairing/App/GlassesField.h>
 #import <VWPairing/App/PairedDevice.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -49,6 +50,7 @@ NS_SWIFT_UI_ACTOR
 
 /// Ask a few times a second.
 @property(readonly) VWMyGlassesNews* news;
+@property(readonly) VWGlassesField* field;
 
 - (void)openPage;
 - (void)closePage;

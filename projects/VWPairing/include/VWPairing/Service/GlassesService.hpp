@@ -5,6 +5,7 @@
 #include <VWPairing/Glasses/GlassesDoor.hpp>
 #include <VWPairing/Service/PairList.hpp>
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <system_error>
@@ -31,6 +32,8 @@ public:
         ExchangeEnd end = ExchangeEnd::None;
         std::vector<Phone> phones;
     };
+
+    using Listener = std::function<void(const typename GlassesDoor<Crypto>::News&)>;
 
     /// `crypto` must outlive this. Phones from the time before can come at once.
     GlassesService(const ICrypto<Crypto>& crypto, Store store) : crypto_(crypto), pairs_(std::move(store)) {
@@ -68,6 +71,14 @@ public:
         end_ = is_kept ? ExchangeEnd::Paired : ExchangeEnd::NotKept;
     }
 
+    /// Gets what the phones do, on the thread of this service; see GlassesDoor::News.
+    void set_listener(Listener listener) { listener_ = std::move(listener); }
+    void tell(const Bytes32& phone, const GlassesWord& word) {
+        if (door_) {
+            door_->tell(phone, word);
+        }
+    }
+
     /// Ends the phone's connection at once. How it once began is no news any more.
     void remove(const Bytes32& name, double now) {
         pairs_.remove(name);
@@ -83,6 +94,9 @@ public:
             return;
         }
         door_->advance(now);
+        for (const auto& news : door_->take_news()) {
+            listener_(news);
+        }
         for (const auto& name : door_->take_removed()) {
             remove(name, now);
         }
@@ -166,6 +180,7 @@ private:
     PairList<Store> pairs_;
     std::optional<GlassesDoor<Crypto>> door_;
     Announcer announcer_;
+    Listener listener_ = [](const auto&) {};
     bool is_page_open_ = false;
     ExchangeEnd end_ = ExchangeEnd::None;
     double announce_at_ = 0.0;

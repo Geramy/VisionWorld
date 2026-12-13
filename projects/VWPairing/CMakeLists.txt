@@ -2,6 +2,10 @@ add_library(VWPairing
     src/Mode/ModeChooser.cpp
     src/Mode/SteadySighting.cpp
     src/Place/CommonPlace.cpp
+    src/Typing/FieldDesk.cpp
+    src/Typing/FieldMirror.cpp
+    src/Typing/GlassesWords.cpp
+    src/Typing/PhoneWords.cpp
 )
 add_library(VW::Pairing ALIAS VWPairing)
 target_include_directories(VWPairing PUBLIC include)
@@ -14,6 +18,8 @@ if(VW_BUILD_TESTS)
         tests/Mode/SteadySightingTest.cpp
         tests/Place/ClockOffsetTest.cpp
         tests/Place/CommonPlaceTest.cpp
+        tests/Typing/FieldTest.cpp
+        tests/Typing/WordsTest.cpp
     )
     target_link_libraries(VWPairingTests
         PRIVATE VW::Pairing VW::CompilerOptions GTest::gtest_main)
@@ -30,10 +36,12 @@ if(APPLE)
     target_link_directories(VWCryptoKitDoor INTERFACE ${CMAKE_Swift_IMPLICIT_LINK_DIRECTORIES})
     enable_language(OBJCXX)
     add_library(VWPairingApple STATIC
+        src/App/GlassesField.mm
         src/App/MyGlasses.mm
         src/App/MyPhones.mm
         src/App/OwnStore.mm
         src/App/PairedDevice.mm
+        src/App/PhoneWriting.mm
         src/Crypto/SystemCrypto.cpp
         src/Finding/Announcer.cpp
         src/Finding/DnsTask.cpp

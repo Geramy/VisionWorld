@@ -4,6 +4,7 @@ import SwiftUI
 struct PhoneWindow: View {
     let entrance: Entrance
     let mode: ModeModel
+    @Environment(\.scenePhase) private var phase
     @State private var showsGlasses = false
 
     var body: some View {
@@ -31,6 +32,8 @@ struct PhoneWindow: View {
         .onChange(of: entrance.stage, initial: true) { _, stage in
             UIApplication.shared.isIdleTimerDisabled = stage == .inside
         }
+        // The pictures that the system keeps of open apps must not show what somebody writes.
+        .overlay { if phase != .active, mode.mode == .companion { Backdrop() } }
         .sheet(isPresented: $showsGlasses) { GlassesPage(model: mode) }
     }
 }

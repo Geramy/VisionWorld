@@ -102,6 +102,13 @@ final class PlayerCare {
         }
     }
 
+    /// What the player wrote on their phone for people nearby. They see that it was said.
+    func sayNearby(_ text: String) -> Bool {
+        guard !engine.friends.isGuest, engine.chat.write(text, to: .nearby) else { return false }
+        notice = Notice(text: String(localized: "You said from your phone: \(text)"), ends: .now + .seconds(4))
+        return true
+    }
+
     /// The world has forgotten them already. Their settings stay.
     private func forgetPlayer() -> LocalizedStringResource {
         engine.chat.forgetEverything()

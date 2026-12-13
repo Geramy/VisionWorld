@@ -1,6 +1,7 @@
 #import <VWPairing/App/MyGlasses.h>
 
 #import "MakePairedDevice.h"
+#import "MakeWriting.h"
 #include "OwnStore.hpp"
 
 #include <VWPairing/Service/PhoneService.hpp>
@@ -73,12 +74,28 @@ VWPairingStep step_of(const Service::News& news) {
 
 - (instancetype)init {
     if (self = [super init]) {
-        const auto kind = own_kind();
-        _service = std::make_unique<vw::pairing::ServiceThread<Service>>([kind] {
-            return std::make_unique<Service>(vw::pairing::system_crypto(), vw::pairing::own_store(), kind);
+        __weak VWMyGlasses* weakSelf = self;
+        _field = [[VWGlassesField alloc] initWithTell:[weakSelf](vw::pairing::PhoneWord word) {
+            [weakSelf tell:std::move(word)];
+        }];
+        __weak VWGlassesField* field = _field;
+        _service = std::make_unique<vw::pairing::ServiceThread<Service>>([field, kind = own_kind()] {
+            auto service = std::make_unique<Service>(vw::pairing::system_crypto(), vw::pairing::own_store(), kind);
+            service->set_listener([field](const auto& said) {
+                // A block would keep only the reference.
+                const auto word = said;
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    [field hear:word];
+                });
+            });
+            return service;
         });
     }
     return self;
+}
+
+- (void)tell:(vw::pairing::PhoneWord)word {
+    _service->ask([word = std::move(word)](Service& service, double) { service.tell(word); });
 }
 
 - (VWMyGlassesNews*)news {

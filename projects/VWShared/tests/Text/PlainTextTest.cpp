@@ -49,6 +49,14 @@ TEST(PlainTextTest, CutsBetweenCharacters) {
     EXPECT_EQ(PlainText::length_of("aé\U0001F3D9"), 3U);
 }
 
+TEST(PlainTextTest, LeavesSpacesToWhoeverIsStillTyping) {
+    EXPECT_EQ(PlainText::while_typing("well  \n\n\n", Lines::Many, 100), "well  \n\n\n");
+    EXPECT_EQ(PlainText::while_typing("one\r\ntwo\n", Lines::One, 100), "one two ");
+    EXPECT_EQ(PlainText::while_typing("a\u202Eb\x07\xFF" "c", Lines::Many, 100), "abc");
+    EXPECT_EQ(PlainText::while_typing("", Lines::One, 0), "");
+    EXPECT_FALSE(PlainText::while_typing("abcd", Lines::One, 3));
+}
+
 TEST(PlainTextTest, AnyBytesComeOutWellFormedAndStaySo) {
     std::mt19937 random{7};
     for (int round = 0; round < 20'000; ++round) {

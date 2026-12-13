@@ -43,8 +43,24 @@ opens in front of you. You can go on walking while it is open. The arrow puts th
 so does a pinch beside it, or looking away for five seconds. A red number says that something new
 waits. The hand that walks has to pinch briefly here: held, it walks.
 
+A phone or iPad that is [paired](#your-phone) with the headset can type for you.
+
 On a Mac, iPhone or iPad the buttons stand in a row at the bottom of the screen and are always
 bright.
+
+## Your phone
+
+Open "My phone" in the headset's menu and "My glasses" in the app on the phone, and type the number
+on the phone. Both have to be in the same Wi-Fi. From then on the phone knows by itself when you
+wear the headset:
+
+- **Typing:** open a text field in the world, such as a message, a search or a note, and the phone
+  shows which one it is. What you type there appears in the headset at once. Text that was in the
+  field before comes to the phone only when you ask for it there.
+- **Talking to people nearby:** while no field is open, you can write to them from the phone. You
+  see in the world what went out. Switch this off on "My phone".
+
+Passwords and the pages of the system never go to the phone.
 
 ## Maps
 

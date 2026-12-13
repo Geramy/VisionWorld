@@ -31,6 +31,9 @@ private struct InventoryQuestions: ViewModifier {
                 Text(LocalizedStringKey(model.problem ?? ""))
             }
             .onChange(of: needsName) { typed = suggestion }
+            .phoneMayType(
+                into: $typed, while: needsName == true,
+                PhoneField(label: "Name", receiver: "\(String(describing: model.question))", button: .done, press: finish))
     }
 
     private var needsName: Bool? {
@@ -66,6 +69,13 @@ private struct InventoryQuestions: ViewModifier {
     private func isAsked(needsName wanted: Bool) -> Binding<Bool> {
         Binding { needsName == wanted } set: { isAsked in
             if !isAsked, needsName == wanted { model.question = nil }
+        }
+    }
+
+    private func finish() {
+        if let question = model.question, needsName == true,
+            !typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            answer(question, typed)
         }
     }
 
