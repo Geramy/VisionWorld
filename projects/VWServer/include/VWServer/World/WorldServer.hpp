@@ -95,12 +95,12 @@ private:
             packets::ServerDispatcher::dispatch(
                 channel, frame, [&](const auto& packet) { handle(from, packet, now); });
         });
-        meet_arrivals(now);
+        meet_arrivals();
     }
 
     /// Returns false for someone who may not stay.
-    bool meet_arrivals(TimePoint now, std::optional<PeerId> speaker = std::nullopt) {
-        for (const auto unwanted : doorkeeper_.meet(transport_, now, speaker)) {
+    bool meet_arrivals(std::optional<PeerId> speaker = std::nullopt) {
+        for (const auto unwanted : doorkeeper_.meet(transport_, speaker)) {
             end_visit(unwanted);
         }
         return speaker && doorkeeper_.knows(*speaker);
@@ -108,8 +108,8 @@ private:
 
     /// An honest app sends one good proof at most, so anything else ends the visit. That
     /// also keeps it at one check for each connection.
-    void handle(PeerId from, const packets::VWPersonProofPacket& packet, TimePoint now) {
-        if (!meet_arrivals(now, from)) {
+    void handle(PeerId from, const packets::VWPersonProofPacket& packet, TimePoint) {
+        if (!meet_arrivals(from)) {
             return;
         }
         if (doorkeeper_.awaits_proof(from) && transport_.vouches_for(from, packet.proof())) {
@@ -120,7 +120,7 @@ private:
     }
 
     void handle(PeerId from, const packets::VWHelloPacket& hello, TimePoint now) {
-        if (!meet_arrivals(now, from) || sessions_.find(from) != nullptr) {
+        if (!meet_arrivals(from) || sessions_.find(from) != nullptr) {
             return;
         }
         if (hello.protocol_version() != kProtocolVersion) {

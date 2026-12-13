@@ -7,6 +7,7 @@
 #include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Net/ITransport.hpp>
 
+#include <chrono>
 #include <cstddef>
 #include <map>
 #include <optional>
@@ -29,13 +30,12 @@ public:
     /// Someone connected from the device at `origin`, which is empty when unknown.
     /// Returns who has to go because of it: nobody, the newcomer or another guest. Does
     /// nothing when they are known already.
-    [[nodiscard]] std::vector<PeerId> arrived(PeerId peer, const std::string& origin,
-                                              TimePoint now);
+    [[nodiscard]] std::vector<PeerId> arrived(PeerId peer, const std::string& origin);
 
     /// The same for everyone who connected since the last call, and for `speaker`, who may
     /// speak before they are announced.
     template <typename Transport>
-    [[nodiscard]] std::vector<PeerId> meet(net::ITransport<Transport>& transport, TimePoint now,
+    [[nodiscard]] std::vector<PeerId> meet(net::ITransport<Transport>& transport,
                                            std::optional<PeerId> speaker = std::nullopt) {
         auto newcomers = transport.take_arrived();
         if (speaker) {
@@ -43,7 +43,7 @@ public:
         }
         std::vector<PeerId> unwanted;
         for (const auto peer : newcomers) {
-            const auto more = arrived(peer, transport.origin_of(peer), now);
+            const auto more = arrived(peer, transport.origin_of(peer));
             unwanted.insert(unwanted.end(), more.begin(), more.end());
         }
         return unwanted;
@@ -63,13 +63,17 @@ public:
     /// Safe for those who are unknown here.
     void left(PeerId peer);
 
-    /// Guests who have not said hello in time.
-    [[nodiscard]] std::vector<PeerId> late_guests(TimePoint now) const;
+    /// Guests who have not said hello in time. Ask once in each step of the world: a step
+    /// that came late counts as kLongestStep, as nobody is to blame for waiting on a server
+    /// that had no time.
+    [[nodiscard]] std::vector<PeerId> late_guests(TimePoint now);
+
+    static constexpr std::chrono::milliseconds kLongestStep{100};
 
 private:
     struct Visitor {
         std::string origin;
-        TimePoint arrived_at;
+        Duration arrived_at;
         bool is_player = false;
         std::optional<PersonKey> person;
     };
@@ -87,6 +91,9 @@ private:
     std::map<PeerId, Visitor> visitors_;
     std::map<std::string, std::size_t> connections_by_origin_;
     std::size_t player_count_ = 0;
+    /// How long the server has had time for guests, and when it last had.
+    Duration open_for_{};
+    TimePoint last_step_at_{};
 };
 
 }  // namespace vw::server

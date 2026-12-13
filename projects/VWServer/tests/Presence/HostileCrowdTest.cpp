@@ -118,7 +118,8 @@ TEST_F(HostileCrowdTest, ThoseWhoNeverSayHelloDoNotKeepOthersOut) {
         hello(players.back());
         poll(players);
     }
-    for (const auto ends_at = Clock::now() + 2s; Clock::now() < ends_at;) {
+    const auto ends_at = Clock::now() + 20s;
+    while (connected(silent) > 0 && Clock::now() < ends_at) {
         poll(players);
         poll(silent);
         std::this_thread::sleep_for(14ms);

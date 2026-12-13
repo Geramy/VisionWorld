@@ -4,14 +4,14 @@
 
 namespace vw::server {
 
-std::vector<PeerId> Doorkeeper::arrived(PeerId peer, const std::string& origin, TimePoint now) {
+std::vector<PeerId> Doorkeeper::arrived(PeerId peer, const std::string& origin) {
     if (knows(peer)) {
         return {};
     }
     if (is_limited(origin) && connections_by_origin_[origin] >= max_per_device_) {
         return {peer};
     }
-    visitors_.emplace(peer, Visitor{origin, now, false, {}});
+    visitors_.emplace(peer, Visitor{origin, open_for_, false, {}});
     ++connections_by_origin_[origin];
     if (visitors_.size() - player_count_ <= max_guests_) {
         return {};
@@ -59,10 +59,12 @@ void Doorkeeper::left(PeerId peer) {
     visitors_.erase(found);
 }
 
-std::vector<PeerId> Doorkeeper::late_guests(TimePoint now) const {
+std::vector<PeerId> Doorkeeper::late_guests(TimePoint now) {
+    open_for_ += std::min<Duration>(now - last_step_at_, kLongestStep);
+    last_step_at_ = now;
     std::vector<PeerId> late;
     for (const auto& [peer, visitor] : visitors_) {
-        if (!visitor.is_player && now - visitor.arrived_at > hello_timeout_) {
+        if (!visitor.is_player && open_for_ - visitor.arrived_at > hello_timeout_) {
             late.push_back(peer);
         }
     }
