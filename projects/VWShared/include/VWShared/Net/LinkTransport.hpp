@@ -6,6 +6,7 @@
 #include <VWShared/Net/LinkTable.hpp>
 #include <VWShared/Net/LinkTimes.hpp>
 #include <VWShared/Net/Message.hpp>
+#include <VWShared/Net/TicketPost.hpp>
 #include <VWShared/Packets/Transport/VWKeepAlivePacket.hpp>
 
 #include <chrono>
@@ -35,6 +36,7 @@ public:
 
     /// Sends what is queued now. Otherwise it leaves with the next poll().
     void flush() {
+        TicketPost<Datagrams>::flush(datagrams_);
         links_.drop_if([](PeerId, PeerLink& link) { return !link.tcp().flush(); });
     }
 
@@ -48,12 +50,8 @@ public:
 
 protected:
     /// For a server, which takes in clients.
-    LinkTransport(Datagrams datagrams, TcpListener listener, std::size_t max_clients,
-                  const LinkTimes& times)
-        : datagrams_(std::move(datagrams)),
-          entrance_(std::move(listener)),
-          max_clients_(max_clients),
-          times_(times) {}
+    LinkTransport(Datagrams datagrams, TcpListener listener, std::size_t max_clients, const LinkTimes& times)
+        : datagrams_(std::move(datagrams)), entrance_(std::move(listener)), max_clients_(max_clients), times_(times) {}
 
     /// For a client. `server` is where its datagrams go.
     LinkTransport(Datagrams datagrams, PeerLink link, const SocketAddress& server,
@@ -231,7 +229,8 @@ private:
 
     void send_datagram(const PeerLink& link, ByteView frame) {
         if (link.udp_address()) {
-            datagrams_.send(*link.udp_address(), Datagram{link.ticket(), frame}.to_bytes());
+            // A client has only one now and then, which should not wait.
+            TicketPost<Datagrams>::send(datagrams_, *link.udp_address(), link.ticket(), frame, is_server());
         }
     }
 

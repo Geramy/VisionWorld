@@ -40,17 +40,18 @@ public:
             std::this_thread::sleep_until(clock.next_step_at());
             const auto now = std::chrono::steady_clock::now();
             // After a delay one step is enough, as it makes up the time.
-            if (clock.take_due_steps(now) > 0) {
+            const auto is_due = clock.take_due_steps(now) > 0;
+            if (is_due) {
                 const auto before = world.tick();
                 world.step(now);
                 // Those without time are never made up for.
                 steps_made += players > 0 ? 1 : 0;
                 steps_due += players > 0 ? world.tick() - before : 0;
-                if (players > 0) {
-                    times.add(std::chrono::steady_clock::now() - now);
-                }
             }
             transport.flush();
+            if (is_due && players > 0) {
+                times.add(std::chrono::steady_clock::now() - now);
+            }
 
             if (world.player_count() != players) {
                 players = world.player_count();

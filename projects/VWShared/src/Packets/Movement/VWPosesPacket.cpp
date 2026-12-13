@@ -39,6 +39,7 @@ std::optional<VWPosesPacket> VWPosesPacket::do_parse(ByteView payload) {
 }
 
 void VWPosesPacket::do_write(ByteBuffer& out) const {
+    out.reserve(out.size() + sizeof(wire::PosesHeader) + poses_.size() * sizeof(wire::CoarsePose));
     HeaderPayload::append({server_tick_, static_cast<std::uint16_t>(poses_.size())}, out);
     for (const auto& pose : poses_) {
         CoarsePayload::append(pose, out);
