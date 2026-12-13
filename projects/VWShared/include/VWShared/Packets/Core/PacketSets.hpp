@@ -11,6 +11,11 @@
 #include <VWShared/Packets/Friends/VWFriendsPacket.hpp>
 #include <VWShared/Packets/Groups/VWGroupRequestPacket.hpp>
 #include <VWShared/Packets/Groups/VWOwnGroupsPacket.hpp>
+#include <VWShared/Packets/Inventory/VWInventoryContentPacket.hpp>
+#include <VWShared/Packets/Inventory/VWInventoryLookPacket.hpp>
+#include <VWShared/Packets/Inventory/VWInventoryPagePacket.hpp>
+#include <VWShared/Packets/Inventory/VWInventoryReadPacket.hpp>
+#include <VWShared/Packets/Inventory/VWInventoryRequestPacket.hpp>
 #include <VWShared/Packets/Land/VWCityPacket.hpp>
 #include <VWShared/Packets/Land/VWCityUsesPacket.hpp>
 #include <VWShared/Packets/Land/VWCityUsesQuestionPacket.hpp>
@@ -56,7 +61,9 @@ using ServerDispatcher = PacketDispatcher<VWPersonProofPacket, VWHelloPacket, VW
                                           VWCityUsesQuestionPacket,
                                           VWFriendRequestPacket, VWChatSendPacket,
                                           VWChatReadPacket,
-                                          VWLookRequestPacket>;
+                                          VWLookRequestPacket,
+                                          VWInventoryRequestPacket, VWInventoryLookPacket,
+                                          VWInventoryReadPacket>;
 
 /// What a headset accepts from the server.
 using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacket,
@@ -70,7 +77,8 @@ using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacke
                                           VWFriendsPacket, VWFriendPresencePacket,
                                           VWChatAnswerPacket, VWChatMessagePacket,
                                           VWChatLostPacket,
-                                          VWPlayerLookPacket>;
+                                          VWPlayerLookPacket,
+                                          VWInventoryPagePacket, VWInventoryContentPacket>;
 
 /// What a headset accepts straight from another one; see IPeerLink.
 using PeerDispatcher = PacketDispatcher<VWVoicePacket>;

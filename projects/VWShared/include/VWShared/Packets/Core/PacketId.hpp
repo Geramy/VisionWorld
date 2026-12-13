@@ -66,6 +66,13 @@ enum class PacketId : std::uint8_t {
     // Weather
     CloudWeather = 0xA8,
 
+    // Inventory
+    InventoryRequest = 0xB0,
+    InventoryLook = 0xB1,
+    InventoryRead = 0xB2,
+    InventoryPage = 0xB3,
+    InventoryContent = 0xB4,
+
     // Transport
     UdpTicket = 0xC0,
     KeepAlive = 0xC1,

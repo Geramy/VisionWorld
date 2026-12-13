@@ -45,6 +45,11 @@ add_library(VWShared
     src/Packets/Friends/VWFriendsPacket.cpp
     src/Packets/Groups/VWGroupRequestPacket.cpp
     src/Packets/Groups/VWOwnGroupsPacket.cpp
+    src/Packets/Inventory/VWInventoryContentPacket.cpp
+    src/Packets/Inventory/VWInventoryLookPacket.cpp
+    src/Packets/Inventory/VWInventoryPagePacket.cpp
+    src/Packets/Inventory/VWInventoryReadPacket.cpp
+    src/Packets/Inventory/VWInventoryRequestPacket.cpp
     src/Packets/Land/LandWire.cpp
     src/Packets/Land/VWCityPacket.cpp
     src/Packets/Land/VWCityUsesPacket.cpp
@@ -90,9 +95,9 @@ add_library(VWShared
     src/Terrain/TerrainChunk.cpp
     src/Terrain/TerrainChunkId.cpp
     src/Terrain/TerrainMap.cpp
-    src/Text/LetterCase.cpp
     src/Terrain/WaterCodec.cpp
     src/Terrain/WaterSheet.cpp
+    src/Text/LetterCase.cpp
     src/Text/PlainText.cpp
     src/Text/Utf8.cpp
     src/Weather/CloudWeather.cpp
@@ -142,6 +147,9 @@ if(VW_BUILD_TESTS)
         tests/Packets/Friends/VWFriendsPacketTest.cpp
         tests/Packets/Groups/VWGroupRequestPacketTest.cpp
         tests/Packets/Groups/VWOwnGroupsPacketTest.cpp
+        tests/Packets/Inventory/InventoryPacketsTest.cpp
+        tests/Packets/Inventory/VWInventoryPagePacketTest.cpp
+        tests/Packets/Inventory/VWInventoryRequestPacketTest.cpp
         tests/Packets/Land/VWCityPacketTest.cpp
         tests/Packets/Land/VWCityUsesPacketTest.cpp
         tests/Packets/Land/VWLandAccessPacketTest.cpp
@@ -170,8 +178,8 @@ if(VW_BUILD_TESTS)
         tests/Terrain/OverviewTileIdTest.cpp
         tests/Terrain/TerrainChunkIdTest.cpp
         tests/Terrain/TerrainMapTest.cpp
-        tests/Text/LetterCaseTest.cpp
         tests/Terrain/WaterCodecTest.cpp
+        tests/Text/LetterCaseTest.cpp
         tests/Text/PlainTextTest.cpp
         tests/Text/Utf8Test.cpp
         tests/Weather/CloudWeatherTest.cpp

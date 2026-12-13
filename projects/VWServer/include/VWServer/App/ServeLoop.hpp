@@ -7,7 +7,6 @@
 
 #include <chrono>
 #include <cstdio>
-#include <memory>
 #include <string>
 #include <thread>
 #include <utility>
@@ -17,13 +16,13 @@ namespace vw::server {
 /// Runs a world in real time.
 class ServeLoop {
 public:
-    /// Until the program is asked to stop. `store` keeps who owns the land, and `mail` the
-    /// messages that wait. Prints `ready` once people can come, and then how many players
-    /// there are.
-    template <typename Transport, typename Store, typename MailStore>
-    static void run(Transport& transport, const WorldRules& rules, std::shared_ptr<Store> store,
-                    std::shared_ptr<MailStore> mail, const std::string& ready) {
-        WorldServer world{transport, rules, std::move(store), std::move(mail)};
+    /// Until the program is asked to stop. See WorldStores for `stores`. Prints `ready` once
+    /// people can come, and then how many players there are.
+    template <typename Transport, typename Stores>
+    static void run(Transport& transport, const WorldRules& rules, Stores stores,
+                    const std::string& ready) {
+        WorldServer world{transport, rules, std::move(stores.land), std::move(stores.mail),
+                          std::move(stores.inventories)};
         // So that nobody who comes has to wait for the land around the spawn.
         world.land().generator().prepare_around(rules.spawn);
         world.land().generator().wait_for(rules.spawn);

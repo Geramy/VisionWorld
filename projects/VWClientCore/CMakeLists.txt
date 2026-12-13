@@ -116,6 +116,11 @@ add_library(VWClientCore
     src/Chat/ChatWords.cpp
     src/Friends/FriendWords.cpp
     src/Friends/KnownFriends.cpp
+    src/Inventory/EntryOptions.cpp
+    src/Inventory/EntryOrder.cpp
+    src/Inventory/InventoryLink.cpp
+    src/Inventory/InventoryWords.cpp
+    src/Inventory/KnownInventory.cpp
     src/Ownership/KnownLand.cpp
     src/Ownership/LandWords.cpp
     src/Speech/FaceRoom.cpp
@@ -269,6 +274,10 @@ if(VW_BUILD_TESTS)
         tests/Friends/FriendsErrandTest.cpp
         tests/Friends/FriendsLinkTest.cpp
         tests/Friends/KnownFriendsTest.cpp
+        tests/Inventory/EntryOptionsTest.cpp
+        tests/Inventory/EntryOrderTest.cpp
+        tests/Inventory/InventoryErrandTest.cpp
+        tests/Inventory/InventoryWordsTest.cpp
         tests/Ownership/KnownLandTest.cpp
         tests/Ownership/LandLinkTest.cpp
         tests/Ownership/LandWordsTest.cpp

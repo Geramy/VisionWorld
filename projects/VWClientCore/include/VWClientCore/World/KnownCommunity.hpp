@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Chat/ReceivedChat.hpp>
 #include <VWClientCore/Friends/KnownFriends.hpp>
+#include <VWClientCore/Inventory/KnownInventory.hpp>
 #include <VWClientCore/Look/KnownLooks.hpp>
 #include <VWClientCore/Ownership/KnownLand.hpp>
 
@@ -9,13 +10,14 @@
 
 namespace vw::client {
 
-/// All that the server told this player about people and what they own.
+/// All that the server told this player about people and what they have.
 struct KnownCommunity {
     template <typename Packet>
     static constexpr bool kTakes = std::invocable<KnownLand&, const Packet&> ||
                                    std::invocable<KnownFriends&, const Packet&> ||
                                    std::invocable<ReceivedChat&, const Packet&> ||
-                                   std::invocable<KnownLooks&, const Packet&>;
+                                   std::invocable<KnownLooks&, const Packet&> ||
+                                   std::invocable<KnownInventory&, const Packet&>;
 
     /// Gives a packet to each part that can use it.
     template <typename Packet>
@@ -30,12 +32,15 @@ struct KnownCommunity {
         give(friends);
         give(chat);
         give(looks);
+        give(inventory);
     }
 
     /// A packet that asks for `wish`, with a number that the answer will have.
     [[nodiscard]] auto request_for(const auto& wish) {
         if constexpr (std::same_as<decltype(wish), const ChatDraft&>) {
             return chat.request_for(wish);
+        } else if constexpr (std::same_as<decltype(wish), const vw::inventory::InventoryLook&>) {
+            return inventory.look_at(wish);
         } else {
             return land.request_for(wish);
         }
@@ -50,6 +55,7 @@ struct KnownCommunity {
     KnownFriends friends;
     ReceivedChat chat;
     KnownLooks looks;
+    KnownInventory inventory;
 };
 
 }  // namespace vw::client

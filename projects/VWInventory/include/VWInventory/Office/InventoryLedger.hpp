@@ -26,6 +26,7 @@ public:
 
     InventoryLedger(PersonId owner, const StoredInventory& stored);
 
+    [[nodiscard]] PersonId owner() const { return owner_; }
     [[nodiscard]] const EntryTree& tree() const { return tree_; }
     [[nodiscard]] const InventoryStamp& stamp() const { return stamp_; }
     [[nodiscard]] std::size_t waiting() const { return waiting_.size(); }

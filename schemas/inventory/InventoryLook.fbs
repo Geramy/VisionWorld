@@ -1,0 +1,12 @@
+namespace vw.wire;
+
+table InventoryLook {
+  /// The headset counts its looks. Comes back with every page.
+  look:uint32;
+  /// 0 nothing, 1 the folder, 2 the search.
+  kind:uint8;
+  folder:uint64;
+  search:string;
+}
+
+root_type InventoryLook;

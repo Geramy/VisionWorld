@@ -1,0 +1,12 @@
+namespace vw.wire;
+
+struct InventoryRead {
+  item:uint64;
+  /// Comes back with the content, or in a LandAnswer when there is none.
+  request:uint32;
+}
+
+table InventoryContent {
+  request:uint32;
+  bytes:[uint8] (required);
+}

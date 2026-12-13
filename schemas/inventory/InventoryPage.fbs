@@ -1,0 +1,35 @@
+namespace vw.wire;
+
+table InventoryEntry {
+  id:uint64;
+  folder:uint64;
+  kind:uint8;
+  allowed:uint8;
+  next_owner:uint8;
+  name:string (required);
+  /// Seconds since 1970.
+  made_at:int64;
+  changed_at:int64;
+  maker:uint64;
+  /// Left out when the owner made it.
+  maker_name:string;
+  /// Only in a search.
+  lies_in:string;
+}
+
+table FolderStep {
+  folder:uint64;
+  name:string (required);
+}
+
+table InventoryPage {
+  look:uint32;
+  version:uint64;
+  starts_over:bool;
+  is_complete:bool;
+  path:[FolderStep];
+  put:[InventoryEntry];
+  gone:[uint64];
+}
+
+root_type InventoryPage;

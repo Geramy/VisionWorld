@@ -12,6 +12,7 @@ add_library(VWServer
     src/Interest/PoseUpdates.cpp
     src/Interest/InterestCell.cpp
     src/Interest/InterestGrid.cpp
+    src/Inventory/InventoryPages.cpp
     src/Land/ChangedLand.cpp
     src/Land/LandOverviews.cpp
     src/Land/LandStore.cpp
@@ -40,7 +41,8 @@ add_library(VWServer
 )
 add_library(VW::Server ALIAS VWServer)
 target_include_directories(VWServer PUBLIC include)
-target_link_libraries(VWServer PUBLIC VW::Shared VW::Land VW::Nature PRIVATE VW::CompilerOptions)
+target_link_libraries(VWServer
+    PUBLIC VW::Shared VW::Land VW::Nature VW::Inventory PRIVATE VW::CompilerOptions)
 
 if(PostgreSQL_FOUND)
     target_link_libraries(VWServer PUBLIC VW::Storage)
@@ -60,6 +62,8 @@ if(VW_BUILD_TESTS)
         tests/Interest/AvatarUpdatesTest.cpp
         tests/Interest/PoseUpdatesTest.cpp
         tests/Interest/InterestGridTest.cpp
+        tests/Inventory/InventoryDeskTest.cpp
+        tests/Inventory/InventoryPagesTest.cpp
         tests/Land/ChangedLandTest.cpp
         tests/Land/LandOverviewsTest.cpp
         tests/Land/LandStoreTest.cpp

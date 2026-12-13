@@ -32,15 +32,16 @@ namespace vw::server {
 /// Runs one world: takes what headsets send, decides what is true, and tells
 /// each player what they can see.
 template <typename Transport, typename Store = land::MemoryLandStore,
-          typename MailStore = land::MemoryMailStore>
+          typename MailStore = land::MemoryMailStore,
+          typename Inventories = inventory::MemoryInventoryStore>
     requires std::derived_from<Transport, net::ITransport<Transport>>
 class WorldServer {
 public:
-    /// `store` keeps who owns the land, and `mail` the messages that nobody has read yet.
-    /// Without them all that lasts as long as the world does.
+    /// The stores keep land, unread mail and inventories. Without them that ends with the world.
     WorldServer(Transport& transport, const WorldRules& rules,
                 std::shared_ptr<Store> store = std::make_shared<Store>(),
-                std::shared_ptr<MailStore> mail = std::make_shared<MailStore>())
+                std::shared_ptr<MailStore> mail = std::make_shared<MailStore>(),
+                std::shared_ptr<Inventories> inventories = std::make_shared<Inventories>())
         : transport_(transport),
           rules_(rules),
           ticks_(rules.tick_rate_hz),
@@ -53,7 +54,7 @@ public:
           travel_desk_(rules),
           weather_(rules.weather, rules.tick_rate_hz),
           ownership_(std::move(store), rules.ownership, rules.spawn),
-          community_(ownership_, std::move(mail), rules) {
+          community_(ownership_, std::move(mail), rules, std::move(inventories)) {
         const auto& spot = rules.spawn.local();
         rules_.spawn = {rules.spawn.sector_x(), rules.spawn.sector_z(),
                         wire::Vec3{spot.x(), land_.height_at(rules.spawn), spot.z()}};
@@ -83,7 +84,7 @@ public:
         land_streamer_.stream(transport_, sessions_);
         const auto orders = ownership_.step(transport_, sessions_, land_, now);
         carry_out(orders, now);
-        community_.step(transport_, sessions_, orders);
+        community_.step(transport_, sessions_, orders, now);
         weather_.tell(transport_, sessions_, ticks_.now());
     }
 
@@ -242,7 +243,7 @@ private:
     WaitingTravels travels_;
     WeatherStation weather_;
     OwnershipDesk<Store> ownership_;
-    CommunityDesk<Store, MailStore> community_;
+    CommunityDesk<Store, MailStore, Inventories> community_;
     SessionTable sessions_;
 };
 

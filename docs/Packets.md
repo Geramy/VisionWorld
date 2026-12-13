@@ -30,7 +30,8 @@ packet.
 | `Objects` | `0x80`-`0x9F` | Placing, editing, sizing, object rights | |
 | `Terrain` | `0xA0`-`0xA7` | The shape of the land and water | yes |
 | `Weather` | `0xA8`-`0xAF` | Clouds and wind | yes |
-| `Market` | `0xB0`-`0xBF` | Inventory, listings, purchases | |
+| `Inventory` | `0xB0`-`0xB7` | Folders and items of a player | yes |
+| `Market` | `0xB8`-`0xBF` | Listings, purchases | |
 | `Transport` | `0xC0`-`0xCF` | Keeping a connection working; `SocketTransport` handles them itself | yes |
 | `Looks` | `0xD0`-`0xD7` | What people look like | yes |
 

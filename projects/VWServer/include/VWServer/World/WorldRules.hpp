@@ -75,6 +75,10 @@ struct WorldRules {
     /// How many people someone may ask to be friends in a row, and after that one in so long.
     std::size_t friend_requests_in_a_row = 10;
     std::chrono::milliseconds time_per_friend_request{60'000};
+
+    /// What someone may ask of their inventory in a row, and after that one in so long.
+    std::size_t inventory_requests_in_a_row = 100;
+    std::chrono::milliseconds time_per_inventory_request{100};
 };
 
 }  // namespace vw::server

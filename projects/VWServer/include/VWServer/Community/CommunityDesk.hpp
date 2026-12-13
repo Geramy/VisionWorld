@@ -1,7 +1,9 @@
 #pragma once
 
+#include <VWInventory/Storage/MemoryInventoryStore.hpp>
 #include <VWServer/Chat/ChatDesk.hpp>
 #include <VWServer/Friends/FriendsDesk.hpp>
+#include <VWServer/Inventory/InventoryDesk.hpp>
 #include <VWServer/Looks/LookDesk.hpp>
 #include <VWServer/Ownership/OwnershipDesk.hpp>
 #include <VWServer/Travel/TravelPermits.hpp>
@@ -20,13 +22,18 @@ namespace vw::server {
 
 /// What players ask of the people who run the world and of one another. The ownership desk
 /// keeps it all in order, as it knows who everyone is.
-template <typename Store, typename MailStore>
+template <typename Store, typename MailStore,
+          typename Inventories = inventory::MemoryInventoryStore>
 class CommunityDesk {
 public:
     /// `ownership` must outlive this.
     CommunityDesk(OwnershipDesk<Store>& ownership, std::shared_ptr<MailStore> mail,
-                  const WorldRules& rules)
-        : ownership_(ownership), friends_(rules), chat_(std::move(mail), rules.chat) {}
+                  const WorldRules& rules,
+                  std::shared_ptr<Inventories> inventories = std::make_shared<Inventories>())
+        : ownership_(ownership),
+          friends_(rules),
+          chat_(std::move(mail), rules.chat),
+          inventories_(std::move(inventories), rules) {}
 
     /// Someone enters, whose session says who they are.
     template <typename Transport>
@@ -38,13 +45,16 @@ public:
     void left(PeerId peer) {
         friends_.left(peer);
         chat_.left(peer);
+        inventories_.left(peer);
     }
 
     /// Takes what a player in the world asks for.
     template <typename Transport, typename Packet>
     void hear(net::ITransport<Transport>& transport, const PlayerSession& from,
               const Packet& packet, const SessionTable& sessions, TimePoint now) {
-        if (const auto refusal = refusal_of(from, packet, sessions, now)) {
+        if constexpr (requires { inventories_.hear(transport, from, packet, now); }) {
+            inventories_.hear(transport, from, packet, now);
+        } else if (const auto refusal = refusal_of(from, packet, sessions, now)) {
             transport.send(from.peer(),
                            packets::VWLandAnswerPacket::refused(packet.request(), *refusal));
         } else if (const auto answer = ownership_.ask(from.peer(), packet, now)) {
@@ -68,13 +78,14 @@ public:
     /// One step of the world, after that of the ownership desk, which returned `orders`.
     template <typename Transport>
     void step(net::ITransport<Transport>& transport, SessionTable& sessions,
-              const typename OwnershipDesk<Store>::Orders& orders) {
+              const typename OwnershipDesk<Store>::Orders& orders, TimePoint now) {
         for (const auto& changes : orders.stored) {
             friends_.note(changes, ownership_.books());
             looks_.note(transport, changes, ownership_.books(), sessions);
         }
         friends_.step(transport, sessions, ownership_.books());
         chat_.step(transport, sessions, ownership_.books().people);
+        inventories_.step(transport, ownership_.books().people, now);
     }
 
     /// Says who lets a player come to them from anywhere.
@@ -86,7 +97,8 @@ public:
 
     /// Waits until all that was asked is stored. False when that takes too long.
     [[nodiscard]] bool finish(std::chrono::milliseconds timeout) {
-        return ownership_.finish(timeout) && chat_.finish(timeout);
+        return ownership_.finish(timeout) && chat_.finish(timeout) &&
+               inventories_.finish(timeout);
     }
 
 private:
@@ -104,6 +116,7 @@ private:
     FriendsDesk friends_;
     ChatDesk<MailStore> chat_;
     LookDesk looks_;
+    InventoryDesk<Inventories> inventories_;
 };
 
 }  // namespace vw::server

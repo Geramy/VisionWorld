@@ -1,0 +1,83 @@
+namespace vw.wire;
+
+table MakeFolder {
+  folder:uint64;
+  name:string (required);
+}
+
+table KeepItem {
+  folder:uint64;
+  /// As in vw::inventory::EntryKind.
+  kind:uint8;
+  name:string (required);
+  content:[uint8] (required);
+}
+
+table KeepThisPlace {
+  folder:uint64;
+  name:string (required);
+}
+
+table WriteItem {
+  item:uint64;
+  content:[uint8] (required);
+}
+
+table RenameEntry {
+  entry:uint64;
+  name:string (required);
+}
+
+table MoveEntries {
+  entries:[uint64] (required);
+  folder:uint64;
+}
+
+table CopyEntries {
+  entries:[uint64] (required);
+  folder:uint64;
+}
+
+table LetNextOwner {
+  entries:[uint64] (required);
+  /// Bits: 1 copy, 2 change, 4 give away.
+  rights:uint8;
+}
+
+table ThrowAway {
+  entries:[uint64] (required);
+}
+
+table RestoreEntries {
+  entries:[uint64] (required);
+}
+
+table RemoveEntries {
+  entries:[uint64] (required);
+}
+
+table EmptyTrash {
+}
+
+union InventoryDeed {
+  MakeFolder,
+  KeepItem,
+  KeepThisPlace,
+  WriteItem,
+  RenameEntry,
+  MoveEntries,
+  CopyEntries,
+  LetNextOwner,
+  ThrowAway,
+  RestoreEntries,
+  RemoveEntries,
+  EmptyTrash,
+}
+
+table InventoryRequest {
+  /// Comes back in the LandAnswer. It shares one count with the requests about land.
+  request:uint32;
+  deed:InventoryDeed (required);
+}
+
+root_type InventoryRequest;

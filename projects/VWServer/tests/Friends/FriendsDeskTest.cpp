@@ -28,7 +28,7 @@ protected:
     void pass() {
         auto orders = step();
         for (int i = 0; i < 15; ++i) {
-            community_->step(transport_, sessions_, orders);
+            community_->step(transport_, sessions_, orders, now_);
             orders.stored.clear();
         }
     }

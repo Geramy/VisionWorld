@@ -7,6 +7,8 @@
 #include <VWShared/Packets/Friends/VWFriendRequestPacket.hpp>
 #include <VWShared/Packets/Groups/VWGroupRequestPacket.hpp>
 #include <VWShared/Packets/Groups/VWOwnGroupsPacket.hpp>
+#include <VWShared/Packets/Inventory/VWInventoryReadPacket.hpp>
+#include <VWShared/Packets/Inventory/VWInventoryRequestPacket.hpp>
 #include <VWShared/Packets/Land/VWCityPacket.hpp>
 #include <VWShared/Packets/Land/VWCityUsesPacket.hpp>
 #include <VWShared/Packets/Land/VWCityUsesQuestionPacket.hpp>
@@ -103,6 +105,13 @@ public:
     }
     [[nodiscard]] packets::VWLookRequestPacket request_for(avatar::WearLook deed) {
         return {++request_count_, std::move(deed)};
+    }
+    [[nodiscard]] packets::VWInventoryRequestPacket request_for(inventory::InventoryRequest deed) {
+        return {++request_count_, std::move(deed)};
+    }
+    /// The same for what is in an item.
+    [[nodiscard]] packets::VWInventoryReadPacket request_for(inventory::EntryId item) {
+        return {++request_count_, item};
     }
     /// The same for a question about the land at a place, which must be valid.
     [[nodiscard]] packets::VWLandQuestionPacket request_for(const wire::WorldPosition& place) {

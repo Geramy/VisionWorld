@@ -13,7 +13,7 @@
 
 namespace vw::server {
 
-/// What one headset heard about land.
+/// What one headset heard about land, people and things.
 struct Heard {
     std::map<std::uint32_t, packets::VWLandAnswerPacket> answers;
     std::map<land::CityPlace, std::shared_ptr<const land::CityPlan>> cities;
@@ -30,6 +30,8 @@ struct Heard {
     std::vector<packets::VWChatLostPacket> lost;
     /// Of the player they heard about last.
     std::shared_ptr<const avatar::AvatarLook> own_look;
+    std::vector<inventory::InventoryPage> inventory_pages;
+    std::map<std::uint32_t, ByteBuffer> contents;
 
     void operator()(const packets::VWLandAnswerPacket& answer) {
         answers.insert_or_assign(answer.request(), answer);
@@ -63,6 +65,12 @@ struct Heard {
     void operator()(const packets::VWChatAnswerPacket& answer) { chat_answers.push_back(answer); }
     void operator()(const packets::VWChatLostPacket& packet) { lost.push_back(packet); }
     void operator()(const packets::VWPlayerLookPacket& packet) { own_look = packet.look(); }
+    void operator()(const packets::VWInventoryPagePacket& packet) {
+        inventory_pages.push_back(packet.page());
+    }
+    void operator()(const packets::VWInventoryContentPacket& packet) {
+        contents[packet.request()] = packet.bytes();
+    }
     void operator()(const auto&) {}
 };
 
