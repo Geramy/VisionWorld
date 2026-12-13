@@ -1,6 +1,6 @@
 # The database
 
-PostgreSQL 16 or newer keeps who owns land, who may do what there, people with
+PostgreSQL 16 or newer keeps who owns land, who may do what there, what stands on it, people with
 their devices, friends and groups, and what they have in their inventories. `projects/VWStorage` talks to it through libpq, and is
 built only where libpq is installed.
 
@@ -32,6 +32,10 @@ the old server comes back with its old tables. Make a backup before.
   the lowest bit.
 - The numbers of `Action`, `Deed`, `RoleId`, `RegionKind` and the kinds of subject are
   stored, so never change what one means.
+- `things` keeps the place of a thing in its city, not in the world: 1/65536 m from the
+  city's lowest corner, with y from the sea. `things_at_home` has the same columns. A thing
+  that someone else sent home goes there, with the place where it stood.
+- The numbers of `Shape` and `Material` are stored too.
 - `identities` says which key proves who someone is. `devices` gives no rights; it shows
   when a suspended person comes back on the same headset.
 - Owners, founders, subjects and the log name people who may be no more.
@@ -146,7 +150,7 @@ logged. PostgreSQL must not listen on a public address.
 ## Testing
 
 ```sh
-python3 tools/database/database_check.py build/release/projects/VWStorage --gone 30 --cities 4096
+python3 tools/database/database_check.py build/release/projects/VWStorage --gone 30 --cities 4096 --things 100
 ```
 
 This starts a PostgreSQL of its own, kills it, freezes it, kills the world while it

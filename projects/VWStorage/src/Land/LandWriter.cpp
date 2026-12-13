@@ -1,6 +1,7 @@
 #include <VWStorage/Land/LandWriter.hpp>
 
 #include <VWStorage/Land/LandFormat.hpp>
+#include <VWStorage/Things/ThingWriter.hpp>
 
 #include <algorithm>
 #include <optional>
@@ -8,6 +9,8 @@
 
 namespace vw::storage {
 void LandWriter::write(const land::LandChanges& changes) {
+    ThingWriter things{connection_};
+    things.take_away(changes);
     write_cities(changes);
     if (!changes.land.areas.gone.empty()) {
         connection_.run("DELETE FROM areas WHERE area = ANY($1::bigint[])",
@@ -24,6 +27,7 @@ void LandWriter::write(const land::LandChanges& changes) {
         write(list);
     }
     write(changes.regions);
+    things.put(changes);
 }
 
 std::set<AreaId> LandWriter::touched_cities(const land::LandChanges& changes) {
@@ -50,6 +54,13 @@ std::set<AreaId> LandWriter::touched_cities(const land::LandChanges& changes) {
         for (int i = 0; i < found.size(); ++i) {
             cities.insert(found.id<AreaId>(i, 0));
         }
+    }
+    for (const auto& placed : changes.things.put) {
+        cities.insert(placed.city);
+    }
+    // Those of people who are removed went with them, so the table cannot say where they were.
+    for (const auto& placed : changes.things_before) {
+        cities.insert(placed.city);
     }
     return cities;
 }

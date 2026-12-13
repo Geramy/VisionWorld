@@ -20,8 +20,9 @@ int main(int argc, char** argv) {
             if (command == "verify") {
                 return trial.verify();
             }
-            if (command == "measure" && argc == 4) {
-                return trial.measure(number(2), static_cast<int>(number(3)));
+            if (command == "measure" && argc == 5) {
+                return trial.measure(number(2), static_cast<int>(number(3)),
+                                     static_cast<int>(number(4)));
             }
         }
     } catch (const std::exception& error) {
@@ -29,7 +30,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     std::fputs("Usage: VW_DATABASE=... vw_storage_trial storm <cities> | verify < what storm "
-               "printed | measure <cities> <parcels, at most 256>\n"
+               "printed | measure <cities> <parcels, at most 256> <things>\n"
                "Only for a database that may be filled with rubbish.\n",
                stderr);
     return 2;

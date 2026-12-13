@@ -5,6 +5,7 @@
 #include <VWStorage/Land/PeopleLoader.hpp>
 #include <VWStorage/Land/PeopleWriter.hpp>
 #include <VWStorage/Postgres/Transaction.hpp>
+#include <VWStorage/Things/ThingLoader.hpp>
 
 #include <vector>
 
@@ -25,6 +26,7 @@ std::optional<land::LandChanges> PostgresLandStore::do_load(std::uint16_t server
         all.last_id = seat_->last_id;
         PeopleLoader{open, versions_}.load(all.people);
         LandLoader{open, versions_}.load(all);
+        ThingLoader{open}.load(all);
         transaction.commit();
         link_.note({});
         return all;
@@ -98,6 +100,9 @@ void PostgresLandStore::kept() {
 }
 
 void PostgresLandStore::log(const land::LandChanges& changes) {
+    if (changes.log.empty()) {
+        return;
+    }
     std::vector<std::int64_t> at;
     std::vector<PersonId> by;
     std::vector<land::Deed> deeds;

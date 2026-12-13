@@ -18,6 +18,8 @@ add_library(VWStorage
     src/Postgres/Rows.cpp
     src/Schema/SchemaUpdate.cpp
     src/Schema/StoreLink.cpp
+    src/Things/ThingLoader.cpp
+    src/Things/ThingWriter.cpp
     src/Tool/ReportPrinter.cpp
 )
 add_library(VW::Storage ALIAS VWStorage)
@@ -43,6 +45,7 @@ if(VW_BUILD_TESTS)
         tests/Removal/RemovedPersonTest.cpp
         tests/Schema/SchemaUpdateTest.cpp
         tests/Support/UnreliableLink.cpp
+        tests/Things/StoredThingsTest.cpp
         tests/Tool/ReportPrinterTest.cpp
     )
     target_compile_definitions(VWStorageTests PRIVATE

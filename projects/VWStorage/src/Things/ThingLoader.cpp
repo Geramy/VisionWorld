@@ -1,0 +1,47 @@
+#include <VWStorage/Things/ThingLoader.hpp>
+
+#include <VWLand/Core/KeyHash.hpp>
+
+#include <cstdint>
+#include <unordered_map>
+
+namespace vw::storage {
+
+void ThingLoader::load(land::LandChanges& all) {
+    std::unordered_map<AreaId, land::CityPlace, land::KeyHash> places;
+    for (const auto& city : all.land.cities.put) {
+        places.emplace(city.id, city.place);
+    }
+    const auto rows = connection_.run(
+        "SELECT thing, city, owner, placed_at, shape, material, color, hold, size_x, size_y, "
+        "size_z, x, y, z, turn_x, turn_y, turn_z, turn_w FROM things ORDER BY thing");
+    all.things.put.reserve(static_cast<std::size_t>(rows.size()));
+    for (int i = 0; i < rows.size(); ++i) {
+        const auto whole = [&](int column) {
+            return static_cast<std::int32_t>(rows.integer(i, column));
+        };
+        const auto small = [&](int column) {
+            return static_cast<std::int16_t>(rows.integer(i, column));
+        };
+        const things::ThingForm form{
+            .shape = static_cast<things::Shape>(rows.integer(i, 4)),
+            .material = static_cast<things::Material>(rows.integer(i, 5)),
+            .color = static_cast<std::uint32_t>(rows.integer(i, 6)),
+            .size = {.x = whole(8), .y = whole(9), .z = whole(10)}};
+        const things::ThingPose pose{
+            .place = {.x = whole(11), .y = whole(12), .z = whole(13)},
+            .turn = {.x = small(14), .y = small(15), .z = small(16), .w = small(17)}};
+        const auto city = rows.id<AreaId>(i, 1);
+        all.things.put.push_back(
+            {.thing = {.id = rows.id<ThingId>(i, 0),
+                       .form = form,
+                       .pose = pose,
+                       .hold = static_cast<things::Hold>(rows.integer(i, 7)),
+                       .owner = rows.id<PersonId>(i, 2)},
+             .city = city,
+             .place = places.at(city),
+             .placed_at = land::Time{land::Time::duration{rows.integer(i, 3)}}});
+    }
+}
+
+}  // namespace vw::storage

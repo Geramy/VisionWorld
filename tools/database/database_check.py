@@ -3,6 +3,7 @@
 
 Usage: database_check.py <folder with VWStorageTests, vw_database and vw_storage_trial>
            [--gone <seconds>] [--cities <count>] [--parcels <count in each city>]
+           [--things <count in each city>]
 """
 
 import argparse
@@ -63,19 +64,19 @@ class Check:
         self.server.psql("SELECT pg_reload_conf()")
 
     def storm(self):
-        """A world that makes cities as fast as it can, and writes down each stored one."""
+        """A world that makes cities and things as fast as it can, and writes down each stored one."""
         with open(self.promises, "a", encoding="utf-8") as promises:
             world = subprocess.Popen([self.programs / "vw_storage_trial", "storm", "1000000"],
                                      stdout=promises, env=self.environment("storm"))
         self.worlds.append(world)
         return world
 
-    def wait_for_cities(self, count):
+    def wait_for_promises(self, count):
         start = len(self.promises.read_text().splitlines())
         give_up_at = time.monotonic() + 60
         while len(self.promises.read_text().splitlines()) < start + count:
             if time.monotonic() > give_up_at:
-                raise RuntimeError("no more cities are stored")
+                raise RuntimeError("nothing more is stored")
             time.sleep(0.02)
 
     def verify(self):
@@ -90,15 +91,15 @@ class Check:
     def outage(self, name, begin, end, seconds):
         print(f"-- the database {name} for {seconds:g} s", flush=True)
         world = self.storm()
-        self.wait_for_cities(20)
+        self.wait_for_promises(20)
         begin()
         time.sleep(seconds)
         if world.poll() is not None:
             raise RuntimeError("the world did not live through it")
         end()
         back = time.monotonic()
-        self.wait_for_cities(20)
-        print(f"Cities were stored again {time.monotonic() - back:.1f} s later", flush=True)
+        self.wait_for_promises(20)
+        print(f"Changes were stored again {time.monotonic() - back:.1f} s later", flush=True)
         self.stop(world)
         self.verify()
 
@@ -120,7 +121,7 @@ def check(this, options):
     for attempt in range(5):
         print(f"-- kill the world while it writes, {attempt + 1} of 5", flush=True)
         world = this.storm()
-        this.wait_for_cities(10 + 7 * attempt)
+        this.wait_for_promises(10 + 7 * attempt)
         world.kill()
         world.wait()
         this.verify()
@@ -131,7 +132,7 @@ def check(this, options):
     print("-- loading", flush=True)
     this.make_tables("loading")
     this.run("vw_storage_trial", "measure", str(options.cities), str(options.parcels),
-             database="loading")
+             str(options.things), database="loading")
 
 
 def main():
@@ -140,6 +141,7 @@ def main():
     parser.add_argument("--gone", type=float, default=3.0)
     parser.add_argument("--cities", type=int, default=100)
     parser.add_argument("--parcels", type=int, default=4)
+    parser.add_argument("--things", type=int, default=20)
     options = parser.parse_args()
 
     server = possible_server()

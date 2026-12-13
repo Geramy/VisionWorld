@@ -22,6 +22,11 @@ constexpr land::FreeCities kNoLimits{.per_person = 0, .per_device = 0, .per_hour
 /// Enough to never run dry, and few enough to see the database come back.
 constexpr std::int64_t kMostWaiting = 100;
 
+constexpr things::ThingPlace kMiddle{.x = 1 << 25, .y = 0, .z = 1 << 25};
+
+/// Above the ids of all areas that are made here.
+constexpr std::uint64_t kFirstThing = 1ULL << 40U;
+
 volatile std::sig_atomic_t should_stop = 0;
 
 double milliseconds_since(Clock::time_point start) {
@@ -32,8 +37,8 @@ land::Time now() {
     return std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
 }
 
-/// One city with its owner, some parcels and the rights on them.
-land::LandChanges city(std::int64_t number, std::int32_t parcels) {
+/// One city with its owner, some parcels, the rights on them and things.
+land::LandChanges city(std::int64_t number, std::int32_t parcels, std::int32_t things) {
     using namespace land;
     const auto base = static_cast<std::uint64_t>(number) * 1'000 + 1;
     const PersonId owner{base};
@@ -60,6 +65,17 @@ land::LandChanges city(std::int64_t number, std::int32_t parcels) {
     changes.land.areas.put.push_back(
         {.id = id, .city = id, .place = place, .owner = owner, .tiles = rest, .offer = {}});
     changes.access.put.push_back(AccessList::open_to_visitors(id));
+    for (std::int32_t i = 0; i < things; ++i) {
+        const auto x = static_cast<float>(i % 1'000) + 1.0F;
+        const auto z = static_cast<float>(i / 1'000) + 1.0F;
+        changes.things.put.push_back(
+            {.thing = {.id = ThingId{kFirstThing + static_cast<std::uint64_t>(number) * 1'000'000 +
+                                     static_cast<std::uint64_t>(i)},
+                       .pose = {.place = things::ThingPlace::at({x, 60.0F, z})},
+                       .owner = owner},
+             .city = id,
+             .place = place});
+    }
     return changes;
 }
 
@@ -116,6 +132,13 @@ int Trial::storm(std::int64_t count) {
             }
             for (const auto& made : settled.outcome->land.cities.put) {
                 std::printf("%llu\n", static_cast<unsigned long long>(made.id));
+                const auto placed = office.run(made.founder, now(), &land::ThingCommands::place,
+                                               made.place, things::ThingForm{},
+                                               things::ThingPose{.place = kMiddle}, 1.0F);
+                waiting += placed ? 1 : 0;
+            }
+            for (const auto& made : settled.outcome->things.put) {
+                std::printf("%llu\n", static_cast<unsigned long long>(made.key()));
             }
         }
         std::fflush(stdout);
@@ -134,9 +157,12 @@ int Trial::verify() {
     unsigned long long id = 0;
     while (std::scanf("%llu", &id) == 1) {
         ++promised;
+        if (books.things.things().find(ThingId{id}) != nullptr) {
+            continue;
+        }
         const auto* area = books.land.areas().find(AreaId{id});
         if (books.land.cities().find(AreaId{id}) == nullptr || area == nullptr) {
-            std::printf("City %llu is gone\n", id);
+            std::printf("The city or thing %llu is gone\n", id);
             return 1;
         }
     }
@@ -148,17 +174,18 @@ int Trial::verify() {
             return 1;
         }
     }
-    std::printf("All %zu cities that were promised are there, and %zu more\n", promised,
-                stored.land.cities.put.size() - promised);
+    const auto kept = stored.land.cities.put.size() + stored.things.put.size();
+    std::printf("All %zu cities and things that were promised are there, and %zu more\n", promised,
+                kept - promised);
     return 0;
 }
 
-int Trial::measure(std::int64_t cities, std::int32_t parcels) {
+int Trial::measure(std::int64_t cities, std::int32_t parcels, std::int32_t things) {
     static_cast<void>(load());
     const auto filling = Clock::now();
     std::vector<double> times;
     for (std::int64_t i = 0; i < cities; ++i) {
-        const auto changes = city(i, parcels);
+        const auto changes = city(i, parcels, things);
         const auto start = Clock::now();
         if (store_.save(changes) != land::Saving::Saved) {
             return 1;
@@ -167,18 +194,19 @@ int Trial::measure(std::int64_t cities, std::int32_t parcels) {
     }
     const auto filled = milliseconds_since(filling);
     std::ranges::sort(times);
-    std::printf("Stored %lld cities with %d parcels each in %.0f ms; one took %.2f ms, the "
-                "slowest of a hundred %.2f ms\n",
-                static_cast<long long>(cities), parcels, filled, times[times.size() / 2],
+    std::printf("Stored %lld cities with %d parcels and %d things each in %.0f ms; one took %.2f "
+                "ms, the slowest of a hundred %.2f ms\n",
+                static_cast<long long>(cities), parcels, things, filled, times[times.size() / 2],
                 times[times.size() * 99 / 100]);
     for (int i = 0; i < 3; ++i) {
         const auto start = Clock::now();
         const auto all = load();
         const auto read = milliseconds_since(start);
         const land::LandLedger ledger{all};
-        std::printf("Loaded %zu cities and %zu areas in %.0f ms, with building the maps %.0f ms\n",
-                    all.land.cities.put.size(), all.land.areas.put.size(), read,
-                    milliseconds_since(start));
+        std::printf("Loaded %zu cities, %zu areas and %zu things in %.0f ms, with building the "
+                    "maps %.0f ms\n",
+                    all.land.cities.put.size(), all.land.areas.put.size(), all.things.put.size(),
+                    read, milliseconds_since(start));
     }
     return 0;
 }
