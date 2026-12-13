@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace vw::nature {
 namespace {
@@ -61,13 +62,19 @@ Shape shape(const Rivers::Reach& reach, double x, double z) {
 }  // namespace
 
 Rivers::Rivers(const Relief& relief, const Drainage& drainage)
+    : Rivers(relief, [&] {
+          auto reaches = RiverCourse{relief, drainage}.draw();
+          Lakes{relief, drainage}.join(reaches);
+          return reaches;
+      }()) {}
+
+Rivers::Rivers(const Relief& relief, std::vector<Reach> reaches)
     : corner_x_(relief.corner_x),
       corner_z_(relief.corner_z),
       patches_per_side_(static_cast<std::size_t>(static_cast<double>(relief.heights.side()) *
                                                  relief.cell_metres / kPatchMetres) +
                         1),
-      reaches_(RiverCourse{relief, drainage}.draw()) {
-    Lakes{relief, drainage}.join(reaches_);
+      reaches_(std::move(reaches)) {
     index_reaches();
 }
 
@@ -139,17 +146,20 @@ std::optional<double> Rivers::level_at(double x, double z, double beyond, double
     // Where rivers meet, the level goes smoothly from one to the other.
     auto total = 0.0;
     auto sum = 0.0;
+    auto is_wide = false;
     for (const auto i : near(from_x, from_z)) {
         const auto [away, half_width, level] = beside(reaches_[i], from_x, from_z);
         const auto reach = std::min(beyond, kFirmBank * bank(half_width));
-        if (2.0 * half_width < narrowest || away >= half_width + reach) {
+        if (away >= half_width + reach) {
             continue;
         }
-        const auto inside = 1.0 - std::max(away - half_width, 0.0) / reach;
+        // A narrow stream still counts, or the river would hang over its deeper bed.
+        is_wide = is_wide || 2.0 * half_width >= narrowest;
+        const auto inside = away > half_width ? 1.0 - (away - half_width) / reach : 1.0;
         total += inside * inside;
         sum += inside * inside * level;
     }
-    return total > 0.0 ? std::optional{sum / total} : std::nullopt;
+    return is_wide && total > 0.0 ? std::optional{sum / total} : std::nullopt;
 }
 
 std::size_t Rivers::bytes() const {

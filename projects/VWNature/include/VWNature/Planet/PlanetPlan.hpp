@@ -4,6 +4,7 @@
 #include <VWShared/Globe/Vector.hpp>
 
 #include <cstdint>
+#include <numeric>
 #include <vector>
 
 namespace vw::nature {
@@ -12,13 +13,6 @@ namespace vw::nature {
 /// where seas and mountains lie, what the weather is like and where the great rivers run.
 /// Everything smaller is made from it on the spot.
 struct PlanetPlan {
-    /// One stretch of a river, between the middles of two cells.
-    struct River {
-        std::uint32_t from = 0;
-        std::uint32_t to = 0;
-        /// Cubic kilometres a year.
-        float water = 0.0F;
-    };
     /// One stretch of an arm of a delta. These do not keep to cells.
     struct Arm {
         globe::Vector from;
@@ -33,7 +27,11 @@ struct PlanetPlan {
           height(rings.cells()),
           warmth(rings.cells()),
           rain(rings.cells()),
-          lake(rings.cells()) {}
+          lake(rings.cells()),
+          river(rings.cells()),
+          below(rings.cells()) {
+        std::iota(below.begin(), below.end(), 0U);
+    }
 
     /// For everything smaller.
     std::uint64_t seed = 0;
@@ -46,7 +44,10 @@ struct PlanetPlan {
     std::vector<float> rain;
     /// How deep the water of a lake is, in metres.
     std::vector<float> lake;
-    std::vector<River> rivers;
+    /// Cubic kilometres a year that flow through a cell, or 0 where they are no river.
+    std::vector<float> river;
+    /// The neighbour that the water of a cell goes to. Cells of the sea name themselves.
+    std::vector<std::uint32_t> below;
     std::vector<Arm> arms;
 };
 

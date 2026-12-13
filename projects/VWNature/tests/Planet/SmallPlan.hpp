@@ -23,7 +23,8 @@ struct SmallPlan {
             plan.rain[cell] = static_cast<float>(std::max(0.0, 1.0 + noise.wave(direction * 3.0, 9)));
             plan.lake[cell] = cell % 97 == 0 && height > 0.0 ? 12.0F : 0.0F;
             if (cell % 5 == 0 && height > 0.0 && cell + 1 < rings.first(rings.ring_of(cell) + 1)) {
-                plan.rivers.push_back({cell, cell + 1, 1.0F + static_cast<float>(cell % 300)});
+                plan.river[cell] = 1.0F + static_cast<float>(cell % 300);
+                plan.below[cell] = cell + 1;
             }
         }
         plan.arms.push_back({{0.0, 0.0, 1.0}, {0.0, 1.0, 0.0}, 3.0F, 2.5F, 40.0F});

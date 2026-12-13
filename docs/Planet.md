@@ -3,20 +3,35 @@
 The world is a ball with a radius of 1440 km. Its land is a function of the direction from the
 middle, so it has no edges and no seams, and its poles are ordinary places.
 
-## Two steps
+## Three steps
 
 1. **The plan** holds the planet in 5.3 million cells of about 2.2 km: heights, warmth, rain,
-   lakes, great rivers and their deltas. `tools/planet` works it out once. Plates drift and meet,
+   lakes, the way of the water, great rivers and their deltas. `tools/planet` works it out once. Plates drift and meet,
    winds carry rain over the mountains, and water wears the land.
 2. **The ground** is made from the plan on the spot, as finely as it is asked for.
    `vw::nature::Planet` does this in the app and in the server, so nobody has to send it.
+3. **Running water** shapes the land that people walk on: valleys, streams, rivers with islands and
+   bends, beaches in the bays. `vw::nature::PlanetGround` works it out for one area at a time,
+   on a thread of its own, when somebody comes near.
 
-Both use only arithmetic that every machine rounds alike. The same plan gives the same ground,
-bit for bit, on a headset and on a Linux server. `PlanetTest` checks that.
+All three use only arithmetic that every machine rounds alike. The same plan gives the same ground,
+bit for bit, on a headset and on a Linux server. `PlanetTest` and `PlanetGroundTest` check that.
+
+## Areas
+
+An area is the land whose water comes to the same stretch of a river, about 20 km wide. Its border
+runs along the ridges, where no water crosses it. Towards the border the worn ground becomes the
+ground of the plan again, so neighbours meet without knowing each other. Rivers are the only thing
+that crosses a border. Their courses, levels and widths come from the plan alone (`ChannelCourse`),
+so both sides draw the same river.
+
+`PlanetGround::is_ready()` says whether the land under a piece is worked out, and asks for it if
+not. `heights()` and `water()` wait for it. Pieces with cells of more than 70 m show the ground of
+the plan and never wait.
 
 ## The file
 
-The plan is one file of 5 MB, `assets-built/planet/planet.plan`. It is not in the repository.
+The plan is one file of 6 MB, `assets-built/planet/planet.plan`. It is not in the repository.
 Make it in a build folder for macOS or Linux:
 
 ```

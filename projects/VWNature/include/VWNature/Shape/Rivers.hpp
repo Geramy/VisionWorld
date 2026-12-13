@@ -32,12 +32,14 @@ public:
     };
 
     Rivers(const Relief& relief, const Drainage& drainage);
+    /// With these and nothing else.
+    Rivers(const Relief& relief, std::vector<Reach> reaches);
 
     /// `ground` with the beds cut into it, and their banks shaped.
     [[nodiscard]] double cut(double x, double z, double ground) const;
 
     /// The surface of the water at a place and up to `beyond` metres into its banks. Empty
-    /// where there is none. Leaves out what is less than `narrowest` metres wide.
+    /// where there is none, or only water less than `narrowest` metres wide.
     [[nodiscard]] std::optional<double> level_at(double x, double z, double beyond,
                                                  double narrowest) const;
 

@@ -52,13 +52,17 @@ void Drainage::fill_hollows(Relief& relief) const {
             is_seen[cell] = 1;
             continue;
         }
+        auto lowest = Relief::kWall;
         for (std::size_t way = 0; way < Neighbours::kCount; ++way) {
-            if (relief.is_sea[neighbours.of(cell, way)] != 0) {
-                heights[cell] = std::max(heights[cell], kLeastFall);
-                shore.push_back({heights[cell], cell});
-                is_seen[cell] = 1;
-                break;
+            const auto next = neighbours.of(cell, way);
+            if (relief.takes_water(next) && relief.still[next] < lowest) {
+                lowest = relief.still[next];
             }
+        }
+        if (lowest < Relief::kWall) {
+            heights[cell] = std::max(heights[cell], lowest + kLeastFall);
+            shore.push_back({heights[cell], cell});
+            is_seen[cell] = 1;
         }
     }
 

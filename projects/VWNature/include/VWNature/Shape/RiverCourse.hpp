@@ -12,7 +12,8 @@ namespace vw::nature {
 /// Draws rivers as winding lines through the cells that carry much water.
 class RiverCourse {
 public:
-    RiverCourse(const Relief& relief, const Drainage& drainage);
+    /// Cells that `is_dry` marks show no river, however much water comes.
+    RiverCourse(const Relief& relief, const Drainage& drainage, std::vector<std::uint8_t> is_dry = {});
 
     [[nodiscard]] std::vector<Rivers::Reach> draw() const;
 
@@ -32,6 +33,7 @@ private:
 
     const Relief& relief_;
     const Drainage& drainage_;
+    std::vector<std::uint8_t> is_dry_;
 };
 
 }  // namespace vw::nature

@@ -27,6 +27,25 @@ public:
     }
     [[nodiscard]] std::uint32_t ring_of(std::uint32_t cell) const;
 
+    /// Calls `act` for the cells of the ring and of the two beside it that are up to
+    /// `reach` cells east or west. Rings around a pole come with less.
+    template <typename Act>
+    void for_each_beside(std::uint32_t cell, std::uint32_t reach, const Act& act) const {
+        const auto ring = ring_of(cell);
+        const auto place = 2 * std::uint64_t{cell - first(ring)} + 1;
+        for (auto there = ring - std::min(ring, 1U); there <= std::min(ring + 1, count() - 1); ++there) {
+            const auto many = length(there);
+            const auto column = static_cast<std::uint32_t>(place * many / (2 * std::uint64_t{length(ring)}));
+            const auto wide = std::min(2 * reach + 1, many);
+            for (std::uint32_t i = 0; i < wide; ++i) {
+                const auto other = first(there) + (column + many - wide / 2 + i) % many;
+                if (other != cell) {
+                    act(other);
+                }
+            }
+        }
+    }
+
     /// Towards the middle of a cell, with length 1.
     [[nodiscard]] globe::Vector direction_of(std::uint32_t cell) const;
 

@@ -23,12 +23,8 @@ TEST(PlanFileTest, GivesThePlanBack) {
         EXPECT_NEAR(back.warmth[cell], plan.warmth[cell], 0.26F);
         EXPECT_NEAR(back.rain[cell], plan.rain[cell], 0.02F + 0.05F * plan.rain[cell]);
         EXPECT_EQ(back.lake[cell], plan.lake[cell]);
-    }
-    ASSERT_EQ(back.rivers.size(), plan.rivers.size());
-    for (std::size_t i = 0; i < plan.rivers.size(); ++i) {
-        EXPECT_EQ(back.rivers[i].from, plan.rivers[i].from);
-        EXPECT_EQ(back.rivers[i].to, plan.rivers[i].to);
-        EXPECT_NEAR(back.rivers[i].water, plan.rivers[i].water, 0.05F * plan.rivers[i].water);
+        EXPECT_EQ(back.below[cell], plan.below[cell]);
+        EXPECT_NEAR(back.river[cell], plan.river[cell], 0.05F * plan.river[cell]);
     }
     ASSERT_EQ(back.arms.size(), 1U);
     EXPECT_EQ(back.arms[0].to, plan.arms[0].to);

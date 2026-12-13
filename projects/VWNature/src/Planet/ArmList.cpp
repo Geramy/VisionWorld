@@ -1,7 +1,4 @@
-#include "RiverList.hpp"
-
-#include "PlanSteps.hpp"
-#include "RiverWays.hpp"
+#include "ArmList.hpp"
 
 #include <VWNature/Planet/BitPacker.hpp>
 #include <VWNature/Planet/BitUnpacker.hpp>
@@ -32,18 +29,9 @@ globe::Vector read_direction(BitUnpacker& unpacker) {
 
 }  // namespace
 
-std::vector<std::byte> RiverList::write(const PlanetPlan& plan, const std::vector<std::int32_t>& water) {
-    std::vector<std::uint32_t> ways(water.size(), RiverWays::kNone);
-    for (const auto& river : plan.rivers) {
-        ways[river.from] = RiverWays::way(plan.rings, river.from, river.to);
-    }
+std::vector<std::byte> ArmList::write(const std::vector<PlanetPlan::Arm>& arms) {
     BitPacker packer;
-    for (std::size_t cell = 0; cell < water.size(); ++cell) {
-        if (water[cell] > 0) {
-            packer.write_plain(ways[cell], RiverWays::kBits);
-        }
-    }
-    for (const auto& arm : plan.arms) {
+    for (const auto& arm : arms) {
         write_direction(packer, arm.from);
         write_direction(packer, arm.to);
         for (const auto value : {arm.from_metres, arm.to_metres, arm.water}) {
@@ -54,17 +42,9 @@ std::vector<std::byte> RiverList::write(const PlanetPlan& plan, const std::vecto
     return packer.finish();
 }
 
-void RiverList::read(std::span<const std::byte> bytes, const std::vector<std::int32_t>& water,
-                     PlanetPlan& plan) {
+void ArmList::read(std::span<const std::byte> bytes, std::vector<PlanetPlan::Arm>& arms) {
     BitUnpacker unpacker{bytes};
-    for (std::uint32_t cell = 0; cell < water.size(); ++cell) {
-        if (water[cell] > 0) {
-            const auto next = RiverWays::target(plan.rings, cell, unpacker.read_plain(RiverWays::kBits));
-            const auto amount = plan_steps::amount(water[cell], plan_steps::kLeastRiver);
-            plan.rivers.push_back({cell, next, static_cast<float>(amount)});
-        }
-    }
-    for (auto& arm : plan.arms) {
+    for (auto& arm : arms) {
         arm.from = read_direction(unpacker);
         arm.to = read_direction(unpacker);
         for (auto* value : {&arm.from_metres, &arm.to_metres, &arm.water}) {

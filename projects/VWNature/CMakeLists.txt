@@ -1,15 +1,29 @@
 add_library(VWNature
     src/Land/LandGenerator.cpp
     src/Land/LandNoise.cpp
+    src/Planet/AreaBorder.cpp
+    src/Planet/ArmList.cpp
+    src/Planet/Beaches.cpp
     src/Planet/BitPacker.cpp
     src/Planet/BitUnpacker.cpp
+    src/Planet/Catchment.cpp
+    src/Planet/CatchmentMaker.cpp
+    src/Planet/ChannelCourse.cpp
+    src/Planet/Channels.cpp
+    src/Planet/LakeLevels.cpp
     src/Planet/Places.cpp
     src/Planet/PlanFile.cpp
+    src/Planet/PlanSurface.cpp
     src/Planet/Planet.cpp
+    src/Planet/PlanetGround.cpp
     src/Planet/Rings.cpp
-    src/Planet/RiverList.cpp
     src/Planet/SpaceNoise.cpp
+    src/Planet/Resistance.cpp
+    src/Planet/Steepness.cpp
+    src/Planet/StillWear.cpp
     src/Planet/Turns.cpp
+    src/Planet/Valleys.cpp
+    src/Planet/WindingMap.cpp
     src/Shape/AreaLibrary.cpp
     src/Shape/Drainage.cpp
     src/Shape/FineGround.cpp
@@ -37,7 +51,11 @@ target_compile_options(VWNature PRIVATE "$<$<CONFIG:Debug>:-O2>")
 if(VW_BUILD_TESTS)
     add_executable(VWNatureTests
         tests/Land/LandGeneratorTest.cpp
+        tests/Planet/BeachesTest.cpp
+        tests/Planet/ChannelsTest.cpp
+        tests/Planet/LakeLevelsTest.cpp
         tests/Planet/PlanFileTest.cpp
+        tests/Planet/PlanetGroundTest.cpp
         tests/Planet/PlanetTest.cpp
         tests/Planet/RingsTest.cpp
         tests/Planet/TurnsTest.cpp

@@ -22,7 +22,7 @@ struct PlanFile {
         std::uint64_t check = 0;
     };
 
-    static constexpr std::uint32_t kRecipe = 1;
+    static constexpr std::uint32_t kRecipe = 2;
 
     /// Rounds what it writes: heights to a quarter of a metre near the sea and to a metre
     /// further up.

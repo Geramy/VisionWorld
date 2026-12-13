@@ -1,7 +1,7 @@
 #pragma once
 
 #include <VWNature/Planet/PlanFile.hpp>
-#include <VWNature/Planet/SpaceNoise.hpp>
+#include <VWNature/Planet/PlanSurface.hpp>
 #include <VWShared/Globe/PieceId.hpp>
 
 #include <cstddef>
@@ -14,14 +14,20 @@ namespace vw::nature {
 /// its direction from the centre and by nothing else, so the land has no seams. Never
 /// changes, so many threads may ask at once.
 ///
-/// There are no rivers, beaches and lakes in it yet.
+/// This is the land as far as the plan knows it, for looking at it from afar. Where people
+/// walk, PlanetGround has rivers and beaches too.
 class Planet {
 public:
     /// The bytes of a PlanFile. Throws std::runtime_error if they are none.
     explicit Planet(std::span<const std::byte> plan_file);
 
+    Planet(const Planet&) = delete;
+    Planet& operator=(const Planet&) = delete;
+
     [[nodiscard]] const PlanFile::Mark& mark() const { return mark_; }
     [[nodiscard]] const PlanetPlan& plan() const { return plan_; }
+
+    [[nodiscard]] const PlanSurface& surface() const { return surface_; }
 
     /// Metres above the level of the sea, with everything that cells of `cell_metres` can
     /// show. Below 0 is sea; larger cells move a coast by less than their size. The direction
@@ -39,11 +45,7 @@ public:
 private:
     PlanFile::Mark mark_;
     PlanetPlan plan_;
-    SpaceNoise noise_;
-    /// The heights, with the deep sea drawn closer to land, so that small islands stay.
-    std::vector<float> evened_;
-    /// How much the ground rises and falls between a cell and the next, in metres.
-    std::vector<float> roughness_;
+    PlanSurface surface_;
 };
 
 }  // namespace vw::nature

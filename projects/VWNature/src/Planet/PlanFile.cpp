@@ -1,9 +1,10 @@
 #include <VWNature/Planet/PlanFile.hpp>
 
+#include "ArmList.hpp"
 #include "PlanSteps.hpp"
 #include "RingLayer.hpp"
-#include "RiverList.hpp"
 #include "ShareOut.hpp"
+#include "WaterWays.hpp"
 
 #include <array>
 #include <cmath>
@@ -24,8 +25,9 @@ constexpr auto* kDamaged = "The plan of the planet is damaged.";
 
 /// Heights, warmth, rain, lakes and the water of rivers.
 constexpr std::uint32_t kLayers = 5;
-/// The last part holds where rivers go and the arms of deltas.
-constexpr std::uint32_t kParts = kLayers * RingLayer::kBands + 1;
+/// Then follow the ways of the water, and one part with the arms of deltas.
+constexpr std::uint32_t kFirstOfWays = kLayers * RingLayer::kBands;
+constexpr std::uint32_t kParts = kFirstOfWays + WaterWays::kBands + 1;
 
 using Layer = std::vector<std::int32_t>;
 
@@ -123,19 +125,22 @@ std::vector<std::byte> PlanFile::write(const PlanetPlan& plan) {
         turned(plan.warmth, [](double degrees) { return std::lround(degrees * kWarmthSteps); }),
         turned(plan.rain,
                [](double metres) { return plan_steps::of_amount(metres, plan_steps::kLeastRain); }),
-        turned(plan.lake, [](double metres) { return std::lround(metres); }), Layer(rings.cells())};
-    for (const auto& river : plan.rivers) {
-        layers.back()[river.from] =
-            plan_steps::of_amount(static_cast<double>(river.water), plan_steps::kLeastRiver);
-    }
+        turned(plan.lake, [](double metres) { return std::lround(metres); }),
+        turned(plan.river,
+               [](double water) { return plan_steps::of_amount(water, plan_steps::kLeastRiver); })};
 
     std::vector<std::vector<std::byte>> parts(kParts);
-    for (std::uint32_t part = 0; part < kParts - 1; ++part) {
+    for (std::uint32_t part = 0; part < kFirstOfWays; ++part) {
         BitPacker packer;
         RingLayer::write(packer, rings, part % RingLayer::kBands, layers[part / RingLayer::kBands]);
         parts[part] = packer.finish();
     }
-    parts.back() = RiverList::write(plan, layers.back());
+    for (std::uint32_t band = 0; band < WaterWays::kBands; ++band) {
+        BitPacker packer;
+        WaterWays::write(packer, rings, band, layers.front(), plan.below);
+        parts[kFirstOfWays + band] = packer.finish();
+    }
+    parts.back() = ArmList::write(plan.arms);
 
     std::vector<std::byte> body;
     for (const auto& part : parts) {
@@ -169,9 +174,13 @@ PlanetPlan PlanFile::read(std::span<const std::byte> bytes) {
 
     std::array<Layer, kLayers> layers;
     layers.fill(Layer(rings.cells()));
-    share_out(kParts - 1, [&](std::uint32_t part) {
+    share_out(kFirstOfWays, [&](std::uint32_t part) {
         BitUnpacker unpacker{parts[part]};
         RingLayer::read(unpacker, rings, part % RingLayer::kBands, layers[part / RingLayer::kBands]);
+    });
+    share_out(WaterWays::kBands, [&](std::uint32_t band) {
+        BitUnpacker unpacker{parts[kFirstOfWays + band]};
+        WaterWays::read(unpacker, rings, band, layers.front(), plan.below);
     });
     fill(plan.height, layers[0], plan_steps::height);
     fill(plan.warmth, layers[1],
@@ -179,8 +188,10 @@ PlanetPlan PlanFile::read(std::span<const std::byte> bytes) {
     fill(plan.rain, layers[2],
          [](std::int32_t steps) { return plan_steps::amount(steps, plan_steps::kLeastRain); });
     fill(plan.lake, layers[3], [](std::int32_t steps) { return steps; });
+    fill(plan.river, layers[4],
+         [](std::int32_t steps) { return plan_steps::amount(steps, plan_steps::kLeastRiver); });
     plan.arms.resize(head.arms);
-    RiverList::read(parts.back(), layers.back(), plan);
+    ArmList::read(parts.back(), plan.arms);
     return plan;
 }
 

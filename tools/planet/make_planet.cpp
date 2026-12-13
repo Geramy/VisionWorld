@@ -46,8 +46,9 @@ PlanetPlan make(std::uint64_t seed) {
     plan.seed = seed;
     for (std::uint32_t cell = 0; cell < world.net.cells(); ++cell) {
         plan.rain[cell] = world.rain[cell] + world.green[cell];
-        if (world.is_land(cell) && world.water[cell] >= kLeastRiver && world.below[cell] != World::kNowhere) {
-            plan.rivers.push_back({cell, world.below[cell], world.water[cell] / 1'000.0F});
+        if (world.is_land(cell) && world.below[cell] != World::kNowhere) {
+            plan.river[cell] = world.water[cell] >= kLeastRiver ? world.water[cell] / 1'000.0F : 0.0F;
+            plan.below[cell] = world.below[cell];
         }
     }
     plan.height = std::move(world.height);

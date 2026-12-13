@@ -116,7 +116,7 @@ TEST_F(LandGeneratorTest, TheShapeNeverChangesByAccident) {
     const auto far_land = generator_.generate(far_tile);
     EXPECT_EQ(digest(far_land.heights()), 6656507113977000808U);
     ASSERT_TRUE(far_land.water());
-    EXPECT_EQ(digest(far_land.water()->levels()), 2313244793689605588U);
+    EXPECT_EQ(digest(far_land.water()->levels()), 15184931803021668211U);
 }
 
 TEST_F(LandGeneratorTest, NobodyWaitsWhoAsksFirst) {

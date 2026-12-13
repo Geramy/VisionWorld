@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numeric>
+#include <utility>
 
 namespace vw::nature {
 namespace {
@@ -18,11 +19,11 @@ constexpr int kStretches = 4;
 
 }  // namespace
 
-RiverCourse::RiverCourse(const Relief& relief, const Drainage& drainage)
-    : relief_(relief), drainage_(drainage) {}
+RiverCourse::RiverCourse(const Relief& relief, const Drainage& drainage, std::vector<std::uint8_t> is_dry)
+    : relief_(relief), drainage_(drainage), is_dry_(std::move(is_dry)) {}
 
 bool RiverCourse::is_river(std::uint32_t cell) const {
-    return relief_.is_sea[cell] == 0 && drainage_.water(cell) >= kLeastWater;
+    return relief_.is_sea[cell] == 0 && drainage_.water(cell) >= kLeastWater && (is_dry_.empty() || is_dry_[cell] == 0);
 }
 
 RiverCourse::Point RiverCourse::at(std::uint32_t cell) const {

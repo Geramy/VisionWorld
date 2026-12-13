@@ -93,6 +93,40 @@ void take_steepest_ways(World& world) {
     });
 }
 
+void add_up(World& world) {
+    const auto square_km = static_cast<float>(world.net.metres() * world.net.metres() / 1.0e6);
+    std::fill(world.water.begin(), world.water.end(), 0.0F);
+    for (auto cell = world.upwards.rbegin(); cell != world.upwards.rend(); ++cell) {
+        world.water[*cell] += square_km * world.rain[*cell];
+        world.water[world.below[*cell]] += world.water[*cell];
+    }
+}
+
+/// Lets water run into a larger river beside it, or it would run along that for many cells
+/// before they meet.
+void join_rivers(World& world) {
+    constexpr auto kLarger = 1.5F;
+    const auto count = static_cast<std::uint32_t>(world.upwards.size());
+    std::vector<std::uint32_t> order(world.net.cells());
+    for (std::uint32_t number = 0; number < count; ++number) {
+        order[world.upwards[number]] = number;
+    }
+    for_each(count, [&](std::uint32_t number) {
+        const auto cell = world.upwards[number];
+        const auto least = kLarger * world.water[cell];
+        if (!world.is_land(world.below[cell]) || world.water[world.below[cell]] >= least) {
+            return;
+        }
+        auto most = least;
+        for (const auto other : world.net.beside(cell)) {
+            if (world.is_land(other) && order[other] < number && world.water[other] >= most) {
+                most = world.water[other];
+                world.below[cell] = other;
+            }
+        }
+    });
+}
+
 }  // namespace
 
 void Water::run(World& world, Hollows hollows) {
@@ -101,11 +135,10 @@ void Water::run(World& world, Hollows hollows) {
     if (hollows == Hollows::Fill) {
         take_steepest_ways(world);
     }
-    const auto square_km = static_cast<float>(world.net.metres() * world.net.metres() / 1.0e6);
-    std::fill(world.water.begin(), world.water.end(), 0.0F);
-    for (auto cell = world.upwards.rbegin(); cell != world.upwards.rend(); ++cell) {
-        world.water[*cell] += square_km * world.rain[*cell];
-        world.water[world.below[*cell]] += world.water[*cell];
+    add_up(world);
+    if (hollows == Hollows::KeepAsLakes) {
+        join_rivers(world);
+        add_up(world);
     }
 }
 
