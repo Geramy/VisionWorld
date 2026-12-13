@@ -32,6 +32,9 @@ public:
     /// An invite for a machine that is on the list. Nothing for any other.
     [[nodiscard]] std::optional<std::string> place_helper(const PublicKey& machine);
     [[nodiscard]] std::optional<std::string> place_spare(const PublicKey& machine);
+    [[nodiscard]] bool is_spare(const PublicKey& machine) const {
+        return MachineList::read(files_.spares).has(machine);
+    }
 
     /// Looks at both groups once and puts every right in order. `worlds` are the main
     /// world servers, which may talk to the helpers. Whoever is on `bans` is put out,

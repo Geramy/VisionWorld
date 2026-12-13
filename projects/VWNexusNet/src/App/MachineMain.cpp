@@ -4,6 +4,7 @@
 #include <VWNexusNet/Group/MachineView.hpp>
 #include <VWNexusNet/Group/WorldRoad.hpp>
 #include <VWNexusNet/Identity/FileIdentity.hpp>
+#include <VWNexusNet/Keeper/KeeperLicence.hpp>
 #include <VWNexusNet/Net/PatientJoin.hpp>
 #include <VWShared/Core/StopSignal.hpp>
 
@@ -92,6 +93,16 @@ void try_rights(MachineView& view, bool is_spare) {
     }
 }
 
+/// Empty when this machine may sign for others in the place of the first keeper.
+std::string problem_with(const KeeperLicence& licence) {
+    try {
+        static_cast<void>(licence.read(std::chrono::system_clock::now() + KeeperLicence::kSoon));
+        return {};
+    } catch (const std::runtime_error& error) {
+        return error.what();
+    }
+}
+
 void stand_by(const MachineOptions& options) {
     const auto identity = FileIdentity::load_or_create(options.data / "identity.json");
     const PublicKey own{identity.public_key()};
@@ -117,8 +128,14 @@ void stand_by(const MachineOptions& options) {
     say("In the network with the key " + session.network_key());
 
     MachineView view{client, options.founder, options.data / "group.txt"};
+    const KeeperLicence licence{options.data / KeeperLicence::kFileName, options.founder, own};
     std::string known = "?";
+    std::string unsigned_for = "?";
     const Housekeeping housekeeping{session, [&] {
+        if (const auto now_unsigned_for = options.is_helper ? unsigned_for : problem_with(licence);
+            std::exchange(unsigned_for, now_unsigned_for) != now_unsigned_for) {
+            say(unsigned_for.empty() ? "May sign for others" : "WARNING: " + unsigned_for);
+        }
         const auto lacks = options.is_helper ? view.lacks_as_helper() : view.lacks_as_spare();
         if (lacks == known) {
             return;

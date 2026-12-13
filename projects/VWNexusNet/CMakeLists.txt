@@ -29,6 +29,7 @@ add_library(VWNexusNet
     src/Keeper/CertificateErrand.cpp
     src/Keeper/GroupKeeper.cpp
     src/Keeper/KeeperClient.cpp
+    src/Keeper/KeeperLicence.cpp
     src/Keeper/KeeperRequest.cpp
     src/Keeper/KeeperRights.cpp
     src/Keeper/KeeperServer.cpp
@@ -103,6 +104,7 @@ if(VW_BUILD_TESTS)
         tests/Group/BanListTest.cpp
         tests/Group/GroupLookupTest.cpp
         tests/Group/MachineKeeperTest.cpp
+        tests/Group/SpareKeeperTest.cpp
         tests/Group/StrangerTest.cpp
         tests/Group/WorldGroupTest.cpp
         tests/Group/WorldPlacementTest.cpp

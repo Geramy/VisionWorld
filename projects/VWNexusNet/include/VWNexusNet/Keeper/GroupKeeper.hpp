@@ -2,6 +2,7 @@
 
 #include <VWNexusNet/Desk/CodePlaces.hpp>
 #include <VWNexusNet/Group/GroupOwner.hpp>
+#include <VWNexusNet/Identity/OwnerCertificate.hpp>
 #include <VWNexusNet/Keeper/KeeperRequest.hpp>
 #include <VWNexusNet/Keeper/MachineKeeper.hpp>
 #include <VWNexusNet/Keeper/WorldRegister.hpp>
@@ -31,8 +32,10 @@ public:
         /// So many world servers may be in the group.
         std::size_t worlds = 1;
         MachineKeeper::Files machines{};
-        /// Who made the group, when this is the spare that took over from them.
+        /// Who made the group, when this is the spare that took over from them, and the
+        /// KeeperLicence that it has from them.
         std::optional<PublicKey> founder{};
+        std::filesystem::path licence{};
     };
 
     /// Who left the group in one round.
@@ -67,6 +70,9 @@ public:
 private:
     [[nodiscard]] std::optional<std::string> place_world(const PublicKey& device);
     [[nodiscard]] std::string certify_world(const PublicKey& device);
+    [[nodiscard]] std::string certify_spare(const PublicKey& machine) const;
+    /// Throws std::runtime_error when this is a spare and may not sign.
+    [[nodiscard]] std::string sign(const PublicKey& key, OwnerCertificate::Purpose purpose) const;
     [[nodiscard]] bool is_banned(const PublicKey& device) const;
 
     Options options_;

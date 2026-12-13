@@ -26,9 +26,34 @@ struct Wording {
 };
 
 constexpr Wording wording_of(Purpose purpose) {
-    return purpose == Purpose::Desk
-               ? Wording{"Vision World desk", "critical,serverAuth", XKU_SSL_SERVER}
-               : Wording{"Vision World server", "critical,clientAuth", XKU_SSL_CLIENT};
+    switch (purpose) {
+        case Purpose::Desk:
+            return {"Vision World desk", "critical,serverAuth", XKU_SSL_SERVER};
+        case Purpose::World:
+            return {"Vision World server", "critical,clientAuth", XKU_SSL_CLIENT};
+        case Purpose::Keeper: return {"Vision World keeper", "critical,codeSigning", XKU_CODE_SIGN};
+    }
+    return {};
+}
+
+/// Takes one certificate from the front of `der`.
+Certificate next_of(std::string_view& der) {
+    const auto* next = reinterpret_cast<const unsigned char*>(der.data());
+    const auto* const begin = next;
+    Certificate certificate{d2i_X509(nullptr, &next, static_cast<long>(der.size())), &X509_free};
+    der.remove_prefix(certificate ? static_cast<std::size_t>(next - begin) : der.size());
+    return certificate;
+}
+
+std::optional<PublicKey> key_in(const X509* certificate) {
+    const auto* const key = X509_get0_pubkey(certificate);
+    PublicKey::Bytes bytes{};
+    auto size = bytes.size();
+    if (key == nullptr || EVP_PKEY_get_id(key) != EVP_PKEY_ED25519 ||
+        EVP_PKEY_get_raw_public_key(key, bytes.data(), &size) != 1 || size != bytes.size()) {
+        return std::nullopt;
+    }
+    return PublicKey{bytes};
 }
 
 bool add_name(X509* certificate, std::string_view text) {
@@ -45,7 +70,7 @@ bool add_extension(X509* certificate, int kind, const char* value) {
     return extension && X509_add_ext(certificate, extension.get(), -1) == 1;
 }
 
-/// It can sign no other certificate.
+/// For others it can sign no certificate. What a keeper signs, only our programs take.
 bool add_limits(X509* certificate, const char* usage) {
     return add_extension(certificate, NID_basic_constraints, "critical,CA:FALSE") &&
            add_extension(certificate, NID_key_usage, "critical,digitalSignature") &&
@@ -117,21 +142,18 @@ std::optional<PublicKey> OwnerCertificate::holder_of(const std::string& der,
     if (der.size() > kMaxBytes) {
         return std::nullopt;
     }
-    const auto* next = reinterpret_cast<const unsigned char*>(der.data());
-    const auto* const end = next + der.size();
-    const Certificate certificate{d2i_X509(nullptr, &next, static_cast<long>(der.size())),
-                                  &X509_free};
-    if (!certificate || next != end || !is_good(certificate.get(), owner, purpose, now)) {
-        return std::nullopt;
+    std::string_view rest{der};
+    const auto certificate = next_of(rest);
+    std::optional signer{owner};
+    if (!rest.empty()) {
+        const auto keeper = next_of(rest);
+        const auto is_keeper = keeper && rest.empty() && purpose != Purpose::Keeper &&
+                               is_good(keeper.get(), owner, Purpose::Keeper, now);
+        signer = is_keeper ? key_in(keeper.get()) : std::nullopt;
     }
-    const auto* const key = X509_get0_pubkey(certificate.get());
-    PublicKey::Bytes bytes{};
-    auto size = bytes.size();
-    if (key == nullptr || EVP_PKEY_get_id(key) != EVP_PKEY_ED25519 ||
-        EVP_PKEY_get_raw_public_key(key, bytes.data(), &size) != 1 || size != bytes.size()) {
-        return std::nullopt;
-    }
-    return PublicKey{bytes};
+    return certificate && signer && is_good(certificate.get(), *signer, purpose, now)
+               ? key_in(certificate.get())
+               : std::nullopt;
 }
 
 }  // namespace vw::nexus

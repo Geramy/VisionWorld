@@ -25,7 +25,9 @@ struct KeeperRequest {
         /// An invite that places the helper with `key` among the world servers.
         HelperPlace = 5,
         /// An invite that places the spare keeper with `key` among the keepers.
-        SparePlace = 6
+        SparePlace = 6,
+        /// A certificate for `key` of a spare keeper, which can sign for others with it.
+        SpareCertificate = 7
     };
 
     static constexpr std::size_t kBytes = 1 + std::tuple_size_v<PublicKey::Bytes>;

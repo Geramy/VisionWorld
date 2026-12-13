@@ -18,7 +18,8 @@ struct KeeperRights {
 
     [[nodiscard]] bool allow(uid_t user, KeeperRequest::Wish wish) const {
         using Wish = KeeperRequest::Wish;
-        if (wish == Wish::HelperPlace || wish == Wish::SparePlace) {
+        if (wish == Wish::HelperPlace || wish == Wish::SparePlace ||
+            wish == Wish::SpareCertificate) {
             return is_owner(user);
         }
         const auto is_for_world = wish == Wish::WorldPlace || wish == Wish::WorldCertificate;

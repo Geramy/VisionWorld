@@ -1,6 +1,6 @@
 #include <VWNexusNet/Keeper/GroupKeeper.hpp>
 
-#include <VWNexusNet/Identity/OwnerCertificate.hpp>
+#include <VWNexusNet/Keeper/KeeperLicence.hpp>
 
 #include <algorithm>
 #include <stdexcept>
@@ -48,14 +48,14 @@ std::string GroupKeeper::answer(const KeeperRequest& request) {
         case KeeperRequest::Wish::WorldPlace:
             return within(world_places_, [&] { return place_world(key); });
         case KeeperRequest::Wish::DeskCertificate:
-            return OwnerCertificate::make(identity_, key, OwnerCertificate::Purpose::Desk,
-                                          std::chrono::system_clock::now());
+            return sign(key, OwnerCertificate::Purpose::Desk);
         case KeeperRequest::Wish::WorldCertificate:
             return certify_world(key);
         case KeeperRequest::Wish::HelperPlace:
             return is_banned(key) ? "" : machines_.place_helper(key).value_or("");
         case KeeperRequest::Wish::SparePlace:
             return is_banned(key) ? "" : machines_.place_spare(key).value_or("");
+        case KeeperRequest::Wish::SpareCertificate: return certify_spare(key);
     }
     return {};
 }
@@ -80,9 +80,26 @@ std::string GroupKeeper::certify_world(const PublicKey& device) {
         return other.key == device && !other.may_connect;
     });
     return is_placed && worlds_.enter(device)
-               ? OwnerCertificate::make(identity_, device, OwnerCertificate::Purpose::World,
-                                        std::chrono::system_clock::now())
+               ? sign(device, OwnerCertificate::Purpose::World)
                : std::string{};
+}
+
+// Only the first keeper can do this: apps do not take a keeper from a spare.
+std::string GroupKeeper::certify_spare(const PublicKey& machine) const {
+    return !options_.founder && !is_banned(machine) && machines_.is_spare(machine)
+               ? sign(machine, OwnerCertificate::Purpose::Keeper)
+               : std::string{};
+}
+
+std::string GroupKeeper::sign(const PublicKey& key, OwnerCertificate::Purpose purpose) const {
+    const auto now = std::chrono::system_clock::now();
+    const auto licence =
+        options_.founder
+            ? KeeperLicence{options_.licence, *options_.founder, PublicKey{identity_.public_key()}}
+                  .read(now)
+            : std::string{};
+    const auto certificate = OwnerCertificate::make(identity_, key, purpose, now);
+    return certificate.empty() ? certificate : certificate + licence;
 }
 
 GroupKeeper::Round GroupKeeper::put_out() {

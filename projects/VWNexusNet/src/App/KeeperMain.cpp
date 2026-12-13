@@ -4,6 +4,7 @@
 #include <VWNexusNet/Group/GroupLookup.hpp>
 #include <VWNexusNet/Identity/FileIdentity.hpp>
 #include <VWNexusNet/Keeper/GroupKeeper.hpp>
+#include <VWNexusNet/Keeper/KeeperLicence.hpp>
 #include <VWNexusNet/Keeper/KeeperServer.hpp>
 #include <VWNexusNet/Keeper/NewFaces.hpp>
 #include <VWNexusNet/Net/PatientJoin.hpp>
@@ -117,7 +118,8 @@ void keep(const KeeperOptions& options) {
          options.data / "group.txt",
          options.worlds,
          {options.data / "helpers.txt", options.data / "spares.txt"},
-         options.founder}};
+         options.founder,
+         options.data / KeeperLicence::kFileName}};
     count_others(*client, options.founder.value_or(PublicKey{identity.public_key()}));
     const KeeperServer server{options.socket, options.rights, [&keeper](const auto& request) {
         return answer(keeper, request);

@@ -4,8 +4,11 @@
 #include <openssl/evp.h>
 #include <openssl/x509.h>
 
+#include <initializer_list>
 #include <memory>
 #include <ranges>
+#include <string>
+#include <utility>
 
 namespace vw::nexus {
 namespace {
@@ -79,6 +82,37 @@ TEST_F(OwnerCertificateTest, EveryChangedByteIsNoticed) {
     EXPECT_FALSE(desk_of(certificate().substr(1)));
     EXPECT_FALSE(desk_of(certificate() + "x"));
     EXPECT_FALSE(desk_of(std::string(OwnerCertificate::kMaxBytes + 1, 'x')));
+}
+
+TEST_F(OwnerCertificateTest, IsGoodFromAKeeperWhomTheOwnerLetSign) {
+    const auto keeper = somebody();
+    const auto make = [this](const lnsdk::Identity& by, const lnsdk::Identity& to, Purpose purpose,
+                             std::chrono::hours ago = 0h) {
+        return OwnerCertificate::make(by, key_of(to), purpose, now_ - ago);
+    };
+    const auto licence = make(owner_, keeper, Purpose::Keeper);
+    const auto desk = make(keeper, holder_, Purpose::Desk);
+    EXPECT_LE(desk.size() + licence.size(), OwnerCertificate::kMaxBytes);
+    EXPECT_EQ(desk_of(desk + licence), key_of(holder_));
+
+    const auto stranger = somebody();
+    const auto old = OwnerCertificate::time_for(Purpose::Keeper);
+    for (const auto& [what, der] : std::initializer_list<std::pair<const char*, std::string>>{
+             {"alone", desk},
+             {"the wrong way round", licence + desk},
+             {"the keeper as a desk", licence},
+             {"another purpose", make(keeper, holder_, Purpose::World) + licence},
+             {"another keeper", make(stranger, holder_, Purpose::Desk) + licence},
+             {"a desk as a keeper", desk + make(owner_, keeper, Purpose::Desk)},
+             {"a keeper that nobody let", desk + make(keeper, keeper, Purpose::Keeper)},
+             {"a keeper from long ago", desk + make(owner_, keeper, Purpose::Keeper, old)},
+             {"more behind it", desk + licence + licence}}) {
+        EXPECT_FALSE(desk_of(der)) << what;
+    }
+    const auto second = make(keeper, stranger, Purpose::Keeper);
+    EXPECT_FALSE(OwnerCertificate::holder_of(second + licence, key_of(owner_), Purpose::Keeper,
+                                             now_))
+        << "a keeper makes no other keeper";
 }
 
 /// What the owner signs for another purpose, here a plain certificate.
