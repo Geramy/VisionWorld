@@ -15,7 +15,7 @@ protected:
 
     /// Returns whether the server has done it.
     bool carry_out(PersonId person, const std::optional<land::Term>& term) {
-        mail_->order({.id = 1, .person = person, .term = term});
+        mail_->order({.id = 1, .what = land::SuspendPerson{.person = person, .term = term}});
         for (int i = 0; i < 500 && !mail_->orders().empty(); ++i) {
             std::this_thread::sleep_for(std::chrono::milliseconds{2});
             pass();

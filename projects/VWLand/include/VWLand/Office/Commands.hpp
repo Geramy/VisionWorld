@@ -30,6 +30,14 @@ struct Commands {
         return changes;
     }
 
+    /// A thing that someone else than its owner takes away.
+    [[nodiscard]] LandChanges sent_home(ThingId id) const {
+        LandChanges changes;
+        changes.things.gone.push_back(id);
+        changes.sent_home.push_back(id);
+        return logged(std::move(changes), Deed::ThingSentHome, id);
+    }
+
     const LandBooks& books;
     IdSource& ids;
     const FreeCities& free_cities;

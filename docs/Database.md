@@ -104,6 +104,11 @@ order for the running server, which looks every 5 seconds, sends the person away
 forgets the order. Their app says for how many days they have to stay away. What they own
 stays theirs.
 
+What someone built works the same way: `vw_database things <person>` lists it with numbers and
+places, `vw_database hide-things <person>` hides all of it and `vw_database show-things
+<person>` shows it again. `vw_database take-thing <number>` sends one thing home to its owner.
+[Things](Things.md#who-may) says what that means.
+
 ## When somebody removes their data
 
 The app asks, and the server deletes in one transaction the person, their keys, devices,

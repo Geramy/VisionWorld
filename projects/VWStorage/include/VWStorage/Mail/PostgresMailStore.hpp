@@ -31,8 +31,8 @@ private:
 
     [[nodiscard]] bool do_file(const land::FiledReport& filed);
     bool do_forget_all_of(PersonId person);
-    [[nodiscard]] std::vector<land::SuspensionOrder> do_orders();
-    void do_finish(const land::SuspensionOrder& order);
+    [[nodiscard]] std::vector<land::OperatorOrder> do_orders();
+    void do_finish(const land::OperatorOrder& order);
 
     /// Calls `work` with a connection. False when the database did not do it.
     template <typename Work>

@@ -33,6 +33,12 @@ When land gets another owner, the things of the former owner go back to them, an
 others stay. When it is left without an owner, all go back. When people have their data
 removed, all that they built goes, also on the land of others.
 
+Those who run the world can hide all that a person put on land. Then nobody sees it, the person
+can place and change nothing and only take their own things away. Nothing is lost: shown again,
+all stands where it stood, and until then it counts for what fits on the land. They can also
+take one thing away, which goes back to its owner. See [Database](Database.md#reports) for the
+commands.
+
 For each square of 32 m there may be 100 things with 50,000 triangles, and nothing may stand
 higher above the ground than the land allows.
 

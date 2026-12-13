@@ -12,7 +12,7 @@ class MemoryMailStore : public IMailStore<MemoryMailStore> {
 public:
     [[nodiscard]] const std::vector<FiledReport>& reports() const { return reports_; }
     /// For tests, as there is no other program that could. Any thread may call it.
-    void order(const SuspensionOrder& order) {
+    void order(const OperatorOrder& order) {
         const std::scoped_lock lock{mutex_};
         orders_.push_back(order);
     }
@@ -32,11 +32,11 @@ private:
 
     [[nodiscard]] bool do_file(const FiledReport& filed);
     bool do_forget_all_of(PersonId person);
-    [[nodiscard]] std::vector<SuspensionOrder> do_orders() {
+    [[nodiscard]] std::vector<OperatorOrder> do_orders() {
         const std::scoped_lock lock{mutex_};
         return orders_;
     }
-    void do_finish(const SuspensionOrder& order) {
+    void do_finish(const OperatorOrder& order) {
         const std::scoped_lock lock{mutex_};
         std::erase(orders_, order);
     }
@@ -44,7 +44,7 @@ private:
     std::map<PersonId, std::vector<Waiting>> waiting_;
     std::vector<FiledReport> reports_;
     std::mutex mutex_;
-    std::vector<SuspensionOrder> orders_;
+    std::vector<OperatorOrder> orders_;
 };
 
 }  // namespace vw::land

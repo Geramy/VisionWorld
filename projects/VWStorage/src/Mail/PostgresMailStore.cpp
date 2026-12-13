@@ -119,14 +119,14 @@ void PostgresMailStore::note(const std::string& problem) {
     last_problem_ = problem;
 }
 
-std::vector<land::SuspensionOrder> PostgresMailStore::do_orders() {
-    std::vector<land::SuspensionOrder> orders;
+std::vector<land::OperatorOrder> PostgresMailStore::do_orders() {
+    std::vector<land::OperatorOrder> orders;
     attempt("Reading orders", [&](Connection& open) { orders = OrderShelf{open}.all(); });
     return orders;
 }
 
-void PostgresMailStore::do_finish(const land::SuspensionOrder& order) {
-    attempt("Finishing an order", [&](Connection& open) { OrderShelf{open}.remove(order.id); });
+void PostgresMailStore::do_finish(const land::OperatorOrder& order) {
+    attempt("Finishing an order", [&](Connection& open) { OrderShelf{open}.remove(order); });
 }
 
 }  // namespace vw::storage

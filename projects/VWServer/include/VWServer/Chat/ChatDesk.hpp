@@ -33,8 +33,8 @@ public:
     void left(PeerId peer) { mail_.left(peer); }
 
     /// What was decided about people after a report. Each comes until it is finished.
-    [[nodiscard]] std::vector<land::SuspensionOrder> take_orders() { return mail_.take_orders(); }
-    void finish(const land::SuspensionOrder& order) { mail_.finish(order); }
+    [[nodiscard]] std::vector<land::OperatorOrder> take_orders() { return mail_.take_orders(); }
+    void finish(const land::OperatorOrder& order) { mail_.finish(order); }
 
     /// For someone who is no more.
     void forget_all_of(PersonId person) { mail_.forget_all_of(person); }

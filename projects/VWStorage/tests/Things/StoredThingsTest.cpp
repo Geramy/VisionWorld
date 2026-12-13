@@ -94,6 +94,19 @@ TEST_F(StoredThingsTest, OfPeopleWhoAreRemovedNothingIsKept) {
     EXPECT_NE(world_->books().things.things().find(anns), nullptr);
 }
 
+TEST_F(StoredThingsTest, ARestartKeepsThemHidden) {
+    place(*world_, kBob, {}, at(10, 2, 3));
+    ASSERT_TRUE(world_->operate(&OperatorCommands::hide_things, kBob, true)) << world_->problem();
+
+    LandWorld again{address(), 0xFFFF};
+    const auto& people = again.books().people.people();
+    EXPECT_TRUE(people.find(kBob)->has_hidden_things);
+    EXPECT_FALSE(people.find(kAnn)->has_hidden_things);
+    EXPECT_EQ(again.books().things.things().size(), 1U);
+    ASSERT_TRUE(again.operate(&OperatorCommands::hide_things, kBob, false));
+    EXPECT_FALSE((LandWorld{address(), 0xFFFF}.books().people.people().find(kBob)->has_hidden_things));
+}
+
 TEST_F(StoredThingsTest, OfTwoServersOnlyTheFirstChangesACity) {
     LandWorld other{address(), 2};
     const auto mine = place(*world_, kBob, {}, at(10, 2, 3));

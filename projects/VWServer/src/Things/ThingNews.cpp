@@ -23,6 +23,17 @@ float metres_to(const wire::WorldPosition& place, const ThingSquare& square) {
     return std::hypot(beyond(to_corner.x()), beyond(to_corner.z()));
 }
 
+/// Those whose things were hidden, or are shown again.
+std::set<PersonId> hidden_or_shown(const land::LandChanges& changes) {
+    std::set<PersonId> people;
+    for (const auto& event : changes.log) {
+        if (event.deed == land::Deed::ThingsHidden || event.deed == land::Deed::ThingsShown) {
+            people.insert(PersonId{event.about});
+        }
+    }
+    return people;
+}
+
 }  // namespace
 
 std::vector<ThingSquare> ThingNews::squares_around(const wire::WorldPosition& place,
@@ -51,8 +62,9 @@ std::vector<ThingSquare> ThingNews::squares_around(const wire::WorldPosition& pl
     return squares;
 }
 
-void ThingNews::note(const land::LandChanges& changes) {
-    if (changes.things.empty()) {
+void ThingNews::note(const land::LandChanges& changes, const land::LandBooks& books) {
+    const auto people = hidden_or_shown(changes);
+    if (changes.things.empty() && people.empty()) {
         return;
     }
     ++edition_;
@@ -68,6 +80,13 @@ void ThingNews::note(const land::LandChanges& changes) {
     };
     std::ranges::for_each(changes.things_before, remember);
     std::ranges::for_each(changes.things.put, remember);
+    if (!people.empty()) {
+        books.things.things().for_each([&](const land::PlacedThing& placed) {
+            if (people.contains(placed.thing.owner)) {
+                remember(placed);
+            }
+        });
+    }
 }
 
 void ThingNews::start_over() {
@@ -114,7 +133,7 @@ std::vector<ThingNews::News> ThingNews::news_of(const ThingSquare& square, Thing
                 continue;
             }
             const auto* placed = books.things.things().find(id);
-            if (placed != nullptr &&
+            if (placed != nullptr && books.shows(*placed) &&
                 ThingSquare::containing(placed->place, placed->thing.pose.place) == square) {
                 news.things.push_back(placed->thing);
                 told.has_things = true;
@@ -159,7 +178,10 @@ std::vector<things::Thing> ThingNews::things_in(const ThingSquare& square,
             const auto& cell = books.things.cell_at(
                 city, {.x = square.x * kCells + x, .z = square.z * kCells + z});
             for (const auto id : cell.things) {
-                things.push_back(books.things.things().find(id)->thing);
+                const auto& placed = *books.things.things().find(id);
+                if (books.shows(placed)) {
+                    things.push_back(placed.thing);
+                }
             }
         }
     }

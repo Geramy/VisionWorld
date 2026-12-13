@@ -78,4 +78,14 @@ Outcome<PeopleChanges> PeopleRules::suspend(PersonId person, const std::optional
     return with(changed);
 }
 
+Outcome<PeopleChanges> PeopleRules::hide_things(PersonId person, bool is_hidden) const {
+    const auto* known = people_.people().find(person);
+    if (known == nullptr) {
+        return Refusal::NoSuchPerson;
+    }
+    auto changed = *known;
+    changed.has_hidden_things = is_hidden;
+    return with(changed);
+}
+
 }  // namespace vw::land

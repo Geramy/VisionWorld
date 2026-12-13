@@ -66,7 +66,7 @@ public:
     /// Gets what waits for someone, which comes through take_fetched().
     void fetch(PersonId reader) { add(reader); }
     void forget(PersonId reader, MessageId message) { add(Read{reader, message}); }
-    void finish(const land::SuspensionOrder& order) { add(order); }
+    void finish(const land::OperatorOrder& order) { add(order); }
     /// For someone who is no more.
     void forget_all_of(PersonId person) { add(Gone{person}); }
 
@@ -74,7 +74,7 @@ public:
     [[nodiscard]] std::vector<Filed> take_filed() { return take(filed_); }
     [[nodiscard]] std::vector<Fetched> take_fetched() { return take(fetched_); }
     /// What the server has to do. Each comes again and again until finish() is called.
-    [[nodiscard]] std::vector<land::SuspensionOrder> take_orders() { return take(orders_); }
+    [[nodiscard]] std::vector<land::OperatorOrder> take_orders() { return take(orders_); }
 
     /// Waits until all is done. False when that takes too long.
     [[nodiscard]] bool finish(std::chrono::milliseconds timeout) {
@@ -90,7 +90,7 @@ private:
     struct Gone {
         PersonId person{};
     };
-    using Job = std::variant<Posted, Filed, PersonId, Read, land::SuspensionOrder, Gone>;
+    using Job = std::variant<Posted, Filed, PersonId, Read, land::OperatorOrder, Gone>;
 
     static constexpr std::size_t kMostJobs = 2'000;
     static constexpr std::chrono::milliseconds kPause{500};
@@ -184,7 +184,7 @@ private:
         lock.lock();
     }
 
-    void carry_out(const land::SuspensionOrder& order, std::unique_lock<std::mutex>& lock) {
+    void carry_out(const land::OperatorOrder& order, std::unique_lock<std::mutex>& lock) {
         lock.unlock();
         store_->finish(order);
         lock.lock();
@@ -211,7 +211,7 @@ private:
     std::vector<Posted> posted_;
     std::vector<Filed> filed_;
     std::vector<Fetched> fetched_;
-    std::vector<land::SuspensionOrder> orders_;
+    std::vector<land::OperatorOrder> orders_;
     bool is_stopping_ = false;
     bool is_working_ = false;
     /// Last, so that all it uses is there before it starts.

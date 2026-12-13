@@ -50,8 +50,11 @@ std::optional<float> ThingFooting::at(const land::LandBooks& books, const wire::
     for (auto z = rows.first; z <= rows.last; ++z) {
         for (auto x = columns.first; x <= columns.last; ++x) {
             for (const auto id : books.things.cell_at(city, {.x = x, .z = z}).things) {
-                const auto& thing = books.things.things().find(id)->thing;
-                const auto box = things::Footprint::of(thing.form, thing.pose);
+                const auto& placed = *books.things.things().find(id);
+                if (!books.shows(placed)) {
+                    continue;
+                }
+                const auto box = things::Footprint::of(placed.thing.form, placed.thing.pose);
                 const bool is_on_it = here.x >= box.low.x - kBesideMetres &&
                                       here.x <= box.high.x + kBesideMetres &&
                                       here.z >= box.low.z - kBesideMetres &&

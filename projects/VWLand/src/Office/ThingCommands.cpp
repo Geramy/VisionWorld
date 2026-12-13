@@ -51,13 +51,12 @@ ThingCommands::Result ThingCommands::remove(ThingId id) const {
     if (const auto refusal = rules_.objection_to_removal(base_.by, *placed, base_.now)) {
         return *refusal;
     }
+    if (placed->thing.owner != base_.by) {
+        return base_.sent_home(id);
+    }
     LandChanges changes;
     changes.things.gone.push_back(id);
-    if (placed->thing.owner == base_.by) {
-        return changes;
-    }
-    changes.sent_home.push_back(id);
-    return base_.logged(std::move(changes), Deed::ThingSentHome, id);
+    return changes;
 }
 
 }  // namespace vw::land

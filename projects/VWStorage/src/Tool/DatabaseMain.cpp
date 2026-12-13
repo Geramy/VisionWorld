@@ -2,6 +2,7 @@
 #include <VWStorage/Mail/ReportShelf.hpp>
 #include <VWStorage/Schema/SchemaUpdate.hpp>
 #include <VWStorage/Tool/ReportPrinter.hpp>
+#include <VWStorage/Tool/ThingList.hpp>
 
 #include <algorithm>
 #include <array>
@@ -33,6 +34,10 @@ constexpr const char* kUsage =
     "       vw_database close-report <number>             forget one that was dealt with\n"
     "       vw_database suspend <person> <days|for-good>  keep someone out of the world\n"
     "       vw_database allow <person>                    let them in again\n"
+    "       vw_database things <person>                   list what they put on land\n"
+    "       vw_database hide-things <person>              let nobody see any of it\n"
+    "       vw_database show-things <person>              show it again\n"
+    "       vw_database take-thing <number>               send one thing home to its owner\n"
     "Set VW_DATABASE_FILE to a file that only you can read, or VW_DATABASE. Either holds an\n"
     "address like: host=/run/postgresql dbname=vision_world\n";
 
@@ -77,11 +82,10 @@ void close_report(Connection& connection, Arguments given) {
     std::puts(is_known ? "Closed" : "There is no such report");
 }
 
-void place(Connection& connection, const char* person,
-           const std::optional<vw::land::Term>& term) {
-    const auto is_known = OrderShelf{connection}.place(vw::PersonId{number_in(person)}, term);
+void place(Connection& connection, const auto& order) {
+    const auto is_known = OrderShelf{connection}.place(order);
     std::puts(is_known ? "The running server does it within seconds, or when it starts again"
-                       : "There is nobody with this number");
+                       : "There is none with this number");
 }
 
 void suspend(Connection& connection, Arguments given) {
@@ -95,11 +99,30 @@ void suspend(Connection& connection, Arguments given) {
         term.until = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()) +
                      std::chrono::days{days};
     }
-    place(connection, given[0], term);
+    place(connection, vw::land::SuspendPerson{vw::PersonId{number_in(given[0])}, term});
 }
 
 void allow(Connection& connection, Arguments given) {
-    place(connection, given[0], std::nullopt);
+    place(connection, vw::land::SuspendPerson{vw::PersonId{number_in(given[0])}, std::nullopt});
+}
+
+void things(Connection& connection, Arguments given) {
+    for (const auto& line :
+         vw::storage::ThingList{connection}.lines_about(vw::PersonId{number_in(given[0])})) {
+        std::printf("%s\n", line.c_str());
+    }
+}
+
+void hide_things(Connection& connection, Arguments given) {
+    place(connection, vw::land::HideThings{vw::PersonId{number_in(given[0])}, true});
+}
+
+void show_things(Connection& connection, Arguments given) {
+    place(connection, vw::land::HideThings{vw::PersonId{number_in(given[0])}, false});
+}
+
+void take_thing(Connection& connection, Arguments given) {
+    place(connection, vw::land::TakeThing{vw::ThingId{number_in(given[0])}});
 }
 
 int run(int argc, char** argv) {
@@ -115,6 +138,10 @@ int run(int argc, char** argv) {
         Command{"close-report", 1, close_report},
         Command{"suspend", 2, suspend},
         Command{"allow", 1, allow},
+        Command{"things", 1, things},
+        Command{"hide-things", 1, hide_things},
+        Command{"show-things", 1, show_things},
+        Command{"take-thing", 1, take_thing},
     };
     const Arguments given{argv, static_cast<std::size_t>(argc)};
     const std::string_view name = given.size() > 1 ? given[1] : "";

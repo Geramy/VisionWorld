@@ -136,9 +136,9 @@ public:
         return ThingFooting::at(books(), feet, ground);
     }
 
-    /// True when the order is done already, or there is nobody whom it is about. Whoever is
+    /// True when the order is done already, or what it is about is no more. Whoever is
     /// suspended has to go at their next turn in step().
-    [[nodiscard]] bool carries_out(const land::SuspensionOrder& order) {
+    [[nodiscard]] bool carries_out(const land::OperatorOrder& order) {
         return records_.carries_out(order);
     }
 
@@ -173,7 +173,7 @@ private:
             orders.stored.push_back(outcome ? std::optional{*outcome} : std::nullopt);
             news_.note(orders.stored.back(), books());
             if (outcome) {
-                thing_news_.note(*outcome);
+                thing_news_.note(*outcome, records_.books());
             } else if (outcome.refusal() == land::Refusal::Overtaken) {
                 thing_news_.start_over();
             }

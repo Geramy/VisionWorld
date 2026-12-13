@@ -2,6 +2,7 @@
 
 #include <VWLand/Access/PermissionResolver.hpp>
 #include <VWLand/Core/Outcome.hpp>
+#include <VWLand/People/People.hpp>
 #include <VWLand/Things/ThingBook.hpp>
 #include <VWLand/Things/ThingLimits.hpp>
 
@@ -10,12 +11,13 @@
 namespace vw::land {
 
 /// Who may put, change and remove things on which land. The owner of a thing is always
-/// asked about it, the owner of the land only about what comes to stand on it.
+/// asked about it, the owner of the land only about what comes to stand on it. Someone whose
+/// things are hidden can only take them away.
 class ThingRules {
 public:
-    ThingRules(const LandMap& land, const ThingBook& book, const PermissionResolver& permissions,
-               const ThingLimits& limits)
-        : land_(land), book_(book), permissions_(permissions), limits_(limits) {}
+    ThingRules(const LandMap& land, const People& people, const ThingBook& book,
+               const PermissionResolver& permissions, const ThingLimits& limits)
+        : land_(land), people_(people), book_(book), permissions_(permissions), limits_(limits) {}
 
     /// What a person wants to be there.
     struct Wish {
@@ -46,6 +48,7 @@ private:
     [[nodiscard]] bool has_room(const Wish& wish, AreaId city, const PlacedThing* before) const;
 
     const LandMap& land_;
+    const People& people_;
     const ThingBook& book_;
     const PermissionResolver& permissions_;
     ThingLimits limits_;

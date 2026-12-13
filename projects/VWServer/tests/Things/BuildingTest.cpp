@@ -55,6 +55,14 @@ protected:
         return nullptr;
     }
 
+    /// As the running server does it, which gets an order again until it is done.
+    void carry_out(const auto& order) {
+        EXPECT_FALSE(desk_->carries_out({.id = 1, .what = order}));
+        step();
+        EXPECT_TRUE(desk_->carries_out({.id = 1, .what = order}));
+        step();
+    }
+
     std::uint32_t last_request_ = 1'000;
 };
 
@@ -150,6 +158,9 @@ TEST_F(BuildingTest, PeopleStandOnWhatWasBuilt) {
     EXPECT_NEAR(stands_at(301.0F, 0.0F), 0.0F, 0.01F) << "inside";
     const auto beside = ground_at(kCity.x, kCity.z, 299, 300).local().y() - land;
     EXPECT_NEAR(stands_at(299.0F, 6.0F), beside, 0.01F) << "beside it";
+    carry_out(land::HideThings{person(kAnn), true});
+    const auto below = ground_at(kCity.x, kCity.z, 301, 300).local().y() - land;
+    EXPECT_NEAR(stands_at(301.0F, 6.0F), below, 0.01F) << "on something hidden";
 }
 
 TEST_F(BuildingTest, NotTooHighNorTooFarAway) {
@@ -180,6 +191,51 @@ TEST_F(BuildingTest, ThingsAreThereAfterARestart) {
     stand(kBob, ground_at(kCity.x, kCity.z, 300, 300));
     step();
     EXPECT_NE(seen(kBob, id), nullptr);
+}
+
+TEST_F(BuildingTest, NobodySeesHiddenThingsUntilTheyAreShownAgain) {
+    const auto id = place(kAnn, standing_at(305, 300));
+    const auto far = place(kAnn, standing_at(500, 310));
+
+    carry_out(land::HideThings{person(kAnn), true});
+    for (const auto peer : {kAnn, kBob}) {
+        EXPECT_EQ(seen(peer, id), nullptr);
+        EXPECT_EQ(seen(peer, far), nullptr);
+    }
+    ASSERT_TRUE(enter(kCat));
+    stand(kCat, ground_at(kCity.x, kCity.z, 400, 300));
+    step();
+    EXPECT_EQ(seen(kCat, id), nullptr) << "nor does whoever comes later";
+
+    carry_out(land::HideThings{person(kAnn), false});
+    for (const auto peer : {kAnn, kBob, kCat}) {
+        EXPECT_NE(seen(peer, id), nullptr);
+        EXPECT_NE(seen(peer, far), nullptr);
+    }
+}
+
+TEST_F(BuildingTest, WhoseThingsAreHiddenCanOnlyTakeThemAway) {
+    const auto id = place(kAnn, standing_at(305, 300));
+    carry_out(land::HideThings{person(kAnn), true});
+
+    const PlaceThing another{.city = kCity, .form = {}, .pose = standing_at(310, 300)};
+    EXPECT_EQ(build(kAnn, another).refusal(), land::Refusal::NotAllowedHere);
+    EXPECT_EQ(build(kAnn, ChangeThing{id, {.color = 5}, standing_at(305, 300)}).refusal(),
+              land::Refusal::NotAllowedHere);
+    EXPECT_FALSE(build(kAnn, RemoveThing{id}).refusal());
+
+    carry_out(land::HideThings{person(kAnn), false});
+    EXPECT_FALSE(build(kAnn, another).refusal());
+}
+
+TEST_F(BuildingTest, OneThingCanBeTakenAway) {
+    const auto id = place(kAnn, standing_at(305, 300));
+    const auto other = place(kAnn, standing_at(310, 300));
+    carry_out(land::TakeThing{id});
+    EXPECT_EQ(seen(kBob, id), nullptr);
+    EXPECT_NE(seen(kBob, other), nullptr);
+    EXPECT_TRUE(desk_->carries_out({.id = 1, .what = land::TakeThing{ThingId{12'345}}}))
+        << "there is none";
 }
 
 }  // namespace

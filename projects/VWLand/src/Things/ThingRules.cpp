@@ -47,6 +47,9 @@ std::optional<Refusal> ThingRules::objection(const Wish& wish, const City& city,
     if (!wish.form.is_valid() || !wish.pose.is_valid() || !std::isfinite(wish.highest_metres)) {
         return Refusal::BadThing;
     }
+    if (const auto* by = people_.people().find(wish.by); by != nullptr && by->has_hidden_things) {
+        return Refusal::NotAllowedHere;
+    }
     const auto footprint = things::Footprint::of(wish.form, wish.pose);
     if (!footprint.is_inside_city()) {
         return Refusal::OverTheEdge;

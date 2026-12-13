@@ -23,6 +23,11 @@ public:
     [[nodiscard]] Result enrol(PersonId person) const;
     [[nodiscard]] Result suspend(PersonId person, const std::optional<Term>& term) const;
 
+    /// All that they put on land, until it is shown again.
+    [[nodiscard]] Result hide_things(PersonId person, bool is_hidden) const;
+    /// Sends it home to its owner.
+    [[nodiscard]] Result take_thing(ThingId id) const;
+
     /// Also ends the groups that only they were in, and leaves the land of all of
     /// them without an owner.
     [[nodiscard]] Result remove(PersonId person) const;

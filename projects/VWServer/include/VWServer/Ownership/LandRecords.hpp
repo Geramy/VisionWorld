@@ -1,6 +1,6 @@
 #pragma once
 
-#include <VWLand/Mail/SuspensionOrder.hpp>
+#include <VWLand/Mail/OperatorOrder.hpp>
 #include <VWLand/Office/LandOffice.hpp>
 #include <VWLand/People/AdmissionRules.hpp>
 #include <VWLand/Storage/ThreadedJournal.hpp>
@@ -13,6 +13,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <variant>
 
 namespace vw::server {
 
@@ -82,22 +83,43 @@ public:
         return person != nullptr ? person->suspended.value_or(land::Term{}) : land::Term{};
     }
 
-    /// True when the order is done already, or there is nobody whom it is about.
-    [[nodiscard]] bool carries_out(const land::SuspensionOrder& order) {
-        const auto* person = books().people.people().find(order.person);
-        if (person == nullptr || person->suspended == order.term) {
-            return true;
-        }
-        // Should it fail, the order comes again.
-        static_cast<void>(office_.operate(real_time(), &land::OperatorCommands::suspend,
-                                          order.person, order.term));
-        return false;
+    /// True when the order is done already, or what it is about is no more. Otherwise it has
+    /// to come again, as it can fail.
+    [[nodiscard]] bool carries_out(const land::OperatorOrder& order) {
+        return std::visit([&](const auto& one) { return carries_out(one); }, order.what);
     }
 
     /// Waits until everything is stored. False when that takes too long.
     [[nodiscard]] bool finish(std::chrono::milliseconds timeout) { return journal_.drain(timeout); }
 
 private:
+    [[nodiscard]] bool carries_out(const land::SuspendPerson& order) {
+        const auto* person = books().people.people().find(order.person);
+        if (person == nullptr || person->suspended == order.term) {
+            return true;
+        }
+        static_cast<void>(office_.operate(real_time(), &land::OperatorCommands::suspend,
+                                          order.person, order.term));
+        return false;
+    }
+    [[nodiscard]] bool carries_out(const land::HideThings& order) {
+        const auto* person = books().people.people().find(order.person);
+        if (person == nullptr || person->has_hidden_things == order.is_hidden) {
+            return true;
+        }
+        static_cast<void>(office_.operate(real_time(), &land::OperatorCommands::hide_things,
+                                          order.person, order.is_hidden));
+        return false;
+    }
+    [[nodiscard]] bool carries_out(const land::TakeThing& order) {
+        if (books().things.things().find(order.thing) == nullptr) {
+            return true;
+        }
+        static_cast<void>(office_.operate(real_time(), &land::OperatorCommands::take_thing,
+                                          order.thing));
+        return false;
+    }
+
     LandRecords(std::shared_ptr<Store> store, const land::LandChanges& stored,
                 const OwnershipRules& rules)
         : store_(std::move(store)),

@@ -27,6 +27,8 @@ struct Person {
     Openness openness = Openness::Nothing;
     /// Empty until they choose.
     std::optional<avatar::AvatarLook> look{};
+    /// Nobody sees what they put on land, and they can put nothing more there.
+    bool has_hidden_things = false;
 };
 
 }  // namespace vw::land

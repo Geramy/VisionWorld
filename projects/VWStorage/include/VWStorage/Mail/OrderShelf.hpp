@@ -1,10 +1,9 @@
 #pragma once
 
-#include <VWLand/Mail/SuspensionOrder.hpp>
+#include <VWLand/Mail/OperatorOrder.hpp>
 #include <VWStorage/Postgres/Connection.hpp>
 
 #include <cstdint>
-#include <optional>
 #include <vector>
 
 namespace vw::storage {
@@ -18,11 +17,14 @@ public:
 
     /// Takes the place of earlier orders about the person. False when there is nobody with
     /// this number.
-    [[nodiscard]] bool place(PersonId person, const std::optional<land::Term>& term);
+    [[nodiscard]] bool place(const land::SuspendPerson& order);
+    [[nodiscard]] bool place(const land::HideThings& order);
+    /// False when no such thing stands anywhere.
+    [[nodiscard]] bool place(const land::TakeThing& order);
 
-    /// Oldest first.
-    [[nodiscard]] std::vector<land::SuspensionOrder> all();
-    void remove(std::int64_t id);
+    /// Those about people who may not come in first, then the oldest first.
+    [[nodiscard]] std::vector<land::OperatorOrder> all();
+    void remove(const land::OperatorOrder& order);
 
 private:
     Connection& connection_;

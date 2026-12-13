@@ -21,6 +21,7 @@ add_library(VWStorage
     src/Things/ThingLoader.cpp
     src/Things/ThingWriter.cpp
     src/Tool/ReportPrinter.cpp
+    src/Tool/ThingList.cpp
 )
 add_library(VW::Storage ALIAS VWStorage)
 target_include_directories(VWStorage PUBLIC include)
@@ -47,6 +48,7 @@ if(VW_BUILD_TESTS)
         tests/Support/UnreliableLink.cpp
         tests/Things/StoredThingsTest.cpp
         tests/Tool/ReportPrinterTest.cpp
+        tests/Tool/ThingListTest.cpp
     )
     target_compile_definitions(VWStorageTests PRIVATE
         VW_MIGRATIONS="${CMAKE_CURRENT_SOURCE_DIR}/migrations")

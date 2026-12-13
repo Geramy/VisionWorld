@@ -13,7 +13,7 @@ public:
     explicit ThingCommands(const Commands& base)
         : base_(base),
           permissions_(base.books.land, base.books.regions, base.books.people, base.books.access),
-          rules_(base.books.land, base.books.things, permissions_, base.things) {}
+          rules_(base.books.land, base.books.people, base.books.things, permissions_, base.things) {}
 
     // The rules look at the permissions.
     ThingCommands(const ThingCommands&) = delete;

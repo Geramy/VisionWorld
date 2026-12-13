@@ -21,6 +21,7 @@ public:
     /// `nullopt` ends a suspension.
     [[nodiscard]] Outcome<PeopleChanges> suspend(PersonId person,
                                                  const std::optional<Term>& term) const;
+    [[nodiscard]] Outcome<PeopleChanges> hide_things(PersonId person, bool is_hidden) const;
 
 private:
     const People& people_;

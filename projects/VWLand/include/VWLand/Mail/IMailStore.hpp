@@ -3,7 +3,7 @@
 #include <VWLand/Mail/FiledReport.hpp>
 #include <VWLand/Mail/Letter.hpp>
 #include <VWLand/Mail/Mail.hpp>
-#include <VWLand/Mail/SuspensionOrder.hpp>
+#include <VWLand/Mail/OperatorOrder.hpp>
 
 #include <chrono>
 #include <cstddef>
@@ -21,8 +21,8 @@ namespace vw::land {
 ///   bool do_expire(std::int64_t sent_before_ms, std::int64_t now_ms);
 ///   bool do_file(const FiledReport& filed);
 ///   bool do_forget_all_of(PersonId person);
-///   std::vector<SuspensionOrder> do_orders();
-///   void do_finish(const SuspensionOrder& order);
+///   std::vector<OperatorOrder> do_orders();
+///   void do_finish(const OperatorOrder& order);
 /// All may take long, so they do not belong on the thread of the world's tick.
 template <typename Derived>
 class IMailStore {
@@ -67,9 +67,9 @@ public:
     bool forget_all_of(PersonId person) { return self().do_forget_all_of(person); }
 
     /// What the server still has to do, oldest first. Empty too when it cannot be read now.
-    [[nodiscard]] std::vector<SuspensionOrder> orders() { return self().do_orders(); }
+    [[nodiscard]] std::vector<OperatorOrder> orders() { return self().do_orders(); }
     /// It is done. If that cannot be noted now, the order comes again.
-    void finish(const SuspensionOrder& order) { self().do_finish(order); }
+    void finish(const OperatorOrder& order) { self().do_finish(order); }
 
 protected:
     IMailStore() = default;

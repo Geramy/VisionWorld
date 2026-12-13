@@ -36,6 +36,12 @@ struct LandBooks {
         return undo;
     }
 
+    /// False for what nobody may meet, as the things of its owner are hidden.
+    [[nodiscard]] bool shows(const PlacedThing& placed) const {
+        const auto* owner = people.people().find(placed.thing.owner);
+        return owner == nullptr || !owner->has_hidden_things;
+    }
+
     LandMap land;
     RegionMap regions;
     People people;

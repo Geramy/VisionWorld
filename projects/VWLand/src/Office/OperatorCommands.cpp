@@ -82,6 +82,18 @@ OperatorCommands::Result OperatorCommands::suspend(PersonId person,
                 person);
 }
 
+OperatorCommands::Result OperatorCommands::hide_things(PersonId person, bool is_hidden) const {
+    return done(PeopleRules{base_.books.people}.hide_things(person, is_hidden),
+                is_hidden ? Deed::ThingsHidden : Deed::ThingsShown, person);
+}
+
+OperatorCommands::Result OperatorCommands::take_thing(ThingId id) const {
+    if (base_.books.things.things().find(id) == nullptr) {
+        return Refusal::NoSuchThing;
+    }
+    return base_.sent_home(id);
+}
+
 OperatorCommands::Result OperatorCommands::remove(PersonId person) const {
     auto outcome = PeopleRules{base_.books.people}.remove(person);
     if (!outcome) {

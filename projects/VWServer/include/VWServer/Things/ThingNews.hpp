@@ -24,8 +24,8 @@ public:
           bytes_per_turn_(static_cast<std::int64_t>(static_cast<float>(rules.bytes_per_second) /
                                                     turns_per_second)) {}
 
-    /// Something was stored.
-    void note(const land::LandChanges& changes);
+    /// Something was stored, and `books` have it already.
+    void note(const land::LandChanges& changes, const land::LandBooks& books);
     /// Another server changed things, and nobody knows which.
     void start_over();
 
@@ -89,6 +89,7 @@ private:
     [[nodiscard]] std::vector<News> news_of(const things::ThingSquare& square,
                                             ThingView::Told& told,
                                             const land::LandBooks& books) const;
+    /// Without those of people whose things are hidden.
     [[nodiscard]] static std::vector<things::Thing> things_in(const things::ThingSquare& square,
                                                               const land::LandBooks& books);
     [[nodiscard]] static std::int64_t size_of(const News& news);
