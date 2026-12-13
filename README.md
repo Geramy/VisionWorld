@@ -4,11 +4,25 @@
 
 *Our film of where we want to go, not of how it looks today. Click it to watch it with sound.*
 
-A shared virtual world for Apple Vision Pro. You stand in it as if you were there: mountains,
-beaches and sea around you, other people beside you, and land that can be yours.
+**A shared virtual world, made for Apple Vision Pro.** Put on the headset and your room is gone:
+you stand on a hillside in full size, with mountains, beaches and sea around you, other people
+beside you, and land that can be yours.
 
 The app and its server are written in C++20 and Metal. The server decides everything that
 happens, and the app draws it 90 times a second.
+
+## Made for Apple Vision Pro
+
+- **All around you.** The world fills the whole view, in real size and real depth. Look up and
+  there are clouds, look down and there is your hillside.
+- **Your eyes and your hands.** Look at something and pinch. There is nothing to hold, and you
+  see your own hands in the world.
+- **Your own body.** Turn around to look back, lean in to see something closely, hop to jump.
+- **Calm and sharp.** 90 pictures a second for each eye, drawn most finely in the middle of your
+  view.
+- **Drawn by our own engine.** Written in Metal for this one headset, not a phone app in a window.
+- **For both headsets, M2 and M5.** The M5 is there to show more: finer people, richer land. We
+  develop on it today, and settings that suit the M2 are on their way.
 
 ## Goals
 
@@ -28,6 +42,7 @@ happens, and the app draws it 90 times a second.
 
 - **A world to walk in:** mountains, beaches, sea, clouds and weather, with land in sight as far as 11 km
 - **Moving without a controller:** a small pinch movement walks, a hop jumps; a game controller works too
+- **Your look:** choose who you are, your skin, hair and clothes, with a life-size figure beside you
 - **Maps:** a round map in the corner, a large one to pull and spread, and travel to a place or a person
 - **People:** bodies that walk, run, look around and blink, in clothes that bend with them
 - **Being together:** friends, and chat with everyone around you
@@ -36,7 +51,7 @@ happens, and the app draws it 90 times a second.
 
 ## Coming next
 
-- Your own avatar, made in the app
+- Your own face and shape for your avatar, and others seeing it
 - Voice, and meetings with seats and rooms
 - Speech above heads, private and group messages
 - Walking to whatever you look at
