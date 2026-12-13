@@ -62,7 +62,7 @@ bool KeptCloudPictures::has_jumped(const Moment& now) const {
 }
 
 void KeptCloudPictures::update(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, GraphicsStep step) {
-    noise_.update(commands, scene.clouds, step);
+    noise_.update(commands, scene.clouds);
     if (scene.clouds.cover <= 0.0F) {
         last_.reset();
         return;

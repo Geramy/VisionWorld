@@ -10,12 +10,22 @@ static uint2 point_of(uint2 cell, constant VWKeepClouds& keep) {
     return cell * keep.square + keep.first;
 }
 
+struct CloudNoise {
+    CloudNumbers numbers;
+    WorkedOutNoise worked_out;
+
+    float noise(uint layer, int step, float2 cells, float change) const {
+        return step < VWCloudPictureSteps ? numbers.noise(layer, step, cells, change)
+                                          : worked_out.noise(layer, step, cells, change);
+    }
+};
+
 /// The low clouds at a place in their pattern, and the clouds between it and the sun.
-static float4 low_clouds(float2 pattern, constant VWKeepClouds& keep, CloudNumbers numbers, int steps) {
+static float4 low_clouds(float2 pattern, constant VWKeepClouds& keep, CloudNoise noise, int steps) {
     const float clear = edge_of(keep.clouds.cover);
     const float2 to_sun = normalize(keep.sun_direction.xz) * kCloudShadeMetres;
-    return float4(cloud_at(pattern, keep.clouds.change, numbers, 0, clear, steps),
-                  cloud_at(pattern + to_sun, keep.clouds.change, numbers, 0, clear, keep.shade_steps), 0.0, 0.0);
+    return float4(cloud_at(pattern, keep.clouds.change, noise, 0, clear, steps),
+                  cloud_at(pattern + to_sun, keep.clouds.change, noise, 0, clear, keep.shade_steps), 0.0, 0.0);
 }
 
 // See KeptCloudPictures. Threads outside of the picture write nothing.
@@ -30,7 +40,7 @@ kernel void keep_near_clouds(texture2d<float, access::write> made [[texture(VWKe
     const float wide = float(VWNearCloudMetres);
     const float2 first = (float2(at) + 0.5) * (wide / float(VWNearCloudPoints));
     const float2 pattern = first + wide * round((keep.middle - first) / wide);
-    made.write(low_clouds(pattern, keep, numbers, keep.near_steps), at);
+    made.write(low_clouds(pattern, keep, {numbers, {keep.clouds.seed}}, keep.near_steps), at);
 }
 
 kernel void keep_far_clouds(texture2d<float, access::write> made [[texture(VWKeepCloudsMade)]], CloudNumbers numbers,
@@ -40,7 +50,7 @@ kernel void keep_far_clouds(texture2d<float, access::write> made [[texture(VWKee
         return;
     }
     const float2 pattern = (float2(at) + 0.5) * (float(VWCloudPeriodMetres) / float(VWFarCloudPoints));
-    made.write(low_clouds(pattern, keep, numbers, keep.far_steps), at);
+    made.write(low_clouds(pattern, keep, {numbers, {keep.clouds.seed}}, keep.far_steps), at);
 }
 
 kernel void keep_high_clouds(texture2d<float, access::write> made [[texture(VWKeepCloudsMade)]], CloudNumbers numbers,
@@ -51,5 +61,6 @@ kernel void keep_high_clouds(texture2d<float, access::write> made [[texture(VWKe
         return;
     }
     const float2 pattern = (float2(at) + 0.5) * (float(VWCloudPeriodMetres) / float2(points));
-    made.write(float4(cloud_at(pattern, keep.clouds.change, numbers, 1, high_edge_of(keep.clouds.cover), keep.high_steps)), at);
+    const CloudNoise noise{numbers, {keep.clouds.seed}};
+    made.write(float4(cloud_at(pattern, keep.clouds.change, noise, 1, high_edge_of(keep.clouds.cover), keep.high_steps)), at);
 }

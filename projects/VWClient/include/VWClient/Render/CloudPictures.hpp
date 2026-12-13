@@ -1,7 +1,6 @@
 #pragma once
 
 #include <VWClient/Render/ShaderTypes.h>
-#include <VWClientCore/Graphics/GraphicsKind.hpp>
 
 #import <Metal/Metal.h>
 
@@ -14,15 +13,15 @@ namespace vw::client {
 
 /// The random numbers that the clouds are made of, worked out once instead of for every
 /// point. They are the numbers that cloud_noise gives every player for the same weather, so
-/// everyone still sees the same clouds.
+/// everyone still sees the same clouds. The finest steps have none, as they would take most of the memory;
+/// they are worked out.
 class CloudPictures {
 public:
     CloudPictures(id<MTLDevice> device, id<MTLLibrary> library);
 
     /// Before anything in `commands` makes clouds. Does nothing in most frames: a picture
-    /// holds for at least 40 s of ordinary weather. With GraphicsStep::Low the finest pictures
-    /// are not there, which are most of the memory.
-    void update(id<MTLCommandBuffer> commands, const VWClouds& clouds, GraphicsStep step);
+    /// holds for at least a minute of ordinary weather.
+    void update(id<MTLCommandBuffer> commands, const VWClouds& clouds);
 
     /// For the pass that makes clouds of them; see KeptCloudPictures.
     void bind(id<MTLComputeCommandEncoder> encoder) const;
@@ -42,11 +41,7 @@ private:
         std::optional<Moment> drawn;
     };
 
-    void make(bool has_finest);
-
-    id<MTLDevice> device_;
     id<MTLComputePipelineState> pipeline_;
-    bool has_finest_ = true;
     /// One for each layer of clouds, with one level for each step: the coarsest step last.
     std::array<id<MTLTexture>, VWCloudLayers> layers_;
     std::vector<Picture> pictures_;

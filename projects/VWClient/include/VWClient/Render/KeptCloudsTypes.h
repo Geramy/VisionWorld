@@ -27,6 +27,9 @@ enum VWKeptCloudSizes {
     VWHighCloudPointsZ = 1920,
 };
 
+/// So many steps of noise have pictures; see CloudPictures. The finer ones are worked out.
+enum VWCloudSteps { VWCloudPictureSteps = 4 };
+
 /// The places of the pass that makes them.
 enum VWKeepCloudsTextures { VWKeepCloudsMade = 0, VWKeepCloudsNoise = 1 };
 

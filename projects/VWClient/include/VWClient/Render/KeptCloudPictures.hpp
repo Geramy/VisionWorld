@@ -2,6 +2,7 @@
 
 #include <VWClient/Render/CloudPictures.hpp>
 #include <VWClient/Render/KeptCloudsTypes.h>
+#include <VWClientCore/Graphics/GraphicsKind.hpp>
 
 #include <array>
 
