@@ -1,0 +1,18 @@
+# The same version as headset.csv (62a33c26 with what landed later as 8a055335 to 50ceee51), counted on a Mac.
+# For comparing a headset with a Mac; check.py uses route.csv.
+view,thousand instructions,draws,triangles,bytes
+open land,1150,38,332287,75968
+mountains,1150,38,332287,75968
+crowd,4900,62,540834,126368
+water,1171,38,332287,75968
+sky,103,3,131075,704
+feet,103,4,131076,736
+rock,105,4,131076,736
+full view,11931,70,591683,176768
+hud,5174,67,541140,128640
+large map,1220,43,332361,76976
+journey,103,1,1,736
+server land,1013,63,349695,76384
+server hills,1014,63,349695,76384
+far land,1719,138,504575,77248
+far hills,1763,138,504575,77280

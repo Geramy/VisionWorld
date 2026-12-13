@@ -44,6 +44,7 @@ if(VW_BUILD_TESTS)
     add_subdirectory(tools/structure)
     add_subdirectory(tools/deploy)
     add_subdirectory(tools/notices)
+    add_subdirectory(tools/performance)
 endif()
 
 add_subdirectory(schemas)

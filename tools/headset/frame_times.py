@@ -11,6 +11,7 @@ simulator reports graphics times that are far too low.
 """
 
 import argparse
+import contextlib
 import json
 import re
 import signal
@@ -76,7 +77,12 @@ class Simulator:
         return "127.0.0.1"
 
     def launch(self, arguments):
-        self._run("launch", "--terminate-running-process", self.device, APP, *arguments)
+        """Returns the number of the program."""
+        told = self._run("launch", "--terminate-running-process", self.device, APP, *arguments).stdout
+        return int(told.rsplit(":", 1)[1])
+
+    def stop(self):
+        self._run("terminate", self.device, APP)
 
     def read(self, name, _folder):
         home = self._run("get_app_container", self.device, APP, "data").stdout.strip()
@@ -125,11 +131,12 @@ def wait_for_report(place, folder, old, old_crashes):
     return report
 
 
-def measure(place, options, folder):
-    programs = Path(options.build) / "projects"
-    host = place.host()
+@contextlib.contextmanager
+def world(build, host, port, bots):
+    """A server of its own with `bots` people in it."""
+    programs = Path(build) / "projects"
     server = subprocess.Popen(
-        [programs / "VWServer/vw_server", "--listen", host, "--port", str(options.port),
+        [programs / "VWServer/vw_server", "--listen", host, "--port", str(port),
          "--unencrypted-test", "yes"], stdout=subprocess.DEVNULL)
     started = [server]
     try:
@@ -137,17 +144,21 @@ def measure(place, options, folder):
         if server.poll() is not None:
             sys.exit("The server did not start. Is the port in use?")
         started.append(subprocess.Popen(
-            [programs / "VWBot/vw_bot", "--host", host, "--port", str(options.port),
-             "--count", str(options.bots), "--seconds", "0"], stdout=subprocess.DEVNULL))
-        old = place.read("frame-times.txt", folder)
-        old_crashes = place.crashes(folder)
-        place.launch(["-EnterOnLaunch", "YES", "-ServerAddress", f"{host}:{options.port}",
-                      "-MeasureFrames", "YES"])
-        return wait_for_report(place, folder, old, old_crashes)
+            [programs / "VWBot/vw_bot", "--host", host, "--port", str(port),
+             "--count", str(bots), "--seconds", "0"], stdout=subprocess.DEVNULL))
+        yield f"{host}:{port}"
     finally:
         for program in reversed(started):
             program.send_signal(signal.SIGINT)
             program.wait(timeout=20)
+
+
+def measure(place, options, folder):
+    with world(options.build, place.host(), options.port, options.bots) as address:
+        old = place.read("frame-times.txt", folder)
+        old_crashes = place.crashes(folder)
+        place.launch(["-EnterOnLaunch", "YES", "-ServerAddress", address, "-MeasureFrames", "YES"])
+        return wait_for_report(place, folder, old, old_crashes)
 
 
 def main():
