@@ -10,6 +10,8 @@ Please try:
 - Keep a note or a place in your inventory, and give a friend something.
 - Change the size of the window, and try full screen.
 - Does the picture stutter? Tell us which Mac it is.
+- Let the Mac sleep for a few minutes and wake it. Are you back where you stood?
+- Enter with another device while you are in the world. Does it go on where you stood, and does the first device say so?
 - Report: right click somebody and choose Report or Block. To try it, report a friend who knows, and write that it is a trial. We read every report.
 
 If something goes wrong, take a screenshot and send it through TestFlight.

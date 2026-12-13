@@ -11,6 +11,8 @@ Please try:
 - Keep a note or a place in your inventory, and give a friend something.
 - Turn the device, and on an iPad change the size of the window. Can you still reach every button?
 - Does the device get hot, or does the picture stutter? Tell us which device it is.
+- Go to another app for a few minutes and come back. Are you back where you stood?
+- Enter with another device while you are in the world. Does it go on where you stood, and does the first device say so?
 - Report: hold a finger on somebody and choose Report or Block. To try it, report a friend who knows, and write that it is a trial. We read every report.
 
 If something goes wrong, take a screenshot and send it through TestFlight.
