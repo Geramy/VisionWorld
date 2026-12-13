@@ -85,7 +85,7 @@ vertex AfarFragment person_afar_vertex(uint id [[vertex_id]], uint instance [[in
 
     // Nothing is darker, as the share below would have no end.
     const float3 picture = max(blurred(textures, surface.color, out.uv).rgb, 0.004);
-    const float3 from_eye = posed.world - scene.views[view].eye_position;
+    const float3 from_eye = posed.world - scene.middle_eye;
     const AfarColor own{in, picture, out.uv, surface, person};
     // The mirrored sun in an eye is smaller than any triangle and would fill all of it.
     const float roughness = surface.kind == VWPersonWet ? 0.6 : surface.roughness;
@@ -94,15 +94,12 @@ vertex AfarFragment person_afar_vertex(uint id [[vertex_id]], uint instance [[in
     const bool is_inside = surface.kind != VWPersonSkin && dot(posed.normal, to_eye) < -0.4;
     const PersonLight light = {is_inside ? -posed.normal : posed.normal, to_eye, scene.sun_direction, person.sunlight,
                                float(in.shade) / 255.0, roughness};
-    const auto seen = [&](float3 color) {
-        return through_air(light.on(color, surface.kind), from_eye, scene.sun_direction);
-    };
-    const float3 all = seen(own.color);
-    const float3 mirrored = seen(float3(0.0));
+    const PersonLight::Sent sent = light.split(own.color, surface.kind);
+    const float4 air = air_before(from_eye, scene.sun_direction);
     const float3 usual = own.is_dyed_hair ? float3(PersonDye::brightness(surface.usual)) : picture;
-    const float3 share = own.detail * (all - mirrored) / max(usual, 1e-4);
+    const float3 share = own.detail * air.a * sent.own / max(usual, 1e-4);
     out.light = half3(own.is_dyed_hair ? share : min(share, 6.0));
-    out.added = half3(all - float3(out.light) * usual);
+    out.added = half3(air.rgb + air.a * (sent.own + sent.mirrored) - float3(out.light) * usual);
     out.is_grey = own.is_dyed_hair;
     out.presence = half(person.presence);
     out.surface = in.surface;

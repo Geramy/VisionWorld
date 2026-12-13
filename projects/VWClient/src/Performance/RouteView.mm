@@ -60,6 +60,7 @@ VWSceneUniforms RouteView::uniforms(const RouteStop& stop, FrameParts parts, Eye
         view.projection_from_world = simd_mul(projection(size), simd_inverse(world_from_eye));
         view.world_from_clip = simd_inverse(view.projection_from_world);
         view.eye_position = world_from_eye.columns[3].xyz;
+        uniforms.middle_eye += view.eye_position / static_cast<float>(std::size(uniforms.views));
     }
     return uniforms;
 }

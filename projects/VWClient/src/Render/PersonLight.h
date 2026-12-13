@@ -20,7 +20,17 @@ struct PersonLight {
     float shade;
     float roughness;
 
+    /// What comes back from a place in the color of the place itself, and what it only mirrors.
+    struct Sent {
+        float3 own;
+        float3 mirrored;
+    };
+
     float3 on(float3 color, uint kind) const {
+        const Sent sent = split(color, kind);
+        return sent.own + sent.mirrored;
+    }
+    Sent split(float3 color, uint kind) const {
         switch (kind) {
             case VWPersonSkin:
                 return skin(color);
@@ -91,14 +101,15 @@ private:
         return metal::pow(1.0 - metal::saturate(metal::dot(normal, to_eye)), 4.0);
     }
 
-    float3 cloth(float3 color) const {
+    Sent cloth(float3 color) const {
         const float facing = metal::saturate(metal::dot(normal, sun));
         const float3 light = sun_color() * facing * sun_reaching() + from_around() * shade;
         // Threads that stand up catch light at the edges.
-        return color * light + (color * 0.5 + 0.06) * edge() * shade * float3(0.30, 0.38, 0.50);
+        const float3 caught = edge() * shade * float3(0.30, 0.38, 0.50);
+        return {color * (light + 0.5 * caught), 0.06 * caught};
     }
 
-    float3 skin(float3 color) const {
+    Sent skin(float3 color) const {
         // Light goes into skin and comes out again near by, the red further than the blue. It
         // fades out slowly, as a clear end would draw a red line across the face.
         const float3 reach = float3(0.26, 0.17, 0.14);
@@ -106,12 +117,11 @@ private:
         const float3 facing = (towards + metal::sqrt(towards * towards + reach * reach)) * 0.5;
         const float3 deep = in_hollow(color, shade);
         const float past = sun_reaching();
-        float3 lit = color * (sun_color() * facing * past + from_around() * deep);
-        lit += sun_color() * past * (glint(0.5, 0.028) * 0.8 + glint(0.32, 0.028) * 0.2);
-        return lit + sheen() * shade;
+        return {color * (sun_color() * facing * past + from_around() * deep),
+                sun_color() * past * (glint(0.5, 0.028) * 0.8 + glint(0.32, 0.028) * 0.2) + sheen() * shade};
     }
 
-    float3 hair(float3 color) const {
+    Sent hair(float3 color) const {
         // Light hair hands the light on from strand to strand, so it is bright inside as well.
         const float passing = metal::smoothstep(0.02, 0.35, metal::dot(color, float3(0.2126, 0.7152, 0.0722)));
         const float around = metal::mix(0.25, 0.9, passing);
@@ -119,24 +129,26 @@ private:
         const float facing = metal::saturate((towards + around) / (1.0 + around));
         const float past = sun_reaching(towards + 0.6 * passing);
         const float inside = metal::mix(shade, 1.0, 0.8 * passing);
-        float3 lit = color * (sun_color() * facing * past + from_around(metal::mix(normal.y, 0.5, 0.8 * passing)) * inside);
+        const float3 light = sun_color() * facing * past + from_around(metal::mix(normal.y, 0.5, 0.8 * passing)) * inside;
         // Two broad shines: one of the light itself and one tinted by the strand.
         // Not on lashes, brows and stubble: they are thin cards, and would be white all over.
         const float long_hair = 1 - metal::smoothstep(0.9, 1.0, roughness);
-        lit += long_hair * sun_color() * past * (glint(0.42, 0.04) * 0.35 + glint(0.6, 0.04) * 0.6 * (color + 0.1));
-        return lit + long_hair * float3(0.30, 0.38, 0.50) * edge() * 0.12 * shade;
+        const float3 shine = long_hair * sun_color() * past;
+        const float tinted = glint(0.6, 0.04) * 0.6;
+        return {color * (light + shine * tinted), shine * (glint(0.42, 0.04) * 0.35 + 0.1 * tinted) +
+                                                      long_hair * float3(0.30, 0.38, 0.50) * edge() * 0.12 * shade};
     }
 
     /// Eyes and teeth mirror the sky.
-    float3 wet(float3 color) const {
+    Sent wet(float3 color) const {
         const float facing = metal::saturate((metal::dot(normal, sun) + 0.2) / 1.2);
         const float past = sun_reaching();
         // The pictures show them as bright as paper, but light also goes into them and is lost,
         // and lids and lashes shade them more than the rest of the face.
-        float3 lit = color * 0.6 * (sun_color() * facing * past + from_around() * shade * metal::sqrt(shade));
+        const float3 lit = color * 0.6 * (sun_color() * facing * past + from_around() * shade * metal::sqrt(shade));
         const float3 mirrored = metal::reflect(-to_eye, normal);
         const float seen = 0.03 + 0.97 * metal::pow(1.0 - metal::saturate(metal::dot(normal, to_eye)), 5.0);
-        lit += sky_color(metal::normalize(mirrored + float3(0.0, 0.2, 0.0)), sun) * seen * shade * shade;
-        return lit + sun_color() * past * glint(metal::max(roughness, 0.14), 0.04);
+        return {lit, sky_color(metal::normalize(mirrored + float3(0.0, 0.2, 0.0)), sun) * seen * shade * shade +
+                         sun_color() * past * glint(metal::max(roughness, 0.14), 0.04)};
     }
 };

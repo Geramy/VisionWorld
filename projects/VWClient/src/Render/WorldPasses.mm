@@ -187,6 +187,7 @@ VWSceneUniforms WorldPasses::make_uniforms(const EyePicture& picture,
         view.projection_from_world = simd_mul(eye.clip_from_eye, simd_inverse(world_from_eye));
         view.world_from_clip = simd_inverse(view.projection_from_world);
         view.eye_position = world_from_eye.columns[3].xyz;
+        uniforms.middle_eye += view.eye_position / static_cast<float>(picture.eye_count);
     }
     return uniforms;
 }
