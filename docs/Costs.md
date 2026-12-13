@@ -43,8 +43,9 @@ done since is counted on a Mac, in instructions, which follow the time of a head
 
 | Feature | CPU | GPU (Mac) | RAM | VRAM |
 |---|---|---|---|---|
-| Ground, sky, people together | See above | 0.75 ms open land, 1.18 ms in a crowd. Parts: [Drawing](Drawing.md) | Not measured | 46 MB for the fine ground |
-| Land alone, with far land | Not measured | 0.22 ms open land, 0.31 hills, 0.35 only ground in view, all its corners included; 0.26, 0.40 and 0.42 before the smaller shaders. Ten rounds in turns, shortest times, up to 7 % noise | — | 46 MB, as above |
+| Ground, sky, people together | See above | 0.75 ms open land, 1.18 ms in a crowd. Parts: [Drawing](Drawing.md) | Not measured | 49 MB for the fine ground |
+| Land alone, with far land | Not measured | 0.22 ms open land, 0.31 hills, 0.35 only ground in view, all its corners included; 0.26, 0.40 and 0.42 before the smaller shaders. Ten rounds in turns, shortest times, up to 7 % noise | — | 49 MB, as above |
+| No line in the ground around the player | Nothing: the same count of instructions | The land takes about 2 to 3 % more where the ground is kept. Measured on a Mac in two races of 16 rounds, average of 7 views: 2.3 % with up to 9 % noise, and 3.2 % with up to 3.3 % noise against a version close to the old one | — | 3 MB, calculated, in the 49 MB above |
 | The ground under the feet of 20 people, on land of the server | The whole view takes 0.16 million instructions less since the way to the land is worked out once for each 8 m (1.03 to 0.87 million, counted on a Mac). What is left for the ground was not counted alone | — | 20 KB | — |
 | Eight people with two sets of clothes | Sorting once at the start: 0.17 s | In the crowd above | Not measured | 66 MB, and 100 MB with the fine pictures |
 | Starting each picture 1.5 ms early, headset only | Not measured | 0.9 ms more on the headset; in the last four visits that tried both 0.1 to 0.3 % of the pictures were late, without it 4 to 30 %. In two visits before, with a heavier version, it did not help (35 and 28 %, without it 20 and 33 %) | — | — |

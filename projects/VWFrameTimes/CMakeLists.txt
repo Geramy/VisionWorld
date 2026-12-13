@@ -36,7 +36,7 @@ add_shaders(world "${client}/src" ${shaders})
 set(measured_flags -DVWTextureIndexGroundColor=0 -DVWTextureIndexGroundSlope=1)
 add_shaders(measured "${CMAKE_CURRENT_SOURCE_DIR}/src/Measured" Sky Terrain Water)
 
-add_executable(vw_frame_times src/main.mm src/Check/CloudCheck.mm src/Check/GlassesPlay.mm src/Check/GroundCheck.mm src/Check/GroundShadowCheck.mm src/Check/MeasuredPicture.mm src/Check/MemoryCheck.mm src/Check/PaceCheck.mm
+add_executable(vw_frame_times src/main.mm src/Check/CloudCheck.mm src/Check/GlassesPlay.mm src/Check/GroundCheck.mm src/Check/GroundShadowCheck.mm src/Check/LineCheck.mm src/Check/MeasuredPicture.mm src/Check/MemoryCheck.mm src/Check/PaceCheck.mm
     src/Check/ShadowCheck.mm src/Check/SkyCheck.mm src/Check/StandInGlasses.mm src/Check/WornCheck.mm
     src/Debug/StartupLog.mm src/Race/ShaderRace.mm src/Work/CountedCommands.mm src/Work/Instructions.cpp src/Work/RouteWork.mm
     src/Graphics/StepTimes.mm
@@ -187,6 +187,7 @@ add_test(NAME Drawing.SkyBesidePeople COMMAND vw_frame_times -CheckSky YES)
 add_test(NAME Drawing.ShadowsOnTheGround COMMAND vw_frame_times -CheckGroundShadows YES)
 add_test(NAME Drawing.KeptClouds COMMAND vw_frame_times -CheckClouds YES)
 add_test(NAME Drawing.SoftLand COMMAND vw_frame_times -CheckGround YES)
+add_test(NAME Drawing.NoLineAroundThePlayer COMMAND vw_frame_times -CheckLine YES)
 add_test(NAME Drawing.MemoryOfFrames COMMAND vw_frame_times -CheckMemory YES)
 add_test(NAME Drawing.KeptShadows COMMAND vw_frame_times -CheckShadows YES)
 add_test(NAME Drawing.GlassesInAHand COMMAND vw_frame_times -CheckWorn YES)

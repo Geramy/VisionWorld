@@ -80,7 +80,13 @@ What does not change is worked out once and kept.
 - **The ground.** Its look lies in nine rings of 1024 x 1024 points around the player, from 8 m to
   2 km wide (`KeptGround`). Walking makes about one tile of 64 x 64 points in a frame. They hold how
   much there is of each kind of ground, and near the player the tiles of 8 m. The pixel adds blades
-  and stones, as a picture that is sharp enough for those would need 100 MB for each ring. 46 MB.
+  and stones, as a picture that is sharp enough for those would need 100 MB for each ring. 49 MB.
+- **No line around the player.** Each ring is a little less sharp than the one inside it. The two with tiles
+  go over into the next one over a quarter of their width, spot by spot of 3 cm, so no pixel reads twice. Wider
+  rings do not: no line is seen there, but spots would be, in the snow of steep mountains. The tiles of 8 m also
+  come in four sizes, as ground seen at a low angle has to be read as softly from them as from the textures:
+  without those, the sharpness fell by half at one step 7.5 m away. `Drawing.NoLineAroundThePlayer` runs over
+  grass, sand and a slope and fails when the sharpness changes by more than 8 % from one 7 % of the way to the next.
   Roads, floors and footprints can be added to the same pictures.
 - **Clouds.** How much cloud is where lies in three pictures (`KeptCloudPictures`): the low clouds within 4 km
   with all their details, the low clouds of the whole pattern with the larger ones, and the high clouds. Wind and

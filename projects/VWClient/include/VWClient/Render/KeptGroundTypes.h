@@ -2,13 +2,25 @@
 
 // Shared by C++ and Metal, so both sides agree on every byte.
 
+#include <VWClient/Render/ShaderPlaces.h>
+
 #include <simd/simd.h>
 
 /// The rings of KeptGround, and the points along a side of the picture that holds each.
 enum VWKeptGroundSize { VWKeptRings = 9, VWKeptPoints = 1024 };
 
 /// So many of the finest rings also hold the wide tiles of the ground; see KeptGround.h.
-enum VWKeptTiles { VWKeptTileRings = 2 };
+enum VWKeptTiles {
+    VWKeptTileRings = 2,
+    /// Each half as fine as the one before, for pixels that look along the ground. Without them the
+    /// tiles would end in a line, as the pixel reads those further out softly.
+    VWKeptTileLevels = 4,
+    /// So many points make one of the last level, and one group of threads.
+    VWKeptTileGroup = 8
+};
+
+/// Where the pass that makes them has the sizes of VWKeptTileLevels, behind what it reads.
+enum VWKeptTexture { VWKeptTextureTileLevels = VWTexturePlaces };
 
 /// The buffers of the pass that makes them.
 enum VWKeptBuffer { VWKeptBufferPoints, VWKeptBufferPiece, VWKeptBufferTile };

@@ -11,6 +11,8 @@
 
 #import <Metal/Metal.h>
 
+#include <array>
+
 namespace vw::client {
 
 /// Works out once how the server's land looks around the player and keeps that in pictures:
@@ -53,6 +55,8 @@ private:
     int points_ = 0;
     id<MTLTexture> shares_;
     id<MTLTexture> tiles_;
+    /// The same picture, one for each size.
+    std::array<id<MTLTexture>, VWKeptTileLevels> tile_levels_;
     KeptGround ground_;
     /// Where the player is. The corners of the others count from this one.
     globe::PieceId here_{};

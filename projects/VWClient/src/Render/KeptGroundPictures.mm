@@ -21,7 +21,9 @@ constexpr std::size_t kTilesPerFrame = 16;
 /// After this the widest picture repeats.
 constexpr double kPeriodCells = KeptTile::cells_of(KeptTile::kRings - 1) * KeptTile::kPerSide;
 
-id<MTLTexture> make_rings(id<MTLDevice> device, NSUInteger points, NSUInteger count) {
+static_assert(VWKeptTileGroup == 1 << (VWKeptTileLevels - 1));
+
+id<MTLTexture> make_rings(id<MTLDevice> device, NSUInteger points, NSUInteger count, NSUInteger levels) {
     MTLTextureDescriptor* descriptor =
         [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
                                                            width:points
@@ -29,7 +31,8 @@ id<MTLTexture> make_rings(id<MTLDevice> device, NSUInteger points, NSUInteger co
                                                        mipmapped:NO];
     descriptor.textureType = MTLTextureType2DArray;
     descriptor.arrayLength = count;
-    descriptor.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+    descriptor.mipmapLevelCount = levels;
+    descriptor.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite | MTLTextureUsagePixelFormatView;
     descriptor.storageMode = MTLStorageModePrivate;
     return [device newTextureWithDescriptor:descriptor];
 }
@@ -51,8 +54,14 @@ KeptGroundPictures::KeptGroundPictures(id<MTLDevice> device, id<MTLLibrary> libr
 void KeptGroundPictures::begin_anew(int points_per_tile) {
     points_ = points_per_tile;
     const auto points = static_cast<NSUInteger>(points_ * KeptTile::kPerSide);
-    shares_ = make_rings(device_, points, VWKeptRings);
-    tiles_ = make_rings(device_, points, VWKeptTileRings);
+    shares_ = make_rings(device_, points, VWKeptRings, 1);
+    tiles_ = make_rings(device_, points, VWKeptTileRings, VWKeptTileLevels);
+    for (NSUInteger level = 0; level < tile_levels_.size(); ++level) {
+        tile_levels_[level] = [tiles_ newTextureViewWithPixelFormat:tiles_.pixelFormat
+                                                        textureType:tiles_.textureType
+                                                             levels:NSMakeRange(level, 1)
+                                                             slices:NSMakeRange(0, VWKeptTileRings)];
+    }
     ground_ = {};
 }
 
@@ -82,7 +91,8 @@ bool KeptGroundPictures::update(id<MTLCommandBuffer> commands, const DrawnLand& 
     look.textures.bind(encoder);
     look.noise.bind(encoder);
     [encoder setTexture:shares_ atIndex:VWTextureIndexKeptShares];
-    [encoder setTexture:tiles_ atIndex:VWTextureIndexKeptTiles];
+    [encoder setTextures:tile_levels_.data() withRange:NSMakeRange(VWKeptTextureTileLevels, tile_levels_.size())];
+    [encoder setThreadgroupMemoryLength:sizeof(simd_float4) * VWKeptTileGroup * VWKeptTileGroup atIndex:0];
     for (const auto& tile : tiles) {
         make(encoder, tile, *std::ranges::find(placed, tile.piece(here_.patch), &PlacedPatch::id), place.ground_offset);
     }
@@ -123,7 +133,7 @@ simd_float2 KeptGroundPictures::corner_of(const globe::PieceId& piece) const {
 void KeptGroundPictures::make(id<MTLComputeCommandEncoder> encoder, const KeptTile& tile, const PlacedPatch& placed,
                               simd_float2 ground_offset) const {
     const auto points = static_cast<NSUInteger>(points_);
-    constexpr NSUInteger kGroup = 8;
+    constexpr NSUInteger kGroup = VWKeptTileGroup;
     const VWKeptTile made{
         .at = {static_cast<unsigned int>(tile.column() * points), static_cast<unsigned int>(tile.row() * points)},
         .ring = static_cast<unsigned int>(tile.ring),

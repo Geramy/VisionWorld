@@ -2,6 +2,7 @@
 #include <VWFrameTimes/Check/CloudCheck.hpp>
 #include <VWFrameTimes/Check/GroundCheck.hpp>
 #include <VWFrameTimes/Check/GroundShadowCheck.hpp>
+#include <VWFrameTimes/Check/LineCheck.hpp>
 #include <VWFrameTimes/Check/MemoryCheck.hpp>
 #include <VWFrameTimes/Check/PaceCheck.hpp>
 #include <VWFrameTimes/Check/ShadowCheck.hpp>
@@ -116,6 +117,7 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 /// vw_frame_times -CheckSky YES
 /// vw_frame_times -CheckGround YES
 /// vw_frame_times -CheckClouds YES
+/// vw_frame_times -CheckLine YES [-Pictures folder]
 /// vw_frame_times -CheckMemory YES
 /// vw_frame_times -CheckShadows YES
 /// vw_frame_times -CheckGroundShadows YES
@@ -159,6 +161,11 @@ int main() {
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckGroundShadows"]) {
             vw::frame_times::GroundShadowCheck shadows{device, library, [NSURL fileURLWithPath:@VW_GROUND], picture_size()};
             return shadows.run() ? EXIT_SUCCESS : EXIT_FAILURE;
+        }
+        if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckLine"]) {
+            NSString* folder = option(@"Pictures", nil);
+            vw::frame_times::LineCheck line{device, library, [NSURL fileURLWithPath:@VW_GROUND], picture_size()};
+            return line.run(folder == nil ? nil : [NSURL fileURLWithPath:folder]) ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CountWork"]) {
             vw::frame_times::RouteWork work{device, library, [NSURL fileURLWithPath:@VW_GROUND], picture_size()};

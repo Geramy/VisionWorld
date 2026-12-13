@@ -13,13 +13,33 @@ static float3 land_at(const device VWLandVertex* points, float2 place) {
                mix(read(VWLandPointsPerSide), read(VWLandPointsPerSide + 1), part.x), part.y);
 }
 
+/// One for each of VWKeptTileLevels.
+using TileLevels = array<texture2d_array<float, access::write>, VWKeptTileLevels>;
+using TilePoints = float4[VWKeptTileGroup][VWKeptTileGroup];
+
+/// Writes the smaller versions of a group of points: the averages of 2 x 2, 4 x 4 and 8 x 8 of them.
+static void write_smaller(TileLevels levels, threadgroup const TilePoints& points, uint2 in_group, uint2 at, uint ring) {
+    for (uint level = 1; level < VWKeptTileLevels; ++level) {
+        const uint wide = 1u << level;
+        if (any(in_group % wide != 0)) {
+            return;
+        }
+        float4 sum = 0.0;
+        for (uint i = 0; i < wide * wide; ++i) {
+            sum += points[in_group.y + i / wide][in_group.x + i % wide];
+        }
+        levels[level].write(sum / float(wide * wide), at >> level, ring);
+    }
+}
+
 /// Works out one tile of the ground; see KeptGroundPictures.
-kernel void keep_ground(uint2 point [[thread_position_in_grid]], GroundTextures textures,
+kernel void keep_ground(uint2 point [[thread_position_in_grid]], uint2 in_group [[thread_position_in_threadgroup]],
+                        threadgroup TilePoints& points_here [[threadgroup(0)]], GroundTextures textures,
                         const device VWLandVertex* points [[buffer(VWKeptBufferPoints)]],
                         constant VWLandPiece& piece [[buffer(VWKeptBufferPiece)]],
                         constant VWKeptTile& tile [[buffer(VWKeptBufferTile)]],
                         texture2d_array<float, access::write> shares [[texture(VWTextureIndexKeptShares)]],
-                        texture2d_array<float, access::write> tiles [[texture(VWTextureIndexKeptTiles)]]) {
+                        TileLevels tiles [[texture(VWKeptTextureTileLevels)]]) {
     const float2 cells = tile.in_piece + (float2(point) + 0.5) * tile.cells_per_point;
     const float3 land = land_at(points, cells);
     const PiecePoint lies = piece_point(piece, cells / float(VWLandPointsPerSide - 1), land.x, land.yz);
@@ -32,6 +52,10 @@ kernel void keep_ground(uint2 point [[thread_position_in_grid]], GroundTextures 
         const float width = tile.cells_per_point * piece.metres_apart / kGroundSoftness;
         const GroundPlace here{lies.world, offset, float3(width, 0, 0), float3(0, 0, width)};
         const GroundSheet sheet = ground_sheet(textures, here, kKeptLevel, float3(1, 0, 0), float3(0, 0, 1));
-        tiles.write(float4(read_stored(textures, VWGroundWide, sheet.spot, sheet.patches)), at, tile.ring);
+        const float4 look = float4(read_stored(textures, VWGroundWide, sheet.spot, sheet.patches));
+        points_here[in_group.y][in_group.x] = look;
+        tiles[0].write(look, at, tile.ring);
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        write_smaller(tiles, points_here, in_group, at, tile.ring);
     }
 }
