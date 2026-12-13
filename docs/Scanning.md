@@ -41,6 +41,19 @@ The last line of the output says which one was used.
 
 The underside and whatever else no photo shows is guessed.
 
+## Checking a model from elsewhere
+
+`vw_check_model MODEL.glb` says whether Vision World can take a `.glb` file, also one from
+Blender or another tool. It runs on Linux too. A model is one file with its pictures inside:
+
+- at most 32 MB, 100,000 triangles in all levels together, pictures of 4096 pixels a side,
+- at most 100 m long, in metres with y up,
+- one material for each level; coarser levels are meshes with names ending in `_LOD1`,
+  `_LOD2` and `_LOD3`.
+
+Skeletons, packed meshes and links to other files are refused. Colours without a picture are
+not read yet.
+
 ## What has been tried
 
 A drawn chair of 0.50 × 0.50 × 0.90 m, seen in 21 stereo photos, came out as

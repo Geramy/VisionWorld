@@ -1,7 +1,11 @@
 add_library(VWScanCore
     src/Guidance/PictureMoment.cpp
     src/Guidance/ViewRing.cpp
+    src/Model/GlbData.cpp
+    src/Model/GlbPlace.cpp
+    src/Model/PictureSize.cpp
     src/Model/PlaceModel.cpp
+    src/Model/ReadGlb.cpp
     src/Model/WriteGlb.cpp
     src/Size/PlaceInRoom.cpp
     src/Size/RealSize.cpp
@@ -9,13 +13,21 @@ add_library(VWScanCore
 )
 add_library(VW::ScanCore ALIAS VWScanCore)
 target_include_directories(VWScanCore PUBLIC include)
-target_link_libraries(VWScanCore PUBLIC VW::Shared PRIVATE VW::CompilerOptions)
+target_link_libraries(VWScanCore PUBLIC VW::Shared PRIVATE VW::CompilerOptions flatbuffers)
+
+if(NOT CMAKE_CROSSCOMPILING)
+    add_executable(vw_check_model src/main.cpp)
+    target_link_libraries(vw_check_model PRIVATE VW::ScanCore VW::CompilerOptions)
+endif()
 
 if(VW_BUILD_TESTS)
     add_executable(VWScanCoreTests
         tests/Guidance/PictureMomentTest.cpp
         tests/Guidance/ViewRingTest.cpp
+        tests/Model/DamagedGlbTest.cpp
+        tests/Model/PictureSizeTest.cpp
         tests/Model/PlaceModelTest.cpp
+        tests/Model/ReadGlbTest.cpp
         tests/Model/WriteGlbTest.cpp
         tests/Size/PlaceInRoomTest.cpp
         tests/Size/RealSizeTest.cpp
