@@ -46,6 +46,15 @@ private struct TroubleSignView: View {
     let text: String
     let symbol: String
 
+    /// On a phone there is the stick beside it.
+    private var widest: CGFloat {
+        #if os(iOS)
+            UIDevice.current.userInterfaceIdiom == .phone ? 300 : 440
+        #else
+            440
+        #endif
+    }
+
     var body: some View {
         Label(LocalizedStringKey(text), systemImage: symbol)
             .font(.headline)
@@ -54,7 +63,7 @@ private struct TroubleSignView: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 16)
             .background(.black.opacity(0.65), in: .rect(cornerRadius: 28))
-            .frame(maxWidth: 440)
+            .frame(maxWidth: widest)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
