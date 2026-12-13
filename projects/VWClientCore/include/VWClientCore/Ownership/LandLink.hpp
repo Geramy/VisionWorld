@@ -48,10 +48,10 @@ public:
     /// Returns the number that the answer will have. Empty when too much waits already.
     /// What is asked without a connection, or just before it breaks, gets no answer.
     std::optional<std::uint32_t> ask(Wish wish) {
-        if (!wishes_.post({++count_, std::move(wish)})) {
-            return std::nullopt;
-        }
-        return count_;
+        Numbered next;
+        next.number = ++count_;
+        next.wanted = std::move(wish);
+        return wishes_.post(std::move(next)) ? std::optional{count_} : std::nullopt;
     }
     /// Each one once.
     [[nodiscard]] std::optional<Facts> take_facts() { return facts_.take(); }
