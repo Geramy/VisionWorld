@@ -7,11 +7,12 @@ final class PageUse {
     private let touches = TouchCount()
     private weak var window: UIWindow?
 
-    /// Whether a hand is on it, it asks something, or somebody writes.
+    /// Whether a hand is on it, it asks something, somebody writes, or it holds words that they
+    /// have not sent yet. Those may also come from a phone, which no field has the cursor for.
     var isInUse: Bool {
         guard let window else { return false }
         return touches.isPressed || window.rootViewController?.presentedViewController != nil
-            || Self.isWriting(in: window)
+            || Self.hasWords(in: window)
     }
 
     fileprivate func watch(_ window: UIWindow) {
@@ -19,8 +20,10 @@ final class PageUse {
         window.addGestureRecognizer(touches)
     }
 
-    private static func isWriting(in view: UIView) -> Bool {
-        view.isFirstResponder && view is UITextInput || view.subviews.contains(where: isWriting)
+    private static func hasWords(in view: UIView) -> Bool {
+        let words = (view as? UITextField)?.text ?? (view as? UITextView)?.text ?? ""
+        return !words.isEmpty || view.isFirstResponder && view is UITextInput
+            || view.subviews.contains(where: hasWords)
     }
 }
 

@@ -78,8 +78,8 @@ rest, or when it opened more than 20 degrees aside. It never comes while a hand 
 asks something or while somebody writes. The large map uses the same rule and glides there; a page
 closes and opens again.
 
-So a page must not lose anything when it closes and opens at once. `PageUse` knows when it would:
-then the page stays where it is.
+So a page must not lose anything when it closes and opens at once. `PageUse` knows when it would,
+as with words that were not sent yet: then the page stays where it is.
 
 Right after it opened, the system says that a window lies at the player's feet. That is not its
 place yet: `PagePlace::is_hung_up`. `startup.log` says where each page hung and when it came.

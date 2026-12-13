@@ -43,6 +43,7 @@ One visit on 13 December 2026 with 21 others around, the middle of two minutes: 
 | The same, every slider at its end | Not measured | From 0.11 ms less to 0.25 ms more for each slider: [Drawing](Drawing.md) | Not measured | Soft ground 35 MB less, soft sky 20 MB less; pictures of eight people 22, 43 or 75 MB |
 | One imported model, near | 0.0008 ms | 0.05 ms with 10,000 triangles, 0.17 with 300,000. All: [Making it fast](create/Fast.md) | Not measured | 0.7 MB for each page of 1024, 2.8 MB for 2048 |
 | Voice, direct or through the server | Not measured | — | Not measured | — |
+| Pages and the large map come in front of the head | One comparison of angles ten times a second for a page, once a picture for the open map. Time not measured | — | A few numbers | — |
 | Waypoints, map, menus, welcome | Not measured | Not measured | Not measured | Not measured |
 | Typing on the phone | Not measured | — | Not measured | — |
 | Choosing the nearest people, server, 256 people | 3.4 ms a step | — | Not measured | — |
