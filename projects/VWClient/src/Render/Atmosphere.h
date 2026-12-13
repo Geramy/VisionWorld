@@ -28,9 +28,16 @@ inline float clearness(float distance) {
     return metal::exp(-distance * 0.0004 - 0.9 * behind / (behind + 900.0));
 }
 
-inline float3 through_air(float3 color, float3 from_eye, float3 sun) {
+/// The color of the air itself between here and there, and how much is left of what is behind it.
+inline float4 air_before(float3 from_eye, float3 sun) {
     const float distance = metal::length(from_eye);
     const float3 direction = from_eye / distance;
     const float3 level = metal::normalize(float3(direction.x, 0.02, direction.z));
-    return metal::mix(sky_color(level, sun), color, clearness(distance));
+    const float clear = clearness(distance);
+    return float4(sky_color(level, sun) * (1.0 - clear), clear);
+}
+
+inline float3 through_air(float3 color, float3 from_eye, float3 sun) {
+    const float4 air = air_before(from_eye, sun);
+    return air.rgb + color * air.a;
 }

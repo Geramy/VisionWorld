@@ -100,7 +100,7 @@ VWSceneUniforms FigureStage::uniforms(const EyePicture& picture, const FigureCam
     auto& eye = scene.views[0];
     eye.projection_from_world = simd_mul(picture.eyes[0].clip_from_eye, simd_inverse(world_from_eye));
     eye.world_from_clip = simd_inverse(eye.projection_from_world);
-    eye.eye_position = world_from_eye.columns[3].xyz;
+    scene.middle_eye = eye.eye_position = world_from_eye.columns[3].xyz;
     return scene;
 }
 
