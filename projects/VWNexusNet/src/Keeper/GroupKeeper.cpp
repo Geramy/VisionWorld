@@ -77,8 +77,8 @@ std::string GroupKeeper::certify_world(const PublicKey& device) {
         return {};
     }
     next_look_ = now + kBetweenLooks;
-    const auto placed = owner_.placed();
-    const auto is_placed = placed && std::ranges::any_of(*placed, [&](const auto& other) {
+    const auto census = owner_.count();
+    const auto is_placed = census && std::ranges::any_of(census->placed, [&](const auto& other) {
         return other.key == device && !other.may_connect;
     });
     return is_placed && worlds_.enter(device)
@@ -106,16 +106,17 @@ std::string GroupKeeper::sign(const PublicKey& key, OwnerCertificate::Purpose pu
 
 GroupKeeper::Round GroupKeeper::put_out() {
     const auto bans = BanList::read(options_.bans);
-    const auto placed = owner_.placed();
-    if (!placed) {
+    const auto census = owner_.count();
+    if (!census) {
         throw std::runtime_error("the network does not say who is in the group");
     }
     Round round;
+    round.players = census->players;
     auto removal = owner_.remove(bans);
     round.banned = std::move(removal.done);
     round.failed = std::move(removal.failed);
     worlds_.strike(bans);
-    for (const auto& device : *placed) {
+    for (const auto& device : census->placed) {
         if (worlds_.has(device.key) || bans.has(device.key)) {
             continue;
         }

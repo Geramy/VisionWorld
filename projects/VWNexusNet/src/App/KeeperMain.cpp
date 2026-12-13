@@ -41,9 +41,14 @@ std::set<PublicKey> newcomers(const std::set<PublicKey>& now, std::set<PublicKey
 
 /// Says of each device only once that it is in a place that nobody gave it, or that the
 /// network does not let it go.
-void put_out(GroupKeeper& keeper, std::set<PublicKey>& unknown, std::set<PublicKey>& failed) {
+void put_out(GroupKeeper& keeper, std::size_t& players, std::set<PublicKey>& unknown,
+             std::set<PublicKey>& failed) {
     try {
         auto round = keeper.put_out();
+        if (round.players != players) {
+            players = round.players;
+            std::printf("Players in the group: %zu\n", players);
+        }
         say("Banned", round.banned);
         say("Took the place of a world server, removed", round.strangers);
         say("In the place of a world server, but not known", newcomers(round.unknown, unknown));
@@ -127,11 +132,12 @@ void keep(const KeeperOptions& options) {
     const KeeperServer server{options.socket, options.rights, [&keeper](const auto& request) {
         return answer(keeper, request);
     }};
+    std::size_t players = 0;
     std::set<PublicKey> unknown;
     std::set<PublicKey> failed;
     std::set<std::string> machines;
     Housekeeping housekeeping{session, [&] {
-        put_out(keeper, unknown, failed);
+        put_out(keeper, players, unknown, failed);
         look_after_machines(keeper, machines);
     }};
     std::printf("Keeping the group\n");

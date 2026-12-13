@@ -42,6 +42,15 @@ public:
         std::uint16_t port;
     };
 
+    /// For whoever watches the desk. It knows nobody.
+    struct Tally {
+        std::size_t codes = 0;
+        /// Were told to come back, or got no answer at all.
+        std::size_t turned_away = 0;
+
+        bool operator==(const Tally&) const = default;
+    };
+
     /// `certificate` is for `identity`, see TlsIdentity. `desk` must outlive this.
     /// Throws std::runtime_error when it cannot listen.
     DeskServer(CodeDesk& desk, const lnsdk::Identity& identity, const std::string& certificate,
@@ -52,6 +61,9 @@ public:
     void show(const std::string& certificate);
 
     [[nodiscard]] std::uint16_t port() const { return listener_.port(); }
+
+    /// What happened since the last call.
+    [[nodiscard]] Tally take_tally();
 
 private:
     struct Free {
@@ -70,6 +82,7 @@ private:
     /// that is empty. If `most` are there, the one that has taken longest to say what
     /// it wants has to go.
     [[nodiscard]] bool has_room(const std::string& from, std::size_t most);
+    void note(bool has_code);
 
     Limits limits_;
     lnsdk::Identity identity_;
@@ -80,6 +93,8 @@ private:
     /// In the order of their arrival.
     std::map<std::uint64_t, DeskVisit> visits_;
     std::uint64_t next_visit_ = 1;
+    std::mutex tally_mutex_;
+    Tally tally_;
     CodeClerk clerk_;
     std::jthread thread_;
 };

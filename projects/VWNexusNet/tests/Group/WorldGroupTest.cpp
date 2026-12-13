@@ -189,9 +189,12 @@ TEST_F(WorldGroupTest, ABannedPlayerIsPutOut) {
     for (auto* player : {&banned, &welcome}) {
         static_cast<void>(enter(*player));
     }
-    EXPECT_TRUE(keeper_.put_out().banned.empty());
+    const auto before = keeper_.put_out();
+    EXPECT_TRUE(before.banned.empty());
+    EXPECT_EQ(before.players, 2U);
     std::ofstream{directory_ / "bans.txt"} << banned.key().fingerprint() << '\n';
     EXPECT_EQ(keeper_.put_out().banned, std::set{banned.key()});
+    EXPECT_EQ(keeper_.put_out().players, 1U);
     EXPECT_FALSE(GroupLookup::owned_by(banned.client(), owner));
     EXPECT_TRUE(GroupLookup::owned_by(welcome.client(), owner));
     EXPECT_TRUE(eventually([&] { return banned.client().get_mesh_peers().empty(); }));

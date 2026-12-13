@@ -20,6 +20,7 @@ using namespace vw::nexus;
 constexpr std::chrono::milliseconds kPause{50};
 /// A visit of an app ends after 8 s.
 constexpr std::chrono::seconds kKeeperTimeout{6};
+constexpr std::chrono::minutes kBetweenTallies{1};
 
 void say(const std::string& text) {
     std::printf("%s\n", text.c_str());
@@ -36,6 +37,7 @@ void serve(const DeskOptions& options) {
                              PublicKey{identity.public_key()}};
     CodeDesk desk{[&keeper] { return keeper.ask({KeeperRequest::Wish::PlayerCode}); }, {}};
     std::optional<DeskServer> server;
+    auto next_tally = std::chrono::steady_clock::now() + kBetweenTallies;
 
     for (; !vw::StopSignal::received(); std::this_thread::sleep_for(kPause)) {
         const auto certificate = errand.run(CertificateAge::Clock::now());
@@ -44,6 +46,13 @@ void serve(const DeskOptions& options) {
         } else if (certificate) {
             server.emplace(desk, identity, *certificate, options.door, DeskServer::Limits{});
             say("Listening for new players on port " + std::to_string(server->port()));
+        }
+        if (server && std::chrono::steady_clock::now() >= next_tally) {
+            next_tally += kBetweenTallies;
+            if (const auto tally = server->take_tally(); tally != DeskServer::Tally{}) {
+                say("Codes given: " + std::to_string(tally.codes) +
+                    ", turned away: " + std::to_string(tally.turned_away));
+            }
         }
     }
     say("Stopped");

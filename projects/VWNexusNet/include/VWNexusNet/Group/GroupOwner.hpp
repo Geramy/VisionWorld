@@ -4,6 +4,7 @@
 #include <VWNexusNet/Identity/PublicKey.hpp>
 #include <VWNexusNet/Net/NexusClient.hpp>
 
+#include <cstddef>
 #include <filesystem>
 #include <optional>
 #include <set>
@@ -39,9 +40,13 @@ public:
         /// No world server has this right.
         bool may_connect;
     };
-    /// All of them except the one of this identity. Nothing when the network does not
-    /// say.
-    [[nodiscard]] std::optional<std::vector<Placed>> placed();
+    /// Who is in the group, without this identity.
+    struct Census {
+        std::vector<Placed> placed;
+        std::size_t players = 0;
+    };
+    /// Nothing when the network does not say.
+    [[nodiscard]] std::optional<Census> count();
 
     [[nodiscard]] const std::string& group() const { return group_; }
 

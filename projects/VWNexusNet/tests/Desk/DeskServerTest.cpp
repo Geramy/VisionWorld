@@ -57,6 +57,14 @@ TEST_F(DeskServerTest, GivesACodeToWhoeverKnowsItsKey) {
     EXPECT_EQ(DeskClient::ask_for_invite(desk_of(owner_), kTimeout), "10000002");
 }
 
+TEST_F(DeskServerTest, CountsForWhoeverWatches) {
+    for (auto visit = 0; visit < 4; ++visit) {
+        static_cast<void>(stranger()->Post(DeskRequest::kPath));
+    }
+    EXPECT_EQ(server_.take_tally(), (DeskServer::Tally{3, 1})) << "three codes for one address";
+    EXPECT_EQ(server_.take_tally(), DeskServer::Tally{});
+}
+
 TEST_F(DeskServerTest, AnAppTakesNoCodeFromAnotherServer) {
     EXPECT_THROW(static_cast<void>(DeskClient::ask_for_invite(desk_of(somebody()), kTimeout)),
                  std::runtime_error);

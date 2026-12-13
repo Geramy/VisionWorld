@@ -42,7 +42,7 @@ std::optional<std::string> GroupOwner::invite(const std::vector<std::string>& pe
                : std::nullopt;
 }
 
-std::optional<std::vector<GroupOwner::Placed>> GroupOwner::placed() {
+std::optional<GroupOwner::Census> GroupOwner::count() {
     const auto devices = client_->get_group_devices(group_);
     const auto entries = client_->get_group_members(group_);
     if (!devices.ok || !entries.ok) {
@@ -57,14 +57,16 @@ std::optional<std::vector<GroupOwner::Placed>> GroupOwner::placed() {
             connecting.insert(*key);
         }
     }
-    std::vector<Placed> placed;
+    connecting.erase(identity_);
+    Census census{{}, connecting.size()};
     for (const auto& device : devices.value) {
         const auto key = PublicKey::parse(device.mgmt_pubkey);
         if (key && device.parent_id == group_ && *key != identity_) {
-            placed.push_back({*key, device.node_id, connecting.contains(*key)});
+            const auto is_player = connecting.contains(*key);
+            census.placed.push_back({*key, device.node_id, is_player});
         }
     }
-    return placed;
+    return census;
 }
 
 bool GroupOwner::remove(const Placed& device) {
@@ -79,7 +81,7 @@ GroupOwner::Removal GroupOwner::remove(const BanList& list) {
     const auto note = [&](const PublicKey& key, bool is_done) {
         (is_done ? removal.done : removal.failed).insert(key);
     };
-    for (const auto& device : placed().value_or(std::vector<Placed>{})) {
+    for (const auto& device : count().value_or(Census{}).placed) {
         if (list.has(device.key)) {
             note(device.key, remove(device));
         }

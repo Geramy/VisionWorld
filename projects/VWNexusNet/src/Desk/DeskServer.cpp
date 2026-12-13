@@ -8,6 +8,7 @@
 
 #include <csignal>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace vw::nexus {
@@ -62,6 +63,7 @@ void DeskServer::work(const std::stop_token& stop) {
         for (const auto& [number, answer] : clerk_.take_answers()) {
             if (const auto visit = visits_.find(number); visit != visits_.end()) {
                 visit->second.answer(answer);
+                note(!answer.body.empty());
             }
         }
         const auto now = std::chrono::steady_clock::now();
@@ -111,7 +113,19 @@ void DeskServer::let_in(net::Socket socket, const net::SocketAddress& address) {
         const std::scoped_lock lock{tls_mutex_};
         visits_.try_emplace(next_visit_++, std::move(socket), tls_.get(), std::move(from),
                             std::chrono::steady_clock::now() + limits_.visit_time);
+    } else {
+        note(false);
     }
+}
+
+void DeskServer::note(bool has_code) {
+    const std::scoped_lock lock{tally_mutex_};
+    ++(has_code ? tally_.codes : tally_.turned_away);
+}
+
+DeskServer::Tally DeskServer::take_tally() {
+    const std::scoped_lock lock{tally_mutex_};
+    return std::exchange(tally_, {});
 }
 
 bool DeskServer::has_room(const std::string& from, std::size_t most) {

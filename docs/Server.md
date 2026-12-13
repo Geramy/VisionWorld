@@ -158,4 +158,6 @@ new version of the app.
   days left then, and the world server 5, after which apps refuse it. Look at
   `journalctl -u vision-world-keeper`.
 - The keeper names every device that it removed from the place of a world server.
+- The keeper says how many players are in the group whenever that changes, and the desk how many
+  codes it gave and how many people it turned away, each minute in which somebody came.
 - Codes, invites and secret keys are never logged.

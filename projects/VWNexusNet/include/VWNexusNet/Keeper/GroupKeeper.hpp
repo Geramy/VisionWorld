@@ -48,6 +48,7 @@ public:
         std::set<PublicKey> unknown;
         /// Had to go, but the network did not do it. The next round tries again.
         std::set<PublicKey> failed;
+        std::size_t players = 0;
     };
 
     /// Throws std::runtime_error when `owner` has no group or the register is broken.
