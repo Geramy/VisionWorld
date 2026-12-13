@@ -1,0 +1,67 @@
+#include <VWScreen/Measure/ClothesCheck.hpp>
+
+#include <VWClient/Render/PeopleShelf.hpp>
+#include <VWClientCore/Look/ClothesSet.hpp>
+#include <VWClientCore/Look/Wardrobe.hpp>
+
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <thread>
+
+namespace vw::measure {
+namespace {
+
+using client::PeopleShelf;
+using client::Wardrobe;
+
+constexpr PlayerId kSomebody{7};
+
+bool holds(bool is_right, const char* rule) {
+    std::printf("%s  %s\n", is_right ? "right" : "WRONG", rule);
+    return is_right;
+}
+
+/// False when it takes too long.
+bool wait_for(const auto& condition) {
+    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds{60};
+    while (!condition()) {
+        if (std::chrono::steady_clock::now() > end) {
+            return false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds{5});
+    }
+    return true;
+}
+
+}  // namespace
+
+int ClothesCheck::run(id<MTLDevice> device, id<MTLLibrary> shaders, NSURL* people) {
+    const PeopleShelf shelf{device, shaders, {.folder = people, .brings_all_clothes = false}};
+    if (!wait_for([&] { return shelf.has_finished(); }) || shelf.is_empty()) {
+        std::puts("No people here");
+        return kSkipped;
+    }
+    const Wardrobe wardrobe{shelf.notes()};
+    const auto plain = Wardrobe::with_person({}, wardrobe.people().front().name);
+    const auto offered = wardrobe.clothes(plain);
+    if (offered.size() < 2) {
+        std::puts("Nobody here has other clothes");
+        return kSkipped;
+    }
+    const auto dressed = Wardrobe::with_clothes(plain, offered.back().number);
+    const auto unknown = Wardrobe::with_clothes(plain, avatar::LookItemId{999});
+    const auto* own = &shelf.model_of(kSomebody, &plain);
+    bool is_right = holds(!wardrobe.colors(dressed).empty(), "Colors of clothes are known before anybody wears them");
+    is_right &= holds(&shelf.model_of(kSomebody, &unknown) == own && !shelf.is_waiting_for(unknown),
+                      "Clothes that this app does not know are not waited for");
+    is_right &= holds(!shelf.has_read_clothes() && shelf.is_waiting_for(dressed), "Nothing is read that nobody wears");
+    is_right &= holds(&shelf.model_of(kSomebody, &dressed) == own, "Until they are there, people wear their own");
+    is_right &= holds(wait_for([&] { return !shelf.is_waiting_for(dressed); }), "They come when somebody wears them");
+    const auto* worn = &shelf.model_of(kSomebody, &dressed);
+    is_right &= holds(worn != own && shelf.has_read_clothes(), "Then they are shown");
+    is_right &= holds(&shelf.model_of(kSomebody, &plain) == own, "Others keep their own");
+    return is_right ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+
+}  // namespace vw::measure

@@ -19,6 +19,8 @@ class Cast {
 public:
     void add(std::string_view name);
 
+    [[nodiscard]] std::size_t size() const { return names_.size(); }
+
     /// Counts in the order of add(). Somebody must have been added.
     [[nodiscard]] std::size_t pick(PlayerId player);
     [[nodiscard]] Outfit outfit(PlayerId player) { return {player, names_[pick(player)]}; }

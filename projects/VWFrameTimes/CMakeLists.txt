@@ -101,6 +101,7 @@ add_executable(vw_frame_times src/main.mm src/Check/GlassesPlay.mm src/Check/Gro
     "${client}/src/Render/NamePass.mm"
     "${client}/src/Render/PeoplePass.mm"
     "${client}/src/Render/PeopleShelf.mm"
+    "${client}/src/Render/PersonReading.mm"
     "${client}/src/Render/PeopleSunlight.mm"
     "${client}/src/Render/PersonBody.mm"
     "${client}/src/Render/WornBones.mm"
