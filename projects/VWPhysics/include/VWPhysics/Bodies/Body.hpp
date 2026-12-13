@@ -42,6 +42,8 @@ struct Body {
     MaterialId material{};
     Motion motion = Motion::Free;
     bool is_asleep = false;
+    /// It was put in asleep, so nobody has looked yet for what it stands on or carries.
+    bool is_unmet = false;
     /// The land under it is not known yet, so it stays where it is.
     bool is_waiting = false;
     /// It has left its box in the tree and needs new neighbours.

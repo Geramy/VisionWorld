@@ -19,6 +19,10 @@ struct Thing {
     Turn turn{};
     Real3 speed{};
     Real3 spin{};
+    /// It was stored while it lay still, so it begins asleep and costs nothing, whatever its
+    /// speed and spin say. Something free that touches it wakes it, and so does a change of
+    /// the land under it: lay the land first. What hangs in the air stays there until then.
+    bool is_at_rest = false;
 };
 
 }  // namespace vw::physics

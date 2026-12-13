@@ -66,10 +66,18 @@ Refusal WorldState::put(const Thing& thing) {
     const auto slot = table.add(body, stand, {moves ? thing.speed : Real3{}, 0.0F,
                                               moves ? thing.spin : Real3{}, 0.0F});
     const auto bounds = BoundsJob::tight(body.shape, stand);
-    wake_around(bounds);
+    const bool is_asleep = thing.is_at_rest && moves;
+    if (is_asleep) {
+        look_again_around(bounds);
+    } else {
+        wake_around(bounds);
+    }
     table.bodies[slot].leaf = memory_.tree.add(bounds, slot);
     shelf_.forget_seat(slot);
-    if (body.motion != Motion::Fixed) {
+    if (is_asleep) {
+        memory_.sleepers.add(memory_.sleepers.new_group(), table, slot);
+        table.bodies[slot].is_unmet = true;
+    } else if (body.motion != Motion::Fixed) {
         table.bodies[slot].is_mover = true;
         memory_.awake.push_back(slot);
     }

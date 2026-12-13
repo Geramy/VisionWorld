@@ -28,6 +28,14 @@ void WorldState::wake_around(const Bounds& bounds) {
     }
 }
 
+/// Lets what is awake find a thing that has come without waking anybody.
+void WorldState::look_again_around(const Bounds& bounds) {
+    auto& bodies = memory_.table.bodies;
+    memory_.tree.each_meeting(bounds, [&bodies](std::uint32_t slot) {
+        bodies[slot].is_mover = bodies[slot].is_mover || bodies[slot].is_awake();
+    });
+}
+
 void WorldState::return_pairs() {
     PairBook::sort(memory_.returning);
     memory_.pairs.merge(memory_.returning);

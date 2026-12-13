@@ -28,6 +28,8 @@ struct SceneBody {
     globe::Vector speed;
     /// Goes along a circle of 5 m with 1.4 m/s and pushes what is in its way.
     bool is_person = false;
+    /// It was stored while it lay still.
+    bool is_at_rest = false;
 };
 
 /// The same things in the same places for every engine.
@@ -46,7 +48,7 @@ struct Scene {
     [[nodiscard]] static Scene still();
     /// Balls, boxes and capsules of 20 cm to 1 m that fall on hills.
     [[nodiscard]] static Scene falling(int count);
-    [[nodiscard]] static Scene calm(int count);
+    [[nodiscard]] static Scene calm(int count, bool is_stored = false);
     /// Ten pyramids of ten rows.
     [[nodiscard]] static Scene pyramids();
     /// Five towers of fifteen boxes.

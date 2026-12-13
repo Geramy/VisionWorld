@@ -7,7 +7,8 @@ whatever falls, rolls or is pushed. It is our own library, made for a world that
   worked out in small numbers around the things themselves, so it is equally exact everywhere.
 - **The same bytes** on the server and on every device, on arm64 and on x86_64. So a device can
   show the next steps ahead, and the server seldom has to correct it.
-- **What lies still sleeps** and costs nothing.
+- **What lies still sleeps** and costs nothing. A world that was stored can be put in asleep
+  (`Thing::is_at_rest`), so a town of 60,000 things that nobody touches needs no first look.
 
 ## What a game registers
 

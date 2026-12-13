@@ -146,17 +146,24 @@ bool WorldState::is_hit(const Pair& pair) const {
         return false;
     }
     // A hand that is held still does not wake what it holds.
-    const auto other = table.bodies[pair.a].is_asleep ? pair.b : pair.a;
+    const bool is_a_asleep = table.bodies[pair.a].is_asleep;
+    const auto other = is_a_asleep ? pair.b : pair.a;
     const auto& flight = table.flights[other];
     if (!table.bodies[other].is_free() && flight.speed == Real3{} && flight.spin == Real3{}) {
         return false;
     }
+    // It may have stood on the other one, which now falls away from under it.
+    const bool is_met = table.bodies[is_a_asleep ? pair.a : pair.b].is_unmet &&
+                        table.bodies[other].is_free();
     const auto& manifold = memory_.manifolds[pair.manifold];
     const auto& a = table.flights[pair.a];
     const auto& b = table.flights[pair.b];
     const auto seconds = settings_.step_seconds;
     for (std::uint32_t i = 0; i < manifold.count; ++i) {
         const auto& point = manifold.points[i];
+        if (is_met && point.gap < kAlmost) {
+            return true;
+        }
         const auto apart = b.speed + table.gains[pair.b].speed * seconds +
                            b.spin.cross(point.arm - manifold.offset) - a.speed -
                            table.gains[pair.a].speed * seconds - a.spin.cross(point.arm);

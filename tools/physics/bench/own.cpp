@@ -68,7 +68,8 @@ public:
                                              .place = body.place,
                                              .turn = turn(body),
                                              .speed = Real3::from(body.speed),
-                                             .spin = {}});
+                                             .spin = {},
+                                             .is_at_rest = body.is_at_rest});
             if (refusal != Refusal::None) {
                 std::fprintf(stderr, "%s: %s\n", scene.name.c_str(),
                              std::string{reason(refusal)}.c_str());

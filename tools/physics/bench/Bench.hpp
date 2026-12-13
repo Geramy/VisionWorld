@@ -62,8 +62,8 @@ public:
         std::fflush(stdout);
     }
 
-    /// All scenes, or those named. fall or calm followed by a number makes one with so many
-    /// things.
+    /// All scenes, or those named. fall, calm or rest (calm, but put in asleep) followed by a
+    /// number makes one with so many things.
     static int main(int argc, char** argv) {
         for (int i = 1; i < argc; ++i) {
             const std::string name = argv[i];
@@ -71,9 +71,11 @@ public:
             if (count > 0 && count != 200 && count != 2000) {
                 play(Scene::falling(count));
             }
-            const int calm = name.starts_with("calm") ? std::atoi(name.c_str() + 4) : 0;
+            const bool is_stored = name.starts_with("rest");
+            const int calm =
+                is_stored || name.starts_with("calm") ? std::atoi(name.c_str() + 4) : 0;
             if (calm > 0) {
-                play(Scene::calm(calm));
+                play(Scene::calm(calm, is_stored));
             }
         }
         for (const auto& scene : Scene::all()) {

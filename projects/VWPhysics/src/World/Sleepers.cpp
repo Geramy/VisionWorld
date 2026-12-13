@@ -26,6 +26,7 @@ void Sleepers::wake(BodyTable& table, std::uint32_t slot, std::vector<std::uint3
         woken.push_back(member);
         member = body.next_asleep;
         body.is_asleep = false;
+        body.is_unmet = false;
         body.is_mover = true;
         body.sleep_group = kNone;
         body.next_asleep = kNone;

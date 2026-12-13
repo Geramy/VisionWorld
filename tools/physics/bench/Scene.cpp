@@ -111,10 +111,11 @@ Scene Scene::falling(int count) {
 }
 
 /// As a place where people live: nearly everything lies still, some walk and some falls.
-Scene Scene::calm(int count) {
+Scene Scene::calm(int count, bool is_stored) {
     constexpr int kWalking = 100;
     constexpr int kFalling = 200;
-    Scene scene{.name = "calm" + std::to_string(count), .bodies = {}, .steps = 1200,
+    const std::string kind = is_stored ? "rest" : "calm";
+    Scene scene{.name = kind + std::to_string(count), .bodies = {}, .steps = 1200,
                 .is_level = true};
     const auto side = static_cast<int>(std::ceil(std::sqrt(count / 2.0)));
     const auto reach = 1.5 * side / 2.0 - 10.0;
@@ -123,6 +124,7 @@ Scene Scene::calm(int count) {
         const auto cell = i / 2;
         scene.bodies.push_back(box(0.25, 1.5 * (cell % side - side / 2),
                                    1.5 * (cell / side - side / 2), 0.25 + 0.5 * (i % 2), true));
+        scene.bodies.back().is_at_rest = is_stored;
     }
     Random random;
     for (int i = 0; i < kWalking; ++i) {

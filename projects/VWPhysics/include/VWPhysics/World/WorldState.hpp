@@ -140,6 +140,7 @@ private:
 
     void wake(std::uint32_t slot);
     void wake_around(const Bounds& bounds);
+    void look_again_around(const Bounds& bounds);
     void return_pairs();
     void remove_pairs_of(std::uint32_t slot);
 
