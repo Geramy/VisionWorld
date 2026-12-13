@@ -90,6 +90,7 @@ add_library(VWClientCore
     src/Movement/HeldPinchDiary.cpp
     src/Movement/HeldPinches.cpp
     src/Movement/HeldWalk.cpp
+    src/Movement/Momentum.cpp
     src/Movement/PinchClaims.cpp
     src/Movement/PinchControls.cpp
     src/Movement/PinchTracker.cpp
@@ -291,6 +292,7 @@ if(VW_BUILD_TESTS)
         tests/Movement/RoomPlacementTest.cpp
         tests/Movement/SteeringTest.cpp
         tests/Movement/StickControlsTest.cpp
+        tests/Movement/SwimTest.cpp
         tests/Movement/ViewHeightTest.cpp
         tests/Movement/WalkGoalTest.cpp
         tests/Movement/WalkOnTest.cpp

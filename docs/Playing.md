@@ -14,6 +14,8 @@ The left hand walks, and the right hand is a mouse whose pointer is your eyes.
 - **A person:** you stop beside them, and go on when they do.
 - **Run:** off at first, in the settings. Pinch briefly, and then at once pinch and hold.
 - **Jump:** hop, or swing both hands up quickly while neither pinches.
+- **Swim:** walk into deep water, and it carries you. Look down while you swim to dive, and up
+  to come back. Whoever keeps still rises slowly.
 - **Your arms:** look down, and you see the body of your avatar, with its hands where yours are.
   The headset asks for permission to track hands, which this and the swing need and which helps to
   tell your hands apart.

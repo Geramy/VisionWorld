@@ -28,7 +28,27 @@ inline float clearness(float distance) {
     return metal::exp(-distance * 0.0004 - 0.9 * behind / (behind + 900.0));
 }
 
-inline float3 through_air(float3 color, float3 from_eye, float3 sun) {
+/// The colour of water that light comes through from above, `under` metres below its surface.
+inline float3 water_color(float3 direction, float under) {
+    const float light = metal::exp(-under * 0.08) * (0.55 + 0.45 * direction.y);
+    return float3(0.02, 0.22, 0.28) * light;
+}
+
+/// What is left of a colour after the water between it and the eyes. Red goes first.
+inline float3 through_water(float3 color, float3 from_eye, float under) {
+    const float distance = metal::length(from_eye);
+    const float3 direction = from_eye / distance;
+    const float up = metal::max(direction.y, 0.001);
+    const float wet = metal::min(distance, under / up);
+    const float3 clear = metal::exp(-wet * float3(0.38, 0.11, 0.08));
+    return metal::mix(water_color(direction, under), color, clear);
+}
+
+/// What reaches the eyes through the air, or through the water when they are in it.
+inline float3 through_air(float3 color, float3 from_eye, float3 sun, float under) {
+    if (under > 0.0) {
+        return through_water(color, from_eye, under);
+    }
     const float distance = metal::length(from_eye);
     const float3 direction = from_eye / distance;
     const float3 level = metal::normalize(float3(direction.x, 0.02, direction.z));

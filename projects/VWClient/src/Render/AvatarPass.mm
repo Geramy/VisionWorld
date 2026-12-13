@@ -154,7 +154,9 @@ VWAvatar AvatarPass::place_on_land(const AvatarPose& pose, const WorldGround& gr
     }
     const auto feet = here.is_known ? here.height + metres_up : pose.offset.y();
     const auto lowest = ground.water_at(pose.offset.x(), pose.offset.z()) - kSwimmersDepthMetres;
-    const auto height = std::max(feet, lowest);
+    const bool is_diver = ground.server_land() != nullptr && here.is_known &&
+                          pose.offset.y() < lowest - kUnclearMetres * pose.scale;
+    const auto height = is_diver ? std::max(pose.offset.y(), here.height) : std::max(feet, lowest);
     return {.position = {pose.offset.x(), height, pose.offset.z()},
             .ground_normal = simd_normalize(simd_float3{-here.rise_x, 1.0F, -here.rise_z}),
             .metres_up = here.is_known ? height - here.height : 0.0F,

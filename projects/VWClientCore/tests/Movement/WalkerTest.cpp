@@ -2,9 +2,6 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
-#include <cmath>
-
 namespace vw::client {
 namespace {
 
@@ -55,7 +52,7 @@ TEST_F(WalkerTest, SpeedsUpAndSlowsDownGradually) {
         walker.step(frame < 120 ? kForwards : WalkInput{}, kInRoom, kFrameSeconds);
         const auto speed = walker.metres_per_second();
         EXPECT_LE(std::abs(speed - last),
-                  Walker<SlopingGround>::kSlowDownPerSecond * kFrameSeconds + 1e-3F);
+                  Momentum::kSlowDownPerSecond * kFrameSeconds + 1e-3F);
         if (frame == 119) {
             EXPECT_NEAR(speed, Pace{}.walk, 0.01F);
         }
@@ -129,44 +126,6 @@ TEST_F(WalkerTest, StopsAtACliffAndSlidesAlongIt) {
 
     const auto left = walk(walker, {.forward = -1.0F}, 4.0F);
     EXPECT_GT(left.z, 0.0F);
-}
-
-TEST_F(WalkerTest, WadesAndThenSwims) {
-    constexpr float kSeaLevel = -1.0F;
-    const SlopingGround shore{-0.2F, kSeaLevel};
-    Walker walker{shore};
-    EXPECT_FALSE(walker.is_swimming());
-    auto last = walker.view_height();
-    auto fastest = 0.0F;
-    for (int frame = 0; frame < 40 * 90; ++frame) {
-        walker.step(kForwards, kInRoom, kFrameSeconds);
-        fastest = std::max(fastest, std::abs(walker.view_height() - last) / kFrameSeconds);
-        last = walker.view_height();
-    }
-    const auto place = walker.room().to_world(kInRoom);
-    // A fall of 2 m puts the water at 1 m, which is 10 m down this slope.
-    EXPECT_LT(place.z, -40.0F);
-    EXPECT_TRUE(walker.is_swimming());
-    EXPECT_FLOAT_EQ(walker.room().height(), kSeaLevel - kSwimmersDepthMetres);
-    EXPECT_NEAR(walker.metres_per_second(), 0.6F * Pace::kNormalWalk, 0.01F);
-    EXPECT_LT(fastest, 0.6F) << "the view sinks no faster than on the slope";
-
-    walker.step({.jump = {.jumps = true}}, kInRoom, kFrameSeconds);
-    EXPECT_FLOAT_EQ(walker.metres_up(), 0.0F);
-
-    walker.set_pace(kQuick);
-    EXPECT_GT(walk(walker, {.forward = -1.0F}, 20.0F).z, -15.0F);
-    EXPECT_FALSE(walker.is_swimming());
-}
-
-/// A pool with walls that nobody could climb on land, with its edge under the water.
-TEST_F(WalkerTest, LeavesDeepWaterOverASteepBottom) {
-    constexpr float kSeaLevel = 60.0F;
-    const SlopingGround wall{2.0F, kSeaLevel};
-    Walker walker{wall};
-    walker.set_pace(kQuick);
-    const auto place = walk(walker, kForwards, 30.0F);
-    EXPECT_NEAR(wall.at(place.x, place.z).height, kSeaLevel - kSwimmersDepthMetres, 0.2F);
 }
 
 /// Flat land that ends 10 m ahead.

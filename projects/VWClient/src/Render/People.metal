@@ -94,7 +94,8 @@ static float3 lit(PersonSpot in, float3 color, constant VWPersonSurface& surface
     }
     const PersonLight light = {normal, -normalize(in.from_eye), scene.sun_direction, in.sunlight, in.shade,
                                surface.roughness};
-    return through_air(light.on(color, surface.kind), in.from_eye, scene.sun_direction);
+    return through_air(light.on(color, surface.kind), in.from_eye, scene.sun_direction,
+                       scene.metres_under_water);
 }
 
 /// For triangles without holes, so the chip can skip what is behind them.

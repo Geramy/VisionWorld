@@ -164,6 +164,8 @@ VWSceneUniforms WorldPasses::make_uniforms(const EyePicture& picture,
     uniforms.sun_direction = simd_normalize(simd_float3{0.45F, 0.55F, -0.35F});
     uniforms.sea_level = moment.ground.sea_level();
     uniforms.time_seconds = running.count();
+    const auto head = world_from_head.columns[3].xyz;
+    uniforms.metres_under_water = std::max(moment.ground.water_at(head.x, head.z) - head.y, 0.0F);
     uniforms.clouds = moment.clouds;
     uniforms.ground_offset = {moment.scene.origin().local().x(), moment.scene.origin().local().z()};
 

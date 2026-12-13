@@ -96,5 +96,5 @@ fragment float4 thing_fragment(ThingFragment in [[stage_in]],
     float3 color = own * (daylight(normal, sun, in.sunlight) + from_ground) * (1.0 - mirrors);
     // Metal dyes what it mirrors.
     color += (sky * mirrors + glint) * mix(float3(1.0), own, saturate(look.mirrors));
-    return float4(through_air(color, from_eye, sun), 1.0);
+    return float4(through_air(color, from_eye, sun, scene.metres_under_water), 1.0);
 }

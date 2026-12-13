@@ -17,6 +17,14 @@ struct WalkInput {
     /// They walk to some place, so their way does not turn with their head.
     bool keeps_way = false;
     JumpInput jump{};
+    /// Where their head looks, in radians above level. Swimmers go there.
+    float look_up = 0.0F;
+
+    [[nodiscard]] WalkInput looking(float up) const {
+        auto same = *this;
+        same.look_up = up;
+        return same;
+    }
 };
 
 }  // namespace vw::client

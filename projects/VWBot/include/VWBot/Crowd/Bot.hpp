@@ -138,16 +138,17 @@ private:
         return gait_.towards(elbow_room_.around(wanted, gait_.velocity(), near_), seconds);
     }
 
-    /// How far up a step goes, to the ground or to where a jump takes the bot. Empty
-    /// without land.
+    /// How far up a step goes, to the ground or to where a jump or a dive takes the bot.
+    /// Empty without land.
     [[nodiscard]] std::optional<float> climb_after(const wire::Vec3& offset) const {
         const auto place = moved_by(client_.own()->position(), offset);
         const auto ground = client_.land().height_at(place);
         if (!ground) {
             return std::nullopt;
         }
-        return standing_height(*ground, client_.land().water_at(place)) + behaviour_.height() -
-               height_of(place);
+        const auto height =
+            standing_height(*ground, client_.land().water_at(place)) + behaviour_.height();
+        return std::max(height, *ground) - height_of(place);
     }
 
     /// The step that stays on the ground. Honest bots take shorter ones where it is

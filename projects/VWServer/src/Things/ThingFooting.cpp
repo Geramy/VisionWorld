@@ -31,6 +31,10 @@ std::optional<float> ThingFooting::at(const land::LandBooks& books, const wire::
                                       const LandStore& ground) {
     const auto land = ground.known_footing_at(feet);
     const auto height = height_of(feet);
+    if (land && height < *land) {
+        // A swimmer counts as on land at the surface, and dives as far as the bottom.
+        return std::max(height, ground.known_height_at(feet).value_or(*land));
+    }
     if (!land || height <= *land + kOnLandMetres) {
         return land;
     }

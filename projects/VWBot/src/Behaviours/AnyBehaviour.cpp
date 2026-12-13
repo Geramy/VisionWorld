@@ -23,6 +23,9 @@ AnyBehaviour AnyBehaviour::named(std::string_view name, std::uint32_t number) {
     if (name == "jump") {
         return AnyBehaviour{JumpBehaviour{3.0F + static_cast<float>(number % 10)}};
     }
+    if (name == "dive") {
+        return AnyBehaviour{DiveBehaviour{3.0F + static_cast<float>(number % 10)}};
+    }
     if (name == "travel") {
         return AnyBehaviour{TravelBehaviour{number}};
     }

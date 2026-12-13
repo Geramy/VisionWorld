@@ -55,5 +55,5 @@ fragment float4 terrain_fragment(TerrainFragment in [[stage_in]], GroundTextures
     const auto ground = ground_surface(textures, scene, in.world, dfdx(in.world), dfdy(in.world),
                                        normalize(in.normal), length(from_eye));
     const float3 color = ground.color * daylight(ground.normal, scene.sun_direction, in.sunlight);
-    return float4(through_air(color, from_eye, scene.sun_direction), 1.0);
+    return float4(through_air(color, from_eye, scene.sun_direction, scene.metres_under_water), 1.0);
 }

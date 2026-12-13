@@ -35,6 +35,7 @@ if(VW_BUILD_TESTS)
         tests/Chat/SmallTalkTest.cpp
         tests/Crowd/BotReportTest.cpp
         tests/Crowd/BotTest.cpp
+        tests/Crowd/DivingTest.cpp
         tests/Crowd/ElbowRoomTest.cpp
         tests/Crowd/GaitTest.cpp
         tests/Crowd/HandActorTest.cpp

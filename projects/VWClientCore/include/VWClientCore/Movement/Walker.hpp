@@ -4,8 +4,10 @@
 #include <VWClientCore/Movement/Footing.hpp>
 #include <VWClientCore/Movement/IGround.hpp>
 #include <VWClientCore/Movement/IObstacles.hpp>
+#include <VWClientCore/Movement/Momentum.hpp>
 #include <VWClientCore/Movement/Pace.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
+#include <VWClientCore/Movement/Swim.hpp>
 #include <VWClientCore/Movement/ViewHeight.hpp>
 #include <VWClientCore/Movement/WalkInput.hpp>
 #include <VWClientCore/World/SceneMove.hpp>
@@ -26,10 +28,6 @@ template <typename Ground, typename Obstacles = OpenAir>
              std::derived_from<Obstacles, IObstacles<Obstacles>>
 class Walker {
 public:
-    static constexpr float kSpeedUpPerSecond = 4.0F;
-    static constexpr float kSlowDownPerSecond = 5.0F;
-    /// How fast people swim, compared with how fast they walk.
-    static constexpr float kSwimming = 0.6F;
     static constexpr float kTurn = std::numbers::pi_v<float> / 6.0F;
 
     /// `ground` and `obstacles` must outlive the walker.
@@ -44,12 +42,12 @@ public:
         constexpr float kLongestFrame = 0.1F;
         seconds = std::min(seconds, kLongestFrame);
         turn(input.turns_right, in_room);
-        if (input.jump.jumps && !takeoff_ && !swims_) {
+        if (input.jump.jumps && !takeoff_ && !swim_.is_swimming()) {
             takeoff_ = Takeoff{room_.height(), view_.metres()};
         }
         if (!takeoff_ && !input.keeps_way) {
             // They keep going where they look, at the same speed.
-            turn_velocity(in_room.yaw - yaw_in_room_);
+            momentum_.turn(in_room.yaw - yaw_in_room_);
         }
         yaw_in_room_ = in_room.yaw;
         if (seconds > 0.0F) {
@@ -62,6 +60,8 @@ public:
         if (takeoff_) {
             fly(in_room, input.jump.own_metres_up, seconds);
         } else {
+            swim_.advance(input, pace_.walk * scale_, deepest_at(room_.to_world(in_room)), scale_,
+                          seconds);
             follow_ground(in_room, seconds);
         }
     }
@@ -73,7 +73,8 @@ public:
     /// For when the server says that the player is somewhere else.
     void put_at(const PlayerStance& in_room, float x, float z) {
         room_.put(in_room, x, z);
-        velocity_ = {};
+        momentum_ = {};
+        swim_ = {};
         is_on_ground_ = false;
         takeoff_.reset();
         metres_up_ = 0.0F;
@@ -92,23 +93,22 @@ public:
     [[nodiscard]] float view_height() const { return view_.metres(); }
     /// How far a jump has the feet above the ground.
     [[nodiscard]] float metres_up() const { return metres_up_; }
-    /// How far the feet are above the land, in a jump or on top of a thing.
-    [[nodiscard]] float metres_above_land() const { return metres_on_thing_ + metres_up_; }
-    [[nodiscard]] float metres_per_second() const { return std::hypot(velocity_.x, velocity_.z); }
+    /// How far the feet are above the land, in a jump or on top of a thing. Less than
+    /// nothing for a diver, as swimmers at the surface count as on land.
+    [[nodiscard]] float metres_above_land() const {
+        return metres_on_thing_ + metres_up_ - swim_.metres_under();
+    }
+    [[nodiscard]] float metres_per_second() const { return momentum_.metres_per_second(); }
     /// Which way in the world they walk, as in PlayerStance. Empty while they stand.
     [[nodiscard]] std::optional<float> walks_towards() const {
         constexpr float kStands = 0.15F;
-        return metres_per_second() > kStands * scale_
-                   ? std::optional{std::atan2(-velocity_.x, -velocity_.z)}
-                   : std::nullopt;
+        return momentum_.way(kStands * scale_);
     }
     /// Where the water is too deep to stand.
-    [[nodiscard]] bool is_swimming() const { return swims_; }
+    [[nodiscard]] bool is_swimming() const { return swim_.is_swimming(); }
     [[nodiscard]] bool is_moving() const { return metres_per_second() > 0.0F || metres_up_ > 0.0F; }
 
 private:
-    using Vector = typename Footing<Ground>::Step;
-
     struct Takeoff {
         float height;
         float view;
@@ -121,48 +121,29 @@ private:
         }
         const auto angle = -static_cast<float>(turns_right) * kTurn;
         room_.turn_about(in_room, angle);
-        turn_velocity(angle);
-    }
-
-    void turn_velocity(float angle) {
-        const auto c = std::cos(angle);
-        const auto s = std::sin(angle);
-        velocity_ = {velocity_.x * c + velocity_.z * s, velocity_.z * c - velocity_.x * s};
+        momentum_.turn(angle);
     }
 
     void change_speed(const WalkInput& input, float yaw, float seconds) {
-        const auto speed = std::lerp(pace_.walk, pace_.run, input.run) * scale_ *
-                           (swims_ ? kSwimming : 1.0F);
-        const auto c = std::cos(yaw);
-        const auto s = std::sin(yaw);
-        const Vector wanted{(input.right * c - input.forward * s) * speed,
-                            (-input.right * s - input.forward * c) * speed};
-        const Vector change{wanted.x - velocity_.x, wanted.z - velocity_.z};
-        const auto size = std::hypot(change.x, change.z);
-        constexpr float kSmoothSeconds = 0.08F;
-        constexpr float kNothing = 0.05F;
-        const auto wanted_speed = std::hypot(wanted.x, wanted.z);
-        const bool has_stopped = wanted_speed == 0.0F && size < kNothing;
-        const auto smooth =
-            has_stopped ? size : size * (1.0F - std::exp(-seconds / kSmoothSeconds));
-        const auto limit = seconds * scale_ *
-                           (wanted_speed < metres_per_second() ? kSlowDownPerSecond
-                                                               : kSpeedUpPerSecond);
-        const auto share = size > 0.0F ? std::min(smooth, limit) / size : 1.0F;
-        velocity_ = {velocity_.x + change.x * share, velocity_.z + change.z * share};
+        const auto speed = std::lerp(pace_.walk, pace_.run, input.run) * scale_;
+        momentum_.change({.right = input.right,
+                          .forward = input.forward,
+                          .metres_per_second = speed * swim_.share_of_pace(input),
+                          .yaw = yaw},
+                         scale_, seconds);
     }
 
     void walk(const PlayerStance& place, float seconds) {
         if (metres_per_second() <= 0.0F) {
             return;
         }
-        const Vector wanted{velocity_.x * seconds, velocity_.z * seconds};
+        const auto wanted = momentum_.in(seconds);
         // Whoever stands on a bridge need not care how steep or deep it is below.
         const auto on_land =
             is_on_thing_ ? wanted : footing_.allowed(place.x, place.z, wanted);
         const auto step = obstacles_.allowed(feet_at(place), on_land, scale_);
         room_.move_by(step.x, step.z);
-        velocity_ = {step.x / seconds, step.z / seconds};
+        momentum_.went(step, seconds);
     }
 
     /// Along the arc until it meets the ground. The player's own hop already lifts
@@ -201,18 +182,27 @@ private:
         return {place.x, room_.height(), place.z};
     }
 
+    /// How far a swimmer could dive. Empty for whoever can stand.
+    [[nodiscard]] std::optional<float> deepest_at(const PlayerStance& place) const {
+        const auto bottom = footing_.bottom_at(place.x, place.z);
+        if (!bottom || is_on_thing_) {
+            return std::nullopt;
+        }
+        const auto thing = obstacles_.floor_at(feet_at(place), *bottom, scale_);
+        return *footing_.height_at(place.x, place.z) - std::max(*bottom, thing.value_or(*bottom));
+    }
+
     /// The land, or whatever stands on it and is higher. Empty where the land is unknown.
     [[nodiscard]] std::optional<float> floor_at(const PlayerStance& place) {
         const auto land = footing_.height_at(place.x, place.z);
-        is_on_thing_ = swims_ = false;
+        is_on_thing_ = false;
         if (!land) {
             return land;
         }
         const auto thing = obstacles_.floor_at(feet_at(place), *land, scale_);
         is_on_thing_ = thing && *thing > *land;
         metres_on_thing_ = is_on_thing_ ? *thing - *land : 0.0F;
-        swims_ = !is_on_thing_ && footing_.is_deep(place.x, place.z);
-        return is_on_thing_ ? thing : land;
+        return is_on_thing_ ? *thing : *land - swim_.metres_under();
     }
 
     /// Nobody falls where no land has arrived.
@@ -223,8 +213,9 @@ private:
             return;
         }
         room_.set_height(*height);
+        const bool is_even = is_on_thing_ || swim_.metres_under() > 0.0F;
         const auto even =
-            is_on_thing_ ? *height : even_ground_.height_at(place.x, place.z).value_or(*height);
+            is_even ? *height : even_ground_.height_at(place.x, place.z).value_or(*height);
         if (!is_on_ground_) {
             view_.put(*height);
         }
@@ -237,8 +228,9 @@ private:
     const Obstacles& obstacles_ = OpenAir::everywhere();
     RoomPlacement room_;
     ViewHeight view_;
+    Swim swim_;
     Pace pace_;
-    Vector velocity_;
+    Momentum momentum_;
     std::optional<Takeoff> takeoff_;
     float metres_up_ = 0.0F;
     float metres_on_thing_ = 0.0F;
@@ -246,7 +238,6 @@ private:
     float yaw_in_room_ = 0.0F;
     bool is_on_ground_ = false;
     bool is_on_thing_ = false;
-    bool swims_ = false;
 };
 
 }  // namespace vw::client

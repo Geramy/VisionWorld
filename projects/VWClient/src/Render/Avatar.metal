@@ -148,7 +148,7 @@ fragment float4 avatar_fragment(AvatarFragment in [[stage_in]],
     float3 color = surface.color * (daylight(normal, sun, in.sunlight) + from_ground);
     color += float3(0.30, 0.38, 0.50) * edge * 0.25;
     color += pow(saturate(dot(normal, normalize(sun + to_eye))), 48.0) * surface.shine * in.sunlight;
-    return float4(through_air(color, from_eye, sun), 1.0);
+    return float4(through_air(color, from_eye, sun, scene.metres_under_water), 1.0);
 }
 
 struct ShadowFragment {

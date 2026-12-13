@@ -50,10 +50,12 @@ public:
         return standing_height(ground.height, ground_.water_at(x, z));
     }
 
-    /// True where people swim, as they cannot stand.
-    [[nodiscard]] bool is_deep(float x, float z) const {
+    /// The bottom where people swim, as they cannot stand. Empty everywhere else.
+    [[nodiscard]] std::optional<float> bottom_at(float x, float z) const {
         const auto ground = ground_.at(x, z);
-        return ground.is_known && is_deep(ground, ground_.water_at(x, z));
+        return ground.is_known && is_deep(ground, ground_.water_at(x, z))
+                   ? std::optional{ground.height}
+                   : std::nullopt;
     }
 
 private:

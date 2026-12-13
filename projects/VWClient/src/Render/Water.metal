@@ -58,10 +58,17 @@ fragment float4 water_fragment(WaterFragment in [[stage_in]], CloudPictures pict
     const float distance = length(from_eye);
     const float3 direction = from_eye / distance;
     const float3 normal = wave_normal(in.world.xz + scene.ground_offset, scene.time_seconds, distance);
+    if (scene.metres_under_water > 0.0) {
+        // From below one sees the sky only straight up, and water mirrored further out.
+        const float window = smoothstep(0.62, 0.74, dot(direction, normal));
+        const float3 sky = cloudy_sky(in.world, direction, scene.sun_direction, scene.clouds, pictures);
+        const float3 color = mix(water_color(-direction, scene.metres_under_water), sky, window);
+        return float4(through_water(color, from_eye, scene.metres_under_water), 1.0);
+    }
 
     float3 bounced = reflect(direction, normal);
     bounced.y = abs(bounced.y);
     const float fresnel = 0.02 + 0.98 * pow(1.0 - saturate(dot(-direction, normal)), 5.0);
     const float3 color = mix(float3(0.01, 0.10, 0.13), cloudy_sky(in.world, bounced, scene.sun_direction, scene.clouds, pictures), fresnel);
-    return float4(through_air(color, from_eye, scene.sun_direction), mix(0.78, 1.0, fresnel));
+    return float4(through_air(color, from_eye, scene.sun_direction, scene.metres_under_water), mix(0.78, 1.0, fresnel));
 }

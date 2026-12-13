@@ -67,5 +67,5 @@ fragment float4 far_land_fragment(FarLandFragment in [[stage_in]], GroundTexture
     const float2 slope = rock.slope + soft.slope;
     const float3 normal = normalize(normalize(in.normal) + float3(slope.x, 0.0, slope.y));
     const float3 color = in.color * rock.color * soft.color * daylight(normal, scene.sun_direction, in.sunlight);
-    return float4(through_air(color, from_eye, scene.sun_direction), 1.0);
+    return float4(through_air(color, from_eye, scene.sun_direction, scene.metres_under_water), 1.0);
 }

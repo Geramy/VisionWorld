@@ -108,6 +108,21 @@ TEST_F(BuildingTest, PeopleStandOnWhatWasBuilt) {
     EXPECT_NEAR(stands_at(301.0F, 6.0F), below, 0.01F) << "on something hidden";
 }
 
+TEST_F(BuildingTest, DiversAreBetweenTheSurfaceAndTheBottom) {
+    const auto place = ground_at(kCity.x, kCity.z, 320, 300);
+    constexpr auto kBottom = static_cast<std::int32_t>(100.0F * kSeaLevelMetres) - 900;
+    ground_.reshape(TerrainChunkId::containing(place),
+                    std::vector<std::int32_t>(TerrainChunk::kSampleCount, kBottom));
+    const auto footing_at = [&](float above_sea) {
+        const wire::WorldPosition feet{kCity.x, kCity.z,
+                                       wire::Vec3{320.0F, kSeaLevelMetres + above_sea, 300.0F}};
+        return ThingFooting::at(desk_->books(), feet, ground_).value_or(0.0F) - kSeaLevelMetres;
+    };
+    EXPECT_NEAR(footing_at(1.0F), -kSwimmersDepthMetres, 0.01F);
+    EXPECT_NEAR(footing_at(-5.0F), -5.0F, 0.01F);
+    EXPECT_NEAR(footing_at(-20.0F), -9.0F, 0.01F) << "nobody sinks into the land";
+}
+
 TEST_F(BuildingTest, NotTooHighNorTooFarAway) {
     auto pose = standing_at(305, 300);
     pose.place.y += 490 * 65'536;

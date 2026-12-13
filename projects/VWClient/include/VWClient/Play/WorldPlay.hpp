@@ -72,7 +72,7 @@ public:
         carry_scene();
         preview_.update(hands_.claims(), {seen_room(), seen.head(), whereabouts_.scene(), Body::kDragsOnGlass},
                         ground_);
-        move_player(seconds);
+        move_player(seconds, seen.head().pitch);
         offer_options(seconds, seen);
         eyes_.follow(body_.neck_height(), walker_.is_moving(), seconds);
         others_.add(whereabouts_.take_news(), whereabouts_.scene());
@@ -180,7 +180,7 @@ private:
         }
     }
 
-    void move_player(float seconds) {
+    void move_player(float seconds, float look_up) {
         const auto& in_room = body_.stance();
         if (!in_room) {
             return;
@@ -198,7 +198,7 @@ private:
         const WalkAim<WorldGround> aim{seen_room(), walker_.room().to_world(*in_room), others_.poses(),
                                        ground_, whereabouts_.scene()};
         const auto input = body_.read(*in_room, aim, seconds);
-        input_ = is_away ? WalkInput{} : input;
+        input_ = is_away ? WalkInput{} : input.looking(look_up);
         walker_.step(input_, *in_room, seconds);
         walk_facts_ = {walker_.metres_per_second() * seconds, input_.right != 0.0F || input_.forward != 0.0F,
                        is_away, is_put_back};

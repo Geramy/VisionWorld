@@ -22,6 +22,8 @@ Bots are players without a headset. They use the same client code as the app.
 | `--behaviour` | What they do |
 |---|---|
 | `stand`, `wander`, `circle` | Stay, stroll, or walk in a circle |
+| `jump` | Walk in a circle and jump now and then |
+| `dive` | The same in deep water, 4 m down and up again |
 | `travel` | Walk away from everyone |
 | `teleport` | Cheat, which the server must refuse |
 | `mixed` | Some of each |

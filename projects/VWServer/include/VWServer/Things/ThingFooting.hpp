@@ -8,7 +8,7 @@
 
 namespace vw::server {
 
-/// Where somebody stands who may be on top of something that was built.
+/// Where somebody stands who may be on top of something that was built, or under water.
 class ThingFooting {
 public:
     /// `feet` is where they say they are. Empty where nobody knows the land yet. Somewhere in

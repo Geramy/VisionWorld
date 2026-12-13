@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWBot/Behaviours/CircleBehaviour.hpp>
+#include <VWBot/Behaviours/DiveBehaviour.hpp>
 #include <VWBot/Behaviours/JumpBehaviour.hpp>
 #include <VWBot/Behaviours/StandBehaviour.hpp>
 #include <VWBot/Behaviours/TeleportBehaviour.hpp>
@@ -16,7 +17,7 @@ namespace vw::bot {
 /// The behaviour a bot was started with, chosen by name.
 class AnyBehaviour {
 public:
-    static constexpr std::string_view kNames = "mixed, stand, wander, circle, jump, travel or teleport";
+    static constexpr std::string_view kNames = "mixed, stand, wander, circle, jump, dive, travel or teleport";
 
     /// `number` sets apart bots of the same kind. "mixed" deals out the honest
     /// behaviours that stay together in turn. Throws std::invalid_argument for an unknown name.
@@ -42,7 +43,7 @@ public:
 private:
     using Variant =
         std::variant<StandBehaviour, WanderBehaviour, CircleBehaviour, JumpBehaviour,
-                     TravelBehaviour, TeleportBehaviour>;
+                     DiveBehaviour, TravelBehaviour, TeleportBehaviour>;
 
     explicit AnyBehaviour(Variant behaviour) : behaviour_(behaviour) {}
 

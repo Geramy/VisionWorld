@@ -23,5 +23,8 @@ fragment float4 sky_fragment(SkyFragment in [[stage_in]], CloudPictures pictures
     constant auto& view = scene.views[in.view];
     const float4 world = view.world_from_clip * float4(in.clip, 0.5, 1.0);
     const float3 direction = normalize(world.xyz / world.w - view.eye_position);
+    if (scene.metres_under_water > 0.0) {
+        return float4(water_color(direction, scene.metres_under_water), 1.0);
+    }
     return float4(cloudy_sky(view.eye_position, direction, scene.sun_direction, scene.clouds, pictures), 1.0);
 }
