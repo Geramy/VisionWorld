@@ -15,7 +15,13 @@
         "group": "User Content",
         "answer": "Gameplay Content",
         "type": "GameplayContent",
-        "what": "The look that somebody chose for their figure, land, cities, their names, and who may do what there."
+        "what": "The look that somebody chose for their figure, land, cities, their names, and who may do what there, and the folders and saved places of their inventory."
+    },
+    {
+        "group": "User Content",
+        "answer": "Other User Content",
+        "type": "OtherUserContent",
+        "what": "What somebody writes into notes in their inventory."
     },
     {
         "group": "Identifiers",
