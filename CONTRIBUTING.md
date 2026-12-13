@@ -53,6 +53,10 @@ Then the rules around it:
 
 A headset wants a new picture every 11 ms, for each eye, all the time.
 
+**No feature without its price.** Each one is measured on four accounts: CPU, GPU, RAM and VRAM, before
+and after, for one and for many. The numbers go into [What each feature costs](docs/Costs.md) in the same
+pull request. Without them it is not merged.
+
 - Measure before and after, on the same machine, with nothing else running, several times. Give the
   middle and the spread. One run proves nothing.
 - Say where a number comes from: measured, calculated or guessed. A number from a Mac is not a number
@@ -97,7 +101,8 @@ Nothing from games or films. What you send in comes under the [MIT License](LICE
 ```
 What is different for a player or a developer:
 How I know that it works (commands, numbers, a picture):
-What it costs (before and after):
+What it costs, before and after:
+  CPU ... ms   GPU ... ms   RAM ... MB   VRAM ... MB
 What I did not test:
 ```
 

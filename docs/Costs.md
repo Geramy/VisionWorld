@@ -1,0 +1,66 @@
+# What each feature costs
+
+Every feature has a price on four accounts, and it is written here before the feature is merged:
+
+| Account | What it is | Where we must stay |
+|---|---|---|
+| **CPU** | Time of the processor for one picture, or for one step of the server | 11.1 ms for a picture with all that is in it; a server step of 33 ms |
+| **GPU** | Time of the graphics chip for one picture, both eyes | 11.1 ms, better 8 |
+| **RAM** | Memory of the program | As little as it can be; say it for one and for many |
+| **VRAM** | Memory for pictures, shapes and buffers on the chip | On Apple chips it is the same memory, but count it apart |
+
+What goes over the network, and what it costs for each further person, is part of it where it applies.
+
+**How to read the numbers.** *Mac* is an M5 Max, *headset* an Apple Vision Pro with M5. Times of the
+two do not compare. "—" means that it costs nothing there. **"Not measured" is a gap, not a zero**: whoever
+measures it puts the number here.
+
+## The whole picture, on a headset
+
+One visit on 13 December 2026 with 21 others around, the middle of two minutes: no picture missed.
+
+| Part | CPU | GPU |
+|---|---|---|
+| Everything | 1.3 to 1.4 ms, 95 % below 1.9 | 8.6 to 8.7 ms, 95 % below 9.5 |
+| Moving the world | 0.18 ms | — |
+| Finding the head | 0.26 ms | — |
+| Own body | 0.06 ms | Not measured |
+| Drawing | 0.6 to 0.7 ms | In the sum above |
+| Handing over to the system | 0.11 ms | — |
+
+## Features
+
+| Feature | CPU | GPU (Mac) | RAM | VRAM |
+|---|---|---|---|---|
+| Ground, sky, people together | See above | 0.75 ms open land, 1.18 ms in a crowd. Parts: [Drawing](Drawing.md) | Not measured | 46 MB for the fine ground |
+| Eight people with two sets of clothes | Sorting once at the start: 0.17 s | In the crowd above | Not measured | 66 MB, and 100 MB with the fine pictures |
+| Pores on faces | — | Two people at 0.6 m: 0.454 ms with and without | — | — |
+| 1,600 placed things | Not measured alone | 0.21 ms, as fine as their size in the view asks for | Not measured | Not measured |
+| One imported model, near | 0.0008 ms | 0.05 ms with 10,000 triangles, 0.17 with 300,000. All: [Making it fast](create/Fast.md) | Not measured | 0.7 MB for each page of 1024, 2.8 MB for 2048 |
+| Voice, direct or through the server | Not measured | — | Not measured | — |
+| Waypoints, map, menus, welcome | Not measured | Not measured | Not measured | Not measured |
+| Typing on the phone | Not measured | — | Not measured | — |
+| Choosing the nearest people, server, 256 people | 3.4 ms a step | — | Not measured | — |
+| Round planet, server, 100 people | 4.2 ms a step; the flat world took 2.9 | — | 550 MB; the flat world took 75 | — |
+| Physics: heaps, water, carried things | Not measured here | — | Not measured | Not measured |
+
+## A new feature
+
+Add its row in the same pull request, with this in the text of it:
+
+```
+Cost of <feature>, for one / for many (how many):
+CPU   before ... ms, after ... ms    (device, how often measured, spread)
+GPU   before ... ms, after ... ms
+RAM   before ... MB, after ... MB
+VRAM  before ... MB, after ... MB
+Network, for each person: ... bytes a second
+```
+
+- **CPU and GPU:** `vw_frame_times` draws the same views before and after; see
+  [Keeping the app fast](Performance.md). On a device, Instruments (Metal System Trace) and the app's log.
+  For the server, `Headless.ServerKeepsPace` and a server with many bots.
+- **RAM and VRAM:** Instruments (Allocations, Metal resources), or Xcode's memory report. For the
+  server, the largest memory of a run with bots (`/usr/bin/time -v`).
+- Measure the idle case too: what does it cost everybody who does not use it? That should be nothing.
+- Too dear? Make it cheaper with the same look. Do not take it out.

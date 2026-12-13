@@ -34,7 +34,9 @@ that run every tick or frame. Our own TCP and UDP sockets with FlatBuffers; no o
 5. **Climb all steps** of "Test upon test upon test" in CONTRIBUTING.md. Passing your own new test is
    the first step and not the last.
 6. **Try to break it.** Then read your whole change once as a stranger would.
-7. **Report.** What is different, how you know, what it costs, what you did not test.
+7. **Measure the price:** CPU, GPU, RAM and VRAM, before and after. Put it into [docs/Costs.md](docs/Costs.md).
+   A feature without its price is not done.
+8. **Report.** What is different, how you know, what it costs, what you did not test.
 
 ## Say what is true
 
