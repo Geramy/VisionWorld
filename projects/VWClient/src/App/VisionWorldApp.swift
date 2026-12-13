@@ -25,6 +25,8 @@ struct VisionWorldApp: App {
                     DispatchQueue.main.async { entrance.worldClosed(visit: visit, afterDrawing: hasDrawn) }
                 }
                 thread.name = "World"
+                // The system gives only 512 KB, which one careless object can fill.
+                thread.stackSize = 4 * 1024 * 1024
                 thread.qualityOfService = .userInteractive
                 thread.start()
             }

@@ -21,6 +21,8 @@
             [self drawInto:layer painter:painter];
         }];
         _thread.name = @"World";
+        // The system gives only 512 KB, which one careless object can fill.
+        _thread.stackSize = 4 * 1024 * 1024;
         _thread.qualityOfService = NSQualityOfServiceUserInteractive;
         [_thread start];
     }

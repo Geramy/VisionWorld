@@ -24,6 +24,7 @@
 #include <VWNature/Land/UsualWorld.hpp>
 
 #include <concepts>
+#include <memory>
 #include <optional>
 
 namespace vw::client {
@@ -46,7 +47,7 @@ public:
           side_menu_(hands, menu),
           options_(hands, options, connection.land_link()),
           land_(device, connection, {land, nature::UsualWorld::start()}),
-          voices_(*menu.voice),
+          voices_(std::make_unique<VoiceDesk>(*menu.voice)),
           showroom_(*menu.dressing_room) {
         MapOptions::add(options.options,
                         {.open_large_map = [this] { maps_.open_large_map(); },
@@ -66,9 +67,9 @@ public:
         offer_options(seconds, seen);
         eyes_.follow(body_.neck_height(), walker_.is_moving(), seconds);
         move_others(seconds);
-        voices_.update({others_.poses(), seen.head(), seen_room(), body_.stance(), ground_},
-                       connection_.take_remarks());
-        talk_.update(voices_.take_remarks(), voices_.people(), seconds);
+        voices_->update({others_.poses(), seen.head(), seen_room(), body_.stance(), ground_},
+                         connection_.take_remarks());
+        talk_.update(voices_->take_remarks(), voices_->people(), seconds);
         menu_.dressing_room->introduce(seen.people());
         showroom_.advance(body_.stance(), seconds);
         if (const auto* weather = connection_.take_weather()) {
@@ -80,7 +81,7 @@ public:
     /// For one frame. Takes the land for the large map that arrived since the last call.
     [[nodiscard]] WorldMoment moment() {
         const auto ring = maps_.ring();
-        WorldMoment moment{seen_room(), edges_.amount(), voices_.people(), talk_.board(), ground_,
+        WorldMoment moment{seen_room(), edges_.amount(), voices_->people(), talk_.board(), ground_,
                            CloudView::of(sky_, whereabouts_.origin()), whereabouts_.origin(),
                            whereabouts_.journey().darkness(), maps_.moment(),
                            ring.progress > 0.0F ? ring : options_.ring(), side_menu_.looks(),
@@ -114,7 +115,6 @@ public:
         room.set_height(walker_.view_height() + eyes_.lift());
         return room;
     }
-    /// How others know the player.
     [[nodiscard]] PlayerId me() const { return me_; }
     /// How high the player usually has their eyes in their room.
     [[nodiscard]] float usual_eyes() const { return eyes_.usual(); }
@@ -239,7 +239,8 @@ private:
     PlayerId me_{};
     AvatarMotion others_;
     PeopleTalk talk_;
-    VoiceDesk voices_;
+    /// Elsewhere, as this lives on the small stack of the drawing thread.
+    std::unique_ptr<VoiceDesk> voices_;
     Showroom showroom_;
     SharedSky sky_{CloudView::weather_now()};
     /// Until a server says otherwise, where players usually start.

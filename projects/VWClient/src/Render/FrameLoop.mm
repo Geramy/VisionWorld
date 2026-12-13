@@ -6,6 +6,9 @@
 
 namespace vw::client {
 
+/// It lives on the stack of its thread, so whatever is large in it belongs elsewhere.
+static_assert(sizeof(FrameLoop) < 128 * 1024);
+
 FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye_level,
                      WorldConnection& connection, const nature::LandGenerator& land,
                      SignNews& sign, const MenuLink& menu, OptionsLink& options,
