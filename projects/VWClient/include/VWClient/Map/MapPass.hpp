@@ -9,6 +9,7 @@
 #include <VWClientCore/Map/MapMarks.hpp>
 #include <VWClientCore/Map/MapSheet.hpp>
 
+#include <cstdint>
 #include <optional>
 #include <span>
 
@@ -56,6 +57,7 @@ private:
     float folded_;
     /// Only to tell whether the land changed.
     const DrawnLand* seen_land_ = nullptr;
+    std::uint32_t seen_own_land_ = 0;
 
     VWMapDisc disc_{};
     std::span<const MapMark> placed_;

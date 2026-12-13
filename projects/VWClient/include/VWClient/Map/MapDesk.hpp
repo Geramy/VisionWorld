@@ -7,9 +7,13 @@
 #include <VWClientCore/Hud/RoundButton.hpp>
 #include <VWClientCore/Map/HeldPlace.hpp>
 #include <VWClientCore/Map/LargeMap.hpp>
+#include <VWClientCore/Ownership/KnownLand.hpp>
 
+#include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
+#include <vector>
 
 namespace vw::client {
 
@@ -35,7 +39,9 @@ public:
                 float seconds);
 
     /// For one frame. Takes the land that arrived since the last call.
-    [[nodiscard]] LargeMapMoment moment() { return {map_, connection_.take_overview(), mark_}; }
+    [[nodiscard]] LargeMapMoment moment() {
+        return {map_, connection_.take_overview(), mark_, *own_land_, own_land_version_};
+    }
 
     /// Fills while a pinch on one of the maps becomes a long one.
     [[nodiscard]] HoldRing ring() const;
@@ -64,6 +70,8 @@ private:
     std::optional<HeldPlace> pressed_;
     std::optional<HeldPlace> held_;
     bool was_open_ = false;
+    KnownLand::Areas own_land_ = std::make_shared<const std::vector<land::OwnArea>>();
+    std::uint32_t own_land_version_ = 0;
 };
 
 }  // namespace vw::client

@@ -66,7 +66,7 @@ In its Documents folder:
 |---|---|
 | `startup.log` | When the window became active, whether the world opened, when it first drew, how connecting went, how much each eye sees, and how evenly the frames came: after 20 seconds, every minute and on leaving |
 | `motion.csv` | With `-LogMotion YES`: where hand and head were in each frame, and how far the player moved |
-| Pictures | With `-EnterOnLaunch YES -SaveFrames 3`: colour and depth of three frames for each eye |
+| Pictures | With `-EnterOnLaunch YES -SaveFrames 3`: colour and depth of three frames for each eye. A headset adds the uneven pixels as they were drawn and the areas that light up. `startup.log` then counts the pixels that a headset shows as black |
 
 ```sh
 xcrun devicectl device copy from --domain-type appDataContainer \
@@ -79,8 +79,8 @@ xcrun devicectl device copy from --domain-type appDataContainer \
 - `tools/headset/frame_times.py --device <id>` measures the installed app for about a minute
   and a half, with and without clouds and people. It needs `cmake --build --preset release`
   first. `--simulator <id>` works too.
-- `tools/headset/check_drawing.py <simulator> <app>` runs the app with Metal's own checks on.
-  Run it after a change to drawing code.
+- `tools/headset/check_drawing.py <simulator> <app>` runs the app with Metal's own checks on
+  and fails when they complain, or when a headset would show black somewhere. Run it after a change to drawing code.
 
 ## Adding to the app
 

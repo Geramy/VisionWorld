@@ -41,10 +41,12 @@ void LargeMapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& momen
 bool LargeMapPass::has_changed(const MapMoment& moment) {
     const auto& view = *moment.world.large_map.map.view();
     const auto* near_land = moment.world.ground.server_land();
+    const auto own_land = moment.world.large_map.own_land_version;
     const bool is_same = drawn_ && drawn_->reach == view.reach() &&
                          length(offset_between(drawn_->middle, view.middle())) == 0.0F &&
-                         (has_overview_ || drawn_->near_land == near_land);
-    drawn_ = Drawn{view.middle(), view.reach(), near_land};
+                         (has_overview_ || drawn_->near_land == near_land) &&
+                         drawn_->own_land == own_land;
+    drawn_ = Drawn{view.middle(), view.reach(), near_land, own_land};
     return !is_same;
 }
 
@@ -63,6 +65,7 @@ void LargeMapPass::draw_land(id<MTLCommandBuffer> commands, const MapMoment& mom
     } else {
         near_land.encode_land(encoder, moment, built_in, sheet);
     }
+    near_land.encode_own_land(encoder, moment, sheet, static_cast<float>(kPixels));
     [encoder endEncoding];
 }
 

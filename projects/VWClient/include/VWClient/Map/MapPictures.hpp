@@ -11,9 +11,13 @@ public:
 
     [[nodiscard]] static id<MTLTexture> make_picture(id<MTLDevice> device, NSUInteger pixels,
                                                      bool has_smaller_copies);
-    [[nodiscard]] static id<MTLRenderPipelineState> make_pipeline(id<MTLLibrary> library,
-                                                                  NSString* vertex,
-                                                                  NSString* fragment);
+    enum class Laying {
+        Alone,
+        /// Over what is in the picture, with colours multiplied by alpha.
+        OverOthers,
+    };
+    [[nodiscard]] static id<MTLRenderPipelineState> make_pipeline(
+        id<MTLLibrary> library, NSString* vertex, NSString* fragment, Laying laying = Laying::Alone);
 
     /// Starts to draw into `picture`, which is empty then.
     [[nodiscard]] static id<MTLRenderCommandEncoder> begin(id<MTLCommandBuffer> commands,

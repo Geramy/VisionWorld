@@ -6,6 +6,7 @@
 #include <VWClient/Map/OverviewPass.hpp>
 #include <VWClientCore/Map/MapMarks.hpp>
 
+#include <cstdint>
 #include <optional>
 #include <span>
 
@@ -39,6 +40,7 @@ private:
         wire::WorldPosition middle;
         float reach;
         const DrawnLand* near_land;
+        std::uint32_t own_land;
     };
 
     id<MTLDevice> device_;
