@@ -27,6 +27,8 @@
     <string>Nexus Vision World sees which of your hands pinches, so that one walks and the other one chooses, moves the arms and hands of your avatar with yours, and lets you jump when you swing both hands up.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Nexus Vision World connects to its server, so you can meet the people there.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>While you switch your microphone on, the people near you hear you. Nothing is recorded.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
         <key>UIApplicationSupportsMultipleScenes</key>

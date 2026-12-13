@@ -10,6 +10,7 @@
 #include <VWClient/Look/SavedLook.hpp>
 #include <VWClient/Options/MakeOptionPage.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
+#include <VWClient/Voice/VoiceTrialBridge.hpp>
 #include <VWClientCore/Names/DisplayName.hpp>
 #include <VWClientCore/Net/TroubleWatch.hpp>
 
@@ -44,6 +45,7 @@
                                                          &vw::client::SavedLook::write);
         _land = std::make_shared<const vw::client::LandAhead>();
         _avatarEditor = [[VWAvatarEditor alloc] initWithRoom:_menu.dressing_room looks:_looks];
+        _voiceTrial = [[VWVoiceTrialButton alloc] initWithLink:_menu.voice];
     }
     return self;
 }

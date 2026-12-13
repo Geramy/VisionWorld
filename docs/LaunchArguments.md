@@ -64,6 +64,14 @@ The simulator has no hands to pinch with. These play them.
 | `-HeadPitch 30`, `-HeadYaw 90` | Looks up and to the left. Negative numbers do not work, so 270 looks right |
 | `-CloudTime 1800000000` | The clouds of that moment, in seconds since 1970 |
 
+## Voices
+
+`-VoiceTrial YES`, in development builds only, starts what "Try out voices" on the settings page
+does: for one minute a figure speaks and repeats what you say after two seconds. `startup.log`
+then says how the sound was set up, and how loud the microphone was in each part. "cancelled"
+far below "bare" means that the system takes the figure's voice out of the microphone. Packets in
+the part "cancelled" are echo that others would hear.
+
 ## Entering and leaving
 
 `-DrillVisits 10 -DrillSeconds 3` enters and leaves ten times by itself. With `-DrillEnding

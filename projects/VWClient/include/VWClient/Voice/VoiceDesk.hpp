@@ -1,0 +1,74 @@
+#pragma once
+
+#include <VWClient/Land/WorldGround.hpp>
+#include <VWClient/Voice/TrialSpeech.hpp>
+#include <VWClient/Voice/VoiceDevice.hpp>
+#include <VWClient/Voice/VoiceLink.hpp>
+#include <VWClientCore/Speech/Remark.hpp>
+#include <VWClientCore/Threads/LatestValue.hpp>
+#include <VWClientCore/Threads/Mailbox.hpp>
+#include <VWShared/Neighbours/LoopbackPeerLink.hpp>
+#include <VWVoice/Exchange/VoiceExchange.hpp>
+#include <VWVoice/People/HeardPlaces.hpp>
+#include <VWVoice/Trial/VoiceTrial.hpp>
+
+#include <atomic>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
+
+namespace vw::client {
+
+/// The voices of one visit. For now there is only the trial, in which the player talks to a
+/// figure that repeats what they say.
+class VoiceDesk {
+public:
+    struct Scene {
+        std::span<const AvatarPose> people;
+        const HeadPose& head;
+        const RoomPlacement& room;
+        /// In the room. Empty before anybody knows.
+        const std::optional<PlayerStance>& player;
+        const WorldGround& ground;
+    };
+
+    /// `link` must outlive it.
+    explicit VoiceDesk(VoiceLink& link);
+
+    /// Call once a frame on the drawing thread, like everything else here.
+    void update(const Scene& scene, std::vector<Remark> remarks);
+
+    /// Those of the last update and the partner of the trial.
+    [[nodiscard]] std::span<const AvatarPose> people() const { return people_; }
+    /// What people said, and the partner of the trial.
+    [[nodiscard]] std::vector<Remark> take_remarks() { return std::exchange(remarks_, {}); }
+
+private:
+    void begin_trial(const Scene& scene);
+    /// The voices' own thread, as the sound device may keep one waiting for a second.
+    void run(const std::stop_token& stop);
+    [[nodiscard]] static TrialSpeech::Sentences sentences(const std::stop_token& stop);
+    void step_trial(voice::VoiceTrial& trial, TimePoint now);
+
+    VoiceLink& link_;
+    std::shared_ptr<net::PeerStreet> street_ = std::make_shared<net::PeerStreet>();
+    voice::VoiceExchange<net::LoopbackPeerLink> exchange_{
+        net::LoopbackPeerLink{voice::TrialPartner::kPlayer, street_}};
+    VoiceDevice device_;
+    LatestValue<voice::HeardPlaces> places_;
+    Mailbox<std::string> captions_;
+
+    std::optional<AvatarPose> partner_;
+    std::atomic<bool> is_over_{false};
+    std::vector<AvatarPose> people_;
+    std::vector<Remark> remarks_;
+
+    /// Last, so it stops before the rest goes away.
+    std::jthread thread_;
+};
+
+}  // namespace vw::client

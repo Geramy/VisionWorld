@@ -33,7 +33,10 @@ will do.
   you pinched at.
 - **Head:** the app has to know where your head is to draw the world around you. In a world with
   others, it sends where you stand, how you move and which way you face, not how you hold your head.
-- **Your room:** the app does not look at it. It uses no camera and no microphone.
+- **Your room:** the app does not look at it. It uses no camera.
+- **Your microphone:** it is off, and only development builds can use it so far, to try out
+  voices. Such a trial lasts a minute. A figure repeats what you said two seconds later, then
+  the app forgets it. It never leaves the device, and the log only says how loud it was.
 
 ## What goes to the world
 

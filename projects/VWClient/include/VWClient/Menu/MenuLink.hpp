@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClient/Voice/VoiceLink.hpp>
 #include <VWClientCore/Look/DressingRoom.hpp>
 #include <VWClientCore/Menu/PageCounts.hpp>
 
@@ -23,6 +24,7 @@ struct MenuLink {
     /// The names of all pages.
     std::vector<std::string> pages;
     PageCounts counts;
+    std::shared_ptr<VoiceLink> voice = std::make_shared<VoiceLink>();
     std::shared_ptr<DressingRoom> dressing_room = std::make_shared<DressingRoom>();
 };
 

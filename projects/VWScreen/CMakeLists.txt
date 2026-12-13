@@ -99,6 +99,11 @@ add_library(VWScreen STATIC
     "${client}/Sign/PictureUpload.mm"
     "${client}/Sign/SignPainter.mm"
     "${client}/Terrain/PreviewTerrain.cpp"
+    "${client}/Voice/SoundSession.mm"
+    "${client}/Voice/TrialSpeech.mm"
+    "${client}/Voice/VoiceDesk.mm"
+    "${client}/Voice/VoiceDevice.mm"
+    "${client}/Voice/VoiceTrialButton.mm"
     "${client}/Weather/CloudView.mm"
 )
 target_include_directories(VWScreen PUBLIC include "${client}/../include")
@@ -110,9 +115,9 @@ target_compile_options(VWScreen PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>
 # The Xcode generator ignores options for one language.
 set_target_properties(VWScreen PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
 target_link_libraries(VWScreen
-    PUBLIC VW::ClientCore "-framework CoreGraphics" "-framework CoreText" "-framework Foundation"
-           "-framework GameController" "-framework ImageIO" "-framework Metal" "-framework MetalKit"
-           "-framework QuartzCore"
+    PUBLIC VW::ClientCore VW::Voice "-framework AVFAudio" "-framework CoreGraphics"
+           "-framework CoreText" "-framework Foundation" "-framework GameController"
+           "-framework ImageIO" "-framework Metal" "-framework MetalKit" "-framework QuartzCore"
     PRIVATE VW::CompilerOptions)
 if(VW_WORLD_DOOR STREQUAL "public")
     target_compile_definitions(VWScreen PRIVATE VW_WITH_PUBLIC_WORLD)

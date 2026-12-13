@@ -112,6 +112,11 @@ add_library(VWClient STATIC
     src/Sign/PictureUpload.mm
     src/Sign/SignPainter.mm
     src/Terrain/PreviewTerrain.cpp
+    src/Voice/SoundSession.mm
+    src/Voice/TrialSpeech.mm
+    src/Voice/VoiceDesk.mm
+    src/Voice/VoiceDevice.mm
+    src/Voice/VoiceTrialButton.mm
     src/Weather/CloudView.mm
 )
 target_include_directories(VWClient PUBLIC include)
@@ -123,9 +128,10 @@ target_compile_options(VWClient PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>
 # The Xcode generator ignores options for one language.
 set_target_properties(VWClient PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
 target_link_libraries(VWClient
-    PUBLIC VW::ClientCore "-framework ARKit" "-framework CompositorServices" "-framework CoreGraphics"
-           "-framework Foundation" "-framework GameController" "-framework ImageIO" "-framework Metal"
-           "-framework MetalKit" "-framework QuartzCore" "-framework UIKit"
+    PUBLIC VW::ClientCore VW::Voice "-framework ARKit" "-framework AVFAudio"
+           "-framework CompositorServices" "-framework CoreGraphics" "-framework Foundation"
+           "-framework GameController" "-framework ImageIO" "-framework Metal" "-framework MetalKit"
+           "-framework QuartzCore" "-framework UIKit"
     PRIVATE VW::CompilerOptions)
 
 if(VW_WORLD_DOOR STREQUAL "nexus")

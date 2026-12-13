@@ -43,6 +43,16 @@ private struct SettingsPage: View {
                 }
             }
             #endif
+            if VWVoiceTrialButton.isOffered, entrance.stage == .inside {
+                Section {
+                    Button("Try out voices") {
+                        entrance.engine.voiceTrial.press()
+                        entrance.closeMenu()
+                    }
+                } footer: {
+                    Text("For one minute a figure stands before you, speaks, and repeats what you say after two seconds. Nothing leaves your \(DeviceWords.name). How loud it was goes into the log, not what was said.")
+                }
+            }
             Section {
                 #if os(visionOS)
                 Picker("Walk with", selection: $walkingHand) {
