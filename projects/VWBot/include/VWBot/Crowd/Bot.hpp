@@ -147,7 +147,7 @@ private:
             return std::nullopt;
         }
         return standing_height(*ground, client_.land().water_at(place)) + behaviour_.height() -
-               place.local().y();
+               height_of(place);
     }
 
     /// The step that stays on the ground. Honest bots take shorter ones where it is

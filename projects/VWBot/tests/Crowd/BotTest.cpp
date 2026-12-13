@@ -67,7 +67,7 @@ TEST_F(BotTest, TravellersGetTheServersLandAndStandOnIt) {
             << "it must leave all the land it got at first";
 
         const auto& place = bot.client().own()->position();
-        EXPECT_NEAR(place.local().y(), standing_height(world_.land().height_at(place), world_.land().known_water_at(place)), 0.02F);
+        EXPECT_NEAR(height_of(place), standing_height(world_.land().height_at(place), world_.land().known_water_at(place)), 0.02F);
         for (const auto& [id, chunk] : bot.client().land()) {
             EXPECT_TRUE(std::ranges::equal(chunk->heights(), world_.land().get(id).chunk()->heights()));
         }
@@ -113,7 +113,7 @@ TEST_F(BotTest, OthersSeeAJumpAndTheServerAllowsIt) {
     for (int i = 0; i < 300; ++i) {
         run_for(std::chrono::milliseconds{33});
         for (const auto& [player, avatar] : bots_.back().client().others().in_view()) {
-            highest = std::max(highest, avatar.position().local().y() -
+            highest = std::max(highest, height_of(avatar.position()) -
                                             world_.land().height_at(avatar.position()));
         }
     }

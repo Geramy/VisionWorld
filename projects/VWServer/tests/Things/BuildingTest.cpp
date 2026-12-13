@@ -26,7 +26,7 @@ protected:
 
     /// Standing on the ground.
     [[nodiscard]] ThingPose standing_at(float x, float z) {
-        const auto height = ground_at(kCity.x, kCity.z, x, z).local().y();
+        const auto height = height_of(ground_at(kCity.x, kCity.z, x, z));
         return {.place = ThingPlace::at({x, height + 0.5F, z})};
     }
 
@@ -148,7 +148,7 @@ TEST_F(BuildingTest, PeopleStandOnWhatWasBuilt) {
     auto pose = standing_at(320, 300);
     pose.place.y += static_cast<std::int32_t>(2.5F * ThingPlace::kStepsPerMetre);
     place(kAnn, pose, hall);
-    const auto land = ground_at(kCity.x, kCity.z, 320, 300).local().y();
+    const auto land = height_of(ground_at(kCity.x, kCity.z, 320, 300));
     const auto stands_at = [&](float x, float above) {
         const wire::WorldPosition feet{kCity.x, kCity.z, wire::Vec3{x, land + above, 300.0F}};
         return ThingFooting::at(desk_->books(), feet, ground_).value_or(-1.0F) - land;
@@ -156,7 +156,7 @@ TEST_F(BuildingTest, PeopleStandOnWhatWasBuilt) {
     EXPECT_NEAR(stands_at(301.0F, 6.0F), 6.0F, 0.01F) << "19 m from its middle";
     EXPECT_NEAR(stands_at(301.0F, 8.0F), 6.0F, 0.01F) << "in a jump";
     EXPECT_NEAR(stands_at(301.0F, 0.0F), 0.0F, 0.01F) << "inside";
-    const auto beside = ground_at(kCity.x, kCity.z, 299, 300).local().y() - land;
+    const auto beside = height_of(ground_at(kCity.x, kCity.z, 299, 300)) - land;
     EXPECT_NEAR(stands_at(299.0F, 6.0F), beside, 0.01F) << "beside it";
     carry_out(land::HideThings{person(kAnn), true});
     const auto below = ground_at(kCity.x, kCity.z, 301, 300).local().y() - land;

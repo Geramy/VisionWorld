@@ -1,6 +1,7 @@
 #include <VWClientCore/World/WorldVisit.hpp>
 
 #include <VWClientCore/Land/FarSight.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Net/LoopbackNetwork.hpp>
 
 #include <gtest/gtest.h>
@@ -18,6 +19,10 @@ const wire::WorldPosition kSpawn{0, 0, wire::Vec3{512, 0, 512}};
 
 class WorldVisitTest : public testing::Test {
 protected:
+    void enter() {
+        server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
+        static_cast<void>(visit_.receive());
+    }
     std::optional<wire::Move> last_move() {
         std::optional<wire::Move> move;
         server_.poll([&](PeerId, packets::Channel channel, ByteView frame) {
@@ -89,8 +94,7 @@ TEST_F(WorldVisitTest, KnowsForHowLongThePlayerIsSuspended) {
 }
 
 TEST_F(WorldVisitTest, HearsThatThePersonWentOnWithAnotherDevice) {
-    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
-    static_cast<void>(visit_.receive());
+    enter();
     EXPECT_FALSE(visit_.door().is_on_other_device());
     server_.send(kVisitor, packets::VWOtherDevicePacket{});
     static_cast<void>(visit_.receive());
@@ -130,8 +134,7 @@ TEST_F(WorldVisitTest, SomeoneBlockedHasNoName) {
 }
 
 TEST_F(WorldVisitTest, StandsOnTheServersLand) {
-    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
-    static_cast<void>(visit_.receive());
+    enter();
     EXPECT_FALSE(visit_.take_land());
 
     const auto send_flat = [this](std::int32_t centimetres) {
@@ -148,22 +151,21 @@ TEST_F(WorldVisitTest, StandsOnTheServersLand) {
     EXPECT_FALSE(visit_.take_land());
 
     visit_.stand(at(1, 2), 0.1F, 10);
-    EXPECT_FLOAT_EQ(last_move()->position().local().y(), 4.5F);
+    EXPECT_FLOAT_EQ(height_of(last_move()->position()), 4.5F);
     visit_.stand(at(1, 2, 0, 0.5F), 0.1F, 15);
-    EXPECT_FLOAT_EQ(last_move()->position().local().y(), 5.0F) << "in a jump";
+    EXPECT_FLOAT_EQ(height_of(last_move()->position()), 5.0F) << "in a jump";
     // No land has arrived to the west.
     visit_.stand(at(-1, 2), 0.1F, 20);
-    EXPECT_FLOAT_EQ(last_move()->position().local().y(), 4.5F);
+    EXPECT_FLOAT_EQ(height_of(last_move()->position()), 4.5F);
 
     // Out of their depth they float.
     send_flat(-5000);
     visit_.stand(at(1, 2), 0.1F, 30);
-    EXPECT_FLOAT_EQ(last_move()->position().local().y(), kSeaLevelMetres - 1.0F);
+    EXPECT_FLOAT_EQ(height_of(last_move()->position()), kSeaLevelMetres - 1.0F);
 }
 
 TEST_F(WorldVisitTest, GetsTheFarLandAroundThePlayerOneTileAfterTheOther) {
-    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
-    static_cast<void>(visit_.receive());
+    enter();
     EXPECT_FALSE(visit_.take_overview());
     auto rounds = 0U;
     LandSurvey::Tiles tiles;
@@ -190,8 +192,7 @@ TEST_F(WorldVisitTest, GetsTheFarLandAroundThePlayerOneTileAfterTheOther) {
 }
 
 TEST_F(WorldVisitTest, TellsOnceWhereTheServerPutThePlayer) {
-    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
-    static_cast<void>(visit_.receive());
+    enter();
     for (std::uint32_t i = 0; i <= OwnMovement::kMaxUnconfirmedMoves; ++i) {
         visit_.stand(at(500, 0), 0.03F, i);
     }
@@ -210,8 +211,7 @@ TEST_F(WorldVisitTest, TellsOnceWhereTheServerPutThePlayer) {
 
 TEST_F(WorldVisitTest, BeginsAnewWhereTheyTravelTo) {
     const wire::WorldPosition far{40, -3, wire::Vec3{100, 5, 200}};
-    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
-    static_cast<void>(visit_.receive());
+    enter();
 
     visit_.travel_to(far);
     EXPECT_TRUE(visit_.is_travelling());
@@ -232,8 +232,7 @@ TEST_F(WorldVisitTest, BeginsAnewWhereTheyTravelTo) {
 }
 
 TEST_F(WorldVisitTest, HasTheServersSky) {
-    server_.send(kVisitor, packets::VWWelcomePacket{PlayerId{1}, 30, kSpawn});
-    static_cast<void>(visit_.receive());
+    enter();
     EXPECT_FALSE(visit_.weather_at(std::chrono::steady_clock::now()));
 
     CloudWeather weather;

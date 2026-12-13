@@ -56,7 +56,7 @@ float OpenView::rise(const wire::WorldPosition& eye, const wire::Vec3& way) cons
             continue;
         }
         if (const auto height = land_.known_height_at(there)) {
-            steepest = std::max(steepest, (std::max(*height, kSeaLevelMetres) - eye.local().y()) /
+            steepest = std::max(steepest, (std::max(*height, kSeaLevelMetres) - height_of(eye)) /
                                               metres);
         }
     }

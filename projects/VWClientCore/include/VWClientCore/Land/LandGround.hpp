@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Movement/IGround.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Terrain/TerrainMap.hpp>
 
 namespace vw::client {
@@ -17,7 +18,7 @@ public:
 private:
     friend IGround<LandGround>;
     [[nodiscard]] GroundPoint do_at(float x, float z) const;
-    [[nodiscard]] float do_sea_level() const { return kSeaLevelMetres - origin_.local().y(); }
+    [[nodiscard]] float do_sea_level() const { return kSeaLevelMetres - height_of(origin_); }
     [[nodiscard]] float do_water_at(float x, float z) const;
 
     const TerrainMap* land_ = nullptr;

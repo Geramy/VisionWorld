@@ -1,5 +1,7 @@
 #include <VWLand/Access/PermissionResolver.hpp>
 
+#include <VWShared/Core/WorldPosition.hpp>
+
 #include <algorithm>
 #include <cmath>
 
@@ -87,8 +89,8 @@ bool PermissionResolver::is_within_limits(const LandArea& area, const Request& r
         case Action::Copy:
             return request.above_ground_metres <= limits.highest_build_metres;
         case Action::Terraform:
-            return request.where.local().y() >= limits.lowest_ground_metres &&
-                   request.where.local().y() <= limits.highest_ground_metres;
+            return height_of(request.where) >= limits.lowest_ground_metres &&
+                   height_of(request.where) <= limits.highest_ground_metres;
         case Action::Enter:
         case Action::Transfer:
         case Action::Manage:

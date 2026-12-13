@@ -12,6 +12,7 @@
 #include <VWServer/Things/ThingFooting.hpp>
 #include <VWServer/Things/ThingNews.hpp>
 #include <VWServer/World/SessionTable.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Net/ITransport.hpp>
 #include <VWShared/Packets/Land/VWEntryRefusedPacket.hpp>
 
@@ -164,7 +165,7 @@ private:
         const auto closed = guard.closed_at(place, 0.0F);
         // Finding the ground takes longer than asking for the land.
         const auto height = closed ? ground.known_height_at(place) : std::nullopt;
-        return height ? guard.closed_at(place, place.local().y() - *height) : closed;
+        return height ? guard.closed_at(place, height_of(place) - *height) : closed;
     }
 
     template <typename Transport>

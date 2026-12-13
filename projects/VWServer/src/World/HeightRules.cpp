@@ -1,5 +1,6 @@
 #include <VWServer/World/HeightRules.hpp>
 
+#include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Movement/JumpArc.hpp>
 
 #include <algorithm>
@@ -31,7 +32,7 @@ bool HeightRules::allow(PlayerSession& session, const wire::Move& move,
         return true;
     }
     const auto footing = after(session.footing(), session.last_moved_at(),
-                               move.position().local().y(), *ground, session.avatar().scale(), now);
+                               height_of(move.position()), *ground, session.avatar().scale(), now);
     session.set_footing(footing.value_or(session.footing()));
     return footing.has_value();
 }

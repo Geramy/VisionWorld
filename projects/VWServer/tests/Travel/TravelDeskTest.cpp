@@ -33,10 +33,10 @@ protected:
     }
 
     void expect_good_ground(const wire::WorldPosition& place) {
-        EXPECT_EQ(place.local().y(), land_.height_at(place));
-        EXPECT_GE(place.local().y(), kSeaLevelMetres);
+        EXPECT_EQ(height_of(place), land_.height_at(place));
+        EXPECT_GE(height_of(place), kSeaLevelMetres);
         const auto east = land_.height_at(moved_by(place, {0.5F, 0, 0}));
-        EXPECT_LE(std::abs(east - place.local().y()), 0.4F);
+        EXPECT_LE(std::abs(east - height_of(place)), 0.4F);
     }
 
     /// A place of the first few kilometres for which `is_wanted(height, slope)` is true.

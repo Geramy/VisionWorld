@@ -68,11 +68,8 @@ std::optional<wire::WorldPosition> StandingPlace::at(const wire::WorldPosition& 
     if (!height) {
         return std::nullopt;
     }
-    const auto& local = place.local();
-    const wire::WorldPosition ground{
-        place.sector_x(), place.sector_z(),
-        wire::Vec3{local.x(), *height, local.z()}};
-    if (ground.local().y() < land_.known_water_at(place) ||
+    const auto ground = at_height(place, *height);
+    if (height_of(ground) < land_.known_water_at(place) ||
         is_steep(ground, kStepMetres * who.avatar().scale()) || !may_enter_(ground)) {
         return std::nullopt;
     }
@@ -88,7 +85,7 @@ bool StandingPlace::is_steep(const wire::WorldPosition& ground, float step) {
             return true;
         }
         const auto height = land_.known_height_at(beside);
-        return !height || std::abs(*height - ground.local().y()) > kSteepest * step;
+        return !height || std::abs(*height - height_of(ground)) > kSteepest * step;
     });
 }
 

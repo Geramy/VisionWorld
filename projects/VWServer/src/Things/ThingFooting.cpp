@@ -30,7 +30,7 @@ struct CellSpan {
 std::optional<float> ThingFooting::at(const land::LandBooks& books, const wire::WorldPosition& feet,
                                       const LandStore& ground) {
     const auto land = ground.known_footing_at(feet);
-    const auto height = feet.local().y();
+    const auto height = height_of(feet);
     if (!land || height <= *land + kOnLandMetres) {
         return land;
     }

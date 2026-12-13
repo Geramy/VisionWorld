@@ -24,14 +24,14 @@ public:
 
     /// What is at the centre until a server says otherwise.
     explicit Whereabouts(const wire::WorldPosition& origin)
-        : origin_(at_height_zero(origin)), next_origin_(origin_) {}
+        : origin_(at_height(origin, 0.0F)), next_origin_(origin_) {}
 
     /// Takes in what the network thread heard.
     void hear(const AvatarSnapshot& news) {
         const bool is_from_server = news.tick_rate_hz > 0;
         if (is_from_server) {
             next_visit_ = news.visit;
-            next_origin_ = at_height_zero(news.start);
+            next_origin_ = at_height(news.start, 0.0F);
         }
         me_ = news.me;
         news_ = news;

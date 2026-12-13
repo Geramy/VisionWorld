@@ -16,7 +16,7 @@ TEST(WorldPositionTest, MovesIntoTheRightSector) {
     const auto moved = moved_by({0, 0, wire::Vec3{1, 0, 1000}}, {-2, 5, 3000});
     EXPECT_EQ(moved.sector_x(), -1);
     EXPECT_FLOAT_EQ(moved.local().x(), 1023.0F);
-    EXPECT_FLOAT_EQ(moved.local().y(), 5.0F);
+    EXPECT_FLOAT_EQ(height_of(moved), 5.0F);
     EXPECT_EQ(moved.sector_z(), 3);
     EXPECT_FLOAT_EQ(moved.local().z(), 928.0F);
 }

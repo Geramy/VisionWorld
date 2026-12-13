@@ -1,5 +1,7 @@
 #include <VWClientCore/World/Whereabouts.hpp>
 
+#include <VWShared/Core/WorldPosition.hpp>
+
 #include <gtest/gtest.h>
 
 namespace vw::client {
@@ -28,7 +30,7 @@ protected:
 TEST_F(WhereaboutsTest, BeginsWhereTheServerLetThemIn) {
     EXPECT_EQ(here_.visit(), 1U);
     EXPECT_EQ(here_.origin().sector_x(), 5);
-    EXPECT_EQ(here_.origin().local().y(), 0.0F) << "heights in the scene are those of the world";
+    EXPECT_EQ(height_of(here_.origin()), 0.0F) << "heights in the scene are those of the world";
 }
 
 TEST_F(WhereaboutsTest, ShowsTheOtherPlaceOnlyOnceItIsDark) {

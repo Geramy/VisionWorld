@@ -47,7 +47,7 @@ protected:
 
     void expect_walkable(const wire::WorldPosition& place) {
         const auto height = world_.land().height_at(place);
-        EXPECT_EQ(place.local().y(), height);
+        EXPECT_EQ(height_of(place), height);
         EXPECT_GE(height, kSeaLevelMetres);
         for (const auto& way : {wire::Vec3{0.5F, 0, 0}, wire::Vec3{0, 0, 0.5F}}) {
             EXPECT_LE(std::abs(world_.land().height_at(moved_by(place, way)) - height), 0.4F);

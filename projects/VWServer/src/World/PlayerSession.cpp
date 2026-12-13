@@ -1,5 +1,7 @@
 #include <VWServer/World/PlayerSession.hpp>
 
+#include <VWShared/Core/WorldPosition.hpp>
+
 #include <utility>
 
 namespace vw::server {
@@ -13,7 +15,7 @@ PlayerSession::PlayerSession(PlayerId player, PeerId peer, std::string display_n
       display_name_(std::move(display_name)),
       avatar_(static_cast<std::uint64_t>(player), 0, spawn, {}, 0.0F, 1.0F),
       last_moved_at_(now),
-      footing_{spawn.local().y(), std::nullopt},
+      footing_{height_of(spawn), std::nullopt},
       last_heard_at_(now) {}
 
 bool PlayerSession::is_newer(std::uint32_t sequence) const {
@@ -35,7 +37,7 @@ void PlayerSession::put_at(const wire::WorldPosition& position, std::uint32_t se
                avatar_.yaw(),       avatar_.scale()};
     last_moved_at_ = now;
     travel_budget_ = 0.0F;
-    footing_ = {position.local().y(), std::nullopt};
+    footing_ = {height_of(position), std::nullopt};
 }
 
 void PlayerSession::face(float yaw) {

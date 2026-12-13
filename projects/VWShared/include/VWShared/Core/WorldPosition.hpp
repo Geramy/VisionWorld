@@ -28,8 +28,11 @@ inline constexpr float kSectorSizeMetres = 1024.0F;
 [[nodiscard]] wire::WorldPosition moved_by(const wire::WorldPosition& position,
                                            const wire::Vec3& offset);
 
-/// The same place at height 0.
-[[nodiscard]] wire::WorldPosition at_height_zero(const wire::WorldPosition& position);
+/// Metres above height 0.
+[[nodiscard]] float height_of(const wire::WorldPosition& position);
+
+/// The place straight above or below, so many metres above height 0.
+[[nodiscard]] wire::WorldPosition at_height(const wire::WorldPosition& position, float metres);
 
 [[nodiscard]] float length(const wire::Vec3& v);
 

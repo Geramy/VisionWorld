@@ -201,7 +201,7 @@ private:
             const auto place = moved_by(here, {metres, 0.0F, 0.0F});
             const auto ground = who.land().height_at(place);
             const auto climb =
-                ground ? standing_height(*ground, who.land().water_at(place)) - here.local().y()
+                ground ? standing_height(*ground, who.land().water_at(place)) - height_of(here)
                        : 0.0F;
             who.move_by({metres, climb, 0.0F}, 1.0F / 30.0F, ++clock_ms_);
             return story_.let_time_pass();

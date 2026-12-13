@@ -31,7 +31,7 @@ TEST_F(WaitingTravelsTest, OthersSeeATravellerGoAndTheyGetTheNewLand) {
     }
     const auto& place = ada_.avatars.at(ada_.player).position();
     EXPECT_LT(length(offset_between(place, far)), 200.0F);
-    EXPECT_EQ(ada_.land.height_at(place), place.local().y());
+    EXPECT_EQ(ada_.land.height_at(place), height_of(place));
 }
 
 TEST_F(WaitingTravelsTest, WhoWaitsForAJourneyMayNotAskForAnother) {

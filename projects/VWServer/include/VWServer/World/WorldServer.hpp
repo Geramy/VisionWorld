@@ -57,9 +57,7 @@ public:
           weather_(rules.weather, rules.tick_rate_hz),
           ownership_(std::move(store), rules.ownership, rules.spawn),
           community_(ownership_, std::move(mail), rules, std::move(inventories)) {
-        const auto& spot = rules.spawn.local();
-        rules_.spawn = {rules.spawn.sector_x(), rules.spawn.sector_z(),
-                        wire::Vec3{spot.x(), land_.height_at(rules.spawn), spot.z()}};
+        rules_.spawn = at_height(rules.spawn, land_.height_at(rules.spawn));
     }
 
     // The streamer holds on to the land.

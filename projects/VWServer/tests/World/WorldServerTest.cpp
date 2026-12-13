@@ -34,8 +34,8 @@ TEST_F(WorldServerTest, PlayersStartOnTheGroundAndCanAskWhereItIs) {
     work_out_land(start);
     step();
     ASSERT_TRUE(ada_.land.height_at(start));
-    EXPECT_EQ(start.local().y(), *ada_.land.height_at(start));
-    EXPECT_EQ(start.local().y(), world_.land().height_at(start));
+    EXPECT_EQ(height_of(start), *ada_.land.height_at(start));
+    EXPECT_EQ(height_of(start), world_.land().height_at(start));
 }
 
 TEST_F(WorldServerTest, EveryoneHearsAboutTheSkyOnceAndWhenItChanges) {

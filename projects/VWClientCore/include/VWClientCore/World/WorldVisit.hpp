@@ -50,7 +50,7 @@ public:
         if (client_.is_joined() && !start_) {
             start_ = client_.own()->position();
             start_yaw_ = client_.own()->yaw();
-            height_ = start_->local().y();
+            height_ = height_of(*start_);
         }
         take_in_answer();
         take_in_land();
@@ -94,7 +94,7 @@ public:
     /// none has arrived. Does nothing before the server has let the player in.
     void stand(const WorldStance& stance, float seconds, std::uint32_t client_time_ms) {
         if (start_) {
-            const auto below = at_height_zero(stance.place);
+            const auto below = at_height(stance.place, 0.0F);
             const LandGround ground{client_.land(), below};
             height_ = Footing{ground}.height_at(0.0F, 0.0F).value_or(height_);
             const auto place = moved_by(below, {0, height_ + stance.metres_up, 0});
@@ -179,7 +179,7 @@ private:
             start_yaw_.reset();
             number_ = ++visits_;
             corrections_taken_ = client_.correction_count();
-            height_ = start_->local().y();
+            height_ = height_of(*start_);
             has_new_land_ = true;
         }
     }

@@ -1,5 +1,7 @@
 #include <VWShared/Packets/Movement/VWMovePacket.hpp>
 
+#include <VWShared/Core/WorldPosition.hpp>
+
 #include <gtest/gtest.h>
 
 #include <limits>
@@ -29,7 +31,7 @@ TEST(VWMovePacketTest, KeepsEveryValue) {
     EXPECT_EQ(move.position().sector_x(), -3);
     EXPECT_EQ(move.position().sector_z(), 12);
     EXPECT_EQ(move.position().local().x(), 1.5F);
-    EXPECT_EQ(move.position().local().y(), -20.0F);
+    EXPECT_EQ(height_of(move.position()), -20.0F);
     EXPECT_EQ(move.position().local().z(), 1023.5F);
     EXPECT_EQ(move.velocity().y(), 5.0F);
     EXPECT_EQ(move.yaw(), 0.25F);
