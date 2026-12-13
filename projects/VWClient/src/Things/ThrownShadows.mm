@@ -8,9 +8,13 @@
 namespace vw::client {
 namespace {
 
+/// How far the sun turns, as a share of a whole radian, before shadows are worked out anew:
+/// a quarter of a degree. The pixels ask the sun as it is now, so until then nothing is wrong.
+constexpr float kSunTurns = 0.0044F;
+
 /// Half the sides of the rectangle on the ground that holds the shadow, as x and z.
-simd_float2x2 sides_of(const VWThing& thing, simd_float3 normal, simd_float3 sun) {
-    constexpr float kSoftEdge = 0.05F;
+/// `edge` metres are left free on each side.
+simd_float2x2 sides_of(const VWThing& thing, simd_float3 normal, simd_float3 sun, float edge) {
     const auto turn = simd_quaternion(thing.turn);
     const simd_float3 size{thing.size.x, thing.size.y, thing.size.z};
     std::array<simd_float2, 3> thrown{};
@@ -24,7 +28,7 @@ simd_float2x2 sides_of(const VWThing& thing, simd_float3 normal, simd_float3 sun
     const auto longest = *std::ranges::max_element(thrown, {}, [](simd_float2 way) { return simd_length(way); });
     const auto along = simd_normalize(longest);
     const simd_float2 across{-along.y, along.x};
-    simd_float2 half = simd_float2(kSoftEdge);
+    simd_float2 half = simd_float2(edge);
     for (const auto& way : thrown) {
         half += simd_abs(simd_float2{simd_dot(way, along), simd_dot(way, across)});
     }
@@ -36,12 +40,13 @@ simd_float2x2 sides_of(const VWThing& thing, simd_float3 normal, simd_float3 sun
 void ThrownShadows::follow(const WorldGround& ground, simd_float3 sun, std::size_t blocks) {
     const auto* drawn = ground.server_land();
     const std::pair land{drawn != nullptr ? drawn->land.visit : 0, drawn};
-    if (land != land_ || !simd_equal(sun, sun_)) {
+    if (land != land_ || simd_distance(sun, sun_) > kSunTurns) {
         land_ = land;
         sun_ = sun;
         ++light_;
     }
     renewed_ = 0;
+    worked_out_ = 0;
     if (kept_.size() < blocks) {
         kept_.resize(blocks);
     }
@@ -55,6 +60,7 @@ ThrownShadows::Shadows ThrownShadows::of(std::size_t number, const ThingBlock& b
     const bool is_other = kept.filled != block.filled();
     if (is_other || (kept.light != light_ && renewed_ < kMostRenewed)) {
         renewed_ += is_other ? 0 : block.count();
+        ++worked_out_;
         work_out(kept, block, things, ground);
     } else if (kept.stood != block.stood()) {
         move(kept, block);
@@ -115,7 +121,8 @@ bool ThrownShadows::throw_one(VWThingShadow& shadow, const WorldGround& ground) 
     }
     shadow.ground = {x, there.height, z};
     shadow.ground_normal = simd_normalize(simd_float3{-there.rise_x, 1.0F, -there.rise_z});
-    const auto sides = sides_of(shadow.thing, shadow.ground_normal, sun_);
+    constexpr float kSoftEdge = 0.05F;
+    const auto sides = sides_of(shadow.thing, shadow.ground_normal, sun_, kSoftEdge + kSunTurns * thrown / sun_.y);
     shadow.along = sides.columns[0];
     shadow.across = sides.columns[1];
     return true;

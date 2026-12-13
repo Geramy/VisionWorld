@@ -35,6 +35,9 @@ public:
     [[nodiscard]] Shadows of(std::size_t number, const ThingBlock& block, const ThingScene& things,
                              const WorldGround& ground);
 
+    /// For how many blocks that was not kept, since the last follow().
+    [[nodiscard]] std::size_t worked_out() const { return worked_out_; }
+
 private:
     struct Kept {
         std::array<VWThingShadow, ThingBlock::kThings> shadows;
@@ -54,12 +57,14 @@ private:
     /// False where no ground is known.
     [[nodiscard]] bool throw_one(VWThingShadow& shadow, const WorldGround& ground) const;
 
+    /// As it was when `light_` became another one.
     simd_float3 sun_{};
     /// Which land it is: its visit and the land itself.
     std::pair<std::uint32_t, const DrawnLand*> land_{};
     /// Another one for each other land or sun.
     std::uint32_t light_ = 1;
     std::size_t renewed_ = 0;
+    std::size_t worked_out_ = 0;
     /// By the number of the block.
     std::vector<Kept> kept_;
 };

@@ -37,7 +37,7 @@ set(measured_flags -DVWTextureIndexGroundColor=0 -DVWTextureIndexGroundSlope=1)
 add_shaders(measured "${CMAKE_CURRENT_SOURCE_DIR}/src/Measured" Sky Terrain Water)
 
 add_executable(vw_frame_times src/main.mm src/Check/GlassesPlay.mm src/Check/MeasuredPicture.mm src/Check/MemoryCheck.mm src/Check/PaceCheck.mm
-    src/Check/SkyCheck.mm src/Check/StandInGlasses.mm src/Check/WornCheck.mm
+    src/Check/ShadowCheck.mm src/Check/SkyCheck.mm src/Check/StandInGlasses.mm src/Check/WornCheck.mm
     src/Debug/StartupLog.mm src/Race/ShaderRace.mm src/Work/CountedCommands.mm src/Work/RouteWork.mm
     src/Graphics/StepTimes.mm
     src/Shaders/CommandRecorder.mm src/Shaders/PipelineBook.mm src/Shaders/RecordedCall.mm src/Shaders/Replay.mm src/Shaders/ShaderReport.mm
@@ -165,6 +165,7 @@ endforeach()
 
 add_test(NAME Drawing.SkyBesidePeople COMMAND vw_frame_times -CheckSky YES)
 add_test(NAME Drawing.MemoryOfFrames COMMAND vw_frame_times -CheckMemory YES)
+add_test(NAME Drawing.KeptShadows COMMAND vw_frame_times -CheckShadows YES)
 add_test(NAME Drawing.GlassesInAHand COMMAND vw_frame_times -CheckWorn YES)
 set_tests_properties(Drawing.GlassesInAHand PROPERTIES SKIP_RETURN_CODE 77)
 
