@@ -75,12 +75,15 @@ build/debug/tools/physics/vw_physics_playground
 
 With `--film FOLDER 8` it opens no window and writes the pictures of 8 seconds into a folder.
 
-## Water
+## Water and wheels
 
 - **`IWater`** tells where the surface is and how the water streams. `Floating` lifts what is under
   it, part by part, so that planks turn flat, and holds back what moves through it. It looks for
   the speed at the end of the step at which all forces fit. Light things would bounce otherwise,
   as they swing faster than the world steps.
+- **`ICars`** knows which things are cars, what their drivers want, and the road below a place.
+  `Driving` is everything else: springs, tyres, engine, brakes and air. Wheels are no things of
+  their own, so a car costs little more than a box.
 
 ## Things that people hold and throw
 

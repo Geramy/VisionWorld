@@ -11,6 +11,7 @@ add_library(VWPhysics
     src/Broadphase/BoundsTree.cpp
     src/Broadphase/NeighboursJob.cpp
     src/Broadphase/PairBook.cpp
+    src/Cars/Driving.cpp
     src/Contacts/FaceClip.cpp
     src/Contacts/HullPolytope.cpp
     src/Contacts/Nearest.cpp
@@ -63,6 +64,7 @@ if(VW_BUILD_TESTS)
         tests/Backends/IslandOrderTest.cpp
         tests/Bodies/SlotBookTest.cpp
         tests/Broadphase/BoundsTreeTest.cpp
+        tests/Cars/DrivingTest.cpp
         tests/Contacts/HullTouchTest.cpp
         tests/Contacts/PointPileTest.cpp
         tests/Contacts/ShapeTouchTest.cpp
