@@ -12,7 +12,7 @@ OptionPage page_of(const Target& target, std::string_view step, const OptionShee
     std::string title = is_person ? "This person" : "This place";
     if (!step.empty()) {
         title = step;
-    } else if (target.land) {
+    } else if (target.land && target.thing == ThingId{}) {
         title = target.land->title();
     } else if (!target.name.empty()) {
         title = target.name;

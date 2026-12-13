@@ -26,7 +26,10 @@ struct Target {
     /// For maps only, and whether the player has marked that place.
     bool is_on_large_map = false;
     bool is_marked = false;
-    /// For ground and maps, once the server has told about the land there.
+    /// For things only.
+    ThingId thing{};
+    bool is_own_thing = false;
+    /// For all but people, once the server has told about the land there.
     std::optional<LandNews> land{};
 };
 

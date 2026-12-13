@@ -1,0 +1,119 @@
+#include <VWClientCore/Things/ThingDesk.hpp>
+
+#include "BuildersClient.hpp"
+
+#include <gtest/gtest.h>
+
+#include <string>
+#include <variant>
+
+namespace vw::client {
+namespace {
+
+using things::Thing;
+
+class ThingDeskTest : public testing::Test {
+protected:
+    static constexpr ThingId kBox{3};
+
+    void SetUp() override {
+        client.show({{.id = kBox, .pose = {.place = things::ThingPlace::at({100, 2, 94})}}});
+        frame({});
+    }
+
+    void frame(const std::optional<Pinch>& pinch, float seconds = 0.1F) {
+        link.run(client);
+        claims.update({.walking = {}, .other = pinch});
+        desk.update(claims, scene, seconds);
+    }
+    Pinch pinch(std::uint32_t number, float x) {
+        return {.number = number, .x = x, .y = 1, .z = -0.5F, .use = PinchUse::Clicks};
+    }
+    /// Where the player sees the box.
+    float box_x() {
+        float x = -1.0F;
+        desk.moment().for_each([&](const auto&, const Thing& thing) {
+            x = thing.id == kBox ? thing.pose.place.metres().x : x;
+        });
+        return x;
+    }
+
+    ThingsLink link;
+    BuildersClient client;
+    std::vector<std::string> told;
+    ThingDesk desk{link, [this](std::string words) { told.push_back(std::move(words)); }};
+    PinchClaims claims;
+    ThingDesk::Scene scene{.room = {},
+                           .head = {.y = 1.6F},
+                           .origin = {0, 0, wire::Vec3{100, 0, 100}}};
+};
+
+TEST_F(ThingDeskTest, AHandMovesWhatItHolds) {
+    desk.take(kBox, GripWay::Move);
+    ASSERT_EQ(told.size(), 1U);
+    frame(pinch(1, 0.0F));
+    EXPECT_FALSE(claims.unclaimed().other) << "nothing else opens or walks with that pinch";
+    frame(pinch(1, 0.1F));
+    EXPECT_NEAR(box_x(), 101.0F, 0.02F) << "it is ten arms away";
+    EXPECT_TRUE(client.asked.empty());
+    frame({});
+    frame({});
+    ASSERT_EQ(client.asked.size(), 1U);
+    const auto& change = std::get<things::ChangeThing>(client.asked[0]);
+    EXPECT_NEAR(change.pose.place.metres().x, 101.0F, 0.02F);
+    EXPECT_NEAR(box_x(), 101.0F, 0.02F) << "it stays there while the server stores it";
+
+    client.answer(0, land::Refusal::NotAllowedHere);
+    frame({});
+    frame({});
+    EXPECT_EQ(box_x(), 100.0F);
+    EXPECT_EQ(told.size(), 2U);
+}
+
+TEST_F(ThingDeskTest, ATapEndsIt) {
+    desk.take(kBox, GripWay::Size);
+    frame(pinch(1, 0.0F));
+    frame(pinch(1, 0.005F));
+    frame({});
+    EXPECT_FALSE(desk.is_holding());
+    frame(pinch(2, 0.0F));
+    EXPECT_TRUE(claims.unclaimed().other);
+    EXPECT_TRUE(client.asked.empty());
+}
+
+TEST_F(ThingDeskTest, ALongPinchThatDoesNotMoveIsNoTap) {
+    desk.take(kBox, GripWay::Move);
+    for (int i = 0; i < 6; ++i) {
+        frame(pinch(1, 0.0F));
+    }
+    frame({});
+    EXPECT_TRUE(desk.is_holding());
+    frame({}, 21.0F);
+    EXPECT_FALSE(desk.is_holding());
+}
+
+TEST_F(ThingDeskTest, PlacesOnTheGround) {
+    desk.place(wire::WorldPosition{0, 0, wire::Vec3{120, 7, 130}}, things::Shape::Cone);
+    frame({});
+    frame({});
+    ASSERT_EQ(client.asked.size(), 1U);
+    const auto& placed = std::get<things::PlaceThing>(client.asked[0]);
+    EXPECT_EQ(placed.form.shape, things::Shape::Cone);
+    EXPECT_EQ(placed.pose.place, things::ThingPlace::at({120, 7.5F, 130}));
+    EXPECT_EQ(desk.moment().own.size(), 1U);
+}
+
+TEST_F(ThingDeskTest, PaintsAndRemoves) {
+    desk.reform(kBox, [](auto& form) { form.color = 5; });
+    desk.reform(kBox, [](auto&) {});
+    desk.remove(kBox);
+    desk.remove(ThingId{77});
+    frame({});
+    ASSERT_EQ(client.asked.size(), 2U) << "only what changes something";
+    EXPECT_EQ(std::get<things::ChangeThing>(client.asked[0]).form.color, 5U);
+    EXPECT_EQ(std::get<things::RemoveThing>(client.asked[1]).thing, kBox);
+    EXPECT_EQ(box_x(), -1.0F);
+}
+
+}  // namespace
+}  // namespace vw::client

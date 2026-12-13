@@ -12,6 +12,8 @@ enum class Ability : std::uint8_t {
     Person,
     /// A place that someone looks at on one of the maps.
     Map,
+    /// Something that a person built.
+    Thing,
 };
 
 }  // namespace vw::client

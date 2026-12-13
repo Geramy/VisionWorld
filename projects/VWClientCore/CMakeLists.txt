@@ -135,6 +135,12 @@ add_library(VWClientCore
     src/Speech/Speech.cpp
     src/Speech/SpeechBoard.cpp
     src/Things/KnownThings.cpp
+    src/Things/OwnChanges.cpp
+    src/Things/ShapeMesh.cpp
+    src/Things/ThingDesk.cpp
+    src/Things/ThingGrip.cpp
+    src/Things/ThingOptions.cpp
+    src/Things/ThingSight.cpp
     src/Timing/ArrivalTally.cpp
     src/Timing/FrameTally.cpp
     src/Timing/StageTally.cpp
@@ -309,6 +315,13 @@ if(VW_BUILD_TESTS)
         tests/Speech/SpeechBoardTest.cpp
         tests/Speech/SpeechTest.cpp
         tests/Things/KnownThingsTest.cpp
+        tests/Things/OwnChangesTest.cpp
+        tests/Things/ShapeMeshTest.cpp
+        tests/Things/ThingDeskTest.cpp
+        tests/Things/ThingGripTest.cpp
+        tests/Things/ThingOptionsTest.cpp
+        tests/Things/ThingSightTest.cpp
+        tests/Things/ThingsLinkTest.cpp
         tests/Timing/ArrivalTallyTest.cpp
         tests/Timing/FrameTallyTest.cpp
         tests/Timing/StageTallyTest.cpp

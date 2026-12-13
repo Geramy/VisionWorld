@@ -1,0 +1,98 @@
+#pragma once
+
+#include <VWClientCore/Movement/PinchClaims.hpp>
+#include <VWClientCore/Movement/RoomPlacement.hpp>
+#include <VWClientCore/Things/OwnChanges.hpp>
+#include <VWClientCore/Things/ThingGrip.hpp>
+#include <VWClientCore/Things/ThingsLink.hpp>
+#include <VWClientCore/View/HeadPose.hpp>
+
+#include <functional>
+#include <optional>
+#include <string>
+
+namespace vw::client {
+
+/// What the player builds by hand. They see it at once; everyone else when the server has
+/// stored it, which is after the hand lets go.
+class ThingDesk {
+public:
+    /// A sentence for the player, in English.
+    using Tell = std::function<void(std::string)>;
+
+    struct Scene {
+        RoomPlacement room;
+        HeadPose head;
+        /// Where the point is that all places are measured from.
+        wire::WorldPosition origin;
+    };
+
+    /// `link` must outlive this.
+    ThingDesk(ThingsLink& link, Tell tell) : link_(link), tell_(std::move(tell)) {}
+
+    /// Puts a new thing on the ground at `spot`.
+    void place(const wire::WorldPosition& spot, things::Shape shape);
+    void remove(ThingId id);
+    /// `change` gets its form.
+    template <typename Change>
+    void reform(ThingId id, const Change& change) {
+        if (const auto thing = find(id)) {
+            auto after = thing->thing;
+            change(after.form);
+            replace(*thing, after);
+        }
+    }
+    /// From now on the hand that clicks holds it whenever it pinches, until it only taps.
+    void take(ThingId id, GripWay way);
+    void let_go() { held_.reset(); }
+
+    /// Call it once a frame, before options and walking read the hands.
+    void update(PinchClaims& claims, const Scene& scene, float seconds);
+
+    [[nodiscard]] const ThingsMoment& moment() const { return moment_; }
+    [[nodiscard]] bool is_holding() const { return held_.has_value(); }
+
+private:
+    /// In a hand that pinches, or waiting for it.
+    struct Held {
+        struct Pinched {
+            Pinch pinch;
+            ThingGrip grip;
+            /// As it is in the hand now.
+            things::Thing thing;
+            float seconds = 0.0F;
+            bool has_moved = false;
+        };
+
+        CityThing thing;
+        GripWay way{};
+        std::optional<Pinched> pinched{};
+        float idle_seconds = 0.0F;
+    };
+
+    /// A pinch that is as short and as still as this is a tap.
+    static constexpr float kTapSeconds = 0.35F;
+    static constexpr float kStillMetres = 0.015F;
+    /// Nobody holds a thing for ever that they forgot about.
+    static constexpr float kPatienceSeconds = 20.0F;
+
+    [[nodiscard]] std::optional<CityThing> find(ThingId id) const;
+    void replace(const CityThing& thing, const things::Thing& after);
+    void ask(const OwnChanges::Change& change);
+    void hear();
+    void hold(PinchClaims& claims, const Scene& scene, float seconds);
+    void begin(const Pinch& pinch, const Scene& scene);
+    void drag(const Pinch& pinch, const Scene& scene, float seconds);
+    /// The hand has opened.
+    void release();
+
+    ThingsLink& link_;
+    Tell tell_;
+    KnownThings::Squares squares_;
+    PersonId player_{};
+    OwnChanges changes_;
+    std::optional<Held> held_;
+    ThingsMoment moment_;
+};
+
+}  // namespace vw::client

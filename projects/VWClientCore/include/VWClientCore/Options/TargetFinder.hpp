@@ -3,6 +3,8 @@
 #include <VWClientCore/Movement/Footing.hpp>
 #include <VWClientCore/Options/Sightline.hpp>
 #include <VWClientCore/Options/Target.hpp>
+#include <VWClientCore/Things/ThingSight.hpp>
+#include <VWClientCore/Things/ThingWords.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
@@ -10,10 +12,11 @@
 #include <cmath>
 #include <optional>
 #include <span>
+#include <string>
 
 namespace vw::client {
 
-/// Finds what the player looks at: the nearest person or piece of ground.
+/// Finds what the player looks at: the nearest person, thing or piece of ground.
 template <typename Ground>
 class TargetFinder {
 public:
@@ -25,10 +28,15 @@ public:
 
     /// `origin` is the place that everything is measured from.
     [[nodiscard]] Target find(const Sightline& look, std::span<const AvatarPose> people,
-                              const wire::WorldPosition& origin) const {
+                              const wire::WorldPosition& origin,
+                              const ThingsMoment& things = {}) const {
         const auto ground = meet_ground(look);
         const AvatarPose* person = nullptr;
         auto nearest = ground.value_or(kFurthestMetres);
+        const auto thing = ThingSight::nearest(look, origin, things, nearest);
+        if (thing) {
+            nearest = thing->metres;
+        }
         for (const auto& candidate : people) {
             const auto metres = meet_person(look, candidate);
             if (metres >= 0.0F && metres < nearest) {
@@ -42,6 +50,14 @@ public:
                     .metres_away = nearest,
                     .player = person->player,
                     .name = person->name};
+        }
+        if (thing) {
+            return {.abilities = {Ability::Thing},
+                    .place = moved_by(origin, look.at(nearest)),
+                    .metres_away = nearest,
+                    .name = std::string{name_of(thing->thing.thing.form.shape)},
+                    .thing = thing->thing.thing.id,
+                    .is_own_thing = things.is_own(thing->thing.thing)};
         }
         if (!ground) {
             return {};
