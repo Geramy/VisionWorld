@@ -44,17 +44,24 @@ MachineGroup::MachineGroup(NexusClient client, std::string parent, std::string n
     std::ifstream{memory_} >> group_;
 }
 
-// Only an admin of the players' group can make another group inside it.
+// Only an admin of the players' group can make another group inside it. But an admin of
+// one of them can give it the name of the other.
 std::string MachineGroup::find() const {
     const auto children = client_->get_children(parent_);
     require(children, "the groups of the machines");
+    std::string found;
     for (const auto& node : children.value) {
-        if (node.type == lnsdk::NodeType::Customer &&
-            (group_.empty() ? node.hostname == name_ : node.id == group_)) {
-            return node.id;
+        if (node.type != lnsdk::NodeType::Customer ||
+            (group_.empty() ? node.hostname != name_ : node.id != group_)) {
+            continue;
         }
+        if (!found.empty()) {
+            throw std::runtime_error("WARNING: two groups are called \"" + name_ +
+                                     "\". Write the right one into " + memory_.string());
+        }
+        found = node.id;
     }
-    return {};
+    return found;
 }
 
 void MachineGroup::remember(const std::string& group) {

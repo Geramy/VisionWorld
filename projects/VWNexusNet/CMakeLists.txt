@@ -103,6 +103,7 @@ if(VW_BUILD_TESTS)
         tests/Desk/SlowGuestsTest.cpp
         tests/Group/BanListTest.cpp
         tests/Group/GroupLookupTest.cpp
+        tests/Group/MachineGroupTest.cpp
         tests/Group/MachineKeeperTest.cpp
         tests/Group/SpareKeeperTest.cpp
         tests/Group/StrangerTest.cpp
