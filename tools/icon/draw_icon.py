@@ -83,4 +83,5 @@ def main():
     catalogue.write(pathlib.Path(wanted[0]), pictures.sky(SIZE), pictures.air(middle), front)
 
 
-main()
+if __name__ == "__main__":
+    main()

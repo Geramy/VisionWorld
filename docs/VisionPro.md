@@ -40,3 +40,6 @@ pictures:
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup \
     --python tools/icon/draw_icon.py -- projects/VWClient/resources/Assets.xcassets
 ```
+
+`tools/icon/draw_banner.py` draws the same planet in a wide sky, for the top of the page in the
+App Store and its search. It takes a folder and `header`, `search` or `universal`.
