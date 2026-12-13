@@ -66,9 +66,12 @@ def make(maker, places, wishes, folder):
     for part in detailed:
         scene.add_part(part, materials[made_from[part.name]])
     sizes, meshes = [sum(count(part) for part in detailed)], list(detailed)
+    kept = {}
     for level in levels[1:]:
         simple, look = further(parts, level, definition, pixels, maker.ring)
-        picture = pictures.keep(simple.name, look) if look is not None else None
+        if look is not None and level["like"] not in kept:
+            kept[level["like"]] = pictures.keep(f"Person_{level['like']}", look)
+        picture = kept.get(level["like"])
         scene.add_part(simple, add_material(simple.name, color_image=picture, cutoff=0.5 if picture else None,
                                             rough=0.7, thin=True))
         sizes.append(count(simple))
