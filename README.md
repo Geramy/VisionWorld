@@ -94,6 +94,8 @@ come from the app itself, in Apple's simulator.*
 - [Build and test](docs/Build.md)
 - [Run it on Apple Vision Pro](docs/VisionPro.md)
 - [How to play](docs/Playing.md)
+- [Help and contact](docs/Support.md)
+- [Privacy](docs/Privacy.md)
 
 **Running a world**
 - [The server](docs/Server.md)
