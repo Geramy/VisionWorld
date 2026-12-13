@@ -35,9 +35,9 @@ done since is counted on a Mac, in instructions, which follow the time of a head
 | Moving the world, one picture, nobody else there | On 13 December, before | Now |
 |---|---|---|
 | Standing on open land | 236 thousand | 17 thousand |
-| Walking on open land | 242 thousand | 27 thousand |
-| Standing in a town of 25,600 things | 263 thousand | 49 thousand |
-| Walking in that town | 274 thousand | 59 thousand |
+| Walking on open land | 242 thousand | 19 thousand |
+| Standing in a town of 25,600 things | 263 thousand | 42 thousand |
+| Walking in that town | 274 thousand | 46 thousand |
 
 ## Features
 
@@ -45,6 +45,7 @@ done since is counted on a Mac, in instructions, which follow the time of a head
 |---|---|---|---|---|
 | Ground, sky, people together | See above | 0.75 ms open land, 1.18 ms in a crowd. Parts: [Drawing](Drawing.md) | Not measured | 46 MB for the fine ground |
 | Land alone, with far land | Not measured | 0.22 ms open land, 0.31 hills, 0.35 only ground in view, all its corners included; 0.26, 0.40 and 0.42 before the smaller shaders. Ten rounds in turns, shortest times, up to 7 % noise | — | 46 MB, as above |
+| The ground under the feet of 20 people, on land of the server | The whole view takes 0.16 million instructions less since the way to the land is worked out once for each 8 m (1.03 to 0.87 million, counted on a Mac). What is left for the ground was not counted alone | — | 20 KB | — |
 | Eight people with two sets of clothes | Sorting once at the start: 0.17 s | In the crowd above | Not measured | 66 MB, and 100 MB with the fine pictures |
 | Starting each picture 1.5 ms early, headset only | Not measured | 0.9 ms more on the headset; in the last four visits that tried both 0.1 to 0.3 % of the pictures were late, without it 4 to 30 %. In two visits before, with a heavier version, it did not help (35 and 28 %, without it 20 and 33 %) | — | — |
 | Shadows of people and things | Not measured | Town 0.79 to 0.83 ms before they came after all solid things, 0.64 to 0.68 ms since; without any shadow 0.59 to 0.65 ms | — | 0: their mask lives inside the pass |
