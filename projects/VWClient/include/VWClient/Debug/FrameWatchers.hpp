@@ -2,6 +2,7 @@
 
 #include <VWClient/Debug/FrameMeter.hpp>
 #include <VWClient/Debug/SmoothnessLog.hpp>
+#include <VWClient/Debug/StageWatch.hpp>
 #include <VWClient/Debug/StartTrial.hpp>
 
 namespace vw::client {
@@ -11,6 +12,7 @@ struct FrameWatchers {
     FrameMeter meter;
     SmoothnessLog smoothness;
     StartTrial start;
+    StageWatch stages;
 
     /// Call before `commands` start, with the time they must be ready.
     void watch(id<MTLCommandBuffer> commands, cp_frame_timing_t timing) {
@@ -23,6 +25,7 @@ struct FrameWatchers {
     void end_frame(cp_frame_timing_t timing, std::size_t people) {
         const auto shown_at = cp_time_to_cf_time_interval(cp_frame_timing_get_presentation_time(timing));
         smoothness.name(start.name());
+        smoothness.add_stages(stages.take());
         smoothness.add(shown_at, people, meter.worked());
         if (start.follow(shown_at)) {
             smoothness.next();

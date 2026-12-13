@@ -11,7 +11,8 @@
 namespace vw::client {
 namespace {
 
-void write(const FrameTally& frames, double seconds, std::size_t people, const char* name) {
+void write(const FrameTally& frames, double seconds, std::size_t people, const char* name,
+           const StageTally& stages) {
     constexpr double kMilliseconds = 1000.0;
     const auto heat = NSProcessInfo.processInfo.thermalState;
     StartupLog::write(std::format(
@@ -26,6 +27,9 @@ void write(const FrameTally& frames, double seconds, std::size_t people, const c
         frames.gpu_seconds(0.95) * kMilliseconds, frames.gpu_seconds(1.0) * kMilliseconds,
         frames.spare_seconds(0.5) * kMilliseconds, frames.spare_seconds(0.05) * kMilliseconds, people,
         heat >= NSProcessInfoThermalStateSerious ? ", hot" : ""));
+    if (!stages.empty()) {
+        StartupLog::write("Of the processor's time, half and 95%: " + stages.summary());
+    }
 }
 
 }  // namespace
@@ -59,19 +63,21 @@ void SmoothnessLog::next() {
     const auto frames = take();
     const auto most_people = std::exchange(most_people_, 0);
     const auto* name = name_;
+    const auto stages = std::exchange(stages_, {});
     if (frames.frame_count() < 2) {
         return;
     }
     // Adding up and writing take longer than a frame may wait.
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-      write(frames, seconds, most_people, name);
+      write(frames, seconds, most_people, name, stages);
     });
 }
 
 void SmoothnessLog::finish() {
     const auto frames = take();
     if (frames.frame_count() > 1) {
-        write(frames, shown_at_ - started_at_, std::exchange(most_people_, 0), name_);
+        write(frames, shown_at_ - started_at_, std::exchange(most_people_, 0), name_,
+              std::exchange(stages_, {}));
     }
 }
 

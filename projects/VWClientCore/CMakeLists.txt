@@ -130,6 +130,7 @@ add_library(VWClientCore
     src/Speech/SpeechBoard.cpp
     src/Timing/ArrivalTally.cpp
     src/Timing/FrameTally.cpp
+    src/Timing/StageTally.cpp
     src/Touch/ScreenEye.cpp
     src/Touch/ScreenLayout.cpp
     src/Touch/ThumbStick.cpp
@@ -293,6 +294,7 @@ if(VW_BUILD_TESTS)
         tests/Speech/SpeechTest.cpp
         tests/Timing/ArrivalTallyTest.cpp
         tests/Timing/FrameTallyTest.cpp
+        tests/Timing/StageTallyTest.cpp
         tests/Touch/ScreenEyeTest.cpp
         tests/Touch/ScreenLayoutTest.cpp
         tests/Touch/ThumbStickTest.cpp

@@ -50,14 +50,17 @@ void FrameLoop::run_frame() {
     }
 
     watchers_.meter.start_work();
+    watchers_.stages.begin();
     cp_frame_start_update(frame);
     move_world(timing);
     cp_frame_end_update(frame);
+    watchers_.stages.end(FrameStage::Moving);
     watchers_.meter.stop_work();
 
     cp_time_wait_until(watchers_.start.start_of(timing));
 
     watchers_.meter.start_work();
+    watchers_.stages.begin();
     const bool was_drawn = draw(frame);
     watchers_.meter.stop_work();
     if (!was_drawn) {
@@ -84,6 +87,7 @@ bool FrameLoop::draw(cp_frame_t frame) {
     cp_frame_start_submission(frame);
     const auto drawables = cp_frame_query_drawables(frame);
     const auto count = cp_drawable_array_get_count(drawables);
+    watchers_.stages.end(FrameStage::Waiting);
     if (count == 0) {
         // The frame is gone. Even ending its submission would crash.
         return false;
@@ -93,6 +97,7 @@ bool FrameLoop::draw(cp_frame_t frame) {
                        watchers_);
     }
     cp_frame_end_submission(frame);
+    watchers_.stages.end(FrameStage::HandingOver);
     return true;
 }
 

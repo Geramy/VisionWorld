@@ -38,13 +38,16 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, OwnBody& bod
     const auto room_from_head = head.place(drawable);
     const auto picture = LayerReader::picture_of(drawable);
     hud_fit_.apply(world_.hud(), drawable);
+    watchers.stages.end(FrameStage::Head);
     if (moment.shows_world()) {
         moment.own_body = body.figure(room_from_head, picture.shown_at, moment.room);
     }
+    watchers.stages.end(FrameStage::OwnBody);
     world_.draw(commands, picture, room_from_head, moment);
     draw_gaze_areas(commands, drawable, picture, room_from_head, moment.options);
     capture_.encode(commands, drawable);
 
+    watchers.stages.end(FrameStage::Drawing);
     cp_drawable_encode_present(drawable, commands);
     watchers.watch(commands, cp_drawable_get_frame_timing(drawable));
     [commands commit];
