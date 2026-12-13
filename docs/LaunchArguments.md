@@ -13,7 +13,7 @@ Development builds only.
 | `-EnterOnLaunch YES` | Enter the world at once, and keep trying until it works |
 | `-WasWelcomed NO` | Show the welcome for newcomers, also to someone who saw it |
 | `-WelcomeAs dora` | With it, go through the welcome without hands, as that person. `-WelcomeSeconds 6` is how long each step stays |
-| `-WelcomePart face`, `body`, `colors` | Begin with the sliders or colors of that part |
+| `-WelcomePart face`, `body`, `clothes`, `colors` | Begin with the sliders or colors of that part |
 
 ## Moving
 

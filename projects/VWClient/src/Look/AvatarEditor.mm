@@ -27,6 +27,20 @@ using vw::client::Wardrobe;
         }
         _colors = offered;
         _chosen = @(colors.chosen);
+        _isOfClothes = colors.slot != LookSlot::Skin && colors.slot != LookSlot::Hair && colors.slot != LookSlot::Eyes;
+    }
+    return self;
+}
+
+@end
+
+@implementation VWClothesChoice
+
+- (instancetype)initWithClothes:(const Wardrobe::Clothes&)clothes {
+    if (self = [super init]) {
+        _number = static_cast<std::uint32_t>(clothes.number);
+        _title = @(std::string{clothes.title}.c_str());
+        _areWorn = clothes.are_worn;
     }
     return self;
 }
@@ -77,6 +91,11 @@ using vw::client::Wardrobe;
             [choices addObject:[[VWColorChoice alloc] initWithColors:colors]];
         }
         _choices = choices;
+        NSMutableArray<VWClothesChoice*>* clothes = [NSMutableArray array];
+        for (const auto& set : wardrobe.clothes(editor.look())) {
+            [clothes addObject:[[VWClothesChoice alloc] initWithClothes:set]];
+        }
+        _clothes = clothes;
         NSMutableArray<VWSliderGroup*>* groups = [NSMutableArray array];
         for (const auto& group : wardrobe.sliders(editor.look())) {
             [groups addObject:[[VWSliderGroup alloc] initWithGroup:group look:editor.look()]];
@@ -151,6 +170,10 @@ using vw::client::Wardrobe;
 
 - (void)choosePerson:(NSString*)person {
     [self change:Wardrobe::with_person(_editor->look(), person.UTF8String)];
+}
+
+- (void)chooseClothes:(uint32_t)number {
+    [self change:Wardrobe::with_clothes(_editor->look(), vw::avatar::LookItemId{number})];
 }
 
 - (void)chooseColor:(uint32_t)color part:(NSInteger)part {

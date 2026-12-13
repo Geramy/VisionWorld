@@ -44,12 +44,13 @@ final class LookModel {
 }
 
 enum LookPart: CaseIterable {
-    case body, face, colors
+    case body, face, clothes, colors
 
     var title: LocalizedStringKey {
         switch self {
         case .body: "Body"
         case .face: "Face"
+        case .clothes: "Clothes"
         case .colors: "Colors"
         }
     }

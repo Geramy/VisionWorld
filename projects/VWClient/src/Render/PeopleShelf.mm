@@ -2,6 +2,7 @@
 
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClientCore/Body/FormFile.hpp>
+#include <VWClientCore/Look/ClothesSet.hpp>
 
 #include <algorithm>
 #include <optional>
@@ -10,16 +11,32 @@
 namespace vw::client {
 namespace {
 
-/// Those with other clothes have a dot in their name, as in "ada.beach", and are no people.
+std::string name_of(NSURL* file) {
+    return file.lastPathComponent.stringByDeletingPathExtension.UTF8String;
+}
+
+/// The people, and after them the same people in other clothes; see ClothesSet.
 NSArray<NSURL*>* person_files(NSURL* folder) {
     NSArray<NSURL*>* all = [NSFileManager.defaultManager contentsOfDirectoryAtURL:folder
                                                        includingPropertiesForKeys:nil
                                                                           options:0
                                                                             error:nil];
-    return [all filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSURL* url, NSDictionary*) {
-      const std::string name{url.lastPathComponent.stringByDeletingPathExtension.UTF8String};
-      return [url.pathExtension isEqualToString:@"vwperson"] && avatar::AvatarLook{}.set_person(name);
-    }]];
+    NSMutableArray<NSURL*>* people = [NSMutableArray array];
+    NSMutableArray<NSURL*>* dressed = [NSMutableArray array];
+    for (NSURL* url in all) {
+        if (![url.pathExtension isEqualToString:@"vwperson"]) {
+            continue;
+        }
+        const auto name = name_of(url);
+        if (avatar::AvatarLook{}.set_person(name)) {
+            [people addObject:url];
+        } else if (std::ranges::any_of(kClothesSets, [&](const ClothesSet& set) {
+                       return name.ends_with(std::string{"."}.append(set.name));
+                   })) {
+            [dressed addObject:url];
+        }
+    }
+    return [people arrayByAddingObjectsFromArray:dressed];
 }
 
 std::string wrong_format(std::uint32_t version) {
@@ -67,8 +84,10 @@ void PeopleShelf::load(Shared& shared, id<MTLDevice> device, id<MTLLibrary> libr
             PersonModel model{device, *file, shared.library};
             if (model.is_whole()) {
                 shared.models.push_back(std::move(model));
-                names.emplace_back(url.lastPathComponent.stringByDeletingPathExtension.UTF8String);
-                shared.cast.add(names.back());
+                names.push_back(name_of(url));
+                if (!ClothesSet::is_file_name(names.back())) {
+                    shared.cast.add(names.back());
+                }
                 files.push_back(std::move(*file));
                 continue;
             }
@@ -102,9 +121,8 @@ const std::vector<PersonModel>& PeopleShelf::models() const {
 
 const PersonModel& PeopleShelf::model_of(PlayerId player, const avatar::AvatarLook* look) const {
     if (look != nullptr) {
-        const auto chosen = std::ranges::find(*shared_->notes, look->person(), &PersonNote::name);
-        if (chosen != shared_->notes->end()) {
-            return shared_->models[static_cast<std::size_t>(chosen - shared_->notes->begin())];
+        if (const auto* chosen = PersonNote::worn_in(*look, *shared_->notes)) {
+            return shared_->models[static_cast<std::size_t>(chosen - shared_->notes->data())];
         }
     }
     return shared_->models[shared_->cast.pick(player)];

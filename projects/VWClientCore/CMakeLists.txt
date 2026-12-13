@@ -34,6 +34,7 @@ add_library(VWClientCore
     src/Import/PreviewGrip.cpp
     src/Import/PreviewPose.cpp
     src/Import/UnitGuess.cpp
+    src/Look/ClothesSet.cpp
     src/Look/FigureCamera.cpp
     src/Look/LookEditor.cpp
     src/Look/LookWords.cpp
@@ -233,6 +234,7 @@ if(VW_BUILD_TESTS)
         tests/Import/PreviewAdviceTest.cpp
         tests/Import/PreviewDeskTest.cpp
         tests/Import/PreviewPoseTest.cpp
+        tests/Look/ClothesSetTest.cpp
         tests/Look/FigureCameraTest.cpp
         tests/Look/FittingTest.cpp
         tests/Look/LookEditorTest.cpp

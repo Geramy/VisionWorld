@@ -14,7 +14,7 @@ namespace vw::client {
 class Wardrobe {
 public:
     /// `people` is neither null nor empty.
-    explicit Wardrobe(PeopleNotes people) : people_(std::move(people)) {}
+    explicit Wardrobe(PeopleNotes people);
 
     struct Colors {
         avatar::LookSlot slot;
@@ -26,25 +26,40 @@ public:
     /// from top to bottom. Nothing for a person that this app does not know.
     [[nodiscard]] std::vector<Colors> colors(const avatar::AvatarLook& look) const;
 
+    struct Clothes {
+        avatar::LookItemId number;
+        std::string_view title;
+        bool are_worn;
+    };
+    /// What the person in the look can put on, their own clothes first. Empty when they have
+    /// nothing else.
+    [[nodiscard]] std::vector<Clothes> clothes(const avatar::AvatarLook& look) const;
+
     /// What the person in the look can change of their body and face.
     [[nodiscard]] std::vector<SliderGroup> sliders(const avatar::AvatarLook& look) const;
 
-    /// Skin, hair and eyes that somebody chose stay theirs. Clothes do not, as others wear others,
-    /// nor does the form, which counts from the person.
+    /// Skin, hair and eyes that somebody chose stay theirs, and so does a whole set of clothes.
+    /// The colors of clothes do not, nor does the form, which counts from the person.
     [[nodiscard]] static avatar::AvatarLook with_person(const avatar::AvatarLook& look, std::string_view name);
     [[nodiscard]] static avatar::AvatarLook with_color(avatar::AvatarLook look, avatar::LookSlot slot,
                                                        std::uint32_t color);
 
+    /// In the colors that they were made in.
+    [[nodiscard]] static avatar::AvatarLook with_clothes(avatar::AvatarLook look, avatar::LookItemId number);
+
     /// Anybody, in any of the colors that their clothes were made for.
     [[nodiscard]] avatar::AvatarLook surprise(std::uint64_t dice) const;
 
-    [[nodiscard]] const std::vector<PersonNote>& people() const { return *people_; }
+    /// Each of them once, in their own clothes.
+    [[nodiscard]] const std::vector<PersonNote>& people() const { return people_; }
 
 private:
     /// Null for a person that this app does not know.
     [[nodiscard]] const PersonNote* note_of(const avatar::AvatarLook& look) const;
 
-    PeopleNotes people_;
+    /// With those in other clothes.
+    PeopleNotes all_;
+    std::vector<PersonNote> people_;
 };
 
 }  // namespace vw::client

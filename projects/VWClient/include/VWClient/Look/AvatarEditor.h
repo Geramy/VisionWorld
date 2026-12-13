@@ -13,6 +13,16 @@ NS_ASSUME_NONNULL_BEGIN
 @property(readonly) NSString* title;
 @property(readonly) NSArray<NSNumber*>* colors;
 @property(readonly) NSNumber* chosen;
+/// Or of the body.
+@property(readonly) BOOL isOfClothes;
+@end
+
+/// Whole clothes that the player can put on.
+@interface VWClothesChoice : NSObject
+/// For chooseClothes.
+@property(readonly) uint32_t number;
+@property(readonly) NSString* title;
+@property(readonly) BOOL areWorn;
 @end
 
 /// One thing about the body or face that goes from one end to another.
@@ -41,6 +51,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// One of the people of the editor.
 @property(readonly) NSString* person;
 @property(readonly) NSArray<VWColorChoice*>* choices;
+/// Empty for a person who only has their own.
+@property(readonly) NSArray<VWClothesChoice*>* clothes;
 /// Empty for a person whose body nobody can change yet.
 @property(readonly) NSArray<VWSliderGroup*>* sliderGroups;
 @property(readonly) BOOL canUndo;
@@ -71,6 +83,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)end;
 
 - (void)choosePerson:(NSString*)person NS_SWIFT_NAME(choose(person:));
+- (void)chooseClothes:(uint32_t)number NS_SWIFT_NAME(choose(clothes:));
 - (void)chooseColor:(uint32_t)color part:(NSInteger)part NS_SWIFT_NAME(choose(color:part:));
 /// All that happens while `isDragging` is one step to undo.
 - (void)slide:(NSInteger)number

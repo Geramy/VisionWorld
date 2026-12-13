@@ -20,15 +20,40 @@ struct LookSections: View {
     let state: VWLookState
 
     var body: some View {
-        if state.sliderGroups.isEmpty || model.part == .colors {
-            colors
+        if state.sliderGroups.isEmpty {
+            clothes
+            colors(of: state.choices)
         } else {
-            sliders(in: state.sliderGroups.filter { $0.isOfFace == (model.part == .face) })
+            switch model.part {
+            case .body, .face: sliders(in: state.sliderGroups.filter { $0.isOfFace == (model.part == .face) })
+            case .clothes:
+                clothes
+                colors(of: state.choices.filter(\.isOfClothes))
+            case .colors: colors(of: state.choices.filter { !$0.isOfClothes })
+            }
         }
     }
 
-    private var colors: some View {
-        ForEach(state.choices, id: \.part) { choice in
+    @ViewBuilder private var clothes: some View {
+        if !state.clothes.isEmpty {
+            Section {
+                ForEach(state.clothes, id: \.number) { set in
+                    Button { model.change { $0.choose(clothes: set.number) } } label: {
+                        HStack {
+                            Text(LocalizedStringKey(set.title))
+                            Spacer()
+                            if set.areWorn { Image(systemName: "checkmark") }
+                        }
+                        .contentShape(.rect)
+                    }
+                    .accessibilityAddTraits(set.areWorn ? .isSelected : [])
+                }
+            }
+        }
+    }
+
+    private func colors(of choices: [VWColorChoice]) -> some View {
+        ForEach(choices, id: \.part) { choice in
             Section(LocalizedStringKey(choice.title)) {
                 ColorRow(colors: choice.colors.map(\.uint32Value), chosen: choice.chosen.uint32Value) { color in
                     model.change { $0.choose(color: color, part: choice.part) }

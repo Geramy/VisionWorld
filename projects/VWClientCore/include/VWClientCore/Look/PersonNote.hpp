@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -22,6 +23,11 @@ struct PersonNote {
 
     static PersonNote of(std::string name, const PersonColors& colors);
 
+    /// The person in the look, in the clothes of the look if they have them. Null for a person
+    /// that is not among `all`.
+    [[nodiscard]] static const PersonNote* worn_in(const avatar::AvatarLook& look, std::span<const PersonNote> all);
+
+    /// Of the person, or of one in other clothes; see ClothesSet.
     std::string name;
     std::uint32_t skin = 0;
     std::optional<std::uint32_t> hair;

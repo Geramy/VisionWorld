@@ -1,6 +1,7 @@
 #include <VWClient/Render/BodyWorkshop.hpp>
 
 #include <VWClientCore/Body/FormFile.hpp>
+#include <VWClientCore/Look/ClothesSet.hpp>
 #include <VWClientCore/Look/ShownFigure.hpp>
 
 #include <mutex>
@@ -27,7 +28,7 @@ public:
     Patterns(id<MTLDevice> device, NSURL* folder) : device_(device), folder_(folder) {}
 
     [[nodiscard]] std::shared_ptr<const PersonBody> make(const avatar::AvatarLook& look) {
-        const auto pattern = look.has_sliders() ? pattern_of(look.person()) : nullptr;
+        const auto pattern = look.has_sliders() ? pattern_of(look) : nullptr;
         if (pattern == nullptr) {
             return nullptr;
         }
@@ -38,8 +39,14 @@ public:
 
 private:
     /// Null for someone whom nobody can change.
-    [[nodiscard]] std::shared_ptr<const Pattern> pattern_of(const std::string& name) {
+    [[nodiscard]] std::shared_ptr<const Pattern> pattern_of(const avatar::AvatarLook& look) {
         const std::scoped_lock lock{mutex_};
+        const auto* set = ClothesSet::worn_in(look);
+        const auto dressed = set == nullptr ? nullptr : pattern_named(set->file_name(look.person()));
+        return dressed == nullptr ? pattern_named(look.person()) : dressed;
+    }
+
+    [[nodiscard]] std::shared_ptr<const Pattern> pattern_named(const std::string& name) {
         const auto [found, is_new] = patterns_.try_emplace(name);
         if (is_new) {
             found->second = read(@(name.c_str()));

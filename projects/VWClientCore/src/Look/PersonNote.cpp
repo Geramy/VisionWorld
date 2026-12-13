@@ -1,6 +1,9 @@
 #include <VWClientCore/Look/PersonNote.hpp>
 
+#include <VWClientCore/Look/ClothesSet.hpp>
 #include <VWClientCore/Look/Tone.hpp>
+
+#include <algorithm>
 
 namespace vw::client {
 namespace {
@@ -34,6 +37,16 @@ PersonNote PersonNote::of(std::string name, const PersonColors& colors) {
         note.pieces.push_back(std::move(worn));
     }
     return note;
+}
+
+const PersonNote* PersonNote::worn_in(const avatar::AvatarLook& look, std::span<const PersonNote> all) {
+    const auto named = [&](std::string_view name) {
+        const auto note = std::ranges::find(all, name, &PersonNote::name);
+        return note == all.end() ? nullptr : &*note;
+    };
+    const auto* set = ClothesSet::worn_in(look);
+    const auto* dressed = set == nullptr ? nullptr : named(set->file_name(look.person()));
+    return dressed == nullptr ? named(look.person()) : dressed;
 }
 
 }  // namespace vw::client
