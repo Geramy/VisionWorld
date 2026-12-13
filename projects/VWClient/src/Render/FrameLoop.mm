@@ -9,8 +9,8 @@
 namespace vw::client {
 
 FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye_level,
-                     WorldConnection& connection, SignNews& sign, const MenuLink& menu,
-                     OptionsLink& options)
+                     WorldConnection& connection, const nature::LandGenerator& land,
+                     SignNews& sign, const MenuLink& menu, OptionsLink& options)
     : layer_(layer),
       renderer_(layer, cp_layer_renderer_get_device(layer), sign, options),
       controls_(hands, head_),
@@ -23,7 +23,7 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
       motion_(hands),
       pinch_log_(hands),
       connection_(connection),
-      land_(cp_layer_renderer_get_device(layer), connection),
+      land_(cp_layer_renderer_get_device(layer), connection, {land, nature::UsualWorld::start()}),
       showroom_(*menu.dressing_room) {
     MapOptions::add(options.options,
                     {.open_large_map = [this] { maps_.open_large_map(); },
@@ -94,6 +94,9 @@ bool FrameLoop::draw(cp_frame_t frame) {
                        whereabouts_.journey().darkness(), maps_.moment(),
                        ring.progress > 0.0F ? ring : options_.ring(), side_menu_.looks(),
                        options_.moment(), showroom_.figure(seen_room())};
+    if (moment.large_map.new_tiles == nullptr) {
+        moment.large_map.new_tiles = land_.take_overview();
+    }
     if (!watchers_.meter.shows_people()) {
         moment.others = {};
     }
@@ -156,9 +159,13 @@ void FrameLoop::change_land() {
     if (!in_room) {
         return;
     }
+    const bool is_own = whereabouts_.visit() == 0;
+    if (is_own) {
+        land_.stand_at(here());
+    }
     const auto place = walker_.room().to_world(*in_room);
     if (ground_.update(place.x, place.z)) {
-        StartupLog::write("The server's land has arrived");
+        StartupLog::write(is_own ? "The app's own land is ready" : "The server's land has arrived");
         walker_.put_at(*in_room, place.x, place.z);
     }
 }

@@ -9,9 +9,9 @@
 
 namespace vw::client {
 
-/// The ground that is drawn: the built-in landscape until the server's land has
-/// arrived around the player, and the server's from then on, also while the
-/// connection is lost.
+/// The ground that is drawn: the app's own land until the server's has arrived around the
+/// player, and the server's from then on, also while the connection is lost. Before any is
+/// there, the player is in the dark.
 class WorldGround : public IGround<WorldGround> {
 public:
     WorldGround() = default;
@@ -32,7 +32,7 @@ public:
     /// other land than before.
     bool update(float x, float z);
 
-    /// Null while the built-in landscape is shown.
+    /// The server's land or the app's own. Null while there is none.
     [[nodiscard]] const DrawnLand* server_land() const { return shown_.get(); }
 
     /// Null before any has arrived.

@@ -13,6 +13,7 @@
 #include <VWClient/Options/OptionsHelper.hpp>
 #include <VWClient/Render/FrameLoop.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
+#include <VWClientCore/Land/LandAhead.hpp>
 #include <VWClientCore/Names/DisplayName.hpp>
 #include <VWClientCore/Net/TroubleWatch.hpp>
 #include <VWShared/Avatar/Skeleton.hpp>
@@ -40,6 +41,7 @@ using Report = std::atomic<vw::client::ConnectionReport>;
     std::shared_ptr<vw::client::ChatLink> _chat;
     std::shared_ptr<const vw::client::SignPicture> _sign;
     vw::client::TroubleWatch _trouble;
+    vw::client::LandAhead _land;
     vw::client::MenuLink _menu;
     std::shared_ptr<vw::client::OptionsHelper> _options;
     void (^_onOptions)(VWOptionPage*);
@@ -90,7 +92,7 @@ using Report = std::atomic<vw::client::ConnectionReport>;
     const auto name = vw::client::DisplayName::from(
             vw::client::text_from([NSUserDefaults.standardUserDefaults stringForKey:@"DisplayName"]));
     vw::client::WorldConnection connection{_door, name, report, travels, friends, _chat};
-    return vw::client::FrameLoop{layer,      *hands, *eye_level, connection,
+    return vw::client::FrameLoop{layer,      *hands, *eye_level, connection, _land.generator(),
                                  *sign_news, _menu,  options->link()}
         .run();
 }

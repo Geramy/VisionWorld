@@ -2,8 +2,8 @@
 // to 1, and the level of the water there, 0 for the sea, of a square around (X, Z) as rows
 // of floats, to the standard output. Places are metres from the start, z grows to the south.
 
-#include <VWServer/Nature/AreaLibrary.hpp>
-#include <VWServer/Nature/LandSquare.hpp>
+#include <VWNature/Shape/AreaLibrary.hpp>
+#include <VWNature/Shape/LandSquare.hpp>
 
 #include <algorithm>
 #include <array>
@@ -14,7 +14,7 @@
 #include <vector>
 
 int main(int count, char** arguments) {
-    using namespace vw::server;
+    using namespace vw::nature;
     if (count != 6) {
         std::fputs("vw_land_heights SEED X Z METRES SAMPLES\n", stderr);
         return 1;

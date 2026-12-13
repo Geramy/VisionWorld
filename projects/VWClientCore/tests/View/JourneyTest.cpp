@@ -14,8 +14,7 @@ protected:
         int changes = 0;
         for (auto now = 0.0F; now < seconds; now += kFrame) {
             if (journey_.advance(visit, is_asking, has_land, kFrame)) {
-                EXPECT_TRUE(is_first_ || journey_.darkness() == 1.0F);
-                is_first_ = false;
+                EXPECT_FLOAT_EQ(journey_.darkness(), 1.0F);
                 ++changes;
             }
         }
@@ -23,14 +22,27 @@ protected:
     }
 
     Journey journey_;
-    bool is_first_ = true;
 };
 
-TEST_F(JourneyTest, BeginsInTheLight) {
+TEST_F(JourneyTest, BeginsInTheDarkUntilThereIsLand) {
     EXPECT_EQ(pass(1.0F, 0, false, false), 0);
-    EXPECT_EQ(pass(1.0F, 1, false, false), 1);
+    EXPECT_FLOAT_EQ(journey_.darkness(), 1.0F);
+    EXPECT_TRUE(journey_.is_under_way());
+    EXPECT_EQ(pass(1.0F, 0, false, true), 0);
     EXPECT_FLOAT_EQ(journey_.darkness(), 0.0F);
     EXPECT_FALSE(journey_.is_under_way());
+}
+
+TEST_F(JourneyTest, GoesStraightToAServerThatAnswersFirst) {
+    EXPECT_EQ(pass(kFrame, 1, false, false), 1);
+    EXPECT_EQ(pass(1.0F, 1, false, true), 0);
+    EXPECT_FLOAT_EQ(journey_.darkness(), 0.0F);
+}
+
+TEST_F(JourneyTest, LeavesTheAppsOwnLandInTheDark) {
+    pass(1.0F, 0, false, true);
+    EXPECT_EQ(pass(1.0F, 1, false, false), 1);
+    EXPECT_FLOAT_EQ(journey_.darkness(), 1.0F);
 }
 
 TEST_F(JourneyTest, ChangesEverythingOnceInTheDark) {

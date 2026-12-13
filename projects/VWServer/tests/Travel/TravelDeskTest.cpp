@@ -59,7 +59,7 @@ protected:
     WorldRules rules_;
     StandingPlace::MayEnter may_enter_ = [](const auto&) { return true; };
     TravelPermits::MayVisit may_visit_ = [](const auto&) { return false; };
-    LandGenerator generator_{rules_.land_seed, rules_.spawn};
+    nature::LandGenerator generator_{rules_.land_seed, rules_.spawn};
     LandStore land_{generator_};
     TravelDesk desk_{rules_};
     SessionTable sessions_;

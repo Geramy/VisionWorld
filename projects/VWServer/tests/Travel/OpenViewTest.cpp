@@ -25,7 +25,7 @@ protected:
     }
 
     WorldRules rules_;
-    LandStore land_{LandGenerator{rules_.land_seed, rules_.spawn}};
+    LandStore land_{nature::LandGenerator{rules_.land_seed, rules_.spawn}};
     SessionTable sessions_;
 };
 

@@ -1,24 +1,3 @@
-set(vw_nature_sources
-    src/Nature/AreaLibrary.cpp
-    src/Nature/Drainage.cpp
-    src/Nature/FineGround.cpp
-    src/Nature/Gullies.cpp
-    src/Nature/Lakes.cpp
-    src/Nature/LandArea.cpp
-    src/Nature/LandAreas.cpp
-    src/Nature/LandPlan.cpp
-    src/Nature/LandSquare.cpp
-    src/Nature/ReliefMaker.cpp
-    src/Nature/RiverCourse.cpp
-    src/Nature/Rivers.cpp
-    src/Nature/SmoothGround.cpp
-    src/Nature/StartHill.cpp
-    src/Nature/WaterWear.cpp
-)
-# Nobody could wait for an area that debug code works out.
-set_source_files_properties(${vw_nature_sources} src/Land/LandNoise.cpp PROPERTIES
-    COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
-
 add_library(VWServer
     src/App/ServerOptions.cpp
     src/Chat/ChatLimit.cpp
@@ -32,13 +11,10 @@ add_library(VWServer
     src/Interest/InterestCell.cpp
     src/Interest/InterestGrid.cpp
     src/Land/ChangedLand.cpp
-    src/Land/LandGenerator.cpp
-    src/Land/LandNoise.cpp
     src/Land/LandOverviews.cpp
     src/Land/LandStore.cpp
     src/Land/LandStreamer.cpp
     src/Land/LandView.cpp
-    ${vw_nature_sources}
     src/Ownership/AccessReader.cpp
     src/Ownership/BorderGuard.cpp
     src/Ownership/CityPlans.cpp
@@ -61,9 +37,7 @@ add_library(VWServer
 )
 add_library(VW::Server ALIAS VWServer)
 target_include_directories(VWServer PUBLIC include)
-target_link_libraries(VWServer PUBLIC VW::Shared VW::Land PRIVATE VW::CompilerOptions)
-# Joining a multiplication and an addition rounds differently, and only some processors can.
-target_compile_options(VWServer PUBLIC -ffp-contract=off)
+target_link_libraries(VWServer PUBLIC VW::Shared VW::Land VW::Nature PRIVATE VW::CompilerOptions)
 
 if(PostgreSQL_FOUND)
     target_link_libraries(VWServer PUBLIC VW::Storage)
@@ -82,14 +56,9 @@ if(VW_BUILD_TESTS)
         tests/Interest/AvatarUpdatesTest.cpp
         tests/Interest/InterestGridTest.cpp
         tests/Land/ChangedLandTest.cpp
-        tests/Land/LandGeneratorTest.cpp
         tests/Land/LandOverviewsTest.cpp
         tests/Land/LandStoreTest.cpp
         tests/Land/LandStreamerTest.cpp
-        tests/Nature/AreaLibraryTest.cpp
-        tests/Nature/DrainageTest.cpp
-        tests/Nature/LandAreaTest.cpp
-        tests/Nature/LandPlanTest.cpp
         tests/Ownership/BordersTest.cpp
         tests/Ownership/CityUsesTest.cpp
         tests/Ownership/LandInspectorTest.cpp

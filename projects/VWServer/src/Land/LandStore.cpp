@@ -11,7 +11,7 @@ namespace vw::server {
 
 std::uint32_t LandStore::version_of(const TerrainChunkId& id) const {
     const auto found = lands_.find(id);
-    return found == lands_.end() ? LandGenerator::kFirstVersion
+    return found == lands_.end() ? nature::LandGenerator::kFirstVersion
                                  : found->second.packet.chunk()->version();
 }
 

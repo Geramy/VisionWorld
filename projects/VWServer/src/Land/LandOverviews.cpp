@@ -35,7 +35,7 @@ void lay_over(std::vector<std::int32_t>& heights, const OverviewTileId& tile,
 }  // namespace
 
 std::uint32_t LandOverviews::version_of(const OverviewTileId& id) const {
-    return LandGenerator::kFirstVersion + store_.changed().under(id).change_count;
+    return nature::LandGenerator::kFirstVersion + store_.changed().under(id).change_count;
 }
 
 bool LandOverviews::has_ready(const OverviewTileId& id) const {

@@ -49,6 +49,7 @@ add_library(VWClientCore
     src/Jump/SwingDetector.cpp
     src/Land/FarMesh.cpp
     src/Land/FarSight.cpp
+    src/Land/HomeLand.cpp
     src/Land/LandDetail.cpp
     src/Land/LandGround.cpp
     src/Land/LandMesh.cpp
@@ -120,7 +121,7 @@ add_library(VWClientCore
 )
 add_library(VW::ClientCore ALIAS VWClientCore)
 target_include_directories(VWClientCore PUBLIC include)
-target_link_libraries(VWClientCore PUBLIC VW::Shared PRIVATE VW::CompilerOptions)
+target_link_libraries(VWClientCore PUBLIC VW::Shared VW::Nature PRIVATE VW::CompilerOptions)
 
 if(VW_BUILD_TESTS)
     add_executable(VWClientCoreTests
@@ -165,6 +166,7 @@ if(VW_BUILD_TESTS)
         tests/Jump/SwingDetectorTest.cpp
         tests/Land/FarMeshTest.cpp
         tests/Land/FarSightTest.cpp
+        tests/Land/HomeLandTest.cpp
         tests/Land/LandDetailTest.cpp
         tests/Land/LandGroundTest.cpp
         tests/Land/LandMeshTest.cpp

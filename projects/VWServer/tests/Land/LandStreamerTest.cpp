@@ -67,7 +67,7 @@ protected:
 
     WorldRules rules_;
     SessionTable sessions_;
-    LandStore store_{LandGenerator{1, rules_.spawn}};
+    LandStore store_{nature::LandGenerator{1, rules_.spawn}};
     LandStreamer streamer_{rules_, store_};
     LandNotebook notebook_;
     std::uint32_t moves_ = 0;
@@ -118,7 +118,7 @@ TEST_F(LandStreamerTest, SendsChangedLandAgain) {
     run(5);
     ASSERT_EQ(notebook_.received.size(), kChunksInSight + 1);
     EXPECT_EQ(notebook_.received.back(), (TerrainChunkId{3, 3}));
-    EXPECT_EQ(notebook_.kept.at({3, 3}), LandGenerator::kFirstVersion + 1);
+    EXPECT_EQ(notebook_.kept.at({3, 3}), nature::LandGenerator::kFirstVersion + 1);
 }
 
 TEST_F(LandStreamerTest, KeepsToTheRateAndWaitsForSlowConnections) {

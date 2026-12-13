@@ -166,7 +166,7 @@ protected:
     std::shared_ptr<land::MemoryLandStore> store_ = std::make_shared<land::MemoryLandStore>();
     HearingTransport transport_;
     SessionTable sessions_;
-    LandStore ground_{LandGenerator{1, kSpawn}};
+    LandStore ground_{nature::LandGenerator{1, kSpawn}};
     TimePoint now_{std::chrono::hours{1}};
     std::unique_ptr<Desk> desk_;
 

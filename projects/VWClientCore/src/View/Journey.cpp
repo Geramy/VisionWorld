@@ -9,11 +9,6 @@ bool Journey::advance(std::uint32_t visit, bool is_asking, bool has_land, float 
     constexpr float kLightUpSeconds = 0.8F;
     constexpr float kPatienceSeconds = 10.0F;
 
-    if (shown_visit_ == 0) {
-        // There was nothing before, so nothing has to disappear.
-        shown_visit_ = visit;
-        return visit != 0;
-    }
     waited_ += seconds;
     awaits_land_ = awaits_land_ && !has_land && waited_ < kPatienceSeconds;
     const bool is_elsewhere = visit != shown_visit_;

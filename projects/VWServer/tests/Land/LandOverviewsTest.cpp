@@ -26,7 +26,7 @@ protected:
         store_.reshape(id, std::vector<std::int32_t>(TerrainChunk::kSampleCount, centimetres));
     }
 
-    LandStore store_{LandGenerator{7, kStart}};
+    LandStore store_{nature::LandGenerator{7, kStart}};
     LandOverviews overviews_{store_, 2};
 };
 
@@ -57,7 +57,7 @@ TEST_F(LandOverviewsTest, KeepsLakesWhereSomeoneDigs) {
         ++lakes;
         flatten({tile.x * tile.step_metres(), tile.z * tile.step_metres()}, -500);
         const auto land = overviews_.get(tile).land();
-        EXPECT_EQ(land->version(), LandGenerator::kFirstVersion + 1);
+        EXPECT_EQ(land->version(), nature::LandGenerator::kFirstVersion + 1);
         ASSERT_TRUE(land->water());
         EXPECT_TRUE(std::ranges::equal(land->water()->levels(), water->levels()));
     }

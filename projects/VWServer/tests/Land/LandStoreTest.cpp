@@ -17,7 +17,7 @@ protected:
         return std::vector<std::int32_t>(TerrainChunk::kSampleCount, height);
     }
 
-    LandGenerator generator_{1, kStart};
+    nature::LandGenerator generator_{1, kStart};
     LandStore store_{generator_, 3};
 };
 
@@ -84,16 +84,16 @@ TEST_F(LandStoreTest, KnowsTheSameWaterWithAndWithoutTheLand) {
 }
 
 TEST_F(LandStoreTest, KeepsChangedLandUnderANewVersion) {
-    EXPECT_EQ(store_.version_of({5, 5}), LandGenerator::kFirstVersion);
+    EXPECT_EQ(store_.version_of({5, 5}), nature::LandGenerator::kFirstVersion);
     store_.reshape({5, 5}, flat(250));
-    EXPECT_EQ(store_.version_of({5, 5}), LandGenerator::kFirstVersion + 1);
+    EXPECT_EQ(store_.version_of({5, 5}), nature::LandGenerator::kFirstVersion + 1);
     EXPECT_EQ(store_.change_count(), 1U);
     for (std::int64_t x = 0; x < 10; ++x) {
         static_cast<void>(store_.get({x, 0}));
     }
     EXPECT_EQ(store_.height_at({0, 0, wire::Vec3{700, 0, 700}}), 2.5F);
     store_.reshape({5, 5}, flat(300));
-    EXPECT_EQ(store_.get({5, 5}).chunk()->version(), LandGenerator::kFirstVersion + 2);
+    EXPECT_EQ(store_.get({5, 5}).chunk()->version(), nature::LandGenerator::kFirstVersion + 2);
 }
 
 }  // namespace

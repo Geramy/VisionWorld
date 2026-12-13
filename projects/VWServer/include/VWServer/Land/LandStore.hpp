@@ -1,7 +1,7 @@
 #pragma once
 
+#include <VWNature/Land/LandGenerator.hpp>
 #include <VWServer/Land/ChangedLand.hpp>
-#include <VWServer/Land/LandGenerator.hpp>
 #include <VWShared/Packets/Terrain/VWTerrainChunkPacket.hpp>
 
 #include <cstddef>
@@ -21,7 +21,7 @@ public:
     /// One untouched chunk takes about 75 kB.
     static constexpr std::size_t kMaxUntouchedChunks = 2'048;
 
-    explicit LandStore(const LandGenerator& generator,
+    explicit LandStore(const nature::LandGenerator& generator,
                        std::size_t max_untouched = kMaxUntouchedChunks)
         : generator_(generator), max_untouched_(max_untouched) {}
 
@@ -62,7 +62,7 @@ public:
     /// The chunks that someone changed, as they are now.
     [[nodiscard]] const ChangedLand& changed() const { return changed_; }
 
-    [[nodiscard]] const LandGenerator& generator() const { return generator_; }
+    [[nodiscard]] const nature::LandGenerator& generator() const { return generator_; }
 
     /// Grows with every change to any land.
     [[nodiscard]] std::uint64_t change_count() const { return change_count_; }
@@ -76,7 +76,7 @@ private:
 
     void drop_longest_unused();
 
-    LandGenerator generator_;
+    nature::LandGenerator generator_;
     std::size_t max_untouched_;
     std::map<TerrainChunkId, Land> lands_;
     /// The most recently used first.

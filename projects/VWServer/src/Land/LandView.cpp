@@ -1,37 +1,11 @@
 #include <VWServer/Land/LandView.hpp>
 
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Terrain/ChunkSight.hpp>
 
-#include <algorithm>
 #include <utility>
 
 namespace vw::server {
-namespace {
-
-std::int64_t distance_squared(const TerrainChunkId& a, const TerrainChunkId& b) {
-    return (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z);
-}
-
-/// A player keeps land for one chunk further than they see, so that walking to
-/// and fro over an edge sends nothing again.
-constexpr auto kSeen = LandView::kRadius * (LandView::kRadius + 1);
-constexpr auto kKept = (LandView::kRadius + 1) * (LandView::kRadius + 2);
-
-/// The steps to every chunk in sight, the nearest first.
-std::vector<TerrainChunkId> steps_by_distance() {
-    std::vector<TerrainChunkId> steps;
-    for (auto z = -LandView::kRadius; z <= LandView::kRadius; ++z) {
-        for (auto x = -LandView::kRadius; x <= LandView::kRadius; ++x) {
-            if (distance_squared({x, z}, {}) <= kSeen) {
-                steps.push_back({x, z});
-            }
-        }
-    }
-    std::ranges::stable_sort(steps, {}, [](const auto& step) { return distance_squared(step, {}); });
-    return steps;
-}
-
-}  // namespace
 
 void LandView::look_from(const PlayerSession& player, const LandStore& store) {
     const auto centre = TerrainChunkId::containing(player.avatar().position());
@@ -48,9 +22,9 @@ void LandView::look_from(const PlayerSession& player, const LandStore& store) {
 }
 
 std::optional<TerrainChunkId> LandView::next(const LandStore& store) {
-    static const auto kSteps = steps_by_distance();
-    for (; checked_ < kSteps.size(); ++checked_) {
-        const TerrainChunkId id{centre_.x + kSteps[checked_].x, centre_.z + kSteps[checked_].z};
+    const auto& steps = ChunkSight::steps();
+    for (; checked_ < steps.size(); ++checked_) {
+        const TerrainChunkId id{centre_.x + steps[checked_].x, centre_.z + steps[checked_].z};
         const auto sent = sent_.find(id);
         if (id.is_valid() && (sent == sent_.end() || sent->second != store.version_of(id))) {
             return id;
@@ -65,7 +39,7 @@ std::vector<TerrainChunkId> LandView::take_left_behind() {
         return behind;
     }
     std::erase_if(sent_, [&](const auto& entry) {
-        const auto is_behind = distance_squared(entry.first, centre_) > kKept;
+        const auto is_behind = !ChunkSight::keeps(entry.first, centre_);
         if (is_behind) {
             behind.push_back(entry.first);
         }

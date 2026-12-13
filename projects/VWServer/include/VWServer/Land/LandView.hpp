@@ -16,9 +16,6 @@ namespace vw::server {
 /// Which land one player has been given, and which they need next.
 class LandView {
 public:
-    /// How far a player sees, in chunks.
-    static constexpr std::int64_t kRadius = 4;
-
     /// Starts again when the player's slot has gone to someone else.
     void look_from(const PlayerSession& player, const LandStore& store);
 

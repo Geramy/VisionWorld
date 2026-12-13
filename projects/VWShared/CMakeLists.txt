@@ -71,6 +71,7 @@ add_library(VWShared
     src/Packets/Transport/VWWorldProofPacket.cpp
     src/Packets/Transport/VWWorldQuestionPacket.cpp
     src/Packets/Weather/VWCloudWeatherPacket.cpp
+    src/Terrain/ChunkSight.cpp
     src/Terrain/HeightCodec.cpp
     src/Terrain/OverviewTile.cpp
     src/Terrain/OverviewTileId.cpp

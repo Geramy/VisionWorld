@@ -22,6 +22,7 @@
 #include <VWClientCore/View/EdgeFade.hpp>
 #include <VWClientCore/World/AvatarMotion.hpp>
 #include <VWClientCore/World/Whereabouts.hpp>
+#include <VWNature/Land/UsualWorld.hpp>
 
 namespace vw::client {
 
@@ -30,8 +31,8 @@ class FrameLoop {
 public:
     /// All of them must outlive the loop.
     FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye_level,
-              WorldConnection& connection, SignNews& sign, const MenuLink& menu,
-              OptionsLink& options);
+              WorldConnection& connection, const nature::LandGenerator& land, SignNews& sign,
+              const MenuLink& menu, OptionsLink& options);
 
     /// Returns when the immersive space has closed. False when that was before
     /// anything was drawn.
@@ -79,7 +80,7 @@ private:
     Showroom showroom_;
     SharedSky sky_{CloudView::weather_now()};
     /// Until a server says otherwise, where players usually start.
-    Whereabouts whereabouts_{wire::WorldPosition{0, 0, wire::Vec3{512.0F, 0.0F, 512.0F}}};
+    Whereabouts whereabouts_{nature::UsualWorld::start()};
     /// When the last frame reached the player's eyes, in seconds.
     CFTimeInterval shown_at_ = 0;
 };

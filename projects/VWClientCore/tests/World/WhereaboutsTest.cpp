@@ -16,7 +16,9 @@ class WhereaboutsTest : public testing::Test {
 protected:
     WhereaboutsTest() {
         here_.hear(news_of(1, 5));
-        static_cast<void>(here_.advance(false, true, kFrame));
+        for (auto frame = 0; frame < 90; ++frame) {
+            static_cast<void>(here_.advance(false, true, kFrame));
+        }
         static_cast<void>(here_.take_news());
     }
 
