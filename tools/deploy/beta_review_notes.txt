@@ -18,7 +18,7 @@ PAIRING, NOT NEEDED FOR THE REVIEW
 - Whoever enters with a second device of their own goes on there, and the first device says so and leaves the world.
 
 PEOPLE AND SAFETY
-- The round buttons open the menu, the chat, the inventory and the map. One switches the microphone; it is off at every start.
+- On iPhone, iPad and Mac a row of round buttons opens the menu, the chat, the inventory and the map, and switches the microphone. On Apple Vision Pro one round button at the lower left opens all of that, and the small one beside it switches the microphone. The microphone is off at every start.
 - What you write on the Chat page is read by everyone within 25 meters. One can also write to a friend or a group.
 - Block, mute or report somebody: choose it in the rows of that person. A message can be reported as well. We read every report.
 - Rude words are covered, and nobody can have a strong one in their name.
