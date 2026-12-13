@@ -1,10 +1,12 @@
 The world is open now: you meet other people, and what you claim, build and keep stays there.
 
 Please try:
+- NEW, most important: bring a 3D model of your own into the world. It is a .glb file with up to 50,000 triangles. Claim free land first. Then choose Things in the inventory and Import, or open the file with the app. At first only you see it: move, turn and resize it, then choose "Finish import". Does it stand on your land, and does everybody near see it? "Put it in front of me" in the inventory places it again. Please bring only what is yours to share.
+- NEW: beach clothes. Open the menu and then Avatar, and choose "Beach clothes". Do they fit well, also while you walk?
 - Type your name, press Enter and choose how you want to look. Are you in the world within a few seconds?
-- NEW, most important: take the headset off for a few minutes and put it on again, several times. Are you back where you stood within seconds? It used to stay at "Connecting to the others".
+- Take the headset off for a few minutes and put it on again, several times. Are you back where you stood within seconds? It used to stay at "Connecting to the others".
 - The short welcome shows you your own figure. In its step about your voice, say a sentence with the microphone on: do you hear yourself? The cross in the upper left corner closes the welcome at any time. The settings bring it back.
-- NEW: signs show where your land and your friends are, with the name and how far away. Look at and pinch a sign: can you go there, or be led there? "Waypoints" in the menu switches them on and off.
+- Signs show where your land and your friends are, with the name and how far away. Look at and pinch a sign: can you go there, or be led there? "Waypoints" in the menu switches them on and off.
 - Pair your iPhone or iPad: open My phone in the menu and choose "Pair a phone". In the app on the phone, open My glasses, touch "Pair with your glasses" and type the number that the headset shows. Then choose Yes on the headset. Both must be on the same Wi-Fi. Do both say clearly what to do next?
 - Walk: look at a place, pinch with your left hand and keep the fingers together. Choose: look at something and pinch briefly with your right hand.
 - Menu: one round button at the lower left of your view. Look at it and pinch briefly with either hand, and the whole menu slides out along the bottom. It hangs higher now. Is it comfortable to look at? "Map" switches the round map on and off.
@@ -13,9 +15,8 @@ Please try:
 - Write on the Chat page, and ask somebody to be your friend: pinch with your right hand and hold still on them.
 - Pinch with your right hand and hold still on free ground, claim it, and build something: open the menu, then Build.
 - Keep a note or a place in your inventory, and give a friend something.
-- Open a .glb file with the app, or choose Things in the inventory and then Import. It stands before you, only for you. Can you move, turn and resize it?
 - Is everything comfortable? The settings change the speed and how dark the edges get.
 - Enter with your iPhone or iPad while you wear the headset. Does it go on where you stood, and does the headset say so?
-- Report: pinch with your right hand and hold still on somebody, and choose Report or Block. To try it, report a friend who knows, and write that it is a trial. We read every report.
+- Report: pinch with your right hand and hold still on somebody, and choose Report or Block. To try it, report a friend who knows, and choose "Something else" as the reason. We read every report.
 
 If something goes wrong, take a screenshot and send it through TestFlight.
