@@ -170,6 +170,7 @@ add_library(VWClientCore
     src/Timing/ServerClock.cpp
     src/Timing/SpareTime.cpp
     src/Weather/ReceivedWeather.cpp
+    src/Welcome/FirstSteps.cpp
     src/World/AvatarMotion.cpp
     src/World/FadingError.cpp
     src/World/OtherPlayers.cpp
@@ -359,6 +360,7 @@ if(VW_BUILD_TESTS)
         tests/Timing/ServerClockTest.cpp
         tests/Timing/SpareTimeTest.cpp
         tests/Weather/ReceivedWeatherTest.cpp
+        tests/Welcome/FirstStepsTest.cpp
         tests/World/AvatarMotionTest.cpp
         tests/World/EvenMotionTest.cpp
         tests/World/FadingErrorTest.cpp

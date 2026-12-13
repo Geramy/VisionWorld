@@ -126,6 +126,7 @@ add_library(VWScreen STATIC
     "${client}/Voice/VoiceDesk.mm"
     "${client}/Voice/VoiceDevice.mm"
     "${client}/Weather/CloudView.mm"
+    "${client}/Welcome/FirstStepsGuide.mm"
 )
 target_include_directories(VWScreen PUBLIC include "${client}/../include")
 target_compile_options(VWScreen PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>

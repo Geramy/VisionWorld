@@ -204,6 +204,7 @@ private:
                        is_away, is_put_back};
         body_.notice_speed(walker_.metres_per_second(), seconds);
         edges_.follow(walker_.metres_per_second(), seconds);
+        *menu_.metres_walked = *menu_.metres_walked + walker_.metres_per_second() * seconds;
     }
 
     void offer_options(float seconds, const WorldPasses& seen) {

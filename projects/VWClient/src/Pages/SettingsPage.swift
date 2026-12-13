@@ -8,6 +8,7 @@ extension MenuPage {
 
 private struct SettingsPage: View {
     @Environment(Entrance.self) private var entrance
+    @Environment(\.dismiss) private var dismiss
 
     // Remembered between launches.
     @AppStorage("WalkWith") private var walkingHand = "left"
@@ -122,6 +123,23 @@ private struct SettingsPage: View {
                 Toggle("Show things in my view", isOn: $showsHud)
             } footer: {
                 Text("When this is off, the map, the time and everything else that comes along with your view is hidden. Warnings and the first button are always shown.")
+            }
+            Section {
+                if entrance.stage == .inside {
+                    Button("Show me the first steps again") {
+                        entrance.engine.firstSteps.begin()
+                        entrance.closeMenu()
+                    }
+                } else {
+                    Button("Show the welcome again") {
+                        #if os(visionOS)
+                        entrance.menu.pages = []
+                        #else
+                        dismiss()
+                        #endif
+                        entrance.welcome.open()
+                    }
+                }
             }
             RudeWordsSection()
             RemoveDataSection()

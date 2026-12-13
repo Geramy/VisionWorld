@@ -16,6 +16,7 @@
 #include <VWClient/Sign/SignPainter.hpp>
 #include <VWClient/Voice/OwnEchoBridge.hpp>
 #include <VWClient/Voice/VoiceButtonsBridge.hpp>
+#include <VWClient/Welcome/FirstStepsGuideBridge.hpp>
 #include <VWClientCore/Names/DisplayName.hpp>
 #include <VWClientCore/Net/TroubleWatch.hpp>
 
@@ -61,6 +62,7 @@
         _avatarEditor = [[VWAvatarEditor alloc] initWithRoom:_menu.dressing_room looks:_looks];
         _voice = [[VWVoiceButtons alloc] initWithLink:_menu.voice];
         _ownEcho = [[VWOwnEcho alloc] initWithLink:_menu.voice];
+        _firstSteps = [[VWFirstStepsGuide alloc] initWithMetres:_menu.metres_walked];
     }
     return self;
 }

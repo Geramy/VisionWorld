@@ -30,6 +30,8 @@ struct MenuLink {
     std::shared_ptr<LatestValue<HeadPose>> head = std::make_shared<LatestValue<HeadPose>>();
     std::shared_ptr<VoiceLink> voice = std::make_shared<VoiceLink>();
     std::shared_ptr<DressingRoom> dressing_room = std::make_shared<DressingRoom>();
+    /// By the player since the app began. Only the drawing thread adds to it.
+    std::shared_ptr<std::atomic<float>> metres_walked = std::make_shared<std::atomic<float>>(0.0F);
 };
 
 }  // namespace vw::client

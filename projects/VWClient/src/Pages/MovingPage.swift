@@ -61,7 +61,7 @@ private struct MovingPage: View {
             }
             Section("Open and close this menu") {
                 row(
-                    "Look at the round button with three lines, at the side of your view, and pinch.",
+                    "Look at the round button at the lower left of your view and pinch briefly. The menu comes out along the bottom. Pinch an item to open its page. The arrow puts the menu away.",
                     symbol: "line.3.horizontal.circle")
             }
             Section("Game controller") {

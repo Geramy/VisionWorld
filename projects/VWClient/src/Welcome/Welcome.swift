@@ -26,7 +26,10 @@ struct Welcome: View {
         case .next:
             let isOver = model.isLast
             model.next()
-            if isOver && model.leadsIn { enter() }
+            if isOver && model.leadsIn {
+                entrance.engine.firstSteps.begin()
+                enter()
+            }
         case .enter:
             model.close()
             enter()

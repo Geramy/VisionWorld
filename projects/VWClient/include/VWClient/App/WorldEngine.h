@@ -12,6 +12,7 @@
 #import <VWClient/Things/BuildChoice.h>
 #import <VWClient/Voice/OwnEchoButton.h>
 #import <VWClient/Voice/VoiceButtons.h>
+#import <VWClient/Welcome/FirstStepsGuide.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -53,6 +54,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property(readonly) VWAvatarEditor* avatarEditor;
 @property(readonly) VWVoiceButtons* voice;
 @property(readonly) VWOwnEcho* ownEcho;
+@property(readonly) VWFirstStepsGuide* firstSteps;
 
 /// The names of all pages of the menu, as some have a button at the side of the view. Set it
 /// before the world opens.

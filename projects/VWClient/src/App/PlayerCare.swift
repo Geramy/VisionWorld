@@ -73,12 +73,15 @@ final class PlayerCare {
         if let text = engine.takeNotice() ?? engine.voice.takeNotice() {
             notice = Notice(text: text, ends: .now + .seconds(4))
         }
+        let firstStep = engine.firstSteps.step(isInWorld: isInWorld, isMenuOpen: isMenuOpen)
         if let words = engine.meterWords() {
             sign.show(words, symbol: "stopwatch")
         } else if let trouble {
             sign.show(trouble, symbol: "wifi.exclamationmark")
+        } else if let notice, notice.ends > .now {
+            sign.show(notice.text, symbol: "exclamationmark.circle")
         } else {
-            sign.show(notice.flatMap { $0.ends > .now ? $0.text : nil }, symbol: "exclamationmark.circle")
+            sign.show(isMenuOpen ? nil : firstStep.words, symbol: firstStep.symbol)
         }
         if self.trouble != trouble {
             self.trouble = trouble

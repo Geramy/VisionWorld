@@ -145,6 +145,7 @@ add_library(VWClient STATIC
     src/Voice/VoiceDesk.mm
     src/Voice/VoiceDevice.mm
     src/Weather/CloudView.mm
+    src/Welcome/FirstStepsGuide.mm
 )
 target_include_directories(VWClient PUBLIC include)
 target_compile_options(VWClient PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>
