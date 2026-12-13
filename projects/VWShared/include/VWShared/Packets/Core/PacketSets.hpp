@@ -86,6 +86,6 @@ using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacke
                                           VWGiftsPacket>;
 
 /// What a headset accepts straight from another one; see IPeerLink.
-using PeerDispatcher = PacketDispatcher<VWVoicePacket>;
+using PeerDispatcher = PacketDispatcher<VWPosePacket, VWVoicePacket>;
 
 }  // namespace vw::packets

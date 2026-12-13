@@ -10,6 +10,7 @@
 #include <optional>
 #include <set>
 #include <span>
+#include <utility>
 
 namespace vw::voice {
 
@@ -23,9 +24,9 @@ public:
     /// that does not say otherwise.
     void set_neighbours(std::span<const net::Neighbour> neighbours);
 
-    /// Somebody whom this person does not want to hear, or whom the leader of a meeting
-    /// silenced. It holds until it is taken back, also when they come again.
-    void set_muted(PlayerId player, bool is_muted);
+    /// All whom this person does not want to hear, and whom the leader of a meeting
+    /// silenced. It also holds for those who are not there yet.
+    void set_muted(std::set<PlayerId> players) { muted_ = std::move(players); }
 
     /// Takes a packet from a neighbour. Others and muted people are ignored.
     void hear(PlayerId from, const packets::VWVoicePacket& packet, TimePoint now);

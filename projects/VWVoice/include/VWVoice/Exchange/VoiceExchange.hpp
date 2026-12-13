@@ -3,6 +3,7 @@
 #include <VWShared/Neighbours/IPeerLink.hpp>
 #include <VWShared/Packets/Core/PacketSets.hpp>
 #include <VWVoice/Codec/Loudness.hpp>
+#include <VWVoice/Exchange/PoseExchange.hpp>
 #include <VWVoice/Exchange/SampleRing.hpp>
 #include <VWVoice/People/Conversation.hpp>
 #include <VWVoice/People/Talker.hpp>
@@ -13,15 +14,17 @@
 #include <cstdint>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <span>
 #include <utility>
 #include <vector>
 
 namespace vw::voice {
 
-/// One player's side of all voices: sends what the microphone hears to the neighbours and
-/// gathers what they say. It has no thread of its own; step() is to be called every few
-/// milliseconds. Unless it says otherwise, every function may be called by any thread.
+/// One player's side of all that neighbours share: sends them what the microphone hears and
+/// how the player holds head and hands, and gathers the same from them. It has no thread of
+/// its own; step() is to be called every few milliseconds. Unless it says otherwise, every
+/// function may be called by any thread.
 template <typename Link>
     requires std::derived_from<Link, net::IPeerLink<Link>>
 class VoiceExchange {
@@ -45,9 +48,9 @@ public:
         conversation_.set_neighbours(neighbours_);
     }
 
-    void set_muted(PlayerId player, bool is_muted) {
+    void set_muted(std::set<PlayerId> players) {
         const std::scoped_lock lock{mutex_};
-        conversation_.set_muted(player, is_muted);
+        conversation_.set_muted(std::move(players));
     }
 
     /// Off in the beginning. While it is off, nothing that the microphone hears is sent or
@@ -74,13 +77,18 @@ public:
         return packets_spoken_.load(std::memory_order_relaxed);
     }
 
+    /// How everybody holds themselves. See there for who may call what.
+    [[nodiscard]] PoseExchange& poses() { return poses_; }
+
     void step(TimePoint now) {
         const std::scoped_lock lock{mutex_};
         link_.poll([&](PlayerId from, ByteView frame) {
-            packets::PeerDispatcher::dispatch(packets::Channel::Unreliable, frame,
-                                              [&](const packets::VWVoicePacket& packet) {
-                                                  conversation_.hear(from, packet, now);
-                                              });
+            packets::PeerDispatcher::dispatch(
+                packets::Channel::Unreliable, frame,
+                [&](const auto& packet) { hear(from, packet, now); });
+        });
+        poses_.send_due(neighbours_, now, [this](PlayerId to, const packets::VWPosePacket& pose) {
+            link_.send(to, pose);
         });
         StepSound sound;
         while (const auto count = microphone_.read(sound)) {
@@ -98,6 +106,13 @@ public:
     }
 
 private:
+    void hear(PlayerId from, const packets::VWVoicePacket& packet, TimePoint now) {
+        conversation_.hear(from, packet, now);
+    }
+    void hear(PlayerId from, const packets::VWPosePacket& packet, TimePoint now) {
+        poses_.hear(from, packet, now);
+    }
+
     mutable std::mutex mutex_;
     Link link_;
     std::vector<net::Neighbour> neighbours_;
@@ -109,6 +124,7 @@ private:
     std::atomic<std::uint64_t> packets_spoken_{0};
     SampleRing microphone_;
     Conversation conversation_;
+    PoseExchange poses_;
 };
 
 }  // namespace vw::voice

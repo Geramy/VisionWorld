@@ -1,6 +1,8 @@
 add_library(VWVoice
     src/Codec/VoiceDecoder.cpp
     src/Codec/VoiceEncoder.cpp
+    src/Exchange/PoseExchange.cpp
+    src/Microphone/MicrophoneSwitch.cpp
     src/People/Conversation.cpp
     src/People/HeardPlaces.cpp
     src/People/Speaker.cpp
@@ -17,7 +19,9 @@ if(VW_BUILD_TESTS)
     add_executable(VWVoiceTests
         tests/Codec/VoiceCodecTest.cpp
         tests/Exchange/RateChangerTest.cpp
+        tests/Exchange/PoseExchangeTest.cpp
         tests/Exchange/VoiceExchangeTest.cpp
+        tests/Microphone/MicrophoneSwitchTest.cpp
         tests/People/BadConnectionTest.cpp
         tests/People/ConversationTest.cpp
         tests/People/EarshotTest.cpp

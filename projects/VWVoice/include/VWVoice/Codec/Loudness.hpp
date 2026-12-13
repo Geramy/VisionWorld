@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <span>
 
@@ -12,6 +13,11 @@ namespace vw::voice {
         sum += sample * sample;
     }
     return sound.empty() ? 0.0F : std::sqrt(sum / static_cast<float>(sound.size()));
+}
+
+/// How far a sign that shows this rises, from 0 to 1, so that quiet speech is seen too.
+[[nodiscard]] inline float shown_level(float loudness) {
+    return std::min(1.6F * std::sqrt(loudness), 1.0F);
 }
 
 }  // namespace vw::voice

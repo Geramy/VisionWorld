@@ -30,7 +30,7 @@ void TrialPartner::set_repeats(bool repeats) {
 
 void TrialPartner::step(TimePoint now) {
     link_.poll([&](PlayerId, ByteView frame) {
-        packets::PeerDispatcher::dispatch(
+        packets::PacketDispatcher<packets::VWVoicePacket>::dispatch(
             packets::Channel::Unreliable, frame, [&](const packets::VWVoicePacket& packet) {
                 if (repeats_) {
                     memory_.push_back({now, packet});

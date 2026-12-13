@@ -69,9 +69,18 @@ TEST_F(VoiceExchangeTest, TheMicrophoneIsOffUntilSomebodySwitchesItOn) {
 TEST_F(VoiceExchangeTest, MutingActsAtOnceForTheEar) {
     ann_.switch_microphone(true);
     EXPECT_GT(talk(1.0), 0.02F);
-    bob_.set_muted(kAnn, true);
+    bob_.set_muted({kAnn});
     // What had arrived before plays out.
     EXPECT_EQ(talk(0.3), 0.0F);
+}
+
+TEST_F(VoiceExchangeTest, PosesGoTheSameWayAndDoNotNeedTheMicrophone) {
+    ann_.poses().show({5, {}}, {{kBob, 2.0F}});
+    talk(0.02);
+    const auto heard = bob_.poses().take();
+    ASSERT_EQ(heard.size(), 1U);
+    EXPECT_EQ(heard[0].from, kAnn);
+    EXPECT_EQ(heard[0].pose.time_ms(), 5U);
 }
 
 TEST_F(VoiceExchangeTest, SoundMayBePlayedWhileEverythingElseChanges) {

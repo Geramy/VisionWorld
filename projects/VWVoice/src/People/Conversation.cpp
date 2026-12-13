@@ -25,14 +25,6 @@ void Conversation::set_neighbours(std::span<const net::Neighbour> neighbours) {
     }
 }
 
-void Conversation::set_muted(PlayerId player, bool is_muted) {
-    if (is_muted) {
-        muted_.insert(player);
-    } else {
-        muted_.erase(player);
-    }
-}
-
 void Conversation::hear(PlayerId from, const packets::VWVoicePacket& packet, TimePoint now) {
     const auto seat = from == PlayerId{} ? kNowhere : seat_of(from);
     if (seat != kNowhere && !muted_.contains(from)) {

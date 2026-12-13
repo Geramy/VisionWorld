@@ -50,7 +50,7 @@ public:
 
     void listen(TimePoint now) {
         link_.poll([&](PlayerId from, ByteView frame) {
-            packets::PeerDispatcher::dispatch(
+            packets::PacketDispatcher<packets::VWVoicePacket>::dispatch(
                 packets::Channel::Unreliable, frame,
                 [&](const packets::VWVoicePacket& packet) { conversation_.hear(from, packet, now); });
         });
@@ -126,7 +126,7 @@ TEST_F(ConversationTest, MutedPeopleAreSilentOnlyForThoseWhoMutedThem) {
     ann.meet({bob.player(), cat.player()});
     bob.meet({ann.player(), cat.player()});
     cat.meet({ann.player(), bob.player()});
-    ann.conversation().set_muted(cat.player(), true);
+    ann.conversation().set_muted({cat.player()});
     talk(1.5);
     EXPECT_TRUE(ann.hears(bob));
     EXPECT_FALSE(ann.hears(cat));
@@ -137,7 +137,7 @@ TEST_F(ConversationTest, MutedPeopleAreSilentOnlyForThoseWhoMutedThem) {
     ann.meet({cat.player()});
     talk(1.5);
     EXPECT_FALSE(ann.hears(cat));
-    ann.conversation().set_muted(cat.player(), false);
+    ann.conversation().set_muted({});
     talk(1.5);
     EXPECT_TRUE(ann.hears(cat));
 }
