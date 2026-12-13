@@ -44,6 +44,8 @@ fail() { echo "$*" >&2; exit 1; }
 
 [[ $# -ge 1 && -d "$1" ]] || usage
 [[ "$(id -u)" == 0 ]] || fail "Run this as root."
+# Nobody else may change what it writes, whatever the caller allows.
+umask 022
 # shellcheck source=/dev/null
 . /etc/os-release
 [[ "$ID $VERSION_ID" == "ubuntu 24.04" ]] || fail "This is for Ubuntu 24.04."
