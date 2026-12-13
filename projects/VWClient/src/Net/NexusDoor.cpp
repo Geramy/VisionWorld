@@ -38,9 +38,10 @@ NexusDoor::Transport NexusDoor::open() {
     if (!world_) {
         std::filesystem::create_directories(settings_.directory);
         const auto identity = nexus::KeychainIdentity::load_or_create(settings_.directory);
-        world_.emplace(settings_.network, settings_.desk,
-                       nexus::NexusSession::Device{identity, "vision-world-player",
-                                                   settings_.directory / "network.json"});
+        nexus::NexusSession::Device device{identity, "vision-world-player",
+                                           settings_.directory / "network.json"};
+        device.on_step = StartupLog::write;
+        world_.emplace(settings_.network, settings_.desk, device);
         sleeper_ = &*world_;
     }
     return world_->open(person());

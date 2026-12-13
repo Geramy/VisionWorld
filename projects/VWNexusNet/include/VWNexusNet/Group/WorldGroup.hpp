@@ -5,7 +5,9 @@
 #include <VWNexusNet/Net/TunnelAddress.hpp>
 
 #include <chrono>
+#include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vw::nexus {
@@ -22,12 +24,16 @@ public:
         PublicKey key;
     };
 
+    using Tell = std::function<void(std::string_view step)>;
+
     /// All that look like world servers. The first time this asks the desk for a code and joins
     /// with it; after that the network remembers the player. Throws
     /// std::runtime_error with the reason when there is no way in.
+    /// `tell` hears each step.
     [[nodiscard]] static std::vector<Candidate> enter(lnsdk::LemonadeNexusClient& client,
                                                       const DeskSettings& desk,
-                                                      std::chrono::seconds timeout);
+                                                      std::chrono::seconds timeout,
+                                                      const Tell& tell = {});
 
 private:
     /// The devices placed in the group, except that of its owner. Honest players are

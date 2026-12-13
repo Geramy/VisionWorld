@@ -18,11 +18,18 @@ constexpr std::chrono::milliseconds kPause{500};
 
 std::vector<WorldGroup::Candidate> WorldGroup::enter(lnsdk::LemonadeNexusClient& client,
                                                      const DeskSettings& desk,
-                                                     std::chrono::seconds timeout) {
+                                                     std::chrono::seconds timeout,
+                                                     const Tell& tell) {
+    const auto say = [&](std::string_view step) {
+        if (tell) {
+            tell(step);
+        }
+    };
     const auto deadline = Clock::now() + timeout;
     auto group = GroupLookup::owned_by(client, desk.owner);
     if (!group) {
         const auto invite = DeskClient::ask_for_invite(desk, timeout);
+        say("The desk gave an invite");
         for (auto accepted = client.accept_invite(invite); !accepted.ok;
              accepted = client.accept_invite(invite)) {
             if (Clock::now() + kPause > deadline) {
@@ -30,12 +37,14 @@ std::vector<WorldGroup::Candidate> WorldGroup::enter(lnsdk::LemonadeNexusClient&
             }
             std::this_thread::sleep_for(kPause);
         }
+        say("The network took the invite");
     }
     while (true) {
         group = group ? group : GroupLookup::owned_by(client, desk.owner);
         auto servers = group ? placed_in(client, *group, desk.owner)
                              : std::vector<Candidate>{};
         if (!servers.empty()) {
+            say("Found the servers of the world");
             client.refresh_mesh_peers();
             return servers;
         }

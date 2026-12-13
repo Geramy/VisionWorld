@@ -46,8 +46,12 @@ const NexusClient& NexusSession::join() {
     client_->set_session_token("");
     recognise_network();
     require(client_->authenticate_ed25519(), "the Nexus network does not know this device");
+    const auto checked = client_->tier1_verified_age().value_or(std::chrono::milliseconds{});
+    tell("Nexus let this device log in, " + std::to_string(checked.count()) +
+         " ms after its servers were checked");
     use_invite();
     require(client_->join_network(device_.name, ""), "cannot join the Nexus network");
+    tell("Joined the Nexus network");
     auto memory = memory_;
     memory.has_joined = true;
     remember(std::move(memory));
@@ -61,6 +65,7 @@ const NexusClient& NexusSession::join() {
     if (!client_->is_mesh_active()) {
         throw std::runtime_error("the tunnel does not open");
     }
+    tell("The tunnel is open");
     opened_at_ = std::chrono::steady_clock::now();
     has_looked_again_ = false;
     remember_servers();
@@ -78,6 +83,12 @@ void NexusSession::wake() {
     const std::scoped_lock lock{sleeper_mutex_};
     if (sleeper_) {
         sleeper_->resume();
+    }
+}
+
+void NexusSession::tell(std::string_view step) const {
+    if (device_.on_step) {
+        device_.on_step(step);
     }
 }
 

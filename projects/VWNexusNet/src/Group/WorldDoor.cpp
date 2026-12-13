@@ -25,10 +25,13 @@ NexusTransport WorldDoor::open(const std::optional<lnsdk::Identity>& person) {
     const NexusTransport::Trust trust{desk_.owner, session_.device_key()};
     std::string problem;
     std::optional<NexusTransport> other_version;
-    for (const auto& server : in_order(WorldGroup::enter(*client, desk_, kGroupTimeout))) {
+    const auto servers = WorldGroup::enter(
+        *client, desk_, kGroupTimeout, [this](std::string_view step) { session_.tell(step); });
+    for (const auto& server : in_order(servers)) {
         try {
             auto transport = NexusTransport::connect(client, server.address, kWorldPort, trust,
                                                      kServerTimeout);
+            session_.tell("A world server answered");
             if (transport.protocol() != kProtocolVersion) {
                 other_version.emplace(std::move(transport));
                 continue;

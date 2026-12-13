@@ -16,6 +16,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace vw::nexus {
 
@@ -39,6 +40,8 @@ public:
         /// Tells no other device where this one is on the internet. All that they send
         /// each other then goes through a relay.
         bool hides_address = false;
+        /// Hears each step of the way in, for a log that shows what took how long.
+        std::function<void(std::string_view step)> on_step{};
     };
 
     NexusSession(const NetworkSettings& settings, const Device& device);
@@ -63,6 +66,8 @@ public:
     /// The world server that a player was with last, to be tried first.
     [[nodiscard]] std::optional<PublicKey> last_world() const;
     void remember_world(const PublicKey& server);
+
+    void tell(std::string_view step) const;
 
 private:
     [[nodiscard]] NexusClient find_network();
