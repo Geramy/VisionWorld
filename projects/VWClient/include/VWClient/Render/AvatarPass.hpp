@@ -85,6 +85,9 @@ private:
     PeoplePass people_;
     BodyWorkshop workshop_;
     std::vector<PlacedAvatar> placed_;
+    /// As they came, and in which order they go into `placed_`.
+    std::vector<PlacedAvatar> unsorted_;
+    std::vector<PlacedAvatar*> nearest_first_;
     std::size_t slot_ = 0;
     bool has_people_ = false;
     bool has_body_ = false;

@@ -4,6 +4,7 @@
 #include <VWShared/Movement/StandingHeight.hpp>
 
 #include <algorithm>
+#include <iterator>
 #include <limits>
 #include <utility>
 
@@ -74,10 +75,10 @@ void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) co
 void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& ground,
                        const Moment& moment) {
     constexpr float kFigureMetres = 1.77F;
-    placed_.clear();
+    unsorted_.clear();
     const auto add = [&](const AvatarPose& pose) -> PlacedAvatar& {
         const auto avatar = place_on_land(pose, ground, moment.things);
-        auto& placed = placed_.emplace_back(avatar, simd_distance(avatar.position, moment.eye) / avatar.scale,
+        auto& placed = unsorted_.emplace_back(avatar, simd_distance(avatar.position, moment.eye) / avatar.scale,
                                             avatar.position + simd_float3{0, kFigureMetres * avatar.scale, 0},
                                             pose.name, pose.player, pose.is_blocked, pose.look);
         placed.voice_level = pose.voice_level;
@@ -90,8 +91,14 @@ void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& gro
         own.look = moment.own->look;
         own.turned = moment.own->turned;
     }
-    std::ranges::sort(placed_, {}, &PlacedAvatar::metres);
-    placed_.resize(std::min(placed_.size(), kMaxAvatars - (has_body_ ? 1 : 0)));
+    // Each is moved only once, as they are large.
+    nearest_first_.clear();
+    std::ranges::transform(unsorted_, std::back_inserter(nearest_first_), [](auto& placed) { return &placed; });
+    std::ranges::sort(nearest_first_, {}, &PlacedAvatar::metres);
+    nearest_first_.resize(std::min(nearest_first_.size(), kMaxAvatars - (has_body_ ? 1 : 0)));
+    placed_.clear();
+    std::ranges::transform(nearest_first_, std::back_inserter(placed_),
+                           [](auto* placed) { return std::move(*placed); });
     if (has_body_) {
         place_body(*moment.body, ground, moment.things);
     }
