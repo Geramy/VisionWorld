@@ -23,7 +23,8 @@ server on this machine named, and removes other devices that stand in its place.
 
 1. `tools/deploy/build_server.sh amd64 <directory>` builds the programs.
 2. `tools/deploy/install_server.sh <directory> --prepare` on the server installs them and
-   starts nothing.
+   starts nothing. The first time, write `--only-from <address>` behind it, or
+   `--only-from everybody`. The script keeps that until it hears something else.
 3. The same without `--prepare` starts them. The first start makes the group of all
    players, which is a permanent record in the Nexus network.
 

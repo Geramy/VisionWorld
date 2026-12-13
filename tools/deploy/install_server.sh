@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Installs or updates Vision World on Ubuntu 24.04. Run it on the server, as root:
 #
-#   install_server.sh <directory with the programs> [--prepare] [option for the world server]...
+#   install_server.sh <directory with the programs> [--prepare] [--only-from <address>]
+#                     [option for the world server]...
 #
 # With --prepare it does everything except start the programs, also after a reboot.
+# The first time it has to hear who may reach the two ports below: --only-from with an
+# address, or with the word everybody. It keeps that until it hears something else.
 #
 # The directory is the one of build_server.sh. The options are those of
 # vw_server_nexus, such as --max-players. Those that begin with --nexus- go to the
@@ -34,12 +37,13 @@ readonly DESK=vision-world-desk
 readonly WORLD=vision-world
 readonly SETTINGS=/etc/vision-world
 readonly DATABASE="$SETTINGS/database"
+readonly ONLY_FROM="$SETTINGS/only-from"
 readonly KEEPER_SOCKET="/run/$KEEPER/keeper.sock"
 readonly BUFFERS=/etc/sysctl.d/60-vision-world.conf
 readonly DESK_PORT=8443
 readonly TUNNEL_PORT=51820
 
-usage() { sed -n '2,26s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+usage() { sed -n '2,29s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 fail() { echo "$*" >&2; exit 1; }
 
 [[ $# -ge 1 && -d "$1" ]] || usage
@@ -53,11 +57,19 @@ directory="$1"
 shift
 prepare=
 if [[ "${1:-}" == --prepare ]]; then prepare=yes; shift; fi
+only_from=
+if [[ "${1:-}" == --only-from ]]; then
+  only_from="${2:-}"
+  [[ "$only_from" == everybody || "$only_from" =~ ^[0-9a-f.:/]+$ ]] || fail "Not an address."
+  shift 2
+fi
 for program in "${PROGRAMS[@]}"; do
   [[ -f "$directory/$program" ]] || fail "$directory has no $program."
 done
 [[ -d "$directory/migrations" ]] || fail "$directory has no migrations."
 [[ -s "$directory/protocol" ]] || fail "$directory has no protocol."
+
+[[ -n "$only_from" || -f "$ONLY_FROM" ]] || fail "Say who may reach it, see --only-from."
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
@@ -69,6 +81,8 @@ for user in "$KEEPER" "$DESK" "$WORLD"; do
 done
 
 install -d -m 0755 "$SETTINGS"
+[[ -z "$only_from" ]] || echo "$only_from" > "$ONLY_FROM"
+only_from="$(cat "$ONLY_FROM")"
 if [[ $# -gt 0 || ! -f "$SETTINGS/options" ]]; then
   network=()
   world=()
@@ -166,10 +180,17 @@ write_unit "$WORLD" "Vision World: the world server" "$ALL_FAMILIES" \
 printf '%s\n' "net.core.rmem_max = 4194304" "net.core.wmem_max = 4194304" > "$BUFFERS"
 sysctl --quiet --load="$BUFFERS"
 
-ufw allow OpenSSH
+ufw status | grep -E '^(22/tcp|OpenSSH) ' >/dev/null || ufw allow OpenSSH
 # One address cannot open more than 6 connections in 30 s. An app needs one, once.
-ufw limit "$DESK_PORT/tcp"
-ufw allow "$TUNNEL_PORT/udp"
+if [[ "$only_from" == everybody ]]; then
+  ufw limit "$DESK_PORT/tcp"
+  ufw allow "$TUNNEL_PORT/udp"
+else
+  ufw limit proto tcp from "$only_from" to any port "$DESK_PORT"
+  ufw allow proto udp from "$only_from" to any port "$TUNNEL_PORT"
+  ufw delete limit "$DESK_PORT/tcp"
+  ufw delete allow "$TUNNEL_PORT/udp"
+fi
 ufw --force enable
 
 for program in "${PROGRAMS[@]}"; do
