@@ -9,7 +9,7 @@ struct ScreenWelcome: View {
         ZStack {
             Backdrop()
             Welcome(enter: enter)
-                .frame(maxWidth: 1000, maxHeight: 900)
+                .frame(maxWidth: 1000, maxHeight: 1200)
         }
         .foregroundStyle(.white)
         .environment(entrance)

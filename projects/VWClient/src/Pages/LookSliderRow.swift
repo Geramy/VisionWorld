@@ -26,6 +26,7 @@ struct LookSliderRow: View {
                 isDragging = isHeld
                 if !isHeld { slide(slider.amount, false) }
             }
+            .labelsHidden()
         }
     }
 

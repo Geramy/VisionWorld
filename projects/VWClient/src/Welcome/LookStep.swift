@@ -91,6 +91,7 @@ struct LookStep: View {
             .padding(4)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .showsWhenThereIsMore(darkens: false)
     }
 
     @ViewBuilder private var details: some View {
@@ -103,7 +104,12 @@ struct LookStep: View {
             }
             .buttonStyle(.bordered)
             LookPartPicker(model: model).labelsHidden()
-            Form { LookSections(model: model, state: state) }
+            Form {
+                LookSections(model: model, state: state)
+                    #if os(iOS)
+                    .listRowBackground(Color.white.opacity(0.1))
+                    #endif
+            }
                 .formStyle(.grouped)
                 .scrollContentBackground(.hidden)
                 .environment(\.defaultMinListRowHeight, 44)

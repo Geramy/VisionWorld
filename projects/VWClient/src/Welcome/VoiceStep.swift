@@ -26,7 +26,7 @@ struct VoiceStep: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    button
+                    button.buttonStyle(.bordered)
                     Label("Your microphone is off whenever you come in. You switch it on yourself with the button that shows a microphone.",
                           systemImage: "mic.slash")
                         .font(.callout)

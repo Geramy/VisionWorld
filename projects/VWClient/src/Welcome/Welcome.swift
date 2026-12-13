@@ -51,10 +51,12 @@ struct WelcomeButtons: View {
         HStack(spacing: 16) {
             if model.leadsIn, !model.isLast {
                 Button { finish(.enter) } label: { label("Go straight in") }
+                    .buttonStyle(.bordered)
             }
             Spacer()
             if !model.isFirst {
                 Button { finish(.back) } label: { label("Back") }
+                    .buttonStyle(.bordered)
             }
             Button { finish(.next) } label: {
                 label(!model.leadsIn ? "Done" : model.isLast ? "Enter the world" : "Next")
