@@ -19,5 +19,9 @@ TEST(StageTallyTest, SaysWhatEachStageTook) {
     EXPECT_TRUE(text.ends_with("handing over 0.10 ms (95% 0.10)")) << text;
 }
 
+TEST(StageTallyTest, SaysWhyOnePictureTookLong) {
+    EXPECT_EQ(StageTally::in_words({0.0002, 0.0, 0.0011, 0.0, 0.0431, 0.0}), "finding the head 1.1 ms, drawing 43.1 ms");
+}
+
 }  // namespace
 }  // namespace vw::client

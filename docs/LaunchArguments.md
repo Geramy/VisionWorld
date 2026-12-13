@@ -42,6 +42,7 @@ Development builds only.
 | `-GazeHighlight NO` | It lights up nothing at all, options neither |
 | `-HideButtons NO` | The menu's button is bright all the time, also while you do not use it |
 | `-FineDetails never`, `always` | Pores, wet lips and living eyes of the two nearest people within 1.6 m. Usually they are left out while the graphics chip runs out of time |
+| `-StartEarly YES` | Pictures start 1.5 ms earlier than the system proposes. They are ready 0.8 ms sooner, but the graphics chip takes longer for each, so fine details go sooner |
 
 ## Without hands
 

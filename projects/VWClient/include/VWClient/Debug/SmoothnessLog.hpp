@@ -30,9 +30,8 @@ public:
     /// `cpu_seconds` is the work of the drawing thread, or 0 when nobody measured it.
     void add(double shown_at, std::size_t people, double cpu_seconds = 0.0);
     /// How the processor's work for the next frame splits up. Not every device measures it.
-    void add_stages(const StageTimes& times) { stages_.add(times); }
-    /// Writes down the frames so far, without a wait, and starts anew.
-    void next();
+    /// One that took far too long gets a line of its own at once.
+    void add_stages(const StageTimes& times);
     /// What the log calls the frames from now on. It must live as long as the app.
     void name(const char* name) { name_ = name; }
     /// No more frames for now.
@@ -51,6 +50,8 @@ private:
         Tallies tallies;
     };
 
+    /// Writes down the frames so far, without a wait, and starts anew.
+    void next();
     /// All frames so far, and starts anew.
     [[nodiscard]] Tallies take();
 

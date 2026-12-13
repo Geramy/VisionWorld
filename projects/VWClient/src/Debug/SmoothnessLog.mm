@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <format>
+#include <numeric>
 #include <string>
 #include <utility>
 
@@ -75,6 +76,18 @@ void SmoothnessLog::add(double shown_at, std::size_t people, double cpu_seconds)
     if (shown_at - started_at_ >= (is_first_ ? 20.0 : 60.0)) {
         next();
     }
+}
+
+void SmoothnessLog::add_stages(const StageTimes& times) {
+    constexpr double kFarTooLong = 0.008;
+    stages_.add(times);
+    if (std::accumulate(times.begin(), times.end(), 0.0) < kFarTooLong) {
+        return;
+    }
+    auto line = "A picture took long: " + StageTally::in_words(times);
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+      StartupLog::write(line);
+    });
 }
 
 void SmoothnessLog::next() {

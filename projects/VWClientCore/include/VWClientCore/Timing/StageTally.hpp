@@ -28,6 +28,8 @@ public:
     [[nodiscard]] bool empty() const { return times_.front().empty(); }
     /// The time that half of the pictures and 95 % of them did not exceed.
     [[nodiscard]] std::string summary() const;
+    /// The stages of one picture that took at least a millisecond.
+    [[nodiscard]] static std::string in_words(const StageTimes& times);
 
 private:
     std::array<std::vector<double>, std::tuple_size_v<StageTimes>> times_;

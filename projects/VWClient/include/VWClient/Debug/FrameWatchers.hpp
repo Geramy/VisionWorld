@@ -3,8 +3,8 @@
 #include <VWClient/Debug/FrameMeter.hpp>
 #include <VWClient/Debug/SmoothnessLog.hpp>
 #include <VWClient/Debug/StageWatch.hpp>
-#include <VWClient/Debug/StartTrial.hpp>
 #include <VWClient/Render/DetailKeeper.hpp>
+#include <VWClient/Render/StartChoice.hpp>
 
 namespace vw::client {
 
@@ -12,7 +12,7 @@ namespace vw::client {
 struct FrameWatchers {
     FrameMeter meter;
     SmoothnessLog smoothness;
-    StartTrial start;
+    StartChoice start;
     StageWatch stages;
     DetailKeeper details;
 
@@ -49,9 +49,6 @@ struct FrameWatchers {
         smoothness.add_stages(stages.take());
         details.follow(shown_at);
         smoothness.add(shown_at, people, meter.worked());
-        if (start.follow(shown_at)) {
-            smoothness.next();
-        }
         meter.end_frame(timing, people);
     }
 };
