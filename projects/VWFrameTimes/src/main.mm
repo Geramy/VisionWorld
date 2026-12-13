@@ -4,6 +4,7 @@
 #include <VWFrameTimes/Check/SkyCheck.hpp>
 #include <VWFrameTimes/Check/WornCheck.hpp>
 #include <VWFrameTimes/Graphics/StepTimes.hpp>
+#include <VWFrameTimes/Models/ModelTimes.hpp>
 #include <VWFrameTimes/Race/ShaderRace.hpp>
 #include <VWFrameTimes/Work/RouteWork.hpp>
 
@@ -104,6 +105,7 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 /// vw_frame_times -CheckWorn YES [-Pictures folder]
 /// vw_frame_times -CountWork YES [-Parts land|people]
 /// vw_frame_times -Steps YES [-Turns 5] [-Pictures folder]
+/// vw_frame_times -Models YES [-Turns 5] [-Pictures folder]
 int main() {
     @autoreleasepool {
         id<MTLDevice> device = MTLCreateSystemDefaultDevice();
@@ -135,6 +137,13 @@ int main() {
             NSString* folder = option(@"Pictures", nil);
             std::printf("%s", steps.run(option(@"Turns", @"5").intValue,
                                         folder != nil ? [NSURL fileURLWithPath:folder] : nil).c_str());
+            return EXIT_SUCCESS;
+        }
+        if ([NSUserDefaults.standardUserDefaults boolForKey:@"Models"]) {
+            vw::frame_times::ModelTimes models{device, library, kPicture};
+            NSString* folder = option(@"Pictures", nil);
+            std::printf("%s", models.run(option(@"Turns", @"5").intValue,
+                                         folder != nil ? [NSURL fileURLWithPath:folder] : nil).c_str());
             return EXIT_SUCCESS;
         }
         RouteTimer timer{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};
