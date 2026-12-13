@@ -19,7 +19,7 @@ class HeldPinchDiary {
 public:
     /// What is around in one frame, after everyone had a chance to claim the pinch.
     struct Scene {
-        HeadPose head;
+        HeadPose head{};
         /// All round buttons, and their names.
         std::span<const ButtonGroup::Place> buttons{};
         std::span<const std::string_view> names{};
@@ -36,7 +36,7 @@ private:
     /// Each number is the most that was seen, measured from the beginning.
     struct Entry {
         Pinch pinch;
-        HeadPose head;
+        HeadPose head{};
         /// Where they looked.
         std::string look;
         std::string_view taker{};

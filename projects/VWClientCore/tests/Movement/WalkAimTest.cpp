@@ -40,7 +40,7 @@ protected:
                           .hand = hand};
         walker.step({}, {}, kFrameSeconds);
         for (float now = 0.0F; now < seconds + 1.0F; now += kFrameSeconds) {
-            HeldPinches held_now{.other = other_};
+            HeldPinches held_now{.walking = std::nullopt, .other = other_};
             if (now < seconds) {
                 held_now.walking = pinch;
             }
