@@ -1,0 +1,116 @@
+diff --git a/crates/virtual-netstack/src/stack.rs b/crates/virtual-netstack/src/stack.rs
+index 58c5598..7e09282 100644
+--- a/crates/virtual-netstack/src/stack.rs
++++ b/crates/virtual-netstack/src/stack.rs
+@@ -702,8 +702,16 @@ impl Stack {
+                         Err(_) => break,
+                     }
+                 }
+-                if flush(&mut conn.bridge, &mut conn.to_bridge) {
+-                    progressed = true;
++                match flush(&mut conn.bridge, &mut conn.to_bridge) {
++                    Ok(wrote) => progressed |= wrote,
++                    Err(_) => {
++                        // The target is gone: nobody will ever take these
++                        // bytes, so they must not keep the connection.
++                        conn.to_bridge.clear();
++                        conn.to_tcp.clear();
++                        conn.bridge_eof = true;
++                        socket.abort();
++                    }
+                 }
+                 // Virtual peer half-closed and we've drained: FIN the bridge.
+                 // Only meaningful once established — !may_recv() is also true in
+@@ -851,26 +859,20 @@ impl Stack {
+ }
+ 
+ /// Flush as much of `pending` to the bridge as possible. Returns true if any
+-/// bytes were written.
+-fn flush(bridge: &mut Bridge, pending: &mut Vec<u8>) -> bool {
++/// bytes were written, and an error when the bridge takes no more bytes ever.
++fn flush(bridge: &mut Bridge, pending: &mut Vec<u8>) -> io::Result<bool> {
+     let mut wrote = 0;
+-    while !pending.is_empty() {
++    while wrote < pending.len() {
+         match bridge.write(&pending[wrote..]) {
+             Ok(0) => break,
+             Ok(n) => wrote += n,
+             Err(ref e) if e.kind() == io::ErrorKind::WouldBlock => break,
+-            Err(_) => break,
+-        }
+-        if wrote == pending.len() {
+-            break;
++            Err(ref e) if e.kind() == io::ErrorKind::Interrupted => continue,
++            Err(e) => return Err(e),
+         }
+     }
+-    if wrote > 0 {
+-        pending.drain(..wrote);
+-        true
+-    } else {
+-        false
+-    }
++    pending.drain(..wrote);
++    Ok(wrote > 0)
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/virtual-netstack/tests/leak_e2e.rs b/crates/virtual-netstack/tests/leak_e2e.rs
+new file mode 100644
+index 0000000..fa331d8
+--- /dev/null
++++ b/crates/virtual-netstack/tests/leak_e2e.rs
+@@ -0,0 +1,53 @@
++use std::ffi::{c_void, CString};
++use std::io::{Read, Write};
++use std::net::{TcpListener, TcpStream};
++use std::sync::atomic::{AtomicUsize, Ordering};
++use std::sync::Mutex;
++use std::time::{Duration, Instant};
++
++use lemonade_virtual_netstack::*;
++
++struct Wiring { peer: Mutex<Option<*mut NsHandle>> }
++unsafe extern "C" fn forward_to_peer(ctx: *mut c_void, pkt: *const u8, len: usize) {
++    if let Some(peer) = *(*(ctx as *const Wiring)).peer.lock().unwrap() { ns_feed_inbound(peer, pkt, len); }
++}
++static OPENED: AtomicUsize = AtomicUsize::new(0);
++static CLOSED: AtomicUsize = AtomicUsize::new(0);
++unsafe extern "C" fn count(_: *mut c_void, _: u16, _: u16, _: u32, _: u16, opened: i32) {
++    if opened != 0 { OPENED.fetch_add(1, Ordering::SeqCst); } else { CLOSED.fetch_add(1, Ordering::SeqCst); }
++}
++fn cs(s: &str) -> CString { CString::new(s).unwrap() }
++fn files() -> usize { std::fs::read_dir("/dev/fd").unwrap().count() }
++
++/// The target refuses a connection after its first bytes, and the other end goes on
++/// sending for a moment before it leaves. Nothing of that may stay behind.
++#[test]
++fn nothing_stays_of_connections_that_the_target_refuses() {
++    let target = TcpListener::bind("127.0.0.1:0").unwrap();
++    let address = target.local_addr().unwrap();
++    std::thread::spawn(move || for s in target.incoming() { let mut b = [0u8; 4]; let _ = s.unwrap().read(&mut b); });
++    unsafe {
++        let wa = Box::into_raw(Box::new(Wiring { peer: Mutex::new(None) }));
++        let wb = Box::into_raw(Box::new(Wiring { peer: Mutex::new(None) }));
++        let a = ns_create(1420, 65536, forward_to_peer, wa as *mut c_void);
++        let b = ns_create(1420, 65536, forward_to_peer, wb as *mut c_void);
++        *(*wa).peer.lock().unwrap() = Some(b);
++        *(*wb).peer.lock().unwrap() = Some(a);
++        ns_add_local_ip(a, cs("10.0.0.1/8").as_ptr());
++        ns_add_local_ip(b, cs("10.0.0.2/8").as_ptr());
++        let spec = cs(&format!("tcp:{address}"));
++        assert_eq!(ns_add_tcp_forward_observed(b, cs("10.0.0.2").as_ptr(), 80, spec.as_ptr(), count, std::ptr::null_mut()), 0);
++        let port = ns_add_tcp_egress(a, cs("10.0.0.2").as_ptr(), 80, cs("10.0.0.1").as_ptr());
++        std::thread::sleep(Duration::from_millis(100));
++        let before = files();
++        const N: usize = 100;
++        for _ in 0..N {
++            let mut c = TcpStream::connect(("127.0.0.1", port)).unwrap();
++            for _ in 0..4 { if c.write_all(&[7u8; 600]).is_err() { break; } std::thread::sleep(Duration::from_millis(3)); }
++        }
++        let end = Instant::now() + Duration::from_secs(25);
++        while CLOSED.load(Ordering::SeqCst) < N && Instant::now() < end { std::thread::sleep(Duration::from_millis(100)); }
++        println!("opened {} closed {} files before {} after {}", OPENED.load(Ordering::SeqCst), CLOSED.load(Ordering::SeqCst), before, files());
++        assert_eq!(CLOSED.load(Ordering::SeqCst), OPENED.load(Ordering::SeqCst));
++    }
++}
