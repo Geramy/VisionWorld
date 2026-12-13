@@ -1,6 +1,7 @@
 #include <VWClient/Render/PersonModel.hpp>
 
 #include <VWClient/Render/Upload.hpp>
+#include <VWClientCore/Body/PictureLengths.hpp>
 
 #include <algorithm>
 
@@ -8,7 +9,7 @@ namespace vw::client {
 namespace {
 
 static_assert(sizeof(PersonFile::Move) == sizeof(VWPersonMove));
-static_assert(PersonColors::kParts == VWPeopleParts);
+static_assert(PersonColors::kParts == VWPeopleParts && PersonColors::kEyes == VWPeopleEyes);
 
 simd_float3 simd_of(const avatar::Vector3& v) {
     return {v.x, v.y, v.z};
@@ -24,12 +25,14 @@ PersonModel::PersonModel(id<MTLDevice> device, const PersonFile& file, PictureLi
       moves_(upload(device, file.moves().empty() ? std::vector<PersonFile::Move>(1) : file.moves())),
       indices_(upload(device, file.indices())) {
     const auto parts = PersonColors::parts_of(file);
+    const PictureLengths lengths{file};
     for (const auto& surface : file.surfaces()) {
         surfaces_.push_back({.kind = surface.kind,
                              .color = picture(surface.color, library),
                              .slope = picture(surface.slope, library),
                              .roughness = surface.roughness,
-                             .part = static_cast<unsigned int>(parts[surfaces_.size()])});
+                             .part = static_cast<unsigned int>(parts[surfaces_.size()]),
+                             .metres = lengths.of(surfaces_.size())});
     }
 }
 

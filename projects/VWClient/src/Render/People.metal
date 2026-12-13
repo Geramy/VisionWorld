@@ -1,30 +1,8 @@
-#include <VWClient/Render/PeopleShaderTypes.h>
-#include <VWClient/Render/ShaderTypes.h>
-
 #include "Clouds.h"
-#include "PeoplePictures.h"
-#include "PersonDye.h"
 #include "PersonLight.h"
+#include "PersonPoint.h"
 
 using namespace metal;
-
-struct PersonFragment {
-    float4 position [[position]];
-    float3 world;
-    float3 normal;
-    float2 uv;
-    float3 tint;
-    /// As in VWPerson, for this part.
-    float4 dye [[flat]];
-    float3 growth [[flat]];
-    float shade;
-    uint surface [[flat]];
-    float presence [[flat]];
-    float sunlight [[flat]];
-    uint view [[flat]];
-    uint layer [[render_target_array_index]];
-    uint viewport [[viewport_array_index]];
-};
 
 /// The other way round of folded() in tools/avatar/packing/person_file.py.
 static float3 unfolded(float2 flat) {
@@ -91,7 +69,8 @@ vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[insta
     out.uv = float2(in.uv[0], in.uv[1]) / 65535.0;
     out.dye = person.dyes[surfaces[in.surface].part];
     out.growth = person.growth;
-    out.tint = tint * tint * (out.dye.w > 0.0 ? float3(1.0) : out.dye.rgb);
+    out.tint = is_marked(surfaces[in.surface]) ? 1.0 - tint
+                                               : tint * tint * (out.dye.w > 0.0 ? float3(1.0) : out.dye.rgb);
     out.shade = float(in.shade) / 255.0;
     out.surface = in.surface;
     out.presence = person.presence;
@@ -102,36 +81,6 @@ vertex PersonFragment person_vertex(uint id [[vertex_id]], uint instance [[insta
     return out;
 }
 
-/// Tilts a normal by the slopes of a picture. The skin of the picture is found from how
-/// it changes from pixel to pixel, which saves a tangent at each point.
-static float3 with_folds(float3 normal, float3 world, float2 uv, float2 slope) {
-    const float3 across = cross(dfdy(world), normal);
-    const float3 down = cross(normal, dfdx(world));
-    const float3 along_u = across * dfdx(uv.x) + down * dfdy(uv.x);
-    const float3 along_v = across * dfdx(uv.y) + down * dfdy(uv.y);
-    const float size = max(dot(along_u, along_u), dot(along_v, along_v));
-    if (size <= 0.0) {
-        return normal;
-    }
-    const float upright = sqrt(saturate(1.0 - dot(slope, slope)));
-    return normalize((along_u * slope.x - along_v * slope.y) / sqrt(size) + normal * upright);
-}
-
-static float4 color_of(PersonFragment in, constant VWPersonSurface& surface, PersonTextures textures) {
-    float4 color = float4(in.tint, 1.0);
-    if (surface.color.shelf != VWPeopleNoPicture) {
-        color *= textures.shelves[surface.color.shelf].sample(kPicture, in.uv, surface.color.layer);
-    }
-    if (in.dye.w > 0.0) {
-        const PersonDye dye = {surface.usual, in.dye.rgb};
-        color.rgb = surface.kind == VWPersonSkin
-                        ? dye.skin(color.rgb, in.tint * blurred(textures, surface.color, in.uv).rgb, in.growth)
-                    : surface.kind == VWPersonWet ? dye.eyes(color.rgb, in.uv)
-                                                  : dye.hair(color.rgb);
-    }
-    return color;
-}
-
 static float3 lit(PersonFragment in, float3 color, constant VWPersonSurface& surface, bool is_front,
                   PersonTextures textures, constant VWSceneUniforms& scene) {
     const float3 from_eye = in.world - scene.views[in.view].eye_position;
@@ -139,11 +88,12 @@ static float3 lit(PersonFragment in, float3 color, constant VWPersonSurface& sur
     // The inside of cloth, but not a triangle that a fold has turned over.
     if (!is_front && dot(normal, from_eye) > 0.0) {
         normal = -normal;
+        color *= surface.kind == VWPersonCloth ? kInsideOfCloth : 1.0;
     }
     if (surface.slope.shelf != VWPeopleNoPicture) {
         const float4 picture = textures.shelves[surface.slope.shelf].sample(kPicture, in.uv, surface.slope.layer);
         const float2 slope = picture.ra * 2.0 - 1.0;
-        normal = with_folds(normal, in.world, in.uv, slope);
+        normal = PictureAxes{normal, in.world, in.uv}.tilted(slope);
     }
     const PersonLight light = {normal, -normalize(from_eye), scene.sun_direction, in.sunlight, in.shade,
                                surface.roughness};
@@ -184,7 +134,20 @@ fragment float4 person_cut_fragment(PersonFragment in [[stage_in]], bool is_fron
     return float4(lit(in, color.rgb, surface, is_front, textures, scene), 1.0);
 }
 
-/// For brows and lashes, which lie on skin that is already there.
+/// The thick of somebody's hair who is near. person_soft_fragment adds the thin ends to it.
+fragment float4 person_thick_fragment(PersonFragment in [[stage_in]], bool is_front [[front_facing]],
+                                      PersonTextures textures,
+                                      constant VWPersonSurface* surfaces [[buffer(VWPeopleBufferSurfaces)]],
+                                      constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+    constant auto& surface = surfaces[in.surface];
+    const float4 color = color_of(in, surface, textures);
+    if (color.a < 0.9) {
+        discard_fragment();
+    }
+    return float4(lit(in, color.rgb, surface, is_front, textures, scene), 1.0);
+}
+
+/// For brows, lashes and the ends of hair, which lie on what is already there.
 fragment float4 person_soft_fragment(PersonFragment in [[stage_in]], bool is_front [[front_facing]],
                                      PersonTextures textures,
                                      constant VWPersonSurface* surfaces [[buffer(VWPeopleBufferSurfaces)]],

@@ -28,7 +28,8 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
                           .slot = sight.slot,
                           .shown_at = sight.shown_at,
                           .own = scene.own_figure,
-                          .body = scene.own_body});
+                          .body = scene.own_body,
+                          .has_fine_details = scene.parts.has(FramePart::FineDetails)});
     }
 }
 

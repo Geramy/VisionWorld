@@ -4,6 +4,7 @@
 #include <VWClient/Render/PeopleSunlight.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/PlacedAvatar.hpp>
+#include <VWClient/Render/SkinRelief.hpp>
 #include <VWClient/Render/ViewBounds.hpp>
 #include <VWClientCore/Body/Crowd.hpp>
 #include <VWClientCore/Body/PersonalSpace.hpp>
@@ -42,20 +43,28 @@ public:
 
     /// After advance() and before the picture. `slot` is the memory that this frame may
     /// write; see SceneUniformRing.
-    void prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, std::size_t slot);
+    void prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, std::size_t slot,
+                 bool has_fine_details);
     void encode(id<MTLRenderCommandEncoder> encoder) const;
 
     /// The highest point of somebody's hair, in the order of advance(). Empty for those out of view.
     [[nodiscard]] const std::optional<simd_float3>& top_of(std::size_t index) const { return tops_[index]; }
 
 private:
+    enum class Finish {
+        Plain,
+        /// One of the few so near that pores and wet eyes can be seen.
+        CloseUp,
+        /// Too close to the viewer to be solid, or blocked.
+        Fading,
+    };
+
     /// People with the same look, body and level, drawn together.
     struct Group {
         const PersonModel* model;
         const PersonBody* body;
         std::size_t level;
-        /// Too close to the viewer to be solid, or blocked.
-        bool is_fading;
+        Finish finish;
         /// Without it there is no hair either, whose ends hang over the chest.
         bool has_head;
         std::vector<std::size_t> people;
@@ -74,13 +83,17 @@ private:
     void gather(std::span<const PlacedAvatar> people, simd_float3 eye, const ViewBounds& bounds);
     [[nodiscard]] float seconds_until(double shown_at);
     void form_groups();
+    /// `others` are in view and nearer than this person.
+    [[nodiscard]] Finish finish_of(std::size_t person, std::size_t others) const;
     /// How many it wrote.
     [[nodiscard]] std::size_t write(std::size_t slot);
     void draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineState> pipeline,
-              PersonModel::Part part, bool is_fading) const;
+              PersonModel::Part part, Finish finish) const;
 
     id<MTLRenderPipelineState> solid_;
+    id<MTLRenderPipelineState> close_up_;
     id<MTLRenderPipelineState> cut_;
+    id<MTLRenderPipelineState> thick_;
     id<MTLRenderPipelineState> soft_;
     id<MTLDepthStencilState> write_depth_;
     id<MTLDepthStencilState> test_depth_;
@@ -89,7 +102,9 @@ private:
     id<MTLBuffer> shapes_;
     PeopleSunlight sunlight_;
     PeopleShelf shelf_;
+    SkinRelief relief_;
     Crowd crowd_;
+    bool has_fine_details_ = true;
     PersonalSpace space_{PersonalSpace::Size::Off};
     std::vector<Crowd::Person> people_;
     std::vector<const PersonModel*> models_;

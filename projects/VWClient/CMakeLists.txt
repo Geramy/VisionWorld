@@ -83,6 +83,7 @@ add_library(VWClient STATIC
     src/Render/AvatarPass.mm
     src/Render/BodyWorkshop.mm
     src/Render/CloudPictures.mm
+    src/Render/DetailKeeper.mm
     src/Render/EdgeShadePass.mm
     src/Render/EyePicture.mm
     src/Render/FrameLoop.mm
@@ -105,6 +106,7 @@ add_library(VWClient STATIC
     src/Render/PipelineFactory.mm
     src/Render/ScenePasses.mm
     src/Render/SceneUniformRing.mm
+    src/Render/SkinRelief.mm
     src/Render/SkyPass.mm
     src/Render/SpeechPass.mm
     src/Render/TerrainPass.mm

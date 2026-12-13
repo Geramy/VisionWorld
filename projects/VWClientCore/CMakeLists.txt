@@ -20,6 +20,7 @@ add_library(VWClientCore
     src/Body/HeldHand.cpp
     src/Body/LegReach.cpp
     src/Body/PersonFile.cpp
+    src/Body/PictureLengths.cpp
     src/Body/JointShapes.cpp
     src/Body/Posture.cpp
     src/Body/RealHands.cpp
@@ -146,6 +147,7 @@ add_library(VWClientCore
     src/Weather/SharedSky.cpp
     src/Timing/PlayOut.cpp
     src/Timing/ServerClock.cpp
+    src/Timing/SpareTime.cpp
     src/Weather/ReceivedWeather.cpp
     src/World/AvatarMotion.cpp
     src/World/FadingError.cpp
@@ -181,6 +183,7 @@ if(VW_BUILD_TESTS)
         tests/Body/LegReachTest.cpp
         tests/Body/OutfitTest.cpp
         tests/Body/PersonFileTest.cpp
+        tests/Body/PictureLengthsTest.cpp
         tests/Body/PersonalSpaceTest.cpp
         tests/Body/JointShapesTest.cpp
         tests/Body/RealHandsTest.cpp
@@ -311,6 +314,7 @@ if(VW_BUILD_TESTS)
         tests/View/PlateCoverTest.cpp
         tests/Weather/SharedSkyTest.cpp
         tests/Timing/ServerClockTest.cpp
+        tests/Timing/SpareTimeTest.cpp
         tests/Weather/ReceivedWeatherTest.cpp
         tests/World/AvatarMotionTest.cpp
         tests/World/EvenMotionTest.cpp

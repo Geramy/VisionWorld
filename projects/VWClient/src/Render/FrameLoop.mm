@@ -81,6 +81,9 @@ void FrameLoop::run_frame() {
 bool FrameLoop::draw(cp_frame_t frame) {
     auto moment = play_.moment();
     watchers_.meter.leave_out_parts(moment);
+    if (!watchers_.details.has_time()) {
+        moment.parts = moment.parts.without(FramePart::FineDetails);
+    }
     cp_frame_start_submission(frame);
     const auto drawables = cp_frame_query_drawables(frame);
     const auto count = cp_drawable_array_get_count(drawables);

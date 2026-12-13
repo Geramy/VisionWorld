@@ -4,6 +4,7 @@
 #include <VWClient/Debug/SmoothnessLog.hpp>
 #include <VWClient/Debug/StageWatch.hpp>
 #include <VWClient/Debug/StartTrial.hpp>
+#include <VWClient/Render/DetailKeeper.hpp>
 
 namespace vw::client {
 
@@ -13,6 +14,7 @@ struct FrameWatchers {
     SmoothnessLog smoothness;
     StartTrial start;
     StageWatch stages;
+    DetailKeeper details;
 
     explicit FrameWatchers(MeterNews& news) : meter(news) {}
 
@@ -21,6 +23,9 @@ struct FrameWatchers {
         if (meter.is_measuring()) {
             meter.watch(commands, drawable);
             return;
+        }
+        if (!is_dark) {
+            details.watch(commands);
         }
         const auto timing = cp_drawable_get_frame_timing(drawable);
         smoothness.watch(
@@ -42,6 +47,7 @@ struct FrameWatchers {
         const auto shown_at = cp_time_to_cf_time_interval(cp_frame_timing_get_presentation_time(timing));
         smoothness.name(start.name());
         smoothness.add_stages(stages.take());
+        details.follow(shown_at);
         smoothness.add(shown_at, people, meter.worked());
         if (start.follow(shown_at)) {
             smoothness.next();

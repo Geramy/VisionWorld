@@ -53,6 +53,16 @@ The simple versions use fewer bones and face shapes. Give the weights of the oth
 
 <!-- end -->
 
+## What only those see who stand close
+
+The two nearest people within 1.6 m are drawn with more care, and so are your own hands. It comes softly while somebody walks up, and is left out while the graphics chip runs out of time (`SpareTime.hpp`).
+
+- **Skin**: pores, fine lines and a little more or less blood, from one small picture that the app makes when it starts and repeats every 4.5 cm. It knows from the `uv` of your body how large the pores must be.
+- **Eyes**: the iris lies behind a clear front, and the upper lid shades it.
+- **Hair**: the ends of the strands fade out instead of being cut.
+
+None of it changes the mean color of somebody.
+
 ## Sliders
 
 People change their body with these sliders, each from -1 to 1. The last column names the form of MakeHuman that does the same, for making bodies with it. `tools/avatar/people/sliders.json` has both ends, and how strong they are.

@@ -18,6 +18,8 @@ enum class FramePart : std::uint16_t {
     Names,
     /// The map, messages and everything else that is fixed in the view.
     Hud,
+    /// What only those see who stand close. Left out while time is short; see SpareTime.
+    FineDetails,
 };
 
 /// A choice of them.

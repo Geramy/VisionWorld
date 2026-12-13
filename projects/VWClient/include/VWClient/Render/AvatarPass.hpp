@@ -44,6 +44,8 @@ public:
         const ShownFigure* own = nullptr;
         /// Null while the player does not see their own body.
         const OwnFigure* body = nullptr;
+        /// For the skin and eyes of whoever is very near.
+        bool has_fine_details = true;
     };
     /// Before the picture.
     void prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,

@@ -51,7 +51,7 @@ void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPo
         dress_nearest();
         people_.advance(std::span{std::as_const(placed_)}, ground, moment.eye, moment.bounds,
                         moment.shown_at);
-        people_.prepare(commands, moment.scene, slot_);
+        people_.prepare(commands, moment.scene, slot_, moment.has_fine_details);
         for (std::size_t i = 0; i < placed_.size(); ++i) {
             placed_[i].top = people_.top_of(i).value_or(placed_[i].top);
         }

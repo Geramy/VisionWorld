@@ -27,6 +27,8 @@ enum VWTextureIndex {
     /// What a flat thing shows: a sign, a name, a button, a map or options. Each binds its own.
     VW_TEXTURES(Picture, 1),
     VW_TEXTURES(People, VWPeoplePictureShelves),
+    /// The pores and fine lines of all skin; see SkinRelief.
+    VW_TEXTURES(SkinRelief, 1),
     VWTexturePlaces,
 };
 

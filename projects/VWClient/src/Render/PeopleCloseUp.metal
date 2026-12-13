@@ -1,0 +1,74 @@
+#include "CloseUpLight.h"
+#include "PersonPoint.h"
+
+using namespace metal;
+
+constexpr sampler kRepeating(filter::linear, mip_filter::linear, address::repeat, max_anisotropy(2));
+
+/// The average of what skin_light() makes of the picture's third channel.
+constant float kUsuallyOpen = 0.89;
+
+/// How much of the finest detail to show, so that it comes softly when somebody walks up.
+static float closeness(float metres) {
+    return smoothstep(VW_CLOSE_UP_METRES, VW_CLOSE_UP_METRES * 0.6, metres);
+}
+
+static float3 skin_light(PersonFragment in, float3 color, PictureAxes axes, float metres, PersonLight light,
+                         constant VWPersonSurface& surface, texture2d<float> relief) {
+    const float4 picture = relief.sample(kRepeating, in.uv * (surface.metres / VW_SKIN_RELIEF_METRES));
+    const float close = closeness(metres);
+    const float3 marks = is_marked(surface) ? in.tint : float3(0.0);
+    // Lips are smoother than the skin around them.
+    const float2 slope = (picture.rg * 2.0 - 1.0) * close * (1.0 - 0.5 * marks.x) * (0.75 + 0.6 * marks.y);
+    const CloseUpSkin skin = {axes.tilted(slope * 0.62), mix(1.0, saturate(picture.b * 1.25) / kUsuallyOpen, close),
+                              (picture.a - 0.5) * close, marks.x, marks.y, marks.z};
+    return CloseUpLight{light}.skin(color, skin);
+}
+
+/// The eye under its clear, wet front: the colored ring lies deeper than the glass over it.
+static float3 eye_light(PersonFragment in, PictureAxes axes, PersonLight light, constant VWPersonSurface& surface,
+                        PersonTextures textures) {
+    const float2 from_middle = EyePlace::from_middle(in.uv);
+    const float out = length(from_middle) / EyePlace::kIris;
+    const float over_iris = smoothstep(1.12, 0.9, out);
+    const float2 sideways = float2(dot(light.to_eye, axes.along_u), dot(light.to_eye, axes.along_v));
+    PersonFragment deeper = in;
+    deeper.uv -= sideways * EyePlace::kIris * 0.22 * over_iris * saturate(1.2 - out * out);
+    const float3 color = color_of(deeper, surface, textures).rgb;
+    const float2 dome = from_middle / EyePlace::kIris * 0.42 * over_iris;
+    // In the picture up is down.
+    const float lid = smoothstep(-0.15, 0.75, -from_middle.y / EyePlace::kIris);
+    return CloseUpLight{light}.eye(color, axes.tilted(float2(dome.x, -dome.y)), over_iris, lid);
+}
+
+/// For the few people who are nearest, where the rest of them is drawn by person_fragment.
+[[early_fragment_tests]]
+fragment float4 person_close_up_fragment(PersonFragment in [[stage_in]], bool is_front [[front_facing]],
+                                         PersonTextures textures,
+                                         texture2d<float> relief [[texture(VWTextureIndexSkinRelief)]],
+                                         constant VWPersonSurface* surfaces [[buffer(VWPeopleBufferSurfaces)]],
+                                         constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+    constant auto& surface = surfaces[in.surface];
+    const float3 from_eye = in.world - scene.views[in.view].eye_position;
+    float3 normal = normalize(in.normal);
+    const bool is_inside = !is_front && dot(normal, from_eye) > 0.0;
+    if (is_inside) {
+        normal = -normal;
+    }
+    const PictureAxes axes{normal, in.world, in.uv};
+    if (surface.slope.shelf != VWPeopleNoPicture) {
+        const float4 picture = textures.shelves[surface.slope.shelf].sample(kPicture, in.uv, surface.slope.layer);
+        normal = axes.tilted(picture.ra * 2.0 - 1.0);
+    }
+    const PersonLight light = {normal, -normalize(from_eye), scene.sun_direction, in.sunlight, in.shade,
+                               surface.roughness};
+    if (surface.kind == VWPersonWet && surface.part == VWPeopleEyes) {
+        return float4(eye_light(in, axes, light, surface, textures), 1.0);
+    }
+    const float3 color = color_of(in, surface, textures).rgb;
+    if (surface.kind == VWPersonSkin) {
+        return float4(skin_light(in, color, axes, length(from_eye), light, surface, relief), 1.0);
+    }
+    const bool is_dark = is_inside && surface.kind == VWPersonCloth;
+    return float4(light.on(color * (is_dark ? kInsideOfCloth : 1.0), surface.kind), 1.0);
+}

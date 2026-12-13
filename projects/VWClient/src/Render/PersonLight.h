@@ -6,6 +6,9 @@
 
 #include "Atmosphere.h"
 
+/// The inside of cloth is as dark as the linings of tools/avatar/people/lining.py.
+constant float kInsideOfCloth = 0.62;
+
 /// What the sun and the sky do to one point of a person.
 struct PersonLight {
     float3 normal;
@@ -30,7 +33,6 @@ struct PersonLight {
         }
     }
 
-private:
     static float3 sun_color() { return float3(1.0, 0.93, 0.80) * 1.15; }
 
     /// How much of the sun gets past the rest of the body: hardly any where little of
@@ -64,10 +66,6 @@ private:
         return bell * facing / edge * metal::mix(straight, 1.0, bend);
     }
 
-    float edge() const {
-        return metal::pow(1.0 - metal::saturate(metal::dot(normal, to_eye)), 4.0);
-    }
-
     /// The sky and the grass, mirrored softly. In the shade it is mainly this that shows the
     /// form of dark skin, whose own color gives little light back.
     float3 sheen() const {
@@ -75,6 +73,11 @@ private:
         const float sky = metal::saturate(0.5 + 0.5 * up / roughness);
         const float3 mirrored = metal::mix(float3(0.10, 0.13, 0.05), float3(0.46, 0.56, 0.66), sky);
         return mirrored * (0.04 + 0.21 * edge());
+    }
+
+private:
+    float edge() const {
+        return metal::pow(1.0 - metal::saturate(metal::dot(normal, to_eye)), 4.0);
     }
 
     float3 cloth(float3 color) const {

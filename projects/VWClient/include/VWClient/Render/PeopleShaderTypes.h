@@ -14,7 +14,15 @@ enum VWPeopleLimits {
     VWPeopleNoPicture = 255,
     /// As PersonColors::kParts: what never changes, pieces of clothing, skin, hair, brows and eyes.
     VWPeopleParts = 13,
+    VWPeopleEyes = 12,
 };
+
+/// The picture of SkinRelief, in pixels, and how much skin it covers until it repeats.
+enum VWSkinReliefSize { VWSkinReliefPixels = 512 };
+#define VW_SKIN_RELIEF_METRES 0.045F
+
+/// Nearer than this people are drawn with that relief and with wet eyes.
+#define VW_CLOSE_UP_METRES 1.6F
 
 /// The same in tools/avatar/packing/person_mesh.py.
 enum VWPersonSurfaceKind {
@@ -32,7 +40,9 @@ struct VWPersonPoint {
     unsigned short uv[2];
     unsigned char bones[4];
     unsigned char weights[4];
-    /// Square roots of red, green and blue, and how much of the sky is seen.
+    /// Square roots of red, green and blue. For skin with a picture instead what it lacks: white
+    /// for plain skin, less red where it is wet, less green where it is oily, less blue where it
+    /// is so thin that light shines through. At the end, how much of the sky is seen.
     unsigned char tint[3];
     unsigned char shade;
 };
@@ -72,6 +82,8 @@ struct VWPersonSurface {
     VWPersonPicture slope;
     float roughness;
     unsigned int part;
+    /// How long the whole picture would be on the person.
+    float metres;
     /// The color of that part on average.
     simd_float3 usual;
 };

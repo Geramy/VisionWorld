@@ -2,12 +2,12 @@
 
 #include <VWClient/Comfort/ComfortSettings.hpp>
 
+#include <VWClient/Render/PersonSight.hpp>
 #include <VWClient/Render/SceneUniformRing.hpp>
 #include <VWClientCore/Body/BoneFrames.hpp>
 #include <VWClientCore/Body/JointShapes.hpp>
 
 #include <algorithm>
-#include <limits>
 
 namespace vw::client {
 namespace {
@@ -19,6 +19,11 @@ static_assert(PersonFile::kShapes == VWPeopleShapes);
 constexpr std::size_t kMaxShaped = 64;
 constexpr std::size_t kLastLevelWithShapes = 1;
 constexpr std::size_t kLastLevelWithHands = 1;
+
+/// The finest light and relief cost the most, and from further away nobody sees them; the
+/// shader fades them out towards the same distance.
+constexpr std::size_t kMaxCloseUp = 2;
+constexpr auto kCloseUpMetres = VW_CLOSE_UP_METRES;
 
 /// Enough not to walk into them.
 constexpr auto kBlockedPresence = 0.2F;
@@ -44,41 +49,13 @@ void write_shapes(const avatar::BodyPose& pose, float* shares) {
     std::ranges::copy(JointShapes::of(pose), shares);
 }
 
-/// From the eye to the nearest part of somebody, for a life-size person.
-float metres_to(const VWAvatar& avatar, simd_float3 eye) {
-    const auto up = std::clamp(eye.y - avatar.position.y, 0.0F, avatar::Skeleton::kEyeHeightMetres * avatar.scale);
-    return simd_distance(avatar.position + simd_float3{0, up, 0}, eye) / avatar.scale;
-}
-
-/// From the eye to the nearest of their face and hands, in the same way. Others decide where
-/// these are, so nothing keeps them from coming to the player's own face.
-float metres_to_reach(const Crowd::Person& person, simd_float3 eye) {
-    auto nearest = std::numeric_limits<float>::max();
-    const auto look_at = [&](const avatar::Vector3& part) {
-        nearest = std::min(nearest, body::length(part - person.place.to_body({eye.x, eye.y, eye.z})));
-    };
-    look_at(person.tracked->eyes);
-    for (const auto& hand : {person.tracked->left, person.tracked->right}) {
-        if (hand) {
-            look_at(hand->wrist);
-        }
-    }
-    return nearest;
-}
-
-bool may_see(const ViewBounds& bounds, const Crowd::Person& person) {
-    const auto& feet = person.place.feet;
-    const auto size = person.place.scale;
-    const simd_float3 centre{feet.x, feet.y, feet.z};
-    return bounds.may_see(centre - simd_float3{0.9F, 0.3F, 0.9F} * size,
-                          centre + simd_float3{0.9F, 2.1F, 0.9F} * size);
-}
-
 }  // namespace
 
 PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, NSURL* folder)
     : solid_(factory.make_pipeline(@"person_vertex", @"person_fragment", Blending::Opaque)),
+      close_up_(factory.make_pipeline(@"person_vertex", @"person_close_up_fragment", Blending::Opaque)),
       cut_(factory.make_pipeline(@"person_vertex", @"person_cut_fragment", Blending::Opaque)),
+      thick_(factory.make_pipeline(@"person_vertex", @"person_thick_fragment", Blending::Opaque)),
       soft_(factory.make_pipeline(@"person_vertex", @"person_soft_fragment", Blending::Transparent)),
       write_depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
       test_depth_(factory.make_depth_state(DepthUse::TestOnly)),
@@ -86,7 +63,8 @@ PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, NSU
       bones_(make_ring(device, kBoneBytes)),
       shapes_(make_ring(device, kShapeBytes)),
       sunlight_(device, factory.library()),
-      shelf_(device, factory.library(), folder) {}
+      shelf_(device, factory.library(), folder),
+      relief_(device, factory.library()) {}
 
 float PeoplePass::seconds_until(double shown_at) {
     constexpr double kLongestSeconds = 0.1;
@@ -116,7 +94,7 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
                                      .yaw = avatar.yaw,
                                      .scale = avatar.scale * model.scale() * build.taller},
                            .metres_up = avatar.metres_up,
-                           .metres_away = person.is_own ? 0.0F : metres_to(avatar, eye),
+                           .metres_away = person.is_own ? 0.0F : PersonSight::metres_to(avatar, eye),
                            .shape = &body.shape(),
                            .is_on_show = person.is_own || person.turned,
                            .tracked = person.tracked ? &*person.tracked : nullptr});
@@ -124,10 +102,10 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
         auto& added = people_.back();
         auto presence = added.is_on_show ? 1.0F : space_.presence_at(added.metres_away);
         if (!added.is_on_show && added.tracked != nullptr) {
-            presence = std::min(presence, space_.presence_beside(metres_to_reach(added, eye)));
+            presence = std::min(presence, space_.presence_beside(PersonSight::metres_to_reach(added, eye)));
         }
         presences_.push_back(person.is_blocked ? std::min(presence, kBlockedPresence) : presence);
-        added.is_in_view = presence > 0.0F && may_see(bounds, added);
+        added.is_in_view = presence > 0.0F && PersonSight::may_see(bounds, added);
     }
 }
 
@@ -137,27 +115,44 @@ void PeoplePass::form_groups() {
     for (auto& group : groups_) {
         group.people.clear();
     }
+    std::size_t others = 0;
     for (std::size_t i = 0; i < people_.size(); ++i) {
         if (!people_[i].is_in_view) {
             continue;
         }
         const auto level = std::min(crowd_.detail(i).now, models_[i]->level_count() - 1);
-        const bool is_fading = presences_[i] < 1.0F;
         const bool has_head = looks_[i].has_head;
+        const auto finish = finish_of(i, others);
+        others += has_head ? 1 : 0;
         auto group = std::ranges::find_if(groups_, [&](const Group& other) {
-            return other.body == bodies_[i] && other.level == level && other.is_fading == is_fading &&
+            return other.body == bodies_[i] && other.level == level && other.finish == finish &&
                    other.has_head == has_head;
         });
         if (group == groups_.end()) {
-            groups_.push_back({models_[i], bodies_[i], level, is_fading, has_head, {}});
+            groups_.push_back({models_[i], bodies_[i], level, finish, has_head, {}});
             group = std::prev(groups_.end());
         }
         group->people.push_back(i);
     }
 }
 
-void PeoplePass::prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, std::size_t slot) {
+PeoplePass::Finish PeoplePass::finish_of(std::size_t person, std::size_t others) const {
+    if (presences_[person] < 1.0F) {
+        return Finish::Fading;
+    }
+    if (!has_fine_details_) {
+        return Finish::Plain;
+    }
+    // The player's own hands are always near.
+    const bool is_close = !looks_[person].has_head ||
+                          (others < kMaxCloseUp && people_[person].metres_away < kCloseUpMetres);
+    return is_close ? Finish::CloseUp : Finish::Plain;
+}
+
+void PeoplePass::prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, std::size_t slot,
+                         bool has_fine_details) {
     slot_ = slot;
+    has_fine_details_ = has_fine_details;
     form_groups();
     const auto count = write(slot);
     sunlight_.update(commands, persons_, slot * kPersonBytes, count, scene);
@@ -214,25 +209,30 @@ void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder) const {
     [encoder setVertexBuffer:shapes_ offset:slot_ * kShapeBytes atIndex:VWPeopleBufferShapes];
     sunlight_.bind(encoder);
     shelf_.bind_pictures(encoder);
+    relief_.bind(encoder);
 
     // Their triangles run the other way round than those of the world.
     [encoder setFrontFacingWinding:MTLWindingCounterClockwise];
     [encoder setDepthStencilState:write_depth_];
-    draw(encoder, solid_, PersonModel::Part::Solid, false);
-    draw(encoder, cut_, PersonModel::Part::Cut, false);
-    draw(encoder, cut_, PersonModel::Part::Solid, true);
-    draw(encoder, cut_, PersonModel::Part::Cut, true);
+    draw(encoder, solid_, PersonModel::Part::Solid, Finish::Plain);
+    draw(encoder, close_up_, PersonModel::Part::Solid, Finish::CloseUp);
+    draw(encoder, cut_, PersonModel::Part::Cut, Finish::Plain);
+    draw(encoder, thick_, PersonModel::Part::Cut, Finish::CloseUp);
+    draw(encoder, cut_, PersonModel::Part::Solid, Finish::Fading);
+    draw(encoder, cut_, PersonModel::Part::Cut, Finish::Fading);
     [encoder setDepthStencilState:test_depth_];
-    draw(encoder, soft_, PersonModel::Part::Soft, false);
-    draw(encoder, soft_, PersonModel::Part::Soft, true);
+    draw(encoder, soft_, PersonModel::Part::Cut, Finish::CloseUp);
+    for (const auto finish : {Finish::Plain, Finish::CloseUp, Finish::Fading}) {
+        draw(encoder, soft_, PersonModel::Part::Soft, finish);
+    }
     [encoder setFrontFacingWinding:MTLWindingClockwise];
 }
 
 void PeoplePass::draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineState> pipeline,
-                      PersonModel::Part part, bool is_fading) const {
+                      PersonModel::Part part, Finish finish) const {
     [encoder setRenderPipelineState:pipeline];
     for (const auto& group : groups_) {
-        if (group.people.empty() || group.is_fading != is_fading ||
+        if (group.people.empty() || group.finish != finish ||
             (!group.has_head && part != PersonModel::Part::Solid)) {
             continue;
         }

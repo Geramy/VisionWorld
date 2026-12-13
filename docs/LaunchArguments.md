@@ -42,6 +42,7 @@ Development builds only.
 | `-ButtonsAtSides YES` | The buttons in a column at the left and the map in a corner, as `-MapPoint` says |
 | `-ButtonsOnRight YES` | With that, the buttons at the other side |
 | `-HudSide 39` | How far out everything at the sides ends, in degrees from the middle: 33 is usual, 22 the least. It ends earlier where not both eyes would see all of it. The row at the bottom hangs lower in the same measure: 30 degrees for 33, and 34 at most |
+| `-FineDetails never`, `always` | Pores, wet lips and living eyes of the two nearest people within 1.6 m. Usually they are left out while the graphics chip runs out of time |
 
 ## Without hands
 
