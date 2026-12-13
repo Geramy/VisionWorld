@@ -14,6 +14,7 @@ bool WorldGround::update(float x, float z) {
         return false;
     }
     shown_ = std::exchange(waiting_, nullptr);
+    ++land_number_;
     return is_other;
 }
 

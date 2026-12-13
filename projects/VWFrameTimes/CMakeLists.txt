@@ -67,6 +67,7 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Render/EdgeShadePass.mm"
     "${client}/src/Render/GroundNoise.mm"
     "${client}/src/Render/GroundTextures.mm"
+    "${client}/src/Render/FarLandChoice.mm"
     "${client}/src/Render/FarLandPass.mm"
     "${client}/src/Render/LandPass.mm"
     "${client}/src/Render/NamePass.mm"

@@ -1,29 +1,12 @@
 #include <VWClient/Render/FarLandPass.hpp>
 
-#include <VWClient/Render/PlacedPiece.hpp>
 #include <VWClient/Render/Upload.hpp>
-#include <VWClientCore/Land/FarSight.hpp>
-#include <VWClientCore/Land/LandScene.hpp>
 
 namespace vw::client {
 namespace {
 
 static_assert(static_cast<std::uint32_t>(VWFarSkirtHangs) == FarMesh::kHangs &&
               VWLandPointsPerSide == FarMesh::kPointsPerSide);
-
-constexpr auto kBlocksPerSide = static_cast<std::int64_t>(FarMesh::kBlocksPerSide);
-
-PieceShape shape_of(const OverviewTileId& tile, const DrawnLand& near) {
-    return LandScene{near.ground.land().origin}.shape_of(tile);
-}
-
-double distance_from(simd_float3 eye, const PieceShape& shape) {
-    return shape.distance_from({eye.x, eye.y, eye.z});
-}
-
-bool is_in_sight(const OverviewTileId& tile, const DrawnLand& near, simd_float3 eye) {
-    return distance_from(eye, shape_of(tile, near)) < double{FarSight::metres_of(tile.level)};
-}
 
 }  // namespace
 
@@ -35,15 +18,12 @@ FarLandPass::FarLandPass(const PipelineFactory& factory, id<MTLDevice> device)
     }
 }
 
-void FarLandPass::encode(id<MTLRenderCommandEncoder> encoder, const FarLand& far,
-                         const DrawnLand& near, simd_float3 eye, const ViewBounds& bounds) {
+void FarLandPass::encode(id<MTLRenderCommandEncoder> encoder, const FarLandChoice::Land& land, simd_float3 eye,
+                         const ViewBounds& bounds) {
     shown_.clear();
-    for (const auto& [id, patch] : far.patches) {
-        if (!is_in_sight(id, near, eye)) {
-            continue;
-        }
-        if (auto tile = show(id, *patch, {far, near, eye, bounds})) {
-            shown_.push_back(*tile);
+    for (const auto& tile : choice_.tiles_for(land, eye)) {
+        if (const auto shown = show(tile, bounds)) {
+            shown_.push_back(*shown);
         }
     }
     [encoder setRenderPipelineState:pipeline_];
@@ -53,37 +33,17 @@ void FarLandPass::encode(id<MTLRenderCommandEncoder> encoder, const FarLand& far
     }
 }
 
-std::optional<FarLandPass::Shown> FarLandPass::show(const OverviewTileId& id, const FarPatch& patch,
-                                                    const Scene& scene) {
-    const auto shape = shape_of(id, scene.near);
-    const auto may_see = [&](const PieceShape& part, const FarMesh::Reach& reach) {
-        return PlacedPiece::is_in_view(scene.bounds, part, reach.lowest, reach.highest);
-    };
-    if (!may_see(shape, patch.whole)) {
+std::optional<FarLandPass::Shown> FarLandPass::show(const FarLandChoice::Tile& tile, const ViewBounds& bounds) {
+    if (!bounds.may_see(tile.box.low, tile.box.high)) {
         return std::nullopt;
     }
-    const auto is_covered = [&](std::int64_t x, std::int64_t z) {
-        if (id.level == OverviewTileId::kNear) {
-            return scene.near.patches.contains(TerrainChunkId{x, z});
-        }
-        const OverviewTileId finer{.level = OverviewTileId::kNear, .x = x, .z = z};
-        return scene.far.patches.contains(finer) && is_in_sight(finer, scene.near, scene.eye);
-    };
-    Shown tile{PlacedPiece::of(shape, static_cast<float>(id.step_metres()), kSeaLevelMetres), &patch, {}};
-    constexpr auto kBlockShare = 1.0 / static_cast<double>(kBlocksPerSide);
-    for (std::size_t block = 0; block < FarMesh::kBlocks; ++block) {
-        const auto column = static_cast<std::int64_t>(block) % kBlocksPerSide;
-        const auto row = static_cast<std::int64_t>(block) / kBlocksPerSide;
-        const auto part = shape.part(static_cast<double>(column) * kBlockShare,
-                                     static_cast<double>(row) * kBlockShare, kBlockShare);
-        const auto metres = static_cast<float>(distance_from(scene.eye, part));
-        if (metres < FarSight::metres_of(id.level) &&
-            !is_covered(id.x * kBlocksPerSide + column, id.z * kBlocksPerSide + row) &&
-            may_see(part, patch.blocks[block])) {
-            tile.cells[block] = FarSight::cell_at(id.level, metres);
+    Shown shown{tile.piece, tile.patch, {}};
+    for (const auto& block : tile.blocks) {
+        if (bounds.may_see(block.box.low, block.box.high)) {
+            shown.cells[block.place] = block.cell;
         }
     }
-    return tile;
+    return shown;
 }
 
 void FarLandPass::encode_tile(id<MTLRenderCommandEncoder> encoder, const Shown& tile) const {

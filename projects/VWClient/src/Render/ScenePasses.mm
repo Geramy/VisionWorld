@@ -46,7 +46,7 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
         if (const auto* land = scene.ground.server_land()) {
             land_.encode(encoder, *land, sight.eye, sight.bounds);
             if (const auto* far = scene.ground.far_land()) {
-                far_land_.encode(encoder, *far, *land, sight.eye, sight.bounds);
+                far_land_.encode(encoder, {*far, *land, scene.ground.land_number()}, sight.eye, sight.bounds);
             }
         } else {
             terrain_.encode(encoder);

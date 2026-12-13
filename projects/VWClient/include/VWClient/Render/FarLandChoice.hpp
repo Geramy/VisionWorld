@@ -1,0 +1,55 @@
+#pragma once
+
+#include <VWClient/Land/DrawnLand.hpp>
+#include <VWClient/Land/FarLand.hpp>
+#include <VWClient/Render/ShaderTypes.h>
+#include <VWClientCore/Land/PieceShape.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+namespace vw::client {
+
+/// Which blocks of far land are drawn, and how finely, wherever the player looks. It hardly
+/// changes from one picture to the next and takes long to find out, so it is kept.
+class FarLandChoice {
+public:
+    struct Land {
+        const FarLand& far;
+        const DrawnLand& near;
+        /// Another one for every other `far` or `near`; see WorldGround.
+        std::uint64_t number;
+    };
+    /// What encloses a part of the land.
+    struct Box {
+        simd_float3 low;
+        simd_float3 high;
+    };
+    struct Block {
+        /// Its place in the tile, and how wide its cells are; see FarMesh.
+        std::size_t place;
+        std::size_t cell;
+        Box box;
+    };
+    struct Tile {
+        VWLandPiece piece;
+        /// Stays valid as long as the land.
+        const FarPatch* patch;
+        Box box;
+        std::vector<Block> blocks;
+    };
+
+    /// Chooses anew after other land has come or `eye` has moved some metres.
+    const std::vector<Tile>& tiles_for(const Land& land, simd_float3 eye);
+
+private:
+    [[nodiscard]] static Tile tile_for(const OverviewTileId& id, const FarPatch& patch, const PieceShape& shape,
+                                       const Land& land, simd_float3 eye);
+
+    std::uint64_t land_number_ = 0;
+    simd_float3 eye_{};
+    std::vector<Tile> tiles_;
+};
+
+}  // namespace vw::client

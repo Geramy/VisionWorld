@@ -20,12 +20,16 @@ public:
     void offer(std::shared_ptr<const DrawnLand> land) { waiting_ = std::move(land); }
 
     /// Hands over newer land that is only seen from afar.
-    void offer(std::shared_ptr<const FarLand> land) { far_ = std::move(land); }
+    void offer(std::shared_ptr<const FarLand> land) {
+        far_ = std::move(land);
+        ++land_number_;
+    }
 
     /// Goes to the place of another visit. Its land is shown once it has arrived.
     void leave_for(std::uint32_t visit) {
         visit_ = visit;
         shown_ = nullptr;
+        ++land_number_;
     }
 
     /// Call once a frame with the player's place. True when the player now stands on
@@ -37,6 +41,9 @@ public:
 
     /// Null before any has arrived.
     [[nodiscard]] const FarLand* far_land() const { return far_.get(); }
+
+    /// Counts up whenever server_land() or far_land() changes.
+    [[nodiscard]] std::uint64_t land_number() const { return land_number_; }
 
 private:
     friend IGround<WorldGround>;
@@ -52,6 +59,7 @@ private:
     }
 
     std::uint32_t visit_ = 0;
+    std::uint64_t land_number_ = 1;
     PreviewGround built_in_;
     std::shared_ptr<const DrawnLand> shown_;
     std::shared_ptr<const DrawnLand> waiting_;
