@@ -2,6 +2,7 @@
 
 #include <VWClientCore/Body/BodyShape.hpp>
 #include <VWClientCore/Body/FootStep.hpp>
+#include <VWClientCore/Body/TwoBones.hpp>
 #include <VWClientCore/Movement/IGround.hpp>
 
 namespace vw::client {
@@ -29,20 +30,18 @@ public:
     /// How high the hip joint may be at most for the leg to reach the ankle.
     [[nodiscard]] float highest_hip(const Goal& goal, const avatar::Vector3& hip) const;
 
-    struct Bend {
-        /// Against the axes of the body.
-        avatar::Rotation upper;
-        avatar::Rotation lower;
-    };
+    using Bend = TwoBones::Bend;
     /// `forward` is where the knee points.
     [[nodiscard]] Bend bend(const avatar::Vector3& hip, const avatar::Vector3& ankle,
                             const avatar::Vector3& forward) const;
 
 private:
-    avatar::Vector3 upper_;
-    avatar::Vector3 lower_;
-    float upper_length_;
-    float lower_length_;
+    struct Bones {
+        avatar::Bone upper, lower, foot, toes;
+    };
+    LegReach(const BodyShape& shape, const Bones& bones);
+
+    TwoBones leg_;
     float ankle_height_;
     /// From below the ankle.
     avatar::Vector3 ball_;

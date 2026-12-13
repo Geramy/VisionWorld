@@ -25,6 +25,8 @@ public:
         bool is_in_view = true;
         /// Looks straight ahead, and nobody looks at them.
         bool is_on_show = false;
+        /// Null for someone of whom only the place is known. Must live until advance() is done.
+        const avatar::TrackedBody* tracked = nullptr;
     };
 
     /// `people` are sorted by `metres_away`, and `viewer` is where the player's eyes are.
@@ -40,7 +42,8 @@ public:
             if (!person.is_in_view && member.waited_seconds < kUnseenSeconds) {
                 continue;
             }
-            member.motion.advance({person.place, person.metres_up, seen_by(i, viewer), member.waited_seconds},
+            member.motion.advance({person.place, person.metres_up, seen_by(i, viewer), member.waited_seconds,
+                                   person.tracked},
                                   ground);
             member.waited_seconds = 0.0F;
         }

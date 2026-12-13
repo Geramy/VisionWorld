@@ -58,6 +58,22 @@ std::size_t parent_of(std::size_t bone) {
     return static_cast<std::size_t>(*Skeleton::kBones[Skeleton::kBones.id_at(bone)].parent);
 }
 
+/// How much longer the bone is that ends here.
+float stretch_before(const avatar::BodyPose& pose, Bone bone) {
+    switch (bone) {
+        case Bone::LeftLowerArm:
+        case Bone::LeftLowerArmTwist:
+        case Bone::LeftHand:
+            return pose.stretch(BodyPart::LeftArm);
+        case Bone::RightLowerArm:
+        case Bone::RightLowerArmTwist:
+        case Bone::RightHand:
+            return pose.stretch(BodyPart::RightArm);
+        default:
+            return 1.0F;
+    }
+}
+
 /// Without the fingers unless `with_hands`.
 AllPlaced place_all(const avatar::BodyPose& pose, const BodyShape& shape, bool with_hands) {
     const Driven driven{pose};
@@ -73,7 +89,7 @@ AllPlaced place_all(const avatar::BodyPose& pose, const BodyShape& shape, bool w
             continue;
         }
         const auto& parent = placed[static_cast<std::size_t>(*record.parent)];
-        auto step = shape.between(*record.parent, id);
+        auto step = shape.between(*record.parent, id) * stretch_before(pose, id);
         auto turn = pose.rotation(id);
         if (const auto own = index - Driven::kFirst; own < driven.bones.size()) {
             turn = turn * driven.bones[own].turn;

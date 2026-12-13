@@ -7,6 +7,7 @@
 #include <VWClientCore/Body/Gaze.hpp>
 #include <VWClientCore/Body/LegReach.hpp>
 #include <VWClientCore/Body/Trunk.hpp>
+#include <VWClientCore/Body/UpperBody.hpp>
 #include <VWShared/Avatar/BodyPose.hpp>
 
 #include <array>
@@ -15,8 +16,8 @@
 namespace vw::client {
 
 /// Makes up how one person moves from nothing but where they are in each frame. Every
-/// part of the pose is only estimated, so a source that knows better, such as a tracked
-/// head or a recording, can replace its part: see avatar::IPoseSource.
+/// part of the pose is only estimated, until somebody's headset says how they hold their
+/// head and hands. A recording can replace parts too: see avatar::IPoseSource.
 class BodyMotion {
 public:
     BodyMotion(const BodyShape& shape, std::uint64_t person);
@@ -28,6 +29,8 @@ public:
         /// The eyes of someone near, in the world.
         std::optional<avatar::Vector3> somebody;
         float seconds = 0.0F;
+        /// Null for someone of whom only the place is known.
+        const avatar::TrackedBody* tracked = nullptr;
     };
 
     template <typename Ground>
@@ -56,6 +59,9 @@ private:
     Trunk trunk_;
     Gaze gaze_;
     Blinking blinking_;
+    UpperBody upper_;
+    /// Where the hips should be, before the legs have their say.
+    Posture::Hips hips_;
     Gait gait_ = Gait::at(0.0F);
     avatar::BodyPose pose_;
 

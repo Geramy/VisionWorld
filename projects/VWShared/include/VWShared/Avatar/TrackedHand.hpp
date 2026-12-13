@@ -21,7 +21,7 @@ struct TrackedHand {
     /// Compared with the rest pose, in which the arms point to the sides, palms down.
     Rotation turn;
     /// From the wrist. Nothing when nobody knows where the elbow is.
-    Vector3 to_elbow;
+    Vector3 to_elbow{};
     std::array<float, kFingerAngles> fingers{};
 
     friend bool operator==(const TrackedHand&, const TrackedHand&) = default;

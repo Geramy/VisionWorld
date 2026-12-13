@@ -1,22 +1,29 @@
 add_library(VWClientCore
+    src/Body/ActedBody.cpp
+    src/Body/ArmReach.cpp
     src/Body/Blinking.cpp
     src/Body/BodyMotion.cpp
     src/Body/BoneFrames.cpp
     src/Body/Cast.cpp
     src/Body/Crowd.cpp
     src/Body/DetailLevel.cpp
+    src/Body/FingerBends.cpp
     src/Body/FootStep.cpp
     src/Body/Footwork.cpp
     src/Body/FormFile.cpp
     src/Body/Gait.cpp
     src/Body/Gaze.cpp
     src/Body/Growth.cpp
+    src/Body/HeldHand.cpp
     src/Body/LegReach.cpp
     src/Body/PersonFile.cpp
     src/Body/JointShapes.cpp
+    src/Body/Posture.cpp
     src/Body/SkirtBones.cpp
     src/Body/SurfaceNormals.cpp
     src/Body/Trunk.cpp
+    src/Body/TwoBones.cpp
+    src/Body/UpperBody.cpp
     src/Look/LookEditor.cpp
     src/Look/LookWords.cpp
     src/Look/PersonColors.cpp
@@ -125,6 +132,8 @@ target_link_libraries(VWClientCore PUBLIC VW::Shared VW::Nature PRIVATE VW::Comp
 
 if(VW_BUILD_TESTS)
     add_executable(VWClientCoreTests
+        tests/Body/ActedBodyTest.cpp
+        tests/Body/ArmReachTest.cpp
         tests/Body/BlinkingTest.cpp
         tests/Body/BodyMotionTest.cpp
         tests/Body/BoneFramesTest.cpp
@@ -133,6 +142,7 @@ if(VW_BUILD_TESTS)
         tests/Body/CrowdTest.cpp
         tests/Body/DetailLevelTest.cpp
         tests/Body/FormFileTest.cpp
+        tests/Body/FingerBendsTest.cpp
         tests/Body/GazeTest.cpp
         tests/Body/LegReachTest.cpp
         tests/Body/OutfitTest.cpp
@@ -140,6 +150,7 @@ if(VW_BUILD_TESTS)
         tests/Body/PersonalSpaceTest.cpp
         tests/Body/JointShapesTest.cpp
         tests/Body/SkirtBonesTest.cpp
+        tests/Body/UpperBodyTest.cpp
         tests/Look/LookEditorTest.cpp
         tests/Look/PersonColorsTest.cpp
         tests/Look/ShowroomTest.cpp

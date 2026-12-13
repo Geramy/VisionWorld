@@ -24,6 +24,11 @@ public:
     [[nodiscard]] const Vector3& hips() const { return hips_; }
     void place_hips(const Vector3& leg_lengths) { hips_ = leg_lengths; }
 
+    /// How much longer than its own the bones of an arm are, as the hand has to be where
+    /// the wearer's hand is. 1 for all parts but the arms.
+    [[nodiscard]] float stretch(BodyPart part) const { return stretches_[index(part)]; }
+    void stretch(BodyPart arm, float factor) { stretches_[index(arm)] = factor; }
+
     /// From 0 to 1.
     [[nodiscard]] float face(FaceShape shape) const { return face_[index(shape)]; }
     /// Also takes numbers that are out of range or not numbers at all.
@@ -43,11 +48,17 @@ private:
     static constexpr std::size_t index(Id id) {
         return static_cast<std::size_t>(id);
     }
+    static constexpr std::array<float, Skeleton::kParts.size()> unstretched() {
+        std::array<float, Skeleton::kParts.size()> ones{};
+        ones.fill(1.0F);
+        return ones;
+    }
 
     Vector3 hips_{0.0F, 1.0F, 0.0F};
     std::array<Rotation, Skeleton::kBones.size()> rotations_{};
     std::array<float, Skeleton::kFaceShapes.size()> face_{};
     std::array<Certainty, Skeleton::kParts.size()> certainties_{};
+    std::array<float, Skeleton::kParts.size()> stretches_ = unstretched();
 };
 
 }  // namespace vw::avatar

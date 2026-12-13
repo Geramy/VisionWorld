@@ -59,16 +59,39 @@ inline Rotation unit(const Rotation& r) {
     return {r.x * factor, r.y * factor, r.z * factor, r.w * factor};
 }
 
+/// A `share` of the way from one turn to another, the shorter way round.
+inline Rotation mix(const Rotation& a, const Rotation& b, float share) {
+    const auto same = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0.0F ? -share : share;
+    const auto left = 1.0F - share;
+    return unit(Rotation{a.x * left + b.x * same, a.y * left + b.y * same, a.z * left + b.z * same,
+                         a.w * left + b.w * same});
+}
+
+/// The same on the other side of the body.
+constexpr Vector3 mirrored(const Vector3& v) { return {-v.x, v.y, v.z}; }
+constexpr Rotation mirrored(const Rotation& r) { return {r.x, -r.y, -r.z, r.w}; }
+
 /// The shortest turn that takes one direction to another.
 inline Rotation turn_between(const Vector3& from, const Vector3& to) {
     const auto a = unit(from);
     const auto b = unit(to);
     const auto cosine = dot(a, b);
     if (cosine < -0.9999F) {
-        return {1.0F, 0.0F, 0.0F, 0.0F};
+        const auto across = unit(cross(a, std::abs(a.x) < 0.7F ? Vector3{1.0F, 0.0F, 0.0F} : Vector3{0.0F, 1.0F, 0.0F}));
+        return {across.x, across.y, across.z, 0.0F};
     }
     const auto axis = cross(a, b);
     return unit(Rotation{axis.x, axis.y, axis.z, 1.0F + cosine});
+}
+
+/// The turn that takes one pair of directions at a right angle to another.
+inline Rotation turn_frame(const Vector3& along, const Vector3& side, const Vector3& new_along,
+                           const Vector3& new_side) {
+    const auto first = turn_between(along, new_along);
+    const auto rolled = first.turn(side);
+    const auto angle = std::atan2(dot(cross(rolled, new_side), unit(new_along)), dot(rolled, new_side));
+    const auto axis = unit(new_along) * std::sin(angle / 2);
+    return unit(Rotation{axis.x, axis.y, axis.z, std::cos(angle / 2)} * first);
 }
 
 /// Bits that belong to a person and never change. `number` picks one of many.
