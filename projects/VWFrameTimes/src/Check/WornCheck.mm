@@ -115,7 +115,7 @@ public:
         play.pose(person_, moment);
         pass_.advance(std::span{&person_, 1}, ground, scene.views[0].eye_position, client::ViewBounds{scene.views},
                       start_ + moment);
-        pass_.prepare(commands, scene, memory_, true);
+        pass_.prepare(commands, scene, memory_);
     }
     /// For the next play.
     void rest() { start_ += GlassesPlay::kSeconds + 1.0; }

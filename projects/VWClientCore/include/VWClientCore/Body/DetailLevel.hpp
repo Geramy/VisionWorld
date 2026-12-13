@@ -13,6 +13,9 @@ struct DetailLimits {
     /// Time goes into triangles when many are in view, so then fewer are fine. With few
     /// there is time to spare.
     static DetailLimits with_in_view(float people);
+
+    /// So many times as many people, as far as there is room for moving faces.
+    [[nodiscard]] DetailLimits times(float share) const;
 };
 
 /// Which version of a person is drawn: 0 is the finest. The distances are those of

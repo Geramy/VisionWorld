@@ -3,7 +3,7 @@
 #include <VWClient/Land/PlacedPatch.hpp>
 #include <VWClient/Render/KeptGroundPictures.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
-#include <VWClient/Render/ViewBounds.hpp>
+#include <VWClient/Render/LandSight.hpp>
 #include <VWClientCore/Land/LandMesh.hpp>
 
 #include <array>
@@ -21,8 +21,8 @@ public:
     enum class Look { WorkedOut, Kept, Painted };
 
     /// `kept` is asked for where each piece lies in the pictures.
-    void encode(id<MTLRenderCommandEncoder> encoder, std::span<const PlacedPatch> land, simd_float3 eye,
-                const ViewBounds& bounds, Look look, const KeptGroundPictures& kept) const;
+    void encode(id<MTLRenderCommandEncoder> encoder, std::span<const PlacedPatch> land, const LandSight& sight,
+                Look look, const KeptGroundPictures& kept) const;
 
 private:
     struct Level {

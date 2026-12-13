@@ -26,24 +26,26 @@ FarLandChoice::Box box_of(const PieceShape& shape, const FarMesh::Reach& reach) 
 
 }  // namespace
 
-const std::vector<FarLandChoice::Tile>& FarLandChoice::tiles_for(const Land& land, simd_float3 eye) {
-    if (land.number == land_number_ && simd_distance(eye, eye_) < kStepMetres) {
+const std::vector<FarLandChoice::Tile>& FarLandChoice::tiles_for(const Land& land, simd_float3 eye,
+                                                                 float nearness) {
+    if (land.number == land_number_ && nearness == nearness_ && simd_distance(eye, eye_) < kStepMetres) {
         return tiles_;
     }
     land_number_ = land.number;
     eye_ = eye;
+    nearness_ = nearness;
     tiles_.clear();
     for (const auto& [id, patch] : land.far.patches) {
         const auto shape = land.places.shape_of(id);
         if (is_in_sight(id, shape, eye)) {
-            tiles_.push_back(tile_for(id, *patch, shape, land, eye));
+            tiles_.push_back(tile_for(id, *patch, shape, land, eye, nearness));
         }
     }
     return tiles_;
 }
 
 FarLandChoice::Tile FarLandChoice::tile_for(const globe::PieceId& id, const FarPatch& patch, const PieceShape& shape,
-                                            const Land& land, simd_float3 eye) {
+                                            const Land& land, simd_float3 eye, float nearness) {
     // A block is as large as one piece of the next finer land.
     static_assert(OverviewTile::kFar + 3 == OverviewTile::kNear &&
                   OverviewTile::kNear + 3 == globe::PieceId::kFinest && kBlocksPerSide == 1U << 3U);
@@ -71,7 +73,7 @@ FarLandChoice::Tile FarLandChoice::tile_for(const globe::PieceId& id, const FarP
         // A near tile takes the place of a whole block of the far one, so all of it has to be there.
         const bool is_near_enough = id.level == OverviewTile::kNear || metres < FarSight::metres_of(id.level);
         if (is_near_enough && !is_covered(column, row)) {
-            tile.blocks.push_back({block, FarSight::cell_at(id.level, metres), box_of(part, patch.blocks[block])});
+            tile.blocks.push_back({block, FarSight::cell_at(id.level, metres / nearness), box_of(part, patch.blocks[block])});
         }
     }
     return tile;

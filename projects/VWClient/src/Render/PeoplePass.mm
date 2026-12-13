@@ -25,7 +25,6 @@ constexpr auto kAfarMetres = 2.5F;
 
 /// The finest light and relief cost the most, and from further away nobody sees them; the
 /// shader fades them out towards the same distance.
-constexpr std::size_t kMaxCloseUp = 2;
 constexpr auto kCloseUpMetres = VW_CLOSE_UP_METRES;
 
 /// Enough not to walk into them.
@@ -71,7 +70,7 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
     tops_.assign(std::min(people.size(), kMaxPeople), std::nullopt);
     for (const auto& person : people.first(std::min(people.size(), kMaxPeople))) {
         const auto& avatar = person.avatar;
-        const auto& model = shelf_.model_of(person.player, person.look.get());
+        const auto& model = shelf_->model_of(person.player, person.look.get());
         const auto& body = model.body_or(person.body.get());
         const auto has_own = &body != &model.body_or(nullptr);
         const auto build = has_own || person.look == nullptr ? Build{} : model.build_of(*person.look);
@@ -131,19 +130,17 @@ PeoplePass::Finish PeoplePass::finish_of(std::size_t person, std::size_t level, 
     if (level > 0 || people_[person].metres_away > kAfarMetres) {
         return Finish::Afar;
     }
-    if (!has_fine_details_) {
+    if (close_up_people_ == 0) {
         return Finish::Plain;
     }
     // The player's own hands are always near.
     const bool is_close = !looks_[person].has_head ||
-                          (others < kMaxCloseUp && people_[person].metres_away < kCloseUpMetres);
+                          (others < close_up_people_ && people_[person].metres_away < kCloseUpMetres);
     return is_close ? Finish::CloseUp : Finish::Plain;
 }
 
-void PeoplePass::prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, FrameMemory& memory,
-                         bool has_fine_details) {
+void PeoplePass::prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, FrameMemory& memory) {
     slot_ = memory.slot();
-    has_fine_details_ = has_fine_details;
     form_groups();
     const auto count = write(memory);
     sunlight_.update(commands, persons_[slot_], count, scene);
@@ -174,7 +171,7 @@ std::size_t PeoplePass::write(FrameMemory& memory) {
             if (const auto* look = looks_[index].look) {
                 models_[index]->dye(out, *look);
             } else {
-                models_[index]->dye(out, shelf_.outfit_of(person.player));
+                models_[index]->dye(out, shelf_->outfit_of(person.player));
             }
             auto place = person.place;
             place.yaw += looks_[index].turned;
@@ -206,7 +203,7 @@ void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) co
     [encoder setVertexBuffer:persons_[slot_] offset:0 atIndex:VWPeopleBufferPeople];
     bones_.bind_to_vertices(encoder, VWPeopleBufferBones);
     shapes_.bind_to_vertices(encoder, VWPeopleBufferShapes);
-    shelf_.bind_pictures(encoder);
+    shelf_->bind_pictures(encoder);
     relief_.bind(encoder);
 
     // Their triangles run the other way round than those of the world.

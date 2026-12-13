@@ -34,6 +34,9 @@ add_library(VWClient STATIC
     src/Debug/StartupLog.mm
     src/Friends/Friends.mm
     src/Groups/Groups.mm
+    src/Graphics/Graphics.mm
+    src/Graphics/GraphicsSettings.mm
+    src/Graphics/LatePictures.cpp
     src/Hud/BrushTouch.mm
     src/Hud/ButtonPictures.mm
     src/Hud/EyeWindows.mm

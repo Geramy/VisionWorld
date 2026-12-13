@@ -39,10 +39,12 @@ add_shaders(measured "${CMAKE_CURRENT_SOURCE_DIR}/src/Measured" Sky Terrain Wate
 add_executable(vw_frame_times src/main.mm src/Check/GlassesPlay.mm src/Check/MeasuredPicture.mm src/Check/MemoryCheck.mm src/Check/PaceCheck.mm
     src/Check/SkyCheck.mm src/Check/StandInGlasses.mm src/Check/WornCheck.mm
     src/Debug/StartupLog.mm src/Race/ShaderRace.mm src/Work/CountedCommands.mm src/Work/RouteWork.mm
+    src/Graphics/StepTimes.mm
     "${client}/src/Avatar/FigureMesh.cpp"
     "${client}/src/Avatar/FigureShape.cpp"
     "${client}/src/App/WatchedSetting.mm"
     "${client}/src/Comfort/ComfortSettings.mm"
+    "${client}/src/Graphics/GraphicsSettings.mm"
     "${client}/src/Hud/HoldRingPass.mm"
     "${client}/src/Hud/PlayerHud.mm"
     "${client}/src/Hud/SignPass.mm"

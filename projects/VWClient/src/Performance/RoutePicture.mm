@@ -44,14 +44,16 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
     if (stop.darkness >= 1.0F) {
         parts = FrameParts::none().with(FramePart::DarkEdges);
     }
-    const auto uniforms = RouteView::uniforms(stop, parts, size_);
+    auto uniforms = RouteView::uniforms(stop, parts, size_);
+    uniforms.ground_blur = graphics_.ground_blur();
     const auto people = people_at(stop);
     const bool has_hud = stop.has_hud && parts.has(FramePart::Hud);
     ScenePasses::Scene scene{
         .people = {},
         .ground = ground_of(stop),
         .ground_textures = parts.has(FramePart::GroundPictures) ? ground_textures_ : even_ground_,
-        .parts = stop.has_hud ? parts : parts.without(FramePart::Names)};
+        .parts = stop.has_hud ? parts : parts.without(FramePart::Names),
+        .graphics = graphics_};
     const ViewBounds bounds{uniforms.views};
     const ScenePasses::Sight sight{.uniforms = uniforms,
                                    .bounds = bounds,

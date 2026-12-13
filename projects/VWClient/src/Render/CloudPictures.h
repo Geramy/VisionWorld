@@ -12,7 +12,8 @@ struct CloudPictures {
     float noise(uint layer, int step, float2 cells, float change) const {
         constexpr metal::sampler repeating(metal::address::repeat, metal::filter::linear, metal::mip_filter::nearest);
         // Each step has twice as many cells as the one before, as each level has pixels.
-        const uint level = uint((layer == 0 ? VWLowCloudSteps : VWHighCloudSteps) - 1 - step);
+        // The finest ones may be missing; see CloudPictures::update.
+        const uint level = numbers[layer].get_num_mip_levels() - 1 - uint(step);
         const float2 size = float2(numbers[layer].get_width(level), numbers[layer].get_height(level));
         const float2 whole = metal::floor(cells);
         const float2 part = cells - whole;

@@ -4,7 +4,7 @@
 #include <VWClient/Render/FarLandChoice.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/ShaderTypes.h>
-#include <VWClient/Render/ViewBounds.hpp>
+#include <VWClient/Render/LandSight.hpp>
 
 #include <array>
 #include <cstddef>
@@ -20,8 +20,8 @@ class FarLandPass {
 public:
     FarLandPass(const PipelineFactory& factory, id<MTLDevice> device);
 
-    void encode(id<MTLRenderCommandEncoder> encoder, const FarLandChoice::Land& land, simd_float3 eye,
-                const ViewBounds& bounds, bool is_painted);
+    void encode(id<MTLRenderCommandEncoder> encoder, const FarLandChoice::Land& land,
+                const LandSight& sight, bool is_painted);
 
     /// A tile of which something is in view.
     struct Shown {

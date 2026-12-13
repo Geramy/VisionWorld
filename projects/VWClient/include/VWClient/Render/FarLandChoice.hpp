@@ -42,15 +42,17 @@ public:
         std::vector<Block> blocks;
     };
 
-    /// Chooses anew after other land has come or `eye` has moved some metres.
-    const std::vector<Tile>& tiles_for(const Land& land, simd_float3 eye);
+    /// Chooses anew after other land has come or `eye` has moved some metres. For `nearness` see
+    /// LandSight.
+    const std::vector<Tile>& tiles_for(const Land& land, simd_float3 eye, float nearness);
 
 private:
     [[nodiscard]] static Tile tile_for(const globe::PieceId& id, const FarPatch& patch, const PieceShape& shape,
-                                       const Land& land, simd_float3 eye);
+                                       const Land& land, simd_float3 eye, float nearness);
 
     std::uint64_t land_number_ = 0;
     simd_float3 eye_{};
+    float nearness_ = 0.0F;
     std::vector<Tile> tiles_;
 };
 

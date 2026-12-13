@@ -22,6 +22,8 @@ public:
     struct Look {
         const GroundTextures& textures;
         const GroundNoise& noise;
+        /// How fine the pictures are; see GraphicsChoice. After a change they are made anew.
+        int points_per_tile = VWKeptPoints / KeptTile::kPerSide;
     };
     struct Place {
         const Scene& scene;
@@ -41,11 +43,14 @@ public:
     void bind(id<MTLRenderCommandEncoder> encoder) const;
 
 private:
+    void begin_anew(int points_per_tile);
     void move_to(const Place& place);
     void make(id<MTLComputeCommandEncoder> encoder, const KeptTile& tile, const PlacedPatch& patch,
               simd_float2 ground_offset) const;
 
     id<MTLComputePipelineState> pipeline_;
+    id<MTLDevice> device_;
+    int points_ = 0;
     id<MTLTexture> shares_;
     id<MTLTexture> tiles_;
     KeptGround ground_;

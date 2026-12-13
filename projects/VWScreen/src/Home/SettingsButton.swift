@@ -12,6 +12,9 @@ struct SettingsButton: View {
                     MenuPage.settings.content()
                         .formStyle(.grouped)
                         .navigationTitle(Text(MenuPage.settings.title))
+                        .navigationDestination(for: String.self) { id in
+                            MenuPages.page(id)?.titled.formStyle(.grouped)
+                        }
                         .toolbar { Button("Done") { isOpen = false } }
                 }
                 .environment(entrance)

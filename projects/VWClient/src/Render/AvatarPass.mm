@@ -1,5 +1,6 @@
 #include <VWClient/Render/AvatarPass.hpp>
 
+#include <VWClient/Graphics/GraphicsSettings.hpp>
 #include <VWShared/Movement/StandingHeight.hpp>
 
 #include <algorithm>
@@ -31,11 +32,14 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
       shadow_depth_(factory.make_depth_state(DepthUse::TestOnly)),
       levels_{FigureLevel{device, 0.02F, 8.0F}, FigureLevel{device, 0.04F, 30.0F},
               FigureLevel{device, 0.06F, std::numeric_limits<float>::infinity()}},
-      people_(factory, device, {.folder = people_folder()}),
+      people_(factory, device,
+              {.folder = people_folder(),
+               .largest = static_cast<NSUInteger>(GraphicsSettings::now().person_picture())}),
       workshop_(device, people_folder()) {}
 
 void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,
                          const WorldGround& ground, const Moment& moment) {
+    has_shadows_ = moment.graphics.has_shadows();
     if (const auto move = scene_.follow(ground.scene().scene())) {
         people_.carry(*move);
     }
@@ -48,9 +52,10 @@ void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPo
     std::ranges::transform(placed_, avatars.values.begin(), &PlacedAvatar::avatar);
     if (has_people_) {
         dress_nearest();
+        people_.choose(moment.graphics, moment.has_fine_details);
         people_.advance(std::span{std::as_const(placed_)}, ground, moment.eye, moment.bounds,
                         moment.shown_at);
-        people_.prepare(commands, moment.scene, moment.memory, moment.has_fine_details);
+        people_.prepare(commands, moment.scene, moment.memory);
         for (std::size_t i = 0; i < placed_.size(); ++i) {
             placed_[i].top = people_.top_of(i).value_or(placed_[i].top);
         }
@@ -62,7 +67,9 @@ void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) co
         return;
     }
     avatars_.bind_to_vertices(encoder, VWBufferIndexAvatars);
-    draw_shadows(encoder);
+    if (has_shadows_) {
+        draw_shadows(encoder);
+    }
     if (has_people_) {
         people_.encode(encoder, is_painted);
     } else {

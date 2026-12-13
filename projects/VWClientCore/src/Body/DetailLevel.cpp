@@ -26,6 +26,16 @@ DetailLimits DetailLimits::with_in_view(float people) {
     return limits;
 }
 
+DetailLimits DetailLimits::times(float share) const {
+    constexpr std::array<std::size_t, 3> kMost{20, 60, 256};
+    auto limits = *this;
+    for (std::size_t level = 0; level < kMost.size(); ++level) {
+        const auto most = static_cast<float>(most_people[level]) * share;
+        limits.most_people[level] = std::min(static_cast<std::size_t>(std::lround(most)), kMost[level]);
+    }
+    return limits;
+}
+
 DetailLevel::Number DetailLevel::at(float metres_away, std::size_t rank, const DetailLimits& limits) {
     for (Number level = 0; level < kUpToMetres.size(); ++level) {
         if (metres_away < kUpToMetres[level] && rank < limits.most_people[level]) {

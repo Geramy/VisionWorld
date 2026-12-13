@@ -56,7 +56,7 @@ vertex TerrainFragment land_vertex(uint id [[vertex_id]], ushort view [[amplific
 fragment float4 terrain_fragment(TerrainFragment in [[stage_in]], GroundTextures textures,
                                  constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const float3 from_eye = in.world - scene.views[in.view].eye_position;
-    const auto ground = ground_surface(textures, scene, in.world, dfdx(in.world), dfdy(in.world),
+    const auto ground = ground_surface(textures, scene, in.world, dfdx(in.world) * scene.ground_blur, dfdy(in.world) * scene.ground_blur,
                                        normalize(in.normal), length(from_eye));
     const float3 color = ground.color * daylight(ground.normal, scene.sun_direction, in.sunlight);
     return float4(through_air(color, from_eye, scene.sun_direction), 1.0);
@@ -67,8 +67,8 @@ fragment float4 kept_land_fragment(TerrainFragment in [[stage_in]], GroundTextur
                                    constant VWKeptGround& kept [[buffer(VWBufferIndexLand)]],
                                    constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const float3 from_eye = in.world - scene.views[in.view].eye_position;
-    const GroundPlace place{in.world, float3(scene.ground_offset.x, 0.0, scene.ground_offset.y), dfdx(in.world),
-                            dfdy(in.world)};
+    const GroundPlace place{in.world, float3(scene.ground_offset.x, 0.0, scene.ground_offset.y), dfdx(in.world) * scene.ground_blur,
+                            dfdy(in.world) * scene.ground_blur};
     const auto ground = kept_ground(textures, pictures, kept, {in.cells, dfdx(in.cells), dfdy(in.cells)}, place, in.world.y - scene.sea_level,
                                     normalize(in.normal), length(from_eye));
     const float3 color = ground.color * daylight(ground.normal, scene.sun_direction, in.sunlight);

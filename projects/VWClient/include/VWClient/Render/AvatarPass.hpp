@@ -47,7 +47,7 @@ public:
         const OwnFigure* body = nullptr;
         /// What people can stand on beside the land. Null for nothing.
         const ThingsInTheWay* things = nullptr;
-        /// For the skin and eyes of whoever is very near.
+        GraphicsChoice graphics{};
         bool has_fine_details = true;
     };
     /// Before the picture.
@@ -91,6 +91,7 @@ private:
     std::vector<PlacedAvatar*> nearest_first_;
     bool has_people_ = false;
     bool has_body_ = false;
+    bool has_shadows_ = true;
 };
 
 }  // namespace vw::client

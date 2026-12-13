@@ -217,4 +217,5 @@ struct VWSceneUniforms {
     struct VWClouds clouds;
     /// Added to a place in metres, this gives the place in the pattern of the ground.
     simd_float2 ground_offset;
+    float ground_blur; ///< See GraphicsChoice.
 };

@@ -10,6 +10,7 @@
 namespace vw::client {
 
 /// Asks the graphics chip how long it worked, and leaves out fine details while that is too long.
+/// Where the player chose themselves it only tells them; see LatePictures.
 /// Launch with "-FineDetails always" or "never" to compare.
 class DetailKeeper {
 public:

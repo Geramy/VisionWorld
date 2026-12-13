@@ -36,6 +36,9 @@ public:
         }
     }
 
+    /// Everybody is drawn as finely as if they were `nearness` times as near.
+    void draw_as_near(float nearness) { nearness_ = nearness; }
+
     /// `people` are sorted by `metres_away`, and `viewer` is where the player's eyes are.
     template <typename Ground>
     void advance(std::span<const Person> people, const avatar::Vector3& viewer,
@@ -91,6 +94,7 @@ private:
     std::vector<Member*> members_;
     /// The most that were in view of late.
     float in_view_ = 0.0F;
+    float nearness_ = 1.0F;
     std::uint32_t frame_ = 0;
 };
 

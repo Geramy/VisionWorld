@@ -3,9 +3,7 @@
 #include <VWClient/Performance/EyeTargets.hpp>
 #include <VWClient/Performance/RouteStop.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
-#include <VWClient/Render/SkyPass.hpp>
 #include <VWClient/Render/TerrainPass.hpp>
-#include <VWClient/Render/WaterPass.hpp>
 
 namespace vw::frame_times {
 
@@ -25,8 +23,9 @@ private:
     id<MTLTexture> ground_color_;
     id<MTLTexture> ground_slope_;
     client::TerrainPass terrain_;
-    client::SkyPass sky_;
-    client::WaterPass water_;
+    id<MTLRenderPipelineState> sky_;
+    id<MTLRenderPipelineState> water_;
+    id<MTLDepthStencilState> depth_;
 };
 
 }  // namespace vw::frame_times

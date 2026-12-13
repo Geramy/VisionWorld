@@ -119,6 +119,13 @@ private struct SettingsPage: View {
             }
             #endif
             Section {
+                NavigationLink(value: MenuPage.graphics.id) {
+                    MenuRow(title: MenuPage.graphics.title, symbol: MenuPage.graphics.symbol)
+                }
+            } footer: {
+                Text("How finely people, the land, the sky and everything else are drawn.")
+            }
+            Section {
                 Toggle("Show the time", isOn: $showsClock)
                 Toggle("Show things in my view", isOn: $showsHud)
             } footer: {

@@ -26,6 +26,7 @@ public:
         simd_float3 sun;
         simd_float3 eye;
         const ViewBounds& bounds;
+        bool is_wanted = true;
     };
 
     /// After `list` has looked, with the things that `things` put there. Those out of view count

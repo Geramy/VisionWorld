@@ -1,6 +1,8 @@
 #include <VWClient/Render/DetailKeeper.hpp>
 
 #include <VWClient/Debug/StartupLog.hpp>
+#include <VWClient/Graphics/GraphicsSettings.hpp>
+#include <VWClient/Graphics/LatePictures.hpp>
 
 #import <Foundation/Foundation.h>
 
@@ -14,6 +16,7 @@ DetailKeeper::DetailKeeper() {
               : [wish isEqualToString:@"never"] ? Choice::Never
                                                 : Choice::ByTime;
     has_time_ = choice_ != Choice::Never;
+    LatePictures::note(false);
 }
 
 void DetailKeeper::watch(id<MTLCommandBuffer> commands) const {
@@ -33,7 +36,9 @@ void DetailKeeper::follow(double shown_at) {
     }
     const std::lock_guard lock{shared_->mutex};
     shared_->time.add_frame(shown_at);
-    const bool had_time = std::exchange(has_time_, !shared_->time.is_short());
+    const bool is_own = GraphicsSettings::is_own();
+    LatePictures::note(is_own && shared_->time.is_short());
+    const bool had_time = std::exchange(has_time_, is_own || !shared_->time.is_short());
     if (had_time != has_time_) {
         StartupLog::write(has_time_ ? "Time again for fine details" : "No time for fine details");
     }

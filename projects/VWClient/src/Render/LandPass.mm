@@ -17,16 +17,17 @@ LandPass::LandPass(const PipelineFactory& factory, id<MTLDevice> device)
     }
 }
 
-void LandPass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const PlacedPatch> land, simd_float3 eye,
-                      const ViewBounds& bounds, Look look, const KeptGroundPictures& kept) const {
+void LandPass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const PlacedPatch> land, const LandSight& sight,
+                      Look look, const KeptGroundPictures& kept) const {
+    const auto& eye = sight.eye;
     [encoder setRenderPipelineState:look == Look::Kept ? kept_ : worked_out_.get(look == Look::Painted)];
     [encoder setDepthStencilState:depth_];
     for (const auto& placed : land) {
-        if (!placed.is_in_view(bounds)) {
+        if (!placed.is_in_view(sight.bounds)) {
             continue;
         }
         const auto& level =
-            levels_[LandDetail::level_at(placed.shape.distance_from({eye.x, eye.y, eye.z}))];
+            levels_[LandDetail::level_at(placed.shape.distance_from({eye.x, eye.y, eye.z}) / double{sight.nearness})];
         [encoder setVertexBuffer:placed.patch->points offset:0 atIndex:VWBufferIndexVertices];
         auto piece = placed.piece;
         piece.kept_corner = kept.corner_of(placed.id);
