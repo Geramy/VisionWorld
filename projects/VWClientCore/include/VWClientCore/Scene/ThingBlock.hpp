@@ -32,8 +32,14 @@ public:
     /// Writes down which things an eye may see that are not too small, and returns how many.
     [[nodiscard]] std::size_t find_seen(const CellSight& sight, Places& seen) const;
 
-    /// The same for those whose middle is so near to the viewer, wherever they look.
-    [[nodiscard]] std::size_t find_near(const CellSight& sight, float metres, Places& near) const;
+    struct Near {
+        /// From the viewer to the middle of a thing, wherever they look.
+        float metres;
+        /// Leaves out those of which a flat picture on the ground would look lower than this, in
+        /// metres at a distance of one metre.
+        float smallest_below = 0.0F;
+    };
+    [[nodiscard]] std::size_t find_near(const CellSight& sight, const Near& wanted, Places& near) const;
 
     /// The mesh that a thing in view is drawn with.
     [[nodiscard]] std::uint32_t choose_mesh(std::size_t place, const CellSight& sight,

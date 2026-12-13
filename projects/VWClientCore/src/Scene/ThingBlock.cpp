@@ -80,9 +80,10 @@ std::size_t ThingBlock::find_seen(const CellSight& sight, Places& seen) const {
     return gather(is_seen, seen);
 }
 
-std::size_t ThingBlock::find_near(const CellSight& sight, float metres, Places& near) const {
+std::size_t ThingBlock::find_near(const CellSight& sight, const Near& wanted, Places& near) const {
     const auto viewer = sight.viewer;
     const auto way = middle_ - viewer;
+    const auto metres = wanted.metres;
     if (std::hypot(way.x, way.y, way.z) > whole_ + metres) {
         return 0;
     }
@@ -91,8 +92,11 @@ std::size_t ThingBlock::find_near(const CellSight& sight, float metres, Places& 
         const auto x = x_[i] - viewer.x;
         const auto y = y_[i] - viewer.y;
         const auto z = z_[i] - viewer.z;
+        const auto away = x * x + y * y + z * z;
+        const auto above = std::max(std::abs(y) + reach_[i], 0.5F);
+        const auto seen = 2.0F * reach_[i] * above - wanted.smallest_below * away;
         // What is hidden has a reach of less than nothing.
-        is_near[i] = std::min(metres * metres - (x * x + y * y + z * z), reach_[i]) >= 0.0F ? 1 : 0;
+        is_near[i] = std::min({metres * metres - away, seen, reach_[i]}) >= 0.0F ? 1 : 0;
     }
     return gather(is_near, near);
 }

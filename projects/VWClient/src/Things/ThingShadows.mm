@@ -14,9 +14,9 @@ namespace {
 /// Shadows lie flat, so from the eyes of a person they soon become a line. They fade out
 /// before that, from about 8 pixels of a headset to 4.
 constexpr float kFurthest = 90.0F;
+constexpr float kSmallest = 0.002F;
 
 float strength_of(simd_float3 place, float reach, simd_float3 eye) {
-    constexpr float kSmallest = 0.002F;
     const auto metres = std::max(simd_distance(place, eye), 1.0F);
     const auto above = std::max(std::abs(eye.y - place.y + reach), 0.5F);
     const auto seen = 2.0F * reach * above / (metres * metres);
@@ -38,7 +38,7 @@ void ThingShadows::prepare(const SceneList& list, const ThingScene& things, cons
         return;
     }
     thrown_.follow(ground, sight.sun, list.room());
-    list.each_near(kFurthest, [&](const NearThing& thing) {
+    list.each_near({.metres = kFurthest, .smallest_below = kSmallest}, [&](const NearThing& thing) {
         // The outline of what was imported is not known here, and a round one is wrong least.
         const auto* shape = things.shape_of(thing.model);
         add(thing, shape != nullptr ? shape->shape : things::Shape::Ball, ground, sight);

@@ -125,7 +125,7 @@ TEST_F(SceneListTest, WhatIsNearIsKnownAlsoBehindTheViewer) {
     (void)look();
     std::vector<std::size_t> slots;
     std::uint32_t filled = 0;
-    list_.each_near(10, [&](const NearThing& thing) {
+    list_.each_near({.metres = 10}, [&](const NearThing& thing) {
         EXPECT_EQ(thing.instance.record, slots.size() + 1);
         EXPECT_LT(thing.slot, list_.room());
         slots.push_back(thing.slot);
@@ -135,7 +135,16 @@ TEST_F(SceneListTest, WhatIsNearIsKnownAlsoBehindTheViewer) {
     EXPECT_NE(slots[0], slots[1]);
     list_.fill(cell, things);
     (void)look();
-    list_.each_near(10, [&](const NearThing& thing) { EXPECT_NE(thing.filled, filled); });
+    list_.each_near({.metres = 10}, [&](const NearThing& thing) { EXPECT_NE(thing.filled, filled); });
+}
+
+TEST_F(SceneListTest, WhatWouldLookTooFlatOnTheGroundIsNotNear) {
+    list_.fill(list_.add(), std::vector{at(0, 0, -5, 1), at(0, 0, -12, 2)});
+    (void)look();
+    std::vector<std::uint32_t> found;
+    list_.each_near({.metres = 100, .smallest_below = 0.02F},
+                    [&](const NearThing& thing) { found.push_back(thing.instance.record); });
+    EXPECT_EQ(found, std::vector{1U});
 }
 
 TEST_F(SceneListTest, NearCellsComeFirstAndTheSameViewGivesTheSameOrder) {
