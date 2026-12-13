@@ -17,19 +17,15 @@ std::string LandNews::title() const {
         return "Your land";
     }
     const bool is_closed = facts.state == land::LandState::Closed;
-    const auto name = owner();
-    if (name.empty()) {
+    const auto* known = owner();
+    if (known == nullptr || known->name.empty()) {
         return is_closed ? "Closed land" : "Someone's land";
     }
-    return (is_closed ? "Closed land of " : "Land of ") + name;
+    return (is_closed ? "Closed land of " : "Land of ") + known->name;
 }
 
-std::string LandNews::owner() const {
-    if (!city || !city->is_claimed()) {
-        return {};
-    }
-    const auto* owner = city->owner_of(city->at(facts.tile));
-    return owner != nullptr ? owner->name : std::string{};
+const land::CityPlan::Owner* LandNews::owner() const {
+    return city && city->is_claimed() ? city->owner_of(city->at(facts.tile)) : nullptr;
 }
 
 }  // namespace vw::client

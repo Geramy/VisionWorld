@@ -23,7 +23,9 @@ OptionsDesk::OptionsDesk(HandReader& hands, OptionsLink& link, LandLink& land)
     LandOptions::add(link.options,
                      {.ask_for_name = link.on_name_missing,
                       .request = [this](const auto& request) { land_.request(request); },
-                      .heirs = link.heirs});
+                      .heirs = link.heirs,
+                      .rights = link.rights,
+                      .open_rights = link.on_rights_page});
 }
 
 OptionsDesk::Open::Open(Offer offered, const Surroundings& around)

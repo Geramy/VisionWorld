@@ -77,6 +77,7 @@ add_library(VWClient STATIC
     src/Options/Offer.mm
     src/Options/OptionsDesk.mm
     src/Options/OptionsHelper.mm
+    src/Rights/Rights.mm
     src/Options/OptionsPass.mm
     src/Plates/PlateInk.mm
     src/Plates/PlatePass.mm

@@ -99,6 +99,8 @@ add_library(VWClientCore
     src/Ownership/ParcelCuts.cpp
     src/Ownership/PlanTiles.cpp
     src/Ownership/RequestWords.cpp
+    src/Ownership/RightsErrand.cpp
+    src/Ownership/Visitors.cpp
     src/Options/BoardPlace.cpp
     src/Options/FollowedPerson.cpp
     src/Options/FollowedPlace.cpp
@@ -114,6 +116,7 @@ add_library(VWClientCore
     src/Options/PeopleOptions.cpp
     src/Options/Sightline.cpp
     src/Options/TravelOptions.cpp
+    src/Options/VisitorsOption.cpp
     src/Net/ServerAddress.cpp
     src/Net/TroubleWatch.cpp
     src/Friends/FriendDeeds.cpp
@@ -262,6 +265,8 @@ if(VW_BUILD_TESTS)
         tests/Ownership/NeighboursTest.cpp
         tests/Ownership/ParcelCutsTest.cpp
         tests/Ownership/RequestWordsTest.cpp
+        tests/Ownership/RightsErrandTest.cpp
+        tests/Ownership/VisitorsTest.cpp
         tests/Options/BoardPlaceTest.cpp
         tests/Options/FollowedPersonTest.cpp
         tests/Options/FollowedPlaceTest.cpp
@@ -278,6 +283,7 @@ if(VW_BUILD_TESTS)
         tests/Options/PeopleOptionsTest.cpp
         tests/Options/TargetFinderTest.cpp
         tests/Options/TravelOptionsTest.cpp
+        tests/Options/VisitorsOptionTest.cpp
         tests/Net/BackoffTest.cpp
         tests/Net/ServerAddressTest.cpp
         tests/Net/SocketVisitorTest.cpp

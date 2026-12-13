@@ -5,6 +5,7 @@
 #include <VWClientCore/Options/OptionList.hpp>
 #include <VWClientCore/Options/OptionPage.hpp>
 #include <VWClientCore/Ownership/LandDesk.hpp>
+#include <VWClientCore/Ownership/RightsLink.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
 #include <VWClientCore/Threads/Mailbox.hpp>
 #include <VWShared/Land/LandRequest.hpp>
@@ -35,6 +36,10 @@ struct OptionsLink {
     std::function<void(const land::LandRequest&)> on_name_missing = [](const land::LandRequest&) {};
     /// Who may get land from the player, on the drawing thread.
     GiveOption::Heirs heirs = [] { return std::vector<Heir>{}; };
+    /// What the player wants to change about who may do what on land. Set before the world opens.
+    std::shared_ptr<RightsLink> rights;
+    /// Opens the page about that, on the drawing thread.
+    std::function<void()> on_rights_page = [] {};
     /// What the app wants to do with land.
     Mailbox<land::LandRequest> land_requests;
     /// What became of that, on the drawing thread.

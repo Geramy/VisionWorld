@@ -7,13 +7,8 @@
 namespace vw::client {
 namespace {
 
-const land::CityPlan::Owner* owner_of(const Target& target) {
-    const auto& [facts, city] = *target.land;
-    return city && city->is_claimed() ? city->owner_of(city->at(facts.tile)) : nullptr;
-}
-
 std::vector<Heir> without_owner(std::vector<Heir> heirs, const Target& target) {
-    if (const auto* owner = owner_of(target)) {
+    if (const auto* owner = target.land->owner()) {
         std::erase_if(heirs, [&](const Heir& heir) { return heir.who == owner->who; });
     }
     return heirs;
@@ -34,7 +29,8 @@ std::vector<Option> last_step(const land::LandOwner& to, const GiveOption::Reque
 
 Option row_for(const Heir& heir, const GiveOption::Request& request) {
     const bool is_group = std::holds_alternative<GroupId>(heir.who);
-    const auto number = std::visit([](auto id) { return static_cast<std::uint64_t>(id); }, heir.who);
+    const auto number =
+        std::visit([](auto id) { return static_cast<std::uint64_t>(id); }, heir.who);
     return {.id = (is_group ? "give-group-" : "give-person-") + std::to_string(number),
             .name = heir.name,
             .symbol = is_group ? "person.3.fill" : "person.fill",

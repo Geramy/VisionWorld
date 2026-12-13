@@ -15,6 +15,7 @@ namespace vw::client {
 std::shared_ptr<OptionsHelper> OptionsHelper::make(std::shared_ptr<TravelLink> travels,
                                                    std::shared_ptr<FriendsLink> friends,
                                                    std::shared_ptr<ChatLink> chat,
+                                                   std::shared_ptr<RightsLink> rights,
                                                    Views views) {
     std::shared_ptr<OptionsHelper> made{
         new OptionsHelper{std::move(travels), std::move(friends), std::move(views)}};
@@ -29,6 +30,7 @@ std::shared_ptr<OptionsHelper> OptionsHelper::make(std::shared_ptr<TravelLink> t
     made->add_travelling();
     PeopleOptions::add(made->link_.options, made->deeds_,
                        [chat = std::move(chat)](PersonId person) { chat->turn_to(person); });
+    made->link_.rights = std::move(rights);
     made->add_land();
     return made;
 }
@@ -47,14 +49,19 @@ void OptionsHelper::add_travelling() {
 void OptionsHelper::add_land() {
     // The link is part of this, and must not keep it alive.
     const std::weak_ptr<OptionsHelper> weak = weak_from_this();
-    link_.on_name_missing = [weak, ask = views_.ask_for_name](const land::LandRequest& request) {
+    link_.on_name_missing = [weak, open = views_.open_page](const land::LandRequest& request) {
         if (const auto self = weak.lock()) {
             const std::scoped_lock lock{self->mutex_};
             self->wanted_ = request;
         }
         const std::string page{CityName::page_for(request)};
         dispatch_async(dispatch_get_main_queue(), ^{
-          ask(page);
+          open(page);
+        });
+    };
+    link_.on_rights_page = [open = views_.open_page] {
+        dispatch_async(dispatch_get_main_queue(), ^{
+          open("rights");
         });
     };
     link_.heirs = [deeds = deeds_] { return Heir::of(*deeds->view()); };
@@ -78,6 +85,9 @@ std::string OptionsHelper::take_notice() {
         return std::string{why_not(*answer)};
     }
     if (auto words = deeds_->take_notice(); !words.empty()) {
+        return words;
+    }
+    if (auto words = link_.rights->take_notice(); !words.empty()) {
         return words;
     }
     const std::scoped_lock lock{mutex_};

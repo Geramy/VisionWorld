@@ -20,13 +20,15 @@ public:
     /// What the app shows. Both are called on the main thread.
     struct Views {
         std::function<void(const OptionPage&)> show_options;
-        /// Opens the page that asks for the name of a city; see give_name().
-        std::function<void(const std::string& page)> ask_for_name;
+        /// Opens the page that asks for the name of a city, see give_name(), or the one
+        /// about who may do what on land.
+        std::function<void(const std::string& page)> open_page;
     };
 
     [[nodiscard]] static std::shared_ptr<OptionsHelper> make(std::shared_ptr<TravelLink> travels,
                                                              std::shared_ptr<FriendsLink> friends,
                                                              std::shared_ptr<ChatLink> chat,
+                                                             std::shared_ptr<RightsLink> rights,
                                                              Views views);
 
     /// For the drawing thread.

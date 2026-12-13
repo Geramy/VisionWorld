@@ -16,9 +16,8 @@ struct LandNews {
 
     /// Whose land it is, such as "Land of Ann", in English.
     [[nodiscard]] std::string title() const;
-
-private:
-    [[nodiscard]] std::string owner() const;
+    /// Null for land without an owner, and where that is not known.
+    [[nodiscard]] const land::CityPlan::Owner* owner() const;
 };
 
 }  // namespace vw::client

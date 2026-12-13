@@ -10,6 +10,7 @@
 #include <VWClient/Look/AvatarEditorBridge.hpp>
 #include <VWClient/Look/SavedLook.hpp>
 #include <VWClient/Options/MakeOptionPage.hpp>
+#include <VWClient/Rights/RightsBridge.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
 #include <VWClient/Voice/VoiceTrialBridge.hpp>
 #include <VWClientCore/Names/DisplayName.hpp>
@@ -35,7 +36,7 @@
     vw::client::TroubleWatch _trouble;
     vw::client::MenuLink _menu;
     void (^_onOptions)(VWOptionPage*);
-    void (^_onNameMissing)(NSString*);
+    void (^_onPageNeeded)(NSString*);
 }
 
 - (instancetype)init {
@@ -54,7 +55,7 @@
 - (std::shared_ptr<vw::client::Visit>)beginVisit {
     const auto visit = std::make_shared<vw::client::Visit>();
     const auto on_options = _onOptions;
-    const auto on_name = _onNameMissing;
+    const auto on_page = _onPageNeeded;
     visit->door = _door;
     visit->chat = _chat;
     visit->looks = _looks;
@@ -62,11 +63,11 @@
     visit->name = vw::client::DisplayName::from(
         vw::client::text_from([NSUserDefaults.standardUserDefaults stringForKey:@"DisplayName"]));
     visit->options = vw::client::OptionsHelper::make(
-        visit->travels, visit->friends, _chat,
+        visit->travels, visit->friends, _chat, visit->rights,
         {.show_options = [on_options](const vw::client::OptionPage& page) {
              on_options(vw::client::make_option_page(page));
          },
-         .ask_for_name = [on_name](const std::string& page) { on_name(@(page.c_str())); }});
+         .open_page = [on_page](const std::string& page) { on_page(@(page.c_str())); }});
     @synchronized(self) {
         _visit = visit;
         visit->sign->publish(_sign);
@@ -88,8 +89,8 @@
     _onOptions = action;
 }
 
-- (void)onNameMissing:(void (^)(NSString*))action {
-    _onNameMissing = action;
+- (void)onPageNeeded:(void (^)(NSString*))action {
+    _onPageNeeded = action;
 }
 
 - (void)nameCity:(NSString*)name {
@@ -130,6 +131,11 @@
 - (VWInventory*)inventory {
     const auto visit = [self visit];
     return [[VWInventory alloc] initWithLink:visit->inventory travels:visit->travels];
+}
+
+- (VWRights*)rights {
+    const auto visit = [self visit];
+    return [[VWRights alloc] initWithLink:visit->rights friends:visit->friends];
 }
 
 - (VWChat*)chat {

@@ -19,7 +19,9 @@ protected:
     LandOptionsTest() {
         LandOptions::add(options, {.ask_for_name = [this](const auto& wish) { nameless = wish; },
                                    .request = [this](const auto& wish) { requested = wish; },
-                                   .heirs = [] { return std::vector<Heir>{}; }});
+                                   .heirs = [] { return std::vector<Heir>{}; },
+                                   .rights = std::make_shared<RightsLink>(),
+                                   .open_rights = [] {}});
     }
 
     [[nodiscard]] std::vector<std::string> rows_for(const Target& target) const {

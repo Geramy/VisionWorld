@@ -1,5 +1,6 @@
 #include <VWClientCore/Options/LandOptions.hpp>
 
+#include <VWClientCore/Options/VisitorsOption.hpp>
 #include <VWClientCore/Ownership/Neighbours.hpp>
 #include <VWClientCore/Ownership/ParcelCuts.hpp>
 #include <VWClientCore/Ownership/PlanTiles.hpp>
@@ -172,6 +173,7 @@ void LandOptions::add(OptionList& options, const Actions& actions) {
         options.add(ability, join_option(actions.request));
         options.add(ability, road_option("Make it a road", false, actions.request));
         options.add(ability, road_option("End the road", true, actions.request));
+        options.add(ability, VisitorsOption::make(actions.rights, actions.open_rights));
         options.add(ability, rename_option(actions.ask_for_name));
         options.add(ability, GiveOption::make(actions.heirs, actions.request));
         options.add(ability, let_go_option(actions.request));

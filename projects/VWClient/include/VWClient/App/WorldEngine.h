@@ -8,6 +8,7 @@
 #import <VWClient/Friends/Friends.h>
 #import <VWClient/Inventory/Inventory.h>
 #import <VWClient/Look/AvatarEditor.h>
+#import <VWClient/Rights/Rights.h>
 #import <VWClient/Voice/VoiceTrialButton.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -49,6 +50,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// What people write to each other. It stays between visits.
 @property(readonly) VWChat* chat;
+/// Who may do what on the land that the player chose last.
+@property(readonly) VWRights* rights;
 /// Changes how the player looks.
 @property(readonly) VWAvatarEditor* avatarEditor;
 @property(readonly) VWVoiceTrialButton* voiceTrial;
@@ -71,9 +74,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// Puts the numbers on the buttons that open pages. Ask a few times a second.
 - (void)countWhatWaits;
 
-/// Calls `action` with the page to open, on any thread, when the player chose something that
-/// needs the name of a city. Set it before the world opens.
-- (void)onNameMissing:(void (^)(NSString*))action NS_SWIFT_NAME(onNameMissing(_:));
+/// Calls `action` with the page to open, on the main thread, when the player chose something
+/// that needs one, such as for the name of a city. Set it before the world opens.
+- (void)onPageNeeded:(void (^)(NSString*))action NS_SWIFT_NAME(onPageNeeded(_:));
 
 /// Claims or renames that city. The answer comes as a notice. Main thread only.
 - (void)nameCity:(NSString*)name NS_SWIFT_NAME(nameCity(_:));
