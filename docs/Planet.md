@@ -43,6 +43,9 @@ $(find build/release -name vw_make_planet -type f) assets-built/planet/planet.pl
 The tool prints a check sum. `PlanetTest` names the one of the planet that everybody plays on.
 Without the file the tests that need it are skipped.
 
+A server keeps the plan in about 70 MB: each cell holds which of a few numbers it has (`KeptPlan`),
+so nothing is rounded and the ground is the same to the last bit.
+
 `Planet` takes the bytes of the file, not a path. `Planet::mark()` gives the number of the recipe
 and the check sum. Two programs with the same mark have the same ground. `PlanFile::kRecipe` goes
 up whenever the same plan gives other ground.
