@@ -25,7 +25,7 @@ constexpr Kinds kShelves{{{MTLPixelFormatASTC_8x8_sRGB, 1024},
 constexpr const char* kFineMark = "-2048";
 constexpr NSUInteger kMaxLayers = 2048;
 /// Free layers of 1024 points when there are too few; more of smaller pictures, as they take less.
-constexpr NSUInteger kSpareLayers = 8;
+constexpr NSUInteger kSpareLayers = 4;
 constexpr VWPersonPicture kNone{VWPeopleNoPicture, 0};
 
 Kinds kinds_for(NSUInteger largest) {
@@ -164,7 +164,7 @@ void PictureLibrary::publish() {
         const auto count = counts_[number];
         id<MTLTexture> old = shelves[number];
         if (count > old.arrayLength) {
-            const auto spare = std::max(kSpareLayers * 1024 / kinds[number].side, count / 8);
+            const auto spare = std::max(kSpareLayers * 1024 / kinds[number].side, count / 16);
             const auto roomy = old == nil ? count : count + spare;
             shelves[number] = make_shelf(device_, kinds[number], std::min(roomy, kMaxLayers));
             if (old != nil) {
