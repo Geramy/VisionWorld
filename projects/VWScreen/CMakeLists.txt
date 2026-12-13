@@ -201,19 +201,45 @@ if(VW_BUILD_TESTS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
 endif()
 
 # A whole visit without a window, with all that the Mac app does below its pages.
-if(TARGET VWFrameTimes-world)
-    get_target_property(times vw_frame_times BINARY_DIR)
+if(APPLE AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
+    file(GLOB shaders CONFIGURE_DEPENDS "${client}/*/*.metal")
+    list(FILTER shaders EXCLUDE REGEX "GazeArea")
+    set(objects)
+    foreach(shader IN LISTS shaders)
+        get_filename_component(name "${shader}" NAME_WE)
+        set(object "${CMAKE_CURRENT_BINARY_DIR}/shaders/${name}.air")
+        add_custom_command(OUTPUT "${object}"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/shaders"
+            COMMAND xcrun -sdk macosx metal -O2 -ffast-math -I "${client}/../include" -MMD -MF "${object}.d"
+                    -MT "${object}" -c "${shader}" -o "${object}"
+            DEPENDS "${shader}"
+            DEPFILE "${object}.d"
+            VERBATIM)
+        list(APPEND objects "${object}")
+    endforeach()
+    set(library "${CMAKE_CURRENT_BINARY_DIR}/default.metallib")
+    add_custom_command(OUTPUT "${library}"
+        COMMAND xcrun -sdk macosx metallib ${objects} -o "${library}"
+        DEPENDS ${objects}
+        VERBATIM)
+    add_custom_target(VWScreen-shaders DEPENDS "${library}")
+
     add_executable(vw_visit src/Measure/MetalList.mm src/Measure/UnseenVisit.mm src/Measure/VisitMain.mm
         ../VWFrameTimes/src/Debug/StartupLog.mm)
-    add_dependencies(vw_visit VWFrameTimes-world)
+    add_dependencies(vw_visit VWScreen-shaders)
     target_compile_options(vw_visit PRIVATE -fobjc-arc)
-    target_compile_definitions(vw_visit PRIVATE VW_SHADERS="${times}/world.metallib")
+    target_compile_definitions(vw_visit PRIVATE VW_SHADERS="${library}")
     target_link_libraries(vw_visit PRIVATE VWScreen VW::CompilerOptions "-framework AppKit")
-    # Where the app looks for them, too.
-    file(CREATE_LINK "${times}/people" "${CMAKE_CURRENT_BINARY_DIR}/people" SYMBOLIC)
+    # Beside the program, as the app has them.
+    include(PeopleFolder)
+    vw_find_people(people)
     file(GLOB textures CONFIGURE_DEPENDS "${client}/../resources/textures/*.ktx")
-    foreach(file IN LISTS textures)
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/people")
+    foreach(file IN LISTS people textures)
         get_filename_component(name "${file}" NAME)
+        if(file IN_LIST people)
+            set(name "people/${name}")
+        endif()
         file(CREATE_LINK "${file}" "${CMAKE_CURRENT_BINARY_DIR}/${name}" SYMBOLIC)
     endforeach()
 endif()
