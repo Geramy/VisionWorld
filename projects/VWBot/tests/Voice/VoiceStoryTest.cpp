@@ -163,5 +163,18 @@ TEST_F(VoiceStoryTest, VoicesEndFarAway) {
     EXPECT_TRUE(cat.hears(ann));
 }
 
+TEST_F(VoiceStoryTest, WhoeverWalksAwaySlowlyStaysLinkedForAWhile) {
+    auto& ann = people_[0];
+    auto& bob = people_[1];
+    ann.switch_microphone(true);
+    live(500ms);
+    // Further than a new pair may be apart, and not as far as a linked one.
+    for (int step = 0; step < 1'600; ++step) {
+        bob.walk(0.03F, now_);
+        live(20ms);
+    }
+    EXPECT_TRUE(bob.hears(ann));
+}
+
 }  // namespace
 }  // namespace vw::bot
