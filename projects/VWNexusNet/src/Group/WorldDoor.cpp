@@ -58,6 +58,9 @@ std::optional<NexusTransport> WorldDoor::go_back() {
         if (!session_.go_on() || !last_) {
             return std::nullopt;
         }
+        if (was_long_away()) {
+            let_greeting_arrive();
+        }
         const auto tried_at = std::chrono::steady_clock::now();
         if (auto transport = try_tunnel()) {
             if (transport->protocol() == kProtocolVersion) {
@@ -99,9 +102,16 @@ Asking WorldDoor::asking_back() {
     return {std::clamp(usual + kSparePatience, kShortestPatience, kLongestPatience),
             [this] {
                 static_cast<void>(session_.go_on());
-                std::this_thread::sleep_for(std::clamp(last_answer_, kShortestGreeting,
-                                                       kLongestGreeting));
+                let_greeting_arrive();
             }};
+}
+
+bool WorldDoor::was_long_away() const {
+    return last_flush_ && std::chrono::steady_clock::now() - last_flush_->load() >= kShortAbsence;
+}
+
+void WorldDoor::let_greeting_arrive() const {
+    std::this_thread::sleep_for(std::clamp(last_answer_, kShortestGreeting, kLongestGreeting));
 }
 
 bool WorldDoor::stood_still(std::chrono::steady_clock::time_point tried_at) {
@@ -183,6 +193,7 @@ NexusTransport WorldDoor::connect(const WorldGroup::Candidate& server,
                                              {desk_.owner, session_.device_key()}, timeout,
                                              net::LinkTimes::of_a_player(), asking);
     last_answer_ = transport.answer_time();
+    last_flush_ = transport.last_flush();
     session_.tell("A world server answered");
     return transport;
 }

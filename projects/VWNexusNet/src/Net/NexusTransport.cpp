@@ -75,7 +75,8 @@ NexusTransport NexusTransport::connect(const NexusClient& client, TunnelAddress 
                                          (transport.peer_count() == 0 ? " ended the connection"
                                                                       : " does not run the world"));
             }
-            transport.visit_ = Visit{client, trust.own_device, *server};
+            transport.visit_ = Visit{client, trust.own_device, *server,
+                                     std::make_shared<Moment>(Clock::now())};
             return transport;
         }
         if (asking.before_again && Clock::now() < deadline) {
