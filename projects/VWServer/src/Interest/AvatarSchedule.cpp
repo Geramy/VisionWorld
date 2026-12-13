@@ -17,8 +17,11 @@ constexpr float squared(float value) {
 
 /// Who is further away than one of these has a slower pace.
 constexpr std::array kPaceMetres{16.0F, 32.0F, 64.0F};
-/// How many ticks may pass between two updates, when there is room for all.
-constexpr std::array kPaceTicks{1.0F, 2.0F, 4.0F, 8.0F};
+/// How many ticks may pass between two updates, when there is room for all. The last is for
+/// those who stand still: an app forgets them only after it lost six datagrams in a row.
+constexpr std::array kPaceTicks{1.0F, 2.0F, 4.0F, 8.0F, 10.0F};
+constexpr std::size_t kFarPace = 3;
+constexpr std::size_t kStillPace = 4;
 
 std::size_t pace_of(float distance_squared) {
     std::size_t pace = 0;
@@ -75,7 +78,8 @@ void AvatarSchedule::renew(const PlayerSession& viewer, std::span<const PlayerSe
 }
 
 std::vector<wire::AvatarState> AvatarSchedule::choose(const PlayerSession& viewer, const InterestGrid& grid,
-                                                      std::uint32_t tick, std::size_t limit) {
+                                                      const Stillness& stillness, std::uint32_t tick,
+                                                      std::size_t limit) {
     using Next = Turns<kPaces>::Next;
     std::vector<wire::AvatarState> avatars;
     avatars.reserve(limit);
@@ -88,10 +92,10 @@ std::vector<wire::AvatarState> AvatarSchedule::choose(const PlayerSession& viewe
         }
         const auto distance = distance_squared(viewer, *other);
         if (distance > view_distance_squared_) {
-            return {Next::What::Again, kPaces - 1, false};
+            return {Next::What::Again, kFarPace, false};
         }
-        avatars.push_back(other->avatar());
-        return {Next::What::Again, pace_of(distance)};
+        avatars.push_back(stillness.told(entry.slot));
+        return {Next::What::Again, stillness.is_still(entry.slot) ? kStillPace : pace_of(distance)};
     });
     return avatars;
 }

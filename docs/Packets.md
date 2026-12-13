@@ -53,3 +53,22 @@ A player has one TCP connection and one UDP path, both to the same server port.
 - In the Nexus network the client then asks with `VWWorldQuestionPacket`, and goes on
   only if `VWWorldProofPacket` shows that the owner of the world let this server run
   it. Until then it reads nothing else and says nothing about the player.
+
+## Who hears of whom, and how often
+
+30 times a second, for all who are within 256 m:
+
+| Who | Told every |
+|---|---|
+| You yourself | step, also when nothing changed |
+| Nearer than 16 m, 32 m, 64 m, and further | 1, 2, 4 and 8 steps |
+| Whoever stands within 5 mm and 1 degree since 20 steps | 10 steps |
+| Heads and hands nearer than 8 m, 20 m and 40 m, when they are new | 3, 5 and 10 steps |
+
+- With too many for the size that fits, all wait longer, but nobody more than 20 steps.
+- Whoever comes into view, jumps or begins to move is told of at once. After standing the first
+  news still says where they stood, and the next one where they are. An app should not take the
+  silence before it for a slow network.
+- `Turns` keeps the others of each player in rows, one for each pace. Only those in front are looked
+  at, so one more person costs the others little. `InterestGrid` says who comes to another cell of 32 m.
+- All datagrams of a step leave together, and many of them in a thread beside it (`Outbox`).

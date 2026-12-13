@@ -70,8 +70,9 @@ done since is counted on a Mac, in instructions, which follow the time of a head
 | Waypoints, map, menus, welcome | Not measured | Not measured | Not measured | Not measured |
 | Typing on the phone | Not measured | — | Not measured | — |
 | 24 bots at the start: 16 show every person in both sets of clothes, 8 walk | Not measured | Not measured | Not measured | Not measured. On the network, calculated from a run of one minute: 47 kB/s to each player who stands among them |
-| Choosing the nearest people, server, 256 people | 3.4 ms a step | — | Not measured | — |
-| Round planet, server, 100 people in one place | 1.2 to 1.5 ms a step in the middle, 95 % below 1.8 to 2.5; on a smooth ball without a plan 1.1 (95 % below 1.5). 256 people: 4.2 ms | — | 109 MB, for 2 s of the start 225; before the plan was kept in less room 414. Without a plan 18 MB | — |
+| Choosing who hears of whom, server | 100 people: 0.16 ms a step for places and 0.10 for hands; 256 people: 0.50 and 0.23, before 1.6 and 1.4 with the sending in it | — | About 4 KB for each person, calculated | — |
+| Round planet, server, people in one place | A step in the middle: 20 people 0.08 ms, 100 people 0.54, 256 people 1.5; before 0.25, 1.4 and 4.2. Half of them standing costs the same. 95 % below 2.4 ms with 256 people. Sending what 100 and 256 people are told takes about 0.4 and 0.9 ms more, in a thread beside it | — | 110 MB with 100 people, 125 with 256, for 2 s of the start 225; before 414. 131 MB while 100 people travel. Without a plan 18 MB | — |
+| Places and hands of others, on the line | 20 people, half of them standing: 44 KB/s for each, before 62, with the land of the first seconds in it. 100 people who walk: 88 KB/s, as before | — | — | — |
 | Physics: heaps, water, carried things | Not measured here | — | Not measured | Not measured |
 
 ## A new feature

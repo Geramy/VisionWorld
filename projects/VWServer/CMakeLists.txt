@@ -19,6 +19,7 @@ add_library(VWServer
     src/Interest/AvatarUpdates.cpp
     src/Interest/PoseUpdates.cpp
     src/Interest/InterestGrid.cpp
+    src/Interest/Stillness.cpp
     src/Inventory/InventoryPages.cpp
     src/Land/ChangedLand.cpp
     src/Land/LandOverviews.cpp
@@ -86,6 +87,7 @@ if(VW_BUILD_TESTS)
         tests/Interest/AvatarUpdatesTest.cpp
         tests/Interest/PoseUpdatesTest.cpp
         tests/Interest/InterestGridTest.cpp
+        tests/Interest/StandingStillTest.cpp
         tests/Interest/TurnsTest.cpp
         tests/Inventory/GiftDeskTest.cpp
         tests/Inventory/InventoryDeskTest.cpp
