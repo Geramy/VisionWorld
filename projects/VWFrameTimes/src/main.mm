@@ -1,5 +1,6 @@
 #include <VWClient/Performance/RouteTimer.hpp>
 #include <VWFrameTimes/Check/CloudCheck.hpp>
+#include <VWFrameTimes/Check/FarCheck.hpp>
 #include <VWFrameTimes/Check/GroundCheck.hpp>
 #include <VWFrameTimes/Check/GroundShadowCheck.hpp>
 #include <VWFrameTimes/Check/LineCheck.hpp>
@@ -117,6 +118,7 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 /// vw_frame_times -CheckSky YES
 /// vw_frame_times -CheckGround YES
 /// vw_frame_times -CheckClouds YES
+/// vw_frame_times -CheckFar planet.plan [-Pictures folder]
 /// vw_frame_times -CheckLine YES [-Pictures folder]
 /// vw_frame_times -CheckMemory YES
 /// vw_frame_times -CheckShadows YES
@@ -153,6 +155,11 @@ int main() {
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckClouds"]) {
             return vw::frame_times::CloudCheck{device, library}.run() ? EXIT_SUCCESS : EXIT_FAILURE;
+        }
+        if (NSString* plan = option(@"CheckFar", nil)) {
+            const vw::frame_times::FarCheck far{device, library, [NSURL fileURLWithPath:@VW_GROUND], picture_size()};
+            NSString* folder = option(@"Pictures", nil);
+            return far.run(plan, folder != nil ? [NSURL fileURLWithPath:folder] : nil) ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckGround"]) {
             vw::frame_times::GroundCheck ground{device, library, [NSURL fileURLWithPath:@VW_GROUND], picture_size()};

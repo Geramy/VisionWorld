@@ -27,6 +27,8 @@ public:
 
     /// What the world takes for the height of the picture, as it counts for what is in the middle.
     [[nodiscard]] float points_high() const;
+    /// Pixels in a row of read().
+    [[nodiscard]] std::size_t width() const { return size_.width; }
     /// How many are really drawn for both eyes.
     [[nodiscard]] std::size_t pixels() const { return 2 * size_.width * size_.height; }
 
