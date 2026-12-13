@@ -18,8 +18,8 @@ ThingMeshes::ThingMeshes(id<MTLDevice> device) {
                 return VWThingPoint{{point.place.x, point.place.y, point.place.z},
                                     {point.normal.x, point.normal.y, point.normal.z}};
             });
-            meshes_[shape][level] = {.points = upload(device, points),
-                                     .corners = upload(device, mesh.corners()),
+            meshes_[shape][level] = {.points = upload(device, points, @"Things: points"),
+                                     .corners = upload(device, mesh.corners(), @"Things: triangles"),
                                      .corner_count = mesh.corners().size()};
         }
     }

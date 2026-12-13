@@ -4,9 +4,11 @@
 
 #include <algorithm>
 #include <bit>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <thread>
 
 namespace vw::measure {
 namespace {
@@ -40,13 +42,19 @@ int PicturesCheck::run(id<MTLDevice> device) {
         for (int i = first; i < last; ++i) @autoreleasepool {
             static_cast<void>(library.add(name(i), picture(device)));
         }
-        library.publish();
+        @autoreleasepool {
+            library.publish();
+        }
     };
     const auto take = [&](int first, int last) {
-        for (int i = first; i < last; ++i) {
-            library.remove(name(i));
+        @autoreleasepool {
+            for (int i = first; i < last; ++i) {
+                library.remove(name(i));
+            }
+            library.publish();
         }
-        library.publish();
+        // The chip gives memory back a moment later.
+        std::this_thread::sleep_for(std::chrono::seconds{2});
     };
     const auto before = device.currentAllocatedSize;
     const auto more = [&] { return device.currentAllocatedSize - std::min(before, device.currentAllocatedSize); };

@@ -19,7 +19,9 @@ simd_float3 three(const Numbers& from) {
 }
 
 id<MTLBuffer> buffer_of(id<MTLDevice> device, const std::uint8_t* bytes, std::size_t length) {
-    return [device newBufferWithBytes:bytes length:length options:MTLResourceStorageModeShared];
+    id<MTLBuffer> made = [device newBufferWithBytes:bytes length:length options:MTLResourceStorageModeShared];
+    made.label = @"Imported models: form";
+    return made;
 }
 
 VWPicturePlace place_of(const wire::ModelPlace& from, const std::vector<VWPersonPicture>& pages) {
@@ -59,7 +61,7 @@ PackedModel::PackedModel(id<MTLDevice> device, const scan::ModelFile& file, cons
     for (const auto* material : *file.table().materials()) {
         materials.push_back(material_of(*material, pages));
     }
-    materials_ = upload(device, materials);
+    materials_ = upload(device, materials, @"Imported models: materials");
     // Its things are drawn by their size in metres, and the file has the areas at its own.
     const auto longest = simd_reduce_max(three(*file.table().box()->size()));
     const auto in_a_metre = 1.0F / std::max(longest * longest, 1e-12F);

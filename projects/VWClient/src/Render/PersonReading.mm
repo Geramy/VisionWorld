@@ -102,9 +102,9 @@ std::optional<PersonReading> PersonReading::of(NSURL* file, OrderNote& order, id
 std::vector<std::string> PersonReading::pictures() const {
     std::vector<std::string> names;
     for (const auto& surface : file.surfaces()) {
-        for (const auto& name : {surface.color, surface.slope}) {
-            if (!name.empty() && std::ranges::find(names, name) == names.end()) {
-                names.push_back(name);
+        for (const auto& picture : {surface.color, surface.slope}) {
+            if (!picture.empty() && std::ranges::find(names, picture) == names.end()) {
+                names.push_back(picture);
             }
         }
     }

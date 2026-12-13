@@ -63,6 +63,7 @@ pull request. Without them it is not merged.
   from a headset.
 - Nothing on the path of a picture waits: no files, no network, no locks, no memory that is asked for
   anew. Heavy work goes beside it.
+- Nothing goes into memory before it is used, and it leaves when nobody needs it any more.
 - Things far away are drawn simpler, and nobody should see the change.
 - **Make it cheaper, do not take it away.** A feature that costs too much gets faster with the same look.
 
