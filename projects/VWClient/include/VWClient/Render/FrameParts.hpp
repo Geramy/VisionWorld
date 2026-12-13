@@ -22,6 +22,8 @@ enum class FramePart : std::uint16_t {
     FineDetails,
     /// What people built.
     Things,
+    /// Goes with Land, and can only be painted apart from it.
+    FarLand,
 };
 
 /// A choice of them.

@@ -9,21 +9,21 @@ namespace vw::client {
 static_assert(sizeof(WaterPoint) == 3 * sizeof(float));
 
 WaterPass::WaterPass(const PipelineFactory& factory)
-    : pipeline_(factory.make_pipeline(@"water_vertex", @"water_fragment", Blending::Transparent)),
-      river_pipeline_(factory.make_pipeline(@"river_vertex", @"water_fragment", Blending::Transparent)),
+    : pipeline_(factory.make_paintable(@"water_vertex", @"water_fragment", Blending::Transparent)),
+      river_pipeline_(factory.make_paintable(@"river_vertex", @"water_fragment", Blending::Transparent)),
       depth_(factory.make_depth_state(DepthUse::TestAndWrite)) {}
 
-void WaterPass::encode(id<MTLRenderCommandEncoder> encoder) const {
-    [encoder setRenderPipelineState:pipeline_];
+void WaterPass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const {
+    [encoder setRenderPipelineState:pipeline_.get(is_painted)];
     [encoder setDepthStencilState:depth_];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
 }
 
 void WaterPass::encode_rivers(id<MTLRenderCommandEncoder> encoder, const DrawnLand& near,
                               std::span<const FarLandPass::Shown> far,
-                              const ViewBounds& bounds) const {
+                              const ViewBounds& bounds, bool is_painted) const {
     const LandScene scene{near.ground.land().origin};
-    [encoder setRenderPipelineState:river_pipeline_];
+    [encoder setRenderPipelineState:river_pipeline_.get(is_painted)];
     [encoder setDepthStencilState:depth_];
     for (const auto& tile : far) {
         if (tile.patch->water != nil) {

@@ -52,6 +52,8 @@ struct WorldMoment {
     const ThingsMoment* things = nullptr;
     /// What to draw while nothing hides the world.
     FrameParts parts = FrameParts::all();
+    /// Drawn with one even color, in a measuring run; see PaintablePipeline.
+    FrameParts painted = FrameParts::none();
 
     [[nodiscard]] bool shows_world() const { return darkness < 1.0F; }
 };

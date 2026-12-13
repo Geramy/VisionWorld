@@ -9,10 +9,10 @@ class SkyPass {
 public:
     explicit SkyPass(const PipelineFactory& factory);
 
-    void encode(id<MTLRenderCommandEncoder> encoder) const;
+    void encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const;
 
 private:
-    id<MTLRenderPipelineState> pipeline_;
+    PaintablePipeline pipeline_;
     id<MTLDepthStencilState> depth_;
 };
 

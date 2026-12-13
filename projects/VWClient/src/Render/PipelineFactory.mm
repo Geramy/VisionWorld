@@ -22,6 +22,11 @@ id<MTLRenderPipelineState> PipelineFactory::make_pipeline(NSString* vertex, NSSt
     return build(descriptor);
 }
 
+PaintablePipeline PipelineFactory::make_paintable(NSString* vertex, NSString* fragment, Blending blending) const {
+    return {make_pipeline(vertex, fragment, blending),
+            formats_.can_paint ? make_pipeline(vertex, @"painted_fragment", Blending::Opaque) : nil};
+}
+
 id<MTLRenderPipelineState> PipelineFactory::make_gaze_pipeline() const {
     if (formats_.gaze == MTLPixelFormatInvalid) {
         return nil;

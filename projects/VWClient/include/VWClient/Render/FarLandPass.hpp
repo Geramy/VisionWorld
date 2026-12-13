@@ -21,7 +21,7 @@ public:
     FarLandPass(const PipelineFactory& factory, id<MTLDevice> device);
 
     void encode(id<MTLRenderCommandEncoder> encoder, const FarLandChoice::Land& land, simd_float3 eye,
-                const ViewBounds& bounds);
+                const ViewBounds& bounds, bool is_painted);
 
     /// A tile of which something is in view.
     struct Shown {
@@ -39,7 +39,7 @@ private:
     [[nodiscard]] static std::optional<Shown> show(const FarLandChoice::Tile& tile, const ViewBounds& bounds);
     void encode_tile(id<MTLRenderCommandEncoder> encoder, const Shown& tile) const;
 
-    id<MTLRenderPipelineState> pipeline_;
+    PaintablePipeline pipeline_;
     id<MTLDepthStencilState> depth_;
     /// By the size of the cells.
     std::map<std::size_t, id<MTLBuffer>> triangles_;

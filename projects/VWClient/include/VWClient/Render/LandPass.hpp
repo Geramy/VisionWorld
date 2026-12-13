@@ -15,7 +15,7 @@ public:
     LandPass(const PipelineFactory& factory, id<MTLDevice> device);
 
     void encode(id<MTLRenderCommandEncoder> encoder, const DrawnLand& land, simd_float3 eye,
-                const ViewBounds& bounds) const;
+                const ViewBounds& bounds, bool is_painted) const;
 
 private:
     struct Level {
@@ -23,7 +23,7 @@ private:
         NSUInteger index_count;
     };
 
-    id<MTLRenderPipelineState> pipeline_;
+    PaintablePipeline pipeline_;
     id<MTLDepthStencilState> depth_;
     std::array<Level, LandMesh::kLevels> levels_;
 };

@@ -51,11 +51,11 @@ void write_shapes(const avatar::BodyPose& pose, float* shares) {
 }  // namespace
 
 PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, NSURL* folder)
-    : solid_(factory.make_pipeline(@"person_vertex", @"person_fragment", Blending::Opaque)),
-      close_up_(factory.make_pipeline(@"person_vertex", @"person_close_up_fragment", Blending::Opaque)),
-      cut_(factory.make_pipeline(@"person_vertex", @"person_cut_fragment", Blending::Opaque)),
-      thick_(factory.make_pipeline(@"person_vertex", @"person_thick_fragment", Blending::Opaque)),
-      soft_(factory.make_pipeline(@"person_vertex", @"person_soft_fragment", Blending::Transparent)),
+    : solid_(factory.make_paintable(@"person_vertex", @"person_fragment", Blending::Opaque)),
+      close_up_(factory.make_paintable(@"person_vertex", @"person_close_up_fragment", Blending::Opaque)),
+      cut_(factory.make_paintable(@"person_vertex", @"person_cut_fragment", Blending::Opaque)),
+      thick_(factory.make_paintable(@"person_vertex", @"person_thick_fragment", Blending::Opaque)),
+      soft_(factory.make_paintable(@"person_vertex", @"person_soft_fragment", Blending::Transparent)),
       write_depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
       test_depth_(factory.make_depth_state(DepthUse::TestOnly)),
       bones_(make_ring(device, kBoneBytes)),
@@ -205,7 +205,7 @@ std::size_t PeoplePass::write(std::size_t slot) {
     return number;
 }
 
-void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder) const {
+void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const {
     [encoder setVertexBuffer:persons_[slot_] offset:0 atIndex:VWPeopleBufferPeople];
     [encoder setVertexBuffer:bones_ offset:slot_ * kBoneBytes atIndex:VWPeopleBufferBones];
     [encoder setVertexBuffer:shapes_ offset:slot_ * kShapeBytes atIndex:VWPeopleBufferShapes];
@@ -215,16 +215,16 @@ void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder) const {
     // Their triangles run the other way round than those of the world.
     [encoder setFrontFacingWinding:MTLWindingCounterClockwise];
     [encoder setDepthStencilState:write_depth_];
-    draw(encoder, solid_, PersonModel::Part::Solid, Finish::Plain);
-    draw(encoder, close_up_, PersonModel::Part::Solid, Finish::CloseUp);
-    draw(encoder, cut_, PersonModel::Part::Cut, Finish::Plain);
-    draw(encoder, thick_, PersonModel::Part::Cut, Finish::CloseUp);
-    draw(encoder, cut_, PersonModel::Part::Solid, Finish::Fading);
-    draw(encoder, cut_, PersonModel::Part::Cut, Finish::Fading);
+    draw(encoder, solid_.get(is_painted), PersonModel::Part::Solid, Finish::Plain);
+    draw(encoder, close_up_.get(is_painted), PersonModel::Part::Solid, Finish::CloseUp);
+    draw(encoder, cut_.get(is_painted), PersonModel::Part::Cut, Finish::Plain);
+    draw(encoder, thick_.get(is_painted), PersonModel::Part::Cut, Finish::CloseUp);
+    draw(encoder, cut_.get(is_painted), PersonModel::Part::Solid, Finish::Fading);
+    draw(encoder, cut_.get(is_painted), PersonModel::Part::Cut, Finish::Fading);
     [encoder setDepthStencilState:test_depth_];
-    draw(encoder, soft_, PersonModel::Part::Cut, Finish::CloseUp);
+    draw(encoder, soft_.get(is_painted), PersonModel::Part::Cut, Finish::CloseUp);
     for (const auto finish : {Finish::Plain, Finish::CloseUp, Finish::Fading}) {
-        draw(encoder, soft_, PersonModel::Part::Soft, finish);
+        draw(encoder, soft_.get(is_painted), PersonModel::Part::Soft, finish);
     }
     [encoder setFrontFacingWinding:MTLWindingClockwise];
 }

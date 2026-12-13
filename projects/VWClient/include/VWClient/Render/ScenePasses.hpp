@@ -47,6 +47,7 @@ public:
         /// Where the middle of the drawn world is.
         wire::WorldPosition origin{};
         FrameParts parts = FrameParts::all();
+        FrameParts painted = FrameParts::none();
     };
     /// From where and when it is seen.
     struct Sight {

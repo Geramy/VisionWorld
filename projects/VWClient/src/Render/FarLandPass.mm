@@ -11,7 +11,7 @@ static_assert(static_cast<std::uint32_t>(VWFarSkirtHangs) == FarMesh::kHangs &&
 }  // namespace
 
 FarLandPass::FarLandPass(const PipelineFactory& factory, id<MTLDevice> device)
-    : pipeline_(factory.make_pipeline(@"far_land_vertex", @"far_land_fragment", Blending::Opaque)),
+    : pipeline_(factory.make_paintable(@"far_land_vertex", @"far_land_fragment", Blending::Opaque)),
       depth_(factory.make_depth_state(DepthUse::TestAndWrite)) {
     for (const std::size_t cell : {1U, 2U, 4U}) {
         triangles_.emplace(cell, upload(device, FarMesh::triangles(cell)));
@@ -19,14 +19,14 @@ FarLandPass::FarLandPass(const PipelineFactory& factory, id<MTLDevice> device)
 }
 
 void FarLandPass::encode(id<MTLRenderCommandEncoder> encoder, const FarLandChoice::Land& land, simd_float3 eye,
-                         const ViewBounds& bounds) {
+                         const ViewBounds& bounds, bool is_painted) {
     shown_.clear();
     for (const auto& tile : choice_.tiles_for(land, eye)) {
         if (const auto shown = show(tile, bounds)) {
             shown_.push_back(*shown);
         }
     }
-    [encoder setRenderPipelineState:pipeline_];
+    [encoder setRenderPipelineState:pipeline_.get(is_painted)];
     [encoder setDepthStencilState:depth_];
     for (const auto& tile : shown_) {
         encode_tile(encoder, tile);

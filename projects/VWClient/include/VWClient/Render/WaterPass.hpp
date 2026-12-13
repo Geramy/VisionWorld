@@ -15,17 +15,17 @@ public:
     explicit WaterPass(const PipelineFactory& factory);
 
     /// The sea.
-    void encode(id<MTLRenderCommandEncoder> encoder) const;
+    void encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const;
     /// Rivers and lakes on the land around, and on that further away as it was drawn.
     void encode_rivers(id<MTLRenderCommandEncoder> encoder, const DrawnLand& near,
-                       std::span<const FarLandPass::Shown> far, const ViewBounds& bounds) const;
+                       std::span<const FarLandPass::Shown> far, const ViewBounds& bounds, bool is_painted) const;
 
 private:
     static void encode_far_rivers(id<MTLRenderCommandEncoder> encoder,
                                   const FarLandPass::Shown& tile);
 
-    id<MTLRenderPipelineState> pipeline_;
-    id<MTLRenderPipelineState> river_pipeline_;
+    PaintablePipeline pipeline_;
+    PaintablePipeline river_pipeline_;
     id<MTLDepthStencilState> depth_;
 };
 

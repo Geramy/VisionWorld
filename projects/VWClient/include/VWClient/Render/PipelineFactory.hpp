@@ -1,5 +1,7 @@
 #pragma once
 
+#include <VWClient/Render/PaintablePipeline.hpp>
+
 #import <Metal/Metal.h>
 
 namespace vw::client {
@@ -21,12 +23,15 @@ public:
         NSUInteger view_count;
         /// Invalid where the device does not follow the eyes.
         MTLPixelFormat gaze = MTLPixelFormatInvalid;
+        /// Only for a measuring run, as it makes more pipelines.
+        bool can_paint = false;
     };
 
     PipelineFactory(id<MTLDevice> device, id<MTLLibrary> library, Formats formats);
 
     [[nodiscard]] id<MTLRenderPipelineState> make_pipeline(NSString* vertex, NSString* fragment,
                                                            Blending blending) const;
+    [[nodiscard]] PaintablePipeline make_paintable(NSString* vertex, NSString* fragment, Blending blending) const;
     [[nodiscard]] id<MTLLibrary> library() const { return library_; }
     /// For GazeAreas. Nil where the device does not follow the eyes.
     [[nodiscard]] id<MTLRenderPipelineState> make_gaze_pipeline() const;

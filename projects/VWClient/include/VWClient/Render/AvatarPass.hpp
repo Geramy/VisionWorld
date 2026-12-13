@@ -50,7 +50,7 @@ public:
     /// Before the picture.
     void prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,
                  const WorldGround& ground, const Moment& moment);
-    void encode(id<MTLRenderCommandEncoder> encoder) const;
+    void encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const;
 
     /// True when it is decided whether people or simple figures are drawn.
     [[nodiscard]] bool has_looked_for_people() const { return people_.has_looked(); }

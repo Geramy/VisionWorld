@@ -22,8 +22,8 @@ void MeasuredPicture::encode(id<MTLCommandBuffer> commands) const {
     id<MTLRenderCommandEncoder> encoder = targets_.begin(commands, uniforms);
     ground_textures_.bind(encoder);
     terrain_.encode(encoder);
-    sky_.encode(encoder);
-    water_.encode(encoder);
+    sky_.encode(encoder, false);
+    water_.encode(encoder, false);
     [encoder endEncoding];
 }
 

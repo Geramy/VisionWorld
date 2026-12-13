@@ -58,14 +58,14 @@ void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPo
     }
 }
 
-void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder) const {
+void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const {
     if (placed_.empty()) {
         return;
     }
     [encoder setVertexBuffer:avatars_ offset:slot_ * kBytesPerFrame atIndex:VWBufferIndexAvatars];
     draw_shadows(encoder);
     if (has_people_) {
-        people_.encode(encoder);
+        people_.encode(encoder, is_painted);
     } else {
         draw_figures(encoder);
     }

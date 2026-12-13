@@ -47,7 +47,7 @@ public:
     /// write; see SceneUniformRing.
     void prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, std::size_t slot,
                  bool has_fine_details);
-    void encode(id<MTLRenderCommandEncoder> encoder) const;
+    void encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const;
 
     /// The highest point of somebody's hair, in the order of advance(). Empty for those out of view.
     [[nodiscard]] const std::optional<simd_float3>& top_of(std::size_t index) const { return tops_[index]; }
@@ -92,11 +92,11 @@ private:
     void draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineState> pipeline,
               PersonModel::Part part, Finish finish) const;
 
-    id<MTLRenderPipelineState> solid_;
-    id<MTLRenderPipelineState> close_up_;
-    id<MTLRenderPipelineState> cut_;
-    id<MTLRenderPipelineState> thick_;
-    id<MTLRenderPipelineState> soft_;
+    PaintablePipeline solid_;
+    PaintablePipeline close_up_;
+    PaintablePipeline cut_;
+    PaintablePipeline thick_;
+    PaintablePipeline soft_;
     id<MTLDepthStencilState> write_depth_;
     id<MTLDepthStencilState> test_depth_;
     /// One for each frame on its way, as the graphics chip also writes into them.

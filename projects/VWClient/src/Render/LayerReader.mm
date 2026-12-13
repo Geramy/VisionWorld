@@ -9,7 +9,8 @@ PipelineFactory::Formats LayerReader::formats_of(cp_layer_renderer_t layer) {
     return {cp_layer_renderer_configuration_get_color_format(configuration),
             cp_layer_renderer_configuration_get_depth_format(configuration),
             cp_layer_renderer_properties_get_view_count(cp_layer_renderer_get_properties(layer)),
-            cp_layer_renderer_configuration_get_tracking_areas_format(configuration)};
+            cp_layer_renderer_configuration_get_tracking_areas_format(configuration),
+            [NSUserDefaults.standardUserDefaults boolForKey:@"MeasureFrames"] != NO};
 }
 
 EyePicture LayerReader::picture_of(cp_drawable_t drawable) {
