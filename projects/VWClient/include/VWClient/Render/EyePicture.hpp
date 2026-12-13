@@ -1,5 +1,7 @@
 #pragma once
 
+#include <VWClient/Debug/PassTimes.hpp>
+
 #import <Metal/Metal.h>
 
 #include <simd/simd.h>
@@ -32,6 +34,8 @@ struct EyePicture {
     std::size_t eye_count;
     /// When the player sees it, in seconds.
     double shown_at;
+    /// Of the next pass.
+    PassStamps stamps = {};
 
     /// Black and infinitely far at first.
     [[nodiscard]] MTLRenderPassDescriptor* make_pass() const;

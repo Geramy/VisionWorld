@@ -38,6 +38,8 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, OwnBody& bod
     cp_drawable_set_depth_range(drawable, kDepthRange);
     const auto room_from_head = head.place(drawable);
     auto picture = LayerReader::picture_of(drawable);
+    watchers.passes.begin_frame();
+    picture.stamps = watchers.passes.stamps(PassTimes::Pass::World);
     picture.ground = ground_.fitting(picture.depth);
     hud_fit_.apply(world_.hud(), drawable);
     watchers.stages.end(FrameStage::Head);
@@ -46,7 +48,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, OwnBody& bod
     }
     watchers.stages.end(FrameStage::OwnBody);
     world_.draw(commands, picture, room_from_head, moment);
-    draw_gaze_areas(commands, drawable, picture, room_from_head, moment.options);
+    draw_gaze_areas(commands, drawable, picture, watchers.passes, room_from_head, moment.options);
     capture_.encode(commands, drawable);
 
     watchers.stages.end(FrameStage::Drawing);
@@ -56,7 +58,7 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, OwnBody& bod
 }
 
 void WorldRenderer::draw_gaze_areas(id<MTLCommandBuffer> commands, cp_drawable_t drawable,
-                                    const EyePicture& picture,
+                                    EyePicture picture, PassTimes& times,
                                     const simd_float4x4& room_from_head,
                                     const std::optional<OptionsMoment>& options) {
     if (!gaze_areas_.is_supported()) {
@@ -70,6 +72,7 @@ void WorldRenderer::draw_gaze_areas(id<MTLCommandBuffer> commands, cp_drawable_t
     if (gaze_areas_.empty()) {
         return;
     }
+    picture.stamps = times.stamps(PassTimes::Pass::GazeAreas);
     id<MTLRenderCommandEncoder> encoder = [commands
         renderCommandEncoderWithDescriptor:gaze_areas_.make_pass(picture.make_pass())];
     picture.set_views(encoder);

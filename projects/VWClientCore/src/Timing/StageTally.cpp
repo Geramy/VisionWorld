@@ -7,20 +7,19 @@
 namespace vw::client {
 namespace {
 
-constexpr std::array<const char*, std::tuple_size_v<StageTimes>> kNames{
-    "moving the world", "waiting for a picture to draw on", "finding the head", "own body", "drawing",
-    "handing over"};
 constexpr double kMilliseconds = 1000.0;
 
 }  // namespace
 
-void StageTally::add(const StageTimes& times) {
+template <const auto& kNames>
+void StageTally<kNames>::add(const Times& times) {
     for (std::size_t i = 0; i < times.size(); ++i) {
         times_[i].push_back(times[i]);
     }
 }
 
-std::string StageTally::summary() const {
+template <const auto& kNames>
+std::string StageTally<kNames>::summary() const {
     std::string text;
     for (std::size_t i = 0; i < times_.size(); ++i) {
         text += std::format("{}{} {:.2f} ms (95% {:.2f})", i == 0 ? "" : ", ", kNames[i],
@@ -30,7 +29,8 @@ std::string StageTally::summary() const {
     return text;
 }
 
-std::string StageTally::in_words(const StageTimes& times) {
+template <const auto& kNames>
+std::string StageTally<kNames>::in_words(const Times& times) {
     constexpr double kWorthTelling = 0.001;
     std::string text;
     for (std::size_t i = 0; i < times.size(); ++i) {
@@ -40,5 +40,8 @@ std::string StageTally::in_words(const StageTimes& times) {
     }
     return text;
 }
+
+template class StageTally<kFrameStages>;
+template class StageTally<kChipStages>;
 
 }  // namespace vw::client

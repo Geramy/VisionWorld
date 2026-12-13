@@ -19,7 +19,8 @@ ScreenVisit::ScreenVisit(id<MTLDevice> device, id<MTLLibrary> shaders, Visit& vi
       picture_(device),
       body_(visit.hands),
       play_(body_, visit.hands, *visit.eye_level, connection_, visit.land->land(), menu,
-            visit.options->link(), *visit.previews, device) {}
+            visit.options->link(), *visit.previews, device),
+      passes_(device) {}
 
 id<MTLCommandBuffer> ScreenVisit::encode(id<MTLTexture> color, double shown_at) {
     move_world(shown_at);
@@ -31,13 +32,16 @@ id<MTLCommandBuffer> ScreenVisit::encode(id<MTLTexture> color, double shown_at) 
     }
     id<MTLCommandBuffer> commands = [queue_ commandBuffer];
     world_.begin_frame(commands);
-    world_.draw(commands, picture_.into(color, eye, shown_at), ScreenPicture::room_from(eye.pose()),
-                play_.moment());
+    auto picture = picture_.into(color, eye, shown_at);
+    passes_.begin_frame();
+    picture.stamps = passes_.stamps(PassTimes::Pass::World);
+    world_.draw(commands, picture, ScreenPicture::room_from(eye.pose()), play_.moment());
     return commands;
 }
 
-void ScreenVisit::finish(id<MTLCommandBuffer> commands, double shown_at) {
-    smoothness_.watch(commands, {.deadline = shown_at, .shown_at = shown_at});
+void ScreenVisit::finish(id<MTLCommandBuffer> commands, std::size_t pixels, double shown_at) {
+    smoothness_.watch(commands, {.deadline = shown_at, .shown_at = shown_at, .pixels = pixels});
+    passes_.watch(commands, smoothness_.chip_times());
     [commands commit];
     smoothness_.add(shown_at, play_.people().size());
     play_.tell_server();

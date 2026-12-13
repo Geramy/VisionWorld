@@ -13,6 +13,9 @@ struct LayerReader {
 
     /// Once the drawable knows its depth range and where the head is.
     [[nodiscard]] static EyePicture picture_of(cp_drawable_t drawable);
+
+    /// How many the chip fills for all eyes, which is less than the size of the picture when the edges are coarser.
+    [[nodiscard]] static std::size_t pixels_of(cp_drawable_t drawable);
 };
 
 }  // namespace vw::client

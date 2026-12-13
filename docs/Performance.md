@@ -46,6 +46,17 @@ vw_frame_times -AsHeadset YES -EachShader YES -View crowd
 Show every win in this view: people straight ahead have far more pixels there. The even view stays for the
 Mac and phones. The numbers come from the `startup.log` of a headset with an M5; `HeadsetEyes` says
 which of them are guessed. Pictures saved with it look bent, as the one that a headset draws into does.
+## Corners or pixels
+
+The whole time of the graphics chip does not say what limits it. So `startup.log` also has, for every minute
+and for both passes, how long it worked on the corners and on the pixels:
+
+```
+Of the graphics chip's time, half and 95%: corners of the world ... ms, its pixels ... ms, ...
+```
+
+Pixels need less when shaders get shorter, corners when there are fewer triangles. The two may overlap, so they
+do not add up to the whole. A simulator cannot measure it.
 
 ## Where the memory goes
 

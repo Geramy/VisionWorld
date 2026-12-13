@@ -30,7 +30,7 @@ std::string in_words(const SmoothnessLog::Details& details) {
 }
 
 void write(const SmoothnessLog::Tallies& tallies, double seconds, std::size_t people, const char* name,
-           const StageTally& stages) {
+           const FrameStageTally& stages) {
     const auto& frames = tallies.frames;
     const auto heat = NSProcessInfo.processInfo.thermalState;
     StartupLog::write(std::format(
@@ -38,15 +38,20 @@ void write(const SmoothnessLog::Tallies& tallies, double seconds, std::size_t pe
         "{} drawn too late, {} of them even after their moment, "
         "processor half {:.2f} ms, 95% {:.2f} ms, worst {:.1f} ms, "
         "graphics chip half {:.1f} ms, 95% {:.1f} ms, worst {:.1f} ms, time to spare half {:.1f} ms, 5% {:.1f} ms, "
-        "up to {} others{}{}",
+        "{:.2f} million pixels{}, up to {} others{}{}",
         seconds, *name == '\0' ? "" : ", ", name, frames.refresh_hz(), frames.frame_count(), frames.missed_count(),
         frames.longest_gap() * kMilliseconds, frames.late_count(), frames.unseen_count(),
         frames.cpu_seconds(0.5) * kMilliseconds, frames.cpu_seconds(0.95) * kMilliseconds,
         frames.cpu_seconds(1.0) * kMilliseconds, frames.gpu_seconds(0.5) * kMilliseconds,
         frames.gpu_seconds(0.95) * kMilliseconds, frames.gpu_seconds(1.0) * kMilliseconds,
-        frames.spare_seconds(0.5) * kMilliseconds, frames.spare_seconds(0.05) * kMilliseconds, people,
+        frames.spare_seconds(0.5) * kMilliseconds, frames.spare_seconds(0.05) * kMilliseconds,
+        static_cast<double>(tallies.pixels) / 1e6,
+        tallies.quality > 0.0F ? std::format(" at quality {:.2f}", tallies.quality) : "", people,
         in_words(tallies.dark) + in_words(tallies.details),
         heat >= NSProcessInfoThermalStateSerious ? ", hot" : ""));
+    if (!tallies.chip.empty()) {
+        StartupLog::write("Of the graphics chip's time, half and 95%: " + tallies.chip.summary());
+    }
     if (!stages.empty()) {
         StartupLog::write("Of the processor's time, half and 95%: " + stages.summary());
     }
@@ -61,15 +66,24 @@ void SmoothnessLog::watch(id<MTLCommandBuffer> commands, const Plan& plan) const
       const std::lock_guard lock{shared->mutex};
       const auto seconds = done.GPUEndTime - done.GPUStartTime;
       const auto spare = planned.deadline - done.GPUEndTime;
-      auto& [frames, dark, details] = shared->tallies;
+      shared->tallies.pixels = planned.pixels;
+      shared->tallies.quality = planned.quality;
+      auto& frames = shared->tallies.frames;
       frames.add_gpu(seconds, spare);
       if (done.GPUEndTime > planned.shown_at) {
           frames.add_unseen();
       }
       if (planned.is_dark) {
-          dark.add_gpu(seconds, spare);
+          shared->tallies.dark.add_gpu(seconds, spare);
       }
     }];
+}
+
+std::function<void(const ChipTimes&)> SmoothnessLog::chip_times() const {
+    return [shared = shared_](const ChipTimes& times) {
+        const std::lock_guard lock{shared->mutex};
+        shared->tallies.chip.add(times);
+    };
 }
 
 void SmoothnessLog::add(double shown_at, std::size_t people, double cpu_seconds) {
@@ -99,7 +113,7 @@ void SmoothnessLog::add_stages(const StageTimes& times) {
     if (std::accumulate(times.begin(), times.end(), 0.0) < kFarTooLong) {
         return;
     }
-    auto line = "A picture took long: " + StageTally::in_words(times);
+    auto line = "A picture took long: " + FrameStageTally::in_words(times);
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
       StartupLog::write(line);
     });

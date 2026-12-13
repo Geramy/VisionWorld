@@ -21,7 +21,7 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
             cp_layer_renderer_get_device(layer)),
       own_body_(body_.controls().hand_tracker(), *menu.dressing_room),
       scripts_(hands, body_.head()),
-      watchers_(meter),
+      watchers_(meter, layer),
       motion_(hands),
       pinch_log_(hands) {}
 
