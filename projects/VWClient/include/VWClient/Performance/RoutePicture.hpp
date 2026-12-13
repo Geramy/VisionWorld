@@ -2,6 +2,7 @@
 
 #include <VWClient/Performance/EyeTargets.hpp>
 #include <VWClient/Performance/RouteHud.hpp>
+#include <VWClient/Performance/RouteLand.hpp>
 #include <VWClient/Performance/RouteStop.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
 #include <VWClient/Render/FrameParts.hpp>
@@ -32,6 +33,7 @@ public:
 private:
     /// They are read on another thread, and simple figures stand in for them until then.
     void wait_for_people() const;
+    [[nodiscard]] const WorldGround& ground_of(const RouteStop& stop) const;
     [[nodiscard]] static std::vector<AvatarPose> people_at(const RouteStop& stop);
 
     Size size_;
@@ -39,7 +41,9 @@ private:
     PipelineFactory pipelines_;
     GroundTextures ground_textures_;
     GroundTextures even_ground_;
-    WorldGround ground_;
+    WorldGround built_in_;
+    WorldGround server_land_;
+    WorldGround far_land_;
     ScenePasses scene_;
     const RouteStop* last_stop_ = nullptr;
     EdgeShadePass edge_shade_;

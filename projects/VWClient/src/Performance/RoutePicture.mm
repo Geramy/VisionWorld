@@ -22,6 +22,8 @@ RoutePicture::RoutePicture(id<MTLDevice> device, id<MTLLibrary> library, NSURL* 
       pipelines_(device, library, EyeTargets::formats()),
       ground_textures_(device, resources),
       even_ground_(GroundTextures::even(device)),
+      server_land_(RouteLand::make(device)),
+      far_land_(RouteLand::make_with_far_land(device)),
       scene_(pipelines_, device),
       edge_shade_(pipelines_),
       hud_(pipelines_, device, size) {
@@ -44,7 +46,7 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
     const bool has_hud = stop.has_hud && parts.has(FramePart::Hud);
     ScenePasses::Scene scene{
         .people = {},
-        .ground = ground_,
+        .ground = ground_of(stop),
         .ground_textures = parts.has(FramePart::GroundPictures) ? ground_textures_ : even_ground_,
         .parts = stop.has_hud ? parts : parts.without(FramePart::Names)};
     const ViewBounds bounds{uniforms.views};
@@ -74,6 +76,15 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
         hud_.encode(encoder, stop);
     }
     [encoder endEncoding];
+}
+
+const WorldGround& RoutePicture::ground_of(const RouteStop& stop) const {
+    switch (stop.land) {
+        case RouteStop::Land::BuiltIn: return built_in_;
+        case RouteStop::Land::Server: return server_land_;
+        case RouteStop::Land::ServerAndFar: return far_land_;
+    }
+    return built_in_;
 }
 
 /// In rows before the player, the nearest 2.5 m away, as in a lively place.

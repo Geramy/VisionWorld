@@ -9,6 +9,10 @@ namespace vw::client {
 /// way we draw does, so times of different versions and machines can be compared. Do not
 /// change the stops: add new ones, or all earlier numbers lose their meaning.
 struct RouteStop {
+    /// All show the same hills. The server sends them in patches with a point for every metre,
+    /// and land as far as 11 km, where else there would be sky.
+    enum class Land { BuiltIn, Server, ServerAndFar };
+
     const char* name;
     /// Metres from where the player starts.
     float x;
@@ -25,6 +29,7 @@ struct RouteStop {
     bool has_large_map = false;
     /// 1 hides the world, as in the middle of a journey.
     float darkness = 0.0F;
+    Land land = Land::BuiltIn;
 };
 
 inline constexpr std::array kRoute{
@@ -41,6 +46,14 @@ inline constexpr std::array kRoute{
               .has_hud = true, .has_large_map = true},
     RouteStop{.name = "journey", .x = 0, .z = 0, .yaw = 180, .pitch = -8, .people = 20, .is_walking = true,
               .darkness = 1.0F},
+    RouteStop{.name = "server land", .x = 0, .z = 0, .yaw = 180, .pitch = -8, .people = 20, .is_walking = true,
+              .land = RouteStop::Land::Server},
+    RouteStop{.name = "server hills", .x = 0, .z = 0, .yaw = 0, .pitch = -8, .people = 20, .is_walking = true,
+              .land = RouteStop::Land::Server},
+    RouteStop{.name = "far land", .x = 0, .z = 0, .yaw = 180, .pitch = -8, .people = 20, .is_walking = true,
+              .land = RouteStop::Land::ServerAndFar},
+    RouteStop{.name = "far hills", .x = 0, .z = 0, .yaw = 0, .pitch = -8, .people = 20, .is_walking = true,
+              .land = RouteStop::Land::ServerAndFar},
 };
 
 }  // namespace vw::client
