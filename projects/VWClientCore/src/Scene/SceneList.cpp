@@ -62,7 +62,9 @@ void SceneList::set_blocks(CellEntry& entry, std::size_t count) {
     }
     while (entry.blocks.size() < count) {
         if (free_blocks_.empty()) {
-            make_room(std::max<std::size_t>(blocks_.size() * 2, 1) * ThingBlock::kThings);
+            // Not twice as many, as each of them takes some time to make.
+            constexpr std::size_t kMore = 16;
+            make_room((blocks_.size() + kMore) * ThingBlock::kThings);
         }
         entry.blocks.push_back(free_blocks_.back());
         free_blocks_.pop_back();
