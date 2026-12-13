@@ -1,0 +1,97 @@
+# Drawing the world
+
+How the graphics chip is used, what it costs, and where the drawing code is going. The numbers
+are from a Mac with an M5 Max (40 cores) that draws two eyes of 1888 x 1792 pixels with 20 people.
+"Calculated" marks what was not measured.
+
+## What a picture costs
+
+| View | Whole | Land | People | Sky | What is left |
+|---|---|---|---|---|---|
+| Open land | 0.75 ms | 0.29 | 0.31 | 0.05 | 0.15 |
+| Far land | 0.90 ms | 0.26 | 0.33 | 0.00 | 0.19, and 0.06 for the far land |
+| Crowd | 1.18 ms | 0.42 | 0.60 | 0.15 | 0.23 |
+
+- **Land** costs what its pixels work out. All its corners and triangles cost 0.02 to 0.06 ms.
+- **People** cost what their corners hand to their pixels, about half of it. Their triangles are
+  small: at 12 m one of the second finest level covers 5 pixels (calculated), and for each pixel
+  that is seen 1.6 are worked out.
+- On a headset the chip slows its clock while pictures are in time. On the Mac 2 ms of work read as
+  3.4 to 4.9 ms at 90 pictures a second. So a time from a headset is no measure of work. The goal is
+  **room**: how many times the picture fits into one frame. It should be 1.5 with 20 people.
+
+## What Compositor Services gives and asks for
+
+- One layered picture for both eyes, a depth picture that must be stored, as the system moves the
+  picture with it, and a map that makes the edges of the view coarser. Every pass uses that map.
+- Metal 4 is there for headsets with visionOS 26, but not in the simulator. It makes the processor's
+  side of drawing cheaper, not the chip's. We would need both ways at once, so we stay with Metal 3.
+  All it would give us, one table with everything in it, Metal 3 has as argument buffers.
+
+## The parts
+
+| Part | Exists | Comes |
+|---|---|---|
+| **Pictures and buffers** | `PictureLibrary`: pictures of one size and format lie in one array, and a small record (shelf, layer) names each. `SceneUniformRing`: three frames on their way | Packs for everything that is placed, with the place and size inside the picture in the record. One ring buffer with offsets instead of one for each pass |
+| **Scene** | `PieceShape`, `LandScene`, `Crowd` | A list of drawn things: model, place relative to the eye, bounds, pack. The planet's radius is 1440 km, so nothing holds a place from its middle in 32 bits |
+| **What is seen** | `ViewBounds` for both eyes, levels by distance | Levels by the size of a triangle in pixels. The horizon for far land |
+| **Passes** | One pass for the world, one for what the eyes can choose, small calculations before | Each says what it reads and writes. Buffers that the chip writes exist once for each frame on its way |
+| **Materials** | Land, people, water, sky, flat things | One more for placed things, with a few variants that are chosen when the app is built |
+| **Pace** | Three frames, a semaphore, `SpareTime` | Room as the measure |
+
+### Worked out once
+
+What does not change is worked out once and kept.
+
+- **The ground.** Its look lies in nine rings of 1024 x 1024 points around the player, from 8 m to
+  2 km wide (`KeptGround`). Walking makes about one tile of 64 x 64 points in a frame. They hold how
+  much there is of each kind of ground, and near the player the tiles of 8 m. The pixel adds blades
+  and stones, as a picture that is sharp enough for those would need 100 MB for each ring. 46 MB.
+  Roads, floors and footprints can be added to the same pictures.
+- **People and houses.** `BodyWorkshop` makes one mesh from all parts, also from what is attached,
+  away from the thread that draws. Skin under clothes is left out, all levels are made at once, and one
+  draw shows it: each point knows its material, and that its place in a shared pack. The recipe goes
+  over the network, and every device makes the body itself and keeps it under the recipe's number.
+  Only a look that is still being chosen stays in parts. The old body is shown until the new one is
+  ready. Somebody who changed nothing is drawn from the shared model.
+- Pictures of people are **not** baked into one. Colors that are put on in the pixel cost 4 % of what
+  people cost, and one set of 2048 x 2048 for each of 200 different people would need 560 MB even
+  packed (calculated).
+
+### Packs
+
+A thing has a mesh with one set of picture places (uv) and a record: which pack, which layer, where in
+it and how large. Things that share a pack are drawn together.
+
+- **Arrays** for all that repeats or is blended at its edges, and for everything of 256 pixels and more.
+  All of one size and format lie in one array.
+- **Places inside a picture** for small things. A place has sides of 64 to 512 points and begins at a
+  multiple of its side, so it stays on whole blocks of ASTC in each halved size. Around the picture
+  1/32 of the place repeats its edge, and no side of what a pixel reads may be longer than 1/20 of the
+  place. Without that limit the neighbours show from afar, whatever the edge (measured).
+- ASTC 8x8 with all halved sizes; slopes in two channels; roughness, shade and the share of metal
+  in one picture. One grey pattern for many colors.
+- People now use 68 pictures, 15.8 MB, none twice. Only 43 % of that area is on any body. New things
+  should use 70 %.
+
+## What we do not do
+
+| Idea | Why not |
+|---|---|
+| Choosing what to draw on the chip, with indirect draws | A picture has few hundred draws, and triangles outside the view cost almost nothing. Again when there are thousands of placed things |
+| Hiding what is behind something, tested before drawing | The chip already skips hidden pixels, and an open land hides little. Again for houses and cities |
+| Drawing depth first | The chip does that by itself |
+| Splitting the pass, for blur or reflections | Storing and reading color and depth once more is 130 MB a picture, 0.9 ms at full speed on an M5 (calculated) |
+| Fewer sizes or kinds of ground in the pixel | Tried: no gain beyond the noise |
+| Reading what is the same for a whole person in each pixel | Tried: dearer than handing it over from the corners |
+
+## The order
+
+Each step is raced against what it replaces, in turns, with the pictures compared. `main` can be
+played at every step. A step that does not win is not taken.
+
+1. People: fewer bits from corner to pixel.
+2. The ground from kept pictures, behind `FramePart::KeptGround`, then without the old way.
+3. Placed things: the first kind that has packs, records and the list of drawn things from the start.
+4. Levels by the size of triangles, for people and placed things.
+5. One ring buffer and the passes' reads and writes, then water, far land and flat things move over.
