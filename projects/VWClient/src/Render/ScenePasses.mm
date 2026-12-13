@@ -96,16 +96,46 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
         } else {
             terrain_.encode(encoder);
         }
-        things_.encode_shadows(encoder);
+        if (trial_order == 0) {
+            things_.encode_shadows(encoder);
+        }
     }
-    if (scene.parts.has(FramePart::People)) {
-        avatars_.encode(encoder, scene.painted.has(FramePart::People));
-    }
-    things_.encode(encoder);
     const PreviewPass::Sight preview_sight{scene.preview, scene.scene, sight.eye, sight.bounds};
-    preview_.encode(encoder, preview_sight);
-    if (scene.parts.has(FramePart::Sky)) {
-        sky_.encode(encoder, graphics.step(GraphicsKind::Sky), scene.painted.has(FramePart::Sky));
+    const auto draw_sky = [&] {
+        if (scene.parts.has(FramePart::Sky)) {
+            sky_.encode(encoder, graphics.step(GraphicsKind::Sky), scene.painted.has(FramePart::Sky));
+        }
+    };
+    const bool has_people = scene.parts.has(FramePart::People);
+    const bool people_painted = scene.painted.has(FramePart::People);
+    using Share = PeoplePass::Share;
+    if (trial_order == 0) {
+        if (has_people) {
+            avatars_.encode(encoder, people_painted);
+        }
+        things_.encode(encoder);
+        preview_.encode(encoder, preview_sight);
+        draw_sky();
+    } else {
+        if (has_people) {
+            avatars_.encode_share(encoder, people_painted, Share::Solid);
+        }
+        things_.encode(encoder);
+        preview_.encode(encoder, preview_sight);
+        draw_sky();
+        if (has_people && trial_order == 1) {
+            avatars_.encode_share(encoder, people_painted, Share::Cut);
+        }
+        if (trial_order != 3) {
+            things_.encode_shadows(encoder);
+            avatars_.encode_shadows(encoder);
+        }
+        if (has_people && trial_order >= 2) {
+            avatars_.encode_share(encoder, people_painted, Share::Cut);
+        }
+        if (has_people) {
+            avatars_.encode_share(encoder, people_painted, Share::Soft);
+        }
     }
     if (scene.parts.has(FramePart::Water)) {
         const bool is_painted = scene.painted.has(FramePart::Water);

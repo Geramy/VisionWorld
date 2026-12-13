@@ -200,7 +200,7 @@ std::size_t PeoplePass::write(FrameMemory& memory) {
     return number;
 }
 
-void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const {
+void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted, Share share) const {
     [encoder setVertexBuffer:persons_[slot_] offset:0 atIndex:VWPeopleBufferPeople];
     bones_.bind_to_vertices(encoder, VWPeopleBufferBones);
     shapes_.bind_to_vertices(encoder, VWPeopleBufferShapes);
@@ -210,20 +210,26 @@ void PeoplePass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) co
     // Their triangles run the other way round than those of the world.
     [encoder setFrontFacingWinding:MTLWindingCounterClockwise];
     [encoder setDepthStencilState:write_depth_];
-    draw(encoder, solid_.get(is_painted), PersonModel::Part::Solid, Finish::Plain);
-    draw(encoder, close_up_.get(is_painted), PersonModel::Part::Solid, Finish::CloseUp);
-    draw(encoder, cut_.get(is_painted), PersonModel::Part::Cut, Finish::Plain);
-    draw(encoder, thick_.get(is_painted), PersonModel::Part::Cut, Finish::CloseUp);
-    draw(encoder, afar_.get(is_painted), PersonModel::Part::Solid, Finish::Afar);
-    draw(encoder, afar_cut_.get(is_painted), PersonModel::Part::Cut, Finish::Afar);
-    draw(encoder, cut_.get(is_painted), PersonModel::Part::Solid, Finish::Fading);
-    draw(encoder, cut_.get(is_painted), PersonModel::Part::Cut, Finish::Fading);
-    [encoder setDepthStencilState:test_depth_];
-    draw(encoder, soft_.get(is_painted), PersonModel::Part::Cut, Finish::CloseUp);
-    for (const auto finish : {Finish::Plain, Finish::CloseUp, Finish::Fading}) {
-        draw(encoder, soft_.get(is_painted), PersonModel::Part::Soft, finish);
+    if (share == Share::All || share == Share::Solid) {
+        draw(encoder, solid_.get(is_painted), PersonModel::Part::Solid, Finish::Plain);
+        draw(encoder, close_up_.get(is_painted), PersonModel::Part::Solid, Finish::CloseUp);
+        draw(encoder, afar_.get(is_painted), PersonModel::Part::Solid, Finish::Afar);
     }
-    draw(encoder, afar_soft_.get(is_painted), PersonModel::Part::Soft, Finish::Afar);
+    if (share == Share::All || share == Share::Cut) {
+        draw(encoder, cut_.get(is_painted), PersonModel::Part::Cut, Finish::Plain);
+        draw(encoder, thick_.get(is_painted), PersonModel::Part::Cut, Finish::CloseUp);
+        draw(encoder, afar_cut_.get(is_painted), PersonModel::Part::Cut, Finish::Afar);
+        draw(encoder, cut_.get(is_painted), PersonModel::Part::Solid, Finish::Fading);
+        draw(encoder, cut_.get(is_painted), PersonModel::Part::Cut, Finish::Fading);
+    }
+    if (share == Share::All || share == Share::Soft) {
+        [encoder setDepthStencilState:test_depth_];
+        draw(encoder, soft_.get(is_painted), PersonModel::Part::Cut, Finish::CloseUp);
+        for (const auto finish : {Finish::Plain, Finish::CloseUp, Finish::Fading}) {
+            draw(encoder, soft_.get(is_painted), PersonModel::Part::Soft, finish);
+        }
+        draw(encoder, afar_soft_.get(is_painted), PersonModel::Part::Soft, Finish::Afar);
+    }
     [encoder setFrontFacingWinding:MTLWindingClockwise];
 }
 

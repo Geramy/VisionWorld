@@ -57,6 +57,8 @@ public:
     void prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,
                  const WorldGround& ground, const Moment& moment);
     void encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const;
+    void encode_share(id<MTLRenderCommandEncoder> encoder, bool is_painted, PeoplePass::Share share) const;
+    void encode_shadows(id<MTLRenderCommandEncoder> encoder) const;
 
     /// True when it is decided whether people or simple figures are drawn.
     [[nodiscard]] bool has_looked_for_people() const { return people_.has_looked(); }

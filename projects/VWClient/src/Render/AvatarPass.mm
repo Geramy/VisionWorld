@@ -79,6 +79,19 @@ void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) co
     }
 }
 
+void AvatarPass::encode_share(id<MTLRenderCommandEncoder> encoder, bool is_painted, PeoplePass::Share share) const {
+    if (!placed_.empty() && has_people_) {
+        people_.encode(encoder, is_painted, share);
+    }
+}
+
+void AvatarPass::encode_shadows(id<MTLRenderCommandEncoder> encoder) const {
+    if (!placed_.empty() && has_shadows_) {
+        avatars_.bind_to_vertices(encoder, VWBufferIndexAvatars);
+        draw_shadows(encoder);
+    }
+}
+
 void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& ground,
                        const Moment& moment) {
     constexpr float kFigureMetres = 1.77F;

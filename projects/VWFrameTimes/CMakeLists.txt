@@ -39,7 +39,7 @@ add_shaders(measured "${CMAKE_CURRENT_SOURCE_DIR}/src/Measured" Sky Terrain Wate
 add_executable(vw_frame_times src/main.mm src/Check/GlassesPlay.mm src/Check/MeasuredPicture.mm src/Check/MemoryCheck.mm src/Check/PaceCheck.mm
     src/Check/SkyCheck.mm src/Check/StandInGlasses.mm src/Check/WornCheck.mm
     src/Debug/StartupLog.mm src/Race/ShaderRace.mm src/Work/CountedCommands.mm src/Work/RouteWork.mm
-    src/Graphics/StepTimes.mm
+    src/Graphics/StepTimes.mm src/Graphics/OrderTrial.mm
     src/Shaders/CommandRecorder.mm src/Shaders/PipelineBook.mm src/Shaders/RecordedCall.mm src/Shaders/Replay.mm src/Shaders/ShaderReport.mm
     src/Shaders/ShaderFacts.mm src/Shaders/ShaderTimes.mm
     src/Models/ModelCase.cpp src/Models/ModelTimes.mm src/Models/PageShelf.mm src/Models/SampleModel.cpp

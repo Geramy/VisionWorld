@@ -29,6 +29,9 @@
 
 namespace vw::client {
 
+/// Trial.
+inline int trial_order = 0;
+
 /// Draws the world: land, people, sky, water, names and speech, but nothing that hangs in the view.
 class ScenePasses {
 public:

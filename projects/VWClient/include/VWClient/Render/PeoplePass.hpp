@@ -61,7 +61,8 @@ public:
 
     /// After advance() and before the picture.
     void prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& scene, FrameMemory& memory);
-    void encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) const;
+    enum class Share { All, Solid, Cut, Soft };
+    void encode(id<MTLRenderCommandEncoder> encoder, bool is_painted, Share share = Share::All) const;
 
     /// The highest point of somebody's hair, in the order of advance(). Empty for those out of view.
     [[nodiscard]] const std::optional<simd_float3>& top_of(std::size_t index) const { return tops_[index]; }

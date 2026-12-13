@@ -1,4 +1,5 @@
 #include <VWClient/Performance/RouteTimer.hpp>
+#include <VWFrameTimes/Graphics/OrderTrial.hpp>
 #include <VWFrameTimes/Check/MemoryCheck.hpp>
 #include <VWFrameTimes/Check/PaceCheck.hpp>
 #include <VWFrameTimes/Check/SkyCheck.hpp>
@@ -140,6 +141,12 @@ int main() {
             NSString* folder = option(@"Pictures", nil);
             std::printf("%s", steps.run(option(@"Turns", @"5").intValue,
                                         folder != nil ? [NSURL fileURLWithPath:folder] : nil).c_str());
+            return EXIT_SUCCESS;
+        }
+        if ([NSUserDefaults.standardUserDefaults boolForKey:@"Orders"]) {
+            NSString* folder = option(@"Pictures", nil);
+            std::printf("%s", vw::frame_times::OrderTrial::run(device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture, option(@"Turns", @"40").intValue,
+                                                               folder != nil ? [NSURL fileURLWithPath:folder] : nil).c_str());
             return EXIT_SUCCESS;
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"EachShader"]) {
