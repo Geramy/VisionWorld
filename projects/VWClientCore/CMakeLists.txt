@@ -147,6 +147,7 @@ add_library(VWClientCore
     src/Things/ThingDesk.cpp
     src/Things/ThingGrip.cpp
     src/Things/ThingOptions.cpp
+    src/Things/ThingRest.cpp
     src/Things/ThingScene.cpp
     src/Things/ThingSight.cpp
     src/Timing/ArrivalTally.cpp
@@ -334,6 +335,7 @@ if(VW_BUILD_TESTS)
         tests/Things/ThingDeskTest.cpp
         tests/Things/ThingGripTest.cpp
         tests/Things/ThingOptionsTest.cpp
+        tests/Things/ThingRestTest.cpp
         tests/Things/ThingSceneTest.cpp
         tests/Things/ThingSightTest.cpp
         tests/Things/ThingsLinkTest.cpp

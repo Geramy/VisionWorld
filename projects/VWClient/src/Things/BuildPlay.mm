@@ -21,10 +21,17 @@ void BuildPlay::update(const ThingDesk::Scene& scene, const WorldGround& ground,
     if (is_paused) {
         desk_.let_go();
     }
+    auto on_land = scene;
+    on_land.ground = [origin = scene.origin, &ground](const wire::WorldPosition& place) {
+        const auto there = offset_between(origin, place);
+        const auto here = ground.at(there.x(), there.z());
+        return here.is_known ? std::optional{std::max(here.height, ground.water_at(there.x(), there.z()))}
+                             : std::nullopt;
+    };
     while (const auto shape = options_.shapes_to_build.take()) {
         desk_.place(ahead(scene, ground), *shape);
     }
-    desk_.update(hands_.claims(), scene, seconds);
+    desk_.update(hands_.claims(), on_land, seconds);
 }
 
 wire::WorldPosition BuildPlay::ahead(const ThingDesk::Scene& scene, const WorldGround& ground) {

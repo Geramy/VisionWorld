@@ -4,6 +4,7 @@
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/Things/OwnChanges.hpp>
 #include <VWClientCore/Things/ThingGrip.hpp>
+#include <VWClientCore/Things/ThingRest.hpp>
 #include <VWClientCore/Things/ThingsLink.hpp>
 #include <VWClientCore/View/HeadPose.hpp>
 
@@ -25,6 +26,7 @@ public:
         HeadPose head;
         /// Where the point is that all places are measured from.
         wire::WorldPosition origin;
+        ThingRest::Ground ground{};
     };
 
     /// `link` must outlive this.
@@ -60,6 +62,8 @@ private:
             ThingGrip grip;
             /// As it is in the hand now.
             things::Thing thing;
+            /// It lay on something, so it follows what is below until the hand lifts it.
+            bool lay = false;
             float seconds = 0.0F;
             bool has_moved = false;
         };
@@ -73,6 +77,8 @@ private:
     /// A pinch that is as short and as still as this is a tap.
     static constexpr float kTapSeconds = 0.35F;
     static constexpr float kStillMetres = 0.015F;
+    /// A hand that moves something to the side also goes up and down by about this much.
+    static constexpr float kLiftMetres = 0.06F;
     /// Nobody holds a thing for ever that they forgot about.
     static constexpr float kPatienceSeconds = 20.0F;
 
@@ -83,6 +89,8 @@ private:
     void hold(PinchClaims& claims, const Scene& scene, float seconds);
     void begin(const Pinch& pinch, const Scene& scene);
     void drag(const Pinch& pinch, const Scene& scene, float seconds);
+    /// A thing in the hand that went so far, lying on what is below it unless it was lifted.
+    [[nodiscard]] things::Thing carried(const avatar::Vector3& hand) const;
     /// The hand has opened.
     void release();
 
@@ -91,6 +99,7 @@ private:
     KnownThings::Squares squares_;
     PersonId player_{};
     OwnChanges changes_;
+    ThingRest::Ground ground_;
     std::optional<Held> held_;
     ThingsMoment moment_;
 };

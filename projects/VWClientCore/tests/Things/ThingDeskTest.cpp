@@ -4,6 +4,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <optional>
 #include <string>
 #include <variant>
 
@@ -30,13 +32,15 @@ protected:
         return {.number = number, .x = x, .y = 1, .z = -0.5F, .use = PinchUse::Clicks};
     }
     /// Where the player sees the box.
-    float box_x() {
-        float x = -1.0F;
+    avatar::Vector3 box() {
+        avatar::Vector3 place{-1.0F, -1.0F, -1.0F};
         desk.moment().for_each([&](const auto&, const Thing& thing) {
-            x = thing.id == kBox ? thing.pose.place.metres().x : x;
+            place = thing.id == kBox ? thing.pose.place.metres() : place;
         });
-        return x;
+        return place;
     }
+    float box_x() { return box().x; }
+    float box_y() { return box().y; }
 
     ThingsLink link;
     BuildersClient client;
@@ -113,6 +117,37 @@ TEST_F(ThingDeskTest, PaintsAndRemoves) {
     EXPECT_EQ(std::get<things::ChangeThing>(client.asked[0]).form.color, 5U);
     EXPECT_EQ(std::get<things::RemoveThing>(client.asked[1]).thing, kBox);
     EXPECT_EQ(box_x(), -1.0F);
+}
+
+TEST_F(ThingDeskTest, WhatLiesOnTheGroundFollowsIt) {
+    // It climbs one metre for each metre to the east of 100.
+    scene.ground = [](const wire::WorldPosition& place) {
+        return std::optional{1.5F + std::max(place.local().x() - 100.5F, 0.0F)};
+    };
+    desk.take(kBox, GripWay::Move);
+    frame({});
+    frame(pinch(1, 0.0F));
+    auto hand = pinch(1, 0.3F);
+    hand.y += 0.04F;
+    frame(hand);
+    EXPECT_NEAR(box_x(), 103.0F, 0.02F);
+    EXPECT_NEAR(box_y(), 4.0F, 0.02F) << "with its lowest corner on the ground";
+    hand.y += 0.12F;
+    frame(hand);
+    EXPECT_GT(box_y(), 4.5F) << "now the hand lifts it";
+}
+
+TEST_F(ThingDeskTest, WhatHangsInTheAirStaysThere) {
+    scene.ground = [](const wire::WorldPosition&) { return std::optional{0.0F}; };
+    desk.take(kBox, GripWay::Move);
+    frame({});
+    frame(pinch(1, 0.0F));
+    frame(pinch(1, 0.1F));
+    EXPECT_NEAR(box_y(), 2.0F, 0.01F);
+    auto hand = pinch(1, 0.1F);
+    hand.y -= 0.5F;
+    frame(hand);
+    EXPECT_NEAR(box_y(), 0.5F, 0.01F) << "the ground stops it";
 }
 
 }  // namespace

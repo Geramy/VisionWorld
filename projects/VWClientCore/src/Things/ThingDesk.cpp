@@ -4,6 +4,7 @@
 #include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Things/CityFrame.hpp>
 
+#include <algorithm>
 #include <cmath>
 
 namespace vw::client {
@@ -43,7 +44,8 @@ void ThingDesk::place(const wire::WorldPosition& spot, things::Shape shape) {
     middle.y += thing.form.size.metres().y / 2.0F;
     thing.pose.place = things::ThingPlace::at(middle);
     // So it does not reach over the edge of the city.
-    ask({.after = ThingGrip{GripWay::Move, thing, {}}.moved({}), .city = city});
+    thing = ThingGrip{GripWay::Move, thing, {}}.moved({});
+    ask({.after = ThingRest{moment_, ground_}.settled({city, thing}), .city = city});
 }
 
 void ThingDesk::remove(ThingId id) {
@@ -61,6 +63,7 @@ void ThingDesk::take(ThingId id, GripWay way) {
 
 void ThingDesk::update(PinchClaims& claims, const Scene& scene, float seconds) {
     hear();
+    ground_ = scene.ground;
     changes_.update(squares_, seconds);
     if (held_) {
         hold(claims, scene, seconds);
@@ -144,7 +147,8 @@ void ThingDesk::begin(const Pinch& pinch, const Scene& scene) {
     held_->pinched.emplace(Held::Pinched{
         .pinch = pinch,
         .grip = {held_->way, thing->thing, thing->thing.pose.place.metres() - eyes},
-        .thing = thing->thing});
+        .thing = thing->thing,
+        .lay = ThingRest{moment_, ground_}.holds(*thing)});
 }
 
 void ThingDesk::drag(const Pinch& pinch, const Scene& scene, float seconds) {
@@ -156,8 +160,26 @@ void ThingDesk::drag(const Pinch& pinch, const Scene& scene, float seconds) {
     pinched.has_moved =
         pinched.has_moved || std::hypot(hand.x, hand.y, hand.z) > kStillMetres;
     if (pinched.has_moved) {
-        pinched.thing = pinched.grip.moved(hand);
+        pinched.thing = held_->way == GripWay::Move ? carried(hand) : pinched.grip.moved(hand);
     }
+}
+
+things::Thing ThingDesk::carried(const Vector3& hand) const {
+    const auto& pinched = *held_->pinched;
+    const auto& city = held_->thing.city;
+    const ThingRest rest{moment_, ground_};
+    const auto beside = pinched.grip.moved({hand.x, 0.0F, hand.z});
+    auto thing = pinched.lay ? rest.settled({city, beside}) : beside;
+    const auto lift = std::max(std::abs(hand.y) - kLiftMetres, 0.0F);
+    if (lift == 0.0F) {
+        return thing;
+    }
+    const auto above = pinched.grip.moved({hand.x, std::copysign(lift, hand.y), hand.z});
+    thing.pose.place.y += above.pose.place.y - beside.pose.place.y;
+    // Nothing is pushed into the ground or into what is below it.
+    const auto settled = rest.settled({city, thing});
+    const bool is_too_low = settled.pose.place.y > thing.pose.place.y;
+    return is_too_low || rest.holds({city, thing}) ? settled : thing;
 }
 
 void ThingDesk::release() {

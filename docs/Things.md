@@ -41,7 +41,9 @@ higher above the ground than the land allows.
 The hammer in the row of buttons lists the shapes, and one that is picked stands on the ground
 before the player. Who holds still on land where they may build finds the same under "Build
 here". Holding still on a thing shows what can be done with it. "Move", "Turn" and "Size" put
-it in the player's hand: each pinch that drags changes it, and a tap lets go of it. The player
+it in the player's hand: each pinch that drags changes it, and a tap lets go of it. What lies
+on the ground or on another thing stays there while it is moved, until the hand lifts it by
+more than 6 cm (`ThingRest`). The player
 sees their change at once and others see it when the hand opens; if the server refuses it, it
 is taken back and a sentence says why (`ThingDesk`, `OwnChanges`).
 
