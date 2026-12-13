@@ -26,7 +26,7 @@ std::optional<PeerLink> LinkHandshake::with(const SocketAddress& server,
     if (!is_open || !ticket) {
         return std::nullopt;
     }
-    return PeerLink{std::move(*tcp), *ticket, Clock::now()};
+    return PeerLink{std::move(*tcp), server, *ticket, Clock::now()};
 }
 
 }  // namespace vw::net

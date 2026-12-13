@@ -15,8 +15,14 @@ namespace vw::net {
 /// The TCP connection and the UDP path to one peer.
 class PeerLink {
 public:
-    PeerLink(TcpConnection tcp, const UdpTicket& ticket, TimePoint now)
-        : tcp_(std::move(tcp)), ticket_(ticket), connected_at_(now), heard_at_(now) {}
+    /// `tcp_peer` is the other end of `tcp`.
+    PeerLink(TcpConnection tcp, const SocketAddress& tcp_peer, const UdpTicket& ticket,
+             TimePoint now)
+        : tcp_(std::move(tcp)),
+          tcp_peer_(tcp_peer),
+          ticket_(ticket),
+          connected_at_(now),
+          heard_at_(now) {}
 
     [[nodiscard]] TcpConnection& tcp() { return tcp_; }
     [[nodiscard]] const UdpTicket& ticket() const { return ticket_; }
@@ -43,10 +49,20 @@ public:
     }
 
     /// False for a datagram from another machine than before. The ticket is right, but
-    /// nobody may lend theirs to a machine that has reached its limits.
+    /// nobody may lend theirs to a machine that has reached its limits. Who sends a datagram
+    /// is easily forged and who holds a TCP connection is not, so both must be the same, or
+    /// the server could be made to flood a stranger. A network that knows the devices hides
+    /// where a connection comes from.
+    template <typename Datagrams>
     [[nodiscard]] bool may_come_from(const SocketAddress& from) const {
+        if (!Datagrams::kKnowsDevices && !tcp_peer_.is_same_host(from)) {
+            return false;
+        }
         return !is_ready_ || udp_address_->is_same_host(from);
     }
+
+    /// Writes a line about the first datagram that was refused, and nothing about others.
+    void report_refusal(const SocketAddress& from);
 
     /// A datagram with the right ticket came from `from`. Its port may change.
     void heard_from(const SocketAddress& from, TimePoint now) {
@@ -61,12 +77,14 @@ public:
 
 private:
     TcpConnection tcp_;
+    SocketAddress tcp_peer_;
     UdpTicket ticket_;
     std::optional<SocketAddress> udp_address_;
     std::optional<DeviceKey> device_;
     TimePoint connected_at_;
     TimePoint heard_at_;
     bool is_ready_ = false;
+    bool has_reported_ = false;
 };
 
 }  // namespace vw::net

@@ -76,7 +76,9 @@ protected:
             }
             datagrams_.wait(kPause);
         }
-        throw std::runtime_error("the server at " + name + " does not answer over UDP");
+        throw std::runtime_error("the server at " + name +
+                                 " does not answer over UDP. The network here may block it, or "
+                                 "send it from another address than TCP");
     }
 
     [[nodiscard]] std::optional<UdpTicket> ticket_of(PeerId peer) {
@@ -192,7 +194,8 @@ private:
             return;
         }
         auto& link = *links_.find(*peer);
-        if (!link.may_come_from(from)) {
+        if (!link.template may_come_from<Datagrams>(from)) {
+            link.report_refusal(from);
             return;
         }
         if (!link.is_ready() && links_.ready_count() >= max_clients_) {

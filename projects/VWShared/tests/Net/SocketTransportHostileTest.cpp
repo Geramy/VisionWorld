@@ -166,6 +166,28 @@ TEST_F(SocketTransportHostileTest, LetsOthersInWhileManyDoNotShowTheirTicket) {
     EXPECT_FALSE(crowd.back().is_closed_by_server());
 }
 
+TEST_F(SocketTransportHostileTest, SendsNothingToAMachineThatDidNotConnect) {
+    // To a server on an IPv6 address these are two machines.
+    server_ = listen("::");
+    RawClient client{server_.port()};
+    const auto ticket = ticket_for(client);
+    const auto server = SocketAddress::resolve("::1", server_.port()).front();
+    auto another = UdpSocket::towards(server);
+    const auto knock = packets::VWKeepAlivePacket{}.to_frame();
+    testing::internal::CaptureStderr();
+    for (int i = 0; i < 3; ++i) {
+        another.send(server, Datagram{ticket, knock}.to_bytes());
+    }
+    serve_a_while();
+    EXPECT_EQ(testing::internal::GetCapturedStderr(),
+              "refused: ::1 sent datagrams for the connection of ::ffff:127.0.0.1\n");
+    EXPECT_EQ(server_.peer_count(), 0U);
+    another.receive([](const auto&, ByteView) { ADD_FAILURE() << "an answer"; });
+
+    let_in(client);
+    EXPECT_EQ(server_.peer_count(), 1U);
+}
+
 TEST_F(SocketTransportHostileTest, OneHostHoldsOnlyAFewConnectionsWithoutATicket) {
     // The server sees those who come to an IPv6 address over IPv4 as another host.
     server_ = listen("::");

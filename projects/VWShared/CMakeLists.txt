@@ -15,6 +15,7 @@ add_library(VWShared
     src/Net/LinkHandshake.cpp
     src/Net/LinkTable.cpp
     src/Net/LoopbackNetwork.cpp
+    src/Net/PeerLink.cpp
     src/Net/LoopbackTransport.cpp
     src/Net/Socket.cpp
     src/Net/SocketAddress.cpp

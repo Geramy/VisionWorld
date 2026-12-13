@@ -17,7 +17,7 @@ void Entrance::take_in_all(LinkTable& links, TimePoint now) {
             continue;
         }
         const PeerId peer{next_client_++};
-        links.add(peer, PeerLink{std::move(tcp), ticket, now});
+        links.add(peer, PeerLink{std::move(tcp), arrived->second, ticket, now});
         if (const auto oldest = waiting_.add(peer, arrived->second, now)) {
             links.drop(*oldest);
         }
