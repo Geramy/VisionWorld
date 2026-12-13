@@ -4,6 +4,7 @@
 #include <VWClient/Debug/FrameWatchers.hpp>
 #include <VWClient/Hud/HudFit.hpp>
 #include <VWClient/Input/HeadTracker.hpp>
+#include <VWClient/Look/OwnBody.hpp>
 #include <VWClient/Render/GazeAreas.hpp>
 #include <VWClient/Render/WorldPasses.hpp>
 
@@ -16,7 +17,7 @@ public:
     WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, SignNews& sign,
                   OptionsLink& options);
 
-    void draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment,
+    void draw(cp_drawable_t drawable, HeadTracker& head, OwnBody& body, WorldMoment moment,
               FrameWatchers& watchers);
 
     /// What was drawn last.

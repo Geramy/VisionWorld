@@ -51,6 +51,8 @@ private:
         std::size_t level;
         /// Too close to the viewer to be solid, or blocked.
         bool is_fading;
+        /// Without it there is no hair either, whose ends hang over the chest.
+        bool has_head;
         std::vector<std::size_t> people;
         NSUInteger first = 0;
     };
@@ -59,6 +61,7 @@ private:
         /// Null for someone who has not chosen.
         const avatar::AvatarLook* look;
         float turned;
+        bool has_head;
     };
 
     void gather(std::span<const PlacedAvatar> people, simd_float3 eye, const ViewBounds& bounds);

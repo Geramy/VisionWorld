@@ -2,6 +2,7 @@
 
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWShared/Avatar/AvatarLook.hpp>
+#include <VWShared/Avatar/TrackedBody.hpp>
 #include <VWShared/Core/Ids.hpp>
 
 #include <memory>
@@ -23,6 +24,10 @@ struct PlacedAvatar {
     std::shared_ptr<const avatar::AvatarLook> look{};
     /// For someone who is turned like a thing and does not step: see ShownFigure.
     std::optional<float> turned{};
+    /// How they really hold themselves, for someone whose headset says so.
+    std::optional<avatar::TrackedBody> tracked{};
+    /// The player themselves, whose head is not drawn.
+    bool is_own = false;
 };
 
 }  // namespace vw::client

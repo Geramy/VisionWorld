@@ -135,6 +135,24 @@ void BoneFrames::write(const avatar::BodyPose& pose, const BodyShape& shape, con
     }
 }
 
+void BoneFrames::hide_head(const BodyShape& shape, std::span<Frame, kCount> frames) {
+    const auto& rest = shape.place(Bone::Neck);
+    const auto neck = frames[static_cast<std::size_t>(Bone::Neck)].rows;
+    const auto row = [&](std::size_t at) {
+        return neck[at] * rest.x + neck[at + 1] * rest.y + neck[at + 2] * rest.z + neck[at + 3];
+    };
+    const Frame point{{0, 0, 0, row(0), 0, 0, 0, row(4), 0, 0, 0, row(8)}};
+    std::array<bool, Skeleton::kBones.size()> is_hidden{};
+    // Every bone comes after its parent.
+    for (std::size_t index = 0; index < is_hidden.size(); ++index) {
+        const auto id = Skeleton::kBones.id_at(index);
+        is_hidden[index] = id == Bone::Neck || (Skeleton::kBones[id].parent && is_hidden[parent_of(index)]);
+        if (is_hidden[index]) {
+            frames[index] = point;
+        }
+    }
+}
+
 Vector3 BoneFrames::place_of(Bone bone, const avatar::BodyPose& pose, const BodyShape& shape) {
     return of(place_all(pose, shape, true), bone).place;
 }

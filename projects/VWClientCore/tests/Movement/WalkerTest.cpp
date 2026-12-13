@@ -187,5 +187,16 @@ TEST_F(WalkerTest, GoesWhereTheServerSays) {
     EXPECT_NEAR(walker.room().height(), 10.0F, 1e-3F);
 }
 
+TEST_F(WalkerTest, SaysWhichWayItWalks) {
+    const SlopingGround flat{0.0F};
+    Walker walker{flat};
+    EXPECT_FALSE(walker.walks_towards());
+    const auto place = walk(walker, kForwards, 1.0F);
+    ASSERT_TRUE(walker.walks_towards());
+    EXPECT_NEAR(std::cos(*walker.walks_towards() - place.yaw), 1.0F, 1e-3F);
+    walk(walker, {.right = 1.0F}, 3.0F);
+    EXPECT_NEAR(std::cos(*walker.walks_towards() - place.yaw + std::numbers::pi_v<float> / 2), 1.0F, 1e-3F);
+}
+
 }  // namespace
 }  // namespace vw::client

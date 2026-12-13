@@ -38,6 +38,8 @@ struct AvatarSnapshot {
     /// Which way to look at the beginning of this visit, as in AvatarState. Empty after a
     /// travel, which leaves that as it was.
     std::optional<float> start_yaw{};
+    /// The player themselves, who is not among the avatars.
+    PlayerId me{};
 };
 
 }  // namespace vw::client

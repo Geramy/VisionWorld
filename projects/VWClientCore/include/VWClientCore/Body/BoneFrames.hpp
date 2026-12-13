@@ -23,6 +23,10 @@ public:
     static void write(const avatar::BodyPose& pose, const BodyShape& shape, const BodyPlace& place,
                       bool with_hands, std::span<Frame, kCount> frames);
 
+    /// Takes away the head and the neck of someone who looks out of that head: all of them
+    /// shrink to the point where the neck begins.
+    static void hide_head(const BodyShape& shape, std::span<Frame, kCount> frames);
+
     /// Where one bone is, in the axes of the body.
     [[nodiscard]] static avatar::Vector3 place_of(avatar::Bone bone, const avatar::BodyPose& pose,
                                                   const BodyShape& shape);

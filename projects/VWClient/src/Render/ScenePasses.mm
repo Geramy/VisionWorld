@@ -27,7 +27,8 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
                           .scene = sight.uniforms,
                           .slot = sight.slot,
                           .shown_at = sight.shown_at,
-                          .own = scene.own_figure});
+                          .own = scene.own_figure,
+                          .body = scene.own_body});
     }
 }
 

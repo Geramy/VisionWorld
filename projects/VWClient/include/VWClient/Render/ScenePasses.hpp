@@ -35,6 +35,8 @@ public:
         SpeechBoard* speech = nullptr;
         /// Null while the player does not change their look.
         const ShownFigure* own_figure = nullptr;
+        /// Null for someone who does not see their own body.
+        const OwnFigure* own_body = nullptr;
         /// To light up. May be null.
         LandBorders::Steps borders{};
         /// Where the player walks to. May be null.

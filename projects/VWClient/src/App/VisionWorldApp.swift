@@ -35,8 +35,9 @@ struct VisionWorldApp: App {
             }
         }
         .immersionStyle(selection: .constant(.full), in: .full)
-        // The player's own hands, always in front of the world.
-        .upperLimbVisibility(.visible)
+        // The player's own hands, always in front of the world, unless those of the avatar
+        // stand for them.
+        .upperLimbVisibility(entrance.wearsHands ? .hidden : .visible)
         .restorationBehavior(.disabled)
     }
 }

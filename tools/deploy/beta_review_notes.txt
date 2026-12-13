@@ -2,7 +2,7 @@ There is no account and no sign-in. Open the app, type any name and press Enter.
 
 To walk, look at a place on the ground, pinch with your LEFT hand and keep the fingers together. You walk there until you let go. The right hand does not walk: a short pinch with it selects what you look at, and a held one shows what you can do there. To do everything with one hand, open the menu, then Settings, Comfort, and set "Walk with" to "Either hand".
 
-To jump, hop, or swing both hands up. The app asks for permission to track hands, to know which hand pinches and to let you jump by swinging both up. If it is refused and the left hand does not walk, open the menu, then Settings, and set "Walk with" to "Either hand". The round buttons low in the view open the menu. Looking at one and pinching with the right hand is enough.
+To jump, hop, or swing both hands up. The app asks for permission to track hands, to know which hand pinches, to show the arms and hands of your avatar where yours are when you look down, and to let you jump by swinging both up. If it is refused and the left hand does not walk, open the menu, then Settings, and set "Walk with" to "Either hand". The round buttons low in the view open the menu. Looking at one and pinching with the right hand is enough.
 
 To leave, choose Leave in the menu, or press the Digital Crown.
 

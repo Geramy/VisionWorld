@@ -41,6 +41,8 @@ public:
     /// What the last read() saw of the player's body.
     [[nodiscard]] const BodyHeights& body() const { return body_; }
 
+    [[nodiscard]] HandTracker& hand_tracker() { return hand_tracker_; }
+
     /// While paused the player does not move, whatever their hands do. What they hold
     /// at that moment does not count afterwards either.
     void set_paused(bool is_paused);

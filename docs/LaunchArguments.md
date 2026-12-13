@@ -33,6 +33,7 @@ Development builds only.
 | `-ShowMap NO`, `-ShowHud NO` | Hide the map, or all but warnings and the menu's button |
 | `-MapFolded NO` | Start with the whole round map |
 | `-MapPoint top_left` | With `-ButtonsAtSides YES`, another corner for the map, as `HudPoints` names them |
+| `-OwnArms NO` | Your real hands instead of those of your avatar |
 | `-ShowClock YES` | Add the time |
 | `-GazeOnButtons NO` | The headset does not light up the round button or the small map that you look at |
 | `-GazeHighlight NO` | It lights up nothing at all, options neither |
@@ -59,6 +60,7 @@ The simulator has no hands to pinch with. These play them.
 | `-ScriptedHoldWalking YES` | Walks ahead all the while with the other hand |
 | `-ScriptedSpeech 2` | Lets someone nearby say something every two seconds, without a chat |
 | `-ScriptedButton 6` | Pinches a side button every six seconds, each twice, and pulls away from it in between, which must do nothing |
+| `-ActHands 1` | Waves with the hands of your avatar; 2 talks with them, 3 points, 0 does all in turn |
 | `-HeadPitch 30`, `-HeadYaw 90` | Looks up and to the left. Negative numbers do not work, so 270 looks right |
 | `-CloudTime 1800000000` | The clouds of that moment, in seconds since 1970 |
 

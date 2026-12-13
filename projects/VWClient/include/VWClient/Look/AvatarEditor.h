@@ -59,6 +59,10 @@ NS_ASSUME_NONNULL_BEGIN
 /// Turns the figure, in radians. The side that the player sees goes to the right.
 - (void)turnBy:(float)angle NS_SWIFT_NAME(turn(by:));
 
+/// Whether the player sees the hands of their avatar as their own, so that the real ones
+/// need not be seen.
+@property(readonly) BOOL wearsHands;
+
 @end
 
 NS_ASSUME_NONNULL_END

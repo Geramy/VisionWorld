@@ -16,6 +16,8 @@ public:
     void follow(const std::optional<float>& neck, bool is_moving, float seconds);
 
     [[nodiscard]] float lift() const { return level_.lift(); }
+    /// How high the player has their eyes in their room when they sit or stand upright.
+    [[nodiscard]] float usual() const { return level_.avatars_eyes() - level_.lift(); }
 
 private:
     EyeLevel& level_;

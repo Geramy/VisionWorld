@@ -28,6 +28,8 @@ final class Entrance {
     /// Why the world is not open, for the player.
     private(set) var problem: LocalizedStringResource?
     var trouble: String? { care?.trouble }
+    /// Whether the player sees the hands of their avatar as their own.
+    private(set) var wearsHands = false
     /// Launch with "-EnterOnLaunch YES" to enter without a tap.
     private(set) var entersByItself = UserDefaults.standard.bool(forKey: "EnterOnLaunch")
 
@@ -49,6 +51,9 @@ final class Entrance {
         let isInside = stage == .inside
         windows.tend(isInWorld: isInside, isMenuOpen: menu.isOpen)
         care?.look(isInWorld: isInside, isMenuOpen: menu.isOpen)
+        if wearsHands != (isInside && engine.avatarEditor.wearsHands) {
+            wearsHands.toggle()
+        }
     }
 
     /// After the player chose another server.

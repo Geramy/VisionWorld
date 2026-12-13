@@ -36,6 +36,7 @@ private:
     HeadsetBody body_;
     WorldRenderer renderer_;
     WorldPlay<HeadsetBody> play_;
+    OwnBody own_body_;
     Scripts scripts_;
     FrameWatchers watchers_;
     MotionLog motion_;

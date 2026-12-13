@@ -3,6 +3,7 @@
 #include <VWClientCore/Look/PersonNote.hpp>
 #include <VWShared/Avatar/AvatarLook.hpp>
 
+#include <atomic>
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -47,11 +48,17 @@ public:
         return people_;
     }
 
+    /// Whether the hands of the avatar stand for the player's own, so that these need not
+    /// be seen.
+    void wear_hands(bool are_worn) { wears_hands_ = are_worn; }
+    [[nodiscard]] bool wears_hands() const { return wears_hands_; }
+
 private:
     mutable std::mutex mutex_;
     Look look_;
     PeopleNotes people_;
     float turned_ = 0.0F;
+    std::atomic<bool> wears_hands_{false};
 };
 
 }  // namespace vw::client

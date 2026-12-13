@@ -12,8 +12,10 @@ The left hand walks, and the right hand is a mouse whose pointer is your eyes.
 - **No place to see:** pinch at the horizon or the sky, and you walk wherever you face.
 - **A person:** you stop beside them, and go on when they do.
 - **Run:** off at first, in the settings. Pinch briefly, and then at once pinch and hold.
-- **Jump:** hop, or swing both hands up quickly while neither pinches. The headset asks for
-  permission to track hands, which the swing needs and which helps to tell your hands apart.
+- **Jump:** hop, or swing both hands up quickly while neither pinches.
+- **Your arms:** look down, and you see the body of your avatar, with its hands where yours are.
+  The headset asks for permission to track hands, which this and the swing need and which helps to
+  tell your hands apart.
 - **Game controller:** the left stick walks, the right one turns, the menu button opens the menu.
 
 The settings have the speed, running, how dark the edges of the view get on the move, and:

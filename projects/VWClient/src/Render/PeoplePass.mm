@@ -93,10 +93,11 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
                                      .yaw = avatar.yaw,
                                      .scale = avatar.scale * model.scale()},
                            .metres_up = avatar.metres_up,
-                           .metres_away = metres_to(avatar, eye),
+                           .metres_away = person.is_own ? 0.0F : metres_to(avatar, eye),
                            .shape = &model.shape(),
-                           .is_on_show = person.turned.has_value()});
-        looks_.push_back({person.look.get(), person.turned.value_or(0.0F)});
+                           .is_on_show = person.is_own || person.turned,
+                           .tracked = person.tracked ? &*person.tracked : nullptr});
+        looks_.push_back({person.look.get(), person.turned.value_or(0.0F), !person.is_own});
         auto& added = people_.back();
         const auto presence = added.is_on_show ? 1.0F : space_.presence_at(added.metres_away);
         presences_.push_back(person.is_blocked ? std::min(presence, kBlockedPresence) : presence);
@@ -114,11 +115,13 @@ void PeoplePass::form_groups() {
         }
         const auto level = std::min(crowd_.detail(i).now, models_[i]->level_count() - 1);
         const bool is_fading = presences_[i] < 1.0F;
+        const bool has_head = looks_[i].has_head;
         auto group = std::ranges::find_if(groups_, [&](const Group& other) {
-            return other.model == models_[i] && other.level == level && other.is_fading == is_fading;
+            return other.model == models_[i] && other.level == level && other.is_fading == is_fading &&
+                   other.has_head == has_head;
         });
         if (group == groups_.end()) {
-            groups_.push_back({models_[i], level, is_fading, {}});
+            groups_.push_back({models_[i], level, is_fading, has_head, {}});
             group = std::prev(groups_.end());
         }
         group->people.push_back(i);
@@ -157,9 +160,11 @@ std::size_t PeoplePass::write(std::size_t slot) {
             }
             auto place = person.place;
             place.yaw += looks_[index].turned;
-            BoneFrames::write(pose, *person.shape, place, group.level <= kLastLevelWithHands,
-                              std::span<BoneFrames::Frame, VWPeopleBones>{bones + number * VWPeopleBones,
-                                                                          VWPeopleBones});
+            const std::span<BoneFrames::Frame, VWPeopleBones> frames{bones + number * VWPeopleBones, VWPeopleBones};
+            BoneFrames::write(pose, *person.shape, place, group.level <= kLastLevelWithHands, frames);
+            if (!looks_[index].has_head) {
+                BoneFrames::hide_head(*person.shape, frames);
+            }
             if (group.level <= kLastLevelWithShapes && shaped < kMaxShaped) {
                 write_shapes(pose, shapes + shaped * VWPeopleShapes);
                 ++shaped;
@@ -194,7 +199,8 @@ void PeoplePass::draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineS
                       PersonModel::Part part, bool is_fading) const {
     [encoder setRenderPipelineState:pipeline];
     for (const auto& group : groups_) {
-        if (group.people.empty() || group.is_fading != is_fading) {
+        if (group.people.empty() || group.is_fading != is_fading ||
+            (!group.has_head && part != PersonModel::Part::Solid)) {
             continue;
         }
         group.model->bind(encoder);

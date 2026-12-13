@@ -77,6 +77,13 @@ public:
     /// How far a jump has the feet above the ground.
     [[nodiscard]] float metres_up() const { return metres_up_; }
     [[nodiscard]] float metres_per_second() const { return std::hypot(velocity_.x, velocity_.z); }
+    /// Which way in the world they walk, as in PlayerStance. Empty while they stand.
+    [[nodiscard]] std::optional<float> walks_towards() const {
+        constexpr float kStands = 0.15F;
+        return metres_per_second() > kStands * scale_
+                   ? std::optional{std::atan2(-velocity_.x, -velocity_.z)}
+                   : std::nullopt;
+    }
     [[nodiscard]] bool is_moving() const { return metres_per_second() > 0.0F || metres_up_ > 0.0F; }
 
 private:

@@ -28,8 +28,8 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
     [NSUserDefaults.standardUserDefaults registerDefaults:@{kGazeOnButtons : @YES}];
 }
 
-void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment,
-                         FrameWatchers& watchers) {
+void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, OwnBody& body,
+                         WorldMoment moment, FrameWatchers& watchers) {
     id<MTLCommandBuffer> commands = [queue_ commandBuffer];
     world_.begin_frame(commands);
 
@@ -37,6 +37,9 @@ void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldM
     const auto room_from_head = head.place(drawable);
     const auto picture = LayerReader::picture_of(drawable);
     hud_fit_.apply(world_.hud(), drawable);
+    if (moment.shows_world()) {
+        moment.own_body = body.figure(room_from_head, picture.shown_at, moment.room);
+    }
     world_.draw(commands, picture, room_from_head, moment);
     draw_gaze_areas(commands, drawable, picture, room_from_head, moment.options);
     capture_.encode(commands, drawable);

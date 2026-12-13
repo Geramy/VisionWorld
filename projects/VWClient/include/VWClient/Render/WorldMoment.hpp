@@ -6,6 +6,7 @@
 #include <VWClient/Menu/HoldRing.hpp>
 #include <VWClient/Options/OptionsMoment.hpp>
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClientCore/Look/OwnFigure.hpp>
 #include <VWClientCore/Look/ShownFigure.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/Speech/SpeechBoard.hpp>
@@ -37,9 +38,12 @@ struct WorldMoment {
     /// At the side of the view.
     std::span<const ButtonLook> buttons{};
     std::optional<OptionsMoment> options{};
+    /// While they change their look.
     std::optional<ShownFigure> own_figure{};
     /// Marks where the player walks to. May be null.
     LandBorders::Steps goal_mark{};
+    /// Only where the player sees through the eyes of their avatar.
+    std::optional<OwnFigure> own_body{};
 
     [[nodiscard]] bool shows_world() const { return darkness < 1.0F; }
 };

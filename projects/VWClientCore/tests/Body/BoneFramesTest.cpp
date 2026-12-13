@@ -81,5 +81,21 @@ TEST_F(BoneFramesTest, FaceShapesMoveTheJawAndTheEyes) {
     EXPECT_LT(moved(Bone::Jaw, chin).y, shut.y - 0.005F);
 }
 
+TEST_F(BoneFramesTest, HiddenHeadIsOnePointAndNothingElseChanges) {
+    const BodyPlace place{.feet = {1.0F, 2.0F, 3.0F}, .yaw = 0.4F, .scale = 1.1F};
+    const auto neck = moved(Bone::Neck, shape_.place(Bone::Neck), place);
+    const auto before = frames_;
+    BoneFrames::hide_head(shape_, frames_);
+    for (const auto bone : {Bone::Neck, Bone::Head, Bone::Jaw, Bone::RightEye}) {
+        const auto& rows = frames_[static_cast<std::size_t>(bone)].rows;
+        expect_near({rows[3], rows[7], rows[11]}, neck);
+        EXPECT_EQ(rows[0], 0.0F);
+        EXPECT_EQ(rows[10], 0.0F);
+    }
+    for (const auto bone : {Bone::UpperChest, Bone::LeftShoulder, Bone::RightHand}) {
+        EXPECT_EQ(frames_[static_cast<std::size_t>(bone)].rows, before[static_cast<std::size_t>(bone)].rows);
+    }
+}
+
 }  // namespace
 }  // namespace vw::client

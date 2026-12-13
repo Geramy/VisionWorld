@@ -55,6 +55,7 @@ add_library(VWClient STATIC
     src/Land/LandLoader.mm
     src/Land/WorldGround.mm
     src/Look/AvatarEditor.mm
+    src/Look/OwnBody.mm
     src/Look/SavedLook.mm
     src/Menu/MenuTrail.mm
     src/Menu/SideMenu.mm

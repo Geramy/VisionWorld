@@ -88,6 +88,10 @@ using vw::client::Wardrobe;
     _room->hide();
 }
 
+- (BOOL)wearsHands {
+    return _room->wears_hands();
+}
+
 - (NSArray<NSString*>*)people {
     NSMutableArray<NSString*>* names = [NSMutableArray array];
     if (_wardrobe) {

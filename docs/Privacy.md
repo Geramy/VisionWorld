@@ -22,11 +22,13 @@ will do.
 
 ## Your hands, your head and your room
 
-- **Hands:** the app asks for permission to track them, for two things: to know which of your
-  hands pinches, as one walks and the other one chooses, and to let you jump by swinging both
-  hands up. It reads where your hands and their joints are. That never leaves the device. If you
-  say no and the headset does not name your hands either, choose "Walk with: Either hand" in the
-  settings. The app tracks no hands with that choice and without "Jump by swinging both hands up".
+- **Hands:** the app asks for permission to track them, for three things: to know which of your
+  hands pinches, as one walks and the other one chooses, to show you your avatar's arms and hands
+  where your own are, and to let you jump by swinging both hands up. For that it reads where the
+  joints of your hands and your elbows are, many times a second. None of it is stored, and it never
+  leaves the device. If you say no and the headset does not name your hands either, choose "Walk
+  with: Either hand" in the settings. With that choice, and with "Show my avatar's arms" and "Jump
+  by swinging both hands up" off as you enter the world, the app tracks no hands.
 - **Eyes:** visionOS does not tell apps where you look. When you pinch, the app learns what
   you pinched at.
 - **Head:** the app has to know where your head is to draw the world around you. In a world with

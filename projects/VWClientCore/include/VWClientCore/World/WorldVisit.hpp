@@ -59,6 +59,7 @@ public:
         }
         AvatarSnapshot snapshot{number_, client_.newest_tick(), client_.tick_rate_hz(), *start_, {}};
         snapshot.start_yaw = start_yaw_;
+        snapshot.me = client_.player();
         for (const auto& [player, avatar] : client_.others().in_view()) {
             const bool is_blocked = client_.known().has_blocked(player);
             snapshot.avatars.push_back(avatar);

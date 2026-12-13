@@ -36,11 +36,12 @@ AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
 void AvatarPass::prepare(id<MTLCommandBuffer> commands, std::span<const AvatarPose> poses,
                          const WorldGround& ground, const Moment& moment) {
     slot_ = moment.slot;
+    // They may come in between this and encode().
+    has_people_ = people_.is_ready();
+    has_body_ = has_people_ && moment.body != nullptr;
     place(poses, ground, moment);
     auto* const bytes = static_cast<std::byte*>(avatars_.contents) + slot_ * kBytesPerFrame;
     std::ranges::transform(placed_, reinterpret_cast<VWAvatar*>(bytes), &PlacedAvatar::avatar);
-    // They may come in between this and encode().
-    has_people_ = people_.is_ready();
     if (has_people_) {
         people_.advance(std::span{std::as_const(placed_)}, ground, moment.eye, moment.bounds,
                         moment.shown_at);
@@ -76,7 +77,28 @@ void AvatarPass::place(std::span<const AvatarPose> poses, const WorldGround& gro
         own.turned = moment.own->turned;
     }
     std::ranges::sort(placed_, {}, &PlacedAvatar::metres);
-    placed_.resize(std::min(placed_.size(), kMaxAvatars));
+    placed_.resize(std::min(placed_.size(), kMaxAvatars - (has_body_ ? 1 : 0)));
+    if (has_body_) {
+        place_body(*moment.body, ground);
+    }
+}
+
+/// The feet go to the ground, and head and hands stay where the player has them.
+void AvatarPass::place_body(const OwnFigure& body, const WorldGround& ground) {
+    PlacedAvatar own{.avatar = place_on_land(body.pose, ground),
+                     .metres = 0.0F,
+                     .player = body.pose.player,
+                     .look = body.look,
+                     .tracked = body.body,
+                     .is_own = true};
+    const auto up = body.pose.offset.y() - own.avatar.position.y;
+    own.tracked->eyes.y += up;
+    for (auto* hand : {&own.tracked->left, &own.tracked->right}) {
+        if (*hand) {
+            (*hand)->wrist.y += up;
+        }
+    }
+    placed_.insert(placed_.begin(), std::move(own));
 }
 
 /// Feet stand on the ground that is drawn, as the server's few reports a second would

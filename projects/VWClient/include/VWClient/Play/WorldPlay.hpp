@@ -104,6 +104,10 @@ public:
         room.set_height(walker_.view_height() + eyes_.lift());
         return room;
     }
+    /// How others know the player.
+    [[nodiscard]] PlayerId me() const { return me_; }
+    /// How high the player usually has their eyes in their room.
+    [[nodiscard]] float usual_eyes() const { return eyes_.usual(); }
     [[nodiscard]] std::span<const AvatarPose> people() const { return others_.poses(); }
     [[nodiscard]] const LargeMap& large_map() const { return maps_.large_map(); }
     [[nodiscard]] std::optional<OptionsMoment> options() const { return options_.moment(); }
@@ -137,6 +141,7 @@ private:
     void travel(float seconds) {
         if (const auto* news = connection_.take_avatars()) {
             whereabouts_.hear(*news);
+            me_ = news->me;
         }
         const auto& in_room = body_.stance();
         const bool has_land = ground_.server_land() != nullptr;
@@ -216,6 +221,7 @@ private:
     WalkInput input_;
     EdgeFade edges_;
     LandLoader land_;
+    PlayerId me_{};
     AvatarMotion others_;
     PeopleTalk talk_;
     Showroom showroom_;

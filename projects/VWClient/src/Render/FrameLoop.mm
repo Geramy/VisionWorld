@@ -14,6 +14,7 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
       renderer_(layer, cp_layer_renderer_get_device(layer), sign, options),
       play_(body_, hands, eye_level, connection, land, menu, options,
             cp_layer_renderer_get_device(layer)),
+      own_body_(body_.controls().hand_tracker(), *menu.dressing_room),
       scripts_(hands, body_.head()),
       motion_(hands),
       pinch_log_(hands) {}
@@ -87,7 +88,8 @@ bool FrameLoop::draw(cp_frame_t frame) {
         return false;
     }
     for (std::size_t i = 0; i < count; ++i) {
-        renderer_.draw(cp_drawable_array_get_drawable(drawables, i), body_.head(), moment, watchers_);
+        renderer_.draw(cp_drawable_array_get_drawable(drawables, i), body_.head(), own_body_, moment,
+                       watchers_);
     }
     cp_frame_end_submission(frame);
     return true;
@@ -104,6 +106,8 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     pinch_log_.watch(seen.head(), seconds);
     body_.controls().notice_absence(shown_at_);
     play_.advance(seconds, seen);
+    own_body_.belongs_to(play_.me());
+    own_body_.advance(play_.walker().walks_towards(), play_.usual_eyes(), seconds);
     if (const auto& stance = body_.stance()) {
         const auto& walker = play_.walker();
         motion_.write(shown_at_, seconds, *stance, body_.controls().body(), play_.input(),
