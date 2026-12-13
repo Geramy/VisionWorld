@@ -16,7 +16,10 @@ namespace vw {
 class CommandLine {
 public:
     CommandLine(std::span<const char* const> arguments,
-                std::initializer_list<std::string_view> known_names);
+                std::initializer_list<std::string_view> known_names)
+        : CommandLine(arguments, std::span{known_names.begin(), known_names.size()}) {}
+    CommandLine(std::span<const char* const> arguments,
+                std::span<const std::string_view> known_names);
 
     [[nodiscard]] std::string text(std::string_view name, std::string_view fallback) const;
 

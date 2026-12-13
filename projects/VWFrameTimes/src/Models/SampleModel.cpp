@@ -95,7 +95,9 @@ void part_points(scan::Model::Level& level) {
     }
 }
 
-scan::Model model_of(const Wishes& wishes) {
+}  // namespace
+
+scan::Model SampleModel::model_of(const Wishes& wishes) {
     scan::Model model;
     model.materials.resize(wishes.materials);
     auto triangles = wishes.triangles;
@@ -112,7 +114,7 @@ scan::Model model_of(const Wishes& wishes) {
     return model;
 }
 
-scan::ModelPack pack_of(const Wishes& wishes) {
+scan::ModelPack SampleModel::pack_of(const Wishes& wishes) {
     using Place = scan::ModelPack::Place;
     // Only their number counts here. How large they really are is up to ModelTimes.
     constexpr std::uint32_t kSide = 128;
@@ -139,6 +141,8 @@ scan::ModelPack pack_of(const Wishes& wishes) {
     return pack;
 }
 
+namespace {
+
 std::vector<Sha256::Digest> names_of(const scan::ModelPack& pack) {
     std::vector<Sha256::Digest> names(pack.pages.size());
     for (std::size_t i = 0; i < names.size(); ++i) {
@@ -150,8 +154,8 @@ std::vector<Sha256::Digest> names_of(const scan::ModelPack& pack) {
 scan::ModelFile file_of(const Wishes& wishes) {
     // Far more than an import may have, as the limits are what is looked for.
     constexpr auto kAll = std::numeric_limits<std::size_t>::max() / 8;
-    const auto pack = pack_of(wishes);
-    const auto bytes = scan::ModelFile::write(model_of(wishes), pack, names_of(pack));
+    const auto pack = SampleModel::pack_of(wishes);
+    const auto bytes = scan::ModelFile::write(SampleModel::model_of(wishes), pack, names_of(pack));
     return scan::ModelFile::read(bytes, {.triangles = kAll, .levels = kAll, .pages = kAll, .materials = kAll}).value();
 }
 

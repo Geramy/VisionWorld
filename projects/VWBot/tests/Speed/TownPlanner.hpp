@@ -15,7 +15,9 @@ namespace vw::bot {
 template <typename Store>
 class TownPlanner {
 public:
-    explicit TownPlanner(Store& store) : store_(store) {}
+    /// `around` is where furnish() puts things, with the start in the middle of its first city.
+    explicit TownPlanner(Store& store, const land::CityGrid& around = SpeedTowns::kNear)
+        : store_(store), around_(around) {}
 
     /// The people with the keys 1 to `count`, who then own all that comes.
     void settle(std::uint8_t count) {
@@ -88,7 +90,7 @@ public:
                                static_cast<float>(i % 10) * 3.0F;
                 const auto z = static_cast<float>(tile.z * 16 + 1) +
                                static_cast<float>(i / 10) * 3.0F;
-                const auto* area = map.area_at(SpeedTowns::kNear.place(0, 0, {x, 0.0F, z}));
+                const auto* area = map.area_at(around_.place(0, 0, {x, 0.0F, z}));
                 changes.things.put.push_back(
                     {.thing = {.id = ids_.take<ThingId>(),
                                .pose = {.place = things::ThingPlace::at({x, kHeight, z})},
@@ -128,6 +130,7 @@ private:
     }
 
     Store& store_;
+    land::CityGrid around_;
     land::IdSource ids_{kServer};
     std::vector<PersonId> people_;
     std::size_t owner_count_ = 0;
