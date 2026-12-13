@@ -25,7 +25,7 @@ constexpr Manner kAside{.rest = 8 * kDegree, .most = 32 * kDegree, .stiffness = 
 constexpr Manner kUpAndDown{.rest = 7 * kDegree, .most = 14 * kDegree, .stiffness = 3.0F};
 /// Who looks down at the row brings the head along, and must get there. So it waits until the head
 /// is far below it, as that of somebody who looks at their feet.
-constexpr Manner kTowardsIt{.rest = 38 * kDegree, .most = 44 * kDegree, .stiffness = 3.0F};
+constexpr Manner kTowardsIt{.rest = 42 * kDegree, .most = 48 * kDegree, .stiffness = 3.0F};
 
 /// While they are held. The head may point right at them, and beyond.
 constexpr Manner kHeldAside{.rest = 22 * kDegree, .most = 32 * kDegree, .stiffness = 5.0F};

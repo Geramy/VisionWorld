@@ -50,12 +50,12 @@ switches it and folds nothing.
 "Map" unfolds the small round map above the right end of the bar, and folds it again. That is
 remembered, and at first it is folded.
 
-`HudLayout::with_menu_bar` says where the bar hangs: 21 degrees below the middle of the view,
+`HudLayout::with_menu_bar` says where the bar hangs: 25 degrees below the middle of the view,
 from 26 degrees at the left, in a line that looks straight. `HudLayout::kBarPitch` alone moves it up
 or down. `HudFollow` keeps it there whichever way the player looks: nods of 7 degrees upwards and
 turns of 8 move nothing, after larger ones it comes along softly, and while the bar is open or the
 head turns towards the first button it waits for a head that turns aside. A head that tips down
-comes nearer to the bar, which stays where it is until the head is 38 degrees down. On a
+comes nearer to the bar, which stays where it is until the head is 42 degrees down. On a
 device that shows less, `HudFrame::lowest` raises it until both eyes see all of it, the names and
 the messages. `HudWake` lets the first button rest while nobody uses it. Messages with `wakes_row`
 hang below it at `HudPoint::BottomCenter`. While options are open, the buttons are gone.

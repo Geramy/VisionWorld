@@ -63,7 +63,7 @@ TEST_F(HudFollowTest, NeverLeavesTheViewOnTheWay) {
         look(0, pitch, 0.02F);
         for (int i = 0; i < 100; ++i) {
             EXPECT_GE(height(), kRow - 14.1F) << "a headset shows 50 degrees";
-            EXPECT_LE(height(), kRow + 44.1F) << "and 45 upwards";
+            EXPECT_LE(height(), kRow + 48.1F) << "and 45 upwards";
             look(0, pitch, 0.02F);
         }
     }

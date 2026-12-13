@@ -13,7 +13,7 @@ namespace vw::client {
 /// Where the points of the view are on one kind of device.
 struct HudLayout {
     /// How high the buttons of the bar are in the view. This alone moves the bar up or down.
-    static constexpr float kBarPitch = -21 * HudSpots::kDegree;
+    static constexpr float kBarPitch = -25 * HudSpots::kDegree;
 
     std::array<HudSpot, HudPoints::kCount> spots = HudSpots::kAll;
     std::optional<HudRow> row{};
