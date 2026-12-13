@@ -107,6 +107,8 @@ stays theirs.
 What someone built works the same way: `vw_database things <person>` lists it with numbers and
 places, `vw_database hide-things <person>` hides all of it and `vw_database show-things
 <person>` shows it again. `vw_database take-thing <number>` sends one thing home to its owner.
+`vw_database models <person>` lists what someone imported, and `vw_database take-model <name>` takes
+one away from everybody, for good, see [Things from files](Imports.md#against-misuse).
 [Things](Things.md#who-may) says what that means.
 
 ## When somebody removes their data

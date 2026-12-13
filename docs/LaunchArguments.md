@@ -97,7 +97,7 @@ inventory with a few things first; instead of `list` it can also be `note`, `rig
 
 `-ImportFile PATH` opens a `.glb` file as if the player had chosen it, and shows it once they are
 in the world. `startup.log` says how many triangles and pictures it has, or why it cannot be
-shown. `-DrillMenu inventory -DrillInventory import` opens the system's file chooser.
+shown. With `-DrillImport finish` it is imported as soon as it is shown. `-DrillMenu inventory -DrillInventory import` opens the system's file chooser.
 
 ## The video of the Persona
 

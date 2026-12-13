@@ -35,8 +35,9 @@ packet.
 | `Transport` | `0xC0`-`0xCF` | Keeping a connection working; `SocketTransport` handles them itself | yes |
 | `Looks` | `0xD0`-`0xD7` | What people look like | yes |
 | `Neighbours` | `0xD8`-`0xDF` | Whose devices exchange voices and movements, and passing them on | yes |
+| `Files` | `0xE0`-`0xE7` | Large files in both directions, in pieces, each named by its SHA-256 | yes |
 
-Ids `0xE0` and above are free.
+Ids `0xE8` and above are free.
 
 ## On the wire
 

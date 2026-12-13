@@ -4,6 +4,7 @@
 #include <VWBot/Friends/RemovalStory.hpp>
 #include <VWBot/Inventory/GiftStory.hpp>
 #include <VWBot/Ownership/LandStory.hpp>
+#include <VWBot/Things/ModelStory.hpp>
 #include <VWBot/Things/ThingStory.hpp>
 
 #include <VWClientCore/Net/SocketVisitor.hpp>
@@ -25,8 +26,8 @@ namespace {
 using Transport = vw::client::SocketVisitor;
 
 struct Player {
-    Player(std::uint16_t port, const char* name)
-        : transport(vw::net::SocketTransport::connect("127.0.0.1", port, std::chrono::seconds{30}),
+    Player(const std::string& host, std::uint16_t port, const std::string& name)
+        : transport(vw::net::SocketTransport::connect(host, port, std::chrono::seconds{30}),
                     name),
           client(transport, Transport::kServer) {
         client.join(name);
@@ -40,9 +41,11 @@ using Problems = std::vector<std::string>;
 
 /// Throws std::invalid_argument for a part that no story has.
 template <typename LetTimePass>
-Problems play(const std::string& part, Player& ann, Player& bob, const LetTimePass& pass) {
-    vw::bot::LandStory<Transport> land{ann.client, bob.client, {.city = {0, 1}}, pass};
-    vw::bot::ThingStory<Transport> things{ann.client, bob.client, {0, 1}, pass};
+Problems play(const std::string& part, Player& ann, Player& bob, const vw::land::CityPlace& city,
+              const LetTimePass& pass) {
+    vw::bot::LandStory<Transport> land{ann.client, bob.client, {.city = city}, pass};
+    vw::bot::ThingStory<Transport> things{ann.client, bob.client, city, pass};
+    vw::bot::ModelStory<Transport> models{ann.client, bob.client, city, pass};
     vw::bot::FriendStory<Transport> friends{ann.client, bob.client, pass};
     vw::bot::ChatStory<Transport> chat{ann.client, bob.client, pass};
     vw::bot::MailStory<Transport> mail{ann.client, bob.client, pass};
@@ -53,6 +56,8 @@ Problems play(const std::string& part, Player& ann, Player& bob, const LetTimePa
         {"verify", [&] { return land.verify(); }},
         {"furnish", [&] { return things.build(); }},
         {"verify-things", [&] { return things.verify(); }},
+        {"import", [&] { return models.import(); }},
+        {"verify-models", [&] { return models.verify(); }},
         {"befriend", [&] { return friends.build(); }},
         {"verify-friends", [&] { return friends.verify(); }},
         {"give", [&] { return gifts.give(); }},
@@ -80,15 +85,21 @@ Problems play(const std::string& part, Player& ann, Player& bob, const LetTimePa
 }  // namespace
 
 /// Plays Ann and Bob against a TrustingServerMain: `--port N --part build`,
-/// or another part of a story.
+/// or another part of a story. In a world where others are, `--names Ida,Max` are the names
+/// of both, and `--city-x 3 --city-z 4` a city that nobody has.
 /// Returns 0 when all is as it should be.
 int main(int argc, char** argv) {
     try {
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
-        const vw::CommandLine line{arguments, {"port", "part"}};
+        const vw::CommandLine line{arguments, {"host", "port", "part", "names", "city-x", "city-z"}};
         const auto port = line.number<std::uint16_t>("port", 0);
-        Player ann{port, "Ann"};
-        Player bob{port, "Bob"};
+        const auto host = line.text("host", "127.0.0.1");
+        const auto names = line.text("names", "Ann,Bob");
+        const auto comma = names.find(',');
+        Player ann{host, port, names.substr(0, comma)};
+        Player bob{host, port, names.substr(comma + 1)};
+        const vw::land::CityPlace city{static_cast<std::int32_t>(line.number("city-x", 0U)),
+                                         static_cast<std::int32_t>(line.number("city-z", 1U))};
         const auto pass = [&] {
             constexpr std::chrono::milliseconds kStep{20};
             std::this_thread::sleep_for(kStep);
@@ -101,7 +112,7 @@ int main(int argc, char** argv) {
         for (int i = 0; i < 250 && !(ann.client.is_joined() && bob.client.is_joined()); ++i) {
             pass();
         }
-        const auto problems = play(line.text("part", "build"), ann, bob, pass);
+        const auto problems = play(line.text("part", "build"), ann, bob, city, pass);
         for (const auto& problem : problems) {
             std::printf("%s\n", problem.c_str());
         }

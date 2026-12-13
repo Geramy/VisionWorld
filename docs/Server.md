@@ -63,6 +63,13 @@ The first file never changes: copy it once, right after the first start, to a pl
 offline and encrypted. Never mail it or commit it. Copy the bans and the
 database regularly.
 
+## What people import
+
+The files lie in `/var/lib/vision-world/files`. There may be as many as the
+disk holds. `/etc/vision-world/files` can change the settings, a name and a number on each line, such
+as `VW_FILES_KEEP_FREE_GB=15`. All names and what they mean are in [Things from files](Imports.md#what-the-world-takes). The
+world reads the file when it starts, and takes nothing new while the disk has less than 15 GB left.
+
 ## What may be lost without harm
 
 - `/var/lib/vision-world-desk`: the desk makes a new key and the keeper signs it. If it

@@ -65,3 +65,10 @@ build/debug/projects/VWBot/vw_bot --people Grace,Alan,Katherine --agree-after 2 
 These people agree two seconds after you ask them to be friends, and let you come to them.
 The one closest to you also answers now and then when you write to those nearby. Do not give
 one of them your own name, as the same name is the same person.
+
+To see something that another person imported, let two of them play it in a city that nobody has
+yet. Ida puts a table there, and Max fetches all that it takes to draw it:
+
+```sh
+build/debug/projects/VWBot/vw_story --part import --names Ida,Max --city-x 3 --city-z 4
+```

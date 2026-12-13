@@ -63,11 +63,15 @@ bright.
 
 Choose "Things" in the inventory and then "Import", or open a `.glb` file from the Files app
 with Nexus Vision World. The thing stands in front of you in its true size. Nobody else sees it,
-and nothing of it leaves your device. The page beside it has its size, its triangles and what to
-look out for, such as a file in millimetres that would be as large as a hill.
+and nothing of it leaves your device. The page beside it has its size, its triangles, how much room
+it takes and what to look out for, such as a file in millimetres that would be as large as a hill.
 
 Pinch the thing and drag: it moves, turns or changes its size, as you chose on the page. "Take
-it away" leaves nothing behind. Keeping it and showing it to others comes later.
+it away" leaves nothing behind.
+
+"Finish import" brings it into the world. You then have it in your inventory, and it stands where
+you saw it if you may build there. Everyone who comes near sees it. "Put it in front of me" in the
+inventory places it again, as often as you like. [Things from files](Imports.md) has the limits.
 
 ## Waypoints
 

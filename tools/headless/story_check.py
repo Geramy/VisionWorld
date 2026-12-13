@@ -43,7 +43,7 @@ def refusal_of(program, environment, *arguments):
 def in_memory(program, story):
     with Server(program, "--port", "0", environment=without_database()) as server:
         problems = play(story, server, "build", "talk", "report", "verify", "furnish",
-                        "verify-things", "befriend", "verify-friends", "write", "read",
+                        "verify-things", "import", "verify-models", "befriend", "verify-friends", "write", "read",
                         "read-nothing", "give", "take", "part", "verify-parted", "talk-parted",
                         "write-parted", "remove", "verify-removed")
     if "NO DATABASE" not in server.output:
@@ -81,23 +81,25 @@ def in_database(program, story, tools):
         address = Path(notes) / "address"
         address.touch(mode=0o600)
         address.write_text(postgres.address("world"))
-        environment = {**without_database(), "VW_DATABASE_FILE": str(address)}
+        environment = {**without_database(), "VW_DATABASE_FILE": str(address),
+                       "VW_FILES_DIRECTORY": str(Path(notes) / "files"),
+                       "VW_FILES_KEEP_FREE_GB": "0"}
         subprocess.run([Path(tools) / "vw_database", "update", ROOT / "projects/VWStorage/migrations"],
                        env=environment, check=True)
 
         with Server(program, "--port", "0", environment=environment) as server:
-            problems = play(story, server, "build", "verify", "furnish", "befriend",
+            problems = play(story, server, "build", "verify", "furnish", "import", "befriend",
                             "verify-friends", "write", "give", "report")
         if "Go away!" not in reports(tools, environment):
             problems.append("a report is not in the database")
         print("-- after the server was stopped", flush=True)
         with Server(program, "--port", "0", environment=environment) as server:
-            problems += play(story, server, "verify", "verify-things", "verify-friends", "read",
+            problems += play(story, server, "verify", "verify-things", "verify-models", "verify-friends", "read",
                              "verify-given", "take", "part")
             server.process.kill()
         print("-- after the server was killed", flush=True)
         with Server(program, "--port", "0", environment=environment) as server:
-            problems += play(story, server, "verify", "verify-things", "verify-parted",
+            problems += play(story, server, "verify", "verify-things", "verify-models", "verify-parted",
                              "talk-parted", "read-nothing", "write-parted", "remove",
                              "verify-removed")
         print("-- after Ann was removed", flush=True)

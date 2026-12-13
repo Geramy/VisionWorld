@@ -1,13 +1,13 @@
 # Things on land
 
-People put things on land: so far five shapes in seven materials and any colour. A thing
-has a number, a form, a place with a turn, and an owner.
+People put things on land: five shapes in seven materials and any colour, and what they bring
+[from files](Imports.md). A thing has a number, a form, a place with a turn, and an owner.
 
 ## What is kept
 
 | | |
 |---|---|
-| `ThingForm` | Shape, material, colour and size, from 1 cm to 64 m on each side |
+| `ThingForm` | Shape, material, colour and size, from 1 cm to 64 m on each side. For something from a file also its `ModelForm` |
 | `ThingPlace` | From the lowest corner of the city, in 1/65536 m, with y from the sea |
 | `ThingTurn` | Four numbers of 16 bits |
 | `Hold` | Whether it stays where it was put. So far all do |
@@ -74,5 +74,4 @@ they come, and afterwards only what changed. A change is told once it is stored.
 
 ## Not there yet
 
-Things that fall or are thrown, models from files, and a look at someone's
-thing while they still move it.
+Things that fall or are thrown, and a look at someone's thing while they still move it.
