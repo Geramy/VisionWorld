@@ -42,14 +42,19 @@ public:
 
 private:
     using Said = std::set<std::string>;
+    using Machines = std::vector<MachineGroup::Machine>;
+    using Entries = std::vector<MachineGroup::Entry>;
 
-    void look_after_helpers(const std::set<PublicKey>& worlds, const BanList& bans, Said& said);
-    void look_after_spares(const BanList& bans, Said& said);
+    /// `players` are the rights in the group of the players.
+    void look_after_helpers(const std::set<PublicKey>& worlds, const BanList& bans,
+                            const Entries& players, Said& said);
+    void look_after_spares(const BanList& bans, const Entries& players, Said& said);
+    void show_players_to(const std::set<PublicKey>& allowed, const Machines& machines,
+                         const Entries& players, Said& said);
     /// Puts out the banned ones and says who is not on `list`. Returns the others.
-    [[nodiscard]] static std::vector<MachineGroup::Machine> in_place(MachineGroup& group,
-                                                                     const MachineList& list,
-                                                                     const BanList& bans,
-                                                                     Said& said);
+    [[nodiscard]] static Machines in_place(MachineGroup& group, Machines machines,
+                                           const MachineList& list, const BanList& bans,
+                                           Said& said);
 
     NexusClient client_;
     PublicKey identity_;

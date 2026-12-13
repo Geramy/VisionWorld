@@ -47,6 +47,15 @@ protected:
         return {device.session.join(), owner_.key(), directory_ / "group.txt"};
     }
 
+    MachineGroup::Permissions rights_among_players(const Device& device) {
+        for (const auto& entry : MachineGroup::entries_of(owner_.client(), group_)) {
+            if (entry.key == device.key()) {
+                return entry.permissions;
+            }
+        }
+        return {};
+    }
+
     /// Both can send to each other.
     static bool are_connected(Device& one, Device& other) {
         const auto devices = one.client().fetch_mesh_peers(one.client().node_id());
@@ -65,7 +74,9 @@ TEST_F(MachineKeeperTest, AHelperNeedsTier3AndAdmin) {
     auto& helper = join_machine("helper", Wish::HelperPlace);
     auto view = view_of(helper);
     EXPECT_EQ(view.lacks_as_helper(), "It is Tier 3, but no admin of the world servers");
-    EXPECT_EQ(keepers_.put_machines_in_order().size(), 2U) << "and the main server reaches it";
+    EXPECT_EQ(keepers_.put_machines_in_order().size(), 3U)
+        << "the main server reaches it, and it sees the players' group";
+    EXPECT_EQ(rights_among_players(helper), MachineGroup::kLook);
     EXPECT_EQ(view.lacks_as_helper(), "");
     EXPECT_TRUE(keepers_.put_machines_in_order().empty()) << "all is as it should be";
     EXPECT_TRUE(are_connected(helper, world_));
@@ -74,6 +85,7 @@ TEST_F(MachineKeeperTest, AHelperNeedsTier3AndAdmin) {
     name_in("helpers.txt", {});
     static_cast<void>(keepers_.put_machines_in_order());
     EXPECT_NE(view.lacks_as_helper(), "");
+    EXPECT_TRUE(rights_among_players(helper).empty());
     name_in("helpers.txt", {helper.key()});
     static_cast<void>(keepers_.put_machines_in_order());
     EXPECT_EQ(view.lacks_as_helper(), "") << "it can come back";

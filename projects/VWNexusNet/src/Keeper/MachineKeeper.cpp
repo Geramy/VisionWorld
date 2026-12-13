@@ -67,15 +67,17 @@ std::set<std::string> MachineKeeper::put_in_order(const std::set<PublicKey>& wor
             said.insert(error.what());
         }
     };
-    alone([&] { look_after_helpers(worlds, bans, said); });
-    alone([&] { look_after_spares(bans, said); });
+    alone([&] {
+        const auto players = MachineGroup::entries_of(*client_, players_);
+        alone([&] { look_after_helpers(worlds, bans, players, said); });
+        alone([&] { look_after_spares(bans, players, said); });
+    });
     return said;
 }
 
-std::vector<MachineGroup::Machine> MachineKeeper::in_place(MachineGroup& group,
-                                                           const MachineList& list,
-                                                           const BanList& bans, Said& said) {
-    auto machines = group.machines();
+MachineKeeper::Machines MachineKeeper::in_place(MachineGroup& group, Machines machines,
+                                                const MachineList& list, const BanList& bans,
+                                                Said& said) {
     std::erase_if(machines, [&](const auto& machine) {
         if (bans.has(machine.key)) {
             said.insert(about(machine.key, "is banned and was put out", group.remove(machine)));
@@ -91,13 +93,14 @@ std::vector<MachineGroup::Machine> MachineKeeper::in_place(MachineGroup& group,
 }
 
 void MachineKeeper::look_after_helpers(const std::set<PublicKey>& worlds, const BanList& bans,
-                                       Said& said) {
+                                       const Entries& players, Said& said) {
     const auto list = read_for(helpers_, files_.helpers);
     if (!helpers_.exists()) {
         return;
     }
+    const auto machines = helpers_.machines();
     std::set<PublicKey> allowed;
-    for (const auto& machine : in_place(helpers_, list, bans, said)) {
+    for (const auto& machine : in_place(helpers_, machines, list, bans, said)) {
         if (machine.is_tier3) {
             allowed.insert(machine.key);
         } else {
@@ -126,17 +129,33 @@ void MachineKeeper::look_after_helpers(const std::set<PublicKey>& worlds, const 
             set(entry.key, {}, "has no right among the world servers any more");
         }
     }
+    show_players_to(allowed, machines, players, said);
+}
+
+// A world server keeps no tunnel to a device without any right in the players' group.
+void MachineKeeper::show_players_to(const std::set<PublicKey>& allowed, const Machines& machines,
+                                    const Entries& players, Said& said) {
+    for (const auto& machine : machines) {
+        const auto may = allowed.contains(machine.key);
+        if (may == (std::ranges::find(players, machine.key, &MachineGroup::Entry::key) !=
+                    players.end())) {
+            continue;
+        }
+        const auto rights = may ? MachineGroup::kLook : MachineGroup::Permissions{};
+        said.insert(about(machine.key, may ? "sees the players' group" : "sees it no more",
+                          MachineGroup::assign_in(*client_, players_, machine.key, rights)));
+    }
 }
 
 // Whoever is an admin of the players' group without being on the list loses that. It
 // takes an admin to make one, so this is for the day that one was in the wrong hands.
-void MachineKeeper::look_after_spares(const BanList& bans, Said& said) {
+void MachineKeeper::look_after_spares(const BanList& bans, const Entries& players, Said& said) {
     const auto list = read_for(spares_, files_.spares);
     std::set<PublicKey> allowed;
-    for (const auto& machine : in_place(spares_, list, bans, said)) {
+    for (const auto& machine : in_place(spares_, spares_.machines(), list, bans, said)) {
         allowed.insert(machine.key);
     }
-    for (const auto& entry : MachineGroup::entries_of(*client_, players_)) {
+    for (const auto& entry : players) {
         if (entry.key == identity_) {
             continue;
         }

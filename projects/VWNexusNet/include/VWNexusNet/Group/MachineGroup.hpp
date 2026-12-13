@@ -24,6 +24,8 @@ public:
     static const Permissions kAdmin;
     /// Reaches the machines and is reached by them, and sees what rights they have.
     static const Permissions kColleague;
+    /// Sees who is in a group, and no more.
+    static const Permissions kLook;
 
     struct Machine {
         PublicKey key;

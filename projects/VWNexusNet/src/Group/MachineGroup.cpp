@@ -33,6 +33,7 @@ void require(const Result& result, const std::string& what) {
 const MachineGroup::Permissions MachineGroup::kAdmin{"admin",       "read",      "write",
                                                      "add_child",   "edit_node", "delete_node"};
 const MachineGroup::Permissions MachineGroup::kColleague{"read", "connect_private"};
+const MachineGroup::Permissions MachineGroup::kLook{"read"};
 
 MachineGroup::MachineGroup(NexusClient client, std::string parent, std::string name,
                            std::filesystem::path memory)
