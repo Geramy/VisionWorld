@@ -1,7 +1,9 @@
 #include <VWServer/Land/LandStore.hpp>
 
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Movement/StandingHeight.hpp>
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 
@@ -46,11 +48,27 @@ std::optional<float> LandStore::known_height_at(const wire::WorldPosition& posit
                : found->second.packet.chunk()->height_at(inside.x(), inside.z());
 }
 
+float LandStore::known_water_at(const wire::WorldPosition& position) const {
+    const auto id = TerrainChunkId::containing(position);
+    const auto inside = offset_between(id.corner(), position);
+    const auto found = lands_.find(id);
+    const auto level = found == lands_.end()
+                           ? generator_.known_water_at(id, inside.x(), inside.z())
+                           : found->second.packet.chunk()->water_at(inside.x(), inside.z());
+    return std::max(level.value_or(kSeaLevelMetres), kSeaLevelMetres);
+}
+
+std::optional<float> LandStore::known_footing_at(const wire::WorldPosition& position) const {
+    const auto height = known_height_at(position);
+    return height ? std::optional{standing_height(*height, known_water_at(position))} : std::nullopt;
+}
+
 void LandStore::reshape(const TerrainChunkId& id, std::vector<std::int32_t> heights) {
-    const auto version = get(id).chunk()->version() + 1;
+    const auto before = get(id).chunk();
     auto& land = lands_.at(id);
     land.packet = packets::VWTerrainChunkPacket{
-        std::make_shared<const TerrainChunk>(id, version, std::move(heights))};
+        std::make_shared<const TerrainChunk>(
+        id, before->version() + 1, std::move(heights), before->water())};
     if (land.untouched) {
         untouched_.erase(*land.untouched);
         land.untouched.reset();

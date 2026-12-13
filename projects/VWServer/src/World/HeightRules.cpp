@@ -1,15 +1,13 @@
 #include <VWServer/World/HeightRules.hpp>
 
 #include <VWShared/Movement/JumpArc.hpp>
-#include <VWShared/Movement/StandingHeight.hpp>
 
 #include <algorithm>
 
 namespace vw::server {
 
 std::optional<Footing> HeightRules::after(const Footing& before, TimePoint moved_at, float height,
-                                          float land, float scale, TimePoint now) {
-    const auto ground = standing_height(land);
+                                          float ground, float scale, TimePoint now) {
     const auto slack = kSlackMetres * scale;
     if (height < ground - slack) {
         return std::nullopt;
@@ -28,12 +26,12 @@ std::optional<Footing> HeightRules::after(const Footing& before, TimePoint moved
 }
 
 bool HeightRules::allow(PlayerSession& session, const wire::Move& move,
-                        std::optional<float> land, TimePoint now) {
-    if (!land) {
+                        std::optional<float> ground, TimePoint now) {
+    if (!ground) {
         return true;
     }
     const auto footing = after(session.footing(), session.last_moved_at(),
-                               move.position().local().y(), *land, session.avatar().scale(), now);
+                               move.position().local().y(), *ground, session.avatar().scale(), now);
     session.set_footing(footing.value_or(session.footing()));
     return footing.has_value();
 }

@@ -21,10 +21,10 @@ SUN = np.array([-1.0, 1.3, -1.0]) / np.linalg.norm([-1.0, 1.3, -1.0])
 
 
 def heights(program, seed, x, z, metres, samples):
-    """Rows of height, warmth and moisture."""
+    """Rows of height, warmth, moisture and the level of the water."""
     made = subprocess.run([program, *map(str, (seed, x, z, metres, samples))],
                           check=True, stdout=subprocess.PIPE).stdout
-    return np.frombuffer(made, np.float32).reshape(samples, samples, 3)
+    return np.frombuffer(made, np.float32).reshape(samples, samples, 4)
 
 
 def step(begin, end, value):
@@ -32,20 +32,21 @@ def step(begin, end, value):
     return (part * part * (3 - 2 * part))[..., None]
 
 
-def colors(height, metres_apart, snow_from, relief=1.0):
+def colors(height, level, metres_apart, snow_from, relief=1.0):
     """What grows or lies there, in the light of the afternoon."""
     south, east = np.gradient(height, metres_apart)
     up = 1 / np.sqrt(1 + east**2 + south**2)
-    bare = np.maximum(step(snow_from - 40, snow_from - 15, height), step(.8, .62, up))
-    white = step(snow_from, snow_from + 20, height) * step(.45, .65, up)
+    # As in GroundMix.h.
+    bare = np.maximum(step(snow_from - 80, snow_from - 15, height + (1 - up) * 150), step(.8, .62, up))
+    white = step(snow_from, snow_from + 35, height) * step(.66, .8, up)
     color = np.array(SAND) + (np.array(GRASS) - SAND) * step(2, 4, height)
     color = color + (ROCK - color) * bare
     color = color + (SNOW - color) * white
     east, south = east * relief, south * relief
     light = (SUN[1] - east * SUN[0] - south * SUN[2]) / np.sqrt(1 + east**2 + south**2)
     color = color * (.3 + .7 * np.clip(light / SUN[1], 0, 1.4))[..., None]
-    water = SHALLOW + (np.array(DEEP) - SHALLOW) * step(0, 14, -height)
-    return np.where((height > 0)[..., None], color, water)
+    water = SHALLOW + (np.array(DEEP) - SHALLOW) * step(0, 14, level - height)
+    return np.where((height > level)[..., None], color, water)
 
 
 def picture(linear):
@@ -57,14 +58,15 @@ def picture(linear):
 def from_above(land, metres, snow_from):
     apart = metres / land.shape[0]
     # Far away the slopes are drawn steeper, or nothing would be seen of them.
-    return picture(colors(land[..., 0], apart, snow_from, relief=np.clip(apart / 6, 1, 4)))
+    return picture(colors(land[..., 0], land[..., 3], apart, snow_from, relief=np.clip(apart / 6, 1, 4)))
 
 
 def from_the_ground(land, metres, snow_from, width=1600, rows=SIDE):
     """The whole round, north in the middle. Goes outwards and paints what rises higher
     than all before it."""
     height, apart = land[..., 0], metres / land.shape[0]
-    color, middle = colors(height, apart, snow_from), land.shape[0] // 2
+    color, middle = colors(height, land[..., 3], apart, snow_from), land.shape[0] // 2
+    height = np.maximum(height, land[..., 3])
     eye = max(0.0, height[middle, middle]) + EYE
     ways = (np.arange(width) / width * 2 - 1) * np.pi
     horizon, per_radian = rows * 6 // 10, width / (2 * np.pi)
@@ -114,7 +116,7 @@ def main():
     options.add_argument("seeds", type=int, nargs="+")
     options.add_argument("--at", type=float, nargs=2, default=(0, 0), metavar=("X", "Z"),
                          help="metres from the start, to the east and to the south")
-    options.add_argument("--snow", type=float, default=85, help="metres above the sea where snow begins")
+    options.add_argument("--snow", type=float, default=150, help="metres above the sea where snow begins")
     given = options.parse_args()
     rows = [sheet(given.program, seed, *given.at, given.snow) for seed in given.seeds]
     whole = Image.new("RGB", (rows[0].width, (SIDE + 6) * len(rows)), "white")

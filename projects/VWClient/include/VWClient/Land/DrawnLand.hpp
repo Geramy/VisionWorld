@@ -4,6 +4,7 @@
 
 #import <Metal/Metal.h>
 
+#include <cstddef>
 #include <map>
 #include <memory>
 
@@ -15,6 +16,9 @@ struct LandPatch {
     /// Over the whole patch, skirts included, in metres.
     float lowest;
     float highest;
+    /// The surface of rivers and lakes; see WaterMesh. Null when there is none.
+    id<MTLBuffer> water;
+    std::size_t water_points;
 };
 
 /// Land that is ready to draw and the ground to stand on, made from the same chunks.

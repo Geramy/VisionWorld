@@ -49,7 +49,7 @@ public:
         std::size_t first = 0;
         std::size_t cell = 0;
         for (std::size_t block = 0; block <= kBlocks; ++block) {
-            const auto next = block < kBlocks ? cell_of(block) : std::size_t{0};
+            const auto next = block < kBlocks ? std::size_t{cell_of(block)} : std::size_t{0};
             if (next == cell) {
                 continue;
             }

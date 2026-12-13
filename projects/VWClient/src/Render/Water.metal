@@ -22,6 +22,15 @@ vertex WaterFragment water_vertex(uint id [[vertex_id]], ushort view [[amplifica
     return {scene.views[view].projection_from_world * float4(world, 1.0), world, view, 0, 0};
 }
 
+/// See WaterMesh.
+vertex WaterFragment river_vertex(uint id [[vertex_id]], ushort view [[amplification_id]],
+                                  const device packed_float3* points [[buffer(VWBufferIndexVertices)]],
+                                  constant float3& corner [[buffer(VWBufferIndexLand)]],
+                                  constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+    const float3 world = corner + float3(points[id]);
+    return {scene.views[view].projection_from_world * float4(world, 1.0), world, view, 0, 0};
+}
+
 /// Small waves in several directions. They fade with distance, where they would
 /// only shimmer.
 static float3 wave_normal(float2 point, float time, float distance) {

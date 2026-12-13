@@ -3,6 +3,7 @@ set(vw_nature_sources
     src/Nature/Drainage.cpp
     src/Nature/FineGround.cpp
     src/Nature/Gullies.cpp
+    src/Nature/Lakes.cpp
     src/Nature/LandArea.cpp
     src/Nature/LandAreas.cpp
     src/Nature/LandPlan.cpp

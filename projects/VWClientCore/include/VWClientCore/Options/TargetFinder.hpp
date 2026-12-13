@@ -80,7 +80,7 @@ private:
             if (!ground.is_known) {
                 return std::nullopt;
             }
-            if (point.y() <= std::max(ground.height, ground_.sea_level())) {
+            if (point.y() <= std::max(ground.height, ground_.water_at(point.x(), point.z()))) {
                 return narrow(look, above, metres);
             }
             above = metres;
@@ -94,7 +94,7 @@ private:
             const auto middle = (above + below) / 2;
             const auto point = look.at(middle);
             const auto surface =
-                std::max(ground_.at(point.x(), point.z()).height, ground_.sea_level());
+                std::max(ground_.at(point.x(), point.z()).height, ground_.water_at(point.x(), point.z()));
             (point.y() > surface ? above : below) = middle;
         }
         return below;
@@ -102,7 +102,7 @@ private:
 
     [[nodiscard]] bool can_stand(const wire::Vec3& place) const {
         const auto ground = ground_.at(place.x(), place.z());
-        return ground.height >= ground_.sea_level() - kSwimmersDepthMetres &&
+        return ground.height >= ground_.water_at(place.x(), place.z()) - kSwimmersDepthMetres &&
                std::hypot(ground.rise_x, ground.rise_z) <= Footing<Ground>::kMaxSlope;
     }
 

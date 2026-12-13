@@ -1,6 +1,7 @@
 #include <VWClient/Land/FarLandMaker.hpp>
 
 #include <VWClient/Render/Upload.hpp>
+#include <VWClientCore/Land/WaterMesh.hpp>
 
 #include <algorithm>
 
@@ -19,11 +20,13 @@ std::shared_ptr<const FarLand> FarLandMaker::make(const LandSurvey::Tiles& tiles
 }
 
 std::shared_ptr<const FarPatch> FarLandMaker::make_patch(const OverviewTile& tile) const {
+    const WaterMesh water{tile};
     const auto blocks = FarMesh::reaches(tile);
     return std::make_shared<const FarPatch>(
         FarPatch{tile.version(), upload(device_, FarMesh::points(tile)), blocks,
                  {std::ranges::min(blocks, {}, &FarMesh::Reach::lowest).lowest,
-                  std::ranges::max(blocks, {}, &FarMesh::Reach::highest).highest}});
+                  std::ranges::max(blocks, {}, &FarMesh::Reach::highest).highest},
+                 upload(device_, water.points()), water.starts()});
 }
 
 }  // namespace vw::client

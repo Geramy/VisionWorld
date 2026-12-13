@@ -7,6 +7,7 @@
 #include <array>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace vw::server {
@@ -23,7 +24,13 @@ public:
     void take_areas(AreaLibrary& library);
 
     /// Metres above the sea. Only after take_areas().
-    [[nodiscard]] double height(double x, double z);
+    [[nodiscard]] double height(double x, double z) {
+        return area_at(x, z).height(x, z, memory_);
+    }
+    /// The same for rivers and lakes; see Rivers::level_at.
+    [[nodiscard]] std::optional<double> water(double x, double z, double beyond, double narrowest) {
+        return area_at(x, z).water(x, z, beyond, narrowest, memory_);
+    }
 
 private:
     /// Corners of patches along a side. What such a grid misses is deep sea, which is the
@@ -31,6 +38,8 @@ private:
     static constexpr std::size_t kLooks = 33;
     /// So few at first, as most squares are asked for again and again until they are ready.
     static constexpr std::size_t kFirstLooks = 5;
+
+    [[nodiscard]] const LandArea& area_at(double x, double z) const;
 
     /// The area of each corner, row after row. Only one when there is no other.
     [[nodiscard]] std::vector<LandAreaId> look(const LandAreas& areas, std::size_t looks) const;

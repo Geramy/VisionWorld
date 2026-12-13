@@ -19,16 +19,16 @@ public:
     /// the landing after it happened.
     static constexpr std::chrono::milliseconds kLateness{300};
 
-    /// The player's footing after a move to `height`, above land of height `land`. Empty
-    /// when they cannot be there. They last moved at `moved_at`.
+    /// The player's footing after a move to `height`, where their feet are at `ground` when
+    /// they stand or swim. Empty when they cannot be there. They last moved at `moved_at`.
     [[nodiscard]] static std::optional<Footing> after(const Footing& before, TimePoint moved_at,
-                                                      float height, float land, float scale,
+                                                      float height, float ground, float scale,
                                                       TimePoint now);
 
-    /// The same for a move over land of height `land`. Keeps the new footing. Always true
+    /// The same for a move to where their feet are at `ground`. Keeps the new footing. Always true
     /// where nobody knows the land yet.
     [[nodiscard]] static bool allow(PlayerSession& session, const wire::Move& move,
-                                    std::optional<float> land, TimePoint now);
+                                    std::optional<float> ground, TimePoint now);
 };
 
 }  // namespace vw::server

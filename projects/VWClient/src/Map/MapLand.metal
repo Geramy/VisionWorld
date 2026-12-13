@@ -64,7 +64,8 @@ static float3 dry_color(float2 place, float height, float upright) {
     return color;
 }
 
-static float4 map_ground(float2 place, float height_above_sea, float2 rise, float steeper) {
+/// `river` is how far a river or a lake stands above the ground, below 0 where it is dry.
+static float4 map_ground(float2 place, float height_above_sea, float2 rise, float steeper, float river) {
     const float3 normal = normalize(float3(-rise.x * steeper, 1.0, -rise.y * steeper));
     const float3 light = normalize(float3(-1.0, 1.3, -1.0));
     const float relief = saturate(dot(normal, light)) / light.y;
@@ -73,11 +74,12 @@ static float4 map_ground(float2 place, float height_above_sea, float2 rise, floa
     const float3 land = dry_color(place, height_above_sea, upright) * mix(0.3, 1.0, relief);
     const float deep = smoothstep(0.0, 14.0, -height_above_sea);
     const float3 water = mix(float3(0.10, 0.36, 0.42), float3(0.015, 0.10, 0.21), deep);
-    return float4(mix(water, land, smoothstep(-0.2, 0.2, height_above_sea)), 1.0);
+    const float3 dry = mix(land, float3(0.10, 0.36, 0.42), smoothstep(-0.3, 0.1, river));
+    return float4(mix(water, dry, smoothstep(-0.2, 0.2, height_above_sea)), 1.0);
 }
 
 fragment float4 map_land_fragment(MapLandFragment in [[stage_in]]) {
-    return map_ground(in.place, in.height_above_sea, in.rise, 3.0);
+    return map_ground(in.place, in.height_above_sea, in.rise, 3.0, -1.0);
 }
 
 // The land seen from far above, from the heights in a tile of the overview.
@@ -126,5 +128,6 @@ fragment float4 map_tile_fragment(MapTileFragment in [[stage_in]],
                                height_at(float2(here.x, high.y)) - height_at(float2(here.x, low.y))) /
                         ((high - low) * tile.step);
     // The same spot of noise everywhere, as from here it would only be specks.
-    return map_ground(float2(0.0), height_at(here) - sheet.sea_level, rise, tile.steeper);
+    return map_ground(float2(0.0), height_at(here) - sheet.sea_level, rise, tile.steeper,
+                      heights.sample(smooth, (here + 0.5) / (last + 1.0)).g);
 }

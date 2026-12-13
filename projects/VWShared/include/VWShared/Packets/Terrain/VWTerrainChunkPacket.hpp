@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWShared/Packets/Core/IVWTcpPacket.hpp>
+#include <VWShared/Packets/Terrain/PackedLand.hpp>
 #include <VWShared/Terrain/TerrainChunk.hpp>
 
 #include <cstddef>
@@ -19,19 +20,18 @@ public:
     [[nodiscard]] const std::shared_ptr<const TerrainChunk>& chunk() const { return chunk_; }
 
     /// About how many bytes it takes to send.
-    [[nodiscard]] std::size_t packed_size() const { return packed_heights_->size(); }
+    [[nodiscard]] std::size_t packed_size() const { return packed_.size(); }
 
 private:
     friend class IVWPacket<VWTerrainChunkPacket>;
 
-    VWTerrainChunkPacket(std::shared_ptr<const TerrainChunk> chunk, ByteBuffer packed_heights);
+    VWTerrainChunkPacket(std::shared_ptr<const TerrainChunk> chunk, PackedLand packed);
 
     [[nodiscard]] static std::optional<VWTerrainChunkPacket> do_parse(ByteView payload);
     void do_write(ByteBuffer& out) const;
 
     std::shared_ptr<const TerrainChunk> chunk_;
-    /// Packed once, however many players it goes to.
-    std::shared_ptr<const ByteBuffer> packed_heights_;
+    PackedLand packed_;
 };
 
 }  // namespace vw::packets

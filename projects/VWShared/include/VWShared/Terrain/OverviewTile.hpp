@@ -2,9 +2,11 @@
 
 #include <VWShared/Terrain/OverviewTileId.hpp>
 #include <VWShared/Terrain/TerrainChunk.hpp>
+#include <VWShared/Terrain/WaterSheet.hpp>
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <vector>
 
@@ -17,8 +19,10 @@ public:
     static constexpr std::size_t kSamplesPerSide = TerrainChunk::kSamplesPerSide;
 
     /// `heights` are in height_unit(), row after row from the lowest z. Throws
-    /// std::invalid_argument when there are not as many as in a chunk.
-    OverviewTile(const OverviewTileId& id, std::uint32_t version, std::vector<std::int32_t> heights);
+    /// std::invalid_argument when there are not as many as in a chunk. `water` has a level
+    /// for each of them in the same unit, or is null when there is none but the sea.
+    OverviewTile(const OverviewTileId& id, std::uint32_t version, std::vector<std::int32_t> heights,
+                 std::shared_ptr<const WaterSheet> water = nullptr);
 
     /// As many centimetres as there are metres between two heights. Finer would only
     /// take more bytes, as nobody can see it from there.
@@ -36,10 +40,14 @@ public:
         return static_cast<float>(heights_[z * kSamplesPerSide + x]) * height_unit(id_.level);
     }
 
+    /// Null when there is none but the sea.
+    [[nodiscard]] const std::shared_ptr<const WaterSheet>& water() const { return water_; }
+
 private:
     OverviewTileId id_;
     std::uint32_t version_;
     std::vector<std::int32_t> heights_;
+    std::shared_ptr<const WaterSheet> water_;
 };
 
 }  // namespace vw

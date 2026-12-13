@@ -2,20 +2,17 @@
 
 #include <VWSchemas/terrain/TerrainChunk_generated.h>
 #include <VWShared/Packets/Core/TablePayload.hpp>
-#include <VWShared/Terrain/HeightCodec.hpp>
 
-#include <span>
 #include <utility>
 
 namespace vw::packets {
 
 VWTerrainChunkPacket::VWTerrainChunkPacket(std::shared_ptr<const TerrainChunk> chunk)
-    : VWTerrainChunkPacket(chunk, HeightCodec::pack(chunk->heights())) {}
+    : VWTerrainChunkPacket(chunk, PackedLand{chunk->heights(), chunk->water().get()}) {}
 
 VWTerrainChunkPacket::VWTerrainChunkPacket(std::shared_ptr<const TerrainChunk> chunk,
-                                           ByteBuffer packed_heights)
-    : chunk_(std::move(chunk)),
-      packed_heights_(std::make_shared<const ByteBuffer>(std::move(packed_heights))) {}
+                                           PackedLand packed)
+    : chunk_(std::move(chunk)), packed_(std::move(packed)) {}
 
 std::optional<VWTerrainChunkPacket> VWTerrainChunkPacket::do_parse(ByteView payload) {
     const auto parsed = TablePayload<wire::TerrainChunk>::parse(payload);
@@ -24,23 +21,24 @@ std::optional<VWTerrainChunkPacket> VWTerrainChunkPacket::do_parse(ByteView payl
     }
     const auto& table = parsed->table();
     const TerrainChunkId id{.x = table.id()->x(), .z = table.id()->z()};
-    const auto packed = std::as_bytes(std::span{table.heights()->data(), table.heights()->size()});
-    auto heights = HeightCodec::unpack(packed);
-    if (!id.is_valid() || !heights) {
+    PackedLand packed{*table.heights(), table.water()};
+    auto land = packed.unpack(TerrainChunk::kWaterSamplesPerSide);
+    if (!id.is_valid() || !land) {
         return std::nullopt;
     }
     return VWTerrainChunkPacket{
-        std::make_shared<const TerrainChunk>(id, table.version(), std::move(*heights)),
-        ByteBuffer{packed.begin(), packed.end()}};
+        std::make_shared<const TerrainChunk>(id, table.version(), std::move(land->heights),
+                                             std::move(land->water)),
+        std::move(packed)};
 }
 
 void VWTerrainChunkPacket::do_write(ByteBuffer& out) const {
     flatbuffers::FlatBufferBuilder builder{packed_size() + 64};
-    const auto heights = builder.CreateVector(
-        reinterpret_cast<const std::uint8_t*>(packed_heights_->data()), packed_heights_->size());
+    const auto heights = packed_.write_heights(builder);
+    const auto water = packed_.write_water(builder);
     const wire::TerrainChunkId id{chunk_->id().x, chunk_->id().z};
     TablePayload<wire::TerrainChunk>::append(
-        builder, wire::CreateTerrainChunk(builder, &id, chunk_->version(), heights), out);
+        builder, wire::CreateTerrainChunk(builder, &id, chunk_->version(), heights, water), out);
 }
 
 }  // namespace vw::packets

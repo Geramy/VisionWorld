@@ -47,6 +47,9 @@ private:
     [[nodiscard]] float do_sea_level() const {
         return shown_ ? shown_->ground.sea_level() : built_in_.sea_level();
     }
+    [[nodiscard]] float do_water_at(float x, float z) const {
+        return shown_ ? shown_->ground.water_at(x, z) : built_in_.water_at(x, z);
+    }
 
     std::uint32_t visit_ = 0;
     PreviewGround built_in_;

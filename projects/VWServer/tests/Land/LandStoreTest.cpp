@@ -1,5 +1,7 @@
 #include <VWServer/Land/LandStore.hpp>
 
+#include <VWShared/Core/WorldPosition.hpp>
+
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -50,6 +52,35 @@ TEST_F(LandStoreTest, KnowsTheSameHeightsWithoutMakingTheLand) {
             EXPECT_EQ(store.height_at(position), before) << place.x() << ", sector " << sector;
         }
     }
+}
+
+TEST_F(LandStoreTest, KnowsTheSameWaterWithAndWithoutTheLand) {
+    // Around a lake 4 km south of the start.
+    auto places = 0;
+    for (std::int64_t i = 0; i < 36; ++i) {
+        const TerrainChunkId id{i % 6 + 1, i / 6 + 34};
+        const auto water = generator_.generate(id).water();
+        if (!water) {
+            continue;
+        }
+        for (const auto& spot : {wire::Vec3{1.0F, 0, 2.0F}, wire::Vec3{50.5F, 0, 77.0F},
+                                 wire::Vec3{63.0F, 0, 65.0F}, wire::Vec3{126.0F, 0, 127.0F}}) {
+            const auto place = moved_by(id.corner(), spot);
+            LandStore store{generator_};
+            const auto before = store.known_water_at(place);
+            static_cast<void>(store.get(id));
+            ASSERT_EQ(store.known_water_at(place), before);
+            if (before > kSeaLevelMetres) {
+                ++places;
+                const auto height = *store.known_height_at(place);
+                EXPECT_EQ(*store.known_footing_at(place), std::max(height, before - 1.0F));
+                store.reshape(id, flat(-2'000));
+                EXPECT_EQ(store.known_water_at(place), before) << "water stays where someone digs";
+                EXPECT_EQ(*store.known_footing_at(place), before - 1.0F);
+            }
+        }
+    }
+    EXPECT_GT(places, 2);
 }
 
 TEST_F(LandStoreTest, KeepsChangedLandUnderANewVersion) {

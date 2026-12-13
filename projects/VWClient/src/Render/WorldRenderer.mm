@@ -144,6 +144,9 @@ void WorldRenderer::draw_world(id<MTLRenderCommandEncoder> encoder, const WorldM
     avatars_.encode(encoder);
     sky_.encode(encoder);
     water_.encode(encoder);
+    if (const auto* land = moment.ground.server_land()) {
+        water_.encode_rivers(encoder, *land, far_land_.shown(), bounds);
+    }
     if (moment.options) {
         borders_.encode(encoder, moment.options->borders);
     }

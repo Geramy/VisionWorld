@@ -66,7 +66,7 @@ TEST_F(BotTest, TravellersGetTheServersLandAndStandOnIt) {
             << "it must leave all the land it got at first";
 
         const auto& place = bot.client().own()->position();
-        EXPECT_NEAR(place.local().y(), standing_height(world_.land().height_at(place)), 0.02F);
+        EXPECT_NEAR(place.local().y(), standing_height(world_.land().height_at(place), world_.land().known_water_at(place)), 0.02F);
         for (const auto& [id, chunk] : bot.client().land()) {
             EXPECT_TRUE(std::ranges::equal(chunk->heights(), world_.land().get(id).chunk()->heights()));
         }

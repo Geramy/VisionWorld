@@ -58,6 +58,7 @@ add_library(VWShared
     src/Packets/Session/VWPlayerLeftPacket.cpp
     src/Packets/Session/VWVersionRefusedPacket.cpp
     src/Packets/Session/VWWelcomePacket.cpp
+    src/Packets/Terrain/PackedLand.cpp
     src/Packets/Terrain/VWLandOverviewPacket.cpp
     src/Packets/Terrain/VWLandOverviewRequestPacket.cpp
     src/Packets/Terrain/VWTerrainChunkPacket.cpp
@@ -69,9 +70,12 @@ add_library(VWShared
     src/Terrain/HeightCodec.cpp
     src/Terrain/OverviewTile.cpp
     src/Terrain/OverviewTileId.cpp
+    src/Terrain/RiceCode.cpp
     src/Terrain/TerrainChunk.cpp
     src/Terrain/TerrainChunkId.cpp
     src/Terrain/TerrainMap.cpp
+    src/Terrain/WaterCodec.cpp
+    src/Terrain/WaterSheet.cpp
     src/Text/PlainText.cpp
     src/Text/Utf8.cpp
     src/Weather/CloudWeather.cpp
@@ -133,6 +137,7 @@ if(VW_BUILD_TESTS)
         tests/Terrain/OverviewTileIdTest.cpp
         tests/Terrain/TerrainChunkIdTest.cpp
         tests/Terrain/TerrainMapTest.cpp
+        tests/Terrain/WaterCodecTest.cpp
         tests/Text/PlainTextTest.cpp
         tests/Text/Utf8Test.cpp
         tests/Weather/CloudWeatherTest.cpp

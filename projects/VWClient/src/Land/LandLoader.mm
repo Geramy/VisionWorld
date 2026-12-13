@@ -3,6 +3,7 @@
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClient/Render/Upload.hpp>
 #include <VWClientCore/Land/LandMesh.hpp>
+#include <VWClientCore/Land/WaterMesh.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -60,9 +61,11 @@ std::shared_ptr<const DrawnLand> LandLoader::prepare(const LandSnapshot& land) {
 std::shared_ptr<const LandPatch> LandLoader::make_patch(const TerrainChunk& chunk,
                                                         const TerrainMap& land) const {
     const auto points = LandMesh::points(chunk, land);
+    const WaterMesh water{chunk};
     const auto [lowest, highest] = std::ranges::minmax(points, {}, &LandVertex::height);
     return std::make_shared<const LandPatch>(
-        LandPatch{upload(device_, points), lowest.height, highest.height});
+        LandPatch{upload(device_, points), lowest.height, highest.height,
+                  upload(device_, water.points()), water.points().size()});
 }
 
 }  // namespace vw::client

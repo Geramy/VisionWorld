@@ -157,7 +157,7 @@ private:
         if (budget &&
             ownership_.may_go(from, session->avatar().position(), move.position(), land_) &&
             (!rules_.checks_height ||
-             HeightRules::allow(*session, move, land_.known_height_at(move.position()), now))) {
+             HeightRules::allow(*session, move, land_.known_footing_at(move.position()), now))) {
             session->accept(move, now, *budget);
             sessions_.has_moved(*session);
         }

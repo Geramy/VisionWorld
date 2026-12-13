@@ -61,6 +61,50 @@ TEST_F(LandAreaTest, TheGroundFollowsTheRiverBeds) {
     }
 }
 
+TEST_F(LandAreaTest, WaterStandsInItsBedsAndNotBesideThem) {
+    const auto& rivers = area_->rivers();
+    auto places = 0;
+    auto flooded = 0;
+    for (std::size_t i = 0; i < rivers.reaches().size(); i += 7) {
+        const auto& reach = rivers.reaches()[i];
+        const auto x = rivers.corner_x() + double{reach.x};
+        const auto z = rivers.corner_z() + double{reach.z};
+        const auto level = rivers.level_at(x, z, 7.0, 0.0);
+        ASSERT_TRUE(level);
+        ASSERT_GT(*level, rivers.cut(x, z, 500.0)) << "at " << x << ", " << z;
+        // The banks hold the water, also over land that was much too low.
+        const auto away = double{reach.half_width} + 6.0;
+        for (const auto& [east, south] :
+             {std::pair{away, 0.0}, {-away, 0.0}, {0.0, away}, {0.0, -away}}) {
+            const auto edge = rivers.level_at(x + east, z + south, 7.0, 0.0);
+            ++places;
+            flooded += edge && *edge > rivers.cut(x + east, z + south, -500.0) + 0.1 ? 1 : 0;
+        }
+    }
+    // Along the river the next reach is still water, and a lower river may meet it.
+    EXPECT_LT(flooded, places / 2);
+}
+
+TEST_F(LandAreaTest, HasLakesWithOneLevelAllOver) {
+    const auto& rivers = area_->rivers();
+    auto lakes = 0;
+    for (const auto& reach : rivers.reaches()) {
+        if (reach.x != reach.next_x || reach.z != reach.next_z) {
+            continue;
+        }
+        ++lakes;
+        for (auto east = -0.9; east <= 0.9; east += 0.3) {
+            const auto x = rivers.corner_x() + double{reach.x} + east * double{reach.half_width};
+            const auto z = rivers.corner_z() + double{reach.z};
+            const auto level = rivers.level_at(x, z, 6.0, 0.0);
+            ASSERT_TRUE(level);
+            ASSERT_NEAR(*level, double{reach.level}, 0.05);
+            ASSERT_LT(rivers.cut(x, z, 500.0), *level);
+        }
+    }
+    EXPECT_GT(lakes, 5);
+}
+
 TEST_F(LandAreaTest, TheStartStaysAsItWas) {
     const StartHill hill{kSeed};
     for (auto x = -60.0; x <= 60.0; x += 3.0) {

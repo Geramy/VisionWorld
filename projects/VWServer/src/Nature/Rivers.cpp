@@ -1,6 +1,7 @@
 #include <VWServer/Nature/Rivers.hpp>
 
 #include <VWServer/Nature/ExactMath.hpp>
+#include <VWServer/Nature/Lakes.hpp>
 #include <VWServer/Nature/RiverCourse.hpp>
 
 #include <algorithm>
@@ -11,17 +12,28 @@ namespace {
 
 /// How wide the banks are, beyond the water.
 double bank(double half_width) {
-    return 8.0 + 2.2 * half_width;
+    return 8.0 + 2.2 * std::min(half_width, 42.0);
 }
+
+/// A place seen from a reach.
+struct Beside {
+    double away;
+    double half_width;
+    double level;
+};
+
+/// Up to here banks keep the water in, also where the land beside them is lower.
+constexpr auto kFirmBank = 0.7;
 
 struct Shape {
     /// What the land is meant to be here.
     double height;
-    /// How much the land as it was counts.
-    double land;
+    /// How much the land as it was counts, from 0 in the water to 1 where the banks end.
+    double higher_land;
+    double lower_land;
 };
 
-Shape shape(const Rivers::Reach& reach, double x, double z) {
+Beside beside(const Rivers::Reach& reach, double x, double z) {
     const auto way_x = double{reach.next_x} - double{reach.x};
     const auto way_z = double{reach.next_z} - double{reach.z};
     const auto long_squared = way_x * way_x + way_z * way_z;
@@ -31,15 +43,19 @@ Shape shape(const Rivers::Reach& reach, double x, double z) {
                            : 0.0;
     const auto away = exact::length(x - double{reach.x} - along * way_x,
                                     z - double{reach.z} - along * way_z);
-    const auto half_width =
-        exact::mix(double{reach.half_width}, double{reach.next_half_width}, along);
-    const auto level = exact::mix(double{reach.level}, double{reach.next_level}, along);
+    return {away, exact::mix(double{reach.half_width}, double{reach.next_half_width}, along),
+            exact::mix(double{reach.level}, double{reach.next_level}, along)};
+}
+
+Shape shape(const Rivers::Reach& reach, double x, double z) {
+    const auto [away, half_width, level] = beside(reach, x, z);
     if (away < half_width) {
         const auto share = away / half_width;
-        return {level - Rivers::depth(half_width) * (1.0 - share * share), 0.0};
+        return {level - Rivers::depth(half_width) * (1.0 - share * share), 0.0, 0.0};
     }
     const auto beyond = (away - half_width) / bank(half_width);
-    return {level + 0.6 * std::min(beyond, 1.0), exact::step(0.0, 1.0, beyond)};
+    return {level + 0.6 * std::min(beyond, 1.0), exact::step(0.0, 1.0, beyond),
+            exact::step(kFirmBank, 1.0, beyond)};
 }
 
 }  // namespace
@@ -51,6 +67,7 @@ Rivers::Rivers(const Relief& relief, const Drainage& drainage)
                                                  relief.cell_metres / kPatchMetres) +
                         1),
       reaches_(RiverCourse{relief, drainage}.draw()) {
+    Lakes{relief, drainage}.join(reaches_);
     index_reaches();
 }
 
@@ -84,32 +101,55 @@ void Rivers::index_reaches() {
     }
 }
 
-double Rivers::cut(double x, double z, double ground) const {
-    const auto from_x = x - corner_x_;
-    const auto from_z = z - corner_z_;
-    const auto column = std::floor(from_x / kPatchMetres);
-    const auto row = std::floor(from_z / kPatchMetres);
+std::span<const std::uint32_t> Rivers::near(double from_corner_x, double from_corner_z) const {
+    const auto column = std::floor(from_corner_x / kPatchMetres);
+    const auto row = std::floor(from_corner_z / kPatchMetres);
     const auto end = static_cast<double>(patches_per_side_);
     if (column < 0.0 || row < 0.0 || column >= end || row >= end) {
-        return ground;
+        return {};
     }
     const auto patch =
         static_cast<std::size_t>(row) * patches_per_side_ + static_cast<std::size_t>(column);
-    const auto first = first_of_patch_[patch];
-    const auto last = first_of_patch_[patch + 1];
+    return std::span{near_patch_}.subspan(first_of_patch_[patch],
+                                          first_of_patch_[patch + 1] - first_of_patch_[patch]);
+}
+
+double Rivers::cut(double x, double z, double ground) const {
+    const auto from_x = x - corner_x_;
+    const auto from_z = z - corner_z_;
+    const auto reaches = near(from_x, from_z);
 
     // First fill what lies too low beside any river, then cut them all.
     auto filled = ground;
-    for (auto i = first; i < last; ++i) {
-        const auto [height, land] = shape(reaches_[near_patch_[i]], from_x, from_z);
-        filled = std::max(filled, exact::mix(height, ground, land));
+    for (const auto i : reaches) {
+        const auto bank = shape(reaches_[i], from_x, from_z);
+        filled = std::max(filled, exact::mix(bank.height, ground, bank.lower_land));
     }
     auto cut = filled;
-    for (auto i = first; i < last; ++i) {
-        const auto [height, land] = shape(reaches_[near_patch_[i]], from_x, from_z);
-        cut = std::min(cut, exact::mix(height, filled, land));
+    for (const auto i : reaches) {
+        const auto bank = shape(reaches_[i], from_x, from_z);
+        cut = std::min(cut, exact::mix(bank.height, filled, bank.higher_land));
     }
     return cut;
+}
+
+std::optional<double> Rivers::level_at(double x, double z, double beyond, double narrowest) const {
+    const auto from_x = x - corner_x_;
+    const auto from_z = z - corner_z_;
+    // Where rivers meet, the level goes smoothly from one to the other.
+    auto total = 0.0;
+    auto sum = 0.0;
+    for (const auto i : near(from_x, from_z)) {
+        const auto [away, half_width, level] = beside(reaches_[i], from_x, from_z);
+        const auto reach = std::min(beyond, kFirmBank * bank(half_width));
+        if (2.0 * half_width < narrowest || away >= half_width + reach) {
+            continue;
+        }
+        const auto inside = 1.0 - std::max(away - half_width, 0.0) / reach;
+        total += inside * inside;
+        sum += inside * inside * level;
+    }
+    return total > 0.0 ? std::optional{sum / total} : std::nullopt;
 }
 
 std::size_t Rivers::bytes() const {

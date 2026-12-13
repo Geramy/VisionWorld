@@ -15,6 +15,18 @@ namespace {
 /// Wider views than this would be nothing but the tops of hills.
 constexpr float kCalmMetres = 5'000.0F;
 
+/// How far a river or a lake stands above the ground there, or is below it.
+__fp16 depth_of_water(const OverviewTile& tile, std::size_t x, std::size_t z) {
+    constexpr float kDry = -4.0F;
+    const auto& water = tile.water();
+    if (!water || water->sample(x, z) == WaterSheet::kNone) {
+        return static_cast<__fp16>(kDry);
+    }
+    const auto level =
+        static_cast<float>(water->sample(x, z)) * OverviewTile::height_unit(tile.id().level);
+    return static_cast<__fp16>(std::max(level - tile.sample(x, z), kDry));
+}
+
 }  // namespace
 
 OverviewPass::OverviewPass(id<MTLLibrary> library)
@@ -62,14 +74,15 @@ void OverviewPass::encode(id<MTLRenderCommandEncoder> encoder, const MapView& vi
 id<MTLTexture> OverviewPass::upload(const OverviewTile& tile) const {
     constexpr auto kSide = OverviewTile::kSamplesPerSide;
     std::vector<__fp16> metres;
-    metres.reserve(kSide * kSide);
+    metres.reserve(2 * kSide * kSide);
     for (std::size_t z = 0; z < kSide; ++z) {
         for (std::size_t x = 0; x < kSide; ++x) {
             metres.push_back(static_cast<__fp16>(tile.sample(x, z)));
+            metres.push_back(depth_of_water(tile, x, z));
         }
     }
     MTLTextureDescriptor* descriptor =
-        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR16Float
+        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRG16Float
                                                            width:kSide
                                                           height:kSide
                                                        mipmapped:NO];
@@ -77,7 +90,7 @@ id<MTLTexture> OverviewPass::upload(const OverviewTile& tile) const {
     [heights replaceRegion:MTLRegionMake2D(0, 0, kSide, kSide)
                mipmapLevel:0
                  withBytes:metres.data()
-               bytesPerRow:kSide * sizeof(__fp16)];
+               bytesPerRow:2 * kSide * sizeof(__fp16)];
     return heights;
 }
 

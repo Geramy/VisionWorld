@@ -11,6 +11,8 @@ table TerrainChunk {
   version:uint32;
   /// 129 by 129 heights, as vw::HeightCodec writes them.
   heights:[uint8] (required);
+  /// 33 by 33 levels, as vw::WaterCodec writes them. Missing where no river or lake is.
+  water:[uint8];
 }
 
 root_type TerrainChunk;

@@ -53,6 +53,7 @@ add_library(VWClientCore
     src/Land/LandGround.cpp
     src/Land/LandMesh.cpp
     src/Land/LandSnapshot.cpp
+    src/Land/WaterMesh.cpp
     src/Movement/BodyCarry.cpp
     src/Movement/Heading.cpp
     src/Movement/HeldPinchDiary.cpp
@@ -167,6 +168,7 @@ if(VW_BUILD_TESTS)
         tests/Land/LandDetailTest.cpp
         tests/Land/LandGroundTest.cpp
         tests/Land/LandMeshTest.cpp
+        tests/Land/WaterMeshTest.cpp
         tests/Movement/EvenWalkTest.cpp
         tests/Movement/HeadingTest.cpp
         tests/Movement/HeldPinchDiaryTest.cpp

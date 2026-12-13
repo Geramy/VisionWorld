@@ -2,6 +2,7 @@
 
 #include <VWSchemas/common/Space_generated.h>
 #include <VWServer/Nature/AreaLibrary.hpp>
+#include <VWServer/Nature/LandSquare.hpp>
 #include <VWShared/Terrain/OverviewTile.hpp>
 #include <VWShared/Terrain/TerrainChunk.hpp>
 
@@ -39,6 +40,11 @@ public:
     [[nodiscard]] std::optional<float> known_ground_at(const TerrainChunkId& id, float x,
                                                        float z) const;
 
+    /// The level of a river or lake in metres there, as in generate(id). Empty where there
+    /// is none but the sea, and where the area was not worked out yet.
+    [[nodiscard]] std::optional<float> known_water_at(const TerrainChunkId& id, float x,
+                                                      float z) const;
+
     /// True when none of the above has to wait. Otherwise has the area worked out, so ask
     /// again later. Never waits itself.
     [[nodiscard]] bool is_ready(const TerrainChunkId& id, Need need = Need::Now) const;
@@ -68,9 +74,18 @@ private:
     [[nodiscard]] Place from_start(const wire::WorldPosition& position) const;
     [[nodiscard]] Square square_at(const wire::WorldPosition& corner, double metres_apart) const;
     [[nodiscard]] bool is_ready(const Square& square, Need need) const;
+    /// As TerrainChunk and OverviewTile keep them.
+    struct Samples {
+        std::vector<std::int32_t> heights;
+        std::shared_ptr<const WaterSheet> water;
+    };
+
     /// `steps_per_metre` is how finely heights are kept.
-    [[nodiscard]] std::vector<std::int32_t> sample(const Square& square,
-                                                   double steps_per_metre) const;
+    [[nodiscard]] Samples sample(const Square& square, double steps_per_metre) const;
+    /// Null when there is none but the sea.
+    [[nodiscard]] static std::shared_ptr<const WaterSheet> sample_water(LandSquare& land,
+                                                                        const Square& square,
+                                                                        double steps_per_metre);
 
     std::shared_ptr<AreaLibrary> library_;
     double start_x_;

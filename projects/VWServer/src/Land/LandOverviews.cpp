@@ -61,7 +61,8 @@ packets::VWLandOverviewPacket LandOverviews::make(const OverviewTileId& id) cons
         lay_over(heights, id, *chunk);
     }
     return packets::VWLandOverviewPacket{
-        std::make_shared<const OverviewTile>(id, version_of(id), std::move(heights))};
+        std::make_shared<const OverviewTile>(id, version_of(id), std::move(heights),
+                                             untouched.water())};
 }
 
 void LandOverviews::drop_longest_unused() {

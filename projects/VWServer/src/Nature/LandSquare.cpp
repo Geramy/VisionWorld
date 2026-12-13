@@ -37,14 +37,14 @@ void LandSquare::take_areas(AreaLibrary& library) {
     }
 }
 
-double LandSquare::height(double x, double z) {
+const LandArea& LandSquare::area_at(double x, double z) const {
     if (areas_.size() == 1) {
-        return areas_.front()->height(x, z, memory_);
+        return *areas_.front();
     }
     constexpr auto kPatches = static_cast<double>(kLooks - 1);
     const auto column = static_cast<std::size_t>(std::floor((x - x_) / side_ * kPatches + 0.5));
     const auto row = static_cast<std::size_t>(std::floor((z - z_) / side_ * kPatches + 0.5));
-    return areas_[row * kLooks + column]->height(x, z, memory_);
+    return *areas_[row * kLooks + column];
 }
 
 std::vector<LandAreaId> LandSquare::look(const LandAreas& areas, std::size_t looks) const {

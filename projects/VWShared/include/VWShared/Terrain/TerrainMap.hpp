@@ -24,6 +24,10 @@ public:
     /// Metres above height 0. Empty when that land is unknown.
     [[nodiscard]] std::optional<float> height_at(const wire::WorldPosition& position) const;
 
+    /// Where the surface of the water is, whether or not the land is above it: that of a
+    /// river or a lake, or else that of the sea.
+    [[nodiscard]] float water_at(const wire::WorldPosition& position) const;
+
     [[nodiscard]] std::size_t size() const { return chunks_.size(); }
     [[nodiscard]] auto begin() const { return chunks_.begin(); }
     [[nodiscard]] auto end() const { return chunks_.end(); }

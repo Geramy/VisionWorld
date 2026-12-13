@@ -1,6 +1,6 @@
-// vw_land_heights SEED X Z METRES SAMPLES: heights above the sea, and warmth and moisture
-// from 0 to 1, of a square around (X, Z) as rows of floats, to the standard output. Places
-// are metres from the start, z grows to the south.
+// vw_land_heights SEED X Z METRES SAMPLES: heights above the sea, warmth and moisture from 0
+// to 1, and the level of the water there, 0 for the sea, of a square around (X, Z) as rows
+// of floats, to the standard output. Places are metres from the start, z grows to the south.
 
 #include <VWServer/Nature/AreaLibrary.hpp>
 #include <VWServer/Nature/LandSquare.hpp>
@@ -29,7 +29,7 @@ int main(int count, char** arguments) {
     constexpr std::size_t kSide = 64;
     const auto step = metres / static_cast<double>(samples);
     const auto squares = (samples + kSide - 1) / kSide;
-    std::vector<std::array<float, 3>> found(samples * samples);
+    std::vector<std::array<float, 4>> found(samples * samples);
     for (std::size_t square = 0; square < squares * squares; ++square) {
         const auto first_x = square % squares * kSide;
         const auto first_z = square / squares * kSide;
@@ -43,7 +43,8 @@ int main(int count, char** arguments) {
                 found[row * samples + column] = {
                     static_cast<float>(land.height(x, z)),
                     static_cast<float>(library.plan().warmth(x, z)),
-                    static_cast<float>(library.plan().moisture(x, z))};
+                    static_cast<float>(library.plan().moisture(x, z)),
+                    static_cast<float>(land.water(x, z, step, 0.0).value_or(0.0))};
             }
         }
     }

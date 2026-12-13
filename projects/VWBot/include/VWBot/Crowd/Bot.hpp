@@ -128,8 +128,11 @@ private:
     [[nodiscard]] std::optional<float> climb_after(const wire::Vec3& offset) const {
         const auto place = moved_by(client_.own()->position(), offset);
         const auto ground = client_.land().height_at(place);
-        return ground ? std::optional{standing_height(*ground) + behaviour_.height() - place.local().y()}
-                      : std::nullopt;
+        if (!ground) {
+            return std::nullopt;
+        }
+        return standing_height(*ground, client_.land().water_at(place)) + behaviour_.height() -
+               place.local().y();
     }
 
     /// The step that stays on the ground. Honest bots take shorter ones where it is

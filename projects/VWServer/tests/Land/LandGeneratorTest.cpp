@@ -109,9 +109,12 @@ TEST_F(LandGeneratorTest, TheShapeNeverChangesByAccident) {
     EXPECT_EQ(digest(generator_.generate(TerrainChunkId{4, 4}).heights()), 11694338810990150441U);
     EXPECT_EQ(digest(generator_.generate(TerrainChunkId{2, -1}).heights()), 2202283029460154853U);
     const OverviewTileId near_tile{OverviewTileId::kNear, -3, 1};
-    EXPECT_EQ(digest(generator_.generate(near_tile).heights()), 5014149927686947541U);
+    EXPECT_EQ(digest(generator_.generate(near_tile).heights()), 18046647289622578820U);
     const OverviewTileId far_tile{OverviewTileId::kFar, -1, -1};
-    EXPECT_EQ(digest(generator_.generate(far_tile).heights()), 13772181533595524190U);
+    const auto far_land = generator_.generate(far_tile);
+    EXPECT_EQ(digest(far_land.heights()), 6656507113977000808U);
+    ASSERT_TRUE(far_land.water());
+    EXPECT_EQ(digest(far_land.water()->levels()), 2313244793689605588U);
 }
 
 TEST_F(LandGeneratorTest, NobodyWaitsWhoAsksFirst) {

@@ -9,6 +9,7 @@
 #include <atomic>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace vw::server {
@@ -26,6 +27,10 @@ public:
 
     /// Metres above the sea.
     [[nodiscard]] double height(double x, double z, FineGround::Memory& memory) const;
+
+    /// The surface of a river or lake in metres above the sea; see Rivers::level_at.
+    [[nodiscard]] std::optional<double> water(double x, double z, double beyond, double narrowest,
+                                              FineGround::Memory& memory) const;
 
     [[nodiscard]] const Rivers& rivers() const { return rivers_; }
     [[nodiscard]] std::size_t bytes() const { return ground_.bytes() + rivers_.bytes(); }

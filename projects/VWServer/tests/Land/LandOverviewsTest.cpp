@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <initializer_list>
 #include <string>
@@ -43,6 +44,24 @@ TEST_F(LandOverviewsTest, ShowsTheLandThatPeopleWalkOn) {
             }
         }
     }
+}
+
+TEST_F(LandOverviewsTest, KeepsLakesWhereSomeoneDigs) {
+    auto lakes = 0;
+    for (std::int64_t i = 0; i < 9; ++i) {
+        const auto tile = far_tile(i % 3 - 1, i / 3 - 1);
+        const auto water = store_.generator().generate(tile).water();
+        if (!water) {
+            continue;
+        }
+        ++lakes;
+        flatten({tile.x * tile.step_metres(), tile.z * tile.step_metres()}, -500);
+        const auto land = overviews_.get(tile).land();
+        EXPECT_EQ(land->version(), LandGenerator::kFirstVersion + 1);
+        ASSERT_TRUE(land->water());
+        EXPECT_TRUE(std::ranges::equal(land->water()->levels(), water->levels()));
+    }
+    EXPECT_GT(lakes, 0);
 }
 
 TEST_F(LandOverviewsTest, NeighboursShareTheirEdges) {

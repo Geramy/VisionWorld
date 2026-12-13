@@ -46,7 +46,16 @@ public:
     /// The same, but empty instead of waiting. For everything that runs in a tick.
     [[nodiscard]] std::optional<float> known_height_at(const wire::WorldPosition& position) const;
 
-    /// Gives a chunk new heights, in centimetres, under a new version. Whoever
+    /// Where the surface of the water is, whether or not the land is above it: that of a
+    /// river or a lake, or else that of the sea. Never waits.
+    [[nodiscard]] float known_water_at(const wire::WorldPosition& position) const;
+
+    /// Where the feet of someone are who stands or swims there. Empty where
+    /// known_height_at() is.
+    [[nodiscard]] std::optional<float> known_footing_at(const wire::WorldPosition& position) const;
+
+    /// Gives a chunk new heights, in centimetres, under a new version. Its water
+    /// stays. Whoever
     /// changes an edge must change the neighbour that shares it.
     void reshape(const TerrainChunkId& id, std::vector<std::int32_t> heights);
 

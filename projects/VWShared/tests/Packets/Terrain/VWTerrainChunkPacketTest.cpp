@@ -57,6 +57,21 @@ TEST(VWTerrainChunkPacketTest, RejectsBrokenLand) {
     }
 }
 
+TEST(VWTerrainChunkPacketTest, KeepsItsWater) {
+    std::vector<std::int32_t> levels(
+        TerrainChunk::kWaterSamplesPerSide * TerrainChunk::kWaterSamplesPerSide, WaterSheet::kNone);
+    std::fill_n(levels.begin(), 3 * TerrainChunk::kWaterSamplesPerSide, 250);
+    const VWTerrainChunkPacket packet{std::make_shared<const TerrainChunk>(
+        TerrainChunkId{}, 1, some_heights(),
+        std::make_shared<const WaterSheet>(TerrainChunk::kWaterSamplesPerSide, levels))};
+    const auto frame = packet.to_frame();
+    const auto parsed = VWTerrainChunkPacket::parse(ByteView{frame}.subspan(1));
+    ASSERT_TRUE(parsed);
+    EXPECT_EQ(parsed->chunk()->water_at(50.0F, 7.9F), 2.5F);
+    EXPECT_EQ(parsed->chunk()->water_at(50.0F, 8.1F), std::nullopt);
+    EXPECT_EQ(parsed->to_frame(), frame);
+}
+
 TEST(VWTerrainGonePacketTest, NamesOneChunkOfTheWorld) {
     const auto frame = VWTerrainGonePacket{{5, -6}}.to_frame();
     const auto payload = ByteView{frame}.subspan(1);

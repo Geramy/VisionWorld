@@ -2,6 +2,7 @@
 
 #include <VWShared/Movement/JumpArc.hpp>
 #include <VWShared/Movement/StandingHeight.hpp>
+#include <VWShared/Terrain/TerrainChunk.hpp>
 
 #include <gtest/gtest.h>
 
@@ -71,10 +72,11 @@ TEST_F(HeightRulesTest, RefusesToClimbFromJumpToJump) {
 }
 
 TEST_F(HeightRulesTest, AllowsToJumpOffACliffAndFallAllTheWay) {
-    const auto land = [](float time) { return time < 0.2F ? 0.0F : -60.0F; };
-    const auto fall = [](float time) { return std::fmax(JumpArc::height_at(time, 1.0F), standing_height(-60.0F)); };
+    const auto afloat = standing_height(-60.0F, kSeaLevelMetres);
+    const auto land = [&](float time) { return time < 0.2F ? 0.0F : afloat; };
+    const auto fall = [&](float time) { return std::fmax(JumpArc::height_at(time, 1.0F), afloat); };
     EXPECT_LT(first_refusal(fall, land, 6), 0.0F);
-    EXPECT_FLOAT_EQ(footing_.ground_metres, standing_height(-60.0F)) << "the water carries them";
+    EXPECT_FLOAT_EQ(footing_.ground_metres, afloat) << "the water carries them";
 }
 
 TEST_F(HeightRulesTest, AllowsToJumpUpASlope) {
@@ -92,8 +94,9 @@ TEST_F(HeightRulesTest, ALostSecondInTheAirDoesNotKeepAnyoneThere) {
 
 TEST_F(HeightRulesTest, RefusesToGoBelowTheGroundAndKeepsSwimmersAfloat) {
     EXPECT_FALSE(HeightRules::after({}, now_, -2.0F, 0, 1, now_));
-    EXPECT_TRUE(HeightRules::after({}, now_, kSeaLevelMetres - 1.0F, -80.0F, 1, now_));
-    EXPECT_FALSE(HeightRules::after({}, now_, -60.0F, -80.0F, 1, now_));
+    const auto afloat = standing_height(-80.0F, kSeaLevelMetres);
+    EXPECT_TRUE(HeightRules::after({}, now_, kSeaLevelMetres - 1.0F, afloat, 1, now_));
+    EXPECT_FALSE(HeightRules::after({}, now_, -60.0F, afloat, 1, now_));
 }
 
 }  // namespace

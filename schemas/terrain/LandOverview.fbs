@@ -19,6 +19,8 @@ table LandOverview {
   /// 129 by 129 heights, as vw::HeightCodec writes them. Without them there is no
   /// such tile, or the player has the newest.
   heights:[uint8];
+  /// 129 by 129 levels, as vw::WaterCodec writes them. Missing where no river or lake is.
+  water:[uint8];
 }
 
 root_type LandOverview;

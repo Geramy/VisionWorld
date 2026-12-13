@@ -1,11 +1,14 @@
 #pragma once
 
 #include <VWShared/Terrain/TerrainChunkId.hpp>
+#include <VWShared/Terrain/WaterSheet.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -22,11 +25,16 @@ public:
     static constexpr std::size_t kSampleCount = kSamplesPerSide * kSamplesPerSide;
     /// 15 km up or down.
     static constexpr std::int32_t kMaxHeightCentimetres = 1'500'000;
+    /// Water is flatter than land, so it has a level only every so many metres.
+    static constexpr std::size_t kWaterStepMetres = 4;
+    static constexpr std::size_t kWaterSamplesPerSide = (kSamplesPerSide - 1) / kWaterStepMetres + 1;
 
     /// `heights` are centimetres, row after row from the lowest z. Throws
     /// std::invalid_argument when there are not kSampleCount of them, or when one
-    /// is out of range.
-    TerrainChunk(const TerrainChunkId& id, std::uint32_t version, std::vector<std::int32_t> heights);
+    /// is out of range. `water` has levels in centimetres, or is null when there is
+    /// none but the sea.
+    TerrainChunk(const TerrainChunkId& id, std::uint32_t version, std::vector<std::int32_t> heights,
+                 std::shared_ptr<const WaterSheet> water = nullptr);
 
     [[nodiscard]] const TerrainChunkId& id() const { return id_; }
 
@@ -47,7 +55,17 @@ public:
         return height_between(x, z, [this](auto column, auto row) { return sample(column, row); });
     }
 
-    /// The same from `sample(x, z)` alone, which is asked for three corners only.
+    /// The level of the water there in metres, whether or not the land is above it.
+    /// Empty where there is none but the sea.
+    [[nodiscard]] std::optional<float> water_at(float x, float z) const {
+        constexpr auto kStep = static_cast<float>(kWaterStepMetres);
+        const auto level = water_ ? water_->level_at(x / kStep, z / kStep) : std::nullopt;
+        return level ? std::optional{*level / 100.0F} : std::nullopt;
+    }
+    /// Null when there is none but the sea.
+    [[nodiscard]] const std::shared_ptr<const WaterSheet>& water() const { return water_; }
+
+    /// The height from `sample(x, z)` alone, which is asked for three corners only.
     template <typename Sample>
     [[nodiscard]] static float height_between(float x, float z, const Sample& sample) {
         constexpr auto kLastCell = static_cast<float>(kSamplesPerSide - 2);
@@ -73,6 +91,7 @@ private:
     TerrainChunkId id_;
     std::uint32_t version_;
     std::vector<std::int32_t> heights_;
+    std::shared_ptr<const WaterSheet> water_;
 };
 
 }  // namespace vw

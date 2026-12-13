@@ -46,18 +46,25 @@ FarLandPass::FarLandPass(const PipelineFactory& factory, id<MTLDevice> device)
 }
 
 void FarLandPass::encode(id<MTLRenderCommandEncoder> encoder, const FarLand& far,
-                         const DrawnLand& near, simd_float3 eye, const ViewBounds& bounds) const {
+                         const DrawnLand& near, simd_float3 eye, const ViewBounds& bounds) {
+    shown_.clear();
+    for (const auto& [id, patch] : far.patches) {
+        if (!is_in_sight(id, near, eye)) {
+            continue;
+        }
+        if (auto tile = show(id, *patch, {far, near, eye, bounds})) {
+            shown_.push_back(*tile);
+        }
+    }
     [encoder setRenderPipelineState:pipeline_];
     [encoder setDepthStencilState:depth_];
-    for (const auto& [id, patch] : far.patches) {
-        if (is_in_sight(id, near, eye)) {
-            encode_tile(encoder, id, *patch, {far, near, eye, bounds});
-        }
+    for (const auto& tile : shown_) {
+        encode_tile(encoder, tile);
     }
 }
 
-void FarLandPass::encode_tile(id<MTLRenderCommandEncoder> encoder, const OverviewTileId& id,
-                              const FarPatch& patch, const Scene& scene) const {
+std::optional<FarLandPass::Shown> FarLandPass::show(const OverviewTileId& id, const FarPatch& patch,
+                                                    const Scene& scene) {
     const auto corner = corner_of(id, scene.near);
     const auto may_see = [&](simd_float3 from, float side, const FarMesh::Reach& reach) {
         return scene.bounds.may_see(from + simd_float3{0, reach.lowest, 0},
@@ -65,12 +72,8 @@ void FarLandPass::encode_tile(id<MTLRenderCommandEncoder> encoder, const Overvie
     };
     const auto side = metres_wide(id);
     if (!may_see(corner, side, patch.whole)) {
-        return;
+        return std::nullopt;
     }
-    const VWFarTile tile{corner, static_cast<float>(id.step_metres())};
-    [encoder setVertexBuffer:patch.points offset:0 atIndex:VWBufferIndexVertices];
-    [encoder setVertexBytes:&tile length:sizeof(tile) atIndex:VWBufferIndexLand];
-
     const auto is_covered = [&](std::int64_t x, std::int64_t z) {
         if (id.level == OverviewTileId::kNear) {
             return scene.near.patches.contains(TerrainChunkId{x, z});
@@ -78,26 +81,37 @@ void FarLandPass::encode_tile(id<MTLRenderCommandEncoder> encoder, const Overvie
         const OverviewTileId finer{.level = OverviewTileId::kNear, .x = x, .z = z};
         return scene.far.patches.contains(finer) && is_in_sight(finer, scene.near, scene.eye);
     };
+    Shown tile{corner, static_cast<float>(id.step_metres()), &patch, {}};
     const auto block_side = side / static_cast<float>(kBlocksPerSide);
-    const auto cell_of = [&](std::size_t block) -> std::size_t {
+    for (std::size_t block = 0; block < FarMesh::kBlocks; ++block) {
         const auto column = static_cast<std::int64_t>(block) % kBlocksPerSide;
         const auto row = static_cast<std::int64_t>(block) / kBlocksPerSide;
         const auto from = corner + simd_float3{static_cast<float>(column) * block_side, 0,
                                                static_cast<float>(row) * block_side};
         const auto metres = distance_to(scene.eye, from, block_side);
-        const bool is_left_out = metres > FarSight::metres_of(id.level) ||
-                                 is_covered(id.x * kBlocksPerSide + column, id.z * kBlocksPerSide + row) ||
-                                 !may_see(from, block_side, patch.blocks[block]);
-        return is_left_out ? 0 : FarSight::cell_at(id.level, metres);
-    };
-    FarMesh::each_run(cell_of, [&](std::size_t cell, std::size_t first, std::size_t count) {
-        const auto per_block = FarMesh::indices_per_block(cell);
-        [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
-                            indexCount:count * per_block
-                             indexType:MTLIndexTypeUInt16
-                           indexBuffer:triangles_.at(cell)
-                     indexBufferOffset:first * per_block * sizeof(std::uint16_t)];
-    });
+        if (metres < FarSight::metres_of(id.level) &&
+            !is_covered(id.x * kBlocksPerSide + column, id.z * kBlocksPerSide + row) &&
+            may_see(from, block_side, patch.blocks[block])) {
+            tile.cells[block] = FarSight::cell_at(id.level, metres);
+        }
+    }
+    return tile;
+}
+
+void FarLandPass::encode_tile(id<MTLRenderCommandEncoder> encoder, const Shown& tile) const {
+    const VWFarTile place{tile.corner, tile.metres_apart};
+    [encoder setVertexBuffer:tile.patch->points offset:0 atIndex:VWBufferIndexVertices];
+    [encoder setVertexBytes:&place length:sizeof(place) atIndex:VWBufferIndexLand];
+    FarMesh::each_run(
+        [&](std::size_t block) { return tile.cells[block]; },
+        [&](std::size_t cell, std::size_t first, std::size_t count) {
+            const auto per_block = FarMesh::indices_per_block(cell);
+            [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
+                                indexCount:count * per_block
+                                 indexType:MTLIndexTypeUInt16
+                               indexBuffer:triangles_.at(cell)
+                         indexBufferOffset:first * per_block * sizeof(std::uint16_t)];
+        });
 }
 
 }  // namespace vw::client

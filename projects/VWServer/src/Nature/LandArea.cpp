@@ -80,4 +80,15 @@ double LandArea::height(double x, double z, FineGround::Memory& memory) const {
     return exact::mix(rivers_.cut(place.x, place.z, ground), hill_height, hill);
 }
 
+std::optional<double> LandArea::water(double x, double z, double beyond, double narrowest,
+                                      FineGround::Memory& memory) const {
+    if (StartHill::share(x, z) > 0.0) {
+        return std::nullopt;
+    }
+    const auto place = fine_.bent(x, z, memory);
+    const auto level = rivers_.level_at(place.x, place.z, beyond, narrowest);
+    // The last stretch lies in the sea.
+    return level && *level > 0.0 ? level : std::nullopt;
+}
+
 }  // namespace vw::server

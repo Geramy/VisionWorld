@@ -19,10 +19,16 @@ class IGround {
 public:
     [[nodiscard]] GroundPoint at(float x, float z) const { return derived().do_at(x, z); }
     [[nodiscard]] float sea_level() const { return derived().do_sea_level(); }
+    /// The surface of the water, whether or not the land is above it: that of a river or a
+    /// lake, or else that of the sea.
+    [[nodiscard]] float water_at(float x, float z) const { return derived().do_water_at(x, z); }
 
 private:
     friend Derived;
     IGround() = default;
+
+    /// For land without rivers.
+    [[nodiscard]] float do_water_at(float /*x*/, float /*z*/) const { return sea_level(); }
 
     [[nodiscard]] const Derived& derived() const { return static_cast<const Derived&>(*this); }
 };

@@ -91,7 +91,7 @@ VWAvatar AvatarPass::place_on_land(const AvatarPose& pose, const WorldGround& gr
         metres_up = std::max(pose.offset.y() - here.height - kUnclearMetres * pose.scale, 0.0F);
     }
     const auto feet = here.is_known ? here.height + metres_up : pose.offset.y();
-    const auto lowest = ground.sea_level() - kSwimmersDepthMetres;
+    const auto lowest = ground.water_at(pose.offset.x(), pose.offset.z()) - kSwimmersDepthMetres;
     const auto height = std::max(feet, lowest);
     return {.position = {pose.offset.x(), height, pose.offset.z()},
             .ground_normal = simd_normalize(simd_float3{-here.rise_x, 1.0F, -here.rise_z}),
