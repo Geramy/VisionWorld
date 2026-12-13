@@ -13,7 +13,8 @@ namespace vw::server {
 /// fall behind real time: when the last step was long ago, it jumps ahead.
 class WorldTicks {
 public:
-    explicit WorldTicks(std::uint16_t rate_hz) : rate_hz_(rate_hz) {}
+    explicit WorldTicks(std::uint16_t rate_hz, std::optional<TimePoint> began_at = {})
+        : rate_hz_(rate_hz), started_at_(began_at) {}
 
     void advance(TimePoint now) {
         const auto started_at = started_at_.value_or(now);

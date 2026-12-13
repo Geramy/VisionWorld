@@ -14,6 +14,10 @@ namespace vw::server {
 /// Everyone in the world, found by the peer their packets come from.
 class SessionTable {
 public:
+    /// `server` is the number of this server, see WorldRules.
+    explicit SessionTable(std::uint16_t server = 0)
+        : next_player_((std::uint64_t{server} << kBitsOfCount) + 1) {}
+
     /// The new session, or the existing one when this peer has already joined.
     PlayerSession& join(PeerId peer, const std::string& display_name,
                         const wire::WorldPosition& spawn, TimePoint now);
@@ -36,9 +40,12 @@ public:
     [[nodiscard]] auto end() const { return sessions_.end(); }
 
 private:
+    static constexpr unsigned kBitsOfCount = 48;
+
     std::map<PeerId, PlayerSession> sessions_;
     CrowdMap crowd_;
-    std::uint64_t next_player_ = 1;
+    /// Counts on from the number of the server, so no two servers give the same id.
+    std::uint64_t next_player_;
     /// Slots given up by those who left.
     std::vector<std::size_t> free_slots_;
 };

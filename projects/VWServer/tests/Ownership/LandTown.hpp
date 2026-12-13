@@ -139,7 +139,7 @@ protected:
 
     void open() {
         desk_ = std::make_unique<Desk>(store_, rules_, kSpawn);
-        sessions_ = {};
+        sessions_ = SessionTable{};
         transport_.heard.clear();
     }
 

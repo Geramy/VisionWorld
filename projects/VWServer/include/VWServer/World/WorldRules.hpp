@@ -4,17 +4,24 @@
 #include <VWSchemas/common/Space_generated.h>
 #include <VWServer/Chat/ChatRules.hpp>
 #include <VWServer/Ownership/OwnershipRules.hpp>
+#include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Packets/Core/FrameLimits.hpp>
 #include <VWShared/Weather/CloudWeather.hpp>
 
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 namespace vw::server {
 
 /// The settings of one world.
 struct WorldRules {
+    /// Several servers may run parts of the same world. Each has another number, and all
+    /// count the time from the same moment. Without one it begins with the first step.
+    std::uint16_t server_number = 0;
+    std::optional<TimePoint> began_at{};
+
     std::uint16_t tick_rate_hz = 30;
     /// Players start on the ground here, whatever height this says.
     wire::WorldPosition spawn = nature::UsualWorld::start();

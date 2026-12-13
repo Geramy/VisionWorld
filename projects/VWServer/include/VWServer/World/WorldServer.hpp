@@ -44,7 +44,7 @@ public:
                 std::shared_ptr<Inventories> inventories = std::make_shared<Inventories>())
         : transport_(transport),
           rules_(rules),
-          ticks_(rules.tick_rate_hz),
+          ticks_(rules.tick_rate_hz, rules.began_at),
           move_validator_(rules),
           doorkeeper_(rules),
           avatar_updates_(rules),
@@ -243,7 +243,7 @@ private:
     WeatherStation weather_;
     OwnershipDesk<Store> ownership_;
     CommunityDesk<Store, MailStore, Inventories> community_;
-    SessionTable sessions_;
+    SessionTable sessions_{rules_.server_number};
 };
 
 }  // namespace vw::server
