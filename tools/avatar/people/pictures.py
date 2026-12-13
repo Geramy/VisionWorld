@@ -8,6 +8,7 @@ from .skin_tone import evened, past_edges, with_light_lids
 SIZES = {"Head": 2048, "Body": 2048, "Eyes": 512, "Teeth": 256, "Tongue": 256, "Brows": 512, "Lashes": 512,
          "Hair": 1024, "Beard": 512}
 CLOTHES_SIZE = 1024
+HAIR_SLOPES = 0.45  # As they are, strands look like grooves in wood from close by.
 
 
 class Pictures:
@@ -58,7 +59,12 @@ class Pictures:
         save_pixels(picture, pixels)
 
     def normal(self, part):
-        return self._copy(part.material.normal_file, SIZES.get(part.name, CLOTHES_SIZE) // 2, False, "normal", part)
+        picture = self._copy(part.material.normal_file, SIZES.get(part.name, CLOTHES_SIZE) // 2, False, "normal", part)
+        if picture and part.name == "Hair":
+            pixels = pixels_of(picture)
+            pixels[:, :, :2] = 0.5 + (pixels[:, :, :2] - 0.5) * HAIR_SLOPES
+            save_pixels(picture, pixels)
+        return picture
 
     def keep(self, name, pixels, see_through=True):
         """Saves rows of pixels as a new picture."""

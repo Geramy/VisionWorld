@@ -121,8 +121,10 @@ private:
         const float inside = metal::mix(shade, 1.0, 0.8 * passing);
         float3 lit = color * (sun_color() * facing * past + from_around(metal::mix(normal.y, 0.5, 0.8 * passing)) * inside);
         // Two broad shines: one of the light itself and one tinted by the strand.
-        lit += sun_color() * past * (glint(0.42, 0.04) * 0.35 + glint(0.6, 0.04) * 0.6 * (color + 0.1));
-        return lit + float3(0.30, 0.38, 0.50) * edge() * 0.12 * shade;
+        // Not on lashes, brows and stubble: they are thin cards, and would be white all over.
+        const float long_hair = 1 - metal::smoothstep(0.9, 1.0, roughness);
+        lit += long_hair * sun_color() * past * (glint(0.42, 0.04) * 0.35 + glint(0.6, 0.04) * 0.6 * (color + 0.1));
+        return lit + long_hair * float3(0.30, 0.38, 0.50) * edge() * 0.12 * shade;
     }
 
     /// Eyes and teeth mirror the sky.

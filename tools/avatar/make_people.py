@@ -27,8 +27,8 @@ from people.sources import Sources  # noqa: E402
 from people.thinning import count  # noqa: E402
 
 CAST = Path(__file__).parent / "people/cast.json"
-ROUGH = {"Head": 0.5, "Body": 0.5, "Eyes": 0.1, "Teeth": 0.3, "Tongue": 0.4, "Hair": 0.75, "Brows": 0.8,
-         "Lashes": 0.8, "Beard": 0.8}
+ROUGH = {"Head": 0.5, "Body": 0.5, "Eyes": 0.1, "Teeth": 0.3, "Tongue": 0.4, "Hair": 0.75, "Brows": 1.0,
+         "Lashes": 1.0, "Beard": 1.0}  # With 1 short hairs do not shine, as PersonLight.h knows.
 # Fine hairs blend with the skin behind them. Thick hair is cut out, so that its layers
 # need no sorting.
 CUTOFF = {"Brows": 0, "Lashes": 0}
