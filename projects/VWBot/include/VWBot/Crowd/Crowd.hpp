@@ -29,7 +29,8 @@ public:
             bots_.emplace_back(PictureLog{connect(), made_}, Transport::kServer,
                                options_.name_of(number), std::move(behaviour), Clock::now(),
                                FriendMaker{options_.agree_after},
-                               SmallTalk{options_.answer_after});
+                               SmallTalk{options_.answer_after},
+                               HandActor::named(options_.hands, number));
             // Those already connected keep playing while the rest arrive.
             step();
         }

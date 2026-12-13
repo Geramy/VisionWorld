@@ -26,6 +26,10 @@ Bots are players without a headset. They use the same client code as the app.
 | `teleport` | Cheat, which the server must refuse |
 | `mixed` | Some of each |
 
+They also move their hands and their head, as people with a headset do: `--hands mixed` has them
+wave, talk, point, look round and bow in turn, `wave`, `talk` and `point` only one of it, and
+`off` shows nothing.
+
 `vw_bot` fails when a bot cannot join, misses updates, does not see the others, is moved
 back without cheating, cheats and gets away with it, or gets no land to stand on. The test
 suite runs the same check as `Headless.ServerAndBots`.

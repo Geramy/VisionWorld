@@ -7,6 +7,7 @@ add_library(VWBot
     src/Crowd/CrowdReport.cpp
     src/Crowd/ElbowRoom.cpp
     src/Crowd/Gait.cpp
+    src/Crowd/HandActor.cpp
     src/Land/LandCheck.cpp
     src/Land/LandReport.cpp
     src/Link/BadLink.cpp
@@ -36,6 +37,7 @@ if(VW_BUILD_TESTS)
         tests/Crowd/BotTest.cpp
         tests/Crowd/ElbowRoomTest.cpp
         tests/Crowd/GaitTest.cpp
+        tests/Crowd/HandActorTest.cpp
         tests/Crowd/PictureLogTest.cpp
         tests/Crowd/SmoothWalkTest.cpp
         tests/Friends/FriendMakerTest.cpp

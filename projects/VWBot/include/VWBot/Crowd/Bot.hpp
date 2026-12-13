@@ -5,6 +5,7 @@
 #include <VWBot/Crowd/BotReport.hpp>
 #include <VWBot/Crowd/ElbowRoom.hpp>
 #include <VWBot/Crowd/Gait.hpp>
+#include <VWBot/Crowd/HandActor.hpp>
 #include <VWBot/Friends/FriendMaker.hpp>
 #include <VWBot/Land/LandCheck.hpp>
 #include <VWClientCore/World/WorldClient.hpp>
@@ -29,13 +30,15 @@ template <typename Transport>
 class Bot {
 public:
     Bot(Transport transport, PeerId server, std::string name, AnyBehaviour behaviour, TimePoint now,
-        FriendMaker friends = FriendMaker{}, SmallTalk talk = SmallTalk{})
+        FriendMaker friends = FriendMaker{}, SmallTalk talk = SmallTalk{},
+        HandActor hands = HandActor{})
         : transport_(std::move(transport)),
           client_(transport_, server),
           name_(std::move(name)),
           behaviour_(std::move(behaviour)),
           friends_(std::move(friends)),
           talk_(std::move(talk)),
+          hands_(std::move(hands)),
           started_at_(now),
           last_step_at_(now) {
         client_.join(name_);
@@ -70,10 +73,17 @@ public:
             first_tick_ = client_.newest_tick();
         }
         const auto running = std::chrono::duration_cast<std::chrono::milliseconds>(now - started_at_);
+        const auto client_time_ms = static_cast<std::uint32_t>(running.count());
         const auto offset = along_the_ground(next_step(seconds), seconds);
         behaviour_.went(offset);
-        client_.move_by(offset, seconds,
-                        static_cast<std::uint32_t>(running.count()));
+        const bool is_walking = std::hypot(offset.x(), offset.z()) > kStandingMetresPerSecond * seconds;
+        const auto yaw = client_.own()->yaw();
+        const auto leaned = hands_.step(yaw, is_walking, seconds);
+        client_.move_by({offset.x() + leaned.x(), offset.y(), offset.z() + leaned.z()}, seconds, client_time_ms,
+                        is_walking ? std::nullopt : std::optional{yaw});
+        if (const auto* body = hands_.news(std::chrono::duration<double>(now - started_at_).count())) {
+            client_.hold(*body, client_time_ms);
+        }
     }
 
     void leave() { client_.leave(); }
@@ -107,6 +117,8 @@ private:
     static constexpr std::chrono::seconds kSettlingTime{1};
     /// Cliffs are so steep that climbing one at full speed looks like cheating.
     static constexpr float kClimbMetresPerSecond = 20.0F;
+    /// Nobody turns towards where they go as slowly as this.
+    static constexpr float kStandingMetresPerSecond = 0.05F;
 
     [[nodiscard]] wire::Vec3 next_step(float seconds) {
         const auto step = behaviour_.step(seconds);
@@ -167,6 +179,7 @@ private:
     Gait gait_;
     FriendMaker friends_;
     SmallTalk talk_;
+    HandActor hands_;
     TimePoint started_at_;
     TimePoint last_step_at_;
     TimePoint joined_at_{};

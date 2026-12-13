@@ -16,6 +16,7 @@ struct BotOptions {
     static constexpr const char* kUsage =
         "vw_bot [--host 127.0.0.1] [--port 7777] [--count 5] [--seconds 10, or 0 until Ctrl-C]\n"
         "       [--behaviour mixed|stand|wander|circle|jump|travel|teleport]\n"
+        "       [--hands mixed|off|wave|talk|point]\n"
         "       [--people Grace,Alan: who they are, which only vw_trusting_server believes]\n"
         "       [--agree-after 0, or seconds until they agree to be friends]\n"
         "       [--answer-after 0, or seconds until the nearest one answers a message]\n"
@@ -29,6 +30,7 @@ struct BotOptions {
                 line.number<std::uint16_t>("count", count),
                 line.number<std::uint32_t>("seconds", 10),
                 line.text("behaviour", "mixed"),
+                line.text("hands", "mixed"),
                 people,
                 std::chrono::seconds{line.number<std::uint32_t>("agree-after", 0)},
                 std::chrono::seconds{line.number<std::uint32_t>("answer-after", 0)},
@@ -49,6 +51,8 @@ struct BotOptions {
     std::uint16_t count;
     std::uint32_t seconds;
     std::string behaviour;
+    /// See HandActor.
+    std::string hands;
     std::vector<std::string> people;
     std::chrono::seconds agree_after;
     std::chrono::seconds answer_after;

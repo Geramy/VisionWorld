@@ -20,14 +20,15 @@ public:
     /// They do only this.
     ActedBody(std::uint64_t person, Act act);
 
-    void advance(float seconds);
+    /// Nobody bows on the way to somewhere.
+    void advance(float seconds, bool is_walking = false);
 
     [[nodiscard]] Act act() const { return act_; }
     /// `yaw` is which way they stand.
     [[nodiscard]] avatar::TrackedBody body(float yaw) const;
 
 private:
-    void choose();
+    void choose(bool is_walking);
     /// What the left hand would do; `moment` goes on evenly.
     [[nodiscard]] std::optional<avatar::TrackedHand> wanted(bool is_left) const;
     void follow(std::optional<avatar::TrackedHand>& hand, bool is_left, float seconds) const;

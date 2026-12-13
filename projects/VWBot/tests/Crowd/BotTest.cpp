@@ -18,10 +18,11 @@ constexpr PeerId kServer{1000};
 /// Bots and the real server in one process, on a clock the test controls.
 class BotTest : public testing::Test {
 protected:
-    void add(const std::string& behaviour) {
+    void add(const std::string& behaviour, HandActor hands = HandActor{}) {
         const auto number = static_cast<std::uint32_t>(bots_.size() + 1);
         bots_.emplace_back(network_.attach(PeerId{number}), kServer, behaviour,
-                           AnyBehaviour::named(behaviour, number), now_);
+                           AnyBehaviour::named(behaviour, number), now_, FriendMaker{}, SmallTalk{},
+                           std::move(hands));
     }
 
     void run_for(std::chrono::milliseconds time) {
@@ -118,6 +119,26 @@ TEST_F(BotTest, OthersSeeAJumpAndTheServerAllowsIt) {
     }
     EXPECT_NEAR(highest, JumpArc::height(1.0F), 0.1F);
     EXPECT_EQ(bots_.front().report().corrections, 0U);
+}
+
+TEST_F(BotTest, OthersSeeWhoWavesWithoutMovingTheirFeet) {
+    add("stand", HandActor::named("wave", 1));
+    add("stand");
+    auto waves = 0;
+    auto poses = std::size_t{0};
+    for (int i = 0; i < 300; ++i) {
+        run_for(std::chrono::milliseconds{33});
+        for (const auto& pose : bots_.back().client().others().recent_poses()) {
+            ++poses;
+            const auto& hand = pose.body.left ? pose.body.left : pose.body.right;
+            waves += hand && hand->wrist.y > 1.4F ? 1 : 0;
+        }
+    }
+    EXPECT_GT(waves, 100);
+    EXPECT_GT(poses, 100U);
+    EXPECT_TRUE(bots_.front().client().others().recent_poses().empty());
+    EXPECT_EQ(bots_.front().report().corrections, 0U);
+    EXPECT_LT(length(vw::offset_between(server::WorldRules{}.spawn, bots_.front().client().own()->position())), 30.0F);
 }
 
 TEST_F(BotTest, CloudsStayTogetherWhenTheServerStoodStillForAMoment) {

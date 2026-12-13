@@ -82,12 +82,12 @@ ActedBody::ActedBody(std::uint64_t person, Act act) : ActedBody(person) {
     is_fixed_ = true;
 }
 
-void ActedBody::choose() {
+void ActedBody::choose(bool is_walking) {
     ++count_;
     const auto last = act_;
     const auto number = static_cast<std::size_t>(trait(person_, 410 + 2 * count_) * static_cast<float>(kActs));
     act_ = static_cast<Act>(std::min(number, kActs - 1));
-    act_ = act_ == last ? Act::Rest : act_;
+    act_ = act_ == last || (is_walking && act_ == Act::Bow) ? Act::Rest : act_;
     seconds_left_ = 3.0F + 3.0F * trait(person_, 411 + 2 * count_);
     act_seconds_ = 0.0F;
 }
@@ -122,12 +122,12 @@ void ActedBody::follow(std::optional<TrackedHand>& hand, bool is_left, float sec
     hand = hand ? HeldHand::mix(*hand, *goal, share_of_way(seconds, kHandSeconds)) : *goal;
 }
 
-void ActedBody::advance(float seconds) {
+void ActedBody::advance(float seconds, bool is_walking) {
     moment_ += seconds;
     act_seconds_ += seconds;
     seconds_left_ -= seconds;
     if (!is_fixed_ && seconds_left_ <= 0.0F) {
-        choose();
+        choose(is_walking);
     }
     follow(left_, true, seconds);
     follow(right_, false, seconds);
