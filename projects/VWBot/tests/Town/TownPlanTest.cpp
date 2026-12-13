@@ -13,11 +13,13 @@
 namespace vw::bot {
 namespace {
 
-/// Level, gently rolling, and a hillside.
+/// Level, gently rolling, a hillside, and more.
 const std::vector<TownGround::Land> kLands{
     [](float, float) { return 3.0F; },
     [](float x, float z) { return 3.0F + std::sin(x / 40.0F) + std::cos(z / 55.0F); },
     [](float x, float z) { return 20.0F + x * 0.06F - z * 0.03F; },
+    // As it is where the first one stands, between 1.6 and 4.5 m above the sea.
+    [](float x, float z) { return 2.9F + 0.9F * std::cos(x / 75.0F) - 0.7F * std::cos((z - 400.0F) / 40.0F + x / 300.0F); },
 };
 
 TEST(TownPlan, KeepsToTheLimitsOfEverybody) {

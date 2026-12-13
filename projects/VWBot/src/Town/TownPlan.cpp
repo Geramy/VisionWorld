@@ -2,6 +2,7 @@
 #include <VWBot/Town/HouseShell.hpp>
 #include <VWBot/Town/StreetThings.hpp>
 #include <VWBot/Town/TownPlan.hpp>
+#include <VWBot/Town/TownRoom.hpp>
 
 #include <VWShared/Things/ThingPlace.hpp>
 
@@ -237,14 +238,7 @@ bool TownPlan::is_free(float x, float z, float around) const {
 }
 
 bool TownPlan::has_room(float x, float z, std::size_t things) const {
-    constexpr std::size_t kMost = 100;
-    constexpr float kCell = 32.0F;
-    const auto cell = [](float metres) { return static_cast<int>(metres / kCell); };
-    const auto there = std::ranges::count_if(pieces_, [&](const TownPiece& piece) {
-        const auto place = piece.pose.place.metres();
-        return cell(place.x) == cell(x) && cell(place.z) == cell(z);
-    });
-    return static_cast<std::size_t>(there) + things <= kMost;
+    return TownRoom::is_there(pieces_, x, z, things);
 }
 
 }  // namespace vw::bot
