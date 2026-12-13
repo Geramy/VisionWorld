@@ -31,6 +31,22 @@ server on this machine named, and removes other devices that stand in its place.
 After that, `tools/deploy/replace_world.sh` puts a newer world server in place, and goes back
 to the one before when no player gets in. Land that is in no database is lost each time.
 
+## Who may come, and whether all is well
+
+On the server, as root, from `tools/deploy/`:
+
+- `world_doors.sh <address>` closes the two ports to everyone else at once, and `world_doors.sh
+  everybody` opens them again. Whoever is in the group already stays in, and can probably come
+  back, as the world server sends to its members first. To stop everybody:
+  `systemctl stop vision-world`.
+- `watch_world.sh` measures for five minutes and says in one line how it goes. The line begins with
+  `LOOK:`, and the program ends with 1, when there were more than 60 new codes in an hour, when the
+  group has more than 500 players, when keeper or world use more than half of a core or of the files
+  they may open, or when one of the three programs does not run. These are reasons to look and no
+  limits: nobody is turned away. It names no person and no address.
+
+`world_doors_check.sh` and `watch_world_check.sh` try both in a container of their own.
+
 ## What to back up
 
 | File | If it is lost | If it is stolen |

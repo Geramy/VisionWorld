@@ -192,15 +192,7 @@ sysctl --quiet --load="$BUFFERS"
 
 ufw status | grep -E '^(22/tcp|OpenSSH) ' >/dev/null || ufw allow OpenSSH
 # One address cannot open more than 6 connections in 30 s. An app needs one, once.
-if [[ "$only_from" == everybody ]]; then
-  ufw limit "$DESK_PORT/tcp"
-  ufw allow "$TUNNEL_PORT/udp"
-else
-  ufw limit proto tcp from "$only_from" to any port "$DESK_PORT"
-  ufw allow proto udp from "$only_from" to any port "$TUNNEL_PORT"
-  ufw delete limit "$DESK_PORT/tcp"
-  ufw delete allow "$TUNNEL_PORT/udp"
-fi
+"$(dirname "$0")/world_doors.sh" "$only_from"
 ufw --force enable
 
 for program in "${PROGRAMS[@]}"; do
