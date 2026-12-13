@@ -25,8 +25,6 @@ enum VWKeptCloudSizes {
     VWFarCloudPoints = 2048,
     VWHighCloudPointsX = 896,
     VWHighCloudPointsZ = 1920,
-    /// In each picture one point of a square so wide is made anew.
-    VWCloudsAnew = 4,
 };
 
 /// The places of the pass that makes them.
