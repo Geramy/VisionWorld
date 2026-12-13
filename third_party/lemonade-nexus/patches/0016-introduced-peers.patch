@@ -652,10 +652,10 @@ index 80106e4..548421a 100644
  add_nexus_test(test_sdk_transport     test_sdk_transport.cpp)
 diff --git a/tests/test_sdk_introduced_peers.cpp b/tests/test_sdk_introduced_peers.cpp
 new file mode 100644
-index 0000000..c5022d1
+index 0000000..d4c8735
 --- /dev/null
 +++ b/tests/test_sdk_introduced_peers.cpp
-@@ -0,0 +1,280 @@
+@@ -0,0 +1,283 @@
 +// Introduced peers: what they may send, how long they stay, and that a listed
 +// peer always comes first.
 +
@@ -855,6 +855,9 @@ index 0000000..c5022d1
 +        enter(ben_, ben_keys_, "10.65.0.3/32");
 +        ASSERT_TRUE(anna_.udp_bind(kVoicePort, counter(voices_)));
 +        ASSERT_TRUE(anna_.udp_bind(kGamePort, counter(game_)));
++        // Only a bound port sends.
++        ASSERT_TRUE(ben_.udp_bind(kVoicePort, {}));
++        ASSERT_TRUE(ben_.udp_bind(kGamePort, {}));
 +        anna_.set_introduced_port(kVoicePort);
 +        ben_.set_introduced_port(kVoicePort);
 +    }
@@ -937,10 +940,10 @@ index 0000000..c5022d1
 +    EXPECT_FALSE(sends_until(voices_, 1s));
 +}
 diff --git a/tests/test_sdk_transport.cpp b/tests/test_sdk_transport.cpp
-index 70f4a39..1052383 100644
+index 70f4a39..2ba3d4a 100644
 --- a/tests/test_sdk_transport.cpp
 +++ b/tests/test_sdk_transport.cpp
-@@ -3173,6 +3173,61 @@ TEST_F(SdkMeshPrivateApiTest, RelayOnlyTellsAndUsesNoAddress) {
+@@ -3173,6 +3173,63 @@ TEST_F(SdkMeshPrivateApiTest, RelayOnlyTellsAndUsesNoAddress) {
      own.stop();
  }
  
@@ -951,7 +954,9 @@ index 70f4a39..1052383 100644
 +    LN_REQUIRE_TEST_TRUST();
 +    auto client = joined_client();
 +    lnsdk::BoringtunMesh own;
-+    ASSERT_TRUE(own.start(mesh_config(lnsdk::BoringtunMesh::generate_keypair(), "10.64.0.9/32")));
++    auto config = mesh_config(lnsdk::BoringtunMesh::generate_keypair(), "10.64.0.9/32");
++    config.server_endpoint = "127.0.0.1:9";  // Else no loopback endpoint is usable.
++    ASSERT_TRUE(own.start(config));
 +    const auto guest = lnsdk::BoringtunMesh::generate_keypair().second;
 +    const auto thief = lnsdk::BoringtunMesh::generate_keypair().second;
 +    const auto names = [](const std::vector<lnsdk::MeshPeer>& peers) {
