@@ -29,11 +29,10 @@ The settings have the speed, running, how dark the edges of the view get on the 
 
 ## The menu
 
-The round buttons and the map stand in a row low in your view. While you look ahead they are
-small and faint; lower your head a little towards them and they come up, full and bright.
-Look at one and pinch, which also works while they are faint. A button opens the menu at a
-page, and the same button closes it. One with a red number stays bright. The row stays where
-it is for small turns of your head and follows after larger ones.
+The round buttons and the map stand in a row low in your view, a little faded while you do not
+use them. The headset lights up the one that you look at; pinch and it opens. A button opens
+the menu at a page, and the same button closes it. One with a red number stays bright. The row
+stays where it is for small turns of your head and follows after larger ones.
 
 In the settings the buttons can stay bright all the time, hang nearer to the middle or
 further out, or stand at the sides as they did before. On a Mac, iPhone or iPad the row is at

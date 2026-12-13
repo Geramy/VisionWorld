@@ -2,6 +2,7 @@
 
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClientCore/View/RoundTarget.hpp>
 
 #import <CompositorServices/CompositorServices.h>
 
@@ -21,6 +22,7 @@ public:
 
     /// `name` is never 0, and stays the same from frame to frame.
     void add(std::uint64_t name, VWGazeArea area);
+    void add(std::uint64_t name, const RoundTarget& disc);
     [[nodiscard]] bool empty() const { return areas_.empty(); }
 
     /// `pass` is for the whole drawable; only its targets are replaced.

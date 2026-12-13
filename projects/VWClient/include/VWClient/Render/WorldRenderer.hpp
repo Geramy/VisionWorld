@@ -26,6 +26,8 @@ private:
     void draw_gaze_areas(id<MTLCommandBuffer> commands, cp_drawable_t drawable,
                          const EyePicture& picture, const simd_float4x4& room_from_head,
                          const std::optional<OptionsMoment>& options);
+    /// Not with "-GazeOnButtons NO".
+    void add_row_of_buttons();
 
     id<MTLCommandQueue> queue_;
     PipelineFactory pipelines_;

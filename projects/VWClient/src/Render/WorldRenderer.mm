@@ -3,11 +3,18 @@
 #include <VWClient/Hud/FlatSpaces.hpp>
 #include <VWClient/Render/LayerReader.hpp>
 
+#import <Foundation/Foundation.h>
+
+#include <algorithm>
+#include <optional>
+
 namespace vw::client {
 namespace {
 
 /// Far is infinite. Nothing nearer than 10 cm is drawn.
 constexpr simd_float2 kDepthRange{INFINITY, 0.1F};
+
+NSString* const kGazeOnButtons = @"GazeOnButtons";
 
 }  // namespace
 
@@ -17,7 +24,9 @@ WorldRenderer::WorldRenderer(cp_layer_renderer_t layer, id<MTLDevice> device, Si
       pipelines_(device, [device newDefaultLibrary], LayerReader::formats_of(layer)),
       world_(pipelines_, device, sign, options),
       gaze_areas_(pipelines_),
-      capture_(device) {}
+      capture_(device) {
+    [NSUserDefaults.standardUserDefaults registerDefaults:@{kGazeOnButtons : @YES}];
+}
 
 void WorldRenderer::draw(cp_drawable_t drawable, HeadTracker& head, const WorldMoment& moment,
                          FrameWatchers& watchers) {
@@ -48,6 +57,7 @@ void WorldRenderer::draw_gaze_areas(id<MTLCommandBuffer> commands, cp_drawable_t
     world_.options().for_each_row(options, [&](std::uint64_t name, const VWGazeArea& row) {
         gaze_areas_.add(name, row);
     });
+    add_row_of_buttons();
     if (gaze_areas_.empty()) {
         return;
     }
@@ -57,6 +67,22 @@ void WorldRenderer::draw_gaze_areas(id<MTLCommandBuffer> commands, cp_drawable_t
     FlatSpaces::bind(encoder, FlatSpaces::room(picture, room_from_head));
     gaze_areas_.encode(encoder);
     [encoder endEncoding];
+}
+
+void WorldRenderer::add_row_of_buttons() {
+    if (![NSUserDefaults.standardUserDefaults boolForKey:kGazeOnButtons]) {
+        return;
+    }
+    // Below the names of options.
+    std::uint64_t name = 1;
+    const auto add = [&](const std::optional<RoundTarget>& disc) {
+        if (disc) {
+            gaze_areas_.add(name, *disc);
+        }
+        ++name;
+    };
+    add(world_.small_map());
+    std::ranges::for_each(world_.side_buttons(), add);
 }
 
 }  // namespace vw::client

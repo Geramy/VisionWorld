@@ -78,9 +78,7 @@ TEST_F(HudRowTest, TheMapUnfoldsUpwardsAndMovesNoButton) {
     const auto top_of_button = before.pitch + std::atan(SideButtons::kRadiusMetres / before.metres);
     EXPECT_GT(map.pitch - std::atan(MapLook::kRadiusMetres / map.metres), top_of_button);
     const auto half = std::atan(MapLook::kRadiusMetres / map.metres);
-    EXPECT_LT(map.pitch + half, -8 * kDegree) << "leaves the way ahead free";
-    const auto lift = HudLayout::with_row(HudFrame::kUsualSide).row->lift;
-    EXPECT_LT(map.pitch + half + lift, -3 * kDegree) << "below faces, also while it is awake";
+    EXPECT_LT(map.pitch + half, -5 * kDegree) << "leaves the way ahead and faces free";
     EXPECT_GT(std::abs(map.yaw) - half, 3 * kDegree) << "and beside whom one talks to";
 }
 

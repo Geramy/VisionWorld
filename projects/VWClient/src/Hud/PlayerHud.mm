@@ -58,12 +58,12 @@ void PlayerHud::begin_frame(const simd_float4x4& room_from_head, double shown_at
     board_.show([NSUserDefaults.standardUserDefaults boolForKey:kSetting]);
     head_ = pose_of(room_from_head);
     follow_.update(head_, seconds_);
-    auto way = follow_.way();
-    wake_.update(head_.pitch - way.pitch, seconds_, board_.wakes_row());
-    const auto& row = board_.layout().row;
-    const bool may_rest = row && row->lift > 0.0F && [NSUserDefaults.standardUserDefaults boolForKey:kHide];
+    const auto way = follow_.way();
+    wake_.update(std::exchange(is_used_, false) || board_.wakes_row(), seconds_);
+    const auto& layout = board_.layout();
+    const bool may_rest = layout.row && !layout.is_flat &&
+                          [NSUserDefaults.standardUserDefaults boolForKey:kHide];
     awake_ = may_rest ? wake_.amount() : 1.0F;
-    way.pitch += row ? row->lift * awake_ : 0.0F;
     const simd_float3x3 room_from_view{room_from_head.columns[0].xyz, room_from_head.columns[1].xyz,
                                        room_from_head.columns[2].xyz};
     view_from_follow_ = simd_mul(simd_transpose(room_from_view),

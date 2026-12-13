@@ -107,7 +107,7 @@ private struct SettingsPage: View {
                 if hasButtonsAtSides {
                     places
                 } else {
-                    Toggle("Hide buttons until I look down", isOn: $hidesButtons)
+                    Toggle("Fade the buttons while I do not use them", isOn: $hidesButtons)
                 }
                 Picker("Distance from the middle", selection: $hudSide) {
                     Text("Closest to the middle").tag(27)

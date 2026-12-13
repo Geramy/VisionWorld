@@ -37,6 +37,9 @@ void SideButtonsPass::prepare(PlayerHud& hud, std::span<const ButtonLook> button
     shown_ = shown;
     pictures_.update(buttons);
     hang(hud, buttons, shown == Shown::No);
+    if (std::ranges::any_of(buttons, [](const ButtonLook& look) { return look.pressed > 0.0F; })) {
+        hud.wake();
+    }
     places_.clear();
     std::ranges::transform(buttons, std::back_inserter(places_), [&](const ButtonLook& button) {
         return shown == Shown::Yes ? hud.target_of(name_of(button), kRadius) : std::nullopt;

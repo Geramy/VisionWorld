@@ -21,7 +21,7 @@ namespace vw::client {
 /// "-ShowHud NO" to hide all but warnings, with "-ButtonsAtSides YES" to have the buttons and
 /// the map at the sides and not in a row below the middle, and with "-HudSide 30" to have
 /// them nearer to the middle; HudFrame::side says how near. "-HideButtons NO" keeps the row
-/// from resting while the player looks ahead.
+/// from resting while nobody uses it.
 class PlayerHud {
 public:
     PlayerHud();
@@ -53,6 +53,8 @@ public:
 
     /// How much there is of the things in the row, from 0 while it rests to 1.
     [[nodiscard]] float awake() const { return awake_; }
+    /// Call in each frame in which the player uses something in the row.
+    void wake() { is_used_ = true; }
 
     /// The way from the eyes along which something in the room is seen now.
     [[nodiscard]] simd_float3 in_view(const wire::Vec3& direction) const;
@@ -76,6 +78,7 @@ private:
     HudFollow follow_;
     HudWake wake_;
     float awake_ = 1.0F;
+    bool is_used_ = false;
     /// Turns what follows the view into the view.
     simd_float3x3 view_from_follow_ = matrix_identity_float3x3;
     HeadPose head_;

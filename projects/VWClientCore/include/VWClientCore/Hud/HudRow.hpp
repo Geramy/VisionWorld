@@ -12,8 +12,6 @@ struct HudRow {
     /// Between two things, in radians.
     float gap = 0.0F;
     float metres = 1.75F;
-    /// How much it comes up while it is awake; see HudWake.
-    float lift = 0.0F;
 };
 
 }  // namespace vw::client

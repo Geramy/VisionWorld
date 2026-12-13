@@ -2,24 +2,19 @@
 
 namespace vw::client {
 
-/// Lets the row in the view rest, small and faint, until the player dips their head towards
-/// it. No app learns where the eyes look, but heads go along a little.
+/// Lets the row in the view rest, a little smaller and fainter, until the player uses it or a
+/// message hangs there. Moving the head never wakes it, and no app learns where the eyes look.
 class HudWake {
 public:
-    /// Call once a frame. `pitch` is how far above the horizon of HudFollow the player looks.
-    /// `has_news` wakes it too, for messages that hang beside the row.
-    void update(float pitch, float seconds, bool has_news = false);
+    /// Call once a frame.
+    void update(bool is_wanted, float seconds);
 
     /// 0 at rest and 1 awake, changing softly.
     [[nodiscard]] float amount() const;
 
 private:
-    /// How the player holds their head when they look ahead.
-    float usual_pitch_ = 0.0F;
-    float seconds_above_ = 0.0F;
+    float seconds_left_ = 0.0F;
     float progress_ = 0.0F;
-    bool is_awake_ = false;
-    bool has_begun_ = false;
 };
 
 }  // namespace vw::client

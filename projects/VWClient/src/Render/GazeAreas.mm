@@ -20,6 +20,12 @@ void GazeAreas::add(std::uint64_t name, VWGazeArea area) {
     }
 }
 
+void GazeAreas::add(std::uint64_t name, const RoundTarget& disc) {
+    const auto vector = [](const wire::Vec3& v) { return simd_float3{v.x(), v.y(), v.z()}; };
+    const auto up = vector(disc.up);
+    add(name, {vector(disc.centre), vector(disc.right), up, simd_length(up), 0});
+}
+
 MTLRenderPassDescriptor* GazeAreas::make_pass(MTLRenderPassDescriptor* pass) const {
     MTLRenderPassDescriptor* own = [pass copy];
     own.colorAttachments[0].texture = cp_drawable_get_tracking_areas_texture(drawable_, 0);

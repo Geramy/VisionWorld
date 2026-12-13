@@ -11,8 +11,8 @@ struct RestLook {
     float opacity = 1.0F;
 
     [[nodiscard]] static RestLook of(float awake) {
-        constexpr float kRestingSize = 0.7F;
-        constexpr float kRestingOpacity = 0.35F;
+        constexpr float kRestingSize = 0.95F;
+        constexpr float kRestingOpacity = 0.65F;
         return {std::lerp(kRestingSize, 1.0F, awake), std::lerp(kRestingOpacity, 1.0F, awake)};
     }
 };

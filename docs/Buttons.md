@@ -11,7 +11,8 @@ Whoever needs one more uses it too, and does not draw a disc of their own.
 | Symbol | An SF Symbol, filled where there is such a kind, white at 98 %, bold. As large as letters of one radius, at most 1.3 radii wide | `ButtonPictures.mm`, `Brush` |
 | Number | White, bold, on #ED292E, at the upper right. Above 99 it says 99+ | `ButtonPictures.mm` |
 | Pressed | 12 % smaller, and the disc gets lighter | `RoundButton.metal` |
-| At rest | 70 % of the size and 35 % visible. One with a number never rests | `RestLook`, `HudWake` |
+| At rest | 95 % of the size and 65 % visible. One with a number never rests | `RestLook`, `HudWake` |
+| Looked at | The headset lights it up by itself and does not tell the app | `GazeAreas` |
 
 The symbols are painted at 128 pixels, with smaller copies for buttons that are further away.
 The colours are those of a finished picture of the simulator; the shader has them as linear
@@ -29,7 +30,8 @@ size and how visible it is from `RestLook::of(hud.awake())`.
 
 ## The row
 
-`HudLayout::with_row` says where it hangs: 26 degrees below the horizon at rest and 20 while it
-is awake. `HudFollow` takes it along with the head, and `HudWake` wakes it. Messages with
-`wakes_row` hang below it at `HudPoint::BottomCenter`. While options are open, the buttons are
-gone and the rest of the row keeps its place.
+`HudLayout::with_row` says where it hangs: 23 degrees below the horizon. `HudFollow` takes it
+along with the head. `HudWake` wakes it while it is pinched, for three seconds afterwards, and
+while a message hangs there; moving the head never does. Messages with `wakes_row` hang below
+it at `HudPoint::BottomCenter`. While options are open, the buttons are gone and the rest of the
+row keeps its place.
