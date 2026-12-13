@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <utility>
 #include <iterator>
 
 namespace vw::client {
@@ -144,7 +145,10 @@ id<MTLTexture> SkinCanvas::finish() {
     [blit endEncoding];
     [commands_ commit];
     [commands_ waitUntilCompleted];
-    return picture_;
+    // Nothing stays here until the next one, as that may be never.
+    encoder_ = nil;
+    commands_ = nil;
+    return std::exchange(picture_, nil);
 }
 
 std::vector<scan::Pixels> SkinCanvas::read(id<MTLTexture> picture) {

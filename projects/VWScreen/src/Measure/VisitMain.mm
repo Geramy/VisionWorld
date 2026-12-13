@@ -1,4 +1,5 @@
 #include <VWClient/Debug/MemoryUse.hpp>
+#import <VWClient/Look/SkinChoice.h>
 #include <VWScreen/Measure/MetalList.hpp>
 #include <VWScreen/Measure/UnseenVisit.hpp>
 
@@ -23,10 +24,23 @@ void list_memory(id<MTLDevice> device, const char* when) {
     std::fflush(stdout);
 }
 
+/// Puts on the skin that the player has without painting, made into a picture first.
+void put_skin_on(VWSkinChoice* skins, id<MTLDevice> device) {
+    [skins templateWithCompletion:^(NSData* picture) {
+      NSURL* file = [NSFileManager.defaultManager.temporaryDirectory URLByAppendingPathComponent:@"vw_visit-skin.png"];
+      [picture writeToURL:file atomically:YES];
+      list_memory(device, "The picture for a skin is there");
+      [skins chooseSkin:file isOfMakeHuman:NO completion:^(NSString* problem) {
+        [NSFileManager.defaultManager removeItemAtURL:file error:nil];
+        list_memory(device, problem == nil ? "The skin is on" : problem.UTF8String);
+      }];
+    }];
+}
+
 }  // namespace
 
 /// vw_visit -ServerAddress 127.0.0.1:7777 [-TestPerson Ada] [-Seconds 120] [-Walk YES] [-Visits 1]
-///          [-ListEvery 30] [-Picture name]
+///          [-ListEvery 30] [-Picture name] [-SkinAfter 60]
 /// Visits a world without a window and lists the memory that it takes.
 int main() {
     @autoreleasepool {
@@ -44,7 +58,8 @@ int main() {
                                      .picture = [settings stringForKey:@"Picture"]};
         const auto visits = static_cast<int>(number(@"Visits", 1.0));
         const auto pause = std::max(number(@"ListEvery", 30.0), 1.0);
-        const UnseenVisit world{device, shaders};
+        // Static, as blocks look at it until the program ends.
+        static const UnseenVisit world{device, shaders};
         list_memory(device, "Before the world");
         std::thread{[&] {
             for (int i = 0; i < visits; ++i) {
@@ -57,6 +72,15 @@ int main() {
           list_memory(device, "In the world");
         }];
         static_cast<void>(timer);
+        VWSkinChoice* skins = [[VWSkinChoice alloc] initWithEditor:world.engine().avatarEditor];
+        if (const auto after = number(@"SkinAfter", 0.0); after > 0.0) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, static_cast<std::int64_t>(after * NSEC_PER_SEC)),
+                           dispatch_get_main_queue(), ^{
+                             if ([world.engine().avatarEditor begin]) {
+                                 put_skin_on(skins, device);
+                             }
+                           });
+        }
         [NSRunLoop.mainRunLoop run];
     }
     return EXIT_SUCCESS;
