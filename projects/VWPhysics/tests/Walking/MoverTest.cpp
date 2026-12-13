@@ -123,6 +123,9 @@ TEST_F(MoverTest, AHeadMeetsTheCeiling) {
     const Mover mover{world_, PersonSize{}, field_.up};
     EXPECT_NEAR(mover.room_above(field_.beside(0.0, 0.0, 0.0), 0.75F), 0.5F, 0.001F);
     EXPECT_EQ(mover.room_above(field_.beside(5.0, 0.0, 0.0), 0.75F), 0.75F);
+    // Also when they touch it already, or are a little too high.
+    EXPECT_NEAR(mover.room_above(field_.beside(0.0, 0.0, 0.5), 0.1F), 0.0F, 0.001F);
+    EXPECT_EQ(mover.room_above(field_.beside(0.0, 0.0, 0.55), 0.1F), 0.0F);
 }
 
 TEST_F(MoverTest, NobodyGetsIntoAnythingInAMaze) {

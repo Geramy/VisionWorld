@@ -82,8 +82,10 @@ std::optional<float> Mover::floor_at(const globe::Place& feet, float down) const
 }
 
 float Mover::room_above(const globe::Place& feet, float metres) const {
-    const auto hit = meet(moved_on(feet, up_ * size_.height), up_ * metres);
-    return hit ? hit->part * metres : metres;
+    // From within the head, as a ray that begins in a ceiling does not see it.
+    const auto inside = size_.radius;
+    const auto hit = meet(moved_on(feet, up_ * (size_.height - inside)), up_ * (inside + metres));
+    return hit ? std::max(hit->part * (inside + metres) - inside, 0.0F) : metres;
 }
 
 std::optional<RayHit> Mover::meet(const globe::Place& from, const Real3& way) const {
