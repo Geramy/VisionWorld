@@ -3,6 +3,7 @@
 #include <VWClientCore/Map/MapGrip.hpp>
 #include <VWClientCore/Map/MapView.hpp>
 #include <VWClientCore/Movement/PinchClaims.hpp>
+#include <VWClientCore/View/FrontKeeper.hpp>
 #include <VWClientCore/View/HeadPose.hpp>
 #include <VWClientCore/View/RoundTarget.hpp>
 
@@ -12,8 +13,9 @@
 
 namespace vw::client {
 
-/// The large map. It stays in the room where it opened, in front of the player, until
-/// they pinch its closing mark, or briefly pinch beside it.
+/// The large map. It opens in front of the player and stays there in the room, until they pinch
+/// its closing mark, or briefly pinch beside it. In a headset it comes after a head that turns
+/// away from it; see FrontKeeper.
 class LargeMap {
 public:
     static constexpr float kMetresAway = 1.5F;
@@ -26,8 +28,9 @@ public:
     /// `head` is in the player's room, and `here` where the player stands in the world.
     void open(const HeadPose& head, const wire::WorldPosition& here);
 
-    /// Call once a frame, before anyone else reads the pinches.
-    void update(PinchClaims& pinches, float seconds);
+    /// Call once a frame, before anyone else reads the pinches. `follows` is the head that the
+    /// map comes after, if any.
+    void update(PinchClaims& pinches, float seconds, const std::optional<HeadPose>& follows = {});
 
     [[nodiscard]] bool is_open() const { return view_.has_value(); }
     /// What it shows. Empty while it is closed.
@@ -52,11 +55,23 @@ private:
         bool has_moved = false;
     };
 
+    /// The way to a new place in front of the player. It leads round them, not through them.
+    struct Glide {
+        HeadPose to;
+        float seconds = 0.0F;
+    };
+
+    void hang_before(const HeadPose& head);
+    void follow(const HeadPose& head, bool is_in_use, float seconds);
     void begin(const Pinch& pinch, PinchClaims& pinches);
     void watch_beside(const HeldPinches& held, float seconds);
 
     std::optional<MapView> view_;
     RoundTarget target_;
+    /// The head that it hangs in front of.
+    HeadPose before_{};
+    FrontKeeper keeper_;
+    std::optional<Glide> glide_;
     MapGrip grip_;
     std::optional<Beside> beside_;
     std::optional<MapPoint> held_spot_;

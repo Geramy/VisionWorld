@@ -17,6 +17,12 @@ struct PagePlace {
     /// `middle` is in the player's room, like the head. Ahead is where the head faces, but level.
     [[nodiscard]] static PagePlace of(const wire::Vec3& middle, const HeadPose& head);
 
+    /// The system says where a window hangs before it has hung it up. It lies at the player's feet
+    /// then, where the room begins.
+    [[nodiscard]] static bool is_hung_up(const wire::Vec3& middle);
+
+    /// Whether it is ahead within reach of the eyes, at most `aside` radians to a side.
+    [[nodiscard]] bool is_before(float aside) const;
     /// Whether the player sees it without turning.
     [[nodiscard]] bool is_in_front() const;
 

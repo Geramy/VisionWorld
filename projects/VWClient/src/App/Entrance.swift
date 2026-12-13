@@ -14,6 +14,7 @@ final class Entrance {
     let phones = VWMyPhones()
     let windows = WindowCare()
     let menu = WorldMenu()
+    @ObservationIgnored let pageUse = PageUse()
     let welcome = WelcomeModel()
     let server: ServerChoice
     let phoneTyping: PhoneTyping
@@ -25,9 +26,6 @@ final class Entrance {
     private var enteredAt: ContinuousClock.Instant?
     /// Where the window with a page hangs in the player's room.
     @ObservationIgnored private var pageMiddle: simd_float3?
-    @ObservationIgnored private var hasSeenPage = false
-    /// Once only: a page that the system puts elsewhere again stays there.
-    @ObservationIgnored private var mayMovePage = true
     private(set) var stage = Stage.outside {
         didSet { stage == .inside ? menu.enterWorld() : menu.leaveWorld() }
     }
@@ -85,7 +83,7 @@ final class Entrance {
 
     /// What a round button does. A page that the player cannot see comes to them first.
     func pressMenu(_ page: String) {
-        let isUnseen = menu.isOpen && !(pageMiddle.map(engine.notePage(at:)) ?? true)
+        let isUnseen = menu.isOpen && !(pageMiddle.map(engine.seesPage(at:)) ?? true)
         if !isUnseen || menu.pages.last ?? "" != page {
             menu.press(page)
             menuChanged()
@@ -95,13 +93,13 @@ final class Entrance {
         }
     }
 
-    /// The system chooses where a window opens, and has put one behind the player before.
+    /// The system puts each new window in front of the head, and no app can move one. So a page
+    /// comes after the player by closing and opening again.
     func pageHangs(at middle: simd_float3) {
-        guard stage == .inside, menu.isOpen else { return }
+        guard stage == .inside, menu.isOpen, !windows.isMoving else { return }
         pageMiddle = middle
-        guard !hasSeenPage else { return }
-        hasSeenPage = true
-        if !engine.notePage(at: middle), mayMovePage {
+        // Closing the page would end the pairing with a phone.
+        if engine.pageMustCome(from: middle, isInUse: pageUse.isInUse || phones.news.isPageOpen) {
             windows.bringToPlayer()
         }
     }
@@ -129,11 +127,13 @@ final class Entrance {
         guard windows.window(id, isShown: isShown) else { return }
         if isShown {
             pageMiddle = nil
-            hasSeenPage = false
-            mayMovePage = !windows.isMoving
+            if !windows.isMoving {
+                engine.pageOpens()
+            }
         }
         if windows.isMoving {
             windows.isMoving = !isShown
+            lookAfterThePlayer()
             return
         }
         if menu.isOpen ? !windows.hasWindow : isShown && isSettled {

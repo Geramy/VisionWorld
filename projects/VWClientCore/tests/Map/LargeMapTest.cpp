@@ -6,7 +6,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace vw::client {
 namespace {
@@ -172,6 +174,57 @@ TEST_F(LargeMapTest, AShortPinchBesideClosesItButWalkingDoesNot) {
     run(0.1F);
     release();
     EXPECT_FALSE(map_.is_open());
+}
+
+/// How far the middle of the map is from the middle of the view, in degrees.
+float degrees_aside(const RoundTarget& target, const HeadPose& head) {
+    const auto yaw = std::atan2(head.x - target.centre.x(), head.z - target.centre.z());
+    return std::abs(std::remainder(yaw - head.yaw, 2 * std::numbers::pi_v<float>)) * 180 /
+           std::numbers::pi_v<float>;
+}
+
+TEST_F(LargeMapTest, OpensWhereTheHeadFacesThenWhicheverWayThatIs) {
+    for (const auto turned : {0.0F, 90.0F, 180.0F, 270.0F}) {
+        auto head = kHead;
+        head.x += turned / 90;
+        head.yaw = turned * std::numbers::pi_v<float> / 180;
+        map_.open(head, kHere);
+        EXPECT_NEAR(degrees_aside(map_.target(), head), 0.0F, 0.1F) << turned;
+    }
+}
+
+TEST_F(LargeMapTest, GlidesAfterAHeadThatTurnsAway) {
+    open();
+    const auto follow = [&](const HeadPose& head, float seconds) {
+        auto longest = 0.0F;
+        for (auto passed = 0.0F; passed < seconds; passed += kFrame) {
+            const auto before = map_.target().centre;
+            pinches_.update(held_);
+            map_.update(pinches_, kFrame, head);
+            const auto& now = map_.target().centre;
+            longest = std::max(longest, std::hypot(now.x() - before.x(), now.z() - before.z()));
+            EXPECT_GT(std::hypot(now.x() - head.x, now.z() - head.z), 1.4F) << "round the player";
+        }
+        return longest;
+    };
+    EXPECT_EQ(follow(kHead, 1.0F), 0.0F);
+    auto turned = kHead;
+    turned.yaw += 0.6F;
+    EXPECT_EQ(follow(turned, 2.0F), 0.0F) << "still in view";
+    turned.yaw = kHead.yaw + 2.0F;
+    held_.walking = pinch(look_at(map_.target(), {}));
+    EXPECT_EQ(follow(turned, 0.3F), 0.0F) << "while a hand holds it";
+    release();
+    EXPECT_LT(follow(turned, 2.0F), 0.1F) << "softly";
+    EXPECT_NEAR(degrees_aside(map_.target(), turned), 0.0F, 0.1F);
+}
+
+TEST_F(LargeMapTest, StaysWhereItIsOnAScreen) {
+    open();
+    const auto before = map_.target().centre;
+    run(5.0F);
+    EXPECT_EQ(map_.target().centre.x(), before.x());
+    EXPECT_EQ(map_.target().centre.z(), before.z());
 }
 
 }  // namespace

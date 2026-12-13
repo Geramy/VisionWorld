@@ -8,8 +8,9 @@
 
 namespace vw::client {
 
-MapDesk::MapDesk(HandReader& hands, WorldConnection& connection, OptionList& options)
-    : hands_(hands), connection_(connection), mark_(MapSettings::mark()) {
+MapDesk::MapDesk(HandReader& hands, WorldConnection& connection, OptionList& options,
+                 bool comes_along)
+    : hands_(hands), connection_(connection), comes_along_(comes_along), mark_(MapSettings::mark()) {
     MapOptions::add(options, {.open_large_map = [this] { open_large_map(); },
                               .set_mark = [this](const auto& place) { set_mark(place); }});
 }
@@ -20,7 +21,8 @@ void MapDesk::update(const std::optional<RoundTarget>& small,
     player_ = player;
     held_.reset();
     update_small(small, buttons, seconds);
-    map_.update(hands_.claims(), seconds);
+    map_.update(hands_.claims(), seconds,
+                comes_along_ ? std::optional{player.head} : std::nullopt);
     if (const auto spot = map_.take_held_spot()) {
         held_ = HeldPlace::on_large(map_.target(), *spot, *map_.view(), mark_);
     }

@@ -30,9 +30,15 @@ typedef NS_ENUM(NSInteger, VWHand) { VWHandUnknown, VWHandLeft, VWHandRight };
        onArea:(uint64_t)area
       seconds:(NSTimeInterval)seconds;
 
-/// Writes into the log where the window with a page hangs, in metres in the player's room. NO
-/// when they do not see it without turning.
-- (BOOL)notePageAt:(simd_float3)middle;
+/// Call it when the player opens a page, but not when it only comes after them.
+- (void)pageOpens;
+
+/// Call it a few times a second with where the window with a page hangs, in metres in the
+/// player's room. YES when it must come in front of them now; see FrontKeeper.
+- (BOOL)pageMustComeFrom:(simd_float3)middle isInUse:(BOOL)isInUse;
+
+/// Whether the player sees a page there without turning.
+- (BOOL)seesPageAt:(simd_float3)middle;
 
 @end
 

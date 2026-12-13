@@ -31,7 +31,8 @@ public:
     };
 
     /// All must outlive this. Adds what can be done with a place on a map to `options`.
-    MapDesk(HandReader& hands, WorldConnection& connection, OptionList& options);
+    /// The large map `comes_along` with the player's head in a headset.
+    MapDesk(HandReader& hands, WorldConnection& connection, OptionList& options, bool comes_along);
 
     /// Call once a frame, before anyone else reads the pinches. `small` is the small map or
     /// its button while there is one, and `buttons` are other round ones near it.
@@ -73,6 +74,7 @@ private:
     WorldConnection& connection_;
     RoundButton button_;
     LargeMap map_;
+    bool comes_along_;
     Player player_{};
     std::optional<wire::WorldPosition> mark_;
     /// What the pinch on the small map began on.

@@ -18,7 +18,7 @@ final class WindowCare {
     /// The window that the player used last. Any other closes itself.
     private(set) var current: UUID?
 
-    /// One closes only to open again before the player.
+    /// One closes only to open again in front of the player.
     @ObservationIgnored var isMoving = false
 
     var hasWindow: Bool { !shown.isEmpty }
@@ -29,7 +29,7 @@ final class WindowCare {
     }
 
     func bringToPlayer() {
-        VWClientEngine.log("The player cannot see the window, so it opens again")
+        VWClientEngine.log("The page comes in front of the player")
         isMoving = true
         actions?.close(id: Self.group)
     }

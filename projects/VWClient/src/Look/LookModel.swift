@@ -7,7 +7,9 @@ final class LookModel {
     /// Nothing while the people are still being read from the app.
     private(set) var state: VWLookState?
     private(set) var reach = ""
-    var part = LookPart.body
+    var part: LookPart {
+        didSet { Self.lastPart = part }
+    }
     /// Not in the welcome, as it takes another program.
     let offersSkins: Bool
     private(set) var skinProblem: String?
@@ -15,6 +17,10 @@ final class LookModel {
     /// The titles of the groups whose sliders are shown.
     var open: Set<String> = []
 
+    /// In a headset the page comes after the player, and is where it was then.
+    private static var lastPart = LookPart.body
+    /// The old page may go only after the new one has come.
+    private static weak var newest: LookModel?
     private let editor: VWAvatarEditor
     private let skins: VWSkinChoice
 
@@ -22,12 +28,14 @@ final class LookModel {
         self.editor = editor
         skins = VWSkinChoice(editor: editor)
         self.offersSkins = offersSkins
+        part = offersSkins ? Self.lastPart : .body
     }
 
     var people: [String] { editor.people }
 
     /// Goes on until the page is gone.
     func run() async {
+        Self.newest = self
         while !editor.begin(), !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(250))
         }
@@ -52,7 +60,13 @@ final class LookModel {
         if UserDefaults.standard.bool(forKey: "SavePaintedSkin") { change { $0.save() } }
     }
 
-    func end() { editor.end() }
+    func end() {
+        guard Self.newest === self || Self.newest == nil else { return }
+        editor.end()
+        #if !os(visionOS)
+            Self.lastPart = .body
+        #endif
+    }
 
     func choose(skin: URL, isOfMakeHuman: Bool) async {
         isPreparingSkin = true

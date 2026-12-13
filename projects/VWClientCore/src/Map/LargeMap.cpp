@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <utility>
 
 namespace vw::client {
@@ -32,7 +33,7 @@ bool is_on_closing_mark(const RoundTarget::Spot& spot) {
 
 }  // namespace
 
-void LargeMap::update(PinchClaims& pinches, float seconds) {
+void LargeMap::update(PinchClaims& pinches, float seconds, const std::optional<HeadPose>& follows) {
     held_spot_.reset();
     watch_beside(pinches.unclaimed(), seconds);
     auto newest = newest_;
@@ -51,6 +52,44 @@ void LargeMap::update(PinchClaims& pinches, float seconds) {
     view_->pull(change.pull);
     view_->zoom(change.zoom);
     held_spot_ = change.long_pinch;
+    if (follows) {
+        const auto& hands = pinches.claimed();
+        follow(*follows, hands.walking || hands.other || beside_, seconds);
+    }
+}
+
+void LargeMap::hang_before(const HeadPose& head) {
+    before_ = head;
+    target_ = in_front_of(head);
+}
+
+void LargeMap::follow(const HeadPose& head, bool is_in_use, float seconds) {
+    constexpr float kGlideSeconds = 0.5F;
+    if (!glide_) {
+        if (keeper_.update(target_.centre, head, is_in_use, seconds)) {
+            glide_ = Glide{.to = head};
+        }
+        return;
+    }
+    if (is_in_use) {
+        glide_.reset();
+        return;
+    }
+    const auto left_before = kGlideSeconds - glide_->seconds;
+    glide_->seconds = std::min(glide_->seconds + seconds, kGlideSeconds);
+    // How much of the rest of the way it goes now, so that it starts and ends softly.
+    const auto softly = [](float share) { return share * share * (3 - 2 * share); };
+    const auto still_to_go = [&](float left) { return softly(left / kGlideSeconds); };
+    const auto step = 1 - still_to_go(kGlideSeconds - glide_->seconds) / still_to_go(left_before);
+    const auto& to = glide_->to;
+    const auto turn = std::remainder(to.yaw - before_.yaw, 2 * std::numbers::pi_v<float>);
+    hang_before({.x = std::lerp(before_.x, to.x, step),
+                 .y = std::lerp(before_.y, to.y, step),
+                 .z = std::lerp(before_.z, to.z, step),
+                 .yaw = before_.yaw + turn * step});
+    if (glide_->seconds >= kGlideSeconds) {
+        glide_.reset();
+    }
 }
 
 std::optional<MapPoint> LargeMap::take_held_spot() {
@@ -59,7 +98,9 @@ std::optional<MapPoint> LargeMap::take_held_spot() {
 
 void LargeMap::open(const HeadPose& head, const wire::WorldPosition& here) {
     view_.emplace(here);
-    target_ = in_front_of(head);
+    hang_before(head);
+    keeper_.open();
+    glide_.reset();
     grip_ = {};
     beside_.reset();
 }

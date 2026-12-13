@@ -69,6 +69,17 @@ at the bar.
 
 ## Pages
 
-A page opens in a window, where the system likes. `PagePlace` writes into `startup.log` where that
-was, and when the player would have to turn to see it, `WindowCare` closes it and opens it once
-more.
+A page opens in a window of the system, which hangs it up in front of the head, whichever way that
+faces. Players move it by its bar as any window. No app can move a window or say where it opens.
+
+`FrontKeeper` alone decides when something that hangs before the player comes in front of them
+again: when the head has been more than 45 degrees away from it for half a second and has come to
+rest, or when it opened more than 20 degrees aside. It never comes while a hand is on it, while it
+asks something or while somebody writes. The large map uses the same rule and glides there; a page
+closes and opens again.
+
+So a page must not lose anything when it closes and opens at once. `PageUse` knows when it would:
+then the page stays where it is.
+
+Right after it opened, the system says that a window lies at the player's feet. That is not its
+place yet: `PagePlace::is_hung_up`. `startup.log` says where each page hung and when it came.

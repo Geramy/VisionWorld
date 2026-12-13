@@ -191,6 +191,7 @@ add_library(VWClientCore
     src/Touch/WalkKeys.cpp
     src/View/EdgeFade.cpp
     src/View/EyeLevel.cpp
+    src/View/FrontKeeper.cpp
     src/View/Journey.cpp
     src/View/PagePlace.cpp
     src/View/PlateCover.cpp
@@ -421,6 +422,7 @@ if(VW_BUILD_TESTS)
         tests/Touch/WalkKeysTest.cpp
         tests/View/EdgeFadeTest.cpp
         tests/View/EyeLevelTest.cpp
+        tests/View/FrontKeeperTest.cpp
         tests/View/RoundTargetTest.cpp
         tests/View/JourneyTest.cpp
         tests/View/PagePlaceTest.cpp

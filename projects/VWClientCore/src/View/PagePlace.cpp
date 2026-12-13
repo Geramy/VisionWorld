@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <format>
+#include <numbers>
 
 namespace vw::client {
 
@@ -15,15 +16,23 @@ PagePlace PagePlace::of(const wire::Vec3& middle, const HeadPose& head) {
             .metres_up = middle.y() - head.y};
 }
 
-bool PagePlace::is_in_front() const {
-    constexpr float kNearest = 0.4F;
+bool PagePlace::is_hung_up(const wire::Vec3& middle) {
+    constexpr float kAtTheFeet = 0.5F;
+    return std::hypot(middle.x(), middle.y(), middle.z()) > kAtTheFeet;
+}
+
+bool PagePlace::is_before(float aside) const {
+    constexpr float kNearest = 0.3F;
     constexpr float kFarthest = 4.0F;
-    /// The tangents of 35 and 30 degrees.
-    constexpr float kAside = 0.7F;
-    constexpr float kAboveOrBelow = 0.58F;
-    return metres_ahead > kNearest && metres_ahead < kFarthest &&
-           std::abs(metres_right) < kAside * metres_ahead &&
-           std::abs(metres_up) < kAboveOrBelow * metres_ahead;
+    const auto away = std::hypot(metres_ahead, metres_right);
+    return away > kNearest && away < kFarthest &&
+           std::abs(std::atan2(metres_right, metres_ahead)) <= aside;
+}
+
+bool PagePlace::is_in_front() const {
+    constexpr float kAside = 35 * std::numbers::pi_v<float> / 180;
+    constexpr float kTangentOf30 = 0.58F;
+    return is_before(kAside) && std::abs(metres_up) < kTangentOf30 * metres_ahead;
 }
 
 std::string PagePlace::in_words() const {

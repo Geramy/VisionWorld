@@ -44,7 +44,7 @@ public:
         : body_(body),
           hands_(hands),
           connection_(connection),
-          maps_(hands, connection, options.options),
+          maps_(hands, connection, options.options, Body::kButtons == SideButtons::Form::Bar),
           eyes_(eye_level),
           menu_(menu),
           side_menu_(hands, menu, Body::kButtons),

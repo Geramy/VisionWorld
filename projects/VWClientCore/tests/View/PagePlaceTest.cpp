@@ -24,5 +24,18 @@ TEST(PagePlaceTest, CountsFromWhereTheHeadFaces) {
     EXPECT_TRUE(at.is_in_front());
 }
 
+TEST(PagePlaceTest, KnowsWhenTheSystemHasNotHungItUpYet) {
+    EXPECT_FALSE(PagePlace::is_hung_up({0.18F, -0.25F, 0})) << "measured, right after it opened";
+    EXPECT_TRUE(PagePlace::is_hung_up({-0.04F, 1.41F, -1.75F}));
+}
+
+TEST(PagePlaceTest, MeasuresHowFarAside) {
+    constexpr float kDegree = std::numbers::pi_v<float> / 180.0F;
+    const auto beside = PagePlace::of({-1.04F, 1.4F, -1.61F}, {.y = 1.5F});
+    EXPECT_TRUE(beside.is_before(34 * kDegree));
+    EXPECT_FALSE(beside.is_before(32 * kDegree));
+    EXPECT_FALSE(PagePlace::of({0, 1.4F, 1.9F}, {.y = 1.5F}).is_before(90 * kDegree)) << "behind";
+}
+
 }  // namespace
 }  // namespace vw::client
