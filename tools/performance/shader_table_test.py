@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 import unittest
 
-from shader_table import Run, changes, price, ranking
+from every_shader import shaders_in
+from shader_table import Run, changes, gain, price, raced, ranking
 
 HEAD = ("view,shader,draws,corners,seen pixels,covered pixels,ms for 1M pixels,spread,ms for 1M even pixels,"
         "ms for 1M corners,look ms,without ms,picture ms\n")
@@ -23,10 +24,15 @@ class ShaderTableTest(unittest.TestCase):
         self.assertEqual(price(run.times["town", "sky_vertex > sky_fragment"])[1], 0.0)
         self.assertAlmostEqual(price(run.times["town", "land_vertex > land_fragment"])[1], 0.1)
 
+    def test_glass_costs_by_being_there(self):
+        row = {"shader": "a > b (see-through)", "look ms": "0.01", "without ms": "0.06"}
+        self.assertEqual(gain(row), 0.06)
+        self.assertEqual(gain(row | {"shader": "a > b"}), 0.01)
+
     def test_the_dearest_comes_first_and_the_sum_is_compared(self):
         text = ranking(Run.read(TEXT))
         self.assertLess(text.index("land_fragment"), text.index("sky_fragment"))
-        self.assertIn("0.750 all of them together, -6 %", text)
+        self.assertIn("0.750 all alone, -6 %", text)
 
     def test_the_same_run_has_no_changes(self):
         self.assertEqual(changes(Run.read(TEXT), Run.read(TEXT)), "No shader changed by more than the spread.")
@@ -46,6 +52,19 @@ class ShaderTableTest(unittest.TestCase):
         found = changes(Run.read(TEXT), Run.read(TEXT.replace("4,500000,3000000", "4,400000,2000000")))
         self.assertIn("3,000,000 -> 2,000,000 pixels seen", found)
         self.assertIn("500,000 -> 400,000 corners", found)
+
+    def test_a_race_says_whether_the_runs_overlap(self):
+        def runs(*times):
+            return [Run.read(f'{HEAD}town,"(whole)",0,0,0,0,0,0,0,0,0,0,{time}\n') for time in times]
+
+        self.assertTrue(raced(runs(1.0, 1.1, 0.9), runs(0.5, 0.6, 0.4)).endswith("-50.0 %"))
+        self.assertTrue(raced(runs(1.0, 1.1, 0.9), runs(0.95, 1.2, 0.8)).endswith("-5.0 %, within the spread"))
+
+
+    def test_finds_the_names_of_shaders_in_a_file(self):
+        text = ("kernel void count(uint a) {}\nvertex Corner\nland_vertex (uint b) {}\n// fragment shader\n"
+                'template <typename T>\nfragment float4 sky(T a) {}\ntemplate [[host_name("sky_plain")]] fragment float4 sky<P>(P);\n')
+        self.assertEqual(shaders_in(text), {"count", "land_vertex", "sky_plain"})
 
 
 if __name__ == "__main__":

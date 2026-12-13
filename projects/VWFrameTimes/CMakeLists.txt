@@ -2,7 +2,7 @@ enable_language(OBJCXX)
 
 # Draws the app's world on a Mac, without a headset, to measure what it costs.
 set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
-set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/FarLand Render/GroundNoise
+set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/FarLand Render/GazeAreas Render/GroundNoise
     Render/KeepGround
     Render/Painted Render/People Render/PeopleAfar Render/PeopleCloseUp Render/Plate Render/PointColors Render/SkinCanvas Render/SkinRelief Render/Sky Render/Terrain Render/Water Land/Border Hud/HoldRing
     Hud/Sign Map/Map Map/MapLand Map/MapCities Map/OwnLand Hud/MenuStrip Hud/RoundButton Options/Options Models/Model Models/Packed Things/Thing Things/ThingShadow
@@ -40,7 +40,7 @@ add_executable(vw_frame_times src/main.mm src/Check/GlassesPlay.mm src/Check/Gro
     src/Check/ShadowCheck.mm src/Check/SkyCheck.mm src/Check/StandInGlasses.mm src/Check/WornCheck.mm
     src/Debug/StartupLog.mm src/Race/ShaderRace.mm src/Work/CountedCommands.mm src/Work/RouteWork.mm
     src/Graphics/StepTimes.mm
-    src/Shaders/CommandRecorder.mm src/Shaders/PipelineBook.mm src/Shaders/RecordedCall.mm src/Shaders/Replay.mm src/Shaders/ShaderReport.mm
+    src/Shaders/BookOfAll.mm src/Shaders/CommandRecorder.mm src/Shaders/PipelineBook.mm src/Shaders/RecordedCall.mm src/Shaders/Replay.mm src/Shaders/ShaderReport.mm
     src/Shaders/ShaderFacts.mm src/Shaders/ShaderTimes.mm
     src/Models/ModelCase.cpp src/Models/ModelTimes.mm src/Models/PageShelf.mm src/Models/SampleModel.cpp
     "${client}/src/Avatar/FigureMesh.cpp"
@@ -130,7 +130,6 @@ add_dependencies(vw_frame_times VWFrameTimes-world VWFrameTimes-measured)
 target_include_directories(vw_frame_times PRIVATE include "${client}/include")
 target_compile_options(vw_frame_times PRIVATE -fobjc-arc)
 target_compile_definitions(vw_frame_times PRIVATE
-    VW_SHADERS="${CMAKE_CURRENT_BINARY_DIR}/world.metallib"
     VW_MEASURED="${CMAKE_CURRENT_BINARY_DIR}/measured.metallib"
     VW_GROUND="${client}/resources/textures"
     VW_MEASURED_GROUND="${CMAKE_CURRENT_SOURCE_DIR}/src/Measured")
@@ -163,6 +162,10 @@ foreach(file IN LISTS people)
     file(CREATE_LINK "${file}" "${CMAKE_CURRENT_BINARY_DIR}/people/${name}" SYMBOLIC)
 endforeach()
 
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+add_test(NAME Performance.EveryShader
+    COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/performance/every_shader.py"
+            $<TARGET_FILE:vw_frame_times> "${client}/src")
 add_test(NAME Drawing.SkyBesidePeople COMMAND vw_frame_times -CheckSky YES)
 add_test(NAME Drawing.SoftLand COMMAND vw_frame_times -CheckGround YES)
 add_test(NAME Drawing.MemoryOfFrames COMMAND vw_frame_times -CheckMemory YES)

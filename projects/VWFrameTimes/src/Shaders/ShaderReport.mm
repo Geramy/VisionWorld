@@ -19,6 +19,7 @@ constexpr auto kLand = RouteStop::Land::ServerAndFar;
 /// As a player has them: on land of the server, with far land behind it.
 constexpr std::array kViews{
     RouteStop{.name = "open land", .x = 0, .z = 0, .yaw = 180, .pitch = -8, .people = 20, .is_walking = true, .land = kLand},
+    RouteStop{.name = "crowd", .x = 0, .z = 0, .yaw = 0, .pitch = -8, .people = 100, .is_walking = true, .land = kLand},
     RouteStop{.name = "town", .x = 0, .z = 0, .yaw = 180, .pitch = -8, .people = 20, .is_walking = true, .land = kLand,
               .is_built_up = true},
     RouteStop{.name = "face", .x = 0, .z = 0, .yaw = 0, .pitch = 0, .people = 0, .is_walking = false, .land = kLand,
@@ -34,12 +35,13 @@ ShaderReport::ShaderReport(id<MTLDevice> device, id<MTLLibrary> library, NSURL* 
     : device_(device), library_(library), resources_(resources), size_(size) {}
 
 std::string ShaderReport::facts() const {
-    const auto& book = PipelineBook::open(device_, library_);
+    auto& book = PipelineBook::open(device_, library_);
     const client::RoutePicture picture{device_, library_, resources_, size_};
+    book.complete();
     return ShaderFacts::table(device_, book);
 }
 
-std::string ShaderReport::run(int turns, const std::string& only) const {
+std::string ShaderReport::run(int turns, const std::string& only, bool is_whole) const {
     constexpr double kFrameSeconds = 1.0 / 90.0;
     constexpr int kPicturesBefore = 120;
     const auto& book = PipelineBook::open(device_, library_);
@@ -71,7 +73,8 @@ std::string ShaderReport::run(int turns, const std::string& only) const {
         const Replay replay{device_, book, CommandRecorder::stop()};
         std::vector<ShaderTimes::Row> rows;
         @autoreleasepool {
-            rows = times.measure(view.name, replay, turns);
+            rows = is_whole ? std::vector{times.measure_whole(view.name, replay, turns)}
+                            : times.measure(view.name, replay, turns);
         }
         for (const auto& row : rows) {
             table += std::format("{},\"{}\",{},{},{:.0f},{:.0f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f}\n", row.view,
