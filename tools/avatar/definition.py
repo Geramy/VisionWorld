@@ -37,8 +37,11 @@ class Definition:
         return [drive for drive in self.data["drives"] if drive["shape"] == shape]
 
     def levels(self):
-        """The versions for each distance, with the names of the bones and shapes they use."""
-        for level in self.data["budgets"]["levels"]:
+        """The versions for each distance, with the names of the bones and shapes they use. One with
+        `like` is a step between two others and has everything but its triangles from the one named."""
+        levels = {level["name"]: level for level in self.data["budgets"]["levels"]}
+        for level in levels.values():
+            level = {**levels[level.get("like", level["name"])], "like": level["name"], **level}
             every_bone = level["bones"] == len(self.bones)
             every_shape = level["shapes"] == len(self.shapes)
             yield {**level, "boneNames": list(self.bones) if every_bone else level["boneNames"],

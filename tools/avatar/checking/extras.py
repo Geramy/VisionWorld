@@ -92,11 +92,11 @@ def check_budgets(model, definition):
     budgets = definition["budgets"]
     if model.size > budgets["file_megabytes"] * 1e6:
         yield finding("file_size", megabytes=model.size / 1e6, most=budgets["file_megabytes"])
-    for number, level in enumerate(budgets["levels"]):
+    for number, level in enumerate(definition.levels()):
         count = sum(mesh.triangles for mesh in model.meshes if mesh.level == number)
         if count > level["triangles"]:
             yield finding("triangles", level=level["name"], count=count, most=level["triangles"])
-        if count == 0 and number and model.mesh("Head") and model.mesh("Body"):
+        if count == 0 and number and level["like"] == level["name"] and model.mesh("Head") and model.mesh("Body"):
             yield finding("level_missing", level=level["name"], suffix=level["suffix"])
     most = budgets["levels"][0]["texture"]
     for image in model.glb.list("images"):
