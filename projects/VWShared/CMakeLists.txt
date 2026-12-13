@@ -118,6 +118,7 @@ if(VW_BUILD_TESTS)
         tests/Hud/HudPointsTest.cpp
         tests/Land/TileSetTest.cpp
         tests/Neighbours/LoopbackPeerLinkTest.cpp
+        tests/Net/DatagramSourceTest.cpp
         tests/Net/FrameReaderTest.cpp
         tests/Net/LoopbackTransportTest.cpp
         tests/Net/SocketAddressTest.cpp
