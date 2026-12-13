@@ -42,7 +42,8 @@ Below each view stands how far the sum of all shaders is from the time of the wh
 pixels partly work at the same time, so the two are never equal. The first line also says what the
 picture would cost if every pixel had one even color: that is the price of corners, triangles and filling.
 
-The second table comes from the compiler and not from a clock: instructions, how many of them calculate
+The second table comes from the compiler and not from a clock. It has every shader of the app, also those
+that no view uses, and the test `Performance.EveryShader` fails when one is missing: instructions, how many of them calculate
 in full and in half precision, branches, readings from pictures, registers, and bytes that did not fit into
 them. Fewer instructions with more registers can be slower. The way to these counts is not documented
 by Apple. It works with the chip of the Mac that runs it, and an M5 Mac has the same family as

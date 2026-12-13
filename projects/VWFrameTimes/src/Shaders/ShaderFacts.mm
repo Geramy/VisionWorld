@@ -28,10 +28,12 @@ NSDictionary* facts_of(id reflection) {
 std::string ShaderFacts::table(id<MTLDevice> device, const PipelineBook& book) {
     std::string table = "shader,instructions,arithmetic,full precision,half precision,branches,texture reads,registers,spilled bytes\n";
     std::set<std::string> known;
+    bool has_facts = false;
     const auto add = [&](NSString* name, NSDictionary* facts) {
-        if (facts.count == 0 || !known.insert(name.UTF8String).second) {
+        if (!known.insert(name.UTF8String).second) {
             return;
         }
+        has_facts |= facts.count > 0;
         table += name.UTF8String;
         for (NSString* count : kCounts) {
             table += std::format(",{}", [facts[count] longValue]);
@@ -55,7 +57,7 @@ std::string ShaderFacts::table(id<MTLDevice> device, const PipelineBook& book) {
             add(entry->function.name, own != nil ? own : facts);
         }
     }
-    return known.empty() ? "# This Mac does not tell what its compiler knows\n" : table;
+    return has_facts ? table : table + "# All are 0, as this Mac does not tell what its compiler knows\n";
 }
 
 }  // namespace vw::frame_times

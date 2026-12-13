@@ -19,6 +19,7 @@ constexpr auto kLand = RouteStop::Land::ServerAndFar;
 /// As a player has them: on land of the server, with far land behind it.
 constexpr std::array kViews{
     RouteStop{.name = "open land", .x = 0, .z = 0, .yaw = 180, .pitch = -8, .people = 20, .is_walking = true, .land = kLand},
+    RouteStop{.name = "crowd", .x = 0, .z = 0, .yaw = 0, .pitch = -8, .people = 100, .is_walking = true, .land = kLand},
     RouteStop{.name = "town", .x = 0, .z = 0, .yaw = 180, .pitch = -8, .people = 20, .is_walking = true, .land = kLand,
               .is_built_up = true},
     RouteStop{.name = "face", .x = 0, .z = 0, .yaw = 0, .pitch = 0, .people = 0, .is_walking = false, .land = kLand,
@@ -34,8 +35,9 @@ ShaderReport::ShaderReport(id<MTLDevice> device, id<MTLLibrary> library, NSURL* 
     : device_(device), library_(library), resources_(resources), size_(size) {}
 
 std::string ShaderReport::facts() const {
-    const auto& book = PipelineBook::open(device_, library_);
+    auto& book = PipelineBook::open(device_, library_);
     const client::RoutePicture picture{device_, library_, resources_, size_};
+    book.complete();
     return ShaderFacts::table(device_, book);
 }
 

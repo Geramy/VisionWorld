@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import unittest
 
+from every_shader import shaders_in
 from shader_table import Run, changes, gain, price, raced, ranking
 
 HEAD = ("view,shader,draws,corners,seen pixels,covered pixels,ms for 1M pixels,spread,ms for 1M even pixels,"
@@ -58,6 +59,12 @@ class ShaderTableTest(unittest.TestCase):
 
         self.assertTrue(raced(runs(1.0, 1.1, 0.9), runs(0.5, 0.6, 0.4)).endswith("-50.0 %"))
         self.assertTrue(raced(runs(1.0, 1.1, 0.9), runs(0.95, 1.2, 0.8)).endswith("-5.0 %, within the spread"))
+
+
+    def test_finds_the_names_of_shaders_in_a_file(self):
+        text = ("kernel void count(uint a) {}\nvertex Corner\nland_vertex (uint b) {}\n// fragment shader\n"
+                'template <typename T>\nfragment float4 sky(T a) {}\ntemplate [[host_name("sky_plain")]] fragment float4 sky<P>(P);\n')
+        self.assertEqual(shaders_in(text), {"count", "land_vertex", "sky_plain"})
 
 
 if __name__ == "__main__":

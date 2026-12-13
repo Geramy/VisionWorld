@@ -12,7 +12,7 @@ namespace vw::frame_times {
 /// there is not documented, so it may be gone with the next macOS, and it must never get into an app.
 class ShaderFacts {
 public:
-    /// A line for each vertex shader, pixel shader and kernel, with commas between. Only a line with # if
+    /// A line for each vertex shader, pixel shader and kernel, with commas between. All counts are 0 if
     /// this Mac does not tell.
     [[nodiscard]] static std::string table(id<MTLDevice> device, const PipelineBook& book);
 };
