@@ -58,7 +58,10 @@ every new picture and buffer a label, or it stands there only with its size.
 - **Times of the graphics chip** on a Mac do not carry over. A change may gain much there and
   nothing on a headset. `vw_frame_times -Check` finds views that got slower; whether something
   got faster only a headset tells.
-- **Nothing here** shows what is seen while walking: at each view of the route the player stands still.
+- **Almost nothing here** shows what is seen while walking: at each view of the route the player stands still.
+  Only "walking in a town" of `route.csv` counts somebody who walks and turns, because things keep much from
+  picture to picture: each block of 64 keeps its shadows and what is drawn of it, and knows how far the player
+  may go before that changes.
 
 ## Make a new baseline
 

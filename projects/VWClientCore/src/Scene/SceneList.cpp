@@ -59,7 +59,10 @@ void SceneList::make_room(std::size_t things) {
     for (auto block = count; block > before; --block) {
         free_blocks_.push_back(static_cast<std::uint32_t>(block - 1));
     }
-    seen_.reserve(count * ThingBlock::kThings);
+    partly_.reserve(count * ThingBlock::kThings);
+    // More than that happens only where every second thing of a block is another model.
+    constexpr std::size_t kUsualRuns = 24;
+    seen_.reserve(count * kUsualRuns);
 }
 
 void SceneList::sort_cells(const SceneView& view) {
@@ -80,21 +83,44 @@ void SceneList::sort_cells(const SceneView& view) {
 void SceneList::look(const SceneView& view) {
     of_mesh_.assign(models_.meshes().size(), 0);
     seen_.clear();
-    ThingBlock::Places places;
+    partly_.clear();
     sort_cells(view);
     for (const auto& [metres_squared, cell, sight] : looked_) {
         for (const auto number : cells_[cell].blocks) {
             auto& block = blocks_[number];
             block.stand_at(sight.stand);
-            const auto count = block.find_seen(sight, places);
-            for (std::size_t i = 0; i < count; ++i) {
-                const auto mesh = block.choose_mesh(places[i], sight, models_);
-                ++of_mesh_[mesh];
-                seen_.push_back({number, mesh, places[i]});
+            switch (block.seen_from(sight)) {
+                case ThingBlock::View::Outside: break;
+                case ThingBlock::View::Partly: add_seen(number, block.choice(sight, models_), sight); break;
+                case ThingBlock::View::Inside: add_seen(number, block.choice(sight, models_)); break;
             }
         }
     }
     form_groups();
+}
+
+void SceneList::add_seen(std::uint32_t number, const ThingChoice& choice) {
+    for (const auto& run : choice.runs()) {
+        of_mesh_[run.mesh] += run.count;
+        seen_.push_back({choice.places().data() + run.first, run.count, number, run.mesh});
+    }
+}
+
+void SceneList::add_seen(std::uint32_t number, const ThingChoice& choice, const CellSight& sight) {
+    ThingBlock::Marks marks;
+    blocks_[number].mark_seen(sight, marks);
+    for (const auto& run : choice.runs()) {
+        const auto before = partly_.size();
+        for (const auto place : std::span{choice.places()}.subspan(run.first, run.count)) {
+            if (marks[place] != 0) {
+                partly_.push_back(place);
+            }
+        }
+        if (const auto count = partly_.size() - before; count != 0) {
+            of_mesh_[run.mesh] += count;
+            seen_.push_back({partly_.data() + before, static_cast<std::uint32_t>(count), number, run.mesh});
+        }
+    }
 }
 
 void SceneList::form_groups() {
@@ -108,14 +134,20 @@ void SceneList::form_groups() {
             first += count;
         }
     }
+    count_ = first;
 }
 
 void SceneList::write(std::span<SceneInstance> out) {
     for (const auto& group : groups_) {
         of_mesh_[models_.mesh(group.model, static_cast<std::uint8_t>(group.level))] = group.first;
     }
-    for (const auto& [block, mesh, place] : seen_) {
-        out[of_mesh_[mesh]++] = blocks_[block].instance(place);
+    for (const auto& [places, count, number, mesh] : seen_) {
+        const auto& block = blocks_[number];
+        auto* next = &out[of_mesh_[mesh]];
+        of_mesh_[mesh] += count;
+        for (const auto place : std::span{places, count}) {
+            *next++ = block.instance(place);
+        }
     }
 }
 

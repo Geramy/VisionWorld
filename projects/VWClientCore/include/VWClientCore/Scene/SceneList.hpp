@@ -45,7 +45,7 @@ public:
     /// of their distance, the nearest first.
     [[nodiscard]] std::span<const SceneGroup> groups() const { return groups_; }
     /// How many instances all groups have together.
-    [[nodiscard]] std::size_t count() const { return seen_.size(); }
+    [[nodiscard]] std::size_t count() const { return count_; }
     /// Writes count() instances in the order of the groups. It never reads from `out`, which
     /// may be the memory of the graphics chip.
     void write(std::span<SceneInstance> out);
@@ -77,16 +77,21 @@ private:
         std::uint32_t cell;
         CellSight sight;
     };
+    /// Things of one block with the same mesh that are in view.
     struct Seen {
+        const std::uint8_t* places;
+        std::uint32_t count;
         std::uint32_t block;
         std::uint32_t mesh;
-        std::uint8_t place;
     };
 
     [[nodiscard]] CellEntry& entry_of(Cell cell) { return cells_[static_cast<std::uint32_t>(cell)]; }
     void make_room(std::size_t things);
     void sort_cells(const SceneView& view);
     void set_blocks(CellEntry& entry, std::size_t count);
+    void add_seen(std::uint32_t number, const ThingChoice& choice);
+    /// Only those things that are in view.
+    void add_seen(std::uint32_t number, const ThingChoice& choice, const CellSight& sight);
     void form_groups();
 
     SceneModels models_;
@@ -96,6 +101,9 @@ private:
     std::vector<ThingBlock> blocks_;
     std::vector<std::uint32_t> free_blocks_;
     std::vector<Seen> seen_;
+    std::size_t count_ = 0;
+    /// The places that `seen_` points to of blocks that are partly in view. It has room for all.
+    std::vector<std::uint8_t> partly_;
     /// For each mesh: how many things look() found, then where the next one is written.
     std::vector<std::size_t> of_mesh_;
     std::vector<SceneGroup> groups_;
