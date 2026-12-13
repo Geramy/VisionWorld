@@ -2,6 +2,7 @@
 
 #include <VWClient/Land/FarLandMaker.hpp>
 #include <VWClient/Performance/RouteLand.hpp>
+#include <VWClientCore/Land/FarSight.hpp>
 #include <VWClientCore/Land/HomeLand.hpp>
 #include <VWFrameTimes/Check/FarView.hpp>
 #include <VWNature/Planet/Places.hpp>
@@ -72,8 +73,8 @@ struct Grounds {
 Grounds around(id<MTLDevice> device, const LandMaker& planet, const WorldPosition& here) {
     client::HomeLand home{planet, here};
     std::ignore = planet.ground_at(here);
-    LandSnapshot near;
-    LandSurvey::Tiles far;
+    client::LandSnapshot near;
+    client::LandSurvey::Tiles far;
     constexpr int kMostTries = 100;
     for (int tries = 0; tries < kMostTries; ++tries) {
         while (home.step()) {

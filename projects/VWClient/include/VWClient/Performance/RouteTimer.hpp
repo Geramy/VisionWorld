@@ -16,6 +16,8 @@ public:
         /// Turns over the whole route. What disturbs one turn rarely disturbs them all.
         int turns = 5;
         int pictures = 8;
+        /// Of the route. All of them when it is empty.
+        std::string stop{};
     };
 
     RouteTimer(id<MTLDevice> device, id<MTLLibrary> library, NSURL* resources,

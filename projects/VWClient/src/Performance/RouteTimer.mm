@@ -57,6 +57,9 @@ std::string RouteTimer::run(Effort effort) {
     std::map<std::pair<std::size_t, std::size_t>, Times> times;
     for (int turn = 0; turn < effort.turns; ++turn) {
         for (std::size_t stop = 0; stop < kRoute.size(); ++stop) {
+            if (!effort.stop.empty() && effort.stop != kRoute[stop].name) {
+                continue;
+            }
             for (std::size_t choice = 0; choice < kChoices.size(); ++choice) {
                 measure(effort.pictures, times[{stop, choice}], [&](id<MTLCommandBuffer> commands) {
                     picture_.encode(commands, kRoute[stop], kChoices[choice].parts, shown_at += kFrameSeconds);
@@ -79,6 +82,10 @@ template <typename Encode>
 void RouteTimer::measure(int pictures, Times& times, const Encode& encode) const {
     // Long enough for the chip to reach its full speed and for the gaps between not to count.
     constexpr int kPerBuffer = 4;
+    // What is made only once after a jump to another place, such as all clouds, is not what a picture costs.
+    id<MTLCommandBuffer> first = [queue_ commandBuffer];
+    encode(first);
+    [first commit];
     NSMutableArray<id<MTLCommandBuffer>>* sent = [NSMutableArray array];
     for (int i = 0; i < pictures; i += kPerBuffer) {
         id<MTLCommandBuffer> commands = [queue_ commandBuffer];

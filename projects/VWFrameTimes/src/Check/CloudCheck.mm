@@ -121,6 +121,8 @@ bool CloudCheck::run() const {
     check("walking");
     travel(0.8F);
     check("in a fast car");
+    travel(4.8F);
+    check("in a very fast plane");
     travel(40.0F);
     check("faster than any plane");
     scene.middle_eye.x -= 5000.0F;

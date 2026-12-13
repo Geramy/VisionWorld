@@ -111,7 +111,7 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 }  // namespace
 
 /// Each of them with -AsHeadset YES: a view as wide as in a headset, and finest in the middle.
-/// vw_frame_times [-Turns 5] [-Shaders world.metallib] [-Pictures folder]
+/// vw_frame_times [-Turns 5] [-View "far land"] [-InARow 8] [-Shaders world.metallib] [-Pictures folder]
 /// vw_frame_times -Against one.metallib,two.metallib [-Parts land|people]
 /// vw_frame_times -Check reference.txt
 /// vw_frame_times -CheckSky YES
@@ -204,7 +204,9 @@ int main() {
         }
         std::printf("%s, %.2f million pixels for both eyes\n", device.name.UTF8String,
                     static_cast<double>(timer.picture().targets().pixels()) / 1e6);
-        std::printf("%s", timer.run({.turns = option(@"Turns", @"5").intValue}).c_str());
+        std::printf("%s", timer.run({.turns = option(@"Turns", @"5").intValue,
+                                       .pictures = option(@"InARow", @"8").intValue,
+                                       .stop = option(@"View", @"").UTF8String}).c_str());
         return EXIT_SUCCESS;
     }
 }
