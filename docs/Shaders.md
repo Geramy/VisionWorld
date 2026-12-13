@@ -11,8 +11,12 @@ app=build/release/projects/VWFrameTimes/vw_frame_times
 tools/performance/shaders.py $app                        # the list, the dearest first
 tools/performance/shaders.py $app --keep before.csv      # the same, and keep the numbers
 tools/performance/shaders.py $app --before before.csv    # after a change: what is dearer or cheaper now
+tools/performance/shaders.py $app --race old/vw_frame_times   # whole pictures of two versions, in turns
 tools/performance/shaders.py $app --counts --before before.csv   # counts only: no quiet Mac needed
 ```
+
+For a race, copy `world.metallib`, `people` and the program from the build folder to another one before the
+change.
 
 `--view town` takes only one view. `--turns 100` measures longer and is steadier. Let nothing else use the
 graphics chip meanwhile, or the spread grows.
@@ -26,8 +30,9 @@ shader in one of these views is in the list by itself.
 
 | Column | |
 |---|---|
-| `ms` | Milliseconds of one picture for both eyes: its pixels that nothing hides and its corners, each times its price |
-| `share` | Of the whole picture |
+| `gain` | Milliseconds by which the whole picture gets shorter with one even color in the place of this shader, and without its corners. For a see-through one: without it, as a layer costs time just by being there |
+| `share` | That, of the whole picture |
+| `alone` | What it costs when nothing else is drawn: its pixels that nothing hides and its corners, each times its price. This can be far more than the gain, as parts work side by side |
 | `M seen` | Millions of pixels that nothing hides. Both eyes together have 6.8 |
 | `ms/M` | The price of a million pixels: this shader alone, again and again, 30 million pixels at least |
 | `+-` | How far the faster half of all turns lies apart. Other programs only make times longer, so each time is the middle of that half |

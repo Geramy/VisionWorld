@@ -130,7 +130,6 @@ add_dependencies(vw_frame_times VWFrameTimes-world VWFrameTimes-measured)
 target_include_directories(vw_frame_times PRIVATE include "${client}/include")
 target_compile_options(vw_frame_times PRIVATE -fobjc-arc)
 target_compile_definitions(vw_frame_times PRIVATE
-    VW_SHADERS="${CMAKE_CURRENT_BINARY_DIR}/world.metallib"
     VW_MEASURED="${CMAKE_CURRENT_BINARY_DIR}/measured.metallib"
     VW_GROUND="${client}/resources/textures"
     VW_MEASURED_GROUND="${CMAKE_CURRENT_SOURCE_DIR}/src/Measured")

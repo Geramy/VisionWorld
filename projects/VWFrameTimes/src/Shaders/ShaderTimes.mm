@@ -13,6 +13,8 @@ using client::FrameTally;
 using Look = Replay::Look;
 
 constexpr double kMillion = 1e6;
+/// Pictures in one go, so that starting does not count.
+constexpr int kInARow = 4;
 
 /// Other programs only make a time longer, so this is the middle of the faster half.
 double middle(const std::vector<double>& times) { return FrameTally::percentile(times, 0.25); }
@@ -65,21 +67,32 @@ std::vector<std::vector<double>> ShaderTimes::race(const std::vector<Encode>& pi
     return times;
 }
 
+ShaderTimes::Row ShaderTimes::measure_whole(const std::string& view, const Replay& picture, int turns) const {
+    const auto draw = [&picture](Look look) -> Encode {
+        return [&picture, look](auto commands) { picture.encode(commands, [look](const auto&) { return look; }); };
+    };
+    const auto times = race({draw(Look::Usual), draw(Look::Painted)}, turns, kInARow);
+    const auto whole = middle(times[0]);
+    return {.view = view,
+            .shader = "(whole)",
+            .spread = FrameTally::percentile(times[0], 0.5) - FrameTally::percentile(times[0], 0.1),
+            .look = whole - middle(times[1]),
+            .whole = whole};
+}
+
 std::vector<ShaderTimes::Row> ShaderTimes::measure(const std::string& view, const Replay& picture, int turns) const {
-    constexpr int kInARow = 4;
     const auto works = picture.works();
     const auto all = [](Look look) { return [look](const auto&) { return look; }; };
     std::vector<Encode> pictures{[&](auto commands) { picture.encode(commands, all(Look::Usual)); },
                                  [&](auto commands) { picture.encode(commands, all(Look::Painted)); }};
     for (const auto& work : works) {
-        const auto but = [&picture, entry = work.entry](Look own, Look others) -> Encode {
-            return [&picture, entry, own, others](auto commands) {
-                picture.encode(commands, [&](const auto& other) { return &other == entry ? own : others; });
+        const auto but = [&picture, entry = work.entry](Look own) -> Encode {
+            return [&picture, entry, own](auto commands) {
+                picture.encode(commands, [&](const auto& other) { return &other == entry ? own : Look::Usual; });
             };
         };
-        pictures.push_back(but(Look::Usual, Look::Painted));
-        pictures.push_back(but(Look::Painted, Look::Usual));
-        pictures.push_back(but(Look::LeftOut, Look::Usual));
+        pictures.push_back(but(Look::Painted));
+        pictures.push_back(but(Look::LeftOut));
     }
     const auto times = race(pictures, turns, kInARow);
     const auto whole = middle(times[0]);
@@ -89,9 +102,9 @@ std::vector<ShaderTimes::Row> ShaderTimes::measure(const std::string& view, cons
     for (std::size_t i = 0; i < works.size(); ++i) {
         const auto& [entry, corners, draws] = works[i];
         Row row{.view = view, .shader = entry->name, .draws = draws, .corners = corners, .whole = whole};
-        const auto* own = &times[2 + 3 * i];
-        row.look = entry->drawing == nil ? 0.0 : ((middle(own[0]) - painted) + (whole - middle(own[1]))) / 2.0;
-        row.without = whole - middle(own[2]);
+        const auto* own = &times[2 + 2 * i];
+        row.look = entry->drawing == nil ? 0.0 : whole - middle(own[0]);
+        row.without = whole - middle(own[1]);
         if (entry->drawing != nil) {
             std::ignore = pixels([&](auto commands) { picture.encode(commands, all(Look::Usual)); });
             row.seen_pixels = pixels([&](auto commands) { picture.encode_seen(commands, *entry, count_); });

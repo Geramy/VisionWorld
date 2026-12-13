@@ -35,6 +35,11 @@ id<MTLLibrary> load(id<MTLDevice> device, NSString* file) {
     return library;
 }
 
+/// Those beside this program, so that a copy of the folder stays an old version.
+NSString* own_shaders() {
+    return [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"world.metallib"];
+}
+
 /// "land" and "people" draw only those. Anything else draws the whole picture.
 FrameParts parts_to_draw(NSString* name) {
     if ([name isEqualToString:@"land"]) {
@@ -106,13 +111,13 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 /// vw_frame_times -CheckWorn YES [-Pictures folder]
 /// vw_frame_times -CountWork YES [-Parts land|people]
 /// vw_frame_times -Steps YES [-Turns 5] [-Pictures folder]
-/// vw_frame_times -EachShader YES [-Turns 30] [-View town]
+/// vw_frame_times -EachShader YES [-Turns 30] [-View town] [-Whole YES]
 /// vw_frame_times -EachShader YES -Counts YES
 /// vw_frame_times -Models YES [-Turns 5] [-Pictures folder]
 int main() {
     @autoreleasepool {
         id<MTLDevice> device = MTLCreateSystemDefaultDevice();
-        id<MTLLibrary> library = load(device, option(@"Shaders", @VW_SHADERS));
+        id<MTLLibrary> library = load(device, option(@"Shaders", own_shaders()));
         if (NSString* others = option(@"Against", nil)) {
             std::printf("%s", race(device, library, others).c_str());
             return EXIT_SUCCESS;
@@ -148,7 +153,8 @@ int main() {
                 std::printf("%s", report.facts().c_str());
                 return EXIT_SUCCESS;
             }
-            const auto times = report.run(option(@"Turns", @"30").intValue, option(@"View", @"").UTF8String);
+            const auto times = report.run(option(@"Turns", @"30").intValue, option(@"View", @"").UTF8String,
+                                          [NSUserDefaults.standardUserDefaults boolForKey:@"Whole"]);
             std::printf("%s\n%s", times.c_str(), report.facts().c_str());
             return EXIT_SUCCESS;
         }
