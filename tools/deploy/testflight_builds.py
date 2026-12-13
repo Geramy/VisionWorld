@@ -180,9 +180,23 @@ class TestFlight:
             return
         print("The others get it as soon as Apple's beta review lets it through.")
 
+    def sold_in(self, country):
+        """Whether the App Store of this country has the app, now or once it is released."""
+        availability = self.store.get(f"/v1/apps/{self.app['id']}/appAvailabilityV2")["data"]["id"]
+        places = self.store.get(f"/v2/appAvailabilities/{availability}/territoryAvailabilities"
+                                "?include=territory&limit=200")
+        found = [place["attributes"]["available"] for place in places["data"]
+                 if place["relationships"]["territory"]["data"]["id"] == country]
+        if len(found) != 1:
+            raise SystemExit(f"App Store Connect does not say whether {country} has the app.")
+        return found[0]
+
     def declare_encryption(self, system, number):
         """Outside France, Apple wants no papers for standard algorithms. If it does not call
         us exempt, somebody has to look, so nothing more happens then."""
+        if self.sold_in("FRA"):
+            raise SystemExit("The app is switched on for France, which wants papers of its own. "
+                             "Switch France off at App Store Connect first. Nothing was sent.")
         build = self.wait_for(system, number)
         answers = {"containsProprietaryCryptography": False, "containsThirdPartyCryptography": True,
                    "availableOnFrenchStore": False}
