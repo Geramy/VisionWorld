@@ -26,6 +26,7 @@ std::shared_ptr<const FarPatch> FarLandMaker::make_patch(const OverviewTile& til
         FarPatch{tile.version(), upload(device_, FarMesh::points(tile), @"Far land: points"), blocks,
                  {std::ranges::min(blocks, {}, &FarMesh::Reach::lowest).lowest,
                   std::ranges::max(blocks, {}, &FarMesh::Reach::highest).highest},
+                 FarDetail::of(tile),
                  upload(device_, water.points(), @"Far land: water"), water.starts()});
 }
 

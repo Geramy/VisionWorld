@@ -73,7 +73,10 @@ FarLandChoice::Tile FarLandChoice::tile_for(const globe::PieceId& id, const FarP
         // A near tile takes the place of a whole block of the far one, so all of it has to be there.
         const bool is_near_enough = id.level == OverviewTile::kNear || metres < FarSight::metres_of(id.level);
         if (is_near_enough && !is_covered(column, row)) {
-            tile.blocks.push_back({block, FarSight::cell_at(id.level, metres / nearness), box_of(part, patch.blocks[block])});
+            const auto seen_from = metres / nearness;
+            const auto cell = FarDetail::cell_for(patch.detail[block], FarSight::cell_at(id.level, seen_from),
+                                                  static_cast<float>(id.cell_metres()), seen_from);
+            tile.blocks.push_back({block, cell, box_of(part, patch.blocks[block])});
         }
     }
     return tile;

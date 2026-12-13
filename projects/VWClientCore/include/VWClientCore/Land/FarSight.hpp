@@ -21,8 +21,8 @@ public:
         return level == OverviewTile::kNear ? kNearMetres : kFarMetres;
     }
 
-    /// How many cells of a tile each drawn one is wide, `metres` away. This decides how
-    /// many triangles there are; FarMesh has lists for 1, 2 and 4.
+    /// How many cells of a tile each drawn one is wide at least, `metres` away. Where nobody sees
+    /// the difference they are wider; see FarDetail.
     [[nodiscard]] static std::size_t cell_at(std::uint8_t level, float metres) {
         if (level == OverviewTile::kNear) {
             return metres < 1'000.0F ? 1 : 2;
