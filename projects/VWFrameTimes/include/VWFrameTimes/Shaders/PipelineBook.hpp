@@ -31,6 +31,10 @@ public:
     /// From now on everything that `device` makes is written down. Can be called once.
     static PipelineBook& open(id<MTLDevice> device, id<MTLLibrary> library);
 
+    /// Adds every shader of the library that no pipeline has used so far, each with the one that fits best by its
+    /// name, so that none can be missing.
+    void complete();
+
     /// Nullptr if it was made before the book was opened.
     [[nodiscard]] const Entry* find(id pipeline) const;
     /// In the order of their names.
@@ -41,6 +45,8 @@ private:
     void add(id<MTLRenderPipelineState> made, MTLRenderPipelineDescriptor* from);
     void add(id<MTLComputePipelineState> made, id<MTLFunction> from);
     [[nodiscard]] id<MTLRenderPipelineState> make(MTLRenderPipelineDescriptor* from) const;
+    [[nodiscard]] bool has(NSString* shader) const;
+    bool pair(id<MTLFunction> vertex, id<MTLFunction> fragment);
 
     id<MTLDevice> device_;
     id<MTLLibrary> library_;
