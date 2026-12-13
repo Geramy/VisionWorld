@@ -47,6 +47,24 @@ Show every win in this view: people straight ahead have far more pixels there. T
 Mac and phones. The numbers come from the `startup.log` of a headset with an M5; `HeadsetEyes` says
 which of them are guessed. Pictures saved with it look bent, as the one that a headset draws into does.
 
+## Heavy loads
+
+How the world feels where much stands and many are: a town of 25,600 things, alone, with 100 people, and with 20
+imported models and 40 painted skins, while one stands, walks at 6 m/s, turns by 180 degrees a second, or
+arrives. The same town on a server with 20, 100 and 256 bots.
+
+```sh
+cmake --build --preset release --target vw_heavy_loads vw_trusting_server vw_bot
+tools/performance/heavy_loads.py drawing --save before.csv      # counts; the Mac may be busy
+tools/performance/heavy_loads.py drawing --against before.csv   # after the change
+tools/performance/heavy_loads.py times                          # milliseconds; only on a quiet Mac
+tools/performance/heavy_loads.py server --planet assets-built/planet
+```
+
+`vw_heavy_loads -Pictures folder` keeps a picture of each. "With a new square" is the picture in which 128 m
+of the town come in. The server's table says how long its steps took, its memory, and how long the things took to
+reach everybody. It runs on Linux, too. Nothing here passes or fails: compare two versions.
+
 ## Where the memory goes
 
 `vw_visit` makes the visit of the Mac app without a window: server, land, people, map and signs, all but
@@ -59,7 +77,7 @@ build/release/projects/VWBot/vw_bot --count 20 --seconds 0 &
 build/release/projects/VWScreen/vw_visit -ServerAddress 127.0.0.1:7777 -TestPerson Ada -Seconds 120
 ```
 
-`-Walk YES` walks to other land, `-Visits 3` leaves and enters again, `-Picture end` keeps a picture.
+`-LookLeft 90 -LookUp 10` looks that way. `-Walk YES` walks to other land, `-Visits 3` leaves and enters again, `-Picture end` keeps a picture.
 While it runs, `footprint <process>` names what the list does not: the graphics driver's own memory. On an M5
 Max that is 200 MB for a single triangle and 350 MB for a million, and it goes when nothing is drawn. Give
 every new picture and buffer a label, or it stands there only with its size.

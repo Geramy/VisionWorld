@@ -15,6 +15,9 @@ public:
         double pictures_per_second = 60.0;
         /// Walks ahead, and turns all the time, so that it comes to other land.
         bool walks = false;
+        /// Where it looks, in degrees from the direction in which every visit begins.
+        double looks_left = 0.0;
+        double looks_up = 0.0;
         /// The name of a picture of the end, in the Documents folder. Nil for none.
         NSString* picture = nil;
     };

@@ -2,12 +2,9 @@
 
 #include <VWClientCore/Timing/FrameTally.hpp>
 #include <VWFrameTimes/Work/CountedCommands.hpp>
-
-#include <libproc.h>
-#include <unistd.h>
+#include <VWFrameTimes/Work/Instructions.hpp>
 
 #include <algorithm>
-#include <cstdint>
 #include <format>
 #include <string_view>
 #include <vector>
@@ -19,13 +16,6 @@ constexpr double kFrameSeconds = 1.0 / 90.0;
 /// Three seconds. Until then people appear, and what is kept from one picture to the next is made.
 constexpr int kPicturesBefore = 270;
 constexpr int kPictures = 90;
-
-/// All that this program has carried out so far.
-std::uint64_t instructions() {
-    rusage_info_v4 usage{};
-    proc_pid_rusage(getpid(), RUSAGE_INFO_V4, reinterpret_cast<rusage_info_t*>(&usage));
-    return usage.ri_instructions;
-}
 
 }  // namespace
 
@@ -58,9 +48,9 @@ std::string RouteWork::row(const char* name, client::RouteStop& stop, Way way, c
                 stop.yaw += kTurns;
             }
             id<MTLCommandBuffer> commands = [queue_ commandBuffer];
-            const auto before = instructions();
+            const auto before = Instructions::of_program();
             picture_.encode(commands, stop, parts, shown_at_ += kFrameSeconds);
-            const auto after = instructions();
+            const auto after = Instructions::of_program();
             if (i >= kPicturesBefore) {
                 thousands.push_back(static_cast<double>(after - before) / 1e3);
             }

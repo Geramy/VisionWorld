@@ -59,7 +59,8 @@ start `build/debug/projects/VWBot/vw_trusting_server` instead, with the same opt
 the app with `-TestPerson Ada`.
 
 That server believes every name. So it listens only on this machine or in a home network,
-where it forgets land and friends when it stops.
+where it forgets land and friends when it stops. With `--things 25600` the land around the start is full of
+things before anybody comes.
 
 ```sh
 build/debug/projects/VWBot/vw_bot --people Grace,Alan,Katherine --agree-after 2 --answer-after 2
