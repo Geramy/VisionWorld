@@ -15,8 +15,8 @@ NSString* const kSetting = @"ShowClock";
 /// So that text is as large as in a window at the same distance, like the trouble sign.
 constexpr float kMetresPerPoint = 1.5F / 1360;
 constexpr CGFloat kPixelsPerPoint = 2;
-constexpr CGFloat kFontSize = 22;
-constexpr CGSize kMargin{18, 9};
+constexpr CGFloat kFontSize = 30;
+constexpr CGSize kMargin{22, 10};
 
 std::shared_ptr<const SignPicture> paint(NSDate* time) {
     NSString* text = [NSDateFormatter localizedStringFromDate:time

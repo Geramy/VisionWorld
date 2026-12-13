@@ -98,6 +98,7 @@ add_library(VWClient STATIC
     src/Render/ViewBounds.cpp
     src/Render/WaterPass.mm
     src/Render/WorldRenderer.mm
+    src/Sign/PictureUpload.mm
     src/Sign/SignPainter.mm
     src/Terrain/PreviewTerrain.cpp
     src/Weather/CloudView.mm

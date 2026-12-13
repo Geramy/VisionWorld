@@ -1,6 +1,7 @@
 #include <VWClient/Options/OptionsPass.hpp>
 
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClient/Sign/PictureUpload.hpp>
 
 namespace vw::client {
 namespace {
@@ -63,17 +64,7 @@ void OptionsPass::take_picture() {
     if (news == nullptr || news->picture == nullptr) {
         return;
     }
-    const auto& picture = *news->picture;
-    MTLTextureDescriptor* descriptor =
-        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm_sRGB
-                                                           width:picture.width
-                                                          height:picture.height
-                                                       mipmapped:NO];
-    picture_ = [device_ newTextureWithDescriptor:descriptor];
-    [picture_ replaceRegion:MTLRegionMake2D(0, 0, picture.width, picture.height)
-                mipmapLevel:0
-                  withBytes:picture.pixels.data()
-                bytesPerRow:picture.width * 4];
+    picture_ = PictureUpload::sign(device_, *news->picture);
     number_ = news->number;
 }
 

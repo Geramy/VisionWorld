@@ -72,6 +72,7 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Render/TerrainPass.mm"
     "${client}/src/Render/ViewBounds.cpp"
     "${client}/src/Render/WaterPass.mm"
+    "${client}/src/Sign/PictureUpload.mm"
     "${client}/src/Terrain/PreviewTerrain.cpp"
 )
 add_dependencies(vw_frame_times VWFrameTimes-world VWFrameTimes-measured)

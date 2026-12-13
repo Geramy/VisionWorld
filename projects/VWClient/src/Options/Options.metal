@@ -25,8 +25,8 @@ vertex OptionsFragment options_vertex(uint id [[vertex_id]], ushort view [[ampli
 fragment float4 options_fragment(OptionsFragment in [[stage_in]],
                                  constant VWOptions& options [[buffer(VWBufferIndexOptions)]],
                                  texture2d<float> picture [[texture(VWTextureIndexPicture)]]) {
-    constexpr sampler smooth(filter::linear);
-    const float4 color = picture.sample(smooth, in.place);
+    constexpr sampler smooth(filter::linear, mip_filter::linear, max_anisotropy(4));
+    const float4 color = picture.sample(smooth, in.place, bias(-0.5));
     // Nothing there must not hide what is behind.
     if (color.a < 0.01) {
         discard_fragment();

@@ -31,9 +31,9 @@ private struct OptionsView: View {
 
     private var title: some View {
         VStack(spacing: 0) {
-            Text(verbatim: name).font(.system(size: 22, weight: .semibold))
+            Text(verbatim: name).font(.system(size: 26, weight: .semibold))
             if !place.isEmpty {
-                Text(verbatim: place).font(.system(size: 16, weight: .medium)).opacity(0.85)
+                Text(verbatim: place).font(.system(size: 18, weight: .medium)).opacity(0.85)
             }
         }
         .lineLimit(1)
@@ -66,11 +66,11 @@ private struct OptionRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: row.symbol).frame(width: 32)
+            Image(systemName: row.symbol).frame(width: 36)
             Text(LocalizedStringKey(row.name)).lineLimit(1).minimumScaleFactor(0.6)
             Spacer(minLength: 0)
         }
-        .font(.system(size: 22, weight: .medium))
+        .font(.system(size: 26, weight: .semibold))
         .foregroundStyle(.white)
         .padding(.horizontal, 22)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

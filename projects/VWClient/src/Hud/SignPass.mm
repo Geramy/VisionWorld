@@ -1,6 +1,7 @@
 #include <VWClient/Hud/SignPass.hpp>
 
 #include <VWClient/Render/ShaderTypes.h>
+#include <VWClient/Sign/PictureUpload.hpp>
 
 #include <algorithm>
 #include <utility>
@@ -41,16 +42,7 @@ void SignPass::take_news(PlayerHud& hud) {
     if (!is_wanted_) {
         return;
     }
-    MTLTextureDescriptor* descriptor =
-        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm_sRGB
-                                                           width:sign->width
-                                                          height:sign->height
-                                                       mipmapped:NO];
-    picture_ = [device_ newTextureWithDescriptor:descriptor];
-    [picture_ replaceRegion:MTLRegionMake2D(0, 0, sign->width, sign->height)
-                mipmapLevel:0
-                  withBytes:sign->pixels.data()
-                bytesPerRow:sign->width * 4];
+    picture_ = PictureUpload::sign(device_, *sign);
     const auto shape = static_cast<float>(sign->height) / static_cast<float>(sign->width);
     half_size_ = simd_float2{1.0F, shape} * sign->metres_wide / 2;
     item_.half_width_metres = half_size_.x;

@@ -20,7 +20,7 @@ class ButtonPictures {
 public:
     /// From the middle of a picture to its edge, in radii of the button, so that the dot
     /// fits.
-    static constexpr float kHalfSide = 1.3F;
+    static constexpr float kHalfSide = 1.45F;
 
     explicit ButtonPictures(id<MTLDevice> device);
 
@@ -33,13 +33,18 @@ public:
 
 private:
     static constexpr std::size_t kPixels = 128;
+    /// With the smaller copies, as in a SignPicture.
+    static constexpr std::size_t kSizes = 4;
 
-    /// Red, green, blue and alpha of all pictures, multiplied by alpha.
-    using Pixels = std::vector<std::uint8_t>;
-    using News = LatestValue<std::shared_ptr<const Pixels>>;
+    struct Painted {
+        std::size_t count = 0;
+        /// Red, green, blue and alpha of all pictures, multiplied by alpha.
+        std::vector<std::uint8_t> pixels;
+    };
+    using News = LatestValue<std::shared_ptr<const Painted>>;
 
-    static std::shared_ptr<const Pixels> paint(const std::vector<ButtonLook>& buttons);
-    void load(const Pixels& pixels);
+    static std::shared_ptr<const Painted> paint(const std::vector<ButtonLook>& buttons);
+    void load(const Painted& painted);
 
     id<MTLDevice> device_;
     dispatch_queue_t painting_;

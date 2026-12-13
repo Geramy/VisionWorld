@@ -50,7 +50,7 @@ TEST_F(HudBoardTest, ThingsAtOnePointLineUpTheMostImportantFirst) {
 
 TEST_F(HudBoardTest, TheSystemAlwaysWins) {
     auto greedy = item("leave", HudPoint::Left, kLamp, 1'000);
-    greedy.half_height_metres = 0.21F;
+    greedy.half_height_metres = 0.24F;
     board_.put(greedy);
     ASSERT_TRUE(board_.place_of("leave", kLamp));
     EXPECT_FALSE(board_.place_of("leave")) << "not the system's";

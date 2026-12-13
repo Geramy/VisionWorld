@@ -28,8 +28,8 @@ struct SideButtons {
         Button{"build", "hammer.fill", {"build", "build"}},
     };
 
-    /// 2.6 degrees across, like the folded map. Eyes need at least 1.4, which is 60 points.
-    static constexpr float kRadiusMetres = 0.04F;
+    /// 3 degrees across, like the folded map. Eyes need at least 1.4, which is 60 points.
+    static constexpr float kRadiusMetres = 0.046F;
 
     struct Shown {
         /// Its place in kAll.

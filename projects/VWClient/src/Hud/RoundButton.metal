@@ -32,7 +32,7 @@ vertex RoundButtonFragment round_button_vertex(
 
 fragment float4 round_button_fragment(RoundButtonFragment in [[stage_in]],
                                       texture2d_array<float> pictures [[texture(VWTextureIndexPicture)]]) {
-    constexpr sampler smooth(filter::linear);
+    constexpr sampler smooth(filter::linear, mip_filter::linear, max_anisotropy(4));
     constexpr float3 kDark = float3(0.012, 0.015, 0.02);
     constexpr float3 kPressed = float3(0.16, 0.18, 0.20);
     const float from_centre = length(in.place);
@@ -42,7 +42,7 @@ fragment float4 round_button_fragment(RoundButtonFragment in [[stage_in]],
     const float covered = 1.0 - smoothstep(1.0 - pixel, 1.0 + pixel, from_centre);
 
     // The symbol and the number are already multiplied by their alpha.
-    const float4 picture = pictures.sample(smooth, in.on_picture, in.picture);
+    const float4 picture = pictures.sample(smooth, in.on_picture, in.picture, bias(-0.5));
     const float below = covered * (1.0 - picture.a);
     const float alpha = picture.a + below;
     // Nothing there must not hide what is behind.

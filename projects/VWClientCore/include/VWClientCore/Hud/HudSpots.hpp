@@ -35,11 +35,11 @@ struct HudSpots {
         {HudSpot::Side::Left, 6 * kDegree, 5.5F * kDegree, 24 * kDegree},
         {HudSpot::Side::Middle, 9 * kDegree, 11 * kDegree, 24 * kDegree},
         {HudSpot::Side::Right, 6 * kDegree, 5.5F * kDegree, 24 * kDegree},
-        {HudSpot::Side::Left, 6 * kDegree, 5 * kDegree, -12.5F * kDegree},
-        {HudSpot::Side::Right, 6 * kDegree, 5 * kDegree, -12.5F * kDegree},
-        {HudSpot::Side::Left, 6 * kDegree, -13 * kDegree, -29 * kDegree},
+        {HudSpot::Side::Left, 6 * kDegree, 5 * kDegree, -14.5F * kDegree},
+        {HudSpot::Side::Right, 6 * kDegree, 5 * kDegree, -14.5F * kDegree},
+        {HudSpot::Side::Left, 6 * kDegree, -14.75F * kDegree, -31 * kDegree},
         {HudSpot::Side::Middle, 10 * kDegree, -9 * kDegree, -24 * kDegree, 1.5F},
-        {HudSpot::Side::Right, 6 * kDegree, -13 * kDegree, -29 * kDegree},
+        {HudSpot::Side::Right, 6 * kDegree, -14.75F * kDegree, -31 * kDegree},
     }};
     /// Between two things at one point.
     static constexpr float kGap = 1 * kDegree;

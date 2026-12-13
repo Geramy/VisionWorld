@@ -1,6 +1,13 @@
 #include <VWClient/Sign/SignPainter.hpp>
 
+#include <algorithm>
+
 namespace vw::client {
+namespace {
+
+constexpr std::size_t kSizes = 4;
+
+}  // namespace
 
 std::shared_ptr<const SignPicture> SignPainter::paint(CGImageRef image, float metres_wide) {
     if (image == nullptr) {
@@ -11,17 +18,22 @@ std::shared_ptr<const SignPicture> SignPainter::paint(CGImageRef image, float me
     picture->width = CGImageGetWidth(image);
     picture->height = CGImageGetHeight(image);
     picture->metres_wide = metres_wide;
-    picture->pixels.resize(picture->width * picture->height * kBytes);
+    picture->sizes = kSizes;
 
     const auto colors = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-    const auto context = CGBitmapContextCreate(
-        picture->pixels.data(), picture->width, picture->height, 8, picture->width * kBytes, colors,
-        static_cast<CGBitmapInfo>(kCGImageAlphaPremultipliedLast));
-    CGContextDrawImage(context,
-                       CGRectMake(0, 0, static_cast<CGFloat>(picture->width),
-                                  static_cast<CGFloat>(picture->height)),
-                       image);
-    CGContextRelease(context);
+    for (std::size_t size = 0; size < kSizes; ++size) {
+        const auto width = std::max<std::size_t>(picture->width >> size, 1);
+        const auto height = std::max<std::size_t>(picture->height >> size, 1);
+        const auto begin = picture->pixels.size();
+        picture->pixels.resize(begin + width * height * kBytes);
+        const auto context = CGBitmapContextCreate(
+            picture->pixels.data() + begin, width, height, 8, width * kBytes, colors,
+            static_cast<CGBitmapInfo>(kCGImageAlphaPremultipliedLast));
+        CGContextSetInterpolationQuality(context, kCGInterpolationHigh);
+        CGContextDrawImage(
+            context, CGRectMake(0, 0, static_cast<CGFloat>(width), static_cast<CGFloat>(height)), image);
+        CGContextRelease(context);
+    }
     CGColorSpaceRelease(colors);
     return picture;
 }
