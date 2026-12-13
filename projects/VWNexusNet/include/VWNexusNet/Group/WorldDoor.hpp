@@ -45,6 +45,9 @@ private:
     static constexpr std::chrono::milliseconds kShortestPatience{250};
     static constexpr std::chrono::milliseconds kLongestPatience{1'000};
     static constexpr std::chrono::milliseconds kSparePatience{100};
+    /// A question that overtakes the new greeting would go the old way, and get lost as well.
+    static constexpr std::chrono::microseconds kShortestGreeting{20'000};
+    static constexpr std::chrono::microseconds kLongestGreeting{300'000};
     /// Over its time by this much, a try was stopped together with the app.
     static constexpr std::chrono::seconds kStoodStill{2};
     /// Some networks let nobody reach the desk. Then the app joins anew all the same.

@@ -97,7 +97,11 @@ std::optional<NexusTransport> WorldDoor::try_tunnel() {
 Asking WorldDoor::asking_back() {
     const auto usual = std::chrono::duration_cast<std::chrono::milliseconds>(3 * last_answer_);
     return {std::clamp(usual + kSparePatience, kShortestPatience, kLongestPatience),
-            [this] { static_cast<void>(session_.go_on()); }};
+            [this] {
+                static_cast<void>(session_.go_on());
+                std::this_thread::sleep_for(std::clamp(last_answer_, kShortestGreeting,
+                                                       kLongestGreeting));
+            }};
 }
 
 bool WorldDoor::stood_still(std::chrono::steady_clock::time_point tried_at) {
