@@ -1,4 +1,4 @@
-There is no account and no sign-in. Open the app, type any name and press Enter: the world opens and connects by itself. On Apple Vision Pro the app first asks how you want to look; "Not now" is fine.
+There is no account and no sign-in. Open the app, type any name and press Enter: the world opens and connects by itself. The first time, a short welcome shows your figure and lets you choose a look and hear your own voice; the cross in the upper left corner closes it at any time.
 
 ON APPLE VISION PRO
 - Walk: look at a place, pinch with the LEFT hand and keep the fingers together. Let go to stop.
