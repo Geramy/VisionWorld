@@ -92,5 +92,25 @@ TEST(LiftTest, ATowerFollowsALiftThatGoesDown) {
     EXPECT_NEAR(world.look_at(kOnTop)->place.height(), 3.5, 0.03);
 }
 
+TEST(CreepTest, ABoxThatSomebodyPushesSlowlyKeepsMoving) {
+    const Field field;
+    auto world = world_with(Waves{}, Settings{}, 1);
+    const auto turn = field.turn();
+    ASSERT_EQ(world.put({.card = {kBelow, kBox}, .place = field.beside(0.0, 0.0, 0.5), .turn = turn}),
+              Refusal::None);
+    BodyKind hand = *catalogue().find(kBox);
+    hand.motion = Motion::Led;
+    ASSERT_EQ(world.put({.card = {kLift, kBox}, .made = hand,
+                         .place = field.beside(-1.01, 0.0, 0.6), .turn = turn}),
+              Refusal::None);
+    constexpr double kMetresPerSecond = 0.15;
+    for (int i = 0; i < 20 * kASecond; ++i) {
+        world.lead(kLift, field.beside(-1.01 + kMetresPerSecond * i / kASecond, 0.0, 0.6), turn);
+        world.step();
+    }
+    const auto gone = (world.look_at(kBelow)->place - field.beside(0.0, 0.0, 0.5)).length();
+    EXPECT_NEAR(gone, 20.0 * kMetresPerSecond, 0.05);
+}
+
 }  // namespace
 }  // namespace vw::physics::test

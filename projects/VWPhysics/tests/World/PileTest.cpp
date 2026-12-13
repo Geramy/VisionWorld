@@ -7,27 +7,30 @@
 namespace vw::physics::test {
 namespace {
 
-TEST(PileTest, NothingFallsThroughHillyGround) {
+TEST(PileTest, HeapsOnHillyGroundFallAsleepAndNothingFallsThrough) {
     constexpr std::uint32_t kCount = 300;
+    constexpr int kHeaps = 10;
     const Waves waves{4.0};
-    auto world = world_with(waves, Settings{}, 1);
-    drop(world, kCount, 8.0);
-    for (int i = 0; i < 20 * kASecond; ++i) {
-        world.step();
+    Settings settings;
+    settings.ground = kGrass;
+    int calm = 0;
+    for (int heap = 0; heap < kHeaps; ++heap) {
+        auto world = world_with(waves, settings, 1);
+        drop(world, kCount, 7.5 + 0.17 * heap);
+        for (int i = 0; i < 40 * kASecond; ++i) {
+            world.step();
+        }
+        // Some balls may still roll.
+        calm += world.state().memory().awake.size() < 40U ? 1 : 0;
+        for (std::uint32_t i = 0; i < kCount; ++i) {
+            const auto view = *world.look_at(BodyId{i});
+            EXPECT_GE(view.place.height(), waves.height_at(view.place.up())) << i;
+            EXPECT_TRUE(std::isfinite(view.speed.length() + view.spin.length())) << i;
+        }
     }
-    std::uint32_t below = 0;
-    std::uint32_t broken = 0;
-    std::uint32_t moving = 0;
-    for (std::uint32_t i = 0; i < kCount; ++i) {
-        const auto view = *world.look_at(BodyId{i});
-        below += view.place.height() < waves.height_at(view.place.up()) ? 1 : 0;
-        moving += view.speed.length() > Settings{}.still_speed ? 1 : 0;
-        broken += std::isfinite(view.speed.length() + view.spin.length()) ? 0 : 1;
-    }
-    EXPECT_EQ(below, 0U);
-    EXPECT_EQ(broken, 0U);
-    // Balls roll about in the hollows for long. 14 to 27 did, at 60 steps a second too.
-    EXPECT_LT(moving, kCount / 10);
+    // 117 of 120 did when it was measured. Before things could fall asleep while they still
+    // settle it was 64, as one that slides a centimetre kept all others awake.
+    EXPECT_GE(calm, kHeaps - 1);
 }
 
 }  // namespace

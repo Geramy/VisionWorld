@@ -20,6 +20,10 @@ struct Settings {
     /// Slower than this, in metres or radians per second, for so long, and it sleeps.
     float still_speed = 0.05F;
     float seconds_until_sleep = 0.5F;
+    /// What lies against others in a heap may still slide a little now and then. Below this
+    /// speed it falls asleep too, only so many times later, or one thing keeps hundreds awake.
+    float creep_speed = 0.25F;
+    float creep_times_later = 5.0F;
 
     /// Meeting faster than this is a Hit.
     float hit_speed = 1.0F;

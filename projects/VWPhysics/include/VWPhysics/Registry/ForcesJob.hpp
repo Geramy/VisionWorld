@@ -76,6 +76,8 @@ private:
             const auto ease = Symmetric3::turned(body.ease, table.stands[some[i]].turn);
             gains[some[i]].speed += pushes[i].force * body.lightness;
             gains[some[i]].spin += ease.apply(pushes[i].torque);
+            gains[some[i]].is_pushed =
+                !(pushes[i].force == Real3{}) || !(pushes[i].torque == Real3{});
         }
     }
 };

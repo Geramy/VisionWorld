@@ -138,5 +138,23 @@ TEST_F(FloatingTest, EverythingComesToRest) {
     }
 }
 
+TEST_F(FloatingTest, ARaftThatCarriesSomethingDriftsOnSlowly) {
+    constexpr BodyId kCrate{1};
+    auto river = world_with(Waves{}, Settings{}, 1, Lake{0.15F});
+    put(river, kBox, {3.0F, 0.3F, 3.0F}, 800.0F, kSurface);
+    run(river, 10.0);
+    BodyKind crate = *catalogue().find(kBox);
+    crate.scale = {0.4F, 0.4F, 0.4F};
+    const auto raft = river.look_at(kThing)->place;
+    ASSERT_EQ(river.put({.card = {kCrate, kBox}, .made = crate, .place = raft.moved({}, 0.4),
+                         .turn = field_.turn()}),
+              Refusal::None);
+    run(river, 10.0);
+    const auto before = river.look_at(kCrate)->place;
+    run(river, 20.0);
+    EXPECT_GT((river.look_at(kCrate)->place - before).length(), 2.0);
+    EXPECT_GT(river.look_at(kCrate)->place.height(), kSurface);
+}
+
 }  // namespace
 }  // namespace vw::physics::test
