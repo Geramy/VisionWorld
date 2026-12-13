@@ -57,7 +57,8 @@ int main() {
         }
         NSUserDefaults* settings = NSUserDefaults.standardUserDefaults;
         if ([settings boolForKey:@"CheckClothes"]) {
-            return ClothesCheck::run(device, shaders, [NSBundle.mainBundle URLForResource:@"people" withExtension:nil]);
+            NSURL* people = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"people"];
+            return vw::measure::ClothesCheck::run(device, shaders, people);
         }
         const UnseenVisit::Plan plan{.seconds = number(@"Seconds", 120.0),
                                      .walks = [settings boolForKey:@"Walk"] == YES,
