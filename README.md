@@ -2,7 +2,7 @@
 
 [![A ship flies over the sea at sunset, past floating islands and a city of lights](docs/pictures/film.webp)](https://github.com/Geramy/VisionWorld/releases/download/media/vision_world_intro.mp4)
 
-*Our film of where we want to go, not of how it looks today. Click it to watch it with sound.*
+*Our film of where we want to go, not of how it looks today. Click it to download it with sound (27 MB).*
 
 **A shared virtual world, made for Apple Vision Pro.** Put on the headset and your room is gone:
 you stand on a hillside in full size, with mountains, beaches and sea around you, other people
@@ -12,6 +12,11 @@ The app and its server are written in C++20 and Metal. The server decides everyt
 happens, and the app draws it 90 times a second.
 
 ## Made for Apple Vision Pro
+
+![On a beach below a mountain range: four people stand beside the menu, with round buttons to the left and a round map to the right](docs/pictures/headset.jpg)
+
+*The menu, the buttons and the map float in the world around you. All pictures of the world on this page
+come from the app itself, in Apple's simulator.*
 
 - **All around you.** The world fills the whole view, in real size and real depth. Look up and
   there are clouds, look down and there is your hillside.
@@ -46,8 +51,10 @@ happens, and the app draws it 90 times a second.
 - **Maps:** a round map in the corner, a large one to pull and spread, and travel to a place or a person
 - **People:** bodies that walk, run, look around and blink, in clothes that bend with them
 - **Being together:** friends, and chat with everyone around you
-- **Land of your own:** claim a city, cut it into pieces, name it, and say who may do what there
+- **Land of your own:** claim a city, name it, cut it into pieces, join them, or make a road for everyone
 - **Options on everything:** pinch and hold on the ground, a person or the map to see what you can do
+
+![A snowy ridge high above green land, with more mountains in the haze](docs/pictures/mountains.jpg)
 
 ## Coming next
 
@@ -55,6 +62,7 @@ happens, and the app draws it 90 times a second.
 - Voice, and meetings with seats and rooms
 - Speech above heads, private and group messages
 - Walking to whatever you look at
+- Saying who may do what on your land
 - An inventory with folders
 - Building by hand, and scanning things and people into the world
 - Mac, iPhone and iPad, and the phone paired with the headset
