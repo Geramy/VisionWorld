@@ -47,7 +47,7 @@ public:
     static constexpr const char* kName = "VWPhysics";
 
     explicit OwnEngine(const Scene& scene)
-        : world_(catalogue(), Settings{.most_bodies = 1U << 18U, .ground = MaterialId{1}},
+        : world_(catalogue(), settings_of_world(),
                  Crew{ProcessorBackEnd{threads()}, BenchChip::open<BenchChip::Shared>("gfx1151"),
                       BenchChip::open<BenchChip::Card>("gfx1201")},
                  Gravity{}, Hills{scene.is_level}) {
@@ -100,12 +100,21 @@ private:
         }
     }
 
+    [[nodiscard]] static Settings settings_of_world() {
+        const auto* parts = std::getenv("VW_PARTS");
+        Settings settings;
+        settings.parts_per_step = parts != nullptr ? std::atoi(parts) : settings.parts_per_step;
+        settings.step_seconds = 1.0F / static_cast<float>(steps_a_second());
+        settings.most_bodies = 1U << 18U;
+        settings.ground = MaterialId{1};
+        return settings;
+    }
     [[nodiscard]] static unsigned threads() {
         const auto* wanted = std::getenv("VW_THREADS");
         return wanted != nullptr ? static_cast<unsigned>(std::atoi(wanted)) : 1U;
     }
     [[nodiscard]] static std::string do_settings() {
-        return std::to_string(threads()) + " threads" +
+        return std::to_string(threads()) + " threads " + std::to_string(steps_a_second()) + "/s" +
                (BenchChip::wanted().empty() ? "" : " and " + std::string{BenchChip::wanted()});
     }
     [[nodiscard]] static Catalogue catalogue() {

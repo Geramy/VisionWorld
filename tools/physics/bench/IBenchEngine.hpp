@@ -4,15 +4,22 @@
 
 #include <concepts>
 #include <cstddef>
+#include <cstdlib>
 #include <string>
 
 namespace vw::bench {
+
+/// 60 unless VW_STEPS_A_SECOND says otherwise, which only our own engine understands.
+[[nodiscard]] inline int steps_a_second() {
+    const auto* wanted = std::getenv("VW_STEPS_A_SECOND");
+    return wanted != nullptr && std::atoi(wanted) > 0 ? std::atoi(wanted) : 60;
+}
 
 /// CRTP base of an engine that plays a scene. Derived is made from a scene and provides:
 ///   static constexpr const char* kName;
 ///   static std::string do_settings();          // what is not as delivered
 ///   void do_lead(std::size_t i, const globe::Place& place);   // after the next step
-///   void do_step();                            // 1/60 s
+///   void do_step();                            // 1 / steps_a_second() s
 ///   globe::Place do_place(std::size_t i) const;
 ///   std::size_t do_awake() const;
 ///   std::string do_stages();                   // milliseconds since the last call, or empty

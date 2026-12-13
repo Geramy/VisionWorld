@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <numeric>
 #include <string>
 #include <vector>
 
@@ -23,10 +24,12 @@ public:
         auto engine = std::make_unique<Engine>(scene);
         std::vector<double> times;
         static_cast<void>(engine->stages());
-        for (int step = 0; step < scene.steps; ++step) {
+        const auto rate = steps_a_second();
+        const auto steps = scene.steps * rate / 60;
+        for (int step = 0; step < steps; ++step) {
             for (std::size_t i = 0; i < scene.bodies.size(); ++i) {
                 if (scene.bodies[i].is_person) {
-                    engine->lead(i, person_at(scene.bodies[i], (step + 1) / 60.0));
+                    engine->lead(i, person_at(scene.bodies[i], static_cast<double>(step + 1) / rate));
                 }
             }
             const auto began = Clock::now();
@@ -34,7 +37,9 @@ public:
             times.push_back(
                 std::chrono::duration<double, std::milli>(Clock::now() - began).count());
         }
-        const auto stages = engine->stages();
+        auto stages = engine->stages();
+        const auto all = std::accumulate(times.begin(), times.end(), 0.0);
+        stages += "a second of world " + std::to_string(all * rate / steps) + ";";
         std::ranges::sort(times);
 
         int below = 0;
@@ -87,13 +92,13 @@ private:
             return 0.0;
         }
         constexpr int kParts = 100;
-        constexpr double kPart = 1.0 / 60.0 / kParts;
+        const double part = 1.0 / steps_a_second() / kParts;
         auto place = scene.bodies[0].place.from_centre();
         auto speed = scene.bodies[0].speed;
-        for (int i = 0; i < scene.steps * kParts; ++i) {
-            const auto half = speed + globe::Ball::gravity_at(place) * (0.5 * kPart);
-            place = place + half * kPart;
-            speed = half + globe::Ball::gravity_at(place) * (0.5 * kPart);
+        for (int i = 0; i < scene.steps * steps_a_second() / 60 * kParts; ++i) {
+            const auto half = speed + globe::Ball::gravity_at(place) * (0.5 * part);
+            place = place + half * part;
+            speed = half + globe::Ball::gravity_at(place) * (0.5 * part);
         }
         return (end.from_centre() - place).length();
     }
