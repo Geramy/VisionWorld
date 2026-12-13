@@ -57,7 +57,7 @@ ThrownShadows::Shadows ThrownShadows::of(std::size_t number, const ThingBlock& b
                                          const WorldGround& ground) {
     // A shadow that is a little old looks right, and looking up the ground takes time.
     constexpr std::size_t kMostRenewed = 200;
-    constexpr std::size_t kMostChanged = 512;
+    constexpr std::size_t kMostChanged = 256;
     auto& kept = kept_[number];
     const bool is_other = kept.filled != block.filled();
     if (is_other && changed_ >= kMostChanged) {
@@ -125,13 +125,16 @@ void ThrownShadows::move(Kept& kept, const ThingBlock& block) {
 
 bool ThrownShadows::throw_one(VWThingShadow& shadow, const WorldGround& ground) const {
     const auto& place = shadow.thing.place;
-    const auto below = ground.at(place.x, place.z);
+    const auto below = ground.height_at(place.x, place.z);
+    if (!below) {
+        return false;
+    }
     // The higher it is, the further away the sun throws its shadow.
-    const auto thrown = std::max(place.y - below.height, 0.0F) / sun_.y;
+    const auto thrown = std::max(place.y - *below, 0.0F) / sun_.y;
     const auto x = place.x - sun_.x * thrown;
     const auto z = place.z - sun_.z * thrown;
     const auto there = ground.at(x, z);
-    if (!below.is_known || !there.is_known) {
+    if (!there.is_known) {
         return false;
     }
     shadow.ground = {x, there.height, z};

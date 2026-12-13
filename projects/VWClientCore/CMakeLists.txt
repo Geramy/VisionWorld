@@ -312,6 +312,7 @@ if(VW_BUILD_TESTS)
         tests/Land/HomeLandTest.cpp
         tests/Land/KeptGroundTest.cpp
         tests/Land/LandDetailTest.cpp
+        tests/Land/LandAreaTest.cpp
         tests/Land/LandGroundTest.cpp
         tests/Land/LandMeshTest.cpp
         tests/Land/PieceShapeTest.cpp
