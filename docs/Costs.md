@@ -35,7 +35,7 @@ One visit on 13 December 2026 with 21 others around, the middle of two minutes: 
 | Ground, sky, people together | See above | 0.75 ms open land, 1.18 ms in a crowd. Parts: [Drawing](Drawing.md) | Not measured | 46 MB for the fine ground |
 | Eight people with two sets of clothes | Sorting once at the start: 0.17 s | In the crowd above | Not measured | 66 MB, and 100 MB with the fine pictures |
 | Pores on faces | — | Two people at 0.6 m: 0.454 ms with and without | — | — |
-| 1,600 placed things | Not measured alone | 0.21 ms, as fine as their size in the view asks for | Not measured | Not measured |
+| A town of 25,600 placed things | Not measured alone | 0.21 ms, as fine as their size in the view asks for | Not measured | Not measured |
 | One imported model, near | 0.0008 ms | 0.05 ms with 10,000 triangles, 0.17 with 300,000. All: [Making it fast](create/Fast.md) | Not measured | 0.7 MB for each page of 1024, 2.8 MB for 2048 |
 | Voice, direct or through the server | Not measured | — | Not measured | — |
 | Waypoints, map, menus, welcome | Not measured | Not measured | Not measured | Not measured |
