@@ -22,6 +22,25 @@ struct HomeButtonStyle: ButtonStyle {
     }
 }
 
+/// The same for a single symbol.
+struct HomeRoundButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .frame(width: 44, height: 44)
+            .foregroundStyle(.white)
+            .background(Backdrop.panel, in: .circle)
+            .overlay { Circle().strokeBorder(.white.opacity(0.35)) }
+            .contentShape(.circle)
+            .lightsUpWhenMeant(in: .circle)
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+extension ButtonStyle where Self == HomeRoundButtonStyle {
+    static var homeRound: Self { .init() }
+}
+
 extension ButtonStyle where Self == HomeButtonStyle {
     /// What most people want next. One on each page.
     static var homeMain: Self { .init(isMain: true) }

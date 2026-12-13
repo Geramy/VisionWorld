@@ -167,3 +167,12 @@ vw_show_folders()
 get_target_property(shared_sources VWScreen SOURCES)
 list(FILTER shared_sources INCLUDE REGEX "^${client}/")
 source_group(TREE "${client}" PREFIX "All devices" FILES ${shared_sources})
+
+# Parts of the apps that need no screen.
+if(VW_BUILD_TESTS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
+    enable_language(Swift)
+    add_executable(VWWelcomeTest
+        tests/Welcome/WelcomeModelTest.swift "${client}/Welcome/WelcomeModel.swift")
+    target_compile_options(VWWelcomeTest PRIVATE -parse-as-library)
+    add_test(NAME WelcomeModelTest COMMAND VWWelcomeTest)
+endif()

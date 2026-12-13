@@ -3,6 +3,7 @@
 #include <VWClient/Voice/OwnEcho.hpp>
 #include <VWVoice/Codec/Loudness.hpp>
 
+#include <thread>
 #include <utility>
 
 using vw::client::OwnEcho;
@@ -39,7 +40,11 @@ static_assert(static_cast<NSInteger>(OwnEcho::State::Listening) == VWEchoStateLi
 }
 
 - (void)stop {
-    _echo.reset();
+    if (_echo) {
+        // It ends only when the system has started the microphone, and the page cannot wait for
+        // that.
+        std::thread{[echo = std::move(_echo)] {}}.detach();
+    }
 }
 
 @end

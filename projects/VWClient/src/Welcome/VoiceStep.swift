@@ -42,6 +42,7 @@ struct VoiceStep: View {
             WelcomeButtons(finish: finish)
         }
         .padding(24)
+        .hasWayOut { finish(.leave) }
         .task {
             while !Task.isCancelled {
                 state = echo.state

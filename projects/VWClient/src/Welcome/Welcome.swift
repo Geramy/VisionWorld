@@ -39,12 +39,14 @@ struct Welcome: View {
         case .enter:
             model.close()
             enter()
+        case .leave:
+            model.close()
         }
     }
 }
 
 /// How the player leaves a step.
-enum WelcomeEnd { case back, next, enter }
+enum WelcomeEnd { case back, next, enter, leave }
 
 /// The line with the buttons below every step.
 struct WelcomeButtons: View {

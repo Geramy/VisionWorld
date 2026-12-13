@@ -26,6 +26,7 @@ struct LookStep: View {
             }
         }
         .padding(24)
+        .hasWayOut { leave(.leave) }
         .task {
             let model = LookModel(editor: editor)
             self.model = model
