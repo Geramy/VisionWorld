@@ -72,8 +72,8 @@ private:
         std::atomic<bool> is_ready{false};
     };
     static void load(Shared& shared);
-    /// Reads clothes that were left on the disk.
-    static void load(Shared& shared, std::size_t number);
+    /// Reads all clothes that are wanted by now. Together, as room for more pictures costs a copy of all.
+    static void load_wanted(Shared& shared);
     /// Null when nobody here looks like that.
     [[nodiscard]] Dressed* chosen_by(const avatar::AvatarLook& look) const;
 

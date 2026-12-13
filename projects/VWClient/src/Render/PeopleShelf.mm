@@ -1,119 +1,18 @@
 #include <VWClient/Render/PeopleShelf.hpp>
 
 #include <VWClient/Debug/StartupLog.hpp>
-#include <VWClient/Render/OrderNote.hpp>
-#include <VWClientCore/Body/FormFile.hpp>
+#include <VWClient/Render/PersonReading.hpp>
 #include <VWClientCore/Look/ClothesSet.hpp>
 
 #include <malloc/malloc.h>
 
 #include <algorithm>
 #include <cstddef>
-#include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace vw::client {
-namespace {
-
-std::string name_of(NSURL* file) {
-    return file.lastPathComponent.stringByDeletingPathExtension.UTF8String;
-}
-
-/// The people, and after them the same people in other clothes; see ClothesSet.
-NSArray<NSURL*>* person_files(NSURL* folder) {
-    NSArray<NSURL*>* all = [NSFileManager.defaultManager contentsOfDirectoryAtURL:folder
-                                                       includingPropertiesForKeys:nil
-                                                                          options:0
-                                                                            error:nil];
-    NSMutableArray<NSURL*>* people = [NSMutableArray array];
-    NSMutableArray<NSURL*>* dressed = [NSMutableArray array];
-    for (NSURL* url in all) {
-        if (![url.pathExtension isEqualToString:@"vwperson"]) {
-            continue;
-        }
-        const auto name = name_of(url);
-        if (avatar::AvatarLook{}.set_person(name)) {
-            [people addObject:url];
-        } else if (std::ranges::any_of(kClothesSets, [&](const ClothesSet& set) {
-                       return name.ends_with(std::string{"."}.append(set.name));
-                   })) {
-            [dressed addObject:url];
-        }
-    }
-    return [people arrayByAddingObjectsFromArray:dressed];
-}
-
-std::string wrong_format(std::uint32_t version) {
-    return ". People files have format " + std::to_string(version) + ", this app knows up to " +
-           std::to_string(PersonFile::kVersion);
-}
-
-std::span<const std::byte> bytes_of(NSData* data) {
-    return {static_cast<const std::byte*>(data.bytes), data.length};
-}
-
-/// What a person can change of themselves, if somebody drew it.
-std::vector<avatar::LookSlider> sliders_of(const FormFile& form) {
-    std::vector<avatar::LookSlider> sliders;
-    for (std::size_t i = 0; i < avatar::Skeleton::kSliders.size(); ++i) {
-        if (const auto slider = avatar::Skeleton::kSliders.id_at(i); form.has(slider)) {
-            sliders.push_back(slider);
-        }
-    }
-    return sliders;
-}
-
-std::optional<FormFile> form_of(NSURL* folder, const std::string& name, const PersonFile& person) {
-    NSURL* url = [[folder URLByAppendingPathComponent:@(name.c_str())] URLByAppendingPathExtension:@"vwform"];
-    return FormFile::read(bytes_of([NSData dataWithContentsOfURL:url]), person);
-}
-
-/// Empty when it cannot be drawn, and the log says why.
-std::optional<PersonFile> person_in(NSURL* url, OrderNote& order) {
-    NSData* data = [NSData dataWithContentsOfURL:url];
-    auto file = PersonFile::read(bytes_of(data));
-    if (file) {
-        order.improve(*file);
-        return file;
-    }
-    const auto version = PersonFile::version_of(bytes_of(data)).value_or(PersonFile::kVersion);
-    StartupLog::write(std::string{"This person cannot be drawn: "} + url.lastPathComponent.UTF8String +
-                      (version <= PersonFile::kVersion ? "" : wrong_format(version)));
-    return std::nullopt;
-}
-
-/// Someone whose pictures are in a library, and what can be said of them.
-struct Reading {
-    std::string name;
-    PersonFile file;
-    std::unique_ptr<PersonModel> model;
-
-    /// After the pictures were published.
-    PersonNote learn(const PointColors& points, NSURL* folder) {
-        model->learn_colors(file, points);
-        auto note = PersonNote::of(name, model->colors());
-        if (const auto form = form_of(folder, name, file)) {
-            note.sliders = sliders_of(*form);
-            model->learn_build({file, *form});
-        }
-        return note;
-    }
-};
-
-std::optional<Reading> read(NSURL* url, OrderNote& order, id<MTLDevice> device, PictureLibrary& library) {
-    auto file = person_in(url, order);
-    if (!file) {
-        return std::nullopt;
-    }
-    auto model = std::make_unique<PersonModel>(device, *file, library);
-    if (!model->is_whole()) {
-        StartupLog::write(std::string{"Pictures of this person are missing: "} + url.lastPathComponent.UTF8String);
-        return std::nullopt;
-    }
-    return Reading{name_of(url), *std::move(file), std::move(model)};
-}
-
-}  // namespace
 
 PeopleShelf::Shared::Shared(id<MTLDevice> its_device, id<MTLLibrary> its_shaders,
                             const PictureLibrary::Source& its_source)
@@ -141,14 +40,15 @@ void PeopleShelf::load(Shared& shared) {
     OrderNote order;
     NSURL* folder = shared.source.folder;
     const auto is_left_out = [&](NSURL* url) {
-        return !shared.source.brings_all_clothes && ClothesSet::is_file_name(name_of(url));
+        return !shared.source.brings_all_clothes && ClothesSet::is_file_name(PersonReading::name_of(url));
     };
-    std::vector<Reading> people;
-    for (NSURL* url in person_files(folder)) @autoreleasepool {
+    NSArray<NSURL*>* files = PersonReading::files_in(folder);
+    std::vector<PersonReading> people;
+    for (NSURL* url in files) @autoreleasepool {
         if (is_left_out(url)) {
             continue;
         }
-        if (auto person = read(url, order, shared.device, shared.library)) {
+        if (auto person = PersonReading::of(url, order, shared.device, shared.library)) {
             if (!ClothesSet::is_file_name(person->name)) {
                 shared.cast.add(person->name);
             }
@@ -166,12 +66,12 @@ void PeopleShelf::load(Shared& shared) {
     }
     people.clear();
     // Whoever chooses clothes has to know their colors, which come from the pictures.
-    for (NSURL* url in person_files(folder)) @autoreleasepool {
+    for (NSURL* url in files) @autoreleasepool {
         if (!is_left_out(url)) {
             continue;
         }
         PictureLibrary only_now{shared.device, shared.source};
-        if (auto person = read(url, order, shared.device, only_now)) {
+        if (auto person = PersonReading::of(url, order, shared.device, only_now)) {
             only_now.publish();
             notes->push_back(person->learn({shared.device, shared.shaders, only_now}, folder));
             shared.models.emplace_back();
@@ -184,21 +84,31 @@ void PeopleShelf::load(Shared& shared) {
     shared.is_ready = true;
 }
 
-void PeopleShelf::load(Shared& shared, std::size_t number) {
+void PeopleShelf::load_wanted(Shared& shared) {
     OrderNote order;
     NSURL* folder = shared.source.folder;
-    NSURL* url = [[folder URLByAppendingPathComponent:@((*shared.notes)[number].name.c_str())]
-        URLByAppendingPathExtension:@"vwperson"];
-    auto& dressed = shared.models[number];
-    auto person = read(url, order, shared.device, shared.library);
-    if (!person) {
-        dressed.state = State::Broken;
+    std::vector<std::pair<Dressed*, PersonReading>> people;
+    for (std::size_t i = 0; i < shared.models.size(); ++i) @autoreleasepool {
+        auto& dressed = shared.models[i];
+        if (dressed.state != State::Wanted) {
+            continue;
+        }
+        if (auto person = PersonReading::of(PersonReading::file_of(folder, (*shared.notes)[i].name), order, shared.device, shared.library)) {
+            people.emplace_back(&dressed, *std::move(person));
+        } else {
+            dressed.state = State::Broken;
+        }
+    }
+    if (people.empty()) {
         return;
     }
     shared.library.publish();
-    static_cast<void>(person->learn({shared.device, shared.shaders, shared.library}, folder));
-    dressed.model = std::move(person->model);
-    dressed.state = State::There;
+    const PointColors points{shared.device, shared.shaders, shared.library};
+    for (auto& [dressed, person] : people) @autoreleasepool {
+        static_cast<void>(person.learn(points, folder));
+        dressed->model = std::move(person.model);
+        dressed->state = State::There;
+    }
 }
 
 PeopleShelf::Dressed* PeopleShelf::chosen_by(const avatar::AvatarLook& look) const {
@@ -230,10 +140,9 @@ const PersonModel& PeopleShelf::model_of(PlayerId player, const avatar::AvatarLo
     }
     if (auto left = State::Left; dressed != nullptr && dressed->state.compare_exchange_strong(left, State::Wanted)) {
         const auto shared = shared_;
-        const auto number = static_cast<std::size_t>(PersonNote::worn_in(*look, *shared->notes) - shared->notes->data());
         dispatch_async(shared->queue, ^{
           @autoreleasepool {
-              load(*shared, number);
+              load_wanted(*shared);
           }
           malloc_zone_pressure_relief(nullptr, 0);
         });

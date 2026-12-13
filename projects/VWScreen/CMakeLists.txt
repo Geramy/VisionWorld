@@ -119,6 +119,7 @@ add_library(VWScreen STATIC
     "${client}/Render/NamePass.mm"
     "${client}/Render/PeoplePass.mm"
     "${client}/Render/PeopleShelf.mm"
+    "${client}/Render/PersonReading.mm"
     "${client}/Render/PeopleSunlight.mm"
     "${client}/Render/PersonBody.mm"
     "${client}/Render/PersonModel.mm"
