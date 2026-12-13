@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <deque>
 #include <memory>
+#include <mutex>
 
 namespace vw::client {
 
@@ -42,7 +43,10 @@ public:
     [[nodiscard]] bool is_waiting_for(const avatar::AvatarLook& look) const;
     /// Whether somebody wore clothes that were left on the disk.
     [[nodiscard]] bool has_read_clothes() const;
-    [[nodiscard]] Outfit outfit_of(PlayerId player) const { return shared_->cast.outfit(player); }
+    [[nodiscard]] Outfit outfit_of(PlayerId player) const {
+        const std::scoped_lock lock{shared_->casting};
+        return shared_->cast.outfit(player);
+    }
 
     /// For more pictures of people. It lives as long as somebody has it.
     [[nodiscard]] std::shared_ptr<PictureLibrary> pictures() const { return {shared_, &shared_->library}; }
@@ -68,9 +72,18 @@ private:
         /// In the order of the notes.
         std::deque<Dressed> models;
         PeopleNotes notes;
+        /// The cast remembers whom it picked, and the avatar page asks beside the world.
+        [[nodiscard]] std::size_t pick(PlayerId player) {
+            const std::scoped_lock lock{casting};
+            return cast.pick(player);
+        }
+        std::mutex casting;
         Cast cast;
         std::atomic<bool> is_ready{false};
     };
+    /// The same for all who ask for the same people, as long as one of them has it.
+    [[nodiscard]] static std::shared_ptr<Shared> shared_of(id<MTLDevice> device, id<MTLLibrary> library,
+                                                           const PictureLibrary::Source& source);
     static void load(Shared& shared);
     /// Reads all clothes that are wanted by now. Together, as room for more pictures costs a copy of all.
     static void load_wanted(Shared& shared);

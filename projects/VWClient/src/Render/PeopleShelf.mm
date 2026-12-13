@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>
@@ -24,8 +26,21 @@ PeopleShelf::Shared::Shared(id<MTLDevice> its_device, id<MTLLibrary> its_shaders
       library(its_device, its_source) {}
 
 PeopleShelf::PeopleShelf(id<MTLDevice> device, id<MTLLibrary> library, const PictureLibrary::Source& source)
-    : shared_(std::make_shared<Shared>(device, library, source)) {
-    const auto shared = shared_;
+    : shared_(shared_of(device, library, source)) {}
+
+std::shared_ptr<PeopleShelf::Shared> PeopleShelf::shared_of(id<MTLDevice> device, id<MTLLibrary> library,
+                                                            const PictureLibrary::Source& source) {
+    static std::mutex mutex;
+    static std::vector<std::weak_ptr<Shared>> all;
+    const std::scoped_lock lock{mutex};
+    std::erase_if(all, [](const std::weak_ptr<Shared>& one) { return one.expired(); });
+    for (const auto& one : all) {
+        if (auto known = one.lock(); known != nullptr && known->device == device && known->source == source) {
+            return known;
+        }
+    }
+    const auto shared = std::make_shared<Shared>(device, library, source);
+    all.push_back(shared);
     dispatch_async(shared->queue, ^{
       // Files and pictures that were copied go at once, and not whenever this thread ends.
       @autoreleasepool {
@@ -34,6 +49,7 @@ PeopleShelf::PeopleShelf(id<MTLDevice> device, id<MTLLibrary> library, const Pic
       // The program would keep what is free again for later, and the system counts that as used.
       malloc_zone_pressure_relief(nullptr, 0);
     });
+    return shared;
 }
 
 void PeopleShelf::load(Shared& shared) {
@@ -152,7 +168,7 @@ const PersonModel& PeopleShelf::model_of(PlayerId player, const avatar::AvatarLo
             return *shared_->models[static_cast<std::size_t>(own - shared_->notes->data())].model;
         }
     }
-    return *shared_->models[shared_->cast.pick(player)].model;
+    return *shared_->models[shared_->pick(player)].model;
 }
 
 }  // namespace vw::client
