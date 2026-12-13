@@ -50,7 +50,7 @@ done since is counted on a Mac, in instructions, which follow the time of a head
 | Seeing the painted skin of somebody else | As for your own, without choosing: 0.02 to 0.03 s once for each person, beside the drawing. Only the nearest 40 people wear one | Not measured | Not measured | 3.1 MB for each skin in view, and the same once over the network, then from the disk |
 | A view that glides over bumps | Walking: in the numbers above. It keeps the heights around the player, so whoever stands asks for none | — | 4 KB | — |
 | A town of 25,600 placed things | Not measured alone | 0.21 ms, as fine as their size in the view asks for | Not measured | Not measured |
-| Shadows of 692 things in that town | 0.56 million instructions for each picture; time not measured | 0.05 ms | Not measured | Not measured |
+| Shadows of things in that town, 692 of them in view | Since each block of 64 things keeps its shadows, the whole view of the town takes 0.72 million instructions less (2.93 to 2.22 million, counted on a Mac). What is left for shadows was not counted alone | 0.05 ms | Not measured | 112 bytes for each thing |
 | Settings > Graphics, on Automatic | The same instructions as before, within 1 % | The same pictures as before | Not measured | 32 bytes a picture |
 | The same, every slider at its end | Not measured | From 0.11 ms less to 0.25 ms more for each slider: [Drawing](Drawing.md) | Not measured | Soft ground 35 MB less, soft sky 20 MB less; pictures of eight people 22, 43 or 75 MB |
 | One imported model, near | 0.0008 ms | 0.05 ms with 10,000 triangles, 0.17 with 300,000. All: [Making it fast](create/Fast.md) | Not measured | 0.7 MB for each page of 1024, 2.8 MB for 2048 |

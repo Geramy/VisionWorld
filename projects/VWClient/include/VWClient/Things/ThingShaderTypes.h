@@ -33,6 +33,10 @@ struct VWThing {
 };
 static_assert(sizeof(struct VWThing) == 48, "Metal and C++ must agree");
 
+/// Shadows lie flat, so from the eyes of a person they soon become a line. They fade out
+/// before that, from about 8 pixels of a headset to 4, and end here.
+#define VW_FURTHEST_SHADOW 90.0F
+
 /// What a thing keeps from the sun.
 struct VWThingShadow {
     struct VWThing thing;
@@ -42,8 +46,6 @@ struct VWThingShadow {
     /// From there to the sides of the rectangle that its shadow fills, as x and z.
     simd_float2 along;
     simd_float2 across;
-    /// From 0 to 1. Less for one that is hardly seen.
-    float strength;
     /// The number of things::Shape.
     unsigned int shape;
 };

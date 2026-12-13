@@ -1,6 +1,5 @@
 #pragma once
 
-#include <VWClientCore/Scene/NearThing.hpp>
 #include <VWClientCore/Scene/SceneGroup.hpp>
 #include <VWClientCore/Scene/SceneStand.hpp>
 #include <VWClientCore/Scene/SceneView.hpp>
@@ -51,28 +50,21 @@ public:
     /// may be the memory of the graphics chip.
     void write(std::span<SceneInstance> out);
 
-    /// Calls `use(NearThing)` for all that are not hidden and have their middle so near to the
-    /// viewer of the last look(), also behind them. Leaves out blocks of which even
-    /// `beyond(block, filled)` metres around their things are out of view; a slot belongs to the
-    /// block slot / ThingBlock::kThings.
-    template <typename Beyond, typename Use>
-    void each_near(float metres, const Beyond& beyond, const Use& use) const {
-        ThingBlock::Places places;
+    /// Calls `use(number, block, sight)` for the blocks that have something so near to the
+    /// viewer of the last look(), also behind them. Nearer cells come first. Whoever works
+    /// something out for a block may keep it under its number, which is below block_count(), for
+    /// as long as ThingBlock::filled() and stood() are the same.
+    template <typename Use>
+    void each_block_near(float metres, const Use& use) const {
         for (const auto& looked : looked_) {
             for (const auto number : cells_[looked.cell].blocks) {
-                const auto& block = blocks_[number];
-                const auto count = block.find_near(looked.sight, {metres, beyond(number, block.filled())}, places);
-                for (std::size_t i = 0; i < count; ++i) {
-                    use(NearThing{.model = block.model(places[i]),
-                                  .slot = number * ThingBlock::kThings + places[i],
-                                  .filled = block.filled(),
-                                  .instance = block.instance(places[i], looked.sight.stand)});
+                if (const auto& block = blocks_[number]; block.is_near(looked.sight, metres)) {
+                    use(number, block, looked.sight);
                 }
             }
         }
     }
-    /// For how many things there is memory.
-    [[nodiscard]] std::size_t room() const { return blocks_.size() * ThingBlock::kThings; }
+    [[nodiscard]] std::size_t block_count() const { return blocks_.size(); }
 
 private:
     struct CellEntry {
@@ -102,8 +94,6 @@ private:
     std::vector<Cell> free_cells_;
     std::vector<Looked> looked_;
     std::vector<ThingBlock> blocks_;
-    /// That of the cell of each block.
-    std::vector<SceneStand> stands_;
     std::vector<std::uint32_t> free_blocks_;
     std::vector<Seen> seen_;
     /// For each mesh: how many things look() found, then where the next one is written.

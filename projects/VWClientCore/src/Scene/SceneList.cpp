@@ -28,7 +28,7 @@ void SceneList::fill(Cell cell, std::span<const SceneThing> things) {
 
 void SceneList::hide(Cell cell, std::size_t place, bool is_hidden) {
     const auto& entry = entry_of(cell);
-    blocks_[entry.blocks[place / ThingBlock::kThings]].hide(place % ThingBlock::kThings, is_hidden);
+    blocks_[entry.blocks[place / ThingBlock::kThings]].hide(place % ThingBlock::kThings, is_hidden, ++fill_count_);
 }
 
 void SceneList::remove(Cell cell) {
@@ -55,7 +55,6 @@ void SceneList::make_room(std::size_t things) {
     const auto before = blocks_.size();
     const auto count = (things + ThingBlock::kThings - 1) / ThingBlock::kThings;
     blocks_.resize(count);
-    stands_.resize(count);
     free_blocks_.reserve(count);
     for (auto block = count; block > before; --block) {
         free_blocks_.push_back(static_cast<std::uint32_t>(block - 1));
@@ -86,7 +85,7 @@ void SceneList::look(const SceneView& view) {
     for (const auto& [metres_squared, cell, sight] : looked_) {
         for (const auto number : cells_[cell].blocks) {
             auto& block = blocks_[number];
-            stands_[number] = sight.stand;
+            block.stand_at(sight.stand);
             const auto count = block.find_seen(sight, places);
             for (std::size_t i = 0; i < count; ++i) {
                 const auto mesh = block.choose_mesh(places[i], sight, models_);
@@ -116,7 +115,7 @@ void SceneList::write(std::span<SceneInstance> out) {
         of_mesh_[models_.mesh(group.model, static_cast<std::uint8_t>(group.level))] = group.first;
     }
     for (const auto& [block, mesh, place] : seen_) {
-        out[of_mesh_[mesh]++] = blocks_[block].instance(place, stands_[block]);
+        out[of_mesh_[mesh]++] = blocks_[block].instance(place);
     }
 }
 
