@@ -56,6 +56,7 @@ The simulator has no hands to pinch with. These play them.
 | `-ScriptedHold 8` | Holds every eight seconds and chooses the first row |
 | `-ScriptedHoldRow 2`, `"6 2"` | Chooses another row, or several one after the other |
 | `-ScriptedHoldDown 7`, `-ScriptedHoldLeft 10` | Looks that many degrees down or aside |
+| `-ScriptedHoldDrag "0.3 0 0"` | Then pinches and drags so many metres right, up and back, and taps once |
 | `-ScriptedHoldPerson YES` | Holds at someone |
 | `-ScriptedHoldHand left`, `either` | Holds with the hand that walks, or as if there were only one |
 | `-ScriptedHoldSeconds 6` | Holds for longer, to walk there |

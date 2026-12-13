@@ -60,6 +60,15 @@ std::vector<std::ptrdiff_t> chosen_rows() {
     return rows;
 }
 
+std::optional<simd_float3> drag_set() {
+    NSString* setting = [NSUserDefaults.standardUserDefaults stringForKey:@"ScriptedHoldDrag"];
+    NSArray<NSString*>* metres = [setting componentsSeparatedByString:@" "];
+    if (metres.count != 3) {
+        return std::nullopt;
+    }
+    return simd_float3{metres[0].floatValue, metres[1].floatValue, metres[2].floatValue};
+}
+
 float number_of(NSString* setting, float otherwise) {
     const auto number = [NSUserDefaults.standardUserDefaults floatForKey:setting];
     return number > 0.0F ? number : otherwise;
@@ -83,6 +92,7 @@ ScriptedHold::ScriptedHold(HandReader& hands)
       left_(radians_of(@"ScriptedHoldLeft")),
       down_(radians_of(@"ScriptedHoldDown")),
       chosen_rows_(chosen_rows()),
+      drag_(drag_set()),
       is_for_people_([NSUserDefaults.standardUserDefaults boolForKey:@"ScriptedHoldPerson"]) {}
 
 void ScriptedHold::advance(float seconds, const HeadPose& head,
@@ -90,6 +100,7 @@ void ScriptedHold::advance(float seconds, const HeadPose& head,
                            std::span<const AvatarPose> people, const RoomPlacement& room) {
     constexpr float kQuickSeconds = 0.2F;
     constexpr float kBetweenRows = 1.5F;
+    constexpr float kDragSeconds = 1.0F;
     constexpr std::uint32_t kMostPinches = 10;
     if (every_seconds_ <= 0.0F) {
         return;
@@ -126,6 +137,18 @@ void ScriptedHold::advance(float seconds, const HeadPose& head,
         pinch(number, *look);
     } else if (round_ > 0 && row_ && chosen >= 0.0F && chosen < kQuickSeconds) {
         pinch(number + 1 + static_cast<std::uint32_t>(choice), *row_);
+    }
+    const auto dragging = choosing - static_cast<float>(chosen_rows_.size()) * kBetweenRows;
+    if (drag_ && look && round_ > 0 && dragging >= 0.0F) {
+        if (dragging < kDragSeconds) {
+            pinch(number + kMostPinches - 2, *look);
+            const auto way = *drag_ * (dragging / kDragSeconds);
+            held.other->x += way.x;
+            held.other->y += way.y;
+            held.other->z += way.z;
+        } else if (dragging >= kBetweenRows && dragging < kBetweenRows + kQuickSeconds) {
+            pinch(number + kMostPinches - 1, *look);
+        }
     }
     hands_.pretend(held);
 }

@@ -6,6 +6,8 @@
 #include <VWClientCore/View/HeadPose.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 
+#include <simd/simd.h>
+
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -21,6 +23,8 @@ namespace vw::client {
 /// "-ScriptedHoldPerson YES" at someone. "-ScriptedHoldHand left" walks there instead of
 /// asking, for as long as "-ScriptedHoldSeconds 6" says, and "either" is for one hand.
 /// "-ScriptedHoldWalking YES" walks ahead all the while with the other hand.
+/// "-ScriptedHoldDrag '0.3 0 0'" pinches after the rows and drags so many metres to the right,
+/// up and back, and then taps once, as one does to move a thing.
 class ScriptedHold {
 public:
     explicit ScriptedHold(HandReader& hands);
@@ -38,6 +42,7 @@ private:
     float left_;
     float down_;
     std::vector<std::ptrdiff_t> chosen_rows_;
+    std::optional<simd_float3> drag_;
     bool is_for_people_;
     float now_ = 0.0F;
     std::uint32_t round_ = 0;

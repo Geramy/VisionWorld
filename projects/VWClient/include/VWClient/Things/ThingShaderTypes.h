@@ -17,7 +17,7 @@ struct VWThing {
     simd_float3 size;
     /// As a quaternion, with the real part last.
     simd_float4 turn;
-    /// Linear red, green and blue, which its material is dyed with.
+    /// Linear red, green and blue, which its material is painted with.
     simd_float3 color;
     /// The number of things::Material.
     unsigned int material;

@@ -42,6 +42,7 @@ vertex ThingFragment thing_vertex(uint id [[vertex_id]], uint instance [[instanc
 }
 
 struct MaterialLook {
+    /// Of one that nobody painted.
     float3 color;
     /// How much of the light it mirrors when one looks straight at it.
     float mirrors;
@@ -60,6 +61,13 @@ constant MaterialLook kLooks[] = {
 };
 constant uint kLookCount = sizeof(kLooks) / sizeof(kLooks[0]);
 
+/// White leaves a material as it is. Any other colour covers it, as paint does.
+static float3 painted(float3 material, float3 paint) {
+    constexpr float kMostThatPaintGivesBack = 0.85;
+    const float is_bare = smoothstep(0.75, 1.0, min3(paint.r, paint.g, paint.b));
+    return mix(paint * kMostThatPaintGivesBack, material, is_bare);
+}
+
 [[early_fragment_tests]]
 fragment float4 thing_fragment(ThingFragment in [[stage_in]],
                                constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
@@ -69,7 +77,7 @@ fragment float4 thing_fragment(ThingFragment in [[stage_in]],
     const float3 to_eye = -normalize(from_eye);
     const float3 normal = normalize(in.normal);
 
-    const float3 own = look.color * in.color;
+    const float3 own = painted(look.color, in.color);
     const float3 from_ground = float3(0.10, 0.11, 0.05) * (0.5 - 0.5 * normal.y);
     const float edge = pow(1.0 - saturate(dot(normal, to_eye)), 5.0);
     const float mirrors = look.mirrors + (1.0 - look.mirrors) * edge * (1.0 - look.roughness);
