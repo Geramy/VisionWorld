@@ -7,6 +7,12 @@
 /// The grid of a chunk of the server's land; see LandMesh.
 enum VWLandGrid { VWLandPointsPerSide = 129 };
 
+/// Where bare rock begins; see BareRock, which explains the names.
+#define VW_ROCK_FROM_METRES 92.0F
+#define VW_ROCK_STEEP_METRES 150.0F
+#define VW_ROCK_UPRIGHT 0.80F
+#define VW_ROCK_NOISE_METRES 2.5F
+
 /// One point of near or far land. Its number tells its place.
 struct VWLandVertex {
     float height;

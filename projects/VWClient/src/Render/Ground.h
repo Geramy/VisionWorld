@@ -107,14 +107,14 @@ struct GroundView {
 };
 
 /// The `normal` of what this gives only tells how it leans away from the normal of the land.
-inline GroundSurface rock_ground(GroundTextures textures, GroundPlace place, GroundLevels levels, half3 normal) {
+inline GroundSurface rock_ground(GroundTextures textures, GroundPlace place, GroundLevels levels, float3 normal) {
     // Mostly one view counts. Where rock turns from one to the next, both do, so no edge shows.
-    half3 facing = metal::abs(normal);
-    facing = metal::max(facing - metal::max3(facing.x, facing.y, facing.z) + 0.03h, 0.0h);
+    float3 facing = metal::abs(normal);
+    facing = metal::max(facing - metal::max3(facing.x, facing.y, facing.z) + 0.03, 0.0);
     facing /= facing.x + facing.y + facing.z;
-    const GroundView views[] = {{float3(1, 0, 0), float3(0, 0, 1), facing.y},
-                                {float3(0, 0, 1), float3(0, 1, 0), facing.x},
-                                {float3(1, 0, 0), float3(0, 1, 0), facing.z}};
+    const GroundView views[] = {{float3(1, 0, 0), float3(0, 0, 1), half(facing.y)},
+                                {float3(0, 0, 1), float3(0, 1, 0), half(facing.x)},
+                                {float3(1, 0, 0), float3(0, 1, 0), half(facing.z)}};
     GroundSurface surface{1.0h, 0.0h};
 #pragma clang loop unroll(full)
     for (int i = 0; i < GroundLevels::kCount; ++i) {
@@ -177,7 +177,7 @@ inline half shown_share(half share) {
 /// `shares` is from ground_shares().
 template <typename Kinds>
 inline GroundSurface ground_surface(GroundTextures textures, half4 shares, bool has_snow, KnownGround known,
-                                    GroundPlace place, half3 normal, float distance) {
+                                    GroundPlace place, float3 normal, float distance) {
     const GroundLevels levels = ground_levels(distance);
     const bool is_bare = Kinds::has_rock && shares.y >= 1.0h;
     // Once for all soft kinds, as the patches cost more than everything else. Bare rock needs none.
@@ -216,13 +216,13 @@ inline GroundSurface ground_surface(GroundTextures textures, half4 shares, bool 
         pile.add(pale, half3(ground_color(kind, broad)),
                  soft_ground<Kinds>(textures, kind, uneven_ground<Kinds>(tiles, levels, true), tiles, levels));
     }
-    if (Kinds::has_rock) {
-        if (const half rock = shown_share(shares.y); rock > 0.0h) {
-            const auto look = rock_ground(textures, place, levels, normal);
-            pile.add(rock, half3(ground_color(VWGroundRock, broad)), look.color, look.normal);
-        }
+    if (const half rock = shown_share(shares.y); rock > 0.0h) {
+        // Where there can be none, the pictures still show a trace of that just beside it.
+        const GroundSurface look = Kinds::has_rock ? rock_ground(textures, place, levels, normal)
+                                                   : GroundSurface{1.0h, 0.0h};
+        pile.add(rock, half3(ground_color(VWGroundRock, broad)), look.color, look.normal);
     }
-    return pile.seen(normal);
+    return pile.seen(half3(normal));
 }
 
 /// The ground with nothing worked out before. `world` is in metres from the scene's origin, and
@@ -233,5 +233,5 @@ inline GroundSurface ground_surface(GroundTextures textures, constant VWSceneUni
     const float4 shares = ground_shares(textures.noise, world.xz + scene.ground_offset, height, normal.y);
     return ground_surface<AllGround>(textures, half4(shares), lies_in_snow(height), {},
                                      {world, float3(scene.ground_offset.x, 0.0, scene.ground_offset.y), across, down},
-                                     half3(normal), distance);
+                                     normal, distance);
 }

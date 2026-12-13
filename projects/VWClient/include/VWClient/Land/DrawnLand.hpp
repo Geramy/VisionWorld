@@ -19,6 +19,8 @@ struct LandPatch {
     /// The surface of rivers and lakes; see WaterMesh. Null when there is none.
     id<MTLBuffer> water;
     std::size_t water_points;
+    /// See BareRock.
+    bool has_rock = true;
 };
 
 /// Land that is ready to draw and the ground to stand on, made from the same chunks.

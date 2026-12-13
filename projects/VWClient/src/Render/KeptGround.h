@@ -53,7 +53,7 @@ struct KeptPictures {
 
 template <typename Kinds>
 inline GroundSurface kept_ground(GroundTextures textures, KeptPictures pictures, constant VWKeptGround& kept,
-                                 KeptPlace kept_place, GroundPlace place, float height_above_sea, half3 normal, float distance) {
+                                 KeptPlace kept_place, GroundPlace place, float height_above_sea, float3 normal, float distance) {
     const uint ring = KeptPictures::ring_at(kept, kept_place.cells);
     // Far away, or just after a jump, no picture is there yet. Then the pixel works it out itself.
     const half4 shares = ring < VWKeptRings ? KeptPictures::read(pictures.shares, kept, ring, kept_place)

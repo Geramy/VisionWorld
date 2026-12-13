@@ -3,6 +3,7 @@
 #include <VWClient/Land/FarLandMaker.hpp>
 #include <VWClient/Render/Upload.hpp>
 #include <VWClient/Terrain/PreviewTerrain.hpp>
+#include <VWClientCore/Land/BareRock.hpp>
 #include <VWClientCore/Land/FarSight.hpp>
 #include <VWClientCore/Land/LandMesh.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
@@ -77,7 +78,8 @@ std::shared_ptr<const DrawnLand> make_near(id<MTLDevice> device) {
                                                                                .lowest = lowest.height,
                                                                                .highest = highest.height,
                                                                                .water = nil,
-                                                                               .water_points = 0}));
+                                                                               .water_points = 0,
+                                                                               .has_rock = BareRock::may_show(points, kSeaLevelMetres)}));
     }
     drawn->land = std::move(land);
     return drawn;

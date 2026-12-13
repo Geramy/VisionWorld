@@ -79,7 +79,7 @@ fragment half4 kept_land_fragment(TerrainFragment in [[stage_in]], GroundTexture
     const GroundPlace place{in.world, float3(scene.ground_offset.x, 0.0, scene.ground_offset.y),
                             dfdx(in.world) * scene.ground_blur, dfdy(in.world) * scene.ground_blur};
     const auto ground = kept_ground<Kinds>(textures, pictures, kept, {in.cells, dfdx(in.cells), dfdy(in.cells)}, place,
-                                           in.world.y - scene.sea_level, half3(normalize(in.normal)), away);
+                                           in.world.y - scene.sea_level, normalize(in.normal), away);
     return lit_ground(ground, in, scene);
 }
 
