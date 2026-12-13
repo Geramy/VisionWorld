@@ -1,6 +1,6 @@
 #pragma once
 
-#include <VWPhysics/Backends/Hands.hpp>
+#include <VWPhysics/Backends/SpareThreads.hpp>
 #include <VWPhysics/Backends/Loom/ChipSolver.hpp>
 #include <VWPhysics/Stages/IBackEnd.hpp>
 
@@ -26,7 +26,7 @@ public:
     }
 
     /// Who helps with packing and unpacking.
-    void take_hands(const Hands& hands) { solver_.take_hands(hands); }
+    void take_threads(const SpareThreads& threads) { solver_.take_threads(threads); }
 
     /// False on a machine without the chip, or without its kernels.
     [[nodiscard]] bool is_ready() const { return is_ready_; }

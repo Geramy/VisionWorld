@@ -13,7 +13,7 @@ constexpr std::size_t kPiece = 512;
 bool ChipSolver::fill(const SolverJob& job) {
     const auto touches = order_.touches();
     const auto members = order_.members();
-    hands_.each(touches.size(), kPiece, [&](const Share& some) {
+    threads_.each(touches.size(), kPiece, [&](const Share& some) {
         for (auto i = some.first; i < some.last; ++i) {
             auto touch = touches[i];
             manifolds_[i] = job.manifold_of(touch);
@@ -21,7 +21,7 @@ bool ChipSolver::fill(const SolverJob& job) {
             touches_[i] = touch;
         }
     });
-    hands_.each(members.size(), kPiece, [&](const Share& some) {
+    threads_.each(members.size(), kPiece, [&](const Share& some) {
         for (auto i = some.first; i < some.last; ++i) {
             const bool never_moves = members[i] == 0;
             motions_[i] = never_moves ? BodyMotion{} : job.motions[members[i]];
@@ -48,7 +48,7 @@ bool ChipSolver::fill(const SolverJob& job) {
 
 bool ChipSolver::write(const SolverJob& job) const {
     const auto touches = order_.touches();
-    hands_.each(touches.size(), kPiece, [&](const Share& some) {
+    threads_.each(touches.size(), kPiece, [&](const Share& some) {
         for (auto i = some.first; i < some.last; ++i) {
             auto& manifold = job.manifold_of(touches[i]);
             const auto& left = left_[i];
@@ -62,7 +62,7 @@ bool ChipSolver::write(const SolverJob& job) const {
         }
     });
     const auto members = order_.members();
-    hands_.each(members.size(), kPiece, [&](const Share& some) {
+    threads_.each(members.size(), kPiece, [&](const Share& some) {
         for (auto i = some.first; i < some.last; ++i) {
             if (members[i] != 0 && job.masses[members[i]].is_free > 0.0F) {
                 job.motions[members[i]] = moved_[i];

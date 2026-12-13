@@ -1,6 +1,6 @@
 #pragma once
 
-#include <VWPhysics/Backends/Hands.hpp>
+#include <VWPhysics/Backends/SpareThreads.hpp>
 #include <VWPhysics/Backends/Loom/ChipArray.hpp>
 #include <VWPhysics/Backends/Loom/IslandOrder.hpp>
 #include <VWPhysics/Backends/Loom/SolverPass.hpp>
@@ -23,7 +23,7 @@ public:
     explicit ChipSolver(std::uint32_t largest_group = IslandOrder::kLargestGroup)
         : order_(largest_group) {}
 
-    void take_hands(const Hands& hands) { hands_ = hands; }
+    void take_threads(const SpareThreads& threads) { threads_ = threads; }
 
     template <typename Chip>
     [[nodiscard]] bool load(Chip& chip) {
@@ -43,7 +43,7 @@ public:
 
     template <typename Chip>
     [[nodiscard]] bool start(Chip& chip, const SolverJob& job, const Share& share) {
-        order_.sort(job, share, hands_);
+        order_.sort(job, share, threads_);
         if (order_.touches().empty() || !give(chip, job) || !make_room(chip)) {
             return false;
         }
@@ -181,7 +181,7 @@ private:
     }
 
     std::array<KernelId, kKernels> kernels_{};
-    Hands hands_;
+    SpareThreads threads_;
     IslandOrder order_;
 
     ChipArray<Touch, kIn> touches_;

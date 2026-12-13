@@ -9,11 +9,11 @@ namespace vw::physics {
 
 /// The processor's threads, lent to another back end for what it has to prepare and to write
 /// back. They have nothing else to do during its do_start and do_finish, and only then.
-class Hands {
+class SpareThreads {
 public:
     /// Nobody helps: the calling thread does everything.
-    Hands() = default;
-    explicit Hands(WorkerPool* pool) : pool_(pool) {}
+    SpareThreads() = default;
+    explicit SpareThreads(WorkerPool* pool) : pool_(pool) {}
 
     [[nodiscard]] std::size_t count() const { return pool_ != nullptr ? pool_->count() : 1; }
 

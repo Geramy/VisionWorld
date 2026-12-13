@@ -1,6 +1,6 @@
 #pragma once
 
-#include <VWPhysics/Backends/Hands.hpp>
+#include <VWPhysics/Backends/SpareThreads.hpp>
 #include <VWPhysics/Solver/SolverJob.hpp>
 #include <VWPhysics/Solver/TouchOrder.hpp>
 #include <VWPhysics/Stages/Share.hpp>
@@ -36,7 +36,7 @@ public:
         std::uint32_t unused[2] = {};
     };
 
-    void sort(const SolverJob& job, const Share& share, const Hands& hands = {});
+    void sort(const SolverJob& job, const Share& share, const SpareThreads& threads = {});
 
     /// False when a group is so large that one workgroup would take too long with it. Then
     /// all of them are one island, and each phase should be a launch of its own.

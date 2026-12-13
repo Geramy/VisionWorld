@@ -13,13 +13,13 @@ std::uint32_t IslandOrder::touches_for_one(std::uint32_t all) {
     return all < 100'000 ? 2'048 : 4'096;
 }
 
-void IslandOrder::sort(const SolverJob& job, const Share& share, const Hands& hands) {
+void IslandOrder::sort(const SolverJob& job, const Share& share, const SpareThreads& threads) {
     cut(job.groups.subspan(share.first, share.last - share.first));
     const auto pieces = std::span{pieces_}.first(piece_count_);
-    orders_.resize(std::max(orders_.size(), hands.count()));
+    orders_.resize(std::max(orders_.size(), threads.count()));
     touches_.resize(pieces.empty() ? 0 : pieces.back().last_touch - pieces.front().first_touch);
     std::atomic<std::size_t> next{0};
-    hands.each(std::min(hands.count(), pieces.size()), 1, [&](const Share& seats) {
+    threads.each(std::min(threads.count(), pieces.size()), 1, [&](const Share& seats) {
         for (auto seat = seats.first; seat < seats.last; ++seat) {
             for (auto i = next.fetch_add(1); i < pieces.size(); i = next.fetch_add(1)) {
                 sort(pieces[i], orders_[seat], job);
@@ -27,7 +27,7 @@ void IslandOrder::sort(const SolverJob& job, const Share& share, const Hands& ha
         }
     });
     add_up();
-    hands.each(pieces.size(), 1, [&](const Share& some) {
+    threads.each(pieces.size(), 1, [&](const Share& some) {
         for (auto i = some.first; i < some.last; ++i) {
             join(pieces[i]);
         }

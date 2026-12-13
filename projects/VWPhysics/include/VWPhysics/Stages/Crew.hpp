@@ -21,7 +21,7 @@ public:
     Crew() = default;
     explicit Crew(Processor processor, Others... others)
         : members_(std::move(processor), std::move(others)...) {
-        (lend_hands(std::get<Others>(members_)), ...);
+        (lend_threads(std::get<Others>(members_)), ...);
     }
 
     /// Runs a stage, cut as the plan says. The processor does its own share while the
@@ -77,9 +77,10 @@ private:
     }
 
     template <typename Member>
-    void lend_hands(Member& member) {
-        if constexpr (requires { member.take_hands(std::get<Processor>(members_).hands()); }) {
-            member.take_hands(std::get<Processor>(members_).hands());
+    void lend_threads(Member& member) {
+        const auto threads = std::get<Processor>(members_).spare_threads();
+        if constexpr (requires { member.take_threads(threads); }) {
+            member.take_threads(threads);
         }
     }
 

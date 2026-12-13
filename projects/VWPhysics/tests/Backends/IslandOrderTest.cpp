@@ -25,13 +25,13 @@ protected:
         group.last_touch = static_cast<std::uint32_t>(touches_.size());
         groups_.push_back(group);
     }
-    void sort(IslandOrder& order, Share share, const Hands& hands = {}) {
+    void sort(IslandOrder& order, Share share, const SpareThreads& threads = {}) {
         moving_.resize(motions_);
         SolverJob job;
         job.motions = moving_;
         job.touches = touches_;
         job.groups = groups_;
-        order.sort(job, share, hands);
+        order.sort(job, share, threads);
     }
     static void expect_each_phase_to_hold_a_thing_once(const IslandOrder& order) {
         for (const auto& phase : order.phases()) {
@@ -83,7 +83,7 @@ TEST_F(IslandOrderTest, ManyThreadsGiveTheSameOrder) {
     IslandOrder together;
     sort(alone, {0, groups_.size()});
     for (int round = 0; round < 20; ++round) {
-        sort(together, {0, groups_.size()}, Hands{&pool});
+        sort(together, {0, groups_.size()}, SpareThreads{&pool});
         EXPECT_TRUE(std::ranges::equal(alone.members(), together.members()));
         EXPECT_TRUE(std::ranges::equal(
             alone.touches(), together.touches(), [](const Touch& a, const Touch& b) {
