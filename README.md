@@ -54,6 +54,10 @@ come from the app itself, in Apple's simulator.*
 - **On every screen too:** the same world on Mac, iPhone and iPad
 - **Moving without a controller:** look at a place and hold a pinch with the left hand to walk there, choose things with the right hand, hop to jump; a game controller works too
 - **Your look:** choose who you are, your skin, hair and clothes, with a life-size figure beside you
+- **Your own skin:** paint it on a picture with any program, wear it, and everybody near sees it
+- **Your voice:** talk with the people around you
+- **Building:** put things on your land by hand, or bring in 3D models of your own as `.glb` files
+- **Your phone with the headset:** pair them and type on the phone
 - **Maps:** a round map in the corner, a large one to pull and spread, and travel to a place or a person
 - **People:** bodies that walk, run, look around and blink, in clothes that bend with them
 - **Body language:** people near you see you wave, point, nod and move your fingers, as you really do
@@ -70,12 +74,13 @@ come from the app itself, in Apple's simulator.*
 
 ## Coming next
 
-- Your own face and shape for your avatar, and others seeing it
-- Voice, and meetings with seats and rooms
+- **Speed:** three times as fast with the same look, for both headsets. [What is done and what is open](https://github.com/Geramy/VisionWorld/issues/34)
+- The first town: houses to walk into around a square with a clock tower
+- Clothes to put on and take off anywhere, outfits, tattoos and make-up, and clothes of your own
+- Your own face and shape for your avatar
+- Meetings with seats and rooms
 - Saying who may do what on your land
-- Looks, clothes and objects in the inventory
-- Building by hand, and scanning things and people into the world
-- The phone paired with the headset
+- Scanning things and people into the world
 - Scripts that bring things to life, with a helper that writes them
 - Cities, floating islands and ships
 
