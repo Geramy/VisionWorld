@@ -40,7 +40,6 @@ struct EntranceHome: View {
                         .accessibilityAddTraits(.isHeader)
                     Text(entrance.problem ?? entrance.farewell ?? entrance.server.welcome)
                         .foregroundStyle(.secondary)
-                    OpenWorldWarning()
                 }
                 TextField("Your name, which others see", text: $displayName)
                     .textFieldStyle(.roundedBorder)

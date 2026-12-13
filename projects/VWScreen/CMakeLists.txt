@@ -15,7 +15,6 @@ add_library(VWScreen STATIC
     src/Visit/ScreenVisit.mm
     "${client}/App/LaunchSetting.mm"
     "${client}/App/WatchedSetting.mm"
-    "${client}/App/OpenWorld.mm"
     "${client}/App/TestServer.mm"
     "${client}/App/WorldEngine.mm"
     "${client}/Avatar/FigureMesh.cpp"

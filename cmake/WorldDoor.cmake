@@ -28,8 +28,4 @@ function(vw_add_world_door target)
         target_sources(${target} PRIVATE "${client}/App/ServerSetting.mm"
             "${client}/Net/SocketDoor.cpp")
     endif()
-    if(VW_WORLD_DOOR STREQUAL "public")
-        target_compile_definitions(${target} PRIVATE VW_WITH_PUBLIC_WORLD)
-        target_link_libraries(${target} PUBLIC VW::PublicWorld)
-    endif()
 endfunction()

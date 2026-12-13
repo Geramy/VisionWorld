@@ -19,7 +19,6 @@ struct ConversationView: View {
         VStack(spacing: 0) {
             messages
             Divider()
-            OpenWorldWarning()
             if isGuest {
                 Text("You are here as a guest and can only read. Leave the world and enter it again to be yourself. If that does not help, restart the \(DeviceWords.name) and unlock it first.")
                     .foregroundStyle(.secondary)
