@@ -16,6 +16,8 @@ namespace vw::server {
 /// Ada, Grace and a world, on a clock that the test controls.
 class TwoInAWorld : public testing::Test {
 protected:
+    explicit TwoInAWorld(const WorldRules& rules = {}) : rules_(rules) {}
+
     void step(Duration after = std::chrono::milliseconds{33}) {
         now_ += after;
         world_.step(now_);

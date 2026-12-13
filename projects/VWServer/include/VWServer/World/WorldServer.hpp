@@ -128,7 +128,7 @@ private:
             transport_.send(from, packets::VWVersionRefusedPacket{kProtocolVersion});
             return;
         }
-        const auto person = doorkeeper_.admits(from, now)
+        const auto person = rules_.runs(rules_.spawn) && doorkeeper_.admits(from, now)
             ? ownership_.arrive(from, doorkeeper_.person_of(from), transport_.device_of(from),
                                 hello.display_name())
             : land::Refusal::Busy;
@@ -192,7 +192,7 @@ private:
 
     /// Says whether the land lets a player in.
     [[nodiscard]] StandingPlace::MayEnter gate_for(PeerId peer) {
-        return [this, peer](const auto& at) { return ownership_.may_enter(peer, at, land_); };
+        return [this, peer](const auto& at) { return rules_.runs(at) && ownership_.may_enter(peer, at, land_); };
     }
 
     void carry_out(const typename OwnershipDesk<Store>::Orders& orders, TimePoint now) {

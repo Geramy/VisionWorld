@@ -11,7 +11,8 @@ std::optional<float> MoveValidator::budget_after(const PlayerSession& session,
                                                  const wire::Move& move, TimePoint now) const {
     const auto scale = session.avatar().scale();
     const auto speed = rules_.max_speed_mps * scale;
-    if (!session.is_newer(move.sequence()) || !(length(move.velocity()) <= speed)) {
+    if (!session.is_newer(move.sequence()) || !(length(move.velocity()) <= speed) ||
+        !rules_.runs(move.position())) {
         return std::nullopt;
     }
 

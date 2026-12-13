@@ -1,4 +1,4 @@
-#include "TestHeadset.hpp"
+#include "TwoInAWorld.hpp"
 
 #include <VWServer/World/WorldServer.hpp>
 
@@ -43,9 +43,12 @@ TEST(SeveralServersTest, GiveNobodyTheSameIdAndHaveTheSameTime) {
     WorldRules rules;
     rules.began_at = began;
     OneServer main{rules};
+    // Each runs the land where its people start.
     rules.server_number = 1;
+    rules.servers = ServerMap{{{rules.spawn, 1'000.0F, 1}}};
     OneServer helper{rules};
     rules.server_number = kLastNumber;
+    rules.servers = ServerMap{{{rules.spawn, 1'000.0F, kLastNumber}}};
     OneServer last{rules};
 
     // The helper starts an hour later, and is never asked at the same moment.
@@ -65,6 +68,59 @@ TEST(SeveralServersTest, GiveNobodyTheSameIdAndHaveTheSameTime) {
     }
     EXPECT_EQ(everybody.size(), 6U);
     EXPECT_FALSE(everybody.contains(PlayerId{})) << "that is nobody";
+}
+
+/// Ada in a world that has given land away which begins 20 m from where she starts.
+class LandOfAnotherTest : public TwoInAWorld {
+protected:
+    static WorldRules rules() {
+        WorldRules rules;
+        rules.checks_height = false;
+        rules.servers = ServerMap{{{moved_by(rules.spawn, {1'000.0F, 0, 0}), 980.0F, 1}}};
+        return rules;
+    }
+
+    LandOfAnotherTest() : TwoInAWorld(rules()) {}
+};
+
+TEST_F(LandOfAnotherTest, LetsNobodyWalkOnIt) {
+    join_both();
+    const auto walk_to = [&](std::uint32_t sequence, float metres) {
+        ada_.send(move(sequence, metres));
+        step(1s);
+        step();
+    };
+    const auto metres = [&] {
+        return offset_between(rules_.spawn, ada_.avatars.at(ada_.player).position()).x();
+    };
+    walk_to(1, 19.0F);
+    EXPECT_FLOAT_EQ(metres(), 19.0F);
+    walk_to(2, 21.0F);
+    EXPECT_FLOAT_EQ(metres(), 19.0F);
+    walk_to(3, 18.0F);
+    EXPECT_FLOAT_EQ(metres(), 18.0F);
+}
+
+TEST_F(LandOfAnotherTest, LetsNobodyTravelThere) {
+    join_both();
+    const auto place = moved_by(rules_.spawn, {1'000.0F, 0, 0});
+    work_out_land(place);
+    ada_.send(packets::VWTravelRequestPacket::to_place(1, 0, place));
+    step();
+    step();
+    EXPECT_EQ(ada_.travel, packets::TravelResult::NotAllowed);
+}
+
+TEST(SeveralServersTest, LetNobodyInWhereTheStartIsNotTheirs) {
+    net::LoopbackNetwork network;
+    auto transport = network.attach(kServer);
+    WorldRules rules;
+    rules.server_number = 1;
+    WorldServer<net::LoopbackTransport> helper{transport, rules};
+    TestHeadset ada{network, PeerId{1}};
+    ada.send(packets::VWHelloPacket{kProtocolVersion, "Ada"});
+    helper.step(TimePoint{});
+    EXPECT_EQ(helper.player_count(), 0U);
 }
 
 }  // namespace

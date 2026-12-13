@@ -7,7 +7,7 @@
 
 namespace vw::server {
 
-/// Decides whether a player could really have made a move.
+/// Decides whether a player could really have made a move, and on land that this server runs.
 class MoveValidator {
 public:
     explicit MoveValidator(const WorldRules& rules) : rules_(rules) {}

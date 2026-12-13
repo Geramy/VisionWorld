@@ -4,6 +4,7 @@
 #include <VWSchemas/common/Space_generated.h>
 #include <VWServer/Chat/ChatRules.hpp>
 #include <VWServer/Ownership/OwnershipRules.hpp>
+#include <VWServer/Servers/ServerMap.hpp>
 #include <VWShared/Core/TickClock.hpp>
 #include <VWShared/Packets/Core/FrameLimits.hpp>
 #include <VWShared/Weather/CloudWeather.hpp>
@@ -21,6 +22,11 @@ struct WorldRules {
     /// count the time from the same moment. Without one it begins with the first step.
     std::uint16_t server_number = 0;
     std::optional<TimePoint> began_at{};
+    /// Nobody can be on land that another server runs.
+    ServerMap servers{};
+    [[nodiscard]] bool runs(const wire::WorldPosition& place) const {
+        return servers.server_of(place) == server_number;
+    }
 
     std::uint16_t tick_rate_hz = 30;
     /// Players start on the ground here, whatever height this says.
