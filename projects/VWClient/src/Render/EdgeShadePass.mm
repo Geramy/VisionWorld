@@ -32,8 +32,10 @@ void EdgeShadePass::encode(id<MTLRenderCommandEncoder> encoder, simd_float3 forw
     shade.darkness = darkness;
     [encoder setRenderPipelineState:pipeline_];
     [encoder setDepthStencilState:depth_];
-    [encoder setFragmentBytes:&shade length:sizeof(shade) atIndex:VWBufferIndexEdgeShade];
-    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder setVertexBytes:&shade length:sizeof(shade) atIndex:VWBufferIndexEdgeShade];
+    // The clear middle is left out, as even a fully clear pixel costs time.
+    const NSUInteger first = darkness > 0.0F ? 0 : VWEdgeShadeRingCorners;
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:first vertexCount:VWEdgeShadeCorners - first];
 }
 
 }  // namespace vw::client
