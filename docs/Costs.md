@@ -36,6 +36,7 @@ One visit on 13 December 2026 with 21 others around, the middle of two minutes: 
 | Eight people with two sets of clothes | Sorting once at the start: 0.17 s | In the crowd above | Not measured | 66 MB, and 100 MB with the fine pictures |
 | Starting each picture 1.5 ms early, headset only | Not measured | 0.9 ms more on the headset; in the last four visits that tried both 0.1 to 0.3 % of the pictures were late, without it 4 to 30 %. In two visits before, with a heavier version, it did not help (35 and 28 %, without it 20 and 33 %) | — | — |
 | Pores on faces | — | Two people at 0.6 m: 0.454 ms with and without | — | — |
+| Wearing a skin you painted | Once when you choose it, beside the drawing: 0.6 to 0.9 s for a picture of 2048, 1.0 to 1.5 s for the largest one (8192, 60 MB); 0.02 to 0.03 s to put it on. Three runs each on a busy Mac. Nothing is made for people without one | Not measured | While it is made, at most 280 MB more with a picture of 2048 and 350 MB with the largest, graphics memory included | 3.1 MB for each skin, with a few small pictures for far away that are not counted. The same 3.1 MB on disk |
 | A town of 25,600 placed things | Not measured alone | 0.21 ms, as fine as their size in the view asks for | Not measured | Not measured |
 | Shadows of 692 things in that town | 0.56 million instructions for each picture; time not measured | 0.05 ms | Not measured | Not measured |
 | Settings > Graphics, on Automatic | The same instructions as before, within 1 % | The same pictures as before | Not measured | 32 bytes a picture |
