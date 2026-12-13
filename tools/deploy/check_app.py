@@ -24,11 +24,24 @@ HARMLESS = {b"192.168.1.20", b"10.64.0.0/10", b"10.128.0.0/9"}
 
 # Where the page About finds its documents. The name of the account in it is public.
 OWN_PAGES = b"https://github.com/Geramy/VisionWorld/"
+# Its licence obliges us to show this line.
+NEXUS_COPYRIGHT = ("Copyright (c) 2025-2026 Geramy Loveless, Nathan Adams, "
+                   "and the Lemonade-Nexus authors")
+
+
+def read(path):
+    """What a file holds, without the two public places above."""
+    data = path.read_bytes().replace(OWN_PAGES, b" ")
+    if path.name == "Notices.json":
+        lines = (line for library in json.loads(data) for text in library.values()
+                 for line in text.splitlines())
+        data = "\n".join(line for line in lines if line != NEXUS_COPYRIGHT).encode()
+    return data
 
 
 def holds(path, text):
     """Whether a file holds the text as a word, in either of the ways in which apps keep texts."""
-    data = path.read_bytes().replace(OWN_PAGES, b" ")
+    data = read(path)
     around = rb"(?<![A-Za-z0-9])%s(?![A-Za-z0-9])"
     return any(re.search(around % re.escape(text.encode(code)), data)
                for code in ("utf-8", "utf-16-le"))
