@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClient/Render/WornThings.hpp>
 #include <VWClientCore/Body/BodyShape.hpp>
 #include <VWClientCore/Body/PersonFile.hpp>
 
@@ -7,6 +8,7 @@
 
 #include <simd/simd.h>
 
+#include <memory>
 #include <vector>
 
 namespace vw::client {
@@ -17,9 +19,11 @@ namespace vw::client {
 class PersonBody {
 public:
     /// `points` are those of PersonFile::points(), in the same order but in other places.
-    /// `low`, `size` and `move_size` mean the same as there, for this body.
+    /// `low`, `size` and `move_size` mean the same as there, for this body. With `worn` they are
+    /// those of JoinedBody.
     PersonBody(id<MTLDevice> device, const BodyShape& shape, const avatar::Vector3& low,
-               const avatar::Vector3& size, float move_size, const std::vector<PersonFile::Point>& points);
+               const avatar::Vector3& size, float move_size, const std::vector<PersonFile::Point>& points,
+               std::shared_ptr<const WornThings> worn = nullptr);
 
     [[nodiscard]] const BodyShape& shape() const { return shape_; }
     [[nodiscard]] simd_float3 low() const { return low_; }
@@ -27,7 +31,10 @@ public:
     [[nodiscard]] float move_size() const { return move_size_; }
     /// The highest point of the hair above the head, in the rest pose.
     [[nodiscard]] avatar::Vector3 top() const;
+    /// Without those of things.
     [[nodiscard]] std::size_t point_count() const { return point_count_; }
+    /// Null for someone who wears nothing on a point of the body.
+    [[nodiscard]] const WornThings* worn() const { return worn_.get(); }
 
     [[nodiscard]] id<MTLBuffer> points() const { return points_; }
 
@@ -40,6 +47,7 @@ private:
     float move_size_;
     std::size_t point_count_;
     id<MTLBuffer> points_;
+    std::shared_ptr<const WornThings> worn_;
 };
 
 }  // namespace vw::client

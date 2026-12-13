@@ -33,13 +33,6 @@ constexpr auto kBlockedPresence = 0.2F;
 
 constexpr std::size_t kPersonBytes = sizeof(VWPerson) * PeoplePass::kMaxPeople;
 
-void write_shapes(const avatar::BodyPose& pose, float* shares) {
-    for (std::size_t shape = 0; shape < avatar::Skeleton::kFaceShapes.size(); ++shape) {
-        *shares++ = pose.face(avatar::Skeleton::kFaceShapes.id_at(shape));
-    }
-    std::ranges::copy(JointShapes::of(pose), shares);
-}
-
 }  // namespace
 
 PeoplePass::PeoplePass(const PipelineFactory& factory, id<MTLDevice> device, const PictureLibrary::Source& source)
@@ -93,7 +86,7 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
                            .shape = &body.shape(),
                            .is_on_show = person.is_own || person.turned,
                            .tracked = person.tracked ? &*person.tracked : nullptr});
-        looks_.push_back({person.look.get(), person.turned.value_or(0.0F), !person.is_own, build.broader});
+        looks_.push_back({person.look.get(), person.turned.value_or(0.0F), !person.is_own, build.broader, person.hangings});
         auto& added = people_.back();
         auto presence = added.is_on_show ? 1.0F : space_.presence_at(added.metres_away);
         if (!added.is_on_show && added.tracked != nullptr) {
@@ -158,12 +151,12 @@ void PeoplePass::prepare(id<MTLCommandBuffer> commands, const VWSceneUniforms& s
 
 std::size_t PeoplePass::write(FrameMemory& memory) {
     auto* const persons = static_cast<VWPerson*>(persons_[slot_].contents);
-    const auto all_bones = memory.take<BoneFrames::Frame>(people_.size() * VWPeopleBones);
+    const auto all_bones = memory.take<BoneFrames::Frame>(WornBones::count_of(bodies_));
     const auto all_shapes = memory.take<float>(std::min(people_.size(), kMaxShaped) * VWPeopleShapes);
     bones_ = all_bones.place;
     shapes_ = all_shapes.place;
-    auto* const bones = all_bones.values.data();
-    auto* const shapes = all_shapes.values.data();
+    worn_bones_.clear();
+    std::size_t first_bone = 0;
     std::size_t number = 0;
     std::size_t shaped = 0;
     for (auto& group : groups_) {
@@ -173,7 +166,7 @@ std::size_t PeoplePass::write(FrameMemory& memory) {
             const auto& pose = crowd_.pose(index);
             auto& out = persons[number];
             out = {.place = {person.place.feet.x, person.place.feet.y, person.place.feet.z},
-                   .first_bone = static_cast<unsigned int>(number * VWPeopleBones),
+                   .first_bone = static_cast<unsigned int>(first_bone),
                    .first_shape = static_cast<unsigned int>(std::min(shaped, kMaxShaped - 1) * VWPeopleShapes),
                    .presence = presences_[index],
                    .dyes = {},
@@ -185,7 +178,9 @@ std::size_t PeoplePass::write(FrameMemory& memory) {
             }
             auto place = person.place;
             place.yaw += looks_[index].turned;
-            const std::span<BoneFrames::Frame, VWPeopleBones> frames{bones + number * VWPeopleBones, VWPeopleBones};
+            const std::span<BoneFrames::Frame, VWPeopleBones> frames{all_bones.values.data() + first_bone,
+                                                                     VWPeopleBones};
+            first_bone += WornBones::count_of(*group.body);
             BoneFrames::write(pose, *person.shape, place, group.level <= kLastLevelWithHands, frames);
             const auto top = frames[static_cast<std::size_t>(avatar::Bone::Head)].place_of(group.body->top());
             tops_[index] = simd_float3{top.x, top.y, top.z};
@@ -196,12 +191,14 @@ std::size_t PeoplePass::write(FrameMemory& memory) {
                 BoneFrames::hide_head(*person.shape, frames);
             }
             if (group.level <= kLastLevelWithShapes && shaped < kMaxShaped) {
-                write_shapes(pose, shapes + shaped * VWPeopleShapes);
+                JointShapes::write_after_face(pose, all_shapes.values.subspan(shaped * VWPeopleShapes).first<VWPeopleShapes>());
                 ++shaped;
             }
+            worn_bones_.add({person.player, group.body, looks_[index].hangings, frames.data()});
             ++number;
         }
     }
+    worn_bones_.write();
     return number;
 }
 
@@ -242,7 +239,7 @@ void PeoplePass::draw(id<MTLRenderCommandEncoder> encoder, id<MTLRenderPipelineS
         }
         group.model->bind(encoder);
         group.model->bind_level(encoder, *group.body, group.level, group.level <= kLastLevelWithShapes);
-        group.model->draw(encoder, group.level, part, group.first, group.people.size());
+        group.model->draw(encoder, *group.body, group.level, part, group.first, group.people.size());
     }
 }
 

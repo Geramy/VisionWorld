@@ -17,7 +17,9 @@ add_library(VWClientCore
     src/Body/Gaze.cpp
     src/Body/Growth.cpp
     src/Body/HandJoints.cpp
+    src/Body/Hanging.cpp
     src/Body/HeldHand.cpp
+    src/Body/JoinedBody.cpp
     src/Body/LegReach.cpp
     src/Body/PersonFile.cpp
     src/Body/PictureLengths.cpp
@@ -238,6 +240,8 @@ if(VW_BUILD_TESTS)
         tests/Body/FingerBendsTest.cpp
         tests/Body/GazeTest.cpp
         tests/Body/HandJointsTest.cpp
+        tests/Body/HangingTest.cpp
+        tests/Body/JoinedBodyTest.cpp
         tests/Body/LegReachTest.cpp
         tests/Body/OutfitTest.cpp
         tests/Body/PersonFileTest.cpp

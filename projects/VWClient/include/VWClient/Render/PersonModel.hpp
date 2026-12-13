@@ -50,10 +50,11 @@ public:
                     bool with_shapes) const;
 
     enum class Part { Solid, Cut, Soft };
-    void draw(id<MTLRenderCommandEncoder> encoder, std::size_t level, Part part, NSUInteger first_person,
-              NSUInteger person_count) const;
+    void draw(id<MTLRenderCommandEncoder> encoder, const PersonBody& body, std::size_t level, Part part,
+              NSUInteger first_person, NSUInteger person_count) const;
 
 private:
+    void bind_surfaces(id<MTLRenderCommandEncoder> encoder, const WornThings& worn) const;
     [[nodiscard]] VWPersonPicture picture(const std::string& name, PictureLibrary& library);
 
     PersonBody body_;

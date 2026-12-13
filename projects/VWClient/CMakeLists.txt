@@ -143,6 +143,8 @@ add_library(VWClient STATIC
     src/Render/ViewBounds.cpp
     src/Render/WaterPass.mm
     src/Render/WorldPasses.mm
+    src/Render/WornBones.mm
+    src/Render/Wearables.mm
     src/Render/WorldRenderer.mm
     src/Sign/PictureUpload.mm
     src/Sign/SignPainter.mm

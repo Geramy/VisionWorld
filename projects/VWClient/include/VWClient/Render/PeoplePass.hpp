@@ -7,6 +7,7 @@
 #include <VWClient/Render/FrameMemory.hpp>
 #include <VWClient/Render/SkinRelief.hpp>
 #include <VWClient/Render/ViewBounds.hpp>
+#include <VWClient/Render/WornBones.hpp>
 #include <VWClientCore/Body/Crowd.hpp>
 #include <VWClientCore/Body/PersonalSpace.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
@@ -53,6 +54,11 @@ public:
     /// The highest point of somebody's hair, in the order of advance(). Empty for those out of view.
     [[nodiscard]] const std::optional<simd_float3>& top_of(std::size_t index) const { return tops_[index]; }
 
+    /// After prepare(): see there.
+    [[nodiscard]] std::optional<Hanging> moved_onto(PlayerId player, std::size_t thing, avatar::Bone other) const {
+        return worn_bones_.moved_onto(player, thing, other);
+    }
+
 private:
     enum class Finish {
         Plain,
@@ -83,6 +89,7 @@ private:
         bool has_head;
         /// More than 1 for someone heavy without a body of their own.
         float broader;
+        std::span<const Hanging> hangings;
     };
 
     void gather(std::span<const PlacedAvatar> people, simd_float3 eye, const ViewBounds& bounds);
@@ -109,6 +116,7 @@ private:
     std::array<id<MTLBuffer>, FrameMemory::kFramesInFlight> persons_;
     FrameMemory::Place bones_;
     FrameMemory::Place shapes_;
+    WornBones worn_bones_;
     PeopleSunlight sunlight_;
     PeopleShelf shelf_;
     SkinRelief relief_;

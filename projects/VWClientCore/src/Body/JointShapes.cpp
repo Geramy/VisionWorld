@@ -73,4 +73,12 @@ JointShapes::Shares JointShapes::of(const avatar::BodyPose& pose) {
     return shares;
 }
 
+void JointShapes::write_after_face(const avatar::BodyPose& pose, std::span<float, kWithFace> shares) {
+    constexpr auto kFace = avatar::Skeleton::kFaceShapes.size();
+    for (std::size_t shape = 0; shape < kFace; ++shape) {
+        shares[shape] = pose.face(avatar::Skeleton::kFaceShapes.id_at(shape));
+    }
+    std::ranges::copy(of(pose), shares.begin() + kFace);
+}
+
 }  // namespace vw::client

@@ -11,6 +11,11 @@ namespace {
 static_assert(sizeof(PersonFile::Move) == sizeof(VWPersonMove));
 static_assert(PersonColors::kParts == VWPeopleParts && PersonColors::kEyes == VWPeopleEyes);
 
+/// The most that can be handed over without a buffer of its own.
+constexpr std::size_t kMostBytes = 4096;
+static_assert((PersonFile::kMaxSurfaces + JoinedBody::kMaxThings * ThingMesh::kMaxSurfaces) *
+                  sizeof(VWPersonSurface) <= kMostBytes);
+
 simd_float3 simd_of(const avatar::Vector3& v) {
     return {v.x, v.y, v.z};
 }
@@ -88,7 +93,10 @@ void PersonModel::bind(id<MTLRenderCommandEncoder> encoder) const {
 void PersonModel::bind_level(id<MTLRenderCommandEncoder> encoder, const PersonBody& body, std::size_t level,
                              bool with_shapes) const {
     body.bind(encoder);
-    const auto& part = levels_[level];
+    if (body.worn() != nullptr) {
+        bind_surfaces(encoder, *body.worn());
+    }
+    const auto& part = (body.worn() == nullptr ? levels_ : body.worn()->levels)[level];
     const VWPersonBody places{.low = body.low(),
                               .size = body.size(),
                               .move_size = body.move_size(),
@@ -98,9 +106,17 @@ void PersonModel::bind_level(id<MTLRenderCommandEncoder> encoder, const PersonBo
     [encoder setVertexBytes:&places length:sizeof(places) atIndex:VWPeopleBufferBody];
 }
 
-void PersonModel::draw(id<MTLRenderCommandEncoder> encoder, std::size_t level, Part part,
+void PersonModel::bind_surfaces(id<MTLRenderCommandEncoder> encoder, const WornThings& worn) const {
+    auto all = surfaces_;
+    all.insert(all.end(), worn.surfaces.begin(), worn.surfaces.end());
+    [encoder setVertexBytes:all.data() length:all.size() * sizeof(all[0]) atIndex:VWPeopleBufferSurfaces];
+    [encoder setFragmentBytes:all.data() length:all.size() * sizeof(all[0]) atIndex:VWPeopleBufferSurfaces];
+}
+
+void PersonModel::draw(id<MTLRenderCommandEncoder> encoder, const PersonBody& body, std::size_t level, Part part,
                        NSUInteger first_person, NSUInteger person_count) const {
-    const auto& of_level = levels_[level];
+    const auto* const worn = body.worn();
+    const auto& of_level = (worn == nullptr ? levels_ : worn->levels)[level];
     const auto& range = part == Part::Solid ? of_level.solid : part == Part::Cut ? of_level.cut : of_level.soft;
     if (range.count == 0 || person_count == 0) {
         return;
@@ -108,7 +124,7 @@ void PersonModel::draw(id<MTLRenderCommandEncoder> encoder, std::size_t level, P
     [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                         indexCount:range.count
                          indexType:MTLIndexTypeUInt16
-                       indexBuffer:indices_
+                       indexBuffer:worn == nullptr ? indices_ : worn->indices
                  indexBufferOffset:range.first * sizeof(std::uint16_t)
                      instanceCount:person_count
                         baseVertex:static_cast<NSInteger>(of_level.points.first)

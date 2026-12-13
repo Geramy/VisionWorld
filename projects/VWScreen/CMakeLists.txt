@@ -124,6 +124,8 @@ add_library(VWScreen STATIC
     "${client}/Render/ViewBounds.cpp"
     "${client}/Render/WaterPass.mm"
     "${client}/Render/WorldPasses.mm"
+    "${client}/Render/WornBones.mm"
+    "${client}/Render/Wearables.mm"
     "${client}/Sign/PictureUpload.mm"
     "${client}/Sign/SignPainter.mm"
     "${client}/Terrain/PreviewTerrain.cpp"

@@ -3,6 +3,7 @@
 #include <VWShared/Avatar/BodyPose.hpp>
 
 #include <array>
+#include <span>
 
 namespace vw::client {
 
@@ -16,6 +17,10 @@ public:
     /// In the order of avatar::JointShape. From 0, and about 3 for a knee that is bent all
     /// the way.
     [[nodiscard]] static Shares of(const avatar::BodyPose& pose);
+
+    static constexpr std::size_t kWithFace = avatar::Skeleton::kFaceShapes.size() + std::tuple_size_v<Shares>;
+    /// Those of the face and then these, as files count them.
+    static void write_after_face(const avatar::BodyPose& pose, std::span<float, kWithFace> shares);
 };
 
 }  // namespace vw::client

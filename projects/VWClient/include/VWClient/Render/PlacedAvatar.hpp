@@ -9,6 +9,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace vw::client {
 
@@ -27,6 +28,9 @@ struct PlacedAvatar {
     std::shared_ptr<const avatar::AvatarLook> look{};
     /// For someone who changed the body of their look, and null for all others.
     std::shared_ptr<const PersonBody> body{};
+    /// Where the things of that body hang, for an animation that moves them. Those that are not
+    /// listed hang where they belong.
+    std::vector<Hanging> hangings{};
     /// See AvatarPose.
     float voice_level = 0.0F;
     /// For someone who is turned like a thing and does not step: see ShownFigure.

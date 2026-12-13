@@ -1,5 +1,6 @@
 #include <VWClient/Render/BodyWorkshop.hpp>
 
+#include <VWClient/Render/Upload.hpp>
 #include <VWClientCore/Body/FormFile.hpp>
 #include <VWClientCore/Look/ClothesSet.hpp>
 #include <VWClientCore/Look/ShownFigure.hpp>
@@ -21,6 +22,20 @@ struct Pattern {
     FormFile form;
 };
 
+/// All that somebody wears on points of their body, in the order of the slots.
+std::vector<Wearables::Thing> things_in(const avatar::AvatarLook& look, const Wearables& wearables) {
+    std::vector<Wearables::Thing> things;
+    for (std::size_t i = 0; i < avatar::Skeleton::kSlots.size() && things.size() < JoinedBody::kMaxThings; ++i) {
+        const auto slot = avatar::Skeleton::kSlots.id_at(i);
+        if (const auto number = look.item(slot).id; number != avatar::LookItemId{}) {
+            if (auto thing = wearables.find(slot, number)) {
+                things.push_back(std::move(thing));
+            }
+        }
+    }
+    return things;
+}
+
 }  // namespace
 
 class BodyWorkshop::Patterns {
@@ -28,16 +43,45 @@ public:
     Patterns(id<MTLDevice> device, NSURL* folder) : device_(device), folder_(folder) {}
 
     [[nodiscard]] std::shared_ptr<const PersonBody> make(const avatar::AvatarLook& look) {
-        const auto pattern = look.has_sliders() ? pattern_of(look) : nullptr;
+        const auto things = things_in(look, wearables);
+        const auto pattern = look.has_sliders() || !things.empty() ? pattern_of(look) : nullptr;
         if (pattern == nullptr) {
             return nullptr;
         }
-        const auto body = pattern->form.apply(pattern->person, look);
-        return std::make_shared<const PersonBody>(device_, body.shape, body.low, body.size, body.move_size,
-                                                  body.points);
+        const auto formed = pattern->form.apply(pattern->person, look);
+        if (!things.empty()) {
+            return join(pattern->person, formed, things, avatar::BodyProportions{look});
+        }
+        return std::make_shared<const PersonBody>(device_, formed.shape, formed.low, formed.size, formed.move_size,
+                                                  formed.points);
     }
 
+    /// Whether somebody needs a body of their own.
+    [[nodiscard]] bool changes(const avatar::AvatarLook& look) const {
+        return look.has_sliders() || !things_in(look, wearables).empty();
+    }
+
+    Wearables wearables;
+
 private:
+    [[nodiscard]] std::shared_ptr<const PersonBody> join(const PersonFile& person, const FormedBody& body,
+                                                         const std::vector<Wearables::Thing>& things,
+                                                         const avatar::BodyProportions& proportions) const {
+        std::vector<const ThingMesh*> meshes;
+        WornThings worn{.person_points = body.points.size()};
+        for (const auto& thing : things) {
+            meshes.push_back(&thing->mesh);
+            worn.surfaces.insert(worn.surfaces.end(), thing->surfaces.begin(), thing->surfaces.end());
+            worn.usual.push_back(Hanging::at(thing->point, proportions));
+        }
+        auto joined = JoinedBody::join(person, body.points, body.low, body.size, meshes);
+        worn.levels = std::move(joined.levels);
+        worn.places = std::move(joined.places);
+        worn.indices = upload(device_, joined.indices);
+        return std::make_shared<const PersonBody>(device_, body.shape, body.low, body.size, body.move_size,
+                                                  joined.points, std::make_shared<const WornThings>(std::move(worn)));
+    }
+
     /// Null for someone whom nobody can change.
     [[nodiscard]] std::shared_ptr<const Pattern> pattern_of(const avatar::AvatarLook& look) {
         const std::scoped_lock lock{mutex_};
@@ -61,6 +105,9 @@ private:
         auto form = person ? FormFile::read(bytes_of([NSData dataWithContentsOfURL:
                                  [url URLByAppendingPathExtension:@"vwform"]]), *person)
                            : std::nullopt;
+        if (form) {
+            person->improve_order();
+        }
         return form ? std::make_shared<const Pattern>(std::move(*person), std::move(*form)) : nullptr;
     }
 
@@ -80,7 +127,7 @@ BodyWorkshop::BodyWorkshop(id<MTLDevice> device, NSURL* folder)
 std::shared_ptr<const PersonBody> BodyWorkshop::body_of(PlayerId player,
                                                         const std::shared_ptr<const avatar::AvatarLook>& look) {
     const auto known = wearers_.find(player);
-    if (look == nullptr || (known == wearers_.end() && !look->has_sliders())) {
+    if (look == nullptr || (known == wearers_.end() && !patterns_->changes(*look))) {
         return nullptr;
     }
     auto& wearer = known == wearers_.end() ? wearers_[player] : known->second;
@@ -93,6 +140,10 @@ std::shared_ptr<const PersonBody> BodyWorkshop::body_of(PlayerId player,
         });
     }
     return wearer.fitting->made();
+}
+
+Wearables& BodyWorkshop::wearables() {
+    return patterns_->wearables;
 }
 
 void BodyWorkshop::end_frame() {

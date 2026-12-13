@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Render/PersonBody.hpp>
+#include <VWClient/Render/Wearables.hpp>
 #include <VWClientCore/Look/Fitting.hpp>
 #include <VWShared/Avatar/AvatarLook.hpp>
 #include <VWShared/Core/Ids.hpp>
@@ -13,11 +14,15 @@
 
 namespace vw::client {
 
-/// Makes the bodies of people who changed theirs, on other threads. One thread asks.
+/// Makes the bodies of people who changed theirs or wear something on a point of the body, on other
+/// threads: one mesh with everything, see JoinedBody. One thread asks.
 class BodyWorkshop {
 public:
     /// `folder` holds what tools/avatar/pack_people.py wrote.
     BodyWorkshop(id<MTLDevice> device, NSURL* folder);
+
+    /// What people can wear on points of their bodies. Add it before somebody does.
+    [[nodiscard]] Wearables& wearables();
 
     /// Ask for everybody who is drawn, in each frame. Null for those who need no body of
     /// their own, and until the first one is finished. While the look changes, the last

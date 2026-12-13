@@ -2,6 +2,7 @@
 #include <VWFrameTimes/Check/MemoryCheck.hpp>
 #include <VWFrameTimes/Check/PaceCheck.hpp>
 #include <VWFrameTimes/Check/SkyCheck.hpp>
+#include <VWFrameTimes/Check/WornCheck.hpp>
 #include <VWFrameTimes/Race/ShaderRace.hpp>
 #include <VWFrameTimes/Work/RouteWork.hpp>
 
@@ -63,6 +64,19 @@ int check(id<MTLDevice> device, id<MTLLibrary> library, NSString* reference) {
     return EXIT_FAILURE;
 }
 
+int check_worn(id<MTLDevice> device, id<MTLLibrary> library, NSString* pictures) {
+    using vw::frame_times::WornCheck;
+    constexpr int kSkipped = 77;
+    NSURL* people = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"people"];
+    const WornCheck worn{device, library, people, kPicture};
+    switch (worn.run(pictures == nil ? nil : [NSURL fileURLWithPath:pictures])) {
+        case WornCheck::Verdict::Good: return EXIT_SUCCESS;
+        case WornCheck::Verdict::Different: return EXIT_FAILURE;
+        case WornCheck::Verdict::NoPeople: return kSkipped;
+    }
+    return EXIT_FAILURE;
+}
+
 void save_pictures(RouteTimer& timer, NSString* folder) {
     for (const auto& stop : kRoute) {
         // Names and signs take a moment to appear.
@@ -86,6 +100,7 @@ void save_pictures(RouteTimer& timer, NSString* folder) {
 /// vw_frame_times -Check reference.txt
 /// vw_frame_times -CheckSky YES
 /// vw_frame_times -CheckMemory YES
+/// vw_frame_times -CheckWorn YES [-Pictures folder]
 /// vw_frame_times -CountWork YES [-Parts land|people]
 int main() {
     @autoreleasepool {
@@ -100,6 +115,9 @@ int main() {
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckMemory"]) {
             return vw::frame_times::MemoryCheck{device}.run() ? EXIT_SUCCESS : EXIT_FAILURE;
+        }
+        if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckWorn"]) {
+            return check_worn(device, library, option(@"Pictures", nil));
         }
         if ([NSUserDefaults.standardUserDefaults boolForKey:@"CheckSky"]) {
             vw::frame_times::SkyCheck sky{device, library, [NSURL fileURLWithPath:@VW_GROUND], kPicture};

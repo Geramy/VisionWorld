@@ -54,6 +54,11 @@ What does not change is worked out once and kept.
   over the network, and every device makes the body itself and keeps it under the recipe's number.
   Only a look that is still being chosen stays in parts. The old body is shown until the new one is
   ready. Somebody who changed nothing is drawn from the shared model.
+- **What hangs on a person,** such as glasses or a hat, is in the same mesh, so it needs no draw of
+  its own (`JoinedBody`). It has a bone of its own behind those of the body, which `WornBones` sets in
+  every frame from a `Hanging`: a bone, a place and a turn. `Hanging::onto()` takes it to another bone
+  without a jump, size 0 hides it, and it may hang on somebody else. None of this makes the mesh
+  again. `Wearables` holds what there is to wear; it is empty until there are files for it.
 - Pictures of people are **not** baked into one. Colors that are put on in the pixel cost 4 % of what
   people cost, and one set of 2048 x 2048 for each of 200 different people would need 560 MB even
   packed (calculated).
