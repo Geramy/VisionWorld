@@ -22,6 +22,7 @@ FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye
       options_(hands, options, connection.land_link()),
       scripts_(hands, head_),
       motion_(hands),
+      pinch_log_(hands),
       connection_(connection),
       land_(cp_layer_renderer_get_device(layer), connection) {
     MapOptions::add(options.options,
@@ -135,6 +136,7 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     scripts_.advance(seconds, {renderer_.small_map(), renderer_.side_buttons(),
                                maps_.large_map(), renderer_.head(), options_.moment(),
                                others_.poses(), seen_room()});
+    pinch_log_.watch(renderer_.head(), seconds);
     options_.press();
     update_maps(seconds);
     side_menu_.update(renderer_.side_buttons(), renderer_.small_map(), seconds);

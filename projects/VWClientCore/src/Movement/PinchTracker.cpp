@@ -16,6 +16,7 @@ const HeldPinches& PinchTracker::update(const PinchUpdate& update) {
         pinch->x = update.x;
         pinch->y = update.y;
         pinch->z = update.z;
+        pinch->ray_now = update.ray;
         source = {update.id, update.seconds};
     } else if (source.id == update.id) {
         pinch.reset();

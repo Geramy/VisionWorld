@@ -41,6 +41,7 @@ add_library(VWClientCore
     src/Land/LandSnapshot.cpp
     src/Movement/BodyCarry.cpp
     src/Movement/Heading.cpp
+    src/Movement/HeldPinchDiary.cpp
     src/Movement/PinchClaims.cpp
     src/Movement/PinchControls.cpp
     src/Movement/PinchTracker.cpp
@@ -137,6 +138,7 @@ if(VW_BUILD_TESTS)
         tests/Land/LandMeshTest.cpp
         tests/Movement/EvenWalkTest.cpp
         tests/Movement/HeadingTest.cpp
+        tests/Movement/HeldPinchDiaryTest.cpp
         tests/Movement/PinchClaimsTest.cpp
         tests/Movement/PinchControlsTest.cpp
         tests/Movement/PinchTrackerTest.cpp

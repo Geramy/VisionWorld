@@ -16,6 +16,8 @@ struct Pinch {
     float z = 0.0F;
     /// What the player looked at when the pinch began, if the system told.
     std::optional<Ray> ray{};
+    /// What the system says about it now. Nobody knows yet whether that follows the eyes.
+    std::optional<Ray> ray_now{};
 };
 
 /// What both hands do at one moment.

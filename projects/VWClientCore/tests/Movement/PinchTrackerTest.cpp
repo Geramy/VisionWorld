@@ -40,6 +40,8 @@ TEST(PinchTrackerTest, RemembersWhereThePlayerLookedAtFirst) {
     const auto held = tracker.update({.id = 1, .hand = Hand::Right, .is_held = true, .ray = later});
     ASSERT_TRUE(held.other && held.other->ray);
     EXPECT_FLOAT_EQ(held.other->ray->direction.z(), -1.0F);
+    ASSERT_TRUE(held.other->ray_now);
+    EXPECT_FLOAT_EQ(held.other->ray_now->direction.x(), 1.0F);
 
     const auto next = tracker.update({.id = 2, .hand = Hand::Right, .is_held = true});
     ASSERT_TRUE(next.other);

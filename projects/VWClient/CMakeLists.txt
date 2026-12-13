@@ -18,6 +18,7 @@ add_library(VWClient STATIC
     src/Debug/FramePicture.mm
     src/Debug/ViewLog.mm
     src/Debug/MotionLog.mm
+    src/Debug/PinchLog.mm
     src/Debug/ScriptedButton.mm
     src/Debug/ScriptedHold.mm
     src/Debug/ScriptedMap.mm

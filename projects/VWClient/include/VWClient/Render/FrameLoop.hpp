@@ -2,6 +2,7 @@
 
 #include <VWClient/Debug/FrameMeter.hpp>
 #include <VWClient/Debug/MotionLog.hpp>
+#include <VWClient/Debug/PinchLog.hpp>
 #include <VWClient/Debug/Scripts.hpp>
 #include <VWClient/Debug/SmoothnessLog.hpp>
 #include <VWClient/Input/EyeLeveling.hpp>
@@ -70,6 +71,7 @@ private:
     OptionsDesk options_;
     Scripts scripts_;
     MotionLog motion_;
+    PinchLog pinch_log_;
     WorldGround ground_;
     Walker<WorldGround> walker_{ground_};
     EdgeFade edges_;
