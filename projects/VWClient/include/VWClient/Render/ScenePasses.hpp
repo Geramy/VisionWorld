@@ -2,6 +2,7 @@
 
 #include <VWClient/Land/BorderPass.hpp>
 #include <VWClient/Land/WorldGround.hpp>
+#include <VWClient/Models/PreviewPass.hpp>
 #include <VWClient/Render/AvatarPass.hpp>
 #include <VWClient/Render/CloudPictures.hpp>
 #include <VWClient/Render/FarLandPass.hpp>
@@ -46,6 +47,8 @@ public:
         const ThingsMoment* things = nullptr;
         /// The same for whoever stands on it. May be null.
         const ThingsInTheWay* in_the_way = nullptr;
+        /// A file that the player may import. May be null.
+        const PreviewMoment* preview = nullptr;
         /// Where the middle of the drawn world is.
         wire::WorldPosition origin{};
         FrameParts parts = FrameParts::all();
@@ -87,6 +90,7 @@ private:
     WaterPass water_;
     BorderPass borders_;
     BorderPass goal_mark_;
+    PreviewPass preview_;
     NamePass names_;
     SpeechPass speech_;
 };

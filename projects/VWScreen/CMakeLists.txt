@@ -43,6 +43,9 @@ add_library(VWScreen STATIC
     "${client}/Input/EyeLeveling.mm"
     "${client}/Input/HandReader.cpp"
     "${client}/Input/StickReader.mm"
+    "${client}/Import/Import.mm"
+    "${client}/Import/ImportView.mm"
+    "${client}/Import/PreviewFile.mm"
     "${client}/Inventory/Entry.mm"
     "${client}/Inventory/Inventory.mm"
     "${client}/Inventory/InventoryView.mm"
@@ -66,6 +69,10 @@ add_library(VWScreen STATIC
     "${client}/Map/OwnLandPass.mm"
     "${client}/Menu/MenuTrail.mm"
     "${client}/Menu/SideMenu.mm"
+    "${client}/Models/ModelPass.mm"
+    "${client}/Models/ModelPicture.mm"
+    "${client}/Models/ModelUpload.mm"
+    "${client}/Models/PreviewPass.mm"
     "${client}/Net/ConnectionReport.cpp"
     "${client}/Net/PathWatch.mm"
     "${client}/Net/SleepWatch.mm"
@@ -136,7 +143,7 @@ target_compile_options(VWScreen PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>
 # The Xcode generator ignores options for one language.
 set_target_properties(VWScreen PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
 target_link_libraries(VWScreen
-    PUBLIC VW::ClientCore VW::Voice "-framework AVFAudio" "-framework CoreGraphics"
+    PUBLIC VW::ClientCore VW::ScanCore VW::Voice "-framework AVFAudio" "-framework CoreGraphics"
            "-framework CoreText" "-framework Foundation" "-framework GameController"
            "-framework ImageIO" "-framework Metal" "-framework MetalKit" "-framework Network"
            "-framework QuartzCore"

@@ -29,6 +29,8 @@ enum VWTextureIndex {
     VW_TEXTURES(People, VWPeoplePictureShelves),
     /// The pores and fine lines of all skin; see SkinRelief.
     VW_TEXTURES(SkinRelief, 1),
+    /// Of a model from a file. Each binds its own.
+    VW_TEXTURES(Slopes, 1),
     VWTexturePlaces,
 };
 
@@ -65,6 +67,8 @@ enum VWBufferIndex {
     VWPeopleBufferShapes,
     VWPeopleBufferBody,
     VWPeopleBufferSurfaces,
+    /// Where a model stands, and of what it is.
+    VWBufferIndexModel,
     VWBufferPlaces,
 };
 

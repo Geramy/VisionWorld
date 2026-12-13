@@ -11,6 +11,7 @@ namespace vw::client {
 class HeadsetBody : public IBody<HeadsetBody> {
 public:
     static constexpr auto kButtons = SideButtons::Form::Bar;
+    static constexpr bool kDragsOnGlass = false;
 
     /// `hands` must outlive this.
     explicit HeadsetBody(HandReader& hands) : controls_(hands, head_) {}

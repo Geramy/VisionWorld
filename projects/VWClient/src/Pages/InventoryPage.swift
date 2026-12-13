@@ -34,6 +34,7 @@ private struct InventoryContent: View {
     @Environment(Entrance.self) private var entrance
     @Bindable var model: InventoryModel
     @AppStorage("InventoryTiles") private var showsTiles = false
+    @State private var isChoosingFile = UserDefaults.standard.string(forKey: "DrillInventory") == "import"
 
     var body: some View {
         Group {
@@ -52,12 +53,15 @@ private struct InventoryContent: View {
             }
         }
         .asks(model)
+        .choosesFile($isChoosingFile, for: entrance.engine.importing) { showImport() }
         .sheet(item: $model.note) { NoteEditor(model: model, note: $0) }
         .sheet(item: $model.rights) { RightsSheet(model: model, draft: $0) }
         .sheet(item: $model.giving) {
             GiveSheet(model: model, giving: $0, friends: entrance.engine.friends.everyone)
         }
     }
+
+    private func showImport() { entrance.menu.pages.append(MenuPage.importing.id) }
 
     private func folder(_ view: VWInventoryView) -> some View {
         VStack(spacing: 0) {
@@ -95,10 +99,28 @@ private struct InventoryContent: View {
             ProgressView()
         } else if view.isSearch {
             ContentUnavailableView.search(text: model.search)
+        } else if view.path.last?.number == .things {
+            ContentUnavailableView {
+                Label("Nothing here yet", systemImage: "cube")
+            } description: {
+                Text("Bring something of your own into the world.")
+            } actions: {
+                importButton.buttonStyle(.borderedProminent)
+            }
         } else {
             ContentUnavailableView(
                 "Nothing here yet", systemImage: view.isInTrash ? "trash" : "folder",
                 description: view.isInTrash ? nil : Text("Press + to write a note or to keep the place where you stand."))
+        }
+    }
+
+    private var importButton: some View {
+        Button("Import", systemImage: "square.and.arrow.down") {
+            if entrance.engine.importing.view.stage == .nothing {
+                isChoosingFile = true
+            } else {
+                showImport()
+            }
         }
     }
 
@@ -107,6 +129,7 @@ private struct InventoryContent: View {
             Button("Write a note", systemImage: "note.text") { model.writeNewNote() }
             Button("Keep this place", systemImage: "mappin.and.ellipse") { model.question = .place }
             Button("New folder", systemImage: "folder.badge.plus") { model.question = .newFolder }
+            importButton
         }
     }
 

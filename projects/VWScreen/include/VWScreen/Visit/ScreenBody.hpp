@@ -19,6 +19,7 @@ namespace vw::client {
 class ScreenBody : public IBody<ScreenBody> {
 public:
     static constexpr auto kButtons = SideButtons::Form::Row;
+    static constexpr bool kDragsOnGlass = true;
 
     /// `hands` must outlive this.
     explicit ScreenBody(HandReader& hands);

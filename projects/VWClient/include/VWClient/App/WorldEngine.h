@@ -6,6 +6,7 @@
 #import <VWClient/App/OptionPage.h>
 #import <VWClient/Chat/Chat.h>
 #import <VWClient/Friends/Friends.h>
+#import <VWClient/Import/Import.h>
 #import <VWClient/Inventory/Inventory.h>
 #import <VWClient/Look/AvatarEditor.h>
 #import <VWClient/Rights/Rights.h>
@@ -45,6 +46,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// What the player has, on this visit. Any thread may ask.
 @property(readonly) VWInventory* inventory;
+
+/// The file that the player may import. It stays between visits.
+@property(readonly) VWImport* importing;
 
 /// What people write to each other. It stays between visits.
 @property(readonly) VWChat* chat;

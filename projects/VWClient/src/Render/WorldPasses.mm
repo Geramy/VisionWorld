@@ -61,6 +61,7 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
         .goal_mark = moment.goal_mark,
         .things = moment.things,
         .in_the_way = moment.in_the_way,
+        .preview = moment.preview ? &*moment.preview : nullptr,
         .origin = moment.origin,
         .parts = moment.shows_world() ? moment.parts : FrameParts::none(),
         .painted = moment.painted};

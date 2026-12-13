@@ -46,6 +46,7 @@ struct AppWindow: View {
         .frame(width: size.width, height: size.height)
         .modifier(PageWatch(entrance: entrance))
         .handlesGameControllerEvents(matching: .gamepad)
+        .onOpenURL { entrance.engine.importing.open($0) }
         .onChange(of: scenePhase, initial: true) {
             VWClientEngine.log("The window is \(scenePhase)")
             entrance.window(window, isShown: scenePhase != .background)

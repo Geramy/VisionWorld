@@ -91,6 +91,12 @@ at that page; `home` is the first. `-DrillMenu inventory -DrillInventory list` f
 inventory with a few things first; instead of `list` it can also be `note`, `rights`,
 `choose`, `carry`, `rename` or `delete`, to see that step. `startup.log` then ends with "Drill: done".
 
+## Looking at a file
+
+`-ImportFile PATH` opens a `.glb` file as if the player had chosen it, and shows it once they are
+in the world. `startup.log` says how many triangles and pictures it has, or why it cannot be
+shown. `-DrillMenu inventory -DrillInventory import` opens the system's file chooser.
+
 ## The video of the Persona
 
 `-PersonaTest YES` asks for the camera and then looks at the video of the wearer's own Persona:

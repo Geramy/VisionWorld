@@ -11,7 +11,7 @@
 namespace vw::client {
 
 /// The player as a device knows them: where their head is in their room, and how they ask
-/// to move.
+/// to move. `kDragsOnGlass` says whether hands move on a screen and not in the room.
 template <typename Derived>
 class IBody {
 public:

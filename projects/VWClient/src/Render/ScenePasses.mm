@@ -16,6 +16,7 @@ ScenePasses::ScenePasses(const PipelineFactory& factory, id<MTLDevice> device)
       water_(factory),
       borders_(factory, device, BorderPass::kWallMetres),
       goal_mark_(factory, device, BorderPass::kMarkMetres),
+      preview_(factory, device),
       names_(factory, device),
       speech_(factory, device) {}
 
@@ -60,6 +61,8 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
         avatars_.encode(encoder, scene.painted.has(FramePart::People));
     }
     things_.encode(encoder);
+    const PreviewPass::Sight preview_sight{scene.preview, scene.origin, sight.eye, sight.bounds};
+    preview_.encode(encoder, preview_sight);
     if (scene.parts.has(FramePart::Sky)) {
         sky_.encode(encoder, scene.painted.has(FramePart::Sky));
     }
@@ -72,6 +75,7 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
     }
     borders_.encode(encoder, scene.borders);
     goal_mark_.encode(encoder, scene.goal_mark);
+    preview_.encode_see_through(encoder, preview_sight);
     if (scene.parts.has(FramePart::Names)) {
         const PlateSight plates{sight.world_from_head, sight.bounds, cover, sight.slot};
         if (scene.speech != nullptr) {

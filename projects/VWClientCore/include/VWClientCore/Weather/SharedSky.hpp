@@ -25,6 +25,11 @@ public:
     void follow(const CloudWeather& told) { told_ = told; }
 
     void advance(double seconds);
+    /// The same, with the true weather where there is news of it. `told` may be null.
+    void advance(double seconds, const CloudWeather* told) {
+        told_ = told != nullptr ? *told : told_;
+        advance(seconds);
+    }
 
     /// What to draw now.
     [[nodiscard]] const CloudWeather& shown() const { return shown_; }

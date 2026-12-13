@@ -59,6 +59,16 @@ bright.
   pieces belong to others and the rest is free. Blue land is for everyone.
 - On both you can mark a place.
 
+## Things of your own
+
+Choose "Things" in the inventory and then "Import", or open a `.glb` file from the Files app
+with Nexus Vision World. The thing stands in front of you in its true size. Nobody else sees it,
+and nothing of it leaves your device. The page beside it has its size, its triangles and what to
+look out for, such as a file in millimetres that would be as large as a hill.
+
+Pinch the thing and drag: it moves, turns or changes its size, as you chose on the page. "Take
+it away" leaves nothing behind. Keeping it and showing it to others comes later.
+
 ## Options
 
 Pinch with the right hand and hold still for half a second on the ground, a person or a map. Rows appear beside

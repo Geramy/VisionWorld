@@ -6,6 +6,7 @@
 #include <VWClient/Chat/ChatBridge.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClient/Friends/FriendsBridge.hpp>
+#include <VWClient/Import/ImportBridge.hpp>
 #include <VWClient/Inventory/InventoryBridge.hpp>
 #include <VWClient/Look/AvatarEditorBridge.hpp>
 #include <VWClient/Look/SavedLook.hpp>
@@ -64,14 +65,13 @@
         _voice = [[VWVoiceButtons alloc] initWithLink:_menu.voice];
         _ownEcho = [[VWOwnEcho alloc] initWithLink:_menu.voice];
         _firstSteps = [[VWFirstStepsGuide alloc] initWithMetres:_menu.metres_walked];
+        _importing = [[VWImport alloc] init];
     }
     return self;
 }
 
 - (std::shared_ptr<vw::client::Visit>)beginVisit {
     const auto visit = std::make_shared<vw::client::Visit>();
-    const auto on_options = _onOptions;
-    const auto on_page = _onPageNeeded;
     visit->door = _door;
     visit->chat = _chat;
     visit->looks = _looks;
@@ -81,10 +81,11 @@
         vw::client::text_from([NSUserDefaults.standardUserDefaults stringForKey:@"DisplayName"]));
     visit->options = vw::client::OptionsHelper::make(
         visit->travels, visit->friends, _chat, visit->rights,
-        {.show_options = [on_options](const vw::client::OptionPage& page) {
-             on_options(vw::client::make_option_page(page));
+        {.show_options = [show = _onOptions](const vw::client::OptionPage& page) {
+             show(vw::client::make_option_page(page));
          },
-         .open_page = [on_page](const std::string& page) { on_page(@(page.c_str())); }});
+         .open_page = [open = _onPageNeeded](const std::string& page) { open(@(page.c_str())); }});
+    [_importing showIn:visit->previews];
     @synchronized(self) {
         _visit = visit;
         visit->sign->publish(_sign);
@@ -119,8 +120,7 @@
 }
 
 - (void)showOptions:(CGImageRef)picture page:(VWOptionPage*)page {
-    auto painted = vw::client::SignPainter::paint(picture, 0.0F);
-    [self visit]->options->link().pictures.publish({page.number, std::move(painted)});
+    [self visit]->options->link().pictures.publish({page.number, vw::client::SignPainter::paint(picture, 0.0F)});
 }
 
 - (void)setMyHeight {

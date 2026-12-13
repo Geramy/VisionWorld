@@ -13,6 +13,7 @@ final class PlayerCare {
     @ObservationIgnored private let engine: VWWorldEngine
     @ObservationIgnored private let menu: WorldMenu
     @ObservationIgnored private let sign: TroubleSign
+    @ObservationIgnored private let open: @MainActor (String) -> Void
     /// What is wrong in the world now, for the player. An open page hides the sign there.
     private(set) var trouble: String?
     /// What to say to a player who had everything about them removed. The world has to close
@@ -30,6 +31,7 @@ final class PlayerCare {
     ) {
         self.engine = engine
         self.menu = menu
+        self.open = open
         sign = TroubleSign(engine: engine)
         microphoneKeys = MicrophoneKeys { [weak self] in
             // With the menu open the player may be writing.
@@ -59,10 +61,15 @@ final class PlayerCare {
                 open("chat")
             }
         }
+        // Launch with "-ImportFile <path>" to look at a file without the chooser.
+        if let path = UserDefaults.standard.string(forKey: "ImportFile") {
+            engine.importing.open(URL(fileURLWithPath: path))
+        }
     }
 
-    /// Call it a few times a second, and when the menu opens or closes.
-    func look(isInWorld: Bool, isMenuOpen: Bool) {
+    /// Call it a few times a second, and when the menu opens or closes. Right after entering,
+    /// a window that still closes would take a page with it, so pages wait until `isSettled`.
+    func look(isInWorld: Bool, isMenuOpen: Bool, isSettled: Bool = true) {
         if isInWorld, engine.friends.isRemoved != (farewell != nil) {
             farewell = engine.friends.isRemoved ? forgetPlayer() : nil
         }
@@ -72,6 +79,10 @@ final class PlayerCare {
         let trouble = engine.trouble(isInWorld: isInWorld)
         if let text = engine.takeNotice() ?? engine.voice.takeNotice() {
             notice = Notice(text: text, ends: .now + .seconds(4))
+        }
+        engine.importing.tend()
+        if isInWorld, isSettled, engine.importing.takeNews() {
+            open(MenuPage.importing.id)
         }
         let firstStep = engine.firstSteps.step(isInWorld: isInWorld, isMenuOpen: isMenuOpen)
         if let words = engine.meterWords() {

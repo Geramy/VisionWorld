@@ -49,6 +49,7 @@ struct HomePage: View {
     private var player: some View {
         VStack(spacing: 20) {
             Text(entrance.farewell ?? entrance.server.welcome)
+            WaitingFile(importing: entrance.engine.importing)
             NameField()
             Button {
                 model.choose(.player)

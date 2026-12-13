@@ -235,6 +235,7 @@ final class InventoryModel {
 
 extension VWEntryNumber {
     /// As in HomeFolders.
+    static let things: Self = 1
     static let notes: Self = 5
     static let places: Self = 6
 }

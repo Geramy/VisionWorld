@@ -2,6 +2,7 @@
 
 #include <VWClient/Land/DrawnLand.hpp>
 #include <VWClient/Land/FarLandMaker.hpp>
+#include <VWClient/Land/WorldGround.hpp>
 #include <VWClient/Net/WorldConnection.hpp>
 #include <VWClientCore/Land/HomeLand.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
@@ -24,13 +25,17 @@ public:
     /// Where the player is, for the app's own land. From the drawing thread.
     void stand_at(const wire::WorldPosition& here) { places_.publish(here); }
 
-    /// For the drawing thread. Null when there is nothing new.
-    [[nodiscard]] const std::shared_ptr<const DrawnLand>* take() { return ready_.take(); }
+    /// Offers what is new. From the drawing thread.
+    void hand_to(WorldGround& ground) {
+        if (const auto* land = ready_.take()) {
+            ground.offer(*land);
+        }
+        if (const auto* far = far_ready_.take()) {
+            ground.offer(*far);
+        }
+    }
 
-    /// The same for the land further away.
-    [[nodiscard]] const std::shared_ptr<const FarLand>* take_far() { return far_ready_.take(); }
-
-    /// What the large map shows while no server tells. Null when there is nothing new.
+    /// For the drawing thread too. What the large map shows while no server tells. Null when there is nothing new.
     [[nodiscard]] const LandSurvey::Tiles* take_overview() { return overviews_.take(); }
 
 private:

@@ -29,6 +29,7 @@ struct EntranceHome: View {
                     Text(entrance.problem ?? entrance.farewell ?? entrance.server.welcome)
                         .foregroundStyle(.secondary)
                 }
+                WaitingFile(importing: entrance.engine.importing)
                 NameField()
                     .frame(maxWidth: 360)
                     .disabled(entrance.stage != .outside)

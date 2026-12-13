@@ -62,7 +62,7 @@ final class Entrance {
     private func lookAfterThePlayer() {
         let isInside = stage == .inside
         windows.tend(isInWorld: isInside, isMenuOpen: menu.isOpen)
-        care?.look(isInWorld: isInside, isMenuOpen: menu.isOpen)
+        care?.look(isInWorld: isInside, isMenuOpen: menu.isOpen, isSettled: isSettled)
         if wearsHands != (isInside && engine.avatarEditor.wearsHands) {
             wearsHands.toggle()
         }

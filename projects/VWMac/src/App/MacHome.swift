@@ -12,6 +12,7 @@ struct MacHome: View {
                     Text("Nexus Vision World").font(.system(size: 56, weight: .bold))
                     Text(entrance.farewell ?? entrance.server.welcome).font(.title3)
                 }
+                WaitingFile(importing: entrance.engine.importing)
                 NameField()
                 Button { entrance.enter() } label: {
                     Text("Enter").font(.title2).frame(width: 200, height: 36)

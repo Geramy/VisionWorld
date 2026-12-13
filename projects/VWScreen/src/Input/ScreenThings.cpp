@@ -11,7 +11,7 @@ bool ScreenThings::is_at(const Ray& ray) const {
         return thing && thing->hit(ray, kMargin);
     };
     return large_map.is_open() || (options != nullptr && options->row_at(ray)) ||
-           is_hit(small_map) || std::ranges::any_of(buttons, is_hit);
+           is_hit(small_map) || std::ranges::any_of(buttons, is_hit) || is_on_preview(ray);
 }
 
 }  // namespace vw::client

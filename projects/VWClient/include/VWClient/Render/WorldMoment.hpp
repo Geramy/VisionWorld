@@ -8,6 +8,7 @@
 #include <VWClient/Render/FrameParts.hpp>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClient/Voice/MicrophoneLook.hpp>
+#include <VWClientCore/Import/PreviewDesk.hpp>
 #include <VWClientCore/Look/OwnFigure.hpp>
 #include <VWClientCore/Look/ShownFigure.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
@@ -47,6 +48,8 @@ struct WorldMoment {
     std::optional<ShownFigure> own_figure{};
     /// Marks where the player walks to. May be null.
     LandBorders::Steps goal_mark{};
+    /// A file that they may import. Nobody else sees it.
+    std::optional<PreviewMoment> preview{};
     /// Only where the player sees through the eyes of their avatar.
     std::optional<OwnFigure> own_body{};
     bool sees_own_body = true;

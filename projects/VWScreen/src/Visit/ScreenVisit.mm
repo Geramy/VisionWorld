@@ -18,7 +18,7 @@ ScreenVisit::ScreenVisit(id<MTLDevice> device, id<MTLLibrary> shaders, Visit& vi
       picture_(device),
       body_(visit.hands),
       play_(body_, visit.hands, *visit.eye_level, connection_, visit.land->generator(), menu,
-            visit.options->link(), device) {}
+            visit.options->link(), *visit.previews, device) {}
 
 id<MTLCommandBuffer> ScreenVisit::encode(id<MTLTexture> color, double shown_at) {
     move_world(shown_at);
@@ -50,7 +50,8 @@ void ScreenVisit::move_world(double shown_at) {
                {.small_map = world_.small_map(),
                 .buttons = world_.side_buttons(),
                 .large_map = play_.large_map(),
-                .options = options ? &options->board : nullptr},
+                .options = options ? &options->board : nullptr,
+                .is_on_preview = [&](const Ray& look) { return play_.preview().is_at(look); }},
                shown_at, seconds);
     play_.advance(seconds, world_);
 }

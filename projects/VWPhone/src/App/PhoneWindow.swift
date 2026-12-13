@@ -23,6 +23,7 @@ struct PhoneWindow: View {
             }
         }
         .preferredColorScheme(.dark)
+        .onOpenURL { entrance.engine.importing.open($0) }
         .task { await mode.follow() }
         .onChange(of: mode.mode) { _, now in
             // Nobody is in the world twice.

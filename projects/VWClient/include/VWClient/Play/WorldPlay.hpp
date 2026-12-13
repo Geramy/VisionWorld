@@ -15,6 +15,7 @@
 #include <VWClient/Things/BuildPlay.hpp>
 #include <VWClient/Voice/VoiceDesk.hpp>
 #include <VWClient/Weather/CloudView.hpp>
+#include <VWClientCore/Import/PreviewDesk.hpp>
 #include <VWClientCore/Look/Showroom.hpp>
 #include <VWClientCore/Movement/WalkFacts.hpp>
 #include <VWClientCore/Movement/Walker.hpp>
@@ -38,7 +39,8 @@ class WorldPlay {
 public:
     /// All of them must outlive this.
     WorldPlay(Body& body, HandReader& hands, EyeLevel& eye_level, WorldConnection& connection,
-              const nature::LandGenerator& land, const MenuLink& menu, OptionsLink& options, id<MTLDevice> device)
+              const nature::LandGenerator& land, const MenuLink& menu, OptionsLink& options,
+              PreviewLink& previews, id<MTLDevice> device)
         : body_(body),
           hands_(hands),
           connection_(connection),
@@ -48,6 +50,7 @@ public:
           side_menu_(hands, menu, Body::kButtons),
           options_(hands, options, connection.land_link()),
           building_(hands, options, connection.things_link()),
+          preview_(previews),
           land_(device, connection, {land, nature::UsualWorld::start()}),
           voices_(std::make_unique<VoiceDesk>(*menu.voice, connection.neighbours(), options.options)),
           showroom_(*menu.dressing_room) {
@@ -66,6 +69,8 @@ public:
         body_.set_paused(menu_.is_open);
         change_land();
         travel(seconds);
+        preview_.update(hands_.claims(), {seen_room(), seen.head(), whereabouts_.origin(), Body::kDragsOnGlass},
+                        ground_);
         move_player(seconds);
         offer_options(seconds, seen);
         eyes_.follow(body_.neck_height(), walker_.is_moving(), seconds);
@@ -78,10 +83,7 @@ public:
         talk_.update(voices_->take_remarks(), voices_->people(), seconds);
         menu_.dressing_room->introduce(seen.people());
         showroom_.advance(body_.stance(), seconds);
-        if (const auto* weather = connection_.take_weather()) {
-            sky_.follow(*weather);
-        }
-        sky_.advance(seconds);
+        sky_.advance(seconds, connection_.take_weather());
     }
 
     /// For one frame. Takes the land for the large map that arrived since the last call.
@@ -92,7 +94,7 @@ public:
                            whereabouts_.journey().darkness(), maps_.moment(),
                            ring.progress > 0.0F ? ring : options_.ring(), side_menu_.looks(),
                            side_menu_.microphone(), options_.moment(),
-                           showroom_.figure(seen_room()), body_.goal_mark(ground_)};
+                           showroom_.figure(seen_room()), body_.goal_mark(ground_), preview_.moment()};
         moment.things = &building_.things();
         moment.in_the_way = &building_.in_the_way();
         if (moment.large_map.new_tiles == nullptr) {
@@ -130,6 +132,7 @@ public:
     [[nodiscard]] float eye_lift() const { return eyes_.lift(); }
     [[nodiscard]] std::span<const AvatarPose> people() const { return others_.poses(); }
     [[nodiscard]] const LargeMap& large_map() const { return maps_.large_map(); }
+    [[nodiscard]] const PreviewDesk& preview() const { return preview_; }
     [[nodiscard]] std::optional<OptionsMoment> options() const { return options_.moment(); }
     [[nodiscard]] const Walker<WorldGround, ThingsInTheWay>& walker() const { return walker_; }
     [[nodiscard]] const WalkFacts& walk_facts() const { return walk_facts_; }
@@ -139,12 +142,7 @@ public:
 
 private:
     void change_land() {
-        if (const auto* land = land_.take()) {
-            ground_.offer(*land);
-        }
-        if (const auto* far = land_.take_far()) {
-            ground_.offer(*far);
-        }
+        land_.hand_to(ground_);
         const auto& in_room = body_.stance();
         if (!in_room) {
             return;
@@ -230,6 +228,7 @@ private:
     SideMenu side_menu_;
     OptionsDesk options_;
     BuildPlay building_;
+    PreviewDesk preview_;
     WorldGround ground_;
     Walker<WorldGround, ThingsInTheWay> walker_{ground_, building_.in_the_way()};
     WalkInput input_;

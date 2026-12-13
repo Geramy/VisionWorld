@@ -12,11 +12,11 @@ static_assert(sizeof(FrameLoop) < 128 * 1024);
 FrameLoop::FrameLoop(cp_layer_renderer_t layer, HandReader& hands, EyeLevel& eye_level,
                      WorldConnection& connection, const nature::LandGenerator& land,
                      SignNews& sign, const MenuLink& menu, OptionsLink& options,
-                     MeterNews& meter)
+                     PreviewLink& previews, MeterNews& meter)
     : layer_(layer),
       body_(hands),
       renderer_(layer, cp_layer_renderer_get_device(layer), sign, options),
-      play_(body_, hands, eye_level, connection, land, menu, options,
+      play_(body_, hands, eye_level, connection, land, menu, options, previews,
             cp_layer_renderer_get_device(layer)),
       own_body_(body_.controls().hand_tracker(), *menu.dressing_room),
       scripts_(hands, body_.head()),

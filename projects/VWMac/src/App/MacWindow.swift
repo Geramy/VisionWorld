@@ -15,5 +15,6 @@ struct MacWindow: View {
         }
         .frame(minWidth: 640, minHeight: 420)
         .preferredColorScheme(.dark)
+        .onOpenURL { entrance.engine.importing.open($0) }
     }
 }
