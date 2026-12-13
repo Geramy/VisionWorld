@@ -138,3 +138,8 @@ Much is still open, from small things for a first try to whole parts of the worl
 - [Compute kernels in Loom](docs/Loom.md)
 - [The body of an avatar](docs/avatar/Skeleton.md)
 - [Scripts in the world](docs/scripting/ScriptGuide.md)
+
+## Licence
+
+The code is under the [MIT License](LICENSE). What others wrote keeps its own licence, see
+[their list](docs/Notices.md).
