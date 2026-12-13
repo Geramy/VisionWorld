@@ -65,7 +65,9 @@ NexusTransport NexusTransport::connect(const NexusClient& client, TunnelAddress 
                                      net::SocketAddress::from_ipv4(address.number(), port), times};
             transport.await_server(name, deadline);
             if (!transport.is_world(trust, deadline)) {
-                throw std::runtime_error("the device at " + name + " does not run the world");
+                throw std::runtime_error("the device at " + name +
+                                         (transport.peer_count() == 0 ? " ended the connection"
+                                                                      : " does not run the world"));
             }
             return transport;
         }
