@@ -12,7 +12,7 @@ namespace vw::nature {
 namespace {
 
 TEST(ChannelsTest, WaterNeverRises) {
-    const auto plan = SmallPlan::make();
+    const auto plan = SmallPlan::kept();
     const Channels channels{plan, LakeLevels{plan}};
     auto flowing = 0;
     for (std::uint32_t cell = 0; cell < plan.rings.cells(); ++cell) {
@@ -26,7 +26,7 @@ TEST(ChannelsTest, WaterNeverRises) {
 }
 
 TEST(ChannelsTest, WaterCrossesBordersOnlyInChannels) {
-    const auto plan = SmallPlan::make();
+    const auto plan = SmallPlan::kept();
     const Channels channels{plan, LakeLevels{plan}};
     for (std::uint32_t cell = 0; cell < plan.rings.cells(); ++cell) {
         if (channels.is_land(cell) && !channels.is_channel(cell) && channels.is_land(channels.below(cell))) {
@@ -36,7 +36,7 @@ TEST(ChannelsTest, WaterCrossesBordersOnlyInChannels) {
 }
 
 TEST(ChannelsTest, KnowsAllCellsOfAnArea) {
-    const auto plan = SmallPlan::make();
+    const auto plan = SmallPlan::kept();
     const Channels channels{plan, LakeLevels{plan}};
     for (std::uint32_t cell = 0; cell < plan.rings.cells(); cell += 37) {
         const auto area = channels.area(cell);

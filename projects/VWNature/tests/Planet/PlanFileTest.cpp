@@ -33,7 +33,7 @@ TEST(PlanFileTest, GivesThePlanBack) {
 
 TEST(PlanFileTest, GivesTheSameBytesAgain) {
     const auto bytes = PlanFile::write(SmallPlan::make());
-    EXPECT_EQ(PlanFile::write(PlanFile::read(bytes)), bytes);
+    EXPECT_EQ(PlanFile::write(PlanFile::read(bytes).unpacked()), bytes);
 }
 
 TEST(PlanFileTest, TellsPlansApart) {

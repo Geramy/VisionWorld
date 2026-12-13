@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWNature/Planet/KeptPlan.hpp>
 #include <VWNature/Planet/PlanetPlan.hpp>
 
 #include <compare>
@@ -29,7 +30,7 @@ struct PlanFile {
     [[nodiscard]] static std::vector<std::byte> write(const PlanetPlan& plan);
 
     /// Both throw std::runtime_error for bytes that are no plan, or a damaged one.
-    [[nodiscard]] static PlanetPlan read(std::span<const std::byte> bytes);
+    [[nodiscard]] static KeptPlan read(std::span<const std::byte> bytes);
     [[nodiscard]] static Mark mark(std::span<const std::byte> bytes);
 };
 

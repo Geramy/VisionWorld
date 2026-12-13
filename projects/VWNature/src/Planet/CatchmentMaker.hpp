@@ -6,7 +6,7 @@
 #include <VWNature/Planet/ChannelCourse.hpp>
 #include <VWNature/Planet/Channels.hpp>
 #include <VWNature/Planet/PlanSurface.hpp>
-#include <VWNature/Planet/PlanetPlan.hpp>
+#include <VWNature/Planet/KeptPlan.hpp>
 #include <VWNature/Planet/WindingMap.hpp>
 #include <VWNature/Shape/Drainage.hpp>
 #include <VWNature/Shape/Grid.hpp>
@@ -24,7 +24,7 @@ namespace vw::nature {
 /// Lets water run over an area until its valleys are as deep as they would stay.
 class CatchmentMaker {
 public:
-    CatchmentMaker(const PlanetPlan& plan, const Channels& channels, const PlanSurface& surface,
+    CatchmentMaker(const KeptPlan& plan, const Channels& channels, const PlanSurface& surface,
                    std::uint32_t area, double cell_metres);
 
     /// Empty when `should_stop` became true meanwhile.
@@ -50,7 +50,7 @@ private:
     void set_channels(Relief& relief) const;
     [[nodiscard]] Relief relief_of(std::size_t stride) const;
 
-    const PlanetPlan& plan_;
+    const KeptPlan& plan_;
     const Channels& channels_;
     const PlanSurface& surface_;
     std::uint32_t area_;

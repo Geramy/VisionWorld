@@ -11,7 +11,7 @@ namespace vw::nature {
 
 /// The land of the whole planet in cells of about two kilometres, as it was worked out once:
 /// where seas and mountains lie, what the weather is like and where the great rivers run.
-/// Everything smaller is made from it on the spot.
+/// Everything smaller is made from it on the spot. For working it out; KeptPlan is for using it.
 struct PlanetPlan {
     /// One stretch of an arm of a delta. These do not keep to cells.
     struct Arm {

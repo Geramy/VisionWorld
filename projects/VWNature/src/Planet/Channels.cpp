@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
+#include <stdexcept>
 
 namespace vw::nature {
 namespace {
@@ -16,8 +18,22 @@ constexpr auto kMostUnnamed = 0.85;
 /// Metres from one cell to the next.
 constexpr auto kLeastFall = 0.05F;
 
+/// How many cells the water of each comes from, with itself.
+std::vector<std::uint32_t> added_up(const KeptPlan& plan, const std::vector<std::uint32_t>& downwards) {
+    std::vector<std::uint32_t> cells(plan.rings.cells(), 1);
+    for (const auto cell : downwards) {
+        cells[plan.below[cell]] += cells[cell];
+    }
+    return cells;
+}
+
+template <typename Value>
+FewCells<Value> kept(const std::vector<Value>& values, Value usual) {
+    return {static_cast<std::uint32_t>(values.size()), usual, [&](std::uint32_t cell) { return values[cell]; }};
+}
+
 /// All cells of land, each before the one below it.
-std::vector<std::uint32_t> sorted_downwards(const PlanetPlan& plan) {
+std::vector<std::uint32_t> sorted_downwards(const KeptPlan& plan) {
     std::vector<std::uint8_t> above(plan.rings.cells());
     for (std::uint32_t cell = 0; cell < plan.rings.cells(); ++cell) {
         if (plan.below[cell] != cell) {
@@ -41,11 +57,29 @@ std::vector<std::uint32_t> sorted_downwards(const PlanetPlan& plan) {
 
 }  // namespace
 
-Channels::Channels(const PlanetPlan& plan, const LakeLevels& lakes)
-    : plan_(plan), cells_(plan.rings.cells(), 1), levels_(plan.rings.cells()), areas_(plan.rings.cells(), kNoArea) {
-    const auto downwards = sorted_downwards(plan);
-    add_up(downwards, lakes);
-    part(downwards);
+Channels::Channels(const KeptPlan& plan, const LakeLevels& lakes) : Channels(plan, lakes, sorted_downwards(plan)) {}
+
+Channels::Channels(const KeptPlan& plan, const LakeLevels& lakes, const Cells& downwards)
+    : plan_(plan),
+      cells_(kept(added_up(plan, downwards), 1U)),
+      levels_(kept(levels_of(downwards, lakes), 0.0F)),
+      areas_(plan.rings.cells()) {
+    const auto areas = areas_of(downwards);
+    area_names_ = areas;
+    std::ranges::sort(area_names_);
+    const auto again = std::ranges::unique(area_names_);
+    area_names_.erase(again.begin(), again.end());
+    area_names_.shrink_to_fit();
+    if (area_names_.size() > std::size_t{std::numeric_limits<std::uint16_t>::max()} + 1) {
+        throw std::runtime_error("The planet has too many rivers.");
+    }
+    for (std::size_t cell = 0; cell < areas.size(); ++cell) {
+        // Most cells have the area of the one before.
+        areas_[cell] = cell > 0 && areas[cell] == areas[cell - 1]
+                           ? areas_[cell - 1]
+                           : static_cast<std::uint16_t>(std::ranges::lower_bound(area_names_, areas[cell]) -
+                                                        area_names_.begin());
+    }
 }
 
 double Channels::half_width(double water) {
@@ -56,21 +90,21 @@ double Channels::half_width(double water) {
     return size < kSmall ? 1.0 + 2.8 * size : (1.0 + 2.8 * kSmall) * std::sqrt(size / kSmall);
 }
 
-void Channels::add_up(const std::vector<std::uint32_t>& downwards, const LakeLevels& lakes) {
-    for (const auto cell : downwards) {
-        cells_[plan_.below[cell]] += cells_[cell];
-    }
+std::vector<float> Channels::levels_of(const Cells& downwards, const LakeLevels& lakes) const {
+    std::vector<float> levels(plan_.rings.cells());
     for (auto cell = downwards.rbegin(); cell != downwards.rend(); ++cell) {
         const auto land = static_cast<double>(plan_.height[*cell]);
         const auto lake = lakes.at(*cell);
         const auto own = static_cast<float>(
             lake > 0.0 ? lake : land - std::min(0.5 * land, 1.5 + 0.03 * half_width(water(*cell))));
         const auto next = plan_.below[*cell];
-        levels_[*cell] = is_land(next) ? std::max(own, levels_[next] + (lake > 0.0 ? 0.0F : kLeastFall)) : std::max(own, kLeastFall);
+        levels[*cell] = is_land(next) ? std::max(own, levels[next] + (lake > 0.0 ? 0.0F : kLeastFall)) : std::max(own, kLeastFall);
     }
+    return levels;
 }
 
-void Channels::part(const std::vector<std::uint32_t>& downwards) {
+Channels::Cells Channels::areas_of(const Cells& downwards) const {
+    Cells areas(plan_.rings.cells(), kNoArea);
     const auto& rings = plan_.rings;
     std::uint32_t ring = 0;
     const auto block_of = [&](std::uint32_t cell) {
@@ -82,14 +116,14 @@ void Channels::part(const std::vector<std::uint32_t>& downwards) {
     };
     for (auto cell = downwards.rbegin(); cell != downwards.rend(); ++cell) {
         const auto next = plan_.below[*cell];
-        areas_[*cell] = is_channel(*cell) || !is_land(next) ? block_of(*cell) : areas_[next];
+        areas[*cell] = is_channel(*cell) || !is_land(next) ? block_of(*cell) : areas[next];
     }
     // The shore, so that beaches do not end in the middle of a cell.
     std::vector<std::uint32_t> shore;
     for (const auto cell : downwards) {
         rings.for_each_beside(cell, 2, [&](std::uint32_t other) {
-            if (!is_land(other) && areas_[other] == kNoArea) {
-                areas_[other] = kNoArea - 1;
+            if (!is_land(other) && areas[other] == kNoArea) {
+                areas[other] = kNoArea - 1;
                 shore.push_back(other);
             }
         });
@@ -98,11 +132,12 @@ void Channels::part(const std::vector<std::uint32_t>& downwards) {
         auto area = kNoArea;
         rings.for_each_beside(cell, 2, [&](std::uint32_t other) {
             if (is_land(other)) {
-                area = std::min(area, areas_[other]);
+                area = std::min(area, areas[other]);
             }
         });
-        areas_[cell] = area;
+        areas[cell] = area;
     }
+    return areas;
 }
 
 std::optional<std::uint32_t> Channels::above(std::uint32_t cell) const {
@@ -126,8 +161,8 @@ double Channels::water(std::uint32_t cell) const {
 }
 
 std::uint32_t Channels::area_at(const PlanSurface::Spot& spot) const {
-    const auto first = areas_[spot.cells[0]];
-    if (std::all_of(spot.cells.begin(), spot.cells.end(), [&](auto cell) { return areas_[cell] == first; })) {
+    const auto first = area(spot.cells[0]);
+    if (std::all_of(spot.cells.begin(), spot.cells.end(), [&](auto cell) { return area(cell) == first; })) {
         return first;
     }
     auto nearest = first;
@@ -136,7 +171,7 @@ std::uint32_t Channels::area_at(const PlanSurface::Spot& spot) const {
         const auto apart = spot.planned - plan_.rings.direction_of(cell);
         if (apart.dot(apart) < least) {
             least = apart.dot(apart);
-            nearest = areas_[cell];
+            nearest = area(cell);
         }
     }
     return nearest;
@@ -148,13 +183,14 @@ std::vector<std::uint32_t> Channels::cells_of(std::uint32_t area) const {
     const auto ring = rings.ring_of(area);
     const auto blocks = std::max(1U, rings.length(ring) / kBlock);
     const auto block = area - rings.first(ring);
+    const auto name = std::ranges::lower_bound(area_names_, area) - area_names_.begin();
     std::vector<std::uint32_t> found;
     const auto top = ring / kBlock * kBlock;
     for (auto row = top; row < std::min(top + kBlock, rings.count()); ++row) {
         const auto many = std::uint64_t{rings.length(row)};
         for (auto column = block * many / blocks; column < std::min(many, (block + 1) * many / blocks + 1); ++column) {
             const auto cell = rings.first(row) + static_cast<std::uint32_t>(column);
-            if (areas_[cell] == area) {
+            if (areas_[cell] == name) {
                 found.push_back(cell);
             }
         }
@@ -163,7 +199,7 @@ std::vector<std::uint32_t> Channels::cells_of(std::uint32_t area) const {
     std::sort(seen.begin(), seen.end());
     for (std::size_t i = 0; i < found.size(); ++i) {
         rings.for_each_beside(found[i], 3, [&](std::uint32_t other) {
-            if (areas_[other] == area) {
+            if (areas_[other] == name) {
                 const auto place = std::lower_bound(seen.begin(), seen.end(), other);
                 if (place == seen.end() || *place != other) {
                     seen.insert(place, other);

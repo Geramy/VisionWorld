@@ -16,16 +16,6 @@ constexpr std::uint64_t kBendLayer = 1'000;
 constexpr std::uint64_t kHillLayer = 1'100;
 constexpr auto kMostWaves = 14;
 
-constexpr auto kSeaDrawnIn = 8.0;
-
-double evened(double metres) {
-    return metres > 0.0 ? metres : -kSeaDrawnIn * std::sqrt(-metres);
-}
-
-double real(double even) {
-    return even > 0.0 ? even : -(even / kSeaDrawnIn) * (even / kSeaDrawnIn);
-}
-
 /// The longest hills and bends, in cells of the plan.
 constexpr auto kLongest = 3.2;
 /// How far places are moved, in cells of the plan.
@@ -44,24 +34,14 @@ int waves_shown(double longest, double cell_metres) {
 
 }  // namespace
 
-PlanSurface::PlanSurface(const PlanetPlan& plan)
+PlanSurface::PlanSurface(const KeptPlan& plan)
     : plan_(plan),
       noise_(plan.seed),
       plan_cell_metres_(Ball::kRadiusMetres * 1.5707963267948966 / static_cast<double>(plan.rings.quarter())),
-      lakes_(plan) {
+      evened_(plan.rings, plan.height),
+      lakes_(plan),
+      roughness_(plan.rings.cells()) {
     const auto& rings = plan_.rings;
-    evened_.reserve(rings.cells());
-    for (const auto metres : plan_.height) {
-        evened_.push_back(static_cast<float>(evened(static_cast<double>(metres))));
-    }
-    // Where the rings around a pole are small, the ground is level, so that it does not
-    // matter from where somebody looks at the pole.
-    for (const auto pole : {0U, rings.count() - 2}) {
-        const auto first = evened_.begin() + rings.first(pole);
-        const auto last = evened_.begin() + rings.first(pole + 2);
-        std::fill(first, last, *first);
-    }
-    roughness_.resize(rings.cells());
     for (std::uint32_t ring = 0; ring < rings.count(); ++ring) {
         const auto below = std::min(ring + 1, rings.count() - 1);
         for (std::uint32_t i = 0; i < rings.length(ring); ++i) {
@@ -69,8 +49,8 @@ PlanSurface::PlanSurface(const PlanetPlan& plan)
             const auto east = rings.first(ring) + (i + 1) % rings.length(ring);
             const auto south_column = std::uint64_t{i} * rings.length(below) / rings.length(ring);
             const auto south = rings.first(below) + static_cast<std::uint32_t>(south_column);
-            roughness_[here] = std::max(std::abs(plan_.height[here] - plan_.height[east]),
-                                        std::abs(plan_.height[here] - plan_.height[south]));
+            roughness_.set(here, std::max(std::abs(plan_.height[here] - plan_.height[east]),
+                                          std::abs(plan_.height[here] - plan_.height[south])));
         }
     }
 }
@@ -98,7 +78,7 @@ PlanSurface::Spot PlanSurface::spot(const Vector& direction, double cell_metres)
     const auto longest = kLongest * plan_cell_metres_;
     const auto planned = bent(direction, cell_metres);
     const auto around = plan_.rings.around(planned);
-    const auto ground = real(around.of(evened_));
+    const auto ground = EvenedHeights::metres(around.of(evened_));
     const auto hills = noise_.waves(direction * (Ball::kRadiusMetres / longest), waves_shown(longest, cell_metres),
                                     0.5, kHillLayer);
     const auto rough = 4.0 + 0.5 * around.of(roughness_) + 0.03 * std::abs(ground);

@@ -16,10 +16,10 @@ protected:
         // Two cells beside each other, whose depths are rounded differently.
         plan_.rings.for_each_beside(kLake, 1, [&](std::uint32_t cell) { other_ = cell; });
         for (const auto cell : {kLake, other_}) {
-            plan_.height[cell] = 100.0F;
+            plan_.height[cell] = 60.0F;
             plan_.lake[cell] = 5.0F;
         }
-        plan_.height[other_] = 98.6F;
+        plan_.height[other_] = 58.75F;
         plan_.lake[other_] = 6.0F;
     }
 
@@ -29,14 +29,16 @@ protected:
 };
 
 TEST_F(LakeLevelsTest, ALakeHasOneLevel) {
-    const LakeLevels lakes{plan_};
+    const auto plan = PlanFile::read(PlanFile::write(plan_));
+    const LakeLevels lakes{plan};
     ASSERT_NE(other_, kLake);
-    EXPECT_NEAR(lakes.at(kLake), 104.6, 0.001);
+    EXPECT_NEAR(lakes.at(kLake), 64.75, 0.001);
     EXPECT_EQ(lakes.at(kLake), lakes.at(other_));
 }
 
 TEST_F(LakeLevelsTest, TheShoreIsHigherThanTheLake) {
-    const LakeLevels lakes{plan_};
+    const auto plan = PlanFile::read(PlanFile::write(plan_));
+    const LakeLevels lakes{plan};
     const auto dry = plan_.rings.cells() - 1;
     ASSERT_EQ(lakes.at(dry), 0.0);
     const auto shore = [&](double share) {

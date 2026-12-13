@@ -6,9 +6,12 @@
 #include "ShareOut.hpp"
 #include "WaterWays.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
+#include <utility>
 
 namespace vw::nature {
 namespace {
@@ -17,6 +20,8 @@ namespace {
 constexpr std::uint64_t kName = 0x316E'616C'5057'56ULL;  // "VWPlan1"
 constexpr std::size_t kHeadBytes = 36;
 constexpr std::uint32_t kLargestQuarter = 4'096;
+// The longest ring has four quarters.
+static_assert(2 * 4 * kLargestQuarter <= CellWays::kMostInTwoRings + 1);
 constexpr std::uint32_t kMostArms = 1U << 20;
 
 constexpr auto kWarmthSteps = 2.0;
@@ -72,11 +77,27 @@ Layer turned(const std::vector<float>& values, Turn turn) {
     return steps;
 }
 
-template <typename Turn>
-void fill(std::vector<float>& values, const Layer& steps, Turn turn) {
-    for (std::size_t i = 0; i < values.size(); ++i) {
-        values[i] = static_cast<float>(turn(steps[i]));
+/// What `turn` makes of the steps.
+template <typename Code, typename Turn>
+CodedCells<Code> coded(const Layer& steps, Turn turn) {
+    const auto [least, most] = std::ranges::minmax(steps);
+    if (std::int64_t{most} - least > std::numeric_limits<Code>::max()) {
+        throw std::runtime_error(kDamaged);
     }
+    std::vector<float> numbers;
+    for (auto step = least; step <= most; ++step) {
+        numbers.push_back(static_cast<float>(turn(step)));
+    }
+    std::vector<Code> codes(steps.size());
+    std::ranges::transform(steps, codes.begin(), [&](auto step) { return static_cast<Code>(step - least); });
+    return {std::move(codes), std::move(numbers)};
+}
+
+/// The same where most are 0.
+template <typename Turn>
+FewCells<float> few(const Layer& steps, Turn turn) {
+    return {static_cast<std::uint32_t>(steps.size()), 0.0F,
+            [&](std::uint32_t cell) { return static_cast<float>(turn(steps[cell])); }};
 }
 
 std::vector<std::span<const std::byte>> take_parts(std::span<const std::byte> bytes) {
@@ -161,38 +182,49 @@ std::vector<std::byte> PlanFile::write(const PlanetPlan& plan) {
     return bytes;
 }
 
-PlanetPlan PlanFile::read(std::span<const std::byte> bytes) {
+KeptPlan PlanFile::read(std::span<const std::byte> bytes) {
     Mark mark;
     const auto head = take_head(bytes, mark);
     if (check_of(bytes) != mark.check) {
         throw std::runtime_error(kDamaged);
     }
     const auto parts = take_parts(bytes);
-    PlanetPlan plan{head.quarter};
-    plan.seed = head.seed;
-    const auto& rings = plan.rings;
+    Rings rings{head.quarter};
 
-    std::array<Layer, kLayers> layers;
-    layers.fill(Layer(rings.cells()));
-    share_out(kFirstOfWays, [&](std::uint32_t part) {
-        BitUnpacker unpacker{parts[part]};
-        RingLayer::read(unpacker, rings, part % RingLayer::kBands, layers[part / RingLayer::kBands]);
-    });
+    // One after the other, as each takes more room here than in the end.
+    Layer steps(rings.cells());
+    const auto read_layer = [&](std::uint32_t layer) -> const Layer& {
+        share_out(RingLayer::kBands, [&](std::uint32_t band) {
+            BitUnpacker unpacker{parts[layer * RingLayer::kBands + band]};
+            RingLayer::read(unpacker, rings, band, steps);
+        });
+        return steps;
+    };
+    auto height = coded<std::uint16_t>(read_layer(0), plan_steps::height);
+    // While the heights are there.
+    CellWays below{rings.cells()};
     share_out(WaterWays::kBands, [&](std::uint32_t band) {
         BitUnpacker unpacker{parts[kFirstOfWays + band]};
-        WaterWays::read(unpacker, rings, band, layers.front(), plan.below);
+        WaterWays::read(unpacker, rings, band, steps, below);
     });
-    fill(plan.height, layers[0], plan_steps::height);
-    fill(plan.warmth, layers[1],
-         [](std::int32_t steps) { return static_cast<double>(steps) / kWarmthSteps; });
-    fill(plan.rain, layers[2],
-         [](std::int32_t steps) { return plan_steps::amount(steps, plan_steps::kLeastRain); });
-    fill(plan.lake, layers[3], [](std::int32_t steps) { return steps; });
-    fill(plan.river, layers[4],
-         [](std::int32_t steps) { return plan_steps::amount(steps, plan_steps::kLeastRiver); });
-    plan.arms.resize(head.arms);
-    ArmList::read(parts.back(), plan.arms);
-    return plan;
+    auto warmth = coded<std::uint8_t>(
+        read_layer(1), [](std::int32_t step) { return static_cast<double>(step) / kWarmthSteps; });
+    auto rain = coded<std::uint8_t>(
+        read_layer(2), [](std::int32_t step) { return plan_steps::amount(step, plan_steps::kLeastRain); });
+    auto lake = few(read_layer(3), [](std::int32_t step) { return step; });
+    auto river = few(read_layer(4),
+                     [](std::int32_t step) { return plan_steps::amount(step, plan_steps::kLeastRiver); });
+    std::vector<PlanetPlan::Arm> arms(head.arms);
+    ArmList::read(parts.back(), arms);
+    return {.seed = head.seed,
+            .rings = std::move(rings),
+            .height = std::move(height),
+            .warmth = std::move(warmth),
+            .rain = std::move(rain),
+            .lake = std::move(lake),
+            .river = std::move(river),
+            .below = std::move(below),
+            .arms = std::move(arms)};
 }
 
 PlanFile::Mark PlanFile::mark(std::span<const std::byte> bytes) {

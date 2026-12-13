@@ -3,7 +3,7 @@
 #include <VWNature/Planet/ChannelCourse.hpp>
 #include <VWNature/Planet/Channels.hpp>
 #include <VWNature/Planet/PlanSurface.hpp>
-#include <VWNature/Planet/PlanetPlan.hpp>
+#include <VWNature/Planet/KeptPlan.hpp>
 #include <VWNature/Planet/WindingMap.hpp>
 #include <VWNature/Shape/Grid.hpp>
 #include <VWNature/Shape/Rivers.hpp>
@@ -24,7 +24,7 @@ public:
 
     /// Null when `should_stop` became true meanwhile. Takes a few seconds. Larger cells give other
     /// land, much sooner.
-    [[nodiscard]] static std::shared_ptr<const Catchment> make(const PlanetPlan& plan, const Channels& channels,
+    [[nodiscard]] static std::shared_ptr<const Catchment> make(const KeptPlan& plan, const Channels& channels,
                                                                const PlanSurface& surface, std::uint32_t area,
                                                                double cell_metres,
                                                                const std::atomic<bool>& should_stop);

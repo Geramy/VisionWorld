@@ -1,6 +1,6 @@
 #pragma once
 
-#include <VWNature/Planet/PlanetPlan.hpp>
+#include <VWNature/Planet/PlanFile.hpp>
 #include <VWNature/Planet/SpaceNoise.hpp>
 
 #include <algorithm>
@@ -31,6 +31,9 @@ struct SmallPlan {
         plan.arms.push_back({{0.0, 0.0, 1.0}, {0.0, 1.0, 0.0}, 3.0F, 2.5F, 40.0F});
         return plan;
     }
+
+    /// The same as the game keeps it.
+    [[nodiscard]] static KeptPlan kept() { return PlanFile::read(PlanFile::write(make())); }
 };
 
 }  // namespace vw::nature

@@ -54,8 +54,8 @@ public:
     struct Blend {
         /// Goes through the value of every cell without edges, and never beyond the values
         /// between which a place lies, so that no sea comes up beside steep slopes.
-        template <typename Value>
-        [[nodiscard]] double of(const std::vector<Value>& values) const {
+        template <typename Values>
+        [[nodiscard]] double of(const Values& values) const {
             std::array<double, 4> rings{};
             for (std::size_t ring = 0; ring < 4; ++ring) {
                 const auto value = [&](std::size_t i) {

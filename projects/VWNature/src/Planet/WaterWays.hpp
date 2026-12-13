@@ -3,6 +3,7 @@
 #include <VWNature/Planet/BitChance.hpp>
 #include <VWNature/Planet/BitPacker.hpp>
 #include <VWNature/Planet/BitUnpacker.hpp>
+#include <VWNature/Planet/CellWays.hpp>
 #include <VWNature/Planet/Rings.hpp>
 
 #include <array>
@@ -35,14 +36,14 @@ public:
 
     /// Leaves out the sea.
     static void read(BitUnpacker& unpacker, const Rings& rings, std::uint32_t band,
-                     const std::vector<std::int32_t>& land, std::vector<std::uint32_t>& below) {
+                     const std::vector<std::int32_t>& land, CellWays& below) {
         walk(rings, band, land, [&](std::uint32_t ring, std::uint32_t cell, Chances& chances) {
             std::uint32_t node = 1;
             for (auto bit = 0; bit < kBits; ++bit) {
                 node = node << 1 | (unpacker.read(chances[node]) ? 1U : 0U);
             }
             const auto found = node - (1U << kBits);
-            below[cell] = target(rings, ring, cell, found);
+            below.set(cell, target(rings, ring, cell, found));
             return found;
         });
     }
