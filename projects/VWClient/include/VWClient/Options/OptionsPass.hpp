@@ -38,7 +38,7 @@ private:
     [[nodiscard]] static VWGazeArea area_of(const Panel& panel);
     void take_picture();
     [[nodiscard]] bool is_painted(const std::optional<OptionsMoment>& options) const {
-        return options && options->number == number_;
+        return options && options->number == number_ && picture_ != nil;
     }
 
     id<MTLDevice> device_;
@@ -47,6 +47,7 @@ private:
     OptionsLink& link_;
     id<MTLTexture> picture_;
     std::uint32_t number_ = 0;
+    std::uint32_t shown_ = 0;
 };
 
 }  // namespace vw::client

@@ -6,6 +6,7 @@
 #include <VWShared/Things/CityFrame.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <memory>
 #include <utility>
@@ -102,6 +103,31 @@ TEST_F(ThingSceneTest, ABoxStandsForAModelUntilItIsThere) {
     EXPECT_EQ(list_.groups()[0].model, model);
     EXPECT_EQ(list_.groups()[0].count, 2U);
     EXPECT_TRUE(scene_.take_unknown().empty());
+}
+
+TEST_F(ThingSceneTest, AModelThatNothingHasAnyMoreGoesAfterAWhile) {
+    using namespace std::chrono_literals;
+    constexpr TimePoint kStart{};
+    auto chair = thing(1, {500, 2, 480});
+    chair.form.model = things::ModelForm{.file = {7}, .bytes = 10, .triangles = 12, .made = chair.form.size};
+    build({chair});
+    (void)look_from(500, 490);
+    ASSERT_EQ(scene_.take_unknown().size(), 1U);
+    EXPECT_TRUE(scene_.let_go(kStart).empty()) << "still on its way";
+    const auto model = list_.models().add({});
+    scene_.show(*chair.form.model, model);
+    (void)look_from(500, 490);
+    EXPECT_TRUE(scene_.let_go(kStart + 1h).empty()) << "it stands there, however long";
+    moment_.squares.clear();
+    (void)look_from(500, 490);
+    EXPECT_TRUE(scene_.let_go(kStart + 1h + LastUse::kKept - 1s).empty());
+    EXPECT_EQ(scene_.let_go(kStart + 1h + LastUse::kKept + 10s), std::vector{*chair.form.model});
+    EXPECT_TRUE(scene_.let_go(kStart + 2h).empty()) << "only once";
+    build({chair});
+    (void)look_from(500, 490);
+    ASSERT_EQ(list_.groups().size(), 1U);
+    EXPECT_EQ(scene_.shape_of(list_.groups()[0].model)->shape, Shape::Box);
+    EXPECT_EQ(scene_.take_unknown(), std::vector{*chair.form.model}) << "whoever comes back needs it again";
 }
 
 TEST_F(ThingSceneTest, OnlyRoundShapesHaveSeveralLevels) {

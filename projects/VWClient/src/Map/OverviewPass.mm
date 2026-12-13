@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <ranges>
+#include <utility>
 #include <vector>
 
 namespace vw::client {
@@ -33,25 +34,67 @@ __fp16 depth_of_water(const OverviewTile& tile, std::size_t x, std::size_t z) {
 
 OverviewPass::OverviewPass(id<MTLLibrary> library)
     : device_(library.device),
-      pipeline_(MapPictures::make_pipeline(library, @"map_tile_vertex", @"map_tile_fragment")) {}
+      pipeline_(MapPictures::make_pipeline(library, @"map_tile_vertex", @"map_tile_fragment")),
+      making_(dispatch_queue_create("Map", dispatch_queue_attr_make_with_qos_class(
+                                               DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0))) {}
 
-void OverviewPass::load(const LandSurvey::Tiles& tiles) {
-    std::erase_if(loaded_, [&](const auto& entry) { return !tiles.contains(entry.first); });
-    for (const auto& [id, tile] : tiles) {
-        const auto known = loaded_.find(id);
-        if (known == loaded_.end() || known->second.version != tile->version()) {
-            loaded_.insert_or_assign(id, Loaded{tile->version(), upload(*tile)});
-        }
+void OverviewPass::learn(const LandSurvey::Tiles& tiles) {
+    tiles_ = tiles;
+    is_old_ = true;
+}
+
+bool OverviewPass::update(bool is_seen, TimePoint now) {
+    bool is_new = false;
+    if (auto* news = news_->take()) {
+        shown_ = std::exchange(*news, nullptr);
+        is_waiting_ = false;
+        is_new = true;
     }
+    if (!is_seen) {
+        if (!is_waiting_ && shown_ != nullptr && !last_use_.is_recent(now)) {
+            shown_ = nullptr;
+            is_old_ = true;
+        }
+        return is_new;
+    }
+    last_use_.use(now);
+    if (is_old_ && !is_waiting_) {
+        is_old_ = false;
+        is_waiting_ = true;
+        const auto news = news_;
+        const auto tiles = tiles_;
+        const auto known = shown_;
+        id<MTLDevice> device = device_;
+        dispatch_async(making_, ^{
+          @autoreleasepool {
+              news->publish(make(device, tiles, known.get()));
+          }
+        });
+    }
+    return is_new;
+}
+
+std::shared_ptr<const OverviewPass::Pictures> OverviewPass::make(id<MTLDevice> device, const LandSurvey::Tiles& tiles,
+                                                                 const Pictures* known) {
+    auto made = std::make_shared<Pictures>();
+    for (const auto& [id, tile] : tiles) {
+        const auto same = known == nullptr ? Pictures::const_iterator{} : known->find(id);
+        const bool is_there = known != nullptr && same != known->end() && same->second.version == tile->version();
+        made->emplace(id, is_there ? same->second : Loaded{tile->version(), upload(device, *tile)});
+    }
+    return made;
 }
 
 void OverviewPass::encode(id<MTLRenderCommandEncoder> encoder, const MapView& view,
                           const VWMapSheet& sheet) const {
+    if (is_empty()) {
+        return;
+    }
     [encoder setRenderPipelineState:pipeline_];
     [encoder setVertexBytes:&sheet length:sizeof(sheet) atIndex:VWMapBufferIndexSheet];
     [encoder setFragmentBytes:&sheet length:sizeof(sheet) atIndex:VWMapBufferIndexSheet];
     const LandScene scene{Scene{view.middle()}};
-    for (const auto& [id, loaded] : loaded_ | std::views::reverse) {
+    for (const auto& [id, loaded] : *shown_ | std::views::reverse) {
         const auto is_far = id.level == OverviewTile::kFar;
         if (!is_far && view.reach() > LandSurvey::kNearReachMetres) {
             continue;
@@ -74,7 +117,7 @@ void OverviewPass::encode(id<MTLRenderCommandEncoder> encoder, const MapView& vi
     }
 }
 
-id<MTLTexture> OverviewPass::upload(const OverviewTile& tile) const {
+id<MTLTexture> OverviewPass::upload(id<MTLDevice> device, const OverviewTile& tile) {
     constexpr auto kSide = OverviewTile::kSamplesPerSide;
     std::vector<__fp16> metres;
     metres.reserve(2 * kSide * kSide);
@@ -89,7 +132,7 @@ id<MTLTexture> OverviewPass::upload(const OverviewTile& tile) const {
                                                            width:kSide
                                                           height:kSide
                                                        mipmapped:NO];
-    id<MTLTexture> heights = [device_ newTextureWithDescriptor:descriptor];
+    id<MTLTexture> heights = [device newTextureWithDescriptor:descriptor];
     heights.label = @"Map: heights";
     [heights replaceRegion:MTLRegionMake2D(0, 0, kSide, kSide)
                mipmapLevel:0

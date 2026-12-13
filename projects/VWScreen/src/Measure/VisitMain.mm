@@ -3,6 +3,7 @@
 #import <VWClient/Look/FigureDisplay.h>
 #include <VWScreen/Measure/ClothesCheck.hpp>
 #include <VWScreen/Measure/MetalList.hpp>
+#include <VWScreen/Measure/PicturesCheck.hpp>
 #include <VWScreen/Measure/UnseenVisit.hpp>
 
 #include <algorithm>
@@ -44,6 +45,7 @@ void put_skin_on(VWSkinChoice* skins, id<MTLDevice> device) {
 /// vw_visit -ServerAddress 127.0.0.1:7777 [-TestPerson Ada] [-Seconds 120] [-Walk YES] [-Visits 1]
 ///          [-ListEvery 30] [-Picture name] [-AvatarAfter 40] [-SkinAfter 60]
 /// vw_visit -CheckClothes YES
+/// vw_visit -CheckPictures YES
 /// Visits a world without a window and lists the memory that it takes.
 int main() {
     @autoreleasepool {
@@ -59,6 +61,9 @@ int main() {
         if ([settings boolForKey:@"CheckClothes"]) {
             NSURL* people = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"people"];
             return vw::measure::ClothesCheck::run(device, shaders, people);
+        }
+        if ([settings boolForKey:@"CheckPictures"]) {
+            return vw::measure::PicturesCheck::run(device);
         }
         const UnseenVisit::Plan plan{.seconds = number(@"Seconds", 120.0),
                                      .walks = [settings boolForKey:@"Walk"] == YES,

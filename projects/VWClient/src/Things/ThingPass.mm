@@ -4,6 +4,7 @@
 #include <VWClient/Things/ThingShaderTypes.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <utility>
 
@@ -24,8 +25,10 @@ ThingPass::ThingPass(const PipelineFactory& factory, id<MTLDevice> device)
 
 void ThingPass::take_in(ImportedModels& models) {
     for (auto& [form, model] : models.take_ready()) {
-        const auto number = list_.models().add(model->in_scene());
-        imported_.emplace(number, std::move(model));
+        const auto known = numbers_.find(form.file);
+        const auto number = known != numbers_.end() ? known->second : list_.models().add(model->in_scene());
+        numbers_.emplace(form.file, number);
+        imported_.insert_or_assign(number, std::move(model));
         scene_.show(form, number);
     }
 }
@@ -39,6 +42,11 @@ void ThingPass::prepare(const Built& built, const Scene& scene, const SceneView&
     scene_.follow(built.things, scene);
     if (built.models != nullptr) {
         built.models->want(scene_.take_unknown());
+        const auto left = scene_.let_go(std::chrono::steady_clock::now());
+        for (const auto& form : left) {
+            imported_.erase(numbers_.at(form.file));
+        }
+        built.models->let_go(left);
     }
     list_.look(view);
     const auto count = list_.count();
