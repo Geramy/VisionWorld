@@ -58,5 +58,23 @@ TEST_F(LookDeskTest, WhatIsRefusedChangesNothing) {
     EXPECT_EQ(*sessions_.find(kAnn)->look(), look_of("gita"));
 }
 
+TEST_F(LookDeskTest, APaintedSkinIsShownWhileItMayBeSeen) {
+    auto look = look_of("gita");
+    const auto skin = Sha256::of({});
+    look.set_painted_skin(skin);
+    EXPECT_EQ(wear(kAnn, look), land::Refusal::NoSuchItem);
+    const auto person = sessions_.find(kAnn)->person();
+    const things::ModelFacts facts{.form = {.file = skin, .bytes = 1}, .kind = things::ModelKind::Skin};
+    ASSERT_EQ(desk_->records().import_model(person, facts, {}), std::nullopt);
+    community_->step(transport_, sessions_, step(), now_);
+    EXPECT_EQ(wear(kAnn, look), std::nullopt);
+    EXPECT_EQ(*sessions_.find(kAnn)->look(), look);
+    for (const auto is_hidden : {true, false}) {
+        ASSERT_TRUE(desk_->carries_out({.id = 1, .what = land::HideThings{person, is_hidden}}));
+        community_->step(transport_, sessions_, step(), now_);
+        EXPECT_EQ(*sessions_.find(kAnn)->look(), is_hidden ? look_of("gita") : look);
+    }
+}
+
 }  // namespace
 }  // namespace vw::server

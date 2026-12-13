@@ -5,6 +5,7 @@
 #include <VWClient/Menu/ButtonLook.hpp>
 #include <VWClient/Menu/HoldRing.hpp>
 #include <VWClient/Models/ImportedModels.hpp>
+#include <VWClient/Models/ImportedSkins.hpp>
 #include <VWClient/Options/OptionsMoment.hpp>
 #include <VWClient/Render/FrameParts.hpp>
 #include <VWClient/Render/ShaderTypes.h>
@@ -60,6 +61,8 @@ struct WorldMoment {
     const ThingsMoment* things = nullptr;
     /// How imported ones look. Null when they are drawn as boxes.
     ImportedModels* models = nullptr;
+    /// What others painted on themselves. May be null.
+    std::shared_ptr<ImportedSkins> skins{};
     /// The same for whoever stands on it. Null for nothing.
     const ThingsInTheWay* in_the_way = nullptr;
     /// Signs that point to places, the furthest first.

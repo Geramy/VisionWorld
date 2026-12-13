@@ -9,13 +9,15 @@ KeptFiles::KeptFiles(std::shared_ptr<FileLink> link, const std::filesystem::path
     : link_(std::move(link)), shelf_(folder, room, free_for_others) {}
 
 void KeptFiles::tend(TimePoint now) {
-    while (const auto file = link_->take_fetched()) {
-        if (file->content) {
+    std::erase_if(asked_for_, [&](const files::FileHash& hash) {
+        const auto file = link_->take_fetched(hash);
+        if (file && file->content) {
             keep(*file);
-        } else {
-            missing_since_[file->hash] = now;
+        } else if (file) {
+            missing_since_[hash] = now;
         }
-    }
+        return file.has_value();
+    });
 }
 
 void KeptFiles::keep(const FileLink::Fetched& file) {
@@ -50,6 +52,7 @@ FileLink::Content KeptFiles::find(const FileLink::Fetching& file, TimePoint now)
         }
         missing_since_.erase(missing);
     }
+    asked_for_.insert(file.hash);
     link_->fetch(file);
     return nullptr;
 }

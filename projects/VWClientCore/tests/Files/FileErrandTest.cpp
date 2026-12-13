@@ -123,15 +123,14 @@ TEST_F(FileErrandTest, FetchesOneFileAfterTheOther) {
     ASSERT_EQ(questions_.size(), 1U);
     give(wood);
     pass();
-    const auto fetched = link_.take_fetched();
+    const auto fetched = link_.take_fetched(Sha256::of(*wood));
     ASSERT_TRUE(fetched && fetched->content);
     EXPECT_EQ(*fetched->content, *wood);
     ASSERT_EQ(questions_.size(), 2U);
     answer(stone, FileState::Unknown);
     pass(2);
-    const auto missing = link_.take_fetched();
+    const auto missing = link_.take_fetched(Sha256::of(*stone));
     ASSERT_TRUE(missing);
-    EXPECT_EQ(missing->hash, Sha256::of(*stone));
     EXPECT_FALSE(missing->content);
     EXPECT_EQ(questions_.size(), 2U);
 }
@@ -142,7 +141,7 @@ TEST_F(FileErrandTest, BelievesNoLies) {
     pass();
     give(wood);
     pass();
-    const auto fetched = link_.take_fetched();
+    const auto fetched = link_.take_fetched(Sha256::of(*wood));
     ASSERT_TRUE(fetched);
     EXPECT_FALSE(fetched->content);
 }

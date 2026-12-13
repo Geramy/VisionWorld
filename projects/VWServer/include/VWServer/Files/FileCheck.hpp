@@ -14,6 +14,8 @@ struct FileCheck {
     /// Nothing for what is no good model. Takes milliseconds for a large one, so not on the
     /// thread of the world.
     [[nodiscard]] static std::optional<things::ModelFacts> model_in(ByteView content);
+    /// Nothing for what is no painted skin as this world knows them.
+    [[nodiscard]] static std::optional<things::ModelFacts> skin_in(ByteView content);
 };
 
 }  // namespace vw::server

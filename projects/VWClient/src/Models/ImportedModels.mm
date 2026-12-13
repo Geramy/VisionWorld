@@ -2,8 +2,7 @@
 
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClient/Models/PageBlocks.hpp>
-
-#import <Foundation/Foundation.h>
+#include <VWClient/Models/WorldCache.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -15,23 +14,6 @@ namespace vw::client {
 namespace {
 
 using Clock = std::chrono::steady_clock;
-
-/// The system may empty it when the device gets full, and no backup has it.
-std::filesystem::path folder() {
-    NSString* caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
-    return std::filesystem::path{caches.fileSystemRepresentation} / "Models";
-}
-
-/// What the system does not give to things that can be fetched again.
-std::uint64_t free_for_others() {
-    NSURL* caches = [NSFileManager.defaultManager URLsForDirectory:NSCachesDirectory
-                                                         inDomains:NSUserDomainMask].firstObject;
-    NSArray<NSURLResourceKey>* keys = @[ NSURLVolumeAvailableCapacityKey, NSURLVolumeAvailableCapacityForOpportunisticUsageKey ];
-    NSDictionary<NSURLResourceKey, id>* room = [caches resourceValuesForKeys:keys error:nil];
-    const auto all = [room[NSURLVolumeAvailableCapacityKey] unsignedLongLongValue];
-    const auto ours = [room[NSURLVolumeAvailableCapacityForOpportunisticUsageKey] unsignedLongLongValue];
-    return all > ours ? all - ours : 0;
-}
 
 }  // namespace
 
@@ -56,7 +38,7 @@ std::vector<ImportedModels::Ready> ImportedModels::take_ready() {
 
 void ImportedModels::run(const std::stop_token& stop) {
     try {
-        files_ = std::make_unique<KeptFiles>(link_, folder(), free_for_others());
+        files_ = std::make_unique<KeptFiles>(link_, WorldCache::folder("Models"), WorldCache::free_for_others());
     } catch (const std::exception& error) {
         StartupLog::write(std::format("Imported models cannot be kept: {}", error.what()));
         return;

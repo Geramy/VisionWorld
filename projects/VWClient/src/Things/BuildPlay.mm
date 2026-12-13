@@ -13,7 +13,8 @@ BuildPlay::BuildPlay(HandReader& hands, OptionsLink& options, WorldConnection& c
     : hands_(hands),
       options_(options),
       desk_(connection.things_link(), [&options](std::string words) { options.on_land_news(std::move(words)); }),
-      models_(std::make_unique<ImportedModels>(device, connection.files())) {
+      models_(std::make_unique<ImportedModels>(device, connection.files())),
+      skins_(std::make_shared<ImportedSkins>(connection.files())) {
     ThingOptions::add(options.options, desk_);
 }
 

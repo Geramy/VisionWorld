@@ -73,8 +73,8 @@ private:
         if (!content) {
             return settled;
         }
-        if (errand.kind == files::FileKind::Model) {
-            settled.model = FileCheck::model_in(*content);
+        if (errand.kind != files::FileKind::Page) {
+            settled.model = facts_of(*content, errand.kind);
             settled.state = state_of(settled.model);
         } else if (FileCheck::is_page(*content)) {
             settled.state = FileState::Kept;
@@ -90,9 +90,12 @@ private:
     [[nodiscard]] FileSettled run(const CheckModel& errand) {
         const auto content = shelf_->read(errand.hash);
         FileSettled settled{.hash = errand.hash,
-                            .model = content ? FileCheck::model_in(*content) : std::nullopt};
+                            .model = content ? facts_of(*content, errand.kind) : std::nullopt};
         settled.state = content ? state_of(settled.model) : files::FileState::Busy;
         return settled;
+    }
+    [[nodiscard]] static std::optional<things::ModelFacts> facts_of(ByteView content, files::FileKind kind) {
+        return kind == files::FileKind::Skin ? FileCheck::skin_in(content) : FileCheck::model_in(content);
     }
     /// A model is nothing without its pictures.
     [[nodiscard]] files::FileState state_of(const std::optional<things::ModelFacts>& model) {

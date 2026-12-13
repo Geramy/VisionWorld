@@ -58,6 +58,7 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
                           .own = scene.own_figure,
                           .body = scene.own_body,
                           .things = scene.in_the_way,
+                          .skins = scene.skins,
                           .has_fine_details = scene.parts.has(FramePart::FineDetails)});
     }
     const bool has_things = scene.things != nullptr && scene.parts.has(FramePart::Things);

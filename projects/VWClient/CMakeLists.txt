@@ -91,6 +91,7 @@ add_library(VWClient STATIC
     src/Map/OverviewPass.mm
     src/Map/OwnLandPass.mm
     src/Models/ImportedModels.mm
+    src/Models/ImportedSkins.mm
     src/Models/ModelPass.mm
     src/Models/ModelPicture.mm
     src/Models/ModelUpload.mm
@@ -98,6 +99,7 @@ add_library(VWClient STATIC
     src/Models/PackedPass.mm
     src/Models/PageBlocks.mm
     src/Models/PreviewPass.mm
+    src/Models/WorldCache.mm
     src/Net/ConnectionReport.cpp
     src/Net/PathWatch.mm
     src/Net/SleepWatch.mm

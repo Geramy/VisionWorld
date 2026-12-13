@@ -76,6 +76,7 @@ if(VW_BUILD_TESTS)
         tests/Chat/ReportDeskTest.cpp
         tests/Chat/SealerTest.cpp
         tests/Files/BringingModelsTest.cpp
+        tests/Files/BringingSkinsTest.cpp
         tests/Files/FileDeskTest.cpp
         tests/Friends/FriendsDeskTest.cpp
         tests/Looks/LookDeskTest.cpp

@@ -82,6 +82,24 @@ std::optional<SkinPages> SkinShelf::read(const Sha256::Digest& name) {
     return pages;
 }
 
+std::vector<FileLink::Sending> SkinShelf::files_of(const Sha256::Digest& name) {
+    const auto bytes = shelf_.read(name);
+    const auto file = bytes ? avatar::SkinFile::from_bytes(*bytes) : std::nullopt;
+    if (!file) {
+        return {};
+    }
+    std::vector<FileLink::Sending> files;
+    for (const auto& page : file->pages()) {
+        auto content = shelf_.read(page);
+        if (!content) {
+            return {};
+        }
+        files.push_back({page, files::FileKind::Page, std::make_shared<const ByteBuffer>(*std::move(content))});
+    }
+    files.push_back({name, files::FileKind::Skin, std::make_shared<const ByteBuffer>(*bytes)});
+    return files;
+}
+
 void SkinShelf::forget_all_but(const std::optional<Sha256::Digest>& name) {
     std::vector<Sha256::Digest> kept;
     if (name) {
