@@ -47,6 +47,27 @@ TEST(PersonFileTest, ReadsOnlyFormatsThatItKnows) {
     }
 }
 
+TEST(PersonFileTest, SortsTrianglesButNotHairAndWhatBlends) {
+    PersonBytes person;
+    person.points.resize(8, person.points.front());
+    person.level.points.count = 8;
+    // Two strips that take turns, and the same once more for hair.
+    const std::vector<std::uint16_t> strips{0, 1, 2, 4, 5, 6, 2, 1, 3, 6, 5, 7};
+    person.indices = strips;
+    person.indices.insert(person.indices.end(), strips.begin(), strips.end());
+    person.level.solid = {0, 12};
+    person.level.cut = {12, 6};
+    person.level.soft = {18, 6};
+    auto file = PersonFile::read(person.bytes());
+    ASSERT_TRUE(file);
+    const auto before = file->indices();
+    EXPECT_FLOAT_EQ(file->points_per_triangle(), 2.0F);
+    file->improve_order();
+    const std::span after{file->indices()};
+    EXPECT_TRUE(std::ranges::is_permutation(after.first(12), std::span{before}.first(12)));
+    EXPECT_TRUE(std::ranges::equal(after.last(12), std::span{before}.last(12)));
+}
+
 struct Damage {
     const char* name;
     std::function<void(PersonBytes&)> apply;

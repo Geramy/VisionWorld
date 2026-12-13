@@ -1,6 +1,7 @@
 #include "ByteReader.hpp"
 
 #include <VWClientCore/Body/PersonFile.hpp>
+#include <VWClientCore/Mesh/TriangleOrder.hpp>
 
 #include <algorithm>
 #include <bit>
@@ -110,6 +111,20 @@ std::optional<PersonFile> PersonFile::read(std::span<const std::byte> bytes) {
     file.indices_ = reader.take_many<std::uint16_t>(counts.indices);
     const bool is_whole = reader.is_finished() && std::ranges::all_of(places, is_near);
     return is_whole && file.is_sound() ? std::optional{std::move(file)} : std::nullopt;
+}
+
+void PersonFile::improve_order() {
+    // Hair with holes stays as it is: from near its ends are blended, one over the other.
+    for (const auto& level : levels_) {
+        TriangleOrder::improve(std::span{indices_}.subspan(level.solid.first, level.solid.count));
+    }
+}
+
+float PersonFile::points_per_triangle() const {
+    const auto& solid = levels_.front().solid;
+    const auto corners = std::span{indices_}.subspan(solid.first, solid.count);
+    const auto points = TriangleOrder::worked_out(std::vector<std::uint32_t>(corners.begin(), corners.end()));
+    return corners.empty() ? 0.0F : 3.0F * static_cast<float>(points) / static_cast<float>(corners.size());
 }
 
 bool PersonFile::is_sound() const {

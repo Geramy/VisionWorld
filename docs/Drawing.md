@@ -58,6 +58,12 @@ What does not change is worked out once and kept.
   people cost, and one set of 2048 x 2048 for each of 200 different people would need 560 MB even
   packed (calculated).
 
+- **The order of triangles.** The chip remembers the last few points that it worked out. People's
+  files have their triangles in an order in which 1.53 points are worked out for each triangle;
+  `TriangleOrder` sorts them when they are read, and then it is 0.70. People cost 35 to 41 % less, with
+  the same picture. What blends keeps its order. Call it for every mesh that does not come from a
+  formula.
+
 ### Packs
 
 A thing has a mesh with one set of picture places (uv) and a record: which pack, which layer, where in

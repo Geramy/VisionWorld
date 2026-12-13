@@ -53,6 +53,7 @@ add_library(VWClientCore
     src/Menu/MenuState.cpp
     src/Menu/SideButtons.cpp
     src/Menu/WindowKeeper.cpp
+    src/Mesh/TriangleOrder.cpp
     src/Hud/ButtonGroup.cpp
     src/Hud/RoundButton.cpp
     src/Hud/HudBoard.cpp
@@ -260,6 +261,7 @@ if(VW_BUILD_TESTS)
         tests/Menu/MenuStateTest.cpp
         tests/Menu/SideButtonsTest.cpp
         tests/Menu/WindowKeeperTest.cpp
+        tests/Mesh/TriangleOrderTest.cpp
         tests/Hud/ButtonGroupTest.cpp
         tests/Hud/RoundButtonTest.cpp
         tests/Hud/HudBoardTest.cpp

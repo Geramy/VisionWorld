@@ -82,6 +82,12 @@ public:
         Range soft;
     };
 
+    /// Puts the triangles in an order that is drawn faster and looks the same; see TriangleOrder.
+    /// Takes some milliseconds.
+    void improve_order();
+    /// How many points are worked out for each triangle of the finest level.
+    [[nodiscard]] float points_per_triangle() const;
+
     [[nodiscard]] const BodyShape& shape() const { return shape_; }
     /// Places of points go from `low` to `low + size`.
     [[nodiscard]] const avatar::Vector3& low() const { return low_; }

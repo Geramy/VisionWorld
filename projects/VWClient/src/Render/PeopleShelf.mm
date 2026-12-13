@@ -5,6 +5,9 @@
 #include <VWClientCore/Look/ClothesSet.hpp>
 
 #include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdio>
 #include <optional>
 #include <string>
 
@@ -48,6 +51,35 @@ std::span<const std::byte> bytes_of(NSData* data) {
     return {static_cast<const std::byte*>(data.bytes), data.length};
 }
 
+/// What the order of the triangles saves, for the log.
+class OrderNote {
+public:
+    void improve(PersonFile& file) {
+        const auto start = std::chrono::steady_clock::now();
+        before_ += file.points_per_triangle();
+        file.improve_order();
+        after_ += file.points_per_triangle();
+        seconds_ += std::chrono::steady_clock::now() - start;
+        ++files_;
+    }
+
+    [[nodiscard]] std::string in_words() const {
+        std::array<char, 128> text{};
+        std::snprintf(text.data(), text.size(),
+                      "Points worked out for each triangle of people: %.2f, and %.2f in the order of the files. "
+                      "Sorting took %.0f ms",
+                      static_cast<double>(after_ / files_), static_cast<double>(before_ / files_),
+                      seconds_.count() * 1000.0);
+        return text.data();
+    }
+
+private:
+    float before_ = 0.0F;
+    float after_ = 0.0F;
+    float files_ = 0.0F;
+    std::chrono::duration<double> seconds_{0};
+};
+
 /// What a person can change of themselves, if somebody drew it.
 std::vector<avatar::LookSlider> sliders_of(const FormFile& form) {
     std::vector<avatar::LookSlider> sliders;
@@ -77,10 +109,12 @@ PeopleShelf::PeopleShelf(id<MTLDevice> device, id<MTLLibrary> library, NSURL* fo
 void PeopleShelf::load(Shared& shared, id<MTLDevice> device, id<MTLLibrary> library, NSURL* folder) {
     std::vector<PersonFile> files;
     std::vector<std::string> names;
+    OrderNote order;
     for (NSURL* url in person_files(folder)) {
         NSData* data = [NSData dataWithContentsOfURL:url];
         auto file = PersonFile::read(bytes_of(data));
         if (file) {
+            order.improve(*file);
             PersonModel model{device, *file, shared.library};
             if (model.is_whole()) {
                 shared.models.push_back(std::move(model));
@@ -110,7 +144,7 @@ void PeopleShelf::load(Shared& shared, id<MTLDevice> device, id<MTLLibrary> libr
     shared.notes = std::move(notes);
     StartupLog::write(shared.models.empty()
                           ? "No people in this app, so the others are simple figures. See VW_PEOPLE_DIR"
-                          : "People to draw: " + std::to_string(shared.models.size()));
+                          : "People to draw: " + std::to_string(shared.models.size()) + ". " + order.in_words());
     shared.is_ready = true;
 }
 
