@@ -40,6 +40,12 @@ public:
     /// The same for someone who was at `last`. They keep it until they are clearly
     /// nearer or further, so that nobody flickers between two.
     static Number next(Number last, float metres_away, std::size_t rank, const DetailLimits& limits = {});
+
+    /// Which of `count` versions of somebody stands for `level`. Files of before have four.
+    static constexpr Number among(std::size_t count, Number level) {
+        constexpr auto kLast = avatar::Skeleton::kLevels.size() - 1;
+        return (level * (count - 1) + kLast / 2) / kLast;
+    }
 };
 
 /// Someone who may be on the way from one level to another.
