@@ -1,0 +1,17 @@
+There is no account and no sign-in. Open the app, type any name and choose Enter: the world opens and connects by itself. The server runs all the time, with some computer-controlled people, so nobody is alone there during the review.
+
+HOW TO MOVE
+- Walk: put the left thumb on the left half of the screen and push. Drag on the right half to look around.
+- Jump: touch the arrow at the right.
+- The round buttons open the menu and its pages. The page "How to move" explains it all.
+- A keyboard (W A S D, Shift, Space) and a game controller work too.
+- To leave, choose Leave in the menu.
+
+MEETING PEOPLE
+- Chat: the round button with a speech bubble. Everyone within 25 meters reads what you write. One can also write to a friend or to a group there.
+- Friends and blocking: hold a finger on a person, then choose a row. Blocked people are listed on the Friends page, where blocking can be taken back.
+- Land: hold a finger on free ground and choose to claim it.
+
+If no server can be reached, the app says so and one explores alone.
+
+The app has no purchases and no advertisements. The people shown are made from models that their makers gave away under CC0.

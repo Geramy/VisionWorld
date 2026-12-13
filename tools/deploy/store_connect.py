@@ -58,8 +58,34 @@ class StoreConnect:
         return self._ask("POST", path, {"data": {
             "type": kind, "attributes": attributes, "relationships": links}})
 
-    def patch(self, path, kind, name, attributes):
-        return self._ask("PATCH", path, {"data": {"type": kind, "id": name, "attributes": attributes}})
+    def patch(self, path, kind, name, attributes, **relations):
+        thing = {"type": kind, "id": name}
+        if attributes:
+            thing["attributes"] = attributes
+        if relations:
+            thing["relationships"] = {key: {"data": data} for key, data in relations.items()}
+        return self._ask("PATCH", path, {"data": thing})
+
+    def remove(self, path):
+        self._ask("DELETE", path)
+
+    @staticmethod
+    def send_file(operations, data):
+        """Sends a file in the parts that Apple asked for. The addresses are secret too."""
+        for part in operations:
+            request = urllib.request.Request(
+                part["url"], method=part["method"],
+                data=data[part["offset"]:part["offset"] + part["length"]],
+                headers={h["name"]: h["value"] for h in part["requestHeaders"]})
+            for attempt in range(4):
+                try:
+                    urllib.request.urlopen(request, timeout=300).close()
+                    break
+                except urllib.error.URLError as error:
+                    if attempt == 3:
+                        raise SystemExit("A part of the file did not arrive: "
+                                         f"{getattr(error, 'code', 'no connection')}") from None
+                    time.sleep(5 * (attempt + 1))
 
     def link(self, path, kind, name):
         """Adds something that exists to something else that exists."""

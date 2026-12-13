@@ -37,6 +37,17 @@ The texts for testers and for Apple are the `.txt` files in `tools/deploy`. The 
 icon, the build number and Apple's other questions are answered in `cmake/AppStore.cmake` for
 every app of the project. Nothing here submits an app to the App Store.
 
+## The page in the App Store
+
+```sh
+tools/deploy/store_page.py save <folder>
+tools/deploy/store_page.py texts tools/deploy/store_page
+```
+
+The first line keeps what is on the page now, the second sends the texts. Pictures and films go
+the same way; the program says at its top how their folders look. It only fills in the page of
+the version that is being prepared. It never submits that version and never touches a price.
+
 ## By itself, with Xcode Cloud
 
 Every change on `main` is built and tested on GitHub's machines, the server on Linux and the
