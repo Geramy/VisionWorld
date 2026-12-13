@@ -54,7 +54,11 @@ RoundButton::Press RoundButton::update(PinchClaims& pinches, const std::optional
     held_seconds_ += std::min(seconds, kLongestFrame);
     const auto& now = is_it(held.walking) ? *held.walking : *held.other;
     const auto moved = std::hypot(now.x - pinch_->x, now.y - pinch_->y, now.z - pinch_->z);
-    if (moved > kStillMetres) {
+    const bool walks = now.use == PinchUse::Moves && held_seconds_ >= kWalkersSeconds;
+    if (moved > kStillMetres || walks) {
+        if (now.use == PinchUse::Moves) {
+            pinches.give_back(now.number);
+        }
         pinch_.reset();
         return Press::None;
     }
@@ -71,12 +75,12 @@ float RoundButton::progress() const {
 
 void RoundButton::look_for_new(PinchClaims& pinches, const RoundTarget& place,
                                std::span<const RoundTarget> others) {
-    // A copy, as claiming changes what is unclaimed.
-    const auto held = pinches.unclaimed().clicking();
+    // A copy, as claiming changes what is unclaimed. Either hand may press it.
+    const auto held = pinches.unclaimed();
     for (const auto& pinch : {held.walking, held.other}) {
         const bool is_new = pinch && pinch->number > newest_;
         if (is_new && !pinch_ && pinch->ray && is_meant(place, *pinch->ray, others)) {
-            pinches.claim(pinch->number);
+            pinches.claim(pinch->number, "a round button");
             pinch_ = pinch;
             held_seconds_ = 0.0F;
         }

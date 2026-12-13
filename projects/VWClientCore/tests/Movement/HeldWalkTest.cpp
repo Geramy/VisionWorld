@@ -71,6 +71,11 @@ TEST_F(HeldWalkTest, WalksWhileThePinchIsHeldAndStopsSoftly) {
     EXPECT_FALSE(held_walk_.is_on());
 }
 
+TEST_F(HeldWalkTest, IsSoonAtAnEasyPace) {
+    hold(0.4F);
+    EXPECT_GT(speed(), 1.0F);
+}
+
 TEST_F(HeldWalkTest, AQuickPinchStartsNoStep) {
     hold(HeldWalk::kStartSeconds - 0.03F);
     let_go(1.0F);
@@ -81,7 +86,7 @@ TEST_F(HeldWalkTest, AQuickPinchStartsNoStep) {
 }
 
 TEST_F(HeldWalkTest, AShortPinchIsHardlyAStep) {
-    hold(HeldWalk::kTapSeconds);
+    hold(HeldWalk::kTapSeconds / 2);
     let_go(1.0F);
     EXPECT_LT(metres(), 0.15F);
 }

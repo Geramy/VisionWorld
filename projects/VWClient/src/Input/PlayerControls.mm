@@ -42,15 +42,6 @@ WalkInput PlayerControls::read(const PlayerStance& stance, const Aim& aim, float
     const auto& held = hands_.held();
     const auto sticks_now = StickReader::read();
     const auto jump = read_jump(held.walking || held.other);
-    if (is_paused_) {
-        walking_hand_.ignore(held);
-        hand_.reset();
-        walking_pinch_.reset();
-        walk_on_.forget();
-        held_walk_.give_way();
-        static_cast<void>(sticks_.read(sticks_now));
-        return {};
-    }
     auto input = read_hands(stance, aim, seconds);
     const bool is_walking = input.right != 0.0F || input.forward != 0.0F;
     walking_pinch_ = hand_ && is_walking ? std::optional{hand_->number} : std::nullopt;
@@ -123,10 +114,6 @@ void PlayerControls::notice_hands() {
     hands_.notice({.is_tracking = hand_tracker_.is_running(),
                    .left = pinch_place(hands.left),
                    .right = pinch_place(hands.right)});
-}
-
-void PlayerControls::set_paused(bool is_paused) {
-    is_paused_ = is_paused;
 }
 
 }  // namespace vw::client

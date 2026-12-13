@@ -15,7 +15,7 @@ namespace vw::client {
 class HeldWalk {
 public:
     /// Shorter pinches are an accident, or a click of a pinch that can do both.
-    static constexpr float kStartSeconds = 0.15F;
+    static constexpr float kStartSeconds = 0.06F;
     static constexpr float kEitherStartSeconds = 0.3F;
     /// After letting go they walk on for a moment, and then slow down.
     static constexpr float kCoastSeconds = 0.15F;

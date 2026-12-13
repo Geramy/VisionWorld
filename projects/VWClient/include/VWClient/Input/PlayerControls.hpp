@@ -43,10 +43,6 @@ public:
 
     [[nodiscard]] HandTracker& hand_tracker() { return hand_tracker_; }
 
-    /// While paused the player does not move, whatever their hands do. What they hold
-    /// at that moment does not count afterwards either.
-    void set_paused(bool is_paused);
-
     /// Stops those who walk by themselves when something blocks the way.
     void notice_speed(float metres_per_second, float seconds) {
         held_walk_.notice_speed(metres_per_second, seconds);
@@ -71,7 +67,6 @@ private:
     const HeadTracker& head_;
     HandTracker hand_tracker_;
     FocusWatch focus_;
-    bool is_paused_ = false;
     WalkingHand walking_hand_;
     PinchControls pinches_;
     std::optional<Pinch> hand_;

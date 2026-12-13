@@ -58,6 +58,19 @@ TEST_F(RoundButtonTest, AlsoTheHandThatWalksCanPinchIt) {
     EXPECT_EQ(let_go(), RoundButton::Press::Quick);
 }
 
+TEST_F(RoundButtonTest, TheHandThatWalksPressesBrieflyAndWalksWhenHeld) {
+    auto held = pinch(1, 0);
+    held.use = PinchUse::Moves;
+    static_cast<void>(hold({.walking = held, .other = {}}, RoundButton::kWalkersSeconds - 0.05F));
+    EXPECT_FALSE(pinches_.unclaimed().walking);
+    EXPECT_EQ(let_go(), RoundButton::Press::Quick);
+    held.number = 2;
+    EXPECT_EQ(hold({.walking = held, .other = {}}, 1.0F), RoundButton::Press::None);
+    EXPECT_TRUE(pinches_.unclaimed().walking) << "free to walk";
+    EXPECT_FALSE(button_.is_pressed());
+    EXPECT_EQ(let_go(), RoundButton::Press::None);
+}
+
 TEST_F(RoundButtonTest, ALongPinchCountsOnceAndStaysWithTheMap) {
     const HeldPinches held{.walking = {}, .other = pinch(1, 0)};
     EXPECT_EQ(hold(held, HoldStill::kHoldSeconds + 1.0F), RoundButton::Press::Long);

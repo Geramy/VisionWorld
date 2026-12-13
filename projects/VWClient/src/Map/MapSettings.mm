@@ -11,15 +11,16 @@ namespace {
 
 NSString* const kShow = @"ShowMap";
 NSString* const kPoint = @"MapPoint";
-/// Not "FoldMap", which older versions saved: everyone starts with the button once.
-NSString* const kFold = @"MapFolded";
+/// Not "MapFolded", which older versions saved, also by themselves: everyone starts with the
+/// button once.
+NSString* const kUnfold = @"MapUnfolded";
 /// The sector, then the place in it.
 NSString* const kMark = @"MapMark";
 
 NSUserDefaults* settings() {
     static NSUserDefaults* const settings = [] {
         [NSUserDefaults.standardUserDefaults
-            registerDefaults:@{kShow : @YES, kPoint : @"top_right", kFold : @YES}];
+            registerDefaults:@{kShow : @YES, kPoint : @"top_right", kUnfold : @NO}];
         return NSUserDefaults.standardUserDefaults;
     }();
     return settings;
@@ -43,11 +44,11 @@ HudPoint MapSettings::point() {
 }
 
 bool MapSettings::is_folded() {
-    return WatchedSetting::now<[]() -> bool { return [settings() boolForKey:kFold]; }>();
+    return !WatchedSetting::now<[]() -> bool { return [settings() boolForKey:kUnfold]; }>();
 }
 
 void MapSettings::set_folded(bool is_folded) {
-    [settings() setBool:is_folded forKey:kFold];
+    [settings() setBool:!is_folded forKey:kUnfold];
 }
 
 std::optional<wire::WorldPosition> MapSettings::mark() {

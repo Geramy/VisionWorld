@@ -33,7 +33,7 @@ public:
     void advance(float seconds, const Scene& scene) {
         walk_.advance(seconds);
         flick_.advance(seconds);
-        button_.advance(seconds, scene.buttons);
+        button_.advance(seconds, scene.buttons, scene.head);
         hold_.advance(seconds, scene.head, scene.options, scene.people, scene.room);
         map_.advance(seconds, scene.small_map, scene.large_map, scene.head, scene.options);
     }

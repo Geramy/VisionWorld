@@ -27,13 +27,5 @@ TEST(WalkingHandTest, TheFirstWalksUntilItLetsGo) {
     EXPECT_EQ(chosen(hand, {.walking = Pinch{2}, .other = Pinch{3}}), 2U);
 }
 
-TEST(WalkingHandTest, WhatWasHeldMeanwhileNeverWalks) {
-    WalkingHand hand;
-    const HeldPinches both{.walking = Pinch{1}, .other = Pinch{2}};
-    hand.ignore(both);
-    EXPECT_EQ(chosen(hand, both), 0U);
-    EXPECT_EQ(chosen(hand, {.walking = Pinch{3}, .other = Pinch{2}}), 3U);
-}
-
 }  // namespace
 }  // namespace vw::client

@@ -237,6 +237,7 @@ if(VW_BUILD_TESTS)
         tests/Movement/HandRolesTest.cpp
         tests/Movement/PinchClaimsTest.cpp
         tests/Movement/PinchControlsTest.cpp
+        tests/Movement/PinchQueueTest.cpp
         tests/Movement/PinchTrackerTest.cpp
         tests/Movement/RoomPlacementTest.cpp
         tests/Movement/SteeringTest.cpp
@@ -244,6 +245,7 @@ if(VW_BUILD_TESTS)
         tests/Movement/ViewHeightTest.cpp
         tests/Movement/WalkGoalTest.cpp
         tests/Movement/WalkOnTest.cpp
+        tests/Movement/WalkAimTest.cpp
         tests/Movement/WalkToTest.cpp
         tests/Movement/WalkerTest.cpp
         tests/Movement/WalkingHandTest.cpp

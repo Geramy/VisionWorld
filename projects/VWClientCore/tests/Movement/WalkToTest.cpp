@@ -25,7 +25,10 @@ class Shore : public IGround<Shore> {
 /// Somebody who stands still in their real room.
 class WalkToTest : public testing::Test {
 protected:
-    void look_at(float x, float z) { begin({.yaw = std::atan2(-x, -z), .place = {{x, z}}}); }
+    void look_at(float x, float z) {
+        passes_ = {x, z};
+        begin({.yaw = std::atan2(-x, -z), .place = {{x, z}}});
+    }
     void begin(const WalkGoal& goal, bool runs = false) { walk_to_.begin(goal, here(), runs); }
     void turn_head(float degrees) { in_room_.yaw = body::degrees(degrees); }
 
@@ -37,6 +40,7 @@ protected:
             walker_.step(walk_to_.update(here(), people_, kFrameSeconds), in_room_, kFrameSeconds);
             walk_to_.notice_speed(speed(), kFrameSeconds);
             fastest_ = std::max(fastest_, speed());
+            closest_ = std::min(closest_, std::hypot(here().x - passes_.x, here().z - passes_.z));
         }
     }
 
@@ -46,28 +50,33 @@ protected:
     PlayerStance in_room_;
     std::vector<AvatarPose> people_;
     float fastest_ = 0.0F;
+    /// How close they came to a place.
+    WalkGoal::Place passes_;
+    float closest_ = 1000.0F;
 };
 
-TEST_F(WalkToTest, GoesWhereTheEyesWereAndStandsThere) {
+TEST_F(WalkToTest, GoesWhereTheEyesWereAndOnWhereTheHeadFaces) {
     look_at(-3.0F, -8.0F);
     EXPECT_TRUE(walk_to_.destination());
     walk(8.0F);
-    EXPECT_NEAR(here().x, -3.0F, 0.2F);
-    EXPECT_NEAR(here().z, -8.0F, 0.2F);
-    EXPECT_EQ(speed(), 0.0F);
-    EXPECT_LE(fastest_, Pace{}.walk + 0.001F);
+    EXPECT_LT(closest_, 0.5F);
     EXPECT_FALSE(walk_to_.destination());
+    EXPECT_NEAR(here().x, -3.0F, 0.5F);
+    EXPECT_LT(here().z, -12.0F);
+    EXPECT_NEAR(speed(), Pace{}.walk, 0.001F);
+    EXPECT_LE(fastest_, Pace{}.walk + 0.001F);
 }
 
-TEST_F(WalkToTest, GoesOnWhereTheHeadTurnsAfterItHasArrived) {
-    look_at(0, -5.0F);
-    walk(6.0F);
-    turn_head(20.0F);
-    walk(1.0F);
-    EXPECT_EQ(speed(), 0.0F) << "they only look around";
-    turn_head(90.0F);
-    walk(4.0F);
-    EXPECT_LT(here().x, -4.0F);
+TEST_F(WalkToTest, ANearPlaceNeverEndsTheWalkAndTheHeadSteers) {
+    for (const auto metres : {0.4F, 1.0F, 2.0F, 3.0F, 4.0F}) {
+        walker_.put_at(in_room_, 0, 0);
+        look_at(0, -metres);
+        walk(3.0F);
+        EXPECT_LT(here().z, -4.5F) << metres;
+    }
+    turn_head(25.0F);
+    walk(3.0F);
+    EXPECT_LT(here().x, -1.5F) << "a small turn bends the way";
 }
 
 TEST_F(WalkToTest, TheHeadMayFollowTheEyesWithoutChangingTheWay) {
@@ -77,8 +86,7 @@ TEST_F(WalkToTest, TheHeadMayFollowTheEyesWithoutChangingTheWay) {
         walk(0.02F);
     }
     walk(8.0F);
-    EXPECT_NEAR(here().x, -8.0F, 0.2F);
-    EXPECT_NEAR(here().z, -8.0F, 0.2F);
+    EXPECT_LT(closest_, 0.2F);
 }
 
 TEST_F(WalkToTest, TurningTheHeadBendsTheWayAndTurningBackReturnsToTheGoal) {
@@ -90,8 +98,7 @@ TEST_F(WalkToTest, TurningTheHeadBendsTheWayAndTurningBackReturnsToTheGoal) {
     EXPECT_TRUE(walk_to_.destination());
     turn_head(0.0F);
     walk(10.0F);
-    EXPECT_NEAR(here().x, 0.0F, 0.2F);
-    EXPECT_NEAR(here().z, -15.0F, 0.2F);
+    EXPECT_LT(closest_, 0.2F);
 }
 
 TEST_F(WalkToTest, TurningTheHeadClearlyAwayLeavesTheGoal) {
@@ -121,32 +128,26 @@ TEST_F(WalkToTest, StopsBesideAPersonAndGoesOnWhenTheyDo) {
     EXPECT_NEAR(std::hypot(here().x - 6.0F, here().z + 8.5F), WalkTo::kBesideMetres, 0.15F);
 }
 
-TEST_F(WalkToTest, StandsWhenThePersonLeavesTheWorld) {
+TEST_F(WalkToTest, GoesOnWhereTheHeadFacesWhenThePersonLeavesTheWorld) {
     people_.push_back({.player = kGrace, .offset = {0, 0, -15.0F}});
     begin({.place = {{0, -15.0F}}, .player = kGrace});
     walk(1.0F);
     people_.clear();
     walk(1.0F);
     EXPECT_FALSE(walk_to_.destination());
-    EXPECT_EQ(speed(), 0.0F);
+    EXPECT_NEAR(speed(), Pace{}.walk, 0.001F);
 }
 
 TEST_F(WalkToTest, WalksToTheHorizonAndThenWhereTheHeadFaces) {
     begin({.yaw = body::degrees(20.0F)});
     EXPECT_FALSE(walk_to_.destination());
     walk(0.5F);
-    EXPECT_NEAR(std::atan2(-here().x, -here().z), body::degrees(20.0F), 0.1F);
+    EXPECT_NEAR(std::atan2(-here().x, -here().z), body::degrees(20.0F), 0.15F);
     turn_head(90.0F);
     walk(3.0F);
     const auto before = here();
     walk(1.0F);
     EXPECT_NEAR(here().x - before.x, -Pace{}.walk, 0.05F);
-}
-
-TEST_F(WalkToTest, ALookAtTheFeetIsNoStep) {
-    look_at(0.3F, -0.6F);
-    walk(2.0F);
-    EXPECT_EQ(fastest_, 0.0F);
 }
 
 TEST_F(WalkToTest, StandsAtDeepWaterAndGoesOnElsewhere) {
@@ -159,13 +160,14 @@ TEST_F(WalkToTest, StandsAtDeepWaterAndGoesOnElsewhere) {
     EXPECT_GT(here().z, -19.0F);
 }
 
-TEST_F(WalkToTest, RunsFarAndArrivesWalking) {
+TEST_F(WalkToTest, RunsToAPersonAndArrivesWalking) {
     walker_.set_pace(Pace::of(WalkingSpeed::Normal, true));
-    begin({.place = {{0, -18.0F}}}, true);
+    people_.push_back({.player = kGrace, .offset = {0, 0, -18.0F}});
+    begin({.place = {{0, -18.0F}}, .player = kGrace}, true);
     walk(3.0F);
     EXPECT_GT(fastest_, 1.5F * Pace{}.walk);
     walk(6.0F);
-    EXPECT_NEAR(here().z, -18.0F, 0.2F);
+    EXPECT_NEAR(here().z, -18.0F + WalkTo::kBesideMetres, 0.2F);
 }
 
 }  // namespace

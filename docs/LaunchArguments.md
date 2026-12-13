@@ -31,7 +31,7 @@ Development builds only.
 | Argument | |
 |---|---|
 | `-ShowMap NO`, `-ShowHud NO` | Hide the map, or all but warnings and the menu's button |
-| `-MapFolded NO` | Start with the whole round map |
+| `-MapUnfolded YES` | Start with the whole round map |
 | `-MapPoint top_left` | With `-ButtonsAtSides YES`, another corner for the map, as `HudPoints` names them |
 | `-OwnArms NO` | Your real hands instead of those of your avatar |
 | `-ShareHands NO` | Others do not learn how you hold your head and hands |
@@ -61,7 +61,7 @@ The simulator has no hands to pinch with. These play them.
 | `-ScriptedHoldSeconds 6` | Holds for longer, to walk there |
 | `-ScriptedHoldWalking YES` | Walks ahead all the while with the other hand |
 | `-ScriptedSpeech 2` | Lets someone nearby say something every two seconds, without a chat |
-| `-ScriptedButton 6` | Pinches a side button every six seconds, each twice, and pulls away from it in between, which must do nothing |
+| `-ScriptedButton 8` | Pinches a side button every eight seconds, each with the left and then the right hand. In between it walks with the left one, and pulls away from the button, which must do nothing |
 | `-ActHands 1` | Waves with the hands of your avatar; 2 talks with them, 3 points, 0 does all in turn |
 | `-HeadPitch 30`, `-HeadYaw 90` | Looks up and to the left. Negative numbers do not work, so 270 looks right |
 | `-CloudTime 1800000000` | The clouds of that moment, in seconds since 1970 |

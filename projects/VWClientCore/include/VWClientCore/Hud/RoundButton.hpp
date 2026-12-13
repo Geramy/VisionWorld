@@ -20,6 +20,10 @@ public:
         Long
     };
 
+    /// The hand that walks presses it only so briefly. Held for longer, it walks: people look
+    /// at the ground a few metres ahead, and that is where buttons hang.
+    static constexpr float kWalkersSeconds = 0.3F;
+
     /// Call once a frame, before anyone else reads the pinches. `place` is in the player's
     /// room, like the pinches, and empty while there is nothing to pinch.
     /// A look between it and one of `others` means the nearer one.

@@ -3,6 +3,7 @@
 #include <VWClientCore/Movement/HandHint.hpp>
 #include <VWClientCore/Movement/HandPlaces.hpp>
 #include <VWClientCore/Movement/PinchClaims.hpp>
+#include <VWClientCore/Movement/PinchQueue.hpp>
 #include <VWClientCore/Movement/PinchTracker.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
 
@@ -24,14 +25,16 @@ public:
     /// claimed.
     [[nodiscard]] const HeldPinches& held() { return claims().unclaimed(); }
 
-    /// For those who want some pinches to themselves. Ask them before anyone who reads
-    /// held() in the same frame.
-    [[nodiscard]] PinchClaims& claims() {
-        if (const auto* news = news_.take()) {
+    /// Once a frame, before anyone reads them: takes in what the hands did next.
+    void next_frame() {
+        if (const auto news = news_.take()) {
             claims_.update(*news);
         }
-        return claims_;
     }
+
+    /// For those who want some pinches to themselves. Ask them before anyone who reads
+    /// held() in the same frame.
+    [[nodiscard]] PinchClaims& claims() { return claims_; }
 
     /// Where the hands are now.
     void notice(const HandPlaces& places) { place_news_.publish(places); }
@@ -48,7 +51,7 @@ private:
     HandHint hint_;
     bool has_logged_names_ = false;
 
-    LatestValue<HeldPinches> news_;
+    PinchQueue news_;
     LatestValue<HandPlaces> place_news_;
     PinchClaims claims_;
 };

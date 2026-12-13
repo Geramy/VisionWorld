@@ -45,7 +45,7 @@ public:
     /// The player stands somewhere else now, without having walked there.
     void notice_move() { self().do_notice_move(); }
 
-    /// While paused the player does not move.
+    /// While a page of the menu is open. Where it covers the world, the player does not move.
     void set_paused(bool is_paused) { self().do_set_paused(is_paused); }
 
 private:

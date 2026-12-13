@@ -7,7 +7,7 @@ struct ScreenControls: View {
     let engine: VWScreenEngine
     @State private var hasOtherControls = false
     /// Saved by MapSettings.mm.
-    @AppStorage("MapFolded") private var isMapFolded = true
+    @AppStorage("MapUnfolded") private var isMapUnfolded = false
 
     var body: some View {
         GeometryReader { screen in
@@ -21,8 +21,8 @@ struct ScreenControls: View {
                 if !hasOtherControls {
                     JumpButton { engine.jump() }
                         .padding(.trailing, 28)
-                        .padding(.bottom, 24 + (isNarrow && !isMapFolded ? 230 : lift))
-                        .animation(.snappy, value: isMapFolded)
+                        .padding(.bottom, 24 + (isNarrow && isMapUnfolded ? 230 : lift))
+                        .animation(.snappy, value: isMapUnfolded)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)

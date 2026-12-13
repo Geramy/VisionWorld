@@ -23,7 +23,7 @@ template <typename Ground>
     requires std::derived_from<Ground, IGround<Ground>>
 class Walker {
 public:
-    static constexpr float kSpeedUpPerSecond = 2.5F;
+    static constexpr float kSpeedUpPerSecond = 4.0F;
     static constexpr float kSlowDownPerSecond = 5.0F;
     static constexpr float kTurn = std::numbers::pi_v<float> / 6.0F;
 

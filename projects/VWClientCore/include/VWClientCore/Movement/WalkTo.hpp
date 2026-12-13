@@ -11,16 +11,17 @@
 
 namespace vw::client {
 
-/// Walks to what the player looked at. The system tells where the eyes look only when a
-/// pinch begins, so after that the head steers: turning it past the goal bends the way, and
-/// turning it clearly away leaves the goal for wherever the head faces.
+/// Walks towards what the player looked at, and on from there. The system tells where the eyes
+/// look only when a pinch begins, so after that the head steers: turning it past the goal bends
+/// the way, and having reached the goal or turning clearly away leaves it for wherever the head
+/// faces. Only beside a person does anybody stop.
 class WalkTo {
 public:
     /// How far from the middle of a person they stop, and when they go on.
     static constexpr float kBesideMetres = 1.5F;
     static constexpr float kGoOnMetres = 2.2F;
-    /// A look down at one's feet is no step.
-    static constexpr float kAtFeetMetres = 1.0F;
+    /// This close, the place has told all it can about the way.
+    static constexpr float kReachedMetres = 1.0F;
 
     void begin(const WalkGoal& goal, const PlayerStance& in_world, bool runs);
 
@@ -28,7 +29,7 @@ public:
     [[nodiscard]] WalkInput update(const PlayerStance& in_world, std::span<const AvatarPose> people,
                                    float seconds);
 
-    /// Stops when something blocks the way.
+    /// Leaves the goal when something blocks the way there.
     void notice_speed(float metres_per_second, float seconds);
     void forget() { goal_.reset(); }
 
@@ -41,14 +42,12 @@ private:
     enum class State : std::uint8_t {
         /// To the goal.
         Going,
-        /// Until the head turns clearly elsewhere.
-        Standing,
         /// Where the head faces.
         Steering,
     };
 
     void look_for_goal(const PlayerStance& in_world, std::span<const AvatarPose> people);
-    void stand();
+    void steer();
     /// The way they walk.
     [[nodiscard]] float steered(float seconds);
     /// The share of full walking, and of running beyond it.

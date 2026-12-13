@@ -69,7 +69,7 @@ void LargeMap::begin(const Pinch& pinch, PinchClaims& pinches) {
         return;
     }
     if (const auto spot = target_.hit(*pinch.ray, kMargin)) {
-        pinches.claim(pinch.number);
+        pinches.claim(pinch.number, "the large map");
         grip_.grab(pinch, *spot);
         return;
     }
@@ -79,7 +79,7 @@ void LargeMap::begin(const Pinch& pinch, PinchClaims& pinches) {
     }
     const auto near = target_.hit(*pinch.ray, 1.0F);
     if (near && is_on_closing_mark(*near)) {
-        pinches.claim(pinch.number);
+        pinches.claim(pinch.number, "the large map");
         close();
         return;
     }

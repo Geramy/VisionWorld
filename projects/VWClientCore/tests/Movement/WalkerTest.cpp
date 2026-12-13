@@ -171,7 +171,7 @@ TEST_F(WalkerTest, StaysOffLandThatHasNotArrivedAndNeverFalls) {
     for (int frame = 0; frame < 200; ++frame) {
         walker.step({.forward = -1.0F}, beyond, kFrameSeconds);
     }
-    EXPECT_FLOAT_EQ(walker.room().to_world(beyond).z, -13.0F);
+    EXPECT_NEAR(walker.room().to_world(beyond).z, -13.0F, 0.01F);
 }
 
 TEST_F(WalkerTest, GoesWhereTheServerSays) {

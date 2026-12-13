@@ -5,7 +5,8 @@
 The left hand walks, and the right hand is a mouse whose pointer is your eyes.
 
 - **Walk:** look at a place or a person, pinch with the left hand and keep your fingers
-  together. You walk there until you let go. A ring of light marks the place. How your hand
+  together. You walk that way until you let go, also past the place: your head steers from
+  there on. Beside a person you stop. A ring of light marks the place. How your hand
   moves does not matter, so your arm can rest.
 - **Another way:** turn your head past the place to bend the way, or clearly aside to go where
   you face. Or look somewhere else and pinch again; at once, and you do not even stop.

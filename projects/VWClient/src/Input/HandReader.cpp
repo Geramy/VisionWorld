@@ -13,7 +13,7 @@ void HandReader::pinch(PinchUpdate update, WalkingWith hand) {
     tracker_.walk_with(hand);
     const auto& held = tracker_.update(update);
     hint_.update(held, hand, places_.is_tracking, update.seconds);
-    news_.publish(held);
+    news_.put(held);
 }
 
 void HandReader::name(PinchUpdate& update) {

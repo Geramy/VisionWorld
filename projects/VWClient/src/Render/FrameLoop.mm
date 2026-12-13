@@ -109,9 +109,9 @@ void FrameLoop::move_world(cp_frame_timing_t timing) {
     const auto& seen = renderer_.world();
     scripts_.advance(seconds, {seen.small_map(), seen.side_buttons(), play_.large_map(), seen.head(),
                                play_.options(), play_.people(), play_.seen_room()});
-    pinch_log_.watch(seen.head(), seconds);
     body_.controls().notice_absence(shown_at_);
     play_.advance(seconds, seen);
+    pinch_log_.watch(seen.head(), seen.side_buttons(), play_.buttons(), play_.walk_facts(), seconds);
     own_body_.belongs_to(play_.me());
     own_body_.advance(play_.walker().walks_towards(), play_.usual_eyes(), play_.eye_lift(), seconds);
     if (const auto& stance = body_.stance()) {

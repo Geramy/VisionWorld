@@ -82,7 +82,7 @@ void OptionsDesk::watch(std::optional<std::uint32_t> walking_pinch, const Scene&
     }
     is_waiting_ = (is_waiting_ || is_complete) && offer_.pinch != walking_pinch;
     if (is_waiting_ && offer_.is_worth_showing()) {
-        hands_.claims().claim(offer_.pinch);
+        hands_.claims().claim(offer_.pinch, "the thing whose options it opens");
         open(offer_, scene);
     }
 }

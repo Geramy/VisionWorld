@@ -15,6 +15,7 @@
 #include <VWClient/Voice/VoiceDesk.hpp>
 #include <VWClient/Weather/CloudView.hpp>
 #include <VWClientCore/Look/Showroom.hpp>
+#include <VWClientCore/Movement/WalkFacts.hpp>
 #include <VWClientCore/Movement/Walker.hpp>
 #include <VWClientCore/Options/MapOptions.hpp>
 #include <VWClientCore/View/EdgeFade.hpp>
@@ -37,6 +38,7 @@ public:
     WorldPlay(Body& body, HandReader& hands, EyeLevel& eye_level, WorldConnection& connection,
               const nature::LandGenerator& land, const MenuLink& menu, OptionsLink& options, id<MTLDevice> device)
         : body_(body),
+          hands_(hands),
           connection_(connection),
           maps_(hands, connection),
           eyes_(eye_level),
@@ -53,6 +55,7 @@ public:
 
     /// Moves everything on by one frame. `seen` is what the player touches.
     void advance(float seconds, const WorldPasses& seen) {
+        hands_.next_frame();
         options_.press();
         update_maps(seconds, seen);
         side_menu_.update(seen.side_buttons(), seen.small_map(), seconds);
@@ -121,6 +124,8 @@ public:
     [[nodiscard]] const LargeMap& large_map() const { return maps_.large_map(); }
     [[nodiscard]] std::optional<OptionsMoment> options() const { return options_.moment(); }
     [[nodiscard]] const Walker<WorldGround>& walker() const { return walker_; }
+    [[nodiscard]] const WalkFacts& walk_facts() const { return walk_facts_; }
+    [[nodiscard]] std::span<const ButtonLook> buttons() const { return side_menu_.looks(); }
     /// What the player asked for in the last frame.
     [[nodiscard]] const WalkInput& input() const { return input_; }
 
@@ -136,13 +141,12 @@ private:
         if (!in_room) {
             return;
         }
-        const bool is_own = whereabouts_.visit() == 0;
-        if (is_own) {
+        if (whereabouts_.visit() == 0) {
             land_.stand_at(here());
         }
-        const auto place = walker_.room().to_world(*in_room);
-        if (ground_.update(place.x, place.z)) {
-            StartupLog::write(is_own ? "The app's own land is ready" : "The server's land has arrived");
+        if (const auto place = walker_.room().to_world(*in_room); ground_.update(place.x, place.z)) {
+            StartupLog::write(whereabouts_.visit() == 0 ? "The app's own land is ready"
+                                                        : "The server's land has arrived");
             walker_.put_at(*in_room, place.x, place.z);
         }
     }
@@ -153,9 +157,8 @@ private:
             me_ = news->me;
         }
         const auto& in_room = body_.stance();
-        const bool has_land = ground_.server_land() != nullptr;
-        if (in_room &&
-            whereabouts_.advance(connection_.is_asking_to_travel(), has_land, seconds)) {
+        if (in_room && whereabouts_.advance(connection_.is_asking_to_travel(),
+                                            ground_.server_land() != nullptr, seconds)) {
             ground_.leave_for(whereabouts_.visit());
             walker_.put_at(*in_room, 0.0F, 0.0F);
             body_.notice_move();
@@ -178,8 +181,10 @@ private:
         if (!in_room) {
             return;
         }
-        if (const auto* place = connection_.take_correction();
-            place != nullptr && !whereabouts_.journey().is_under_way()) {
+        const bool is_away = whereabouts_.journey().is_under_way();
+        const auto* place = connection_.take_correction();
+        const bool is_put_back = place != nullptr && !is_away;
+        if (is_put_back) {
             NSLog(@"The server moved the player back to %.1f, %.1f", place->x(), place->z());
             walker_.put_at(*in_room, place->x(), place->z());
             body_.notice_move();
@@ -187,20 +192,19 @@ private:
         walker_.set_pace(ComfortSettings::pace());
         const WalkAim<WorldGround> aim{seen_room(), walker_.room().to_world(*in_room), others_.poses(),
                                        ground_, whereabouts_.origin()};
-        input_ = body_.read(*in_room, aim, seconds);
-        if (whereabouts_.journey().is_under_way()) {
-            input_ = {};
-        }
+        const auto input = body_.read(*in_room, aim, seconds);
+        input_ = is_away ? WalkInput{} : input;
         walker_.step(input_, *in_room, seconds);
+        walk_facts_ = {walker_.metres_per_second() * seconds, input_.right != 0.0F || input_.forward != 0.0F,
+                       is_away, is_put_back};
         body_.notice_speed(walker_.metres_per_second(), seconds);
         edges_.follow(walker_.metres_per_second(), seconds);
     }
 
     void offer_options(float seconds, const WorldPasses& seen) {
-        const OptionsDesk::Scene scene{seen_room(),     seen.head(), here(),
-                                       others_.poses(), ground_,     whereabouts_.origin(),
-                                       seen.small_map(), seen.side_buttons(),
-                                       seen.board_fit()};
+        const OptionsDesk::Scene scene{
+            seen_room(),        seen.head(),      here(),              others_.poses(), ground_,
+            whereabouts_.origin(), seen.small_map(), seen.side_buttons(), seen.board_fit()};
         if (const auto held = maps_.take_held()) {
             options_.show(*held, scene);
         }
@@ -219,6 +223,7 @@ private:
     }
 
     Body& body_;
+    HandReader& hands_;
     WorldConnection& connection_;
     MapDesk maps_;
     EyeLeveling eyes_;
@@ -228,6 +233,7 @@ private:
     WorldGround ground_;
     Walker<WorldGround> walker_{ground_};
     WalkInput input_;
+    WalkFacts walk_facts_;
     EdgeFade edges_;
     LandLoader land_;
     PlayerId me_{};

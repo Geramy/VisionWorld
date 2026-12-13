@@ -34,10 +34,7 @@ void WalkTo::begin(const WalkGoal& goal, const PlayerStance& in_world, bool runs
     const auto off = std::abs(body::shortest_turn(goal.yaw, in_world.yaw));
     free_turn_ = std::max(off, kLeastFreeTurn);
     if (!goal.place) {
-        state_ = State::Steering;
-    } else if (goal.player == PlayerId{} &&
-               std::hypot(goal.place->x - in_world.x, goal.place->z - in_world.z) < kAtFeetMetres) {
-        stand();
+        steer();
     }
 }
 
@@ -63,8 +60,8 @@ void WalkTo::notice_speed(float metres_per_second, float seconds) {
     constexpr float kBlockedSeconds = 0.6F;
     const bool is_blocked = is_walking_ && metres_per_second < kHardlyMoving;
     blocked_seconds_ = is_blocked ? blocked_seconds_ + seconds : 0.0F;
-    if (blocked_seconds_ >= kBlockedSeconds && goal_) {
-        stand();
+    if (blocked_seconds_ >= kBlockedSeconds && state_ == State::Going) {
+        steer();
     }
 }
 
@@ -73,12 +70,12 @@ std::optional<WalkGoal::Place> WalkTo::destination() const {
 }
 
 void WalkTo::look_for_goal(const PlayerStance& in_world, std::span<const AvatarPose> people) {
-    // Close by, the way there turns with every step.
+    // Close by, the way to a person turns with every step.
     constexpr float kTooNear = 0.5F;
     if (goal_->player != PlayerId{}) {
         const auto person = std::ranges::find(people, goal_->player, &AvatarPose::player);
         if (person == people.end()) {
-            stand();
+            steer();
             return;
         }
         goal_->place = {person->offset.x(), person->offset.z()};
@@ -86,15 +83,15 @@ void WalkTo::look_for_goal(const PlayerStance& in_world, std::span<const AvatarP
     const auto x = goal_->place->x - in_world.x;
     const auto z = goal_->place->z - in_world.z;
     metres_left_ = std::hypot(x, z);
-    if (metres_left_ > kTooNear) {
+    if (goal_->player == PlayerId{} && metres_left_ < kReachedMetres) {
+        steer();
+    } else if (metres_left_ > kTooNear) {
         goal_->yaw = yaw_towards(x, z);
     }
 }
 
-void WalkTo::stand() {
-    state_ = State::Standing;
-    goal_->yaw = head_yaw_;
-    free_turn_ = kLeastFreeTurn;
+void WalkTo::steer() {
+    state_ = State::Steering;
     blocked_seconds_ = 0.0F;
 }
 
@@ -122,32 +119,22 @@ float WalkTo::steered(float seconds) {
 float WalkTo::pace() {
     /// Where walking becomes slower.
     constexpr float kSlowMetres = 1.5F;
-    constexpr float kThereMetres = 0.15F;
-    if (state_ != State::Going) {
-        return state_ == State::Steering ? 1.0F : 0.0F;
-    }
-    const auto slower = [](float metres) {
-        return std::sqrt(std::clamp(metres / kSlowMetres, 0.0F, 1.0F));
-    };
-    if (goal_->player == PlayerId{}) {
-        if (metres_left_ <= kThereMetres) {
-            stand();
-            return 0.0F;
-        }
-        return slower(metres_left_ - kThereMetres / 2.0F);
+    if (state_ == State::Steering || goal_->player == PlayerId{}) {
+        return 1.0F;
     }
     is_beside_ = metres_left_ <= (is_beside_ ? kGoOnMetres : kBesideMetres);
-    return is_beside_ ? 0.0F : slower(metres_left_ - kBesideMetres + 0.1F);
+    const auto share = (metres_left_ - kBesideMetres + 0.1F) / kSlowMetres;
+    return is_beside_ ? 0.0F : std::sqrt(std::clamp(share, 0.0F, 1.0F));
 }
 
 float WalkTo::run() const {
     /// A run needs more room to become a walk.
     constexpr float kLastMetres = 3.0F;
     constexpr float kSlowMetres = 4.0F;
-    if (!runs_ || state_ == State::Standing) {
+    if (!runs_) {
         return 0.0F;
     }
-    return state_ == State::Steering
+    return state_ == State::Steering || goal_->player == PlayerId{}
                ? 1.0F
                : std::clamp((metres_left_ - kLastMetres) / kSlowMetres, 0.0F, 1.0F);
 }

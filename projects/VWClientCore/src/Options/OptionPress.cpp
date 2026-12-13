@@ -42,7 +42,7 @@ OptionPress::Result OptionPress::update(PinchClaims& pinches, const OptionBoard&
         if (!row) {
             return {.is_beside = true};
         }
-        pinches.claim(pinch->number);
+        pinches.claim(pinch->number, "an option");
         pinch_ = pinch;
         row_ = *row;
         return {};
