@@ -1,0 +1,43 @@
+namespace vw.wire;
+
+/// Thousandths of a metre.
+struct Millimetres {
+  x:int16;
+  y:int16;
+  z:int16;
+}
+
+/// A unit quaternion; 32767 is 1.
+struct PackedRotation {
+  x:int16;
+  y:int16;
+  z:int16;
+  w:int16;
+}
+
+/// See vw::avatar::TrackedHand.
+struct PoseHand {
+  wrist:Millimetres;
+  turn:PackedRotation;
+  /// 1 is 5 mm.
+  elbow_x:int8;
+  elbow_y:int8;
+  elbow_z:int8;
+  /// 1 is 1 degree.
+  fingers:[int8:22];
+}
+
+/// See vw::avatar::TrackedBody. Everything is measured from the body and not from the
+/// world. A struct cannot gain fields: a new layout needs a new packet id.
+struct Pose {
+  /// The sender's clock, the same as in Move.
+  time_ms:uint32;
+  /// 32768 is half a turn.
+  yaw:int16;
+  /// Bits: 1 left, 2 right. A hand that is not there is all zeros.
+  hands:uint8;
+  eyes:Millimetres;
+  head:PackedRotation;
+  left:PoseHand;
+  right:PoseHand;
+}
