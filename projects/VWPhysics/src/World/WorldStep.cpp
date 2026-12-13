@@ -34,7 +34,7 @@ BoundsJob WorldState::bounds_job() {
             table.bodies, memory_.tree, settings_.step_seconds, boxes_};
 }
 
-void WorldState::move_in_tree() {
+void WorldState::move_in_tree(const SpareThreads& threads) {
     auto& bodies = memory_.table.bodies;
     movers_.clear();
     for (std::size_t i = 0; i < round_.size(); ++i) {
@@ -47,22 +47,35 @@ void WorldState::move_in_tree() {
     if (movers_.empty()) {
         return;
     }
-    memory_.pairs.remove_if([&](const Pair& pair) {
-        const auto& a = bodies[pair.a];
-        const auto& b = bodies[pair.b];
-        if ((!a.is_mover && !b.is_mover) ||
-            memory_.tree.bounds_of(a.leaf).meets(memory_.tree.bounds_of(b.leaf))) {
-            return false;
-        }
-        if (pair.is_touching) {
-            desk_.ended(memory_.table, pair);
-        }
-        memory_.manifolds.give_back(pair.manifold);
-        return true;
-    });
+    remove_lost_pairs(threads);
     for (const auto slot : movers_) {
         bodies[slot].is_mover = false;
     }
+}
+
+/// Pairs whose boxes have come apart.
+void WorldState::remove_lost_pairs(const SpareThreads& threads) {
+    const auto& bodies = memory_.table.bodies;
+    const auto pairs = memory_.pairs.pairs();
+    noted_.clear();
+    notes_.gather(threads, pairs.size(), noted_,
+                  [&](const Share& share, std::vector<std::uint32_t>& lost) {
+        for (auto i = share.first; i < share.last; ++i) {
+            const auto& a = bodies[pairs[i].a];
+            const auto& b = bodies[pairs[i].b];
+            if ((a.is_mover || b.is_mover) &&
+                !memory_.tree.bounds_of(a.leaf).meets(memory_.tree.bounds_of(b.leaf))) {
+                lost.push_back(static_cast<std::uint32_t>(i));
+            }
+        }
+    });
+    for (const auto i : noted_) {
+        if (pairs[i].is_touching) {
+            desk_.ended(memory_.table, pairs[i]);
+        }
+        memory_.manifolds.give_back(pairs[i].manifold);
+    }
+    memory_.pairs.remove(noted_);
 }
 
 NeighboursJob WorldState::neighbours_job() {
@@ -154,13 +167,23 @@ bool WorldState::is_hit(const Pair& pair) const {
     return false;
 }
 
-void WorldState::wake_what_is_hit() {
+void WorldState::wake_what_is_hit(const SpareThreads& threads) {
     auto pairs = memory_.pairs.pairs();
-    for (const auto i : wanted_) {
-        auto& pair = pairs[i];
-        pair.is_done = true;
-        if (is_hit(pair)) {
-            wake(memory_.table.bodies[pair.a].is_asleep ? pair.a : pair.b);
+    const auto& bodies = memory_.table.bodies;
+    noted_.clear();
+    notes_.gather(threads, wanted_.size(), noted_,
+                  [&](const Share& share, std::vector<std::uint32_t>& sleeping) {
+        for (const auto i : std::span{wanted_}.subspan(share.first, share.size())) {
+            pairs[i].is_done = true;
+            if (bodies[pairs[i].a].is_asleep || bodies[pairs[i].b].is_asleep) {
+                sleeping.push_back(i);
+            }
+        }
+    });
+    // One after the other, because who wakes may wake the next.
+    for (const auto i : noted_) {
+        if (is_hit(pairs[i])) {
+            wake(bodies[pairs[i].a].is_asleep ? pairs[i].a : pairs[i].b);
         }
     }
 }

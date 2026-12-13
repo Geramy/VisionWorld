@@ -18,25 +18,31 @@ std::uint32_t Grouper::root_of(std::uint32_t motion) {
     return motion;
 }
 
-void Grouper::add(const Touch& touch) {
-    touches_.push_back(touch);
-    if (!touch.is_a_free || !touch.is_b_free) {
-        return;
+void Grouper::join_what_touches() {
+    for (const auto& touch : touches_) {
+        if (!touch.is_a_free || !touch.is_b_free) {
+            continue;
+        }
+        const auto a = root_of(touch.a);
+        const auto b = root_of(touch.b);
+        // The lowest one leads, so that the order of the groups is the same everywhere.
+        if (a < b) {
+            parents_[b] = a;
+        } else {
+            parents_[a] = b;
+        }
     }
-    const auto a = root_of(touch.a);
-    const auto b = root_of(touch.b);
-    // The lowest one leads, so that the order of the groups is the same everywhere.
-    if (a < b) {
-        parents_[b] = a;
-    } else {
-        parents_[a] = b;
+    // Nobody has a parent above itself, so one way up is enough for all to know their root.
+    for (auto& parent : parents_) {
+        parent = parents_[parent];
     }
 }
 
 void Grouper::finish(std::span<const std::uint8_t> is_free) {
+    join_what_touches();
     const auto count = parents_.size();
     const auto root_of_touch = [this](const Touch& touch) {
-        return root_of(touch.is_a_free ? touch.a : touch.b);
+        return parents_[touch.is_a_free ? touch.a : touch.b];
     };
     numbers_.assign(count, 0);
     for (const auto& touch : touches_) {
@@ -68,7 +74,7 @@ void Grouper::finish(std::span<const std::uint8_t> is_free) {
     }
     for (std::uint32_t motion = 1; motion < count; ++motion) {
         if (is_free[motion] != 0) {
-            ++groups_[numbers_[root_of(motion)]].last_member;
+            ++groups_[numbers_[parents_[motion]]].last_member;
         }
     }
     std::uint32_t members_before = 0;
@@ -81,7 +87,7 @@ void Grouper::finish(std::span<const std::uint8_t> is_free) {
     members_.resize(members_before);
     for (std::uint32_t motion = 1; motion < count; ++motion) {
         if (is_free[motion] != 0) {
-            members_[groups_[numbers_[root_of(motion)]].last_member++] = motion;
+            members_[groups_[numbers_[parents_[motion]]].last_member++] = motion;
         }
     }
 }

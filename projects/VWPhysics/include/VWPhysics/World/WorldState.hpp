@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWPhysics/Backends/Harvest.hpp>
 #include <VWPhysics/Broadphase/BoundsJob.hpp>
 #include <VWPhysics/Broadphase/NeighboursJob.hpp>
 #include <VWPhysics/Contacts/PairContactsJob.hpp>
@@ -67,7 +68,7 @@ public:
     void find_neighbours(Crew& crew, StagePlan& plan) {
         boxes_.resize(round_.size());
         crew.run(bounds_job(), plan);
-        move_in_tree();
+        move_in_tree(crew.spare_threads());
         do {
             crew.run(neighbours_job(), plan);
         } while (has_no_room());
@@ -97,11 +98,11 @@ public:
     void find_touches(Crew& crew, StagePlan& plan) {
         crew.run(pair_contacts_job(), plan);
         crew.run(ground_contacts_job(), plan);
-        wake_what_is_hit();
+        wake_what_is_hit(crew.spare_threads());
     }
     template <typename Crew>
     void solve(Crew& crew, StagePlan& plan) {
-        gather_groups();
+        gather_groups(crew.spare_threads());
         share_out_groups(plan.together_above());
         crew.run(solver_job(), plan);
         for (const auto& group : large_groups_) {
@@ -121,14 +122,18 @@ private:
     [[nodiscard]] GroupJob group_job(const Group& group);
     [[nodiscard]] MovementJob movement_job();
 
-    void move_in_tree();
+    void move_in_tree(const SpareThreads& threads);
+    void remove_lost_pairs(const SpareThreads& threads);
     [[nodiscard]] bool has_no_room();
     [[nodiscard]] bool needs_ground(std::uint32_t slot);
     [[nodiscard]] float travel_of(std::uint32_t slot) const;
-    void wake_what_is_hit();
+    void wake_what_is_hit(const SpareThreads& threads);
     [[nodiscard]] bool is_hit(const Pair& pair) const;
-    void gather_motions();
-    void gather_groups();
+    void gather_motions(const SpareThreads& threads);
+    void gather_motion(std::uint32_t motion, std::uint32_t slot);
+    void gather_groups(const SpareThreads& threads);
+    void look_at_pairs(const Share& share, std::vector<Touch>& touches) const;
+    void look_at_ground(const Share& share, std::vector<Touch>& touches) const;
     void share_out_groups(std::size_t together_above);
     void put_to_sleep();
     void rest_pairs();
@@ -157,6 +162,9 @@ private:
     std::vector<Pair> candidates_;
     std::atomic<std::uint32_t> found_{0};
     std::vector<std::uint32_t> wanted_;
+    /// Numbers of pairs that need a closer look by one thread.
+    std::vector<std::uint32_t> noted_;
+    Harvest<std::uint32_t> notes_;
     std::vector<std::uint32_t> motion_of_;
     std::vector<BodyMotion> motions_;
     std::vector<BodyMass> masses_;

@@ -80,6 +80,8 @@ public:
         pairs_.resize(kept);
     }
 
+    /// Takes out the pairs at these places, which are sorted.
+    void remove(std::span<const std::uint32_t> places);
     void merge(const std::vector<Pair>& sorted);
     static void sort(std::vector<Pair>& pairs);
 
