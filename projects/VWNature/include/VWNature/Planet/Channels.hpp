@@ -1,8 +1,9 @@
 #pragma once
 
+#include <VWNature/Planet/FewCells.hpp>
+#include <VWNature/Planet/KeptPlan.hpp>
 #include <VWNature/Planet/LakeLevels.hpp>
 #include <VWNature/Planet/PlanSurface.hpp>
-#include <VWNature/Planet/PlanetPlan.hpp>
 
 #include <cstdint>
 #include <optional>
@@ -21,7 +22,7 @@ public:
     static constexpr std::uint32_t kNoArea = 0xFFFF'FFFFU;
 
     /// Keeps the plan, which must live as long.
-    Channels(const PlanetPlan& plan, const LakeLevels& lakes);
+    Channels(const KeptPlan& plan, const LakeLevels& lakes);
 
     [[nodiscard]] bool is_land(std::uint32_t cell) const { return plan_.height[cell] > 0.0F; }
     [[nodiscard]] bool is_channel(std::uint32_t cell) const {
@@ -41,20 +42,28 @@ public:
     [[nodiscard]] static double half_width(double water);
 
     /// The area of a cell of land. Cells of the sea beside land belong to an area too.
-    [[nodiscard]] std::uint32_t area(std::uint32_t cell) const { return areas_[cell]; }
+    [[nodiscard]] std::uint32_t area(std::uint32_t cell) const { return area_names_[areas_[cell]]; }
     /// The area of the nearest cell.
     [[nodiscard]] std::uint32_t area_at(const PlanSurface::Spot& spot) const;
     /// All cells of an area.
     [[nodiscard]] std::vector<std::uint32_t> cells_of(std::uint32_t area) const;
 
 private:
-    void add_up(const std::vector<std::uint32_t>& downwards, const LakeLevels& lakes);
-    void part(const std::vector<std::uint32_t>& downwards);
+    using Cells = std::vector<std::uint32_t>;
 
-    const PlanetPlan& plan_;
-    std::vector<std::uint32_t> cells_;
-    std::vector<float> levels_;
-    std::vector<std::uint32_t> areas_;
+    /// `downwards` are all cells of land, each before the one below it.
+    Channels(const KeptPlan& plan, const LakeLevels& lakes, const Cells& downwards);
+
+    [[nodiscard]] std::vector<float> levels_of(const Cells& downwards, const LakeLevels& lakes) const;
+    [[nodiscard]] Cells areas_of(const Cells& downwards) const;
+
+    const KeptPlan& plan_;
+    /// How many cells the water of each comes from, with itself.
+    FewCells<std::uint32_t> cells_;
+    FewCells<float> levels_;
+    /// For each cell which of the names. A planet has fewer areas than 65,536.
+    std::vector<std::uint16_t> areas_;
+    std::vector<std::uint32_t> area_names_;
 };
 
 }  // namespace vw::nature

@@ -11,7 +11,7 @@
 
 namespace vw::nature {
 
-std::shared_ptr<const Catchment> Catchment::make(const PlanetPlan& plan, const Channels& channels,
+std::shared_ptr<const Catchment> Catchment::make(const KeptPlan& plan, const Channels& channels,
                                                  const PlanSurface& surface, std::uint32_t area, double cell_metres,
                                                  const std::atomic<bool>& should_stop) {
     CatchmentMaker maker{plan, channels, surface, area, cell_metres};

@@ -25,7 +25,7 @@ public:
     Planet& operator=(const Planet&) = delete;
 
     [[nodiscard]] const PlanFile::Mark& mark() const { return mark_; }
-    [[nodiscard]] const PlanetPlan& plan() const { return plan_; }
+    [[nodiscard]] const KeptPlan& plan() const { return plan_; }
 
     [[nodiscard]] const PlanSurface& surface() const { return surface_; }
 
@@ -44,7 +44,7 @@ public:
 
 private:
     PlanFile::Mark mark_;
-    PlanetPlan plan_;
+    KeptPlan plan_;
     PlanSurface surface_;
 };
 
