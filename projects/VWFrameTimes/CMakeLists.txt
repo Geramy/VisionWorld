@@ -40,6 +40,8 @@ add_executable(vw_frame_times src/main.mm src/Check/GlassesPlay.mm src/Check/Mea
     src/Check/SkyCheck.mm src/Check/StandInGlasses.mm src/Check/WornCheck.mm
     src/Debug/StartupLog.mm src/Race/ShaderRace.mm src/Work/CountedCommands.mm src/Work/RouteWork.mm
     src/Graphics/StepTimes.mm
+    src/Shaders/CommandRecorder.mm src/Shaders/PipelineBook.mm src/Shaders/RecordedCall.mm src/Shaders/Replay.mm src/Shaders/ShaderReport.mm
+    src/Shaders/ShaderFacts.mm src/Shaders/ShaderTimes.mm
     src/Models/ModelCase.cpp src/Models/ModelTimes.mm src/Models/PageShelf.mm src/Models/SampleModel.cpp
     "${client}/src/Avatar/FigureMesh.cpp"
     "${client}/src/Avatar/FigureShape.cpp"

@@ -127,6 +127,7 @@ Much is still open, from small things for a first try to whole parts of the worl
 - [Launch arguments and checks](docs/LaunchArguments.md)
 - [Drawing the world](docs/Drawing.md)
 - [Keeping the app fast](docs/Performance.md)
+- [What every shader costs](docs/Shaders.md)
 - [What each feature costs](docs/Costs.md)
 - [Send the app to TestFlight](docs/TestFlight.md)
 - [What others wrote, with their licences](docs/Notices.md)

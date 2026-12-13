@@ -26,6 +26,8 @@ More than that is too much, and so is a single draw more. What is worse has to b
 With `--simulator <id>` it also counts a visit of three quarters of a minute with the installed app, built
 as `RelWithDebInfo`. That finds work outside the drawing, such as settings read too often.
 
+Which shader costs what, and whether one got cheaper: [What every shader costs](Shaders.md).
+
 ## What the numbers say about a headset
 
 - **Instructions** of the processor follow its time there. Land that took twice as many on the Mac
