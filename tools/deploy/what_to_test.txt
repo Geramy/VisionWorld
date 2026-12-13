@@ -1,8 +1,11 @@
 This first version has no server yet, so you explore on your own. Meeting people, friends and land come with a later version.
 
 Please try:
-- Type your name and press Enter. Does the world open within a few seconds?
-- Walk: pinch with one hand and move it up or down a little, as if you scrolled. Is it comfortable? Settings can change the speed and how dark the edges get.
+- Type your name, press Enter and choose how you want to look. Does the world open within a few seconds?
+- Open the menu and then Avatar: can you change your look, and do you like it?
+- Walk: look at a place, pinch with your left hand and keep the fingers together until you are there. Is it comfortable? Settings can change the speed and how dark the edges get.
+- If your left hand does not walk, choose Settings, Walk with, Either hand, and tell us.
+- Look at the ground and hold a pinch with your right hand: do you see what you can do there?
 - Jump: hop, or swing both hands up.
 - Look at the round buttons at the left and pinch: the menu, the map and the settings.
 - Look around at the mountains, the water, the sky and the clouds. Does anything flicker, jump or look wrong?
