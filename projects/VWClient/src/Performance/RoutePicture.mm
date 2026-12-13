@@ -14,6 +14,9 @@ namespace {
 
 constexpr float kWalkingSpeed = 1.4F;
 constexpr float kFullyDarkened = 1.0F;
+/// The picture of the route is as sharp everywhere, and that of a headset so many times as sharp
+/// in its middle. People cost as much as there.
+constexpr float kSharperMiddle = 2.31F;
 
 }  // namespace
 
@@ -63,6 +66,7 @@ void RoutePicture::encode(id<MTLCommandBuffer> commands, const RouteStop& stop, 
                                    .world_from_head = RouteView::world_from_head(stop),
                                    .eye = uniforms.views[0].eye_position,
                                    .pixels_high = targets_.points_high(),
+                                   .finer_people = kSharperMiddle,
                                    .eye_count = 2,
                                    .memory = memory_,
                                    .shown_at = shown_at};

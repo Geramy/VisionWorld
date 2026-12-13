@@ -145,5 +145,5 @@ fragment half4 person_afar_soft_fragment(AfarFragment in [[stage_in]], bool is_f
                                          PersonTextures textures,
                                          constant VWPersonSurface* surfaces [[buffer(VWPeopleBufferSurfaces)]]) {
     const half4 color = color_of(in, surfaces[in.surface], textures, is_front);
-    return half4(color.rgb, color.a * in.presence);
+    return half4(color.rgb, color.a * (in.presence < 0.0h ? 1.0h + in.presence : in.presence));
 }

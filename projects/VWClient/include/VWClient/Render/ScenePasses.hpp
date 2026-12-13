@@ -72,6 +72,8 @@ public:
         simd_float3 eye;
         /// How many pixels lie above one another in the picture of an eye, where it is finest.
         float pixels_high;
+        /// So many times as fine as that people are drawn.
+        float finer_people = 1.0F;
         std::size_t eye_count;
         FrameMemory& memory;
         double shown_at;

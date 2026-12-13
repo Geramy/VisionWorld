@@ -93,7 +93,8 @@ struct VWPerson {
     simd_float3 place;
     unsigned int first_bone;
     unsigned int first_shape;
-    /// From 1, solid, to 0 for someone who stands where the viewer is.
+    /// From 1, solid, to 0 for someone who stands where the viewer is. Below 0 it shows just the
+    /// pixels that the same number above 0 leaves out.
     float presence;
     /// How much sun comes through the clouds to them. The graphics chip fills it in.
     float sunlight;
