@@ -7,6 +7,8 @@
 #include <simd/simd.h>
 
 /// The rings of KeptGround, and the points along a side of the picture that holds each.
+/// Trial: finished pictures, each twice as coarse.
+enum VWFinished { VWFinishedLayers = 10 };
 enum VWKeptGroundSize { VWKeptRings = 9, VWKeptPoints = 1024 };
 
 /// So many of the finest rings also hold the wide tiles of the ground; see KeptGround.h.
@@ -49,4 +51,8 @@ struct VWKeptGround {
     simd_float2 offset;
     /// Each ring can be used up to here from the middle, along x and along z.
     float reach[VWKeptRings];
+    /// Trial: in cells, and what a point of the finest one measures.
+    simd_float2 finished_middle;
+    float finished_cells;
+    float finished_points;
 };

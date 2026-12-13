@@ -36,6 +36,8 @@ enum VWTextureIndex {
     /// The look of the ground around the player; see KeptGroundPictures.
     VW_TEXTURES(KeptShares, 1),
     VW_TEXTURES(KeptTiles, 1),
+    VW_TEXTURES(FinishedColors, 1),
+    VW_TEXTURES(FinishedLeans, 1),
     VWTexturePlaces,
 };
 

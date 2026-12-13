@@ -85,5 +85,28 @@ fragment half4 kept_land_fragment(TerrainFragment in [[stage_in]], GroundTexture
 
 template [[host_name("kept_land_fragment")]] fragment half4 kept_land_fragment<AllGround>(
     TerrainFragment, GroundTextures, KeptPictures, constant VWKeptGround&, constant VWSceneUniforms&);
-template [[host_name("kept_soft_land_fragment")]] fragment half4 kept_land_fragment<SoftGround>(
-    TerrainFragment, GroundTextures, KeptPictures, constant VWKeptGround&, constant VWSceneUniforms&);
+/// Trial.
+fragment half4 kept_soft_land_fragment(TerrainFragment in [[stage_in]], metal::sampler tiled [[sampler(VWSamplerIndexGround)]],
+                                       metal::texture2d_array<half> colors [[texture(VWTextureIndexFinishedColors)]],
+                                       metal::texture2d_array<half> leans [[texture(VWTextureIndexFinishedLeans)]],
+                                       constant VWKeptGround& kept [[buffer(VWBufferIndexLand)]],
+                                       constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
+    const float away = distance(in.world, scene.views[in.view].eye_position);
+    const float size = clamp(log2(away), 0.0, float(VWFinishedLayers - 1));
+    const uint layer = min(uint(size), uint(VWFinishedLayers - 2));
+    const half part = half(size - float(layer));
+    const float one = 1.0 / (kept.finished_cells * kept.finished_points);
+    const float blur = scene.ground_blur * kGroundSoftness;
+    const float2 from = (in.cells - kept.finished_middle) * one;
+    const float2 across = dfdx(in.cells) * (one * blur), down = dfdy(in.cells) * (one * blur);
+    half4 color = 0.0h, lean = 0.0h;
+    for (uint i = 0; i < 2; ++i) {
+        const float scale = 1.0 / float(1u << (layer + i));
+        const gradient2d change(across * scale, down * scale);
+        const half share = i == 0 ? 1.0h - part : part;
+        color += share * colors.sample(tiled, from * scale + 0.5, layer + i, change);
+        lean += share * leans.sample(tiled, from * scale + 0.5, layer + i, change);
+    }
+    const GroundSurface ground{color.rgb * 2.0h, normalize(half3(normalize(in.normal)) + (lean.rgb - 0.5h) * 4.0h)};
+    return lit_ground(ground, in, scene);
+}

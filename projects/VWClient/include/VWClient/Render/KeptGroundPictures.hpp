@@ -50,6 +50,12 @@ private:
     void make(id<MTLComputeCommandEncoder> encoder, const KeptTile& tile, const PlacedPatch& patch,
               simd_float2 ground_offset) const;
 
+    void finish(id<MTLCommandBuffer> commands, std::span<const PlacedPatch> placed, const Place& place, const Look& look);
+    id<MTLComputePipelineState> finish_;
+    id<MTLTexture> colors_;
+    id<MTLTexture> leans_;
+    simd_float2 finished_at_{1.0e9F, 0.0F};
+
     id<MTLComputePipelineState> pipeline_;
     id<MTLDevice> device_;
     int points_ = 0;

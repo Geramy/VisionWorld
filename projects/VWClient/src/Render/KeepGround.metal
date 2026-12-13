@@ -59,3 +59,23 @@ kernel void keep_ground(uint2 point [[thread_position_in_grid]], uint2 in_group 
         write_smaller(tiles, points_here, in_group, at, tile.ring);
     }
 }
+
+/// Trial: everything about the ground but its light, as it looks from so far away that a point is as large as a pixel.
+kernel void finish_ground(uint2 point [[thread_position_in_grid]], GroundTextures textures,
+                          const device VWLandVertex* points [[buffer(VWKeptBufferPoints)]],
+                          constant VWLandPiece& piece [[buffer(VWKeptBufferPiece)]],
+                          constant VWKeptTile& tile [[buffer(VWKeptBufferTile)]],
+                          texture2d_array<float, access::write> colors [[texture(VWTextureIndexFinishedColors)]],
+                          texture2d_array<float, access::write> leans [[texture(VWTextureIndexFinishedLeans)]]) {
+    const float2 cells = tile.in_piece + (float2(point) + 0.5) * tile.cells_per_point;
+    const float3 land = land_at(points, cells);
+    const PiecePoint lies = piece_point(piece, cells / float(VWLandPointsPerSide - 1), land.x, land.yz);
+    const float3 offset(tile.ground_offset.x, 0.0, tile.ground_offset.y);
+    const float height = land.x - piece.sea_height;
+    const float width = tile.cells_per_point * piece.metres_apart / kGroundSoftness;
+    const GroundPlace here{lies.world, offset, float3(width, 0, 0), float3(0, 0, width)};
+    const half4 shares = half4(ground_shares(textures.noise, (lies.world + offset).xz, height, lies.normal.y));
+    const auto ground = ground_pile<SoftGround>(textures, shares, lies_in_snow(height), {}, here, lies.normal, exp2(float(tile.ring))).mixed();
+    colors.write(float4(float3(ground.color) * 0.5, 1.0), tile.at + point, tile.ring);
+    leans.write(float4(float3(ground.normal) * 0.25 + 0.5, 1.0), tile.at + point, tile.ring);
+}

@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace vw::client {
 namespace {
@@ -49,6 +50,22 @@ KeptGroundPictures::KeptGroundPictures(id<MTLDevice> device, id<MTLLibrary> libr
     pipeline_ = [device newComputePipelineStateWithFunction:[library newFunctionWithName:@"keep_ground"]
                                                       error:&error];
     NSCAssert(pipeline_ != nil, @"There is no pipeline for the pictures of the ground: %@", error);
+    if (id<MTLFunction> finish = [library newFunctionWithName:@"finish_ground"]; finish != nil) {
+        finish_ = [device newComputePipelineStateWithFunction:finish error:&error];
+        NSCAssert(finish_ != nil, @"%@", error);
+        const char* wide = std::getenv("FG_POINTS");
+        const NSUInteger points = wide == nullptr ? 4096 : static_cast<NSUInteger>(std::atoi(wide));
+        const auto make = [&](MTLPixelFormat format) {
+            MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format width:points height:points mipmapped:NO];
+            d.textureType = MTLTextureType2DArray;
+            d.arrayLength = VWFinishedLayers;
+            d.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+            d.storageMode = MTLStorageModePrivate;
+            return [device newTextureWithDescriptor:d];
+        };
+        colors_ = make(MTLPixelFormatRGBA8Unorm_sRGB);
+        leans_ = make(MTLPixelFormatRGBA8Unorm);
+    }
 }
 
 void KeptGroundPictures::begin_anew(int points_per_tile) {
@@ -83,6 +100,9 @@ bool KeptGroundPictures::update(id<MTLCommandBuffer> commands, const DrawnLand& 
         shown_.reach[ring] = static_cast<float>(ground_.reach(ring));
     }
     if (tiles.empty()) {
+        if (finish_ != nil && simd_distance(shown_.middle + shown_.offset, finished_at_) > 0.02F) {
+            finish(commands, placed, place, look);
+        }
         return true;
     }
     id<MTLComputeCommandEncoder> encoder = [commands computeCommandEncoder];
@@ -98,6 +118,56 @@ bool KeptGroundPictures::update(id<MTLCommandBuffer> commands, const DrawnLand& 
     }
     [encoder endEncoding];
     return false;
+}
+
+void KeptGroundPictures::finish(id<MTLCommandBuffer> commands, std::span<const PlacedPatch> placed, const Place& place,
+                                const Look& look) {
+    const char* fine = std::getenv("FG_PPR");
+    const auto pixels = fine == nullptr ? 792.0F : static_cast<float>(std::atof(fine));
+    const auto points = static_cast<int>(colors_.width);
+    shown_.finished_middle = shown_.middle;
+    finished_at_ = shown_.middle + shown_.offset;
+    shown_.finished_points = static_cast<float>(points);
+    id<MTLComputeCommandEncoder> encoder = [commands computeCommandEncoder];
+    [encoder setComputePipelineState:finish_];
+    look.textures.bind(encoder);
+    look.noise.bind(encoder);
+    [encoder setTexture:colors_ atIndex:VWTextureIndexFinishedColors];
+    [encoder setTexture:leans_ atIndex:VWTextureIndexFinishedLeans];
+    for (const auto& one : placed) {
+        if (one.id.patch != here_.patch) {
+            continue;
+        }
+        const auto corner = corner_of(one.id);
+        // The finest distance is 1 m.
+        shown_.finished_cells = 1.0F / pixels / one.piece.metres_apart;
+        [encoder setBuffer:one.patch->points offset:0 atIndex:VWKeptBufferPoints];
+        [encoder setBytes:&one.piece length:sizeof(one.piece) atIndex:VWKeptBufferPiece];
+        for (int layer = 0; layer < VWFinishedLayers; ++layer) {
+            const auto size = static_cast<double>(shown_.finished_cells) * std::exp2(layer);
+            const auto first = [&](float from, float middle) {
+                return std::clamp(static_cast<int>(std::ceil((static_cast<double>(from) - static_cast<double>(middle)) / size + points / 2.0 - 0.5)), 0, points);
+            };
+            constexpr auto kCells = static_cast<float>(globe::PieceId::kCells);
+            const int x0 = first(corner.x, shown_.middle.x), x1 = first(corner.x + kCells, shown_.middle.x);
+            const int z0 = first(corner.y, shown_.middle.y), z1 = first(corner.y + kCells, shown_.middle.y);
+            if (x0 >= x1 || z0 >= z1) {
+                continue;
+            }
+            const auto in_piece = [&](int at, float middle, float from) {
+                return static_cast<float>((at - points / 2.0) * size + static_cast<double>(middle) - static_cast<double>(from));
+            };
+            const VWKeptTile made{.at = {static_cast<unsigned int>(x0), static_cast<unsigned int>(z0)},
+                                  .ring = static_cast<unsigned int>(layer),
+                                  .cells_per_point = static_cast<float>(size),
+                                  .in_piece = {in_piece(x0, shown_.middle.x, corner.x), in_piece(z0, shown_.middle.y, corner.y)},
+                                  .ground_offset = place.ground_offset};
+            [encoder setBytes:&made length:sizeof(made) atIndex:VWKeptBufferTile];
+            [encoder dispatchThreads:MTLSizeMake(static_cast<NSUInteger>(x1 - x0), static_cast<NSUInteger>(z1 - z0), 1)
+                threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
+        }
+    }
+    [encoder endEncoding];
 }
 
 void KeptGroundPictures::move_to(const Place& place) {
@@ -150,6 +220,10 @@ void KeptGroundPictures::make(id<MTLComputeCommandEncoder> encoder, const KeptTi
 void KeptGroundPictures::bind(id<MTLRenderCommandEncoder> encoder) const {
     [encoder setFragmentTexture:shares_ atIndex:VWTextureIndexKeptShares];
     [encoder setFragmentTexture:tiles_ atIndex:VWTextureIndexKeptTiles];
+    if (colors_ != nil) {
+        [encoder setFragmentTexture:colors_ atIndex:VWTextureIndexFinishedColors];
+        [encoder setFragmentTexture:leans_ atIndex:VWTextureIndexFinishedLeans];
+    }
     [encoder setFragmentBytes:&shown_ length:sizeof(shown_) atIndex:VWBufferIndexLand];
 }
 

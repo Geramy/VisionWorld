@@ -156,9 +156,14 @@ struct GroundPile {
     void add(half share, half3 average, GroundDetail look) {
         add(share, average, look.color, half3(look.slope.x, 0.0h, look.slope.y));
     }
-    [[nodiscard]] GroundSurface seen(half3 normal) const {
+    /// The `normal` of what this gives only tells how it leans away from the normal of the land.
+    [[nodiscard]] GroundSurface mixed() const {
         const half one = 1.0h / metal::max(total, 0.001h);
-        return {color * one, metal::normalize(normal + lean * one)};
+        return {color * one, lean * one};
+    }
+    [[nodiscard]] GroundSurface seen(half3 normal) const {
+        const auto ground = mixed();
+        return {ground.color, metal::normalize(normal + ground.normal)};
     }
 };
 
@@ -176,8 +181,8 @@ inline half shown_share(half share) {
 
 /// `shares` is from ground_shares().
 template <typename Kinds>
-inline GroundSurface ground_surface(GroundTextures textures, half4 shares, bool has_snow, KnownGround known,
-                                    GroundPlace place, float3 normal, float distance) {
+inline GroundPile ground_pile(GroundTextures textures, half4 shares, bool has_snow, KnownGround known,
+                              GroundPlace place, float3 normal, float distance) {
     const GroundLevels levels = ground_levels(distance);
     const bool is_bare = Kinds::has_rock && shares.y >= 1.0h;
     // Once for all soft kinds, as the patches cost more than everything else. Bare rock needs none.
@@ -222,7 +227,13 @@ inline GroundSurface ground_surface(GroundTextures textures, half4 shares, bool 
                                                    : GroundSurface{1.0h, 0.0h};
         pile.add(rock, half3(ground_color(VWGroundRock, broad)), look.color, look.normal);
     }
-    return pile.seen(half3(normal));
+    return pile;
+}
+
+template <typename Kinds>
+inline GroundSurface ground_surface(GroundTextures textures, half4 shares, bool has_snow, KnownGround known,
+                                    GroundPlace place, float3 normal, float distance) {
+    return ground_pile<Kinds>(textures, shares, has_snow, known, place, normal, distance).seen(half3(normal));
 }
 
 /// The ground with nothing worked out before. `world` is in metres from the scene's origin, and
