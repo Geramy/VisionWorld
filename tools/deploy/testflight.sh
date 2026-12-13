@@ -63,6 +63,21 @@ find_app() {
   echo "${apps[0]}"
 }
 
+# Apple looks at the first build of every new version for days, and at later ones only briefly.
+# So the version stays, and only the owner of the account changes it here.
+kept_version=0.1.0
+keep_version() {
+  local info version
+  info="$(find_app)/Info.plist"
+  [[ -f "$info" ]] || info="$(find_app)/Contents/Info.plist"
+  for info in "$info CFBundleShortVersionString" \
+      "$archive/Info.plist ApplicationProperties.CFBundleShortVersionString"; do
+    version="$(plutil -extract "${info##* }" raw "${info% *}")"
+    [[ "$version" == "$kept_version" ]] ||
+      fail "This is version $version, and TestFlight stays at $kept_version. Raise only the build number."
+  done
+}
+
 protocol() {
   grep -oE 'kProtocolVersion = [0-9]+' "$root/projects/VWShared/include/VWShared/Core/Protocol.hpp" |
     grep -oE '[0-9]+$'
@@ -112,6 +127,7 @@ make_archive() {
 check() {
   local app private=() values value name desk
   app="$(find_app)"
+  keep_version
   desk="$(setting VW_DESK)"
   desk="${desk%:*}"
   if [[ "$door" == nexus ]]; then
@@ -157,6 +173,7 @@ set_number() {
 
 send() {
   local team key id issuer="${ASC_ISSUER_ID:-}" options="$work/export.plist" spoken
+  keep_version
   read -r door spoken < "$work/door"
   [[ "$door" != nexus || " ${VW_LIVE_PROTOCOLS:-} " == *" $spoken "* ]] ||
     fail "The app speaks protocol $spoken, and the live world only \"${VW_LIVE_PROTOCOLS:-}\"."

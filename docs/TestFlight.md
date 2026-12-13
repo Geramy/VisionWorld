@@ -10,6 +10,11 @@ that Apple has not seen and sends it. The second waits until Apple has the build
 what to test and gives it to the groups named there. Both programs say at their top what they
 need, such as a key for App Store Connect.
 
+**The version stays 0.1.0.** Only the build number rises, which is the number of commits and needs
+no hand. Apple's beta review looks at the first build of a new version for days, so testers would
+wait for it. `testflight.sh` refuses to check or send any other version, until the owner of the
+account decides on a new one and changes `kept_version` there.
+
 Whenever the live world moves to a new protocol, every app that is out there has to follow. This
 archives, checks and sends this commit for all three systems, and gives it to the groups:
 
