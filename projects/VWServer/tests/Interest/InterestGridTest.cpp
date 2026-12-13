@@ -80,5 +80,44 @@ TEST_F(InterestGridTest, GroupsHoldEveryoneOnce) {
     }
 }
 
+TEST_F(InterestGridTest, KnowsWhoCameToAnotherCellAndForgetsWhoLeft) {
+    const auto here = land::CityGrid{}.place(0, 0, {512, 0, 512});
+    join(1, here);
+    join(2, here);
+    InterestGrid grid{64.0F};
+    grid.rebuild(sessions_);
+    EXPECT_EQ(grid.arrivals().size(), 2U);
+    grid.rebuild(sessions_);
+    EXPECT_TRUE(grid.arrivals().empty());
+
+    auto& walker = *sessions_.find(PeerId{1});
+    const auto go_to = [&](float x) { walker.accept({1, 0, moved_by(here, {x, 0, 0}), {}, 0.0F}, {}, 0.0F); };
+    go_to(0.5F);
+    grid.rebuild(sessions_);
+    EXPECT_TRUE(grid.arrivals().empty()) << "still in the same cell";
+    go_to(32.5F);
+    grid.rebuild(sessions_);
+    ASSERT_EQ(grid.arrivals().size(), 1U);
+    EXPECT_EQ(grid.arrivals().front(), &walker);
+    EXPECT_FALSE(grid.has_jumped(walker));
+    EXPECT_EQ(grid.groups().size(), 2U);
+    go_to(500.0F);
+    grid.rebuild(sessions_);
+    EXPECT_TRUE(grid.has_jumped(walker));
+    EXPECT_EQ(grid.cell_of(walker), InterestCell::containing(walker.avatar().position()));
+
+    const auto player = walker.player();
+    const auto slot = walker.slot();
+    EXPECT_EQ(grid.find(slot, player), &walker);
+    sessions_.leave(PeerId{1});
+    grid.rebuild(sessions_);
+    EXPECT_EQ(grid.find(slot, player), nullptr);
+    EXPECT_EQ(grid.groups().size(), 1U);
+    join(3, here);
+    grid.rebuild(sessions_);
+    EXPECT_EQ(grid.arrivals().size(), 1U) << "somebody new in the old slot";
+    EXPECT_EQ(grid.find(slot, player), nullptr);
+}
+
 }  // namespace
 }  // namespace vw::server

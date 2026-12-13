@@ -26,6 +26,11 @@ protected:
         updates_.hear(*sessions_.find(PeerId{peer}), {.yaw = 0.0F, .eyes = {0.0F, 1.6F, 0.1F}}, tick_);
     }
 
+    void move(std::uint64_t peer, float x) {
+        auto& session = *sessions_.find(PeerId{peer});
+        session.accept({tick_, 0, moved_by(rules_.spawn, {x, 0, 0}), {}, 0.0F}, {}, 0.0F);
+    }
+
     /// One tick, in which all of `speakers` tell how they hold themselves.
     void step(const std::set<std::uint64_t>& speakers) {
         for (const auto peer : speakers) {
@@ -110,6 +115,60 @@ TEST_F(PoseUpdatesTest, EverybodyInACrowdGetsTheirTurn) {
     for (std::uint64_t speaker = 2; speaker <= 60; ++speaker) {
         EXPECT_GE(heard(1, speaker), 10) << speaker;
     }
+}
+
+TEST_F(PoseUpdatesTest, WhoeverSpeaksAgainAfterALongSilenceIsHeardAtOnce) {
+    join(1, 0.0F);
+    join(2, 5.0F);
+    step({1});
+    for (int i = 0; i < 200; ++i) {
+        step({});
+    }
+    ASSERT_EQ(heard(2, 1), 1);
+    step({1});
+    EXPECT_EQ(heard(2, 1), 2);
+}
+
+TEST_F(PoseUpdatesTest, WhoeverComesNearIsHeard) {
+    join(1, 300.0F);
+    join(2, 0.0F);
+    for (int i = 0; i < 10; ++i) {
+        step({1});
+    }
+    EXPECT_EQ(heard(2, 1), 0);
+    move(1, 3.0F);
+    step({1});
+    EXPECT_EQ(heard(2, 1), 1) << "they jumped here";
+    move(1, 300.0F);
+    for (int i = 0; i < 10; ++i) {
+        step({1});
+    }
+    EXPECT_EQ(heard(2, 1), 1) << "and away";
+    move(2, 298.0F);
+    step({1});
+    EXPECT_EQ(heard(2, 1), 2) << "and the other after them";
+}
+
+TEST_F(PoseUpdatesTest, ABlockCountsFromTheNextTickAndEndsSoon) {
+    join(1, 0.0F);
+    join(2, 2.0F);
+    step({1});
+    ASSERT_EQ(heard(2, 1), 1);
+    const land::BlockKey key{.by = PersonId{2}, .whom = PersonId{1}};
+    land::PeopleChanges changes;
+    changes.blocks.put.push_back({.who = key, .name = ""});
+    people_.apply(changes);
+    for (int i = 0; i < 20; ++i) {
+        step({1});
+    }
+    EXPECT_EQ(heard(2, 1), 1);
+    land::PeopleChanges peace;
+    peace.blocks.gone.push_back(key);
+    people_.apply(peace);
+    for (int i = 0; i < 11; ++i) {
+        step({1});
+    }
+    EXPECT_GE(heard(2, 1), 2);
 }
 
 TEST_F(PoseUpdatesTest, WhoeverTakesAPlaceDoesNotInheritAPose) {

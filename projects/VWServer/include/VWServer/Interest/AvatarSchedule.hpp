@@ -1,5 +1,8 @@
 #pragma once
 
+#include <VWSchemas/movement/Avatars_generated.h>
+#include <VWServer/Interest/InterestGrid.hpp>
+#include <VWServer/Interest/Turns.hpp>
 #include <VWServer/World/PlayerSession.hpp>
 
 #include <cstddef>
@@ -12,33 +15,46 @@ namespace vw::server {
 /// Decides whose avatar one player hears about in each tick. Near avatars go out
 /// every tick and far ones less often. When there are too many, all wait longer,
 /// but none longer than the packet promises.
+///
+/// How far somebody is gets looked at when it is their turn and not before.
 class AvatarSchedule {
 public:
-    explicit AvatarSchedule(float view_distance_metres) : view_distance_(view_distance_metres) {}
+    explicit AvatarSchedule(float view_distance_metres);
+
+    /// False when the viewer's slot has gone to someone else.
+    [[nodiscard]] bool belongs_to(const PlayerSession& viewer) const { return owner_ == viewer.player(); }
+    /// `around` are all whom the viewer may see from their cell. With too many for one view
+    /// only the nearest count, until the next call. Starts again for another viewer.
+    void renew(const PlayerSession& viewer, std::span<const PlayerSession* const> around);
+    [[nodiscard]] bool leaves_out_some() const { return !nearest_.empty(); }
+    /// Somebody who has come to a cell around the viewer.
+    void add(const PlayerSession& arrival) { turns_.add(arrival.slot(), arrival.player()); }
+    /// Somebody who is suddenly at another distance.
+    void hurry(const PlayerSession& jumper) { turns_.hurry(jumper.player()); }
+    /// The viewer is, so that all others are.
+    void start_again() { owner_ = {}; }
 
     /// The viewer first, then those due, at most `limit` in all.
-    [[nodiscard]] std::vector<wire::AvatarState> choose(
-        const PlayerSession& viewer, std::span<const PlayerSession* const> around,
-        std::uint32_t tick, std::size_t limit);
+    [[nodiscard]] std::vector<wire::AvatarState> choose(const PlayerSession& viewer, const InterestGrid& grid,
+                                                        std::uint32_t tick, std::size_t limit);
 
 private:
-    struct Candidate {
+    static constexpr std::size_t kPaces = 4;
+
+    struct Near {
         float distance_squared;
-        float urgency;
         const PlayerSession* session;
     };
 
-    /// Starts again when the viewer's slot has gone to someone else.
-    void remember_owner(const PlayerSession& viewer);
-    [[nodiscard]] std::uint32_t ticks_since_sent(const PlayerSession& session, std::uint32_t tick);
-    void find_in_view(const PlayerSession& viewer, std::span<const PlayerSession* const> around);
-    void keep_those_due(std::uint32_t tick, std::size_t limit);
+    [[nodiscard]] bool is_among_nearest(std::size_t slot) const {
+        return nearest_.empty() || (slot < nearest_.size() && nearest_[slot]);
+    }
 
-    float view_distance_;
+    float view_distance_squared_;
     PlayerId owner_{};
-    /// By the slot of the other player. 0 means never.
-    std::vector<std::uint32_t> last_sent_;
-    std::vector<Candidate> candidates_;
+    Turns<kPaces> turns_;
+    /// By slot. Empty when there is room for all.
+    std::vector<bool> nearest_;
 };
 
 }  // namespace vw::server
