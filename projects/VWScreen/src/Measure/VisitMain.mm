@@ -80,7 +80,7 @@ int main() {
         }];
         static_cast<void>(timer);
         // As the page for the avatar does.
-        static VWFigureDisplay* figure = nil;
+        [[maybe_unused]] static VWFigureDisplay* figure = nil;
         if (const auto after = number(@"AvatarAfter", 0.0); after > 0.0) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, static_cast<std::int64_t>(after * NSEC_PER_SEC)),
                            dispatch_get_main_queue(), ^{
