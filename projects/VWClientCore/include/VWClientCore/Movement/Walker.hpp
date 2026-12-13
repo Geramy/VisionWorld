@@ -28,6 +28,8 @@ class Walker {
 public:
     static constexpr float kSpeedUpPerSecond = 4.0F;
     static constexpr float kSlowDownPerSecond = 5.0F;
+    /// How fast people swim, compared with how fast they walk.
+    static constexpr float kSwimming = 0.6F;
     static constexpr float kTurn = std::numbers::pi_v<float> / 6.0F;
 
     /// `ground` and `obstacles` must outlive the walker.
@@ -42,7 +44,7 @@ public:
         constexpr float kLongestFrame = 0.1F;
         seconds = std::min(seconds, kLongestFrame);
         turn(input.turns_right, in_room);
-        if (input.jump.jumps && !takeoff_) {
+        if (input.jump.jumps && !takeoff_ && !swims_) {
             takeoff_ = Takeoff{room_.height(), view_.metres()};
         }
         if (!takeoff_ && !input.keeps_way) {
@@ -100,6 +102,8 @@ public:
                    ? std::optional{std::atan2(-velocity_.x, -velocity_.z)}
                    : std::nullopt;
     }
+    /// Where the water is too deep to stand.
+    [[nodiscard]] bool is_swimming() const { return swims_; }
     [[nodiscard]] bool is_moving() const { return metres_per_second() > 0.0F || metres_up_ > 0.0F; }
 
 private:
@@ -127,7 +131,8 @@ private:
     }
 
     void change_speed(const WalkInput& input, float yaw, float seconds) {
-        const auto speed = std::lerp(pace_.walk, pace_.run, input.run) * scale_;
+        const auto speed = std::lerp(pace_.walk, pace_.run, input.run) * scale_ *
+                           (swims_ ? kSwimming : 1.0F);
         const auto c = std::cos(yaw);
         const auto s = std::sin(yaw);
         const Vector wanted{(input.right * c - input.forward * s) * speed,
@@ -199,13 +204,14 @@ private:
     /// The land, or whatever stands on it and is higher. Empty where the land is unknown.
     [[nodiscard]] std::optional<float> floor_at(const PlayerStance& place) {
         const auto land = footing_.height_at(place.x, place.z);
-        is_on_thing_ = false;
+        is_on_thing_ = swims_ = false;
         if (!land) {
             return land;
         }
         const auto thing = obstacles_.floor_at(feet_at(place), *land, scale_);
         is_on_thing_ = thing && *thing > *land;
         metres_on_thing_ = is_on_thing_ ? *thing - *land : 0.0F;
+        swims_ = !is_on_thing_ && footing_.is_deep(place.x, place.z);
         return is_on_thing_ ? thing : land;
     }
 
@@ -240,6 +246,7 @@ private:
     float yaw_in_room_ = 0.0F;
     bool is_on_ground_ = false;
     bool is_on_thing_ = false;
+    bool swims_ = false;
 };
 
 }  // namespace vw::client

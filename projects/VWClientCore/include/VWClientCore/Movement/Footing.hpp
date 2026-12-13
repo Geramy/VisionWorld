@@ -9,7 +9,7 @@
 
 namespace vw::client {
 
-/// Keeps a walker out of deep water, off cliffs and on land that is there.
+/// Keeps a walker off cliffs and on land that is there, and lets them swim.
 template <typename Ground>
 class Footing {
 public:
@@ -20,8 +20,8 @@ public:
 
     explicit Footing(const Ground& ground) : ground_(ground) {}
 
-    /// How much of `step` a walker at (x, z) can take. They slide along a cliff or
-    /// the edge of deep water instead of sticking to it.
+    /// How much of `step` a walker at (x, z) can take. They slide along a cliff
+    /// instead of sticking to it.
     [[nodiscard]] Step allowed(float x, float z, const Step& step) const {
         const auto here = ground_.at(x, z);
         const auto there = ground_.at(x + step.x, z + step.z);
@@ -50,7 +50,17 @@ public:
         return standing_height(ground.height, ground_.water_at(x, z));
     }
 
+    /// True where people swim, as they cannot stand.
+    [[nodiscard]] bool is_deep(float x, float z) const {
+        const auto ground = ground_.at(x, z);
+        return ground.is_known && is_deep(ground, ground_.water_at(x, z));
+    }
+
 private:
+    [[nodiscard]] static bool is_deep(const GroundPoint& ground, float water) {
+        return ground.height < water - kSwimmersDepthMetres;
+    }
+
     /// `water` is its surface at `there`. Someone who got into a bad place can always leave
     /// it.
     [[nodiscard]] bool is_open(const GroundPoint& here, const GroundPoint& there,
@@ -61,9 +71,8 @@ private:
         constexpr float kLevel = 0.01F;
         const auto climb = there.height - here.height;
         const auto level = kLevel * std::hypot(step.x, step.z);
-        const bool is_deep = there.height < water - kSwimmersDepthMetres;
         const bool is_cliff = std::hypot(there.rise_x, there.rise_z) > kMaxSlope;
-        return !(is_deep && climb < -level) && !(is_cliff && climb > level);
+        return !is_cliff || climb <= level || is_deep(there, water);
     }
 
     const Ground& ground_;
