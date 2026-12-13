@@ -14,11 +14,46 @@ std::size_t AvatarUpdates::avatars_within(std::size_t bytes) {
     return std::max<std::size_t>(1, bytes / kFullDatagram * VWAvatarsPacket::kMaxAvatars + in_rest);
 }
 
-AvatarSchedule& AvatarUpdates::schedule_of(const PlayerSession& viewer) {
-    if (viewer.slot() >= schedules_.size()) {
-        schedules_.resize(viewer.slot() + 1, AvatarSchedule{view_distance_});
+void AvatarUpdates::renew(const InterestGrid::Group& group, std::uint32_t tick) {
+    using packets::VWAvatarsPacket;
+    const auto is_crowded = group.count_around > VWAvatarsPacket::kMaxInView + 1;
+    std::vector<const PlayerSession*> arrivals;
+    std::vector<const PlayerSession*> jumpers;
+    for (const auto* arrival : grid_.arrivals()) {
+        if (grid_.is_around(group.cell, grid_.cell_of(*arrival))) {
+            arrivals.push_back(arrival);
+            if (grid_.has_jumped(*arrival)) {
+                jumpers.push_back(arrival);
+            }
+        }
     }
-    return schedules_[viewer.slot()];
+    std::vector<const PlayerSession*> around;
+    for (const auto* viewer : group.members) {
+        if (viewer->slot() >= schedules_.size()) {
+            schedules_.resize(viewer->slot() + 1, AvatarSchedule{view_distance_});
+        }
+        auto& schedule = schedules_[viewer->slot()];
+        if (grid_.has_jumped(*viewer)) {
+            schedule.start_again();
+        }
+        for (const auto* jumper : jumpers) {
+            schedule.hurry(*jumper);
+        }
+        const auto is_their_tick = (tick + viewer->slot()) % kTicksBetweenLooks == 0;
+        if (!schedule.belongs_to(*viewer) || grid_.has_arrived(*viewer) || (is_crowded && is_their_tick) ||
+            (!is_crowded && schedule.leaves_out_some())) {
+            if (around.empty()) {
+                around = grid_.around(group.cell, VWAvatarsPacket::kMaxInView + 1);
+            }
+            schedule.renew(*viewer, around);
+        } else if (!is_crowded) {
+            for (const auto* arrival : arrivals) {
+                if (arrival != viewer) {
+                    schedule.add(*arrival);
+                }
+            }
+        }
+    }
 }
 
 }  // namespace vw::server
