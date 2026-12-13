@@ -24,10 +24,12 @@ LOOSE = ("Clothes", "Hair", "Hat", "Glasses", "Sandals")  # What needs fewer tri
 HEM = 0.15  # Metres above the lowest point of a skirt that can belong to its hem.
 COARSE = ("far", "horizon")
 TRIES = 8
+BENDS = 0.03  # Cloth folds in the wrong places where it bends if few points are left there.
 LEAST = {("far", "Sandals"): 56}  # Or the soles break into splinters.
 # How far over the skin cloth covers it, how deep the skin goes, and how far it goes on: that of
 # the legs further, as one looks into short pants when they run.
 UNDER = {"middle": (0.06, 0.012, 0.05, 0.1), "far": (0.12, 0.02, 0.02, 0.2), "horizon": (0.12, 0.015, 0.0, 0.0)}
+SKIN_BELOW = 0.02  # Skin ends this far above the hem of a shirt that hangs over shorts.
 CLOTH_BELOW = 0.006  # Cloth under cloth goes this much deeper, as each piece moves on its own.
 # Pixels of each part in a picture of 1024, and where they lie.
 TILES = {"Head": (0, 0, 512), "Body": (512, 0, 512), "Clothes0": (0, 512, 512), "Clothes1": (512, 512, 256),
@@ -76,12 +78,19 @@ def thinner(parts, wanted, ring):
             for part in parts]
 
 
+def lowest(part):
+    return part.points[:, 1].min()
+
+
 def deeper(parts, over, below, margin, leg_margin, ring, legs, skirts, hem):
     """Moves and cuts what lies under clothes."""
     done, outer = [], []
     for part in sorted(parts, key=lambda part: not part.name.startswith("Clothes")):
         if part.name == "Body" or part.name.startswith("Clothes"):
             if part.name == "Body":
+                for number, shirt in enumerate(outer):
+                    if any(lowest(other) < lowest(shirt) for other in outer[number + 1:]):
+                        part = cover(part, [shirt], over, below=below, margin=SKIN_BELOW, kept=ring)
                 far = np.where(part.weights[:, legs].sum(axis=1) > 0.5, leg_margin, margin)
                 part = cover(part, outer, over, below=below, margin=far, kept=ring, hem=hem,
                              legs=legs if skirts else ())
@@ -125,7 +134,9 @@ def further(parts, level, definition, pictures, ring):
         allowed = shared_out(used, most, worth)
         for name in allowed:
             allowed[name] = max(allowed[name], LEAST.get((level["name"], name), 12))
-        return [thin(part, allowed[part.name], kept.get(part.name, ())) for part in used]
+        return [thin(part, allowed[part.name], kept.get(part.name, ()),
+                     BENDS if level["name"] in COARSE and part.name.startswith("Clothes") else 0)
+                for part in used]
 
     size = level["texture"]
     wanted = level["triangles"] * 0.97

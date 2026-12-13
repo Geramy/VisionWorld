@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Looks at people in motion from all sides, for body or background where cloth should be,
 and for cloth that is pulled out of shape:
-  Blender --background --python tools/avatar/check_openings.py -- <file.glb ...>
+  Blender --background --python tools/avatar/check_openings.py -- <file.glb ...> [slider=amount ...]
 Walks, runs and jumps come from people/steps.json, which write_steps.cpp writes with the
 app's own code; sitting down and raised arms from people/poses.py. Fails when something shows.
 Then looks into the edges of clothes from 0.25 to 1.5 m away, where nobody may see the back
 of cloth or through the body.
 The finest version is judged by what its clothes cover at rest, and the simpler ones by the
 finest. So cloth that tears apart in the finest one itself is not found.
+With sliders, the body changes but the clothes have to cover as much as before.
 """
 import json
 import sys
@@ -73,7 +74,7 @@ class Inspection:
     def __init__(self, person):
         self.person = person
         self.samples = [Samples(surface) for surface in person.levels]
-        self.covered, self.deep = hidden(person.levels[0], person.helpers)
+        self.covered, self.deep = hidden(person.usual, person.helpers)
         self.openings, self.outside = [], set()
         self.peeps = [Peeping(surface, CLOTH, person.helpers) for surface in person.levels]
         # For each version, how far each triangle was stretched at most, and when.
@@ -147,8 +148,13 @@ class Inspection:
 
 
 def main():
-    files = [Path(name) for name in sys.argv[sys.argv.index("--") + 1:]]
-    found = [Inspection(Person(Glb(file.read_bytes()), Definition())).report(file.stem) for file in files]
+    words = sys.argv[sys.argv.index("--") + 1:]
+    look = {name: float(amount) for name, amount in (word.split("=") for word in words if "=" in word)}
+    found = []
+    for file in (Path(word) for word in words if "=" not in word):
+        slides = np.load(file.with_suffix(".slides.npz")) if look else None
+        person = Person(Glb(file.read_bytes()), Definition(), look, slides)
+        found.append(Inspection(person).report(file.stem + "".join(f" {name}={look[name]:g}" for name in look)))
     sys.exit(any(found))
 
 
