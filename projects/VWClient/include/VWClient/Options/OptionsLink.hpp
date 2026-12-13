@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Sign/SignPicture.hpp>
+#include <VWClientCore/Options/GiveOption.hpp>
 #include <VWClientCore/Options/OptionList.hpp>
 #include <VWClientCore/Options/OptionPage.hpp>
 #include <VWClientCore/Ownership/LandDesk.hpp>
@@ -12,6 +13,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace vw::client {
 
@@ -31,6 +33,8 @@ struct OptionsLink {
     LatestValue<OptionPicture> pictures;
     /// Asks for the name that the request lacks, on the drawing thread.
     std::function<void(const land::LandRequest&)> on_name_missing = [](const land::LandRequest&) {};
+    /// Who may get land from the player, on the drawing thread.
+    GiveOption::Heirs heirs = [] { return std::vector<Heir>{}; };
     /// What the app wants to do with land.
     Mailbox<land::LandRequest> land_requests;
     /// What became of that, on the drawing thread.

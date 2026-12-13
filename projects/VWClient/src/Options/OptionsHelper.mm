@@ -57,6 +57,7 @@ void OptionsHelper::add_land() {
           ask(page);
         });
     };
+    link_.heirs = [deeds = deeds_] { return Heir::of(*deeds->view()); };
     link_.on_land_news = [weak](std::string words) {
         if (const auto self = weak.lock()) {
             const std::scoped_lock lock{self->mutex_};

@@ -60,7 +60,7 @@ Option road_option(std::string name, bool is_road,
 Option split_option(const std::function<void(const land::LandRequest&)>& request) {
     return {.id = "split",
             .name = "Split off a piece",
-            .symbol = "square.split.2x2",
+            .symbol = "square.split.2x2.fill",
             .place = OptionPlace::Owner,
             .applies =
                 [](const Target& target) {
@@ -88,7 +88,7 @@ Option split_option(const std::function<void(const land::LandRequest&)>& request
 Option join_option(const std::function<void(const land::LandRequest&)>& request) {
     return {.id = "join",
             .name = "Join with land beside it",
-            .symbol = "square.on.square",
+            .symbol = "square.fill.on.square.fill",
             .place = OptionPlace::Owner,
             .applies =
                 [](const Target& target) {
@@ -134,7 +134,7 @@ Option let_go_option(const std::function<void(const land::LandRequest&)>& reques
     };
     return {.id = "let-go",
             .name = "Let this land go",
-            .symbol = "hand.wave",
+            .symbol = "hand.wave.fill",
             .place = OptionPlace::Owner,
             .applies =
                 [](const Target& target) {
@@ -149,7 +149,7 @@ Option let_go_option(const std::function<void(const land::LandRequest&)>& reques
                                                 .act = [](const Target&) {}},
                                                {.id = "let-go-for-good",
                                                 .name = "Let it go for good",
-                                                .symbol = "hand.wave",
+                                                .symbol = "hand.wave.fill",
                                                 .act = let_go}};
                 },
             .note = "You will lose this land for good."};
@@ -162,7 +162,7 @@ void LandOptions::add(OptionList& options, const Actions& actions) {
         options.add(ability,
                     {.id = "claim",
                      .name = "Claim this land",
-                     .symbol = "flag",
+                     .symbol = "flag.fill",
                      .applies = [](const Target& target) { return may(target, land::LandOption::Claim); },
                      .act =
                          [ask = actions.ask_for_name](const Target& target) {
@@ -173,6 +173,7 @@ void LandOptions::add(OptionList& options, const Actions& actions) {
         options.add(ability, road_option("Make it a road", false, actions.request));
         options.add(ability, road_option("End the road", true, actions.request));
         options.add(ability, rename_option(actions.ask_for_name));
+        options.add(ability, GiveOption::make(actions.heirs, actions.request));
         options.add(ability, let_go_option(actions.request));
     }
 }

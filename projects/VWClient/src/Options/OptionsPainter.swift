@@ -94,9 +94,10 @@ private struct OptionRow: View {
         .overlay(Capsule().strokeBorder(Color(white: 0.9), lineWidth: 2.5))
     }
 
+    /// Some rows are names that people chose, so nothing in them may count as formatting.
     private var name: Text {
         row.squareMetresWide > 0
             ? Text(verbatim: Lengths.square(metresWide: Double(row.squareMetresWide)))
-            : Text(LocalizedStringKey(row.name))
+            : Text(verbatim: Bundle.main.localizedString(forKey: row.name, value: nil, table: nil))
     }
 }

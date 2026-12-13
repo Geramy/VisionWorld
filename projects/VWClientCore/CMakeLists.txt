@@ -102,6 +102,7 @@ add_library(VWClientCore
     src/Options/FollowedPlace.cpp
     src/Options/HoldMeaning.cpp
     src/Options/HoldStill.cpp
+    src/Options/GiveOption.cpp
     src/Options/LandOptions.cpp
     src/Options/MapOptions.cpp
     src/Options/OptionBoard.cpp
@@ -259,6 +260,7 @@ if(VW_BUILD_TESTS)
         tests/Options/FollowedPlaceTest.cpp
         tests/Options/HoldMeaningTest.cpp
         tests/Options/HoldStillTest.cpp
+        tests/Options/GiveOptionTest.cpp
         tests/Options/LandOptionsTest.cpp
         tests/Options/MapOptionsTest.cpp
         tests/Options/OptionBoardTest.cpp

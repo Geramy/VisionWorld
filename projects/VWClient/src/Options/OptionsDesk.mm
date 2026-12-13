@@ -20,9 +20,10 @@ bool has(const Target& target, Ability ability) {
 
 OptionsDesk::OptionsDesk(HandReader& hands, OptionsLink& link, LandLink& land)
     : hands_(hands), link_(link), land_(land, [this](auto words) { tell(std::move(words)); }) {
-    LandOptions::add(link.options, {.ask_for_name = link.on_name_missing, .request = [this](const auto& request) {
-                                        land_.request(request);
-                                    }});
+    LandOptions::add(link.options,
+                     {.ask_for_name = link.on_name_missing,
+                      .request = [this](const auto& request) { land_.request(request); },
+                      .heirs = link.heirs});
 }
 
 OptionsDesk::Open::Open(Offer offered, const Surroundings& around)

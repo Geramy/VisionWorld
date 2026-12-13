@@ -18,7 +18,8 @@ class LandOptionsTest : public ::testing::Test {
 protected:
     LandOptionsTest() {
         LandOptions::add(options, {.ask_for_name = [this](const auto& wish) { nameless = wish; },
-                                   .request = [this](const auto& wish) { requested = wish; }});
+                                   .request = [this](const auto& wish) { requested = wish; },
+                                   .heirs = [] { return std::vector<Heir>{}; }});
     }
 
     [[nodiscard]] std::vector<std::string> rows_for(const Target& target) const {
