@@ -69,6 +69,7 @@ if(VW_BUILD_TESTS)
         tests/Town/TownChangesTest.cpp
         tests/Town/TownPlanTest.cpp
         tests/Town/TownStoryTest.cpp
+        tests/Town/TownWalkTest.cpp
         tests/Voice/EchoTest.cpp
         tests/Voice/VoiceStoryTest.cpp
     )

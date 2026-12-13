@@ -21,17 +21,22 @@ void add_pane(const Carpenter& here, float wide = 1.0F, float high = 1.15F) {
     here.box(Finish::kGlass, {}, {wide, high, kWall + 0.1F});
 }
 
-/// One board that people walk up on, with steps to see. Upwards is +z, and the spot is its middle.
+/// One smooth board that people walk up on, with steps to see below it. Nothing may lie on the board: whoever
+/// meets the upright side of a step from above stands on nothing for a moment, and falls.
+/// Upwards is +z, and the spot is the middle of the board.
 void add_stairs(const Carpenter& here, float wide, float run) {
-    constexpr float kThick = 0.14F;
+    constexpr float kThick = 0.1F;
     constexpr int kSteps = 6;
     constexpr float kRise = HousePlan::kStorey;
     const auto slope = std::atan2(kRise, run);
     const auto turn = Carpenter::about_x(-slope);
-    here.box(Finish::kDarkWood, turn.turn({0.0F, -kThick / 2.0F, 0.0F}), {wide, kThick, std::hypot(kRise, run)}, turn);
+    here.box(Finish::kLightWood, turn.turn({0.0F, -kThick / 2.0F, 0.0F}), {wide, kThick, std::hypot(kRise, run)}, turn);
+    const auto deep = run / static_cast<float>(kSteps);
+    const auto high = kRise / static_cast<float>(kSteps);
     for (int i = 0; i < kSteps; ++i) {
         const auto along = (static_cast<float>(i) + 0.5F) / static_cast<float>(kSteps) - 0.5F;
-        here.box(Finish::kLightWood, {0.0F, along * kRise - 0.02F, along * run + 0.06F}, {wide - 0.1F, 0.06F, 0.34F});
+        // The corner at the back touches the board from below.
+        here.box(Finish::kDarkWood, {0.0F, along * kRise - high - 0.04F, along * run}, {wide - 0.1F, high, deep});
     }
 }
 
@@ -129,8 +134,11 @@ void HouseShell::build_upper_floor(const Carpenter& here, const HousePlan& plan)
     const auto uphill = here.at({(foot + top) / 2.0F, HousePlan::kStorey / 2.0F, -inner_z + kStairWide / 2.0F}, side * kQuarter);
     add_stairs(uphill, kStairWide - 0.02F, kRun);
     here.box(Finish::kBoards, {0.0F, middle_y, kStairWide / 2.0F}, {2.0F * inner_x, kThick, 2.0F * inner_z - kStairWide});
-    here.box(Finish::kBoards, {(top + side * inner_x) / 2.0F, middle_y, -inner_z + kStairWide / 2.0F},
-             {std::abs(side * inner_x - top), kThick, kStairWide});
+    // It lies a little over the stairs, as sizes are whole millimetres and nobody may fall through a gap.
+    constexpr float kOver = 0.004F;
+    const auto edge = top - side * kOver;
+    here.box(Finish::kBoards, {(edge + side * inner_x) / 2.0F, middle_y, -inner_z + kStairWide / 2.0F},
+             {std::abs(side * inner_x - edge), kThick, kStairWide});
     here.box(Finish::kTrim, {(foot + top) / 2.0F - side * 0.2F, HousePlan::kStorey + 0.45F, -inner_z + kStairWide + 0.04F},
              {kRun - 0.4F, 0.9F, 0.06F});
 }

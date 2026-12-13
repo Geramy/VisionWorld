@@ -45,6 +45,8 @@ TEST_F(TownStoryTest, SomebodyElseMayHaveTheRestOfTheCity) {
     const auto built = town.build();
     ASSERT_EQ(built.problems, Nothing{});
 
+    // Bob said nothing for so long that the server let go of him.
+    start();
     Storyteller<Transport> story{[this] { return pass(); }};
     story.ask(bob(), land::LandRequest{land::ClaimCity{*town.city(), "Bobville"}}, "Claiming the rest");
     story.expect("the rest is Bob's", [this] { return !bob().known_land().own_land()->empty(); });
@@ -52,6 +54,7 @@ TEST_F(TownStoryTest, SomebodyElseMayHaveTheRestOfTheCity) {
     EXPECT_EQ(builder().build().standing, built.standing);
 
     EXPECT_EQ(builder().remove(true).problems, Nothing{});
+    start();
     // What the town leaves belongs to the city again.
     story.expect("the city is whole", [this] { return bob().known_land().own_land()->front().is_whole_city(); });
     EXPECT_EQ(story.take_problems(), Nothing{});
