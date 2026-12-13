@@ -7,6 +7,7 @@
   shaders.py before.csv after.csv             compares two runs that were kept
 
   shaders.py PROGRAM --race OLD_PROGRAM       whole pictures only, the two programs taking turns
+  shaders.py PROGRAM --simulator booted       in the simulator of the headset that runs, with a PROGRAM for it
 
 PROGRAM is vw_frame_times. See docs/Shaders.md.
 """
@@ -20,7 +21,8 @@ from shader_table import Run, changes, raced, ranking
 
 
 def measured(options, program=None, is_whole=False):
-    command = [program or options.program, "-EachShader", "YES", "-Turns", str(options.turns)]
+    command = ["xcrun", "simctl", "spawn", options.simulator] if options.simulator else []
+    command += [str(Path(program or options.program).resolve()), "-EachShader", "YES", "-Turns", str(options.turns)]
     command += ["-View", options.view] if options.view else []
     command += ["-Whole", "YES"] if is_whole else []
     command += ["-Counts", "YES"] if options.counts else []
@@ -41,6 +43,7 @@ def main():
     parser.add_argument("--counts", action="store_true", help="count instructions and take no times")
     parser.add_argument("--race", metavar="OLD_PROGRAM", help="compare whole pictures with this older program")
     parser.add_argument("--rounds", type=int, default=6, help="how often each program of a race has its turn")
+    parser.add_argument("--simulator", metavar="DEVICE", help="the identifier of a simulator, or booted")
     options = parser.parse_args()
     if options.race:
         rounds = [[Run.read(measured(options, program, is_whole=True)) for program in (options.race, options.program)]

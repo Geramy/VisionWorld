@@ -8,7 +8,7 @@
 namespace vw::client {
 
 /// How much cloud is where, worked out beside the picture and not for every pixel of the sky. Clouds change
-/// slowly: in each picture one point of sixteen is made anew, so that all are younger than a fifth of a second.
+/// slowly: in each picture one point of 16 or 64 is made anew, so that all are younger than a second.
 /// Wind and walking only change where the sky reads, so they cost nothing.
 class KeptCloudPictures {
 public:

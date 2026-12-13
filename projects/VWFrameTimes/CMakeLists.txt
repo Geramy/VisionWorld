@@ -1,6 +1,11 @@
 enable_language(OBJCXX)
 
-# Draws the app's world on a Mac, without a headset, to measure what it costs.
+# Draws the app's world on a Mac, without a headset, to measure what it costs. Built for the simulator of the
+# headset, it draws the same there; see docs/Shaders.md.
+set(sdk macosx)
+if(CMAKE_SYSTEM_NAME STREQUAL "visionOS")
+    set(sdk xrsimulator)
+endif()
 set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
 set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/FarLand Render/GazeAreas Render/GroundNoise
     Render/KeepClouds Render/KeepGround
@@ -16,7 +21,7 @@ function(add_shaders name folder)
         get_filename_component(file "${shader}" NAME)
         set(object "${CMAKE_CURRENT_BINARY_DIR}/${name}-${file}.air")
         add_custom_command(OUTPUT "${object}"
-            COMMAND xcrun -sdk macosx metal -O2 -ffast-math -I "${client}/include" ${${name}_flags}
+            COMMAND xcrun -sdk ${sdk} metal -O2 -ffast-math -I "${client}/include" ${${name}_flags}
                     -MMD -MF "${object}.d" -MT "${object}"
                     -c "${folder}/${shader}.metal" -o "${object}"
             DEPENDS "${folder}/${shader}.metal"
@@ -26,7 +31,7 @@ function(add_shaders name folder)
     endforeach()
     set(library "${CMAKE_CURRENT_BINARY_DIR}/${name}.metallib")
     add_custom_command(OUTPUT "${library}"
-        COMMAND xcrun -sdk macosx metallib ${objects} -o "${library}"
+        COMMAND xcrun -sdk ${sdk} metallib ${objects} -o "${library}"
         DEPENDS ${objects}
         VERBATIM)
     add_custom_target(VWFrameTimes-${name} DEPENDS "${library}")
@@ -36,7 +41,7 @@ add_shaders(world "${client}/src" ${shaders})
 set(measured_flags -DVWTextureIndexGroundColor=0 -DVWTextureIndexGroundSlope=1)
 add_shaders(measured "${CMAKE_CURRENT_SOURCE_DIR}/src/Measured" Sky Terrain Water)
 
-add_executable(vw_frame_times src/main.mm src/Check/GlassesPlay.mm src/Check/GroundCheck.mm src/Check/GroundShadowCheck.mm src/Check/MeasuredPicture.mm src/Check/MemoryCheck.mm src/Check/PaceCheck.mm
+add_executable(vw_frame_times src/main.mm src/Check/CloudCheck.mm src/Check/GlassesPlay.mm src/Check/GroundCheck.mm src/Check/GroundShadowCheck.mm src/Check/MeasuredPicture.mm src/Check/MemoryCheck.mm src/Check/PaceCheck.mm
     src/Check/ShadowCheck.mm src/Check/SkyCheck.mm src/Check/StandInGlasses.mm src/Check/WornCheck.mm
     src/Debug/StartupLog.mm src/Race/ShaderRace.mm src/Work/CountedCommands.mm src/Work/RouteWork.mm
     src/Graphics/StepTimes.mm
@@ -128,6 +133,8 @@ add_executable(vw_frame_times src/main.mm src/Check/GlassesPlay.mm src/Check/Gro
     "${client}/src/Things/ThrownShadows.mm"
     "${client}/src/Waypoints/WaypointPass.mm"
 )
+# A simulator starts it as a plain program, not as an app.
+set_target_properties(vw_frame_times PROPERTIES MACOSX_BUNDLE OFF)
 add_dependencies(vw_frame_times VWFrameTimes-world VWFrameTimes-measured)
 target_include_directories(vw_frame_times PRIVATE include "${client}/include")
 target_compile_options(vw_frame_times PRIVATE -fobjc-arc)
@@ -140,14 +147,6 @@ target_link_libraries(vw_frame_times PRIVATE VW::ClientCore VW::ScanCore VW::Com
     "-framework ImageIO" "-framework Metal" "-framework MetalKit" "-framework QuartzCore"
     "-framework UniformTypeIdentifiers")
 
-# Counts what moving the world costs, with all that the apps for a screen have.
-add_executable(vw_moving_work src/Moving/main.mm src/Moving/MovingWork.mm
-    "${client}/src/Performance/RouteLand.mm" "${client}/src/Performance/RouteTown.mm")
-add_dependencies(vw_moving_work VWFrameTimes-world)
-target_include_directories(vw_moving_work PRIVATE include)
-target_compile_options(vw_moving_work PRIVATE -fobjc-arc)
-target_compile_definitions(vw_moving_work PRIVATE VW_SHADERS="${CMAKE_CURRENT_BINARY_DIR}/world.metallib")
-target_link_libraries(vw_moving_work PRIVATE VWScreen VW::CompilerOptions "-framework AppKit")
 # An app has them in its bundle, and a program without one beside itself.
 file(GLOB pictures "${client}/resources/textures/*.ktx")
 foreach(file IN LISTS pictures)
@@ -164,12 +163,27 @@ foreach(file IN LISTS people)
     file(CREATE_LINK "${file}" "${CMAKE_CURRENT_BINARY_DIR}/people/${name}" SYMBOLIC)
 endforeach()
 
+if(CMAKE_SYSTEM_NAME STREQUAL "visionOS")
+    vw_show_folders()
+    return()
+endif()
+
+# Counts what moving the world costs, with all that the apps for a screen have.
+add_executable(vw_moving_work src/Moving/main.mm src/Moving/MovingWork.mm
+    "${client}/src/Performance/RouteLand.mm" "${client}/src/Performance/RouteTown.mm")
+add_dependencies(vw_moving_work VWFrameTimes-world)
+target_include_directories(vw_moving_work PRIVATE include)
+target_compile_options(vw_moving_work PRIVATE -fobjc-arc)
+target_compile_definitions(vw_moving_work PRIVATE VW_SHADERS="${CMAKE_CURRENT_BINARY_DIR}/world.metallib")
+target_link_libraries(vw_moving_work PRIVATE VWScreen VW::CompilerOptions "-framework AppKit")
+
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME Performance.EveryShader
     COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/performance/every_shader.py"
             $<TARGET_FILE:vw_frame_times> "${client}/src")
 add_test(NAME Drawing.SkyBesidePeople COMMAND vw_frame_times -CheckSky YES)
 add_test(NAME Drawing.ShadowsOnTheGround COMMAND vw_frame_times -CheckGroundShadows YES)
+add_test(NAME Drawing.KeptClouds COMMAND vw_frame_times -CheckClouds YES)
 add_test(NAME Drawing.SoftLand COMMAND vw_frame_times -CheckGround YES)
 add_test(NAME Drawing.MemoryOfFrames COMMAND vw_frame_times -CheckMemory YES)
 add_test(NAME Drawing.KeptShadows COMMAND vw_frame_times -CheckShadows YES)

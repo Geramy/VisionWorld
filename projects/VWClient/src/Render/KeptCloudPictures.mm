@@ -24,10 +24,19 @@ id<MTLTexture> make_picture(id<MTLDevice> device, MTLPixelFormat format, NSUInte
     return [device newTextureWithDescriptor:descriptor];
 }
 
+/// In each picture one point of a square so wide is made anew. The near clouds move in from the side when the
+/// player travels, so they are never older than a fifth of a second. The others may be three times as old.
+constexpr std::array<unsigned int, VWKeptCloudLayers> kSquares{4, 8, 8};
+
 /// Neighbours follow long after each other, so that no edge runs through the clouds.
-simd_uint2 point_of_turn(unsigned int turn) {
-    constexpr std::array<simd_uint2, 4> kSquare{{{0, 0}, {1, 1}, {1, 0}, {0, 1}}};
-    return kSquare[turn % 4] * 2 + kSquare[turn / 4 % 4];
+simd_uint2 point_of_turn(unsigned int turn, unsigned int square) {
+    constexpr std::array<simd_uint2, 4> kPoints{{{0, 0}, {1, 1}, {1, 0}, {0, 1}}};
+    simd_uint2 point{0, 0};
+    for (auto half = square / 2; half > 0; half /= 2) {
+        point += kPoints[turn % 4] * half;
+        turn /= 4;
+    }
+    return point;
 }
 
 }  // namespace
@@ -62,20 +71,25 @@ void KeptCloudPictures::update(id<MTLCommandBuffer> commands, const VWSceneUnifo
     const bool makes_all = has_jumped(now);
     last_ = now;
     const bool is_low = step == GraphicsStep::Low;
-    const VWKeepClouds keep{.clouds = now.clouds,
-                            .sun_direction = scene.sun_direction,
-                            .middle = now.middle,
-                            .first = makes_all ? simd_uint2{0, 0} : point_of_turn(turn_++ % (VWCloudsAnew * VWCloudsAnew)),
-                            .square = makes_all ? 1U : VWCloudsAnew,
-                            .near_steps = is_low ? 4 : VWLowCloudSteps,
-                            .far_steps = is_low ? 3 : 4,
-                            .shade_steps = is_low ? 2 : 3,
-                            .high_steps = is_low ? 3 : VWHighCloudSteps};
+    VWKeepClouds keep{.clouds = now.clouds,
+                      .sun_direction = scene.sun_direction,
+                      .middle = now.middle,
+                      .first = {0, 0},
+                      .square = 1,
+                      .near_steps = is_low ? 4 : VWLowCloudSteps,
+                      .far_steps = is_low ? 3 : 4,
+                      .shade_steps = is_low ? 2 : 3,
+                      .high_steps = is_low ? 3 : VWHighCloudSteps};
     id<MTLComputeCommandEncoder> encoder = [commands computeCommandEncoder];
     encoder.label = @"Kept clouds";
     noise_.bind(encoder);
-    [encoder setBytes:&keep length:sizeof(keep) atIndex:0];
+    ++turn_;
     for (std::size_t i = 0; i < pictures_.size(); ++i) {
+        if (!makes_all) {
+            keep.square = kSquares[i];
+            keep.first = point_of_turn(turn_, keep.square);
+        }
+        [encoder setBytes:&keep length:sizeof(keep) atIndex:0];
         [encoder setComputePipelineState:pipelines_[i]];
         fill_picture(encoder, pictures_[i], keep.square);
     }
