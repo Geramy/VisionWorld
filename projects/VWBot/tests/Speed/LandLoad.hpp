@@ -138,7 +138,13 @@ private:
         }
     }
 
+    /// Most of them own nothing around them.
     void paint_one(std::uint32_t color) {
+        for (std::size_t i = 0; i < bots_.size() && !next_paints(color); ++i) {
+        }
+    }
+
+    bool next_paints(std::uint32_t color) {
         next_ = next_ == bots_.end() || std::next(next_) == bots_.end() ? bots_.begin()
                                                                         : std::next(next_);
         auto& client = next_->client();
@@ -151,10 +157,11 @@ private:
                     const auto request = client.ask(
                         things::ThingRequest{things::ChangeThing{thing.id, form, thing.pose}});
                     asked_[Asked{&*next_, request}] = Clock::now();
-                    return;
+                    return true;
                 }
             }
         }
+        return false;
     }
 
     /// How many each of them knows.
