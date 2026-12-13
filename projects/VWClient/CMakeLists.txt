@@ -130,6 +130,8 @@ add_library(VWClient STATIC
     src/Things/PlacedThings.mm
     src/Things/ThingMeshes.mm
     src/Things/ThingPass.mm
+    src/Things/ThingShadows.mm
+    src/Things/ThrownShadows.mm
     src/Voice/SoundSession.mm
     src/Voice/TalkDesk.mm
     src/Voice/TrialSpeech.mm

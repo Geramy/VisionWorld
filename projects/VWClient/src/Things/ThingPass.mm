@@ -10,7 +10,8 @@ ThingPass::ThingPass(const PipelineFactory& factory, id<MTLDevice> device)
     : device_(device),
       pipeline_(factory.make_pipeline(@"thing_vertex", @"thing_fragment", Blending::Opaque)),
       depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
-      meshes_(device) {}
+      meshes_(device),
+      shadows_(factory, device) {}
 
 void ThingPass::prepare(const ThingsMoment& things, const wire::WorldPosition& origin, simd_float3 eye,
                         const ViewBounds& bounds, std::size_t slot) {

@@ -35,6 +35,7 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
     const bool has_things = scene.things != nullptr && scene.parts.has(FramePart::Things);
     things_.prepare(has_things ? *scene.things : ThingsMoment{}, scene.origin, sight.eye,
                     sight.bounds, sight.slot);
+    things_.prepare_shadows(scene.ground, {sight.uniforms.sun_direction, sight.eye, sight.bounds});
 }
 
 void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene,
@@ -52,6 +53,7 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
         } else {
             terrain_.encode(encoder);
         }
+        things_.encode_shadows(encoder);
     }
     if (scene.parts.has(FramePart::People)) {
         avatars_.encode(encoder, scene.painted.has(FramePart::People));

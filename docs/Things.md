@@ -48,6 +48,8 @@ is taken back and a sentence says why (`ThingDesk`, `OwnChanges`).
 Equal shapes are drawn together (`ThingPass`), coarser from 64 m and again from 128 m.
 `vw_frame_times` measures it at the stop "town".
 
+Things up to 24 m wide cast a soft shadow on the ground (`ThingShadows`), but none on each other.
+
 ## What travels
 
 `VWThingRequestPacket` asks to place, change or remove one thing, and gets a

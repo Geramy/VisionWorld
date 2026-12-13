@@ -113,6 +113,8 @@ add_library(VWScreen STATIC
     "${client}/Things/PlacedThings.mm"
     "${client}/Things/ThingMeshes.mm"
     "${client}/Things/ThingPass.mm"
+    "${client}/Things/ThingShadows.mm"
+    "${client}/Things/ThrownShadows.mm"
     "${client}/Voice/SoundSession.mm"
     "${client}/Voice/TalkDesk.mm"
     "${client}/Voice/TrialSpeech.mm"

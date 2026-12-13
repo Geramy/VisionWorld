@@ -26,6 +26,10 @@ public:
     /// The number of the mesh, below kCount, for a thing that is so far away.
     [[nodiscard]] static std::size_t number_of(things::Shape shape, float metres);
 
+    [[nodiscard]] static things::Shape shape_of(std::size_t number) {
+        return things::kShapes[number / ShapeMesh::kLevels].shape;
+    }
+
     [[nodiscard]] const Mesh& at(std::size_t number) const { return meshes_[number]; }
 
 private:

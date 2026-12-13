@@ -22,3 +22,18 @@ struct VWThing {
     /// The number of things::Material.
     unsigned int material;
 };
+
+/// What a thing keeps from the sun.
+struct VWThingShadow {
+    struct VWThing thing;
+    /// Where its middle throws its shadow.
+    simd_float3 ground;
+    simd_float3 ground_normal;
+    /// From there to the sides of the rectangle that its shadow fills, as x and z.
+    simd_float2 along;
+    simd_float2 across;
+    /// From 0 to 1. Less for one that is hardly seen.
+    float strength;
+    /// The number of things::Shape.
+    unsigned int shape;
+};
