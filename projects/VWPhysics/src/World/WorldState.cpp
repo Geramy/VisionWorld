@@ -98,6 +98,7 @@ void WorldState::remove(BodyId id) {
         memory_.ground_manifolds.give_back(body.ground_row);
     }
     std::erase(memory_.awake, slot);
+    std::erase_if(pulls_, [slot](const Pulled& one) { return one.slot == slot; });
     memory_.table.remove(slot);
     wake_around(bounds);
 }
@@ -134,6 +135,26 @@ void WorldState::lead(BodyId id, const globe::Place& place, const Turn& turn) {
     constexpr float kHalfAround = 0.01F;
     const auto w = change.w > kHalfAround ? change.w : kHalfAround;
     flight.spin = Real3{change.x, change.y, change.z} * (2.0F / w * per_second);
+}
+
+void WorldState::pull(BodyId id, const Pull& pull) {
+    const auto slot = memory_.table.find(id);
+    if (slot == BodyTable::kNone || !memory_.table.bodies[slot].is_free() || !pull.is_valid()) {
+        return;
+    }
+    wake(slot);
+    pulls_.push_back({slot, pull});
+}
+
+void WorldState::add_pulls() {
+    auto& table = memory_.table;
+    for (const auto& [slot, pull] : pulls_) {
+        const auto more = pull.gain(table.bodies[slot], table.stands[slot], table.flights[slot],
+                                    table.gains[slot], settings_.step_seconds);
+        table.gains[slot].speed += more.speed;
+        table.gains[slot].spin += more.spin;
+    }
+    pulls_.clear();
 }
 
 void WorldState::correct(BodyId id, const globe::Place& place, const Turn& turn,
@@ -187,6 +208,7 @@ void WorldState::forget_pairs_of(BodyId id) {
 
 void WorldState::go_back(const WorldMemory& memory) {
     memory_ = memory;
+    pulls_.clear();
     shelf_.forget_seats();
     desk_.clear();
 }

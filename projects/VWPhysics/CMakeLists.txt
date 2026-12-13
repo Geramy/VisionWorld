@@ -22,6 +22,7 @@ add_library(VWPhysics
     src/Ground/GroundPatch.cpp
     src/Ground/GroundShelf.cpp
     src/Ground/GroundTouch.cpp
+    src/Pulling/Pull.cpp
     src/Queries/ShapeRay.cpp
     src/Registry/Catalogue.cpp
     src/Shapes/HullMaker.cpp
@@ -63,6 +64,7 @@ if(VW_BUILD_TESTS)
         tests/Contacts/HullTouchTest.cpp
         tests/Contacts/PointPileTest.cpp
         tests/Contacts/ShapeTouchTest.cpp
+        tests/Pulling/PullTest.cpp
         tests/Queries/ShapeRayTest.cpp
         tests/Shapes/HullMakerTest.cpp
         tests/Solver/LaneMatesTest.cpp

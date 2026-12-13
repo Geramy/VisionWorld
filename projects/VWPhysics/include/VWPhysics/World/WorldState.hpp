@@ -6,6 +6,7 @@
 #include <VWPhysics/Contacts/PairContactsJob.hpp>
 #include <VWPhysics/Ground/GroundContactsJob.hpp>
 #include <VWPhysics/Ground/GroundShelf.hpp>
+#include <VWPhysics/Pulling/Pull.hpp>
 #include <VWPhysics/Registry/Catalogue.hpp>
 #include <VWPhysics/Registry/ForcesJob.hpp>
 #include <VWPhysics/Solver/GroupJob.hpp>
@@ -36,6 +37,7 @@ public:
     [[nodiscard]] std::optional<BodyView> look_at(BodyId body) const;
     void push(BodyId body, const Real3& impulse);
     void lead(BodyId body, const globe::Place& place, const Turn& turn);
+    void pull(BodyId body, const Pull& pull);
     void correct(BodyId body, const globe::Place& place, const Turn& turn, const Real3& speed,
                  const Real3& spin);
     void forget_ground(const globe::PieceId& piece);
@@ -64,6 +66,8 @@ public:
     [[nodiscard]] ForcesJob<Parts...> forces_job(const PartList<Parts...>& parts) {
         return {parts, round_, memory_.table, memory_.table.gains};
     }
+    /// After the forces of the first round, in which all take part that are pulled.
+    void add_pulls();
     template <typename Crew>
     void find_neighbours(Crew& crew, StagePlan& plan) {
         boxes_.resize(round_.size());
@@ -114,6 +118,11 @@ public:
     }
 
 private:
+    struct Pulled {
+        std::uint32_t slot = 0;
+        Pull pull;
+    };
+
     [[nodiscard]] BoundsJob bounds_job();
     [[nodiscard]] NeighboursJob neighbours_job();
     [[nodiscard]] PairContactsJob pair_contacts_job();
@@ -151,6 +160,8 @@ private:
     WorldMemory memory_;
     GroundShelf shelf_;
     EventDesk desk_;
+    /// For the next step.
+    std::vector<Pulled> pulls_;
 
     /// What is written new in each step, kept only for its room.
     std::vector<std::uint32_t> newcomers_;

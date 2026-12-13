@@ -37,6 +37,8 @@ public:
     void lead(BodyId body, const globe::Place& place, const Turn& turn) {
         state_.lead(body, place, turn);
     }
+    /// For things in somebody's hand, before each step as long as they hold it.
+    void pull(BodyId body, const Pull& pull) { state_.pull(body, pull); }
     /// Puts a thing exactly so, as when the server knows better.
     void correct(BodyId body, const globe::Place& place, const Turn& turn, const Real3& speed,
                  const Real3& spin) {
@@ -56,6 +58,7 @@ public:
         // What is woken by a touch takes part in the same step, so there may be more rounds.
         while (state_.next_round()) {
             crew_.run(state_.forces_job(parts_), plan_);
+            state_.add_pulls();
             state_.find_neighbours(crew_, plan_);
             ask_filters();
             lay_ground();
