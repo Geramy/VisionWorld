@@ -27,6 +27,7 @@ add_library(VWScreen STATIC
     "${client}/Debug/ScriptedMicrophone.mm"
     "${client}/Debug/ScriptedSpeech.mm"
     "${client}/Debug/SmoothnessLog.mm"
+    "${client}/Debug/StackUse.cpp"
     "${client}/Debug/StartupLog.mm"
     "${client}/Friends/Friends.mm"
     "${client}/Groups/Groups.mm"
@@ -118,7 +119,8 @@ add_library(VWScreen STATIC
     "${client}/Weather/CloudView.mm"
 )
 target_include_directories(VWScreen PUBLIC include "${client}/../include")
-target_compile_options(VWScreen PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
+target_compile_options(VWScreen PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>
+    $<$<AND:$<COMPILE_LANGUAGE:CXX,OBJCXX>,$<CONFIG:Release,RelWithDebInfo>>:-Wframe-larger-than=65536>)
 # The Xcode generator ignores options for one language.
 set_target_properties(VWScreen PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
 target_link_libraries(VWScreen

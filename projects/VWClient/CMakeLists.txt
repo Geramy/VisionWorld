@@ -29,6 +29,7 @@ add_library(VWClient STATIC
     src/Debug/ScriptedSpeech.mm
     src/Debug/ScriptedWalk.mm
     src/Debug/SmoothnessLog.mm
+    src/Debug/StackUse.cpp
     src/Debug/StartupLog.mm
     src/Friends/Friends.mm
     src/Groups/Groups.mm
@@ -135,7 +136,9 @@ add_library(VWClient STATIC
     src/Weather/CloudView.mm
 )
 target_include_directories(VWClient PUBLIC include)
-target_compile_options(VWClient PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
+target_compile_options(VWClient PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>
+    # Large objects belong on the heap: a thread has little stack, and too much ends the app.
+    $<$<AND:$<COMPILE_LANGUAGE:CXX,OBJCXX>,$<CONFIG:Release,RelWithDebInfo>>:-Wframe-larger-than=65536>)
 # The Xcode generator ignores options for one language.
 set_target_properties(VWClient PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
 target_link_libraries(VWClient

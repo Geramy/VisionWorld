@@ -1,5 +1,6 @@
 #include <VWClient/Debug/SmoothnessLog.hpp>
 
+#include <VWClient/Debug/StackUse.hpp>
 #include <VWClient/Debug/StartupLog.hpp>
 
 #import <Foundation/Foundation.h>
@@ -86,8 +87,10 @@ void SmoothnessLog::next() {
     if (tallies.frames.frame_count() < 2) {
         return;
     }
+    const auto stack = StackUse::in_words();
     // Adding up and writing take longer than a frame may wait.
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+      StartupLog::write(stack);
       write(tallies.frames, tallies.dark, seconds, most_people, name, stages);
     });
 }
