@@ -9,6 +9,7 @@ from .sewn_on import SMALL, islands
 CLOSE = 0.03  # So far from the cloth over it,
 BESIDE = 0.8  # and not beyond its edge: the way to it is as straight as this cosine.
 SHARE = 0.3  # Of its points that have to lie there.
+FLAT = 0.05  # They are no thicker than this, in metres. A sock goes around the ankle, and stays.
 
 
 def lies_under(tree, point):
@@ -22,7 +23,8 @@ def without_buried(piece, tree):
     group, gone = islands(piece.points, piece.faces), set()
     for island in np.unique(group):
         points = piece.points[group == island]
-        if np.ptp(points, axis=0).max() < SMALL and np.mean([lies_under(tree, point) for point in points]) > SHARE:
+        size = np.ptp(points, axis=0)
+        if size.max() < SMALL and size.min() < FLAT and np.mean([lies_under(tree, point) for point in points]) > SHARE:
             gone.add(island)
     if not gone:
         return piece

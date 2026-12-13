@@ -8,6 +8,7 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 
 from .covering import normal_of
+from .following import staying_inside
 from .layering import large_pieces
 from .parts import barycentric
 from .rims import HIDDEN, REACH, Below, edges_of, nearest_alike
@@ -25,7 +26,9 @@ DEEP = 0.035
 LIES_ON = 0.025
 # A collar or a pocket is sewn onto a piece that is so many times larger.
 LARGER = 4
-CLOSE = 0.008  # Nobody looks into a gap this small, so the lining goes straight under the skin.
+# Nobody looks into a gap this small over skin, so the lining goes straight under it. A shoe
+# below trousers moves away at every step.
+SKIN, CLOSE = ("Head", "Body"), 0.008
 DARK = 0.62  # Of the color of the cloth, as it looks.
 JUST = 0.0005  # Rays start this far from the surface that they leave.
 SPOTS = (1 / 6, 1 / 2, 5 / 6)  # Where on a face of the lining to look, along both its sides.
@@ -55,6 +58,12 @@ class Rings:
         for kind, moves in self.moves.items():
             moves.append({name: shares @ offsets[corners] for name, offsets in getattr(source, kind).items()})
         return len(self.part.points) + len(self.points) - 1
+
+    def keep_below(self, number, point, out):
+        """Lets the sliders move a new point no further `out` than the `point` of the piece."""
+        for name, offset in self.moves["slides"][number - len(self.part.points)].items():
+            allowed = self.part.slides[name][point] if name in self.part.slides else 0
+            offset -= out * max((offset - allowed) @ out, 0)
 
     def place(self, number):
         count = len(self.part.points)
@@ -167,7 +176,7 @@ class Lining:
         way = flat_on(self.into[key] * (-1 if folded else 1), out)
         if self.rings > 1:
             numbers.append(point if folded else self.new.add(here - out * THICK, -way, self.part, [point], np.ones(1)))
-        is_close = found is not None and np.linalg.norm(found[4] - here) < CLOSE
+        is_close = found is not None and found[0].name in SKIN and np.linalg.norm(found[4] - here) < CLOSE
         if (self.rings > 1 and not is_close) or not found:
             far = self._far(here, out, found)
             inner = self._inner(point, way, out, far)
@@ -178,6 +187,7 @@ class Lining:
         if found:
             source, corners, shares, over, hit = found
             numbers.append(self.new.add(hit - over * UNDER, -way, source, corners, shares))
+            self.new.keep_below(numbers[-1], point, over)
         numbers += (numbers[-1:] or [point]) * (self.rings - len(numbers))
         self.made[key] = numbers
         return numbers
@@ -231,12 +241,12 @@ def lined(part, others, rings, over):
         rest = pieces[:number] + pieces[number + 1:]
         onto = [other for other in rest if area(other) > LARGER * area(piece)]
         whole = Lining(piece, whole, others + rest, rings, over + rest, onto).sewn()
-    return whole
+    return staying_inside(whole, len(part.points)) if rings > 1 else whole
 
 
 def with_linings(parts, rings=3):
     """Lines all clothes of a person. Like in the cast, pieces that lie over others come first."""
-    skin = [part for part in parts if part.name in ("Head", "Body")]
+    skin = [part for part in parts if part.name in SKIN]
     clothes = [part for part in parts if part.name.startswith("Clothes")]
     done = {piece.name: lined(piece, skin + clothes[number + 1:], rings, clothes[:number])
             for number, piece in enumerate(clothes)}

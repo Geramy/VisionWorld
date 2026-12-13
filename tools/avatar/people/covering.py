@@ -9,7 +9,7 @@ from .buried import without_buried
 from .hairline import laid_down
 from .layering import lifted, small_groups, without_hidden
 from .parts import barycentric
-from .rims import TUCKED, UNDER_CLOTH, away_from
+from .rims import TUCKED, UNDER_CLOTH, away_from, moves_alike
 
 # Clothes this close over the skin cover it, and skin this far outside them pokes through.
 OVER, THROUGH = 0.045, 0.03
@@ -40,6 +40,7 @@ LEG_SHARE, LEG_BELOW = 0.75, 0.018
 # A thicker leg sweeps further when it turns in a skirt, so this share of what the skirt
 # gains stays free, from this far above the hem.
 FREE_SHARE, FREE_ABOVE = 0.35, 0.06
+TIPPED = 0.8  # The cosine of the most that cloth turns on a heavier or thinner body.
 # Looking out from a point in this many directions, so few may miss the clothes before
 # somebody could see it.
 DIRECTIONS, SLIPS = 96, 0.04
@@ -127,16 +128,16 @@ def taken_along(skin, clothes, tree, free=(), over=OVER, wide=None, hem=0.0):
     faces = [(part, face) for part in clothes for face in part.faces]
     slides = {slide: offsets.copy() for slide, offsets in skin.slides.items()}
     for index, point in enumerate(skin.points):
-        place, _, number, away = tree.find_nearest(point)
         hangs = wide is not None and wide[index]
+        place, number, away = nearest_over(tree, faces, point, over, None if hangs else skin.weights[index])
         if away > (SKIRT if hangs else over) or (skin.numbers is not None and skin.numbers[index] in free):
             continue
         part, face = faces[number]
         corners, shares = shares_in(np.array(place), [corner for corner, _ in face], part.points)
         above = normal_of(part.points[corners])
         deep = (point - place) @ above
-        if deep > 0 or -deep < BESIDE * away:  # Outside, or beyond the edge of the cloth.
-            continue
+        if deep > 0 or -deep < BESIDE * away:
+            continue  # Outside, or beyond the edge of the cloth.
         for slide, offsets in slides.items():
             moved = part.slides[slide][corners]
             if hangs:
@@ -144,8 +145,23 @@ def taken_along(skin, clothes, tree, free=(), over=OVER, wide=None, hem=0.0):
                 room = FREE_SHARE * max(gained, 0) * np.clip((point[1] - hem) / FREE_ABOVE, 0, 1)
                 offsets[index] -= above * max(offsets[index] @ above - gained + room, 0)
             else:
-                offsets[index] = shares @ moved + (normal_of(part.points[corners] + moved) - above) * deep
+                offsets[index] = shares @ moved + (turned(above, part.points[corners] + moved) - above) * deep
     return slides
+
+
+def nearest_over(tree, faces, point, reach, weights):
+    """The nearest cloth, and which face it is. Between the legs the other one may be nearer,
+    so it is better one that moves with the same bones as `weights`."""
+    def is_alike(hit):
+        part, face = faces[hit[2]]
+        corners, shares = shares_in(np.array(hit[0]), [corner for corner, _ in face], part.points)
+        return moves_alike(part, corners, shares, weights)
+
+    first = tree.find_nearest(point)
+    if weights is not None and first[3] < reach and not is_alike(first):
+        around = sorted(tree.find_nearest_range(point, reach), key=lambda hit: hit[3])
+        first = next(filter(is_alike, around), first)
+    return first[0], first[2], first[3]
 
 
 def beside_head(hair, head):
@@ -158,6 +174,13 @@ def beside_head(hair, head):
     close = np.clip(2 - nearest / BY_THE_HEAD, 0, 1)
     return {slide: offsets + (shares @ head.slides[slide] - offsets) * close
             for slide, offsets in hair.slides.items()}
+
+
+def turned(above, corners):
+    """The way out of the cloth when its `corners` have moved. A sliver may tip over, and what
+    lies below does not swing around with it."""
+    now = normal_of(corners)
+    return now if now @ above > TIPPED else above
 
 
 def normal_of(corners):

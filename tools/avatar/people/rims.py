@@ -36,12 +36,17 @@ def away_from(points, others):
     return np.array([tree.find(point)[2] for point in points])
 
 
+def moves_alike(part, corners, shares, weights):
+    """Whether a place between these corners moves with the same bones as `weights`."""
+    return np.minimum(shares @ part.weights[corners], weights).sum() > ALIKE
+
+
 def nearest_alike(tree, part, faces, place, reach, weights):
     """What find_nearest returns, but of a surface that moves like `weights`, if there is one."""
     def is_alike(hit):
         spot, _, index, _ = hit
         shares = np.clip(barycentric(np.array(spot), part.points[faces[index]]), 0, 1)
-        return np.minimum(shares / shares.sum() @ part.weights[faces[index]], weights).sum() > ALIKE
+        return moves_alike(part, faces[index], shares / shares.sum(), weights)
 
     first = tree.find_nearest(place, reach)
     if first[0] is None or is_alike(first):
