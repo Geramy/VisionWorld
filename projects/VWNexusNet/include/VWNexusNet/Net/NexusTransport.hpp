@@ -3,6 +3,7 @@
 #include <VWNexusNet/Identity/PublicKey.hpp>
 #include <VWNexusNet/Identity/WorldBadge.hpp>
 #include <VWNexusNet/Neighbours/StraightLink.hpp>
+#include <VWNexusNet/Net/Asking.hpp>
 #include <VWNexusNet/Net/NexusClient.hpp>
 #include <VWNexusNet/Net/NexusDatagrams.hpp>
 #include <VWNexusNet/Net/TunnelAddress.hpp>
@@ -13,6 +14,7 @@
 
 #include <LemonadeNexusSDK/Identity.hpp>
 
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -50,13 +52,27 @@ public:
     [[nodiscard]] static NexusTransport connect(const NexusClient& client, TunnelAddress address,
                                                 std::uint16_t port, const Trust& trust,
                                                 std::chrono::milliseconds timeout,
-                                                const net::LinkTimes& times = {});
+                                                const net::LinkTimes& times = {},
+                                                const Asking& asking = {});
 
     /// For a client: what the server speaks, see kProtocolVersion.
     [[nodiscard]] std::uint32_t protocol() const { return protocol_; }
 
     /// For a client: how long the server took to prove itself, there and back.
     [[nodiscard]] std::chrono::microseconds answer_time() const { return answer_time_; }
+
+    /// For a client, which calls it all the time while it plays.
+    void flush() {
+        if (visit_) {
+            *visit_->last_flush = std::chrono::steady_clock::now();
+        }
+        Link::flush();
+    }
+    using Moment = std::atomic<std::chrono::steady_clock::time_point>;
+    /// Stays when the transport is gone, and says since when the client is away.
+    [[nodiscard]] std::shared_ptr<const Moment> last_flush() const {
+        return visit_ ? visit_->last_flush : nullptr;
+    }
 
     /// For a client: own_proof() then shows the server that `person` wears this device.
     void speak_for(const lnsdk::Identity& person, const DeviceKey& device) {
@@ -121,6 +137,7 @@ private:
         NexusClient client;
         DeviceKey own_device{};
         PublicKey server;
+        std::shared_ptr<Moment> last_flush;
     };
     std::optional<Visit> visit_;
     /// From the first introduction on.

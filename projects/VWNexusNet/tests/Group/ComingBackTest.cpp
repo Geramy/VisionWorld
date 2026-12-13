@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <optional>
+#include <thread>
+#include <utility>
 #include <vector>
 
 namespace vw::nexus {
@@ -37,6 +39,22 @@ protected:
         return std::ranges::find(steps_, "Joined the Nexus network") != steps_.end();
     }
 
+    static constexpr std::chrono::milliseconds kStandstill{2'900};
+
+    /// What the tunnel sends is lost until it gets new sockets, as after a greeting that failed.
+    void take(std::string_view step) {
+        steps_.emplace_back(step);
+        if (step == "Asking a world server" && std::exchange(loses_question_, false)) {
+            door_.sleep();
+        } else if (step == "Waking the tunnel" && !loses_question_ &&
+                   std::exchange(stands_still_, false)) {
+            std::this_thread::sleep_for(kStandstill);
+        }
+    }
+
+    bool loses_question_ = false;
+    /// At the second waking of the tunnel, so in the middle of a try.
+    bool stands_still_ = false;
     lnsdk::Identity key_ = somebody();
     CodeDesk desk_{[this] {
                        return std::optional{keeper_.answer({KeeperRequest::Wish::PlayerCode})};
@@ -51,7 +69,7 @@ protected:
     WorldDoor door_{network_.settings(),
                     {"127.0.0.1", server_.port(), owner_.key()},
                     {somebody(), "app", directory_ / "app.json", 0, {}, false, false,
-                     [this](std::string_view step) { steps_.emplace_back(step); }}};
+                     [this](std::string_view step) { take(step); }}};
 };
 
 TEST_F(ComingBackTest, GoesStraightToTheServerThatItKnows) {
@@ -72,6 +90,34 @@ TEST_F(ComingBackTest, NeedsNobodyToSayThatItIsAwake) {
         expect_back();
         EXPECT_FALSE(has_joined_anew());
     }
+}
+
+// Longer than any of these takes, and shorter than a whole try that nobody answers.
+TEST_F(ComingBackTest, AsksAgainSoonWhenTheFirstQuestionIsLost) {
+    constexpr std::chrono::milliseconds kSoon{1'400};
+    auto world = open_world();
+    const test::RunningServer serving{world};
+    static_cast<void>(door_.open());
+    for (int i = 0; i < 3; ++i) {
+        loses_question_ = true;
+        const auto began = Clock::now();
+        expect_back();
+        EXPECT_LT(Clock::now() - began, kSoon);
+        EXPECT_FALSE(has_joined_anew());
+    }
+}
+
+TEST_F(ComingBackTest, FallsAsleepAgainOnTheWayBack) {
+    auto world = open_world();
+    const test::RunningServer serving{world};
+    static_cast<void>(door_.open());
+    steps_.clear();
+    loses_question_ = true;
+    stands_still_ = true;
+    const auto began = Clock::now();
+    EXPECT_EQ(door_.open().peer_count(), 1U);
+    EXPECT_LT(Clock::now() - began, kStandstill + kLongest);
+    EXPECT_FALSE(has_joined_anew());
 }
 
 TEST_F(ComingBackTest, JoinsAnewWhenTheServerStaysSilent) {
