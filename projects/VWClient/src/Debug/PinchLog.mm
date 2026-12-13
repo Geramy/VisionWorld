@@ -1,7 +1,6 @@
 #include <VWClient/Debug/PinchLog.hpp>
 
 #include <VWClient/Debug/StartupLog.hpp>
-#include <VWClientCore/Menu/SideButtons.hpp>
 
 #import <Foundation/Foundation.h>
 
@@ -13,9 +12,7 @@ namespace vw::client {
 void PinchLog::watch(const HeadPose& head, std::span<const ButtonGroup::Place> buttons,
                      std::span<const ButtonLook> looks, const WalkFacts& walk, float seconds) {
     names_.clear();
-    std::ranges::transform(looks, std::back_inserter(names_), [](const ButtonLook& look) {
-        return SideButtons::kAll[look.number].name;
-    });
+    std::ranges::transform(looks, std::back_inserter(names_), &ButtonLook::name);
     names_.resize(buttons.size(), "microphone");
     const auto& claims = hands_.claims();
     const auto& free = claims.unclaimed();
