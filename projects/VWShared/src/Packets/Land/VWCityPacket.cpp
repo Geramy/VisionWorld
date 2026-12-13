@@ -69,7 +69,8 @@ std::optional<VWCityPacket> VWCityPacket::do_parse(ByteView payload) {
     const auto is_whole = city.name() != nullptr && city.areas() != nullptr &&
                           city.owners() != nullptr && city.areas()->size() > 0 &&
                           city.areas()->size() <= land::CityPlan::kMaxAreas &&
-                          city.owners()->size() <= city.areas()->size();
+                          city.owners()->size() <= city.areas()->size() &&
+                          are_aligned(city.areas(), city.owners());
     if (!is_whole || !read_owners(city, *plan) || !read_areas(city, *plan)) {
         return std::nullopt;
     }

@@ -14,7 +14,9 @@ using Deed = std::optional<in::InventoryRequest>;
 using Ids = flatbuffers::Vector<std::uint64_t>;
 using Bytes = flatbuffers::Vector<std::uint8_t>;
 
-bool are_few(const Ids& ids) { return ids.size() <= VWInventoryRequestPacket::kMaxEntries; }
+bool is_fine(const Ids& ids) {
+    return ids.size() <= VWInventoryRequestPacket::kMaxEntries && are_aligned(&ids);
+}
 bool is_small(const Bytes& bytes) { return bytes.size() <= in::SmallContent::kMaxBytes; }
 
 std::vector<in::EntryId> read(const Ids& ids) {
@@ -34,7 +36,7 @@ ByteBuffer read(const Bytes& bytes) {
 /// For the deeds that only name entries.
 template <typename Made>
 Deed named(const Ids& ids) {
-    return are_few(ids) ? Deed{Made{.entries = read(ids)}} : std::nullopt;
+    return is_fine(ids) ? Deed{Made{.entries = read(ids)}} : std::nullopt;
 }
 
 Deed read_keep(const wire::KeepItem& keep) {
@@ -48,7 +50,7 @@ Deed read_keep(const wire::KeepItem& keep) {
 }
 
 Deed read_let(const wire::LetNextOwner& let) {
-    if (!are_few(*let.entries()) || let.rights() > in::Rights::all().bits()) {
+    if (!is_fine(*let.entries()) || let.rights() > in::Rights::all().bits()) {
         return std::nullopt;
     }
     return in::LetNextOwner{.entries = read(*let.entries()),
@@ -79,13 +81,13 @@ Deed read(const wire::InventoryRequest& request) {
         }
         case wire::InventoryDeed::MoveEntries: {
             const auto& move = *request.deed_as_MoveEntries();
-            return are_few(*move.entries()) ? Deed{in::MoveEntries{read(*move.entries()),
+            return is_fine(*move.entries()) ? Deed{in::MoveEntries{read(*move.entries()),
                                                                    in::EntryId{move.folder()}}}
                                             : std::nullopt;
         }
         case wire::InventoryDeed::CopyEntries: {
             const auto& copy = *request.deed_as_CopyEntries();
-            return are_few(*copy.entries()) ? Deed{in::CopyEntries{read(*copy.entries()),
+            return is_fine(*copy.entries()) ? Deed{in::CopyEntries{read(*copy.entries()),
                                                                    in::EntryId{copy.folder()}}}
                                             : std::nullopt;
         }
@@ -101,7 +103,7 @@ Deed read(const wire::InventoryRequest& request) {
             return in::EmptyTrash{};
         case wire::InventoryDeed::GiveEntries: {
             const auto& give = *request.deed_as_GiveEntries();
-            return are_few(*give.entries())
+            return is_fine(*give.entries())
                        ? Deed{in::GiveEntries{read(*give.entries()), PersonId{give.person()}}}
                        : std::nullopt;
         }

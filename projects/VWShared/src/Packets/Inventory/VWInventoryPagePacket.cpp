@@ -58,7 +58,8 @@ auto write(flatbuffers::FlatBufferBuilder& builder, const ShownEntry& shown) {
 std::optional<VWInventoryPagePacket> VWInventoryPagePacket::do_parse(ByteView payload) {
     const auto parsed = TablePayload<wire::InventoryPage>::parse(payload);
     if (!parsed || size_of(parsed->table().put()) > kMaxPut ||
-        size_of(parsed->table().gone()) > kMaxGone || size_of(parsed->table().path()) > kMaxSteps) {
+        size_of(parsed->table().gone()) > kMaxGone || size_of(parsed->table().path()) > kMaxSteps ||
+        !are_aligned(parsed->table().gone())) {
         return std::nullopt;
     }
     const auto& table = parsed->table();

@@ -27,7 +27,7 @@ namespace {
 template <typename Row>
 [[nodiscard]] bool read(const flatbuffers::Vector<const Row*>& rows, std::size_t most,
                         std::vector<Row>& out) {
-    if (rows.size() > most) {
+    if (rows.size() > most || !are_aligned(&rows)) {
         return false;
     }
     for (const auto* row : rows) {

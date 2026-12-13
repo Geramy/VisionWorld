@@ -54,7 +54,8 @@ std::optional<VWLandAccessPacket> VWLandAccessPacket::do_parse(ByteView payload)
         return VWLandAccessPacket{table.request(), *refusal};
     }
     if (table.given() == nullptr || table.bans() == nullptr ||
-        table.given()->size() + table.bans()->size() > land::LandAccess::kMaxEntries) {
+        table.given()->size() + table.bans()->size() > land::LandAccess::kMaxEntries ||
+        !are_aligned(table.given(), table.bans())) {
         return std::nullopt;
     }
     NameReader names{table.names()};

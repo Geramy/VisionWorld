@@ -6,9 +6,21 @@
 
 #include <cstdint>
 #include <optional>
+#include <type_traits>
 #include <utility>
 
 namespace vw::packets {
+
+/// The verifier checks that a list is inside the bytes, but not that its elements are where
+/// their type needs them. What was written honestly always is, and an empty list lies anywhere.
+template <typename... Elements>
+[[nodiscard]] bool are_aligned(const flatbuffers::Vector<Elements>*... lists) {
+    return ((lists == nullptr || lists->empty() ||
+             reinterpret_cast<std::uintptr_t>(lists->Data()) %
+                     alignof(std::remove_pointer_t<Elements>) ==
+                 0) &&
+            ...);
+}
 
 /// A verified FlatBuffers table and the bytes it lives in.
 ///

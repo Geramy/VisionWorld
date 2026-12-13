@@ -15,6 +15,9 @@ std::optional<VWThingsPacket> VWThingsPacket::do_parse(ByteView payload) {
         return std::nullopt;
     }
     const auto& table = parsed->table();
+    if (!are_aligned(table.things(), table.gone())) {
+        return std::nullopt;
+    }
     News news{.square = things::ThingSquare::from_index(LandWire::read(*table.city()),
                                                         table.square()),
               .starts_over = table.starts_over()};

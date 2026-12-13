@@ -57,5 +57,17 @@ TEST(VWInventoryRequestPacketTest, RefusesBrokenBytes) {
     }
 }
 
+TEST(VWInventoryRequestPacketTest, RefusesAListThatBeginsInTheMiddleOfANumber) {
+    // Four bytes later, the first number looks like the length and the rest like another one.
+    const auto frame = Packet{7, ThrowAway{{EntryId{1}, EntryId{2}}}}.to_frame();
+    const InventoryRequest moved = ThrowAway{{EntryId{2ULL << 32}}};
+    for (std::size_t at = 1; at < frame.size(); ++at) {
+        auto changed = frame;
+        changed[at] = static_cast<std::byte>(std::to_integer<int>(changed[at]) + 4);
+        const auto read = Packet::parse(ByteView{changed}.subspan(1));
+        EXPECT_FALSE(read && read->deed() == moved) << at;
+    }
+}
+
 }  // namespace
 }  // namespace vw::packets
