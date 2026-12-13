@@ -1,0 +1,118 @@
+#include <VWFrameTimes/Shaders/ShaderTimes.hpp>
+
+#include <VWClientCore/Timing/FrameTally.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <tuple>
+
+namespace vw::frame_times {
+namespace {
+
+using client::FrameTally;
+using Look = Replay::Look;
+
+constexpr double kMillion = 1e6;
+
+double middle(const std::vector<double>& times) { return FrameTally::percentile(times, 0.5); }
+
+}  // namespace
+
+ShaderTimes::ShaderTimes(id<MTLDevice> device)
+    : queue_([device newCommandQueue]),
+      count_([device newBufferWithLength:sizeof(std::uint64_t) options:MTLResourceStorageModeShared]) {}
+
+double ShaderTimes::pixels(const Encode& encode) const {
+    *static_cast<std::uint64_t*>(count_.contents) = 0;
+    id<MTLCommandBuffer> commands = [queue_ commandBuffer];
+    encode(commands);
+    [commands commit];
+    [commands waitUntilCompleted];
+    return static_cast<double>(*static_cast<const std::uint64_t*>(count_.contents));
+}
+
+std::vector<std::vector<double>> ShaderTimes::race(const std::vector<Encode>& pictures, int turns, int in_a_row) const {
+    std::vector<std::vector<double>> times(pictures.size());
+    // The first turn only wakes the chip up.
+    for (int turn = -1; turn < turns; ++turn) {
+        std::vector<id<MTLCommandBuffer>> sent;
+        for (const auto& picture : pictures) {
+            @autoreleasepool {
+                id<MTLCommandBuffer> commands = [queue_ commandBuffer];
+                for (int i = 0; i < in_a_row; ++i) {
+                    picture(commands);
+                }
+                [commands commit];
+                sent.push_back(commands);
+            }
+        }
+        for (std::size_t i = 0; i < sent.size(); ++i) {
+            [sent[i] waitUntilCompleted];
+            if (turn >= 0) {
+                times[i].push_back((sent[i].GPUEndTime - sent[i].GPUStartTime) * 1000.0 / in_a_row);
+            }
+        }
+    }
+    return times;
+}
+
+std::vector<ShaderTimes::Row> ShaderTimes::measure(const std::string& view, const Replay& picture, int turns) const {
+    constexpr int kInARow = 4;
+    const auto works = picture.works();
+    const auto all = [](Look look) { return [look](const auto&) { return look; }; };
+    std::vector<Encode> pictures{[&](auto commands) { picture.encode(commands, all(Look::Usual)); },
+                                 [&](auto commands) { picture.encode(commands, all(Look::Painted)); }};
+    for (const auto& work : works) {
+        const auto but = [&picture, entry = work.entry](Look own, Look others) -> Encode {
+            return [&picture, entry, own, others](auto commands) {
+                picture.encode(commands, [&](const auto& other) { return &other == entry ? own : others; });
+            };
+        };
+        pictures.push_back(but(Look::Usual, Look::Painted));
+        pictures.push_back(but(Look::Painted, Look::Usual));
+        pictures.push_back(but(Look::LeftOut, Look::Usual));
+    }
+    const auto times = race(pictures, turns, kInARow);
+    const auto whole = middle(times[0]);
+    const auto painted = middle(times[1]);
+
+    std::vector<Row> rows{{.view = view, .shader = "(whole)", .look = whole - painted, .whole = whole}};
+    for (std::size_t i = 0; i < works.size(); ++i) {
+        const auto& [entry, corners, draws] = works[i];
+        Row row{.view = view, .shader = entry->name, .draws = draws, .corners = corners, .whole = whole};
+        const auto* own = &times[2 + 3 * i];
+        row.look = entry->kernel != nil ? 0.0 : ((middle(own[0]) - painted) + (whole - middle(own[1]))) / 2.0;
+        row.without = whole - middle(own[2]);
+        if (entry->drawing != nil) {
+            std::ignore = pixels([&](auto commands) { picture.encode(commands, all(Look::Usual)); });
+            row.seen_pixels = pixels([&](auto commands) { picture.encode_seen(commands, *entry, count_); });
+            row.covered_pixels = pixels([&](auto commands) { picture.encode_covered(commands, *entry, count_); });
+        }
+        // Enough of it that the start and end of a pass do not matter.
+        constexpr double kEnoughPixels = 3e7;
+        constexpr double kEnoughCorners = 1e7;
+        constexpr int kMostTimes = 400;
+        const auto times_over = [](double enough, double once) {
+            return static_cast<int>(std::clamp(std::ceil(enough / std::max(once, 1.0)), 1.0, static_cast<double>(kMostTimes)));
+        };
+        const auto for_pixels = times_over(kEnoughPixels, row.covered_pixels);
+        const auto for_corners = times_over(kEnoughCorners, static_cast<double>(corners));
+        const auto look = entry->kernel != nil ? Look::Usual : Look::OnlyCorners;
+        const auto alone = race({[&](auto commands) { picture.encode_only(commands, *entry, look, for_corners); },
+                                 [&](auto commands) { picture.encode_only(commands, *entry, Look::EveryPixel, for_pixels); },
+                                 [&](auto commands) { picture.encode_only(commands, *entry, Look::OnlyCorners, for_pixels); }},
+                                turns, 1);
+        if (corners > 0) {
+            row.for_million_corners = middle(alone[0]) / (static_cast<double>(corners) * for_corners) * kMillion;
+        }
+        if (entry->drawing != nil && row.covered_pixels > 0) {
+            const auto each = kMillion / (row.covered_pixels * for_pixels);
+            row.for_million_pixels = (middle(alone[1]) - middle(alone[2])) * each;
+            row.spread = (FrameTally::percentile(alone[1], 0.75) - FrameTally::percentile(alone[1], 0.25)) * each;
+        }
+        rows.push_back(row);
+    }
+    return rows;
+}
+
+}  // namespace vw::frame_times
