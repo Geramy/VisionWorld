@@ -12,6 +12,7 @@ WRONG_WAY = 0.05
 # A normal that differs more from the new surface than this cosine would shade it wrongly.
 AGREE = 0.6
 STIFF = ("Teeth", "Eyes")
+MOST_KEPT = 1000.0  # What Blender takes for points that must stay.
 
 
 def count(part):
@@ -42,18 +43,15 @@ def thin(part, wanted, kept=(), bends=0.0):
     modifier = thing.modifiers.new("Fewer", "DECIMATE")
     modifier.use_collapse_triangulate = True
     modifier.ratio = wanted / now
-    if len(kept):
-        away = np.linalg.norm(part.points[:, None] - np.asarray(kept)[None], axis=2).min(axis=1)
-        group = thing.vertex_groups.new(name=KEPT)
-        group.add([int(point) for point in np.nonzero(away < 0.012)[0]], 1.0, "REPLACE")
+    if len(kept) or bends:
+        group, most = thing.vertex_groups.new(name=KEPT), MOST_KEPT if len(kept) else bends
+        for point, share in enumerate(1 - (part.weights ** 2).sum(axis=1) if bends else ()):
+            group.add([point], float(share) * bends / most, "REPLACE")
+        if len(kept):
+            away = np.linalg.norm(part.points[:, None] - np.asarray(kept)[None], axis=2).min(axis=1)
+            group.add([int(point) for point in np.nonzero(away < 0.012)[0]], 1.0, "REPLACE")
         modifier.vertex_group, modifier.invert_vertex_group = KEPT, True
-        modifier.vertex_group_factor = 1000.0
-    elif bends:
-        group = thing.vertex_groups.new(name=KEPT)
-        for point, share in enumerate(1 - (part.weights ** 2).sum(axis=1)):
-            group.add([point], float(share), "REPLACE")
-        modifier.vertex_group, modifier.invert_vertex_group = KEPT, True
-        modifier.vertex_group_factor = bends
+        modifier.vertex_group_factor = most
     bpy.context.view_layer.update()
     fewer = thing.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
     points, uvs = np.empty(len(fewer.vertices) * 3), np.empty(len(fewer.loops) * 2)
