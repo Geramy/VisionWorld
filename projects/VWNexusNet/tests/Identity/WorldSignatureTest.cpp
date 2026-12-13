@@ -62,6 +62,14 @@ TEST_F(WorldSignatureTest, BreaksWithAnyByteOfTheSignature) {
     EXPECT_FALSE(server_of(WorldProof{}));
 }
 
+TEST_F(WorldSignatureTest, HoldsForOneProtocolOnly) {
+    EXPECT_EQ(proof_.protocol, kProtocolVersion);
+    auto changed = proof_;
+    ++changed.protocol;
+    EXPECT_FALSE(server_of(changed));
+    EXPECT_TRUE(server_of(WorldSignature::make(server_, certificate(), question_, device_, 700)));
+}
+
 TEST_F(WorldSignatureTest, TheBadgeShowsTheNextCertificate) {
     WorldBadge badge{server_, {}};
     EXPECT_FALSE(server_of(badge.show(question_, device_)));

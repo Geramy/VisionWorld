@@ -12,6 +12,7 @@ WorldProof proof_with(std::size_t certificate_bytes) {
     WorldProof proof;
     std::iota(proof.signature.begin(), proof.signature.end(), std::uint8_t{100});
     proof.certificate.assign(certificate_bytes, 'c');
+    proof.protocol = 70'000;
     return proof;
 }
 

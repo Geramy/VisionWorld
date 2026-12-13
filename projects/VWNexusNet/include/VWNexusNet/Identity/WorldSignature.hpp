@@ -3,10 +3,12 @@
 #include <VWNexusNet/Identity/OwnerCertificate.hpp>
 #include <VWNexusNet/Identity/PublicKey.hpp>
 #include <VWShared/Core/DeviceKey.hpp>
+#include <VWShared/Core/Protocol.hpp>
 #include <VWShared/Core/WorldProof.hpp>
 
 #include <LemonadeNexusSDK/Identity.hpp>
 
+#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -19,7 +21,8 @@ class WorldSignature {
 public:
     /// `certificate` is for the key of `server`.
     [[nodiscard]] static WorldProof make(const lnsdk::Identity& server, std::string certificate,
-                                         const WorldQuestion& question, const DeviceKey& asking);
+                                         const WorldQuestion& question, const DeviceKey& asking,
+                                         std::uint32_t protocol = kProtocolVersion);
 
     /// The server that `proof` is from. Nothing when it is no answer to this question
     /// of this device, or `owner` has not let it run the world at `now`.

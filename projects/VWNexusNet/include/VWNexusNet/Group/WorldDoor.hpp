@@ -25,7 +25,8 @@ public:
 
     /// Takes seconds the first time. Throws std::runtime_error with the reason; try
     /// again later, see Backoff. May be called for several visits at once, but from
-    /// one thread. Without a `person` the player is a guest.
+    /// one thread. Without a `person` the player is a guest. A server of another version
+    /// is taken only when there is none of the version of this app.
     [[nodiscard]] NexusTransport open(const std::optional<lnsdk::Identity>& person = {});
 
 private:

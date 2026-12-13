@@ -10,6 +10,8 @@ table WorldProof {
   signature:[ubyte] (required);
   /// X.509 as DER, by the owner of the world.
   certificate:[ubyte] (required);
+  /// What the server speaks, see kProtocolVersion. Signed too.
+  protocol:uint;
 }
 
 root_type WorldProof;

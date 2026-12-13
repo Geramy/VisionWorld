@@ -20,6 +20,8 @@ struct WorldProof {
 
     std::array<std::uint8_t, 64> signature{};
     std::string certificate;
+    /// What the server speaks. Servers of two versions can run side by side.
+    std::uint32_t protocol = 0;
 };
 
 }  // namespace vw

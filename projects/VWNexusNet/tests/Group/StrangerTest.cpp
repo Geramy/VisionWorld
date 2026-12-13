@@ -62,10 +62,11 @@ protected:
     }
 
     /// The way of the app itself, with a person who must not become known.
-    NexusTransport enter_as_an_app(const std::string& name) {
+    NexusTransport enter_as_an_app(const std::string& name,
+                                   const lnsdk::Identity& device = somebody()) {
         WorldDoor door{network_.settings(),
                        {"127.0.0.1", server_.port(), owner_.key()},
-                       {somebody(), name, directory_ / (name + ".json"), 0, {}}};
+                       {device, name, directory_ / (name + ".json"), 0, {}}};
         return door.open(somebody());
     }
 
@@ -76,6 +77,7 @@ protected:
     }
 
     std::string certificate_;
+    DeviceKey asking_{};
     lnsdk::Identity key_ = somebody();
     CodeDesk desk_{[this] { return std::optional{keeper_.answer({Wish::PlayerCode})}; }, {}};
     DeskServer server_{desk_,
@@ -99,6 +101,28 @@ TEST_F(StrangerTest, WhoIsThereFirstGetsNoPlayerAndKeepsNobodyOut) {
     EXPECT_EQ(trapping.others(), 0) << "a stranger heard something from a player";
     EXPECT_EQ(keeper_.put_out().strangers, std::set{bad.key()});
     EXPECT_TRUE(keeper_.put_out().strangers.empty());
+}
+
+TEST_F(StrangerTest, AnAppPrefersTheServerOfItsOwnVersion) {
+    constexpr auto kNext = kProtocolVersion + 1;
+    auto& other = stranger();
+    const auto certificate = certificate_for(other, owner_.identity, Purpose::World);
+    auto newer = open_trap(other);
+    const test::RunningServer next{newer, [&](const auto& question) {
+        return WorldSignature::make(other.identity, certificate, question, asking_, kNext);
+    }};
+    {
+        lnsdk::Identity device = somebody();
+        asking_ = PublicKey{device.public_key()}.bytes();
+        EXPECT_EQ(enter_as_an_app("early", device).protocol(), kNext) << "there is no other";
+    }
+    auto world = open_world();
+    const test::RunningServer serving{world};
+    for (const auto* name : {"one", "two"}) {
+        lnsdk::Identity device = somebody();
+        asking_ = PublicKey{device.public_key()}.bytes();
+        EXPECT_EQ(enter_as_an_app(name, device).protocol(), kProtocolVersion);
+    }
 }
 
 TEST_F(StrangerTest, WhoIsThereSecondGetsNoPlayerAndIsPutOut) {

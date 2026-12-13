@@ -1,9 +1,12 @@
 #include <VWNexusNet/Group/WorldDoor.hpp>
 
+#include <VWShared/Core/Protocol.hpp>
+
 #include <algorithm>
 #include <random>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace vw::nexus {
 namespace {
@@ -21,10 +24,15 @@ NexusTransport WorldDoor::open(const std::optional<lnsdk::Identity>& person) {
     const auto& client = session_.join();
     const NexusTransport::Trust trust{desk_.owner, session_.device_key()};
     std::string problem;
+    std::optional<NexusTransport> other_version;
     for (const auto& server : in_order(WorldGroup::enter(*client, desk_, kGroupTimeout))) {
         try {
             auto transport = NexusTransport::connect(client, server.address, kWorldPort, trust,
                                                      kServerTimeout);
+            if (transport.protocol() != kProtocolVersion) {
+                other_version.emplace(std::move(transport));
+                continue;
+            }
             session_.remember_world(server.key);
             if (person) {
                 transport.speak_for(*person, session_.device_key());
@@ -33,6 +41,10 @@ NexusTransport WorldDoor::open(const std::optional<lnsdk::Identity>& person) {
         } catch (const std::runtime_error& error) {
             problem = error.what();
         }
+    }
+    // It refuses the app, which then knows which of the two is too old.
+    if (other_version) {
+        return std::move(*other_version);
     }
     throw std::runtime_error(problem);
 }

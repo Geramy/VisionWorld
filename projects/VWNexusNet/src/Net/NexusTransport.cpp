@@ -87,6 +87,7 @@ bool NexusTransport::is_world(const Trust& trust, TimePoint deadline) {
                                                             trust.own_device,
                                                             std::chrono::system_clock::now());
             is_good = is_good.value_or(true) && is_proof;
+            protocol_ = packet.proof().protocol;
         });
     };
     while (!is_good && peer_count() > 0 && std::chrono::steady_clock::now() < deadline) {

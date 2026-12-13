@@ -21,6 +21,7 @@ std::optional<VWWorldProofPacket> VWWorldProofPacket::do_parse(ByteView payload)
     }
     std::ranges::copy(*signature, proof.signature.begin());
     proof.certificate.assign(certificate->begin(), certificate->end());
+    proof.protocol = wire->table().protocol();
     return VWWorldProofPacket{std::move(proof)};
 }
 
@@ -31,7 +32,7 @@ void VWWorldProofPacket::do_write(ByteBuffer& out) const {
         reinterpret_cast<const std::uint8_t*>(proof_.certificate.data()),
         proof_.certificate.size());
     TablePayload<wire::WorldProof>::append(
-        builder, wire::CreateWorldProof(builder, signature, certificate), out);
+        builder, wire::CreateWorldProof(builder, signature, certificate, proof_.protocol), out);
 }
 
 }  // namespace vw::packets
