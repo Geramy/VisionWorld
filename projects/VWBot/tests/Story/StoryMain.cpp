@@ -61,6 +61,7 @@ Problems play(const std::string& part, Player& ann, Player& bob, const LetTimePa
         {"part", [&] { return friends.part(); }},
         {"verify-parted", [&] { return friends.verify_parted(); }},
         {"talk", [&] { return chat.talk(); }},
+        {"report", [&] { return chat.report(); }},
         {"talk-parted", [&] { return chat.talk_parted(); }},
         {"write", [&] { return mail.write(); }},
         {"read", [&] { return mail.read(); }},

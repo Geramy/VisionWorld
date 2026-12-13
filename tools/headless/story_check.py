@@ -42,10 +42,10 @@ def refusal_of(program, environment, *arguments):
 
 def in_memory(program, story):
     with Server(program, "--port", "0", environment=without_database()) as server:
-        problems = play(story, server, "build", "talk", "verify", "furnish", "verify-things",
-                        "befriend", "verify-friends", "write", "read", "read-nothing", "give",
-                        "take", "part", "verify-parted", "talk-parted", "write-parted", "remove",
-                        "verify-removed")
+        problems = play(story, server, "build", "talk", "report", "verify", "furnish",
+                        "verify-things", "befriend", "verify-friends", "write", "read",
+                        "read-nothing", "give", "take", "part", "verify-parted", "talk-parted",
+                        "write-parted", "remove", "verify-removed")
     if "NO DATABASE" not in server.output:
         problems.append("the server did not say that it forgets the land")
 
@@ -61,6 +61,12 @@ def in_memory(program, story):
     if "uses a database only" not in refusal_of(program, nowhere, *anywhere, "10.1.2.3"):
         problems.append("the server that believes everyone let the network change stored land")
     return problems
+
+
+def reports(tools, environment):
+    """What those who run the world read."""
+    return subprocess.run([Path(tools) / "vw_database", "reports"], env=environment, check=True,
+                          capture_output=True, text=True).stdout
 
 
 def in_database(program, story, tools):
@@ -81,7 +87,9 @@ def in_database(program, story, tools):
 
         with Server(program, "--port", "0", environment=environment) as server:
             problems = play(story, server, "build", "verify", "furnish", "befriend",
-                            "verify-friends", "write", "give")
+                            "verify-friends", "write", "give", "report")
+        if "Go away!" not in reports(tools, environment):
+            problems.append("a report is not in the database")
         print("-- after the server was stopped", flush=True)
         with Server(program, "--port", "0", environment=environment) as server:
             problems += play(story, server, "verify", "verify-things", "verify-friends", "read",
@@ -95,6 +103,8 @@ def in_database(program, story, tools):
         print("-- after Ann was removed", flush=True)
         with Server(program, "--port", "0", environment=environment) as server:
             problems += play(story, server, "verify-removed")
+        if "Go away!" in reports(tools, environment):
+            problems.append("what Ann reported is still there")
         if postgres.password in server.output:
             problems.append("the server printed the password")
     return problems

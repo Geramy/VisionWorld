@@ -25,5 +25,15 @@ TEST_F(ChatStoryTest, PeopleNearbyReadEachOtherUntilOneBlocksTheOther) {
     EXPECT_EQ(chat().talk_parted(), std::vector<std::string>{});
 }
 
+TEST_F(ChatStoryTest, AReportArrivesWithWhatTheServerKnowsToBeTrue) {
+    ASSERT_EQ(chat().report(), std::vector<std::string>{});
+    ASSERT_EQ(mail_->reports().size(), 1U);
+    const auto& filed = mail_->reports().front();
+    EXPECT_EQ(filed.reporter, Storyteller<Transport>::person_of(ann()));
+    EXPECT_EQ(filed.report.person, Storyteller<Transport>::person_of(bob()));
+    ASSERT_EQ(filed.report.messages.size(), 1U) << "its seal did not arrive";
+    EXPECT_EQ(filed.report.messages.front().text, "Go away!");
+}
+
 }  // namespace
 }  // namespace vw::bot

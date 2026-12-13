@@ -3,6 +3,7 @@
 #include <VWBot/Story/Storyteller.hpp>
 #include <VWClientCore/Chat/ChatDraft.hpp>
 #include <VWShared/Chat/Message.hpp>
+#include <VWShared/Chat/Report.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -42,7 +43,30 @@ public:
         return story_.take_problems();
     }
 
-    /// The same after one of them has blocked the other: the server takes the messages,
+    /// Ann reports what Bob wrote, and the server says that it has it.
+    [[nodiscard]] std::vector<std::string> report() {
+        const auto sent = say(bob_, chat::Nearby{}, "Go away!");
+        std::optional<chat::Message> message;
+        story_.expect("Ann reads what Bob wrote", [&] {
+            for (const auto& one : ann_.known().chat.take_messages()) {
+                if (sent && one.id == sent->message()) {
+                    message = one;
+                }
+            }
+            return message.has_value();
+        });
+        if (message) {
+            const auto taken = answer_to(
+                ann_, chat::Report{message->from, chat::ReportReason::Insults, {*message}});
+            if (taken && taken->refusal()) {
+                story_.complain("a report was refused for reason " +
+                                std::to_string(static_cast<int>(*taken->refusal())));
+            }
+        }
+        return story_.take_problems();
+    }
+
+    /// What `talk` does after one of them has blocked the other: the server takes the messages,
     /// and they do not arrive.
     [[nodiscard]] std::vector<std::string> talk_parted() {
         take_messages();
@@ -64,11 +88,15 @@ public:
 private:
     using Answer = std::optional<packets::VWChatAnswerPacket>;
 
-    /// Empty when the server says nothing, which is written down.
     Answer say(Client& who, const chat::Audience& audience, const std::string& text) {
-        const auto request = who.ask(client::ChatDraft{audience, text});
+        return answer_to(who, client::ChatDraft{audience, text});
+    }
+
+    /// Empty when the server says nothing, which is written down.
+    Answer answer_to(Client& who, const auto& wish) {
+        const auto request = who.ask(wish);
         Answer answer;
-        story_.expect("a message is answered", [&] {
+        story_.expect("a message or report is answered", [&] {
             for (const auto& one : who.known().chat.take_answers()) {
                 if (one.request() == request) {
                     answer = one;
