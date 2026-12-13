@@ -41,6 +41,7 @@ add_library(VWClientCore
     src/Map/MapMarks.cpp
     src/Map/MapSheet.cpp
     src/Map/MapView.cpp
+    src/Map/TileBounds.cpp
     src/Jump/HeightTrack.cpp
     src/Jump/HopDetector.cpp
     src/Jump/SwingDetector.cpp
@@ -150,6 +151,7 @@ if(VW_BUILD_TESTS)
         tests/Map/MapMarksTest.cpp
         tests/Map/MapSheetTest.cpp
         tests/Map/MapViewTest.cpp
+        tests/Map/TileBoundsTest.cpp
         tests/Jump/HopDetectorTest.cpp
         tests/Jump/JumpTest.cpp
         tests/Jump/SwingDetectorTest.cpp

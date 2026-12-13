@@ -25,6 +25,7 @@ at one and pinch. In the settings they can move to the right side and further ou
   people nearby. It starts as a small button; pinch to unfold it, and again to fold it.
 - **Large map:** hold on the round one and choose "Big map". Pull the land with one hand,
   spread or squeeze it with two, from 300 m to 16 km. Pinch the cross or beside it to close.
+- **Your land:** violet on both maps. Land of your groups is yellow.
 - On both you can mark a place.
 
 ## Options

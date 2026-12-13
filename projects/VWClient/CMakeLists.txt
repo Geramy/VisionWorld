@@ -61,6 +61,7 @@ add_library(VWClient STATIC
     src/Map/MapSettings.mm
     src/Map/MapSheetPass.mm
     src/Map/OverviewPass.mm
+    src/Map/OwnLandPass.mm
     src/Net/ConnectionReport.cpp
     src/Net/WorldConnection.cpp
     src/Options/MakeOptionPage.mm

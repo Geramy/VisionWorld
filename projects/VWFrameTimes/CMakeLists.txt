@@ -3,7 +3,8 @@ enable_language(OBJCXX)
 # Draws the app's world on a Mac, without a headset, to measure what it costs.
 set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
 set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/GroundNoise Render/Name Render/People
-    Render/PictureMeans Render/Sky Render/Terrain Render/Water Hud/HoldRing Hud/Sign Map/Map Map/MapLand)
+    Render/PictureMeans Render/Sky Render/Terrain Render/Water Hud/HoldRing Hud/Sign Map/Map Map/MapLand
+    Map/OwnLand)
 
 # world.metallib holds the app's shaders. measured.metallib holds those of the build that a
 # headset has measured, and must never change.
@@ -46,6 +47,7 @@ add_executable(vw_frame_times src/main.mm src/Check/MeasuredPicture.mm src/Check
     "${client}/src/Map/MapSettings.mm"
     "${client}/src/Map/MapSheetPass.mm"
     "${client}/src/Map/OverviewPass.mm"
+    "${client}/src/Map/OwnLandPass.mm"
     "${client}/src/Names/NameInk.mm"
     "${client}/src/Performance/EyeTargets.mm"
     "${client}/src/Performance/RouteHud.mm"

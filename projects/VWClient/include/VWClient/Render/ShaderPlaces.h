@@ -52,6 +52,7 @@ enum VWBufferIndex {
     VWMapBufferIndexDisc,
     VWMapBufferIndexMarks,
     VWMapBufferIndexTile,
+    VWMapBufferIndexArea,
     VWPeopleBufferPoints,
     VWPeopleBufferPeople,
     VWPeopleBufferBones,
