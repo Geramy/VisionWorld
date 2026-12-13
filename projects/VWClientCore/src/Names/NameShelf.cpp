@@ -1,6 +1,7 @@
 #include <VWClientCore/Names/NameShelf.hpp>
 
 #include <algorithm>
+#include <bit>
 
 namespace vw::client {
 
@@ -26,6 +27,11 @@ std::optional<std::size_t> NameShelf::put(std::string_view name) {
     }
     *oldest = {std::string{name}, frame_};
     return static_cast<std::size_t>(oldest - places_.begin());
+}
+
+std::size_t NameShelf::room_for(std::size_t place, std::size_t most) {
+    constexpr std::size_t kFewest = 8;
+    return std::min(std::max(std::bit_ceil(place + 1), kFewest), most);
 }
 
 }  // namespace vw::client
