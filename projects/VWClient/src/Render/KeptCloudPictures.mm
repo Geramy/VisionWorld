@@ -24,10 +24,17 @@ id<MTLTexture> make_picture(id<MTLDevice> device, MTLPixelFormat format, NSUInte
     return [device newTextureWithDescriptor:descriptor];
 }
 
-/// In each frame one part of every picture is made anew. They have so many parts each way. The near clouds move in
-/// from the side when the player travels, so they are never older than a fifth of a second. The others may be three
-/// quarters of a second old, which changes no color by a whole step in ordinary weather.
-constexpr std::array<unsigned int, VWKeptCloudLayers> kSides{4, 8, 8};
+/// A picture has so many parts each way, and one of them is made in a frame. So all are there after 0.7 seconds.
+constexpr unsigned int kSides = 8;
+constexpr unsigned int kParts = kSides * kSides;
+/// For so many frames nothing is made after the pictures have changed places, as the chip may still read the old one.
+constexpr unsigned int kPause = 2;
+
+std::array<id<MTLTexture>, VWKeptCloudLayers> make_pictures(id<MTLDevice> device) {
+    return {make_picture(device, MTLPixelFormatRG8Unorm, VWNearCloudPoints, VWNearCloudPoints),
+            make_picture(device, MTLPixelFormatRG8Unorm, VWFarCloudPoints, VWFarCloudPoints),
+            make_picture(device, MTLPixelFormatR8Unorm, VWHighCloudPointsX, VWHighCloudPointsZ)};
+}
 
 }  // namespace
 
@@ -35,9 +42,7 @@ KeptCloudPictures::KeptCloudPictures(id<MTLDevice> device, id<MTLLibrary> librar
     : noise_(device, library),
       pipelines_{make_pipeline(device, library, @"keep_near_clouds"), make_pipeline(device, library, @"keep_far_clouds"),
                  make_pipeline(device, library, @"keep_high_clouds")},
-      pictures_{make_picture(device, MTLPixelFormatRG8Unorm, VWNearCloudPoints, VWNearCloudPoints),
-                make_picture(device, MTLPixelFormatRG8Unorm, VWFarCloudPoints, VWFarCloudPoints),
-                make_picture(device, MTLPixelFormatR8Unorm, VWHighCloudPointsX, VWHighCloudPointsZ)} {}
+      pictures_{make_pictures(device), make_pictures(device)} {}
 
 bool KeptCloudPictures::has_jumped(const Moment& now) const {
     // From one picture to the next. Beyond this, points of different age would show beside each other.
@@ -61,32 +66,45 @@ void KeptCloudPictures::update(id<MTLCommandBuffer> commands, const VWSceneUnifo
     const bool makes_all = has_jumped(now);
     last_ = now;
     const bool is_low = step == GraphicsStep::Low;
-    VWKeepClouds keep{.clouds = now.clouds,
-                      .sun_direction = scene.sun_direction,
-                      .middle = now.middle,
-                      .first = {0, 0},
-                      .near_steps = is_low ? 4 : VWLowCloudSteps,
-                      .far_steps = is_low ? 3 : 4,
-                      .shade_steps = is_low ? 2 : 3,
-                      .high_steps = is_low ? 3 : VWHighCloudSteps};
+    const VWKeepClouds keep{.clouds = now.clouds,
+                            .sun_direction = scene.sun_direction,
+                            .middle = now.middle,
+                            .first = {0, 0},
+                            .near_steps = is_low ? 4 : VWLowCloudSteps,
+                            .far_steps = is_low ? 3 : 4,
+                            .shade_steps = is_low ? 2 : 3,
+                            .high_steps = is_low ? 3 : VWHighCloudSteps};
+    if (makes_all) {
+        make(commands, keep, 1, 0);
+    } else if (frames_ >= kPause && frames_ < kPause + kParts) {
+        make(commands, keep, kSides, frames_ - kPause);
+    }
+    ++frames_;
+    if (makes_all || frames_ > kPause + kParts) {
+        shown_ = 1 - shown_;
+        frames_ = 0;
+    }
+}
+
+void KeptCloudPictures::make(id<MTLCommandBuffer> commands, VWKeepClouds keep, unsigned int sides,
+                             unsigned int part) const {
     id<MTLComputeCommandEncoder> encoder = [commands computeCommandEncoder];
     encoder.label = @"Kept clouds";
     noise_.bind(encoder);
-    ++turn_;
-    for (std::size_t i = 0; i < pictures_.size(); ++i) {
-        const auto sides = makes_all ? 1 : kSides[i];
-        const auto part = turn_ % (sides * sides);
-        keep.first = {part % sides * static_cast<unsigned int>(pictures_[i].width / sides),
-                      part / sides * static_cast<unsigned int>(pictures_[i].height / sides)};
+    for (std::size_t i = 0; i < pipelines_.size(); ++i) {
+        id<MTLTexture> picture = pictures_[1 - shown_][i];
+        keep.first = {part % sides * static_cast<unsigned int>(picture.width / sides),
+                      part / sides * static_cast<unsigned int>(picture.height / sides)};
         [encoder setBytes:&keep length:sizeof(keep) atIndex:0];
         [encoder setComputePipelineState:pipelines_[i]];
-        fill_picture(encoder, pictures_[i], sides);
+        fill_picture(encoder, picture, sides);
     }
     [encoder endEncoding];
 }
 
 void KeptCloudPictures::bind(id<MTLRenderCommandEncoder> encoder) const {
-    [encoder setFragmentTextures:pictures_.data() withRange:NSMakeRange(VWTextureIndexClouds, pictures_.size())];
+    const auto& shown = pictures_[shown_];
+    [encoder setFragmentTextures:shown.data() withRange:NSMakeRange(VWTextureIndexClouds, shown.size())];
 }
 
 }  // namespace vw::client

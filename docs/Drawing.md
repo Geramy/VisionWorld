@@ -82,11 +82,13 @@ What does not change is worked out once and kept.
   much there is of each kind of ground, and near the player the tiles of 8 m. The pixel adds blades
   and stones, as a picture that is sharp enough for those would need 100 MB for each ring. 46 MB.
   Roads, floors and footprints can be added to the same pictures.
-- **Clouds.** How much cloud is where lies in three pictures (`KeptCloudPictures`): the low clouds within 4 km
+- **Clouds.** How much cloud is where lies in three pictures (`KeptCloudPictures`): the low clouds within 3.4 km
   with all their details, the low clouds of the whole pattern with the larger ones, and the high clouds. Wind and
-  walking only change where the sky reads. Clouds grow and fade slowly, so in each frame one part of 16 or
-  64 is made anew, and all of them only when the weather or the place jumps. The sky and its mirror in the sea read
-  3 times for each pixel, before it was 9 times. `Drawing.KeptClouds` compares with clouds made at once.
+  walking only change where the sky reads. Clouds grow and fade slowly, so there are two sets: the sky is drawn with
+  one, while the other one is made in 64 parts, one in a frame. Then they change places. The chip never has to wait
+  for a picture that it still reads. All is made at once only when the weather or the place jumps. The sky and its
+  mirror in the sea read 3 times for each pixel, before it was 9 times. `Drawing.KeptClouds` compares with clouds
+  made at once.
 - **Where no rock can be.** When land arrives, `BareRock` looks whether any of it is steep or high enough
   for bare rock. All other land is drawn with a smaller shader, which looks the same (`Drawing.SoftLand`).
   Color, light and weights count with 16 bits, places and distances with 32. The air between land and eye is

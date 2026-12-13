@@ -9,7 +9,8 @@
 namespace vw::client {
 
 /// How much cloud is where, worked out beside the picture and not for every pixel of the sky. Clouds change
-/// slowly: in each frame one part of 16 or 64 is made anew, so that all are younger than a second.
+/// slowly: while the sky is drawn with one set of pictures, the next set is made part by part. So the chip never waits
+/// for a picture that it still reads for the frame before.
 /// Wind and walking only change where the sky reads, so they cost nothing.
 class KeptCloudPictures {
 public:
@@ -29,13 +30,20 @@ private:
         GraphicsStep step;
     };
 
+    using Pictures = std::array<id<MTLTexture>, VWKeptCloudLayers>;
+
     [[nodiscard]] bool has_jumped(const Moment& now) const;
+    /// Makes one part of the pictures that are not shown. There are `sides` parts each way.
+    void make(id<MTLCommandBuffer> commands, VWKeepClouds keep, unsigned int sides, unsigned int part) const;
 
     CloudPictures noise_;
     std::array<id<MTLComputePipelineState>, VWKeptCloudLayers> pipelines_;
-    std::array<id<MTLTexture>, VWKeptCloudLayers> pictures_;
+    /// One is shown while the other one is made.
+    std::array<Pictures, 2> pictures_;
+    std::size_t shown_ = 0;
+    /// Since these are shown.
+    unsigned int frames_ = 0;
     std::optional<Moment> last_;
-    unsigned int turn_ = 0;
 };
 
 }  // namespace vw::client

@@ -20,8 +20,9 @@ enum VWKeptCloudPictures {
 enum VWKeptCloudSizes {
     VWNearCloudPoints = 1024,
     VWNearCloudMetres = 8 * VWNearCloudPoints,
-    /// From the player along x and z. The rest is what moves in until all points are made anew.
-    VWNearCloudReach = 4000,
+    /// From the player along x and z. The rest is what moves in until other pictures are shown, 130 frames later,
+    /// also when the player flies.
+    VWNearCloudReach = 3400,
     VWFarCloudPoints = 2048,
     VWHighCloudPointsX = 896,
     VWHighCloudPointsZ = 1920,
