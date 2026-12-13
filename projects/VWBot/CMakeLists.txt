@@ -20,6 +20,7 @@ add_library(VWBot
     src/Town/HouseRooms.cpp
     src/Town/HouseShell.cpp
     src/Town/StreetThings.cpp
+    src/Town/TownChanges.cpp
     src/Town/TownGround.cpp
     src/Town/TownPlan.cpp
     src/Weather/SkyCheck.cpp
@@ -64,6 +65,9 @@ if(VW_BUILD_TESTS)
         tests/Ownership/LandStoryTest.cpp
         tests/Things/ModelStoryTest.cpp
         tests/Things/ThingStoryTest.cpp
+        tests/Town/TownChangesTest.cpp
+        tests/Town/TownPlanTest.cpp
+        tests/Town/TownStoryTest.cpp
         tests/Voice/EchoTest.cpp
         tests/Voice/VoiceStoryTest.cpp
     )
@@ -76,6 +80,8 @@ if(VW_BUILD_TESTS)
     target_link_libraries(vw_trusting_server PRIVATE VW::Server VW::CompilerOptions)
     add_executable(vw_land_load tests/Speed/LandLoadMain.cpp)
     target_link_libraries(vw_land_load PRIVATE VW::Bot VW::Server VW::CompilerOptions)
+    add_executable(vw_town tests/Town/TownMain.cpp)
+    target_link_libraries(vw_town PRIVATE VW::Bot VW::CompilerOptions)
     add_executable(vw_story tests/Story/StoryMain.cpp)
     target_link_libraries(vw_story PRIVATE VW::Bot VW::CompilerOptions)
 endif()
