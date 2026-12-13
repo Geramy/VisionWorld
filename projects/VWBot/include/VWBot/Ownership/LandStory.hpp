@@ -4,6 +4,7 @@
 #include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Land/GroupRequest.hpp>
 #include <VWShared/Land/LandRequest.hpp>
+#include <VWShared/Movement/StandingHeight.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -205,7 +206,10 @@ private:
     /// Walks east for 20 m, 12 of them outside.
     void expect_border(Client& who, const std::string& what, bool gets_in) {
         const auto step = [&](float metres) {
-            who.move_by({metres, 0.0F, 0.0F}, 1.0F / 30.0F, ++clock_ms_);
+            const auto& here = who.own()->position();
+            const auto ground = who.land().height_at(moved_by(here, {metres, 0.0F, 0.0F}));
+            const auto climb = ground ? standing_height(*ground) - here.local().y() : 0.0F;
+            who.move_by({metres, climb, 0.0F}, 1.0F / 30.0F, ++clock_ms_);
             return story_.let_time_pass();
         };
         for (float way = 0.0F; way < 20.0F; way += kStepMetres) {
