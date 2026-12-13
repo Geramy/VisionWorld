@@ -35,7 +35,8 @@ std::map<TunnelAddress, DeviceKey> DeviceDirectory::list(
     for (const auto& member : members) {
         const auto address = TunnelAddress::parse(member.tunnel_ip);
         const auto key = PublicKey::parse(member.mgmt_pubkey);
-        if (address && key && !devices.emplace(*address, key->bytes()).second) {
+        const auto is_member = address && key && !member.permissions.empty();
+        if (is_member && !devices.emplace(*address, key->bytes()).second) {
             disputed.insert(*address);
         }
     }

@@ -1,0 +1,57 @@
+diff --git a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp
+index edc27b7..4e5a3fa 100644
+--- a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp
++++ b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp
+@@ -552,6 +552,10 @@ struct MeshConfig {
+     /// that serves the members of its own group. A device that visits others must
+     /// leave it off: the service it uses holds nothing on it, and would go too.
+     bool     permitted_peers_only{false};
++    /// Keep no tunnel and no entry for a peer that the server reports offline,
++    /// so a device in a large group pays only for the peers that are there. A
++    /// peer whose packets still arrive stays whatever the server says.
++    bool     online_peers_only{false};
+ };
+ 
+ // ---------------------------------------------------------------------------
+diff --git a/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp b/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp
+index cb37bd2..7ba473a 100644
+--- a/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp
++++ b/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp
+@@ -7,6 +7,9 @@
+ 
+ #include <algorithm>
+ #include <chrono>
++#include <ctime>
++#include <set>
++#include <string>
+ #include <utility>
+ 
+ namespace {
+@@ -15,6 +18,9 @@ namespace {
+ constexpr uint16_t kRelayPort = 9103;
+ /// The canonical STUN port (README): every server answers STUN on it.
+ constexpr uint16_t kStunPort = 3478;
++/// With online_peers_only: a peer heard of within this many seconds stays,
++/// also while the server has forgotten who is online. Two keepalives.
++constexpr int64_t kHeardFor = 60;
+ 
+ /// Split "host:port". Without exactly one colon, the whole text is the host
+ /// and the port is kRelayPort.
+@@ -519,6 +525,17 @@ std::vector<std::string> MeshOrchestrator::do_peer_refresh() {
+     if (config_.permitted_peers_only) {
+         std::erase_if(server_peers, [](const MeshPeer& peer) { return peer.permissions.empty(); });
+     }
++    if (config_.online_peers_only) {
++        std::set<std::string> heard;
++        const auto now = static_cast<int64_t>(std::time(nullptr));
++        for (const auto& peer : mesh_.mesh_status().peers) {
++            if (peer.last_rx > 0 && now - peer.last_rx < kHeardFor) heard.insert(peer.mesh_pubkey);
++        }
++        std::erase_if(server_peers, [&](const MeshPeer& peer) {
++            return peer.tunnel_ip.empty() ||
++                   (!peer.server_online && !heard.contains(peer.mesh_pubkey));
++        });
++    }
+ 
+     // A listed endpoint is only a send target: drop one that is not a usable
+     // unicast address before the dataplane or the hole puncher sees it.

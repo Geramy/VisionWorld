@@ -28,7 +28,7 @@ public:
     /// someone who had the address before. Never waits, so call again.
     [[nodiscard]] std::optional<DeviceKey> at(TunnelAddress address, Clock::time_point since);
 
-    /// Leaves out an address that two devices claim.
+    /// Leaves out an address that two devices claim, and who has no right in the group.
     [[nodiscard]] static std::map<TunnelAddress, DeviceKey> list(
         const std::vector<lnsdk::MeshPeer>& members);
 

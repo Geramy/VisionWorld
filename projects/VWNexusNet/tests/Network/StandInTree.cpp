@@ -143,11 +143,24 @@ StandInTree::Json StandInTree::peers_of(const Device& device) const {
                             {"endpoint", other.endpoint},
                             {"local_endpoints", other.local_endpoints},
                             {"mgmt_pubkey", other.key},
+                            {"peer_permissions", rights_of(other.key, device.group)},
                             {"last_seen", 0},
                             {"is_online", true}});
         }
     }
     return list;
+}
+
+StandInTree::Permissions StandInTree::rights_of(const std::string& key,
+                                                const std::string& group) const {
+    Permissions rights;
+    for (auto there = groups_.find(group); there != groups_.end();
+         there = groups_.find(there->second.parent)) {
+        if (const auto member = there->second.members.find(key); member != there->second.members.end()) {
+            rights.insert(rights.end(), member->second.begin(), member->second.end());
+        }
+    }
+    return rights;
 }
 
 StandInTree::Json StandInTree::members_of(const std::string& group) const {
@@ -199,6 +212,8 @@ bool StandInTree::has_joined_in(const std::string& key, const std::string& group
                          : group;
     return std::ranges::any_of(devices_, [&](const auto& device) {
         return device.key == key && is_in(device.group, top);
+    }) || std::ranges::any_of(groups_, [&](const auto& entry) {
+        return entry.second.owner == key && is_in(entry.first, top);
     });
 }
 

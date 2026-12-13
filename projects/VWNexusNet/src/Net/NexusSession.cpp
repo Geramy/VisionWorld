@@ -60,8 +60,10 @@ const NexusClient& NexusSession::join() {
     mesh.listen_port = device_.udp_port;
     if (device_.hides_address) {
         mesh.stun_refresh_interval_sec = 0;
-        mesh.prefer_direct = false;
+        mesh.relay_only = true;
     }
+    mesh.permitted_peers_only = device_.is_for_members;
+    mesh.online_peers_only = device_.is_for_members;
     client_->enable_mesh(mesh);
     if (!client_->is_mesh_active()) {
         throw std::runtime_error("the tunnel does not open");

@@ -42,6 +42,8 @@ public:
         bool hides_address = false;
         /// Hears each step of the way in, for a log that shows what took how long.
         std::function<void(std::string_view step)> on_step{};
+        /// Whether only devices with a right in the group of this one may reach it.
+        bool is_for_members = false;
     };
 
     NexusSession(const NetworkSettings& settings, const Device& device);

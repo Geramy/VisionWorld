@@ -202,6 +202,33 @@ TEST_F(StrangerTest, WhoPassesTheQuestionOnGetsAnAnswerForThemselves) {
     EXPECT_NO_THROW(static_cast<void>(visit(player, world_, kTimeout)));
 }
 
+TEST_F(StrangerTest, WhoIsNotInTheGroupDoesNotReachItsServers) {
+    auto world = open_world();
+    const test::RunningServer serving{world};
+    auto& bad = join_as("outsider");
+    const auto own = GroupLookup::owned_by(bad.client(), bad.key()).value();
+    lnsdk::TreeDelta delta;
+    delta.operation = "create_node";
+    delta.target_node_id = delta.node_data.id = "another-group";
+    delta.node_data.parent_id = own;
+    delta.node_data.mgmt_pubkey = world_.identity.pubkey_string();
+    ASSERT_TRUE(bad.client().submit_delta(delta).ok);
+    ASSERT_TRUE(bad.client()
+                    .set_member_permissions(own, world_.identity.pubkey_string(),
+                                            {"read", "connect_private"})
+                    .ok);
+    const auto lists = [](Device& device, const Device& other) {
+        return std::ranges::any_of(device.client().get_mesh_peers(), [&](const auto& peer) {
+            return PublicKey::parse(peer.mgmt_pubkey) == other.key();
+        });
+    };
+    ASSERT_TRUE(eventually([&] { return lists(bad, world_); })) << "the network allows it";
+    EXPECT_THROW(static_cast<void>(visit(bad, world_, std::chrono::seconds{5})),
+                 std::runtime_error);
+    EXPECT_FALSE(lists(world_, bad));
+    EXPECT_EQ(enter_as_an_app("player").peer_count(), 1U);
+}
+
 TEST_F(StrangerTest, WhoAsksTheServerTwiceIsOut) {
     auto& player = player_in_group();
     auto world = open_world();

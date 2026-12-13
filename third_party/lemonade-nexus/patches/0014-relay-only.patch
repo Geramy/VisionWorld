@@ -1,0 +1,145 @@
+diff --git a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp
+index 4e5a3fa..3f972ab 100644
+--- a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp
++++ b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp
+@@ -556,6 +556,10 @@ struct MeshConfig {
+     /// so a device in a large group pays only for the peers that are there. A
+     /// peer whose packets still arrive stays whatever the server says.
+     bool     online_peers_only{false};
++    /// Reach every peer through a relay. Nothing is sent to an address that a
++    /// peer lists, this device publishes none of its own, and it asks no router
++    /// for a port. An address that it published before stays at the server.
++    bool     relay_only{false};
+ };
+ 
+ // ---------------------------------------------------------------------------
+diff --git a/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp b/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp
+index 7ba473a..c464cf5 100644
+--- a/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp
++++ b/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp
+@@ -456,7 +456,7 @@ void MeshOrchestrator::run_loop() {
+             const bool ready = port != 0 && (mapped_port_ != 0 || reflexive_known ||
+                                              cfg.stun_refresh_interval_sec == 0);
+             const bool in_flight = port_mapping_in_flight();
+-            if (!ready) {
++            if (!ready || cfg.relay_only) {
+                 next_mapping = now + kMonitorInterval;
+             } else if (resumed || port != mapped_port_ ||
+                        (!in_flight && port_mapper_->seconds_until_due() == 0)) {
+@@ -537,6 +537,13 @@ std::vector<std::string> MeshOrchestrator::do_peer_refresh() {
+         });
+     }
+ 
++    if (config_.relay_only) {
++        for (auto& peer : server_peers) {
++            peer.endpoint.clear();
++            peer.local_endpoints.clear();
++        }
++    }
++
+     // A listed endpoint is only a send target: drop one that is not a usable
+     // unicast address before the dataplane or the hole puncher sees it.
+     const auto server_scope = endpoint_scope(mesh_.server_endpoint());
+@@ -627,7 +634,7 @@ void MeshOrchestrator::do_heartbeat() {
+     std::vector<std::string> local;
+     {
+         std::lock_guard lock(mutex_);
+-        local = our_local_endpoints_;
++        if (!config_.relay_only) local = our_local_endpoints_;
+     }
+ 
+     auto result = client_.mesh_heartbeat(node_id_, endpoint, local);
+@@ -849,6 +856,7 @@ bool MeshOrchestrator::do_lan_refresh() {
+ 
+ std::string MeshOrchestrator::published_endpoint() const {
+     std::lock_guard lock(mutex_);
++    if (config_.relay_only) return {};
+     if (port_mapper_) {
+         auto mapped = port_mapper_->mapping().external_endpoint;
+         if (!mapped.empty()) return mapped;
+@@ -918,7 +926,7 @@ std::chrono::steady_clock::time_point MeshOrchestrator::do_punch() {
+     {
+         std::lock_guard lock(mutex_);
+         peers = known_peers_;
+-        prefer_direct = config_.prefer_direct;
++        prefer_direct = config_.prefer_direct && !config_.relay_only;
+     }
+     return hole_puncher_->maintain(peers, relay_fallback_->relayed_peers(), prefer_direct);
+ }
+@@ -971,7 +979,7 @@ std::chrono::steady_clock::time_point MeshOrchestrator::do_relay_maintenance() {
+     {
+         std::lock_guard lock(mutex_);
+         peers = known_peers_;
+-        prefer_direct = config_.prefer_direct;
++        prefer_direct = config_.prefer_direct && !config_.relay_only;
+     }
+     try {
+         return relay_fallback_->maintain(peers, prefer_direct);
+diff --git a/tests/test_sdk_transport.cpp b/tests/test_sdk_transport.cpp
+index c827b01..70f4a39 100644
+--- a/tests/test_sdk_transport.cpp
++++ b/tests/test_sdk_transport.cpp
+@@ -3116,6 +3116,63 @@ TEST_F(SdkMeshPrivateApiTest, APrivatePostAroundTheServersIdleCloseIsAnswered) {
+     client->disable_mesh();
+ }
+ 
++// With relay_only no address leaves or enters: the heartbeats carry neither the
++// router mapping nor the LAN endpoints, no mapping is asked for, and the peer's
++// listed endpoints reach neither the peer list nor the dataplane.
++TEST_F(SdkMeshPrivateApiTest, RelayOnlyTellsAndUsesNoAddress) {
++    LN_REQUIRE_TEST_TRUST();
++    test_support::FakeGateway gateway;
++    ASSERT_NE(gateway.port(), 0);
++    gateway.pcp_enabled = true;
++    lnsdk::PortMapperOptions options;
++    options.gateway_port   = gateway.port();
++    options.server_scope   = lnsdk::AddressScope::Public;
++    options.gateway_source = []() -> std::optional<lnsdk::GatewayRoute> {
++        return lnsdk::GatewayRoute{"127.0.0.1", "127.0.0.1", "lo0"};
++    };
++    {
++        std::lock_guard lock(listed_peer_mtx);
++        listed_endpoint_override = "127.0.0.1:9";
++    }
++    auto client = joined_client();
++    lnsdk::BoringtunMesh own;
++    const auto own_keys = lnsdk::BoringtunMesh::generate_keypair();
++    ASSERT_TRUE(own.start(mesh_config(own_keys, "10.64.0.9/32")));
++    for (const bool relay_only : {true, false}) {
++        lnsdk::MeshOrchestrator orchestrator(*client, own, kNodeId);
++        orchestrator.set_port_mapper_options(options);
++        orchestrator.set_local_address_source([] {
++            return std::vector<lnsdk::InterfaceAddress>{{"en0", "192.168.1.20", 24}};
++        });
++        lnsdk::MeshConfig cfg;
++        cfg.peer_refresh_interval_sec = 3600;
++        cfg.heartbeat_interval_sec    = 1;
++        cfg.stun_refresh_interval_sec = 0;
++        cfg.relay_only                = relay_only;
++        const auto before = heartbeats().size();
++        const auto tells = [&] {
++            const auto sent = heartbeats();
++            const auto lan = heartbeat_local_endpoints();
++            for (std::size_t i = before; i < std::min(sent.size(), lan.size()); ++i) {
++                if (!sent[i].empty() || (lan[i].is_array() && !lan[i].empty())) return true;
++            }
++            return false;
++        };
++        orchestrator.start(cfg);
++        ASSERT_TRUE(wait_for([&] {
++            return heartbeats().size() >= before + 4 && !orchestrator.peers().empty();
++        }, std::chrono::seconds(15)));
++        EXPECT_EQ(tells(), !relay_only);
++        EXPECT_EQ(gateway.mapped_external_port(own.bound_port()).has_value(), !relay_only);
++        EXPECT_EQ(orchestrator.peers().front().endpoint.empty(), relay_only);
++        const auto tunnel = own.mesh_status();
++        ASSERT_EQ(tunnel.peers.size(), 1u);
++        EXPECT_EQ(tunnel.peers.front().endpoint.empty(), relay_only);
++        orchestrator.stop();
++    }
++    own.stop();
++}
++
+ // A refresh request (the app saw a network change) reads the LAN addresses
+ // again, and a changed list goes out in a heartbeat at once, although the
+ // heartbeat interval is an hour.

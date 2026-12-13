@@ -37,10 +37,14 @@ protected:
 
     ~TestWorld() override { std::filesystem::remove_all(directory_); }
 
-    Device& join_as(const std::string& name, std::function<std::string()> invite = {}) {
+    Device& join_as(const std::string& name, std::function<std::string()> invite = {},
+                    bool is_for_members = false) {
         const auto identity = somebody();
-        const NexusSession::Device device{identity, name, directory_ / (name + ".json"), 0,
-                                          std::move(invite)};
+        const NexusSession::Device device{.identity = identity,
+                                          .name = name,
+                                          .memory = directory_ / (name + ".json"),
+                                          .invite = std::move(invite),
+                                          .is_for_members = is_for_members};
         return devices_.emplace_back(network_.settings(), device);
     }
 
@@ -72,10 +76,11 @@ protected:
         ::testing::UnitTest::GetInstance()->current_test_info()->name();
     StandInNetwork network_{(std::filesystem::create_directories(directory_), directory_)};
     std::list<Device> devices_;
-    Device& owner_ = join_as("keeper");
+    Device& owner_ = join_as("keeper", {}, true);
     GroupKeeper keeper_{owner_.session.join(), owner_.identity, options_with(1)};
     Device& world_ = join_as(
-        "world", [this] { return keeper_.answer({KeeperRequest::Wish::WorldPlace, world_.key().bytes()}); });
+        "world", [this] { return keeper_.answer({KeeperRequest::Wish::WorldPlace, world_.key().bytes()}); },
+        true);
 };
 
 }  // namespace vw::nexus::test

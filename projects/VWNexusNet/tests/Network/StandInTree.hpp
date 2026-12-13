@@ -85,6 +85,8 @@ private:
     /// Named as one who connects, there or in a group that it is in. No admin is by that.
     [[nodiscard]] bool connects(const std::string& key, const std::string& group) const;
     [[nodiscard]] bool is_in(const std::string& group, const std::string& other) const;
+    /// In the group and in those that it is in.
+    [[nodiscard]] Permissions rights_of(const std::string& key, const std::string& group) const;
     [[nodiscard]] bool has_joined_in(const std::string& key, const std::string& group) const;
 
     std::vector<Device> devices_;

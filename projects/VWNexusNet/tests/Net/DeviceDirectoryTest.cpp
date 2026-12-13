@@ -13,6 +13,7 @@ lnsdk::MeshPeer member(const std::string& address, std::uint8_t key) {
     DeviceKey bytes{};
     bytes.front() = key;
     peer.mgmt_pubkey = "ed25519:" + PublicKey{bytes}.text();
+    peer.permissions = {"connect_private"};
     return peer;
 }
 
@@ -23,6 +24,12 @@ TEST(DeviceDirectoryTest, NamesNobodyWhenTwoClaimTheSameAddress) {
     ASSERT_EQ(devices.size(), 1U);
     EXPECT_EQ(devices.begin()->first, TunnelAddress::parse("10.65.0.2"));
     EXPECT_EQ(devices.begin()->second.front(), 2);
+}
+
+TEST(DeviceDirectoryTest, NamesNobodyWithoutARightInTheGroup) {
+    auto other = member("10.65.0.3/32", 6);
+    other.permissions.clear();
+    EXPECT_TRUE(DeviceDirectory::list({other}).empty());
 }
 
 }  // namespace

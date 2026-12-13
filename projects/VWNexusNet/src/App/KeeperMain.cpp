@@ -101,7 +101,10 @@ void keep(const KeeperOptions& options) {
     std::fflush(stdout);
 
     NexusSession session{options.network,
-                         {identity, options.name, options.data / "network.json"}};
+                         {.identity = identity,
+                          .name = options.name,
+                          .memory = options.data / "network.json",
+                          .is_for_members = true}};
     const auto client = PatientJoin::run(session, vw::StopSignal::received, [](const auto& reason) {
         std::printf("Not in the network yet: %s\n", reason.c_str());
         std::fflush(stdout);

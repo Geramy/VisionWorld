@@ -1,0 +1,30 @@
+diff --git a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp
+index 96f2e1d..edc27b7 100644
+--- a/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp
++++ b/projects/LemonadeNexusSDK/include/LemonadeNexusSDK/Types.hpp
+@@ -547,6 +547,11 @@ struct MeshConfig {
+     /// dataplane on the new port. MeshTunnelStatus::dataplane_port reports
+     /// the port in use.
+     uint16_t listen_port{0};
++    /// Keep no tunnel and no entry for a peer whose key holds no permission on
++    /// this device or its groups (MeshPeer::permissions is empty). For a device
++    /// that serves the members of its own group. A device that visits others must
++    /// leave it off: the service it uses holds nothing on it, and would go too.
++    bool     permitted_peers_only{false};
+ };
+ 
+ // ---------------------------------------------------------------------------
+diff --git a/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp b/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp
+index b695cbe..cb37bd2 100644
+--- a/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp
++++ b/projects/LemonadeNexusSDK/src/MeshOrchestrator.cpp
+@@ -516,6 +516,9 @@ std::vector<std::string> MeshOrchestrator::do_peer_refresh() {
+     }
+ 
+     auto server_peers = std::move(result.value);
++    if (config_.permitted_peers_only) {
++        std::erase_if(server_peers, [](const MeshPeer& peer) { return peer.permissions.empty(); });
++    }
+ 
+     // A listed endpoint is only a send target: drop one that is not a usable
+     // unicast address before the dataplane or the hole puncher sees it.

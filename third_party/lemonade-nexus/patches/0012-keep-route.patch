@@ -1,0 +1,190 @@
+diff --git a/projects/LemonadeNexus/include/LemonadeNexus/Boringtun/IpRouter.hpp b/projects/LemonadeNexus/include/LemonadeNexus/Boringtun/IpRouter.hpp
+index 7333279..62bdb65 100644
+--- a/projects/LemonadeNexus/include/LemonadeNexus/Boringtun/IpRouter.hpp
++++ b/projects/LemonadeNexus/include/LemonadeNexus/Boringtun/IpRouter.hpp
+@@ -140,6 +140,13 @@ public:
+         return {Verdict::Drop, {}};
+     }
+ 
++    /// The peer that would carry `dst_ip` without the routes of `other`.
++    [[nodiscard]] PeerPtr wider_route(uint32_t dst_ip, const PeerPtr& other) const {
++        for (const auto& [cidr, peer] : cidr_routes_)
++            if (peer != other && cidr.contains(dst_ip)) return peer;
++        return {};
++    }
++
+     [[nodiscard]] size_t route_count() const {
+         return host_routes_.size() + cidr_routes_.size();
+     }
+diff --git a/projects/LemonadeNexus/include/LemonadeNexus/Boringtun/UserspaceDataplane.hpp b/projects/LemonadeNexus/include/LemonadeNexus/Boringtun/UserspaceDataplane.hpp
+index c4f5361..30fe3cf 100644
+--- a/projects/LemonadeNexus/include/LemonadeNexus/Boringtun/UserspaceDataplane.hpp
++++ b/projects/LemonadeNexus/include/LemonadeNexus/Boringtun/UserspaceDataplane.hpp
+@@ -245,6 +245,14 @@ private:
+         /// keepalives do not renew the handshake.
+         std::atomic<uint64_t> last_rx{0};
+         uint16_t         keepalive{25};
++        /// True once a session with the peer can carry our packets.
++        std::atomic<bool>    had_session{false};
++        /// When the peer was added. Its packets take a wider route only for
++        /// the first seconds, as the peer at its end reads them.
++        const std::chrono::steady_clock::time_point added{std::chrono::steady_clock::now()};
++        /// Steady milliseconds of the last handshake asked for by a packet
++        /// that took a wider route; 0 = none yet.
++        std::atomic<int64_t> nudged_ms{0};
+ 
+         // Identity-keyed routing-layer session: not in the IpRouter; decrypted
+         // frames go straight to `sink` (set once at creation, never reassigned).
+@@ -268,6 +276,10 @@ private:
+     void route_decrypted(std::span<const uint8_t> ip_pkt, const PeerPtr& src,
+                          std::vector<uint8_t>& scratch);
+ 
++    /// Start a handshake with a peer whose packets take a wider route, unless
++    /// one is under way. At most once a second.
++    void nudge_handshake(const PeerPtr& peer, std::vector<uint8_t>& scratch);
++
+     /// Encrypt `ip_pkt` for `dst` and send it to its current endpoint.
+     bool encrypt_and_send(const PeerPtr& dst, std::span<const uint8_t> ip_pkt,
+                           std::vector<uint8_t>& scratch);
+diff --git a/projects/LemonadeNexus/src/Boringtun/UserspaceDataplane.cpp b/projects/LemonadeNexus/src/Boringtun/UserspaceDataplane.cpp
+index b5b3ef7..366bcdc 100644
+--- a/projects/LemonadeNexus/src/Boringtun/UserspaceDataplane.cpp
++++ b/projects/LemonadeNexus/src/Boringtun/UserspaceDataplane.cpp
+@@ -39,6 +39,9 @@ namespace {
+ 
+ constexpr size_t kBufSize    = 65536;
+ constexpr int    kTimerSlots = 25;   // 25 slots x 10ms = every peer ticked per 250ms
++// How long packets for a new peer may take a wider route. Longer than the 5 s
++// after which an unanswered handshake is tried again.
++constexpr std::chrono::seconds kWiderRouteFor{8};
+ 
+ /// Packed endpoint helpers: (ipv4_host << 16) | port, 0 = unknown.
+ uint64_t pack_endpoint(uint32_t ip_host, uint16_t port) {
+@@ -674,17 +677,43 @@ bool UserspaceDataplane::send_outbound_ip_packet(std::span<const uint8_t> ip_pac
+     auto dst = wire::ipv4::dst_addr(ip_packet);
+     if (!dst) return false;
+ 
++    thread_local std::vector<uint8_t> scratch(kBufSize + wire::kMaxOverhead);
+     IpRouter<PeerPtr>::Result route;
++    PeerPtr wider;
+     {
+         std::shared_lock lock(tables_mtx_);
+         route = router_.lookup(*dst);
++        if (route.verdict == IpRouter<PeerPtr>::Verdict::Peer && !route.peer->had_session &&
++            std::chrono::steady_clock::now() - route.peer->added < kWiderRouteFor)
++            wider = router_.wider_route(*dst, route.peer);
+     }
+     if (route.verdict != IpRouter<PeerPtr>::Verdict::Peer) return false;
+ 
+-    thread_local std::vector<uint8_t> scratch(kBufSize + wire::kMaxOverhead);
++    // A new peer's route exists before its session does, for seconds when the
++    // other side learns of us later. Until then the packet goes on by the way
++    // that carried it before instead of waiting in the new tunnel. Whoever
++    // blocks the direct path must not keep it there, so this ends after
++    // kWiderRouteFor; then a relay carries it, which cannot read it.
++    if (wider && wider->had_session) {
++        nudge_handshake(route.peer, scratch);
++        return encrypt_and_send(wider, ip_packet, scratch);
++    }
+     return encrypt_and_send(route.peer, ip_packet, scratch);
+ }
+ 
++void UserspaceDataplane::nudge_handshake(const PeerPtr& peer, std::vector<uint8_t>& scratch) {
++    const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
++        std::chrono::steady_clock::now().time_since_epoch()).count();
++    int64_t last = peer->nudged_ms.load(std::memory_order_relaxed);
++    if ((last != 0 && now - last < 1000) ||
++        !peer->nudged_ms.compare_exchange_strong(last, now, std::memory_order_relaxed)) {
++        return;
++    }
++    // An empty packet is a keepalive: it asks for a session as data would.
++    static constexpr uint8_t kEmpty[1] = {0};
++    encrypt_and_send(peer, {kEmpty, 0}, scratch);
++}
++
+ bool UserspaceDataplane::encrypt_and_send(const PeerPtr& dst,
+                                           std::span<const uint8_t> ip_pkt,
+                                           std::vector<uint8_t>& scratch) {
+@@ -811,7 +840,9 @@ void UserspaceDataplane::handle_datagram(std::span<const uint8_t> pkt,
+     switch (r.op) {
+         case WRITE_TO_NETWORK:
+             // Valid handshake initiation/response — reply to where it came from
+-            // (authenticated by the Noise handshake itself).
++            // (authenticated by the Noise handshake itself). An initiator has
++            // its session now, a responder with the first transport packet.
++            if (*type == wire::MsgType::HandshakeResponse) peer->had_session = true;
+             send_udp(scratch_a.data(), r.size, from_packed);
+             peer->endpoint.store(from_packed, std::memory_order_relaxed);
+             drain_followups(peer, from_packed, scratch_a, scratch_b);
+@@ -819,6 +850,7 @@ void UserspaceDataplane::handle_datagram(std::span<const uint8_t> pkt,
+ 
+         case WRITE_TO_TUNNEL_IPV4:
+             // Authenticated transport data — roaming endpoint update.
++            peer->had_session = true;
+             peer->endpoint.store(from_packed, std::memory_order_relaxed);
+             peer->last_rx.store(static_cast<uint64_t>(std::time(nullptr)),
+                                 std::memory_order_relaxed);
+@@ -829,6 +861,7 @@ void UserspaceDataplane::handle_datagram(std::span<const uint8_t> pkt,
+         case WIREGUARD_DONE:
+             // For transport packets this means an authenticated keepalive.
+             if (*type == wire::MsgType::TransportData) {
++                peer->had_session = true;
+                 peer->endpoint.store(from_packed, std::memory_order_relaxed);
+                 peer->last_rx.store(static_cast<uint64_t>(std::time(nullptr)),
+                                     std::memory_order_relaxed);
+diff --git a/tests/test_userspace_dataplane.cpp b/tests/test_userspace_dataplane.cpp
+index baae4fa..2901eda 100644
+--- a/tests/test_userspace_dataplane.cpp
++++ b/tests/test_userspace_dataplane.cpp
+@@ -263,6 +263,51 @@ TEST_F(UserspaceDataplaneTest, HairpinRoutesClientToClientWithoutLocalDelivery)
+     server.dataplane.stop();
+ }
+ 
++TEST_F(UserspaceDataplaneTest, TrafficStaysOnTheWiderRouteUntilTheNewPeerHasASession) {
++    Node server, alice, bob;
++    ASSERT_TRUE(server.start());
++    ASSERT_TRUE(alice.start());
++    ASSERT_TRUE(bob.start());
++    alice.dataplane.add_local_ip(ip(10, 64, 0, 2));
++    bob.dataplane.add_local_ip(ip(10, 64, 0, 3));
++    ASSERT_TRUE(server.dataplane.add_peer(alice.keys.pub_b64, "10.64.0.2/32", ""));
++    ASSERT_TRUE(server.dataplane.add_peer(bob.keys.pub_b64, "10.64.0.3/32", ""));
++    for (auto* node : {&alice, &bob}) {
++        ASSERT_TRUE(node->dataplane.add_peer(server.keys.pub_b64, "10.64.0.0/10",
++                                             server.loopback_endpoint(), 1));
++    }
++    const auto packet = [](const std::string& text) {
++        return make_ipv4(ip(10, 64, 0, 2), ip(10, 64, 0, 3), text);
++    };
++    ASSERT_TRUE(send_until_received(alice.dataplane, bob.inbox, packet("relayed"), "relayed"));
++
++    // Alice learns of Bob before Bob learns of her, so Bob drops her handshake.
++    ASSERT_TRUE(alice.dataplane.add_peer(bob.keys.pub_b64, "10.64.0.3/32",
++                                         bob.loopback_endpoint()));
++    for (int i = 0; i < 20; ++i) {
++        const auto text = "early-" + std::to_string(i) + ".";
++        ASSERT_TRUE(alice.dataplane.send_outbound_ip_packet(packet(text)));
++        EXPECT_TRUE(bob.inbox.wait_for_payload(text, 500ms)) << text;
++    }
++
++    // Once Bob knows her the direct session comes up, and the server is not needed.
++    ASSERT_TRUE(bob.dataplane.add_peer(alice.keys.pub_b64, "10.64.0.2/32",
++                                       alice.loopback_endpoint()));
++    const auto direct = [&] {
++        for (const auto& peer : alice.dataplane.snapshot_peers()) {
++            if (peer.public_key == bob.keys.pub_b64) return peer.last_handshake > 0;
++        }
++        return false;
++    };
++    for (int i = 0; i < 100 && !direct(); ++i) std::this_thread::sleep_for(50ms);
++    ASSERT_TRUE(direct());
++    server.dataplane.stop();
++    EXPECT_TRUE(send_until_received(alice.dataplane, bob.inbox, packet("direct"), "direct"));
++
++    alice.dataplane.stop();
++    bob.dataplane.stop();
++}
++
+ TEST_F(UserspaceDataplaneTest, SpoofedInnerSourceIsDropped) {
+     Node server, alice;
+     ASSERT_TRUE(server.start());

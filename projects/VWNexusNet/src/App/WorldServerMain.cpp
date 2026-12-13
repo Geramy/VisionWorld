@@ -47,10 +47,15 @@ void serve(const WorldServerOptions& options) {
     const KeeperClient keeper{options.keeper, kKeeperTimeout};
     NexusSession session{
         options.network,
-        {identity, options.name, options.data / "network.json", options.tunnel_port, [&] {
+        {.identity = identity,
+         .name = options.name,
+         .memory = options.data / "network.json",
+         .udp_port = options.tunnel_port,
+         .invite = [&] {
              return keeper.require({KeeperRequest::Wish::WorldPlace, key.bytes()},
                                    "place for a world server");
-         }}};
+         },
+         .is_for_members = true}};
     const auto client = PatientJoin::run(session, vw::StopSignal::received, [](const auto& reason) {
         std::printf("Not in the network yet: %s\n", reason.c_str());
         std::fflush(stdout);
