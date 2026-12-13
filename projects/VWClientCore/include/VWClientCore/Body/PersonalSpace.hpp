@@ -4,7 +4,8 @@
 
 namespace vw::client {
 
-/// How near others may come before they fade from the sight of this player. Nobody else
+/// How near others may come. People stay solid, as they would in a room, unless this player
+/// asks for some space: then whoever comes too close fades from their sight. Nobody else
 /// notices, so it cannot be used to push people around.
 class PersonalSpace {
 public:
@@ -26,8 +27,9 @@ private:
     [[nodiscard]] constexpr float fade_at(float metres_away) const {
         switch (size_) {
             case Size::Off:
-                // Nobody wants to look at the inside of a head.
-                return body::smooth(0.15F, 0.25F, metres_away);
+                // Nobody wants to look at the inside of a head. A clean cut, as somebody made
+                // of dots is worse.
+                return metres_away < 0.2F ? 0.0F : 1.0F;
             case Size::Large:
                 return body::smooth(0.80F, 1.40F, metres_away);
             case Size::Normal:

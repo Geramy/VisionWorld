@@ -19,7 +19,7 @@ private struct SettingsPage: View {
     @AppStorage("DarkEdges") private var darkEdges = "normal"
     @AppStorage("JumpByHopping") private var jumpsByHopping = true
     @AppStorage("JumpBySwinging") private var jumpsBySwinging = true
-    @AppStorage("PersonalSpace") private var personalSpace = "normal"
+    @AppStorage("PersonalSpace") private var personalSpace = "off"
     @AppStorage("ShowMap") private var showsMap = true
     /// One of the names in HudPoints.
     @AppStorage("MapPoint") private var mapPoint = "top_right"
@@ -72,7 +72,7 @@ private struct SettingsPage: View {
                 #if os(visionOS)
                 Text("The other hand chooses things. Choose either hand if you use only one, or do not allow hand tracking and cannot walk. Then hold on something far away to walk there, and on something near to see what you can do with it.")
                 #endif
-                Text("Slow walking and dark edges keep many people from feeling sick. People who come into your personal space fade from your sight; they do not notice.")
+                Text("Slow walking and dark edges keep many people from feeling sick. People stay as solid as in a room. If you want more space around you, switch on personal space: whoever comes too close then fades from your sight, and does not notice.")
             }
             #if os(visionOS)
             Section {

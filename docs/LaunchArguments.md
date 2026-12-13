@@ -22,6 +22,7 @@ Development builds only.
 | `-SteerByHand YES` | Moving the hand that pinches pushes you |
 | `-WalkingGesture small`, `large` | How far the hand moves for that |
 | `-WalkOnAfterFlick YES` | With it, letting go while the hand moves keeps walking until the next pinch |
+| `-PersonalSpace normal`, `large` | Whoever comes too close fades from sight; off at first |
 | `-DarkEdges off`, `strong` | How the edges of the view darken on the move |
 | `-JumpByHopping NO`, `-JumpBySwinging NO` | Switch off a way to jump |
 

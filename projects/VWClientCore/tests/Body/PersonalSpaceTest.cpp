@@ -24,10 +24,14 @@ TEST(PersonalSpaceTest, LargeKeepsPeopleFurtherOff) {
     EXPECT_EQ(space.presence_at(1.4F), 1.0F);
 }
 
-TEST(PersonalSpaceTest, OffOnlyHidesTheInsideOfAHead) {
+TEST(PersonalSpaceTest, OffOnlyHidesTheInsideOfAHeadAndNeverMakesAGhost) {
     constexpr PersonalSpace space{Size::Off};
     EXPECT_EQ(space.presence_at(0.1F), 0.0F);
     EXPECT_EQ(space.presence_at(kFacesTouch), 1.0F);
+    for (float metres = 0.0F; metres < 2.0F; metres += 0.001F) {
+        const auto presence = space.presence_at(metres);
+        EXPECT_TRUE(presence == 0.0F || presence == 1.0F) << metres;
+    }
 }
 
 TEST(PersonalSpaceTest, NobodyIsOnlyAFewStrayPixels) {

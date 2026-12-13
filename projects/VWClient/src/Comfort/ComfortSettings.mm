@@ -54,9 +54,9 @@ DarkEdges ComfortSettings::dark_edges() {
 
 PersonalSpace ComfortSettings::personal_space() {
     NSString* const kSpace = @"PersonalSpace";
-    return PersonalSpace{is_set_to(kSpace, @"off")     ? PersonalSpace::Size::Off
+    return PersonalSpace{is_set_to(kSpace, @"normal")  ? PersonalSpace::Size::Normal
                          : is_set_to(kSpace, @"large") ? PersonalSpace::Size::Large
-                                                       : PersonalSpace::Size::Normal};
+                                                       : PersonalSpace::Size::Off};
 }
 
 }  // namespace vw::client

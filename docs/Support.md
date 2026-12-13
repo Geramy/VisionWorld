@@ -29,6 +29,9 @@ If something is not for everyone, only say that, and we will find another way.
 Pinch and hold on them and choose "Block". You no longer read each other, and they are not told. The
 Friends page has everyone you blocked. Then tell us, without copying their messages into a public issue.
 
+If somebody only comes too close, switch on "Personal space" in the settings. Whoever comes too close
+then fades from your sight, and does not notice.
+
 If you or somebody else is in danger, call the emergency number of your country.
 
 ## Your data

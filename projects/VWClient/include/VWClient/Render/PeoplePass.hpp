@@ -80,7 +80,7 @@ private:
     PeopleSunlight sunlight_;
     PeopleShelf shelf_;
     Crowd crowd_;
-    PersonalSpace space_{PersonalSpace::Size::Normal};
+    PersonalSpace space_{PersonalSpace::Size::Off};
     std::vector<Crowd::Person> people_;
     std::vector<const PersonModel*> models_;
     std::vector<Look> looks_;
