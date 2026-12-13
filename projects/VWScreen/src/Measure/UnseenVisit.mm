@@ -6,6 +6,7 @@
 #include <VWScreen/Visit/ScreenVisit.hpp>
 
 #import <QuartzCore/QuartzCore.h>
+#import <VWClient/App/OptionPage.h>
 
 #include <cstdint>
 #include <memory>
@@ -35,6 +36,24 @@ id<MTLTexture> make_picture(id<MTLDevice> device) {
     return picture;
 }
 
+/// A bright board in place of the painted one. Its rows stand where they always do.
+CGImageRef make_options(VWOptionPage* page) CF_RETURNS_RETAINED {
+    constexpr CGFloat kPixelsInPoint = 3;
+    const auto note = page.note.length > 0 ? VWOptionPage.noteHeight + VWOptionPage.gap : 0;
+    const auto height = VWOptionPage.titleHeight + note +
+                        static_cast<CGFloat>(page.rows.count) * (VWOptionPage.rowHeight + VWOptionPage.gap);
+    CGColorSpaceRef colors = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef context = CGBitmapContextCreate(nullptr, static_cast<std::size_t>(VWOptionPage.width * kPixelsInPoint),
+                                                 static_cast<std::size_t>(height * kPixelsInPoint), 8, 0, colors,
+                                                 kCGImageAlphaPremultipliedLast);
+    CGContextSetGrayFillColor(context, 0.9, 1);
+    CGContextFillRect(context, CGRectInfinite);
+    CGImageRef picture = CGBitmapContextCreateImage(context);
+    CGContextRelease(context);
+    CGColorSpaceRelease(colors);
+    return picture;
+}
+
 void save(id<MTLTexture> picture, NSString* name) {
     std::vector<client::PictureFile::Pixel> pixels(kWidth * kHeight);
     [picture getBytes:pixels.data()
@@ -48,7 +67,13 @@ void save(id<MTLTexture> picture, NSString* name) {
 
 UnseenVisit::UnseenVisit(id<MTLDevice> device, id<MTLLibrary> shaders)
     : device_(device), shaders_(shaders), engine_([VWWorldEngine new]) {
-    [engine_ onOptions:^(VWOptionPage*) {}];
+    VWWorldEngine* __weak engine = engine_;
+    [engine_ onOptions:^(VWOptionPage* page) {
+      if (CGImageRef picture = make_options(page)) {
+          [engine showOptions:picture page:page];
+          CGImageRelease(picture);
+      }
+    }];
     [engine_ onPageNeeded:^(NSString*) {}];
     [engine_ findServer];
 }
