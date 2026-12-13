@@ -1,8 +1,10 @@
 #include <VWClientCore/Ownership/LandDesk.hpp>
+#include <VWClientCore/Ownership/RequestWords.hpp>
 #include <VWClientCore/World/KnownCommunity.hpp>
 
 #include <gtest/gtest.h>
 
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -26,10 +28,8 @@ protected:
 
     LandLink link;
     Client client;
-    std::vector<std::pair<land::LandRequest, std::optional<land::Refusal>>> outcomes;
-    LandDesk desk{link, [this](const auto& request, const auto& refusal) {
-                      outcomes.emplace_back(request, refusal);
-                  }};
+    std::vector<std::string> told;
+    LandDesk desk{link, [this](std::string words) { told.push_back(std::move(words)); }};
 };
 
 TEST_F(LandDeskTest, TakesTheAnswerToTheLastQuestionOnly) {
@@ -61,20 +61,33 @@ TEST_F(LandDeskTest, SaysWhatBecameOfEachRequest) {
     client.all.land(packets::VWLandAnswerPacket::refused(client.last, land::Refusal::NotYours));
     client.all.land(packets::VWLandAnswerPacket::done(first, 9));
     exchange();
-    desk.take_answers();
-    ASSERT_EQ(outcomes.size(), 2U);
-    EXPECT_EQ(outcomes[0].first, road);
-    EXPECT_EQ(outcomes[0].second, land::Refusal::NotYours);
-    EXPECT_EQ(outcomes[1].first, claim);
-    EXPECT_FALSE(outcomes[1].second);
+    desk.take_answers(0.1F);
+    EXPECT_EQ(told, (std::vector{what_became_of(road, land::Refusal::NotYours),
+                                 what_became_of(claim, std::nullopt)}));
+}
+
+TEST_F(LandDeskTest, SaysOnceThatTheServerTakesLong) {
+    const land::LandRequest road = land::SetRoad{.area = AreaId{9}, .is_road = true};
+    desk.request(road);
+    exchange();
+    desk.take_answers(2.0F);
+    EXPECT_TRUE(told.empty());
+    for (int i = 0; i < 5; ++i) {
+        desk.take_answers(2.0F);
+    }
+    EXPECT_EQ(told, std::vector<std::string>{"Still saving that."});
+    client.all.land(packets::VWLandAnswerPacket::done(client.last, 9));
+    exchange();
+    desk.take_answers(2.0F);
+    EXPECT_EQ(told.back(), what_became_of(road, std::nullopt));
 }
 
 TEST_F(LandDeskTest, RefusesWhenTooMuchWaits) {
     const land::LandRequest road = land::SetRoad{.area = AreaId{9}, .is_road = true};
-    while (outcomes.empty()) {
+    while (told.empty()) {
         desk.request(road);
     }
-    EXPECT_EQ(outcomes.front().second, land::Refusal::Busy);
+    EXPECT_EQ(told.front(), what_became_of(road, land::Refusal::Busy));
 }
 
 }  // namespace

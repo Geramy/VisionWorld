@@ -4,12 +4,12 @@
 #include <VWClientCore/Ownership/LandNews.hpp>
 #include <VWSchemas/common/Space_generated.h>
 #include <VWShared/Land/LandRequest.hpp>
-#include <VWShared/Land/Refusal.hpp>
 
 #include <cstdint>
 #include <functional>
 #include <map>
 #include <optional>
+#include <string>
 #include <utility>
 
 namespace vw::client {
@@ -18,13 +18,11 @@ namespace vw::client {
 /// only one that asks through its link, on one thread.
 class LandDesk {
 public:
-    /// The refusal is empty when the change is done.
-    using Outcome =
-        std::function<void(const land::LandRequest&, const std::optional<land::Refusal>&)>;
+    /// A sentence for the player about what they asked for, in English.
+    using Tell = std::function<void(std::string)>;
 
     /// `link` must outlive this.
-    LandDesk(LandLink& link, Outcome on_outcome)
-        : link_(link), on_outcome_(std::move(on_outcome)) {}
+    LandDesk(LandLink& link, Tell tell) : link_(link), tell_(std::move(tell)) {}
 
     /// The answer to an earlier question no longer matters then.
     void ask(const wire::WorldPosition& place) { question_ = link_.ask(place); }
@@ -34,15 +32,24 @@ public:
     [[nodiscard]] std::optional<LandNews> take_news();
 
     void request(const land::LandRequest& request);
-    /// Reports what became of the requests. Call it once a frame.
-    void take_answers();
+    /// Tells what became of the requests. Call it once a frame.
+    void take_answers(float seconds);
 
 private:
+    struct Waiting {
+        land::LandRequest request;
+        float seconds = 0.0F;
+    };
+
+    /// The server answers when a change is stored, which can take long, and not at all when
+    /// the connection breaks.
+    void wait(float seconds);
+
     LandLink& link_;
-    Outcome on_outcome_;
+    Tell tell_;
     std::optional<std::uint32_t> question_;
     /// Still without an answer.
-    std::map<std::uint32_t, land::LandRequest> requests_;
+    std::map<std::uint32_t, Waiting> requests_;
 };
 
 }  // namespace vw::client

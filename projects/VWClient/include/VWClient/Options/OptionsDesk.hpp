@@ -7,6 +7,8 @@
 #include <VWClient/Options/OptionsMoment.hpp>
 #include <VWClientCore/Map/HeldPlace.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
+#include <VWClientCore/Options/BoardPlace.hpp>
+#include <VWClientCore/Options/FollowedPerson.hpp>
 #include <VWClientCore/Options/HoldStill.hpp>
 #include <VWClientCore/Options/OptionPress.hpp>
 #include <VWClientCore/Options/OptionSheet.hpp>
@@ -14,6 +16,7 @@
 #include <VWClientCore/Ownership/LandBorders.hpp>
 #include <VWClientCore/Ownership/LandDesk.hpp>
 #include <VWClientCore/View/HeadPose.hpp>
+#include <VWClientCore/View/PlateCover.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 
 #include <cstdint>
@@ -35,6 +38,9 @@ public:
         std::span<const AvatarPose> people;
         const WorldGround& ground;
         wire::WorldPosition origin;
+        /// What hangs in front of them, which the options leave free.
+        std::optional<RoundTarget> small_map;
+        std::span<const std::optional<RoundTarget>> buttons;
     };
 
     /// All must outlive this.
@@ -70,19 +76,36 @@ private:
         std::string step;
     };
 
+    struct Surroundings {
+        HeadPose head;
+        PlateCover hung;
+    };
+
     struct Open {
-        Open(Offer offered, const HeadPose& from);
+        Open(Offer offered, const Surroundings& around);
+
+        void hang(const Surroundings& around) {
+            board = place.hang(thing(), rows(), around.head, around.hung);
+        }
+        [[nodiscard]] std::size_t rows() const {
+            return sheet.shown().size() + (sheet.has_more() ? 1 : 0);
+        }
+        [[nodiscard]] BoardPlace::Thing thing() const;
 
         Offer offer;
-        HeadPose head;
         OptionSheet sheet{offer.options};
+        std::optional<FollowedPerson> person;
+        BoardPlace place;
         OptionBoard board;
         std::uint32_t number = 0;
         LandBorders::Steps borders;
     };
 
+    void look_around(const Scene& scene);
+    /// Stays beside a person who walks on.
+    void follow(const Scene& scene, float seconds);
     /// Takes in what the server says about the land there.
-    void hear_of_land(const Scene& scene);
+    void hear_of_land(const Scene& scene, float seconds);
     void ask_about_land(const Target& target);
     [[nodiscard]] static bool is_worth_showing(const Offer& offer) {
         return !offer.options.empty() || offer.target.land;
@@ -101,6 +124,7 @@ private:
     Offer offer_;
     /// Held long enough, and nothing to show yet.
     bool is_waiting_ = false;
+    Surroundings around_;
     std::optional<Open> open_;
     std::uint32_t pages_ = 0;
 };

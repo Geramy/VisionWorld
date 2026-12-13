@@ -3,7 +3,6 @@
 #include <VWClientCore/Options/PeopleOptions.hpp>
 #include <VWClientCore/Options/TravelOptions.hpp>
 #include <VWClientCore/Ownership/LandWords.hpp>
-#include <VWClientCore/Ownership/RequestWords.hpp>
 #include <VWClientCore/World/TravelWords.hpp>
 
 #import <Foundation/Foundation.h>
@@ -54,10 +53,10 @@ void OptionsHelper::add_land() {
           ask();
         });
     };
-    link_.on_land_outcome = [weak](const auto& request, const auto& refusal) {
+    link_.on_land_news = [weak](std::string words) {
         if (const auto self = weak.lock()) {
             const std::scoped_lock lock{self->mutex_};
-            self->notice_ = what_became_of(request, refusal);
+            self->notice_ = std::move(words);
         }
     };
 }

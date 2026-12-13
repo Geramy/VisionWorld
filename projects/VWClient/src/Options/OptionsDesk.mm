@@ -13,50 +13,27 @@
 #include <utility>
 
 namespace vw::client {
-namespace {
-
-std::size_t row_count(const OptionSheet& sheet) {
-    return sheet.shown().size() + (sheet.has_more() ? 1 : 0);
-}
-
-OptionPage page_of(const Target& target, const std::string& step, const OptionSheet& sheet,
-                   std::uint32_t number) {
-    const bool is_person = target.player != PlayerId{};
-    std::string title = is_person ? "This person" : "This place";
-    if (!step.empty()) {
-        title = step;
-    } else if (target.land) {
-        title = target.land->title();
-    } else if (!target.name.empty()) {
-        title = target.name;
-    }
-    OptionPage page{.number = number,
-                    .title = std::move(title),
-                    .city = target.land && target.land->city ? target.land->city->name : "",
-                    .metres_away = target.metres_away,
-                    .rows = {}};
-    for (const auto& option : sheet.shown()) {
-        page.rows.push_back({option.name, option.symbol});
-    }
-    if (sheet.has_more()) {
-        page.rows.push_back({"More", "ellipsis"});
-    }
-    return page;
-}
-
-}  // namespace
 
 OptionsDesk::OptionsDesk(HandReader& hands, OptionsLink& link, LandLink& land)
-    : hands_(hands), link_(link), land_(land, link.on_land_outcome) {
+    : hands_(hands), link_(link), land_(land, link.on_land_news) {
     LandOptions::add(link.options, {.claim = link.on_claim, .request = [this](const auto& request) {
                                         land_.request(request);
                                     }});
 }
 
-OptionsDesk::Open::Open(Offer offered, const HeadPose& from)
-    : offer(std::move(offered)),
-      head(from),
-      board(offer.look, offer.metres, head, row_count(sheet)) {}
+OptionsDesk::Open::Open(Offer offered, const Surroundings& around)
+    : offer(std::move(offered)), board(place.hang(thing(), rows(), around.head, around.hung)) {
+    if (offer.target.player != PlayerId{}) {
+        person.emplace(offer.target.player, offer.look, offer.metres);
+    }
+}
+
+BoardPlace::Thing OptionsDesk::Open::thing() const {
+    const bool is_person = offer.target.player != PlayerId{};
+    return {.look = offer.look,
+            .metres_away = offer.metres,
+            .half_width = is_person ? FollowedPerson::kHalfWidthMetres : 0.0F};
+}
 
 void OptionsDesk::press() {
     if (!open_) {
@@ -75,7 +52,9 @@ void OptionsDesk::watch(const std::optional<Pinch>& hand, bool is_walking, const
     if (is_walking) {
         close();
     }
-    hear_of_land(scene);
+    look_around(scene);
+    follow(scene, seconds);
+    hear_of_land(scene, seconds);
     const bool is_complete = hold_.update(hand, is_walking, seconds);
     const auto& pinch = hold_.pinch();
     if (pinch && pinch->number != offer_.pinch) {
@@ -90,6 +69,32 @@ void OptionsDesk::watch(const std::optional<Pinch>& hand, bool is_walking, const
     }
 }
 
+void OptionsDesk::look_around(const Scene& scene) {
+    around_.head = scene.head;
+    around_.hung.clear();
+    const auto add = [&](const std::optional<RoundTarget>& thing) {
+        if (thing) {
+            around_.hung.add(*thing);
+        }
+    };
+    add(scene.small_map);
+    std::ranges::for_each(scene.buttons, add);
+}
+
+void OptionsDesk::follow(const Scene& scene, float seconds) {
+    if (!open_ || !open_->person) {
+        return;
+    }
+    auto& person = *open_->person;
+    if (!person.update(scene.people, scene.room, scene.head, seconds)) {
+        close();
+        return;
+    }
+    open_->offer.look = person.look();
+    open_->offer.metres = person.metres_away();
+    open_->hang(around_);
+}
+
 void OptionsDesk::ask_about_land(const Target& target) {
     const auto has = [&](Ability ability) {
         return std::ranges::find(target.abilities, ability) != target.abilities.end();
@@ -101,11 +106,11 @@ void OptionsDesk::ask_about_land(const Target& target) {
     }
 }
 
-void OptionsDesk::hear_of_land(const Scene& scene) {
+void OptionsDesk::hear_of_land(const Scene& scene, float seconds) {
     while (const auto request = link_.land_requests.take()) {
         land_.request(*request);
     }
-    land_.take_answers();
+    land_.take_answers(seconds);
     if (open_ && press_.pressed()) {
         // The rows must not move now.
         return;
@@ -136,6 +141,7 @@ void OptionsDesk::show(const HeldPlace& held, const Scene& scene) {
                   .metres_away = std::hypot(from_here.x(), from_here.z()),
                   .is_on_large_map = held.is_on_large_map,
                   .is_marked = held.is_on_mark};
+    look_around(scene);
     ask_about_land(target);
     auto options = link_.options.for_target(target);
     if (!options.empty()) {
@@ -150,7 +156,7 @@ void OptionsDesk::show(const HeldPlace& held, const Scene& scene) {
 void OptionsDesk::open(Offer offer, const Scene& scene) {
     is_waiting_ = false;
     press_.begin(hands_.claims());
-    open_.emplace(std::move(offer), scene.head);
+    open_.emplace(std::move(offer), around_);
     if (const auto& land = open_->offer.target.land) {
         open_->borders = LandBorders::around(*land, scene.ground, scene.origin);
     }
@@ -183,11 +189,15 @@ void OptionsDesk::choose(std::size_t row) {
     auto& sheet = open_->sheet;
     if (row >= sheet.shown().size()) {
         sheet.show_more();
-        open_->board = {open_->offer.look, open_->offer.metres, open_->head, row_count(sheet)};
+        open_->hang(around_);
         show_page();
         return;
     }
     const auto option = sheet.shown()[row];
+    if (!option.is_possible(open_->offer.target)) {
+        close();
+        return;
+    }
     StartupLog::write(std::format("The player chose: {}", option.name));
     if (option.steps) {
         show_steps(option);
@@ -203,7 +213,7 @@ void OptionsDesk::show_steps(const Option& option) {
     offer.options = option.steps(offer.target);
     offer.step = option.name;
     auto borders = open_->borders;
-    open_.emplace(std::move(offer), open_->head);
+    open_.emplace(std::move(offer), around_);
     open_->borders = std::move(borders);
     show_page();
 }

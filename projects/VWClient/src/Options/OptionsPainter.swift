@@ -32,7 +32,9 @@ private struct OptionsView: View {
     private var title: some View {
         VStack(spacing: 0) {
             Text(verbatim: name).font(.system(size: 22, weight: .semibold))
-            Text(verbatim: place).font(.system(size: 16, weight: .medium)).opacity(0.85)
+            if !place.isEmpty {
+                Text(verbatim: place).font(.system(size: 16, weight: .medium)).opacity(0.85)
+            }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
@@ -47,10 +49,14 @@ private struct OptionsView: View {
         Bundle.main.localizedString(forKey: page.title, value: nil, table: nil)
     }
 
+    /// The city and how far it is, which says nothing about one's own place.
     private var place: String {
-        let distance = Measurement(value: Double(page.metresAway), unit: UnitLength.meters)
-            .formatted(.measurement(width: .abbreviated, usage: .road))
-        return page.city.isEmpty ? distance : "\(page.city) · \(distance)"
+        let ownPlaceInMetres: Float = 3
+        let distance = page.metresAway < ownPlaceInMetres
+            ? ""
+            : Measurement(value: Double(page.metresAway), unit: UnitLength.meters)
+                .formatted(.measurement(width: .abbreviated, usage: .road))
+        return [page.city, distance].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
 

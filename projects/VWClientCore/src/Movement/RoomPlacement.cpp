@@ -13,6 +13,14 @@ PlayerStance RoomPlacement::to_world(const PlayerStance& in_room) const {
             std::remainder(in_room.yaw + yaw_, kFullTurn)};
 }
 
+wire::Vec3 RoomPlacement::to_room(const wire::Vec3& place) const {
+    const auto c = std::cos(yaw_);
+    const auto s = std::sin(yaw_);
+    const auto x = place.x() - x_;
+    const auto z = place.z() - z_;
+    return {x * c - z * s, place.y() - height_, z * c + x * s};
+}
+
 void RoomPlacement::move_by(float x, float z) {
     x_ += x;
     z_ += z;

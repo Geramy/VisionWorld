@@ -81,5 +81,14 @@ TEST(OptionListTest, ActsOnTheTarget) {
     EXPECT_FLOAT_EQ(went, 30.0F);
 }
 
+TEST(OptionListTest, KnowsWhenAnOptionIsNoLongerPossible) {
+    bool is_friend = false;
+    const Option ask{.id = "ask", .applies = [&](const Target&) { return !is_friend; }};
+    EXPECT_TRUE(ask.is_possible({}));
+    is_friend = true;
+    EXPECT_FALSE(ask.is_possible({}));
+    EXPECT_TRUE((Option{.id = "wave"}).is_possible({})) << "it has no condition";
+}
+
 }  // namespace
 }  // namespace vw::client

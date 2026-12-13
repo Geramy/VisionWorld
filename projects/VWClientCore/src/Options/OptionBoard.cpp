@@ -23,7 +23,7 @@ float dot(const wire::Vec3& a, const wire::Vec3& b) {
 
 }  // namespace
 
-OptionBoard::OptionBoard(const Ray& look, float metres_away, const HeadPose& head,
+OptionBoard::OptionBoard(const Ray& look, float metres_away, float half_width, Side side,
                          std::size_t rows)
     : rows_(rows) {
     // Text is as large as in a window at the same distance.
@@ -31,8 +31,6 @@ OptionBoard::OptionBoard(const Ray& look, float metres_away, const HeadPose& hea
     constexpr float kNearest = 0.8F;
     constexpr float kFurthest = 1.5F;
     constexpr float kBeside = 3.0F * kDegree;
-    /// So far to the right of straight ahead, the board hangs on the left of the thing.
-    constexpr float kRightIsFull = 15.0F * kDegree;
     constexpr float kLowest = -35.0F * kDegree;
     constexpr float kHighest = 5.0F * kDegree;
 
@@ -40,12 +38,11 @@ OptionBoard::OptionBoard(const Ray& look, float metres_away, const HeadPose& hea
     const auto yaw = std::atan2(-along.x(), -along.z());
     const auto pitch = std::clamp(std::atan2(along.y(), std::hypot(along.x(), along.z())), kLowest,
                                   kHighest);
-    const auto half_width = OptionLook::kWidth / 2 * kRadiansPerPoint;
-    const auto from_ahead = std::remainder(yaw - head.yaw, 2 * std::numbers::pi_v<float>);
-    const auto side = from_ahead < -kRightIsFull ? 1.0F : -1.0F;
-    const auto board_yaw = yaw + side * (kBeside + half_width);
-
+    const auto half_board = OptionLook::kWidth / 2 * kRadiansPerPoint;
     const auto metres = std::clamp(metres_away, kNearest, kFurthest);
+    const auto thing = std::atan2(half_width, std::max(metres_away, half_width));
+    const auto beside = kBeside + thing + half_board;
+    const auto board_yaw = yaw + (side == Side::Left ? beside : -beside);
     const auto point = metres * kRadiansPerPoint;
     const auto c = std::cos(board_yaw);
     const auto s = std::sin(board_yaw);

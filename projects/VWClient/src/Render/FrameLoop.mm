@@ -222,7 +222,8 @@ void FrameLoop::move_player(float seconds) {
 
 void FrameLoop::offer_options(float seconds) {
     const OptionsDesk::Scene scene{seen_room(),     renderer_.head(), here(),
-                                   others_.poses(), ground_,          whereabouts_.origin()};
+                                   others_.poses(), ground_,          whereabouts_.origin(),
+                                   renderer_.small_map(), renderer_.side_buttons()};
     if (const auto held = maps_.take_held()) {
         options_.show(*held, scene);
     }

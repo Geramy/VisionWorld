@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <string>
 
 namespace vw::client {
 
@@ -31,9 +32,10 @@ struct OptionsLink {
     LatestValue<OptionPicture> pictures;
     /// Asks for a name for the new city, on the drawing thread.
     std::function<void(const land::CityPlace&)> on_claim = [](const land::CityPlace&) {};
-    /// What the app wants to do with land, and what became of it, on the drawing thread.
+    /// What the app wants to do with land.
     Mailbox<land::LandRequest> land_requests;
-    LandDesk::Outcome on_land_outcome = [](const auto&, const auto&) {};
+    /// What became of that, on the drawing thread.
+    LandDesk::Tell on_land_news = [](const std::string&) {};
 };
 
 }  // namespace vw::client

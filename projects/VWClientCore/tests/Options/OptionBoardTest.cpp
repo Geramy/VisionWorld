@@ -1,4 +1,5 @@
 #include <VWClientCore/Options/OptionBoard.hpp>
+#include <VWClientCore/View/HeadPose.hpp>
 
 #include <gtest/gtest.h>
 
@@ -7,6 +8,8 @@
 
 namespace vw::client {
 namespace {
+
+using Side = OptionBoard::Side;
 
 constexpr float kDegree = std::numbers::pi_v<float> / 180.0F;
 constexpr HeadPose kHead{.x = 0.2F, .y = 1.6F, .z = 0.1F};
@@ -35,20 +38,23 @@ float yaw_of(const wire::Vec3& place) {
 }
 
 TEST(OptionBoardTest, HangsBesideTheThing) {
-    for (const auto yaw : {-60.0F, -10.0F, 0.0F, 10.0F, 60.0F}) {
-        const OptionBoard board{looking(yaw, -10), 40.0F, kHead, 4};
-        const auto left = yaw_of(moved(board.panel(), -1, 0)) - yaw;
-        const auto right = yaw_of(moved(board.panel(), 1, 0)) - yaw;
-        EXPECT_GT(std::min(std::abs(left), std::abs(right)), 2.0F) << yaw;
-        EXPECT_LT(std::min(std::abs(left), std::abs(right)), 4.0F) << yaw;
-        EXPECT_GT(left * right, 0.0F) << "the thing stays free";
+    for (const auto yaw : {-60.0F, 0.0F, 60.0F}) {
+        const OptionBoard on_right{looking(yaw, -10), 40.0F, 0.0F, Side::Right, 4};
+        EXPECT_NEAR(yaw_of(moved(on_right.panel(), -1, 0)) - yaw, -3.0F, 0.5F);
+        const OptionBoard on_left{looking(yaw, -10), 40.0F, 0.0F, Side::Left, 4};
+        EXPECT_NEAR(yaw_of(moved(on_left.panel(), 1, 0)) - yaw, 3.0F, 0.5F);
+        EXPECT_FALSE(on_left.row_at(looking(yaw, -10)));
     }
-    EXPECT_FALSE((OptionBoard{looking(0, -10), 40.0F, kHead, 4}.row_at(looking(0, -10))));
+}
+
+TEST(OptionBoardTest, LeavesAWideThingFree) {
+    const OptionBoard board{looking(0, 0), 4.0F, 0.35F, Side::Right, 4};
+    EXPECT_NEAR(yaw_of(moved(board.panel(), -1, 0)), -3.0F - std::atan2(0.35F, 4.0F) / kDegree, 0.5F);
 }
 
 TEST(OptionBoardTest, LooksEquallyLargeNearAndFar) {
     const auto width = [](float metres_away) {
-        const OptionBoard board{looking(0, 0), metres_away, kHead, 3};
+        const OptionBoard board{looking(0, 0), metres_away, 0.0F, Side::Right, 3};
         return yaw_of(moved(board.panel(), -1, 0)) - yaw_of(moved(board.panel(), 1, 0));
     };
     EXPECT_NEAR(width(0.3F), width(500.0F), 0.1F);
@@ -57,7 +63,7 @@ TEST(OptionBoardTest, LooksEquallyLargeNearAndFar) {
 
 TEST(OptionBoardTest, KnowsTheRowThatSomeoneLooksAt) {
     for (const auto pitch : {-70.0F, -20.0F, 30.0F}) {
-        const OptionBoard board{looking(20, pitch), 2.0F, kHead, 5};
+        const OptionBoard board{looking(20, pitch), 2.0F, 0.0F, Side::Right, 5};
         for (std::size_t row = 0; row < 5; ++row) {
             for (const auto side : {-0.95F, 0.0F, 0.95F}) {
                 const auto place = moved(board.row(row), side, side);
@@ -71,7 +77,7 @@ TEST(OptionBoardTest, KnowsTheRowThatSomeoneLooksAt) {
 }
 
 TEST(OptionBoardTest, KnowsNoRowBehindThePlayer) {
-    const OptionBoard board{looking(0, 0), 2.0F, kHead, 2};
+    const OptionBoard board{looking(0, 0), 2.0F, 0.0F, Side::Right, 2};
     auto look = looking_at(board.row(0).centre);
     look.direction = {-look.direction.x(), -look.direction.y(), -look.direction.z()};
     EXPECT_FALSE(board.row_at(look));

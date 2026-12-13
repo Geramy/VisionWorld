@@ -26,7 +26,7 @@ protected:
 
     Ray row(std::size_t index) const { return at(board_.row(index).centre); }
 
-    OptionBoard board_{{{0, 0, 0}, {0, 0, -1}}, 5.0F, {}, 3};
+    OptionBoard board_{{{0, 0, 0}, {0, 0, -1}}, 5.0F, 0.0F, OptionBoard::Side::Right, 3};
     PinchClaims pinches_;
     OptionPress press_;
 };

@@ -26,6 +26,18 @@ TEST(RoomPlacementTest, TurningKeepsThePlayerInPlace) {
     EXPECT_NEAR(stepped.z, 18.0F, 1e-4F);
 }
 
+TEST(RoomPlacementTest, FindsThingsOfTheWorldInTheRoom) {
+    RoomPlacement room;
+    room.move_by(10, 20);
+    room.turn_about({1, -2, 0}, kQuarterTurn / 3);
+    room.set_height(5);
+    const auto place = room.to_world({3, 4, 0});
+    const auto in_room = room.to_room({place.x, 7, place.z});
+    EXPECT_NEAR(in_room.x(), 3.0F, 1e-4F);
+    EXPECT_NEAR(in_room.y(), 2.0F, 1e-4F);
+    EXPECT_NEAR(in_room.z(), 4.0F, 1e-4F);
+}
+
 TEST(RoomPlacementTest, PutsThePlayerWhereverTheyStandInTheRoom) {
     RoomPlacement room;
     room.turn_about({}, 1.0F);

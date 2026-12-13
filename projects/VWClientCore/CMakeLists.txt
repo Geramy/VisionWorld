@@ -67,11 +67,14 @@ add_library(VWClientCore
     src/Ownership/ParcelCuts.cpp
     src/Ownership/PlanTiles.cpp
     src/Ownership/RequestWords.cpp
+    src/Options/BoardPlace.cpp
+    src/Options/FollowedPerson.cpp
     src/Options/HoldStill.cpp
     src/Options/LandOptions.cpp
     src/Options/MapOptions.cpp
     src/Options/OptionBoard.cpp
     src/Options/OptionList.cpp
+    src/Options/OptionPage.cpp
     src/Options/OptionPress.cpp
     src/Options/PeopleOptions.cpp
     src/Options/Sightline.cpp
@@ -172,11 +175,14 @@ if(VW_BUILD_TESTS)
         tests/Ownership/NeighboursTest.cpp
         tests/Ownership/ParcelCutsTest.cpp
         tests/Ownership/RequestWordsTest.cpp
+        tests/Options/BoardPlaceTest.cpp
+        tests/Options/FollowedPersonTest.cpp
         tests/Options/HoldStillTest.cpp
         tests/Options/LandOptionsTest.cpp
         tests/Options/MapOptionsTest.cpp
         tests/Options/OptionBoardTest.cpp
         tests/Options/OptionListTest.cpp
+        tests/Options/OptionPageTest.cpp
         tests/Options/OptionPressTest.cpp
         tests/Options/OptionSheetTest.cpp
         tests/Options/PeopleOptionsTest.cpp

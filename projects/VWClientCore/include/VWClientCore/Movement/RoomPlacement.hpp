@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/World/PlayerStance.hpp>
+#include <VWSchemas/common/Space_generated.h>
 
 namespace vw::client {
 
@@ -9,6 +10,8 @@ namespace vw::client {
 class RoomPlacement {
 public:
     [[nodiscard]] PlayerStance to_world(const PlayerStance& in_room) const;
+    /// Where a place in the world is in the room.
+    [[nodiscard]] wire::Vec3 to_room(const wire::Vec3& place) const;
 
     void move_by(float x, float z);
     /// Turns the room around the player, who stays in the same place.

@@ -9,7 +9,7 @@ std::vector<Option> OptionList::for_target(const Target& target) const {
     for (const auto& [ability, option] : options_) {
         const bool has_ability = std::ranges::find(target.abilities, ability) != target.abilities.end();
         const bool is_known = std::ranges::find(found, option.id, &Option::id) != found.end();
-        if (has_ability && !is_known && option.applies(target)) {
+        if (has_ability && !is_known && option.is_possible(target)) {
             found.push_back(option);
         }
     }

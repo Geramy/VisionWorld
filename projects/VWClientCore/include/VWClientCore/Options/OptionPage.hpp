@@ -1,10 +1,15 @@
 #pragma once
 
+#include <VWClientCore/Options/Target.hpp>
+
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vw::client {
+
+class OptionSheet;
 
 /// What the options look like, for whoever paints them.
 struct OptionPage {
@@ -24,5 +29,9 @@ struct OptionPage {
     float metres_away = 0.0F;
     std::vector<Row> rows;
 };
+
+/// The page for a thing. `step` is the option whose steps `sheet` has, if any.
+[[nodiscard]] OptionPage page_of(const Target& target, std::string_view step,
+                                 const OptionSheet& sheet, std::uint32_t number);
 
 }  // namespace vw::client
