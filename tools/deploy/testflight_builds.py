@@ -192,29 +192,19 @@ class TestFlight:
         return found[0]
 
     def declare_encryption(self, system, number):
-        """Outside France, Apple wants no papers for standard algorithms. If it does not call
-        us exempt, somebody has to look, so nothing more happens then."""
+        """The app encrypts with standard algorithms of its own. Outside France Apple wants no
+        papers for that and calls it exempt. With an algorithm of our own this would be untrue."""
         if self.sold_in("FRA"):
             raise SystemExit("The app is switched on for France, which wants papers of its own. "
                              "Switch France off at App Store Connect first. Nothing was sent.")
         build = self.wait_for(system, number)
-        answers = {"containsProprietaryCryptography": False, "containsThirdPartyCryptography": True,
-                   "availableOnFrenchStore": False}
-        path = "/v1/appEncryptionDeclarations"
-        given = self.store.get(f"{path}?filter[app]={self.app['id']}&limit=50")["data"]
-        same = [each for each in given
-                if all(each["attributes"].get(key) == value for key, value in answers.items())]
-        declaration = same[0] if same else self.store.post(
-            path, "appEncryptionDeclarations",
-            {"appDescription": text("encryption.txt"), **answers}, app=self.app)["data"]
-        about = declaration["attributes"]
-        print(f"Apple says: exempt {about.get('exempt')}, "
-              f"state {about.get('appEncryptionDeclarationState')}")
-        if not about.get("exempt"):
-            raise SystemExit("Apple does not call it exempt. Look at App Store Connect, "
-                             "App Information, App Encryption Documentation.")
-        self.store.link(f"{path}/{declaration['id']}/relationships/builds", build["type"], build["id"])
-        print(f"Build {number} has its answers.")
+        answer = self.store.get(f"/v1/builds/{build['id']}")["data"]["attributes"]
+        if answer["usesNonExemptEncryption"] is None:
+            self.store.patch(f"/v1/builds/{build['id']}", "builds", build["id"],
+                             {"usesNonExemptEncryption": False})
+        elif answer["usesNonExemptEncryption"]:
+            raise SystemExit("This build says that it needs papers for its encryption.")
+        print(f"Build {number} has its answer.")
 
     def open_link(self):
         group = self.groups()[PUBLIC]["id"]

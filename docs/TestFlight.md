@@ -32,10 +32,11 @@ private network or the name of a test person.
 Apple looks at one build of a version at a time, and at no more than six a day. A build that
 comes too early for that stays with the owner, and the others get a later one.
 
-An app that goes to the world through Nexus (`VW_WORLD_DOOR=nexus`) brings encryption of its own.
-Its build needs `testflight_builds.py encryption <system> <build>` before `give`. While it only
-has standard algorithms and is not sold in France, Apple wants no papers for it. The command
-looks at App Store Connect first, and sends nothing while France is switched on there.
+An app that goes to the world through Nexus (`VW_WORLD_DOOR=nexus`) encrypts with algorithms that
+it brings itself. They are standard ones, for which Apple wants no papers outside France. Its build
+needs `testflight_builds.py encryption <system> <build>` before `give`, which tells Apple so. The
+command looks at App Store Connect first, and sends nothing while France is switched on there. An
+algorithm of our own would need papers, and this command must not be used for it.
 
 What the server of the world keeps about people is in `tools/deploy/collected.json`, in the words
 of App Store Connect. The app's privacy file is made from it, and the check stops an app when that
