@@ -43,7 +43,15 @@ private:
     /// Some networks let nobody reach the desk. Then the app joins anew all the same.
     static constexpr int kMostTriesWithoutNetwork = 10;
 
+    /// What a tunnel sends first after a long sleep can be lost while the network is not back.
+    /// The server counts how often a device arrives, so only so many tries.
+    static constexpr int kMostTriesBack = 4;
+    static constexpr std::chrono::milliseconds kLongestWayBack{3'000};
+    static constexpr std::chrono::milliseconds kBetweenTriesBack{200};
+
     [[nodiscard]] std::optional<NexusTransport> go_back();
+    /// Null when the server does not answer in time. Throws client::NetworkAway.
+    [[nodiscard]] std::optional<NexusTransport> try_tunnel();
     /// Throws client::NetworkAway when nothing answers, not even the desk.
     void expect_network();
     [[nodiscard]] NexusTransport go_in();

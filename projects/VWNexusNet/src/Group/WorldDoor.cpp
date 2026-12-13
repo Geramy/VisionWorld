@@ -10,6 +10,7 @@
 #include <random>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <utility>
 
 namespace vw::nexus {
@@ -47,27 +48,49 @@ NexusTransport WorldDoor::open(const std::optional<lnsdk::Identity>& person) {
 
 // Straight to the server of the last visit, without asking Nexus for anything.
 std::optional<NexusTransport> WorldDoor::go_back() {
-    if (!session_.go_on() || !last_) {
-        return std::nullopt;
-    }
     const auto began = std::chrono::steady_clock::now();
-    try {
-        auto transport = connect(*last_, kBackTimeout);
-        if (transport.protocol() == kProtocolVersion) {
-            return transport;
+    for (int tries = 0; last_ && tries < kMostTriesBack; ++tries) {
+        if (tries > 0) {
+            std::this_thread::sleep_for(kBetweenTriesBack);
         }
-    } catch (const std::runtime_error& error) {
-        // The app stood still in between, which says nothing about the tunnel.
-        if (std::chrono::steady_clock::now() - began >= kBackTimeout + kStoodStill) {
-            return go_back();
+        if (!session_.go_on()) {
+            return std::nullopt;
         }
-        // The tunnel stays, for when the network is back.
-        expect_network();
-        session_.tell(std::string{"Not back at once: "} + error.what());
-        session_.start_again();
+        if (auto transport = try_tunnel()) {
+            if (transport->protocol() == kProtocolVersion) {
+                return transport;
+            }
+            last_.reset();
+            return std::nullopt;
+        }
+        if (std::chrono::steady_clock::now() - began >= kLongestWayBack) {
+            break;
+        }
     }
-    last_.reset();
+    if (last_) {
+        session_.start_again();
+        last_.reset();
+    }
     return std::nullopt;
+}
+
+std::optional<NexusTransport> WorldDoor::try_tunnel() {
+    while (true) {
+        const auto began = std::chrono::steady_clock::now();
+        try {
+            return connect(*last_, kBackTimeout);
+        } catch (const std::runtime_error& error) {
+            // The app stood still in between, which says nothing about the tunnel.
+            if (std::chrono::steady_clock::now() - began >= kBackTimeout + kStoodStill) {
+                static_cast<void>(session_.go_on());
+                continue;
+            }
+            // The tunnel stays, for when the network is back.
+            expect_network();
+            session_.tell(std::string{"Not back at once: "} + error.what());
+            return std::nullopt;
+        }
+    }
 }
 
 // A join with Nexus takes up to 20 s to fail, and the network would be back long before.
