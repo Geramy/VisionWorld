@@ -48,7 +48,8 @@ public:
 
     explicit OwnEngine(const Scene& scene)
         : world_(catalogue(), settings_of_world(),
-                 Crew{ProcessorBackEnd{threads()}, BenchChip::open<BenchChip::Shared>("gfx1151"),
+                 Crew{ProcessorBackEnd{threads()},
+                      BenchChip::open<BenchChip::Shared>(BenchChip::kShared),
                       BenchChip::open<BenchChip::Card>("gfx1201")},
                  Gravity{}, Hills{scene.is_level}) {
         let_help<BenchChip::Shared>();

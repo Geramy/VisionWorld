@@ -1,0 +1,183 @@
+#include <VWPhysics/Backends/Loom/MetalChip.hpp>
+
+#import <Foundation/Foundation.h>
+#import <Metal/Metal.h>
+
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <utility>
+#include <vector>
+
+namespace vw::physics {
+namespace {
+
+/// A kernel of Loom takes one block, which starts with the address of a table with the
+/// address of each piece of memory.
+using Root = std::array<std::uint64_t, 4>;
+using Table = std::array<std::uint64_t, 24>;
+constexpr std::size_t kMostLaunches = 8192;
+/// What is not there by then comes too late.
+constexpr std::uint64_t kLatestMilliseconds = 50;
+
+}  // namespace
+
+struct MetalChip::Inside {
+    std::string folder;
+    id<MTLDevice> device;
+    id<MTLCommandQueue> queue;
+    id<MTLResidencySet> residents;
+    id<MTLBuffer> tables;
+    std::vector<id<MTLBuffer>> memory;
+    std::vector<id<MTLComputePipelineState>> kernels;
+    /// What is being written down, and what was sent last.
+    id<MTLCommandBuffer> next;
+    id<MTLComputeCommandEncoder> encoder;
+    id<MTLCommandBuffer> sent;
+    /// Counts up as the chip finishes what was sent.
+    id<MTLSharedEvent> done;
+    std::uint64_t sent_count = 0;
+    std::size_t launches = 0;
+    bool has_new_memory = false;
+    bool has_failed = false;
+
+    void begin() {
+        if (std::exchange(has_new_memory, false)) {
+            [residents commit];
+            [residents requestResidency];
+        }
+        next = [queue commandBufferWithUnretainedReferences];
+        encoder = [next computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+    }
+};
+
+MetalChip::MetalChip(std::string folder) : inside_(std::make_unique<Inside>()) {
+    auto& in = *inside_;
+    in.folder = std::move(folder);
+    in.device = MTLCreateSystemDefaultDevice();
+    if (![in.device supportsFamily:MTLGPUFamilyApple10]) {
+        in.device = nil;
+        return;
+    }
+    in.queue = [in.device newCommandQueue];
+    in.residents = [in.device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new]
+                                                      error:nil];
+    in.done = [in.device newSharedEvent];
+    if (in.queue == nil || in.residents == nil || in.done == nil) {
+        in.device = nil;
+        return;
+    }
+    [in.queue addResidencySet:in.residents];
+    const auto tables = do_take(kMostLaunches * sizeof(Table), MemoryUse::FromProcessor);
+    in.tables = tables.data != nullptr ? in.memory[tables.number] : nil;
+}
+
+MetalChip::~MetalChip() {
+    [inside_->encoder endEncoding];
+    [inside_->sent waitUntilCompleted];
+}
+
+bool MetalChip::do_is_ready() const { return inside_->device != nil && inside_->tables != nil; }
+
+ChipMemory MetalChip::do_take(std::size_t bytes, MemoryUse /*use*/) {
+    auto& in = *inside_;
+    id<MTLBuffer> buffer = [in.device newBufferWithLength:bytes
+                                                  options:MTLResourceStorageModeShared |
+                                                          MTLResourceHazardTrackingModeUntracked];
+    if (buffer == nil) {
+        return {};
+    }
+    [in.residents addAllocation:buffer];
+    in.has_new_memory = true;
+    in.memory.push_back(buffer);
+    return {buffer.contents, bytes, buffer.gpuAddress,
+            static_cast<std::uint32_t>(in.memory.size() - 1)};
+}
+
+void MetalChip::do_give_back(const ChipMemory& memory) {
+    auto& in = *inside_;
+    if (memory.data == nullptr) {
+        return;
+    }
+    [in.residents removeAllocation:in.memory[memory.number]];
+    in.memory[memory.number] = nil;
+}
+
+KernelId MetalChip::do_load(std::string_view name) {
+    auto& in = *inside_;
+    const std::string kernel{name};
+    const auto path = in.folder + "/" + kernel + ".apple10.metallib";
+    id<MTLLibrary> library =
+        [in.device newLibraryWithURL:[NSURL fileURLWithPath:@(path.c_str())] error:nil];
+    id<MTLFunction> function = [library newFunctionWithName:@(kernel.c_str())];
+    id<MTLComputePipelineState> pipeline =
+        function != nil ? [in.device newComputePipelineStateWithFunction:function error:nil] : nil;
+    if (pipeline == nil) {
+        return KernelId::None;
+    }
+    in.kernels.push_back(pipeline);
+    return static_cast<KernelId>(in.kernels.size() - 1);
+}
+
+void MetalChip::do_launch(KernelId kernel, std::span<const ChipMemory> memory,
+                          const Workgroups& groups, Order order) {
+    auto& in = *inside_;
+    if (memory.size() > std::tuple_size_v<Table> || in.launches >= kMostLaunches) {
+        in.has_failed = true;
+        return;
+    }
+    if (in.next == nil) {
+        in.begin();
+    } else if (order == Order::AfterAll) {
+        [in.encoder memoryBarrierWithScope:MTLBarrierScopeBuffers];
+    }
+    auto& table = static_cast<Table*>(in.tables.contents)[in.launches];
+    std::ranges::transform(memory, table.begin(), &ChipMemory::address);
+    const Root root{in.tables.gpuAddress + in.launches * sizeof(Table)};
+    ++in.launches;
+    [in.encoder setComputePipelineState:in.kernels[static_cast<std::size_t>(kernel)]];
+    [in.encoder setBytes:root.data() length:sizeof root atIndex:0];
+    [in.encoder dispatchThreadgroups:MTLSizeMake(groups.count, 1, 1)
+               threadsPerThreadgroup:MTLSizeMake(groups.lanes, 1, 1)];
+}
+
+void MetalChip::do_send() {
+    auto& in = *inside_;
+    [in.encoder endEncoding];
+    if (!in.has_failed && in.next != nil) {
+        in.sent = in.next;
+        [in.sent encodeSignalEvent:in.done value:++in.sent_count];
+        [in.sent commit];
+    }
+    in.next = nil;
+    in.encoder = nil;
+    in.launches = 0;
+}
+
+bool MetalChip::do_is_idle() const {
+    return inside_->sent == nil || inside_->sent.status >= MTLCommandBufferStatusCompleted;
+}
+
+bool MetalChip::do_finish() {
+    auto& in = *inside_;
+    if (std::exchange(in.has_failed, false)) {
+        return false;
+    }
+    if (in.sent == nil) {
+        return true;
+    }
+    // Sleeping until the event comes is faster than looking and yielding: macOS lets a thread
+    // that yields wait for milliseconds when the cores are busy.
+    if (![in.done waitUntilSignaledValue:in.sent_count timeoutMS:kLatestMilliseconds]) {
+        return false;
+    }
+    [in.sent waitUntilCompleted];
+    return in.sent.status == MTLCommandBufferStatusCompleted;
+}
+
+double MetalChip::do_milliseconds() const {
+    const auto& sent = inside_->sent;
+    return sent != nil && do_is_idle() ? (sent.GPUEndTime - sent.GPUStartTime) * 1.0e3 : 0.0;
+}
+
+}  // namespace vw::physics

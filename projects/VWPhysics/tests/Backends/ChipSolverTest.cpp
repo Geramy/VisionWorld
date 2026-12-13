@@ -2,6 +2,7 @@
 
 #include <VWPhysics/Backends/Loom/AmdChip.hpp>
 #include <VWPhysics/Backends/Loom/LoomBackEnd.hpp>
+#include <VWPhysics/Backends/Loom/MetalChip.hpp>
 
 #include <gtest/gtest.h>
 
@@ -60,7 +61,11 @@ protected:
         }
     }
 };
+#ifdef __APPLE__
+using Chips = testing::Types<MetalChip>;
+#else
 using Chips = testing::Types<AmdChip<BackEndId::LoomGfx1151>, AmdChip<BackEndId::LoomGfx1201>>;
+#endif
 TYPED_TEST_SUITE(ChipSolverTest, Chips);
 
 TYPED_TEST(ChipSolverTest, GivesTheSameWorldAsTheProcessor) {

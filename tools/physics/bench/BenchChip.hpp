@@ -2,6 +2,7 @@
 
 #include <VWPhysics/Backends/Loom/AmdChip.hpp>
 #include <VWPhysics/Backends/Loom/LoomBackEnd.hpp>
+#include <VWPhysics/Backends/Loom/MetalChip.hpp>
 
 #include <cstdlib>
 #include <memory>
@@ -10,9 +11,15 @@
 namespace vw::bench {
 
 /// The chips that can help. VW_KERNELS names the folder that tools/physics/kernels.py filled,
-/// VW_CHIP says who helps: gfx1151 or gfx1201.
+/// VW_CHIP says who helps: gfx1151, gfx1201, or apple10 on a Mac with an M5.
 struct BenchChip {
+#ifdef __APPLE__
+    using Shared = physics::MetalChip;
+    static constexpr std::string_view kShared = "apple10";
+#else
     using Shared = physics::AmdChip<physics::BackEndId::LoomGfx1151>;
+    static constexpr std::string_view kShared = "gfx1151";
+#endif
     using Card = physics::AmdChip<physics::BackEndId::LoomGfx1201>;
 
     template <typename Chip>

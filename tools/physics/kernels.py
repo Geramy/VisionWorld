@@ -4,7 +4,8 @@
 kernels.py translate <folder of loom-import-cxx>
     writes the .loom text of every kernel beside its .cxx
 kernels.py compile <loom-compile> <folder> <chip>...
-    writes NAME.CHIP.hsaco into the folder, for chips such as gfx1151 and gfx1201
+    writes NAME.CHIP.hsaco into the folder for gfx1151 and gfx1201, and
+    NAME.CHIP.metallib for apple10, the M5
 """
 
 import subprocess
@@ -14,6 +15,9 @@ from pathlib import Path
 
 PROJECTS = Path(__file__).resolve().parents[2] / "projects"
 KERNELS = PROJECTS / "VWPhysics" / "kernels"
+sys.path.append(str(PROJECTS.parent / "cmake" / "loom"))
+
+from compile_kernel import library_in  # noqa: E402
 
 
 def run(command):
@@ -36,9 +40,15 @@ def compile_all(compiler, folder, *chips):
 
     def one(job):
         kernel, chip = job
-        return run([compiler, kernel, f"--root=@{kernel.stem}", "--format=amdgpu-hsaco",
-                    f"--target=amdgpu:{chip}",
-                    f"--output={Path(folder) / f'{kernel.stem}.{chip}.hsaco'}"])
+        is_apple = chip.startswith("apple")
+        kind, made = ("metal", "metallib") if is_apple else ("amdgpu", "hsaco")
+        output = Path(folder) / f"{kernel.stem}.{chip}.{made}"
+        error = run([compiler, kernel, f"--root=@{kernel.stem}",
+                     f"--format={'metallib' if is_apple else 'amdgpu-hsaco'}",
+                     f"--target={kind}:{chip}", f"--output={output}"])
+        if is_apple and not error:
+            output.write_bytes(library_in(output.read_bytes()))
+        return error
     return one, [(kernel, chip) for kernel in sorted(KERNELS.glob("*/*.loom")) for chip in chips]
 
 
