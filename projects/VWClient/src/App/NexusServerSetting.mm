@@ -15,6 +15,11 @@ std::filesystem::path private_directory() {
     return std::filesystem::path{support.UTF8String} / "Nexus";
 }
 
+// The system keeps its own to itself.
+std::string root_certificates() {
+    return std::string{NSBundle.mainBundle.resourcePath.UTF8String} + "/root-certificates.pem";
+}
+
 }  // namespace
 
 ServerSetting::Door ServerSetting::door() {
@@ -30,7 +35,7 @@ ServerSetting::Door ServerSetting::door() {
         network.port = static_cast<std::uint16_t>(
             std::stoi(LaunchSetting::text("NexusPort", std::to_string(network.port))));
         network.genesis_key = LaunchSetting::text("NexusKey", VW_NEXUS_KEY);
-        network.ca_file = LaunchSetting::text("NexusCa", "");
+        network.ca_file = LaunchSetting::text("NexusCa", root_certificates());
         return {std::make_shared<NexusDoor>(NexusDoor::Settings{
             network, nexus::DeskSettings::from(desk, LaunchSetting::text("DeskKey", VW_DESK_KEY)),
             private_directory()})};
