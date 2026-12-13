@@ -97,6 +97,32 @@ TEST_F(DatagramBatchTest, ManyForOneAndOneForMany) {
     }
 }
 
+/// Every step sends a batch, also while the one before still leaves.
+TEST_F(DatagramBatchTest, BatchesLeaveInTheirOrder) {
+    Listener one;
+    std::vector<std::string> expected;
+    for (int batch = 0; batch < 20; ++batch) {
+        for (int i = 0; i < 40; ++i) {
+            expected.push_back(std::to_string(batch * 100 + i) + std::string(static_cast<std::size_t>(i % 3), '.'));
+            queue(one, expected.back());
+        }
+        sender_.flush();
+    }
+    EXPECT_EQ(one.listen(expected.size()), expected);
+}
+
+TEST_F(DatagramBatchTest, WhatWaitsLeavesBeforeTheSocketCloses) {
+    Listener one;
+    {
+        auto sender = UdpSocket::bound_to(SocketAddress::resolve("127.0.0.1", 0).front());
+        for (int i = 0; i < 100; ++i) {
+            sender.queue(one.address(), bytes_of("a"), bytes_of("b"));
+        }
+        sender.flush();
+    }
+    EXPECT_EQ(one.listen(100).size(), 100U);
+}
+
 /// One address that nobody can reach must not take the others with it.
 TEST_F(DatagramBatchTest, WhatCannotLeaveHoldsNobodyUp) {
     Listener one;

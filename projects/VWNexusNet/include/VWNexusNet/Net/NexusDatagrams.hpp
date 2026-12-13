@@ -4,6 +4,7 @@
 #include <VWNexusNet/Net/NexusClient.hpp>
 
 #include <VWShared/Core/Bytes.hpp>
+#include <VWShared/Net/Outbox.hpp>
 #include <VWShared/Net/SocketAddress.hpp>
 
 #include <chrono>
@@ -41,6 +42,10 @@ public:
     ~NexusDatagrams();
 
     void send(const net::SocketAddress& to, ByteView datagram);
+    /// The same for `head` and then `body`, but only with the next flush(). The tunnel takes
+    /// one at a time, so many leave in a thread of their own.
+    void queue(const net::SocketAddress& to, ByteView head, ByteView body) { outbox_.add(to, head, body); }
+    void flush() { outbox_.flush(); }
 
     /// Calls `handler(from, bytes)` for each datagram that has arrived.
     template <typename Handler>
@@ -84,6 +89,7 @@ private:
     std::uint16_t port_;
     std::unique_ptr<DeviceDirectory> devices_;
     std::shared_ptr<Inbox> inbox_;
+    net::Outbox outbox_;
 };
 
 }  // namespace vw::nexus

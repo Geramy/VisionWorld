@@ -6,9 +6,25 @@
 #include <stdexcept>
 
 namespace vw::nexus {
+namespace {
+
+void pass_on(const NexusClient& client, std::uint16_t port, const net::SocketAddress& to, ByteView datagram) {
+    if (const auto address = to.ipv4()) {
+        client->udp_send(port, *address, to.port(),
+                         {reinterpret_cast<const std::uint8_t*>(datagram.data()), datagram.size()});
+    }
+}
+
+}  // namespace
 
 NexusDatagrams::NexusDatagrams(NexusClient client, std::uint16_t port, std::size_t max_from_one)
-    : client_(std::move(client)), port_(port), inbox_(std::make_shared<Inbox>()) {
+    : client_(std::move(client)),
+      port_(port),
+      inbox_(std::make_shared<Inbox>()),
+      outbox_([client = client_, port](net::DatagramBatch& batch) {
+          batch.for_each([&](const auto& to, ByteView datagram) { pass_on(client, port, to, datagram); });
+          batch.clear();
+      }) {
     const auto is_bound = client_->udp_bind(
         port, [inbox = inbox_, max_from_one](std::uint32_t address, std::uint16_t from_port,
                                              std::span<const std::uint8_t> payload) {
@@ -44,15 +60,13 @@ NexusDatagrams NexusDatagrams::at_free_port(NexusClient client) {
 
 NexusDatagrams::~NexusDatagrams() {
     if (client_) {
+        outbox_.finish();
         client_->udp_bind(port_, {});
     }
 }
 
 void NexusDatagrams::send(const net::SocketAddress& to, ByteView datagram) {
-    if (const auto address = to.ipv4()) {
-        client_->udp_send(port_, *address, to.port(),
-                          {reinterpret_cast<const std::uint8_t*>(datagram.data()), datagram.size()});
-    }
+    pass_on(client_, port_, to, datagram);
 }
 
 std::optional<DeviceKey> NexusDatagrams::device_of(const net::SocketAddress& from,
