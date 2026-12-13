@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWShared/Core/Bytes.hpp>
+#include <VWShared/Net/DatagramBatch.hpp>
 #include <VWShared/Net/Socket.hpp>
 #include <VWShared/Packets/Core/FrameLimits.hpp>
 
@@ -33,6 +34,9 @@ public:
 
     /// The datagram is lost when the system has no room for it.
     void send(const SocketAddress& to, ByteView datagram);
+    /// The same for `head` and then `body`, but only with the next flush().
+    void queue(const SocketAddress& to, ByteView head, ByteView body) { batch_.add(to, head, body); }
+    void flush() { batch_.send(socket_.descriptor()); }
 
     /// Calls `handler(from, bytes)` for each datagram that has arrived. The
     /// bytes are valid only during the call.
@@ -73,6 +77,7 @@ private:
                                                          sockaddr* from, socklen_t* length);
 
     Socket socket_;
+    DatagramBatch batch_;
 };
 
 }  // namespace vw::net

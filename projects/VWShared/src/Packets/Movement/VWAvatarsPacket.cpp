@@ -50,6 +50,7 @@ std::optional<VWAvatarsPacket> VWAvatarsPacket::do_parse(ByteView payload) {
 }
 
 void VWAvatarsPacket::do_write(ByteBuffer& out) const {
+    out.reserve(out.size() + sizeof(wire::AvatarsHeader) + avatars_.size() * sizeof(wire::AvatarState));
     HeaderPayload::append({server_tick_, static_cast<std::uint16_t>(avatars_.size())}, out);
     for (const auto& avatar : avatars_) {
         AvatarPayload::append(avatar, out);
