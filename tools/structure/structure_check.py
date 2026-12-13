@@ -25,6 +25,7 @@ class StructureCheck:
         for project in sorted((self.root / "projects").iterdir()):
             if project.is_dir():
                 self._check_project(project)
+                self._check_migrations(project)
         return self.problems
 
     def _check_project(self, project):
@@ -45,6 +46,13 @@ class StructureCheck:
                 self._check_source(path, area)
             else:
                 self._report(path, "belongs under include/, src/ or tests/")
+
+    def _check_migrations(self, project):
+        """Two branches easily take the same number, and then no server can update its tables."""
+        for number, path in enumerate(sorted(project.glob("migrations/*.sql")), start=1):
+            if not path.name.startswith(f"{number:04}_"):
+                self._report(path, f"must have the number {number:04}, each one once and none left out")
+                return
 
     def _check_length(self, path, lines):
         if len(lines) > MAX_LINES:

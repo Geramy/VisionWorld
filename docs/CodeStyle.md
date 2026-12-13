@@ -43,6 +43,7 @@ one bullet that links to it.
 - a header defines more than one class, or is not named after its class;
 - `VWPhysics` includes anything of the other projects except the planet's shape;
 - a packet is not in a `Packets/<Category>/` folder;
+- a change of the database has a number that is used twice, or one is left out;
 - a file sits outside a subject folder, or has a name that is not a plain identifier;
 - something in a `Hud` folder, or a shader that draws flat things, uses the place of the
   head in the world. What is fixed in the view has a space of its own, `FlatSpaces::view`.

@@ -30,6 +30,16 @@ class StructureCheckTest(unittest.TestCase):
         self.assertIn("<Subject>", self.check("include/Demo/Parcel.hpp", "")[0])
         self.assertIn("<Subject>", self.check("src/Parcel.cpp", "")[0])
 
+    def test_rejects_a_number_of_the_database_that_is_used_twice_or_left_out(self):
+        self.assertEqual(self.check("migrations/0001_land.sql", ""), [])
+        self.assertIn("0001", self.check("migrations/0002_land.sql", "")[0])
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / "projects/Demo/migrations"
+            folder.mkdir(parents=True)
+            for name in ("0001_a.sql", "0001_b.sql"):
+                (folder / name).touch()
+            self.assertEqual(len(StructureCheck(root).run()), 1)
+
     def test_requires_a_category_folder_for_packets(self):
         header = "class VWSayPacket {\n};\n"
         self.assertEqual(self.check("include/Demo/Packets/Chat/VWSayPacket.hpp", header), [])
