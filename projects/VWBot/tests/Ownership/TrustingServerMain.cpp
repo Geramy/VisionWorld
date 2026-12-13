@@ -11,6 +11,7 @@
 #include <VWShared/Net/SocketTransport.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -25,6 +26,7 @@
 namespace {
 
 constexpr std::string_view kThings = "things";
+constexpr std::string_view kEachSecond = "each-second";
 
 /// Throws where a stranger could come in, or harm land that someone cares about.
 void check_is_harmless(const vw::server::ServerOptions& options, std::uint32_t things) {
@@ -58,7 +60,8 @@ void build_up(Store& store, const vw::wire::WorldPosition& start, std::uint32_t 
 }  // namespace
 
 /// A server for tests that believes everyone who says who they are. It takes the options of
-/// vw_server, and `--things 25600` for a town around the start, to load it.
+/// vw_server, `--things 25600` for things all over the land around the start, to load it, and
+/// `--each-second 1000` for how many of them a person may place or take away.
 int main(int argc, char** argv) {
     try {
         vw::StopSignal::listen();
@@ -66,12 +69,15 @@ int main(int argc, char** argv) {
         vw::FreedMemory::goes_back();
         const std::span<const char* const> arguments{argv + 1, static_cast<std::size_t>(argc - 1)};
         std::vector<std::string_view> names{vw::server::ServerOptions::kNames};
-        names.push_back(kThings);
+        names.insert(names.end(), {kThings, kEachSecond});
         const vw::CommandLine line{arguments, names};
         const auto options = vw::server::ServerOptions::from(line);
         const auto things = line.number<std::uint32_t>(kThings, 0);
         check_is_harmless(options, things);
-        const auto rules = options.rules();
+        auto rules = options.rules();
+        if (const auto each_second = line.number(kEachSecond, 0U); each_second > 0) {
+            rules.ownership.building.time_per_request = std::chrono::milliseconds{1'000 / each_second};
+        }
         auto sockets = vw::net::SocketTransport::listen(options.listen_address, options.port,
                                                         rules.max_connections());
         const auto ready = "Listening on " + options.listen_address + ":" +

@@ -38,9 +38,17 @@ public:
         std::vector<std::string> problems;
     };
 
+    /// How many things to ask for in a row, and then in each second.
+    struct Pace {
+        double in_a_row = 50.0;
+        double each_second = 4.9;
+    };
+    /// The server takes 60 and then five. A little less never has to be asked for again.
+    static constexpr Pace kAllowed{};
+
     /// `builder` has joined, and is nobody's guest but a person with a name of their own.
-    TownBuilder(Client& builder, typename Storyteller<Transport>::LetTimePass let_time_pass)
-        : builder_(builder), story_(std::move(let_time_pass)) {}
+    TownBuilder(Client& builder, typename Storyteller<Transport>::LetTimePass let_time_pass, Pace pace = kAllowed)
+        : builder_(builder), story_(std::move(let_time_pass)), pace_(pace) {}
 
     [[nodiscard]] Done build() {
         Done done;
@@ -65,6 +73,7 @@ public:
             if (lets_go && standing(*city).empty()) {
                 const auto first = story_.answer_to(builder_, land::LandRequest{land::LetGo{*own}}, "Letting go");
                 if (first && first->refusal() == land::Refusal::AskedOnce) {
+                    pause(kSecondThoughts);
                     story_.ask(builder_, land::LandRequest{land::LetGo{*own}}, "Letting go for good");
                 }
             }
@@ -78,13 +87,11 @@ public:
 
 private:
     static constexpr const char* kName = "Lantern Shore";
-    /// The server takes 60 things in a row and then five in a second. A little less than that
-    /// never has to be asked again.
-    static constexpr double kInARow = 50.0;
-    static constexpr double kEachSecond = 4.9;
     static constexpr std::size_t kMostWaiting = 50;
     static constexpr std::chrono::seconds kPatience{60};
     static constexpr int kMostRounds = 4;
+    static constexpr std::chrono::milliseconds kSecondThoughts{5'000};
+    static constexpr std::chrono::milliseconds kBetweenTravels{5'000};
 
     std::optional<land::CityPlace> enter_city() {
         // What the player owns comes before what they may do.
@@ -111,6 +118,8 @@ private:
     bool go_there(const land::CityPlace& city) {
         const things::CityFrame frame{city};
         constexpr auto kField = TownPlan::kGround;
+        // Whoever just travelled has to wait a little before the next time.
+        pause(kBetweenTravels);
         story_.travel(builder_, frame.on_ground((kField.low_x + kField.high_x) / 2.0F,
                                                 (kField.low_z + kField.high_z) / 2.0F - 10.0F));
         bool is_known = false;
@@ -125,6 +134,12 @@ private:
         });
         wait_for_things();
         return is_known;
+    }
+
+    void pause(std::chrono::milliseconds length) {
+        while (length > std::chrono::milliseconds{}) {
+            length -= story_.let_time_pass();
+        }
     }
 
     /// Things come after the land. Nobody says which one is the last.
@@ -177,7 +192,7 @@ private:
     /// False when the server said no to something, or nothing at all.
     bool ask_for_all(std::deque<things::ThingRequest> wishes, Done& done) {
         std::map<std::uint32_t, things::ThingRequest> waiting;
-        auto allowed = kInARow;
+        auto allowed = pace_.in_a_row;
         for (auto silence = std::chrono::milliseconds{}; !wishes.empty() || !waiting.empty();) {
             while (!wishes.empty() && allowed >= 1.0 && waiting.size() < kMostWaiting) {
                 waiting.emplace(builder_.ask(wishes.front()), wishes.front());
@@ -185,7 +200,7 @@ private:
                 allowed -= 1.0;
             }
             const auto passed = story_.let_time_pass();
-            allowed = std::min(kInARow, allowed + kEachSecond * std::chrono::duration<double>(passed).count());
+            allowed = std::min(pace_.in_a_row, allowed + pace_.each_second * std::chrono::duration<double>(passed).count());
             silence += passed;
             for (const auto& answer : builder_.known().land.take_answers()) {
                 auto asked = waiting.extract(answer.request());
@@ -214,6 +229,7 @@ private:
 
     Client& builder_;
     Storyteller<Transport> story_;
+    Pace pace_;
     std::optional<land::CityPlace> city_;
 };
 

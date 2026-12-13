@@ -18,7 +18,10 @@ class TownErrand {
 public:
     static constexpr const char* kUsage = "--do build|remove|leave";
 
-    explicit TownErrand(const CommandLine& line) : deed_(line.text("do", "")) {
+    using Pace = typename TownBuilder<Transport>::Pace;
+
+    explicit TownErrand(const CommandLine& line, Pace pace = TownBuilder<Transport>::kAllowed)
+        : deed_(line.text("do", "")), pace_(pace) {
         if (deed_ != "build" && deed_ != "remove" && deed_ != "leave") {
             throw std::invalid_argument("--do must say what to do");
         }
@@ -43,7 +46,7 @@ public:
                 throw std::runtime_error("the world does not let the builder in");
             }
         }
-        TownBuilder<Transport> builder{client, pass};
+        TownBuilder<Transport> builder{client, pass, pace_};
         const auto done = deed_ == "build" ? builder.build() : builder.remove(deed_ == "leave");
         std::printf("%zu things placed, %zu taken away, and %zu stand. It took %.0f s\n", done.placed, done.removed,
                     done.standing, std::chrono::duration<double>(Clock::now() - started_at).count());
@@ -55,6 +58,7 @@ public:
 
 private:
     std::string deed_;
+    Pace pace_;
 };
 
 }  // namespace vw::bot
