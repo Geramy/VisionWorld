@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Movement/IGround.hpp>
+#include <VWClientCore/Movement/LevelStep.hpp>
 #include <VWShared/Movement/StandingHeight.hpp>
 
 #include <cmath>
@@ -15,10 +16,7 @@ public:
     /// Metres up for each metre along: 40 degrees.
     static constexpr float kMaxSlope = 0.84F;
 
-    struct Step {
-        float x = 0.0F;
-        float z = 0.0F;
-    };
+    using Step = LevelStep;
 
     explicit Footing(const Ground& ground) : ground_(ground) {}
 

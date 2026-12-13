@@ -48,7 +48,9 @@ find_package(Threads REQUIRED)
 target_link_libraries(VWPhysics PUBLIC VW::Shared Threads::Threads
     PRIVATE VW::CompilerOptions ${CMAKE_DL_LIBS})
 # Server and headset have to work out the same bytes, and a square root needs no errno.
-target_compile_options(VWPhysics PUBLIC -ffp-contract=off -fno-math-errno)
+# Not for Swift, which does not know these.
+target_compile_options(VWPhysics PUBLIC
+    "$<$<COMPILE_LANGUAGE:C,CXX,OBJCXX>:-ffp-contract=off;-fno-math-errno>")
 # Nobody could wait for a step that debug code works out.
 target_compile_options(VWPhysics PRIVATE $<$<CONFIG:Debug>:-O2>)
 

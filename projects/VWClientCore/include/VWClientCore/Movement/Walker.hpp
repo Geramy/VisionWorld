@@ -3,6 +3,7 @@
 #include <VWClientCore/Movement/EvenGround.hpp>
 #include <VWClientCore/Movement/Footing.hpp>
 #include <VWClientCore/Movement/IGround.hpp>
+#include <VWClientCore/Movement/IObstacles.hpp>
 #include <VWClientCore/Movement/Pace.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/Movement/ViewHeight.hpp>
@@ -19,16 +20,21 @@ namespace vw::client {
 
 /// Carries the player through the world over the ground. Speed always changes
 /// gradually, and nothing turns unless the player asks, so it stays comfortable.
-template <typename Ground>
-    requires std::derived_from<Ground, IGround<Ground>>
+template <typename Ground, typename Obstacles = OpenAir>
+    requires std::derived_from<Ground, IGround<Ground>> &&
+             std::derived_from<Obstacles, IObstacles<Obstacles>>
 class Walker {
 public:
     static constexpr float kSpeedUpPerSecond = 4.0F;
     static constexpr float kSlowDownPerSecond = 5.0F;
     static constexpr float kTurn = std::numbers::pi_v<float> / 6.0F;
 
-    /// `ground` must outlive the walker.
-    explicit Walker(const Ground& ground) : footing_(ground), even_ground_(ground) {}
+    /// `ground` and `obstacles` must outlive the walker.
+    explicit Walker(const Ground& ground)
+        requires std::same_as<Obstacles, OpenAir>
+        : footing_(ground), even_ground_(ground) {}
+    Walker(const Ground& ground, const Obstacles& obstacles)
+        : footing_(ground), even_ground_(ground), obstacles_(obstacles) {}
 
     /// Moves on by one frame. `in_room` is where the player's own feet took them.
     void step(const WalkInput& input, const PlayerStance& in_room, float seconds) {
@@ -135,8 +141,11 @@ private:
         if (metres_per_second() <= 0.0F) {
             return;
         }
-        const auto step = footing_.allowed(place.x, place.z,
-                                           {velocity_.x * seconds, velocity_.z * seconds});
+        const Vector wanted{velocity_.x * seconds, velocity_.z * seconds};
+        // Whoever stands on a bridge need not care how steep or deep it is below.
+        const auto on_land =
+            is_on_thing_ ? wanted : footing_.allowed(place.x, place.z, wanted);
+        const auto step = obstacles_.allowed(feet_at(place), on_land, scale_);
         room_.move_by(step.x, step.z);
         velocity_ = {step.x / seconds, step.z / seconds};
     }
@@ -146,7 +155,8 @@ private:
     void fly(const PlayerStance& in_room, float own_metres_up, float seconds) {
         takeoff_->seconds += seconds;
         const auto place = room_.to_world(in_room);
-        const auto ground = footing_.height_at(place.x, place.z).value_or(takeoff_->height);
+        keep_below_ceiling(place, own_metres_up);
+        const auto ground = floor_at(place).value_or(takeoff_->height);
         const auto feet = takeoff_->height + JumpArc::height_at(takeoff_->seconds, scale_);
         const bool has_landed = feet <= ground && takeoff_->seconds > JumpArc::seconds(scale_) / 2;
         metres_up_ = has_landed ? 0.0F : std::max(feet - ground, 0.0F);
@@ -158,15 +168,46 @@ private:
         }
     }
 
+    /// A jump under a ceiling goes no higher than the head can.
+    void keep_below_ceiling(const PlayerStance& place, float own_metres_up) {
+        const auto feet = room_.height() + own_metres_up;
+        const auto rise =
+            takeoff_->height + JumpArc::height_at(takeoff_->seconds, scale_) - feet;
+        if (rise <= 0.0F) {
+            return;
+        }
+        const auto too_far =
+            rise - obstacles_.room_above({place.x, feet, place.z}, rise, scale_);
+        takeoff_->height -= too_far;
+        takeoff_->view -= too_far;
+    }
+
+    [[nodiscard]] wire::Vec3 feet_at(const PlayerStance& place) const {
+        return {place.x, room_.height(), place.z};
+    }
+
+    /// The land, or whatever stands on it and is higher. Empty where the land is unknown.
+    [[nodiscard]] std::optional<float> floor_at(const PlayerStance& place) {
+        const auto land = footing_.height_at(place.x, place.z);
+        is_on_thing_ = false;
+        if (!land) {
+            return land;
+        }
+        const auto thing = obstacles_.floor_at(feet_at(place), *land, scale_);
+        is_on_thing_ = thing && *thing > *land;
+        return is_on_thing_ ? thing : land;
+    }
+
     /// Nobody falls where no land has arrived.
     void follow_ground(const PlayerStance& in_room, float seconds) {
         const auto place = room_.to_world(in_room);
-        const auto height = footing_.height_at(place.x, place.z);
+        const auto height = floor_at(place);
         if (!height) {
             return;
         }
         room_.set_height(*height);
-        const auto even = even_ground_.height_at(place.x, place.z).value_or(*height);
+        const auto even =
+            is_on_thing_ ? *height : even_ground_.height_at(place.x, place.z).value_or(*height);
         if (!is_on_ground_) {
             view_.put(*height);
         }
@@ -176,6 +217,7 @@ private:
 
     Footing<Ground> footing_;
     EvenGround<Ground> even_ground_;
+    const Obstacles& obstacles_ = OpenAir::everywhere();
     RoomPlacement room_;
     ViewHeight view_;
     Pace pace_;
@@ -185,6 +227,7 @@ private:
     float scale_ = 1.0F;
     float yaw_in_room_ = 0.0F;
     bool is_on_ground_ = false;
+    bool is_on_thing_ = false;
 };
 
 }  // namespace vw::client

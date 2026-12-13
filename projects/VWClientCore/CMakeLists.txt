@@ -85,6 +85,7 @@ add_library(VWClientCore
     src/Movement/PinchTracker.cpp
     src/Movement/RoomPlacement.cpp
     src/Movement/StickControls.cpp
+    src/Movement/ThingsInTheWay.cpp
     src/Movement/ViewHeight.cpp
     src/Movement/WalkGoal.cpp
     src/Movement/WalkOn.cpp
@@ -183,7 +184,7 @@ add_library(VWClientCore
 )
 add_library(VW::ClientCore ALIAS VWClientCore)
 target_include_directories(VWClientCore PUBLIC include)
-target_link_libraries(VWClientCore PUBLIC VW::Shared VW::Nature PRIVATE VW::CompilerOptions)
+target_link_libraries(VWClientCore PUBLIC VW::Shared VW::Nature VW::Physics PRIVATE VW::CompilerOptions)
 
 if(VW_BUILD_TESTS)
     add_executable(VWClientCoreTests
@@ -271,6 +272,7 @@ if(VW_BUILD_TESTS)
         tests/Movement/WalkOnTest.cpp
         tests/Movement/WalkAimTest.cpp
         tests/Movement/WalkToTest.cpp
+        tests/Movement/WalkerAmongThingsTest.cpp
         tests/Movement/WalkerTest.cpp
         tests/Movement/WalkingHandTest.cpp
         tests/Movement/WhoWalksTest.cpp
