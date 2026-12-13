@@ -4,6 +4,7 @@
 #include <VWClient/Render/PersonBody.hpp>
 #include <VWClient/Render/PictureLibrary.hpp>
 #include <VWClient/Render/PointColors.hpp>
+#include <VWClientCore/Body/BuildRule.hpp>
 #include <VWClientCore/Body/Outfit.hpp>
 #include <VWClientCore/Body/PersonFile.hpp>
 #include <VWClientCore/Look/PersonColors.hpp>
@@ -29,6 +30,10 @@ public:
     /// Makes the eyes of the body that comes with it as high as those of the standard body.
     /// Who made themselves taller than that stays taller.
     [[nodiscard]] float scale() const;
+
+    void learn_build(const BuildRule& rule) { build_ = rule; }
+    /// For those who are drawn without a body of their own.
+    [[nodiscard]] Build build_of(const avatar::AvatarLook& look) const { return build_.of(look); }
 
     /// Before the first dye().
     void learn_colors(const PersonFile& file, const PointColors& points);
@@ -58,6 +63,7 @@ private:
     id<MTLBuffer> indices_;
     std::vector<VWPersonSurface> surfaces_;
     PersonColors colors_;
+    BuildRule build_;
     bool is_whole_ = true;
 };
 

@@ -107,18 +107,20 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
         const auto& avatar = person.avatar;
         const auto& model = shelf_.model_of(person.player, person.look.get());
         const auto& body = model.body_or(person.body.get());
+        const auto has_own = &body != &model.body_or(nullptr);
+        const auto build = has_own || person.look == nullptr ? Build{} : model.build_of(*person.look);
         models_.push_back(&model);
         bodies_.push_back(&body);
         people_.push_back({.player = person.player,
                            .place = {.feet = {avatar.position.x, avatar.position.y, avatar.position.z},
                                      .yaw = avatar.yaw,
-                                     .scale = avatar.scale * model.scale()},
+                                     .scale = avatar.scale * model.scale() * build.taller},
                            .metres_up = avatar.metres_up,
                            .metres_away = person.is_own ? 0.0F : metres_to(avatar, eye),
                            .shape = &body.shape(),
                            .is_on_show = person.is_own || person.turned,
                            .tracked = person.tracked ? &*person.tracked : nullptr});
-        looks_.push_back({person.look.get(), person.turned.value_or(0.0F), !person.is_own});
+        looks_.push_back({person.look.get(), person.turned.value_or(0.0F), !person.is_own, build.broader});
         auto& added = people_.back();
         auto presence = added.is_on_show ? 1.0F : space_.presence_at(added.metres_away);
         if (!added.is_on_show && added.tracked != nullptr) {
@@ -190,6 +192,9 @@ std::size_t PeoplePass::write(std::size_t slot) {
             BoneFrames::write(pose, *person.shape, place, group.level <= kLastLevelWithHands, frames);
             const auto top = frames[static_cast<std::size_t>(avatar::Bone::Head)].place_of(group.body->top());
             tops_[index] = simd_float3{top.x, top.y, top.z};
+            if (looks_[index].broader != 1.0F) {
+                BoneFrames::broaden(place.feet, looks_[index].broader, frames);
+            }
             if (!looks_[index].has_head) {
                 BoneFrames::hide_head(*person.shape, frames);
             }

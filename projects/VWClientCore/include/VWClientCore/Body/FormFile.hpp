@@ -34,6 +34,10 @@ public:
     /// divided by this is the tint. Nothing where nothing can be tinted, such as eyes.
     [[nodiscard]] std::optional<avatar::Vector3> color_of(avatar::LookSlot slot) const;
 
+    /// How many times as far from its middle the trunk is at one end of a slider, without what
+    /// only makes bones longer. `person` is the one that this was read for.
+    [[nodiscard]] float broader(const PersonFile& person, avatar::LookSlider slider, bool is_high) const;
+
     /// `person` is the one that this was read for. The look counts from this person: with
     /// all sliders at 0 nothing changes.
     [[nodiscard]] FormedBody apply(const PersonFile& person, const avatar::AvatarLook& look) const;
@@ -58,6 +62,7 @@ private:
     FormFile() = default;
 
     [[nodiscard]] bool is_sound(std::size_t points) const;
+    [[nodiscard]] avatar::Vector3 offset_of(const Move& move) const;
     /// How far this end of its slider is pulled, from 0 to 1.
     [[nodiscard]] static float amount_of(const Slide& slide, const avatar::AvatarLook& look);
 

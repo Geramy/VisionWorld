@@ -5,6 +5,7 @@ add_library(VWClientCore
     src/Body/BodyMotion.cpp
     src/Body/BodyUnderHead.cpp
     src/Body/BoneFrames.cpp
+    src/Body/BuildRule.cpp
     src/Body/Cast.cpp
     src/Body/Crowd.cpp
     src/Body/DetailLevel.cpp
@@ -170,6 +171,7 @@ if(VW_BUILD_TESTS)
         tests/Body/BoneFramesTest.cpp
         tests/Body/CastTest.cpp
         tests/Body/CrowdLevelTest.cpp
+        tests/Body/BuildRuleTest.cpp
         tests/Body/CrowdTest.cpp
         tests/Body/DetailLevelTest.cpp
         tests/Body/FormFileTest.cpp

@@ -37,6 +37,9 @@ public:
     /// shrink to the point where the neck begins.
     static void hide_head(const BodyShape& shape, std::span<Frame, kCount> frames);
 
+    /// Makes somebody whose feet are at `feet` so many times as broad and deep, but no taller.
+    static void broaden(const avatar::Vector3& feet, float times, std::span<Frame, kCount> frames);
+
     /// Where one bone is, in the axes of the body.
     [[nodiscard]] static avatar::Vector3 place_of(avatar::Bone bone, const avatar::BodyPose& pose,
                                                   const BodyShape& shape);

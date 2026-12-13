@@ -2,6 +2,8 @@
 
 #include <VWClientCore/Body/SkirtBones.hpp>
 
+#include <utility>
+
 namespace vw::client {
 
 using namespace body;
@@ -149,6 +151,18 @@ void BoneFrames::hide_head(const BodyShape& shape, std::span<Frame, kCount> fram
         is_hidden[index] = id == Bone::Neck || (Skeleton::kBones[id].parent && is_hidden[parent_of(index)]);
         if (is_hidden[index]) {
             frames[index] = point;
+        }
+    }
+}
+
+void BoneFrames::broaden(const Vector3& feet, float times, std::span<Frame, kCount> frames) {
+    constexpr std::size_t kMove = 3;
+    for (auto& [rows] : frames) {
+        for (const auto& [first, middle] : {std::pair{std::size_t{0}, feet.x}, std::pair{std::size_t{8}, feet.z}}) {
+            for (std::size_t i = first; i < first + 4; ++i) {
+                rows[i] *= times;
+            }
+            rows[first + kMove] += middle * (1.0F - times);
         }
     }
 }

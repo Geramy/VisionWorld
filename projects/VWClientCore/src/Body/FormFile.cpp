@@ -167,9 +167,36 @@ std::optional<Vector3> FormFile::color_of(LookSlot slot) const {
     return color == Vector3{} ? std::nullopt : std::optional{color};
 }
 
+Vector3 FormFile::offset_of(const Move& move) const {
+    const auto& [x, y, z] = move.offset;
+    return Vector3{static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)} * (move_size_ / kMoveSteps);
+}
+
 float FormFile::amount_of(const Slide& slide, const AvatarLook& look) {
     const auto amount = look.slider(static_cast<LookSlider>(slide.slider));
     return std::max(slide.is_high != 0 ? amount : -amount, 0.0F);
+}
+
+float FormFile::broader(const PersonFile& person, LookSlider slider, bool is_high) const {
+    const auto spread = [&](std::size_t at, const Vector3& moved) {
+        const auto& point = person.points()[at];
+        const auto away = place_of(person, point) + moved - person.shape().place(Bone::Hips);
+        return Bone{point.bones[0]} <= Bone::UpperChest ? away.x * away.x + away.z * away.z : 0.0F;
+    };
+    float before = 0.0F;
+    for (std::size_t i = 0; i < person.points().size(); ++i) {
+        before += spread(i, {});
+    }
+    float after = before;
+    for (const auto& slide : slides_) {
+        const bool is_it = static_cast<LookSlider>(slide.slider) == slider && (slide.is_high != 0) == is_high;
+        std::size_t at = 0;
+        for (const auto& move : std::span{moves_}.subspan(slide.moves.first, is_it ? slide.moves.count : 0)) {
+            at += move.step;
+            after += spread(at, offset_of(move)) - spread(at, {});
+        }
+    }
+    return before > 0.0F ? std::sqrt(after / before) : 1.0F;
 }
 
 FormedBody FormFile::apply(const PersonFile& person, const AvatarLook& look) const {
@@ -192,10 +219,7 @@ FormedBody FormFile::apply(const PersonFile& person, const AvatarLook& look) con
         std::size_t point = 0;
         for (const auto& move : std::span{moves_}.subspan(slide.moves.first, slide.moves.count)) {
             point += move.step;
-            const auto& [x, y, z] = move.offset;
-            places[point] = places[point] + Vector3{static_cast<float>(x), static_cast<float>(y),
-                                                    static_cast<float>(z)} *
-                                                (amount * move_size_ / kMoveSteps);
+            places[point] = places[point] + offset_of(move) * amount;
         }
         for (std::size_t i = 0; i < kLoose.size(); ++i) {
             auto& place = bones[static_cast<std::size_t>(kLoose[i])];

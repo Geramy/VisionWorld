@@ -67,6 +67,8 @@ private:
         const avatar::AvatarLook* look;
         float turned;
         bool has_head;
+        /// More than 1 for someone heavy without a body of their own.
+        float broader;
     };
 
     void gather(std::span<const PlacedAvatar> people, simd_float3 eye, const ViewBounds& bounds);
