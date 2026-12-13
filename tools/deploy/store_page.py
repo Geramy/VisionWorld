@@ -9,13 +9,17 @@
   store_page.py look <folder>             fetches all pictures as Apple processed them
 
 Texts lie in files: subtitle, privacy_url, description, promotional, keywords, support_url,
-marketing_url, review_notes, copyright, each with .txt. A file that is not there changes
-nothing. "ios/description.txt" counts for that system alone, which is ios, macos or visionos.
+marketing_url, review_notes, copyright, release (MANUAL or AFTER_APPROVAL), each with .txt. A
+file that is not there changes nothing. "ios/description.txt" counts for that system alone,
+which is ios, macos or visionos.
 category.txt holds the first category with its kinds, and in a second line the second one:
 "GAMES GAMES_SIMULATION GAMES_ADVENTURE" and "SOCIAL_NETWORKING".
-See testflight.sh for the key.
+The review notes go with the contact for App Review, which is in no file of the repository:
+VW_CONTACT_FIRST_NAME, VW_CONTACT_LAST_NAME, VW_CONTACT_PHONE, VW_CONTACT_EMAIL, as for
+testflight_builds.py. "save" leaves it out. See testflight.sh for the key.
 """
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -33,6 +37,9 @@ FILMS, PICTURES = (".mp4", ".mov"), (".png", ".jpg")
 OF_THE_APP = {"subtitle": "subtitle", "privacy_url": "privacyPolicyUrl"}
 OF_A_VERSION = {"description": "description", "promotional": "promotionalText", "keywords": "keywords",
                 "support_url": "supportUrl", "marketing_url": "marketingUrl"}
+OF_A_RELEASE = {"copyright": "copyright", "release": "releaseType"}
+CONTACT = {"VW_CONTACT_FIRST_NAME": "contactFirstName", "VW_CONTACT_LAST_NAME": "contactLastName",
+           "VW_CONTACT_PHONE": "contactPhone", "VW_CONTACT_EMAIL": "contactEmail"}
 CATEGORIES = ("primaryCategory", "primarySubcategoryOne", "primarySubcategoryTwo", "secondaryCategory")
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "METADATA_REJECTED", "REJECTED", "DEVELOPER_REJECTED", "INVALID_BINARY")
 
@@ -85,7 +92,7 @@ class StorePage:
         for system in SYSTEMS:
             version = self.version(system)
             kept[system] = {"version": version["attributes"], "words": self.words(system)["attributes"],
-                            "review": self._review(version["id"]), "placements": self.placements(system)}
+                            "review": self._without_contact(version["id"]), "placements": self.placements(system)}
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "page.json").write_text(json.dumps(kept, indent=1, ensure_ascii=False))
 
@@ -94,6 +101,13 @@ class StorePage:
 
     def _review(self, version):
         return self.store.get(f"/v1/appStoreVersions/{version}/appStoreReviewDetail").get("data")
+
+    def _without_contact(self, version):
+        if known := self._review(version):
+            about = known["attributes"]
+            for field in CONTACT.values():
+                about[field] = "given" if about[field] else None
+        return known
 
     def send_texts(self, folder):
         def read(system, names):
@@ -113,7 +127,7 @@ class StorePage:
             version, words = self.version(system), self.words(system)
             if new := dict(read(system, OF_A_VERSION)):
                 self.store.patch(f"/v1/appStoreVersionLocalizations/{words['id']}", words["type"], words["id"], new)
-            if owner := dict(read(system, {"copyright": "copyright"})):
+            if owner := dict(read(system, OF_A_RELEASE)):
                 self.store.patch(f"/v1/appStoreVersions/{version['id']}", version["type"], version["id"], owner)
             if notes := dict(read(system, {"review_notes": "notes"})):
                 self._send_notes(version, notes)
@@ -121,10 +135,10 @@ class StorePage:
 
     def _send_notes(self, version, notes):
         notes["demoAccountRequired"] = False
+        notes |= {field: os.environ[name] for name, field in CONTACT.items() if os.environ.get(name)}
         if known := self._review(version["id"]):
-            if not known["attributes"]["contactEmail"]:
-                print("The notes stay as they are: Apple changes them only once somebody has entered"
-                      " the contact for App Review on the page.")
+            if not (known["attributes"]["contactEmail"] or "contactEmail" in notes):
+                print("The notes stay as they are: Apple changes them only with a contact for App Review.")
                 return
             self.store.patch(f"/v1/appStoreReviewDetails/{known['id']}", known["type"], known["id"], notes)
         else:
