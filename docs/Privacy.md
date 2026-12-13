@@ -54,6 +54,7 @@ without it:
 | How you hold your head, your hands and your fingers, while "Show others my hands" is on | Those near you, but nobody whom you blocked or who blocked you | Not at all. It is passed on at once |
 | What you write to those nearby | Everyone within 25 m | Not at all. It is passed on at once |
 | What you write to a friend or a group | Your friend, or everyone in the group | Until they have read it, at most 30 days. Not in backups |
+| A report about somebody: both names, your reason, and up to 10 of their messages | We do. The other person is not told | Until we have dealt with it, at most 90 days |
 | Friends, requests and blocks | You and the other person. Nobody is told that they were blocked | Until you end them |
 | Groups, their names, who is in them and what each may do | The people in the group. Everyone sees the name of a group that has land | Until you leave it, or the group ends |
 | Your inventory: folders, notes and the places you saved | Only you, and the server. A friend sees what you give them | Until you delete it and empty the trash. What a friend took from you is theirs |
@@ -85,7 +86,7 @@ make the app work, linked to your name in the world, and never to follow you els
 | Contacts | Your friends, requests, blocks and groups in this world. The app never reads the contacts on your device |
 | Emails or Text Messages | What you write to a friend or a group, until it is read |
 | Gameplay Content | The look of your figure, your land and cities, their names and their rights, and the folders and saved places in your inventory |
-| Other User Content | What you write into notes in your inventory |
+| Other User Content | What you write into notes in your inventory. What you report about somebody, with up to 10 of their messages, at most 90 days |
 | User ID | The name you typed, and the public half of your key |
 | Device ID | The public halves of keys that the app makes on each device, and its last network address. No number of the device itself |
 | Product Interaction | When each of your devices last came |

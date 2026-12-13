@@ -47,7 +47,7 @@ struct KnownCommunity {
 
     /// A packet that asks for `wish`, with a number that the answer will have.
     [[nodiscard]] auto request_for(const auto& wish) {
-        if constexpr (std::same_as<decltype(wish), const ChatDraft&>) {
+        if constexpr (requires { chat.request_for(wish); }) {
             return chat.request_for(wish);
         } else if constexpr (std::same_as<decltype(wish), const vw::inventory::InventoryLook&>) {
             return inventory.look_at(wish);

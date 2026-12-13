@@ -74,6 +74,10 @@ Dots cover insults and other rude words that others write, in English, and nobod
 a strong one in their name. In a conversation you can show them one by one. Adults can
 switch that off in the settings.
 
+If someone is not kind, hold on them or on what they wrote and choose "Report". The people
+who run the world then read it with both your names, and the messages that went along. The
+other person is not told.
+
 ## Inventory
 
 Your things lie in folders, as on a disk. The page is the round button with the backpack.

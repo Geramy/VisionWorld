@@ -40,6 +40,13 @@ final class PlayerCare {
                 open("chat")
             }
         }
+        engine.chat.onReporting { person, name in
+            Task { @MainActor in
+                menu.reported = ReportedPerson(id: person, name: name)
+                menu.conversation = VWAudience(kind: .nearby, number: 0)
+                open("chat")
+            }
+        }
     }
 
     /// Call it a few times a second, and when the menu opens or closes.

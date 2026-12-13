@@ -27,7 +27,7 @@ public:
 
     [[nodiscard]] static std::shared_ptr<OptionsHelper> make(std::shared_ptr<TravelLink> travels,
                                                              std::shared_ptr<FriendsLink> friends,
-                                                             std::shared_ptr<ChatLink> chat,
+                                                             const std::shared_ptr<ChatLink>& chat,
                                                              std::shared_ptr<RightsLink> rights,
                                                              Views views);
 

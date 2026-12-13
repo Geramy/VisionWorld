@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -48,6 +49,33 @@ public:
     void on_turning_to(std::function<void(PersonId)> action) { turn_to_ = std::move(action); }
     void turn_to(PersonId person) const { turn_to_(person); }
 
+    /// The same for someone they want to report.
+    void on_reporting(std::function<void(PersonId, const std::string&)> action) {
+        begin_report_ = std::move(action);
+    }
+    void begin_report(PersonId person, const std::string& name) const {
+        begin_report_(person, name);
+    }
+
+    /// Reports the last messages of a person in a conversation.
+    void report(PersonId person, const chat::Audience& audience, chat::ReportReason reason) {
+        const std::scoped_lock lock{mutex_};
+        reports_.push_back(log_.report_about(person, audience, reason));
+    }
+    [[nodiscard]] std::vector<chat::Report> take_reports() {
+        const std::scoped_lock lock{mutex_};
+        return std::exchange(reports_, {});
+    }
+    void reported(std::optional<chat::Refusal> refusal) {
+        const std::scoped_lock lock{mutex_};
+        report_answer_ = refusal;
+    }
+    /// What the server said to the last report, once: nothing inside when it was taken.
+    [[nodiscard]] std::optional<std::optional<chat::Refusal>> take_report_answer() {
+        const std::scoped_lock lock{mutex_};
+        return std::exchange(report_answer_, std::nullopt);
+    }
+
     /// Whether rude words are covered, until the player uncovers them. They are at first.
     void cover_rude_words(bool is_on) { covers_rude_words_ = is_on; }
     [[nodiscard]] bool covers_rude_words() const { return covers_rude_words_; }
@@ -60,10 +88,14 @@ public:
 
 private:
     std::function<void(PersonId)> turn_to_ = [](PersonId) {};
+    std::function<void(PersonId, const std::string&)> begin_report_ =
+        [](PersonId, const std::string&) {};
     std::atomic<bool> covers_rude_words_ = true;
     std::mutex mutex_;
     ChatLog log_;
     std::vector<Outgoing> waiting_;
+    std::vector<chat::Report> reports_;
+    std::optional<std::optional<chat::Refusal>> report_answer_;
     std::uint64_t drafts_ = 0;
 };
 

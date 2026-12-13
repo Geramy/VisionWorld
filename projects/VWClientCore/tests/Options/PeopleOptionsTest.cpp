@@ -5,6 +5,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -20,7 +21,10 @@ protected:
 
     PeopleOptionsTest() {
         PeopleOptions::add(options_, std::make_shared<FriendDeeds>(friends_),
-                           [this](PersonId person) { written_to_ = person; });
+                           {.write = [this](PersonId person) { written_to_ = person; },
+                            .report = [this](PersonId person, const std::string& name) {
+                                reported_ = {person, name};
+                            }});
     }
 
     /// Grace is next to the player, who is told this about them.
@@ -60,11 +64,12 @@ protected:
     OptionList options_;
     std::shared_ptr<FriendsLink> friends_ = std::make_shared<FriendsLink>();
     std::optional<PersonId> written_to_;
+    std::pair<PersonId, std::string> reported_;
 };
 
 TEST_F(PeopleOptionsTest, AStrangerCanBeAskedOrBlocked) {
     show(land::OwnFriends{});
-    EXPECT_EQ(ids(), (Ids{"ask-friend", "block"}));
+    EXPECT_EQ(ids(), (Ids{"ask-friend", "block", "report"}));
     EXPECT_TRUE(options_.act("ask-friend", grace_));
     EXPECT_EQ(only_wish<land::AskFriend>(), land::AskFriend{kGracesNumber});
     EXPECT_TRUE(options_.act("block", grace_));
@@ -73,17 +78,17 @@ TEST_F(PeopleOptionsTest, AStrangerCanBeAskedOrBlocked) {
 
 TEST_F(PeopleOptionsTest, ARequestCanBeAgreedToButNotMadeTwice) {
     show(land::FriendState::TheyAsked);
-    EXPECT_EQ(ids(), (Ids{"agree-friend", "block"}));
+    EXPECT_EQ(ids(), (Ids{"agree-friend", "block", "report"}));
     EXPECT_TRUE(options_.act("agree-friend", grace_));
     EXPECT_EQ(only_wish<land::AskFriend>(), land::AskFriend{kGracesNumber});
 
     show(land::FriendState::YouAsked);
-    EXPECT_EQ(ids(), Ids{"block"});
+    EXPECT_EQ(ids(), (Ids{"block", "report"}));
 }
 
 TEST_F(PeopleOptionsTest, AFriendIsWrittenToAndNotBlockedByASlip) {
     show(land::FriendState::Friends);
-    EXPECT_EQ(ids(), Ids{"write"});
+    EXPECT_EQ(ids(), (Ids{"write", "report"}));
     EXPECT_TRUE(options_.act("write", grace_));
     EXPECT_EQ(written_to_, kGracesNumber);
 }
@@ -91,7 +96,7 @@ TEST_F(PeopleOptionsTest, AFriendIsWrittenToAndNotBlockedByASlip) {
 TEST_F(PeopleOptionsTest, SomeoneWhoBecameAFriendMeanwhileIsNotBlocked) {
     show(land::FriendState::YouAsked);
     const auto open = options_.for_target(grace_);
-    ASSERT_EQ(open.size(), 1U);
+    ASSERT_EQ(open.front().id, "block");
     show(land::FriendState::Friends);
     open.front().act(grace_);
     EXPECT_TRUE(friends_->take_wishes().empty());
@@ -101,9 +106,15 @@ TEST_F(PeopleOptionsTest, ABlockCanBeTakenBack) {
     land::OwnFriends all;
     all.blocked.push_back({kGracesNumber, "Grace"});
     show(all);
-    EXPECT_EQ(ids(), Ids{"unblock"});
+    EXPECT_EQ(ids(), (Ids{"unblock", "report"}));
     EXPECT_TRUE(options_.act("unblock", grace_));
     EXPECT_EQ(only_wish<land::UnblockPerson>(), land::UnblockPerson{kGracesNumber});
+}
+
+TEST_F(PeopleOptionsTest, AnyoneCanBeReportedWithoutAMessage) {
+    show(land::OwnFriends{});
+    EXPECT_TRUE(options_.act("report", grace_));
+    EXPECT_EQ(reported_, std::pair(kGracesNumber, std::string{"Grace"}));
 }
 
 TEST_F(PeopleOptionsTest, NothingForGuestsOnEitherSide) {

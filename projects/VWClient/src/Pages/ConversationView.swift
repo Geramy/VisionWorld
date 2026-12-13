@@ -8,6 +8,7 @@ struct ConversationView: View {
 
     @Environment(Entrance.self) private var entrance
     @State private var typed = ""
+    @State private var reported: ReportedPerson?
 
     /// As MessageText has it.
     private static let mostCharacters = 500
@@ -27,6 +28,7 @@ struct ConversationView: View {
                 field
             }
         }
+        .sheet(item: $reported) { ReportView(person: $0, audience: audience) }
         .onAppear(perform: read)
         .onChange(of: lines.last?.number, read)
     }
@@ -34,7 +36,12 @@ struct ConversationView: View {
     private var messages: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
-                ForEach(lines, id: \.number) { ChatLineView(line: $0) }
+                ForEach(lines, id: \.number) { line in
+                    ChatLineView(line: line)
+                        .contextMenu {
+                            if line.from != 0 { options(for: line) }
+                        }
+                }
             }
             .padding(.horizontal, Self.margin)
             .padding(.vertical)
@@ -54,6 +61,16 @@ struct ConversationView: View {
         case .friend: Text("This goes only to your friend. A message waits up to 30 days until it is read.")
         case .group: Text("This goes to everyone in the group. A message waits up to 30 days until it is read.")
         default: Text("People within 25 metres read what you write here. It is not kept.")
+        }
+    }
+
+    @ViewBuilder
+    private func options(for line: VWChatLine) -> some View {
+        Button("Do not show their messages", systemImage: "speaker.slash") {
+            entrance.engine.chat.mute(line.from, true)
+        }
+        Button("Report", systemImage: "exclamationmark.bubble", role: .destructive) {
+            reported = ReportedPerson(id: line.from, name: line.name)
         }
     }
 

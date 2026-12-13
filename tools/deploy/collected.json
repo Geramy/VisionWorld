@@ -21,7 +21,7 @@
         "group": "User Content",
         "answer": "Other User Content",
         "type": "OtherUserContent",
-        "what": "What somebody writes into notes in their inventory."
+        "what": "What somebody writes into notes in their inventory. A report about somebody, with both names, the reason and up to 10 of their messages, at most 90 days."
     },
     {
         "group": "Identifiers",

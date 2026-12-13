@@ -5,6 +5,7 @@
 #include <VWShared/Packets/Chat/VWChatAnswerPacket.hpp>
 #include <VWShared/Packets/Chat/VWChatLostPacket.hpp>
 #include <VWShared/Packets/Chat/VWChatMessagePacket.hpp>
+#include <VWShared/Packets/Chat/VWChatReportPacket.hpp>
 #include <VWShared/Packets/Chat/VWChatSendPacket.hpp>
 
 #include <cstdint>
@@ -25,6 +26,10 @@ public:
     /// A packet that says something, with a number that the answer will have.
     [[nodiscard]] packets::VWChatSendPacket request_for(const ChatDraft& draft) {
         return {++request_count_, draft.audience, draft.text};
+    }
+
+    [[nodiscard]] packets::VWChatReportPacket request_for(const chat::Report& report) {
+        return {++request_count_, report};
     }
 
     /// What came since the last call.

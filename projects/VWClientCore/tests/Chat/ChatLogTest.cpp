@@ -124,5 +124,24 @@ TEST(ChatLogTest, ShowsWhichMessageNobodyRead) {
     EXPECT_EQ(log.take_read(), (std::vector{MessageId{7}, MessageId{8}}));
 }
 
+TEST(ChatLogTest, AReportTakesOnlyTheLastMessagesOfThatPerson) {
+    ChatLog log;
+    for (std::uint64_t id = 1; id <= 12; ++id) {
+        auto sent = message(id, Nearby{}, kBob);
+        sent.seal = {id, id};
+        log.take(sent);
+    }
+    log.take(message(13, Nearby{}, kAnn));
+    log.take(message(14, kBob, kBob));
+    const auto report = log.report_about(kBob, Nearby{}, chat::ReportReason::Threats);
+    EXPECT_EQ(report.person, kBob);
+    EXPECT_EQ(report.reason, chat::ReportReason::Threats);
+    ASSERT_EQ(report.messages.size(), chat::Report::kMostMessages);
+    auto last = message(12, Nearby{}, kBob);
+    last.seal = {12, 12};
+    EXPECT_EQ(report.messages.back(), last) << "as it came, or its seal is worth nothing";
+    EXPECT_EQ(report.messages.front().id, MessageId{3});
+}
+
 }  // namespace
 }  // namespace vw::client

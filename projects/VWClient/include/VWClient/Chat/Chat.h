@@ -18,6 +18,18 @@ typedef struct {
     uint64_t number;
 } VWAudience;
 
+/// The numbers are those of chat::ReportReason.
+typedef NS_ENUM(NSInteger, VWReportReason) {
+    VWReportReasonInsults = 1,
+    VWReportReasonThreats = 2,
+    VWReportReasonSexual = 3,
+    VWReportReasonChildren = 4,
+    VWReportReasonAdvertising = 5,
+    VWReportReasonOther = 6,
+    VWReportReasonName = 7,
+    VWReportReasonBehaviour = 8,
+};
+
 /// One message of a conversation.
 @interface VWChatLine : NSObject
 /// Different for each line, and grows.
@@ -46,11 +58,24 @@ typedef struct {
 /// at. Set it before the world opens.
 - (void)onTurningTo:(void (^)(VWPersonNumber))action NS_SWIFT_NAME(onTurning(_:));
 
+/// Calls `action`, on the main thread, when the player wants to report someone
+/// they look at. Set it before the world opens.
+- (void)onReporting:(void (^)(VWPersonNumber, NSString*))action NS_SWIFT_NAME(onReporting(_:));
+
 /// Messages to the player that they have not read. What was said nearby does not count.
 @property(readonly) NSInteger unread;
 - (NSInteger)unreadWith:(VWAudience)audience NS_SWIFT_NAME(unread(with:));
 /// The player sees the conversation now.
 - (void)readWith:(VWAudience)audience NS_SWIFT_NAME(read(with:));
+
+/// The messages that would go along with a report, oldest first.
+- (NSArray<NSString*>*)evidenceAbout:(VWPersonNumber)person with:(VWAudience)audience
+    NS_SWIFT_NAME(evidence(about:with:));
+- (void)report:(VWPersonNumber)person
+          with:(VWAudience)audience
+        reason:(VWReportReason)reason NS_SWIFT_NAME(report(_:with:reason:));
+/// What the server said to the last report, once.
+- (nullable NSString*)takeReportAnswer;
 
 /// Whether rude words are covered, in the conversations and above heads. They are unless the
 /// player, who is an adult, chose otherwise on this headset.

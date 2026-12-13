@@ -3,6 +3,7 @@
 #include <VWClientCore/Chat/ChatLine.hpp>
 #include <VWShared/Chat/Audience.hpp>
 #include <VWShared/Chat/Message.hpp>
+#include <VWShared/Chat/Report.hpp>
 #include <VWShared/Packets/Chat/VWChatAnswerPacket.hpp>
 #include <VWShared/Packets/Chat/VWChatLostPacket.hpp>
 
@@ -41,6 +42,10 @@ public:
     void read(const chat::Audience& audience);
     /// What the server need not keep any longer, once.
     [[nodiscard]] std::vector<MessageId> take_read() { return std::exchange(read_, {}); }
+
+    /// Says that someone should look at the last messages of a person in a conversation.
+    [[nodiscard]] chat::Report report_about(PersonId person, const chat::Audience& audience,
+                                            chat::ReportReason reason) const;
 
     /// Muted people stay out of sight and do not count. They are not told.
     void mute(std::set<PersonId> people);

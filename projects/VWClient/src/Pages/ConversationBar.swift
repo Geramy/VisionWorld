@@ -1,23 +1,25 @@
 import SwiftUI
 
-/// Whom a conversation is with, the way back, and what can be done with a group.
-struct ConversationHeader: View {
+/// The bar above a conversation: the way back to all of them, whom it is with, and what can
+/// be done with a group. It takes the place of the way back to the menu.
+struct ConversationBar: ViewModifier {
     let audience: VWAudience
 
     @Environment(Entrance.self) private var entrance
     @State private var isEnding = false
 
-    var body: some View {
-        HStack {
-            Button("All conversations", systemImage: "chevron.left") { entrance.menu.conversation = nil }
-                .labelStyle(.iconOnly)
-            title.font(.headline)
-            Spacer()
-            if let group {
-                options(for: group)
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(title)
+            .navigationBarBackButtonHidden()
+            .toolbar {
+                ToolbarItem(placement: .navigation) {
+                    Button("All conversations", systemImage: "chevron.left") { entrance.menu.conversation = nil }
+                }
+                if let group {
+                    ToolbarItem(placement: .primaryAction) { options(for: group) }
+                }
             }
-        }
-        .padding()
     }
 
     private var title: Text {

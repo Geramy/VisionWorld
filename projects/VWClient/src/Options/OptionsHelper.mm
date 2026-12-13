@@ -14,7 +14,7 @@ namespace vw::client {
 
 std::shared_ptr<OptionsHelper> OptionsHelper::make(std::shared_ptr<TravelLink> travels,
                                                    std::shared_ptr<FriendsLink> friends,
-                                                   std::shared_ptr<ChatLink> chat,
+                                                   const std::shared_ptr<ChatLink>& chat,
                                                    std::shared_ptr<RightsLink> rights,
                                                    Views views) {
     std::shared_ptr<OptionsHelper> made{
@@ -29,7 +29,10 @@ std::shared_ptr<OptionsHelper> OptionsHelper::make(std::shared_ptr<TravelLink> t
     };
     made->add_travelling();
     PeopleOptions::add(made->link_.options, made->deeds_,
-                       [chat = std::move(chat)](PersonId person) { chat->turn_to(person); });
+                       {.write = [chat](PersonId person) { chat->turn_to(person); },
+                        .report = [chat](PersonId person, const std::string& name) {
+                            chat->begin_report(person, name);
+                        }});
     made->link_.rights = std::move(rights);
     made->add_land();
     return made;

@@ -20,4 +20,13 @@ std::string ChatWords::about(chat::Refusal why) {
     return "Not sent.";
 }
 
+std::string ChatWords::about_report(std::optional<chat::Refusal> refusal) {
+    if (!refusal) {
+        return "Thank you. People will look at it.";
+    }
+    return *refusal == chat::Refusal::TooOften
+               ? "You have reported a lot just now. Try again in ten minutes."
+               : "That did not arrive. Try again in a moment.";
+}
+
 }  // namespace vw::client

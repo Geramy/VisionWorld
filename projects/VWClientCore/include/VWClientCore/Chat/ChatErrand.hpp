@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cstdint>
 #include <map>
+#include <set>
 #include <variant>
 
 namespace vw::client {
@@ -23,6 +24,9 @@ public:
         for (const auto& outgoing : link_.take_waiting()) {
             fail(outgoing.number);
         }
+        if (!link_.take_reports().empty()) {
+            link_.reported(chat::Refusal::Busy);
+        }
     }
     ChatErrand(const ChatErrand&) = delete;
     ChatErrand& operator=(const ChatErrand&) = delete;
@@ -31,6 +35,9 @@ public:
     ~ChatErrand() {
         for (const auto& [request, draft] : sent_) {
             fail(draft);
+        }
+        if (!reported_.empty()) {
+            link_.reported(chat::Refusal::Busy);
         }
     }
 
@@ -43,9 +50,14 @@ public:
         for (const auto& [number, draft] : link_.take_waiting()) {
             sent_.emplace(client.ask(draft), number);
         }
+        for (const auto& report : link_.take_reports()) {
+            reported_.insert(client.ask(report));
+        }
         for (const auto& answer : client.known().chat.take_answers()) {
             if (const auto found = sent_.extract(answer.request())) {
                 link_.with_log([&](ChatLog& log) { log.answered(found.mapped(), answer); });
+            } else if (reported_.erase(answer.request()) != 0) {
+                link_.reported(answer.refusal());
             }
         }
         for (const auto& message : client.known().chat.take_messages()) {
@@ -80,6 +92,7 @@ private:
     RemarkBox& speech_;
     /// The numbers of requests and of their drafts.
     std::map<std::uint32_t, std::uint64_t> sent_;
+    std::set<std::uint32_t> reported_;
 };
 
 }  // namespace vw::client

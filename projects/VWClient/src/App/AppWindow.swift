@@ -36,7 +36,7 @@ struct AppWindow: View {
             }
             .navigationDestination(for: String.self) { id in
                 if let page = MenuPages.page(id) {
-                    page.content().navigationTitle(Text(page.title))
+                    page.titled
                 }
             }
         }

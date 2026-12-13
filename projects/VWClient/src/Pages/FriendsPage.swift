@@ -13,7 +13,7 @@ private struct FriendsPage: View {
         TimelineView(.periodic(from: .now, by: 0.5)) { time in
             if entrance.engine.isConnected {
                 content(of: entrance.engine.friends)
-                    .tellProblems(of: entrance.engine.friends, at: time.date)
+                    .tellProblems(of: entrance.engine, at: time.date)
             } else {
                 NotConnectedView(about: "You see your friends here once you are connected.")
             }

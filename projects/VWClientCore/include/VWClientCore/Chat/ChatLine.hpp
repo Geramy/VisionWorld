@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWShared/Chat/Refusal.hpp>
+#include <VWShared/Chat/Seal.hpp>
 #include <VWShared/Core/Ids.hpp>
 
 #include <cstdint>
@@ -25,6 +26,8 @@ struct ChatLine {
     std::string text;
     /// The text without rude words. Empty for the player's own.
     std::string covered;
+    /// Proves to the server what someone wrote.
+    chat::Seal seal{};
     /// Why the server did not take it.
     std::optional<chat::Refusal> refusal;
     /// It waited too long, and the friend never read it.

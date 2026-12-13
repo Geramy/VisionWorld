@@ -11,6 +11,9 @@ namespace {
 NSString* const kMuted = @"MutedPeople";
 NSString* const kShowsRudeWords = @"ShowRudeWords";
 
+static_assert(static_cast<int>(vw::chat::ReportReason::Insults) == VWReportReasonInsults &&
+              static_cast<int>(vw::chat::ReportReason::Behaviour) == VWReportReasonBehaviour);
+
 vw::chat::Audience audience_of(VWAudience audience) {
     switch (audience.kind) {
         case VWAudienceKindFriend:
@@ -88,6 +91,16 @@ vw::chat::Audience audience_of(VWAudience audience) {
     });
 }
 
+- (void)onReporting:(void (^)(VWPersonNumber, NSString*))action {
+    _link->on_reporting([action](vw::PersonId person, const std::string& name) {
+        const auto number = static_cast<VWPersonNumber>(person);
+        NSString* shown = vw::client::app_text(name);
+        dispatch_async(dispatch_get_main_queue(), ^{
+          action(number, shown);
+        });
+    });
+}
+
 - (NSInteger)unread {
     return static_cast<NSInteger>(
         _link->with_log([](vw::client::ChatLog& log) { return log.unread(); }));
@@ -100,6 +113,30 @@ vw::chat::Audience audience_of(VWAudience audience) {
 
 - (void)readWith:(VWAudience)audience {
     _link->with_log([&](vw::client::ChatLog& log) { log.read(audience_of(audience)); });
+}
+
+- (NSArray<NSString*>*)evidenceAbout:(VWPersonNumber)person with:(VWAudience)audience {
+    const auto report = _link->with_log([&](vw::client::ChatLog& log) {
+        return log.report_about(vw::PersonId{person}, audience_of(audience),
+                                vw::chat::ReportReason::Other);
+    });
+    NSMutableArray* all = [NSMutableArray array];
+    for (const auto& message : report.messages) {
+        [all addObject:vw::client::app_text(message.text)];
+    }
+    return all;
+}
+
+- (void)report:(VWPersonNumber)person
+          with:(VWAudience)audience
+        reason:(VWReportReason)reason {
+    _link->report(vw::PersonId{person}, audience_of(audience),
+                  static_cast<vw::chat::ReportReason>(reason));
+}
+
+- (nullable NSString*)takeReportAnswer {
+    const auto answer = _link->take_report_answer();
+    return answer ? vw::client::app_text(vw::client::ChatWords::about_report(*answer)) : nil;
 }
 
 - (BOOL)coversRudeWords {

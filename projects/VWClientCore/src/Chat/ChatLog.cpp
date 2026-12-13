@@ -29,6 +29,7 @@ void ChatLog::take(const chat::Message& message) {
                                     .sent_at_ms = message.sent_at_ms,
                                     .text = message.text,
                                     .covered = RudeWords::covered(message.text),
+                                    .seal = message.seal,
                                     .refusal = {},
                                     .is_lost = false},
                            .is_unread = true});
@@ -127,6 +128,29 @@ std::size_t ChatLog::unread() const {
         all += std::holds_alternative<chat::Nearby>(audience) ? 0 : unread(audience);
     }
     return all;
+}
+
+chat::Report ChatLog::report_about(PersonId person, const chat::Audience& audience,
+                                   chat::ReportReason reason) const {
+    chat::Report report{person, reason, {}};
+    const auto found = conversations_.find(audience);
+    if (found == conversations_.end()) {
+        return report;
+    }
+    for (const auto& entry : found->second.entries | std::views::reverse) {
+        const auto& line = entry.line;
+        if (line.from == person && report.messages.size() < chat::Report::kMostMessages) {
+            report.messages.push_back({.id = line.id,
+                                       .audience = audience,
+                                       .from = person,
+                                       .name = line.name,
+                                       .sent_at_ms = line.sent_at_ms,
+                                       .text = line.text,
+                                       .seal = line.seal});
+        }
+    }
+    std::ranges::reverse(report.messages);
+    return report;
 }
 
 void ChatLog::read(const chat::Audience& audience) {

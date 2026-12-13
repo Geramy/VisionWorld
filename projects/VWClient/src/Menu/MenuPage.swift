@@ -13,11 +13,13 @@ struct MenuPage: Identifiable {
     let isOnlyInWorld: Bool
     /// Others are opened by what the player does in the world.
     let isListed: Bool
+    /// Whether its content sets the title, which then changes with what it shows.
+    let hasOwnTitle: Bool
     let content: () -> AnyView
 
     init(
         _ id: String, title: LocalizedStringResource, symbol: String, isOnlyInWorld: Bool = false,
-        isListed: Bool = true,
+        isListed: Bool = true, hasOwnTitle: Bool = false,
         @ViewBuilder content: @escaping () -> some View
     ) {
         self.id = id
@@ -25,6 +27,16 @@ struct MenuPage: Identifiable {
         self.symbol = symbol
         self.isOnlyInWorld = isOnlyInWorld
         self.isListed = isListed
+        self.hasOwnTitle = hasOwnTitle
         self.content = { AnyView(content()) }
+    }
+
+    @ViewBuilder
+    var titled: some View {
+        if hasOwnTitle {
+            content()
+        } else {
+            content().navigationTitle(Text(title))
+        }
     }
 }

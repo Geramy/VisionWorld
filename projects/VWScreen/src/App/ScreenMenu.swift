@@ -15,7 +15,7 @@ struct ScreenMenu: View {
             first
                 .navigationDestination(for: String.self) { id in
                     if let page = MenuPages.page(id) {
-                        page.content().navigationTitle(Text(page.title)).formStyle(.grouped)
+                        page.titled.formStyle(.grouped)
                     }
                 }
         }
