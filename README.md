@@ -102,6 +102,7 @@ Much is still open, from small things for a first try to whole parts of the worl
 
 - [Open tasks](https://github.com/Geramy/VisionWorld/issues): what is wanted, what exists already and how to tell that it is done
 - [Good first tasks](https://github.com/Geramy/VisionWorld/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+- [The rule book](CONTRIBUTING.md): how we build and test, and [the rules for coding agents](AGENTS.md)
 - Branches that begin with `wip/` hold work that somebody can carry on
 
 ## Documentation
