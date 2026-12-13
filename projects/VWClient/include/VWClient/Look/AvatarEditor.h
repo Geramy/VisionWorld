@@ -29,6 +29,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface VWSliderGroup : NSObject
 @property(readonly) NSString* title;
+/// Or of the rest of the body.
+@property(readonly) BOOL isOfFace;
 @property(readonly) NSArray<VWLookSlider*>* sliders;
 @end
 

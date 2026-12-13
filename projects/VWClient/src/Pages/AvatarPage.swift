@@ -11,6 +11,7 @@ private struct AvatarPage: View {
     @Environment(Entrance.self) private var entrance
     @State private var state: VWLookState?
     @State private var reach = ""
+    @State private var part = LookPart.body
 
     private var editor: VWAvatarEditor { entrance.engine.avatarEditor }
 
@@ -49,24 +50,16 @@ private struct AvatarPage: View {
                     change { $0.choose(person: person) }
                 }
             }
-            ForEach(state.choices, id: \.part) { choice in
-                Section(LocalizedStringKey(choice.title)) {
-                    ColorRow(colors: choice.colors.map(\.uint32Value), chosen: choice.chosen.uint32Value) { color in
-                        change { $0.choose(color: color, part: choice.part) }
-                    }
+            if state.sliderGroups.isEmpty {
+                colors(in: state)
+            } else {
+                Picker("Change", selection: $part) {
+                    ForEach(LookPart.allCases, id: \.self) { Text($0.title) }
                 }
-            }
-            if !state.sliderGroups.isEmpty {
-                Section("Body and face") {
-                    ForEach(state.sliderGroups, id: \.title) { group in
-                        DisclosureGroup(LocalizedStringKey(group.title)) {
-                            ForEach(group.sliders, id: \.number) { slider in
-                                LookSliderRow(slider: slider) { amount, isDragging in
-                                    change { $0.slide(slider.number, to: amount, isDragging: isDragging) }
-                                }
-                            }
-                        }
-                    }
+                .pickerStyle(.segmented)
+                switch part {
+                case .body, .face: sliders(in: state.sliderGroups.filter { $0.isOfFace == (part == .face) })
+                case .colors: colors(in: state)
                 }
             }
             Section {
@@ -78,6 +71,30 @@ private struct AvatarPage: View {
         }
         .showsWhenThereIsMore()
         .safeAreaInset(edge: .bottom) { finishing(state) }
+    }
+
+    private func colors(in state: VWLookState) -> some View {
+        ForEach(state.choices, id: \.part) { choice in
+            Section(LocalizedStringKey(choice.title)) {
+                ColorRow(colors: choice.colors.map(\.uint32Value), chosen: choice.chosen.uint32Value) { color in
+                    change { $0.choose(color: color, part: choice.part) }
+                }
+            }
+        }
+    }
+
+    private func sliders(in groups: [VWSliderGroup]) -> some View {
+        Section {
+            ForEach(groups, id: \.title) { group in
+                DisclosureGroup(LocalizedStringKey(group.title)) {
+                    ForEach(group.sliders, id: \.number) { slider in
+                        LookSliderRow(slider: slider) { amount, isDragging in
+                            change { $0.slide(slider.number, to: amount, isDragging: isDragging) }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private func finishing(_ state: VWLookState) -> some View {
@@ -100,6 +117,18 @@ private struct AvatarPage: View {
     private func change(_ step: (VWAvatarEditor) -> Void) {
         step(editor)
         state = editor.state
+    }
+}
+
+private enum LookPart: CaseIterable {
+    case body, face, colors
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .body: "Body"
+        case .face: "Face"
+        case .colors: "Colors"
+        }
     }
 }
 

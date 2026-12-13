@@ -36,6 +36,8 @@ TEST(SliderGroupTest, LeavesOutWhatDoesNothing) {
     const auto groups = SliderGroup::of(std::array{LookSlider::EarSize, LookSlider::Height});
     ASSERT_EQ(groups.size(), 2U);
     EXPECT_EQ(groups[0].sliders, std::vector{LookSlider::Height});
+    EXPECT_FALSE(groups[0].is_of_face);
+    EXPECT_TRUE(groups[1].is_of_face);
     EXPECT_EQ(groups[1].sliders, std::vector{LookSlider::EarSize});
     EXPECT_TRUE(SliderGroup::of({}).empty());
 }

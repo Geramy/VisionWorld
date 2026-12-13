@@ -54,6 +54,7 @@ using vw::client::Wardrobe;
 - (instancetype)initWithGroup:(const vw::client::SliderGroup&)group look:(const AvatarLook&)look {
     if (self = [super init]) {
         _title = @(group.title);
+        _isOfFace = group.is_of_face;
         NSMutableArray<VWLookSlider*>* sliders = [NSMutableArray array];
         for (const auto slider : group.sliders) {
             [sliders addObject:[[VWLookSlider alloc] initWithSlider:slider look:look]];
