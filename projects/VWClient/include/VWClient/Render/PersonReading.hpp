@@ -13,6 +13,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace vw::client {
 
@@ -31,6 +32,8 @@ struct PersonReading {
     [[nodiscard]] static std::optional<PersonReading> of(NSURL* file, OrderNote& order, id<MTLDevice> device,
                                                          PictureLibrary& library);
 
+    /// What it took from the library, each name once.
+    [[nodiscard]] std::vector<std::string> pictures() const;
     /// After the pictures were published.
     [[nodiscard]] PersonNote learn(const PointColors& points, NSURL* folder);
 };

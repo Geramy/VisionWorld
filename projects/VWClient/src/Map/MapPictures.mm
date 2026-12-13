@@ -11,7 +11,9 @@ id<MTLTexture> MapPictures::make_picture(id<MTLDevice> device, NSUInteger pixels
                                                        mipmapped:has_smaller_copies];
     descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     descriptor.storageMode = MTLStorageModePrivate;
-    return [device newTextureWithDescriptor:descriptor];
+    id<MTLTexture> made = [device newTextureWithDescriptor:descriptor];
+    made.label = @"Map: picture";
+    return made;
 }
 
 id<MTLRenderPipelineState> MapPictures::make_pipeline(id<MTLLibrary> library, NSString* vertex,

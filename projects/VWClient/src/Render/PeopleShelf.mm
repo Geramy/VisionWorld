@@ -1,12 +1,12 @@
 #include <VWClient/Render/PeopleShelf.hpp>
 
 #include <VWClient/Debug/StartupLog.hpp>
-#include <VWClient/Render/PersonReading.hpp>
 #include <VWClientCore/Look/ClothesSet.hpp>
 
 #include <malloc/malloc.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <memory>
 #include <mutex>
@@ -76,9 +76,7 @@ void PeopleShelf::load(Shared& shared) {
     const PointColors points{shared.device, shared.shaders, shared.library};
     for (auto& person : people) @autoreleasepool {
         notes->push_back(person.learn(points, folder));
-        auto& dressed = shared.models.emplace_back();
-        dressed.model = std::move(person.model);
-        dressed.state = State::There;
+        put(shared, shared.models.emplace_back(), std::move(person));
     }
     people.clear();
     // Whoever chooses clothes has to know their colors, which come from the pictures.
@@ -123,9 +121,79 @@ void PeopleShelf::load_wanted(Shared& shared) {
     const PointColors points{shared.device, shared.shaders, shared.library};
     for (auto& [dressed, person] : people) @autoreleasepool {
         static_cast<void>(person.learn(points, folder));
-        dressed->model = std::move(person.model);
-        dressed->state = State::There;
+        put(shared, *dressed, std::move(person));
     }
+}
+
+void PeopleShelf::put(Shared& shared, Dressed& dressed, PersonReading&& person) {
+    dressed.pictures = person.pictures();
+    for (const auto& name : dressed.pictures) {
+        ++shared.uses[name];
+    }
+    dressed.model = std::move(person.model);
+    dressed.was_used = true;
+    dressed.state = State::There;
+}
+
+bool PeopleShelf::Dressed::use() {
+    auto leaving = State::Leaving;
+    if (state != State::There && !state.compare_exchange_strong(leaving, State::There)) {
+        return false;
+    }
+    was_used.store(true, std::memory_order_relaxed);
+    return true;
+}
+
+bool PeopleShelf::tidy(Shared& shared, TimePoint now) {
+    bool has_clothes = false;
+    bool has_free_pictures = false;
+    // People in their own clothes come first, and they stay.
+    for (auto i = shared.cast.size(); i < shared.models.size(); ++i) {
+        auto& dressed = shared.models[i];
+        if (auto leaving = State::Leaving; dressed.state.compare_exchange_strong(leaving, State::Left)) {
+            dressed.model.reset();
+            for (const auto& name : std::exchange(dressed.pictures, {})) {
+                if (--shared.uses[name] == 0) {
+                    shared.library.remove(name);
+                    has_free_pictures = true;
+                }
+            }
+            continue;
+        }
+        if (dressed.was_used.exchange(false)) {
+            dressed.last_use.use(now);
+        } else if (auto there = State::There; !dressed.last_use.is_recent(now)) {
+            dressed.state.compare_exchange_strong(there, State::Leaving);
+        }
+        has_clothes = has_clothes || dressed.state == State::There || dressed.state == State::Leaving;
+    }
+    if (has_free_pictures) {
+        shared.library.publish();
+    }
+    return has_clothes;
+}
+
+void PeopleShelf::tidy(TimePoint now) const {
+    const auto shared = shared_;
+    dispatch_async(shared->queue, ^{
+      static_cast<void>(tidy(*shared, now));
+    });
+}
+
+void PeopleShelf::tidy_each_minute(const std::shared_ptr<Shared>& shared) {
+    const std::weak_ptr<Shared> later = shared;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 60 * NSEC_PER_SEC), shared->queue, ^{
+      const auto known = later.lock();
+      if (known == nullptr) {
+          return;
+      }
+      @autoreleasepool {
+          known->is_tidied = tidy(*known, std::chrono::steady_clock::now());
+      }
+      if (known->is_tidied) {
+          tidy_each_minute(known);
+      }
+    });
 }
 
 PeopleShelf::Dressed* PeopleShelf::chosen_by(const avatar::AvatarLook& look) const {
@@ -152,7 +220,7 @@ bool PeopleShelf::has_read_clothes() const {
 
 const PersonModel& PeopleShelf::model_of(PlayerId player, const avatar::AvatarLook* look) const {
     auto* dressed = look == nullptr ? nullptr : chosen_by(*look);
-    if (dressed != nullptr && dressed->state == State::There) {
+    if (dressed != nullptr && dressed->use()) {
         return *dressed->model;
     }
     if (auto left = State::Left; dressed != nullptr && dressed->state.compare_exchange_strong(left, State::Wanted)) {
@@ -160,6 +228,9 @@ const PersonModel& PeopleShelf::model_of(PlayerId player, const avatar::AvatarLo
         dispatch_async(shared->queue, ^{
           @autoreleasepool {
               load_wanted(*shared);
+          }
+          if (!std::exchange(shared->is_tidied, true)) {
+              tidy_each_minute(shared);
           }
           malloc_zone_pressure_relief(nullptr, 0);
         });

@@ -1,8 +1,10 @@
 #pragma once
 
 #include <VWClient/Render/PersonModel.hpp>
+#include <VWClient/Render/PersonReading.hpp>
 #include <VWClientCore/Body/Cast.hpp>
 #include <VWClientCore/Look/PersonNote.hpp>
+#include <VWClientCore/Timing/LastUse.hpp>
 #include <VWShared/Core/Ids.hpp>
 
 #import <Metal/Metal.h>
@@ -10,8 +12,11 @@
 #include <atomic>
 #include <cstddef>
 #include <deque>
+#include <map>
 #include <memory>
 #include <mutex>
+#include <string>
+#include <vector>
 
 namespace vw::client {
 
@@ -37,11 +42,14 @@ public:
 
     /// `look` is null for someone who has not chosen; see Cast. The same goes for a person
     /// that this app does not know. Clothes that nobody wore so far are read now, on another thread,
-    /// and until then it is the person in their own. It must not be empty. The model stays.
+    /// and until then it is the person in their own. It must not be empty. Clothes go some minutes after
+    /// their last call here, so ask again for each picture.
     [[nodiscard]] const PersonModel& model_of(PlayerId player, const avatar::AvatarLook* look) const;
     /// True while model_of() gives somebody in their own clothes, as others are still to be read.
     [[nodiscard]] bool is_waiting_for(const avatar::AvatarLook& look) const;
-    /// Whether somebody wore clothes that were left on the disk.
+    /// Lets clothes go that nobody has worn for a while; see LastUse. It happens each minute by itself.
+    void tidy(TimePoint now) const;
+    /// Whether clothes are there that were left on the disk at first.
     [[nodiscard]] bool has_read_clothes() const;
     [[nodiscard]] Outfit outfit_of(PlayerId player) const {
         const std::scoped_lock lock{shared_->casting};
@@ -55,11 +63,20 @@ public:
     void bind_pictures(id<MTLRenderCommandEncoder> encoder) const { shared_->library.bind(encoder); }
 
 private:
-    enum class State { Left, Wanted, There, Broken };
-    /// A person in some clothes. The model does not change once it is there.
+    /// Leaving is still there for who just took it, and gone the next time that somebody tidies up.
+    enum class State { Left, Wanted, There, Leaving, Broken };
+    /// A person in some clothes. The model does not change while it is there.
     struct Dressed {
         std::unique_ptr<const PersonModel> model;
         std::atomic<State> state{State::Left};
+        /// Since somebody tidied up.
+        std::atomic<bool> was_used{false};
+        /// The rest is only for the queue.
+        LastUse last_use;
+        std::vector<std::string> pictures;
+
+        /// Says whether it is there, and keeps it.
+        [[nodiscard]] bool use();
     };
     struct Shared {
         Shared(id<MTLDevice> its_device, id<MTLLibrary> its_shaders, const PictureLibrary::Source& its_source);
@@ -71,6 +88,9 @@ private:
         PictureLibrary library;
         /// In the order of the notes.
         std::deque<Dressed> models;
+        /// How many models use each picture. Only for the queue.
+        std::map<std::string, std::size_t> uses;
+        bool is_tidied = false;
         PeopleNotes notes;
         /// The cast remembers whom it picked, and the avatar page asks beside the world.
         [[nodiscard]] std::size_t pick(PlayerId player) {
@@ -87,6 +107,10 @@ private:
     static void load(Shared& shared);
     /// Reads all clothes that are wanted by now. Together, as room for more pictures costs a copy of all.
     static void load_wanted(Shared& shared);
+    static void put(Shared& shared, Dressed& dressed, PersonReading&& person);
+    /// False when there is nothing any more that may go.
+    static bool tidy(Shared& shared, TimePoint now);
+    static void tidy_each_minute(const std::shared_ptr<Shared>& shared);
     /// Null when nobody here looks like that.
     [[nodiscard]] Dressed* chosen_by(const avatar::AvatarLook& look) const;
 

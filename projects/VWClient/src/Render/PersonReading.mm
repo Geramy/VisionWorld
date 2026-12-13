@@ -99,6 +99,18 @@ std::optional<PersonReading> PersonReading::of(NSURL* file, OrderNote& order, id
     return PersonReading{name_of(file), *std::move(person), std::move(model)};
 }
 
+std::vector<std::string> PersonReading::pictures() const {
+    std::vector<std::string> names;
+    for (const auto& surface : file.surfaces()) {
+        for (const auto& name : {surface.color, surface.slope}) {
+            if (!name.empty() && std::ranges::find(names, name) == names.end()) {
+                names.push_back(name);
+            }
+        }
+    }
+    return names;
+}
+
 PersonNote PersonReading::learn(const PointColors& points, NSURL* folder) {
     model->learn_colors(file, points);
     auto note = PersonNote::of(name, model->colors());
