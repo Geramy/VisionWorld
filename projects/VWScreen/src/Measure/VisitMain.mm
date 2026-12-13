@@ -1,5 +1,7 @@
 #include <VWClient/Debug/MemoryUse.hpp>
 #import <VWClient/Look/SkinChoice.h>
+#import <VWClient/Look/FigureDisplay.h>
+#include <VWScreen/Measure/ClothesCheck.hpp>
 #include <VWScreen/Measure/MetalList.hpp>
 #include <VWScreen/Measure/UnseenVisit.hpp>
 
@@ -40,7 +42,8 @@ void put_skin_on(VWSkinChoice* skins, id<MTLDevice> device) {
 }  // namespace
 
 /// vw_visit -ServerAddress 127.0.0.1:7777 [-TestPerson Ada] [-Seconds 120] [-Walk YES] [-Visits 1]
-///          [-ListEvery 30] [-Picture name] [-SkinAfter 60]
+///          [-ListEvery 30] [-Picture name] [-AvatarAfter 40] [-SkinAfter 60]
+/// vw_visit -CheckClothes YES
 /// Visits a world without a window and lists the memory that it takes.
 int main() {
     @autoreleasepool {
@@ -53,6 +56,9 @@ int main() {
             return EXIT_FAILURE;
         }
         NSUserDefaults* settings = NSUserDefaults.standardUserDefaults;
+        if ([settings boolForKey:@"CheckClothes"]) {
+            return ClothesCheck::run(device, shaders, [NSBundle.mainBundle URLForResource:@"people" withExtension:nil]);
+        }
         const UnseenVisit::Plan plan{.seconds = number(@"Seconds", 120.0),
                                      .walks = [settings boolForKey:@"Walk"] == YES,
                                      .picture = [settings stringForKey:@"Picture"]};
@@ -72,6 +78,17 @@ int main() {
           list_memory(device, "In the world");
         }];
         static_cast<void>(timer);
+        // As the page for the avatar does.
+        static VWFigureDisplay* figure = nil;
+        if (const auto after = number(@"AvatarAfter", 0.0); after > 0.0) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, static_cast<std::int64_t>(after * NSEC_PER_SEC)),
+                           dispatch_get_main_queue(), ^{
+                             static_cast<void>([world.engine().avatarEditor begin]);
+                             CAMetalLayer* layer = [CAMetalLayer layer];
+                             layer.drawableSize = CGSizeMake(900, 1400);
+                             figure = [world.engine().avatarEditor displayIn:layer];
+                           });
+        }
         VWSkinChoice* skins = [[VWSkinChoice alloc] initWithEditor:world.engine().avatarEditor];
         if (const auto after = number(@"SkinAfter", 0.0); after > 0.0) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, static_cast<std::int64_t>(after * NSEC_PER_SEC)),
