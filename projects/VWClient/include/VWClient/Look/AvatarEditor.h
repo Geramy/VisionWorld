@@ -31,6 +31,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(readonly) NSArray<NSString*>* people;
 /// Null before that.
 @property(readonly, nullable) VWLookState* state;
+/// Says who sees what was saved last.
+@property(readonly) NSString* reach;
 
 /// NO while the people are still being read from the app; ask again soon. Changes that were
 /// not saved before the last end are still there.

@@ -10,7 +10,8 @@ namespace vw::client {
 ScreenVisit::ScreenVisit(id<MTLDevice> device, id<MTLLibrary> shaders, Visit& visit,
                          const MenuLink& menu, ScreenEvents& events)
     : events_(events),
-      connection_(visit.door, visit.name, visit.report, visit.travels, visit.friends, visit.chat),
+      connection_(visit.door, visit.name, visit.report, visit.travels, visit.friends, visit.chat,
+                  visit.looks),
       queue_([device newCommandQueue]),
       pipelines_(device, shaders, ScreenPicture::kFormats),
       world_(pipelines_, device, *visit.sign, visit.options->link()),

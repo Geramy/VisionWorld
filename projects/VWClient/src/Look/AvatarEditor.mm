@@ -11,6 +11,7 @@
 using vw::avatar::AvatarLook;
 using vw::avatar::LookSlot;
 using vw::client::LookEditor;
+using vw::client::LookLink;
 using vw::client::SavedLook;
 using vw::client::Wardrobe;
 
@@ -52,13 +53,18 @@ using vw::client::Wardrobe;
 
 @implementation VWAvatarEditor {
     std::shared_ptr<vw::client::DressingRoom> _room;
+    std::shared_ptr<LookLink> _looks;
+    /// What the editor takes to be saved. Null for someone who has never chosen.
+    LookLink::Look _saved;
     std::optional<Wardrobe> _wardrobe;
     std::optional<LookEditor> _editor;
 }
 
-- (instancetype)initWithRoom:(std::shared_ptr<vw::client::DressingRoom>)room {
+- (instancetype)initWithRoom:(std::shared_ptr<vw::client::DressingRoom>)room
+                       looks:(std::shared_ptr<LookLink>)looks {
     if (self = [super init]) {
         _room = std::move(room);
+        _looks = std::move(looks);
     }
     return self;
 }
@@ -69,8 +75,11 @@ using vw::client::Wardrobe;
         return NO;
     }
     _wardrobe.emplace(people);
-    if (!_editor) {
-        const auto saved = SavedLook::read();
+    // It may have changed on another headset since.
+    const auto own = _looks->own();
+    if (!_editor || (own != nullptr && (_saved == nullptr || *own != *_saved))) {
+        _saved = own;
+        const auto saved = own == nullptr ? AvatarLook{} : *own;
         _editor.emplace(saved, _wardrobe->colors(saved).empty() ? [self anybody] : saved);
     }
     [self show];
@@ -123,7 +132,13 @@ using vw::client::Wardrobe;
 }
 
 - (void)save {
-    SavedLook::write(_editor->save());
+    _saved = std::make_shared<const AvatarLook>(_editor->save());
+    SavedLook::write(*_saved);
+    _looks->save(_saved);
+}
+
+- (NSString*)reach {
+    return @(vw::client::LookWords::reach(_looks->reach()));
 }
 
 - (void)turnBy:(float)angle {

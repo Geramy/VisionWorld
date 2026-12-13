@@ -10,7 +10,8 @@ will do.
 
 ## What stays on your device
 
-- **Your name in the world**, your settings, your look, and whom you muted.
+- **Your settings**, and whom you muted. Your name and your look are there too, and go to the
+  world when you enter it.
 - **A secret key**, made at random. It shows the world that you are the same person as last
   time. It lies in the Keychain. The one for the permanent world can come to your other
   devices through iCloud Keychain, if you use that.

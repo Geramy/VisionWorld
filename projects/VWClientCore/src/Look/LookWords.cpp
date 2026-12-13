@@ -27,8 +27,8 @@ const char* LookWords::title(avatar::LookSlot slot) {
 
 const char* LookWords::reach(LookReach reach) {
     switch (reach) {
-        case LookReach::OnlyHere: return "Saved on this headset. Others see it as soon as you are connected.";
-        case LookReach::Guest: return "Saved on this headset. Others only see it once you have an account.";
+        case LookReach::OnlyHere: return "Saved. Others see it as soon as you are connected.";
+        case LookReach::Guest: return "Saved. Others only see it once you have an account.";
         case LookReach::Everyone: return "Everybody sees you as you were last saved.";
         case LookReach::Refused: return "The world did not take this look, so others see you as before.";
     }

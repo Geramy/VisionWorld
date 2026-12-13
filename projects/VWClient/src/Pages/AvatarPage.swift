@@ -10,6 +10,7 @@ extension MenuPage {
 private struct AvatarPage: View {
     @Environment(Entrance.self) private var entrance
     @State private var state: VWLookState?
+    @State private var reach = ""
 
     private var editor: VWAvatarEditor { entrance.engine.avatarEditor }
 
@@ -28,6 +29,10 @@ private struct AvatarPage: View {
                 try? await Task.sleep(for: .milliseconds(250))
             }
             state = editor.state
+            while !Task.isCancelled {
+                reach = editor.reach
+                try? await Task.sleep(for: .milliseconds(500))
+            }
         }
         .onDisappear { editor.end() }
     }
@@ -37,7 +42,7 @@ private struct AvatarPage: View {
             Section {
                 TurnStrip { editor.turn(by: $0) }
             } footer: {
-                Text("Your figure stands beside this page. Nobody else sees your look yet.")
+                Text("Your figure stands beside this page.")
             }
             Section("Start from") {
                 PersonRow(people: editor.people, chosen: state.person) { person in
@@ -55,7 +60,7 @@ private struct AvatarPage: View {
                 Button("Surprise me", systemImage: "dice") { change { $0.surprise() } }
                 Button("Take all my changes off", systemImage: "arrow.counterclockwise") { change { $0.reset() } }
             } footer: {
-                Text("Saved on this \(DeviceWords.name).")
+                Text(reach)
             }
         }
         .showsWhenThereIsMore()

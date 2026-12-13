@@ -7,6 +7,7 @@
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClient/Friends/FriendsBridge.hpp>
 #include <VWClient/Look/AvatarEditorBridge.hpp>
+#include <VWClient/Look/SavedLook.hpp>
 #include <VWClient/Options/MakeOptionPage.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
 #include <VWClientCore/Names/DisplayName.hpp>
@@ -26,6 +27,7 @@
     /// Each visit gets its own, so one that is still ending does not mix with the next.
     std::shared_ptr<vw::client::Visit> _visit;
     std::shared_ptr<vw::client::ChatLink> _chat;
+    std::shared_ptr<vw::client::LookLink> _looks;
     std::shared_ptr<const vw::client::LandAhead> _land;
     std::shared_ptr<const vw::client::SignPicture> _sign;
     vw::client::TroubleWatch _trouble;
@@ -38,8 +40,9 @@
     if (self = [super init]) {
         _visit = std::make_shared<vw::client::Visit>();
         _chat = std::make_shared<vw::client::ChatLink>();
+        _looks = std::make_shared<vw::client::LookLink>(vw::client::SavedLook::read());
         _land = std::make_shared<const vw::client::LandAhead>();
-        _avatarEditor = [[VWAvatarEditor alloc] initWithRoom:_menu.dressing_room];
+        _avatarEditor = [[VWAvatarEditor alloc] initWithRoom:_menu.dressing_room looks:_looks];
     }
     return self;
 }
@@ -50,6 +53,7 @@
     const auto on_name = _onNameMissing;
     visit->door = _door;
     visit->chat = _chat;
+    visit->looks = _looks;
     visit->land = _land;
     visit->name = vw::client::DisplayName::from(
         vw::client::text_from([NSUserDefaults.standardUserDefaults stringForKey:@"DisplayName"]));
