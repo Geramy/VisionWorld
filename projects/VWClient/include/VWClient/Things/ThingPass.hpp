@@ -59,6 +59,8 @@ private:
     PackedPass packed_;
     /// By their numbers in the list.
     std::map<std::uint32_t, std::shared_ptr<const PackedModel>> imported_;
+    /// Of all that were ever there, as a number in the list stays.
+    std::map<Sha256::Digest, std::uint32_t> numbers_;
     const ImportedModels* models_ = nullptr;
 };
 

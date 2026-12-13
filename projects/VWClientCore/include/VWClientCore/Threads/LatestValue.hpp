@@ -19,8 +19,9 @@ public:
     }
 
     /// Only the reading thread may call this. Null when nothing new has come. The
-    /// value stays valid until the next call.
-    [[nodiscard]] const T* take() {
+    /// value stays valid until the next call, and whoever took it may empty it: otherwise
+    /// it stays in memory until newer ones have come.
+    [[nodiscard]] T* take() {
         if ((waiting_.load(std::memory_order_relaxed) & kIsNew) == 0) {
             return nullptr;
         }
