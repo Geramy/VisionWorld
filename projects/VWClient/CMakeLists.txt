@@ -83,6 +83,7 @@ add_library(VWClient STATIC
     src/Render/EdgeShadePass.mm
     src/Render/EyePicture.mm
     src/Render/FrameLoop.mm
+    src/Render/FrameStart.mm
     src/Render/GroundNoise.mm
     src/Render/LayerReader.mm
     src/Render/LayerState.mm

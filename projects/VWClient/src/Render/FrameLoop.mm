@@ -54,8 +54,7 @@ void FrameLoop::run_frame() {
     cp_frame_end_update(frame);
     watchers_.meter.stop_work();
 
-    // Waiting here means the head position is read as late as possible.
-    cp_time_wait_until(cp_frame_timing_get_optimal_input_time(timing));
+    cp_time_wait_until(watchers_.start.start_of(timing));
 
     watchers_.meter.start_work();
     const bool was_drawn = draw(frame);

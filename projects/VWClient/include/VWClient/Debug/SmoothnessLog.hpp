@@ -19,6 +19,10 @@ public:
     /// A frame the player sees at `shown_at`, in seconds, with so many other people around.
     /// `cpu_seconds` is the work of the drawing thread, or 0 when nobody measured it.
     void add(double shown_at, std::size_t people, double cpu_seconds = 0.0);
+    /// Writes down the frames so far, without a wait, and starts anew.
+    void next();
+    /// What the log calls the frames from now on. It must live as long as the app.
+    void name(const char* name) { name_ = name; }
     /// No more frames for now.
     void finish();
 
@@ -36,6 +40,7 @@ private:
     double started_at_ = 0.0;
     double shown_at_ = 0.0;
     std::size_t most_people_ = 0;
+    const char* name_ = "";
     bool has_started_ = false;
     bool is_first_ = true;
 };
