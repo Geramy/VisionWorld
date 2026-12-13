@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fills the tables of docs/create from the code, and looks for links that lead nowhere:
+"""Fills the tables of docs/create and of the script guide from the code, and looks for links that lead nowhere:
   python3 tools/guide/maker_tables.py [--check]
 Works like tools/avatar/guide_tables.py, whose tables can be used here as well.
 """
@@ -16,8 +16,11 @@ from code_numbers import ROOT, CodeNumbers  # noqa: E402
 from definition import Definition  # noqa: E402
 from glb import Glb  # noqa: E402
 from guide_tables import MARKED, Tables, table  # noqa: E402
+from script_definition import FOLDER, ScriptDefinition  # noqa: E402
 
 PAGES = ROOT / "docs/create"
+SCRIPT_GUIDE = ROOT / "docs/scripting/ScriptGuide.md"
+SCRIPTS = ScriptDefinition()
 MEASURED = json.loads(Path(__file__).with_name("measured.json").read_text(encoding="utf-8"))
 LINK = re.compile(r"\]\((?!https?:|mailto:)([^)#\s]*)(?:#([^)\s]+))?\)")
 CODE = re.compile(r"```.*?```", re.DOTALL)
@@ -127,6 +130,29 @@ class MakerTables(Tables):
         return self.measured("pictures", "The picture repeats", "Time for the whole view")
 
 
+    def script_events(self):
+        return table(["Event", "When"], SCRIPTS.members("Events"))
+
+    def script_functions(self):
+        return table(["Function", "What it does"], SCRIPTS.functions())
+
+    def script_object(self):
+        return table(["Function", "What it does"], SCRIPTS.members("Object", "object:"))
+
+    def script_player(self):
+        return table(["Function", "What it does"], SCRIPTS.members("Player", "player:"))
+
+    def script_timer(self):
+        return table(["Function", "What it does"], SCRIPTS.members("Timer", "timer:"))
+
+    def __getattr__(self, name):
+        """`example_door` is the text of scripts/door.luau."""
+        if not name.startswith("example_"):
+            raise AttributeError(name)
+        script = (FOLDER / f"{name.removeprefix('example_')}.luau").read_text(encoding="utf-8")
+        return lambda: f"\n```lua\n{script}```\n"
+
+
 def anchors(text):
     for title in re.findall(r"^#+ (.+)$", CODE.sub("", text), re.MULTILINE):
         yield re.sub(r"[^\w\- ]", "", re.sub(r"\]\([^)]*\)", "]", title).lower()).replace(" ", "-")
@@ -151,7 +177,7 @@ def renewed(text, tables):
 
 def main():
     check, tables, problems = "--check" in sys.argv, MakerTables(Definition()), []
-    for page in sorted(PAGES.rglob("*.md")):
+    for page in [*sorted(PAGES.rglob("*.md")), SCRIPT_GUIDE]:
         old = page.read_text(encoding="utf-8")
         new = renewed(old, tables)
         if new != old and check:

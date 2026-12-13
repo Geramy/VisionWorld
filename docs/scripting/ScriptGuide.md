@@ -1,5 +1,7 @@
 # Vision World script guide (draft)
 
+The short rule book. [Scripts](../create/Scripts.md) explains everything, with examples. No script runs in the world yet.
+
 Scripts are written in Luau and run on the world server. A script belongs to one object.
 
 ## Rules
@@ -28,44 +30,85 @@ end
 
 ## Events
 
+<!-- table: script-events -->
+
 | Event | When |
-|---|---|
-| `onSpawn()` | The object was placed |
-| `onLoad(slept)` | The script starts or wakes; `slept` is in seconds |
-| `onTouch(player)` | Someone touches it |
-| `onPlayerNear(player)` | Someone comes within 4 m |
-| `onPlayerFar(player)` | That person goes away again, or leaves the world |
-| `onSit(player)`, `onStand(player)` | Someone sits down or gets up |
-| `onMenuOption(player, name)` | Someone picks an option added with `object:addOption` |
-| `onMessage(name, value)` | Another object of the same owner sent a message |
-| `onAttach(player, point)`, `onDetach(player)` | It was put on someone, or taken off |
-| `canUse(player): boolean` | Return false to refuse touching and sitting |
-| `loop(dt)` | Again and again; `dt` is the time since the last call in seconds |
+| --- | --- |
+| `onSpawn()` | The object was placed. Once in its life |
+| `onLoad(slept: number)` | The script starts or wakes up. `slept` is in seconds, 0 the first time |
+| `onUnload()` | The script goes to sleep or is replaced. Save what you need |
+| `onTouch(player: Player)` | Somebody touches or uses it |
+| `onPlayerNear(player: Player)` | Somebody comes near, see `object:setNear` |
+| `onPlayerFar(player: Player)` | That person goes away again, or leaves the world |
+| `onSit(player: Player)` | Somebody sits down on it |
+| `onStand(player: Player)` | That person gets up |
+| `onMenuOption(player: Player, name: string)` | Somebody picks an option added with `object:addOption` |
+| `onMessage(name: string, value: Value)` | Another object of the same owner sent a message |
+| `onAttach(player: Player, point: string)` | It was put on somebody |
+| `onDetach(player: Player)` | It was taken off, by anybody |
+| `canUse(player: Player): boolean` | Answer false to refuse touching and sitting. Answer at once, without `wait` |
+| `loop(dt: number)` | Again and again. `dt` is the time since the last call in seconds |
+
+<!-- end -->
 
 ## Functions
 
+<!-- table: script-functions -->
+
 | Function | What it does |
-|---|---|
-| `wait(seconds)` | Pauses this event or thread |
-| `start(f)` | Runs `f` as its own thread |
+| --- | --- |
+| `wait(seconds: number)` | Pauses this event or thread. Everything else goes on |
+| `after(seconds: number, f: () -> ()): Timer` | Calls `f` once, later. The answer can cancel it |
+| `start(f: () -> ())` | Runs `f` beside everything else, as its own thread |
 | `time(): number` | Seconds since the world started |
-| `print(text)` | Writes to the owner's console |
-| `send(name, value)` | Sends a message to the owner's other objects nearby |
-| `object:open()`, `object:close()` | For doors and lids |
-| `object:moveTo(x, y, z, seconds)` | Moves smoothly, in metres from where it was placed |
-| `object:turnTo(degrees, seconds)` | Turns smoothly to an angle |
-| `object:spin(degreesPerSecond)` | Keeps turning; 0 stops |
-| `object:setColor(r, g, b)` | Each from 0 to 1 |
-| `object:light(on)` | Switches its light |
-| `object:setText(text)` | Text on the object; `\n` starts a new line |
-| `object:playSound(name)` | `"click"`, `"bell"`, `"success"` or `"error"` |
-| `object:addOption(name)` | Adds an option to its menu |
-| `player:name(): string`, `player:id(): string` | Shown name; lasting id |
-| `player:isFriend(): boolean`, `player:isOwner(): boolean` | Friend of the owner; the owner |
-| `object:attachTo(player, point): boolean` | Puts it on a body point; false if the player said no |
+| `send(name: string, value: Value)` | Sends a message to the owner's other objects nearby |
+| `print(text: string)` | Writes into the console, which only the owner can read |
+
+<!-- end -->
+
+<!-- table: script-object -->
+
+| Function | What it does |
+| --- | --- |
+| `object:moveTo(x: number, y: number, z: number, seconds: number)` | Glides there. Metres from where it was placed, y is up |
+| `object:turnTo(degrees: number, seconds: number)` | Turns upright to this angle. 0 is how it was placed |
+| `object:spin(degreesPerSecond: number)` | Keeps turning. 0 stops it |
+| `object:open()` | For doors and lids |
+| `object:close()` | For doors and lids |
+| `object:setColor(r: number, g: number, b: number)` | Each from 0 to 1 |
+| `object:light(on: boolean)` | Switches its light |
+| `object:setText(text: string)` | Text on the object. `\n` starts a new line |
+| `object:playSound(name: string)` | `"click"`, `"bell"`, `"success"` or `"error"` |
+| `object:addOption(name: string)` | Adds an option to its menu |
+| `object:setNear(metres: number)` | From how far `onPlayerNear` notices people. 4 m if you say nothing |
+| `object:give(player: Player, name: string): boolean` | Offers a copy of a thing that the owner put into this object. False if they said no |
+| `object:attachTo(player: Player, point: string): boolean` | Puts it on a point of the body. False if they said no |
 | `object:detach()` | Takes it off and puts it back where it was placed |
-| `player:showHud(point, name, text): boolean` | Shows or changes a text in that player's own view; false if the player said no |
-| `player:hideHud(name)` | Removes that text |
+| `object:save(name: string, value: Value)` | Keeps a value for good, also when the world restarts |
+| `object:saved(name: string, otherwise: T): T` | The value kept under this name, or `otherwise` if there is none |
+
+<!-- end -->
+
+<!-- table: script-player -->
+
+| Function | What it does |
+| --- | --- |
+| `player:id(): string` | The same for this person every time, and different for everyone |
+| `player:name(): string` | The name above the head. It can change, and two people can have the same |
+| `player:isOwner(): boolean` | Whether the object belongs to this person |
+| `player:isFriend(): boolean` | Whether this person is a friend of the owner |
+| `player:showHud(point: string, name: string, text: string): boolean` | Shows or changes a text in this person's own view. False if they said no |
+| `player:hideHud(name: string)` | Takes that text away |
+
+<!-- end -->
+
+<!-- table: script-timer -->
+
+| Function | What it does |
+| --- | --- |
+| `timer:cancel()` | Forgets the timer. Does nothing if it is over |
+
+<!-- end -->
 
 ## Points
 
