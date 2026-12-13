@@ -28,6 +28,8 @@ public:
     /// In seconds, from one frame to the next.
     [[nodiscard]] double longest_gap() const { return percentile(gaps_, 1.0); }
     [[nodiscard]] std::size_t late_count() const;
+    /// What the processor needed at most for `share` of all frames.
+    [[nodiscard]] double cpu_seconds(double share) const { return percentile(cpu_, share); }
     /// What the graphics chip needed at most for `share` of all frames.
     [[nodiscard]] double gpu_seconds(double share) const { return percentile(gpu_, share); }
     /// The chip may run slower when it has little to do, so this says more than gpu_seconds().

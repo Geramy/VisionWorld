@@ -17,7 +17,8 @@ public:
     /// Call before `commands` start, with the time they must be ready, in seconds.
     void watch(id<MTLCommandBuffer> commands, double deadline) const;
     /// A frame the player sees at `shown_at`, in seconds, with so many other people around.
-    void add(double shown_at, std::size_t people);
+    /// `cpu_seconds` is the work of the drawing thread, or 0 when nobody measured it.
+    void add(double shown_at, std::size_t people, double cpu_seconds = 0.0);
     /// No more frames for now.
     void finish();
 

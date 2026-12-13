@@ -27,6 +27,8 @@ public:
     /// The processor starts to work on a frame, or goes on after a wait.
     void start_work();
     void stop_work();
+    /// So far for this frame, in seconds.
+    [[nodiscard]] double worked() const { return worked_; }
     /// Call before `commands` start, with the time they must be ready.
     void watch(id<MTLCommandBuffer> commands, cp_frame_timing_t timing);
     void end_frame(cp_frame_timing_t timing, std::size_t people);
