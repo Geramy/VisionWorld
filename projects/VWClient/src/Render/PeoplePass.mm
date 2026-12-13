@@ -101,8 +101,8 @@ void PeoplePass::form_groups() {
             continue;
         }
         const auto& detail = crowd_.detail(i);
-        const auto level = models_[i]->level_for(detail.now);
-        const auto before = models_[i]->level_for(detail.before);
+        const auto level = DetailLevel::among(models_[i]->level_count(), detail.now);
+        const auto before = DetailLevel::among(models_[i]->level_count(), detail.before);
         const auto finish = finish_of(i, level, others);
         others += looks_[i].has_head ? 1 : 0;
         const auto add = [&](std::size_t in_level, Finish with, float presence) {

@@ -26,11 +26,6 @@ public:
     /// Says whether all pictures were there.
     [[nodiscard]] bool is_whole() const { return is_whole_; }
     [[nodiscard]] std::size_t level_count() const { return levels_.size(); }
-    /// The level of this person for one of Skeleton::kLevels. Files of before have fewer.
-    [[nodiscard]] std::size_t level_for(std::size_t wanted) const {
-        constexpr auto kLast = avatar::Skeleton::kLevels.size() - 1;
-        return (wanted * (levels_.size() - 1) + kLast / 2) / kLast;
-    }
     /// Whether the face and the joints of that level move its points. It has hands with fingers then.
     [[nodiscard]] bool has_shapes(std::size_t level) const { return levels_[level].moved_count > 0; }
     /// `own` when it was made for this look, and otherwise the body that comes with it.
