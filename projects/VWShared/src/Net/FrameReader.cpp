@@ -1,7 +1,5 @@
 #include <VWShared/Net/FrameReader.hpp>
 
-#include <VWShared/Packets/Core/FrameLimits.hpp>
-
 #include <flatbuffers/base.h>
 
 #include <cstddef>
@@ -28,7 +26,7 @@ std::optional<ByteBuffer> FrameReader::next() {
         return std::nullopt;
     }
     const std::size_t length = flatbuffers::ReadScalar<Length>(rest.data());
-    if (length == 0 || length > packets::kMaxReliableFrameBytes) {
+    if (length == 0 || length > longest_) {
         is_broken_ = true;
         return std::nullopt;
     }

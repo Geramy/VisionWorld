@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWShared/Core/Bytes.hpp>
+#include <VWShared/Packets/Core/FrameLimits.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -17,6 +18,9 @@ public:
     /// Adds `frame` to `stream` the way a FrameReader expects it.
     static void append(ByteView frame, ByteBuffer& stream);
 
+    /// Longer frames break the stream.
+    void allow(std::size_t longest) { longest_ = longest; }
+
     void push(ByteView bytes);
 
     /// The next complete frame, if there is one.
@@ -30,6 +34,7 @@ private:
     ByteBuffer waiting_;
     /// How much of `waiting_` has been handed out.
     std::size_t taken_ = 0;
+    std::size_t longest_ = packets::kMaxReliableFrameBytes;
     bool is_broken_ = false;
 };
 

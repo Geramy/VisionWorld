@@ -5,6 +5,7 @@ struct PhoneWindow: View {
     let entrance: Entrance
     let mode: ModeModel
     @Environment(\.scenePhase) private var phase
+    @State private var showsGlasses = false
 
     var body: some View {
         Group {
@@ -14,7 +15,7 @@ struct PhoneWindow: View {
                     .statusBarHidden()
                     .defersSystemGestures(on: .all)
             } else {
-                HomePage(entrance: entrance, model: mode)
+                HomePage(entrance: entrance, model: mode, showGlasses: { showsGlasses = true })
             }
         }
         .preferredColorScheme(.dark)
@@ -33,5 +34,6 @@ struct PhoneWindow: View {
             default: break
             }
         }
+        .sheet(isPresented: $showsGlasses) { GlassesPage(model: mode) }
     }
 }

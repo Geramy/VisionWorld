@@ -28,6 +28,9 @@ public:
 
     explicit TcpConnection(Socket socket);
 
+    /// For a peer who has not shown yet who they are.
+    void allow_frames_of(std::size_t longest) { reader_.allow(longest); }
+
     /// Queues a frame. False when too much is waiting already.
     [[nodiscard]] bool queue(ByteView frame);
 

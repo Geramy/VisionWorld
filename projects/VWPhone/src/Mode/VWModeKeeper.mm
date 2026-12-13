@@ -44,6 +44,13 @@ double now() {
     return _chooser.explains_permission();
 }
 
+- (void)see:(VWMyGlassesNews*)news {
+    using vw::pairing::Glasses;
+    using vw::pairing::NetworkPermission;
+    _chooser.see(static_cast<Glasses>(news.seen), now());
+    _chooser.permit(news.mayLook ? NetworkPermission::Granted : NetworkPermission::Refused);
+}
+
 - (void)advance {
     _chooser.advance(now());
 }

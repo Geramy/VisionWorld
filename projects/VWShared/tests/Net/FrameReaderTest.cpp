@@ -66,5 +66,17 @@ TEST(FrameReaderTest, BreaksOnALengthNobodyMaySend) {
     }
 }
 
+TEST(FrameReaderTest, TakesOnlyShortFramesFromStrangers) {
+    ByteBuffer stream;
+    FrameReader::append(bytes(8, 1), stream);
+    FrameReader::append(bytes(9, 1), stream);
+    FrameReader reader;
+    reader.allow(8);
+    reader.push(stream);
+    EXPECT_TRUE(reader.next());
+    EXPECT_FALSE(reader.next());
+    EXPECT_TRUE(reader.is_broken());
+}
+
 }  // namespace
 }  // namespace vw::net

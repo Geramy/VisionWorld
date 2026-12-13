@@ -16,8 +16,12 @@
     <string>$(CURRENT_PROJECT_VERSION)</string>
     <key>LSRequiresIPhoneOS</key>
     <true/>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_visionworld._tcp</string>
+    </array>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Nexus Vision World connects to its server, so you can meet the people there.</string>
+    <string>Nexus Vision World finds your own glasses and connects to its server, so you can meet the people there.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>While you switch your microphone on, the people near you hear you. Nothing is recorded.</string>
     <key>UILaunchScreen</key>

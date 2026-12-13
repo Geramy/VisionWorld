@@ -1,6 +1,6 @@
 #pragma once
 
-#import <Foundation/Foundation.h>
+#import <VWPairing/App/MyGlasses.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -27,7 +27,8 @@ NS_SWIFT_UI_ACTOR
 @property(readonly) VWPhoneOffer offer;
 @property(readonly) BOOL explainsPermission;
 
-/// Call it a few times a second.
+/// Call both a few times a second.
+- (void)see:(VWMyGlassesNews*)news;
 - (void)advance;
 
 - (void)choose:(VWPhoneMode)mode;

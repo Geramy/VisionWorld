@@ -129,10 +129,10 @@ target_compile_options(VWClient PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>
 # The Xcode generator ignores options for one language.
 set_target_properties(VWClient PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
 target_link_libraries(VWClient
-    PUBLIC VW::ClientCore VW::Voice "-framework ARKit" "-framework AVFAudio"
-           "-framework CompositorServices" "-framework CoreGraphics" "-framework Foundation"
-           "-framework GameController" "-framework ImageIO" "-framework Metal" "-framework MetalKit"
-           "-framework QuartzCore" "-framework UIKit"
+    PUBLIC VW::ClientCore VW::Voice VWPairingApple "-framework ARKit"
+           "-framework AVFAudio" "-framework CompositorServices" "-framework CoreGraphics"
+           "-framework Foundation" "-framework GameController" "-framework ImageIO"
+           "-framework Metal" "-framework MetalKit" "-framework QuartzCore" "-framework UIKit"
     PRIVATE VW::CompilerOptions)
 
 vw_add_world_door(VWClient)

@@ -35,6 +35,7 @@ source_group("Portraits" FILES ${app_portraits})
 source_group("People" FILES ${app_people})
 target_link_libraries(VisionWorld PRIVATE VWClient "-framework SwiftUI")
 
+target_sources(VisionWorld PRIVATE ../VWPairing/src/Pages/PairedDeviceRow.swift)
 set_target_properties(VisionWorld PROPERTIES
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/resources/Info.plist"
     XCODE_GENERATE_SCHEME ON

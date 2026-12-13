@@ -10,6 +10,7 @@ final class Entrance {
     enum Stage { case outside, opening, inside, leaving }
 
     let engine = VWClientEngine()
+    let phones = VWMyPhones()
     let windows = WindowCare()
     let menu = WorldMenu()
     let server: ServerChoice

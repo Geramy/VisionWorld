@@ -8,11 +8,20 @@ final class ModeModel {
     private(set) var offer = VWPhoneOffer.none
     private(set) var explainsPermission = false
 
+    let link = VWMyGlasses()
+    private(set) var glasses: VWMyGlassesNews
+
     private let keeper = VWModeKeeper()
+
+    init() {
+        glasses = link.news
+    }
 
     /// Runs as long as a page shows it.
     func follow() async {
         while !Task.isCancelled {
+            glasses = link.news
+            keeper.see(glasses)
             keeper.advance()
             refresh()
             try? await Task.sleep(for: .milliseconds(250))

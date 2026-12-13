@@ -2,6 +2,12 @@
 /// in Pages and name it here.
 @MainActor
 enum MenuPages {
+    #if os(visionOS)
+    private static let ofTheDevice: [MenuPage] = [.phone]
+    #else
+    private static let ofTheDevice: [MenuPage] = []
+    #endif
+
     static let all: [MenuPage] = [
         .avatar,
         .people,
@@ -14,7 +20,7 @@ enum MenuPages {
         .notices,
         .claim,
         .rename,
-    ]
+    ] + ofTheDevice
 
     static var listed: [MenuPage] { all.filter(\.isListed) }
 

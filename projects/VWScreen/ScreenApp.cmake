@@ -29,9 +29,9 @@ function(vw_add_screen_app target)
         file(GLOB people CONFIGURE_DEPENDS "${VW_PEOPLE_DIR}/*.vwperson" "${VW_PEOPLE_DIR}/*.vwform"
             "${VW_PEOPLE_DIR}/*.ktx")
     endif()
-    # For the headset's eyes and hands. Each app of a screen has its own page on how to move.
+    # Only for the headset. Each app of a screen has its own page on how to move.
     list(FILTER shaders EXCLUDE REGEX "GazeArea")
-    list(FILTER client_sources EXCLUDE REGEX "MovingPage")
+    list(FILTER client_sources EXCLUDE REGEX "MovingPage|PhonePage")
 
     add_executable(${target} MACOSX_BUNDLE ${own_sources} ${shared_sources} ${client_sources}
         ${shaders} ${textures} ${people} resources/Info.plist)

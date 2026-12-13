@@ -8,13 +8,14 @@ target_compile_options(VWPhone PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
 # The Xcode generator ignores options for one language.
 set_target_properties(VWPhone PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
 target_link_libraries(VWPhone
-    PUBLIC VW::Pairing "-framework Foundation"
+    PUBLIC VWPairingApple "-framework Foundation" "-framework UIKit"
     PRIVATE VW::CompilerOptions)
 
 include(../VWScreen/ScreenApp.cmake)
 
 # For the iPhone and the iPad.
 vw_add_screen_app(VisionWorldPhone)
+target_sources(VisionWorldPhone PRIVATE ../VWPairing/src/Pages/PairedDeviceRow.swift)
 target_link_libraries(VisionWorldPhone PRIVATE VWPhone)
 set_target_properties(VisionWorldPhone PROPERTIES
     # The rest of the project is for the headset, unless a target says otherwise.

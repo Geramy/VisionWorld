@@ -4,6 +4,7 @@ import SwiftUI
 struct HomePage: View {
     let entrance: Entrance
     let model: ModeModel
+    let showGlasses: () -> Void
 
     var body: some View {
         ZStack {
@@ -17,7 +18,7 @@ struct HomePage: View {
                         player
                     }
                     if model.offer != .none {
-                        OfferCard(model: model)
+                        OfferCard(model: model, pair: showGlasses)
                     }
                     actions
                     if model.explainsPermission {
@@ -62,6 +63,9 @@ struct HomePage: View {
 
     private var actions: some View {
         VStack(spacing: 12) {
+            Button(action: showGlasses) {
+                Label("My glasses", systemImage: "vision.pro").wideButton()
+            }
             if model.mode == .companion {
                 Button { model.choose(.player) } label: {
                     Text("Play on this \(DeviceWords.name)").wideButton()
