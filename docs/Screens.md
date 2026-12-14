@@ -21,6 +21,7 @@ on the same network as a server at home, and asks whether the app may use that n
 | Jump | Space | The arrow at the right | A |
 | See what you can do | Right click | Hold a finger there | |
 | Menu | Esc | The first button in the row at the bottom | Menu |
+| Switch the microphone | M | | X |
 
 ## Try it without hands
 

@@ -5,19 +5,25 @@ import GameController
 final class MicrophoneKeys {
     private var watches: [any NSObjectProtocol] = []
 
-    init(press: @escaping @MainActor () -> Void) {
+    init(current: GCController? = GCController.current, press: @escaping @MainActor () -> Void) {
         let pressed: @Sendable (Bool) -> Void = { isPressed in
             guard isPressed else { return }
             Task { @MainActor in press() }
         }
         watch(.GCControllerDidBecomeCurrent) { thing in
-            let pad = (thing as? GCController)?.extendedGamepad
-            pad?.buttonX.pressedChangedHandler = { _, _, isPressed in pressed(isPressed) }
+            Self.listen(to: thing as? GCController, pressed)
         }
         watch(.GCKeyboardDidConnect) { thing in
             Self.listen(to: thing as? GCKeyboard, pressed)
         }
+        Self.listen(to: current, pressed)
         Self.listen(to: GCKeyboard.coalesced, pressed)
+    }
+
+    private nonisolated static func listen(
+        to controller: GCController?, _ pressed: @escaping @Sendable (Bool) -> Void
+    ) {
+        controller?.extendedGamepad?.buttonX.pressedChangedHandler = { _, _, isPressed in pressed(isPressed) }
     }
 
     private nonisolated static func listen(

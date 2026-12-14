@@ -26,6 +26,8 @@ public:
 
     /// The finger moved this many points to the right and down.
     void drag(float right, float down);
+    /// Right-stick axes from -1 to 1, with the time since the last picture in seconds.
+    void turn_with_stick(float right, float up, float seconds);
     /// In radians, to the left.
     void face(float yaw) { yaw_ = yaw; }
 

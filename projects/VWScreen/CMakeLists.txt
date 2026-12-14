@@ -203,6 +203,12 @@ if(VW_BUILD_TESTS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
         tests/Welcome/WelcomeModelTest.swift "${client}/Welcome/WelcomeModel.swift")
     target_compile_options(VWWelcomeTest PRIVATE -parse-as-library)
     add_test(NAME WelcomeModelTest COMMAND VWWelcomeTest)
+
+    add_executable(VWControllerButtonsTest tests/Input/ControllerButtonsTest.swift
+        "${client}/Menu/ControllerMenuButton.swift" "${client}/Voice/MicrophoneKeys.swift")
+    target_compile_options(VWControllerButtonsTest PRIVATE -parse-as-library)
+    target_link_libraries(VWControllerButtonsTest PRIVATE "-framework GameController")
+    add_test(NAME ControllerButtonsTest COMMAND VWControllerButtonsTest)
 endif()
 
 # A whole visit without a window, with all that the Mac app does below its pages.

@@ -63,14 +63,9 @@ void ScreenBody::hear(const ScreenEvent& event, const ScreenThings& things) {
 }
 
 void ScreenBody::read_sticks(float seconds) {
-    // A view that a screen shows may turn evenly. It makes nobody feel sick.
-    constexpr float kPointsPerSecond = 900.0F;
     auto sticks = StickReader::read();
-    const auto turn = [&](float push) {
-        return std::abs(push) > StickControls::kStill ? -push * kPointsPerSecond * seconds : 0.0F;
-    };
     if (!is_paused_) {
-        eye_.drag(turn(sticks.right_x), -turn(sticks.right_y));
+        eye_.turn_with_stick(sticks.right_x, sticks.right_y, seconds);
         jumps_ = jumps_ || (sticks.is_jumping && !was_jumping_);
     }
     was_jumping_ = sticks.is_jumping;
