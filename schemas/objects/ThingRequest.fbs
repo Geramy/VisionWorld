@@ -8,6 +8,8 @@ table PlaceThing {
   body:ThingBody (required);
   /// The only one that `body` can name.
   model:ModelForm;
+  hold:uint8 = 0;
+  interactable:bool = false;
 }
 
 table ChangeThing {
@@ -15,6 +17,8 @@ table ChangeThing {
   body:ThingBody (required);
   /// The only one that `body` can name.
   model:ModelForm;
+  hold:uint8 = 0;
+  interactable:bool = false;
 }
 
 table RemoveThing {

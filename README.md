@@ -117,7 +117,7 @@ Much is still open, from small things for a first try to whole parts of the worl
 - [Run it on Apple Vision Pro](docs/VisionPro.md)
 - [Run it on Mac, iPhone and iPad](docs/Screens.md)
 - [How to play](docs/Playing.md)
-- [Make things for the world](docs/create/README.md)
+- [Make things for the world](docs/create/README.md) ([how to make a flyable helicopter](docs/create/Helicopter.md))
 - [Help and contact](docs/Support.md)
 - [Privacy](docs/Privacy.md)
 

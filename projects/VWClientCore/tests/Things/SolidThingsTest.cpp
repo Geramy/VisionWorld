@@ -141,5 +141,34 @@ TEST_F(SolidThingsTest, PeopleWalkUpARamp) {
     }
 }
 
+TEST_F(SolidThingsTest, LooseAndPhantomThingsDoNotBlockWalkers) {
+    put(1, kWall, 0.0F, 0.0F, 3.0F);
+    follow();
+    EXPECT_NEAR(step_back(0.0F, 5.0F), 2.9F - 0.26F, 0.01F);
+
+    // Switch to Loose -> no longer a static wall.
+    remove(1);
+    put(1, kWall, 0.0F, 0.0F, 3.0F);
+    // Access via moment_ directly for Hold::Loose and Hold::Phantom.
+    hear();
+    auto copy = *moment_.squares[kHere];
+    copy[0].hold = things::Hold::Loose;
+    moment_.squares[kHere] = std::make_shared<const std::vector<things::Thing>>(copy);
+    solid_.follow(moment_, scene_);
+    EXPECT_FLOAT_EQ(step_back(0.0F, 5.0F), 5.0F);
+
+    // Switch to Phantom -> still walk-through.
+    copy[0].hold = things::Hold::Phantom;
+    moment_.squares[kHere] = std::make_shared<const std::vector<things::Thing>>(copy);
+    solid_.follow(moment_, scene_);
+    EXPECT_FLOAT_EQ(step_back(0.0F, 5.0F), 5.0F);
+
+    // Switch back to Fixed -> blocks again.
+    copy[0].hold = things::Hold::Fixed;
+    moment_.squares[kHere] = std::make_shared<const std::vector<things::Thing>>(copy);
+    solid_.follow(moment_, scene_);
+    EXPECT_NEAR(step_back(0.0F, 5.0F), 2.9F - 0.26F, 0.01F);
+}
+
 }  // namespace
 }  // namespace vw::client

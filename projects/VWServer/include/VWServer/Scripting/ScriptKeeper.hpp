@@ -1,0 +1,232 @@
+#pragma once
+
+#include <VWLand/Storage/LandChanges.hpp>
+#include <VWLoose/Things/LooseCatalogue.hpp>
+#include <VWScripting/Runtime/ScriptEngine.hpp>
+#include <VWServer/Loose/LooseKeeper.hpp>
+#include <VWServer/Scripting/ScriptPhysics.hpp>
+#include <VWServer/World/SessionTable.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
+
+#include <algorithm>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+namespace vw::server {
+
+/// Runs server-side Luau scripts alongside LooseKeeper and SessionTable.
+/// Scripts control physics objects directly and may control a player ONLY while that player
+/// wears the scripted object on their avatar or HUD.
+template <typename Transport>
+class ScriptKeeper {
+public:
+    ScriptKeeper(LooseKeeper<Transport>& loose, SessionTable& sessions)
+        : loose_(loose), sessions_(sessions), engine_(make_host()) {}
+
+    [[nodiscard]] std::optional<scripting::ScriptError> load(ThingId thing, PersonId owner,
+                                                             std::string_view source,
+                                                             bool is_new_spawn = false) {
+        return engine_.load(thing, owner, source, is_new_spawn);
+    }
+    void unload(ThingId thing) { engine_.unload(thing); physics_.forget(thing); }
+    void attach(ThingId thing, PlayerId player, std::string_view point, bool is_hud) {
+        engine_.attach(thing, player, point, is_hud);
+    }
+    void detach(ThingId thing, PlayerId player) { engine_.detach(thing, player); }
+
+    /// Unloads scripts for removed things and tracks each placed thing's Hold state.
+    void sync_things(const std::vector<std::optional<land::LandChanges>>& stored) {
+        for (const auto& entry : stored) {
+            if (!entry) continue;
+            for (const auto id : entry->things.gone) {
+                engine_.unload(id);
+                physics_.forget(id);
+                holds_.erase(id);
+            }
+            for (const auto& placed : entry->things.put) {
+                holds_[placed.thing.id] = placed.thing.hold;
+            }
+        }
+    }
+
+    void step(double dt) {
+        physics_.step(loose_.desk().world(), engine_, dt);
+        engine_.step(dt);
+    }
+
+    [[nodiscard]] ScriptPhysics& physics() { return physics_; }
+
+    /// Per-player physics overrides produced by worn/HUD scripts.
+    struct PlayerEffect {
+        scripting::ScriptVec3 pending_impulse{};
+        std::optional<scripting::ScriptVec3> velocity_override;
+        double gravity_scale = 1.0;
+    };
+
+    [[nodiscard]] std::optional<PlayerEffect> take_player_effect(PlayerId player) {
+        const auto it = player_effects_.find(player);
+        if (it == player_effects_.end()) return std::nullopt;
+        auto effect = it->second;
+        it->second.pending_impulse = {};
+        it->second.velocity_override.reset();
+        return effect;
+    }
+
+    [[nodiscard]] scripting::ScriptEngine& engine() { return engine_; }
+    [[nodiscard]] const scripting::ScriptEngine& engine() const { return engine_; }
+
+private:
+    static constexpr std::uint64_t kMaxBodyId = 0xFFFF'FFFEULL;
+
+    [[nodiscard]] static std::optional<physics::BodyId> body_of(ThingId id) {
+        const auto raw = static_cast<std::uint64_t>(id);
+        return (raw > 0 && raw <= kMaxBodyId)
+                   ? std::optional{physics::BodyId{static_cast<std::uint32_t>(raw)}}
+                   : std::nullopt;
+    }
+
+    [[nodiscard]] PlayerSession* find_session(PlayerId id) const {
+        for (const auto& [peer, session] : sessions_) {
+            if (session.player() == id) return sessions_.find(peer);
+        }
+        return nullptr;
+    }
+
+    [[nodiscard]] static scripting::PlayerInfo info_of(const PlayerSession& s) {
+        const auto p = s.avatar().position();
+        return {.id = s.player(),
+                .stable_id = std::to_string(static_cast<std::uint64_t>(s.person())),
+                .name = s.display_name(),
+                .person = s.person(),
+                .position = {static_cast<double>(p.x()), static_cast<double>(p.y()),
+                             static_cast<double>(p.z())}};
+    }
+
+    bool push_body(ThingId id, scripting::ScriptVec3 imp) {
+        const auto body = body_of(id);
+        auto& world = loose_.desk().world();
+        const auto view = body ? world.look_at(*body) : std::nullopt;
+        if (!view) return false;
+        const auto v = globe::LocalFrame::facing_north(view->place).turn_to({imp.x, imp.y, imp.z});
+        world.push(*body, {static_cast<float>(v.x), static_cast<float>(v.y), static_cast<float>(v.z)});
+        return true;
+    }
+
+    [[nodiscard]] scripting::ScriptHost make_host() {
+        scripting::ScriptHost host;
+        host.get_hold = [this](ThingId id) {
+            const auto it = holds_.find(id);
+            return it != holds_.end() ? it->second : things::Hold::Fixed;
+        };
+        host.set_hold = [this](ThingId id, things::Hold next) {
+            const auto body = body_of(id);
+            if (!body) return false;
+            holds_[id] = next;
+            auto& world = loose_.desk().world();
+            if (next != things::Hold::Loose) { world.remove(*body); return true; }
+            if (world.look_at(*body)) return true;
+            globe::Place at = globe::Place::above({0.0, 0.0, 1.0}, 1.0);
+            for (const auto& [peer, session] : sessions_) {
+                static_cast<void>(peer);
+                at = place_of(session.avatar().position()).moved({0.5, 0.0, 0.0}, 1.0);
+                break;
+            }
+            return world.put({.card = {*body, loose::LooseCatalogue::number(loose::LooseKind::Ball)},
+                              .place = at}) == physics::Refusal::None;
+        };
+        host.apply_impulse = [this](ThingId id, scripting::ScriptVec3 imp) { return push_body(id, imp); };
+        host.apply_force = [this](ThingId id, scripting::ScriptVec3 f) {
+            constexpr double dt = 1.0 / 30.0;
+            return push_body(id, {f.x * dt, f.y * dt, f.z * dt});
+        };
+        host.set_velocity = [this](ThingId id, scripting::ScriptVec3 vel) {
+            const auto body = body_of(id);
+            auto& world = loose_.desk().world();
+            auto view = body ? world.look_at(*body) : std::nullopt;
+            if (!view) return false;
+            const auto v = globe::LocalFrame::facing_north(view->place).turn_to({vel.x, vel.y, vel.z});
+            view->speed = {static_cast<float>(v.x), static_cast<float>(v.y), static_cast<float>(v.z)};
+            world.correct(*view);
+            return true;
+        };
+        host.get_position = [this](ThingId id) -> scripting::ScriptVec3 {
+            const auto body = body_of(id);
+            const auto view = body ? loose_.desk().world().look_at(*body) : std::nullopt;
+            if (!view) return {};
+            const auto p = position_of(view->place);
+            return {static_cast<double>(p.x()), static_cast<double>(p.y()), static_cast<double>(p.z())};
+        };
+        host.get_velocity = [this](ThingId id) -> scripting::ScriptVec3 {
+            const auto body = body_of(id);
+            const auto view = body ? loose_.desk().world().look_at(*body) : std::nullopt;
+            if (!view) return {};
+            const auto local = globe::LocalFrame::facing_north(view->place)
+                                   .turn_from({view->speed.x, view->speed.y, view->speed.z});
+            return {local.x, local.y, local.z};
+        };
+        host.find_player = [this](PlayerId id) -> std::optional<scripting::PlayerInfo> {
+            const auto* s = find_session(id);
+            return s != nullptr ? std::optional{info_of(*s)} : std::nullopt;
+        };
+        host.players_near = [this](ThingId, double radius) {
+            std::vector<scripting::PlayerInfo> out;
+            if (radius <= 0.0) return out;
+            for (const auto& [peer, s] : sessions_) {
+                static_cast<void>(peer);
+                out.push_back(info_of(s));
+            }
+            return out;
+        };
+        host.player_apply_impulse = [this](PlayerId id, scripting::ScriptVec3 imp) {
+            if (find_session(id) == nullptr) return false;
+            auto& eff = player_effects_[id];
+            eff.pending_impulse.x += imp.x;
+            eff.pending_impulse.y += imp.y;
+            eff.pending_impulse.z += imp.z;
+            return true;
+        };
+        host.player_set_velocity = [this](PlayerId id, scripting::ScriptVec3 vel) {
+            if (find_session(id) == nullptr) return false;
+            player_effects_[id].velocity_override = vel;
+            return true;
+        };
+        host.player_set_gravity_scale = [this](PlayerId id, double scale) {
+            if (find_session(id) == nullptr) return false;
+            player_effects_[id].gravity_scale = std::clamp(scale, 0.0, 4.0);
+            return true;
+        };
+        host.player_move_to = [this](PlayerId id, scripting::ScriptVec3 delta) {
+            auto* s = find_session(id);
+            if (s == nullptr) return false;
+            s->put_at(moved_by(s->avatar().position(),
+                               {static_cast<float>(delta.x), static_cast<float>(delta.y),
+                                static_cast<float>(delta.z)}),
+                      0, s->last_moved_at());
+            return true;
+        };
+        host.save_value = [this](ThingId id, const std::string& k, const scripting::ScriptValue& v) {
+            storage_[id][k] = v;
+        };
+        host.load_value = [this](ThingId id, const std::string& k) -> std::optional<scripting::ScriptValue> {
+            const auto it = storage_.find(id);
+            if (it == storage_.end()) return std::nullopt;
+            const auto kv = it->second.find(k);
+            return kv != it->second.end() ? std::optional{kv->second} : std::nullopt;
+        };
+        physics_.bind_host(host, loose_.desk().world());
+        return host;
+    }
+
+    LooseKeeper<Transport>& loose_;
+    SessionTable& sessions_;
+    ScriptPhysics physics_;
+    scripting::ScriptEngine engine_;
+    std::unordered_map<ThingId, things::Hold> holds_;
+    std::unordered_map<ThingId, std::unordered_map<std::string, scripting::ScriptValue>> storage_;
+    std::unordered_map<PlayerId, PlayerEffect> player_effects_;
+};
+
+}  // namespace vw::server

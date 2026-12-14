@@ -79,6 +79,7 @@ private:
         wire::WorldPosition here;
         PlateCover hung;
         BoardFit fit;
+        wire::Vec3 moved{};
     };
 
     struct Open {
@@ -86,6 +87,7 @@ private:
 
         void hang(const Surroundings& around) {
             board = place.hang(thing(), shown(), around.head, around.hung, around.fit);
+            board.move_by(around.moved);
         }
         [[nodiscard]] OptionLook shown() const {
             return {.rows = sheet.shown().size() + (sheet.has_more() ? 1 : 0),
@@ -135,6 +137,7 @@ private:
     /// Held long enough, and nothing to show yet.
     bool is_waiting_ = false;
     Surroundings around_;
+    wire::Vec3 moved_offset_{};
     std::optional<Open> open_;
     std::optional<std::size_t> selected_;
     std::uint32_t pages_ = 0;

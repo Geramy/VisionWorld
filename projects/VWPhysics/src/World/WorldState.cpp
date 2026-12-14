@@ -1,3 +1,4 @@
+#include <VWPhysics/Core/Symmetric3.hpp>
 #include <VWPhysics/Shapes/MassOf.hpp>
 #include <VWPhysics/World/WorldState.hpp>
 
@@ -115,6 +116,18 @@ void WorldState::push(BodyId id, const Real3& impulse) {
     }
     wake(slot);
     memory_.table.flights[slot].speed += impulse * memory_.table.bodies[slot].lightness;
+}
+
+void WorldState::twist(BodyId id, const Real3& angular_impulse) {
+    const auto slot = memory_.table.find(id);
+    if (slot == BodyTable::kNone || !memory_.table.bodies[slot].is_free() ||
+        !is_number(angular_impulse)) {
+        return;
+    }
+    wake(slot);
+    const auto ease = Symmetric3::turned(memory_.table.bodies[slot].ease,
+                                         memory_.table.stands[slot].turn);
+    memory_.table.flights[slot].spin += ease.apply(angular_impulse);
 }
 
 void WorldState::lead(BodyId id, const globe::Place& place, const Turn& turn) {

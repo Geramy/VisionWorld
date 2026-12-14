@@ -11,6 +11,7 @@
 #include <VWServer/Presence/Doorkeeper.hpp>
 #include <VWServer/Presence/KeptPlaces.hpp>
 #include <VWServer/Presence/PresenceNews.hpp>
+#include <VWServer/Scripting/ScriptKeeper.hpp>
 #include <VWServer/Travel/WaitingTravels.hpp>
 #include <VWServer/Weather/WeatherStation.hpp>
 #include <VWServer/World/MoveValidator.hpp>
@@ -58,14 +59,16 @@ public:
           travel_desk_(rules),
           weather_(rules.weather, rules.tick_rate_hz),
           ownership_(std::move(store), rules.ownership, rules.spawn),
-          community_(ownership_, std::move(mail), rules, std::move(inventories), std::move(files)) {
+          community_(ownership_, std::move(mail), rules, std::move(inventories), std::move(files)),
+          sessions_(rules_.server_number),
+          scripts_(loose_, sessions_) {
         rules_.spawn = at_height(rules.spawn, land_.height_at(rules.spawn));
+        loose_.load_things(ownership_.books());
     }
 
     // The streamer holds on to the land.
     WorldServer(const WorldServer&) = delete;
     WorldServer& operator=(const WorldServer&) = delete;
-
     /// One step of the world.
     void step(TimePoint now) {
         receive(now);
@@ -86,9 +89,12 @@ public:
         presence_news_.tell(transport_, avatar_updates_.grid(), sessions_);
         land_streamer_.stream(transport_, sessions_);
         const auto orders = ownership_.step(transport_, sessions_, land_, now);
+        loose_.sync_things(orders.stored, ownership_.books());
+        scripts_.sync_things(orders.stored);
         carry_out(orders, now);
         community_.step(transport_, sessions_, orders, now);
         weather_.tell(transport_, sessions_, ticks_.now());
+        scripts_.step(1.0 / static_cast<double>(rules_.tick_rate_hz));
         loose_.step(transport_, sessions_, ticks_.now());
     }
 
@@ -99,9 +105,9 @@ public:
     [[nodiscard]] WeatherStation& weather() { return weather_; }
     [[nodiscard]] OwnershipDesk<Store>& ownership() { return ownership_; }
     [[nodiscard]] LooseKeeper<Transport>& loose() { return loose_; }
+    [[nodiscard]] ScriptKeeper<Transport>& scripts() { return scripts_; }
     /// Waits until all that was asked is stored. False when that takes too long.
     [[nodiscard]] bool finish(std::chrono::milliseconds timeout) { return community_.finish(timeout); }
-
 private:
     void receive(TimePoint now) {
         transport_.poll([&](PeerId from, packets::Channel channel, ByteView frame) {
@@ -157,14 +163,10 @@ private:
     }
 
     void handle(PeerId from, const packets::VWLeavePacket&, TimePoint) { end_visit(from); }
-
     /// What only someone in the world may send.
     void handle(PeerId from, const auto& packet, TimePoint now) {
-        if (auto* session = sessions_.hear(from, now)) {
-            take(*session, packet, now);
-        }
+        if (auto* session = sessions_.hear(from, now)) { take(*session, packet, now); }
     }
-
     template <typename Packet>
         requires (std::same_as<Packet, packets::VWMovePacket> ||
                   std::same_as<Packet, packets::VWSecondJumpMovePacket>)
@@ -177,17 +179,14 @@ private:
             sessions_.has_moved(from);
         }
     }
-
     void take(const PlayerSession& from, const packets::VWPosePacket& packet, TimePoint) {
         pose_updates_.hear(from, packet.body(), ticks_.now());
     }
-
     void take(const PlayerSession& from, const packets::VWTravelRequestPacket& request, TimePoint) {
         if (!travels_.put(from.peer(), request)) {
             transport_.send(from.peer(), TravelDesk::reply(request, from, packets::TravelResult::TooSoon));
         }
     }
-
     void take(PlayerSession& from, const packets::VWLandOverviewRequestPacket& question, TimePoint) {
         land_streamer_.ask(from, question);
     }
@@ -210,24 +209,11 @@ private:
         }
     }
 
-    /// A connection is good for one visit, so whoever comes back has to connect again.
-    void end_visit(PeerId peer) {
-        forget(peer);
-        transport_.drop(peer);
-    }
-
-    void end_visits(const std::vector<PeerId>& peers) {
-        for (const auto peer : peers) {
-            end_visit(peer);
-        }
-    }
-
+    void end_visit(PeerId peer) { forget(peer); transport_.drop(peer); }
+    void end_visits(const std::vector<PeerId>& peers) { for (const auto peer : peers) { end_visit(peer); } }
     void forget(PeerId peer) {
         kept_places_.keep(doorkeeper_.person_of(peer), sessions_.find(peer), ticks_.now());
-        sessions_.leave(peer);
-        ownership_.left(peer);
-        community_.left(peer);
-        doorkeeper_.left(peer);
+        sessions_.leave(peer); ownership_.left(peer); community_.left(peer); doorkeeper_.left(peer);
     }
 
     Transport& transport_;
@@ -247,7 +233,8 @@ private:
     WeatherStation weather_;
     OwnershipDesk<Store> ownership_;
     CommunityDesk<Store, MailStore, Inventories, Files> community_;
-    SessionTable sessions_{rules_.server_number};
+    SessionTable sessions_;
+    ScriptKeeper<Transport> scripts_;
 };
 
 }  // namespace vw::server

@@ -94,5 +94,14 @@ TEST(OptionBoardTest, KnowsNoRowBehindThePlayer) {
     EXPECT_FALSE(board.row_at(look));
 }
 
+TEST(OptionBoardTest, TitleDragHitsTitleBarWithoutStealingFirstRow) {
+    const OptionBoard board{looking(0, 0), 2.0F, 0.0F, Side::Right, {3}};
+    const auto title_spot = moved(board.panel(), 0.0F, 0.90F);
+    EXPECT_TRUE(board.is_on_title(looking_at(title_spot)));
+    const auto row0_top = moved(board.row(0), 0.0F, 0.95F);
+    EXPECT_FALSE(board.is_on_title(looking_at(row0_top)));
+    EXPECT_EQ(board.row_at(looking_at(row0_top)), 0U);
+}
+
 }  // namespace
 }  // namespace vw::client

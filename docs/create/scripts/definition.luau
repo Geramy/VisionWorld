@@ -3,6 +3,7 @@
 -- made from this file. DESIGN: no script runs in the world yet, and names can still change.
 
 export type Value = boolean | number | string
+export type Players = { Player }
 
 export type Timer = {
     cancel: (self: Timer) -> (), -- Forgets the timer. Does nothing if it is over
@@ -13,7 +14,12 @@ export type Player = {
     name: (self: Player) -> string, -- The name above the head. It can change, and two people can have the same
     isOwner: (self: Player) -> boolean, -- Whether the object belongs to this person
     isFriend: (self: Player) -> boolean, -- Whether this person is a friend of the owner
-    showHud: (self: Player, point: string, name: string, text: string) -> boolean, -- Shows or changes a text in this person's own view. False if they said no
+    isWearing: (self: Player) -> boolean, -- Whether this person is wearing this object on their avatar or HUD
+    applyImpulse: (self: Player, x: number, y: number, z: number) -> boolean, -- Pushes the wearer with an impulse; false unless this person wears this object on their avatar or HUD
+    setVelocity: (self: Player, x: number, y: number, z: number) -> boolean, -- Sets the wearer's velocity; false unless this person wears this object on their avatar or HUD
+    moveTo: (self: Player, x: number, y: number, z: number) -> boolean, -- Moves the wearer by this offset in metres; false unless this person wears this object on their avatar or HUD
+    setGravityScale: (self: Player, scale: number) -> boolean, -- Scales gravity for the wearer (0 to 4); false unless this person wears this object on their avatar or HUD
+    showHud: (self: Player, point: string, name: string, text: string) -> boolean, -- Shows or changes a text in this person's own view. False if they are not wearing it or said no
     hideHud: (self: Player, name: string) -> (), -- Takes that text away
 }
 
@@ -34,6 +40,31 @@ export type Object = {
     detach: (self: Object) -> (), -- Takes it off and puts it back where it was placed
     save: (self: Object, name: string, value: Value) -> (), -- Keeps a value for good, also when the world restarts
     saved: <T>(self: Object, name: string, otherwise: T) -> T, -- The value kept under this name, or `otherwise` if there is none
+    setPhysical: (self: Object, physical: boolean) -> boolean, -- Turns physics simulation on (dynamic rigid body) or off (fixed solid)
+    setCollidable: (self: Object, collidable: boolean) -> boolean, -- Turns collisions on or off (walk-through phantom when false)
+    setInteractable: (self: Object, interactable: boolean) -> boolean, -- Allows or blocks players grabbing and manipulating this object physically
+    isPhysical: (self: Object) -> boolean, -- Whether the object is simulated as a physical rigid body
+    isCollidable: (self: Object) -> boolean, -- Whether walkers and things collide with the object
+    isInteractable: (self: Object) -> boolean, -- Whether players can grab and manipulate this object physically
+    setVelocity: (self: Object, x: number, y: number, z: number) -> boolean, -- Sets the linear velocity of a physical object in metres per second
+    setAngularVelocity: (self: Object, x: number, y: number, z: number) -> boolean, -- Sets the angular velocity of a physical object in radians per second
+    applyImpulse: (self: Object, x: number, y: number, z: number) -> boolean, -- Applies an instantaneous impulse (N*s) to a physical object
+    applyForce: (self: Object, x: number, y: number, z: number) -> boolean, -- Applies a force (N) to a physical object for one server tick
+    applyLocalForce: (self: Object, x: number, y: number, z: number) -> boolean, -- Applies a force (N) in the object's own axes (+x right, +y up, -z forward)
+    applyTorque: (self: Object, x: number, y: number, z: number) -> boolean, -- Applies a world torque (N*m) to a physical object for one server tick
+    applyLocalTorque: (self: Object, x: number, y: number, z: number) -> boolean, -- Applies a torque (N*m) in the object's own axes (+x pitch up, +y yaw left, -z roll right)
+    setHinge: (self: Object, minDeg: number, maxDeg: number, spring: number, damping: number) -> boolean, -- Turns this object into a constrained hand-operated lever with physical angle stops
+    setGimbal: (self: Object, maxPitchDeg: number, maxRollDeg: number, spring: number, damping: number) -> boolean, -- Turns this object into a constrained 2-axis stick (such as a helicopter cyclic) with circular stops
+    setSlider: (self: Object, minMetres: number, maxMetres: number, spring: number, damping: number) -> boolean, -- Turns this object into a constrained linear rail slider with physical metre stops
+    clearJoint: (self: Object) -> (), -- Removes any hand-control joint constraint from this object
+    jointA: (self: Object) -> number, -- Primary joint axis normalized to -1..1
+    jointB: (self: Object) -> number, -- Secondary joint axis normalized to -1..1 (for gimbal sticks)
+    jointUnitA: (self: Object) -> number, -- Primary joint axis mapped to 0..1 (for levers and throttles)
+    jointUnitB: (self: Object) -> number, -- Secondary joint axis mapped to 0..1
+    setRotorcraft: (self: Object, maxThrust: number, pitchTorque: number, rollTorque: number, yawTorque: number) -> boolean, -- Enables helicopter aerodynamics on this physical object
+    setRotorControls: (self: Object, collective: number, pitch: number, roll: number, yaw: number) -> boolean, -- Sets collective (0..1) and cyclic/yaw (-1..1) controls for a rotorcraft
+    playersNear: (self: Object, metres: number) -> Players, -- Lists players within this distance (includes your player and others)
+    wearer: (self: Object) -> Player, -- The player currently wearing this object on their avatar or HUD, or nil
 }
 
 export type Events = {
@@ -49,6 +80,8 @@ export type Events = {
     onMessage: ((name: string, value: Value) -> ())?, -- Another object of the same owner sent a message
     onAttach: ((player: Player, point: string) -> ())?, -- It was put on somebody
     onDetach: ((player: Player) -> ())?, -- It was taken off, by anybody
+    onCollide: ((otherId: number, impactSpeed: number) -> ())?, -- Another thing hit this object
+    onJointChanged: ((a: number, b: number) -> ())?, -- A player's hand moved this constrained joint control (a and b in -1..1)
     canUse: ((player: Player) -> boolean)?, -- Answer false to refuse touching and sitting. Answer at once, without `wait`
     loop: ((dt: number) -> ())?, -- Again and again. `dt` is the time since the last call in seconds
 }

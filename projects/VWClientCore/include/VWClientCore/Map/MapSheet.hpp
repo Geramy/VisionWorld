@@ -14,7 +14,7 @@ class MapSheet {
 public:
     /// A pixel for every metre, which is about what eyes can tell apart on the map.
     static constexpr std::size_t kPixelsPerSide = 512;
-    static constexpr float kMetres = 512.0F;
+    static constexpr float kMetres = 1'024.0F;
     static constexpr float kPixelMetres = kMetres / static_cast<float>(kPixelsPerSide);
     /// While land keeps arriving, or someone reshapes it, this is often enough.
     static constexpr float kPauseSeconds = 0.5F;

@@ -81,7 +81,7 @@ void SolidThings::clean(Square& square) {
 
 bool SolidThings::fill(const things::ThingSquare& key, Square& square) {
     for (const auto& thing : *square.things) {
-        if (square.solid.contains(thing.id) ||
+        if (thing.hold != things::Hold::Fixed || square.solid.contains(thing.id) ||
             std::ranges::binary_search(square.hidden, thing.id)) {
             continue;
         }

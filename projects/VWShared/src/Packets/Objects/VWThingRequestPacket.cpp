@@ -25,18 +25,26 @@ std::optional<things::ThingRequest> read(const wire::ThingRequest& request) {
             const auto& place = *request.deed_as_PlaceThing();
             const auto city = LandWire::read(*place.city());
             const auto body = body_of(place);
-            return city && body ? std::optional{things::PlaceThing{.city = *city,
-                                                                   .form = body->form,
-                                                                   .pose = body->pose}}
-                                : std::nullopt;
+            const auto hold = things::Hold{place.hold()};
+            return city && body && things::is_valid(hold)
+                       ? std::optional{things::PlaceThing{.city = *city,
+                                                          .form = body->form,
+                                                          .pose = body->pose,
+                                                          .hold = hold,
+                                                          .interactable = place.interactable()}}
+                       : std::nullopt;
         }
         case wire::ThingDeed::ChangeThing: {
             const auto& change = *request.deed_as_ChangeThing();
             const auto body = body_of(change);
-            return body ? std::optional{things::ChangeThing{.thing = ThingId{change.thing()},
-                                                            .form = body->form,
-                                                            .pose = body->pose}}
-                        : std::nullopt;
+            const auto hold = things::Hold{change.hold()};
+            return body && things::is_valid(hold)
+                       ? std::optional{things::ChangeThing{.thing = ThingId{change.thing()},
+                                                           .form = body->form,
+                                                           .pose = body->pose,
+                                                           .hold = hold,
+                                                           .interactable = change.interactable()}}
+                       : std::nullopt;
         }
         case wire::ThingDeed::RemoveThing:
             return things::RemoveThing{.thing = ThingId{request.deed_as_RemoveThing()->thing()}};
@@ -61,14 +69,18 @@ struct Writer {
         ModelList models;
         const auto body = ThingWire::write(place.form, place.pose, models);
         const auto model = written(models);
-        return finish(wire::CreatePlaceThing(builder, &city, &body, model ? &*model : nullptr));
+        return finish(wire::CreatePlaceThing(builder, &city, &body, model ? &*model : nullptr,
+                                             static_cast<std::uint8_t>(place.hold),
+                                             place.interactable));
     }
     auto operator()(const things::ChangeThing& change) const {
         ModelList models;
         const auto body = ThingWire::write(change.form, change.pose, models);
         const auto model = written(models);
         return finish(wire::CreateChangeThing(builder, static_cast<std::uint64_t>(change.thing),
-                                              &body, model ? &*model : nullptr));
+                                              &body, model ? &*model : nullptr,
+                                              static_cast<std::uint8_t>(change.hold),
+                                              change.interactable));
     }
     auto operator()(const things::RemoveThing& remove) const {
         return finish(

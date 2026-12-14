@@ -48,6 +48,22 @@ public:
             replace(*thing, after);
         }
     }
+    /// Switches whether a thing is solid, physical or phantom.
+    void set_hold(ThingId id, things::Hold hold) {
+        if (const auto thing = find(id)) {
+            auto after = thing->thing;
+            after.hold = hold;
+            replace(*thing, after);
+        }
+    }
+    /// Switches whether players can physically interact with / grab this thing.
+    void set_interactable(ThingId id, bool interactable) {
+        if (const auto thing = find(id)) {
+            auto after = thing->thing;
+            after.interactable = interactable;
+            replace(*thing, after);
+        }
+    }
     /// Undoes what the player did last, once the server has answered that. Again for the one
     /// before.
     void take_back();

@@ -87,6 +87,30 @@ std::optional<PlacedShapes::Solid> PlacedShapes::solid(physics::WorldState& worl
     return Solid{.kind = kind, .middle = hull->middle, .turn = hull->turn};
 }
 
+std::optional<PlacedShapes::Solid> PlacedShapes::dynamic(physics::WorldState& world,
+                                                         const things::ThingForm& form) {
+    auto made = solid(world, form);
+    if (!made) {
+        return std::nullopt;
+    }
+    const auto metres = form.size.metres();
+    const float volume = std::max(0.001F, metres.x * metres.y * metres.z);
+    // Approximate bulk density (kg/m^3) per material, scaled for playable virtual-world handling.
+    float density = 60.0F;
+    switch (form.material) {
+        case things::Material::Stone: density = 140.0F; break;
+        case things::Material::Wood: density = 50.0F; break;
+        case things::Material::Metal: density = 200.0F; break;
+        case things::Material::Glass: density = 90.0F; break;
+        case things::Material::Rubber: density = 40.0F; break;
+        case things::Material::Ice: density = 60.0F; break;
+        case things::Material::Cloth: density = 15.0F; break;
+    }
+    made->kind.motion = physics::Motion::Free;
+    made->kind.kilograms = std::clamp(volume * density, 0.25F, 2000.0F);
+    return made;
+}
+
 std::vector<physics::Real3> PlacedShapes::corners(const things::ThingForm& form,
                                                   const physics::Real3& half) {
     std::vector<physics::Real3> all;

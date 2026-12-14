@@ -46,6 +46,8 @@ public:
 
     /// Newton seconds at the middle of its mass, from the next step on. Wakes it.
     void push(BodyId body, const Real3& impulse) { state_.push(body, impulse); }
+    /// Newton-metre seconds around the middle of its mass, from the next step on. Wakes it.
+    void twist(BodyId body, const Real3& angular_impulse) { state_.twist(body, angular_impulse); }
     /// For things that are led: where they are after the next step.
     void lead(BodyId body, const globe::Place& place, const Turn& turn) {
         state_.lead(body, place, turn);
@@ -90,6 +92,7 @@ public:
     [[nodiscard]] Team& crew() { return crew_; }
     [[nodiscard]] StagePlan& plan() { return plan_; }
     [[nodiscard]] const WorldState& state() const { return state_; }
+    [[nodiscard]] WorldState& state() { return state_; }
     template <Part T>
     [[nodiscard]] T& part() { return parts_.template get<T>(); }
 

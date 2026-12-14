@@ -102,7 +102,11 @@ void ThingScene::follow(const ThingsMoment& things, const Scene& scene) {
             square.things = known;
             fill(corner_of(key), square);
         }
-        if (is_other ? !hidden_.empty() : hides_others) {
+        const bool has_loose =
+            is_other && std::ranges::any_of(*square.things, [](const things::Thing& thing) {
+                return thing.hold == things::Hold::Loose;
+            });
+        if (is_other ? (!hidden_.empty() || has_loose) : hides_others) {
             hide(square);
         }
     }
@@ -193,7 +197,10 @@ void ThingScene::fill(const things::ThingPlace& corner, const Square& square) {
 
 void ThingScene::hide(const Square& square) {
     for (std::size_t i = 0; i < square.things->size(); ++i) {
-        list_.hide(square.cell, i, std::ranges::binary_search(hidden_, (*square.things)[i].id));
+        const auto& thing = (*square.things)[i];
+        const bool is_hidden = thing.hold == things::Hold::Loose ||
+                               std::ranges::binary_search(hidden_, thing.id);
+        list_.hide(square.cell, i, is_hidden);
     }
 }
 

@@ -2,6 +2,7 @@
 
 #include <VWLoose/Holding/HoldBook.hpp>
 #include <VWLoose/Things/LooseCatalogue.hpp>
+#include <VWLoose/Things/PlacedShapes.hpp>
 #include <VWLoose/World/People.hpp>
 #include <VWLoose/World/PlanetGravity.hpp>
 #include <VWLoose/World/TouchRules.hpp>
@@ -11,6 +12,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <span>
 #include <utility>
 #include <vector>
@@ -34,11 +36,26 @@ public:
                  std::move(ground), TouchRules{}, std::move(more)...) {}
 
     [[nodiscard]] physics::Refusal put(const physics::Thing& thing) { return world_.put(thing); }
+    /// Adds a placed thing as a dynamic body using its shape, size and material.
+    [[nodiscard]] physics::Refusal put_placed(const physics::BodyCard& card,
+                                              const things::ThingForm& form,
+                                              const globe::Place& place,
+                                              const physics::Turn& turn) {
+        const auto made = shapes_.dynamic(world_.state(), form);
+        return made ? world_.put(made->at(card, place, turn)) : physics::Refusal::TooMany;
+    }
     void remove(physics::BodyId thing) {
         give_back(holds_.let_go(thing));
         rules().forget(thing);
+        locked_.erase(thing);
         world_.remove(thing);
     }
+    /// Controls whether hands may grab `thing`. Defaults to true for standalone loose things.
+    void set_interactable(physics::BodyId thing, bool interactable) {
+        if (interactable) locked_.erase(thing);
+        else { locked_.insert(thing); give_back(holds_.let_go(thing)); }
+    }
+    [[nodiscard]] bool is_interactable(physics::BodyId thing) const { return !locked_.contains(thing); }
     [[nodiscard]] std::optional<physics::BodyView> look_at(physics::BodyId thing) const {
         return world_.look_at(thing);
     }
@@ -49,6 +66,11 @@ public:
     }
     /// Newton seconds, as from a kick or a hit.
     void push(physics::BodyId thing, const physics::Real3& impulse) { world_.push(thing, impulse); }
+    /// Newton-metre seconds, as from a torque or rotor control.
+    void twist(physics::BodyId thing, const physics::Real3& angular_impulse) { world_.twist(thing, angular_impulse); }
+    void excuse_touch(physics::BodyId a, physics::BodyId b) {
+        rules().excuse(a, b, TouchRules::kForAsLongAsHeld); world_.ask_again(a);
+    }
 
     /// Before each tick, for everybody whose place is known.
     void stand(PlayerId who, const globe::Place& feet) {
@@ -84,6 +106,7 @@ public:
         const auto* person = people_.find(who);
         const auto view = world_.look_at(thing);
         if (person == nullptr || !view || view->card.kind == LooseCatalogue::kPerson ||
+            locked_.contains(thing) ||
             (view->place - middle_of(person->feet)).length() > kReachMetres) {
             return false;
         }
@@ -217,8 +240,10 @@ private:
         std::declval<Ground>(), std::declval<TouchRules>(), std::declval<More>()...});
 
     World world_;
+    PlacedShapes shapes_;
     People people_;
     HoldBook holds_;
+    std::set<physics::BodyId> locked_;
     std::uint32_t tick_ = 0;
 };
 

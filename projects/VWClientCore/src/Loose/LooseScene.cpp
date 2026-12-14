@@ -1,0 +1,81 @@
+#include <VWClientCore/Loose/LooseScene.hpp>
+
+#include <VWClientCore/World/FrameTurn.hpp>
+#include <VWLoose/Things/LooseCatalogue.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
+
+#include <algorithm>
+
+namespace vw::client {
+
+LooseScene::LooseScene(SceneList& list, ThingScene& things)
+    : list_(list), things_(things), cell_(list_.add()) {}
+
+std::optional<things::ThingForm> LooseScene::form_for(physics::KindId kind) {
+    using loose::LooseCatalogue;
+    using loose::LooseKind;
+    if (kind == LooseCatalogue::number(LooseKind::Ball)) {
+        // Radius 0.11 m -> diameter 220 mm.
+        return things::ThingForm{.shape = things::Shape::Ball,
+                                 .material = things::Material::Rubber,
+                                 .color = 0xD9'3A'32,
+                                 .size = things::ThingSize::cube(220)};
+    }
+    if (kind == LooseCatalogue::number(LooseKind::Crate)) {
+        // Half-extents 0.20 m -> 400 mm cube.
+        return things::ThingForm{.shape = things::Shape::Box,
+                                 .material = things::Material::Wood,
+                                 .color = 0xB8'86'4B,
+                                 .size = things::ThingSize::cube(400)};
+    }
+    return std::nullopt;
+}
+
+std::optional<things::ThingForm> LooseScene::resolve_form(const ShownThing& item,
+                                                          const ThingsMoment* built) const {
+    if (built != nullptr &&
+        item.kind == loose::LooseCatalogue::number(loose::LooseKind::Placed)) {
+        const ThingId thing_id{static_cast<std::uint64_t>(item.thing)};
+        if (std::ranges::binary_search(built->hidden, thing_id)) {
+            return std::nullopt;
+        }
+        for (const auto& [square, list] : built->squares) {
+            static_cast<void>(square);
+            const auto found = std::ranges::lower_bound(*list, thing_id, {}, &things::Thing::id);
+            if (found != list->end() && found->id == thing_id) {
+                return found->hold == things::Hold::Loose ? std::optional{found->form}
+                                                          : std::nullopt;
+            }
+        }
+    }
+    return form_for(item.kind);
+}
+
+void LooseScene::follow(std::span<const ShownThing> loose, const Scene& scene,
+                        const ThingsMoment* built) {
+    filling_.clear();
+    if (loose.empty()) {
+        list_.fill(cell_, filling_);
+        return;
+    }
+    const auto scene_turn_inv = FrameTurn::of(scene.frame()).back();
+    list_.place(cell_, {});
+    filling_.reserve(loose.size());
+    for (const auto& item : loose) {
+        const auto form = resolve_form(item, built);
+        if (!form) {
+            continue;
+        }
+        const auto pos = scene.from(position_of(item.place));
+        const auto turn = (scene_turn_inv * item.turn).normalized();
+        filling_.push_back({.model = things_.model_for(*form),
+                            .place = {pos.x(), pos.y(), pos.z()},
+                            .turn = {turn.x, turn.y, turn.z, turn.w},
+                            .size = form->size.metres(),
+                            .record = static_cast<std::uint32_t>(form->material),
+                            .color = form->color});
+    }
+    list_.fill(cell_, filling_);
+}
+
+}  // namespace vw::client

@@ -33,6 +33,8 @@ public:
     [[nodiscard]] std::vector<things::ModelForm> let_go(TimePoint now);
     /// Null for what somebody imported.
     [[nodiscard]] const things::ShapeFacts* shape_of(std::uint32_t model) const;
+    /// The model number in the scene list for a shape or imported form.
+    [[nodiscard]] std::uint32_t model_for(const things::ThingForm& form);
 
 private:
     struct Square {
@@ -45,7 +47,6 @@ private:
     /// How the frame of a city stands in the scene, at `corner` in it.
     [[nodiscard]] SceneStand stand_of(const land::CityPlace& city, const things::ThingPlace& corner) const;
     [[nodiscard]] SceneThing scene_thing(const things::Thing& thing, const avatar::Vector3& place);
-    [[nodiscard]] std::uint32_t model_for(const things::ThingForm& form);
     void fill(const things::ThingPlace& corner, const Square& square);
     void hide(const Square& square);
     void show_own(const std::vector<CityThing>& own);

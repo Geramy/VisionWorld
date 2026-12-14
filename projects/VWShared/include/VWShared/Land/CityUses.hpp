@@ -22,7 +22,7 @@ enum class CityUse : std::uint8_t {
 /// The cities around a place. All other ground is free.
 struct CityUses {
     /// More than that is no map of cities any more, but a globe.
-    static constexpr std::uint32_t kMostMetres = 40'000;
+    static constexpr std::uint32_t kMostMetres = 100'000;
     /// The nearest ones count.
     static constexpr std::size_t kMostCities = 512;
 

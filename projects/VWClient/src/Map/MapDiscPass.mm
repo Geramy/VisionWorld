@@ -11,7 +11,10 @@ static_assert(static_cast<int>(MapMark::Kind::Person) == VWMapMarkPerson &&
               static_cast<int>(MapMark::Kind::North) == VWMapMarkNorth &&
               static_cast<int>(MapMark::Kind::Self) == VWMapMarkSelf &&
               static_cast<int>(MapMark::Kind::Close) == VWMapMarkClose &&
-              static_cast<int>(MapMark::Kind::Marked) == VWMapMarkMarked);
+              static_cast<int>(MapMark::Kind::Marked) == VWMapMarkMarked &&
+              static_cast<int>(MapMark::Kind::ZoomIn) == VWMapMarkZoomIn &&
+              static_cast<int>(MapMark::Kind::ZoomOut) == VWMapMarkZoomOut &&
+              static_cast<int>(MapMark::Kind::Land) == VWMapMarkLand);
 
 MapDiscPass::MapDiscPass(const PipelineFactory& factory, DepthUse depth)
     : disc_pipeline_(factory.make_pipeline(@"map_disc_vertex", @"map_disc_fragment",

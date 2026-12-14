@@ -107,6 +107,22 @@ static float distance_to_cross(float2 place) {
     return distance_to_line(place, float2(0.0), float2(0.42)) - 0.1;
 }
 
+static float distance_to_plus(float2 place) {
+    place = abs(place);
+    return min(distance_to_line(place, float2(0.0), float2(0.46, 0.0)),
+               distance_to_line(place, float2(0.0), float2(0.0, 0.46))) - 0.1;
+}
+
+static float distance_to_minus(float2 place) {
+    place = abs(place);
+    return distance_to_line(place, float2(0.0), float2(0.46, 0.0)) - 0.1;
+}
+
+static float distance_to_diamond(float2 place) {
+    place = abs(place);
+    return (place.x + place.y - 0.68) * 0.70710678;
+}
+
 /// A pin with its point at the bottom, which stands on the place.
 static float distance_to_pin(float2 place) {
     constexpr float2 point = float2(0.0, -0.88);
@@ -122,6 +138,7 @@ fragment float4 map_mark_fragment(MapMarkFragment in [[stage_in]],
     constexpr float3 kLight = float3(0.95);
     constexpr float3 kPerson = float3(1.0, 0.50, 0.04);
     constexpr float3 kMarked = float3(0.92, 0.05, 0.11);
+    constexpr float3 kLand = float3(0.10, 0.85, 0.90);
     // How far outside the filled shape, how wide the dark line around it is.
     float outside = 0.0;
     float line = 0.0;
@@ -139,6 +156,19 @@ fragment float4 map_mark_fragment(MapMarkFragment in [[stage_in]],
         case VWMapMarkClose:
             outside = distance_to_cross(in.place);
             line = 2.0;
+            break;
+        case VWMapMarkZoomIn:
+            outside = distance_to_plus(in.place);
+            line = 2.0;
+            break;
+        case VWMapMarkZoomOut:
+            outside = distance_to_minus(in.place);
+            line = 2.0;
+            break;
+        case VWMapMarkLand:
+            outside = distance_to_diamond(in.place);
+            line = 0.22;
+            color = kLand;
             break;
         case VWMapMarkMarked:
             outside = max(distance_to_pin(in.place), 0.2 - length(in.place - float2(0.0, 0.28)));

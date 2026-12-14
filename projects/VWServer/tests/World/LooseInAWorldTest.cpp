@@ -3,7 +3,10 @@
 #include <VWLoose/News/LooseWire.hpp>
 #include <VWLoose/Things/LooseCatalogue.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Packets/Land/VWLandRequestPacket.hpp>
 #include <VWShared/Packets/Objects/VWLooseGripPacket.hpp>
+#include <VWShared/Packets/Objects/VWThingRequestPacket.hpp>
+#include <VWShared/Things/CityFrame.hpp>
 
 #include <gtest/gtest.h>
 
@@ -74,6 +77,52 @@ TEST_F(LooseInAWorldTest, APlayerTakesALooseThingAndTheOtherHearsWhereItIs) {
         EXPECT_NEAR(static_cast<double>(heard.y), static_cast<double>(rested.place.y), kToleranceSteps);
         EXPECT_NEAR(static_cast<double>(heard.z), static_cast<double>(rested.place.z), kToleranceSteps);
     }
+}
+
+TEST_F(LooseInAWorldTest, PlacedThingMadePhysicalEntersLooseWorldAndReturnsWhenMadeSolidOrPhantom) {
+    join_both();
+    work_out_land(rules_.spawn);
+    step();
+
+    // Claim a nearby city (away from spawn) via Ada's land book directly.
+    const auto city = land::CityPlace::facing_north(moved_by(rules_.spawn, {0.0F, 0.0F, 0.0F}));
+    const things::CityFrame frame{city};
+    const auto local = frame.local(rules_.spawn);
+    const things::ThingForm box{.shape = things::Shape::Box,
+                                .material = things::Material::Wood,
+                                .size = things::ThingSize::cube(500)};
+    const things::ThingPose pose{.place = things::ThingPlace::at({local.x + 2.0F, local.y + 1.5F, local.z})};
+
+    // Simulate a settled LandChanges placing a physical box, then changing it to Phantom and Fixed.
+    land::PlacedThing placed{
+        .thing = {.id = ThingId{77}, .form = box, .pose = pose, .hold = things::Hold::Loose, .owner = PersonId{1}},
+        .city = AreaId{1},
+        .place = city};
+    land::LandChanges to_loose;
+    to_loose.things.put.push_back(placed);
+    world_.loose().sync_things({to_loose}, world_.ownership().books());
+
+    for (auto i = 0; i < 10; ++i) {
+        step();
+    }
+    const auto body_id = physics::BodyId{77};
+    ASSERT_TRUE(world_.loose().desk().world().look_at(body_id).has_value());
+    EXPECT_TRUE(ada_.loose_things.contains(77));
+    EXPECT_TRUE(grace_.loose_things.contains(77));
+
+    // Switch to Phantom -> removed from loose physics.
+    placed.thing.hold = things::Hold::Phantom;
+    land::LandChanges to_phantom;
+    to_phantom.things.put.push_back(placed);
+    world_.loose().sync_things({to_phantom}, world_.ownership().books());
+    EXPECT_FALSE(world_.loose().desk().world().look_at(body_id).has_value());
+
+    // Switch back to Fixed -> stays out of loose physics.
+    placed.thing.hold = things::Hold::Fixed;
+    land::LandChanges to_fixed;
+    to_fixed.things.put.push_back(placed);
+    world_.loose().sync_things({to_fixed}, world_.ownership().books());
+    EXPECT_FALSE(world_.loose().desk().world().look_at(body_id).has_value());
 }
 
 }  // namespace

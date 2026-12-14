@@ -37,7 +37,8 @@ std::optional<ThingWire::Body> ThingWire::read(const wire::ThingBody& body,
 
 wire::Thing ThingWire::write(const things::Thing& thing, ModelList& models) {
     return {static_cast<std::uint64_t>(thing.id), static_cast<std::uint64_t>(thing.owner),
-            write(thing.form, thing.pose, models), static_cast<std::uint8_t>(thing.hold)};
+            write(thing.form, thing.pose, models),
+            things::pack_hold(thing.hold, thing.interactable)};
 }
 
 std::optional<things::Thing> ThingWire::read(const wire::Thing& thing,
@@ -49,7 +50,8 @@ std::optional<things::Thing> ThingWire::read(const wire::Thing& thing,
     const things::Thing read{.id = ThingId{thing.id()},
                              .form = body->form,
                              .pose = body->pose,
-                             .hold = things::Hold{thing.hold()},
+                             .hold = things::unpack_hold(thing.hold()),
+                             .interactable = things::unpack_interactable(thing.hold()),
                              .owner = PersonId{thing.owner()}};
     return read.is_valid() ? std::optional{read} : std::nullopt;
 }
