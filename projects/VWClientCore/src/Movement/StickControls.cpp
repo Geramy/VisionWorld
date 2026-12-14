@@ -25,9 +25,11 @@ WalkInput StickControls::read(const Sticks& sticks) {
     return input;
 }
 
-bool StickControls::fresh_jump(const Sticks& sticks) {
+bool StickControls::fresh_jump(const Sticks& sticks, bool may_jump) {
     const auto was_jumping = std::exchange(was_jumping_, sticks.is_jumping);
-    return sticks.is_jumping && !was_jumping;
+    // A can close a menu between pictures, before this thread ever reads it down.
+    const auto was_blocked = std::exchange(was_jump_blocked_, !may_jump);
+    return may_jump && !was_blocked && sticks.is_jumping && !was_jumping;
 }
 
 }  // namespace vw::client

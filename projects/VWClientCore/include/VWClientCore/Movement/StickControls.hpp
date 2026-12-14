@@ -25,11 +25,12 @@ public:
 
     [[nodiscard]] WalkInput read(const Sticks& sticks);
     /// Consume a button sample even when a menu has the controller.
-    [[nodiscard]] bool fresh_jump(const Sticks& sticks);
+    [[nodiscard]] bool fresh_jump(const Sticks& sticks, bool may_jump = true);
 
 private:
     bool is_ready_ = true;
     bool was_jumping_ = false;
+    bool was_jump_blocked_ = false;
 };
 
 }  // namespace vw::client

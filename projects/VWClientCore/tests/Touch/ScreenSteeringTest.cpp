@@ -49,7 +49,9 @@ TEST(ScreenSteeringTest, AClickHeldThroughTheMenuDoesNotChangeRunning) {
 
 TEST(ScreenSteeringTest, HoldingAWhileClosingAMenuDoesNotJump) {
     ScreenSteering controls;
-    EXPECT_FALSE(controls.read({.is_jumping = true}, {}, {}, true).jump.jumps);
+    EXPECT_FALSE(controls.read({}, {}, {}, true).jump.jumps);
+    // The button closed the menu before the drawing thread sampled it.
+    EXPECT_FALSE(controls.read({.is_jumping = true}, {}, {}, false).jump.jumps);
     EXPECT_FALSE(controls.read({.is_jumping = true}, {}, {}, false).jump.jumps);
     EXPECT_FALSE(controls.read({}, {}, {}, false).jump.jumps);
     const auto press = controls.read({.is_jumping = true}, {}, {}, false).jump;
