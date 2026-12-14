@@ -31,6 +31,9 @@ struct GraphicsSliderSection: View {
             }
             .labelsHidden()
             .accessibilityValue(Text(now))
+            .controllerMenuAction(
+                VWGraphics.setting(of: words.kind), adjust: { step = min(max(step + $0, 0), finest) }
+            ) {}
         } footer: {
             Text(words.costs)
         }
