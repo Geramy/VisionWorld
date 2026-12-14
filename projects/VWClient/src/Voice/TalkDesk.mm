@@ -34,8 +34,7 @@ TalkDesk::TalkDesk(VoiceLink& link, std::shared_ptr<NeighbourLink> neighbours,
                            std::ranges::fill(out, 0.0F);
                        }
                    },
-               .hear =
-                   [this](std::span<const float> sound) { link_.private_mic.hear(exchange_.microphone(), sound); }}),
+               .hear = [this](std::span<const float> sound) { link_.private_mic.hear(exchange_.microphone(), sound); }}),
       keeper_(device_, StartupLog::write),
       thread_([this](const std::stop_token& stop) { run(stop); }) {
     VoiceOptions::add(options, neighbours_);
@@ -63,6 +62,7 @@ void TalkDesk::update(std::span<const AvatarPose> people, const HeadPose& head,
 void TalkDesk::run(const std::stop_token& stop) {
     while (!stop.stop_requested()) {
         const auto now = std::chrono::steady_clock::now();
+        link_.private_mic.resume_world([this] { release_device(); });
         follow_neighbours();
         follow_player(now);
         tend_device(now);

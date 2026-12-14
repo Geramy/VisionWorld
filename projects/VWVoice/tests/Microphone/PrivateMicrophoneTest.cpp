@@ -15,7 +15,8 @@ TEST(PrivateMicrophoneTest, OnlyPublicSamplesReachTheWorldAndPlaybackIsDiscarded
     mic.hear(world, question);
     mic.route = PrivateMicrophone::Route::Quiet;
     mic.hear(world, reply);
-    mic.route = PrivateMicrophone::Route::World;
+    mic.route = PrivateMicrophone::Route::ResumeWorld;
+    mic.resume_world([&] { mic.hear(world, reply); });
     mic.hear(world, public_sound);
     std::array<float, 8> out{};
     ASSERT_EQ(world.read(out), 2U);
@@ -23,6 +24,13 @@ TEST(PrivateMicrophoneTest, OnlyPublicSamplesReachTheWorldAndPlaybackIsDiscarded
     EXPECT_EQ(out[1], public_sound[0]);
     ASSERT_EQ(mic.samples.read(out), 1U);
     EXPECT_EQ(out[0], question[0]);
+}
+
+TEST(PrivateMicrophoneTest, StartingAnotherPrivateTurnWhileTheOldDeviceClosesStaysPrivate) {
+    PrivateMicrophone mic;
+    mic.route = PrivateMicrophone::Route::ResumeWorld;
+    mic.resume_world([&] { mic.route = PrivateMicrophone::Route::Listen; });
+    EXPECT_EQ(mic.route.load(), PrivateMicrophone::Route::Listen);
 }
 
 }  // namespace

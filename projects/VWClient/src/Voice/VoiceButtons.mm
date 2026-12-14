@@ -63,11 +63,12 @@
 }
 
 - (void)endPrivateConversation {
+    if (_link->private_mic.route == vw::voice::PrivateMicrophone::Route::World) { return; }
     [self pausePrivateTurn];
     vw::voice::StepSound stale;
     while (_link->private_mic.samples.read(stale) > 0) {}
     _sentence.reset();
-    _link->private_mic.route = vw::voice::PrivateMicrophone::Route::World;
+    _link->private_mic.route = vw::voice::PrivateMicrophone::Route::ResumeWorld;
 }
 
 - (nullable NSData*)takeUtterance {
