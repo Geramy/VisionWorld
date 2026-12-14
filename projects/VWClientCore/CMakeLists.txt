@@ -191,6 +191,7 @@ add_library(VWClientCore
     src/Timing/FrameTally.cpp
     src/Timing/StageTally.cpp
     src/Touch/ScreenEye.cpp
+    src/Touch/ScreenSteering.cpp
     src/Touch/ScreenLayout.cpp
     src/Touch/ThumbStick.cpp
     src/Touch/TouchDesk.cpp
@@ -429,6 +430,7 @@ if(VW_BUILD_TESTS)
         tests/Timing/FrameTallyTest.cpp
         tests/Timing/StageTallyTest.cpp
         tests/Touch/ScreenEyeTest.cpp
+        tests/Touch/ScreenSteeringTest.cpp
         tests/Touch/ScreenLayoutTest.cpp
         tests/Touch/ThumbStickTest.cpp
         tests/Touch/TouchDeskTest.cpp

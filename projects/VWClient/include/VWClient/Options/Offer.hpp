@@ -18,6 +18,9 @@ struct Offer {
     /// Finds what the eyes saw when the pinch began. Empty when holding it means to walk.
     [[nodiscard]] static Offer of(const Pinch& pinch, const OptionsScene& scene,
                                   const OptionList& options);
+    /// Finds the nearby thing that a controller points to, using the same targeting rules.
+    [[nodiscard]] static Offer of(const Ray& look, const OptionsScene& scene,
+                                  const OptionList& options, PinchUse use = PinchUse::Either);
     /// For a place that the player held on a map.
     [[nodiscard]] static Offer of(const HeldPlace& held, const OptionsScene& scene,
                                   const OptionList& options);

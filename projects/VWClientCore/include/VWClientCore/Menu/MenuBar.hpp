@@ -49,6 +49,8 @@ public:
         seconds_left_ = kOpenSeconds;
     }
 
+    void fold() { is_open_ = false; }
+
     [[nodiscard]] bool is_open() const { return is_open_; }
     /// How far the pages have come out, from 0 to 1.
     [[nodiscard]] float out() const;

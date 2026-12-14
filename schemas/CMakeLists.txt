@@ -37,6 +37,7 @@ vw_add_schemas(VWSchemas
     models/ModelFile.fbs
     movement/Avatars.fbs
     movement/Move.fbs
+    movement/SecondJumpMove.fbs
     movement/Pose.fbs
     movement/Poses.fbs
     movement/Travel.fbs

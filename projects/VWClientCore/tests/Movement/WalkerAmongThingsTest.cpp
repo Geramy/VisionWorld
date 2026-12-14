@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <random>
 
 namespace vw::client {
@@ -97,7 +98,7 @@ TEST_F(WalkerAmongThingsTest, WithNothingNearEveryWalkIsTheSameToTheLastBit) {
         for (int frame = 0; frame < 20'000; ++frame) {
             input.jump = {.jumps = any(random) < 0.005F,
                           .own_metres_up = any(random) < 0.1F ? 0.2F * any(random) : 0.0F};
-            input.turns_right = any(random) < 0.01F ? 1 : 0;
+            const bool turns = any(random) < 0.01F;
             if (any(random) < 0.02F) {
                 input.forward = 2.0F * any(random) - 1.0F;
                 input.right = 2.0F * any(random) - 1.0F;
@@ -105,6 +106,7 @@ TEST_F(WalkerAmongThingsTest, WithNothingNearEveryWalkIsTheSameToTheLastBit) {
             }
             const PlayerStance in_room{0.3F * any(random), 0.3F * any(random), any(random)};
             const auto seconds = kFrameSeconds * (0.5F + any(random));
+            input.yaw_speed_right = turns ? std::numbers::pi_v<float> / (6.0F * seconds) : 0.0F;
             alone.step(input, in_room, seconds);
             among.step(input, in_room, seconds);
             ASSERT_EQ(alone.room().x(), among.room().x()) << frame;
@@ -146,23 +148,26 @@ TEST_F(WalkerAmongThingsTest, AKerbLiftsTheViewSoftly) {
 
 TEST_F(WalkerAmongThingsTest, AJumpEndsBelowACeiling) {
     const Land level{0.0F};
-    const auto highest = [&](auto& walker) {
+    const auto highest = [&](auto& walker, bool adds_jump) {
         walk(walker, {}, 0.1F);
         walker.step({.jump = {.jumps = true}}, kInRoom, kFrameSeconds);
         auto most = 0.0F;
         for (int frame = 0; frame < 180; ++frame) {
-            walker.step({}, kInRoom, kFrameSeconds);
+            const auto second = adds_jump && frame == 8;
+            walker.step({.jump = {.jumps = second, .controller_press = second}}, kInRoom, kFrameSeconds);
+            if (second) { EXPECT_TRUE(walker.second_jump()); }
             most = std::max(most, walker.metres_up());
         }
         EXPECT_EQ(walker.metres_up(), 0.0F);
         return most;
     };
     Walker in_the_open{level, things_};
-    const auto open = highest(in_the_open);
+    const auto open = highest(in_the_open, false);
     EXPECT_GT(open, 0.25F);
     put({4.0F, 0.2F, 4.0F}, 0.0F, 1.8F, 0.0F);
     Walker inside{level, things_};
-    EXPECT_NEAR(highest(inside), 0.1F, 0.02F);
+    EXPECT_NEAR(highest(inside, false), 0.1F, 0.02F);
+    EXPECT_NEAR(highest(inside, true), 0.1F, 0.02F);
 }
 
 }  // namespace

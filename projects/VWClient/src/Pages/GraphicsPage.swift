@@ -12,10 +12,17 @@ private struct GraphicsPage: View {
     @AppStorage("GraphicsOwn") private var isOwn = false
     @State private var isLate = false
 
+    private var rows: [String] {
+        guard isOwn else { return ["automatic"] }
+        return ["automatic"] + (isLate ? ["lower"] : []) +
+            GraphicsWords.all.map { VWGraphics.setting(of: $0.kind) }
+    }
+
     var body: some View {
         Form {
             Section {
                 Toggle("Automatic", isOn: Binding { !isOwn } set: { isOwn = !$0 })
+                    .controllerMenuAction("automatic") { isOwn.toggle() }
             } footer: {
                 Text("The app chooses what runs smoothly on this \(DeviceWords.name). Switch it off to choose yourself. Your choice stays on this \(DeviceWords.name).")
             }
@@ -26,6 +33,7 @@ private struct GraphicsPage: View {
                 ForEach(GraphicsWords.all) { GraphicsSliderSection(words: $0) }
             }
         }
+        .controllerMenuNavigation(entrance.menu, page: MenuPage.graphics.id, rows: rows)
         .task {
             while !Task.isCancelled {
                 isLate = entrance.stage == .inside && VWGraphics.picturesComeLate
@@ -37,9 +45,12 @@ private struct GraphicsPage: View {
 
 /// Offers less when the device cannot keep up.
 private struct OneStepLowerSection: View {
+    private func lower() { VWGraphics.goOneStepLower() }
+
     var body: some View {
         Section {
-            Button("Go one step lower") { VWGraphics.goOneStepLower() }
+            Button("Go one step lower", action: lower)
+                .controllerMenuAction("lower", activate: lower)
         } footer: {
             Text("Your choice is more than this \(DeviceWords.name) can draw in time here, so pictures come late.")
         }

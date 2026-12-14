@@ -19,7 +19,7 @@ function(vw_add_screen_app target)
     list(FILTER client_sources EXCLUDE REGEX "/src/(App|Menu)/")
     list(APPEND client_sources "${VW_CLIENT_DIR}/src/App/PlayerCare.swift"
         "${VW_CLIENT_DIR}/src/App/ServerChoice.swift")
-    foreach(file ControllerMenuButton MenuPage MenuPages MenuRow WorldMenu)
+    foreach(file ControllerMenuButton ControllerMenuNavigation MenuHome MenuPage MenuPages MenuRow WorldMenu)
         list(APPEND client_sources "${VW_CLIENT_DIR}/src/Menu/${file}.swift")
     endforeach()
     file(GLOB shaders CONFIGURE_DEPENDS "${VW_CLIENT_DIR}/src/*/*.metal")

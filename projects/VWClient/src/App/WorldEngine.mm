@@ -181,12 +181,12 @@
     _menu.on_asked = [action](std::string_view page) { action(@(std::string{page}.c_str())); };
 }
 
-- (void)setIsMenuOpen:(BOOL)isMenuOpen {
-    _menu.is_open = isMenuOpen;
-}
+- (void)setIsMenuOpen:(BOOL)isMenuOpen { _menu.is_open = isMenuOpen; }
 
-- (BOOL)isMenuOpen {
-    return _menu.is_open;
+- (BOOL)isMenuOpen { return _menu.is_open; }
+
+- (void)controllerInWorld:(VWControllerWorldCommand)command {
+    static_cast<void>(_menu.controller.post(command));
 }
 
 - (nullable NSString*)troubleInWorld:(BOOL)isInWorld {

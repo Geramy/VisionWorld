@@ -14,6 +14,9 @@ public:
     explicit VWMovePacket(const wire::Move& move) : move_(move) {}
 
     [[nodiscard]] const wire::Move& move() const { return move_; }
+    [[nodiscard]] static bool is_valid_move(const wire::Move& move);
+    [[nodiscard]] constexpr std::uint16_t first_arc_ms() const { return 0; }
+    [[nodiscard]] constexpr std::optional<std::uint16_t> jump_age_ms() const { return std::nullopt; }
 
 private:
     friend class IVWPacket<VWMovePacket>;

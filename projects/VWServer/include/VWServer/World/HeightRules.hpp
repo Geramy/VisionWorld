@@ -9,8 +9,7 @@
 
 namespace vw::server {
 
-/// Decides how high a player can be. They may jump and fall, but not fly: whoever left
-/// the ground stays below the arc of one jump until they stand again.
+/// Bounds each flight from the ground, including one requested extra arc.
 class HeightRules {
 public:
     /// How far off the ground still counts as standing, for a life-size avatar.
@@ -19,16 +18,23 @@ public:
     /// the landing after it happened.
     static constexpr std::chrono::milliseconds kLateness{300};
 
+    struct ExtraJump {
+        float previous_height;
+        std::chrono::milliseconds first_arc;
+        std::chrono::milliseconds age;
+    };
+
     /// The player's footing after a move to `height`, where their feet are at `ground` when
     /// they stand or swim. Empty when they cannot be there. They last moved at `moved_at`.
     [[nodiscard]] static std::optional<Footing> after(const Footing& before, TimePoint moved_at,
                                                       float height, float ground, float scale,
-                                                      TimePoint now);
+                                                      TimePoint now,
+                                                      std::optional<ExtraJump> extra = std::nullopt);
 
-    /// The same for a move to where their feet are at `ground`. Keeps the new footing. Always true
-    /// where nobody knows the land yet.
-    [[nodiscard]] static bool allow(PlayerSession& session, const wire::Move& move,
-                                    std::optional<float> ground, TimePoint now);
+    /// Unknown land leaves ordinary footing alone and cannot authorize an extra arc.
+    [[nodiscard]] static std::optional<Footing> after(
+        const PlayerSession& session, const wire::Move& move, std::optional<float> ground,
+        TimePoint now, std::uint16_t first_arc, std::optional<std::uint16_t> extra_age);
 };
 
 }  // namespace vw::server

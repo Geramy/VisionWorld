@@ -30,21 +30,32 @@ private struct AvatarPage: View {
     }
 
     private func choices(of model: LookModel, in state: VWLookState) -> some View {
-        Form {
+        let turn: (Float) -> Void = { entrance.engine.avatarEditor.turn(by: $0) }
+        let person = Binding(get: { state.person }, set: { name in model.change { $0.choose(person: name) } })
+        let parts = LookPartPicker(model: model)
+        let details = LookSections(model: model, state: state)
+        let surprise = { model.change { $0.surprise() } }
+        let reset = { model.change { $0.reset() } }
+        let rows = ["turn"] + (model.people.isEmpty ? [] : ["person"])
+            + (parts.choices.isEmpty ? [] : ["part"]) + details.controllerRows
+            + ["surprise", "reset"] + (state.canUndo ? ["undo"] : []) + (state.isChanged ? ["cancel", "save"] : [])
+        return Form {
             Section {
                 Group {
-                    TurnStrip { entrance.engine.avatarEditor.turn(by: $0) }
-                    PersonRow(people: model.people, chosen: state.person) { person in
-                        model.change { $0.choose(person: person) }
-                    }
-                    LookPartPicker(model: model)
+                    TurnStrip(turn: turn)
+                        .controllerMenuAction("turn", adjust: { turn(Float($0) * .pi / 4) }) { turn(.pi / 4) }
+                    PersonRow(people: model.people, chosen: state.person) { person.wrappedValue = $0 }
+                        .controllerMenuPicker("person", selection: person, choices: model.people)
+                    parts
                 }
                 .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
             }
-            LookSections(model: model, state: state)
+            details
             Section {
-                Button("Surprise me", systemImage: "dice") { model.change { $0.surprise() } }
-                Button("Take all my changes off", systemImage: "arrow.counterclockwise") { model.change { $0.reset() } }
+                Button("Surprise me", systemImage: "dice", action: surprise)
+                    .controllerMenuAction("surprise", activate: surprise)
+                Button("Take all my changes off", systemImage: "arrow.counterclockwise", action: reset)
+                    .controllerMenuAction("reset", activate: reset)
             } footer: {
                 Text(model.reach)
             }
@@ -52,18 +63,25 @@ private struct AvatarPage: View {
         .environment(\.defaultMinListRowHeight, 44)
         .showsWhenThereIsMore()
         .safeAreaInset(edge: .bottom) { finishing(model, state) }
+        .controllerMenuNavigation(entrance.menu, page: MenuPage.avatar.id, rows: rows)
     }
 
     private func finishing(_ model: LookModel, _ state: VWLookState) -> some View {
-        HStack(spacing: 16) {
-            Button("Undo", systemImage: "arrow.uturn.backward") { model.change { $0.undo() } }
+        let undo = { model.change { $0.undo() } }
+        let cancel = { model.change { $0.cancel() } }
+        let save = { model.change { $0.save() } }
+        return HStack(spacing: 16) {
+            Button("Undo", systemImage: "arrow.uturn.backward", action: undo)
                 .labelStyle(.iconOnly)
+                .controllerMenuAction("undo", activate: undo)
                 .disabled(!state.canUndo)
             Spacer()
-            Button("Cancel") { model.change { $0.cancel() } }
+            Button("Cancel", action: cancel)
+                .controllerMenuAction("cancel", activate: cancel)
                 .disabled(!state.isChanged)
-            Button("Save") { model.change { $0.save() } }
+            Button("Save", action: save)
                 .buttonStyle(.borderedProminent)
+                .controllerMenuAction("save", activate: save)
                 .disabled(!state.isChanged)
         }
         .padding(.horizontal, 24)

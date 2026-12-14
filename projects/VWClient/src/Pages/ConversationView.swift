@@ -27,6 +27,8 @@ struct ConversationView: View {
                 field
             }
         }
+        .controllerMenuNavigation(entrance.menu, page: MenuPage.chat.id,
+                                  rows: isGuest ? [] : ["send"])
         .sheet(item: $reported) { ReportView(person: $0, audience: audience) }
         .onAppear(perform: read)
         .onChange(of: lines.last?.number, read)
@@ -93,6 +95,7 @@ struct ConversationView: View {
                     .foregroundStyle(.secondary)
             }
             Button("Send", systemImage: "arrow.up", action: send)
+                .controllerMenuAction("send", activate: send)
                 .labelStyle(.iconOnly)
                 .controlSize(.large)
                 .disabled(!canSend)

@@ -1,3 +1,4 @@
+#include <VWClientCore/Movement/StickControls.hpp>
 #include <VWClientCore/Touch/ScreenEye.hpp>
 
 #include <algorithm>
@@ -9,6 +10,14 @@ void ScreenEye::drag(float right, float down) {
     const auto radians = kDragGain / points_per_unit();
     yaw_ = std::remainder(yaw_ + right * radians, 2.0F * std::numbers::pi_v<float>);
     pitch_ = std::clamp(pitch_ + down * radians, -kSteepest, kSteepest);
+}
+
+void ScreenEye::turn_with_stick(float right, float up, float seconds, float speed) {
+    constexpr float kPointsPerSecond = 900.0F;
+    const auto turn = [&](float push) {
+        return std::abs(push) > StickControls::kStill ? -push * kPointsPerSecond * seconds * speed : 0.0F;
+    };
+    drag(turn(right), -turn(up));
 }
 
 Ray ScreenEye::through(const ScreenSpot& spot) const {
