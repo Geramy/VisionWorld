@@ -12,6 +12,7 @@ The eight people are made from files that their makers gave away without conditi
 | [FlatBuffers](https://github.com/google/flatbuffers) | 25.12.19 | Apache-2.0 | App and servers |
 | [profanity-list](https://github.com/dsojevic/profanity-list) | c2792431 | MIT | App and servers |
 | [Opus](https://github.com/xiph/opus) | 1.6.1 | BSD-3-Clause | App and servers |
+| [Luau](https://github.com/luau-lang/luau) | 0.750 | MIT | Servers |
 | [Lemonade Nexus](https://github.com/lemonade-sdk/lemonade-nexus) | 70da552e | MIT | The encrypted way to the world |
 | [OpenSSL](https://github.com/openssl/openssl) | 3.5.9 | Apache-2.0 | The encrypted way to the world |
 | [Rust standard library](https://github.com/rust-lang/rust) | 1.89.0 | MIT OR Apache-2.0 | The encrypted way to the world |
@@ -364,6 +365,35 @@ https://datatracker.ietf.org/ipr/1914/
 
 Broadcom Corporation:
 https://datatracker.ietf.org/ipr/1526/
+```
+
+</details>
+
+<details><summary>Luau 0.750</summary>
+
+```text
+MIT License
+
+Copyright (c) 2019-2026 Roblox Corporation
+Copyright (c) 1994–2019 Lua.org, PUC-Rio.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 </details>
