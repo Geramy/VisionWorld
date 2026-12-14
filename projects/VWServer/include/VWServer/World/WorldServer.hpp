@@ -44,17 +44,13 @@ public:
                 std::shared_ptr<MailStore> mail = std::make_shared<MailStore>(),
                 std::shared_ptr<Inventories> inventories = std::make_shared<Inventories>(),
                 std::shared_ptr<Files> files = std::make_shared<Files>())
-        : transport_(transport),
-          rules_(rules),
+        : transport_(transport), rules_(rules),
           ticks_(rules.tick_rate_hz, rules.began_at),
           move_validator_(rules),
           doorkeeper_(rules),
-          avatar_updates_(rules),
-          presence_news_(rules),
-          land_(rules.land),
-          land_streamer_(rules, land_),
-          travel_desk_(rules),
-          weather_(rules.weather, rules.tick_rate_hz),
+          avatar_updates_(rules), presence_news_(rules),
+          land_(rules.land), land_streamer_(rules, land_),
+          travel_desk_(rules), weather_(rules.weather, rules.tick_rate_hz),
           ownership_(std::move(store), rules.ownership, rules.spawn),
           community_(ownership_, std::move(mail), rules, std::move(inventories), std::move(files)) {
         rules_.spawn = at_height(rules.spawn, land_.height_at(rules.spawn));
