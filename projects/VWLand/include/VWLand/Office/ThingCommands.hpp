@@ -25,12 +25,12 @@ public:
                                const things::ThingPose& pose, float highest_metres) const;
     [[nodiscard]] Result place_held(const CityPlace& city, const things::ThingForm& form,
                                     const things::ThingPose& pose, float highest_metres,
-                                    things::Hold hold) const;
+                                    things::Hold hold, bool interactable = false) const;
     [[nodiscard]] Result change(ThingId id, const things::ThingForm& form,
                                 const things::ThingPose& pose, float highest_metres) const;
     [[nodiscard]] Result change_held(ThingId id, const things::ThingForm& form,
                                      const things::ThingPose& pose, float highest_metres,
-                                     things::Hold hold) const;
+                                     things::Hold hold, bool interactable = false) const;
     /// One's own is gone for good. Something of another person is sent home to them.
     [[nodiscard]] Result remove(ThingId id) const;
 

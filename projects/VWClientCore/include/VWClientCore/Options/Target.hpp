@@ -40,6 +40,8 @@ struct Target {
     bool has_material = true;
     /// Whether the thing is solid, physical or walk-through.
     things::Hold thing_hold = things::Hold::Fixed;
+    /// Whether players may physically grab or manipulate the thing.
+    bool is_interactable = false;
     /// For all but people, once the server has told about the land there.
     std::optional<LandNews> land{};
 };

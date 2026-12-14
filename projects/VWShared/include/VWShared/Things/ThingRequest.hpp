@@ -18,6 +18,7 @@ struct PlaceThing {
     ThingForm form{};
     ThingPose pose{};
     Hold hold = Hold::Fixed;
+    bool interactable = false;
 };
 
 /// All that it is to be, also what stays as it was. So the old state of a thing is the
@@ -29,6 +30,7 @@ struct ChangeThing {
     ThingForm form{};
     ThingPose pose{};
     Hold hold = Hold::Fixed;
+    bool interactable = false;
 };
 
 /// One's own is gone for good, that of someone else goes home to them.

@@ -124,16 +124,23 @@ Option physics_option(ThingDesk& desk) {
             .name = "Physics",
             .symbol = "atom",
             .applies = may_reform,
-            .steps = [&desk, kModes](const Target&) {
+            .steps = [&desk, kModes](const Target& target) {
                 std::vector<Option> steps;
                 for (const auto& mode : kModes) {
                     steps.push_back({.id = mode.id,
                                      .name = mode.name,
                                      .symbol = mode.symbol,
-                                     .act = [&desk, hold = mode.hold](const Target& target) {
-                                         desk.set_hold(target.thing, hold);
+                                     .act = [&desk, hold = mode.hold](const Target& t) {
+                                         desk.set_hold(t.thing, hold);
                                      }});
                 }
+                const bool next = !target.is_interactable;
+                steps.push_back({.id = next ? "physics-interactable-on" : "physics-interactable-off",
+                                 .name = next ? "Make interactable" : "Lock interaction",
+                                 .symbol = next ? "hand.raised" : "hand.raised.slash",
+                                 .act = [&desk, next](const Target& t) {
+                                     desk.set_interactable(t.thing, next);
+                                 }});
                 return steps;
             }};
 }

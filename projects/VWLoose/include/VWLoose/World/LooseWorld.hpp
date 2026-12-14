@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <span>
 #include <utility>
 #include <vector>
@@ -46,8 +47,15 @@ public:
     void remove(physics::BodyId thing) {
         give_back(holds_.let_go(thing));
         rules().forget(thing);
+        locked_.erase(thing);
         world_.remove(thing);
     }
+    /// Controls whether hands may grab `thing`. Defaults to true for standalone loose things.
+    void set_interactable(physics::BodyId thing, bool interactable) {
+        if (interactable) locked_.erase(thing);
+        else { locked_.insert(thing); give_back(holds_.let_go(thing)); }
+    }
+    [[nodiscard]] bool is_interactable(physics::BodyId thing) const { return !locked_.contains(thing); }
     [[nodiscard]] std::optional<physics::BodyView> look_at(physics::BodyId thing) const {
         return world_.look_at(thing);
     }
@@ -93,6 +101,7 @@ public:
         const auto* person = people_.find(who);
         const auto view = world_.look_at(thing);
         if (person == nullptr || !view || view->card.kind == LooseCatalogue::kPerson ||
+            locked_.contains(thing) ||
             (view->place - middle_of(person->feet)).length() > kReachMetres) {
             return false;
         }
@@ -229,6 +238,7 @@ private:
     PlacedShapes shapes_;
     People people_;
     HoldBook holds_;
+    std::set<physics::BodyId> locked_;
     std::uint32_t tick_ = 0;
 };
 

@@ -83,13 +83,26 @@ TEST(VWThingRequestPacketTest, SaysWhatWasImported) {
 TEST(VWThingRequestPacketTest, CarriesValidHoldModesAndRejectsUnknownHold) {
     const auto thing = some_thing(2);
     for (const Hold hold : {Hold::Fixed, Hold::Loose, Hold::Phantom}) {
-        const ThingRequest place = PlaceThing{kCity, thing.form, thing.pose, hold};
-        const ThingRequest change = ChangeThing{thing.id, thing.form, thing.pose, hold};
-        EXPECT_EQ(round_trip(VWThingRequestPacket{10, place})->deed(), place);
-        EXPECT_EQ(round_trip(VWThingRequestPacket{11, change})->deed(), change);
+        for (const bool interactable : {false, true}) {
+            const ThingRequest place = PlaceThing{kCity, thing.form, thing.pose, hold, interactable};
+            const ThingRequest change = ChangeThing{thing.id, thing.form, thing.pose, hold, interactable};
+            EXPECT_EQ(round_trip(VWThingRequestPacket{10, place})->deed(), place);
+            EXPECT_EQ(round_trip(VWThingRequestPacket{11, change})->deed(), change);
+        }
     }
-    const ThingRequest bogus = ChangeThing{thing.id, thing.form, thing.pose, Hold{99}};
+    const ThingRequest bogus = ChangeThing{thing.id, thing.form, thing.pose, Hold{99}, false};
     EXPECT_FALSE(round_trip(VWThingRequestPacket{12, bogus}).has_value());
+
+    // ThingWire packs interactable into hold without changing the shipped wire struct layout.
+    auto interactive = some_thing(3);
+    interactive.hold = Hold::Loose;
+    interactive.interactable = true;
+    const VWThingsPacket::News news{.square = {.city = kCity}, .things = {interactive}};
+    const auto arrived = round_trip(VWThingsPacket{news});
+    ASSERT_TRUE(arrived);
+    ASSERT_EQ(arrived->news().things.size(), 1U);
+    EXPECT_EQ(arrived->news().things[0].hold, Hold::Loose);
+    EXPECT_TRUE(arrived->news().things[0].interactable);
 }
 
 TEST(VWThingsPacketTest, NamesEachModelOnce) {

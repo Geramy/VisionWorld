@@ -62,7 +62,8 @@ public:
                     .owner = thing->thing.thing.owner,
                     .owner_name = things.owner_name(thing->thing.thing),
                     .has_material = !thing->thing.thing.form.model,
-                    .thing_hold = thing->thing.thing.hold};
+                    .thing_hold = thing->thing.thing.hold,
+                    .is_interactable = thing->thing.thing.interactable};
         }
         if (!ground) {
             return {};

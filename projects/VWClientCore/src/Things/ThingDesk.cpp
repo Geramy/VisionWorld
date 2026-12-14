@@ -95,7 +95,8 @@ void ThingDesk::undo_newest() {
     if (change->after) {
         const auto now = find(change->thing());
         if (!now || now->thing.form != change->after->form ||
-            now->thing.pose != change->after->pose || now->thing.hold != change->after->hold) {
+            now->thing.pose != change->after->pose || now->thing.hold != change->after->hold ||
+            now->thing.interactable != change->after->interactable) {
             history_.forget_newest();
             tell_("Someone has changed it since. It stays as it is.");
             return;

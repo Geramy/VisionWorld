@@ -88,10 +88,25 @@ TEST_F(ThingOptionsTest, PhysicsOptionSwitchesBetweenSolidPhysicalAndPhantom) {
     const auto physics_it = std::ranges::find(found, "thing-physics", &Option::id);
     ASSERT_NE(physics_it, found.end());
     const auto steps = physics_it->steps(target);
-    ASSERT_EQ(steps.size(), 3U);
+    ASSERT_EQ(steps.size(), 4U);
     EXPECT_EQ(steps[0].name, "Solid");
     EXPECT_EQ(steps[1].name, "Physical");
     EXPECT_EQ(steps[2].name, "Walk through");
+    EXPECT_EQ(steps[3].name, "Make interactable");
+
+    steps[3].act(target);
+    desk.update(claims, {}, 0.1F);
+    ASSERT_EQ(desk.moment().own.size(), 1U);
+    EXPECT_TRUE(desk.moment().own[0].thing.interactable);
+
+    Target interactable_target = target;
+    interactable_target.is_interactable = true;
+    const auto steps_on = physics_it->steps(interactable_target);
+    EXPECT_EQ(steps_on[3].name, "Lock interaction");
+    steps_on[3].act(interactable_target);
+    desk.update(claims, {}, 0.1F);
+    ASSERT_EQ(desk.moment().own.size(), 1U);
+    EXPECT_FALSE(desk.moment().own[0].thing.interactable);
 
     steps[1].act(target);
     desk.update(claims, {}, 0.1F);

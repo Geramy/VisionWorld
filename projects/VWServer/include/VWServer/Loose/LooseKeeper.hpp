@@ -95,7 +95,9 @@ private:
         const physics::BodyCard card{.body = physics::BodyId{static_cast<std::uint32_t>(raw)},
                                      .kind = loose::LooseCatalogue::number(loose::LooseKind::Placed),
                                      .tag = raw};
-        static_cast<void>(desk_.world().put_placed(card, placed.thing.form, place, turn));
+        if (desk_.world().put_placed(card, placed.thing.form, place, turn) == physics::Refusal::None) {
+            desk_.world().set_interactable(card.body, placed.thing.interactable);
+        }
     }
 
     void remove_placed(ThingId id) {

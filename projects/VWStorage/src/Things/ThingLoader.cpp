@@ -40,11 +40,13 @@ void ThingLoader::load(land::LandChanges& all) {
             .place = {.x = whole(11), .y = whole(12), .z = whole(13)},
             .turn = {.x = small(14), .y = small(15), .z = small(16), .w = small(17)}};
         const auto city = rows.id<AreaId>(i, 1);
+        const auto packed_hold = static_cast<std::uint8_t>(rows.integer(i, 7));
         all.things.put.push_back(
             {.thing = {.id = rows.id<ThingId>(i, 0),
                        .form = form,
                        .pose = pose,
-                       .hold = static_cast<things::Hold>(rows.integer(i, 7)),
+                       .hold = things::unpack_hold(packed_hold),
+                       .interactable = things::unpack_interactable(packed_hold),
                        .owner = rows.id<PersonId>(i, 2)},
              .city = city,
              .place = places.at(city),

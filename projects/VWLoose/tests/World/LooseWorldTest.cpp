@@ -224,5 +224,17 @@ TEST_F(LooseWorldTest, ABallFloatsWhereItFellIntoTheWater) {
     EXPECT_TRUE(sea.look_at(kThing)->is_asleep);
 }
 
+TEST_F(LooseWorldTest, NonInteractableThingCannotBeGrabbedUntilEnabled) {
+    put(LooseKind::Ball, 0.4, 0.5, 0.0);
+    stand(kAda, 0.0);
+    world_.set_interactable(kThing, false);
+    EXPECT_FALSE(world_.is_interactable(kThing));
+    EXPECT_FALSE(world_.take(kAda, Hand::Right, kThing));
+    world_.set_interactable(kThing, true);
+    EXPECT_TRUE(world_.take(kAda, Hand::Right, kThing));
+    world_.set_interactable(kThing, false);
+    EXPECT_EQ(world_.hold_of(kThing), nullptr);
+}
+
 }  // namespace
 }  // namespace vw::loose::test

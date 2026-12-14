@@ -27,8 +27,11 @@ std::optional<things::ThingRequest> read(const wire::ThingRequest& request) {
             const auto body = body_of(place);
             const auto hold = things::Hold{place.hold()};
             return city && body && things::is_valid(hold)
-                       ? std::optional{things::PlaceThing{
-                             .city = *city, .form = body->form, .pose = body->pose, .hold = hold}}
+                       ? std::optional{things::PlaceThing{.city = *city,
+                                                          .form = body->form,
+                                                          .pose = body->pose,
+                                                          .hold = hold,
+                                                          .interactable = place.interactable()}}
                        : std::nullopt;
         }
         case wire::ThingDeed::ChangeThing: {
@@ -39,7 +42,8 @@ std::optional<things::ThingRequest> read(const wire::ThingRequest& request) {
                        ? std::optional{things::ChangeThing{.thing = ThingId{change.thing()},
                                                            .form = body->form,
                                                            .pose = body->pose,
-                                                           .hold = hold}}
+                                                           .hold = hold,
+                                                           .interactable = change.interactable()}}
                        : std::nullopt;
         }
         case wire::ThingDeed::RemoveThing:
@@ -66,7 +70,8 @@ struct Writer {
         const auto body = ThingWire::write(place.form, place.pose, models);
         const auto model = written(models);
         return finish(wire::CreatePlaceThing(builder, &city, &body, model ? &*model : nullptr,
-                                             static_cast<std::uint8_t>(place.hold)));
+                                             static_cast<std::uint8_t>(place.hold),
+                                             place.interactable));
     }
     auto operator()(const things::ChangeThing& change) const {
         ModelList models;
@@ -74,7 +79,8 @@ struct Writer {
         const auto model = written(models);
         return finish(wire::CreateChangeThing(builder, static_cast<std::uint64_t>(change.thing),
                                               &body, model ? &*model : nullptr,
-                                              static_cast<std::uint8_t>(change.hold)));
+                                              static_cast<std::uint8_t>(change.hold),
+                                              change.interactable));
     }
     auto operator()(const things::RemoveThing& remove) const {
         return finish(
