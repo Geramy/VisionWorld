@@ -1,0 +1,28 @@
+#!/usr/bin/env sh
+# Enforce repository commit-message rules (AGENTS.md / CONTRIBUTING.md).
+set -eu
+
+MSG_FILE="${1:-}"
+if [ -z "$MSG_FILE" ] || [ ! -f "$MSG_FILE" ]; then
+    exit 0
+fi
+
+# Strip comment lines starting with '#'.
+BODY=$(grep -v '^#' "$MSG_FILE" || true)
+
+if printf '%s\n' "$BODY" | grep -qiE '^(co-authored-by|signed-off-by|generated-by|ai-assisted-by):'; then
+    echo "commit-msg: remove co-author, signature, or tool attribution lines (AGENTS.md)." >&2
+    exit 1
+fi
+
+if printf '%s\n' "$BODY" | grep -qE 'https?://[^[:space:]]*(claude\.ai|chatgpt\.com|cursor\.sh|session)'; then
+    echo "commit-msg: remove links to tool sessions (AGENTS.md)." >&2
+    exit 1
+fi
+
+if printf '%s\n' "$BODY" | grep -qE '(/Users/[A-Za-z0-9._-]+/|/home/[A-Za-z0-9._-]+/|192\.168\.[0-9]+\.[0-9]+)'; then
+    echo "commit-msg: remove personal paths or private network addresses (AGENTS.md)." >&2
+    exit 1
+fi
+
+exit 0
