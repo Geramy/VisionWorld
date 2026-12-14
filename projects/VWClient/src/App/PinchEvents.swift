@@ -15,7 +15,7 @@ extension VWClientEngine {
     }
 }
 
-extension Chirality? {
+extension SwiftUI.Chirality? {
     fileprivate var hand: VWHand {
         switch self {
         case .left: .left

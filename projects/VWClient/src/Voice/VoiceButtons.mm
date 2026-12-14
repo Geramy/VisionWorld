@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <optional>
 #include <utility>
 
@@ -87,6 +88,10 @@
         }
         [self pausePrivateTurn];
         // RIFF PCM, mono, signed 16-bit little endian. Apple devices are little endian.
+        if (samples.size() > (std::numeric_limits<uint32_t>::max() - 36) / sizeof(int16_t)) {
+            _link->private_mic_failed = true;
+            return nil;
+        }
         const uint32_t bytes = static_cast<uint32_t>(samples.size() * sizeof(int16_t));
         const uint32_t header[] = {0x46464952, bytes + 36, 0x45564157, 0x20746d66, 16,
                                    0x00010001, vw::voice::kSampleRate, vw::voice::kSampleRate * 2,
