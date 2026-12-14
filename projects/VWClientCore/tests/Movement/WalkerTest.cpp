@@ -89,7 +89,7 @@ TEST_F(WalkerTest, ScreenControllerStopsInAQuarterOfTheTime) {
             };
             const auto before = stop(ordinary, {});
             const auto after = stop(controller, {.uses_screen_controller = true});
-            EXPECT_NEAR(after, before / 4.0F, 1.0F) << pace.run << " m/s at " << frames_per_second << " FPS";
+            EXPECT_NEAR(after, before / 4.0, 1.0) << pace.run << " m/s at " << frames_per_second << " FPS";
         }
     }
 }
