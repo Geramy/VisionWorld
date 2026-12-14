@@ -39,6 +39,8 @@
     <string>Nexus Vision World finds your own glasses and connects to its server, so you can meet the people there.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>While you switch your microphone on, the people near you hear you. Before that you can hear yourself once. Nothing is kept.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Turns your voice into text on this device when you talk to the in-world Script AI helper. Recordings stay on this device.</string>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UISupportedInterfaceOrientations</key>
