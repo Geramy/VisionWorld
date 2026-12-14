@@ -13,7 +13,7 @@ final class LemonConversation {
     private let person: UInt64
     @ObservationIgnored private let engine: VWWorldEngine
     @ObservationIgnored private let machine: Lemonade?
-    @ObservationIgnored private let speaker = AVSpeechSynthesizer()
+    @ObservationIgnored private let speaker = LemonVoice()
     @ObservationIgnored private var operation: Task<Void, Never>?
     private var turn = 0
 
@@ -108,9 +108,11 @@ final class LemonConversation {
             lastAnswer = answer
             phase = .speaking
             status = String(localized: "Lemon Bot is speaking")
-            let speech = AVSpeechUtterance(string: answer)
-            speaker.speak(speech)
-            while speaker.isSpeaking && current(id) { try await Task.sleep(for: .milliseconds(30)) }
+            do { try await speaker.speak(answer) }
+            catch {
+                if current(id) { throw problem(String(localized: "The system voice could not read the answer.")) }
+                return
+            }
         }
     }
 
@@ -133,7 +135,7 @@ final class LemonConversation {
         turn += 1
         operation?.cancel()
         operation = nil
-        speaker.stopSpeaking(at: .immediate)
+        speaker.stop()
         engine.voice.endPrivateConversation()
         phase = .ended
         status = String(localized: "Conversation ended")
