@@ -1,10 +1,12 @@
 #pragma once
 
+#include <VWClient/Menu/ControllerWorldCommand.h>
 #include <VWClient/Voice/VoiceLink.hpp>
 #include <VWClient/Waypoints/WaypointLink.hpp>
 #include <VWClientCore/Look/DressingRoom.hpp>
 #include <VWClientCore/Menu/PageCounts.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
+#include <VWClientCore/Threads/Mailbox.hpp>
 #include <VWClientCore/View/HeadPose.hpp>
 
 #include <atomic>
@@ -21,6 +23,7 @@ namespace vw::client {
 struct MenuLink {
     /// Where the menu covers the world, the player does not walk while it is open.
     std::atomic<bool> is_open{false};
+    mutable Mailbox<VWControllerWorldCommand> controller;
     /// The player asked to open or close a page of the menu; "" is the first. Called on the
     /// drawing thread. Set it before the world opens, and the next one too.
     std::function<void(std::string_view page)> on_asked = [](std::string_view) {};

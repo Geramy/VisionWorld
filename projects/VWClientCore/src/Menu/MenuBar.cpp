@@ -93,9 +93,7 @@ auto MenuBar::look_for_new(const PinchClaims& pinches) -> Pinched {
 }
 
 bool MenuBar::looks_at_it(const HeadPose& head) const {
-    const Ray ahead{{head.x, head.y, head.z},
-                    {-std::sin(head.yaw) * std::cos(head.pitch), std::sin(head.pitch),
-                     -std::cos(head.yaw) * std::cos(head.pitch)}};
+    const auto ahead = Ray::ahead_of(head);
     const auto beside = radians_beside(ahead);
     if (!beside) {
         return false;

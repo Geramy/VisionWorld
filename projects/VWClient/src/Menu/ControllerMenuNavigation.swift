@@ -108,3 +108,18 @@ private struct ControllerMenuNavigation: ViewModifier {
         }
     }
 }
+
+extension ControllerMenuButton.Command {
+    var inWorld: VWControllerWorldCommand {
+        switch self {
+        case .up: .up
+        case .down: .down
+        case .left: .left
+        case .right: .right
+        case .accept: .accept
+        case .back: .back
+        case .toolbar: .toolbar
+        case .target: .target
+        }
+    }
+}
