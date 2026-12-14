@@ -9,6 +9,8 @@ The world places and removes the bot. An open visit can have one companion, and 
 to that visit. The ordinary avatar and presence updates tell people nearby about the companion.
 People who see it receive whether it belongs to them.
 
+![Lemon Bot and its Start Conversation button in the Mac world](pictures/lemon-bot.jpg)
+
 ## Speak with your bot
 
 In **Settings → Artificial Intelligence**, choose a Lemonade machine and one of its chat
