@@ -4,12 +4,18 @@ import SwiftUI
 struct LookPartPicker: View {
     @Bindable var model: LookModel
 
+    var choices: [LookPart] {
+        guard model.state?.sliderGroups.isEmpty == false else { return [] }
+        return LookPart.allCases.filter { $0 != .skin || model.offersSkins }
+    }
+
     var body: some View {
-        if model.state?.sliderGroups.isEmpty == false {
+        if !choices.isEmpty {
             Picker("Change", selection: $model.part) {
-                ForEach(LookPart.allCases.filter { $0 != .skin || model.offersSkins }, id: \.self) { Text($0.title) }
+                ForEach(choices, id: \.self) { Text($0.title) }
             }
             .pickerStyle(.segmented)
+            .controllerMenuPicker("part", selection: $model.part, choices: choices)
         }
     }
 }
@@ -19,6 +25,25 @@ struct LookSections: View {
     let model: LookModel
     let state: VWLookState
 
+    var controllerRows: [String] {
+        let clothes = state.clothes.map { "clothes-\($0.number)" }
+        let colors = state.choices.map { "color-\($0.part)" }
+        let skin = model.offersSkins ? SkinSection.controllerRows(worn: state.wearsPaintedSkin) : []
+        if state.sliderGroups.isEmpty { return clothes + colors + skin }
+        switch model.part {
+        case .body, .face:
+            return groups.flatMap { group in
+                ["group-\(group.title)"] + (isOpen(group.title).wrappedValue
+                    ? group.sliders.map { "slider-\($0.number)" } : [])
+            }
+        case .clothes: return clothes + state.choices.filter(\.isOfClothes).map { "color-\($0.part)" }
+        case .colors: return state.choices.filter { !$0.isOfClothes }.map { "color-\($0.part)" }
+        case .skin: return skin
+        }
+    }
+
+    private var groups: [VWSliderGroup] { state.sliderGroups.filter { $0.isOfFace == (model.part == .face) } }
+
     var body: some View {
         if state.sliderGroups.isEmpty {
             clothes
@@ -26,7 +51,7 @@ struct LookSections: View {
             if model.offersSkins { SkinSection(model: model, isWorn: state.wearsPaintedSkin) }
         } else {
             switch model.part {
-            case .body, .face: sliders(in: state.sliderGroups.filter { $0.isOfFace == (model.part == .face) })
+            case .body, .face: sliders(in: groups)
             case .clothes:
                 clothes
                 colors(of: state.choices.filter(\.isOfClothes))
@@ -40,7 +65,8 @@ struct LookSections: View {
         if !state.clothes.isEmpty {
             Section {
                 ForEach(state.clothes, id: \.number) { set in
-                    Button { model.change { $0.choose(clothes: set.number) } } label: {
+                    let wear = { model.change { $0.choose(clothes: set.number) } }
+                    Button(action: wear) {
                         HStack {
                             Text(LocalizedStringKey(set.title))
                             Spacer()
@@ -49,6 +75,7 @@ struct LookSections: View {
                         .contentShape(.rect)
                     }
                     .accessibilityAddTraits(set.areWorn ? .isSelected : [])
+                    .controllerMenuAction("clothes-\(set.number)", activate: wear)
                 }
             }
         }
@@ -57,9 +84,11 @@ struct LookSections: View {
     private func colors(of choices: [VWColorChoice]) -> some View {
         ForEach(choices, id: \.part) { choice in
             Section(LocalizedStringKey(choice.title)) {
-                ColorRow(colors: choice.colors.map(\.uint32Value), chosen: choice.chosen.uint32Value) { color in
-                    model.change { $0.choose(color: color, part: choice.part) }
-                }
+                let colors = choice.colors.map(\.uint32Value)
+                let current = Binding(get: { choice.chosen.uint32Value },
+                                      set: { color in model.change { $0.choose(color: color, part: choice.part) } })
+                ColorRow(colors: colors, chosen: choice.chosen.uint32Value) { current.wrappedValue = $0 }
+                    .controllerMenuPicker("color-\(choice.part)", selection: current, choices: colors)
             }
         }
     }
@@ -67,13 +96,15 @@ struct LookSections: View {
     private func sliders(in groups: [VWSliderGroup]) -> some View {
         Section {
             ForEach(groups, id: \.title) { group in
-                DisclosureGroup(LocalizedStringKey(group.title), isExpanded: isOpen(group.title)) {
+                let expanded = isOpen(group.title)
+                DisclosureGroup(LocalizedStringKey(group.title), isExpanded: expanded) {
                     ForEach(group.sliders, id: \.number) { slider in
                         LookSliderRow(slider: slider) { amount, isDragging in
                             model.change { $0.slide(slider.number, to: amount, isDragging: isDragging) }
                         }
                     }
                 }
+                .controllerMenuToggle("group-\(group.title)", value: expanded)
             }
         }
     }

@@ -24,7 +24,13 @@ final class WorldMenu {
         guard command != .target else { return }
         useController()
         if command == .back {
-            if pages.isEmpty { close() } else { pages.removeLast() }
+            if pages.last == MenuPage.chat.id, conversation != nil {
+                conversation = nil
+            } else if pages.isEmpty {
+                close()
+            } else {
+                pages.removeLast()
+            }
         } else {
             let press = ControllerMenuInput(
                 number: (controllerInput?.press.number ?? 0) + 1, command: command == .toolbar ? .down : command)

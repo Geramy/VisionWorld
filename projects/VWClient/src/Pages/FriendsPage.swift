@@ -33,11 +33,19 @@ private struct FriendsPage: View {
 
     private func connected(to friends: VWFriends) -> some View {
         let everyone = friends.everyone
+        let asking = everyone.filter { $0.state == .theyAsked }
+        let here = everyone.filter { $0.state == .friends }.hereFirst
+        let waiting = everyone.filter { $0.state == .youAsked }
+        let blocked = friends.blocked
+        let rows = asking.flatMap { ["agree-\($0.person)", "no-\($0.person)"] }
+            + here.flatMap(FriendRow.controllerRows)
+            + waiting.map { "take-back-\($0.person)" }
+            + ["friends-openness"] + blocked.map { "unblock-\($0.person)" }
         return Form {
-            FriendSection(title: "They want to be friends", people: everyone.filter { $0.state == .theyAsked }) {
+            FriendSection(title: "They want to be friends", people: asking) {
                 RequestRow(person: $0, friends: friends)
             }
-            FriendSection(title: "Friends", people: everyone.filter { $0.state == .friends }.hereFirst) {
+            FriendSection(title: "Friends", people: here) {
                 FriendRow(person: $0, friends: friends)
             }
             if !everyone.contains(where: { $0.state == .friends }) {
@@ -46,24 +54,29 @@ private struct FriendsPage: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            FriendSection(title: "You asked", people: everyone.filter { $0.state == .youAsked }) { person in
+            FriendSection(title: "You asked", people: waiting) { person in
                 LabeledContent(person.name) {
-                    Button("Take back") { friends.end(person.person) }
+                    let takeBack = { friends.end(person.person) }
+                    Button("Take back", action: takeBack)
+                        .controllerMenuAction("take-back-\(person.person)", activate: takeBack)
                 }
             }
             Section {
                 OpennessPicker(
                     title: "Friends may know", openness: friends.openness, hasDefault: false,
-                    choose: friends.open(toAll:))
+                    controllerID: "friends-openness", choose: friends.open(toAll:))
             } footer: {
                 Text("Nobody knows where you are unless you choose it here or for one friend.")
             }
-            FriendSection(title: "Blocked", people: friends.blocked) { person in
+            FriendSection(title: "Blocked", people: blocked) { person in
                 LabeledContent(person.name.isEmpty ? String(localized: "Someone") : person.name) {
-                    Button("Unblock") { friends.unblock(person.person) }
+                    let unblock = { friends.unblock(person.person) }
+                    Button("Unblock", action: unblock)
+                        .controllerMenuAction("unblock-\(person.person)", activate: unblock)
                 }
             }
         }
+        .controllerMenuNavigation(entrance.menu, page: MenuPage.friends.id, rows: rows)
         .showsWhenThereIsMore()
     }
 }
@@ -90,12 +103,16 @@ private struct RequestRow: View {
     @State private var isBlocking = false
 
     var body: some View {
+        let agree = { friends.ask(person.person) }
+        let decline = { friends.end(person.person) }
         LabeledContent(person.name) {
             // Far enough apart for eyes to tell which one is meant.
             HStack(spacing: 16) {
-                Button("Agree") { friends.ask(person.person) }
+                Button("Agree", action: agree)
                     .buttonStyle(.borderedProminent)
-                Button("No") { friends.end(person.person) }
+                    .controllerMenuAction("agree-\(person.person)", activate: agree)
+                Button("No", action: decline)
+                    .controllerMenuAction("no-\(person.person)", activate: decline)
                 Menu("More", systemImage: "ellipsis") {
                     Button("Block", role: .destructive) { isBlocking = true }
                 }

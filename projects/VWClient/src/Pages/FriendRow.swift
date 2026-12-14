@@ -5,6 +5,10 @@ struct FriendRow: View {
     let person: VWFriend
     let friends: VWFriends
 
+    static func controllerRows(_ person: VWFriend) -> [String] {
+        ["friend-write-\(person.person)"] + (person.canBeVisited ? ["friend-visit-\(person.person)"] : [])
+    }
+
     @Environment(Entrance.self) private var entrance
     @State private var isOpen = false
     @State private var isBlocking = false
@@ -33,16 +37,22 @@ struct FriendRow: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Write") {
-                    entrance.menu.conversation = VWAudience(kind: .friend, number: person.person)
-                    entrance.openMenu("chat")
-                }
+                Button("Write", action: write)
+                    .controllerMenuAction("friend-write-\(person.person)", activate: write)
                 if person.canBeVisited {
-                    Button("Go to") { friends.go(to: person.person) }
+                    Button("Go to", action: go)
+                        .controllerMenuAction("friend-visit-\(person.person)", activate: go)
                 }
             }
         }
     }
+
+    private func write() {
+        entrance.menu.conversation = VWAudience(kind: .friend, number: person.person)
+        entrance.openMenu("chat")
+    }
+
+    private func go() { friends.go(to: person.person) }
 }
 
 extension View {
@@ -65,10 +75,21 @@ struct OpennessPicker: View {
     let openness: VWOpenness
     /// Whether it can be the same as for all friends.
     let hasDefault: Bool
+    var controllerID: String? = nil
     let choose: (VWOpenness) -> Void
 
     var body: some View {
-        Picker(title, selection: Binding { openness } set: { choose($0) }) {
+        let selection = Binding { openness } set: { choose($0) }
+        if let controllerID {
+            picker(selection).controllerMenuPicker(controllerID, selection: selection,
+                choices: (hasDefault ? [VWOpenness.asForAll] : []) + [.nothing, .city, .visits])
+        } else {
+            picker(selection)
+        }
+    }
+
+    private func picker(_ selection: Binding<VWOpenness>) -> some View {
+        Picker(title, selection: selection) {
             if hasDefault {
                 Text("Same as all friends").tag(VWOpenness.asForAll)
             }

@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The open folder as a list or as tiles.
 struct EntryList: View {
+    @Environment(Entrance.self) private var entrance
     let model: InventoryModel
     let view: VWInventoryView
     let showsTiles: Bool
@@ -31,6 +32,8 @@ struct EntryList: View {
                 }
             }
         }
+        .controllerMenuNavigation(entrance.menu, page: MenuPage.inventory.id,
+                                  rows: view.entries.map { "entry-\($0.number)" })
         .showsWhenThereIsMore()
         .confirmationDialog(
             tapped?.name ?? "", isPresented: Binding { tapped != nil } set: { _ in tapped = nil },
@@ -41,11 +44,11 @@ struct EntryList: View {
     }
 
     private func cell(_ entry: VWEntry, @ViewBuilder label: () -> some View) -> some View {
-        Button {
+        let open = {
             if !model.tap(entry) { tapped = entry }
-        } label: {
-            label()
         }
+        return Button(action: open, label: label)
+        .controllerMenuAction("entry-\(entry.number)", activate: open)
         .contextMenu {
             EntryOptionButtons(options: entry.choices) { model.choose($0, for: [entry]) }
         }
