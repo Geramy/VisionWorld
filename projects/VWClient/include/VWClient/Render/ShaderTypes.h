@@ -68,6 +68,9 @@ struct VWAvatar {
     unsigned int is_companion;
 };
 
+/// Leading space for the lemon, in half heights of a plate.
+enum VWPlateInset { VWCompanionPlateInset = 1 };
+
 /// A plate with text that hangs in the world and faces the viewer.
 struct VWPlate {
     simd_float3 centre;

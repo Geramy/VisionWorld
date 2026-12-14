@@ -52,8 +52,11 @@ simd_float2 PlatePass::size_of(const Written& written, float line_metres) const 
 }
 
 void PlatePass::add(const Written& written, const Place& place, const PlateSight& sight) {
-    const auto size = size_of(written, place.line_metres);
+    auto size = size_of(written, place.line_metres);
     const auto half_height = size.y / 2;
+    if (place.is_companion) {
+        size.x += half_height * static_cast<float>(VWCompanionPlateInset) / 2;
+    }
     const auto eye = sight.eye();
     const auto centre = place.bottom + simd_float3{0, half_height, 0};
     const auto reach = std::max(size.x, half_height);

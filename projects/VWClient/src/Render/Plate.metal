@@ -41,8 +41,13 @@ fragment float4 plate_fragment(PlateFragment in [[stage_in]],
     const float plate = smoothstep(in.round, in.round - 1.5 * pixel, from_corner);
 
     constexpr sampler smooth(filter::linear, mip_filter::linear, max_anisotropy(4));
-    const float2 uv = 0.5 + 0.5 * float2(in.corner.x, -in.corner.y) * in.used;
-    const float letters = pictures.sample(smooth, uv, in.picture).r;
+    float text_x = in.corner.x;
+    if (in.is_companion) {
+        constexpr float text_shift = VWCompanionPlateInset * 0.5;
+        text_x = (place.x - text_shift) / (in.half_width - text_shift);
+    }
+    const float2 uv = 0.5 + 0.5 * float2(text_x, -in.corner.y) * in.used;
+    const float letters = pictures.sample(smooth, uv, in.picture).r * step(-1.0, text_x);
 
     // Also quiet words must show, over grass as well as over snow.
     const float speaks = saturate(2.0 * in.glow);
@@ -56,7 +61,7 @@ fragment float4 plate_fragment(PlateFragment in [[stage_in]],
     const float rim = speaks * (1.0 - inside);
     const float3 ground = mix(float3(0.012), float3(0.02, 0.22, 0.08), speaks);
     if (in.is_companion) {
-        const float2 icon = place - float2(0.60 - in.half_width, -0.02);
+        const float2 icon = place - float2(0.72 - in.half_width, -0.02);
         const float fruit = 1.0 - smoothstep(0.95, 1.05, length(icon * float2(4.5, 5.8)));
         const float leaf = 1.0 - smoothstep(0.90, 1.10,
             length((icon - float2(0.07, 0.19)) * float2(8.5, 13.0)));
