@@ -227,5 +227,24 @@ TEST_F(LargeMapTest, StaysWhereItIsOnAScreen) {
     EXPECT_EQ(map_.target().centre.z(), before.z());
 }
 
+TEST_F(LargeMapTest, ZoomInAndZoomOutButtonsScaleWideEnoughForFarLands) {
+    open();
+    const auto initial = map_.view()->reach();
+    EXPECT_GE(initial, 3'000.0F);
+    held_.walking = pinch(look_at(map_.target(), LargeMap::kZoomOutMark));
+    frame();
+    EXPECT_TRUE(map_.is_open());
+    EXPECT_FLOAT_EQ(map_.view()->reach(), initial * LargeMap::kButtonZoomFactor);
+    release();
+    held_.walking = pinch(look_at(map_.target(), LargeMap::kZoomInMark));
+    frame();
+    EXPECT_TRUE(map_.is_open());
+    EXPECT_FLOAT_EQ(map_.view()->reach(), initial);
+    release();
+    map_.zoom(0.001F);
+    EXPECT_FLOAT_EQ(map_.view()->reach(), MapView::kFurthestMetres);
+    EXPECT_GE(MapView::kFurthestMetres, 64'000.0F);
+}
+
 }  // namespace
 }  // namespace vw::client

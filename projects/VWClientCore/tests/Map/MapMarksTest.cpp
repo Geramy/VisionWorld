@@ -74,5 +74,23 @@ TEST(MapMarksTest, ALargeMapHasSmallMarksAndAWayToCloseIt) {
     EXPECT_FLOAT_EQ(placed[2].size, MapMarks::kSelfSize * 0.5F);
 }
 
+TEST(MapMarksTest, ShowsFarLandWaypointsOnTheRimAndZoomMarksBelow) {
+    MapMarks marks{{.size = 0.5F,
+                    .closing_mark = MapMark{{0, -1.14F}, 0.1F, MapMark::Kind::Close},
+                    .zoom_in_mark = MapMark{{0.28F, -1.14F}, 0.1F, MapMark::Kind::ZoomIn},
+                    .zoom_out_mark = MapMark{{-0.28F, -1.14F}, 0.1F, MapMark::Kind::ZoomOut}}};
+    const std::vector<MapLens::Place> lands{{0.0F, -25'000.0F}, {500.0F, 0.0F}};
+    const auto placed = marks.place(MapLens{{0, 0}, 0, 1'000}, {0, 0}, {}, {}, lands);
+    EXPECT_LE(placed.size_bytes(), 4096U);
+    ASSERT_GE(placed.size(), 7U);
+    EXPECT_EQ(placed[0].kind, MapMark::Kind::Land);
+    EXPECT_NEAR(placed[0].place.up, MapMarks::kRim, 1e-5F);
+    EXPECT_EQ(placed[1].kind, MapMark::Kind::Land);
+    EXPECT_NEAR(placed[1].place.right, 0.5F, 1e-5F);
+    EXPECT_EQ(placed[3].kind, MapMark::Kind::ZoomOut);
+    EXPECT_EQ(placed[4].kind, MapMark::Kind::Close);
+    EXPECT_EQ(placed[5].kind, MapMark::Kind::ZoomIn);
+}
+
 }  // namespace
 }  // namespace vw::client

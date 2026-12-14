@@ -3,9 +3,13 @@
 #include <VWClient/Map/MapPictures.hpp>
 #include <VWClientCore/Movement/Heading.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Things/CityFrame.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <set>
+#include <vector>
 
 namespace vw::client {
 namespace {
@@ -13,7 +17,33 @@ namespace {
 /// The marks need not grow with the map.
 constexpr MapMarks::Settings kMarks{
     .size = 0.45F,
-    .closing_mark = MapMark{LargeMap::kClosingMark, LargeMap::kClosingSize, MapMark::Kind::Close}};
+    .closing_mark = MapMark{LargeMap::kClosingMark, LargeMap::kClosingSize, MapMark::Kind::Close},
+    .zoom_in_mark = MapMark{LargeMap::kZoomInMark, LargeMap::kClosingSize, MapMark::Kind::ZoomIn},
+    .zoom_out_mark = MapMark{LargeMap::kZoomOutMark, LargeMap::kClosingSize, MapMark::Kind::ZoomOut}};
+
+std::vector<MapLens::Place> land_waypoints(const MapMoment& moment, const std::optional<CityMap>& cities,
+                                           const MapLens::Place& self) {
+    constexpr auto kHalfCity = static_cast<float>(land::CityPlace::kSizeMetres) * 0.5F;
+    std::set<land::CityPlace> seen;
+    std::vector<MapLens::Place> points;
+    const auto add_city = [&](const land::CityPlace& city) {
+        if (!seen.insert(city).second) return;
+        const auto p = moment.world.scene.from(things::CityFrame{city}.on_ground(kHalfCity, kHalfCity));
+        points.push_back({p.x(), p.z()});
+    };
+    for (const auto& area : moment.world.large_map.own_land) {
+        add_city(area.place);
+    }
+    if (cities) {
+        for (const auto& city : cities->cities) {
+            add_city(city.place);
+        }
+    }
+    std::ranges::sort(points, [&](const MapLens::Place& a, const MapLens::Place& b) {
+        return std::hypot(a.x - self.x, a.z - self.z) < std::hypot(b.x - self.x, b.z - self.z);
+    });
+    return points;
+}
 
 }  // namespace
 
@@ -96,9 +126,10 @@ void LargeMapPass::hang(const MapMoment& moment) {
     const auto forward = -from_head.columns[2];
     const auto yaw = Heading::of({forward.x, forward.y, forward.z}, {up.x, up.y, up.z});
     disc_.self_up = {-std::sin(yaw), std::cos(yaw)};
-    placed_ = marks_.place(view.lens(moment.world.scene),
-                           {from_head.columns[3].x, from_head.columns[3].z}, moment.world.others,
-                           moment.marked());
+    const MapLens::Place self{from_head.columns[3].x, from_head.columns[3].z};
+    const auto waypoints = land_waypoints(moment, cities_, self);
+    placed_ = marks_.place(view.lens(moment.world.scene), self, moment.world.others,
+                           moment.marked(), waypoints);
 }
 
 void LargeMapPass::encode(id<MTLRenderCommandEncoder> encoder) const {

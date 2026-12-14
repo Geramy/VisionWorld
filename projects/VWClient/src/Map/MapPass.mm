@@ -5,10 +5,13 @@
 #include <VWClientCore/Hud/RestLook.hpp>
 #include <VWClientCore/Map/MapLook.hpp>
 #include <VWClientCore/Movement/Heading.hpp>
+#include <VWShared/Things/CityFrame.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 #include <utility>
+#include <vector>
 
 namespace vw::client {
 namespace {
@@ -72,8 +75,19 @@ void MapPass::prepare(id<MTLCommandBuffer> commands, const MapMoment& moment,
     if (has_land_) {
         lay_sheet(lens);
     }
+    std::vector<MapLens::Place> own_waypoints;
+    if (folded_ <= 0.5F) {
+        constexpr auto kHalfCity = static_cast<float>(land::CityPlace::kSizeMetres) * 0.5F;
+        std::set<land::CityPlace> seen;
+        for (const auto& area : moment.world.large_map.own_land) {
+            if (!seen.insert(area.place).second) continue;
+            const auto p = moment.world.scene.from(things::CityFrame{area.place}.on_ground(kHalfCity, kHalfCity));
+            own_waypoints.push_back({p.x(), p.z()});
+        }
+    }
     placed_ = folded_ > 0.5F ? std::span{&kOnButton, 1}
-                             : marks_.place(lens, head, moment.world.others, moment.marked());
+                             : marks_.place(lens, head, moment.world.others, moment.marked(),
+                                            own_waypoints);
 }
 
 void MapPass::fold(float seconds) {

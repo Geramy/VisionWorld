@@ -15,7 +15,7 @@ struct MapLook {
     static constexpr float kFoldSeconds = 0.2F;
 
     /// How much land fits between the middle and the rim.
-    static constexpr float kReachMetres = 160.0F;
+    static constexpr float kReachMetres = 360.0F;
 };
 
 }  // namespace vw::client
