@@ -71,6 +71,42 @@ TEST_F(HeightRulesTest, RefusesToClimbFromJumpToJump) {
     EXPECT_LT(footing_.ground_metres, 0.1F);
 }
 
+TEST_F(HeightRulesTest, AnExtraArcCannotStartFromStandingOrStartOverInTheAir) {
+    const auto takeoff = now_ + 400ms;
+    EXPECT_FALSE(HeightRules::after({}, now_, 1.5F, 0, 1, takeoff,
+                                    HeightRules::ExtraJump{0, 33ms, 33ms}));
+    const Footing first{0, now_};
+    EXPECT_FALSE(HeightRules::after(first, takeoff, 1.5F, 0, 1, takeoff + 33ms,
+                                    HeightRules::ExtraJump{0.75F, 400ms, 2000ms}));
+    const auto marked = HeightRules::after(first, takeoff, 1.1F, 0, 1, takeoff + 100ms,
+                                           HeightRules::ExtraJump{0.75F, 400ms, 100ms});
+    ASSERT_TRUE(marked);
+    EXPECT_EQ(marked->took_off_at, takeoff);
+
+    const auto low = HeightRules::after(*marked, takeoff + 100ms, 0.15F, 0, 1, takeoff + 400ms);
+    ASSERT_TRUE(low);
+    EXPECT_EQ(low->took_off_at, takeoff);
+    EXPECT_FALSE(HeightRules::after(*low, takeoff + 400ms, 1.5F, 0, 1, takeoff + 1500ms,
+                                    HeightRules::ExtraJump{0.15F, 400ms, 0ms}));
+
+    const auto landed = HeightRules::after(*low, takeoff + 400ms, 0, 0, 1, takeoff + 1500ms);
+    ASSERT_TRUE(landed);
+    EXPECT_FALSE(landed->took_off_at);
+}
+
+TEST_F(HeightRulesTest, AReportedSecondPressCanFollowLostEarlyMovesButNotAnExpiredFlight) {
+    const auto can_jump = HeightRules::after({}, now_, 0.45F, 0, 1, now_ + 132ms,
+                                            HeightRules::ExtraJump{0, 66ms, 66ms});
+    ASSERT_TRUE(can_jump);
+    EXPECT_EQ(can_jump->took_off_at, now_ + 66ms);
+    ASSERT_TRUE(can_jump->extra_origin);
+    EXPECT_NEAR(*can_jump->extra_origin, JumpArc::height_at(0.066F, 1.0F), 0.001F);
+
+    const Footing first{0, now_};
+    EXPECT_FALSE(HeightRules::after(first, now_ + 100ms, 1.5F, 0, 1, now_ + 1400ms,
+                                    HeightRules::ExtraJump{0.65F, 1400ms, 0ms}));
+}
+
 TEST_F(HeightRulesTest, AllowsToJumpOffACliffAndFallAllTheWay) {
     const auto afloat = standing_height(-60.0F, kSeaLevelMetres);
     const auto land = [&](float time) { return time < 0.2F ? 0.0F : afloat; };

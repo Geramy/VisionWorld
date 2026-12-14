@@ -98,7 +98,7 @@ public:
             height_ = Footing{ground}.height_at(0.0F, 0.0F).value_or(height_);
             const auto place = at_height(stance.place, height_ + stance.metres_up);
             client_.move_by(offset_between(client_.own()->position(), place), seconds,
-                            client_time_ms, stance.yaw);
+                            client_time_ms, stance.yaw, stance.second_jump);
         }
     }
 

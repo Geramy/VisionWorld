@@ -62,7 +62,6 @@ private:
     WalkKeys keys_;
     ScreenSteering steering_;
     Sticks sticks_;
-    bool was_jumping_ = false;
     bool jumps_ = false;
     bool is_paused_ = false;
     std::optional<PlayerStance> stance_{PlayerStance{}};

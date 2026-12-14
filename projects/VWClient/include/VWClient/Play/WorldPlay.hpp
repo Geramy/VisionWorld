@@ -106,13 +106,12 @@ public:
     void tell_server() {
         if (const auto& stance = body_.stance()) {
             const auto yaw = whereabouts_.scene().yaw_at(here(), walker_.room().to_world(*stance).yaw);
-            connection_.player_stands(whereabouts_.visit(), {here(), yaw, walker_.metres_above_land()});
+            connection_.player_stands(whereabouts_.visit(), {here(), yaw, walker_.metres_above_land(),
+                                                              walker_.second_jump()});
         }
     }
-
     /// How they hold themselves. Empty when nobody is to know.
     void tell_server(const std::optional<avatar::TrackedBody>& body) { connection_.player_holds(body); }
-
     [[nodiscard]] wire::WorldPosition here() const {
         const auto place = walker_.room().to_world(body_.stance().value_or(PlayerStance{}));
         return whereabouts_.scene().at({place.x, 0, place.z});

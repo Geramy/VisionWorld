@@ -57,15 +57,13 @@ void ScreenBody::read_sticks(float seconds) {
     if (!is_paused_) {
         eye_.turn_with_stick(sticks_.right_x, sticks_.right_y, seconds,
                              ComfortSettings::controller_look_speed());
-        jumps_ = jumps_ || (sticks_.is_jumping && !was_jumping_);
     }
-    was_jumping_ = sticks_.is_jumping;
 }
 
 WalkInput ScreenBody::read_steering() {
     const bool jumps = std::exchange(jumps_, false);
     auto input = steering_.read(sticks_, desk_.stick().read(), keys_.read(), is_paused_);
-    input.jump.jumps = jumps && !is_paused_;
+    input.jump.jumps = input.jump.jumps || (jumps && !is_paused_);
     return input;
 }
 

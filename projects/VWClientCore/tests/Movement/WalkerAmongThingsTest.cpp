@@ -146,23 +146,26 @@ TEST_F(WalkerAmongThingsTest, AKerbLiftsTheViewSoftly) {
 
 TEST_F(WalkerAmongThingsTest, AJumpEndsBelowACeiling) {
     const Land level{0.0F};
-    const auto highest = [&](auto& walker) {
+    const auto highest = [&](auto& walker, bool adds_jump) {
         walk(walker, {}, 0.1F);
         walker.step({.jump = {.jumps = true}}, kInRoom, kFrameSeconds);
         auto most = 0.0F;
         for (int frame = 0; frame < 180; ++frame) {
-            walker.step({}, kInRoom, kFrameSeconds);
+            const auto second = adds_jump && frame == 8;
+            walker.step({.jump = {.jumps = second, .controller_press = second}}, kInRoom, kFrameSeconds);
+            if (second) { EXPECT_TRUE(walker.second_jump()); }
             most = std::max(most, walker.metres_up());
         }
         EXPECT_EQ(walker.metres_up(), 0.0F);
         return most;
     };
     Walker in_the_open{level, things_};
-    const auto open = highest(in_the_open);
+    const auto open = highest(in_the_open, false);
     EXPECT_GT(open, 0.25F);
     put({4.0F, 0.2F, 4.0F}, 0.0F, 1.8F, 0.0F);
     Walker inside{level, things_};
-    EXPECT_NEAR(highest(inside), 0.1F, 0.02F);
+    EXPECT_NEAR(highest(inside, false), 0.1F, 0.02F);
+    EXPECT_NEAR(highest(inside, true), 0.1F, 0.02F);
 }
 
 }  // namespace

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace vw::client {
 
@@ -22,6 +23,11 @@ WalkInput StickControls::read(const Sticks& sticks) {
         is_ready_ = true;
     }
     return input;
+}
+
+bool StickControls::fresh_jump(const Sticks& sticks) {
+    const auto was_jumping = std::exchange(was_jumping_, sticks.is_jumping);
+    return sticks.is_jumping && !was_jumping;
 }
 
 }  // namespace vw::client

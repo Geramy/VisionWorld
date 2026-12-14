@@ -9,6 +9,7 @@ namespace vw::client {
 WalkInput ScreenSteering::read(Sticks sticks, WalkInput touch, WalkInput keys, bool is_paused) {
     const bool clicked = sticks.is_pressed && !was_pressed_;
     was_pressed_ = sticks.is_pressed;
+    const auto jumps = stick_.fresh_jump(sticks);
     if (is_paused) {
         return {.uses_screen_controller = was_using_controller_};
     }
@@ -29,6 +30,7 @@ WalkInput ScreenSteering::read(Sticks sticks, WalkInput touch, WalkInput keys, b
         was_using_controller_ = strongest == inputs.end() - 1;
     }
     input.uses_screen_controller = was_using_controller_;
+    input.jump = {.jumps = jumps, .controller_press = jumps};
     return input;
 }
 

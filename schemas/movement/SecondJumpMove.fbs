@@ -1,0 +1,10 @@
+include "movement/Move.fbs";
+
+namespace vw.wire;
+
+/// A move during the extra jump. Repeating its age lets the first datagram be lost.
+struct SecondJumpMove {
+  move:Move;
+  first_arc_ms:uint16;
+  jump_age_ms:uint16;
+}

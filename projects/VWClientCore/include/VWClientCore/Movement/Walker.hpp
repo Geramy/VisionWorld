@@ -19,7 +19,7 @@
 
 namespace vw::client {
 
-/// Carries the player through the world over the ground. Speed always changes
+/// Carries the player over the ground. Speed always changes
 /// gradually, and nothing turns unless the player asks, so it stays comfortable.
 template <typename Ground, typename Obstacles = OpenAir>
     requires std::derived_from<Ground, IGround<Ground>> &&
@@ -42,8 +42,10 @@ public:
         constexpr float kLongestFrame = 0.1F;
         seconds = std::min(seconds, kLongestFrame);
         turn(input.turns_right, in_room);
-        if (input.jump.jumps && !takeoff_) {
-            takeoff_ = Takeoff{room_.height(), view_.metres()};
+        if (input.jump.jumps && (!takeoff_ || (input.jump.controller_press && takeoff_->first_seconds == 0.0F))) {
+            const auto own_rise = takeoff_ ? input.jump.own_metres_up : 0.0F;
+            const auto first = takeoff_ ? std::max(takeoff_->seconds, 0.001F) : 0.0F;
+            takeoff_ = {room_.height() + own_rise, view_.metres() + own_rise, 0.0F, first};
         }
         if (!takeoff_ && !input.keeps_way) {
             // They keep going where they look, at the same speed.
@@ -63,7 +65,6 @@ public:
             follow_ground(in_room, seconds);
         }
     }
-
     void set_pace(const Pace& pace) { pace_ = pace; }
     /// 1 is life size. Bigger people take longer steps and jump higher.
     void set_scale(float scale) { scale_ = scale; }
@@ -77,7 +78,6 @@ public:
         metres_up_ = 0.0F;
         metres_on_thing_ = 0.0F;
     }
-
     /// The world is measured from somewhere else now. They walk on as they did.
     void carry(const SceneMove& move) {
         const auto room = move(wire::Vec3{room_.x(), 0.0F, room_.z()});
@@ -90,6 +90,10 @@ public:
     [[nodiscard]] float view_height() const { return view_.metres(); }
     /// How far a jump has the feet above the ground.
     [[nodiscard]] float metres_up() const { return metres_up_; }
+    [[nodiscard]] std::optional<JumpArc::Extra> second_jump() const {
+        if (!takeoff_ || takeoff_->first_seconds == 0.0F) { return std::nullopt; }
+        return JumpArc::Extra{takeoff_->first_seconds, takeoff_->seconds};
+    }
     /// How far the feet are above the land, in a jump or on top of a thing.
     [[nodiscard]] float metres_above_land() const { return metres_on_thing_ + metres_up_; }
     [[nodiscard]] float metres_per_second() const { return std::hypot(velocity_.x, velocity_.z); }
@@ -101,7 +105,6 @@ public:
                    : std::nullopt;
     }
     [[nodiscard]] bool is_moving() const { return metres_per_second() > 0.0F || metres_up_ > 0.0F; }
-
 private:
     using Vector = typename Footing<Ground>::Step;
 
@@ -109,8 +112,8 @@ private:
         float height;
         float view;
         float seconds = 0.0F;
+        float first_seconds = 0.0F;
     };
-
     void turn(int turns_right, const PlayerStance& in_room) {
         if (turns_right == 0) {
             return;
@@ -183,7 +186,6 @@ private:
             takeoff_.reset();
         }
     }
-
     /// A jump under a ceiling goes no higher than the head can.
     void keep_below_ceiling(const PlayerStance& place, float own_metres_up) {
         const auto feet = room_.height() + own_metres_up;
@@ -197,11 +199,9 @@ private:
         takeoff_->height -= too_far;
         takeoff_->view -= too_far;
     }
-
     [[nodiscard]] wire::Vec3 feet_at(const PlayerStance& place) const {
         return {place.x, room_.height(), place.z};
     }
-
     /// The land, or whatever stands on it and is higher. Empty where the land is unknown.
     [[nodiscard]] std::optional<float> floor_at(const PlayerStance& place) {
         const auto land = footing_.height_at(place.x, place.z);
@@ -214,7 +214,6 @@ private:
         metres_on_thing_ = is_on_thing_ ? *thing - *land : 0.0F;
         return is_on_thing_ ? thing : land;
     }
-
     /// Nobody falls where no land has arrived.
     void follow_ground(const PlayerStance& in_room, float seconds) {
         const auto place = room_.to_world(in_room);
