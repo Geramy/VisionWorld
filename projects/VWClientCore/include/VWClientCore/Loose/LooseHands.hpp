@@ -21,7 +21,7 @@ namespace vw::client {
     in_room_stance.z = in_room.z();
     const auto world = room.to_world(in_room_stance);
     const auto place = place_of(scene.at(wire::Vec3{world.x, in_room.y(), world.z}));
-    return HandPlace{.place = place};
+    return HandPlace{.place = place, .turn = physics::Turn{}};
 }
 
 /// The two hands as the loose world wants them, or nothing while they are not tracked.

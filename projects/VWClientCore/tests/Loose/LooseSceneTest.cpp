@@ -25,11 +25,13 @@ TEST_F(LooseSceneTest, DrawsLooseBallsAndCratesAtTheirPhysicsPoses) {
         {.thing = physics::BodyId{10},
          .kind = loose::LooseCatalogue::number(loose::LooseKind::Ball),
          .place = frame.at({1.0, 2.0, -5.0}),
-         .turn = physics::Turn{}},
+         .turn = physics::Turn{},
+         .holder = std::nullopt},
         {.thing = physics::BodyId{11},
          .kind = loose::LooseCatalogue::number(loose::LooseKind::Crate),
          .place = frame.at({-2.0, 1.5, -6.0}),
-         .turn = physics::Turn{}}};
+         .turn = physics::Turn{},
+         .holder = std::nullopt}};
 
     loose_scene_.follow(loose, world_scene_);
     const auto seen = look(view({0, 2, 0}));
@@ -63,7 +65,8 @@ TEST_F(LooseSceneTest, ClearsLooseThingsWhenGone) {
         {.thing = physics::BodyId{10},
          .kind = loose::LooseCatalogue::number(loose::LooseKind::Ball),
          .place = frame.at({0.0, 2.0, -5.0}),
-         .turn = physics::Turn{}}};
+         .turn = physics::Turn{},
+         .holder = std::nullopt}};
 
     loose_scene_.follow(one, world_scene_);
     ASSERT_EQ(look(view({0, 2, 0})).size(), 1U);
@@ -90,7 +93,8 @@ TEST_F(LooseSceneTest, DrawsPhysicalPlacedThingUsingItsBuiltForm) {
         {.thing = physics::BodyId{42},
          .kind = loose::LooseCatalogue::number(loose::LooseKind::Placed),
          .place = frame.at({2.0, 3.0, -7.0}),
-         .turn = physics::Turn{}}};
+         .turn = physics::Turn{},
+         .holder = std::nullopt}};
     loose_scene_.follow(loose, world_scene_, &built);
     const auto seen = look(view({0, 2, 0}));
     ASSERT_EQ(seen.size(), 1U);
