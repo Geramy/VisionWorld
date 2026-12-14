@@ -119,7 +119,7 @@ int l_set_gravity_scale(lua_State* L) {
     auto* self = ScriptBindings::owner_of(L);
     const auto target = check_player(L);
     const double scale = luaL_checknumber(L, 2);
-    if (!self->is_worn_by(target) || !std::isfinite(scale) ||
+    if (!self->is_worn_by(target) || !std::isfinite(scale) || scale < 0.0 || scale > 4.0 ||
         !self->host().player_set_gravity_scale) {
         lua_pushboolean(L, 0);
         return 1;

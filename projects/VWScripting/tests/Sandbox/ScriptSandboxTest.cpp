@@ -89,5 +89,36 @@ TEST(ScriptSandboxTest, PreventsTamperingWithFrozenStandardLibraries) {
     EXPECT_FALSE(inst->errors().empty());
 }
 
+TEST(ScriptSandboxTest, RejectsNaNInfinityAndOutOfRangeBindingArguments) {
+    int calls = 0;
+    ScriptHost host;
+    host.turn_to = [&](ThingId, double, double) { ++calls; };
+    host.spin = [&](ThingId, double) { ++calls; };
+    host.set_color = [&](ThingId, double, double, double) { ++calls; };
+    host.set_near = [&](ThingId, double) { ++calls; };
+    host.player_set_gravity_scale = [&](PlayerId, double) { ++calls; return true; };
+
+    ScriptEngine engine{host};
+    ASSERT_FALSE(engine.load(ThingId{5}, PersonId{1}, R"(
+        function onTouch(player)
+            local nan = 0 / 0
+            local inf = math.huge
+            assert(load == nil, "load must be stripped")
+            object:turnTo(nan, 1)
+            object:turnTo(90, -1)
+            object:spin(inf)
+            object:setColor(nan, 0.5, 0.5)
+            object:setNear(-3)
+            assert(player:setGravityScale(-1) == false)
+            assert(player:setGravityScale(nan) == false)
+            assert(player:setGravityScale(5) == false)
+        end
+    )").has_value());
+    engine.attach(ThingId{5}, PlayerId{1}, "upper_back", false);
+    engine.find(ThingId{5})->on_touch(PlayerId{1});
+    EXPECT_TRUE(engine.find(ThingId{5})->errors().empty());
+    EXPECT_EQ(calls, 0);
+}
+
 }  // namespace
 }  // namespace vw::scripting

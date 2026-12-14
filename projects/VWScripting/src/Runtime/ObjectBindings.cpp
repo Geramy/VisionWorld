@@ -31,12 +31,16 @@ int l_move_to(lua_State* L) {
 }
 int l_turn_to(lua_State* L) {
     auto* s = ScriptBindings::owner_of(L);
-    if (s->host().turn_to) s->host().turn_to(s->thing(), luaL_checknumber(L, 2), luaL_checknumber(L, 3));
+    const double deg = luaL_checknumber(L, 2);
+    const double sec = luaL_checknumber(L, 3);
+    if (s->host().turn_to && std::isfinite(deg) && std::isfinite(sec) && sec >= 0.0)
+        s->host().turn_to(s->thing(), deg, sec);
     return 0;
 }
 int l_spin(lua_State* L) {
     auto* s = ScriptBindings::owner_of(L);
-    if (s->host().spin) s->host().spin(s->thing(), luaL_checknumber(L, 2));
+    const double dps = luaL_checknumber(L, 2);
+    if (s->host().spin && std::isfinite(dps)) s->host().spin(s->thing(), dps);
     return 0;
 }
 int l_open(lua_State* L) {
@@ -51,8 +55,11 @@ int l_close(lua_State* L) {
 }
 int l_set_color(lua_State* L) {
     auto* s = ScriptBindings::owner_of(L);
-    if (s->host().set_color)
-        s->host().set_color(s->thing(), luaL_checknumber(L, 2), luaL_checknumber(L, 3), luaL_checknumber(L, 4));
+    const double r = luaL_checknumber(L, 2);
+    const double g = luaL_checknumber(L, 3);
+    const double b = luaL_checknumber(L, 4);
+    if (s->host().set_color && std::isfinite(r) && std::isfinite(g) && std::isfinite(b))
+        s->host().set_color(s->thing(), r, g, b);
     return 0;
 }
 int l_light(lua_State* L) {
@@ -77,7 +84,9 @@ int l_add_option(lua_State* L) {
 }
 int l_set_near(lua_State* L) {
     auto* s = ScriptBindings::owner_of(L);
-    if (s->host().set_near) s->host().set_near(s->thing(), luaL_checknumber(L, 2));
+    const double metres = luaL_checknumber(L, 2);
+    if (s->host().set_near && std::isfinite(metres) && metres >= 0.0)
+        s->host().set_near(s->thing(), metres);
     return 0;
 }
 int l_give(lua_State* L) {

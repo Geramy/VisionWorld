@@ -12,7 +12,7 @@ namespace {
 constexpr const char* kStrippedGlobals[] = {
     "os",      "io",       "debug",    "coroutine", "collectgarbage",
     "getfenv", "setfenv",  "require",  "dofile",    "loadfile",
-    "loadstring", "newproxy",
+    "load",    "loadstring", "newproxy",
 };
 
 }  // namespace
