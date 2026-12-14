@@ -131,10 +131,9 @@ std::optional<OptionBoard::Hit> OptionBoard::hit_of(const Ray& look) const {
 }
 
 bool OptionBoard::is_on_title(const Ray& look) const {
-    constexpr float kMarginPoints = 24.0F;
     const auto hit = hit_of(look);
-    return hit && hit->beside_points <= kMarginPoints && hit->down_points >= -kMarginPoints &&
-           hit->down_points <= OptionLook::kTitle + OptionLook::kGap / 2;
+    return hit && hit->beside_points <= 0.0F && hit->down_points >= 0.0F &&
+           hit->down_points <= OptionLook::kTitle;
 }
 
 std::optional<std::size_t> OptionBoard::row_at(const Ray& look) const {

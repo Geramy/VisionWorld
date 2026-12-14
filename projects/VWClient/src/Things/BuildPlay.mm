@@ -28,11 +28,11 @@ void BuildPlay::update(const ThingDesk::Scene& scene, const WorldGround& ground,
         desk_.let_go();
     }
     auto on_land = scene;
-    on_land.ground = [&scene, &ground](const wire::WorldPosition& place) {
-        const auto there = scene.scene.from(place);
+    on_land.ground = [world = scene.scene, &ground](const wire::WorldPosition& place) {
+        const auto there = world.from(place);
         const auto here = ground.at(there.x(), there.z());
         const auto height = std::max(here.height, ground.water_at(there.x(), there.z()));
-        return here.is_known ? std::optional{height_of(scene.scene.at({there.x(), height, there.z()}))}
+        return here.is_known ? std::optional{height_of(world.at({there.x(), height, there.z()}))}
                              : std::nullopt;
     };
     while (const auto wish = options_.to_build.take()) {
