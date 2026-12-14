@@ -8,6 +8,26 @@ extension View {
         modifier(ControllerMenuRow(id: id, adjust: adjust, activate: activate))
     }
 
+    func controllerMenuToggle(_ id: String, value: Binding<Bool>) -> some View {
+        controllerMenuAction(id) { value.wrappedValue.toggle() }
+    }
+
+    func controllerMenuPicker<Value: Equatable>(
+        _ id: String, selection: Binding<Value>, choices: [Value]
+    ) -> some View {
+        let adjust: (Int, Bool) -> Void = { step, wraps in
+            guard let first = choices.first else { return }
+            guard let index = choices.firstIndex(of: selection.wrappedValue) else {
+                selection.wrappedValue = first
+                return
+            }
+            let next = index + step
+            selection.wrappedValue = wraps && next == choices.count
+                ? first : choices[min(max(next, 0), choices.count - 1)]
+        }
+        return controllerMenuAction(id, adjust: { adjust($0, false) }) { adjust(1, true) }
+    }
+
     /// IDs supplied by a list include its rows before they come into view.
     func controllerMenuNavigation(_ menu: WorldMenu, page: String?, rows: [String]) -> some View {
         modifier(ControllerMenuNavigation(menu: menu, page: page, rows: rows))
