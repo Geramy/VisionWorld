@@ -1,9 +1,5 @@
 #import <VWClient/App/Visit.hpp>
 
-@implementation VWWorldEngine (LemonBot)
-
-- (void)requestLemonBot:(BOOL)spawn {
-    [self visit]->companion_wish->publish(spawn);
+void VWRequestLemonBot(VWWorldEngine* engine, BOOL spawn) {
+    [engine visit]->companion_wish->publish(spawn);
 }
-
-@end

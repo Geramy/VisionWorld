@@ -23,13 +23,13 @@ struct LemonBotMenu: View {
     var body: some View {
         if engine.isConnected {
             Button {
-                engine.requestLemonBot(spawn: true)
+                VWRequestLemonBot(engine, true)
                 close()
             } label: {
                 MenuRow(title: "Spawn Lemon Bot", symbol: "plus.circle")
             }
             Button {
-                engine.requestLemonBot(spawn: false)
+                VWRequestLemonBot(engine, false)
                 close()
             } label: {
                 MenuRow(title: "Dismiss Lemon Bot", symbol: "minus.circle")
