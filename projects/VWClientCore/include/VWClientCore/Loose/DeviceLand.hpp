@@ -18,6 +18,8 @@ public:
 
     /// `land` must outlive this.
     explicit DeviceLand(const TerrainMap* land = nullptr) : land_(land) {}
+    /// Reads the current land pointer from `source`, which must outlive this.
+    explicit DeviceLand(const TerrainMap* const* source) : source_(source) {}
 
     /// Puts another land in its place, as when the land arrives or the visit ends.
     void set_land(const TerrainMap* land) { land_ = land; }
@@ -27,10 +29,11 @@ private:
 
     [[nodiscard]] bool do_heights(const physics::GroundWindow& window,
                                   std::span<float> heights) const {
-        if (land_ == nullptr) {
+        const auto* current = source_ != nullptr ? *source_ : land_;
+        if (current == nullptr) {
             return false;
         }
-        const auto chunk = land_->find(window.piece);
+        const auto chunk = current->find(window.piece);
         if (!chunk) {
             return false;
         }
@@ -43,7 +46,8 @@ private:
         return true;
     }
 
-    const TerrainMap* land_;
+    const TerrainMap* land_ = nullptr;
+    const TerrainMap* const* source_ = nullptr;
 };
 
 }  // namespace vw::client

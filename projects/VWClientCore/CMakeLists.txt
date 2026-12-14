@@ -53,6 +53,7 @@ add_library(VWClientCore
     src/Look/Turntable.cpp
     src/Look/Wardrobe.cpp
     src/Loose/FlyingThing.cpp
+    src/Loose/LooseScene.cpp
     src/Loose/LooseView.cpp
     src/Loose/ThingMotion.cpp
     src/Loose/ThingPath.cpp
@@ -284,6 +285,7 @@ if(VW_BUILD_TESTS)
         tests/Loose/DeviceLandTest.cpp
         tests/Loose/LooseLinkTest.cpp
         tests/Loose/LoosePlayTest.cpp
+        tests/Loose/LooseSceneTest.cpp
         tests/Loose/LooseViewTest.cpp
         tests/Loose/OwnThingsTest.cpp
         tests/Loose/ThingPathTest.cpp

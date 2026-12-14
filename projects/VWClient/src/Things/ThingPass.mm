@@ -40,6 +40,7 @@ void ThingPass::prepare(const Built& built, const Scene& scene, const SceneView&
         take_in(*built.models);
     }
     scene_.follow(built.things, scene);
+    loose_.follow(built.loose, scene, &built.things);
     if (built.models != nullptr) {
         built.models->want(scene_.take_unknown());
         const auto left = scene_.let_go(std::chrono::steady_clock::now());

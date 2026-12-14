@@ -72,7 +72,7 @@ public:
                         ground_);
         move_player(seconds);
         connection_.loose_play().step_loose(me(), ground_.terrain(), body_.stance(), hands_.places(),
-                                            walker_.room(), whereabouts_.scene(), seconds);
+            walker_.room(), whereabouts_.scene(), seconds, &hands_.claims(), menu_.is_open);
         offer_options(seconds, seen);
         waypoints_.update({seen_room(), seen.head(), whereabouts_.scene(), ground_, options().has_value()}, seconds);
         eyes_.follow(body_.neck_height(), walker_.is_moving(), seconds);
@@ -97,10 +97,9 @@ public:
                            side_menu_.microphone(), options_.moment(),
                            showroom_.figure(seen_room()), body_.goal_mark(ground_), preview_.moment()};
         building_.show_in(moment);
+        moment.loose = connection_.loose_play().shown();
         moment.waypoints = waypoints_.shown();
-        if (moment.large_map.new_tiles == nullptr) {
-            moment.large_map.new_tiles = land_.take_overview();
-        }
+        if (moment.large_map.new_tiles == nullptr) { moment.large_map.new_tiles = land_.take_overview(); }
         return moment;
     }
     /// Where the player stands now that they have seen the frame.

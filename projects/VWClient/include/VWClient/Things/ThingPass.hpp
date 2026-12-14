@@ -6,6 +6,7 @@
 #include <VWClient/Render/FrameMemory.hpp>
 #include <VWClient/Things/ThingMeshes.hpp>
 #include <VWClient/Things/ThingShadows.hpp>
+#include <VWClientCore/Loose/LooseScene.hpp>
 #include <VWClientCore/Scene/SceneList.hpp>
 #include <VWClientCore/Things/ThingScene.hpp>
 #include <VWClientCore/World/Scene.hpp>
@@ -28,6 +29,8 @@ public:
         const ThingsMoment& things;
         /// Boxes stand for what was imported while this is null.
         ImportedModels* models = nullptr;
+        /// Physically simulated loose things to draw alongside built things.
+        std::span<const ShownThing> loose{};
     };
 
     void prepare(const Built& built, const Scene& scene, const SceneView& view,
@@ -54,6 +57,7 @@ private:
     ThingMeshes meshes_;
     SceneList list_;
     ThingScene scene_{list_};
+    LooseScene loose_{list_, scene_};
     ThingShadows shadows_;
     FrameMemory::Place drawn_;
     PackedPass packed_;
