@@ -17,6 +17,7 @@ struct PlaceThing {
     land::CityPlace city{};
     ThingForm form{};
     ThingPose pose{};
+    Hold hold = Hold::Fixed;
 };
 
 /// All that it is to be, also what stays as it was. So the old state of a thing is the
@@ -27,6 +28,7 @@ struct ChangeThing {
     ThingId thing{};
     ThingForm form{};
     ThingPose pose{};
+    Hold hold = Hold::Fixed;
 };
 
 /// One's own is gone for good, that of someone else goes home to them.

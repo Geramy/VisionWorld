@@ -60,12 +60,12 @@ public:
           ownership_(std::move(store), rules.ownership, rules.spawn),
           community_(ownership_, std::move(mail), rules, std::move(inventories), std::move(files)) {
         rules_.spawn = at_height(rules.spawn, land_.height_at(rules.spawn));
+        loose_.load_things(ownership_.books());
     }
 
     // The streamer holds on to the land.
     WorldServer(const WorldServer&) = delete;
     WorldServer& operator=(const WorldServer&) = delete;
-
     /// One step of the world.
     void step(TimePoint now) {
         receive(now);
@@ -86,6 +86,7 @@ public:
         presence_news_.tell(transport_, avatar_updates_.grid(), sessions_);
         land_streamer_.stream(transport_, sessions_);
         const auto orders = ownership_.step(transport_, sessions_, land_, now);
+        loose_.sync_things(orders.stored, ownership_.books());
         carry_out(orders, now);
         community_.step(transport_, sessions_, orders, now);
         weather_.tell(transport_, sessions_, ticks_.now());
@@ -101,7 +102,6 @@ public:
     [[nodiscard]] LooseKeeper<Transport>& loose() { return loose_; }
     /// Waits until all that was asked is stored. False when that takes too long.
     [[nodiscard]] bool finish(std::chrono::milliseconds timeout) { return community_.finish(timeout); }
-
 private:
     void receive(TimePoint now) {
         transport_.poll([&](PeerId from, packets::Channel channel, ByteView frame) {

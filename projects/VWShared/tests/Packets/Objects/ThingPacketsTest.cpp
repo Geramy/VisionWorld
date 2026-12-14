@@ -80,6 +80,18 @@ TEST(VWThingRequestPacketTest, SaysWhatWasImported) {
     }
 }
 
+TEST(VWThingRequestPacketTest, CarriesValidHoldModesAndRejectsUnknownHold) {
+    const auto thing = some_thing(2);
+    for (const Hold hold : {Hold::Fixed, Hold::Loose, Hold::Phantom}) {
+        const ThingRequest place = PlaceThing{kCity, thing.form, thing.pose, hold};
+        const ThingRequest change = ChangeThing{thing.id, thing.form, thing.pose, hold};
+        EXPECT_EQ(round_trip(VWThingRequestPacket{10, place})->deed(), place);
+        EXPECT_EQ(round_trip(VWThingRequestPacket{11, change})->deed(), change);
+    }
+    const ThingRequest bogus = ChangeThing{thing.id, thing.form, thing.pose, Hold{99}};
+    EXPECT_FALSE(round_trip(VWThingRequestPacket{12, bogus}).has_value());
+}
+
 TEST(VWThingsPacketTest, NamesEachModelOnce) {
     VWThingsPacket::News news{.square = {.city = kCity}};
     for (std::uint64_t i = 0; i < 100; ++i) {

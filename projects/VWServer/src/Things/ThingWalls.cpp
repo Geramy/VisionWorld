@@ -96,6 +96,9 @@ private:
              const Vector3& way, float around) {
         for (const auto id : cell.things) {
             const auto& placed = *book.things().find(id);
+            if (placed.thing.hold != things::Hold::Fixed) {
+                continue;
+            }
             const auto wide = placed.thing.form.reach_metres() + around;
             if (distance_squared(placed.thing.pose.place.metres(), from, way) <= wide * wide) {
                 things_.push_back(&placed);

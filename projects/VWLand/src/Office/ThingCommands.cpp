@@ -7,6 +7,15 @@ namespace vw::land {
 ThingCommands::Result ThingCommands::place(const CityPlace& city, const things::ThingForm& form,
                                            const things::ThingPose& pose,
                                            float highest_metres) const {
+    return place_held(city, form, pose, highest_metres, things::Hold::Fixed);
+}
+
+ThingCommands::Result ThingCommands::place_held(const CityPlace& city, const things::ThingForm& form,
+                                                const things::ThingPose& pose, float highest_metres,
+                                                things::Hold hold) const {
+    if (!things::is_valid(hold)) {
+        return Refusal::BadThing;
+    }
     const auto* ground = base_.books.land.ground_at(city);
     if (ground == nullptr) {
         return Refusal::NotAllowedHere;
@@ -25,6 +34,7 @@ ThingCommands::Result ThingCommands::place(const CityPlace& city, const things::
     changes.things.put.push_back({.thing = {.id = base_.ids.take<ThingId>(),
                                             .form = form,
                                             .pose = pose,
+                                            .hold = hold,
                                             .owner = base_.by},
                                   .city = where.id,
                                   .place = where.place,
@@ -35,6 +45,17 @@ ThingCommands::Result ThingCommands::place(const CityPlace& city, const things::
 ThingCommands::Result ThingCommands::change(ThingId id, const things::ThingForm& form,
                                             const things::ThingPose& pose,
                                             float highest_metres) const {
+    const auto* placed = base_.books.things.things().find(id);
+    return change_held(id, form, pose, highest_metres,
+                       placed != nullptr ? placed->thing.hold : things::Hold::Fixed);
+}
+
+ThingCommands::Result ThingCommands::change_held(ThingId id, const things::ThingForm& form,
+                                                 const things::ThingPose& pose, float highest_metres,
+                                                 things::Hold hold) const {
+    if (!things::is_valid(hold)) {
+        return Refusal::BadThing;
+    }
     const auto* placed = base_.books.things.things().find(id);
     if (placed == nullptr) {
         return Refusal::NoSuchThing;
@@ -50,6 +71,7 @@ ThingCommands::Result ThingCommands::change(ThingId id, const things::ThingForm&
     changes.things.put.push_back(*placed);
     changes.things.put.back().thing.form = form;
     changes.things.put.back().thing.pose = pose;
+    changes.things.put.back().thing.hold = hold;
     return changes;
 }
 

@@ -1,5 +1,7 @@
 #include <VWLoose/Things/LooseCatalogue.hpp>
 
+#include <VWLoose/Things/PlacedShapes.hpp>
+
 namespace vw::loose {
 namespace {
 
@@ -18,6 +20,7 @@ physics::Catalogue LooseCatalogue::make() {
     using physics::Material;
     using physics::Shape;
     physics::Catalogue all;
+    PlacedShapes::add_to(all);
     // As a football rolls over grass that is kept short.
     static_cast<void>(all.add(kRubber, Material{.friction = 0.8F, .bounce = 0.7F, .rolling = 0.06F}));
     static_cast<void>(all.add(kWood, Material{.friction = 0.5F, .bounce = 0.1F}));
@@ -36,6 +39,11 @@ physics::Catalogue LooseCatalogue::make() {
     crate.material = kWood;
     crate.kilograms = 8.0F;
     static_cast<void>(all.add(number(LooseKind::Crate), crate));
+    BodyKind placed;
+    placed.shape = kCube;
+    placed.material = kWood;
+    placed.kilograms = 10.0F;
+    static_cast<void>(all.add(number(LooseKind::Placed), placed));
     BodyKind person;
     person.shape = kBody;
     person.material = kPeople;
@@ -45,7 +53,7 @@ physics::Catalogue LooseCatalogue::make() {
 }
 
 bool LooseCatalogue::has(LooseKind kind) {
-    return kind == LooseKind::Ball || kind == LooseKind::Crate;
+    return kind == LooseKind::Ball || kind == LooseKind::Crate || kind == LooseKind::Placed;
 }
 
 }  // namespace vw::loose

@@ -12,7 +12,13 @@ namespace vw::things {
 /// Whether a thing stays where it was put. Values are stored: never reuse or renumber one.
 enum class Hold : std::uint8_t {
     Fixed = 0,
+    Loose = 1,
+    Phantom = 2,
 };
+
+[[nodiscard]] constexpr bool is_valid(Hold hold) {
+    return hold == Hold::Fixed || hold == Hold::Loose || hold == Hold::Phantom;
+}
 
 struct ThingPose {
     [[nodiscard]] bool is_valid() const { return place.is_valid() && turn.is_valid(); }
@@ -28,7 +34,7 @@ struct Thing {
 
     [[nodiscard]] ThingId key() const { return id; }
     [[nodiscard]] bool is_valid() const {
-        return form.is_valid() && pose.is_valid() && hold == Hold::Fixed;
+        return form.is_valid() && pose.is_valid() && things::is_valid(hold);
     }
     [[nodiscard]] bool operator==(const Thing&) const = default;
 

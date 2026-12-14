@@ -33,13 +33,18 @@ std::optional<things::ThingForm> LooseScene::form_for(physics::KindId kind) {
 
 std::optional<things::ThingForm> LooseScene::resolve_form(const ShownThing& item,
                                                           const ThingsMoment* built) const {
-    if (built != nullptr) {
+    if (built != nullptr &&
+        item.kind == loose::LooseCatalogue::number(loose::LooseKind::Placed)) {
         const ThingId thing_id{static_cast<std::uint64_t>(item.thing)};
+        if (std::ranges::binary_search(built->hidden, thing_id)) {
+            return std::nullopt;
+        }
         for (const auto& [square, list] : built->squares) {
             static_cast<void>(square);
             const auto found = std::ranges::lower_bound(*list, thing_id, {}, &things::Thing::id);
             if (found != list->end() && found->id == thing_id) {
-                return found->form;
+                return found->hold == things::Hold::Loose ? std::optional{found->form}
+                                                          : std::nullopt;
             }
         }
     }

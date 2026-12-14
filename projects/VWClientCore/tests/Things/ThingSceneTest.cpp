@@ -197,5 +197,16 @@ TEST_F(ThingSceneTest, SquaresThatTheServerForgetsAreGone) {
     EXPECT_EQ(look_from(500, 490).size(), 1U);
 }
 
+TEST_F(ThingSceneTest, LooseThingsAreHiddenStaticallyWhilePhantomThingsAreDrawn) {
+    auto loose_box = thing(1, {500, 2, 480});
+    loose_box.hold = things::Hold::Loose;
+    auto phantom_box = thing(2, {503, 2, 480});
+    phantom_box.hold = things::Hold::Phantom;
+    build({loose_box, phantom_box});
+    const auto seen = look_from(500, 490);
+    ASSERT_EQ(seen.size(), 1U);
+    EXPECT_NEAR(seen[0].place.x, 3.0F, kNear);
+}
+
 }  // namespace
 }  // namespace vw::client

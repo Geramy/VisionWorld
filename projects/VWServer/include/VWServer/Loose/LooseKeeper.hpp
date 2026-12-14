@@ -1,17 +1,22 @@
 #pragma once
 
+#include <VWLand/Office/LandBooks.hpp>
+#include <VWLand/Storage/LandChanges.hpp>
+#include <VWLoose/Things/LooseCatalogue.hpp>
 #include <VWServer/Land/LandStore.hpp>
 #include <VWServer/Loose/LooseDesk.hpp>
 #include <VWServer/Loose/ServerLand.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWShared/Core/Ids.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Packets/Objects/VWLooseGripPacket.hpp>
 #include <VWShared/Packets/Objects/VWLooseHandsPacket.hpp>
-#include <concepts>
-#include <type_traits>
-#include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Things/CityFrame.hpp>
 
+#include <concepts>
 #include <cstdint>
+#include <optional>
+#include <type_traits>
 #include <unordered_set>
 #include <vector>
 
@@ -43,9 +48,62 @@ public:
         desk_.step(transport, guests(sessions), tick);
     }
 
+    /// Loads any already-stored physical things into the loose world at startup.
+    void load_things(const land::LandBooks& books) {
+        for (const auto& placed : books.things.things().everything().put) {
+            if (books.shows(placed) && placed.thing.hold == things::Hold::Loose) {
+                put_placed(placed);
+            }
+        }
+    }
+
+    /// Mirrors settled land changes into the loose world: dynamic when Loose, removed otherwise.
+    void sync_things(const std::vector<std::optional<land::LandChanges>>& stored,
+                     const land::LandBooks& books) {
+        for (const auto& entry : stored) {
+            if (!entry) {
+                continue;
+            }
+            for (const auto id : entry->things.gone) {
+                remove_placed(id);
+            }
+            for (const auto& placed : entry->things.put) {
+                remove_placed(placed.thing.id);
+                if (books.shows(placed) && placed.thing.hold == things::Hold::Loose) {
+                    put_placed(placed);
+                }
+            }
+        }
+    }
+
     [[nodiscard]] LooseDesk<ServerLand>& desk() { return desk_; }
 
 private:
+    static constexpr std::uint64_t kMaxBodyId = 0xFFFF'FFFEULL;
+
+    void put_placed(const land::PlacedThing& placed) {
+        const auto raw = static_cast<std::uint64_t>(placed.thing.id);
+        if (raw == 0 || raw > kMaxBodyId) {
+            return;
+        }
+        const things::CityFrame frame{placed.place};
+        const auto [x, y, z, w] = placed.thing.pose.turn.rotation();
+        const auto axes_turn = physics::Turn::upright(
+            physics::Real3::from(frame.axes().up()), physics::Real3::from(frame.axes().right()));
+        const auto turn = (axes_turn * physics::Turn{x, y, z, w}).normalized();
+        const auto place = place_of(frame.world(placed.thing.pose.place));
+        const physics::BodyCard card{.body = physics::BodyId{static_cast<std::uint32_t>(raw)},
+                                     .kind = loose::LooseCatalogue::number(loose::LooseKind::Placed),
+                                     .tag = raw};
+        static_cast<void>(desk_.world().put_placed(card, placed.thing.form, place, turn));
+    }
+
+    void remove_placed(ThingId id) {
+        const auto raw = static_cast<std::uint64_t>(id);
+        if (raw > 0 && raw <= kMaxBodyId) {
+            desk_.world().remove(physics::BodyId{static_cast<std::uint32_t>(raw)});
+        }
+    }
     /// The loose world forgets whoever is no longer in the world, so their things fall.
     void let_go_of_whoever_left(const SessionTable& sessions) {
         std::unordered_set<PlayerId> here;

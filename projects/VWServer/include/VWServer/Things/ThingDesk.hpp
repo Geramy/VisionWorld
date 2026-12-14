@@ -50,11 +50,13 @@ public:
         const auto& told = visitor.things.squares;
         const auto square =
             told.find(things::ThingSquare::containing(placed.place, placed.thing.pose.place));
-        return square == told.end() || square->second.edition == 0 ||
-               !records_.books().shows(placed) || now - placed.placed_at < rules_.time_to_hear ||
+        return placed.thing.hold != things::Hold::Fixed || square == told.end() ||
+               square->second.edition == 0 || !records_.books().shows(placed) ||
+               now - placed.placed_at < rules_.time_to_hear ||
                !records_.office().refusal_of({visitor.person, visitor.device}, now,
-                                             &land::ThingCommands::change, placed.key(),
-                                             placed.thing.form, placed.thing.pose, 0.0F);
+                                             &land::ThingCommands::change_held, placed.key(),
+                                             placed.thing.form, placed.thing.pose, 0.0F,
+                                             placed.thing.hold);
     }
 
 private:
@@ -81,8 +83,8 @@ private:
     [[nodiscard]] Result carry_out(const land::Asker& by, const things::PlaceThing& wish,
                                    const ThingSurvey& survey) {
         const auto highest = survey.highest_metres(wish.city, wish.form, wish.pose);
-        return highest ? run(by, &land::ThingCommands::place, wish.city, wish.form, wish.pose,
-                             *highest)
+        return highest ? run(by, &land::ThingCommands::place_held, wish.city, wish.form, wish.pose,
+                             *highest, wish.hold)
                        : Result{highest.refusal()};
     }
     [[nodiscard]] Result carry_out(const land::Asker& by, const things::ChangeThing& wish,
@@ -92,8 +94,8 @@ private:
             return land::Refusal::NoSuchThing;
         }
         const auto highest = survey.highest_metres(placed->place, wish.form, wish.pose);
-        return highest ? run(by, &land::ThingCommands::change, wish.thing, wish.form, wish.pose,
-                             *highest)
+        return highest ? run(by, &land::ThingCommands::change_held, wish.thing, wish.form, wish.pose,
+                             *highest, wish.hold)
                        : Result{highest.refusal()};
     }
     [[nodiscard]] Result carry_out(const land::Asker& by, const things::RemoveThing& wish,

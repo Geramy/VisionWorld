@@ -90,6 +90,7 @@ public:
     [[nodiscard]] Team& crew() { return crew_; }
     [[nodiscard]] StagePlan& plan() { return plan_; }
     [[nodiscard]] const WorldState& state() const { return state_; }
+    [[nodiscard]] WorldState& state() { return state_; }
     template <Part T>
     [[nodiscard]] T& part() { return parts_.template get<T>(); }
 

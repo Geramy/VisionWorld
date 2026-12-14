@@ -11,6 +11,7 @@ namespace vw::loose {
 enum class LooseKind : std::uint16_t {
     Ball = 1,
     Crate = 2,
+    Placed = 3,
 };
 
 /// What the physics knows of all of them, the same on the server and on every device.
