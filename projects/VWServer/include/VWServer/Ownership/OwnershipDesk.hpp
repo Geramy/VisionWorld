@@ -132,7 +132,8 @@ public:
     [[nodiscard]] const land::LandBooks& books() const { return records_.books(); }
     /// False for who flies, sinks, or went right through something that people built.
     [[nodiscard]] bool may_be(PlayerSession& who, const wire::Move& move, const LandStore& ground,
-                              TimePoint now, std::uint16_t first_arc, std::optional<std::uint16_t> extra_age) const {
+                              TimePoint now, std::uint16_t first_arc = 0,
+                              std::optional<std::uint16_t> extra_age = std::nullopt) const {
         const auto floor = ThingFooting::at(books(), move.position(), ground);
         const auto footing = HeightRules::after(who, move, floor, now, first_arc, extra_age);
         if (!footing || !walls_.let_on(who, move, now, books(), [&](const land::PlacedThing& placed) {
@@ -143,7 +144,6 @@ public:
         who.set_footing(*footing);
         return true;
     }
-
     /// True when the order is done already, or what it is about is no more. Whoever is
     /// suspended has to go at their next turn in step().
     [[nodiscard]] bool carries_out(const land::OperatorOrder& order) {

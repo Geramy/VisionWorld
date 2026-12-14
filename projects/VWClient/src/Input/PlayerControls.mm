@@ -47,7 +47,7 @@ WalkInput PlayerControls::read(const PlayerStance& stance, const Aim& aim, float
     const bool is_walking = input.right != 0.0F || input.forward != 0.0F;
     walking_pinch_ = hand_ && is_walking ? std::optional{hand_->number} : std::nullopt;
     input.jump = jump;
-    if (sticks_.fresh_jump(sticks_now) && controller_may_jump) {
+    if (sticks_.fresh_jump(sticks_now, controller_may_jump)) {
         input.jump.jumps = true;
         input.jump.controller_press = true;
     }
