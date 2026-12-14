@@ -283,6 +283,7 @@ if(VW_BUILD_TESTS)
         tests/Look/WardrobeTest.cpp
         tests/Loose/DeviceLandTest.cpp
         tests/Loose/LooseLinkTest.cpp
+        tests/Loose/LoosePlayTest.cpp
         tests/Loose/LooseViewTest.cpp
         tests/Loose/OwnThingsTest.cpp
         tests/Loose/ThingPathTest.cpp
