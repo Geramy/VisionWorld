@@ -2,7 +2,7 @@ enable_language(OBJCXX)
 
 # Draws the app's world on a Mac, without a headset, to measure what it costs.
 set(client "${CMAKE_CURRENT_SOURCE_DIR}/../VWClient")
-set(shaders Render/Avatar Render/CloudNoise Render/EdgeShade Render/FarLand Render/GazeAreas Render/GroundNoise
+set(shaders Render/Avatar Render/LemonBot Render/CloudNoise Render/EdgeShade Render/FarLand Render/GazeAreas Render/GroundNoise
     Render/KeepClouds Render/KeepGround
     Render/Painted Render/People Render/PeopleAfar Render/PeopleCloseUp Render/Plate Render/PointColors Render/SkinCanvas Render/SkinRelief Render/Sky Render/Terrain Render/Water Land/Border Hud/HoldRing
     Hud/Sign Map/Map Map/MapLand Map/MapCities Map/OwnLand Hud/MenuStrip Hud/RoundButton Options/Options Models/Model Models/Packed Things/Thing Things/ThingShadow
