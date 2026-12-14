@@ -30,8 +30,8 @@ private struct SettingsPage: View {
     var body: some View {
         Form {
             Section {
-                NavigationLink("Artificial Intelligence") {
-                    LemonSettings(signedIn: entrance.engine.isConnected && !entrance.engine.friends.isGuest)
+                NavigationLink(value: MenuPage.intelligence.id) {
+                    MenuRow(title: MenuPage.intelligence.title, symbol: MenuPage.intelligence.symbol)
                 }
             }
             #if os(visionOS)

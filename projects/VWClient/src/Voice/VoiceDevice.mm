@@ -155,11 +155,12 @@ void VoiceDevice::place(const voice::HeardPlaces& places) {
 void VoiceDevice::build(bool with_microphone) {
     engine_ = [[AVAudioEngine alloc] init];
     notices_.watch(engine_);
-    if (with_microphone) {
-        // Before anything else, as it changes the formats of both ends.
+    if (with_microphone && !(TARGET_OS_OSX && private_turn_)) {
         NSError* error = nil;
         SoundSession::check([engine_.inputNode setVoiceProcessingEnabled:YES error:&error], error,
                             "echo cancellation");
+    }
+    if (with_microphone) {
         has_microphone_ = true;
         add_microphone();
     }
@@ -173,11 +174,11 @@ void VoiceDevice::build(bool with_microphone) {
 
 void VoiceDevice::add_microphone() {
     AVAudioInputNode* input = engine_.inputNode;
-    input.voiceProcessingOtherAudioDuckingConfiguration = {
-        .enableAdvancedDucking = NO,
-        .duckingLevel = AVAudioVoiceProcessingOtherAudioDuckingLevelMin};
-
-    input.voiceProcessingBypassed = is_bare_;
+    if (input.isVoiceProcessingEnabled) {
+        input.voiceProcessingOtherAudioDuckingConfiguration = {
+            .enableAdvancedDucking = NO, .duckingLevel = AVAudioVoiceProcessingOtherAudioDuckingLevelMin};
+        input.voiceProcessingBypassed = is_bare_;
+    }
 
     AVAudioFormat* format = [input outputFormatForBus:0];
     format_in_ = format;

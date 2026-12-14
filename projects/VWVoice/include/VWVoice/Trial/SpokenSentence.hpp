@@ -3,6 +3,7 @@
 #include <VWShared/Core/Bytes.hpp>
 #include <VWVoice/Codec/VoiceEncoder.hpp>
 
+#include <bitset>
 #include <chrono>
 #include <cstddef>
 #include <optional>
@@ -36,6 +37,8 @@ private:
     void add_step(std::span<const float, kStepSamples> sound);
 
     End end_;
+    /// A private turn needs 100 ms above the speech threshold within 200 ms.
+    std::bitset<10> recent_;
     VoiceEncoder encoder_;
     std::vector<float> waiting_;
     /// Empty in the steps that nobody would get.

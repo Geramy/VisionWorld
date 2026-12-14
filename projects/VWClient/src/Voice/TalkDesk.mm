@@ -221,6 +221,7 @@ void TalkDesk::use_device(Need wanted, TimePoint now) {
     if (!using_device_.owns_lock() && !using_device_.try_lock()) {
         return;
     }
+    device_.private_turn(link_.private_mic.route != voice::PrivateMicrophone::Route::World);
     const auto trouble = keeper_.start(wanted == Need::Microphone && !script_.is_used());
     const std::chrono::duration<double, std::milli> took = std::chrono::steady_clock::now() - now;
     StartupLog::write(
@@ -237,11 +238,10 @@ void TalkDesk::use_device(Need wanted, TimePoint now) {
         chimes_until_ = std::chrono::steady_clock::now() + kChimeLasts;
     }
 }
-
 void TalkDesk::chime() {
     const bool is_open = used_for_ == Need::Microphone;
     if (used_for_ != Need::Nothing && is_open != has_chimed_ && keeper_.is_ready()) {
-        device_.chime(is_open);
+        if (link_.private_mic.route == voice::PrivateMicrophone::Route::World) { device_.chime(is_open); }
         has_chimed_ = is_open;
         chimes_until_ = std::chrono::steady_clock::now() + kChimeLasts;
     }

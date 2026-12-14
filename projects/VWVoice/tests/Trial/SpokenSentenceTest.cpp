@@ -44,6 +44,23 @@ TEST(SpokenSentenceTest, APrivateQuestionWaitsForTheWholeUtterance) {
     EXPECT_GT(seconds(sentence.take_as_heard()), 8.0);
 }
 
+TEST(SpokenSentenceTest, PrivateListeningIgnoresIsolatedNoisesButKeepsAShortAnswer) {
+    SpokenSentence sentence{SpokenSentence::End::PauseAfterSpeech};
+    for (int i = 0; i < 6; ++i) {
+        sentence.add(Voice::speech(0.04));
+        sentence.add(Voice::silence(0.36));
+    }
+    EXPECT_FALSE(sentence.has_begun());
+    sentence.add(Voice::silence(1.5));
+    EXPECT_FALSE(sentence.has_ended());
+    sentence.add(Voice::speech(0.24));
+    sentence.add(Voice::silence(1.5));
+    EXPECT_TRUE(sentence.has_ended());
+    const auto heard = sentence.take_as_heard();
+    EXPECT_GT(seconds(heard), 0.24);
+    EXPECT_LT(seconds(heard), 0.65);
+}
+
 TEST(SpokenSentenceTest, IsForgottenOnceTaken) {
     SpokenSentence sentence;
     sentence.add(Voice::speech(1.0));

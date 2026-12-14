@@ -108,8 +108,11 @@ final class LemonConversation {
             lastAnswer = answer
             phase = .speaking
             status = String(localized: "Lemon Bot is speaking")
-            do { try await speaker.speak(answer) }
-            catch {
+            do {
+                try await speaker.speak(answer)
+                // The final audio can still be travelling to a wireless output.
+                try await Task.sleep(for: .milliseconds(450))
+            } catch {
                 if current(id) { throw problem(String(localized: "The system voice could not read the answer.")) }
                 return
             }

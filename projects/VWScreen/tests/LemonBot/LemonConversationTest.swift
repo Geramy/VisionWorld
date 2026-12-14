@@ -81,7 +81,11 @@ struct LemonConversationTest {
         Lemonade.shouldFail = false
         engine.voice.samples = Data("Where?".utf8)
         session.start(fresh: true)
-        await wait { LemonVoice.words.count == 1 && session.phase == .listening }
+        await wait { LemonVoice.words.count == 1 }
+        // Audio already queued to a wireless speaker can outlast the playback callback.
+        try? await Task.sleep(for: .milliseconds(120))
+        precondition(engine.voice.paused)
+        await wait { session.phase == .listening }
         LemonVoice.shouldFinish = false
         engine.voice.samples = Data("What did I ask?".utf8)
         await wait { LemonVoice.words.count == 2 }

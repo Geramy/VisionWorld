@@ -1,7 +1,14 @@
 import SwiftUI
 
-struct LemonSettings: View {
-    let signedIn: Bool
+extension MenuPage {
+    static let intelligence = MenuPage(
+        "intelligence", title: "Artificial Intelligence", symbol: "brain", isListed: false
+    ) { LemonSettings() }
+}
+
+private struct LemonSettings: View {
+    @Environment(Entrance.self) private var entrance
+    private var signedIn: Bool { entrance.engine.isConnected && !entrance.engine.friends.isGuest }
     @AppStorage("LemonMachine") private var saved = ""
     @AppStorage("LemonChat") private var chat = ""
     @State private var typed = ""
@@ -56,7 +63,8 @@ struct LemonSettings: View {
             Section {
                 Button("Search nearby") { scan = UUID() }
                 machines(nearby)
-                TextField("http://machine.local:13305", text: $typed)
+                TextField("Server address", text: $typed, prompt: Text("http://machine.local:13305"))
+                    .labelsHidden()
                     .autocorrectionDisabled()
                 Button("Use this address") {
                     if let url = Lemonade.origin(typed) { choose(url) }
@@ -81,7 +89,6 @@ struct LemonSettings: View {
                 }
             }
         }
-        .navigationTitle("Artificial Intelligence")
         .task(id: scan) { nearby = (try? await LemonMachine.nearby()) ?? [] }
         .task(id: refresh) { await checkModels() }
     }
