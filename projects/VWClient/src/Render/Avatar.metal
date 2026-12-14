@@ -67,8 +67,12 @@ vertex AvatarFragment avatar_vertex(uint id [[vertex_id]], uint instance [[insta
                                     const device VWFigureVertex* vertices [[buffer(VWBufferIndexVertices)]],
                                     constant VWAvatar* avatars [[buffer(VWBufferIndexAvatars)]],
                                     constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
-    const device auto& in = vertices[id];
     constant auto& avatar = avatars[instance];
+    // A companion is drawn by its own pass, even when the ordinary people have not loaded.
+    if (avatar.is_companion) {
+        return {.position = float4(2.0, 2.0, 2.0, 1.0)};
+    }
+    const device auto& in = vertices[id];
     float3 point = in.position;
     float3 normal = in.normal;
     walk(point, normal, in.leg, in.arm, avatar.stride, avatar.speed,
@@ -77,7 +81,7 @@ vertex AvatarFragment avatar_vertex(uint id [[vertex_id]], uint instance [[insta
     const float3 world = avatar.position + turned(point, avatar.yaw) * avatar.scale;
     // Nobody wants to look at the inside of a head.
     const float apart = distance(avatar.position.xz, scene.views[0].eye_position.xz) / avatar.scale;
-    const float presence = avatar.is_companion ? 0.0 : step(0.2, apart);
+    const float presence = step(0.2, apart);
     return {scene.views[view].projection_from_world * float4(world, 1.0),
             world, turned(normal, avatar.yaw), in.position, in.arm, avatar.look, presence,
             sunlight_at(avatar.position, scene.sun_direction, scene.clouds), view, 0, 0};

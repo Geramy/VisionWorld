@@ -138,10 +138,15 @@ void AvatarPass::place_body(const OwnFigure& body, const WorldGround& ground,
 }
 
 void AvatarPass::dress_nearest(const std::shared_ptr<ImportedSkins>& skins) {
-    for (auto& person : std::span{placed_}.first(std::min(placed_.size(), kMostOwnBodies))) {
+    std::size_t dressed = 0;
+    for (auto& person : placed_) {
         if (person.avatar.is_companion) {
             continue;
         }
+        if (dressed == kMostOwnBodies) {
+            break;
+        }
+        ++dressed;
         person.body = workshop_.body_of(person.player, person.look);
         person.skin = skins_.skin_of(person.player, person.look, skins);
     }
