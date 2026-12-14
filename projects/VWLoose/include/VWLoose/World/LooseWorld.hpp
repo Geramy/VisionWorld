@@ -68,6 +68,9 @@ public:
     void push(physics::BodyId thing, const physics::Real3& impulse) { world_.push(thing, impulse); }
     /// Newton-metre seconds, as from a torque or rotor control.
     void twist(physics::BodyId thing, const physics::Real3& angular_impulse) { world_.twist(thing, angular_impulse); }
+    void excuse_touch(physics::BodyId a, physics::BodyId b) {
+        rules().excuse(a, b, TouchRules::kForAsLongAsHeld); world_.ask_again(a);
+    }
 
     /// Before each tick, for everybody whose place is known.
     void stand(PlayerId who, const globe::Place& feet) {

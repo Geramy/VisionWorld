@@ -59,5 +59,125 @@ TEST_F(ScriptsInAWorldTest, LuauScriptDrivesServerPhysicsAndOnlyControlsWearingP
     EXPECT_FALSE(world_.scripts().take_player_effect(grace_.player).has_value());
 }
 
+TEST_F(ScriptsInAWorldTest, LuauHandControlsFlyPhysicalHelicopterWithinJointLimits) {
+    join_both();
+    work_out_land(rules_.spawn);
+    step();
+
+    constexpr ThingId kHeli{200};
+    constexpr ThingId kCollective{201};
+    constexpr ThingId kCyclic{202};
+    constexpr PersonId kPilot{1};
+
+    // Place a physical helicopter body (box hull, 1000 kg-scale via placed shape or dynamic box)
+    // right above spawn, plus its cockpit collective & cyclic handles.
+    const auto base_place = place_of(rules_.spawn).moved({2.0, 0.0, 0.0}, 12.0);
+    const auto up = physics::Real3::from(base_place.up());
+    const auto level_turn = physics::Turn::upright(up);
+    auto& loose_world = world_.loose().desk().world();
+
+    things::ThingForm heli_form;
+    heli_form.shape = things::Shape::Box;
+    heli_form.size = {2400, 1400, 4000};
+    heli_form.material = things::Material::Metal;
+    ASSERT_EQ(loose_world.put_placed(
+                  {.body = physics::BodyId{200},
+                   .kind = loose::LooseCatalogue::number(loose::LooseKind::Placed),
+                   .tag = 200},
+                  heli_form, base_place, level_turn),
+              physics::Refusal::None);
+    ASSERT_EQ(loose_world.put(
+                  {.card = {physics::BodyId{201},
+                            loose::LooseCatalogue::number(loose::LooseKind::Ball)},
+                   .place = physics::moved_on(base_place, level_turn.apply({-3.0F, 0.0F, 0.0F})),
+                   .turn = level_turn}),
+              physics::Refusal::None);
+    ASSERT_EQ(loose_world.put(
+                  {.card = {physics::BodyId{202},
+                            loose::LooseCatalogue::number(loose::LooseKind::Ball)},
+                   .place = physics::moved_on(base_place, level_turn.apply({3.0F, 0.0F, 0.0F})),
+                   .turn = level_turn}),
+              physics::Refusal::None);
+
+    const float heli_mass = loose_world.look_at(physics::BodyId{200})->kilograms;
+    const std::string heli_script =
+        "object:setRotorcraft(" + std::to_string(heli_mass * 22.0F) + ", " +
+        std::to_string(heli_mass * 4.5F) + ", " + std::to_string(heli_mass * 3.5F) + ", " +
+        std::to_string(heli_mass * 2.5F) + R"()
+        local collective, pitch, roll, yaw = 0, 0, 0, 0
+        function onMessage(name, value)
+            if name == "collective" then collective = value
+            elseif name == "cyclic_pitch" then pitch = value
+            elseif name == "cyclic_roll" then roll = value
+            elseif name == "yaw" then yaw = value end
+            object:setRotorControls(collective, pitch, roll, yaw)
+        end
+    )";
+    ASSERT_FALSE(world_.scripts().load(kHeli, kPilot, heli_script, true).has_value());
+
+    // Collective lever: Hinge 0..45 degrees, spring=0 (friction hold).
+    ASSERT_FALSE(world_.scripts().load(kCollective, kPilot, R"(
+        assert(object:setHinge(0, 45, 0, 10) == true)
+        assert(object:isInteractable() == true)
+        function onJointChanged(a, b)
+            send("collective", object:jointUnitA())
+        end
+    )", true).has_value());
+
+    // Cyclic stick: Gimbal ±25 degrees circular stop, spring=40 (returns to center when let go).
+    ASSERT_FALSE(world_.scripts().load(kCyclic, kPilot, R"(
+        assert(object:setGimbal(25, 25, 40, 12) == true)
+        assert(object:isInteractable() == true)
+        function onJointChanged(pitch, roll)
+            send("cyclic_pitch", pitch)
+            send("cyclic_roll", roll)
+        end
+    )", true).has_value());
+
+    world_.scripts().physics().attach_joint_to_parent(loose_world, kCollective, kHeli);
+    world_.scripts().physics().attach_joint_to_parent(loose_world, kCyclic, kHeli);
+
+    const double start_height = base_place.height();
+
+    // 1) Pilot pulls collective lever forward past its 45 deg physical stop -> helicopter climbs!
+    for (int i = 0; i < 45; ++i) {
+        const auto h = loose_world.look_at(physics::BodyId{200});
+        ASSERT_TRUE(h.has_value());
+        const auto hand = physics::moved_on(h->place, h->turn.apply({0.0F, 0.05F, -0.5F}));
+        ASSERT_TRUE(world_.scripts().physics().move_joint_hand(
+            loose_world, world_.scripts().engine(), kCollective, hand, 1.0 / 30.0));
+        step();
+    }
+    const auto climbed = loose_world.look_at(physics::BodyId{200});
+    ASSERT_TRUE(climbed.has_value());
+    EXPECT_GT(climbed->place.height(), start_height + 2.0)
+        << "Pulling the collective Hinge lever via Luau must lift the physical helicopter";
+
+    // 2) Pilot releases collective (it holds!) and pushes cyclic stick forward -> helicopter flies ahead!
+    const auto before_forward = climbed->place;
+    const auto ahead_dir = climbed->turn.apply({0.0F, 0.0F, -1.0F});
+    for (int i = 0; i < 45; ++i) {
+        const auto h = loose_world.look_at(physics::BodyId{200});
+        ASSERT_TRUE(h.has_value());
+        const auto hand = physics::moved_on(h->place, h->turn.apply({0.0F, 0.1F, -0.6F}));
+        ASSERT_TRUE(world_.scripts().physics().move_joint_hand(
+            loose_world, world_.scripts().engine(), kCyclic, hand, 1.0 / 30.0));
+        step();
+    }
+    const auto flown = loose_world.look_at(physics::BodyId{200});
+    ASSERT_TRUE(flown.has_value());
+    const auto travel = physics::Real3::from(flown->place - before_forward);
+    EXPECT_GT(travel.dot(ahead_dir), 1.5F)
+        << "Pushing the cyclic Gimbal stick forward via Luau must fly the helicopter forward";
+
+    // 3) Release cyclic: it springs back to neutral while no scripts hit errors!
+    for (int i = 0; i < 40; ++i) {
+        step();
+    }
+    EXPECT_TRUE(world_.scripts().engine().find(kHeli)->errors().empty());
+    EXPECT_TRUE(world_.scripts().engine().find(kCollective)->errors().empty());
+    EXPECT_TRUE(world_.scripts().engine().find(kCyclic)->errors().empty());
+}
+
 }  // namespace
 }  // namespace vw::server

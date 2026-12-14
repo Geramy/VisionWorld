@@ -157,6 +157,13 @@ void ScriptInstance::on_collide(ThingId other, double impact_speed) {
         return 2;
     });
 }
+void ScriptInstance::on_joint_changed(double a, double b) {
+    dispatch("onJointChanged", [a, b](lua_State* c) {
+        lua_pushnumber(c, a);
+        lua_pushnumber(c, b);
+        return 2;
+    });
+}
 
 bool ScriptInstance::can_use(PlayerId p) {
     if (!loaded_) return true;

@@ -175,5 +175,62 @@ TEST(ScriptPhysicsAndPlayerTest, LuauScriptControlsRealLooseWorldPhysicsBody) {
     EXPECT_EQ(engine.find(kThing)->console()[0], "hit:99:4.5");
 }
 
+TEST(ScriptPhysicsAndPlayerTest, JointLimitsInteractableAndRotorcraftBindingsValidateInputs) {
+    bool interactable = false;
+    std::optional<physics::JointLimits> joint_limits;
+    std::optional<physics::RotorMake> rotor_make;
+    std::optional<physics::RotorControls> rotor_ctrl;
+    ScriptJointReading reading{.a = 0.5, .b = -0.25, .unit_a = 0.75, .unit_b = 0.375};
+
+    ScriptHost host;
+    host.set_interactable = [&](ThingId, bool on) { interactable = on; return true; };
+    host.is_interactable = [&](ThingId) { return interactable; };
+    host.set_joint = [&](ThingId, const physics::JointLimits& l) {
+        joint_limits = l;
+        interactable = true;
+        return true;
+    };
+    host.clear_joint = [&](ThingId) { joint_limits.reset(); };
+    host.get_joint = [&](ThingId) { return reading; };
+    host.set_rotorcraft = [&](ThingId, const physics::RotorMake& m) { rotor_make = m; return true; };
+    host.set_rotor_controls = [&](ThingId, const physics::RotorControls& c) {
+        rotor_ctrl = c;
+        return true;
+    };
+
+    ScriptEngine engine{host};
+    ASSERT_FALSE(engine.load(ThingId{77}, PersonId{1}, R"(
+        assert(object:isInteractable() == false)
+        assert(object:setInteractable(true) == true)
+        assert(object:isInteractable() == true)
+        assert(object:setGimbal(25, 20, 40, 12) == true)
+        assert(object:setGimbal(-5, 20, 40, 12) == false)
+        assert(object:setHinge(0, 45, -1, 10) == false)
+        assert(object:setRotorcraft(18000, 3500, 3000, 2500) == true)
+        assert(object:setRotorcraft(0/0, 1, 1, 1) == false)
+        assert(object:setRotorControls(0.8, 0.5, -0.2, 0.1) == true)
+        assert(object:jointA() == 0.5)
+        assert(object:jointUnitA() == 0.75)
+        function onJointChanged(a, b)
+            print(string.format("%.2f,%.2f", a, b))
+        end
+    )").has_value());
+
+    ASSERT_TRUE(joint_limits.has_value());
+    EXPECT_EQ(joint_limits->kind, physics::JointKind::Gimbal);
+    EXPECT_TRUE(joint_limits->circular_limit);
+    ASSERT_TRUE(rotor_make.has_value());
+    EXPECT_FLOAT_EQ(rotor_make->max_thrust, 18000.0F);
+    ASSERT_TRUE(rotor_ctrl.has_value());
+    EXPECT_FLOAT_EQ(rotor_ctrl->collective, 0.8F);
+
+    engine.notify_joint_changed(ThingId{77}, 0.6, -0.4);
+    auto* inst = engine.find(ThingId{77});
+    ASSERT_NE(inst, nullptr);
+    EXPECT_TRUE(inst->errors().empty());
+    ASSERT_EQ(inst->console().size(), 1U);
+    EXPECT_EQ(inst->console()[0], "0.60,-0.40");
+}
+
 }  // namespace
 }  // namespace vw::scripting

@@ -37,6 +37,8 @@ public:
 
     /// Delivers a physics collision event between two objects (when either is scripted).
     void notify_collision(ThingId a, ThingId b, double impact_speed);
+    /// Delivers a constrained hand-control joint change event (`a`, `b` in [-1, 1]).
+    void notify_joint_changed(ThingId thing, double a, double b);
 
     [[nodiscard]] ScriptInstance* find(ThingId thing);
     [[nodiscard]] const ScriptInstance* find(ThingId thing) const;

@@ -1,6 +1,7 @@
 add_library(VWScripting
     src/Core/BytecodeCache.cpp
     src/Sandbox/ScriptSandbox.cpp
+    src/Runtime/ControlBindings.cpp
     src/Runtime/ObjectBindings.cpp
     src/Runtime/PlayerBindings.cpp
     src/Runtime/ScriptBindings.cpp

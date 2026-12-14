@@ -1,5 +1,7 @@
 #pragma once
 
+#include <VWPhysics/Flight/Rotorcraft.hpp>
+#include <VWPhysics/Joints/JointControl.hpp>
 #include <VWShared/Core/Ids.hpp>
 #include <VWShared/Things/Thing.hpp>
 
@@ -60,6 +62,14 @@ struct ScriptMessage {
     PersonId owner{};
     std::string name;
     ScriptValue value;
+};
+
+/// Normalized and unit readings from a constrained hand-control joint.
+struct ScriptJointReading {
+    double a = 0.0;
+    double b = 0.0;
+    double unit_a = 0.0;
+    double unit_b = 0.0;
 };
 
 }  // namespace vw::scripting

@@ -47,6 +47,7 @@ end
 | `onAttach(player: Player, point: string)` | It was put on somebody |
 | `onDetach(player: Player)` | It was taken off, by anybody |
 | `onCollide(otherId: number, impactSpeed: number)` | Another thing hit this object |
+| `onJointChanged(a: number, b: number)` | A player's hand moved this constrained joint control (a and b in -1..1) |
 | `canUse(player: Player): boolean` | Answer false to refuse touching and sitting. Answer at once, without `wait` |
 | `loop(dt: number)` | Again and again. `dt` is the time since the last call in seconds |
 
@@ -89,11 +90,27 @@ end
 | `object:saved(name: string, otherwise: T): T` | The value kept under this name, or `otherwise` if there is none |
 | `object:setPhysical(physical: boolean): boolean` | Turns physics simulation on (dynamic rigid body) or off (fixed solid) |
 | `object:setCollidable(collidable: boolean): boolean` | Turns collisions on or off (walk-through phantom when false) |
+| `object:setInteractable(interactable: boolean): boolean` | Allows or blocks players grabbing and manipulating this object physically |
 | `object:isPhysical(): boolean` | Whether the object is simulated as a physical rigid body |
 | `object:isCollidable(): boolean` | Whether walkers and things collide with the object |
+| `object:isInteractable(): boolean` | Whether players can grab and manipulate this object physically |
 | `object:setVelocity(x: number, y: number, z: number): boolean` | Sets the linear velocity of a physical object in metres per second |
+| `object:setAngularVelocity(x: number, y: number, z: number): boolean` | Sets the angular velocity of a physical object in radians per second |
 | `object:applyImpulse(x: number, y: number, z: number): boolean` | Applies an instantaneous impulse (N*s) to a physical object |
 | `object:applyForce(x: number, y: number, z: number): boolean` | Applies a force (N) to a physical object for one server tick |
+| `object:applyLocalForce(x: number, y: number, z: number): boolean` | Applies a force (N) in the object's own axes (+x right, +y up, -z forward) |
+| `object:applyTorque(x: number, y: number, z: number): boolean` | Applies a world torque (N*m) to a physical object for one server tick |
+| `object:applyLocalTorque(x: number, y: number, z: number): boolean` | Applies a torque (N*m) in the object's own axes (+x pitch up, +y yaw left, -z roll right) |
+| `object:setHinge(minDeg: number, maxDeg: number, spring: number, damping: number): boolean` | Turns this object into a constrained hand-operated lever with physical angle stops |
+| `object:setGimbal(maxPitchDeg: number, maxRollDeg: number, spring: number, damping: number): boolean` | Turns this object into a constrained 2-axis stick (such as a helicopter cyclic) with circular stops |
+| `object:setSlider(minMetres: number, maxMetres: number, spring: number, damping: number): boolean` | Turns this object into a constrained linear rail slider with physical metre stops |
+| `object:clearJoint()` | Removes any hand-control joint constraint from this object |
+| `object:jointA(): number` | Primary joint axis normalized to -1..1 |
+| `object:jointB(): number` | Secondary joint axis normalized to -1..1 (for gimbal sticks) |
+| `object:jointUnitA(): number` | Primary joint axis mapped to 0..1 (for levers and throttles) |
+| `object:jointUnitB(): number` | Secondary joint axis mapped to 0..1 |
+| `object:setRotorcraft(maxThrust: number, pitchTorque: number, rollTorque: number, yawTorque: number): boolean` | Enables helicopter aerodynamics on this physical object |
+| `object:setRotorControls(collective: number, pitch: number, roll: number, yaw: number): boolean` | Sets collective (0..1) and cyclic/yaw (-1..1) controls for a rotorcraft |
 | `object:playersNear(metres: number): Players` | Lists players within this distance (includes your player and others) |
 | `object:wearer(): Player` | The player currently wearing this object on their avatar or HUD, or nil |
 

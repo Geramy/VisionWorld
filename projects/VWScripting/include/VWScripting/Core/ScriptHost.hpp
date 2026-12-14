@@ -33,11 +33,25 @@ struct ScriptHost {
     // Physics controls on the object itself
     std::function<bool(ThingId, things::Hold)> set_hold;
     std::function<things::Hold(ThingId)> get_hold;
+    std::function<bool(ThingId, bool)> set_interactable;
+    std::function<bool(ThingId)> is_interactable;
     std::function<ScriptVec3(ThingId)> get_position;
     std::function<ScriptVec3(ThingId)> get_velocity;
     std::function<bool(ThingId, ScriptVec3)> set_velocity;
+    std::function<ScriptVec3(ThingId)> get_angular_velocity;
+    std::function<bool(ThingId, ScriptVec3)> set_angular_velocity;
     std::function<bool(ThingId, ScriptVec3)> apply_impulse;
     std::function<bool(ThingId, ScriptVec3)> apply_force;
+    std::function<bool(ThingId, ScriptVec3)> apply_local_force;
+    std::function<bool(ThingId, ScriptVec3)> apply_torque;
+    std::function<bool(ThingId, ScriptVec3)> apply_local_torque;
+
+    // Scriptable constrained hand-control joints & rotorcraft flight
+    std::function<bool(ThingId, const physics::JointLimits&)> set_joint;
+    std::function<void(ThingId)> clear_joint;
+    std::function<ScriptJointReading(ThingId)> get_joint;
+    std::function<bool(ThingId, const physics::RotorMake&)> set_rotorcraft;
+    std::function<bool(ThingId, const physics::RotorControls&)> set_rotor_controls;
 
     // Player queries (safe, read-only)
     std::function<std::optional<PlayerInfo>(PlayerId)> find_player;

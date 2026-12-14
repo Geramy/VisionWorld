@@ -4,6 +4,7 @@
 #include <VWLoose/Things/LooseCatalogue.hpp>
 #include <VWScripting/Runtime/ScriptEngine.hpp>
 #include <VWServer/Loose/LooseKeeper.hpp>
+#include <VWServer/Scripting/ScriptPhysics.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
@@ -30,7 +31,7 @@ public:
                                                              bool is_new_spawn = false) {
         return engine_.load(thing, owner, source, is_new_spawn);
     }
-    void unload(ThingId thing) { engine_.unload(thing); }
+    void unload(ThingId thing) { engine_.unload(thing); physics_.forget(thing); }
     void attach(ThingId thing, PlayerId player, std::string_view point, bool is_hud) {
         engine_.attach(thing, player, point, is_hud);
     }
@@ -42,6 +43,7 @@ public:
             if (!entry) continue;
             for (const auto id : entry->things.gone) {
                 engine_.unload(id);
+                physics_.forget(id);
                 holds_.erase(id);
             }
             for (const auto& placed : entry->things.put) {
@@ -50,7 +52,12 @@ public:
         }
     }
 
-    void step(double dt) { engine_.step(dt); }
+    void step(double dt) {
+        physics_.step(loose_.desk().world(), engine_, dt);
+        engine_.step(dt);
+    }
+
+    [[nodiscard]] ScriptPhysics& physics() { return physics_; }
 
     /// Per-player physics overrides produced by worn/HUD scripts.
     struct PlayerEffect {
@@ -209,11 +216,13 @@ private:
             const auto kv = it->second.find(k);
             return kv != it->second.end() ? std::optional{kv->second} : std::nullopt;
         };
+        physics_.bind_host(host, loose_.desk().world());
         return host;
     }
 
     LooseKeeper<Transport>& loose_;
     SessionTable& sessions_;
+    ScriptPhysics physics_;
     scripting::ScriptEngine engine_;
     std::unordered_map<ThingId, things::Hold> holds_;
     std::unordered_map<ThingId, std::unordered_map<std::string, scripting::ScriptValue>> storage_;

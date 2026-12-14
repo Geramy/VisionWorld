@@ -38,25 +38,37 @@ Push Rotorcraft::push() const {
 
     const float thrust = controls_.collective * clean_non_negative(make_.max_thrust);
     const float speed_mag = body_.speed.length();
-    const float drag_coeff = clean_non_negative(make_.linear_drag) +
-                             clean_non_negative(make_.quadratic_drag) * speed_mag;
+    const float raw_drag = clean_non_negative(make_.linear_drag) +
+                           clean_non_negative(make_.quadratic_drag) * speed_mag;
+    // Cap linear drag so a single 30 Hz step cannot reverse velocity for any body mass.
+    const float max_drag = std::max(body_.kilograms, 0.1F) * 12.0F;
+    const float drag_coeff = std::min(raw_drag, max_drag);
 
     Push result{};
     result.force = body_up * thrust - body_.speed * drag_coeff;
 
     // Right-handed local axes (+X right, +Y up, -Z ahead):
     // -body_right pitches nose down; +body_ahead banks right; -body_up yaws right.
-    result.torque = body_right * (-controls_.pitch * clean_non_negative(make_.pitch_torque)) +
-                    body_ahead * (controls_.roll * clean_non_negative(make_.roll_torque)) +
-                    body_up * (-controls_.yaw * clean_non_negative(make_.yaw_torque));
+    const float pitch_t = clean_non_negative(make_.pitch_torque);
+    const float roll_t = clean_non_negative(make_.roll_torque);
+    const float yaw_t = clean_non_negative(make_.yaw_torque);
+    result.torque = body_right * (-controls_.pitch * pitch_t) +
+                    body_ahead * (controls_.roll * roll_t) +
+                    body_up * (-controls_.yaw * yaw_t);
 
     // Only apply gentle self-righting while upright so an inverted craft does not stall.
     const float upright = body_up.dot(planet_up_);
     if (upright > 0.0F) {
-        result.torque += body_up.cross(planet_up_) * clean_non_negative(make_.auto_level);
+        const float level_cap = std::max(pitch_t, roll_t);
+        const float level = std::min(clean_non_negative(make_.auto_level), level_cap);
+        result.torque += body_up.cross(planet_up_) * level;
     }
 
-    result.torque -= body_.spin * clean_non_negative(make_.angular_damping);
+    // Cap angular damping relative to approximate inertia (0.2 * m * r^2) for unconditional stability.
+    const float reach = std::max(body_.shape.reach, 0.05F);
+    const float approx_inertia = 0.2F * std::max(body_.kilograms, 0.1F) * reach * reach;
+    const float ang_damp = std::min(clean_non_negative(make_.angular_damping), approx_inertia * 8.0F);
+    result.torque -= body_.spin * ang_damp;
     return result;
 }
 

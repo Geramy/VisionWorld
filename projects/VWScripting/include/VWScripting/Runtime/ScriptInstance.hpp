@@ -50,6 +50,7 @@ public:
     void on_attach(PlayerId player, std::string_view point, bool is_hud);
     void on_detach(PlayerId player);
     void on_collide(ThingId other, double impact_speed);
+    void on_joint_changed(double a, double b);
     [[nodiscard]] bool can_use(PlayerId player);
 
     /// Sets or clears which player currently wears this scripted object (avatar or HUD).

@@ -81,6 +81,13 @@ void ScriptEngine::notify_collision(ThingId a, ThingId b, double impact_speed) {
     flush_messages();
 }
 
+void ScriptEngine::notify_joint_changed(ThingId thing, double a, double b) {
+    if (auto* script = find(thing)) {
+        script->on_joint_changed(a, b);
+        flush_messages();
+    }
+}
+
 ScriptInstance* ScriptEngine::find(ThingId thing) {
     const auto it = scripts_.find(thing);
     return it != scripts_.end() ? it->second.get() : nullptr;
