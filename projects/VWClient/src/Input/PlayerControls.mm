@@ -38,7 +38,8 @@ PlayerControls::PlayerControls(HandReader& hands, const HeadTracker& head)
     }
 }
 
-WalkInput PlayerControls::read(const PlayerStance& stance, const Aim& aim, float seconds) {
+WalkInput PlayerControls::read(const PlayerStance& stance, const Aim& aim, float seconds,
+                               bool controller_in_play) {
     const auto& held = hands_.held();
     const auto sticks_now = StickReader::read();
     const auto jump = read_jump(held.walking || held.other);
@@ -46,7 +47,11 @@ WalkInput PlayerControls::read(const PlayerStance& stance, const Aim& aim, float
     const bool is_walking = input.right != 0.0F || input.forward != 0.0F;
     walking_pinch_ = hand_ && is_walking ? std::optional{hand_->number} : std::nullopt;
     input.jump = jump;
-    const auto sticks = sticks_.read(sticks_now);
+    if (sticks_.fresh_jump(sticks_now, controller_in_play)) {
+        input.jump.jumps = true;
+        input.jump.controller_press = true;
+    }
+    const auto sticks = StickControls::read(sticks_now);
     if (std::hypot(sticks.right, sticks.forward) > std::hypot(input.right, input.forward)) {
         input.right = sticks.right;
         input.forward = sticks.forward;
@@ -54,7 +59,7 @@ WalkInput PlayerControls::read(const PlayerStance& stance, const Aim& aim, float
         input.keeps_way = false;
         stop_walking_on();
     }
-    input.turns_right += sticks.turns_right;
+    input.yaw_speed_right += controller_in_play ? sticks.yaw_speed_right : 0.0F;
     return input;
 }
 

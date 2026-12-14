@@ -38,6 +38,7 @@
 #include <VWShared/Packets/Looks/VWPlayerLookPacket.hpp>
 #include <VWShared/Packets/Movement/VWAvatarsPacket.hpp>
 #include <VWShared/Packets/Movement/VWMovePacket.hpp>
+#include <VWShared/Packets/Movement/VWSecondJumpMovePacket.hpp>
 #include <VWShared/Packets/Movement/VWPosePacket.hpp>
 #include <VWShared/Packets/Movement/VWPosesPacket.hpp>
 #include <VWShared/Packets/Movement/VWTravelAnswerPacket.hpp>
@@ -71,7 +72,7 @@ namespace vw::packets {
 
 /// What the server accepts from a headset.
 using ServerDispatcher = PacketDispatcher<VWPersonProofPacket, VWHelloPacket, VWLeavePacket,
-                                          VWMovePacket, VWPosePacket, VWTravelRequestPacket,
+                                          VWMovePacket, VWSecondJumpMovePacket, VWPosePacket, VWTravelRequestPacket,
                                           VWLandOverviewRequestPacket,
                                           VWLandRequestPacket, VWGroupRequestPacket,
                                           VWLandQuestionPacket, VWLandAccessQuestionPacket,

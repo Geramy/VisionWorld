@@ -2,8 +2,22 @@
 
 #include <gtest/gtest.h>
 
+#include <numbers>
+
 namespace vw::client {
 namespace {
+
+TEST(RayTest, AimedFromTheMiddleOfTheView) {
+    constexpr float pi = std::numbers::pi_v<float>;
+    const auto aim = Ray::ahead_of(
+        {.x = 1.0F, .y = 1.5F, .z = 2.0F, .yaw = pi / 2.0F, .pitch = pi / 6.0F});
+    EXPECT_FLOAT_EQ(aim.origin.x(), 1.0F);
+    EXPECT_FLOAT_EQ(aim.origin.y(), 1.5F);
+    EXPECT_FLOAT_EQ(aim.origin.z(), 2.0F);
+    EXPECT_NEAR(aim.direction.x(), -0.8660254F, 1e-6F);
+    EXPECT_NEAR(aim.direction.y(), 0.5F, 1e-6F);
+    EXPECT_NEAR(aim.direction.z(), 0.0F, 1e-6F);
+}
 
 TEST(RayTest, BeginsWhereItPassesTheEyes) {
     const HeadPose head{.x = 1.0F, .y = 1.5F, .z = 2.0F};

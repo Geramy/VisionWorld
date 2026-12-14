@@ -12,6 +12,11 @@ public:
     static constexpr float kMetres = 0.75F;
     static constexpr float kGravity = 9.81F;
 
+    struct Extra {
+        float first_seconds;
+        float second_seconds;
+    };
+
     /// How high the feet get above the place where they left the ground.
     [[nodiscard]] static constexpr float height(float scale) { return kMetres * scale; }
 

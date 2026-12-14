@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The open folder as a list or as tiles.
 struct EntryList: View {
+    @Environment(Entrance.self) private var entrance
     let model: InventoryModel
     let view: VWInventoryView
     let showsTiles: Bool
@@ -9,9 +10,22 @@ struct EntryList: View {
     /// The one whose options are asked for by a tap, as it has nothing to open.
     @State private var tapped: VWEntry?
 
+    private var optionsForController: VWEntry? {
+        view.entries.first { $0.number == entrance.menu.inventoryControllerEntry }
+    }
+
+    private var controllerRows: [String] {
+        if let entry = optionsForController {
+            return ["items"] + entry.choices.map { "option-\($0.rawValue)" }
+        }
+        return view.entries.map { "entry-\($0.number)" }
+    }
+
     var body: some View {
         Group {
-            if showsTiles {
+            if let entry = optionsForController {
+                controllerOptions(entry)
+            } else if showsTiles {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 12)], spacing: 12) {
                         ForEach(view.entries, id: \.number) { entry in
@@ -31,6 +45,11 @@ struct EntryList: View {
                 }
             }
         }
+        .controllerMenuNavigation(entrance.menu, page: MenuPage.inventory.id,
+                                  rows: controllerRows)
+        .onChange(of: optionsForController?.number) { _, number in
+            if number == nil { entrance.menu.inventoryControllerEntry = nil }
+        }
         .showsWhenThereIsMore()
         .confirmationDialog(
             tapped?.name ?? "", isPresented: Binding { tapped != nil } set: { _ in tapped = nil },
@@ -41,13 +60,30 @@ struct EntryList: View {
     }
 
     private func cell(_ entry: VWEntry, @ViewBuilder label: () -> some View) -> some View {
-        Button {
+        let open = {
             if !model.tap(entry) { tapped = entry }
-        } label: {
-            label()
+        }
+        return Button(action: open, label: label)
+        .controllerMenuAction("entry-\(entry.number)") {
+            if !model.tap(entry) { entrance.menu.inventoryControllerEntry = entry.number }
         }
         .contextMenu {
             EntryOptionButtons(options: entry.choices) { model.choose($0, for: [entry]) }
+        }
+    }
+
+    private func controllerOptions(_ entry: VWEntry) -> some View {
+        let close = { entrance.menu.inventoryControllerEntry = nil }
+        return Form {
+            Button("Back to items", action: close).controllerMenuAction("items", activate: close)
+            Section {
+                EntryOptionButtons(options: entry.choices, usesController: true) {
+                    close()
+                    model.choose($0, for: [entry])
+                }
+            } header: {
+                Text(verbatim: entry.name)
+            }
         }
     }
 

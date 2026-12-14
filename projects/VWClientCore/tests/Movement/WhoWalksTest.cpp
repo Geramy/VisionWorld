@@ -58,7 +58,7 @@ protected:
 
     static float size_of(const WalkInput& input) {
         return std::abs(input.right) + std::abs(input.forward) + std::abs(input.run) +
-               std::abs(static_cast<float>(input.turns_right)) + (input.jump.jumps ? 1.0F : 0.0F);
+               std::abs(input.yaw_speed_right) + (input.jump.jumps ? 1.0F : 0.0F);
     }
 
     PinchTracker tracker_{WalkingWith::Left};

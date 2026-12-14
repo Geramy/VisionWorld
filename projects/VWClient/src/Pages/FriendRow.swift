@@ -5,18 +5,29 @@ struct FriendRow: View {
     let person: VWFriend
     let friends: VWFriends
 
+    static func controllerRows(_ person: VWFriend, expanded: Bool) -> [String] {
+        let id = person.person
+        return ["friend-details-\(id)", "friend-write-\(id)"] + (person.canBeVisited ? ["friend-visit-\(id)"] : [])
+            + (expanded ? ["friend-openness-\(id)", "friend-remove-\(id)", "friend-block-\(id)"] : [])
+    }
+
     @Environment(Entrance.self) private var entrance
-    @State private var isOpen = false
+    @Binding var isOpen: Bool
     @State private var isBlocking = false
 
     var body: some View {
         DisclosureGroup(isExpanded: $isOpen) {
             OpennessPicker(
-                title: "They may know", openness: person.openness, hasDefault: true
+                title: "They may know", openness: person.openness, hasDefault: true,
+                controllerID: "friend-openness-\(person.person)"
             ) { friends.open($0, to: person.person) }
             HStack(spacing: 16) {
-                Button("Remove friend", role: .destructive) { friends.end(person.person) }
-                Button("Block", role: .destructive) { isBlocking = true }
+                let remove = { friends.end(person.person) }
+                let block = { isBlocking = true }
+                Button("Remove friend", role: .destructive, action: remove)
+                    .controllerMenuAction("friend-remove-\(person.person)", activate: remove)
+                Button("Block", role: .destructive, action: block)
+                    .controllerMenuAction("friend-block-\(person.person)", activate: block)
             }
             .asksToBlock(person, in: friends, isPresented: $isBlocking)
         } label: {
@@ -33,16 +44,23 @@ struct FriendRow: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Write") {
-                    entrance.menu.conversation = VWAudience(kind: .friend, number: person.person)
-                    entrance.openMenu("chat")
-                }
+                Button("Write", action: write)
+                    .controllerMenuAction("friend-write-\(person.person)", activate: write)
                 if person.canBeVisited {
-                    Button("Go to") { friends.go(to: person.person) }
+                    Button("Go to", action: go)
+                        .controllerMenuAction("friend-visit-\(person.person)", activate: go)
                 }
             }
+            .controllerMenuToggle("friend-details-\(person.person)", value: $isOpen)
         }
     }
+
+    private func write() {
+        entrance.menu.conversation = VWAudience(kind: .friend, number: person.person)
+        entrance.openMenu("chat")
+    }
+
+    private func go() { friends.go(to: person.person) }
 }
 
 extension View {
@@ -65,10 +83,21 @@ struct OpennessPicker: View {
     let openness: VWOpenness
     /// Whether it can be the same as for all friends.
     let hasDefault: Bool
+    var controllerID: String? = nil
     let choose: (VWOpenness) -> Void
 
     var body: some View {
-        Picker(title, selection: Binding { openness } set: { choose($0) }) {
+        let selection = Binding { openness } set: { choose($0) }
+        if let controllerID {
+            picker(selection).controllerMenuPicker(controllerID, selection: selection,
+                choices: (hasDefault ? [VWOpenness.asForAll] : []) + [.nothing, .city, .visits])
+        } else {
+            picker(selection)
+        }
+    }
+
+    private func picker(_ selection: Binding<VWOpenness>) -> some View {
+        Picker(title, selection: selection) {
             if hasDefault {
                 Text("Same as all friends").tag(VWOpenness.asForAll)
             }

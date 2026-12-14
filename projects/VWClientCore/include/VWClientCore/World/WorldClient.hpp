@@ -67,14 +67,18 @@ public:
     /// Does nothing before the server has let the player in, and while they wait to
     /// travel. Without a `yaw` the player faces the way they go.
     void move_by(const wire::Vec3& offset, float seconds, std::uint32_t client_time_ms,
-                 std::optional<float> yaw = std::nullopt) {
+                 std::optional<float> yaw = std::nullopt,
+                 std::optional<JumpArc::Extra> second_jump = std::nullopt) {
         if (own_ && !travel_.is_waiting()) {
             const auto move = own_->move_by(offset, seconds, client_time_ms, yaw);
-            transport_.send(server_, packets::VWMovePacket{move});
+            if (second_jump) {
+                transport_.send(server_, packets::VWSecondJumpMovePacket{move, *second_jump});
+            } else {
+                transport_.send(server_, packets::VWMovePacket{move});
+            }
             clock_.sent_move(move.sequence(), now_);
         }
     }
-
     /// Tells how the player holds their head and hands.
     void hold(const avatar::TrackedBody& body, std::uint32_t client_time_ms) {
         if (own_) {
@@ -170,34 +174,23 @@ private:
     }
 
     void handle(const packets::VWTravelAnswerPacket& answer) {
-        if (travel_.hear(answer)) {
-            own_->put_at(answer.position());
-        }
+        if (travel_.hear(answer)) { own_->put_at(answer.position()); }
     }
-
     void handle(const packets::VWPlayerJoinedPacket& packet) {
-        others_.joined(packet.player(), packet.display_name());
-        known_(packet);
+        others_.joined(packet.player(), packet.display_name()); known_(packet);
     }
-
     void handle(const packets::VWPlayerLeftPacket& packet) {
-        others_.left(packet.player());
-        known_(packet);
+        others_.left(packet.player()); known_(packet);
     }
-
     void handle(const packets::VWLandOverviewPacket& packet) {
-        overview_ = packet;
-        awaits_overview_ = false;
+        overview_ = packet; awaits_overview_ = false;
     }
     void handle(const packets::VWCloudWeatherPacket& packet) { weather_.take(packet); }
     void handle(const packets::VWLooseNewsPacket& packet) { loose_.hear(packet); }
     void handle(const packets::VWLooseMovesPacket& packet) { loose_.hear(packet); }
     template <typename Packet>
         requires std::invocable<ReceivedLand&, const Packet&>
-    void handle(const Packet& packet) {
-        land_(packet);
-    }
-
+    void handle(const Packet& packet) { land_(packet); }
     void handle(const packets::VWPosesPacket& packet) {
         others_.heard_poses(packet.poses(), player_, packet.server_tick());
     }

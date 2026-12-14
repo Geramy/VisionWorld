@@ -28,7 +28,7 @@ private:
     }
     [[nodiscard]] WalkInput do_read(const PlayerStance& stance, const PlayerControls::Aim& aim,
                                     float seconds) {
-        return controls_.read(stance, aim, seconds);
+        return controls_.read(stance, aim, seconds, !is_menu_open_);
     }
     [[nodiscard]] std::optional<std::uint32_t> do_walking_pinch() const {
         return controls_.walking_pinch();
@@ -42,10 +42,11 @@ private:
     void do_notice_move() { controls_.stop_walking_on(); }
     void do_carry(const SceneMove& move) { controls_.carry(move); }
     /// A page hangs beside the world and takes the pinches on it, so walking goes on.
-    void do_set_paused(bool) {}
+    void do_set_paused(bool is_menu_open) { is_menu_open_ = is_menu_open; }
 
     HeadTracker head_;
     PlayerControls controls_;
+    bool is_menu_open_ = false;
 };
 
 }  // namespace vw::client

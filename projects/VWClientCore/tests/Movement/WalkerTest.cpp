@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include <numbers>
+
 namespace vw::client {
 namespace {
 
@@ -61,6 +63,39 @@ TEST_F(WalkerTest, SpeedsUpAndSlowsDownGradually) {
     EXPECT_FLOAT_EQ(last, 0.0F);
 }
 
+TEST_F(WalkerTest, ScreenControllerStopsInAQuarterOfTheTime) {
+    const SlopingGround flat{0.0F};
+    for (const auto speed : {WalkingSpeed::Slow, WalkingSpeed::Normal, WalkingSpeed::Fast}) {
+        for (const int frames_per_second : {30, 60}) {
+            const float seconds = 1.0F / static_cast<float>(frames_per_second);
+            Walker ordinary{flat};
+            Walker controller{flat};
+            const auto pace = Pace::of(speed, true);
+            ordinary.set_pace(pace);
+            controller.set_pace(pace);
+            for (int frame = 0; frame < frames_per_second * 3; ++frame) {
+                ordinary.step({.forward = 1, .run = 1}, kInRoom, seconds);
+                controller.step({.forward = 1, .run = 1, .uses_screen_controller = true},
+                                kInRoom, seconds);
+                EXPECT_FLOAT_EQ(ordinary.metres_per_second(), controller.metres_per_second());
+            }
+            ASSERT_NEAR(ordinary.metres_per_second(), pace.run, 0.001F);
+            const auto stop = [&](auto& walker, WalkInput release) {
+                int frames = 0;
+                while (walker.metres_per_second() > 0.0F && frames < frames_per_second * 2) {
+                    walker.step(release, kInRoom, seconds);
+                    ++frames;
+                }
+                EXPECT_FLOAT_EQ(walker.metres_per_second(), 0);
+                return frames;
+            };
+            const auto before = stop(ordinary, {});
+            const auto after = stop(controller, {.uses_screen_controller = true});
+            EXPECT_NEAR(after, before / 4.0, 1.0) << pace.run << " m/s at " << frames_per_second << " FPS";
+        }
+    }
+}
+
 TEST_F(WalkerTest, NobodyGoesFasterThanPeopleWalkUnlessTheyWantTo) {
     const SlopingGround flat{0.0F};
     const auto speed_at = [&](const Pace& pace, const WalkInput& input, float scale = 1.0F) {
@@ -87,7 +122,8 @@ TEST_F(WalkerTest, TurnsOnTheSpotAndWalksWhereTheHeadFaces) {
     const SlopingGround flat{0.0F};
     Walker walker{flat};
     walker.set_pace(kQuick);
-    walker.step({.turns_right = 3}, kInRoom, kFrameSeconds);
+    constexpr auto kRightAnglePerFrame = std::numbers::pi_v<float> / (2.0F * kFrameSeconds);
+    walker.step({.yaw_speed_right = kRightAnglePerFrame}, kInRoom, kFrameSeconds);
     const auto turned = walker.room().to_world(kInRoom);
     EXPECT_NEAR(turned.x, kInRoom.x, 1e-4F);
     EXPECT_NEAR(turned.yaw, -std::numbers::pi_v<float> / 2, 1e-4F);
@@ -97,7 +133,7 @@ TEST_F(WalkerTest, TurnsOnTheSpotAndWalksWhereTheHeadFaces) {
     EXPECT_NEAR(after.z, 0.0F, 1e-3F);
 
     // Turning on the move bends the way they go at once.
-    walker.step({.forward = 1.0F, .turns_right = -3}, kInRoom, kFrameSeconds);
+    walker.step({.forward = 1.0F, .yaw_speed_right = -kRightAnglePerFrame}, kInRoom, kFrameSeconds);
     EXPECT_LT(walk(walker, kForwards, 1.0F).z, -4.0F);
 }
 

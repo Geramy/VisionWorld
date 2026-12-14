@@ -1,6 +1,14 @@
 #include <VWClientCore/Movement/Ray.hpp>
 
+#include <cmath>
+
 namespace vw::client {
+
+Ray Ray::ahead_of(const HeadPose& head) {
+    const auto level = std::cos(head.pitch);
+    return {{head.x, head.y, head.z},
+            {-std::sin(head.yaw) * level, std::sin(head.pitch), -std::cos(head.yaw) * level}};
+}
 
 float Ray::metres_ahead_of(const HeadPose& head) const {
     return (origin.x() - head.x) * direction.x() + (origin.y() - head.y) * direction.y() +

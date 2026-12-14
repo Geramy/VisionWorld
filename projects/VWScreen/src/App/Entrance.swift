@@ -22,7 +22,17 @@ final class Entrance {
         care = PlayerCare(
             engine: engine, menu: menu, press: { [weak self] in self?.pressMenu($0) },
             open: { [weak self] in self?.openMenu($0) })
-        controller = ControllerMenuButton { [weak self] in self?.toggleMenu() }
+        controller = ControllerMenuButton(command: { [weak self] command in
+            guard let self, stage == .inside else { return }
+            if menu.isOpen {
+                menu.readController(command, close: closeMenu)
+            } else {
+                engine.controllerInWorld(command.inWorld)
+            }
+        }) { [weak self] in
+            self?.toggleMenu()
+            self?.menu.useController()
+        }
         Task { [weak self] in
             while let self {
                 look()

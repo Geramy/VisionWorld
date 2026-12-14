@@ -7,6 +7,18 @@ namespace {
 
 /// About as far as the other buttons, which have the same margin for eyes that do not aim exactly.
 constexpr float kMetres = 1.7F;
+constexpr float kMargin = 0.5F;
+
+void find_line(const Ray& ray, std::span<const WaypointPress::Line> lines,
+               std::optional<WaypointPress::Line>& nearest, float& least) {
+    for (const auto& line : lines) {
+        const auto spot = line.spot.hit(ray, kMargin);
+        if (const auto beside = spot ? std::hypot(spot->right, spot->up) : least; beside < least) {
+            least = beside;
+            nearest = line;
+        }
+    }
+}
 
 }  // namespace
 
@@ -37,18 +49,21 @@ std::optional<WaypointPress::Line> WaypointPress::update(PinchClaims& pinches, s
 
 std::optional<WaypointPress::Line> WaypointPress::looked_at(const PinchClaims& pinches,
                                                             std::span<const Line> lines) {
-    constexpr float kMargin = 0.5F;
     std::optional<Line> nearest;
     auto least = 1.0F + kMargin;
     for (const auto& pinch : {pinches.unclaimed().walking, pinches.unclaimed().other}) {
-        for (const auto& line : lines) {
-            const auto spot = pinch && pinch->ray ? line.spot.hit(*pinch->ray, kMargin) : std::nullopt;
-            if (const auto beside = spot ? std::hypot(spot->right, spot->up) : least; beside < least) {
-                least = beside;
-                nearest = line;
-            }
+        if (pinch && pinch->ray) {
+            find_line(*pinch->ray, lines, nearest, least);
         }
     }
+    return nearest;
+}
+
+std::optional<WaypointPress::Line> WaypointPress::looked_at(const Ray& ray,
+                                                           std::span<const Line> lines) {
+    std::optional<Line> nearest;
+    auto least = 1.0F + kMargin;
+    find_line(ray, lines, nearest, least);
     return nearest;
 }
 

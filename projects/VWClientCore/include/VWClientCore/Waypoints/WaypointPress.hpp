@@ -37,6 +37,9 @@ public:
     /// Call it once a frame, before anyone walks with a pinch. The line that was pinched, once.
     [[nodiscard]] std::optional<Line> update(PinchClaims& pinches, std::span<const Line> lines, float seconds);
 
+    /// The same targets for a player using the centre of their view.
+    [[nodiscard]] static std::optional<Line> looked_at(const Ray& ray, std::span<const Line> lines);
+
 private:
     [[nodiscard]] static std::optional<Line> looked_at(const PinchClaims& pinches, std::span<const Line> lines);
 

@@ -167,11 +167,14 @@ private:
     void handle(PeerId from, const auto& packet, TimePoint now) {
         if (auto* session = sessions_.hear(from, now)) { take(*session, packet, now); }
     }
-    void take(PlayerSession& from, const packets::VWMovePacket& packet, TimePoint now) {
+    template <typename Packet>
+        requires (std::same_as<Packet, packets::VWMovePacket> ||
+                  std::same_as<Packet, packets::VWSecondJumpMovePacket>)
+    void take(PlayerSession& from, const Packet& packet, TimePoint now) {
         const auto& move = packet.move();
         const auto budget = move_validator_.budget_after(from, move, now);
         if (budget && ownership_.may_go(from.peer(), from.avatar().position(), move.position(), land_) &&
-            (!rules_.checks_height || ownership_.may_be(from, move, land_, now))) {
+            (!rules_.checks_height || ownership_.may_be(from, move, land_, now, packet.first_arc_ms(), packet.jump_age_ms()))) {
             from.accept(move, now, *budget);
             sessions_.has_moved(from);
         }
@@ -206,24 +209,11 @@ private:
         }
     }
 
-    /// A connection is good for one visit, so whoever comes back has to connect again.
-    void end_visit(PeerId peer) {
-        forget(peer);
-        transport_.drop(peer);
-    }
-
-    void end_visits(const std::vector<PeerId>& peers) {
-        for (const auto peer : peers) {
-            end_visit(peer);
-        }
-    }
-
+    void end_visit(PeerId peer) { forget(peer); transport_.drop(peer); }
+    void end_visits(const std::vector<PeerId>& peers) { for (const auto peer : peers) { end_visit(peer); } }
     void forget(PeerId peer) {
         kept_places_.keep(doorkeeper_.person_of(peer), sessions_.find(peer), ticks_.now());
-        sessions_.leave(peer);
-        ownership_.left(peer);
-        community_.left(peer);
-        doorkeeper_.left(peer);
+        sessions_.leave(peer); ownership_.left(peer); community_.left(peer); doorkeeper_.left(peer);
     }
 
     Transport& transport_;
