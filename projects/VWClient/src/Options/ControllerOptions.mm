@@ -31,11 +31,13 @@ bool OptionsDesk::controller(const MenuLink& menu, SideMenu& toolbar, const Wayp
             if (pages_ != before) {
                 selected_ = 0;
             }
+            return true;
         } else if (has_controller()) {
             read_controller_row(command);
         } else {
             toolbar.controller(command, scene.buttons);
         }
+        return command == VWControllerWorldCommandToolbar;
     });
 }
 
