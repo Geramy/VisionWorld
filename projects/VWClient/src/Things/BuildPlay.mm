@@ -19,7 +19,11 @@ BuildPlay::BuildPlay(HandReader& hands, OptionsLink& options, WorldConnection& c
       desk_(connection.things_link(), [&options](std::string words) { options.on_land_news(std::move(words)); }),
       models_(std::make_unique<ImportedModels>(device, connection.files())),
       skins_(std::make_shared<ImportedSkins>(connection.files())) {
-    ThingOptions::add(options.options, desk_);
+    ThingOptions::add(options.options, desk_,
+                      [&options, scripts = connection.scripts_link()](ThingId id) {
+                          if (scripts) { scripts->open(id); }
+                          options.on_script_page(id);
+                      });
 }
 
 void BuildPlay::update(const ThingDesk::Scene& scene, const WorldGround& ground, bool is_paused,

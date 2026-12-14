@@ -17,6 +17,7 @@
 #include <VWClientCore/Loose/LoosePlay.hpp>
 #include <VWClientCore/Ownership/LandLink.hpp>
 #include <VWClientCore/Ownership/RightsLink.hpp>
+#include <VWClientCore/Scripting/ScriptLink.hpp>
 #include <VWClientCore/Speech/Remark.hpp>
 #include <VWClientCore/Things/ThingsLink.hpp>
 #include <VWClientCore/Threads/LatestValue.hpp>
@@ -49,7 +50,8 @@ public:
                     std::shared_ptr<FriendsLink> friends, std::shared_ptr<ChatLink> chat,
                     std::shared_ptr<LookLink> looks, std::shared_ptr<InventoryLink> inventory,
                     std::shared_ptr<RightsLink> rights, std::shared_ptr<FileLink> files,
-                    std::shared_ptr<AwayLink> away);
+                    std::shared_ptr<AwayLink> away,
+                    std::shared_ptr<ScriptLink> scripts = std::make_shared<ScriptLink>());
 
     /// While the server thinks about a wish to travel.
     [[nodiscard]] bool is_asking_to_travel() const { return travels_->is_asking(); }
@@ -90,6 +92,7 @@ public:
     [[nodiscard]] LoosePlay& loose_play() { return loose_play_; }
     /// For whoever needs files of the world, and may wait for them.
     [[nodiscard]] const std::shared_ptr<FileLink>& files() const { return files_; }
+    [[nodiscard]] const std::shared_ptr<ScriptLink>& scripts_link() const { return scripts_; }
     /// Where they are in what they see of this visit; see AvatarSnapshot.
     void player_stands(std::uint32_t visit, const WorldStance& stance) {
         stances_.publish({visit, stance});
@@ -124,6 +127,7 @@ private:
     std::shared_ptr<RightsLink> rights_;
     std::shared_ptr<FileLink> files_;
     std::shared_ptr<AwayLink> away_;
+    std::shared_ptr<ScriptLink> scripts_;
     LandLink land_link_;
     std::shared_ptr<NeighbourLink> neighbours_ = std::make_shared<NeighbourLink>();
     ThingsLink things_link_;

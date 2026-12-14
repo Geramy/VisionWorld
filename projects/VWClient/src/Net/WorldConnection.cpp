@@ -11,6 +11,7 @@
 #include <VWClientCore/Look/LookErrand.hpp>
 #include <VWClientCore/Neighbours/NeighbourErrand.hpp>
 #include <VWClientCore/Ownership/RightsErrand.hpp>
+#include <VWClientCore/Scripting/ScriptErrand.hpp>
 #include <VWClientCore/World/PoseSender.hpp>
 #include <VWClientCore/World/WorldVisit.hpp>
 #include <VWShared/Core/TickClock.hpp>
@@ -44,21 +45,14 @@ void pass_on(auto news, auto& link) {
 
 WorldConnection::WorldConnection(const ServerSetting::Door& door, std::string display_name,
                                  SharedReport report, std::shared_ptr<TravelLink> travels,
-                                 std::shared_ptr<FriendsLink> friends,
-                                 std::shared_ptr<ChatLink> chat, std::shared_ptr<LookLink> looks,
-                                 std::shared_ptr<InventoryLink> inventory,
+                                 std::shared_ptr<FriendsLink> friends, std::shared_ptr<ChatLink> chat,
+                                 std::shared_ptr<LookLink> looks, std::shared_ptr<InventoryLink> inventory,
                                  std::shared_ptr<RightsLink> rights, std::shared_ptr<FileLink> files,
-                                 std::shared_ptr<AwayLink> away)
-    : display_name_(std::move(display_name)),
-      report_(std::move(report)),
-      travels_(std::move(travels)),
-      friends_(std::move(friends)),
-      chat_(std::move(chat)),
-      looks_(std::move(looks)),
-      inventory_(std::move(inventory)),
-      rights_(std::move(rights)),
-      files_(std::move(files)),
-      away_(std::move(away)),
+                                 std::shared_ptr<AwayLink> away, std::shared_ptr<ScriptLink> scripts)
+    : display_name_(std::move(display_name)), report_(std::move(report)), travels_(std::move(travels)),
+      friends_(std::move(friends)), chat_(std::move(chat)), looks_(std::move(looks)),
+      inventory_(std::move(inventory)), rights_(std::move(rights)), files_(std::move(files)),
+      away_(std::move(away)), scripts_(scripts ? std::move(scripts) : std::make_shared<ScriptLink>()),
       loose_play_(loose_link_) {
     if (!door.door) {
         this->report(door.reason_if_alone);
@@ -127,6 +121,7 @@ void WorldConnection::visit(const std::stop_token& stop, AwayLink::Stay& stay,
     LookErrand looks{*looks_, skins};
     InventoryErrand inventory{*inventory_};
     RightsErrand rights{*rights_};
+    ScriptErrand scripts{*scripts_};
     FileErrand files{*files_};
     NeighbourErrand neighbours{*neighbours_, *chat_};
     const auto started_at = Clock::now();
@@ -173,6 +168,7 @@ void WorldConnection::visit(const std::stop_token& stop, AwayLink::Stay& stay,
         visit.run(looks);
         visit.run(inventory);
         visit.run(rights);
+        visit.run(scripts);
         visit.run(neighbours);
         visit.run(things_link_);
         visit.run(loose_link_);

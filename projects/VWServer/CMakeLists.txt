@@ -140,6 +140,7 @@ if(VW_BUILD_TESTS)
         tests/World/LooseInAWorldTest.cpp
         tests/World/MoveValidatorTest.cpp
         tests/World/PersonProofTest.cpp
+        tests/World/ScriptIdeInAWorldTest.cpp
         tests/World/ScriptsInAWorldTest.cpp
         tests/World/SeveralServersTest.cpp
         tests/World/WorldServerTest.cpp

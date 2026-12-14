@@ -49,6 +49,8 @@
 #include <VWShared/Packets/Objects/VWLooseHandsPacket.hpp>
 #include <VWShared/Packets/Objects/VWLooseMovesPacket.hpp>
 #include <VWShared/Packets/Objects/VWLooseNewsPacket.hpp>
+#include <VWShared/Packets/Objects/VWScriptRequestPacket.hpp>
+#include <VWShared/Packets/Objects/VWScriptStatePacket.hpp>
 #include <VWShared/Packets/Objects/VWThingRequestPacket.hpp>
 #include <VWShared/Packets/Objects/VWThingsPacket.hpp>
 #include <VWShared/Packets/Session/VWHelloPacket.hpp>
@@ -77,6 +79,7 @@ using ServerDispatcher = PacketDispatcher<VWPersonProofPacket, VWHelloPacket, VW
                                           VWLandRequestPacket, VWGroupRequestPacket,
                                           VWLandQuestionPacket, VWLandAccessQuestionPacket,
                                           VWCityUsesQuestionPacket, VWThingRequestPacket,
+                                          VWScriptRequestPacket,
                                           VWLooseGripPacket, VWLooseHandsPacket,
                                           VWFriendRequestPacket, VWChatSendPacket,
                                           VWChatReadPacket, VWChatReportPacket,
@@ -96,6 +99,7 @@ using ClientDispatcher = PacketDispatcher<VWWelcomePacket, VWVersionRefusedPacke
                                           VWLandRightsPacket, VWEntryRefusedPacket,
                                           VWLandFactsPacket, VWLandAccessPacket, VWCityUsesPacket,
                                           VWOwnGroupsPacket, VWThingsPacket,
+                                          VWScriptStatePacket,
                                           VWLooseNewsPacket, VWLooseMovesPacket,
                                           VWFriendsPacket, VWFriendPresencePacket,
                                           VWChatAnswerPacket, VWChatMessagePacket,

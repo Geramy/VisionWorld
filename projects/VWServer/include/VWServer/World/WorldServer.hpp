@@ -95,6 +95,7 @@ public:
         community_.step(transport_, sessions_, orders, now);
         weather_.tell(transport_, sessions_, ticks_.now());
         scripts_.step(1.0 / static_cast<double>(rules_.tick_rate_hz));
+        scripts_.poll_ai(transport_);
         loose_.step(transport_, sessions_, ticks_.now());
     }
 
@@ -193,6 +194,8 @@ private:
 
     void take(const PlayerSession& from, const auto& packet, TimePoint now) {
         if constexpr (LoosePacket<decltype(packet)>) loose_.hear(from, packet);
+        else if constexpr (std::same_as<std::remove_cvref_t<decltype(packet)>, packets::VWScriptRequestPacket>)
+            scripts_.hear(transport_, from, packet, ownership_);
         else community_.hear(transport_, from, packet, sessions_, land_, now);
     }
     /// Says whether the land lets a player in.
@@ -213,7 +216,7 @@ private:
     void end_visits(const std::vector<PeerId>& peers) { for (const auto peer : peers) { end_visit(peer); } }
     void forget(PeerId peer) {
         kept_places_.keep(doorkeeper_.person_of(peer), sessions_.find(peer), ticks_.now());
-        sessions_.leave(peer); ownership_.left(peer); community_.left(peer); doorkeeper_.left(peer);
+        sessions_.leave(peer); ownership_.left(peer); community_.left(peer); doorkeeper_.left(peer); scripts_.left(peer);
     }
 
     Transport& transport_;

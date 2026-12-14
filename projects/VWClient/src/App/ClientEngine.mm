@@ -33,7 +33,7 @@ vw::wire::Vec3 in_room(simd_float3 middle) {
     vw::client::WorldConnection connection{visit->door, visit->name, visit->report,
                                            visit->travels, visit->friends, visit->chat,
                                            visit->looks, visit->inventory, visit->rights,
-                                           visit->files,  visit->away};
+                                           visit->files,  visit->away,     visit->scripts};
     return vw::client::FrameLoop{layer,        visit->hands, *visit->eye_level,
                                  connection,   visit->land->land(), *visit->sign,
                                  self.menu,    visit->options->link(), *visit->previews,
