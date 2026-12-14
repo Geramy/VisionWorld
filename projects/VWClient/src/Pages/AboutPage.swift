@@ -8,6 +8,7 @@ extension MenuPage {
 private struct AboutPage: View {
     private static let documents = "https://github.com/Geramy/VisionWorld/blob/main/docs/"
 
+    @Environment(\.openURL) private var openURL
     @Environment(Entrance.self) private var entrance
 
     var body: some View {
@@ -29,8 +30,11 @@ private struct AboutPage: View {
                 NavigationLink(value: MenuPage.notices.id) {
                     MenuRow(title: MenuPage.notices.title, symbol: MenuPage.notices.symbol)
                 }
+                .controllerMenuAction(MenuPage.notices.id) { entrance.menu.pages.append(MenuPage.notices.id) }
             }
         }
+        .controllerMenuNavigation(entrance.menu, page: MenuPage.about.id,
+                                  rows: ["Privacy.md", "Support.md", MenuPage.notices.id])
     }
 
     private var version: String {
@@ -46,6 +50,7 @@ private struct AboutPage: View {
     ) -> some View {
         if let address = URL(string: Self.documents + document) {
             Link(destination: address) { MenuRow(title: title, symbol: symbol) }
+                .controllerMenuAction(document) { openURL(address) }
         }
     }
 }

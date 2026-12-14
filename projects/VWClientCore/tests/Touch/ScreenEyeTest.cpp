@@ -45,6 +45,63 @@ TEST_F(ScreenEyeTest, TheWorldFollowsTheFinger) {
     EXPECT_GT(eye_.pose().pitch, 0.0F) << "a finger downwards looks up";
 }
 
+TEST_F(ScreenEyeTest, AStillStickDoesNotTurn) {
+    eye_.turn_with_stick(0.15F, -0.15F, 1.0F);
+    EXPECT_FLOAT_EQ(eye_.pose().yaw, 0.0F);
+    EXPECT_FLOAT_EQ(eye_.pose().pitch, 0.0F);
+}
+
+TEST_F(ScreenEyeTest, AStickTurnsInTheDirectionAndAtTheRateItIsPushed) {
+    const auto seconds = 1.0F / 60.0F;
+    eye_.turn_with_stick(0.5F, 0.25F, seconds);
+    const auto first = eye_.pose();
+    EXPECT_LT(first.yaw, 0.0F) << "right turns to the right";
+    EXPECT_GT(first.pitch, 0.0F) << "up looks up";
+
+    eye_.turn_with_stick(1.0F, -0.25F, seconds);
+    EXPECT_NEAR(eye_.pose().yaw, 3.0F * first.yaw, kTolerance);
+    EXPECT_NEAR(eye_.pose().pitch, 0.0F, kTolerance);
+
+    const auto turned = eye_.pose();
+    eye_.turn_with_stick(0.0F, 0.0F, seconds);
+    EXPECT_FLOAT_EQ(eye_.pose().yaw, turned.yaw);
+    EXPECT_FLOAT_EQ(eye_.pose().pitch, turned.pitch);
+}
+
+TEST_F(ScreenEyeTest, TheLookSpeedChangesOnlyControllerTurns) {
+    const auto turn = [](float scale) {
+        ScreenEye eye{1.6F};
+        eye.fit(kWide);
+        eye.turn_with_stick(1.0F, 1.0F, 1.0F / 60.0F, scale);
+        return eye.pose();
+    };
+    const auto slow = turn(0.5F);
+    const auto normal = turn(1.0F);
+    const auto fast = turn(1.5F);
+    eye_.drag(-15.0F, 15.0F); // The original 900 points per second.
+    EXPECT_FLOAT_EQ(normal.yaw, eye_.pose().yaw);
+    EXPECT_FLOAT_EQ(normal.pitch, eye_.pose().pitch);
+    EXPECT_NEAR(slow.yaw, normal.yaw * 0.5F, kTolerance);
+    EXPECT_NEAR(fast.yaw, normal.yaw * 1.5F, kTolerance);
+    EXPECT_NEAR(slow.pitch, normal.pitch * 0.5F, kTolerance);
+    EXPECT_NEAR(fast.pitch, normal.pitch * 1.5F, kTolerance);
+}
+
+TEST_F(ScreenEyeTest, AStickTurnsTheSameAmountInTheSameTime) {
+    ScreenEye slower{1.6F};
+    slower.fit(kWide);
+    for (int frame = 0; frame < 6; ++frame) {
+        eye_.turn_with_stick(-0.5F, -0.5F, 1.0F / 60.0F);
+    }
+    for (int frame = 0; frame < 3; ++frame) {
+        slower.turn_with_stick(-0.5F, -0.5F, 1.0F / 30.0F);
+    }
+    EXPECT_GT(eye_.pose().yaw, 0.0F);
+    EXPECT_LT(eye_.pose().pitch, 0.0F);
+    EXPECT_NEAR(eye_.pose().yaw, slower.pose().yaw, kTolerance);
+    EXPECT_NEAR(eye_.pose().pitch, slower.pose().pitch, kTolerance);
+}
+
 TEST_F(ScreenEyeTest, DoesNotTipOver) {
     eye_.drag(0, 10000);
     EXPECT_FLOAT_EQ(eye_.pose().pitch, ScreenEye::kSteepest);

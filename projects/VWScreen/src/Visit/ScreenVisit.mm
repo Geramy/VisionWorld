@@ -50,6 +50,7 @@ void ScreenVisit::finish(id<MTLCommandBuffer> commands, std::size_t pixels, doub
 void ScreenVisit::move_world(double shown_at) {
     const auto before = std::exchange(shown_at_, shown_at);
     const auto seconds = before > 0.0 ? static_cast<float>(std::max(shown_at - before, 0.0)) : 0.0F;
+    play_.controller_before_motion(world_);
     const auto& options = play_.options();
     body_.hear(events_.take(),
                {.small_map = world_.small_map(),

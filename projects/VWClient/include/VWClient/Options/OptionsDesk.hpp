@@ -2,6 +2,7 @@
 
 #include <VWClient/Input/HandReader.hpp>
 #include <VWClient/Menu/HoldRing.hpp>
+#include <VWClient/Menu/ControllerWorldCommand.h>
 #include <VWClient/Options/Offer.hpp>
 #include <VWClient/Options/OptionsLink.hpp>
 #include <VWClient/Options/OptionsMoment.hpp>
@@ -25,6 +26,10 @@
 #include <vector>
 
 namespace vw::client {
+
+struct MenuLink;
+class SideMenu;
+class WaypointDesk;
 
 /// Someone who pinches a thing and holds still gets to see what they can do with it.
 class OptionsDesk {
@@ -51,7 +56,11 @@ public:
         }
     }
 
-    void close() { open_.reset(); }
+    /// Reads commands for the option board and bottom buttons. True while they take over.
+    [[nodiscard]] bool controller(const MenuLink& menu, SideMenu& toolbar, const WaypointDesk& waypoints,
+                    const Scene& scene);
+    [[nodiscard]] bool has_controller() const { return open_ && selected_; }
+    void close() { open_.reset(); selected_.reset(); }
 
     /// The borders stay where they are in a scene that begins somewhere else.
     void carry(const SceneMove& move) {
@@ -109,6 +118,8 @@ private:
     void show(Offer offer, const Scene& scene);
     void open(Offer offer, const Scene& scene);
     void show_page();
+    [[nodiscard]] std::optional<std::size_t> selected_row() const;
+    void read_controller_row(VWControllerWorldCommand command);
     /// Lights the borders of the land, and of the pieces that can be chosen.
     void light(const Scene& scene);
     void choose(std::size_t row);
@@ -125,6 +136,7 @@ private:
     bool is_waiting_ = false;
     Surroundings around_;
     std::optional<Open> open_;
+    std::optional<std::size_t> selected_;
     std::uint32_t pages_ = 0;
 };
 

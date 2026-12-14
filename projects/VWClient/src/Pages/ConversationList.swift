@@ -9,10 +9,10 @@ struct ConversationList: View {
     var body: some View {
         let friends = entrance.engine.friends
         let groups = entrance.engine.friends.groups
+        let all = friends.everyone.filter { $0.state == .friends }
         Form {
             row(.nearby) { Text("Everyone nearby") }
             Section("Friends") {
-                let all = friends.everyone.filter { $0.state == .friends }
                 ForEach(all, id: \.person) { friend in
                     row(VWAudience(kind: .friend, number: friend.person)) { Text(verbatim: friend.name) }
                 }
@@ -30,10 +30,14 @@ struct ConversationList: View {
                             row(VWAudience(kind: .group, number: group.number)) { Text(verbatim: group.name) }
                         }
                     }
-                    Button("New group", systemImage: "plus") { isNaming = true }
+                    Button("New group", systemImage: "plus", action: nameGroup)
+                        .controllerMenuAction("new-group", activate: nameGroup)
                 }
             }
         }
+        .controllerMenuNavigation(entrance.menu, page: MenuPage.chat.id,
+                                  rows: [VWAudience.nearby.id] + all.map { VWAudience(kind: .friend, number: $0.person).id }
+                                    + (friends.isGuest ? [] : groupRows(groups.all)))
         .alert("New group", isPresented: $isNaming) {
             TextField("Name", text: $name)
             Button("Cancel", role: .cancel) { name = "" }
@@ -51,10 +55,18 @@ struct ConversationList: View {
             })
     }
 
+    private func nameGroup() { isNaming = true }
+
+    private func groupRows(_ groups: [VWGroup]) -> [String] {
+        groups.flatMap { group in
+            group.isInvitation ? ["join-\(group.number)", "decline-\(group.number)"]
+                : [VWAudience(kind: .group, number: group.number).id]
+        } + ["new-group"]
+    }
+
     private func row(_ audience: VWAudience, @ViewBuilder title: () -> some View) -> some View {
-        Button {
-            entrance.menu.conversation = audience
-        } label: {
+        let open = { entrance.menu.conversation = audience }
+        return Button(action: open) {
             LabeledContent {
                 let unread = entrance.engine.chat.unread(with: audience)
                 if unread > 0 {
@@ -64,14 +76,19 @@ struct ConversationList: View {
                 title()
             }
         }
+        .controllerMenuAction(audience.id, activate: open)
     }
 
     private func invitation(to group: VWGroup, in groups: VWGroups) -> some View {
-        LabeledContent {
+        let join = { groups.join(group.number) }
+        let decline = { groups.leave(group.number) }
+        return LabeledContent {
             HStack(spacing: 16) {
-                Button("Join") { groups.join(group.number) }
+                Button("Join", action: join)
                     .buttonStyle(.borderedProminent)
-                Button("No") { groups.leave(group.number) }
+                    .controllerMenuAction("join-\(group.number)", activate: join)
+                Button("No", action: decline)
+                    .controllerMenuAction("decline-\(group.number)", activate: decline)
             }
             .buttonStyle(.bordered)
         } label: {

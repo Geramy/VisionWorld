@@ -7,6 +7,8 @@ namespace vw::client {
 
 /// Where the player looked, in metres in their room.
 struct Ray {
+    [[nodiscard]] static Ray ahead_of(const HeadPose& head);
+
     wire::Vec3 origin;
     /// 1 metre long.
     wire::Vec3 direction;

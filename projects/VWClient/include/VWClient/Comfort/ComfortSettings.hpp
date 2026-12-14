@@ -21,6 +21,8 @@ public:
     /// Moving the hand that pinches pushes the player, instead of only holding it.
     [[nodiscard]] static bool steers_by_hand();
     [[nodiscard]] static Pace pace();
+    [[nodiscard]] static Pace controller_pace();
+    [[nodiscard]] static float controller_look_speed();
     [[nodiscard]] static bool may_run();
     [[nodiscard]] static GestureReach gesture();
     [[nodiscard]] static bool walks_on();

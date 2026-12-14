@@ -28,6 +28,11 @@ struct LookSliderRow: View {
             }
             .labelsHidden()
         }
+        .controllerMenuAction("slider-\(slider.number)", adjust: { change(by: Float($0) * 0.1) }) { change(by: 0.1) }
+    }
+
+    private func change(by step: Float) {
+        amount.wrappedValue = min(max(slider.amount + step, slider.lowest), 1)
     }
 
     private func end(_ words: String) -> some View {

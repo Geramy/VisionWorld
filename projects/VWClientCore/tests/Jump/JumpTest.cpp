@@ -1,5 +1,6 @@
 #include <VWClientCore/Jump/JumpControls.hpp>
 #include <VWClientCore/Jump/NeckHeight.hpp>
+#include <VWClientCore/Movement/StickControls.hpp>
 #include <VWClientCore/Movement/Walker.hpp>
 
 #include "../Movement/FlatGround.hpp"
@@ -58,6 +59,39 @@ TEST_F(JumpTest, GoesUpOnceAndLandsOnTheGround) {
         step({});
     }
     EXPECT_NEAR(highest_, 3.0F, 0.02F);
+}
+
+TEST_F(JumpTest, OnlyOneFreshControllerPressAddsAnArcBeforeLanding) {
+    StickControls stick;
+    const auto press = [&](bool held) {
+        const auto fresh = stick.fresh_jump({.is_jumping = held});
+        step({.jump = {.jumps = fresh, .controller_press = fresh}});
+    };
+    press(true);
+    for (int frame = 1; frame < 34; ++frame) {
+        press(true);
+        ASSERT_FALSE(walker_.second_jump());
+    }
+    press(false);
+    const auto takeoff = walker_.metres_up();
+    press(true);
+    ASSERT_TRUE(walker_.second_jump());
+    EXPECT_GT(walker_.metres_up(), takeoff);
+
+    for (int frame = 0; frame < 180 && walker_.metres_up() > 0.0F; ++frame) {
+        press(frame % 2 == 0);
+    }
+    EXPECT_NEAR(highest_, takeoff + JumpArc::height(1.0F), 0.01F);
+    EXPECT_FLOAT_EQ(walker_.metres_up(), 0);
+    EXPECT_FALSE(walker_.second_jump());
+
+    press(false);
+    press(true);
+    press(false);
+    press(true);
+    EXPECT_TRUE(walker_.second_jump());
+    walker_.put_at(kInRoom, 0, 0);
+    EXPECT_FALSE(walker_.second_jump());
 }
 
 TEST_F(JumpTest, KeepsItsDirectionInTheAir) {

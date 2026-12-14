@@ -15,6 +15,12 @@ bool is_set_to(NSString* setting, NSString* value) {
     return [[NSUserDefaults.standardUserDefaults stringForKey:setting] isEqualToString:value];
 }
 
+WalkingSpeed speed_of(NSString* setting) {
+    return is_set_to(setting, @"slow")   ? WalkingSpeed::Slow
+           : is_set_to(setting, @"fast") ? WalkingSpeed::Fast
+                                         : WalkingSpeed::Normal;
+}
+
 /// For what is on until somebody turns it off.
 bool is_not_off(NSString* setting) {
     NSUserDefaults* settings = NSUserDefaults.standardUserDefaults;
@@ -37,13 +43,18 @@ bool ComfortSettings::steers_by_hand() {
 }
 
 Pace ComfortSettings::pace() {
-    const auto speed = WatchedSetting::now<[] {
-        NSString* const kSpeed = @"WalkingSpeed";
-        return is_set_to(kSpeed, @"slow")   ? WalkingSpeed::Slow
-               : is_set_to(kSpeed, @"fast") ? WalkingSpeed::Fast
-                                            : WalkingSpeed::Normal;
-    }>();
+    const auto speed = WatchedSetting::now<[] { return speed_of(@"WalkingSpeed"); }>();
     return Pace::of(speed, may_run());
+}
+
+Pace ComfortSettings::controller_pace() {
+    const auto speed = WatchedSetting::now<[] { return speed_of(@"ControllerMoveSpeed"); }>();
+    return Pace::of(speed, true);
+}
+
+float ComfortSettings::controller_look_speed() {
+    const auto speed = WatchedSetting::now<[] { return speed_of(@"ControllerLookSpeed"); }>();
+    return speed == WalkingSpeed::Slow ? 0.5F : speed == WalkingSpeed::Fast ? 1.5F : 1.0F;
 }
 
 bool ComfortSettings::may_run() {

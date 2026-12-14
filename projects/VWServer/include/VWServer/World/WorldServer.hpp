@@ -161,11 +161,14 @@ private:
         }
     }
 
-    void take(PlayerSession& from, const packets::VWMovePacket& packet, TimePoint now) {
+    template <typename Packet>
+        requires (std::same_as<Packet, packets::VWMovePacket> ||
+                  std::same_as<Packet, packets::VWSecondJumpMovePacket>)
+    void take(PlayerSession& from, const Packet& packet, TimePoint now) {
         const auto& move = packet.move();
         const auto budget = move_validator_.budget_after(from, move, now);
         if (budget && ownership_.may_go(from.peer(), from.avatar().position(), move.position(), land_) &&
-            (!rules_.checks_height || ownership_.may_be(from, move, land_, now))) {
+            (!rules_.checks_height || ownership_.may_be(from, move, land_, now, packet.first_arc_ms(), packet.jump_age_ms()))) {
             from.accept(move, now, *budget);
             sessions_.has_moved(from);
         }

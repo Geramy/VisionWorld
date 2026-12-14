@@ -39,6 +39,9 @@ public:
     void operator()(const VWFilePiecePacket&) { seen = "piece"; }
     void operator()(const VWFileQuestionPacket&) { seen = "file"; }
     void operator()(const VWMovePacket& packet) { seen = "move " + std::to_string(packet.move().sequence()); }
+    void operator()(const VWSecondJumpMovePacket& packet) {
+        seen = "extra " + std::to_string(packet.move().sequence());
+    }
 
     std::string seen;
 };
@@ -62,6 +65,9 @@ TEST_F(PacketDispatcherTest, CallsTheHandlerForTheRightPacket) {
     EXPECT_EQ(dispatch(Channel::Reliable, VWCompanionRequestPacket{true}.to_frame()),
               DispatchResult::Handled);
     EXPECT_EQ(handler_.seen, "companion");
+    const auto extra = VWSecondJumpMovePacket{wire::Move{10, 33, kPlace, {}, 0}, 100, 33}.to_frame();
+    EXPECT_EQ(dispatch(Channel::Unreliable, extra), DispatchResult::Handled);
+    EXPECT_EQ(handler_.seen, "extra 10");
 }
 
 TEST_F(PacketDispatcherTest, RejectsWithoutCallingTheHandler) {

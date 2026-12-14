@@ -54,9 +54,18 @@ A player has one TCP connection and one UDP path, both to the same server port.
   only if `VWWorldProofPacket` shows that the owner of the world let this server run
   it. Until then it reads nothing else and says nothing about the player.
 
+## A second jump
+
+Protocol 15 adds the UDP movement packet `0x16`. It carries the ordinary move, how long the
+first arc lasted before the second press, and the time since that press, in milliseconds. The client sends this form during the extra
+arc, so losing the first datagram does not lose the jump. The server admits at most one extra
+arc per flight, bounds it from the land and the ordinary jump, and uses the usual movement
+sequence to ignore duplicates and older moves. The ordinary move keeps its existing layout.
+The joining version check refuses older clients and servers.
+
 ## Companions
 
-Version 15 adds the TCP `CompanionRequest` packet at `0x0A`. An action of `1` places the
+Version 16 adds the TCP `CompanionRequest` packet at `0x0A`. An action of `1` places the
 sender's companion and `0` dismisses it. The server obtains the owner from the connection.
 `PlayerJoined` marks a companion as belonging to the receiver or to someone else.
 

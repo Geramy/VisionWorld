@@ -170,6 +170,7 @@ void OptionsDesk::open(Offer offer, const Scene& scene) {
     is_waiting_ = false;
     press_.begin(hands_.claims());
     open_.emplace(std::move(offer), around_);
+    selected_.reset();
     show_page();
     light(scene);
 }
@@ -178,7 +179,7 @@ void OptionsDesk::light(const Scene& scene) {
     if (!open_ || !open_->offer.target.land) {
         return;
     }
-    const std::pair wanted{open_->number, press_.pressed()};
+    const std::pair wanted{open_->number, selected_row()};
     if (open_->lit != wanted) {
         open_->lit = wanted;
         open_->borders = LandBorders::around(*open_->offer.target.land,
@@ -233,7 +234,7 @@ void OptionsDesk::show_steps(const Option& option) {
 }
 
 std::optional<OptionsMoment> OptionsDesk::moment() const {
-    return open_ ? std::optional{OptionsMoment{open_->board, open_->number, press_.pressed(),
+    return open_ ? std::optional{OptionsMoment{open_->board, open_->number, selected_row(),
                                                open_->borders}}
                  : std::nullopt;
 }

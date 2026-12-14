@@ -11,6 +11,7 @@
 #import <VWClient/Import/Import.h>
 #import <VWClient/Inventory/Inventory.h>
 #import <VWClient/Look/AvatarEditor.h>
+#import <VWClient/Menu/ControllerWorldCommand.h>
 #import <VWClient/Look/SkinChoice.h>
 #import <VWClient/Rights/Rights.h>
 #import <VWClient/Things/Building.h>
@@ -93,6 +94,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// While the menu is open the player does not walk.
 @property BOOL isMenuOpen;
+
+/// A controller action outside the menu. Main thread only.
+- (void)controllerInWorld:(VWControllerWorldCommand)command NS_SWIFT_NAME(controllerInWorld(_:));
 
 /// What is wrong with the connection, once it is worth telling the player. Ask a few
 /// times a second, also outside the world, on the main thread only.

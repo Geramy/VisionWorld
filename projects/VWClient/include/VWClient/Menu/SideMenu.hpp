@@ -28,6 +28,10 @@ public:
     void update(std::span<const ButtonGroup::Place> places, const ButtonGroup::Place& map,
                 const HeadPose& head, float seconds);
 
+    void controller(VWControllerWorldCommand command, std::span<const ButtonGroup::Place> places);
+    void lose_controller() { selected_.reset(); }
+    [[nodiscard]] bool has_controller() const { return selected_.has_value(); }
+
     /// The buttons that are there, from left to right.
     [[nodiscard]] std::span<const ButtonLook> looks() const { return looks_; }
     [[nodiscard]] const MicrophoneLook& microphone() const { return microphone_; }
@@ -35,6 +39,7 @@ public:
 private:
     [[nodiscard]] std::string_view name_of(std::size_t number) const;
     void press(const SideButtons::Shown& button);
+    void press(std::size_t number);
     void update_looks();
     void update_microphone();
 
@@ -47,6 +52,7 @@ private:
     MenuBar bar_;
     std::vector<ButtonLook> looks_;
     MicrophoneLook microphone_;
+    std::optional<std::size_t> selected_;
 };
 
 }  // namespace vw::client

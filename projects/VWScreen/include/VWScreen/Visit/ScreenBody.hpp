@@ -3,7 +3,7 @@
 #include <VWClient/Input/HandReader.hpp>
 #include <VWClient/Input/IBody.hpp>
 #include <VWClientCore/Menu/SideButtons.hpp>
-#include <VWClientCore/Movement/StickControls.hpp>
+#include <VWClientCore/Touch/ScreenSteering.hpp>
 #include <VWClientCore/Touch/TouchDesk.hpp>
 #include <VWClientCore/Touch/WalkKeys.hpp>
 #include <VWScreen/Input/ScreenEvents.hpp>
@@ -60,10 +60,8 @@ private:
     ScreenEye eye_;
     TouchDesk desk_{eye_};
     WalkKeys keys_;
-    StickControls controller_;
-    /// From a game controller.
-    WalkInput steered_;
-    bool was_jumping_ = false;
+    ScreenSteering steering_;
+    Sticks sticks_;
     bool jumps_ = false;
     bool is_paused_ = false;
     std::optional<PlayerStance> stance_{PlayerStance{}};

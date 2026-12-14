@@ -103,6 +103,7 @@ add_library(VWScreen STATIC
     "${client}/Net/WorldConnection.cpp"
     "${client}/Options/MakeOptionPage.mm"
     "${client}/Options/Offer.mm"
+    "${client}/Options/ControllerOptions.mm"
     "${client}/Options/OptionsDesk.mm"
     "${client}/Options/OptionsHelper.mm"
     "${client}/Rights/Rights.mm"
@@ -199,7 +200,7 @@ get_target_property(shared_sources VWScreen SOURCES)
 list(FILTER shared_sources INCLUDE REGEX "^${client}/")
 source_group(TREE "${client}" PREFIX "All devices" FILES ${shared_sources})
 
-# Parts of the apps that need no screen.
+# Parts of the apps that can be tested on this Mac.
 if(VW_BUILD_TESTS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
     enable_language(Swift)
     add_executable(VWLemonSelectionTest ../VWClient/tests/Lemonade/Selection.swift
@@ -220,6 +221,20 @@ if(VW_BUILD_TESTS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
         tests/Welcome/WelcomeModelTest.swift "${client}/Welcome/WelcomeModel.swift")
     target_compile_options(VWWelcomeTest PRIVATE -parse-as-library)
     add_test(NAME WelcomeModelTest COMMAND VWWelcomeTest)
+
+    add_executable(VWControllerButtonsTest tests/Input/ControllerButtonsTest.swift
+        "${client}/Menu/ControllerMenuButton.swift" "${client}/Voice/MicrophoneKeys.swift")
+    target_compile_options(VWControllerButtonsTest PRIVATE -parse-as-library)
+    target_link_libraries(VWControllerButtonsTest PRIVATE "-framework GameController")
+    add_test(NAME ControllerButtonsTest COMMAND VWControllerButtonsTest)
+
+    add_executable(VWControllerMenuViewTest tests/Input/ControllerMenuViewTest.swift
+        "${client}/Menu/ControllerMenuButton.swift" "${client}/Menu/ControllerMenuNavigation.swift")
+    target_compile_options(VWControllerMenuViewTest PRIVATE -parse-as-library)
+    target_link_libraries(VWControllerMenuViewTest PRIVATE "-framework GameController"
+        "-framework AppKit" "-framework SwiftUI")
+    add_test(NAME ControllerMenuViewTest COMMAND VWControllerMenuViewTest)
+    set_tests_properties(ControllerMenuViewTest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 20)
 endif()
 
 # A whole visit without a window, with all that the Mac app does below its pages.

@@ -5,7 +5,7 @@ extension MenuPage {
         "claim", title: "Claim this land", symbol: "flag", isOnlyInWorld: true, isListed: false
     ) {
         CityNamePage(
-            action: "Claim this land", symbol: "flag",
+            page: "claim", action: "Claim this land", symbol: "flag",
             footer: "Everyone sees this name. The land is one kilometre long and wide.")
     }
 
@@ -13,13 +13,14 @@ extension MenuPage {
         "rename", title: "Rename the city", symbol: "pencil", isOnlyInWorld: true, isListed: false
     ) {
         CityNamePage(
-            action: "Rename the city", symbol: "pencil",
+            page: "rename", action: "Rename the city", symbol: "pencil",
             footer: "Everyone sees this name.")
     }
 }
 
 /// Asks what a city is called, or will be.
 private struct CityNamePage: View {
+    let page: String
     let action: LocalizedStringKey
     let symbol: String
     let footer: LocalizedStringKey
@@ -42,8 +43,10 @@ private struct CityNamePage: View {
                 Text(footer)
             }
             Button(action, systemImage: symbol, action: finish)
+                .controllerMenuAction("finish", activate: finish)
                 .disabled(typed.isEmpty)
         }
+        .controllerMenuNavigation(entrance.menu, page: page, rows: ["finish"])
         .onAppear { isTyping = true }
     }
 

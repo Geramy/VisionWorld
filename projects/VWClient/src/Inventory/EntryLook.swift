@@ -91,12 +91,18 @@ extension VWEntryOption {
 /// The options of one entry or of several, for a menu of any sort.
 struct EntryOptionButtons: View {
     let options: [VWEntryOption]
+    var usesController = false
     let choose: (VWEntryOption) -> Void
 
     var body: some View {
         ForEach(options, id: \.rawValue) { option in
-            Button(LocalizedStringKey(option.name), systemImage: option.symbol, role: option.role) {
-                choose(option)
+            let action = { choose(option) }
+            let button = Button(LocalizedStringKey(option.name), systemImage: option.symbol,
+                                role: option.role, action: action)
+            if usesController {
+                button.controllerMenuAction("option-\(option.rawValue)", activate: action)
+            } else {
+                button
             }
         }
     }
