@@ -145,10 +145,11 @@ public:
     template <typename World>
     bool move_joint_hand(World& world, scripting::ScriptEngine& engine, ThingId id,
                          const globe::Place& hand_place, double dt) {
+        const float fdt = static_cast<float>(dt);
         auto it = joints_.find(id);
-        if (it == joints_.end()) return false;
+        if (it == joints_.end() || !std::isfinite(fdt) || fdt <= 0.0F) return false;
         const auto parent_stand = resolve_parent_stand(world, it->second);
-        it->second.control.step_hand(parent_stand, hand_place, static_cast<float>(dt));
+        it->second.control.step_hand(parent_stand, hand_place, fdt);
         apply_joint_result(world, engine, id, it->second, parent_stand);
         return true;
     }
@@ -158,14 +159,15 @@ public:
     template <typename World>
     void step(World& world, scripting::ScriptEngine& engine, double dt) {
         const float fdt = static_cast<float>(dt);
-        if (fdt <= 0.0F) return;
+        if (!std::isfinite(fdt) || fdt <= 0.0F) return;
+        const float clamped_dt = std::min(fdt, 0.1F);
         for (auto& [id, entry] : joints_) {
             const auto parent_stand = resolve_parent_stand(world, entry);
             const auto body = body_of(id);
             if (const auto* hold = body ? world.hold_of(*body) : nullptr) {
-                entry.control.step_hand(parent_stand, hold->wish.place, fdt);
+                entry.control.step_hand(parent_stand, hold->wish.place, clamped_dt);
             } else {
-                entry.control.step_free(fdt);
+                entry.control.step_free(clamped_dt);
             }
             apply_joint_result(world, engine, id, entry, parent_stand);
         }
@@ -175,8 +177,8 @@ public:
             if (!view) continue;
             const auto up = physics::Real3::from(view->place.up());
             const auto push = physics::Rotorcraft(*view, rotor.make, rotor.controls, up).push();
-            world.push(*body, push.force * fdt);
-            world.twist(*body, push.torque * fdt);
+            world.push(*body, push.force * clamped_dt);
+            world.twist(*body, push.torque * clamped_dt);
         }
     }
 
