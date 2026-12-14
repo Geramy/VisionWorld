@@ -209,7 +209,8 @@ private:
     void offer_options(float seconds, const WorldPasses& seen) {
         const OptionsDesk::Scene scene{seen_room(), seen.head(), here(), others_.poses(), ground_,
                                        whereabouts_.scene(), seen.small_map(), seen.side_buttons(),
-                                       seen.board_fit(), &building_.things()};
+                                       seen.board_fit(), &building_.things(),
+                                       connection_.loose_play().shown()};
         options_.show(maps_.take_held(), scene);
         options_.show(waypoints_.take_held(), scene);
         if (menu_.is_open) {

@@ -109,6 +109,35 @@ Option color_option(ThingDesk& desk) {
             }};
 }
 
+Option physics_option(ThingDesk& desk) {
+    struct Mode {
+        things::Hold hold;
+        const char* id;
+        const char* name;
+        const char* symbol;
+    };
+    constexpr std::array kModes{
+        Mode{things::Hold::Fixed, "physics-solid", "Solid", "cube.fill"},
+        Mode{things::Hold::Loose, "physics-physical", "Physical", "figure.fall"},
+        Mode{things::Hold::Phantom, "physics-phantom", "Walk through", "cube.transparent"}};
+    return {.id = "thing-physics",
+            .name = "Physics",
+            .symbol = "atom",
+            .applies = may_reform,
+            .steps = [&desk, kModes](const Target&) {
+                std::vector<Option> steps;
+                for (const auto& mode : kModes) {
+                    steps.push_back({.id = mode.id,
+                                     .name = mode.name,
+                                     .symbol = mode.symbol,
+                                     .act = [&desk, hold = mode.hold](const Target& target) {
+                                         desk.set_hold(target.thing, hold);
+                                     }});
+                }
+                return steps;
+            }};
+}
+
 Option build_option(ThingDesk& desk) {
     return {.id = "build",
             .name = "Build here",
@@ -151,6 +180,7 @@ void ThingOptions::add(OptionList& options, ThingDesk& desk) {
                                             may_reform, desk));
     options.add(Ability::Thing, material_option(desk));
     options.add(Ability::Thing, color_option(desk));
+    options.add(Ability::Thing, physics_option(desk));
     options.add(Ability::Thing,
                 remove_option("thing-remove", "Take it away", "trash",
                               [](const Target& target) { return target.is_own_thing; }, desk));

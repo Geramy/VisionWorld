@@ -1,9 +1,11 @@
 #include <VWClientCore/Things/ThingOptions.hpp>
 
 #include "../World/Cities.hpp"
+#include "BuildersClient.hpp"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -35,8 +37,7 @@ TEST_F(ThingOptionsTest, TheLandSaysWhatCanBeDone) {
     EXPECT_EQ(names(Ability::Ground, false, {land::Action::Build}), Names{"Build here"});
     EXPECT_EQ(names(Ability::Ground, false, {land::Action::Enter}), Names{});
     EXPECT_EQ(names(Ability::Thing, true, land::ActionSet::all()),
-              (Names{"Move", "Turn", "Size", "Material", "Colour", "Take it away"}))
-        << "all on one page";
+              (Names{"Move", "Turn", "Size", "Material", "Colour", "Physics", "Take it away"}));
     EXPECT_EQ(names(Ability::Thing, true, {}), Names{"Take it away"});
     EXPECT_EQ(names(Ability::Thing, false, {land::Action::MoveObjects}), (Names{"Move", "Turn"}));
     EXPECT_EQ(names(Ability::Thing, false, {land::Action::Manage}), Names{"Send it to its owner"});
@@ -65,6 +66,47 @@ TEST_F(ThingOptionsTest, EveryShapeCanBeBuilt) {
     PinchClaims claims;
     desk.update(claims, {}, 0.1F);
     EXPECT_EQ(desk.moment().own.size(), things::kShapes.size());
+}
+
+TEST_F(ThingOptionsTest, PhysicsOptionSwitchesBetweenSolidPhysicalAndPhantom) {
+    const auto city = kCities.at(0, 0);
+    BuildersClient client;
+    client.show({{.id = ThingId{9},
+                  .form = {.shape = things::Shape::Box},
+                  .pose = {.place = things::ThingPlace::at({100, 1, 100})},
+                  .hold = things::Hold::Fixed,
+                  .owner = PersonId{1}}});
+    link.run(client);
+    PinchClaims claims;
+    desk.update(claims, {}, 0.1F);
+
+    const Target target{.abilities = {Ability::Thing},
+                        .thing = ThingId{9},
+                        .is_own_thing = true,
+                        .land = LandNews{.facts = {.city = city, .actions = land::ActionSet::all()}}};
+    const auto found = options.for_target(target);
+    const auto physics_it = std::ranges::find(found, "thing-physics", &Option::id);
+    ASSERT_NE(physics_it, found.end());
+    const auto steps = physics_it->steps(target);
+    ASSERT_EQ(steps.size(), 3U);
+    EXPECT_EQ(steps[0].name, "Solid");
+    EXPECT_EQ(steps[1].name, "Physical");
+    EXPECT_EQ(steps[2].name, "Walk through");
+
+    steps[1].act(target);
+    desk.update(claims, {}, 0.1F);
+    ASSERT_EQ(desk.moment().own.size(), 1U);
+    EXPECT_EQ(desk.moment().own[0].thing.hold, things::Hold::Loose);
+
+    steps[2].act(target);
+    desk.update(claims, {}, 0.1F);
+    ASSERT_EQ(desk.moment().own.size(), 1U);
+    EXPECT_EQ(desk.moment().own[0].thing.hold, things::Hold::Phantom);
+
+    steps[0].act(target);
+    desk.update(claims, {}, 0.1F);
+    ASSERT_EQ(desk.moment().own.size(), 1U);
+    EXPECT_EQ(desk.moment().own[0].thing.hold, things::Hold::Fixed);
 }
 
 }  // namespace

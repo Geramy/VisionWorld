@@ -29,11 +29,12 @@ public:
 
     /// Everything is in `scene`.
     [[nodiscard]] Target find(const Sightline& look, std::span<const AvatarPose> people,
-                              const Scene& scene, const ThingsMoment& things = {}) const {
+                              const Scene& scene, const ThingsMoment& things = {},
+                              std::span<const ShownThing> loose = {}) const {
         const auto ground = meet_ground(look);
         const AvatarPose* person = nullptr;
         auto nearest = ground.value_or(kFurthestMetres);
-        const auto thing = ThingSight::nearest(look, scene, things, nearest);
+        const auto thing = ThingSight::nearest(look, scene, things, nearest, loose);
         if (thing) {
             nearest = thing->metres;
         }
@@ -60,7 +61,8 @@ public:
                     .is_own_thing = things.is_own(thing->thing.thing),
                     .owner = thing->thing.thing.owner,
                     .owner_name = things.owner_name(thing->thing.thing),
-                    .has_material = !thing->thing.thing.form.model};
+                    .has_material = !thing->thing.thing.form.model,
+                    .thing_hold = thing->thing.thing.hold};
         }
         if (!ground) {
             return {};

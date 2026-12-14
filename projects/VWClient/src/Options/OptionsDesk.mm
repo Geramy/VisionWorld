@@ -30,6 +30,7 @@ OptionsDesk::OptionsDesk(HandReader& hands, OptionsLink& link, LandLink& land)
 
 OptionsDesk::Open::Open(Offer offered, const Surroundings& around)
     : offer(std::move(offered)), board(place.hang(thing(), shown(), around.head, around.hung, around.fit)) {
+    board.move_by(around.moved);
     if (offer.target.player != PlayerId{}) {
         person.emplace(offer.target.player, offer.look, offer.metres);
     } else if (has(offer.target, Ability::Ground)) {
@@ -45,11 +46,15 @@ BoardPlace::Thing OptionsDesk::Open::thing() const {
 }
 
 void OptionsDesk::press() {
-    if (!open_) {
-        return;
-    }
+    if (!open_) { return; }
     const auto result = press_.update(hands_.claims(), open_->board);
-    if (result.chosen) {
+    if (result.dragged) {
+        open_->board.move_by(*result.dragged);
+        moved_offset_ = {moved_offset_.x() + result.dragged->x(),
+                         moved_offset_.y() + result.dragged->y(),
+                         moved_offset_.z() + result.dragged->z()};
+        around_.moved = moved_offset_;
+    } else if (result.chosen) {
         choose(*result.chosen);
     } else if (result.is_beside) {
         close();
@@ -90,32 +95,18 @@ void OptionsDesk::watch(std::optional<std::uint32_t> walking_pinch, const Scene&
 }
 
 void OptionsDesk::look_around(const Scene& scene) {
-    around_ = {.head = scene.head, .here = scene.here, .hung = {}, .fit = scene.fit};
-    const auto add = [&](const std::optional<RoundTarget>& thing) {
-        if (thing) {
-            around_.hung.add(*thing);
-        }
-    };
+    around_ = {.head = scene.head, .here = scene.here, .hung = {}, .fit = scene.fit, .moved = moved_offset_};
+    const auto add = [&](const std::optional<RoundTarget>& thing) { if (thing) { around_.hung.add(*thing); } };
     add(scene.small_map);
     std::ranges::for_each(scene.buttons, add);
 }
 
 void OptionsDesk::follow(const Scene& scene, float seconds) {
-    if (!open_) {
-        return;
-    }
-    if (open_->spot && !open_->spot->update(scene.room, scene.head, scene.here, scene.scene)) {
-        close();
-        return;
-    }
-    if (!open_->person) {
-        return;
-    }
+    if (!open_) { return; }
+    if (open_->spot && !open_->spot->update(scene.room, scene.head, scene.here, scene.scene)) { close(); return; }
+    if (!open_->person) { return; }
     auto& person = *open_->person;
-    if (!person.update(scene.people, scene.room, scene.head, seconds)) {
-        close();
-        return;
-    }
+    if (!person.update(scene.people, scene.room, scene.head, seconds)) { close(); return; }
     open_->offer.look = person.look();
     open_->offer.metres = person.metres_away();
     open_->hang(around_);

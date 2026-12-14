@@ -54,8 +54,18 @@ public:
 
     /// The row that someone looks at. Eyes do not aim exactly, so a little beside counts.
     [[nodiscard]] std::optional<std::size_t> row_at(const Ray& look) const;
+    /// True when the look hits the title bar at the top of the board (used to drag it).
+    [[nodiscard]] bool is_on_title(const Ray& look) const;
+    /// Shifts the board in the player's room; rows and hit targets follow.
+    void move_by(const wire::Vec3& delta);
 
 private:
+    struct Hit {
+        float beside_points = 0.0F;
+        float down_points = 0.0F;
+    };
+
+    [[nodiscard]] std::optional<Hit> hit_of(const Ray& look) const;
     [[nodiscard]] float from_top(std::size_t row) const;
 
     Panel panel_;
