@@ -1,5 +1,6 @@
 import AppKit
 import CoreGraphics
+import GameController
 import SwiftUI
 
 @main @MainActor
@@ -26,20 +27,21 @@ private struct ControllerMenuTestView: View {
     private let rows = (0..<40).map { "row-\($0)" }
     @State private var input: ControllerMenuInput?
     @State private var number = 0
-    @State private var activated: String?
+    @State private var path: [String] = []
     @State private var speed = "normal"
+    @State private var controllerIsActive = false
+    @State private var visit = 0
 
     var body: some View {
-        Group {
-            if activated == nil {
-                List {
-                    ForEach(rows, id: \.self) { id in
-                        Button(id) { activated = id }
-                            .controllerMenuAction(id) { activated = id }
-                    }
+        NavigationStack(path: $path) {
+            List {
+                ForEach(rows, id: \.self) { id in
+                    NavigationLink(id, value: id)
+                        .controllerMenuAction(id) { path.append(id) }
                 }
-                .controllerMenuNavigation(rows: rows, isActive: true, input: input)
-            } else {
+            }
+            .controllerMenuNavigation(rows: rows, isActive: controllerIsActive && path.isEmpty, input: input)
+            .navigationDestination(for: String.self) { _ in
                 Form {
                     Picker("Speed", selection: $speed) {
                         Text("Slow").tag("slow")
@@ -48,18 +50,42 @@ private struct ControllerMenuTestView: View {
                     }
                     .controllerMenuPicker("speed", selection: $speed, choices: ["slow", "normal", "fast"])
                 }
-                .controllerMenuNavigation(rows: ["speed"], isActive: true, input: input)
+                .controllerMenuNavigation(rows: ["speed"], isActive: controllerIsActive, input: input)
             }
         }
+        .id(visit)
         .frame(width: 240, height: 180)
         .task { await replay() }
     }
 
     private func replay() async {
+        let snapshot = GCController.withExtendedGamepad()
+        guard let pad = snapshot.extendedGamepad else { fatalError("Missing gamepad") }
+        let listener = ControllerMenuButton(current: snapshot, notifications: NotificationCenter(),
+                                            command: receive) { controllerIsActive = true }
         try? await Task.sleep(for: .milliseconds(300))
+
+        // A menu opened by touch has no controller selection yet.
+        await checkDownAndAccept(pad)
+        path = []
+        input = nil
+        controllerIsActive = false
+        visit += 1
+        try? await Task.sleep(for: .milliseconds(300))
+
+        pad.buttonMenu.setValue(1)
+        await waitForView()
+        pad.buttonMenu.setValue(0)
+        precondition(controllerIsActive && path.isEmpty, "Menu should only open the root list")
+        await checkDownAndAccept(pad)
+        path = []
+        input = nil
+        visit += 1
+        try? await Task.sleep(for: .milliseconds(300))
+
         for _ in 0..<25 { await send(.down) }
         await send(.accept)
-        precondition(activated == rows[25], "The controller did not activate the row beyond the initial viewport")
+        precondition(path == [rows[25]], "The controller did not activate the row beyond the initial viewport")
         precondition(speed == "normal", "Opening a page must not also activate its first control")
 
         await send(.right)
@@ -69,7 +95,8 @@ private struct ControllerMenuTestView: View {
         await send(.accept)
         precondition(speed == "slow", "A must choose the next picker value")
         checkBack()
-        print("Activated row 25 of 40, changed a nested picker, and backed out of local details")
+        withExtendedLifetime(listener) {}
+        print("Down selected after both menu opening routes, A activated, and nested navigation passed")
         exit(0)
     }
 
@@ -90,9 +117,27 @@ private struct ControllerMenuTestView: View {
         precondition(!isOpen, "B must close the root menu")
     }
 
-    private func send(_ command: ControllerMenuButton.Command) async {
-        number += 1
-        input = ControllerMenuInput(number: number, command: command)
-        try? await Task.sleep(for: .milliseconds(60))
+    private func checkDownAndAccept(_ pad: GCExtendedGamepad) async {
+        pad.dpad.setValueForXAxis(0, yAxis: -1)
+        await waitForView()
+        pad.dpad.setValueForXAxis(0, yAxis: 0)
+        precondition(path.isEmpty, "D-pad Down must move selection without opening a row")
+        pad.buttonA.setValue(1)
+        await waitForView()
+        pad.buttonA.setValue(0)
+        precondition(path == [rows[1]], "A must open the row selected with Down")
     }
+
+    private func receive(_ command: ControllerMenuButton.Command) {
+        controllerIsActive = true
+        number += 1
+        input = ControllerMenuInput(number: number, command: command == .toolbar ? .down : command)
+    }
+
+    private func send(_ command: ControllerMenuButton.Command) async {
+        receive(command)
+        await waitForView()
+    }
+
+    private func waitForView() async { try? await Task.sleep(for: .milliseconds(60)) }
 }
