@@ -24,13 +24,13 @@ final class WorldMenu {
         guard command != .target else { return }
         useController()
         if command == .back {
-            if pages.last == MenuPage.chat.id, conversation != nil {
-                conversation = nil
-            } else if pages.isEmpty {
-                close()
-            } else {
-                pages.removeLast()
-            }
+            let chatDetail = pages.last == MenuPage.chat.id && conversation != nil
+            let inventoryDetail = pages.last == MenuPage.inventory.id && inventoryControllerEntry != nil
+            controllerMenuBack(hasDetail: chatDetail || inventoryDetail, hasPage: !pages.isEmpty,
+                               closeDetail: {
+                                   if chatDetail { conversation = nil } else { inventoryControllerEntry = nil }
+                               },
+                               popPage: { pages.removeLast() }, closeMenu: close)
         } else {
             let press = ControllerMenuInput(
                 number: (controllerInput?.press.number ?? 0) + 1, command: command == .toolbar ? .down : command)
@@ -42,12 +42,15 @@ final class WorldMenu {
     var homeHeight: CGFloat = 580
     /// The one that the chat page shows. Without one it lists them all.
     var conversation: VWAudience?
+    /// The inventory item whose actions the controller opened.
+    var inventoryControllerEntry: VWEntryNumber?
     /// Whom the player is reporting after a held pinch at them.
     var reported: ReportedPerson?
     /// The pages that are open, without the first.
     var pages: [String] = [] {
         didSet {
             guard pages != oldValue else { return }
+            if pages.last != MenuPage.inventory.id { inventoryControllerEntry = nil }
             trail.show(pages)
             take()
         }
@@ -72,6 +75,7 @@ final class WorldMenu {
         if !isOpen {
             controllerIsActive = false
             controllerInput = nil
+            inventoryControllerEntry = nil
         }
         if pages != trail.pages {
             pages = trail.pages

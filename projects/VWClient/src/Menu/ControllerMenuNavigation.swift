@@ -5,6 +5,18 @@ struct ControllerMenuInput: Equatable {
     let command: ControllerMenuButton.Command
 }
 
+/// Close the detail in a page before leaving the page.
+func controllerMenuBack(hasDetail: Bool, hasPage: Bool, closeDetail: () -> Void,
+                        popPage: () -> Void, closeMenu: () -> Void) {
+    if hasDetail {
+        closeDetail()
+    } else if hasPage {
+        popPage()
+    } else {
+        closeMenu()
+    }
+}
+
 extension View {
     /// Shares an existing control's action with the controller navigation.
     func controllerMenuAction(

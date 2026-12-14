@@ -9,10 +9,9 @@ struct EntryList: View {
 
     /// The one whose options are asked for by a tap, as it has nothing to open.
     @State private var tapped: VWEntry?
-    @State private var controllerEntry: VWEntryNumber?
 
     private var optionsForController: VWEntry? {
-        view.entries.first { $0.number == controllerEntry }
+        view.entries.first { $0.number == entrance.menu.inventoryControllerEntry }
     }
 
     private var controllerRows: [String] {
@@ -48,6 +47,9 @@ struct EntryList: View {
         }
         .controllerMenuNavigation(entrance.menu, page: MenuPage.inventory.id,
                                   rows: controllerRows)
+        .onChange(of: optionsForController?.number) { _, number in
+            if number == nil { entrance.menu.inventoryControllerEntry = nil }
+        }
         .showsWhenThereIsMore()
         .confirmationDialog(
             tapped?.name ?? "", isPresented: Binding { tapped != nil } set: { _ in tapped = nil },
@@ -63,7 +65,7 @@ struct EntryList: View {
         }
         return Button(action: open, label: label)
         .controllerMenuAction("entry-\(entry.number)") {
-            if !model.tap(entry) { controllerEntry = entry.number }
+            if !model.tap(entry) { entrance.menu.inventoryControllerEntry = entry.number }
         }
         .contextMenu {
             EntryOptionButtons(options: entry.choices) { model.choose($0, for: [entry]) }
@@ -71,7 +73,7 @@ struct EntryList: View {
     }
 
     private func controllerOptions(_ entry: VWEntry) -> some View {
-        let close = { controllerEntry = nil }
+        let close = { entrance.menu.inventoryControllerEntry = nil }
         return Form {
             Button("Back to items", action: close).controllerMenuAction("items", activate: close)
             Section {
