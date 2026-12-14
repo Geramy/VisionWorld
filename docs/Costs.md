@@ -79,6 +79,7 @@ done since is counted on a Mac, in instructions, which follow the time of a head
 | Physics: heaps, water, carried things | Not measured here | — | Not measured | Not measured |
 | Loose things on the server, in the world (20 people, 200 things kept moving, one thread) | physics for a tick median 0.089 ms, 95 % 0.107, worst 0.314; news for all median 0.080 ms, 95 % 0.104, worst 0.256. Measured, `vw_loose_cost 20 200` | — | 11.5 kB/s for each person, 1 % of it held things | — |
 | Device loose physics, physical/phantom placed things, and draggable options board | server: median 0.077 ms (95 % 0.088, worst 0.289), news median 0.070 ms (`vw_loose_cost 20 200`, Mac Release); device: 0.003 / 0.023 / 0.123 ms for 1 / 50 / 300 things (`vw_physics_near`, Mac Release); idle 0 ms | reuses `ThingPass` & `OptionsPass` (0 extra passes; GPU not measured on headset) | 4.7 MB server peak footprint (`vw_loose_cost`), 3.4 MB device peak (`vw_physics_near`); 11.5 kB/s per person | 0 extra textures/buffers (reuses `ThingMeshes` & `FrameMemory`, calculated) |
+| Server-side Luau scripting (`VWScripting`, 1 / 100 active `loop(dt)` scripts, 1800 ticks, arm64 CodeGen) | 1 script: median 0.000084 ms (95 % 0.000333, worst 0.0055); 100 scripts: median 0.027 ms (95 % 0.067, worst 0.763); idle 0 ms. Measured, `vw_script_cost` (Mac Release) | — (server-only) | 381 kB VM RAM/script (37.2 MB for 100 scripts, 50.3 MB process peak footprint, measured) | — (server-only) |
 
 ## A new feature
 

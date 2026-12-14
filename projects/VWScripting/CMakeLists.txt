@@ -30,6 +30,9 @@ if(VW_BUILD_TESTS)
     target_link_libraries(VWScriptingTests
         PRIVATE VW::Scripting VW::CompilerOptions GTest::gtest_main)
     gtest_discover_tests(VWScriptingTests)
+
+    add_executable(vw_script_cost tests/Speed/ScriptCostMain.cpp)
+    target_link_libraries(vw_script_cost PRIVATE VW::Scripting VW::CompilerOptions)
 endif()
 
 vw_show_folders()

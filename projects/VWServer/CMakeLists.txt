@@ -58,7 +58,7 @@ add_library(VWServer
 add_library(VW::Server ALIAS VWServer)
 target_include_directories(VWServer PUBLIC include)
 target_link_libraries(VWServer
-    PUBLIC VW::Shared VW::Files VW::Land VW::Loose VW::Nature VW::Inventory
+    PUBLIC VW::Shared VW::Files VW::Land VW::Loose VW::Nature VW::Inventory VW::Scripting
     PRIVATE VW::ScanCore VW::CompilerOptions)
 
 if(PostgreSQL_FOUND)
@@ -128,6 +128,7 @@ if(VW_BUILD_TESTS)
         tests/World/LooseInAWorldTest.cpp
         tests/World/MoveValidatorTest.cpp
         tests/World/PersonProofTest.cpp
+        tests/World/ScriptsInAWorldTest.cpp
         tests/World/SeveralServersTest.cpp
         tests/World/WorldServerTest.cpp
     )
