@@ -35,6 +35,15 @@ TEST(SpokenSentenceTest, NeverKeepsMoreThanAFewSeconds) {
     EXPECT_LE(seconds(sentence.take_as_heard()), 6.0);
 }
 
+TEST(SpokenSentenceTest, APrivateQuestionWaitsForTheWholeUtterance) {
+    SpokenSentence sentence{SpokenSentence::End::PauseAfterSpeech};
+    sentence.add(Voice::speech(8.0));
+    EXPECT_FALSE(sentence.has_ended());
+    sentence.add(Voice::silence(1.5));
+    EXPECT_TRUE(sentence.has_ended());
+    EXPECT_GT(seconds(sentence.take_as_heard()), 8.0);
+}
+
 TEST(SpokenSentenceTest, IsForgottenOnceTaken) {
     SpokenSentence sentence;
     sentence.add(Voice::speech(1.0));

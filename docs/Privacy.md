@@ -22,6 +22,13 @@ will do.
   that others cannot follow it. Remove the pair on "My phone" or "My glasses", on both devices.
   What you type on the phone for the headset goes only over this connection. The phone stores
   none of it.
+- **Lemon Bot** sends your microphone recording and the conversation text to the Lemonade
+  machine you choose. Use a machine you trust. An ordinary HTTP connection on the local
+  network is unencrypted. The app keeps no recording on disk. Other players receive neither
+  the recording, the reply nor the transcript. They can see the bot. Replies play on your
+  own audio output, so people in your physical room may hear them. Signed-in players can
+  resume the latest conversation on this device with the same machine, or erase it with
+  **Start Fresh**.
 - **The chat**, at most the last 100 messages of each conversation, until you close the app.
 - **A log** named `startup.log`: when the app started, its version and that of the system,
   how connecting went, how evenly the pictures came, how high your eyes are, and which

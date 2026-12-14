@@ -49,7 +49,7 @@
     [self pausePrivateTurn];
     vw::voice::StepSound stale;
     while (_link->private_mic.samples.read(stale) > 0) {}
-    _sentence.emplace();
+    _sentence.emplace(vw::voice::SpokenSentence::End::PauseAfterSpeech);
     _link->private_mic_failed = false;
     _link->private_mic.route = vw::voice::PrivateMicrophone::Route::Listen;
     return YES;

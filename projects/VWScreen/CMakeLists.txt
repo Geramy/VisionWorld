@@ -19,6 +19,8 @@ add_library(VWScreen STATIC
     "${client}/App/TestServer.mm"
     "${client}/App/WorldEngine.mm"
     "${client}/App/LemonBot.mm"
+    "${client}/App/LemonMesh.mm"
+    "${client}/App/LemonBeacons.mm"
     "${client}/Avatar/FigureMesh.cpp"
     "${client}/Avatar/FigureShape.cpp"
     "${client}/Comfort/ComfortSettings.mm"
@@ -200,6 +202,13 @@ source_group(TREE "${client}" PREFIX "All devices" FILES ${shared_sources})
 # Parts of the apps that need no screen.
 if(VW_BUILD_TESTS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
     enable_language(Swift)
+    add_executable(VWLemonSelectionTest ../VWClient/tests/Lemonade/Selection.swift
+        "${client}/Lemonade/Lemonade.swift" "${client}/Lemonade/LemonNetwork.swift"
+        "${client}/Lemonade/LemonMachines.swift")
+    target_compile_options(VWLemonSelectionTest PRIVATE -parse-as-library -import-objc-header
+        "${client}/../include/VWClient/App/LemonMesh.h")
+    target_link_libraries(VWLemonSelectionTest PRIVATE VWScreen)
+    add_test(NAME LemonSelectionTest COMMAND VWLemonSelectionTest)
     add_executable(VWLemonMemoryTest tests/LemonBot/LemonMemoryTest.swift "${client}/LemonBot/LemonMemory.swift")
     target_compile_options(VWLemonMemoryTest PRIVATE -parse-as-library)
     add_test(NAME LemonMemoryTest COMMAND VWLemonMemoryTest)

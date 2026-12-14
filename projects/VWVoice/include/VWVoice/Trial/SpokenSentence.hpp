@@ -14,6 +14,8 @@ namespace vw::voice {
 /// One sentence of the player's, kept only until they have heard it as others hear them.
 class SpokenSentence {
 public:
+    enum class End { TrialLimit, PauseAfterSpeech };
+    explicit SpokenSentence(End end = End::TrialLimit) : end_(end) {}
     static constexpr std::chrono::seconds kLongest{6};
     /// After so much silence they have finished.
     static constexpr std::chrono::milliseconds kPause{1'200};
@@ -33,6 +35,7 @@ public:
 private:
     void add_step(std::span<const float, kStepSamples> sound);
 
+    End end_;
     VoiceEncoder encoder_;
     std::vector<float> waiting_;
     /// Empty in the steps that nobody would get.

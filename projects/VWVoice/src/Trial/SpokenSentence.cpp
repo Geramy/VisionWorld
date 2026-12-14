@@ -39,7 +39,7 @@ void SpokenSentence::add_step(std::span<const float, kStepSamples> sound) {
 }
 
 bool SpokenSentence::has_ended() const {
-    return steps_.size() >= kMostSteps ||
+    return (steps_.size() >= kMostSteps && (end_ == End::TrialLimit || !has_begun())) ||
            (has_begun() && steps_.size() - last_ > static_cast<std::size_t>(kPause / kStep));
 }
 
@@ -58,7 +58,7 @@ std::vector<float> SpokenSentence::take_as_heard() {
             heard.insert(heard.end(), sound.begin(), sound.end());
         }
     }
-    *this = SpokenSentence{};
+    *this = SpokenSentence{end_};
     return heard;
 }
 

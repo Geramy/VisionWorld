@@ -97,7 +97,7 @@ final class LemonConversation {
             let prompt = "You are Lemon Bot, a stationary robot companion in Nexus Vision World. "
                 + "You are speaking privately with the player who created you. Answer briefly and naturally for speech. "
                 + "Only describe surroundings you have been told about. Do not claim you can perform actions you cannot take. "
-                + "You are standing near your creator."
+                + "Your creator placed you on walkable ground. You stay where you were placed."
             let messages = [["role": "system", "content": prompt]] + memory.messages + [["role": "user", "content": question]]
             let answer = try await machine.chat(messages)
             guard current(id) else { return }
