@@ -9,11 +9,20 @@
 #include <chrono>
 #include <filesystem>
 #include <memory>
+#include <mutex>
 #include <stdexcept>
 #include <string_view>
 
 namespace vw::client {
 namespace {
+
+std::mutex mesh_mutex;
+std::shared_ptr<NexusDoor::PersonalMesh> mesh;
+
+void set_mesh(std::shared_ptr<NexusDoor::PersonalMesh> next) {
+    const std::scoped_lock lock{mesh_mutex};
+    mesh.swap(next);
+}
 
 /// Read for every visit, as an older key of theirs can still arrive from iCloud. Without
 /// one they can walk around as a guest.
@@ -47,19 +56,41 @@ std::shared_ptr<nexus::WorldDoor> make_door(const NexusDoor::Settings& settings,
 }  // namespace
 
 NexusDoor::NexusDoor(const Settings& settings)
-    : world_([settings](const auto& steps) { return make_door(settings, steps); },
+    : settings_(settings), world_([settings](const auto& steps) { return make_door(settings, steps); },
              StartupLog::write) {}
 
 NexusDoor::Transport NexusDoor::open(const std::stop_token& stop) {
-    return world_.open(stop, [](nexus::WorldDoor& door) { return door.open(person()); });
+    set_mesh(nullptr);
+    auto player = std::make_shared<std::optional<lnsdk::Identity>>();
+    auto transport = world_.open(stop, [player](nexus::WorldDoor& door) {
+        *player = person();
+        return door.open(*player);
+    });
+    if (*player) {
+        // The world device belongs to the keeper. The person owns a separate group.
+        nexus::NexusSession::Device account{**player, "vision-world",
+                                             settings_.directory / "personal-mesh.json"};
+        account.is_for_members = true;
+        account.hides_address = true;
+        set_mesh(std::shared_ptr<PersonalMesh>{new PersonalMesh{
+            {settings_.network, account}, nexus::PublicKey{(*player)->public_key()}}});
+    }
+    return transport;
+}
+
+std::shared_ptr<NexusDoor::PersonalMesh> NexusDoor::personal_mesh() {
+    const std::scoped_lock lock{mesh_mutex};
+    return mesh;
 }
 
 void NexusDoor::sleep() {
     constexpr std::chrono::milliseconds kPatience{500};
+    set_mesh(nullptr);
     world_.sleep(kPatience);
 }
 
 bool NexusDoor::forget_person() {
+    set_mesh(nullptr);
     try {
         nexus::SharedKeychain{}.remove_all();
     } catch (const std::runtime_error& error) {

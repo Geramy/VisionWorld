@@ -102,3 +102,22 @@ somebody who is no friend. `vw_server_nexus --join-friends no` switches them off
 Build for Ubuntu 24.04 with `tools/deploy/build_server.sh` and run
 `tools/deploy/install_server.sh` there. Read [The server](Server.md) first: whoever loses the
 keeper's identity file loses the group of all players.
+
+## Invite a Lemonade machine
+
+Use a Nexus build of the game. Sign in and open **Settings → Artificial Intelligence →
+My account → Invite a Lemonade machine**. Enter the eight digits within ten minutes in
+Lemonade's **Account → Enable Mesh** or **Join another network**. Keep the code private.
+Use a mesh-capable `lemond` from [Lemonade #3930](https://github.com/lemonade-sdk/lemonade/pull/3930)
+(revision `2205b02e`). A server with only LAN discovery cannot take the invitation.
+
+The game joins Nexus with the player's identity separately from the device that joined the
+world. The invite grants read and private connection access in the player's own group. It
+does not invite the machine into the world. Choose **Find my mesh devices**, pick the machine
+and select a downloaded chat model. Install Whisper-Base there for speech recognition.
+
+The game remembers the node and model on this device. It checks the player's group and
+connection rights again before opening a tunnel to that node's inference service on port
+13305. An unavailable machine is never replaced automatically. Local network discovery
+and typing a server address are separate choices. A plain HTTP address sends speech and text
+without encryption on that network.

@@ -1,0 +1,85 @@
+import Foundation
+
+/// A turn keeps its original destination, including the Nexus node, even if Settings changes.
+struct Lemonade: Equatable {
+    let server: URL
+    let model: String
+
+    static var selected: Lemonade? {
+        let defaults = UserDefaults.standard
+        guard let address = defaults.string(forKey: "LemonMachine"),
+              let server = URL(string: address),
+              let model = defaults.string(forKey: "LemonChat"), !model.isEmpty else { return nil }
+        return Lemonade(server: server, model: model)
+    }
+
+    static func origin(_ address: String) -> URL? {
+        guard let parts = URLComponents(string: address),
+              ["http", "https"].contains(parts.scheme), let host = parts.host, !host.isEmpty,
+              parts.user == nil, parts.password == nil, parts.fragment == nil,
+              parts.query == nil, ["", "/"].contains(parts.path),
+              (1...65535).contains(parts.port ?? 80) else { return nil }
+        return parts.url
+    }
+
+    private static let session = URLSession(configuration: .ephemeral,
+                                             delegate: StayOnMachine(), delegateQueue: nil)
+
+    static func request(_ url: URL, body: Data? = nil, type: String = "application/json") async throws -> Data {
+        let destination = try await LemonNetwork.shared.resolve(url)
+        try Task.checkCancellation()
+        var request = URLRequest(url: destination, cachePolicy: .reloadIgnoringLocalCacheData)
+        request.httpMethod = body == nil ? "GET" : "POST"
+        request.timeoutInterval = body == nil ? 8 : 120
+        request.httpBody = body
+        request.setValue(type, forHTTPHeaderField: "Content-Type")
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode)
+        else { throw URLError(.badServerResponse) }
+        return data
+    }
+
+    static func chatModels(_ data: Data) throws -> [String] {
+        struct Model: Decodable {
+            let id: String
+            let labels: [String]?
+            let downloaded: Bool?
+        }
+        struct Catalog: Decodable { let data: [Model] }
+        let catalog = try JSONDecoder().decode(Catalog.self, from: data)
+        return catalog.data.filter {
+            $0.labels?.contains("chat") == true && $0.downloaded != false && !$0.id.isEmpty
+        }.map(\.id).sorted()
+    }
+
+    func transcribe(_ wav: Data) async throws -> String {
+        let boundary = UUID().uuidString
+        var body = Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nWhisper-Base\r\n".utf8)
+        body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"voice.wav\"\r\nContent-Type: audio/wav\r\n\r\n".utf8))
+        body.append(wav)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        let data = try await Self.request(server.appending(path: "v1/audio/transcriptions"),
+                                          body: body, type: "multipart/form-data; boundary=\(boundary)")
+        struct Transcript: Decodable { let text: String }
+        return try JSONDecoder().decode(Transcript.self, from: data).text
+    }
+
+    func chat(_ messages: [[String: String]]) async throws -> String {
+        let body = try JSONSerialization.data(withJSONObject: ["model": model, "messages": messages, "stream": false])
+        let data = try await Self.request(server.appending(path: "v1/chat/completions"), body: body)
+        struct Message: Decodable { let content: String }
+        struct Choice: Decodable { let message: Message }
+        struct Answer: Decodable { let choices: [Choice] }
+        guard let reply = try JSONDecoder().decode(Answer.self, from: data).choices.first
+        else { throw URLError(.cannotParseResponse) }
+        return reply.message.content
+    }
+}
+
+private final class StayOnMachine: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}

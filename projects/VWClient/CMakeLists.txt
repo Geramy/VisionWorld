@@ -6,6 +6,7 @@ add_library(VWClient STATIC
     src/App/ClientEngine.mm
     src/App/LemonBot.mm
     src/App/LaunchSetting.mm
+    src/App/LemonMesh.mm
     src/App/WatchedSetting.mm
     src/App/TestServer.mm
     src/App/WorldEngine.mm

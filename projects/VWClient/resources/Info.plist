@@ -47,9 +47,9 @@
         <string>_visionworld._tcp</string>
     </array>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Nexus Vision World connects to its server, so you can meet the people there, and to your own phone if you pair it.</string>
+    <string>Nexus Vision World connects to its server, so you can meet the people there, and to your own phone if you pair it. It can also find your Lemonade machine.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>While you switch your microphone on, the people near you hear you. Before that you can hear yourself once. Nothing is kept.</string>
+    <string>Nearby players hear you when you turn on voice. During a private Lemon Bot conversation your chosen Lemonade machine receives your speech instead.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
         <key>UIApplicationSupportsMultipleScenes</key>

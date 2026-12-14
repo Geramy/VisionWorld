@@ -21,6 +21,13 @@ public:
         std::filesystem::path directory;
     };
 
+    struct PersonalMesh {
+        nexus::NexusSession session;
+        nexus::PublicKey owner;
+    };
+
+    static std::shared_ptr<PersonalMesh> personal_mesh();
+
     explicit NexusDoor(const Settings& settings);
 
     /// Takes seconds the first time. Throws std::runtime_error with the reason, also when
@@ -36,6 +43,7 @@ public:
     static bool forget_person();
 
 private:
+    Settings settings_;
     DoorGuard<nexus::WorldDoor> world_;
 };
 

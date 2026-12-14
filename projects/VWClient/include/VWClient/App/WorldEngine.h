@@ -3,6 +3,7 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
 
+#import <VWClient/App/LemonMesh.h>
 #import <VWClient/App/OptionPage.h>
 #import <VWClient/App/WaypointSign.h>
 #import <VWClient/Chat/Chat.h>

@@ -29,6 +29,11 @@ private struct SettingsPage: View {
 
     var body: some View {
         Form {
+            Section {
+                NavigationLink("Artificial Intelligence") {
+                    LemonSettings(signedIn: entrance.engine.isConnected && !entrance.engine.friends.isGuest)
+                }
+            }
             #if os(visionOS)
             if entrance.stage == .inside {
                 Section {
