@@ -26,11 +26,14 @@ that run every tick or frame. Our own TCP and UDP sockets with FlatBuffers; no o
 ## How to work
 
 1. **Understand.** Say in one sentence what will be different for a player. Write down how to check it.
-2. **Search.** Look for code, tools and pages that do it already, and name what you found, before you
-   write something new. Nearly the same is a reason to extend.
+2. **Search and reuse.** Before writing code, look for existing code, tools and pages that do the
+   same or a similar job. Name what you found. Reuse what works and extend what nearly fits.
+   Add a function, procedure or class only when you can explain what is missing and why you
+   cannot cleanly reuse or extend what exists. Keep each piece of logic in one place.
 3. **Show the fault first.** A failing test or a replay that has the numbers. No repair before that.
-4. **Change little.** The smallest change that is right. Leave alone what you were not asked for;
-   write down what you find.
+4. **Change little.** Make the smallest complete change that meets the request. Include supporting
+   changes only when the requested result depends on them. Leave out extra features, abstractions
+   for possible future needs and unrelated cleanup. Report unrelated problems separately.
 5. **Climb all steps** of "Test upon test upon test" in CONTRIBUTING.md. Passing your own new test is
    the first step and not the last.
 6. **Try to break it.** Then read your whole change once as a stranger would.
