@@ -125,6 +125,7 @@ if(VW_BUILD_TESTS)
         tests/Weather/WeatherStationTest.cpp
         tests/World/CrowdMapTest.cpp
         tests/World/HeightRulesTest.cpp
+        tests/World/LooseInAWorldTest.cpp
         tests/World/MoveValidatorTest.cpp
         tests/World/PersonProofTest.cpp
         tests/World/SeveralServersTest.cpp

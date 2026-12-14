@@ -82,6 +82,7 @@ done since is counted on a Mac, in instructions, which follow the time of a head
 | Round planet, server, people in one place | A step in the middle: 20 people 0.08 ms, 100 people 0.54, 256 people 1.5; before 0.25, 1.4 and 4.2. Half of them standing costs the same. 95 % below 2.4 ms with 256 people. Sending what 100 and 256 people are told takes about 0.4 and 0.9 ms more, in a thread beside it | — | 110 MB with 100 people, 125 with 256, for 2 s of the start 225; before 414. 131 MB while 100 people travel. Without a plan 18 MB | — |
 | Places and hands of others, on the line | 20 people, half of them standing: 44 KB/s for each, before 62, with the land of the first seconds in it. 100 people who walk: 88 KB/s, as before | — | — | — |
 | Physics: heaps, water, carried things | Not measured here | — | Not measured | Not measured |
+| Loose things on the server, in the world (20 people, 200 things kept moving, one thread) | physics for a tick median 0.089 ms, 95 % 0.107, worst 0.314; news for all median 0.080 ms, 95 % 0.104, worst 0.256. Measured, `vw_loose_cost 20 200` | — | 11.5 kB/s for each person, 1 % of it held things | — |
 
 ## A new feature
 
