@@ -45,6 +45,8 @@ vw_add_schemas(VWSchemas
     neighbours/Neighbours.fbs
     neighbours/PassOn.fbs
     nexus/WorldCode.fbs
+    objects/ScriptRequest.fbs
+    objects/ScriptState.fbs
     objects/ThingRequest.fbs
     objects/Things.fbs
     objects/LooseHand.fbs

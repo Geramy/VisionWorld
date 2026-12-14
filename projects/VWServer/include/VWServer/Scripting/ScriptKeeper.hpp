@@ -4,9 +4,12 @@
 #include <VWLoose/Things/LooseCatalogue.hpp>
 #include <VWScripting/Runtime/ScriptEngine.hpp>
 #include <VWServer/Loose/LooseKeeper.hpp>
+#include <VWServer/Scripting/ScriptDesk.hpp>
 #include <VWServer/Scripting/ScriptPhysics.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Packets/Objects/VWScriptRequestPacket.hpp>
+#include <VWShared/Packets/Objects/VWScriptStatePacket.hpp>
 
 #include <algorithm>
 #include <cstdint>
@@ -27,14 +30,11 @@ public:
         : loose_(loose), sessions_(sessions), engine_(make_host()) {}
 
     [[nodiscard]] std::optional<scripting::ScriptError> load(ThingId thing, PersonId owner,
-                                                             std::string_view source,
-                                                             bool is_new_spawn = false) {
+                                                             std::string_view source, bool is_new_spawn = false) {
         return engine_.load(thing, owner, source, is_new_spawn);
     }
     void unload(ThingId thing) { engine_.unload(thing); physics_.forget(thing); }
-    void attach(ThingId thing, PlayerId player, std::string_view point, bool is_hud) {
-        engine_.attach(thing, player, point, is_hud);
-    }
+    void attach(ThingId thing, PlayerId player, std::string_view point, bool is_hud) { engine_.attach(thing, player, point, is_hud); }
     void detach(ThingId thing, PlayerId player) { engine_.detach(thing, player); }
 
     /// Unloads scripts for removed things and tracks each placed thing's Hold state.
@@ -44,6 +44,7 @@ public:
             for (const auto id : entry->things.gone) {
                 engine_.unload(id);
                 physics_.forget(id);
+                desk_.forget_thing(id);
                 holds_.erase(id);
             }
             for (const auto& placed : entry->things.put) {
@@ -52,11 +53,26 @@ public:
         }
     }
 
-    void step(double dt) {
-        physics_.step(loose_.desk().world(), engine_, dt);
-        engine_.step(dt);
+    void step(double dt) { physics_.step(loose_.desk().world(), engine_, dt); engine_.step(dt); }
+    void poll_ai(Transport& transport) {
+        for (auto& out : desk_.poll_ai()) {
+            transport.send(out.peer, packets::VWScriptStatePacket{out.request_id, std::move(out.state)});
+        }
     }
-
+    void hear(Transport& transport, const PlayerSession& from,
+              const packets::VWScriptRequestPacket& packet, const auto& ownership) {
+        const auto access = [&](PersonId caller, ThingId id) -> ScriptDesk::ObjectAccess {
+            const auto* placed = ownership.books().things.things().find(id);
+            if (placed == nullptr || placed->thing.owner != caller) { return {false, {}}; }
+            return {true, "{\"id\":" + std::to_string(static_cast<std::uint64_t>(id)) +
+                              ",\"hold\":" + std::to_string(static_cast<int>(placed->thing.hold)) +
+                              ",\"interactable\":" + (placed->thing.interactable ? "true}" : "false}")};
+        };
+        auto out = desk_.handle(from.peer(), from.person(), packet.request(), packet.body(), access);
+        transport.send(out.peer, packets::VWScriptStatePacket{out.request_id, std::move(out.state)});
+    }
+    void left(PeerId peer) { desk_.forget_peer(peer); }
+    [[nodiscard]] ScriptDesk& desk() { return desk_; }
     [[nodiscard]] ScriptPhysics& physics() { return physics_; }
 
     /// Per-player physics overrides produced by worn/HUD scripts.
@@ -94,15 +110,11 @@ private:
         }
         return nullptr;
     }
-
     [[nodiscard]] static scripting::PlayerInfo info_of(const PlayerSession& s) {
         const auto p = s.avatar().position();
-        return {.id = s.player(),
-                .stable_id = std::to_string(static_cast<std::uint64_t>(s.person())),
-                .name = s.display_name(),
-                .person = s.person(),
-                .position = {static_cast<double>(p.x()), static_cast<double>(p.y()),
-                             static_cast<double>(p.z())}};
+        return {.id = s.player(), .stable_id = std::to_string(static_cast<std::uint64_t>(s.person())),
+                .name = s.display_name(), .person = s.person(),
+                .position = {static_cast<double>(p.x()), static_cast<double>(p.y()), static_cast<double>(p.z())}};
     }
 
     bool push_body(ThingId id, scripting::ScriptVec3 imp) {
@@ -224,6 +236,7 @@ private:
     SessionTable& sessions_;
     ScriptPhysics physics_;
     scripting::ScriptEngine engine_;
+    ScriptDesk desk_{engine_};
     std::unordered_map<ThingId, things::Hold> holds_;
     std::unordered_map<ThingId, std::unordered_map<std::string, scripting::ScriptValue>> storage_;
     std::unordered_map<PlayerId, PlayerEffect> player_effects_;

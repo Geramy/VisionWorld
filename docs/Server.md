@@ -160,6 +160,15 @@ Without a `keeper.certificate` that still lasts, only the backup of the first ke
 `identity.json` helps, as in "Moving". If that key was stolen and not only lost, make a
 new version of the app.
 
+## In-world AI script helper
+
+To enable the server-side AI script helper (`https://api.nexus-projects.ai/v1/chat/completions`,
+model `qwen4-35b-a3b`), place the bearer token in `/etc/vision-world/ai-token` owned by
+`vision-world:vision-world` with mode `0600` (or point `VW_AI_TOKEN_FILE` to it). Optional
+environment overrides `VW_AI_URL` and `VW_AI_MODEL` change the endpoint or model. The token is
+never logged or sent to client apps; requests run off the 30 Hz world tick on a bounded worker
+thread with an hourly per-player allowance.
+
 ## In the log
 
 - The desk and the world server warn when the keeper signs nothing new. The desk has 23

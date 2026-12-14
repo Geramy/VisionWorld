@@ -176,7 +176,8 @@ Option remove_option(const char* id, const char* name, const char* symbol, Appli
 
 }  // namespace
 
-void ThingOptions::add(OptionList& options, ThingDesk& desk) {
+void ThingOptions::add(OptionList& options, ThingDesk& desk,
+                       std::function<void(ThingId)> open_script) {
     options.add(Ability::Ground, build_option(desk));
     options.add(Ability::Thing, grip_option("thing-move", "Move", "move.3d", GripWay::Move,
                                             may_move, desk));
@@ -188,6 +189,16 @@ void ThingOptions::add(OptionList& options, ThingDesk& desk) {
     options.add(Ability::Thing, material_option(desk));
     options.add(Ability::Thing, color_option(desk));
     options.add(Ability::Thing, physics_option(desk));
+    if (open_script) {
+        options.add(Ability::Thing,
+                    {.id = "thing-script",
+                     .name = "Script",
+                     .symbol = "chevron.left.forwardslash.chevron.right",
+                     .applies = may_reform,
+                     .act = [open = std::move(open_script)](const Target& target) {
+                         open(target.thing);
+                     }});
+    }
     options.add(Ability::Thing,
                 remove_option("thing-remove", "Take it away", "trash",
                               [](const Target& target) { return target.is_own_thing; }, desk));

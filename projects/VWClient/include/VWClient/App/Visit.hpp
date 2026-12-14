@@ -12,6 +12,7 @@
 #include <VWClient/Sign/SignPicture.hpp>
 #include <VWClientCore/Import/PreviewLink.hpp>
 #include <VWClientCore/Land/LandAhead.hpp>
+#include <VWClientCore/Scripting/ScriptLink.hpp>
 #include <VWShared/Avatar/Skeleton.hpp>
 
 #include <atomic>
@@ -30,6 +31,7 @@ struct Visit {
     std::shared_ptr<FriendsLink> friends = std::make_shared<FriendsLink>();
     std::shared_ptr<InventoryLink> inventory = std::make_shared<InventoryLink>();
     std::shared_ptr<RightsLink> rights = std::make_shared<RightsLink>();
+    std::shared_ptr<ScriptLink> scripts = std::make_shared<ScriptLink>();
     std::shared_ptr<PreviewLink> previews = std::make_shared<PreviewLink>();
     /// The same in every visit.
     std::shared_ptr<FileLink> files;

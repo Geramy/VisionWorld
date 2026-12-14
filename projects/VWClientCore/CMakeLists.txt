@@ -366,6 +366,7 @@ if(VW_BUILD_TESTS)
         tests/Ownership/ParcelCutsTest.cpp
         tests/Ownership/RequestWordsTest.cpp
         tests/Ownership/RightsErrandTest.cpp
+        tests/Scripting/ScriptErrandTest.cpp
         tests/Ownership/VisitorsTest.cpp
         tests/Options/BoardPlaceTest.cpp
         tests/Options/FollowedPersonTest.cpp

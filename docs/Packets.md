@@ -63,6 +63,14 @@ arc per flight, bounds it from the land and the ordinary jump, and uses the usua
 sequence to ignore duplicates and older moves. The ordinary move keeps its existing layout.
 The joining version check refuses older clients and servers.
 
+## In-world scripts and AI helper
+
+Protocol 16 adds the TCP object packets `0x88` (`VWScriptRequestPacket`, client → server) and
+`0x89` (`VWScriptStatePacket`, server → client). Only an object's owner may load, check, save and
+run, stop, undo, or ask the server's AI script helper about a placed thing's Luau script. All AI
+requests run on the world server using a server-only bearer token; no API keys ship in client apps,
+and AI drafts are returned for review and never auto-published.
+
 ## Who hears of whom, and how often
 
 30 times a second, for all who are within 256 m:

@@ -13,6 +13,7 @@
 #import <VWClient/Menu/ControllerWorldCommand.h>
 #import <VWClient/Look/SkinChoice.h>
 #import <VWClient/Rights/Rights.h>
+#import <VWClient/Scripting/ScriptEditor.h>
 #import <VWClient/Things/Building.h>
 #import <VWClient/Voice/OwnEchoButton.h>
 #import <VWClient/Voice/VoiceButtons.h>
@@ -117,6 +118,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)onWaypoint:(void (^)(VWWaypointSign*))action NS_SWIFT_NAME(onWaypoint(_:));
 /// Hangs what is painted on it in the world. Main thread only.
 - (void)showWaypoint:(nullable CGImageRef)picture sign:(VWWaypointSign*)sign;
+@end
+
+@interface VWWorldEngine (Scripting)
+/// The in-world Luau script editor and server-side AI helper for the selected object.
+@property(readonly) VWScriptEditor* scriptEditor;
 @end
 
 NS_ASSUME_NONNULL_END
