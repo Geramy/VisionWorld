@@ -89,6 +89,10 @@ TEST_F(HeightRulesTest, AnExtraArcCannotStartFromStandingOrStartOverInTheAir) {
     EXPECT_FALSE(HeightRules::after(*low, takeoff + 400ms, 1.5F, 0, 1, takeoff + 1500ms,
                                     HeightRules::ExtraJump{0.15F, 400ms, 0ms}));
 
+    const auto below = HeightRules::after(*low, takeoff + 400ms, -0.3F, 0, 1, takeoff + 1500ms);
+    ASSERT_TRUE(below);
+    EXPECT_EQ(below->took_off_at, takeoff) << "terrain slack is not a landing";
+
     const auto landed = HeightRules::after(*low, takeoff + 400ms, 0, 0, 1, takeoff + 1500ms);
     ASSERT_TRUE(landed);
     EXPECT_FALSE(landed->took_off_at);
