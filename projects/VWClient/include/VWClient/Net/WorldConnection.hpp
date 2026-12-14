@@ -13,6 +13,7 @@
 #include <VWClientCore/Map/LandSurvey.hpp>
 #include <VWClientCore/Neighbours/NeighbourLink.hpp>
 #include <VWClientCore/Net/AwayLink.hpp>
+#include <VWClientCore/Loose/LooseLink.hpp>
 #include <VWClientCore/Ownership/LandLink.hpp>
 #include <VWClientCore/Ownership/RightsLink.hpp>
 #include <VWClientCore/Speech/Remark.hpp>
@@ -82,6 +83,8 @@ public:
     /// What the server told about friends and groups.
     [[nodiscard]] FriendsLink::View friends() const { return friends_->view(); }
     [[nodiscard]] ThingsLink& things_link() { return things_link_; }
+    /// What the player does with loose things, and what the server tells of them.
+    [[nodiscard]] LooseLink& loose_link() { return loose_link_; }
     /// For whoever needs files of the world, and may wait for them.
     [[nodiscard]] const std::shared_ptr<FileLink>& files() const { return files_; }
     /// Where they are in what they see of this visit; see AvatarSnapshot.
@@ -121,6 +124,7 @@ private:
     LandLink land_link_;
     std::shared_ptr<NeighbourLink> neighbours_ = std::make_shared<NeighbourLink>();
     ThingsLink things_link_;
+    LooseLink loose_link_;
     LatestValue<AvatarSnapshot> avatars_;
     RemarkBox speech_;
     LatestValue<LandSnapshot> lands_;

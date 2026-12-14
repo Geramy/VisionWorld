@@ -108,6 +108,8 @@ public:
 
     /// The land around the player, as far as it has arrived.
     [[nodiscard]] const TerrainMap& land() const { return land_.land(); }
+    /// What the server has told of the loose things. See LooseView.
+    [[nodiscard]] const LooseView& loose() const { return loose_; }
     /// See ReceivedLand.
     [[nodiscard]] std::uint64_t land_change_count() const { return land_.change_count(); }
     [[nodiscard]] std::uint32_t repeated_land_count() const { return land_.repeated_count(); }
@@ -187,11 +189,9 @@ private:
         overview_ = packet;
         awaits_overview_ = false;
     }
-
     void handle(const packets::VWCloudWeatherPacket& packet) { weather_.take(packet); }
     void handle(const packets::VWLooseNewsPacket& packet) { loose_.hear(packet); }
     void handle(const packets::VWLooseMovesPacket& packet) { loose_.hear(packet); }
-
     template <typename Packet>
         requires std::invocable<ReceivedLand&, const Packet&>
     void handle(const Packet& packet) {

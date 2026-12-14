@@ -137,6 +137,7 @@ void WorldConnection::visit(const std::stop_token& stop, AwayLink::Stay& stay,
     static_cast<void>(travels_->take_wish());
     land_link_.begin_visit();
     things_link_.begin_visit();
+    loose_link_.begin_visit();
 
     for (TickClock clock{kPollsPerSecond, started_at}; !stop.stop_requested();) {
         std::this_thread::sleep_until(clock.next_step_at());
@@ -173,6 +174,7 @@ void WorldConnection::visit(const std::stop_token& stop, AwayLink::Stay& stay,
         visit.run(rights);
         visit.run(neighbours);
         visit.run(things_link_);
+        visit.run(loose_link_);
         visit.run(files);
         pass_on(visit.take_land(), lands_);
         if (auto overview = visit.take_overview()) {
