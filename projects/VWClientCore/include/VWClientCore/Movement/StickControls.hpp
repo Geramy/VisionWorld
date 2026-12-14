@@ -24,9 +24,12 @@ public:
     static constexpr float kReadyAt = 0.3F;
 
     [[nodiscard]] WalkInput read(const Sticks& sticks);
+    /// Consume a button sample even when a menu has the controller.
+    [[nodiscard]] bool fresh_jump(const Sticks& sticks);
 
 private:
     bool is_ready_ = true;
+    bool was_jumping_ = false;
 };
 
 }  // namespace vw::client

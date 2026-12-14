@@ -18,7 +18,7 @@ on the same network as a server at home, and asks whether the app may use that n
 | Walk | W A S D or the arrows | Left thumb on the round stick at the bottom left | Left stick |
 | Run | Shift | Push further | Push further. Click the left stick to switch between running and walking. |
 | Look around | Drag, or C for the mouse alone | Drag anywhere else | Right stick |
-| Jump | Space | The arrow at the right | A |
+| Jump | Space | The arrow at the right | A. Release and press A again in midair to jump once more. |
 | See what you can do | Right click | Hold a finger there | |
 | Menu | Esc | The first button in the row at the bottom | Menu |
 | Switch the microphone | M | | X |

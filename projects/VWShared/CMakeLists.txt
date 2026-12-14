@@ -91,6 +91,7 @@ add_library(VWShared
     src/Packets/Objects/VWLooseNewsPacket.cpp
     src/Packets/Session/VWHelloPacket.cpp
     src/Packets/Movement/VWMovePacket.cpp
+    src/Packets/Movement/VWSecondJumpMovePacket.cpp
     src/Packets/Movement/VWPosePacket.cpp
     src/Packets/Movement/VWPosesPacket.cpp
     src/Packets/Movement/VWTravelAnswerPacket.cpp
@@ -204,6 +205,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Session/VWHelloPacketTest.cpp
         tests/Packets/Movement/VWAvatarsPacketTest.cpp
         tests/Packets/Movement/VWMovePacketTest.cpp
+        tests/Packets/Movement/VWSecondJumpMovePacketTest.cpp
         tests/Packets/Movement/VWPosePacketTest.cpp
         tests/Packets/Movement/VWPosesPacketTest.cpp
         tests/Packets/Movement/VWTravelPacketsTest.cpp

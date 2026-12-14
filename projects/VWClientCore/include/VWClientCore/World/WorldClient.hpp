@@ -66,14 +66,18 @@ public:
     /// Does nothing before the server has let the player in, and while they wait to
     /// travel. Without a `yaw` the player faces the way they go.
     void move_by(const wire::Vec3& offset, float seconds, std::uint32_t client_time_ms,
-                 std::optional<float> yaw = std::nullopt) {
+                 std::optional<float> yaw = std::nullopt,
+                 std::optional<JumpArc::Extra> second_jump = std::nullopt) {
         if (own_ && !travel_.is_waiting()) {
             const auto move = own_->move_by(offset, seconds, client_time_ms, yaw);
-            transport_.send(server_, packets::VWMovePacket{move});
+            if (second_jump) {
+                transport_.send(server_, packets::VWSecondJumpMovePacket{move, *second_jump});
+            } else {
+                transport_.send(server_, packets::VWMovePacket{move});
+            }
             clock_.sent_move(move.sequence(), now_);
         }
     }
-
     /// Tells how the player holds their head and hands.
     void hold(const avatar::TrackedBody& body, std::uint32_t client_time_ms) {
         if (own_) {

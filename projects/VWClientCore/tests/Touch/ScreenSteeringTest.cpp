@@ -47,5 +47,15 @@ TEST(ScreenSteeringTest, AClickHeldThroughTheMenuDoesNotChangeRunning) {
     EXPECT_FLOAT_EQ(controls.read(pressed, {}, {}, false).run, 0);
 }
 
+TEST(ScreenSteeringTest, HoldingAWhileClosingAMenuDoesNotJump) {
+    ScreenSteering controls;
+    EXPECT_FALSE(controls.read({.is_jumping = true}, {}, {}, true).jump.jumps);
+    EXPECT_FALSE(controls.read({.is_jumping = true}, {}, {}, false).jump.jumps);
+    EXPECT_FALSE(controls.read({}, {}, {}, false).jump.jumps);
+    const auto press = controls.read({.is_jumping = true}, {}, {}, false).jump;
+    EXPECT_TRUE(press.jumps);
+    EXPECT_TRUE(press.controller_press);
+}
+
 }  // namespace
 }  // namespace vw::client

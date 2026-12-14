@@ -1,6 +1,9 @@
 #pragma once
 
 #include <VWSchemas/common/Space_generated.h>
+#include <VWShared/Movement/JumpArc.hpp>
+
+#include <optional>
 
 namespace vw::client {
 
@@ -12,6 +15,7 @@ struct WorldStance {
     float yaw = 0.0F;
     /// How far a jump has the feet above the ground.
     float metres_up = 0.0F;
+    std::optional<JumpArc::Extra> second_jump{};
 };
 
 }  // namespace vw::client
