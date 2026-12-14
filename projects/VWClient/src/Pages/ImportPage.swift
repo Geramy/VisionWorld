@@ -15,6 +15,16 @@ private struct ImportPage: View {
     private let isDrill = UserDefaults.standard.string(forKey: "DrillImport") == "finish"
     private var importing: VWImport { entrance.engine.importing }
 
+    private var rows: [String] {
+        switch view?.stage {
+        case .shown:
+            return (view?.advice.filter { $0.cure != nil }.map { "advice-\($0.words)" } ?? [])
+                + ["finish", "drag", "unit", "stand", "turn", "bring", "choose", "take-away"]
+        case .fetching, .reading, .packing, .sending: return ["cancel"]
+        default: return ["choose"]
+        }
+    }
+
     var body: some View {
         Group {
             switch view?.stage {
@@ -49,6 +59,7 @@ private struct ImportPage: View {
                 }
             }
         }
+        .controllerMenuNavigation(entrance.menu, page: MenuPage.importing.id, rows: rows)
         .choosesFile($isChoosing, for: importing) {}
         .task {
             while !Task.isCancelled {
@@ -60,7 +71,9 @@ private struct ImportPage: View {
     }
 
     private func chooseButton(_ words: LocalizedStringKey) -> some View {
-        Button(words, systemImage: "folder") { isChoosing = true }
+        let choose = { isChoosing = true }
+        return Button(words, systemImage: "folder", action: choose)
+            .controllerMenuAction("choose", activate: choose)
     }
 
     private func busy(_ title: LocalizedStringKey, _ more: LocalizedStringKey?) -> some View {
@@ -68,7 +81,8 @@ private struct ImportPage: View {
             ProgressView()
             Text(title).font(.headline)
             if let more { Text(more).foregroundStyle(.secondary) }
-            Button("Cancel") { importing.takeAway() }
+            Button("Cancel", action: importing.takeAway)
+                .controllerMenuAction("cancel", activate: importing.takeAway)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -82,7 +96,8 @@ private struct ImportPage: View {
                 ProgressView()
             }
             Text(title).font(.headline)
-            Button("Cancel") { importing.stopFinishing() }
+            Button("Cancel", action: importing.stopFinishing)
+                .controllerMenuAction("cancel", activate: importing.stopFinishing)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -117,7 +132,8 @@ private struct ImportForm: View {
                 if let refusal = view.refusal {
                     Label(LocalizedStringKey(refusal), systemImage: "exclamationmark.triangle")
                 }
-                Button("Finish import", systemImage: "checkmark") { importing.finish() }
+                Button("Finish import", systemImage: "checkmark", action: importing.finish)
+                    .controllerMenuAction("finish", activate: importing.finish)
             } footer: {
                 Text("You then have it in your inventory, and it stands where you see it now. Everyone who comes near can see it.")
             }
@@ -131,23 +147,29 @@ private struct ImportForm: View {
                 .labelsHidden()
                 .onChange(of: drag) { importing.drag = drag }
                 .onAppear { drag = importing.drag }
+                .controllerMenuPicker("drag", selection: $drag, choices: [.move, .turn, .size])
                 Picker("Its unit", selection: unit) {
                     ForEach(VWImportUnit.all, id: \.metres) {
                         Text(LocalizedStringKey($0.name)).tag(Float?.some($0.metres))
                     }
                     if unit.wrappedValue == nil { Text("your own").tag(Float?.none) }
                 }
-                Button("Stand it up or lay it down", systemImage: "arrow.up.and.down.and.arrow.left.and.right") {
-                    importing.standUp()
-                }
-                Button("Turn it", systemImage: "arrow.clockwise") { importing.turn(by: 45) }
-                Button("Bring it in front of me", systemImage: "arrow.down.to.line") { importing.bringHere() }
+                .controllerMenuPicker("unit", selection: unit, choices: VWImportUnit.all.map { Optional($0.metres) })
+                Button("Stand it up or lay it down", systemImage: "arrow.up.and.down.and.arrow.left.and.right",
+                       action: importing.standUp)
+                    .controllerMenuAction("stand", activate: importing.standUp)
+                Button("Turn it", systemImage: "arrow.clockwise", action: turn)
+                    .controllerMenuAction("turn", activate: turn)
+                Button("Bring it in front of me", systemImage: "arrow.down.to.line", action: importing.bringHere)
+                    .controllerMenuAction("bring", activate: importing.bringHere)
             } header: {
                 Text("\(DeviceWords.drag) it in the world to")
             }
             Section {
-                Button("Choose another file", systemImage: "folder") { isChoosing = true }
-                Button("Take it away", systemImage: "trash", role: .destructive) { importing.takeAway() }
+                Button("Choose another file", systemImage: "folder", action: choose)
+                    .controllerMenuAction("choose", activate: choose)
+                Button("Take it away", systemImage: "trash", role: .destructive, action: importing.takeAway)
+                    .controllerMenuAction("take-away", activate: importing.takeAway)
             }
         }
     }
@@ -156,10 +178,15 @@ private struct ImportForm: View {
         VStack(alignment: .leading, spacing: 8) {
             Label(LocalizedStringKey(advice.words), systemImage: "exclamationmark.triangle")
             if let cure = advice.cure {
-                Button(LocalizedStringKey(cure)) { importing.set(metres: advice.metres) }
+                let apply = { importing.set(metres: advice.metres) }
+                Button(LocalizedStringKey(cure), action: apply)
+                    .controllerMenuAction("advice-\(advice.words)", activate: apply)
             }
         }
     }
+
+    private func choose() { isChoosing = true }
+    private func turn() { importing.turn(by: 45) }
 
     /// Nothing after the player changed the size by hand.
     private var unit: Binding<Float?> {

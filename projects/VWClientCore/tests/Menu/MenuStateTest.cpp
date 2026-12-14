@@ -25,12 +25,21 @@ TEST(MenuStateTest, AMenuOpenedAndAcceptedInOneFrameKeepsTheSticksFromWalking) {
         auto takes_frame = [&] {
             return controller_took_frame(inbox, [&] { return owns; }, [&](Press command) {
                 owns = command != Press::Accept;
+                return false;
             });
         };
         EXPECT_TRUE(takes_frame());
         EXPECT_FALSE(owns);
         EXPECT_FALSE(takes_frame());
     }
+}
+
+TEST(MenuStateTest, ATargetCommandKeepsTheFrameEvenWhenTheAimMisses) {
+    Mailbox<bool> inbox;
+    ASSERT_TRUE(inbox.post(true));
+    ASSERT_TRUE(inbox.post(false));
+    EXPECT_TRUE(controller_took_frame(inbox, [] { return false; }, [](bool targets) { return targets; }));
+    EXPECT_FALSE(controller_took_frame(inbox, [] { return false; }, [](bool targets) { return targets; }));
 }
 
 TEST(MenuStateTest, OpensAndClosesWithTheSameAction) {

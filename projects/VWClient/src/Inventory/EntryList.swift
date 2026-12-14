@@ -9,10 +9,24 @@ struct EntryList: View {
 
     /// The one whose options are asked for by a tap, as it has nothing to open.
     @State private var tapped: VWEntry?
+    @State private var controllerEntry: VWEntryNumber?
+
+    private var optionsForController: VWEntry? {
+        view.entries.first { $0.number == controllerEntry }
+    }
+
+    private var controllerRows: [String] {
+        if let entry = optionsForController {
+            return ["items"] + entry.choices.map { "option-\($0.rawValue)" }
+        }
+        return view.entries.map { "entry-\($0.number)" }
+    }
 
     var body: some View {
         Group {
-            if showsTiles {
+            if let entry = optionsForController {
+                controllerOptions(entry)
+            } else if showsTiles {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 12)], spacing: 12) {
                         ForEach(view.entries, id: \.number) { entry in
@@ -33,7 +47,7 @@ struct EntryList: View {
             }
         }
         .controllerMenuNavigation(entrance.menu, page: MenuPage.inventory.id,
-                                  rows: view.entries.map { "entry-\($0.number)" })
+                                  rows: controllerRows)
         .showsWhenThereIsMore()
         .confirmationDialog(
             tapped?.name ?? "", isPresented: Binding { tapped != nil } set: { _ in tapped = nil },
@@ -48,9 +62,26 @@ struct EntryList: View {
             if !model.tap(entry) { tapped = entry }
         }
         return Button(action: open, label: label)
-        .controllerMenuAction("entry-\(entry.number)", activate: open)
+        .controllerMenuAction("entry-\(entry.number)") {
+            if !model.tap(entry) { controllerEntry = entry.number }
+        }
         .contextMenu {
             EntryOptionButtons(options: entry.choices) { model.choose($0, for: [entry]) }
+        }
+    }
+
+    private func controllerOptions(_ entry: VWEntry) -> some View {
+        let close = { controllerEntry = nil }
+        return Form {
+            Button("Back to items", action: close).controllerMenuAction("items", activate: close)
+            Section {
+                EntryOptionButtons(options: entry.choices, usesController: true) {
+                    close()
+                    model.choose($0, for: [entry])
+                }
+            } header: {
+                Text(verbatim: entry.name)
+            }
         }
     }
 

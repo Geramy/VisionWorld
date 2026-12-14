@@ -8,6 +8,7 @@ extension MenuPage {
 
 private struct FriendsPage: View {
     @Environment(Entrance.self) private var entrance
+    @State private var openDetails: Set<VWPersonNumber> = []
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.5)) { time in
@@ -37,8 +38,8 @@ private struct FriendsPage: View {
         let here = everyone.filter { $0.state == .friends }.hereFirst
         let waiting = everyone.filter { $0.state == .youAsked }
         let blocked = friends.blocked
-        let rows = asking.flatMap { ["agree-\($0.person)", "no-\($0.person)"] }
-            + here.flatMap(FriendRow.controllerRows)
+        let rows = asking.flatMap { ["agree-\($0.person)", "no-\($0.person)", "request-block-\($0.person)"] }
+            + here.flatMap { FriendRow.controllerRows($0, expanded: openDetails.contains($0.person)) }
             + waiting.map { "take-back-\($0.person)" }
             + ["friends-openness"] + blocked.map { "unblock-\($0.person)" }
         return Form {
@@ -46,7 +47,7 @@ private struct FriendsPage: View {
                 RequestRow(person: $0, friends: friends)
             }
             FriendSection(title: "Friends", people: here) {
-                FriendRow(person: $0, friends: friends)
+                FriendRow(person: $0, friends: friends, isOpen: details(for: $0.person))
             }
             if !everyone.contains(where: { $0.state == .friends }) {
                 Section {
@@ -78,6 +79,12 @@ private struct FriendsPage: View {
         }
         .controllerMenuNavigation(entrance.menu, page: MenuPage.friends.id, rows: rows)
         .showsWhenThereIsMore()
+    }
+
+    private func details(for person: VWPersonNumber) -> Binding<Bool> {
+        Binding { openDetails.contains(person) } set: {
+            if $0 { openDetails.insert(person) } else { openDetails.remove(person) }
+        }
     }
 }
 
@@ -117,6 +124,7 @@ private struct RequestRow: View {
                     Button("Block", role: .destructive) { isBlocking = true }
                 }
                 .labelStyle(.iconOnly)
+                .controllerMenuAction("request-block-\(person.person)") { isBlocking = true }
             }
             .buttonStyle(.bordered)
             .asksToBlock(person, in: friends, isPresented: $isBlocking)

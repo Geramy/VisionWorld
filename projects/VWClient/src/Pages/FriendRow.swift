@@ -5,22 +5,29 @@ struct FriendRow: View {
     let person: VWFriend
     let friends: VWFriends
 
-    static func controllerRows(_ person: VWFriend) -> [String] {
-        ["friend-write-\(person.person)"] + (person.canBeVisited ? ["friend-visit-\(person.person)"] : [])
+    static func controllerRows(_ person: VWFriend, expanded: Bool) -> [String] {
+        let id = person.person
+        return ["friend-details-\(id)", "friend-write-\(id)"] + (person.canBeVisited ? ["friend-visit-\(id)"] : [])
+            + (expanded ? ["friend-openness-\(id)", "friend-remove-\(id)", "friend-block-\(id)"] : [])
     }
 
     @Environment(Entrance.self) private var entrance
-    @State private var isOpen = false
+    @Binding var isOpen: Bool
     @State private var isBlocking = false
 
     var body: some View {
         DisclosureGroup(isExpanded: $isOpen) {
             OpennessPicker(
-                title: "They may know", openness: person.openness, hasDefault: true
+                title: "They may know", openness: person.openness, hasDefault: true,
+                controllerID: "friend-openness-\(person.person)"
             ) { friends.open($0, to: person.person) }
             HStack(spacing: 16) {
-                Button("Remove friend", role: .destructive) { friends.end(person.person) }
-                Button("Block", role: .destructive) { isBlocking = true }
+                let remove = { friends.end(person.person) }
+                let block = { isBlocking = true }
+                Button("Remove friend", role: .destructive, action: remove)
+                    .controllerMenuAction("friend-remove-\(person.person)", activate: remove)
+                Button("Block", role: .destructive, action: block)
+                    .controllerMenuAction("friend-block-\(person.person)", activate: block)
             }
             .asksToBlock(person, in: friends, isPresented: $isBlocking)
         } label: {
@@ -44,6 +51,7 @@ struct FriendRow: View {
                         .controllerMenuAction("friend-visit-\(person.person)", activate: go)
                 }
             }
+            .controllerMenuToggle("friend-details-\(person.person)", value: $isOpen)
         }
     }
 
