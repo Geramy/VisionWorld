@@ -35,8 +35,14 @@ public:
     void operator()(const packets::VWVersionRefusedPacket& packet) {
         needed_version = packet.server_version();
     }
-    void operator()(const packets::VWPlayerJoinedPacket& packet) { names[packet.player()] = packet.display_name(); }
-    void operator()(const packets::VWPlayerLeftPacket& packet) { names.erase(packet.player()); }
+    void operator()(const packets::VWPlayerJoinedPacket& packet) {
+        names[packet.player()] = packet.display_name();
+        companions[packet.player()] = packet.companion();
+    }
+    void operator()(const packets::VWPlayerLeftPacket& packet) {
+        names.erase(packet.player());
+        companions.erase(packet.player());
+    }
     void operator()(const packets::VWAvatarsPacket& packet) {
         avatars.clear();
         for (const auto& avatar : packet.avatars()) {
@@ -53,6 +59,7 @@ public:
 
     PlayerId player{};
     std::map<PlayerId, std::string> names;
+    std::map<PlayerId, CompanionRole> companions;
     std::map<PlayerId, wire::AvatarState> avatars;
     TerrainMap land;
     int skies = 0;

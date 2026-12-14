@@ -4,9 +4,11 @@
 #include <VWClientCore/World/Sighting.hpp>
 #include <VWSchemas/movement/Avatars_generated.h>
 #include <VWShared/Avatar/AvatarLook.hpp>
+#include <VWShared/Core/CompanionRole.hpp>
 #include <VWShared/Core/Ids.hpp>
 
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -40,6 +42,7 @@ struct AvatarSnapshot {
     std::optional<float> start_yaw{};
     /// The player themselves, who is not among the avatars.
     PlayerId me{};
+    std::map<PlayerId, CompanionRole> companions{};
 };
 
 }  // namespace vw::client

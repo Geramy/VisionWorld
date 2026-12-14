@@ -8,8 +8,9 @@ namespace vw::server {
 
 PlayerSession::PlayerSession(PlayerId player, PeerId peer, std::string display_name,
                              const wire::WorldPosition& spawn, TimePoint now,
-                             std::size_t slot)
+                             std::size_t slot, PlayerId creator)
     : player_(player),
+      creator_(creator),
       peer_(peer),
       slot_(slot),
       display_name_(std::move(display_name)),

@@ -18,6 +18,7 @@ add_library(VWScreen STATIC
     "${client}/Graphics/LatePictures.cpp"
     "${client}/App/TestServer.mm"
     "${client}/App/WorldEngine.mm"
+    "${client}/App/LemonBot.mm"
     "${client}/Avatar/FigureMesh.cpp"
     "${client}/Avatar/FigureShape.cpp"
     "${client}/Comfort/ComfortSettings.mm"

@@ -5,6 +5,8 @@ table PlayerJoined {
   display_name:string (required);
   /// 0 for a guest.
   person_id:uint64;
+  /// CompanionRole relative to the receiver.
+  companion:ubyte;
 }
 
 root_type PlayerJoined;

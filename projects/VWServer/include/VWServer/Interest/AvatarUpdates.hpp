@@ -27,15 +27,18 @@ public:
         using packets::VWAvatarsPacket;
         grid_.rebuild(sessions);
         starters_.clear();
-        for (const auto& [peer, session] : sessions) {
+        sessions.each_avatar([&](const PlayerSession& session) {
             stillness_.look_at(session, tick);
             if (stillness_.starts(session.slot())) {
                 starters_.push_back(&session);
             }
-        }
+        });
         for (const auto& group : grid_.groups()) {
             renew(group, tick);
             for (const auto* viewer : group.members) {
+                if (viewer->is_companion()) {
+                    continue;
+                }
                 const auto chosen = schedules_[viewer->slot()].choose(*viewer, grid_, stillness_, tick,
                                                                     avatars_per_tick_);
                 for (auto from = chosen.begin(); from != chosen.end();) {

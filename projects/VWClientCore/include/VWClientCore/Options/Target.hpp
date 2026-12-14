@@ -4,6 +4,7 @@
 #include <VWClientCore/Ownership/LandNews.hpp>
 #include <VWClientCore/Waypoints/Waypoint.hpp>
 #include <VWSchemas/common/Space_generated.h>
+#include <VWShared/Core/CompanionRole.hpp>
 #include <VWShared/Core/Ids.hpp>
 
 #include <optional>
@@ -24,6 +25,7 @@ struct Target {
     /// For people only.
     PlayerId player{};
     std::string name{};
+    CompanionRole companion = CompanionRole::None;
     /// For maps only.
     bool is_on_large_map = false;
     /// For maps and waypoints: whether the player has marked that place.

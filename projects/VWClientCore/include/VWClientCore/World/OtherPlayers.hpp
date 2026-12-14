@@ -4,6 +4,7 @@
 #include <VWClientCore/World/Sighting.hpp>
 #include <VWSchemas/movement/Avatars_generated.h>
 #include <VWSchemas/movement/Poses_generated.h>
+#include <VWShared/Core/CompanionRole.hpp>
 #include <VWShared/Core/Ids.hpp>
 
 #include <cstdint>
@@ -17,7 +18,8 @@ namespace vw::client {
 /// Everyone else this player has been told about.
 class OtherPlayers {
 public:
-    void joined(PlayerId player, std::string display_name);
+    void joined(PlayerId player, std::string display_name, CompanionRole companion = CompanionRole::None);
+    [[nodiscard]] CompanionRole companion_of(PlayerId player) const;
     void left(PlayerId player);
 
     /// Brings everyone to `tick`. The server sends far players less often, so those
@@ -53,7 +55,11 @@ private:
 
     std::uint32_t tick_ = 0;
     std::uint16_t tick_rate_hz_ = 1;
-    std::map<PlayerId, std::string> names_;
+    struct Name {
+        std::string text;
+        CompanionRole companion;
+    };
+    std::map<PlayerId, Name> names_;
     std::map<PlayerId, Sighting> news_;
     std::vector<Sighting> recent_;
     std::vector<HeldPose> recent_poses_;

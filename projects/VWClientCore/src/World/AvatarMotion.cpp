@@ -75,7 +75,8 @@ void AvatarMotion::advance(float seconds) {
                                                     .scale = person.motion.scale(),
                                                     .name = person.name,
                                                     .look = person.look,
-                                                    .is_blocked = person.is_blocked});
+                                                    .is_blocked = person.is_blocked,
+                                                    .companion = person.companion});
         person.held.advance(seconds, server_now());
         hold(pose, person, seconds);
         pose.offset = wire_of(person.walk.next(vector_of(pose.offset), person.motion.path_speed(), seconds));
@@ -107,6 +108,8 @@ void AvatarMotion::meet(const AvatarSnapshot& snapshot) {
         auto& person = people_[player];
         person.name = i < snapshot.names.size() ? snapshot.names[i] : std::string{};
         person.is_blocked = snapshot.blocked.contains(player);
+        const auto companion = snapshot.companions.find(player);
+        person.companion = companion != snapshot.companions.end() ? companion->second : CompanionRole::None;
         person.look = i < snapshot.looks.size() ? snapshot.looks[i] : nullptr;
         if (person.is_blocked) {
             person.held = {};

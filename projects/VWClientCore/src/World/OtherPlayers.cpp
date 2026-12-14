@@ -28,8 +28,8 @@ wire::AvatarState moved_on(const wire::AvatarState& avatar, float seconds) {
 
 }  // namespace
 
-void OtherPlayers::joined(PlayerId player, std::string display_name) {
-    names_.insert_or_assign(player, std::move(display_name));
+void OtherPlayers::joined(PlayerId player, std::string display_name, CompanionRole companion) {
+    names_.insert_or_assign(player, Name{std::move(display_name), companion});
     left_.erase(player);
 }
 
@@ -86,7 +86,12 @@ void OtherPlayers::heard_poses(std::span<const wire::CoarsePose> poses, PlayerId
 
 std::string OtherPlayers::name_of(PlayerId player) const {
     const auto found = names_.find(player);
-    return found == names_.end() ? std::string{} : found->second;
+    return found == names_.end() ? std::string{} : found->second.text;
+}
+
+CompanionRole OtherPlayers::companion_of(PlayerId player) const {
+    const auto found = names_.find(player);
+    return found == names_.end() ? CompanionRole::None : found->second.companion;
 }
 
 double OtherPlayers::average_age_ticks() const {

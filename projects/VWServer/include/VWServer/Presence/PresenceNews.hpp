@@ -38,7 +38,7 @@ public:
         for (const auto& group : grid.groups()) {
             const auto around = grid.around(group.cell, packets::VWAvatarsPacket::kMaxInView + 1);
             for (const auto* viewer : group.members) {
-                if ((viewer->slot() + step_) % kStepsBetweenTurns == 0 &&
+                if (!viewer->is_companion() && (viewer->slot() + step_) % kStepsBetweenTurns == 0 &&
                     transport.unsent_bytes(viewer->peer()) < kMaxWaitingBytes) {
                     tell_one(transport, *viewer, around);
                 }
@@ -57,9 +57,12 @@ private:
                 continue;
             }
             if (!change.was_known) {
+                const auto creator = change.arrived->creator();
+                const auto companion = creator == PlayerId{} ? CompanionRole::None
+                    : creator == viewer.player() ? CompanionRole::Own : CompanionRole::Other;
                 transport.send(viewer.peer(), packets::VWPlayerJoinedPacket{
                                                   change.player, change.arrived->display_name(),
-                                                  change.arrived->person()});
+                                                  change.arrived->person(), companion});
             }
             if (change.was_known || change.arrived->look() != nullptr) {
                 transport.send(viewer.peer(), packets::VWPlayerLookPacket{

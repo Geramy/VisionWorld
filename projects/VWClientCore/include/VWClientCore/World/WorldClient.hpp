@@ -173,7 +173,7 @@ private:
     }
 
     void handle(const packets::VWPlayerJoinedPacket& packet) {
-        others_.joined(packet.player(), packet.display_name());
+        others_.joined(packet.player(), packet.display_name(), packet.companion());
         known_(packet);
     }
 

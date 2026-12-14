@@ -88,6 +88,19 @@ TEST(TargetFinderTest, FindsThePersonBeforeTheGroundBehindThem) {
     EXPECT_NEAR(target.metres_away, 8.0F, 0.1F);
 }
 
+TEST(TargetFinderTest, FindsAnOwnedCompanionAndLooksThroughOtherCompanions) {
+    std::vector people{person(7, 0, -20), person(8, 0, -8)};
+    people[1].companion = CompanionRole::Own;
+    const auto owned = looking(0, -0.7F, -8, people, standing());
+    EXPECT_EQ(owned.abilities, std::vector{Ability::Companion});
+    EXPECT_EQ(owned.player, PlayerId{8});
+
+    people[1].companion = CompanionRole::Other;
+    const auto beyond = looking(0, -0.1F, -8, people, standing());
+    EXPECT_EQ(beyond.abilities, std::vector{Ability::Person});
+    EXPECT_EQ(beyond.player, PlayerId{7});
+}
+
 TEST(TargetFinderTest, FindsTheGroundBeforeThePersonBehindIt) {
     const std::vector people{person(7, 0, -20)};
     EXPECT_EQ(looking(0, -1.7F, -3, people, standing()).abilities, std::vector{Ability::Ground});

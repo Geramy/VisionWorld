@@ -108,6 +108,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
+@interface VWWorldEngine (LemonBot)
+/// Asks the server to place or dismiss this player's companion. Main thread only.
+- (void)requestLemonBot:(BOOL)spawn NS_SWIFT_NAME(requestLemonBot(spawn:));
+@end
+
 @interface VWWorldEngine (Waypoints)
 /// The action gets each sign of a waypoint that must be painted, on the main thread.
 - (void)onWaypoint:(void (^)(VWWaypointSign*))action NS_SWIFT_NAME(onWaypoint(_:));

@@ -21,9 +21,11 @@ public:
     using Look = std::shared_ptr<const avatar::AvatarLook>;
 
     PlayerSession(PlayerId player, PeerId peer, std::string display_name,
-                  const wire::WorldPosition& spawn, TimePoint now, std::size_t slot = 0);
+                  const wire::WorldPosition& spawn, TimePoint now, std::size_t slot = 0, PlayerId creator = {});
 
     [[nodiscard]] PlayerId player() const { return player_; }
+    [[nodiscard]] PlayerId creator() const { return creator_; }
+    [[nodiscard]] bool is_companion() const { return creator_ != PlayerId{}; }
     [[nodiscard]] PeerId peer() const { return peer_; }
     /// A small number that no one else in the world has at the same time.
     [[nodiscard]] std::size_t slot() const { return slot_; }
@@ -74,6 +76,7 @@ public:
 
 private:
     PlayerId player_;
+    PlayerId creator_;
     PeerId peer_;
     std::size_t slot_;
     std::string display_name_;

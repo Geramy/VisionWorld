@@ -49,6 +49,7 @@ vw_add_schemas(VWSchemas
     objects/LooseHand.fbs
     objects/LooseMoves.fbs
     objects/LooseNews.fbs
+    session/CompanionRequest.fbs
     session/Hello.fbs
     session/PersonProof.fbs
     session/PlayerJoined.fbs

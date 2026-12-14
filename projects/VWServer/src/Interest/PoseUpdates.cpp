@@ -66,6 +66,9 @@ void PoseUpdates::bring_in(const InterestGrid& grid, const InterestGrid::Group& 
     }
     std::vector<const PlayerSession*> all;
     for (const auto* viewer : group.members) {
+        if (viewer->is_companion()) {
+            continue;
+        }
         if (viewer->slot() >= listeners_.size()) {
             listeners_.resize(viewer->slot() + 1);
         }

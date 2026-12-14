@@ -38,6 +38,9 @@ public:
             nearest = thing->metres;
         }
         for (const auto& candidate : people) {
+            if (candidate.companion == CompanionRole::Other) {
+                continue;
+            }
             const auto metres = meet_person(look, candidate);
             if (metres >= 0.0F && metres < nearest) {
                 person = &candidate;
@@ -45,11 +48,13 @@ public:
             }
         }
         if (person != nullptr) {
-            return {.abilities = {Ability::Person},
+            const auto ability = person->companion == CompanionRole::Own ? Ability::Companion : Ability::Person;
+            return {.abilities = {ability},
                     .place = scene.at(person->offset),
                     .metres_away = nearest,
                     .player = person->player,
-                    .name = person->name};
+                    .name = person->name,
+                    .companion = person->companion};
         }
         if (thing) {
             return {.abilities = {Ability::Thing},

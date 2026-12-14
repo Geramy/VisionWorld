@@ -34,6 +34,9 @@ void AvatarUpdates::renew(const InterestGrid::Group& group, std::uint32_t tick) 
     }
     std::vector<const PlayerSession*> around;
     for (const auto* viewer : group.members) {
+        if (viewer->is_companion()) {
+            continue;
+        }
         if (viewer->slot() >= schedules_.size()) {
             schedules_.resize(viewer->slot() + 1, AvatarSchedule{view_distance_});
         }

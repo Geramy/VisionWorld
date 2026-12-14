@@ -1,10 +1,14 @@
 #include "TwoInAWorld.hpp"
 
 #include <VWShared/Core/WorldPosition.hpp>
+#include <VWShared/Packets/Session/VWCompanionRequestPacket.hpp>
+
+#include <algorithm>
 
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 
 namespace vw::server {
@@ -75,6 +79,48 @@ TEST_F(WorldServerTest, RemovesAPlayerWhoGoesSilent) {
     }
     EXPECT_EQ(world_.player_count(), 1U);
     EXPECT_FALSE(grace_.avatars.contains(ada_.player));
+}
+
+TEST_F(WorldServerTest, OnlyTheCreatorCanDismissAStationaryCompanion) {
+    join_both();
+    const auto owner = ada_.avatars.at(ada_.player).position();
+    work_out_land(owner);
+    ada_.send(packets::VWCompanionRequestPacket{true});
+    wait_for_news();
+    const auto found = std::ranges::find_if(grace_.names, [](const auto& name) {
+        return name.second == "Lemon Bot";
+    });
+    ASSERT_NE(found, grace_.names.end());
+    const auto bot = found->first;
+    EXPECT_EQ(ada_.names.at(bot), "Lemon Bot");
+    EXPECT_EQ(ada_.companions.at(bot), CompanionRole::Own);
+    EXPECT_EQ(grace_.companions.at(bot), CompanionRole::Other);
+    EXPECT_EQ(world_.player_count(), 2U);
+    const auto placed = grace_.avatars.at(bot).position();
+    const auto delta = offset_between(owner, placed);
+    EXPECT_GT(std::hypot(delta.x(), delta.z()), 1.0F);
+    EXPECT_LT(std::hypot(delta.x(), delta.z()), 10.0F);
+    EXPECT_FLOAT_EQ(height_of(placed), world_.land().height_at(placed));
+
+    grace_.send(packets::VWCompanionRequestPacket{false});
+    ada_.send(packets::VWCompanionRequestPacket{true});
+    wait_for_news();
+    EXPECT_EQ(grace_.names.size(), 2U);
+    EXPECT_FLOAT_EQ(offset_between(placed, grace_.avatars.at(bot).position()).x(), 0.0F);
+    EXPECT_FLOAT_EQ(offset_between(placed, grace_.avatars.at(bot).position()).z(), 0.0F);
+
+    ada_.send(packets::VWCompanionRequestPacket{false});
+    wait_for_news();
+    EXPECT_FALSE(ada_.names.contains(bot));
+    EXPECT_FALSE(grace_.names.contains(bot));
+
+    ada_.send(packets::VWCompanionRequestPacket{true});
+    wait_for_news();
+    EXPECT_EQ(grace_.names.size(), 2U);
+    ada_.send(packets::VWLeavePacket{});
+    wait_for_news();
+    EXPECT_TRUE(grace_.names.empty());
+    EXPECT_EQ(world_.player_count(), 1U);
 }
 
 TEST_F(WorldServerTest, TellsOtherVersionsWhyTheyCannotJoin) {

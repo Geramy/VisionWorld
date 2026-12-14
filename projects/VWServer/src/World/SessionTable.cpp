@@ -8,11 +8,7 @@ PlayerSession& SessionTable::join(PeerId peer, const std::string& display_name,
         return *existing;
     }
     const PlayerId player{next_player_++};
-    auto slot = sessions_.size();
-    if (!free_slots_.empty()) {
-        slot = free_slots_.back();
-        free_slots_.pop_back();
-    }
+    const auto slot = take_slot();
     auto& joined =
         sessions_.emplace(peer, PlayerSession{player, peer, display_name, spawn, now, slot})
             .first->second;
@@ -20,7 +16,48 @@ PlayerSession& SessionTable::join(PeerId peer, const std::string& display_name,
     return joined;
 }
 
+std::size_t SessionTable::take_slot() {
+    if (free_slots_.empty()) {
+        return avatar_count();
+    }
+    const auto slot = free_slots_.back();
+    free_slots_.pop_back();
+    return slot;
+}
+
+void SessionTable::request_companion(const PlayerSession& owner, bool spawn, const LandStore& land,
+                                     StandingPlace::MayEnter may_enter, TimePoint now) {
+    if (!spawn) {
+        dismiss_companion(owner.peer());
+        return;
+    }
+    if (companions_.contains(owner.peer())) {
+        return;
+    }
+    const auto& here = owner.avatar().position();
+    auto nearby = StandingPlace{land, crowd_, std::move(may_enter)};
+    const PlayerSession companion{{}, {}, "", here, now};
+    const auto place = nearby.near(here, companion, StandingPlace::kFewSteps);
+    if (!place) {
+        return;
+    }
+    const auto slot = take_slot();
+    auto& bot = companions_.try_emplace(owner.peer(), PlayerId{next_player_++}, PeerId{},
+                                       "Lemon Bot", *place, now, slot, owner.player()).first->second;
+    crowd_.put(bot);
+}
+
+void SessionTable::dismiss_companion(PeerId owner) {
+    const auto bot = companions_.find(owner);
+    if (bot != companions_.end()) {
+        crowd_.remove(bot->second);
+        free_slots_.push_back(bot->second.slot());
+        companions_.erase(bot);
+    }
+}
+
 bool SessionTable::leave(PeerId peer) {
+    dismiss_companion(peer);
     const auto entry = sessions_.find(peer);
     if (entry == sessions_.end()) {
         return false;

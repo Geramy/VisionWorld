@@ -54,6 +54,12 @@ A player has one TCP connection and one UDP path, both to the same server port.
   only if `VWWorldProofPacket` shows that the owner of the world let this server run
   it. Until then it reads nothing else and says nothing about the player.
 
+## Companions
+
+Version 15 adds the TCP `CompanionRequest` packet at `0x0A`. An action of `1` places the
+sender's companion and `0` dismisses it. The server obtains the owner from the connection.
+`PlayerJoined` marks a companion as belonging to the receiver or to someone else.
+
 ## Who hears of whom, and how often
 
 30 times a second, for all who are within 256 m:

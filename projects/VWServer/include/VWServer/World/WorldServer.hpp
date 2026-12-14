@@ -171,6 +171,10 @@ private:
         }
     }
 
+    void take(const PlayerSession& from, const packets::VWCompanionRequestPacket& request, TimePoint now) {
+        sessions_.request_companion(from, request.spawns(), land_, gate_for(from.peer()), now);
+    }
+
     void take(const PlayerSession& from, const packets::VWPosePacket& packet, TimePoint) {
         pose_updates_.hear(from, packet.body(), ticks_.now());
     }

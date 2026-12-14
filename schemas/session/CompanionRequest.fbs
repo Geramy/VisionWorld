@@ -1,0 +1,6 @@
+namespace vw.wire;
+
+struct CompanionRequest {
+  /// 0 dismisses the sender's companion, 1 places it.
+  action:ubyte;
+}

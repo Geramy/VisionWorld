@@ -47,7 +47,7 @@ public:
                     std::shared_ptr<FriendsLink> friends, std::shared_ptr<ChatLink> chat,
                     std::shared_ptr<LookLink> looks, std::shared_ptr<InventoryLink> inventory,
                     std::shared_ptr<RightsLink> rights, std::shared_ptr<FileLink> files,
-                    std::shared_ptr<AwayLink> away);
+                    std::shared_ptr<AwayLink> away, std::shared_ptr<LatestValue<bool>> companion_wish);
 
     /// While the server thinks about a wish to travel.
     [[nodiscard]] bool is_asking_to_travel() const { return travels_->is_asking(); }
@@ -118,6 +118,7 @@ private:
     std::shared_ptr<RightsLink> rights_;
     std::shared_ptr<FileLink> files_;
     std::shared_ptr<AwayLink> away_;
+    std::shared_ptr<LatestValue<bool>> companion_wish_;
     LandLink land_link_;
     std::shared_ptr<NeighbourLink> neighbours_ = std::make_shared<NeighbourLink>();
     ThingsLink things_link_;
