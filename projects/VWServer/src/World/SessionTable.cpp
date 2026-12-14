@@ -1,5 +1,9 @@
 #include <VWServer/World/SessionTable.hpp>
 
+#include <VWShared/Core/WaysFrom.hpp>
+
+#include <cmath>
+
 namespace vw::server {
 
 PlayerSession& SessionTable::join(PeerId peer, const std::string& display_name,
@@ -44,6 +48,8 @@ void SessionTable::request_companion(const PlayerSession& owner, bool spawn, con
     const auto slot = take_slot();
     auto& bot = companions_.try_emplace(owner.peer(), PlayerId{next_player_++}, PeerId{},
                                        "Lemon Bot", *place, now, slot, owner.player()).first->second;
+    const auto towards_owner = WaysFrom{*place}.to(here);
+    bot.face(std::atan2(-towards_owner.x(), -towards_owner.z()));
     crowd_.put(bot);
 }
 
