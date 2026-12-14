@@ -12,6 +12,7 @@ final class WorldMenu {
     var homeHeight: CGFloat = 580
     /// The one that the chat page shows. Without one it lists them all.
     var conversation: VWAudience?
+    var lemonBot: UInt64 = 0
     /// Whom the player is reporting after a held pinch at them.
     var reported: ReportedPerson?
     /// The pages that are open, without the first.

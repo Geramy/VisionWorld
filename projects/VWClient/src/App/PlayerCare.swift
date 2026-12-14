@@ -79,6 +79,11 @@ final class PlayerCare {
         self.isInWorld = isInWorld
         engine.isMenuOpen = isMenuOpen
         engine.countWhatWaits()
+        let bot = engine.voice.takeRequestedBot()
+        if isInWorld, bot != 0, bot == engine.voice.ownBot {
+            menu.lemonBot = bot
+            open(MenuPage.lemonConversation.id)
+        }
         let trouble = engine.trouble(isInWorld: isInWorld)
         if let text = engine.takeNotice() ?? engine.voice.takeNotice() ?? VWGraphics.takeNotice() {
             notice = Notice(text: text, ends: .now + .seconds(4))
@@ -111,6 +116,7 @@ final class PlayerCare {
 
     /// The world has forgotten them already. Their settings stay.
     private func forgetPlayer() -> LocalizedStringResource {
+        LemonMemory.forget(person: engine.friends.ownPerson, world: LemonConversation.world)
         engine.chat.forgetEverything()
         engine.chat.coversRudeWords = true
         VWTestServerField.forgetPerson()

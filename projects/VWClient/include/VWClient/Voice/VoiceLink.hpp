@@ -2,6 +2,9 @@
 
 #include <VWClientCore/Threads/Mailbox.hpp>
 
+#include <VWShared/Core/Ids.hpp>
+#include <VWVoice/Microphone/PrivateMicrophone.hpp>
+
 #include <atomic>
 #include <mutex>
 #include <string>
@@ -10,6 +13,12 @@ namespace vw::client {
 
 /// Between the player, who presses a button, and the desks that look after voices.
 struct VoiceLink {
+    voice::PrivateMicrophone private_mic;
+    std::atomic<PlayerId> own_bot{};
+    std::atomic<PlayerId> requested_bot{};
+    std::atomic<bool> private_mic_ready{false};
+    std::atomic<bool> private_mic_failed{false};
+
     /// The player wants to try out how voices sound; see voice::VoiceTrial.
     std::atomic<bool> wants_trial{false};
     /// While it lasts, all other voices are silent.
