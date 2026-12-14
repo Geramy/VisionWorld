@@ -43,6 +43,7 @@ public:
     void remove(BodyId body);
     [[nodiscard]] std::optional<BodyView> look_at(BodyId body) const;
     void push(BodyId body, const Real3& impulse);
+    void twist(BodyId body, const Real3& angular_impulse);
     void lead(BodyId body, const globe::Place& place, const Turn& turn);
     void pull(BodyId body, const Pull& pull);
     void correct(BodyId body, const globe::Place& place, const Turn& turn, const Real3& speed,

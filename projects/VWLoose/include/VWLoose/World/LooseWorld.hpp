@@ -66,6 +66,8 @@ public:
     }
     /// Newton seconds, as from a kick or a hit.
     void push(physics::BodyId thing, const physics::Real3& impulse) { world_.push(thing, impulse); }
+    /// Newton-metre seconds, as from a torque or rotor control.
+    void twist(physics::BodyId thing, const physics::Real3& angular_impulse) { world_.twist(thing, angular_impulse); }
 
     /// Before each tick, for everybody whose place is known.
     void stand(PlayerId who, const globe::Place& feet) {
