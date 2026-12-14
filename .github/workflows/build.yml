@@ -37,22 +37,37 @@ jobs:
       - name: Get packages
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ccache cmake g++ libpq-dev ninja-build
+          sudo apt-get install -y -qq ccache cmake g++ libpq-dev ninja-build \
+            postgresql python3-numpy python3-pil
+      - name: Get Luau tools
+        run: tools/downloads/get.py luau-linux >> "$GITHUB_PATH"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
           key: linux-${{ matrix.preset }}-${{ github.sha }}
           restore-keys: linux-${{ matrix.preset }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: matrix.preset == 'release'
+        with:
+          path: assets-built/planet/planet.plan
+          key: planet-${{ hashFiles('tools/planet/**', 'projects/VWNature/**') }}
       - name: Build
         run: |
           ccache --zero-stats > /dev/null
           cmake --preset "$PRESET"
           cmake --build --preset "$PRESET"
           ccache --show-stats
-      # This build checks every use of memory while it runs.
+      - name: Make planet
+        if: matrix.preset == 'release'
+        run: |
+          if [ ! -f assets-built/planet/planet.plan ]; then
+            cmake --build --preset release --target vw_make_planet
+            mkdir -p assets-built/planet
+            build/release/tools/planet/vw_make_planet assets-built/planet/planet.plan
+          fi
+      # Debug checks every use of memory while it runs; release also tests the real planet.
       - name: Test
-        if: matrix.preset == 'debug'
-        run: ctest --preset debug
+        run: ctest --preset "$PRESET"
 
   # The same archive that Xcode Cloud makes, but without anybody's signature.
   headset:
@@ -75,11 +90,15 @@ jobs:
       - name: Look whether it is fit for testers
         run: CI_XCODEBUILD_ACTION=archive apple/ci_scripts/ci_post_xcodebuild.sh
 
+  # One xcode-27 runner at a time so queued builds do not time out waiting for a machine.
   other-apps:
     runs-on: xcode-27
+    needs: headset
+    if: ${{ !cancelled() }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         system: [ios, macos]
     env:
@@ -96,6 +115,21 @@ jobs:
           PATH="$(tools/downloads/get.py flatc-macos):$PATH"
           export VW_PEOPLE_DIR PATH
           tools/deploy/testflight.sh "$SYSTEM" archive check
+      - name: Test Apple code on macOS
+        if: matrix.system == 'macos'
+        run: |
+          VW_PEOPLE_DIR="$(tools/downloads/get.py people)"
+          PATH="$(tools/downloads/get.py flatc-macos):$PATH"
+          export VW_PEOPLE_DIR PATH
+          command -v ninja > /dev/null || brew install -q ninja
+          cmake --preset release -B build/macos-tests -DVW_PEOPLE_DIR="$VW_PEOPLE_DIR"
+          cmake --build build/macos-tests --target \
+            VWWelcomeTest VWControllerButtonsTest VWControllerMenuViewTest \
+            VWPairingAppleTests VWScanMakerTests
+          ctest --test-dir build/macos-tests/projects/VWScreen --output-on-failure \
+            -R '^(WelcomeModelTest|ControllerButtonsTest|ControllerMenuViewTest)$'
+          build/macos-tests/projects/VWPairing/VWPairingAppleTests --gtest_brief=1
+          build/macos-tests/projects/VWScanMaker/VWScanMakerTests --gtest_brief=1
       - name: Show what went wrong
         if: failure()
-        run: tail -n 60 build/testflight/"$SYSTEM"/*.log
+        run: tail -n 60 build/testflight/"$SYSTEM"/*.log || true
