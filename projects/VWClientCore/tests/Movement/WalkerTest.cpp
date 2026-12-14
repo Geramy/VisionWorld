@@ -61,6 +61,39 @@ TEST_F(WalkerTest, SpeedsUpAndSlowsDownGradually) {
     EXPECT_FLOAT_EQ(last, 0.0F);
 }
 
+TEST_F(WalkerTest, ScreenControllerStopsInAQuarterOfTheTime) {
+    const SlopingGround flat{0.0F};
+    for (const auto speed : {WalkingSpeed::Slow, WalkingSpeed::Normal, WalkingSpeed::Fast}) {
+        for (const int frames_per_second : {30, 60}) {
+            const float seconds = 1.0F / static_cast<float>(frames_per_second);
+            Walker ordinary{flat};
+            Walker controller{flat};
+            const auto pace = Pace::of(speed, true);
+            ordinary.set_pace(pace);
+            controller.set_pace(pace);
+            for (int frame = 0; frame < frames_per_second * 3; ++frame) {
+                ordinary.step({.forward = 1, .run = 1}, kInRoom, seconds);
+                controller.step({.forward = 1, .run = 1, .uses_screen_controller = true},
+                                kInRoom, seconds);
+                EXPECT_FLOAT_EQ(ordinary.metres_per_second(), controller.metres_per_second());
+            }
+            ASSERT_NEAR(ordinary.metres_per_second(), pace.run, 0.001F);
+            const auto stop = [&](auto& walker, WalkInput release) {
+                int frames = 0;
+                while (walker.metres_per_second() > 0.0F && frames < frames_per_second * 2) {
+                    walker.step(release, kInRoom, seconds);
+                    ++frames;
+                }
+                EXPECT_FLOAT_EQ(walker.metres_per_second(), 0);
+                return frames;
+            };
+            const auto before = stop(ordinary, {});
+            const auto after = stop(controller, {.uses_screen_controller = true});
+            EXPECT_NEAR(after, before / 4.0F, 1.0F) << pace.run << " m/s at " << frames_per_second << " FPS";
+        }
+    }
+}
+
 TEST_F(WalkerTest, NobodyGoesFasterThanPeopleWalkUnlessTheyWantTo) {
     const SlopingGround flat{0.0F};
     const auto speed_at = [&](const Pace& pace, const WalkInput& input, float scale = 1.0F) {

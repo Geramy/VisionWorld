@@ -1,13 +1,10 @@
 #include <VWScreen/Visit/ScreenBody.hpp>
 
+#include <VWClient/Comfort/ComfortSettings.hpp>
 #include <VWClient/Input/StickReader.hpp>
 #include <VWClientCore/Jump/NeckHeight.hpp>
 #include <VWShared/Avatar/Skeleton.hpp>
 
-#include <algorithm>
-#include <array>
-#include <cmath>
-#include <span>
 #include <utility>
 
 namespace vw::client {
@@ -17,13 +14,6 @@ template <typename... Cases>
 struct Match : Cases... {
     using Cases::operator()...;
 };
-
-/// The one that pushes furthest.
-WalkInput strongest(std::span<const WalkInput> inputs) {
-    return *std::ranges::max_element(inputs, {}, [](const WalkInput& input) {
-        return std::hypot(input.right, input.forward);
-    });
-}
 
 }  // namespace
 
@@ -63,23 +53,19 @@ void ScreenBody::hear(const ScreenEvent& event, const ScreenThings& things) {
 }
 
 void ScreenBody::read_sticks(float seconds) {
-    auto sticks = StickReader::read();
+    sticks_ = StickReader::read();
     if (!is_paused_) {
-        eye_.turn_with_stick(sticks.right_x, sticks.right_y, seconds);
-        jumps_ = jumps_ || (sticks.is_jumping && !was_jumping_);
+        eye_.turn_with_stick(sticks_.right_x, sticks_.right_y, seconds,
+                             ComfortSettings::controller_look_speed());
+        jumps_ = jumps_ || (sticks_.is_jumping && !was_jumping_);
     }
-    was_jumping_ = sticks.is_jumping;
-    sticks.right_x = 0.0F;
-    steered_ = controller_.read(sticks);
+    was_jumping_ = sticks_.is_jumping;
 }
 
 WalkInput ScreenBody::read_steering() {
     const bool jumps = std::exchange(jumps_, false);
-    if (is_paused_) {
-        return {};
-    }
-    auto input = strongest(std::array{desk_.stick().read(), keys_.read(), steered_});
-    input.jump.jumps = jumps;
+    auto input = steering_.read(sticks_, desk_.stick().read(), keys_.read(), is_paused_);
+    input.jump.jumps = jumps && !is_paused_;
     return input;
 }
 

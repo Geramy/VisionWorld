@@ -13,7 +13,7 @@ extension MenuPage {
             }
             Section("Keyboard and game controller") {
                 Label("W A S D walk, Shift runs and Space jumps.", systemImage: "keyboard")
-                Label("The left stick walks and the right one looks around. A jumps.", systemImage: "gamecontroller")
+                Label("Push the left stick to move. Click it to switch between running and walking. The right stick looks around. A jumps.", systemImage: "gamecontroller")
             }
         }
     }

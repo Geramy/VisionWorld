@@ -68,6 +68,25 @@ TEST_F(ScreenEyeTest, AStickTurnsInTheDirectionAndAtTheRateItIsPushed) {
     EXPECT_FLOAT_EQ(eye_.pose().pitch, turned.pitch);
 }
 
+TEST_F(ScreenEyeTest, TheLookSpeedChangesOnlyControllerTurns) {
+    const auto turn = [](float scale) {
+        ScreenEye eye{1.6F};
+        eye.fit(kWide);
+        eye.turn_with_stick(1.0F, 1.0F, 1.0F / 60.0F, scale);
+        return eye.pose();
+    };
+    const auto slow = turn(0.5F);
+    const auto normal = turn(1.0F);
+    const auto fast = turn(1.5F);
+    eye_.drag(-15.0F, 15.0F); // The original 900 points per second.
+    EXPECT_FLOAT_EQ(normal.yaw, eye_.pose().yaw);
+    EXPECT_FLOAT_EQ(normal.pitch, eye_.pose().pitch);
+    EXPECT_NEAR(slow.yaw, normal.yaw * 0.5F, kTolerance);
+    EXPECT_NEAR(fast.yaw, normal.yaw * 1.5F, kTolerance);
+    EXPECT_NEAR(slow.pitch, normal.pitch * 0.5F, kTolerance);
+    EXPECT_NEAR(fast.pitch, normal.pitch * 1.5F, kTolerance);
+}
+
 TEST_F(ScreenEyeTest, AStickTurnsTheSameAmountInTheSameTime) {
     ScreenEye slower{1.6F};
     slower.fit(kWide);

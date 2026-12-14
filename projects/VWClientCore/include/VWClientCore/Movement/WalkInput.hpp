@@ -16,6 +16,8 @@ struct WalkInput {
     int turns_right = 0;
     /// They walk to some place, so their way does not turn with their head.
     bool keeps_way = false;
+    /// A screen controller is moving, or was the last input to move before stopping.
+    bool uses_screen_controller = false;
     JumpInput jump{};
 };
 

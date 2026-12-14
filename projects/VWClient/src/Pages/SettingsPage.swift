@@ -17,6 +17,10 @@ private struct SettingsPage: View {
     @AppStorage("WalkingGesture") private var gesture = "normal"
     @AppStorage("WalkOnAfterFlick") private var walksOn = false
     @AppStorage("Running") private var canRun = false
+    #if !os(visionOS)
+    @AppStorage("ControllerMoveSpeed") private var controllerMoveSpeed = "normal"
+    @AppStorage("ControllerLookSpeed") private var controllerLookSpeed = "normal"
+    #endif
     @AppStorage("DarkEdges") private var darkEdges = "normal"
     @AppStorage("JumpByHopping") private var jumpsByHopping = true
     @AppStorage("JumpBySwinging") private var jumpsBySwinging = true
@@ -114,6 +118,10 @@ private struct SettingsPage: View {
             }
             #endif
             #if !os(visionOS)
+            Section("Game controller") {
+                controllerSpeed("Movement speed", selection: $controllerMoveSpeed)
+                controllerSpeed("Look speed", selection: $controllerLookSpeed)
+            }
             Section {
                 Toggle("Show the map", isOn: $showsMap)
             }
@@ -155,4 +163,14 @@ private struct SettingsPage: View {
             }
         }
     }
+
+    #if !os(visionOS)
+    private func controllerSpeed(_ title: LocalizedStringKey, selection: Binding<String>) -> some View {
+        Picker(title, selection: selection) {
+            Text("Slow").tag("slow")
+            Text("Normal").tag("normal")
+            Text("Fast").tag("fast")
+        }
+    }
+    #endif
 }

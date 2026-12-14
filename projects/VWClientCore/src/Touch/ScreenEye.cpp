@@ -12,10 +12,10 @@ void ScreenEye::drag(float right, float down) {
     pitch_ = std::clamp(pitch_ + down * radians, -kSteepest, kSteepest);
 }
 
-void ScreenEye::turn_with_stick(float right, float up, float seconds) {
+void ScreenEye::turn_with_stick(float right, float up, float seconds, float speed) {
     constexpr float kPointsPerSecond = 900.0F;
     const auto turn = [&](float push) {
-        return std::abs(push) > StickControls::kStill ? -push * kPointsPerSecond * seconds : 0.0F;
+        return std::abs(push) > StickControls::kStill ? -push * kPointsPerSecond * seconds * speed : 0.0F;
     };
     drag(turn(right), -turn(up));
 }

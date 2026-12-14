@@ -138,9 +138,15 @@ private:
         constexpr float kNothing = 0.05F;
         const auto wanted_speed = std::hypot(wanted.x, wanted.z);
         const bool has_stopped = wanted_speed == 0.0F && size < kNothing;
+        // At 30 and 60 FPS, the last part of braking takes a whole frame. Use 4.25
+        // to stop in about a quarter of the time despite whole-frame sampling.
+        constexpr float kScreenControllerBrake = 4.25F;
+        const auto response = input.uses_screen_controller && wanted_speed == 0.0F
+                                  ? seconds * kScreenControllerBrake
+                                  : seconds;
         const auto smooth =
-            has_stopped ? size : size * (1.0F - std::exp(-seconds / kSmoothSeconds));
-        const auto limit = seconds * scale_ *
+            has_stopped ? size : size * (1.0F - std::exp(-response / kSmoothSeconds));
+        const auto limit = response * scale_ *
                            (wanted_speed < metres_per_second() ? kSlowDownPerSecond
                                                                : kSpeedUpPerSecond);
         const auto share = size > 0.0F ? std::min(smooth, limit) / size : 1.0F;

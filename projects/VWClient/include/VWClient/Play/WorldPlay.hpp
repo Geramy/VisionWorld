@@ -194,11 +194,12 @@ private:
             walker_.put_at(*in_room, back.x(), back.z());
             body_.notice_move();
         }
-        walker_.set_pace(ComfortSettings::pace());
         const WalkAim<WorldGround> aim{seen_room(), walker_.room().to_world(*in_room), others_.poses(),
                                        ground_, whereabouts_.scene()};
         const auto input = body_.read(*in_room, aim, seconds);
         input_ = is_away ? WalkInput{} : input;
+        walker_.set_pace(input_.uses_screen_controller ? ComfortSettings::controller_pace()
+                                                       : ComfortSettings::pace());
         walker_.step(input_, *in_room, seconds);
         walk_facts_ = {walker_.metres_per_second() * seconds, input_.right != 0.0F || input_.forward != 0.0F,
                        is_away, is_put_back};
