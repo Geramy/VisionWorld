@@ -1,7 +1,8 @@
 # Lemon Bot
 
-While connected to a world, open the menu and choose **Spawn Lemon Bot**. The bot stands on nearby
-walkable ground when there is room. Other players can see its robot body and yellow and green name tag. Choose **Dismiss Lemon Bot** to take
+While connected to a world, open the menu and choose **Spawn Lemon Bot**. The bot looks for
+walkable ground in front of you and stands nearby if that spot is unavailable. Other players can see
+its robot body and yellow and green name tag. Choose **Dismiss Lemon Bot** to take
 your bot away. The world removes it when you leave.
 
 The world places and removes the bot. An open visit can have one companion, and dismissal applies

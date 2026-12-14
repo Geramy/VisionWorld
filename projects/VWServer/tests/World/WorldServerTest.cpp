@@ -85,6 +85,10 @@ TEST_F(WorldServerTest, OnlyTheCreatorCanDismissAStationaryCompanion) {
     join_both();
     const auto owner = ada_.avatars.at(ada_.player).position();
     work_out_land(owner);
+    constexpr float yaw = 1.0F;
+    ada_.send(packets::VWMovePacket{{1, 0, owner, {}, yaw}});
+    step();
+    ASSERT_FLOAT_EQ(ada_.avatars.at(ada_.player).yaw(), yaw);
     ada_.send(packets::VWCompanionRequestPacket{true});
     wait_for_news();
     const auto found = std::ranges::find_if(grace_.names, [](const auto& name) {
@@ -98,9 +102,14 @@ TEST_F(WorldServerTest, OnlyTheCreatorCanDismissAStationaryCompanion) {
     EXPECT_EQ(world_.player_count(), 2U);
     const auto placed = grace_.avatars.at(bot).position();
     const auto delta = offset_between(owner, placed);
+    const float forward = -delta.x() * std::sin(yaw) - delta.z() * std::cos(yaw);
+    const float side = delta.x() * std::cos(yaw) - delta.z() * std::sin(yaw);
+    EXPECT_NEAR(forward, 2.5F, 0.05F);
+    EXPECT_NEAR(side, 0.0F, 0.05F);
     EXPECT_GT(std::hypot(delta.x(), delta.z()), 1.0F);
     EXPECT_LT(std::hypot(delta.x(), delta.z()), 10.0F);
-    EXPECT_FLOAT_EQ(height_of(placed), world_.land().height_at(placed));
+    // WorldPosition rounds coordinates, as with ordinary player arrival.
+    EXPECT_NEAR(height_of(placed), world_.land().height_at(placed), 0.001F);
 
     grace_.send(packets::VWCompanionRequestPacket{false});
     ada_.send(packets::VWCompanionRequestPacket{true});

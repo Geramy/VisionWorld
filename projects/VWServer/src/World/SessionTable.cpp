@@ -1,6 +1,7 @@
 #include <VWServer/World/SessionTable.hpp>
 
 #include <VWShared/Core/WaysFrom.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
 
 #include <cmath>
 
@@ -38,10 +39,18 @@ void SessionTable::request_companion(const PlayerSession& owner, bool spawn, con
     if (companions_.contains(owner.peer())) {
         return;
     }
-    const auto& here = owner.avatar().position();
+    constexpr float kAheadMetres = 2.5F;
+    constexpr float kAroundAheadMetres = 2.0F;
+    const auto& avatar = owner.avatar();
+    const auto& here = avatar.position();
+    const auto yaw = avatar.yaw();
+    const auto ahead = moved_by(here, {-std::sin(yaw) * kAheadMetres, 0.0F, -std::cos(yaw) * kAheadMetres});
     auto nearby = StandingPlace{land, crowd_, std::move(may_enter)};
     const PlayerSession companion{{}, {}, "", here, now};
-    const auto place = nearby.near(here, companion, StandingPlace::kFewSteps);
+    auto place = nearby.near(ahead, companion, kAroundAheadMetres);
+    if (!place) {
+        place = nearby.near(here, companion, StandingPlace::kFewSteps);
+    }
     if (!place) {
         return;
     }
