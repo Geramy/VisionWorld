@@ -58,7 +58,8 @@ WorldConnection::WorldConnection(const ServerSetting::Door& door, std::string di
       inventory_(std::move(inventory)),
       rights_(std::move(rights)),
       files_(std::move(files)),
-      away_(std::move(away)) {
+      away_(std::move(away)),
+      loose_play_(loose_link_) {
     if (!door.door) {
         this->report(door.reason_if_alone);
         return;

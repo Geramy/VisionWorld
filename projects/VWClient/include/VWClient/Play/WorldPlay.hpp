@@ -71,6 +71,8 @@ public:
         preview_.update(hands_.claims(), {seen_room(), seen.head(), whereabouts_.scene(), Body::kDragsOnGlass},
                         ground_);
         move_player(seconds);
+        connection_.loose_play().step_loose(me(), ground_.terrain(), body_.stance(), hands_.places(),
+                                            walker_.room(), whereabouts_.scene(), seconds);
         offer_options(seconds, seen);
         waypoints_.update({seen_room(), seen.head(), whereabouts_.scene(), ground_, options().has_value()}, seconds);
         eyes_.follow(body_.neck_height(), walker_.is_moving(), seconds);
@@ -101,7 +103,6 @@ public:
         }
         return moment;
     }
-
     /// Where the player stands now that they have seen the frame.
     void tell_server() {
         if (const auto& stance = body_.stance()) {
@@ -109,7 +110,6 @@ public:
             connection_.player_stands(whereabouts_.visit(), {here(), yaw, walker_.metres_above_land()});
         }
     }
-
     /// How they hold themselves. Empty when nobody is to know.
     void tell_server(const std::optional<avatar::TrackedBody>& body) { connection_.player_holds(body); }
 

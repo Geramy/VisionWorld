@@ -36,7 +36,7 @@ protected:
     net::LoopbackTransport transport_ = network_.attach(kVisitor);
     WorldClient<net::LoopbackTransport> client_{transport_, kServer};
     LooseLink link_;
-    LoosePlay play_{kAda, link_};
+    LoosePlay play_{link_};
 
     globe::LocalFrame frame_ =
         globe::LocalFrame::facing_north(globe::Place::above({0.0, 0.0, 1.0}, 0.0));
@@ -62,6 +62,7 @@ protected:
 };
 
 TEST_F(LoosePlayTest, BringsTheServerViewAndRunsOnIt) {
+    play_.become(kAda);
     tell_of_ball(frame_.at({0.5, 0.11, 0.0}));
     OwnThings<DeviceLand>::Hands hands{};
     hands[1].place = frame_.at({0.5, 0.4, 0.0});

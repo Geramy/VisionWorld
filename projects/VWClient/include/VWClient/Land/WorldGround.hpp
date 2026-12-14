@@ -52,6 +52,12 @@ public:
     /// The server's land or the app's own. Null while there is none.
     [[nodiscard]] const DrawnLand* server_land() const { return shown_.get(); }
 
+    /// The terrain of the land the ground stands on, for the loose world. Null while there is none.
+    [[nodiscard]] const TerrainMap* terrain() const {
+        const auto* land = server_land();
+        return land ? &land->land.chunks : nullptr;
+    }
+
     /// The pieces of server_land() in this scene.
     [[nodiscard]] std::span<const PlacedPatch> placed_land() const { return placed_; }
 
