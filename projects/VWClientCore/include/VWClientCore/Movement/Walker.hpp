@@ -14,7 +14,6 @@
 #include <algorithm>
 #include <cmath>
 #include <concepts>
-#include <numbers>
 #include <optional>
 
 namespace vw::client {
@@ -28,7 +27,6 @@ class Walker {
 public:
     static constexpr float kSpeedUpPerSecond = 4.0F;
     static constexpr float kSlowDownPerSecond = 5.0F;
-    static constexpr float kTurn = std::numbers::pi_v<float> / 6.0F;
 
     /// `ground` and `obstacles` must outlive the walker.
     explicit Walker(const Ground& ground)
@@ -41,7 +39,7 @@ public:
     void step(const WalkInput& input, const PlayerStance& in_room, float seconds) {
         constexpr float kLongestFrame = 0.1F;
         seconds = std::min(seconds, kLongestFrame);
-        turn(input.turns_right, in_room);
+        turn(input.yaw_speed_right * seconds, in_room);
         if (input.jump.jumps && (!takeoff_ || (input.jump.controller_press && takeoff_->first_seconds == 0.0F))) {
             const auto own_rise = takeoff_ ? input.jump.own_metres_up : 0.0F;
             const auto first = takeoff_ ? std::max(takeoff_->seconds, 0.001F) : 0.0F;
@@ -114,11 +112,11 @@ private:
         float seconds = 0.0F;
         float first_seconds = 0.0F;
     };
-    void turn(int turns_right, const PlayerStance& in_room) {
-        if (turns_right == 0) {
+    void turn(float radians_right, const PlayerStance& in_room) {
+        if (radians_right == 0.0F) {
             return;
         }
-        const auto angle = -static_cast<float>(turns_right) * kTurn;
+        const auto angle = -radians_right;
         room_.turn_about(in_room, angle);
         turn_velocity(angle);
     }

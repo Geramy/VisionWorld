@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include <numbers>
+
 namespace vw::client {
 namespace {
 
@@ -120,7 +122,8 @@ TEST_F(WalkerTest, TurnsOnTheSpotAndWalksWhereTheHeadFaces) {
     const SlopingGround flat{0.0F};
     Walker walker{flat};
     walker.set_pace(kQuick);
-    walker.step({.turns_right = 3}, kInRoom, kFrameSeconds);
+    constexpr auto kRightAnglePerFrame = std::numbers::pi_v<float> / (2.0F * kFrameSeconds);
+    walker.step({.yaw_speed_right = kRightAnglePerFrame}, kInRoom, kFrameSeconds);
     const auto turned = walker.room().to_world(kInRoom);
     EXPECT_NEAR(turned.x, kInRoom.x, 1e-4F);
     EXPECT_NEAR(turned.yaw, -std::numbers::pi_v<float> / 2, 1e-4F);
@@ -130,7 +133,7 @@ TEST_F(WalkerTest, TurnsOnTheSpotAndWalksWhereTheHeadFaces) {
     EXPECT_NEAR(after.z, 0.0F, 1e-3F);
 
     // Turning on the move bends the way they go at once.
-    walker.step({.forward = 1.0F, .turns_right = -3}, kInRoom, kFrameSeconds);
+    walker.step({.forward = 1.0F, .yaw_speed_right = -kRightAnglePerFrame}, kInRoom, kFrameSeconds);
     EXPECT_LT(walk(walker, kForwards, 1.0F).z, -4.0F);
 }
 

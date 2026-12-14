@@ -15,6 +15,8 @@ Choose the `VisionWorld` scheme and your headset or the simulator, then press Ru
 The project is generated. Change `projects/VWClient/VisionWorldApp.cmake`, not the project
 in Xcode, and run the first command again after adding a file.
 
+Hold the right stick to either side to keep turning. Push it further to turn faster.
+
 For the controller's menu, bottom buttons and Y to choose what you face, see
 [Pick things with the controller](Screens.md#pick-things-with-the-controller).
 

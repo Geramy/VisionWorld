@@ -28,7 +28,7 @@ public:
     using Aim = WalkAim<WorldGround>;
     /// `stance` is in the player's room.
     [[nodiscard]] WalkInput read(const PlayerStance& stance, const Aim& aim, float seconds,
-                                 bool controller_may_jump);
+                                 bool controller_in_play);
 
     /// The pinch that walked in the last read(), if any.
     [[nodiscard]] const std::optional<std::uint32_t>& walking_pinch() const {

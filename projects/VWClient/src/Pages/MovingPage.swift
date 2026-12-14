@@ -65,7 +65,7 @@ private struct MovingPage: View {
                     symbol: "line.3.horizontal.circle")
             }
             Section("Game controller") {
-                row("The left stick walks and the right one turns. A jumps. Press A again before landing to jump once more. The menu button opens this menu.", symbol: "gamecontroller")
+                row("The left stick walks. Hold the right stick to either side to keep turning. A jumps. Press A again before landing to jump once more. The menu button opens this menu.", symbol: "gamecontroller")
                 if canRun {
                     row("Press the left stick down while walking to run.", symbol: "l.joystick.press.down")
                 }

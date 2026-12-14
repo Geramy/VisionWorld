@@ -12,8 +12,8 @@ struct WalkInput {
     float forward = 0.0F;
     /// How far beyond walking they go that way, from 0 to 1, which means a full run.
     float run = 0.0F;
-    /// Steps to turn to the right. Negative turns left.
-    int turns_right = 0;
+    /// Radians per second to turn to the right. Negative turns left.
+    float yaw_speed_right = 0.0F;
     /// They walk to some place, so their way does not turn with their head.
     bool keeps_way = false;
     /// A screen controller is moving, or was the last input to move before stopping.

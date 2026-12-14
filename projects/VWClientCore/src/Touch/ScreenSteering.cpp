@@ -20,7 +20,7 @@ WalkInput ScreenSteering::read(Sticks sticks, WalkInput touch, WalkInput keys, b
     // On screens the right stick turns the view, and a click latches running.
     sticks.right_x = 0.0F;
     sticks.is_pressed = is_running_;
-    const std::array inputs{touch, keys, stick_.read(sticks)};
+    const std::array inputs{touch, keys, StickControls::read(sticks)};
     const auto strength = [](const WalkInput& input) {
         return std::hypot(input.right, input.forward);
     };
