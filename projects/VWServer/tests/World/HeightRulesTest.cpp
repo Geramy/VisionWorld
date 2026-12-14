@@ -72,6 +72,7 @@ TEST_F(HeightRulesTest, RefusesToClimbFromJumpToJump) {
 }
 
 TEST_F(HeightRulesTest, AnExtraArcCannotStartFromStandingOrStartOverInTheAir) {
+    now_ += 24h * 120; // A long-running server still checks millisecond timing.
     const auto takeoff = now_ + 400ms;
     EXPECT_FALSE(HeightRules::after({}, now_, 1.5F, 0, 1, takeoff,
                                     HeightRules::ExtraJump{0, 33ms, 33ms}));

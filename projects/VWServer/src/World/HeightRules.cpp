@@ -50,9 +50,9 @@ std::optional<Footing> HeightRules::after(const Footing& before, TimePoint moved
         const auto origin = before.ground_metres +
                             JumpArc::height_at(std::max(first_seconds, observed_seconds), scale);
         const auto time_slack = kLateness + std::chrono::duration<float>(JumpArc::seconds(scale) / 2.0F);
-        const auto plausible_start =
-            was_airborne ? first_at >= left_at - time_slack && first_at <= left_at + kLateness
-                         : first_at >= moved_at - kLateness;
+        const auto since_first = left_at - first_at;
+        const auto plausible_start = was_airborne ? since_first <= time_slack && since_first >= -kLateness
+                                                  : first_at >= moved_at - kLateness;
         if (plausible_start && origin >= ground - kContactMetres * scale &&
             height <= ceiling(origin, took_off, scale, now)) {
             return Footing{before.ground_metres, took_off, origin};
