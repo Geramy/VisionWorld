@@ -2,6 +2,7 @@
 
 #include <VWClient/Menu/SideMenu.hpp>
 #include <VWClient/Waypoints/WaypointDesk.hpp>
+#include <VWClientCore/Menu/ControllerFrame.hpp>
 
 #include <utility>
 
@@ -15,8 +16,9 @@ bool OptionsDesk::controller(const MenuLink& menu, SideMenu& toolbar, const Wayp
         return true;
     }
 
-    while (const auto command = menu.controller.take()) {
-        if (*command == VWControllerWorldCommandTarget) {
+    const auto owns_input = [&] { return has_controller() || toolbar.has_controller(); };
+    return controller_took_frame(menu.controller, owns_input, [&](const auto command) {
+        if (command == VWControllerWorldCommandTarget) {
             if (toolbar.has_controller()) {
                 toolbar.controller(VWControllerWorldCommandBack, scene.buttons);
             }
@@ -30,12 +32,11 @@ bool OptionsDesk::controller(const MenuLink& menu, SideMenu& toolbar, const Wayp
                 selected_ = 0;
             }
         } else if (has_controller()) {
-            read_controller_row(*command);
+            read_controller_row(command);
         } else {
-            toolbar.controller(*command, scene.buttons);
+            toolbar.controller(command, scene.buttons);
         }
-    }
-    return has_controller() || toolbar.has_controller();
+    });
 }
 
 void OptionsDesk::read_controller_row(VWControllerWorldCommand command) {

@@ -56,6 +56,10 @@ public:
           voices_(std::make_unique<VoiceDesk>(*menu.voice, connection.neighbours(), options.options)),
           showroom_(*menu.dressing_room) {}
 
+    // On a screen, before reading the sticks that can both navigate and turn the view.
+    void controller_before_motion(const WorldPasses& seen) {
+        body_.set_paused(options_.controller(menu_, side_menu_, waypoints_, options_scene(seen)));
+    }
     /// Moves everything on by one frame. `seen` is what the player touches.
     void advance(float seconds, const WorldPasses& seen) {
         hands_.next_frame(seen.head());
@@ -64,7 +68,7 @@ public:
         side_menu_.update(seen.side_buttons(), seen.small_map(), seen.head(), seconds);
         waypoints_.press(hands_.claims(), menu_.is_open, seconds);
         building_.update({seen_room(), seen.head(), whereabouts_.scene()}, ground_, menu_.is_open, seconds);
-        body_.set_paused(menu_.is_open || side_menu_.has_controller() || options_.has_controller());
+        if constexpr (!Body::kDragsOnGlass) { controller_before_motion(seen); }
         change_land();
         travel(seconds);
         carry_scene();
@@ -84,7 +88,6 @@ public:
         showroom_.advance(body_.stance(), seconds);
         sky_.advance(seconds, connection_.take_weather());
     }
-
     /// For one frame. Takes the land for the large map that arrived since the last call.
     [[nodiscard]] WorldMoment moment() {
         const auto ring = maps_.ring();
@@ -101,7 +104,6 @@ public:
         }
         return moment;
     }
-
     /// Where the player stands now that they have seen the frame.
     void tell_server() {
         if (const auto& stance = body_.stance()) {
@@ -117,16 +119,13 @@ public:
         const auto place = walker_.room().to_world(body_.stance().value_or(PlayerStance{}));
         return whereabouts_.scene().at({place.x, 0, place.z});
     }
-    /// Where the player's room is seen to stand.
     [[nodiscard]] RoomPlacement seen_room() const {
         auto room = walker_.room();
         room.set_height(walker_.view_height() + eyes_.lift());
         return room;
     }
     [[nodiscard]] PlayerId me() const { return whereabouts_.me(); }
-    /// How high the player usually has their eyes in their room.
     [[nodiscard]] float usual_eyes() const { return eyes_.usual(); }
-    /// How much higher the eyes of their avatar are.
     [[nodiscard]] float eye_lift() const { return eyes_.lift(); }
     [[nodiscard]] std::span<const AvatarPose> people() const { return others_.poses(); }
     [[nodiscard]] const LargeMap& large_map() const { return maps_.large_map(); }
@@ -135,7 +134,6 @@ public:
     [[nodiscard]] const Walker<WorldGround, ThingsInTheWay>& walker() const { return walker_; }
     [[nodiscard]] const WalkFacts& walk_facts() const { return walk_facts_; }
     [[nodiscard]] std::span<const ButtonLook> buttons() const { return side_menu_.looks(); }
-    /// What the player asked for in the last frame.
     [[nodiscard]] const WalkInput& input() const { return input_; }
 
 private:
@@ -207,11 +205,12 @@ private:
         edges_.follow(walker_.metres_per_second(), seconds);
         *menu_.metres_walked = *menu_.metres_walked + walker_.metres_per_second() * seconds;
     }
+    [[nodiscard]] OptionsDesk::Scene options_scene(const WorldPasses& seen) {
+        return {seen_room(), seen.head(), here(), others_.poses(), ground_, whereabouts_.scene(),
+                seen.small_map(), seen.side_buttons(), seen.board_fit(), &building_.things()};
+    }
     void offer_options(float seconds, const WorldPasses& seen) {
-        const OptionsDesk::Scene scene{seen_room(), seen.head(), here(), others_.poses(), ground_,
-                                       whereabouts_.scene(), seen.small_map(), seen.side_buttons(),
-                                       seen.board_fit(), &building_.things()};
-        body_.set_paused(options_.controller(menu_, side_menu_, waypoints_, scene));
+        const auto scene = options_scene(seen);
         options_.show(maps_.take_held(), scene);
         options_.show(waypoints_.take_held(), scene);
         if (menu_.is_open) {
