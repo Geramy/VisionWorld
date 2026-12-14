@@ -1,0 +1,21 @@
+namespace vw.wire;
+
+enum ScriptAction : ubyte {
+    Load = 0,
+    Check = 1,
+    SaveAndRun = 2,
+    Stop = 3,
+    AskAi = 4,
+    Undo = 5,
+}
+
+table ScriptRequest {
+    request: uint32;
+    thing: uint64;
+    action: ScriptAction = Load;
+    source: string;
+    prompt: string;
+    history: [string];
+}
+
+root_type ScriptRequest;

@@ -1,0 +1,35 @@
+namespace vw.wire;
+
+enum ScriptAiStatus : ubyte {
+    Idle = 0,
+    Working = 1,
+    Ready = 2,
+    Error = 3,
+}
+
+table ScriptDiagnosticEntry {
+    is_error: bool;
+    code: string;
+    line: int32;
+    column: int32;
+    message: string;
+}
+
+table ScriptState {
+    request: uint32;
+    thing: uint64;
+    can_edit: bool;
+    is_running: bool;
+    can_undo: bool;
+    source: string;
+    diagnostics: [ScriptDiagnosticEntry];
+    console: [string];
+    cpu_micros: uint32;
+    memory_bytes: uint32;
+    ai_status: ScriptAiStatus = Idle;
+    ai_reply: string;
+    ai_proposed_source: string;
+    notice: string;
+}
+
+root_type ScriptState;
