@@ -113,6 +113,7 @@ add_library(VWClient STATIC
     src/Net/WorldConnection.cpp
     src/Options/MakeOptionPage.mm
     src/Options/Offer.mm
+    src/Options/ControllerOptions.mm
     src/Options/OptionsDesk.mm
     src/Options/OptionsHelper.mm
     src/Rights/Rights.mm

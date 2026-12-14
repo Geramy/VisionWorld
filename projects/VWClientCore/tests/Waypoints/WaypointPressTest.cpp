@@ -54,6 +54,21 @@ TEST_F(WaypointPressTest, LeavesPinchesBesideIt) {
     }
 }
 
+TEST(WaypointButtonTest, TheCentreOfTheViewSelectsTheSameSign) {
+    const HeadPose head{.x = 1, .y = 1.5F, .z = 2, .yaw = 40 * kDegree, .pitch = 8 * kDegree};
+    const WaypointPress::Sign sign{
+        .eyes = {head.x, head.y, head.z}, .yaw = head.yaw, .pitch = head.pitch, .half_width = 6 * kDegree};
+    const std::vector<WaypointPress::Line> lines{{kUpper, sign.line(1)}, {kLower, sign.line(0)}};
+    const auto aimed = WaypointPress::looked_at(Ray::ahead_of(head), lines);
+    ASSERT_TRUE(aimed);
+    EXPECT_EQ(aimed->id, kLower);
+
+    auto missed = head;
+    missed.yaw += 35 * kDegree;
+    EXPECT_FALSE(WaypointPress::looked_at(Ray::ahead_of(missed), lines));
+    EXPECT_FALSE(WaypointPress::looked_at(Ray::ahead_of(head), {}));
+}
+
 TEST_F(WaypointPressTest, TheHandThatWalksGoesOnWalking) {
     auto walking = pinch(1, 40 * kDegree, 8 * kDegree);
     walking.use = PinchUse::Moves;

@@ -53,6 +53,9 @@ public:
     /// The one that the player pinched, once.
     [[nodiscard]] std::optional<HeldWaypoint> take_held() { return std::exchange(held_, std::nullopt); }
 
+    /// The visible sign that the controller points to.
+    [[nodiscard]] std::optional<HeldWaypoint> at(const Ray& look) const;
+
     /// Once a frame, after the player has moved.
     void update(const Scene& scene, float seconds);
     /// The furthest first, and one at the edge last. Stays until the next update().
@@ -79,6 +82,7 @@ private:
         bool is_open = false;
     };
 
+    [[nodiscard]] std::optional<HeldWaypoint> target(const std::optional<WaypointPress::Line>& line) const;
     void find_places(const Scene& scene);
     void choose_signs(const Scene& scene);
     void take_pictures();

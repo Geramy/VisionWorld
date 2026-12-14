@@ -21,12 +21,13 @@ final class WorldMenu {
 
     func readController(_ command: ControllerMenuButton.Command, close: () -> Void) {
         guard isOpen else { return }
+        guard command != .target else { return }
         useController()
         if command == .back {
             if pages.isEmpty { close() } else { pages.removeLast() }
         } else {
             controllerInput = ControllerInput(
-                number: (controllerInput?.number ?? 0) + 1, command: command, page: pages.last)
+                number: (controllerInput?.number ?? 0) + 1, command: command == .toolbar ? .down : command, page: pages.last)
         }
     }
 

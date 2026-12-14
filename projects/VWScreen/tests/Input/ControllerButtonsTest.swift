@@ -30,7 +30,7 @@ struct ControllerButtonsTest {
         first.buttonA.setValue(1)
         first.dpad.setValueForXAxis(0, yAxis: -1)
         try? await Task.sleep(for: .milliseconds(20))
-        precondition(commands.count == 6, "The old controller still navigates the menu")
+        precondition(commands.count == 8, "The old controller still navigates the menu")
 
         withExtendedLifetime((menu, microphone)) {}
     }
@@ -39,7 +39,7 @@ struct ControllerButtonsTest {
         _ pad: GCExtendedGamepad, read: () -> [ControllerMenuButton.Command]
     ) async {
         let pushes: [(GCControllerDirectionPad, Float, Float, ControllerMenuButton.Command)] = [
-            (pad.dpad, 0, 1, .up), (pad.leftThumbstick, 0, -1, .down),
+            (pad.dpad, 0, 1, .up), (pad.dpad, 0, -1, .toolbar), (pad.leftThumbstick, 0, -1, .down),
             (pad.rightThumbstick, 1, 0, .right), (pad.rightThumbstick, -1, 0, .left)
         ]
         var expected: [ControllerMenuButton.Command] = []
@@ -52,7 +52,10 @@ struct ControllerButtonsTest {
             direction.setValueForXAxis(x * 0.8, yAxis: y * 0.8)
             direction.setValueForXAxis(0, yAxis: 0)
         }
-        for (button, command) in [(pad.buttonA, ControllerMenuButton.Command.accept), (pad.buttonB, .back)] {
+        let buttons: [(GCControllerButtonInput, ControllerMenuButton.Command)] = [
+            (pad.buttonA, .accept), (pad.buttonB, .back), (pad.buttonY, .target)
+        ]
+        for (button, command) in buttons {
             button.setValue(1)
             expected.append(command)
             await expectCommands(expected, read: read)

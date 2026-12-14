@@ -64,7 +64,7 @@ public:
         side_menu_.update(seen.side_buttons(), seen.small_map(), seen.head(), seconds);
         waypoints_.press(hands_.claims(), menu_.is_open, seconds);
         building_.update({seen_room(), seen.head(), whereabouts_.scene()}, ground_, menu_.is_open, seconds);
-        body_.set_paused(menu_.is_open);
+        body_.set_paused(menu_.is_open || side_menu_.has_controller() || options_.has_controller());
         change_land();
         travel(seconds);
         carry_scene();
@@ -207,11 +207,11 @@ private:
         edges_.follow(walker_.metres_per_second(), seconds);
         *menu_.metres_walked = *menu_.metres_walked + walker_.metres_per_second() * seconds;
     }
-
     void offer_options(float seconds, const WorldPasses& seen) {
         const OptionsDesk::Scene scene{seen_room(), seen.head(), here(), others_.poses(), ground_,
                                        whereabouts_.scene(), seen.small_map(), seen.side_buttons(),
                                        seen.board_fit(), &building_.things()};
+        body_.set_paused(options_.controller(menu_, side_menu_, waypoints_, scene));
         options_.show(maps_.take_held(), scene);
         options_.show(waypoints_.take_held(), scene);
         if (menu_.is_open) {
@@ -220,7 +220,6 @@ private:
             options_.watch(body_.walking_pinch(), scene, seconds);
         }
     }
-
     Body& body_;
     HandReader& hands_;
     WorldConnection& connection_;

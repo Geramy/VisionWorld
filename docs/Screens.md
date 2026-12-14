@@ -26,6 +26,14 @@ on the same network as a server at home, and asks whether the app may use that n
 Running starts on for a controller in each visit. Under Settings → Game controller, choose the
 movement and look speeds separately. Both choices are remembered between launches.
 
+## Pick things with the controller
+
+Aim with the middle of the view and press Y to see the options for a nearby player, thing or
+waypoint. Press down on the directional pad to select the bottom buttons. Left and right move
+between them. In the menu, use the directional pad or either stick to move between rows.
+A chooses, and B goes back. In Settings and Graphics, left and right also change the selected
+setting. Start opens the menu from the world.
+
 ## Try it without hands
 
 Development builds play keys and fingers for you, at seconds after the start, in points of

@@ -84,11 +84,23 @@ void WaypointDesk::press(PinchClaims& pinches, bool is_menu_open, float seconds)
     if (is_menu_open) {
         lines_.clear();
     }
-    const auto line = press_.update(pinches, lines_, seconds);
-    const auto place = line ? std::ranges::find(found_.places, line->id, &Waypoint::id) : found_.places.end();
-    if (place != found_.places.end()) {
-        held_ = {.waypoint = *place, .spot = line->spot, .is_goal = place->id == found_.goal};
+    if (const auto held = target(press_.update(pinches, lines_, seconds))) {
+        held_ = held;
     }
+}
+
+std::optional<HeldWaypoint> WaypointDesk::at(const Ray& look) const {
+    return target(WaypointPress::looked_at(look, lines_));
+}
+
+std::optional<HeldWaypoint> WaypointDesk::target(const std::optional<WaypointPress::Line>& line) const {
+    if (line) {
+        const auto place = std::ranges::find(found_.places, line->id, &Waypoint::id);
+        if (place != found_.places.end()) {
+            return HeldWaypoint{.waypoint = *place, .spot = line->spot, .is_goal = place->id == found_.goal};
+        }
+    }
+    return std::nullopt;
 }
 
 void WaypointDesk::update(const Scene& scene, float seconds) {

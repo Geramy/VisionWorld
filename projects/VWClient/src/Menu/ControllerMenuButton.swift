@@ -5,7 +5,7 @@ import Synchronization
 @MainActor
 final class ControllerMenuButton {
     enum Command: Equatable {
-        case up, down, left, right, accept, back
+        case up, down, left, right, accept, back, toolbar, target
     }
 
     private var watch: (any NSObjectProtocol)?
@@ -37,9 +37,10 @@ final class ControllerMenuButton {
         listen(to: gamepad.buttonMenu) { $0.press() }
         listen(to: gamepad.buttonA) { $0.command(.accept) }
         listen(to: gamepad.buttonB) { $0.command(.back) }
-        for direction in [gamepad.dpad, gamepad.leftThumbstick, gamepad.rightThumbstick] {
-            listen(to: direction)
-        }
+        listen(to: gamepad.buttonY) { $0.command(.target) }
+        listen(to: gamepad.dpad, showsToolbar: true)
+        listen(to: gamepad.leftThumbstick)
+        listen(to: gamepad.rightThumbstick)
     }
 
     private func listen(
@@ -54,13 +55,13 @@ final class ControllerMenuButton {
         }
     }
 
-    private func listen(to direction: GCControllerDirectionPad) {
+    private func listen(to direction: GCControllerDirectionPad, showsToolbar: Bool = false) {
         let state = Mutex(Direction())
         direction.valueChangedHandler = { [weak self, weak pad] _, x, y in
             guard let next = state.withLock({ $0.read(x: x, y: y) }) else { return }
             Task { @MainActor in
                 guard let self, let pad, self.pad === pad else { return }
-                self.command(next)
+                self.command(showsToolbar && next == .down ? .toolbar : next)
             }
         }
     }

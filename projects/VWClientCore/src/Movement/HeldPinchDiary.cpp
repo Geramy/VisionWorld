@@ -20,8 +20,7 @@ float degrees_between(const wire::Vec3& a, const wire::Vec3& b) {
 }
 
 wire::Vec3 direction_of(const HeadPose& head) {
-    return {-std::sin(head.yaw) * std::cos(head.pitch), std::sin(head.pitch),
-            -std::cos(head.yaw) * std::cos(head.pitch)};
+    return Ray::ahead_of(head).direction;
 }
 
 wire::Vec3 way_between(const wire::Vec3& from, const wire::Vec3& to) {
