@@ -1,4 +1,6 @@
 #include <VWClientCore/Menu/MenuState.hpp>
+#include <VWClientCore/Menu/ControllerFrame.hpp>
+#include <VWClientCore/Threads/Mailbox.hpp>
 
 #include <gtest/gtest.h>
 
@@ -11,6 +13,24 @@ MenuState in_world() {
     MenuState menu{{"people", "settings", "moving"}};
     menu.enter_world();
     return menu;
+}
+
+TEST(MenuStateTest, AMenuOpenedAndAcceptedInOneFrameKeepsTheSticksFromWalking) {
+    enum class Press { Toolbar, Target, Accept };
+    for (const auto opens : {Press::Toolbar, Press::Target}) {
+        Mailbox<Press> inbox;
+        ASSERT_TRUE(inbox.post(opens));
+        ASSERT_TRUE(inbox.post(Press::Accept));
+        bool owns = false;
+        auto takes_frame = [&] {
+            return controller_took_frame(inbox, [&] { return owns; }, [&](Press command) {
+                owns = command != Press::Accept;
+            });
+        };
+        EXPECT_TRUE(takes_frame());
+        EXPECT_FALSE(owns);
+        EXPECT_FALSE(takes_frame());
+    }
 }
 
 TEST(MenuStateTest, OpensAndClosesWithTheSameAction) {
