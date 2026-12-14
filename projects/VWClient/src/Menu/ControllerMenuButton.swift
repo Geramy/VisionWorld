@@ -1,25 +1,80 @@
 import GameController
+import Synchronization
 
-/// Lets the menu button of a game controller do what pinching and holding does.
+/// Receives one menu command for a press or a stick pushed out of the middle.
 @MainActor
 final class ControllerMenuButton {
-    private var watch: (any NSObjectProtocol)?
-
-    init(current: GCController? = GCController.current, press: @escaping @MainActor () -> Void) {
-        watch = NotificationCenter.default.addObserver(
-            forName: .GCControllerDidBecomeCurrent, object: nil, queue: .main
-        ) { news in
-            Self.listen(to: news.object as? GCController, press: press)
-        }
-        Self.listen(to: current, press: press)
+    enum Command: Equatable {
+        case up, down, left, right, accept, back
     }
 
-    private nonisolated static func listen(
-        to controller: GCController?, press: @escaping @MainActor () -> Void
+    private var watch: (any NSObjectProtocol)?
+    private weak var pad: GCExtendedGamepad?
+    private let command: @MainActor (Command) -> Void
+    private let press: @MainActor () -> Void
+
+    init(
+        current: GCController? = GCController.current, notifications: NotificationCenter = .default,
+        command: @escaping @MainActor (Command) -> Void = { _ in }, press: @escaping @MainActor () -> Void
     ) {
-        controller?.extendedGamepad?.buttonMenu.pressedChangedHandler = { _, _, isPressed in
+        self.command = command
+        self.press = press
+        watch = notifications.addObserver(
+            forName: .GCControllerDidBecomeCurrent, object: nil, queue: .main
+        ) { [weak self] news in
+            MainActor.assumeIsolated {
+                self?.listen(to: news.object as? GCController)
+            }
+        }
+        listen(to: current)
+    }
+
+    private func listen(to controller: GCController?) {
+        let gamepad = controller?.extendedGamepad
+        guard gamepad !== pad else { return }
+        pad = gamepad
+        guard let gamepad else { return }
+        listen(to: gamepad.buttonMenu) { $0.press() }
+        listen(to: gamepad.buttonA) { $0.command(.accept) }
+        listen(to: gamepad.buttonB) { $0.command(.back) }
+        for direction in [gamepad.dpad, gamepad.leftThumbstick, gamepad.rightThumbstick] {
+            listen(to: direction)
+        }
+    }
+
+    private func listen(
+        to button: GCControllerButtonInput, press: @escaping @MainActor (ControllerMenuButton) -> Void
+    ) {
+        button.pressedChangedHandler = { [weak self, weak pad] _, _, isPressed in
             guard isPressed else { return }
-            Task { @MainActor in press() }
+            Task { @MainActor in
+                guard let self, let pad, self.pad === pad else { return }
+                press(self)
+            }
+        }
+    }
+
+    private func listen(to direction: GCControllerDirectionPad) {
+        let state = Mutex(Direction())
+        direction.valueChangedHandler = { [weak self, weak pad] _, x, y in
+            guard let next = state.withLock({ $0.read(x: x, y: y) }) else { return }
+            Task { @MainActor in
+                guard let self, let pad, self.pad === pad else { return }
+                self.command(next)
+            }
+        }
+    }
+
+    private struct Direction {
+        private var isReady = true
+
+        mutating func read(x: Float, y: Float) -> Command? {
+            let push = max(abs(x), abs(y))
+            if push < 0.3 { isReady = true }
+            guard isReady, push >= 0.6 else { return nil }
+            isReady = false
+            if abs(x) > abs(y) { return x > 0 ? .right : .left }
+            return y > 0 ? .up : .down
         }
     }
 }

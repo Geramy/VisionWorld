@@ -7,7 +7,29 @@ import Observation
 final class WorldMenu {
     @ObservationIgnored private let trail = VWMenuTrail(pages: MenuPages.all.map(\.id))
 
+    struct ControllerInput: Equatable {
+        var number = 0
+        var command = ControllerMenuButton.Command.down
+        var page: String?
+    }
+
     private(set) var isOpen = false
+    private(set) var controllerIsActive = false
+    private(set) var controllerInput: ControllerInput?
+
+    func useController() { controllerIsActive = isOpen }
+
+    func readController(_ command: ControllerMenuButton.Command, close: () -> Void) {
+        guard isOpen else { return }
+        useController()
+        if command == .back {
+            if pages.isEmpty { close() } else { pages.removeLast() }
+        } else {
+            controllerInput = ControllerInput(
+                number: (controllerInput?.number ?? 0) + 1, command: command, page: pages.last)
+        }
+    }
+
     /// How high the first page is with all its rows.
     var homeHeight: CGFloat = 580
     /// The one that the chat page shows. Without one it lists them all.
@@ -39,6 +61,10 @@ final class WorldMenu {
 
     private func take() {
         isOpen = trail.isOpen
+        if !isOpen {
+            controllerIsActive = false
+            controllerInput = nil
+        }
         if pages != trail.pages {
             pages = trail.pages
         }
