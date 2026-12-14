@@ -29,7 +29,7 @@ std::optional<Footing> HeightRules::after(const Footing& before, TimePoint moved
     constexpr float kContactMetres = 0.05F;
     const auto at_floor = height <= ground + kContactMetres * scale;
     if (before.extra_origin) {
-        if (at_floor && !extra) {
+        if (at_floor && height >= ground - kContactMetres * scale && !extra) {
             return Footing{ground};
         }
         const auto highest = ceiling(*before.extra_origin, *before.took_off_at, scale, now);
