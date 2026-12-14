@@ -68,8 +68,26 @@ private struct ControllerMenuTestView: View {
         precondition(speed == "fast", "Direction presses must stay within the picker")
         await send(.accept)
         precondition(speed == "slow", "A must choose the next picker value")
-        print("Activated row 25 of 40 and changed a nested picker")
+        checkBack()
+        print("Activated row 25 of 40, changed a nested picker, and backed out of local details")
         exit(0)
+    }
+
+    private func checkBack() {
+        var pages = ["inventory"]
+        var detail: Int? = 42
+        var isOpen = true
+        func back() {
+            controllerMenuBack(hasDetail: detail != nil, hasPage: !pages.isEmpty,
+                               closeDetail: { detail = nil },
+                               popPage: { pages.removeLast() }, closeMenu: { isOpen = false })
+        }
+        back()
+        precondition(detail == nil && pages == ["inventory"] && isOpen, "B must close item options first")
+        back()
+        precondition(pages.isEmpty && isOpen, "B must return to the menu from the inventory")
+        back()
+        precondition(!isOpen, "B must close the root menu")
     }
 
     private func send(_ command: ControllerMenuButton.Command) async {
