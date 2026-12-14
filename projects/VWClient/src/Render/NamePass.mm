@@ -17,6 +17,7 @@ void NamePass::encode(id<MTLRenderCommandEncoder> encoder, std::span<const Place
     for (const auto& person : people) {
         auto place = place_above(person, sight.eye());
         place.glow = person.voice_level;
+        place.is_companion = person.avatar.is_companion != 0;
         if (person.name.empty() || place.opacity <= 0.0F) {
             continue;
         }

@@ -49,6 +49,7 @@ struct VWFigureVertex {
 
 /// The soft shadow of a person is drawn as so many strips across.
 enum VWSpot { VWSpotBands = 6 };
+enum VWLemonBot { VWLemonBotParts = 7 };
 
 /// One player in one frame.
 struct VWAvatar {
@@ -64,6 +65,7 @@ struct VWAvatar {
     float speed;
     /// Picks the clothes, skin and hair.
     unsigned int look;
+    unsigned int is_companion;
 };
 
 /// A plate with text that hangs in the world and faces the viewer.
@@ -80,6 +82,7 @@ struct VWPlate {
     simd_float2 used;
     /// How green its rim shines, from 0 to 1, for someone who speaks.
     float glow;
+    unsigned int is_companion;
 };
 
 enum VWEdgeShadeRings {

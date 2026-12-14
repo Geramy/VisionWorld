@@ -83,7 +83,8 @@ void PlatePass::add(const Written& written, const Place& place, const PlateSight
                        .corner = place.line_metres / size.y,
                        .picture = static_cast<unsigned int>(written.picture),
                        .used = written.used,
-                       .glow = place.glow});
+                       .glow = place.glow,
+                       .is_companion = place.is_companion});
 }
 
 void PlatePass::encode(id<MTLRenderCommandEncoder> encoder, FrameMemory& memory) {

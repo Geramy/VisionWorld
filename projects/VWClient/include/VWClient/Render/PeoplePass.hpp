@@ -131,6 +131,7 @@ private:
     /// How solid each of them is, from 0 to 1.
     std::vector<float> presences_;
     std::vector<std::optional<simd_float3>> tops_;
+    std::vector<std::size_t> placement_indices_;
     PeopleGroups groups_;
     double shown_at_ = 0.0;
     std::size_t slot_ = 0;

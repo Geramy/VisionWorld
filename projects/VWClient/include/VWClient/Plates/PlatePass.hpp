@@ -41,6 +41,7 @@ public:
         float opacity;
         /// Of its rim, from 0 to 1.
         float glow = 0.0F;
+        bool is_companion = false;
     };
 
     PlatePass(const PipelineFactory& factory, id<MTLDevice> device, const Supply& supply);

@@ -14,6 +14,7 @@ struct PlateFragment {
     float2 used [[flat]];
     uint picture [[flat]];
     float glow [[flat]];
+    uint is_companion [[flat]];
     uint layer [[render_target_array_index]];
     uint viewport [[viewport_array_index]];
 };
@@ -27,7 +28,7 @@ vertex PlateFragment plate_vertex(uint id [[vertex_id]], uint instance [[instanc
     const float3 world = plate.centre + plate.right * corner.x + plate.up * corner.y;
     return {scene.views[view].projection_from_world * float4(world, 1.0), corner,
             length(plate.right) / length(plate.up), plate.opacity, plate.corner, plate.used, plate.picture,
-            plate.glow, 0, 0};
+            plate.glow, plate.is_companion, 0, 0};
 }
 
 /// White letters on a dark plate with round corners, readable over snow and sky.
@@ -45,7 +46,8 @@ fragment float4 plate_fragment(PlateFragment in [[stage_in]],
 
     // Also quiet words must show, over grass as well as over snow.
     const float speaks = saturate(2.0 * in.glow);
-    const float alpha = plate * in.opacity * mix(mix(0.5, 0.9, speaks), 1.0, letters);
+    const float backing = in.is_companion ? 0.95 : mix(0.5, 0.9, speaks);
+    const float alpha = plate * in.opacity * mix(backing, 1.0, letters);
     // Nothing there must not hide what is behind.
     if (alpha < 0.01) {
         discard_fragment();
@@ -53,6 +55,15 @@ fragment float4 plate_fragment(PlateFragment in [[stage_in]],
     const float inside = smoothstep(in.round - 0.14, in.round - 0.20, from_corner);
     const float rim = speaks * (1.0 - inside);
     const float3 ground = mix(float3(0.012), float3(0.02, 0.22, 0.08), speaks);
+    if (in.is_companion) {
+        const float2 icon = place - float2(0.60 - in.half_width, -0.02);
+        const float fruit = 1.0 - smoothstep(0.95, 1.05, length(icon * float2(4.5, 5.8)));
+        const float leaf = 1.0 - smoothstep(0.90, 1.10,
+            length((icon - float2(0.07, 0.19)) * float2(8.5, 13.0)));
+        const float3 yellow = float3(1.0, 0.86, 0.22);
+        const float3 color = mix(float3(0.013, 0.11, 0.034), yellow, max(letters, fruit));
+        return float4(mix(color, float3(0.46, 0.80, 0.35), leaf), alpha);
+    }
     const float3 color = mix(mix(ground, float3(0.95), letters), float3(0.15, 1.0, 0.40), rim);
     return float4(color, alpha);
 }

@@ -77,7 +77,7 @@ vertex AvatarFragment avatar_vertex(uint id [[vertex_id]], uint instance [[insta
     const float3 world = avatar.position + turned(point, avatar.yaw) * avatar.scale;
     // Nobody wants to look at the inside of a head.
     const float apart = distance(avatar.position.xz, scene.views[0].eye_position.xz) / avatar.scale;
-    const float presence = step(0.2, apart);
+    const float presence = avatar.is_companion ? 0.0 : step(0.2, apart);
     return {scene.views[view].projection_from_world * float4(world, 1.0),
             world, turned(normal, avatar.yaw), in.position, in.arm, avatar.look, presence,
             sunlight_at(avatar.position, scene.sun_direction, scene.clouds), view, 0, 0};
