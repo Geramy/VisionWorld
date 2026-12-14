@@ -30,6 +30,13 @@ public:
     template <typename T>
     [[nodiscard]] const T& get() const { return std::get<T>(parts_); }
 
+    /// Puts another part in the place of `T`, so that the world can be given its land after
+    /// it is made.
+    template <typename T>
+    void set(T part) {
+        std::get<T>(parts_) = std::move(part);
+    }
+
     /// Calls `use(part)` for every part, lowest number first.
     template <typename Use>
     void each(Use&& use) {

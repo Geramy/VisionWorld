@@ -6,6 +6,7 @@
 #include <VWServer/Interest/PoseUpdates.hpp>
 #include <VWServer/Land/LandStore.hpp>
 #include <VWServer/Land/LandStreamer.hpp>
+#include <VWServer/Loose/LooseKeeper.hpp>
 #include <VWServer/Ownership/OwnershipDesk.hpp>
 #include <VWServer/Presence/Doorkeeper.hpp>
 #include <VWServer/Presence/KeptPlaces.hpp>
@@ -53,6 +54,7 @@ public:
           presence_news_(rules),
           land_(rules.land),
           land_streamer_(rules, land_),
+          loose_(land_),
           travel_desk_(rules),
           weather_(rules.weather, rules.tick_rate_hz),
           ownership_(std::move(store), rules.ownership, rules.spawn),
@@ -87,6 +89,7 @@ public:
         carry_out(orders, now);
         community_.step(transport_, sessions_, orders, now);
         weather_.tell(transport_, sessions_, ticks_.now());
+        loose_.step(transport_, sessions_, ticks_.now());
     }
 
     [[nodiscard]] std::size_t player_count() const { return sessions_.size(); }
@@ -95,6 +98,7 @@ public:
     [[nodiscard]] LandStore& land() { return land_; }
     [[nodiscard]] WeatherStation& weather() { return weather_; }
     [[nodiscard]] OwnershipDesk<Store>& ownership() { return ownership_; }
+    [[nodiscard]] LooseKeeper<Transport>& loose() { return loose_; }
     /// Waits until all that was asked is stored. False when that takes too long.
     [[nodiscard]] bool finish(std::chrono::milliseconds timeout) { return community_.finish(timeout); }
 
@@ -185,11 +189,10 @@ private:
         land_streamer_.ask(from, question);
     }
 
-    /// Anything else is for the community.
     void take(const PlayerSession& from, const auto& packet, TimePoint now) {
-        community_.hear(transport_, from, packet, sessions_, land_, now);
+        if constexpr (LoosePacket<decltype(packet)>) loose_.hear(from, packet);
+        else community_.hear(transport_, from, packet, sessions_, land_, now);
     }
-
     /// Says whether the land lets a player in.
     [[nodiscard]] StandingPlace::MayEnter gate_for(PeerId peer) {
         return [this, peer](const auto& at) { return rules_.runs(at) && ownership_.may_enter(peer, at, land_); };
@@ -235,6 +238,7 @@ private:
     KeptPlaces kept_places_{rules_.tick_rate_hz};
     LandStore land_;
     LandStreamer land_streamer_;
+    LooseKeeper<Transport> loose_;
     TravelDesk travel_desk_;
     WaitingTravels travels_;
     WeatherStation weather_;

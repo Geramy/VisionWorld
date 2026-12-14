@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Land/ReceivedLand.hpp>
+#include <VWClientCore/Loose/LooseView.hpp>
 #include <VWClientCore/Timing/ServerClock.hpp>
 #include <VWClientCore/Weather/ReceivedWeather.hpp>
 #include <VWClientCore/World/AwaitedTravel.hpp>
@@ -188,6 +189,8 @@ private:
     }
 
     void handle(const packets::VWCloudWeatherPacket& packet) { weather_.take(packet); }
+    void handle(const packets::VWLooseNewsPacket& packet) { loose_.hear(packet); }
+    void handle(const packets::VWLooseMovesPacket& packet) { loose_.hear(packet); }
 
     template <typename Packet>
         requires std::invocable<ReceivedLand&, const Packet&>
@@ -237,6 +240,7 @@ private:
     std::optional<packets::VWLandOverviewPacket> overview_;
     ServerClock clock_;
     ReceivedWeather weather_;
+    LooseView loose_;
     TimePoint now_{};
     std::uint32_t newest_tick_ = 0;
     std::uint64_t update_count_ = 0;

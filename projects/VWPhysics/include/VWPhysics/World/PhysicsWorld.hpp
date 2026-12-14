@@ -27,6 +27,14 @@ public:
           crew_(std::move(crew)),
           parts_(std::move(parts)...) {}
 
+    /// Puts another part in the world's place, as when the land is given after the world is
+    /// made. `T` must be one the world already knows, so the new part takes its number.
+    template <Part T>
+        requires((std::same_as<T, Parts>) || ...)
+    void set_part(T part) {
+        parts_.template set<T>(std::move(part));
+    }
+
     /// The hull around some points, for a Thing::made from then on, as when somebody builds
     /// while the world runs. It stays for good.
     [[nodiscard]] Refusal add(ShapeId id, std::span<const Real3> points) {

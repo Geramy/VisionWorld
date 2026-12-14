@@ -138,6 +138,9 @@ public:
     /// Nothing moves and nobody is near anything, so a tick costs next to nothing.
     [[nodiscard]] bool is_still() const { return world_.state().memory().awake.empty(); }
     [[nodiscard]] const physics::WorldState& state() const { return world_.state(); }
+    /// Puts another land in the physics world's place, as when the store is given after the
+    /// world is made.
+    void set_ground(Ground ground) { world_.template set_part<Ground>(std::move(ground)); }
 
 private:
     static constexpr std::uint32_t kThrownTicks = 30;

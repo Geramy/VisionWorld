@@ -34,6 +34,8 @@ public:
     void operator()(const VWVoiceStatePacket&) { seen = "voice"; }
     void operator()(const VWPassOnPacket&) { seen = "pass on"; }
     void operator()(const VWThingRequestPacket&) { seen = "thing"; }
+    void operator()(const VWLooseGripPacket&) { seen = "grip"; }
+    void operator()(const VWLooseHandsPacket&) { seen = "hands"; }
     void operator()(const VWFileOfferPacket&) { seen = "offer"; }
     void operator()(const VWFilePiecePacket&) { seen = "piece"; }
     void operator()(const VWFileQuestionPacket&) { seen = "file"; }
