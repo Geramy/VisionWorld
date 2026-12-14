@@ -1,5 +1,6 @@
 import CoreGraphics
 import Observation
+import SwiftUI
 
 /// The menu that the player opens in the world, and the pages it shows there and at
 /// the entrance.
@@ -7,10 +8,9 @@ import Observation
 final class WorldMenu {
     @ObservationIgnored private let trail = VWMenuTrail(pages: MenuPages.all.map(\.id))
 
-    struct ControllerInput: Equatable {
-        var number = 0
-        var command = ControllerMenuButton.Command.down
-        var page: String?
+    struct ControllerInput {
+        let press: ControllerMenuInput
+        let page: String?
     }
 
     private(set) var isOpen = false
@@ -26,8 +26,9 @@ final class WorldMenu {
         if command == .back {
             if pages.isEmpty { close() } else { pages.removeLast() }
         } else {
-            controllerInput = ControllerInput(
-                number: (controllerInput?.number ?? 0) + 1, command: command == .toolbar ? .down : command, page: pages.last)
+            let press = ControllerMenuInput(
+                number: (controllerInput?.press.number ?? 0) + 1, command: command == .toolbar ? .down : command)
+            controllerInput = ControllerInput(press: press, page: pages.last)
         }
     }
 
@@ -68,6 +69,31 @@ final class WorldMenu {
         }
         if pages != trail.pages {
             pages = trail.pages
+        }
+    }
+}
+
+extension View {
+    @MainActor
+    func controllerMenuNavigation(_ menu: WorldMenu, page: String?, rows: [String]) -> some View {
+        let active = menu.controllerIsActive && menu.pages.last == page
+        let input = menu.controllerInput
+        return controllerMenuNavigation(rows: rows, isActive: active,
+                                        input: input?.page == page ? input?.press : nil)
+    }
+}
+
+extension ControllerMenuButton.Command {
+    var inWorld: VWControllerWorldCommand {
+        switch self {
+        case .up: .up
+        case .down: .down
+        case .left: .left
+        case .right: .right
+        case .accept: .accept
+        case .back: .back
+        case .toolbar: .toolbar
+        case .target: .target
         }
     }
 }

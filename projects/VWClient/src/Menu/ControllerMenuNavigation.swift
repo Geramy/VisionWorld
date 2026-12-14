@@ -1,5 +1,10 @@
 import SwiftUI
 
+struct ControllerMenuInput: Equatable {
+    let number: Int
+    let command: ControllerMenuButton.Command
+}
+
 extension View {
     /// Shares an existing control's action with the controller navigation.
     func controllerMenuAction(
@@ -29,14 +34,14 @@ extension View {
     }
 
     /// IDs supplied by a list include its rows before they come into view.
-    func controllerMenuNavigation(_ menu: WorldMenu, page: String?, rows: [String]) -> some View {
-        modifier(ControllerMenuNavigation(menu: menu, page: page, rows: rows))
+    func controllerMenuNavigation(rows: [String], isActive: Bool, input: ControllerMenuInput?) -> some View {
+        modifier(ControllerMenuNavigation(rows: rows, isActive: isActive, input: input))
     }
 }
 
 private extension EnvironmentValues {
     @Entry var controllerMenuSelection: String?
-    @Entry var controllerMenuInput: WorldMenu.ControllerInput?
+    @Entry var controllerMenuInput: ControllerMenuInput?
 }
 
 private struct ControllerMenuRow: ViewModifier {
@@ -68,27 +73,23 @@ private struct ControllerMenuRow: ViewModifier {
 }
 
 private struct ControllerMenuNavigation: ViewModifier {
-    let menu: WorldMenu
-    let page: String?
     let rows: [String]
+    let isActive: Bool
+    let input: ControllerMenuInput?
     @State private var selected: String?
-
-    private var isActive: Bool { menu.controllerIsActive && menu.pages.last == page }
 
     func body(content: Content) -> some View {
         ScrollViewReader { scroll in
             content
                 .environment(\.controllerMenuSelection, isActive ? selected : nil)
-                .environment(\.controllerMenuInput, isActive && menu.controllerInput?.page == page ? menu.controllerInput : nil)
+                .environment(\.controllerMenuInput, isActive ? input : nil)
                 .onChange(of: rows) { selectFirst() }
                 .onChange(of: isActive, initial: true) { selectFirst() }
                 .onChange(of: selected) {
                     if let selected, isActive { scroll.scrollTo(selected) }
                 }
-                .onChange(of: menu.controllerInput) {
-                    if isActive, let input = menu.controllerInput, input.page == page {
-                        move(input.command)
-                    }
+                .onChange(of: input) {
+                    if isActive, let input { move(input.command) }
                 }
         }
     }
@@ -105,21 +106,6 @@ private struct ControllerMenuNavigation: ViewModifier {
         case .up: selected = rows[max(index - 1, 0)]
         case .down: selected = rows[min(index + 1, rows.count - 1)]
         default: break
-        }
-    }
-}
-
-extension ControllerMenuButton.Command {
-    var inWorld: VWControllerWorldCommand {
-        switch self {
-        case .up: .up
-        case .down: .down
-        case .left: .left
-        case .right: .right
-        case .accept: .accept
-        case .back: .back
-        case .toolbar: .toolbar
-        case .target: .target
         }
     }
 }
