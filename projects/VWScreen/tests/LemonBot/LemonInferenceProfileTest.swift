@@ -2,7 +2,7 @@ import Foundation
 
 @main
 enum LemonInferenceProfileTest {
-    static func main() {
+    static func main() throws {
         for (question, expected) in [
             ("Where am I?", LemonInferenceProfile.world), ("How many players are nearby?", .world),
             ("Find Lantern Shore", .world), ("How are you?", .conversation),
@@ -28,9 +28,21 @@ enum LemonInferenceProfileTest {
             precondition((body["chat_template_kwargs"] as? [String: Bool])?["enable_thinking"] == (profile == .imagination ? nil : false))
             precondition(body["top_k"] == nil)
         }
-        LemonInferenceProfile.world.apply(to: &payload, capability: .verifiedQwen4Nonthinking)
-        precondition(payload["top_k"] as? Int == 20)
-        LemonInferenceProfile.imagination.apply(to: &payload, capability: .verifiedQwen4Nonthinking)
-        precondition(payload["top_k"] == nil)
+        let messages = [["role": "user", "content": "Where am I?"]]
+        let encoded = try LemonInferenceProfile.world.encodedRequest(
+            model: "Bonsai-8B-gguf", messages: messages, offerTools: true, capability: .lemonLlama)
+        let world = try JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+        precondition(world?["model"] as? String == "Bonsai-8B-gguf")
+        precondition(world?["messages"] as? [[String: String]] == messages)
+        precondition(world?["tool_choice"] as? String == "auto" && world?["tools"] != nil)
+        let greedy = try LemonInferenceProfile.conversation.encodedRequest(
+            model: "loom-fun/Qwen-Qwen4-35B-A3B-loom", messages: messages, offerTools: false, capability: .greedyLoom)
+        let loom = try JSONSerialization.jsonObject(with: greedy) as? [String: Any]
+        precondition(loom?["max_tokens"] as? Int == 192 && loom?["chat_template_kwargs"] != nil)
+        precondition(loom?["temperature"] == nil && loom?["top_p"] == nil && loom?["top_k"] == nil && loom?["tools"] == nil)
+        let generic = try LemonInferenceProfile.imagination.encodedRequest(
+            model: "unknown", messages: messages, offerTools: false, capability: .unknown)
+        let untouched = try JSONSerialization.jsonObject(with: generic) as? [String: Any]
+        precondition(Set(untouched?.keys.map { $0 } ?? []) == ["model", "messages", "stream"])
     }
 }

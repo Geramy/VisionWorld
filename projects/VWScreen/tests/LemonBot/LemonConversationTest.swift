@@ -194,8 +194,8 @@ struct LemonConversationTest {
         engine.voice.samples = Data("Where am I?".utf8)
         session.start(fresh: true)
         await wait { LemonVoice.words.count == 3 }
-        precondition(Lemonade.results.count == 1 && Lemonade.results[0]["content"] as? String == "Harbor")
-        precondition(Lemonade.results[0]["tool_call_id"] as? String == "ask-1")
+        precondition(LemonVoice.words.last == "Harbor" && Lemonade.results.isEmpty)
+        precondition(Lemonade.exchanges.last?.last?["content"] == "Where am I?")
         precondition(session.memory.messages.count == 2)
         session.end()
         Lemonade.results = []

@@ -4,7 +4,7 @@ enum LemonInferenceProfile: Equatable {
     case world, conversation, imagination
 
     enum Capability: Equatable {
-        case unknown, lemonLlama, verifiedQwen4Nonthinking
+        case unknown, lemonLlama, greedyLoom
 
         static func catalog(model: String, owner: String?, recipe: String?) -> Self {
             guard owner == "lemonade", recipe == "llamacpp",
@@ -21,10 +21,21 @@ enum LemonInferenceProfile: Equatable {
         case .conversation: (temperature, topP, tokens) = (0.7, 0.8, 192)
         case .imagination: (temperature, topP, tokens) = (0.9, 0.95, 512)
         }
-        body["temperature"] = temperature
-        body["top_p"] = topP
+        if capability == .lemonLlama {
+            body["temperature"] = temperature
+            body["top_p"] = topP
+        }
         body["max_tokens"] = tokens
         body["chat_template_kwargs"] = self == .imagination ? nil : ["enable_thinking": false]
-        body["top_k"] = self != .imagination && capability == .verifiedQwen4Nonthinking ? 20 : nil
+    }
+    func encodedRequest(model: String, messages: [[String: Any]], offerTools: Bool,
+                        capability: Capability) throws -> Data {
+        var body: [String: Any] = ["model": model, "messages": messages, "stream": false]
+        if offerTools {
+            body["tools"] = LemonWorldTool.definitions
+            body["tool_choice"] = "auto"
+        }
+        apply(to: &body, capability: capability)
+        return try JSONSerialization.data(withJSONObject: body)
     }
 }

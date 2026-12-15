@@ -109,3 +109,16 @@ the utterance is captured. Reasoning includes read-only lookups and model replie
 generation measures the reply-audio request, when used. Playback runs from the player's
 start callback through completion. The following microphone pause is outside playback.
 Skipped or unfinished stages may have no measurement.
+
+Each turn uses one of three response styles. Questions about this world use its own facts.
+Ordinary conversation and explicitly imagined stories use the selected model, without
+access to world tools. Where a model helps choose a read-only lookup, the app checks the
+request against the player's question and speaks the verified facts itself.
+
+On the tested Lemonade llama.cpp configurations for Bonsai 8B and Gemma 4 E4B, the
+world profile uses temperature 0.2, top-p 0.8 and up to 128 generated tokens. Conversation
+uses 0.7, 0.8 and 192. Both disable model thinking. Imagination uses 0.9, 0.95 and 512,
+with thinking left to the model. The app checks the selected machine's model catalog
+before using those settings. Unverified servers and models keep their existing request
+settings. A separately verified greedy Loom backend would receive token limits and
+the thinking option, without sampling parameters. Loom discovery is not enabled.

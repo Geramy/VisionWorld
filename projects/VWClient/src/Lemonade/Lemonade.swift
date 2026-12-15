@@ -7,6 +7,10 @@ struct Lemonade: Equatable {
     let voice: String
     var capability: LemonInferenceProfile.Capability = .unknown
 
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.server == rhs.server && lhs.model == rhs.model && lhs.voice == rhs.voice
+    }
+
     static var selected: Lemonade? {
         let defaults = UserDefaults.standard
         guard let address = defaults.string(forKey: "LemonMachine"),
@@ -105,13 +109,8 @@ struct Lemonade: Equatable {
     }
 
     func worldChat(_ messages: [[String: Any]], offerTools: Bool, profile: LemonInferenceProfile) async throws -> LemonWorldTool.Reply {
-        var payload: [String: Any] = ["model": model, "messages": messages, "stream": false]
-        if offerTools {
-            payload["tools"] = LemonWorldTool.definitions
-            payload["tool_choice"] = "auto"
-        }
-        profile.apply(to: &payload, capability: capability)
-        let body = try JSONSerialization.data(withJSONObject: payload)
+        let body = try profile.encodedRequest(model: model, messages: messages, offerTools: offerTools,
+                                              capability: capability)
         let data = try await Self.request(server.appending(path: "v1/chat/completions"), body: body, requestingTools: offerTools)
         struct Choice: Decodable { let message: LemonWorldTool.Reply }
         struct Answer: Decodable { let choices: [Choice] }

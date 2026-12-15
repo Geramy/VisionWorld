@@ -94,18 +94,17 @@ enum LemonWorldTurn {
         let scene = tools.contains(where: \.needsScene)
             ? try await readWorld(engine: engine, current: current, land: tools.contains(.land), search: searches.first ?? "") : [:]
         guard current() else { throw CancellationError() }
-        var exchange = initial
-        exchange.append(["role": "assistant", "content": NSNull(), "tool_calls": calls.map(\.message)])
-        for (call, tool) in zip(calls, tools) {
+        var spoken: [String] = []
+        for tool in tools {
             let facts = tool.facts(scene: scene, inventoryCount: { inventoryCount(engine) })
             guard facts != LemonWorldTool.unavailable else { return unknown }
             if tool == .selectedObject, facts.hasPrefix("No clear object") {
                 return String(localized: "Which object do you mean?")
             }
-            exchange.append(["role": "tool", "tool_call_id": call.id, "content": facts])
+            guard let clean = LemonWorldTool.safeSpeech(facts) else { return unknown }
+            if !spoken.contains(clean) { spoken.append(clean) }
         }
-        let reply = try await machine.worldChat(exchange, offerTools: false, profile: intent.profile)
-        return reply.calls?.isEmpty == false ? unknown : LemonWorldTool.safeSpeech(reply.content) ?? unknown
+        return spoken.isEmpty ? unknown : spoken.joined(separator: " ")
     }
 
     private static func groundedFallback(_ tool: LemonWorldTool, unknown: String, engine: VWWorldEngine, current: () -> Bool) async throws -> String {
