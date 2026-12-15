@@ -4,12 +4,22 @@ import Foundation
 enum LemonWorldTurn {
     static func answer(using machine: Lemonade, messages: [[String: String]], engine: VWWorldEngine, current: () -> Bool) async throws -> String {
         let unknown = String(localized: "I don't have enough information about that in this world.")
-        if let sceneTool = LemonWorldTool.sceneTool(for: messages) {
+        if let sceneReply = LemonWorldTool.sceneReply(for: messages) {
             #if VW_DEVELOPMENT
-            LemonDevelopmentTrace.active?.decision(["local \(sceneTool.traceName)"])
+            LemonDevelopmentTrace.active?.decision(sceneReply.tools.map { "local \($0.traceName)" })
             #endif
-            let facts = try await groundedFallback(sceneTool, unknown: unknown, engine: engine, current: current)
-            if facts == unknown { return facts }
+            let scene = try await readWorld(engine: engine, current: current, land: false, search: "")
+            guard current() else { throw CancellationError() }
+            let facts = sceneReply.tools.compactMap { tool -> String? in
+                let fact = tool.facts(scene: scene, inventoryCount: { nil })
+                return fact == LemonWorldTool.unavailable ? nil : LemonWorldTool.safeSpeech(fact)
+            }.joined(separator: " ")
+            if facts.isEmpty {
+                #if VW_DEVELOPMENT
+                LemonDevelopmentTrace.active?.decision(["local facts unavailable"])
+                #endif
+                return unknown
+            }
             if LemonWorldTool.asksAboutVisibility(messages.last?["content"] ?? "") {
                 return String(localized: "I can’t verify what’s visible.") + " " + facts
             }

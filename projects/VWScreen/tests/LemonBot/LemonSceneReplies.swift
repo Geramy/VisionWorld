@@ -11,7 +11,7 @@ func exerciseSceneReplies(_ engine: VWWorldEngine) async throws {
     let turns = [
         ("What can you see?", ["surroundings": "There is dry land here."], "There is dry land here."),
         ("And now?", ["surroundings": "Water covers the ground here."], "Water covers the ground here."),
-        ("What else?", ["surroundings": "The game reports three objects nearby."], "three objects"),
+        ("What else?", ["location": "Facing east here.", "players": "The game reports three players nearby."], "Facing east"),
         ("How many people can you see?", ["players": "The game reports zero players nearby."], "zero players"),
         ("And now?", ["players": "The game reports two players nearby."], "two players"),
         ("Suggest a treehouse name", [:], "That is a good treehouse name."),

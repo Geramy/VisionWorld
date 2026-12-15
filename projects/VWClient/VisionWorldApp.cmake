@@ -47,13 +47,14 @@ set_target_properties(VisionWorld PROPERTIES
     XCODE_ATTRIBUTE_SUPPORTED_PLATFORMS "xros xrsimulator"
     XCODE_ATTRIBUTE_SWIFT_OBJC_BRIDGING_HEADER
         "${CMAKE_CURRENT_SOURCE_DIR}/include/VWClient/App/SwiftBridge.h"
+    XCODE_ATTRIBUTE_SWIFT_ACTIVE_COMPILATION_CONDITIONS "$<$<NOT:$<CONFIG:Release>>:VW_DEVELOPMENT>"
     XCODE_ATTRIBUTE_SWIFT_VERSION 5.0
     XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY 7
 )
 if(VW_PERSONA_TEST)
     set_target_properties(VisionWorld PROPERTIES
         XCODE_ATTRIBUTE_INFOPLIST_KEY_NSCameraUsageDescription "This test looks at the video of your Persona and writes down numbers, such as how many pictures come. The pictures stay on this headset and are not kept."
-        XCODE_ATTRIBUTE_SWIFT_ACTIVE_COMPILATION_CONDITIONS VW_PERSONA_TEST)
+        XCODE_ATTRIBUTE_SWIFT_ACTIVE_COMPILATION_CONDITIONS "$<$<NOT:$<CONFIG:Release>>:VW_DEVELOPMENT> VW_PERSONA_TEST")
 endif()
 vw_prepare_for_store(VisionWorld)
 vw_add_notices(VisionWorld)

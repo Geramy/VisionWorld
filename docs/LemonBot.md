@@ -61,3 +61,26 @@ For another client, the game tools are OpenAI-style function calls. They are
 Only place search takes an argument, a `query` string copied from the player's question.
 The client resolves the tools locally or through its existing game connection and returns
 each result as a message with role `tool` and the matching `tool_call_id`.
+
+## Inspect a development conversation
+
+A development build keeps up to eight recent Lemon Bot turns. The trace records the
+transcribed question, tool names or why the turn fell back, reply, completion status and
+elapsed milliseconds. It omits audio, tool data and connection details. Signed-in traces
+stay in the app's private Application Support folder at `LemonBotDevelopment/latest.json`.
+Guest traces live only in memory. **Start Fresh** clears the trace. A change of account,
+world visit or machine replaces it.
+
+For a paired Vision Pro, use Xcode's Devices and Simulators window to download the
+development app's container. Find `AppData/Library/Application Support/LemonBotDevelopment/latest.json`
+in the downloaded container. If you only need the app's container file, the command is:
+
+```sh
+xcrun devicectl device copy from --device DEVICE --domain-type appDataContainer \
+  --domain-identifier BUNDLE_ID --source 'Library/Application Support/LemonBotDevelopment/latest.json' \
+  --destination ./lemon-bot-development.json
+```
+
+On Mac, look in the development app's private Application Support folder. Keep the file
+local because it can contain speech and in-game information. Release builds exclude this
+trace.

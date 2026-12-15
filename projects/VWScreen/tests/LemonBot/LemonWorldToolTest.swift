@@ -28,18 +28,18 @@ enum LemonWorldToolTest {
         }
         precondition(LemonWorldTool.expectedWorldTool("Can you see why this name fits?") == nil)
         precondition(LemonWorldTool.expectedWorldTool("What can you tell me?") == nil)
-        let sceneTurns: [(String, LemonWorldTool?)] = [
-            ("What do you see?", .surroundings),
-            ("What can you tell me?", .surroundings),
-            ("How many players can you see?", .nearbyPlayers),
-            ("Any people next to me?", .nearbyPlayers),
+        let sceneTurns: [(String, LemonWorldTool.SceneReply?)] = [
+            ("What do you see?", .overview),
+            ("What can you tell me?", .orientation),
+            ("How many players can you see?", .players),
+            ("Any people next to me?", .players),
             ("Suggest a name for my treehouse", nil),
             ("What can you tell me?", nil)
         ]
         var messages = [[String: String]]()
         for (question, tool) in sceneTurns {
             messages.append(["role": "user", "content": question])
-            precondition(LemonWorldTool.sceneTool(for: messages) == tool)
+            precondition(LemonWorldTool.sceneReply(for: messages) == tool)
             messages.append(["role": "assistant", "content": "Example answer"])
         }
         precondition(LemonWorldTool.asksAboutVisibility("How many people can you see?"))

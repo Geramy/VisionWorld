@@ -69,21 +69,44 @@ enum LemonWorldTool: Equatable {
         return nil
     }
 
-    static func sceneTool(for messages: [[String: String]]) -> Self? {
-        let questions = messages.filter { $0["role"] == "user" }.suffix(4)
-        let followUps = [" what can you tell me ", " tell me more ", " what else ",
-                         " what else can you tell me ", " and now ", " now "]
-        guard let current = questions.last?["content"] else { return nil }
-        if let tool = expectedWorldTool(current) {
-            return tool == .surroundings || tool == .nearbyPlayers ? tool : nil
+    enum SceneReply: Equatable {
+        case overview, objects, orientation, players
+        var tools: [LemonWorldTool] {
+            switch self {
+            case .overview: [.surroundings, .nearbyPlayers]
+            case .objects: [.surroundings]
+            case .orientation: [.location, .nearbyPlayers]
+            case .players: [.nearbyPlayers]
+            }
         }
-        guard followUps.contains(normalized(current)) else { return nil }
-        for earlier in questions.dropLast().reversed() {
-            guard let words = earlier["content"] else { return nil }
-            if followUps.contains(normalized(words)) { continue }
-            switch expectedWorldTool(words) {
-            case .nearbyPlayers: return .nearbyPlayers
-            case .surroundings, .location, .selectedObject, .land: return .surroundings
+    }
+
+    static func sceneReply(for messages: [[String: String]]) -> SceneReply? {
+        let questions = messages.filter { $0["role"] == "user" }.suffix(4)
+        let refresh = [" and now ", " now "]
+        let broad = [" what can you tell me ", " tell me more ", " what else ", " what else can you tell me "]
+        for (index, question) in questions.reversed().enumerated() {
+            guard let content = question["content"] else { return nil }
+            let words = normalized(content)
+            if refresh.contains(words) { continue }
+            if broad.contains(words) {
+                let earlier = questions.dropLast(index + 1)
+                for previous in earlier.reversed() {
+                    guard let old = previous["content"] else { break }
+                    if (refresh + broad).contains(normalized(old)) { continue }
+                    switch expectedWorldTool(old) {
+                    case .surroundings, .nearbyPlayers, .location, .selectedObject, .land: return .orientation
+                    default: return nil
+                    }
+                }
+                return nil
+            }
+            switch expectedWorldTool(content) {
+            case .surroundings:
+                return asksAboutVisibility(content) || words == " what is here " || words == " what s here "
+                    ? .overview : .objects
+            case .nearbyPlayers: return .players
+            case .location where index > 0: return .orientation
             default: return nil
             }
         }

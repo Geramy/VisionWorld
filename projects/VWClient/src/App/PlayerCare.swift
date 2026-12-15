@@ -113,6 +113,10 @@ final class PlayerCare {
             return
         }
         lemon?.checkVisit()
+        #if VW_DEVELOPMENT
+        LemonDevelopmentTrace.clearIfScopeChanged(person: engine.friends.ownPerson, world: LemonConversation.world,
+            machine: Lemonade.selected?.server.absoluteString ?? "", visit: VWLemonVisitNumber(engine))
+        #endif
         if let session = lemon, session.phase == .failed {
             notice = Notice(text: session.status, ends: .now + .seconds(4))
             session.end()
