@@ -41,10 +41,18 @@ void OptionsDesk::describe_for_lemon(const Scene& scene) {
     const auto& cities = land_.nearby_cities();
     std::vector<std::string_view> matches;
     int best = 2;
+    unsigned int listed = 0;
     for (const auto& [place, city] : cities) {
         if (city->name.empty()) { continue; }
         if (things::CityFrame{place}.tile_under(scene.here)) {
             snapshot.location = "You’re in " + city->name + ". " + snapshot.location;
+        }
+        if (listed < 4) {
+            const auto end = city->name.find_first_of("\r\n");
+            if (end == std::string::npos && city->name.size() <= 120) {
+                snapshot.nearby_places += city->name + "\n";
+                ++listed;
+            }
         }
         if (request->place.empty()) { continue; }
         const auto score = place_name_distance(request->place, city->name);
@@ -59,6 +67,7 @@ void OptionsDesk::describe_for_lemon(const Scene& scene) {
         if (matches.empty()) { snapshot.places = "I couldn’t find a nearby place with that name."; }
         else if (matches.size() == 1 && best == 0) {
             snapshot.places = std::format("{} is one of the nearby places I know.", matches.front());
+            snapshot.matched_place = matches.front();
         } else if (matches.size() == 1) {
             snapshot.places = std::format("Did you mean {}?", matches.front());
         } else if (std::ranges::all_of(matches, [&](auto name) { return name == matches.front(); })) {

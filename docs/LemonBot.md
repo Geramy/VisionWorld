@@ -47,6 +47,10 @@ For other questions, try “Where am I?”, “What is behind me?”, “Who own
 position. Nearby objects may be outside your view or behind an obstacle. If the target is
 unclear, the bot asks you which object you mean.
 
+Ask about other nearby towns to hear names from the world's current town records. In a
+follow-up, Lemon Bot checks the town again before discussing it. An uncertain match
+prompts for clarification. Lemon Bot can tell you when it has no verified route.
+
 The selected Lemonade model can request read-only game facts. The client checks the request
 against your question. An inventory question can use the count in your open inventory view.
 Ask “Find Harbor Square” to search the nearby cities your client knows. A close name match

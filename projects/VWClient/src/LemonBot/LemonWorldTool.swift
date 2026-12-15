@@ -73,7 +73,9 @@ enum LemonWorldTool: Equatable {
     static func placeQuery(_ question: String) -> String? {
         let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
         for prefix in ["find the city ", "where is the city ", "find a place called ", "find the place ",
-                       "look for the city ", "can you find ", "could you find ", "find ", "where is ", "look for "] {
+                       "look for the city ", "can you find ", "could you find ", "find ", "where is ", "look for ",
+                       "let’s explore ", "let's explore ", "can we explore ", "explore ", "how do i get to ",
+                       "how do i reach ", "how can i get to ", "take me to "] {
             guard trimmed.lowercased().hasPrefix(prefix) else { continue }
             let query = String(trimmed.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
             let parts = query.split(whereSeparator: \.isWhitespace)
@@ -84,7 +86,8 @@ enum LemonWorldTool: Equatable {
             let explicit = prefix.contains("city") || prefix.contains("place")
             let plainFind = (prefix == "find " || prefix.hasSuffix("you find ")) &&
                 parts.count >= 1 && parts.count <= 4 && !query.contains(" for ") && !query.contains(" to ")
-            if (explicit || nameLike || plainFind), !commonRequest, !query.isEmpty, query.utf8.count <= 80,
+            let reference = ["it", "there", "that place", "that town", "that city"].contains(query.lowercased())
+            if (explicit || nameLike || plainFind), !reference, !commonRequest, !query.isEmpty, query.utf8.count <= 80,
                query.rangeOfCharacter(from: .controlCharacters) == nil { return query }
         }
         return nil

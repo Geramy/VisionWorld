@@ -215,7 +215,7 @@ if(VW_BUILD_TESTS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
     add_test(NAME LemonSelectionTest COMMAND VWLemonSelectionTest)
     add_executable(VWLemonConversationTest tests/LemonBot/LemonConversationTest.swift tests/LemonBot/LemonSceneReplies.swift
         "${client}/LemonBot/LemonConversation.swift" "${client}/LemonBot/LemonMemory.swift"
-        "${client}/LemonBot/LemonWorldTool.swift" "${client}/LemonBot/LemonWorldTurn.swift")
+        "${client}/LemonBot/LemonWorldTool.swift" "${client}/LemonBot/LemonWorldTurn.swift" "${client}/LemonBot/LemonPlaceTurn.swift")
     target_compile_options(VWLemonConversationTest PRIVATE -parse-as-library)
     add_test(NAME LemonConversationTest COMMAND VWLemonConversationTest)
     add_executable(VWLemonWorldToolTest tests/LemonBot/LemonWorldToolTest.swift "${client}/LemonBot/LemonWorldTool.swift")
