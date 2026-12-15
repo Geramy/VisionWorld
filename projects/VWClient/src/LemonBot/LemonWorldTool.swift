@@ -7,12 +7,12 @@ enum LemonWorldTool: Equatable {
 
     private static let tools: [(String, LemonWorldTool, String)] = [
         ("world_location", .location, "Where the player is and which way they are facing."),
-        ("world_surroundings", .surroundings, "Nearby game terrain and objects relative to the player's facing. Nearby does not mean visible."),
+        ("world_surroundings", .surroundings, "Nearby terrain and objects relative to the player's facing. Nearby does not mean visible."),
         ("world_selected_object", .selectedObject, "The object the player is pointing at. Ask which object they mean if the selection is unclear."),
         ("world_land", .land, "Known and permitted land facts for the player's current target or location."),
         ("world_nearby_players", .nearbyPlayers, "Number of nearby players, without identifying them."),
         ("world_inventory", .inventory, "Whether the player's currently available inventory view contains items."),
-        ("world_time", .time, "The current time in the game world."),
+        ("world_time", .time, "The current time in this world."),
         ("world_place_search", .placeSearch(""), "Search for a place by name.")
     ]
 
@@ -66,7 +66,33 @@ enum LemonWorldTool: Equatable {
         if has(" my inventory ") { return .inventory }
         if has(" game time ", " time in the world ", " time is it in this world ") { return .time }
         if has(" find a place ", " find the city ", " search for a place ", " find a city ", " where is the city ", " search nearby cities ") { return .placeSearch("") }
+        if let query = placeQuery(question) { return .placeSearch(query) }
         return nil
+    }
+
+    static func placeQuery(_ question: String) -> String? {
+        let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        for prefix in ["find the city ", "where is the city ", "find a place called ", "find the place ",
+                       "look for the city ", "find ", "where is ", "look for "] {
+            guard trimmed.lowercased().hasPrefix(prefix) else { continue }
+            let query = String(trimmed.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+            let parts = query.split(whereSeparator: \.isWhitespace)
+            let suffixes = ["shore", "square", "bay", "harbor", "harbour", "city", "village", "island", "falls", "park", "point"]
+            let nameLike = parts.count > 1 && (query == query.capitalized || suffixes.contains(parts.last?.lowercased() ?? ""))
+            let commonRequest = ["a ", "an ", "the ", "my ", "your ", "how ", "what ", "out ", "me ", "something "]
+                .contains(where: query.lowercased().hasPrefix)
+            let explicit = prefix.contains("city") || prefix.contains("place")
+            if (explicit || nameLike), !commonRequest, !query.isEmpty, query.utf8.count <= 80,
+               query.rangeOfCharacter(from: .controlCharacters) == nil { return query }
+        }
+        return nil
+    }
+
+    static func worldSpeech(_ words: String) -> String {
+        words.replacingOccurrences(of: #"\b(in|within) (this|the|our) game\b"#, with: "$1 $2 world",
+                                  options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: #"\bthe game (reports|shows|knows)\b"#, with: "the world $1",
+                                  options: [.regularExpression, .caseInsensitive])
     }
 
     enum SceneReply: Equatable {
@@ -152,7 +178,7 @@ enum LemonWorldTool: Equatable {
         guard let words, !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
         let lowered = words.lowercased()
         let markers = ["<|tool_call", "<tool_call", "call:world_", "[tool_calls]", #""tool_calls""#]
-        return markers.contains(where: lowered.contains) ? nil : words
+        return markers.contains(where: lowered.contains) ? nil : worldSpeech(words)
     }
 
     static let unavailable = "Unknown or unavailable in this world."
@@ -173,7 +199,10 @@ enum LemonWorldTool: Equatable {
         case .selectedObject: value = scene["selected"]
         case .land: value = scene["land"]
         case .nearbyPlayers: value = scene["players"]
-        case .inventory: value = inventoryCount().map { "Current inventory folder contains \($0) entries." }
+        case .inventory: value = inventoryCount().map {
+            $0 == 0 ? "Your open inventory folder is empty."
+                : "You have \($0) \($0 == 1 ? "item" : "items") listed in your open inventory folder."
+        }
         case .placeSearch: value = scene["places"]
         case .time: value = nil
         }

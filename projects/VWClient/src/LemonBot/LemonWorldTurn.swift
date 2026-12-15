@@ -28,6 +28,20 @@ enum LemonWorldTurn {
         let initial: [[String: Any]] = messages
         let question = messages.last?["content"] ?? ""
         let expected = LemonWorldTool.expectedWorldTool(question)
+        if let query = LemonWorldTool.placeQuery(question), expected?.matches(.placeSearch(query)) == true {
+            #if VW_DEVELOPMENT
+            LemonDevelopmentTrace.active?.decision(["local world_place_search"])
+            #endif
+            let facts = try await readWorld(engine: engine, current: current, land: false, search: query)
+            guard current() else { throw CancellationError() }
+            return facts["places"] ?? unknown
+        }
+        if expected == .time { return String(localized: "I don’t have a clock for this world.") }
+        if expected == .inventory {
+            let facts = LemonWorldTool.inventory.facts(scene: [:], inventoryCount: { inventoryCount(engine) })
+            return facts == LemonWorldTool.unavailable
+                ? String(localized: "I don’t have an open inventory folder to read.") : facts
+        }
         let first: LemonWorldTool.Reply
         do {
             first = try await machine.worldChat(initial, offerTools: true)

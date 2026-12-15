@@ -44,6 +44,10 @@ enum LemonWorldToolTest {
         }
         precondition(LemonWorldTool.asksAboutVisibility("How many people can you see?"))
         precondition(!LemonWorldTool.asksAboutVisibility("Who is nearby?"))
+        precondition(LemonWorldTool.placeQuery("Find Lantern Shore") == "Lantern Shore")
+        precondition(LemonWorldTool.placeQuery("Find a rhyme for shore") == nil)
+        precondition(LemonWorldTool.placeQuery("Show me how to build") == nil)
+        precondition(LemonWorldTool.worldSpeech("In this game, you are facing north.") == "In this world, you are facing north.")
         precondition(!LemonWorldTool.inventory.isRequested(by: "Tell me a joke", expected: nil))
         precondition(!LemonWorldTool.placeSearch("Elsewhere").isRequested(by: "Where is Harbor Square?", expected: .placeSearch("")))
         precondition(LemonWorldTool.placeSearch("Harbor Square").isRequested(by: "Where is Harbor Square?", expected: .placeSearch("")))

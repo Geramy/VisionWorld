@@ -1,3 +1,4 @@
+#include <VWClientCore/Options/PlaceNameMatch.hpp>
 #include <VWClientCore/Options/PlayerDirection.hpp>
 #include <VWClientCore/Options/TargetFinder.hpp>
 
@@ -61,6 +62,15 @@ TEST(TargetFinderTest, FindsTheGroundWhereThePlayerLooks) {
     EXPECT_NEAR(from_origin.x(), 0.0F, 0.05F);
     EXPECT_NEAR(from_origin.z(), -10.0F, 0.05F);
     EXPECT_NEAR(target.metres_away, std::hypot(10.0F, 1.7F), 0.05F);
+}
+
+TEST(TargetFinderTest, FindsExactAndSingleErrorPlaceNames) {
+    EXPECT_EQ(place_name_distance("lantern shore", "Lantern Shore"), 0);
+    EXPECT_EQ(place_name_distance("Lantern Shor", "Lantern Shore"), 1);
+    EXPECT_EQ(place_name_distance("Lantern Shone", "Lantern Shore"), 1);
+    EXPECT_EQ(place_name_distance("Lantern Shone", "Lantern Shale"), 2);
+    EXPECT_EQ(place_name_distance("Harbor", "Arbor"), 1);
+    EXPECT_EQ(place_name_distance("Bay", "Day"), 2);
 }
 
 TEST(TargetFinderTest, DescribesDirectionsFromThePlayersFacing) {
