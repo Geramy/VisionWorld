@@ -18,8 +18,8 @@ models. The machine needs Whisper-Base for speech recognition. For a machine in 
 Nexus group, see [Nexus](Nexus.md). Changing machines stops the current conversation.
 
 Hold or select your bot, choose **Start Conversation**, and allow microphone access. Speak
-when its face shows a waveform, then pause. The face switches to a spinning ring when it
-captures your question and keeps spinning while Lemonade processes the turn. The bot's
+when its face shows a waveform, then pause. Terminal-style rows scroll across its face
+while it transcribes your question, works out an answer and prepares its voice. The bot's
 mouth moves while its reply plays. When the waveform returns, you can ask a follow-up.
 
 Select the bot again and choose **End Conversation** at any time. Choose **Start Conversation**
@@ -49,7 +49,8 @@ unclear, the bot asks you which object you mean.
 
 The selected Lemonade model can request read-only game facts. The client checks the request
 against your question. An inventory question can use the count in your open inventory view.
-A place search can match city names the world has already supplied nearby. A land question can
+Ask “Find Harbor Square” to search the nearby cities your client knows. A close name match
+prompts you to confirm the name. If several names match, the bot asks which one you mean. A land question can
 ask the connected game server about the pointed-at land or the land under you. The owner of
 a building and the owner of its land are separate facts. The game does not currently expose a
 world clock through this feature. If your model cannot request tools or the game cannot supply

@@ -169,6 +169,12 @@ shader, with no vertex asset or texture. The expression fits in existing padding
 64-byte per-avatar GPU record. The renderer receives one local state value and continues
 to use the frame's existing clock. No additional messages are sent to the world.
 
+During transcription, reasoning and voice preparation, the existing visor fragment shader
+draws scrolling terminal-style rows from the phase and frame clock. Geometry, draw calls,
+textures and the per-avatar record size are unchanged. A Metal replay of the processing
+branch rendered the three distinct phases at two times. That replay checks animation. The
+change in GPU time, CPU time and memory use has not been measured.
+
 In a paired Mac Debug trial, the same player spawned one bot on the same loopback world,
 at the same camera position. The baseline used the original box shader. The updated
 client used the rounded shader and private face states at `852e73af`. Both screenshots
