@@ -72,7 +72,11 @@ private struct ScriptPage: View {
                 case .console: consolePane(editor)
                 }
             }
-            .padding(16)
+            .padding(18)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.ultraThickMaterial)
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.black.opacity(0.45)))
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.16))))
+            .padding(12)
         }
     }
 
@@ -82,17 +86,8 @@ private struct ScriptPage: View {
                   systemImage: editor.isRunning ? "play.circle.fill" : "stop.circle")
                 .foregroundStyle(editor.isRunning ? .green : .secondary)
             Spacer()
-            if editor.memoryBytes > 0 {
-                Text("\(editor.memoryBytes / 1024) kB")
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-            }
-            if !editor.notice.isEmpty {
-                Text(verbatim: editor.notice)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
+            if editor.memoryBytes > 0 { Text("\(editor.memoryBytes / 1024) kB").font(.caption.monospaced()).foregroundStyle(.secondary) }
+            if !editor.notice.isEmpty { Text(verbatim: editor.notice).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
         }
     }
 

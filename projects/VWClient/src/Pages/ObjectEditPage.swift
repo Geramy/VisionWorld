@@ -66,7 +66,17 @@ private struct ObjectEditPage: View {
                     }
                 }
             }
-            .padding(16)
+            .padding(18)
+            .background {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(.ultraThickMaterial)
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(Color.black.opacity(0.45)))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .strokeBorder(.white.opacity(0.16), lineWidth: 1))
+            }
+            .shadow(color: .black.opacity(0.45), radius: 20, y: 8)
+            .padding(14)
         }
     }
 
