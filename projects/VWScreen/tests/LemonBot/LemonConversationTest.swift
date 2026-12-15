@@ -168,13 +168,13 @@ struct LemonConversationTest {
         session.start(fresh: true)
         await wait { Lemonade.answer != nil }
         precondition(session.phase == .thinking)
-        engine.visit = 2
+        engine.voice.ownBot = 0
         session.checkVisit()
         Lemonade.answer?.resume(returning: "Never spoken")
         Lemonade.answer = nil
         try? await Task.sleep(for: .milliseconds(30))
         precondition(session.phase == .ended && session.memory.messages.isEmpty && LemonVoice.words.count == 2)
-        engine.visit = 1
+        engine.voice.ownBot = 8
         Lemonade.delay = false
         Lemonade.delaySpeech = true
         engine.voice.samples = Data("Discard this reply".utf8)

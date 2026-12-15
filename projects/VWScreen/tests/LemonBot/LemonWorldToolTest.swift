@@ -8,6 +8,12 @@ enum LemonWorldToolTest {
         precondition(LemonWorldTool.expectedWorldTool("I am facing a challenge") == nil)
         precondition(LemonWorldTool.expectedWorldTool("How many other players are close to me?") == .nearbyPlayers)
         precondition(LemonWorldTool.expectedWorldTool("What time is it in this world?") == .time)
+        precondition(LemonWorldTool.expectedWorldTool("Which way am I facing?") == .location)
+        precondition(LemonWorldTool.expectedWorldTool("Who owns that building?") == .selectedObject)
+        precondition(LemonWorldTool.expectedWorldTool("Who owns that building's land?") == .land)
+        let scene = ["selected": "The object owner is unknown.", "land": "This land is closed to you."]
+        precondition(LemonWorldTool.selectedObject.facts(scene: scene, inventoryCount: { nil }) == scene["selected"])
+        precondition(LemonWorldTool.land.facts(scene: scene, inventoryCount: { nil }) == scene["land"])
         precondition(!LemonWorldTool.inventory.isRequested(by: "Tell me a joke", expected: nil))
         precondition(!LemonWorldTool.placeSearch("Elsewhere").isRequested(by: "Where is Harbor Square?", expected: .placeSearch("")))
         precondition(LemonWorldTool.placeSearch("Harbor Square").isRequested(by: "Where is Harbor Square?", expected: .placeSearch("")))
