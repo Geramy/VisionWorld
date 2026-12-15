@@ -1,6 +1,11 @@
 include(../VWScreen/ScreenApp.cmake)
 
 vw_add_screen_app(VisionWorldMac)
+set(_loom_mac_lib "${CMAKE_SOURCE_DIR}/build/kernels/render/LoomWorldTrace.apple10.metallib")
+if(EXISTS "${_loom_mac_lib}")
+    target_sources(VisionWorldMac PRIVATE "${_loom_mac_lib}")
+    set_source_files_properties("${_loom_mac_lib}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+endif()
 set_target_properties(VisionWorldMac PROPERTIES
     # The rest of the project is for the headset, unless a target says otherwise.
     XCODE_ATTRIBUTE_SDKROOT macosx

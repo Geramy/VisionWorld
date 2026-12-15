@@ -3,6 +3,7 @@
 #include <VWClient/App/WatchedSetting.hpp>
 
 #import <Foundation/Foundation.h>
+#import <Metal/Metal.h>
 #import <TargetConditionals.h>
 
 namespace vw::client {
@@ -48,6 +49,40 @@ const char* GraphicsSettings::name_of(GraphicsKind kind) {
 
 bool GraphicsSettings::is_own() {
     return WatchedSetting::now<[]() -> bool { return [NSUserDefaults.standardUserDefaults boolForKey:@"GraphicsOwn"]; }>();
+}
+
+std::string GraphicsSettings::loom_kernel_folder() {
+    static const std::string cached = []() -> std::string {
+        id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
+        if (dev == nil || ![dev supportsFamily:MTLGPUFamilyApple10]) {
+            return {};
+        }
+        NSFileManager* fm = NSFileManager.defaultManager;
+        NSString* file = @"LoomWorldTrace.apple10.metallib";
+        NSMutableArray<NSString*>* dirs = [NSMutableArray array];
+        if (NSString* res = NSBundle.mainBundle.resourcePath) {
+            [dirs addObject:res];
+            [dirs addObject:[res stringByAppendingPathComponent:@"kernels/render"]];
+        }
+        [dirs addObject:[fm.currentDirectoryPath stringByAppendingPathComponent:@"build/kernels/render"]];
+        for (NSString* dir in dirs) {
+            if ([fm fileExistsAtPath:[dir stringByAppendingPathComponent:file]]) {
+                return std::string{dir.UTF8String};
+            }
+        }
+        return {};
+    }();
+    return cached;
+}
+
+bool GraphicsSettings::use_loom_renderer() {
+    if (loom_kernel_folder().empty()) {
+        return false;
+    }
+    return WatchedSetting::now<[]() -> bool {
+        NSString* val = [NSUserDefaults.standardUserDefaults stringForKey:@"RendererBackend"];
+        return val != nil && [val caseInsensitiveCompare:@"loom"] == NSOrderedSame;
+    }>();
 }
 
 }  // namespace vw::client

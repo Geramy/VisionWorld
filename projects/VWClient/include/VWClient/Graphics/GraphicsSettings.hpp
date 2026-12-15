@@ -2,6 +2,8 @@
 
 #include <VWClientCore/Graphics/GraphicsChoice.hpp>
 
+#include <string>
+
 namespace vw::client {
 
 /// The choice of the player, as the page Graphics keeps it on the device. It may change at any
@@ -17,6 +19,11 @@ public:
     [[nodiscard]] static const char* name_of(GraphicsKind kind);
     /// False while the app chooses.
     [[nodiscard]] static bool is_own();
+    /// True when the player selected the experimental pure-Loom GPU compute 3D renderer
+    /// (via Settings -> Graphics or `-RendererBackend loom`) AND the device supports it.
+    [[nodiscard]] static bool use_loom_renderer();
+    /// Directory containing `LoomWorldTrace.apple10.metallib`, or empty if unavailable.
+    [[nodiscard]] static std::string loom_kernel_folder();
 };
 
 }  // namespace vw::client

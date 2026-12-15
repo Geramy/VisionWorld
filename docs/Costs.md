@@ -204,3 +204,27 @@ Network traffic is 0 B/s when idle, and capped at 30 Hz (~40 B per `VWThingClick
 calculated from FlatBuffers payload) only while a player is actively deflecting a grabbed
 control. Physical Vision Pro hand-tracking runtime and live multi-player server CPU were
 not measured on hardware in this run.
+
+## VWLoomRender 2-level pure-Loom 3D engine (Apple M5, AMD Strix Halo, AMD RDNA 4)
+
+Measured with `vw_loom_world_bench` running one identical kernel
+(`projects/VWLoomRender/kernels/Trace/LoomWorldTrace.loom`) compiled via `loom-compile`
+to `LoomWorldTrace.apple10.metallib` (18 KB), `LoomWorldTrace.gfx1151.hsaco` (29 KB),
+and `LoomWorldTrace.gfx1201.hsaco` (29 KB). Scene: 10 instances (2× 5,711-triangle
+`vision_helicopter.glb` + tower/pad/radar/crates), 11 TLAS nodes, 3,803–3,805 BLAS nodes,
+5,919 triangles, 64×64 terrain heightfield, analytical Fresnel ocean, and full 2-level BVH
+sun shadows (1 warmup + 15 timed frames):
+
+| GPU / Backend | 1280×720 avg (best) | 1920×1080 avg (best) | 1080p FPS | 1080p Throughput |
+|---|---:|---:|---:|---:|
+| Apple M5 Max (`apple10`, `MetalChip`) | 1.022 ms (0.585 ms) | 1.246 ms (1.239 ms) | 802.5 FPS | 3,328.0 Mrays/s |
+| AMD Strix Halo Radeon 8060S (`gfx1151`, `AmdChip` HSA, zero Vulkan) | 1.307 ms (1.159 ms) | 2.930 ms (2.871 ms) | 341.2 FPS | 1,415.2 Mrays/s |
+| AMD Radeon AI PRO R9700 (`gfx1201`, `AmdChip` HSA, zero Vulkan) | 1.965 ms (1.921 ms) | 3.438 ms (3.340 ms) | 290.8 FPS | 1,206.2 Mrays/s |
+
+Cross-GPU 1920×1080 pixel parity across all 6,220,800 RGB channels: `apple10` vs `gfx1151`
+max channel diff `1/255` (mean `3.05e-6`, `0.0%` differing by `> 2`); `gfx1151` vs
+`gfx1201` max diff `0` (bit-for-bit identical). Calculated GPU buffer footprint for the
+scene is ~613 KB for BVH/triangles/colors/terrain plus 8.29 MB for the 1080p RGBA8 output
+framebuffer (< 9 MB total, zero extra RAM/VRAM when the default `Metal` backend is active).
+Stereo Vision Pro M5 hardware frame times, dense 500+ instance cities, and Windows Strix
+Halo (Phase 5) were not measured in this run.

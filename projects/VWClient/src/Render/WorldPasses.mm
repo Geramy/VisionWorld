@@ -33,6 +33,7 @@ WorldPasses::WorldPasses(const PipelineFactory& factory, id<MTLDevice> device, S
     : memory_(device),
       ground_textures_(device),
       scene_(factory, device),
+      loom_(factory, device),
       waypoints_(factory, device),
       edge_shade_(factory),
       map_(factory),
@@ -87,7 +88,11 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
                                    .shown_at = picture.shown_at};
     prepare_hud(commands, {moment, world_from_room, room_from_head, uniforms.ground_offset},
                 picture.shown_at);
-    scene_.prepare(commands, scene, sight);
+    const bool use_loom = moment.shows_world() && GraphicsSettings::use_loom_renderer() &&
+                          loom_.render(picture, world_from_head, moment, uniforms);
+    if (!use_loom) {
+        scene_.prepare(commands, scene, sight);
+    }
 
     MTLRenderPassDescriptor* pass = picture.make_pass();
     // A headset shows what is infinitely far as a hole.
@@ -97,7 +102,11 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
     memory_.write(std::span{&std::as_const(uniforms), 1}).bind(encoder, VWBufferIndexScene);
     cover_plates(world_from_room);
     if (moment.shows_world()) {
-        scene_.encode(encoder, scene, sight, plate_cover_);
+        if (use_loom) {
+            loom_.encode(encoder);
+        } else {
+            scene_.encode(encoder, scene, sight, plate_cover_);
+        }
         waypoints_.encode(encoder, moment.waypoints, world_from_head);
     }
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,

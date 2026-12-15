@@ -10,16 +10,31 @@ extension MenuPage {
 private struct GraphicsPage: View {
     @Environment(Entrance.self) private var entrance
     @AppStorage("GraphicsOwn") private var isOwn = false
+    @AppStorage("RendererBackend") private var rendererBackend = "metal"
     @State private var isLate = false
 
     private var rows: [String] {
-        guard isOwn else { return ["automatic"] }
-        return ["automatic"] + (isLate ? ["lower"] : []) +
+        let base = VWGraphics.loomAvailable ? ["renderer", "automatic"] : ["automatic"]
+        guard isOwn else { return base }
+        return base + (isLate ? ["lower"] : []) +
             GraphicsWords.all.map { VWGraphics.setting(of: $0.kind) }
     }
 
     var body: some View {
         Form {
+            if VWGraphics.loomAvailable {
+                Section {
+                    Picker("Renderer", selection: $rendererBackend) {
+                        Text("Metal").tag("metal")
+                        Text("Loom (Experimental)").tag("loom")
+                    }
+                    .controllerMenuAction("renderer") {
+                        rendererBackend = rendererBackend == "loom" ? "metal" : "loom"
+                    }
+                } footer: {
+                    Text("Loom renders the 3D world with pure GPU compute ray tracing (Apple M5 / AMD Strix Halo). Switch anytime without restarting.")
+                }
+            }
             Section {
                 Toggle("Automatic", isOn: Binding { !isOwn } set: { isOwn = !$0 })
                     .controllerMenuAction("automatic") { isOwn.toggle() }

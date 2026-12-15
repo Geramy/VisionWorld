@@ -22,6 +22,10 @@ target_link_libraries(vw_physics_bench PRIVATE VW::Physics VW::CompilerOptions)
 add_executable(vw_mesh_bench EXCLUDE_FROM_ALL vw_mesh_bench.cpp)
 target_link_libraries(vw_mesh_bench PRIVATE VW::Physics VW::CompilerOptions)
 
+# Pure Loom 3D world ray-tracing benchmark across Apple M5, AMD Strix Halo (gfx1151), and RDNA 4 (gfx1201).
+add_executable(vw_loom_world_bench EXCLUDE_FROM_ALL loom_world_bench/main.cpp)
+target_link_libraries(vw_loom_world_bench PRIVATE VW::LoomRender VW::CompilerOptions)
+
 if(APPLE AND NOT CMAKE_CROSSCOMPILING)
     add_executable(vw_rt_ai_bench EXCLUDE_FROM_ALL vw_rt_ai_bench.mm)
     set_source_files_properties(vw_rt_ai_bench.mm PROPERTIES

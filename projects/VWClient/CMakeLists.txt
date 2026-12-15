@@ -137,6 +137,7 @@ add_library(VWClient STATIC
     src/Render/GroundNoise.mm
     src/Render/LayerReader.mm
     src/Render/LayerState.mm
+    src/Render/LoomPresenter.mm
     src/Render/GazeAreas.mm
     src/Render/NamePass.mm
     src/Render/GroundTextures.mm
@@ -207,7 +208,7 @@ target_compile_options(VWClient PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>
 # The Xcode generator ignores options for one language.
 set_target_properties(VWClient PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
 target_link_libraries(VWClient
-    PUBLIC VW::ClientCore VW::ScanCore VW::Voice VWPairingApple "-framework ARKit"
+    PUBLIC VW::ClientCore VW::LoomRender VW::ScanCore VW::Voice VWPairingApple "-framework ARKit"
            "-framework AVFAudio" "-framework CompositorServices" "-framework CoreGraphics" "-late"
            "-framework Foundation" "-framework GameController" "-framework ImageIO"
            "-framework Metal" "-framework MetalKit" "-framework Network"
