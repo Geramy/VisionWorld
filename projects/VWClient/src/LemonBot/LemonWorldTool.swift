@@ -76,7 +76,8 @@ enum LemonWorldTool: Equatable {
                        "look for the city ", "can you find ", "could you find ", "find ", "where is ", "look for ",
                        "let’s explore ", "let's explore ", "can we explore ", "i want to explore ", "i’d like to explore ",
                        "i'd like to explore ", "explore ", "how do i get to ",
-                       "how do i reach ", "how can i get to ", "take me to "] {
+                       "how do i reach ", "how can i get to ", "take me to ", "directions to ",
+                       "give me directions to "] {
             guard trimmed.lowercased().hasPrefix(prefix) else { continue }
             let query = String(trimmed.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
             let parts = query.split(whereSeparator: \.isWhitespace)
@@ -89,7 +90,7 @@ enum LemonWorldTool: Equatable {
                 parts.count >= 1 && parts.count <= 4 && !query.contains(" for ") && !query.contains(" to ")
             let reference = ["it", "there", "that place", "that town", "that city"].contains(query.lowercased())
             let destination = (prefix.contains("explore") || prefix.contains("get to") ||
-                prefix.contains("reach") || prefix.contains("take me")) &&
+                prefix.contains("reach") || prefix.contains("take me") || prefix.contains("directions to")) &&
                 parts.count >= 1 && parts.count <= 4 && !query.lowercased().contains(" with ")
             if (explicit || nameLike || plainFind || destination), !reference, !commonRequest, !query.isEmpty, query.utf8.count <= 80,
                query.rangeOfCharacter(from: .controlCharacters) == nil { return query }
