@@ -43,6 +43,7 @@ typedef NS_ENUM(NSInteger, VWOpenness) {
 
 /// Whether the server does not know who the player is, so they can have no friends.
 @property(readonly) BOOL isGuest;
+@property(readonly) VWPersonNumber ownPerson;
 /// Friends, and those who asked or were asked.
 @property(readonly) NSArray<VWFriend*>* everyone;
 /// The groups the player is in or was invited to.

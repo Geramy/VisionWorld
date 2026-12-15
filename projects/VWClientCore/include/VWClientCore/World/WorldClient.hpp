@@ -177,7 +177,8 @@ private:
         if (travel_.hear(answer)) { own_->put_at(answer.position()); }
     }
     void handle(const packets::VWPlayerJoinedPacket& packet) {
-        others_.joined(packet.player(), packet.display_name()); known_(packet);
+        others_.joined(packet.player(), packet.display_name(), packet.companion());
+        known_(packet);
     }
     void handle(const packets::VWPlayerLeftPacket& packet) {
         others_.left(packet.player()); known_(packet);

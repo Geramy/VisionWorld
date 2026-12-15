@@ -18,7 +18,7 @@ void InterestGrid::rebuild(const SessionTable& sessions) {
         placed.is_new = false;
         placed.has_jumped = false;
     }
-    for (const auto& [peer, session] : sessions) {
+    sessions.each_avatar([&](const PlayerSession& session) {
         if (session.slot() >= placed_.size()) {
             placed_.resize(session.slot() + 1);
         }
@@ -29,9 +29,9 @@ void InterestGrid::rebuild(const SessionTable& sessions) {
             placed = {session.player(), cell, &session, true, has_jumped};
             arrivals_.push_back(&session);
         }
-    }
+    });
     // Whoever only left makes them fewer.
-    if (!arrivals_.empty() || sessions.size() != members_.size()) {
+    if (!arrivals_.empty() || sessions.avatar_count() != members_.size()) {
         sort(sessions);
     }
 }
@@ -41,11 +41,11 @@ void InterestGrid::sort(const SessionTable& sessions) {
         placed.session = nullptr;
     }
     members_.clear();
-    members_.reserve(sessions.size());
-    for (const auto& [peer, session] : sessions) {
+    members_.reserve(sessions.avatar_count());
+    sessions.each_avatar([&](const PlayerSession& session) {
         placed_[session.slot()].session = &session;
         members_.push_back(&session);
-    }
+    });
     std::ranges::stable_sort(members_, {}, [this](const auto* session) { return cell_of(*session); });
     groups_.clear();
     for (const auto& member : members_) {

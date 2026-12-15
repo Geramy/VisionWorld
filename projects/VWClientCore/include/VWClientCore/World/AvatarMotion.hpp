@@ -49,6 +49,7 @@ private:
         std::string name;
         std::shared_ptr<const avatar::AvatarLook> look;
         bool is_blocked = false;
+        CompanionRole companion = CompanionRole::None;
         std::optional<AvatarPose> last_pose;
         PoseStream held{};
         /// The last of it, and how much of it counts, from 0 to 1.

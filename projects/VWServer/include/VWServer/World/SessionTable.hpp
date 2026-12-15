@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWServer/Travel/StandingPlace.hpp>
 #include <VWServer/World/CrowdMap.hpp>
 #include <VWServer/World/PlayerSession.hpp>
 
@@ -22,6 +23,10 @@ public:
     PlayerSession& join(PeerId peer, const std::string& display_name,
                         const wire::WorldPosition& spawn, TimePoint now);
 
+    /// A stationary avatar owned by a connection, shown to players through the ordinary interest grid.
+    void request_companion(const PlayerSession& owner, bool spawn, const LandStore& land,
+                           StandingPlace::MayEnter may_enter, TimePoint now);
+
     /// False when the peer had no session.
     bool leave(PeerId peer);
 
@@ -36,13 +41,28 @@ public:
     [[nodiscard]] std::vector<PeerId> peers_silent_since(TimePoint time) const;
     [[nodiscard]] std::size_t size() const { return sessions_.size(); }
 
+    /// Includes companions, which have no connection and do not receive packets.
+    [[nodiscard]] std::size_t avatar_count() const { return sessions_.size() + companions_.size(); }
+    void each_avatar(auto&& visit) const {
+        for (const auto& [peer, session] : sessions_) {
+            visit(session);
+        }
+        for (const auto& [owner, companion] : companions_) {
+            visit(companion);
+        }
+    }
+
     [[nodiscard]] auto begin() const { return sessions_.begin(); }
     [[nodiscard]] auto end() const { return sessions_.end(); }
 
 private:
     static constexpr unsigned kBitsOfCount = 48;
 
+    void dismiss_companion(PeerId owner);
+    [[nodiscard]] std::size_t take_slot();
+
     std::map<PeerId, PlayerSession> sessions_;
+    std::map<PeerId, PlayerSession> companions_;
     CrowdMap crowd_;
     /// Counts on from the number of the server, so no two servers give the same id.
     std::uint64_t next_player_;

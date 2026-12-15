@@ -113,7 +113,7 @@ void OptionsDesk::follow(const Scene& scene, float seconds) {
 }
 
 void OptionsDesk::ask_about_land(const Target& target) {
-    if (!target.abilities.empty() && !has(target, Ability::Person) && !has(target, Ability::Waypoint)) {
+    if (!target.abilities.empty() && target.player == PlayerId{} && !has(target, Ability::Waypoint)) {
         land_.ask(target.place);
     } else {
         land_.forget();

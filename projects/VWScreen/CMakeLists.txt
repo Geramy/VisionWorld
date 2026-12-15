@@ -18,6 +18,9 @@ add_library(VWScreen STATIC
     "${client}/Graphics/LatePictures.cpp"
     "${client}/App/TestServer.mm"
     "${client}/App/WorldEngine.mm"
+    "${client}/App/LemonBot.mm"
+    "${client}/App/LemonMesh.mm"
+    "${client}/App/LemonBeacons.mm"
     "${client}/Avatar/FigureMesh.cpp"
     "${client}/Avatar/FigureShape.cpp"
     "${client}/Comfort/ComfortSettings.mm"
@@ -201,6 +204,20 @@ source_group(TREE "${client}" PREFIX "All devices" FILES ${shared_sources})
 # Parts of the apps that can be tested on this Mac.
 if(VW_BUILD_TESTS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
     enable_language(Swift)
+    add_executable(VWLemonSelectionTest ../VWClient/tests/Lemonade/Selection.swift
+        "${client}/Lemonade/Lemonade.swift" "${client}/Lemonade/LemonNetwork.swift"
+        "${client}/Lemonade/LemonMachines.swift")
+    target_compile_options(VWLemonSelectionTest PRIVATE -parse-as-library -import-objc-header
+        "${client}/../include/VWClient/App/LemonMesh.h")
+    target_link_libraries(VWLemonSelectionTest PRIVATE VWScreen)
+    add_test(NAME LemonSelectionTest COMMAND VWLemonSelectionTest)
+    add_executable(VWLemonConversationTest tests/LemonBot/LemonConversationTest.swift
+        "${client}/LemonBot/LemonConversation.swift" "${client}/LemonBot/LemonMemory.swift")
+    target_compile_options(VWLemonConversationTest PRIVATE -parse-as-library)
+    add_test(NAME LemonConversationTest COMMAND VWLemonConversationTest)
+    add_executable(VWLemonMemoryTest tests/LemonBot/LemonMemoryTest.swift "${client}/LemonBot/LemonMemory.swift")
+    target_compile_options(VWLemonMemoryTest PRIVATE -parse-as-library)
+    add_test(NAME LemonMemoryTest COMMAND VWLemonMemoryTest)
     add_executable(VWWelcomeTest
         tests/Welcome/WelcomeModelTest.swift "${client}/Welcome/WelcomeModel.swift")
     target_compile_options(VWWelcomeTest PRIVATE -parse-as-library)

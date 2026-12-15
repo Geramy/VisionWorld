@@ -55,6 +55,9 @@ public:
     /// Switches echo cancellation off, only to measure how much it does.
     void set_bare(bool is_bare);
 
+    /// Private speech takes turns. Mac voice processing needs matching input and output formats.
+    void private_turn(bool active) { private_turn_ = active; }
+
     /// Plays voice::Chime. Does nothing while it is not running.
     void chime(bool rises);
 
@@ -85,6 +88,7 @@ private:
     std::optional<bool> session_has_microphone_;
     voice::HeardPlaces heard_places_;
     bool is_bare_ = false;
+    bool private_turn_ = false;
     AVAudioFormat* format_in_ = nil;
     double rate_out_ = 0.0;
     std::shared_ptr<std::atomic<std::uint64_t>> samples_heard_ =

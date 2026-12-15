@@ -53,6 +53,7 @@
 #include <VWShared/Packets/Objects/VWScriptStatePacket.hpp>
 #include <VWShared/Packets/Objects/VWThingRequestPacket.hpp>
 #include <VWShared/Packets/Objects/VWThingsPacket.hpp>
+#include <VWShared/Packets/Session/VWCompanionRequestPacket.hpp>
 #include <VWShared/Packets/Session/VWHelloPacket.hpp>
 #include <VWShared/Packets/Session/VWLeavePacket.hpp>
 #include <VWShared/Packets/Session/VWOtherDevicePacket.hpp>
@@ -74,7 +75,8 @@ namespace vw::packets {
 
 /// What the server accepts from a headset.
 using ServerDispatcher = PacketDispatcher<VWPersonProofPacket, VWHelloPacket, VWLeavePacket,
-                                          VWMovePacket, VWSecondJumpMovePacket, VWPosePacket, VWTravelRequestPacket,
+                                          VWCompanionRequestPacket, VWMovePacket, VWSecondJumpMovePacket,
+                                          VWPosePacket, VWTravelRequestPacket,
                                           VWLandOverviewRequestPacket,
                                           VWLandRequestPacket, VWGroupRequestPacket,
                                           VWLandQuestionPacket, VWLandAccessQuestionPacket,

@@ -1,0 +1,107 @@
+import Foundation
+
+// Exercise the production turn loop without opening a real microphone, account or speaker.
+@MainActor final class VWWorldEngine {
+    var isConnected = true
+    let friends = Friends()
+    let voice = Voice()
+    final class Friends { var ownPerson: UInt64 = 0 }
+    final class Voice {
+        var ownBot: UInt64 = 8
+        var privateMicReady = true
+        var privateMicFailed = false
+        var samples: Data?
+        var listens = 0
+        var paused = false
+        func beginPrivateTurn(_ bot: UInt64) -> Bool { listens += 1; paused = false; return bot == ownBot }
+        func takeUtterance() -> Data? {
+            defer { if samples != nil { paused = true }; samples = nil }
+            return samples
+        }
+        func pausePrivateTurn() { paused = true }
+        func endPrivateConversation() { paused = false }
+    }
+}
+
+enum VWTestServerField { static let address: String? = nil }
+@MainActor enum AVAudioApplication {
+    static var allowed = true
+    static func requestRecordPermission() async -> Bool { allowed }
+}
+
+@MainActor final class LemonVoice {
+    static var words = [String]()
+    static var shouldFinish = true
+    static var stopped = false
+    func speak(_ text: String) async throws {
+        Self.words.append(text)
+        Self.stopped = false
+        while !Self.shouldFinish && !Self.stopped { try await Task.sleep(for: .milliseconds(5)) }
+    }
+    func stop() { Self.stopped = true }
+}
+
+struct Lemonade: Equatable {
+    @MainActor static var selected: Lemonade? = Lemonade(server: URL(string: "http://machine.example")!)
+    let server: URL
+    @MainActor static var exchanges = [[[String: String]]]()
+    @MainActor static var shouldFail = false
+    @MainActor static var answer: CheckedContinuation<String, Never>?
+    @MainActor static var delay = false
+    @MainActor func transcribe(_ wav: Data) async throws -> String { String(decoding: wav, as: UTF8.self) }
+    @MainActor func chat(_ messages: [[String: String]]) async throws -> String {
+        Self.exchanges.append(messages)
+        if Self.shouldFail { throw URLError(.notConnectedToInternet) }
+        if Self.delay { return await withCheckedContinuation { Self.answer = $0 } }
+        return "Here."
+    }
+}
+
+@main @MainActor
+struct LemonConversationTest {
+    static func wait(_ condition: () -> Bool) async {
+        let until = ContinuousClock.now + .seconds(3)
+        while !condition() && ContinuousClock.now < until { try? await Task.sleep(for: .milliseconds(5)) }
+        precondition(condition())
+    }
+
+    static func main() async {
+        let engine = VWWorldEngine()
+        let session = LemonConversation(engine: engine, bot: 8)
+        AVAudioApplication.allowed = false
+        session.start(fresh: true)
+        await wait { session.phase == .failed }
+        precondition(engine.voice.listens == 0 && !engine.voice.paused)
+        AVAudioApplication.allowed = true
+        Lemonade.shouldFail = true
+        engine.voice.samples = Data("Where?".utf8)
+        session.start(fresh: true)
+        await wait { session.phase == .failed }
+        precondition(session.memory.messages.isEmpty)
+        Lemonade.shouldFail = false
+        engine.voice.samples = Data("Where?".utf8)
+        session.start(fresh: true)
+        await wait { LemonVoice.words.count == 1 }
+        // Audio already queued to a wireless speaker can outlast the playback callback.
+        try? await Task.sleep(for: .milliseconds(120))
+        precondition(engine.voice.paused)
+        await wait { session.phase == .listening }
+        LemonVoice.shouldFinish = false
+        engine.voice.samples = Data("What did I ask?".utf8)
+        await wait { LemonVoice.words.count == 2 }
+        precondition(session.phase == .speaking && engine.voice.paused)
+        precondition(Lemonade.exchanges.last?.dropFirst().map { $0["role"] } == ["user", "assistant", "user"])
+        session.end()
+        precondition(LemonVoice.stopped && session.phase == .ended && !engine.voice.paused)
+        Lemonade.delay = true
+        engine.voice.samples = Data("Late".utf8)
+        session.start(fresh: true)
+        await wait { Lemonade.answer != nil }
+        engine.voice.ownBot = 0
+        session.checkVisit()
+        Lemonade.answer?.resume(returning: "Never spoken")
+        Lemonade.answer = nil
+        try? await Task.sleep(for: .milliseconds(30))
+        precondition(session.phase == .ended && session.memory.messages.isEmpty && LemonVoice.words.count == 2)
+    }
+}

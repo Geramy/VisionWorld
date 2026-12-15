@@ -17,6 +17,7 @@ enum class PacketId : std::uint8_t {
     VersionRefused = 0x07,
     Suspended = 0x08,
     OtherDevice = 0x09,
+    CompanionRequest = 0x0A,
 
     // Movement
     Move = 0x10,

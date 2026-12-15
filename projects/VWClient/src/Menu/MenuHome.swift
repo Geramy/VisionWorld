@@ -20,6 +20,7 @@ struct MenuHome: View {
                     MenuRow(title: "Back to the world", symbol: "mountain.2")
                 }
                 .controllerMenuAction("back", activate: entrance.closeMenu)
+                LemonBotMenu(engine: entrance.engine, close: entrance.closeMenu)
                 ForEach(MenuPages.listed) { page in
                     NavigationLink(value: page.id) {
                         MenuRow(title: page.title, symbol: page.symbol)

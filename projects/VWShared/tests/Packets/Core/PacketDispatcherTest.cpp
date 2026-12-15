@@ -14,6 +14,7 @@ class RecordingHandler {
 public:
     void operator()(const VWHelloPacket& packet) { seen = "hello " + packet.display_name(); }
     void operator()(const VWLeavePacket&) { seen = "leave"; }
+    void operator()(const VWCompanionRequestPacket&) { seen = "companion"; }
     void operator()(const VWPersonProofPacket&) { seen = "proof"; }
     void operator()(const VWLandOverviewRequestPacket&) { seen = "overview"; }
     void operator()(const VWPosePacket&) { seen = "pose"; }
@@ -64,6 +65,9 @@ TEST_F(PacketDispatcherTest, CallsTheHandlerForTheRightPacket) {
     EXPECT_EQ(handler_.seen, "hello Ada");
     EXPECT_EQ(dispatch(Channel::Unreliable, move_), DispatchResult::Handled);
     EXPECT_EQ(handler_.seen, "move 9");
+    EXPECT_EQ(dispatch(Channel::Reliable, VWCompanionRequestPacket{true}.to_frame()),
+              DispatchResult::Handled);
+    EXPECT_EQ(handler_.seen, "companion");
     const auto extra = VWSecondJumpMovePacket{wire::Move{10, 33, kPlace, {}, 0}, 100, 33}.to_frame();
     EXPECT_EQ(dispatch(Channel::Unreliable, extra), DispatchResult::Handled);
     EXPECT_EQ(handler_.seen, "extra 10");

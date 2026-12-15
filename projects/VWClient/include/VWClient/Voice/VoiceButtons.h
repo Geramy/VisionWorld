@@ -10,6 +10,17 @@ NS_ASSUME_NONNULL_BEGIN
 /// Switches the microphone on and off, like the button in the view.
 - (void)pressMicrophone;
 
+/// Main thread. Only a bot marked as ours by the server can start a private session.
+@property(readonly) uint64_t ownBot;
+- (uint64_t)takeRequestedBot;
+- (BOOL)beginPrivateTurn:(uint64_t)bot;
+@property(readonly) BOOL privateMicReady;
+@property(readonly) BOOL privateMicFailed;
+- (void)pausePrivateTurn;
+- (void)endPrivateConversation;
+/// A complete utterance in mono PCM WAV format, once, kept only in memory.
+- (nullable NSData*)takeUtterance;
+
 /// What to tell the player about voices, once.
 - (nullable NSString*)takeNotice;
 

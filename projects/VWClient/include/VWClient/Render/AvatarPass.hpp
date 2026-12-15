@@ -85,7 +85,10 @@ private:
     void dress_nearest(const std::shared_ptr<ImportedSkins>& skins);
     void draw_figures(id<MTLRenderCommandEncoder> encoder) const;
 
+    void draw_companions(id<MTLRenderCommandEncoder> encoder) const;
+
     id<MTLRenderPipelineState> figure_pipeline_;
+    id<MTLRenderPipelineState> companion_pipeline_;
     id<MTLRenderPipelineState> shadow_pipeline_;
     id<MTLDepthStencilState> figure_depth_;
     id<MTLDepthStencilState> shadow_depth_;

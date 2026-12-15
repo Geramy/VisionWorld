@@ -39,6 +39,9 @@ public:
         for (const auto& group : grid.groups()) {
             bring_in(grid, group);
             for (const auto* viewer : group.members) {
+                if (viewer->is_companion()) {
+                    continue;
+                }
                 auto poses = choose(grid, *viewer, people, tick);
                 if (!poses.empty()) {
                     send(viewer->peer(), packets::VWPosesPacket{tick, std::move(poses)});

@@ -4,6 +4,7 @@
 #include <VWVoice/Codec/VoiceDecoder.hpp>
 
 #include <algorithm>
+#include <bit>
 #include <utility>
 
 namespace vw::voice {
@@ -32,14 +33,24 @@ void SpokenSentence::add(std::span<const float> sound) {
 void SpokenSentence::add_step(std::span<const float, kStepSamples> sound) {
     loudness_ = loudness_of(sound);
     steps_.push_back(encoder_.encode(sound));
-    if (loudness_ > kSpeech) {
+    const bool loud = loudness_ > kSpeech;
+    if (end_ == End::PauseAfterSpeech && !has_begun()) {
+        recent_ <<= 1;
+        recent_.set(0, loud);
+        if (recent_.count() < 5) {
+            return;
+        }
+        // Keep the start of the first syllable as well as the usual leading margin.
+        first_ = steps_.size() - static_cast<std::size_t>(std::bit_width(recent_.to_ulong()));
+    }
+    if (loud) {
         last_ = steps_.size() - 1;
         first_ = first_.value_or(last_);
     }
 }
 
 bool SpokenSentence::has_ended() const {
-    return steps_.size() >= kMostSteps ||
+    return (steps_.size() >= kMostSteps && (end_ == End::TrialLimit || !has_begun())) ||
            (has_begun() && steps_.size() - last_ > static_cast<std::size_t>(kPause / kStep));
 }
 
@@ -58,7 +69,7 @@ std::vector<float> SpokenSentence::take_as_heard() {
             heard.insert(heard.end(), sound.begin(), sound.end());
         }
     }
-    *this = SpokenSentence{};
+    *this = SpokenSentence{end_};
     return heard;
 }
 

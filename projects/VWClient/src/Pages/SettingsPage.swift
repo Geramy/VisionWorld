@@ -55,6 +55,11 @@ private struct SettingsPage: View {
 
     var body: some View {
         Form {
+            Section {
+                NavigationLink(value: MenuPage.intelligence.id) {
+                    MenuRow(title: MenuPage.intelligence.title, symbol: MenuPage.intelligence.symbol)
+                }
+            }
             #if os(visionOS)
             if entrance.stage == .inside {
                 Section {

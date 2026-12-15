@@ -65,6 +65,10 @@ public:
         for (const auto& [player, avatar] : client_.others().in_view()) {
             const bool is_blocked = client_.known().has_blocked(player);
             snapshot.avatars.push_back(avatar);
+            const auto companion = client_.others().companion_of(player);
+            if (companion != CompanionRole::None) {
+                snapshot.companions.emplace(player, companion);
+            }
             snapshot.names.push_back(is_blocked ? "" : client_.others().name_of(player));
             snapshot.looks.push_back(is_blocked ? nullptr : client_.known().looks.of(player));
             if (is_blocked) {
@@ -74,6 +78,12 @@ public:
         snapshot.sightings = client_.others().recent();
         snapshot.held = client_.others().recent_poses();
         return snapshot;
+    }
+
+    void request_companion(bool spawn) {
+        if (client_.is_joined()) {
+            client_.tell(packets::VWCompanionRequestPacket{spawn});
+        }
     }
 
     /// See WorldClient::travel_to(). Once the server agrees, number() changes.

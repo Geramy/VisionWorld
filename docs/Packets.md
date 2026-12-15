@@ -71,6 +71,12 @@ run, stop, undo, or ask the server's AI script helper about a placed thing's Lua
 requests run on the world server using a server-only bearer token; no API keys ship in client apps,
 and AI drafts are returned for review and never auto-published.
 
+## Companions
+
+Version 17 adds the TCP `CompanionRequest` packet at `0x0A`. An action of `1` places the
+sender's companion and `0` dismisses it. The server obtains the owner from the connection.
+`PlayerJoined` marks a companion as belonging to the receiver or to someone else.
+
 ## Who hears of whom, and how often
 
 30 times a second, for all who are within 256 m:

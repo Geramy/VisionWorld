@@ -11,7 +11,8 @@ HoldMeaning meaning_of_hold(PinchUse use, const Target& target, float metres) {
     if (target.abilities.empty()) {
         return HoldMeaning::Walk;
     }
-    const bool is_person = std::ranges::find(target.abilities, Ability::Person) != target.abilities.end();
+    const bool is_person = target.companion == CompanionRole::Own ||
+        std::ranges::find(target.abilities, Ability::Person) != target.abilities.end();
     return metres <= (is_person ? kNearPersonMetres : kNearGroundMetres) ? HoldMeaning::Options
                                                                          : HoldMeaning::Walk;
 }

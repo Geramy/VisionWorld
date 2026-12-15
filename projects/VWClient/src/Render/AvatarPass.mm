@@ -26,6 +26,8 @@ NSURL* people_folder() {
 AvatarPass::AvatarPass(const PipelineFactory& factory, id<MTLDevice> device)
     : figure_pipeline_(
           factory.make_pipeline(@"avatar_vertex", @"avatar_fragment", Blending::Opaque)),
+      companion_pipeline_(
+          factory.make_pipeline(@"lemon_bot_vertex", @"lemon_bot_fragment", Blending::Opaque)),
       shadow_pipeline_(factory.make_pipeline(@"avatar_shadow_vertex", @"avatar_shadow_fragment",
                                              Blending::Transparent)),
       figure_depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
@@ -75,6 +77,7 @@ void AvatarPass::encode(id<MTLRenderCommandEncoder> encoder, bool is_painted) co
     } else {
         draw_figures(encoder);
     }
+    draw_companions(encoder);
 }
 
 void AvatarPass::encode_soft(id<MTLRenderCommandEncoder> encoder, bool is_painted) const {
@@ -135,7 +138,15 @@ void AvatarPass::place_body(const OwnFigure& body, const WorldGround& ground,
 }
 
 void AvatarPass::dress_nearest(const std::shared_ptr<ImportedSkins>& skins) {
-    for (auto& person : std::span{placed_}.first(std::min(placed_.size(), kMostOwnBodies))) {
+    std::size_t dressed = 0;
+    for (auto& person : placed_) {
+        if (person.avatar.is_companion) {
+            continue;
+        }
+        if (dressed == kMostOwnBodies) {
+            break;
+        }
+        ++dressed;
         person.body = workshop_.body_of(person.player, person.look);
         person.skin = skins_.skin_of(person.player, person.look, skins);
     }
@@ -172,7 +183,8 @@ VWAvatar AvatarPass::place_on_land(const AvatarPose& pose, const WorldGround& gr
             .scale = pose.scale,
             .stride = pose.stride,
             .speed = pose.metres_per_second,
-            .look = look_of(pose.player)};
+            .look = look_of(pose.player),
+            .is_companion = pose.companion != CompanionRole::None};
 }
 
 void AvatarPass::encode_shadows(id<MTLRenderCommandEncoder> encoder) const {
@@ -212,6 +224,25 @@ void AvatarPass::draw_figures(id<MTLRenderCommandEncoder> encoder) const {
                           baseInstance:static_cast<NSUInteger>(first - placed_.begin())];
         first = last;
     }
+}
+
+void AvatarPass::draw_companions(id<MTLRenderCommandEncoder> encoder) const {
+    const auto is_companion = [](const PlacedAvatar& person) { return person.avatar.is_companion != 0; };
+    auto from = std::ranges::find_if(placed_, is_companion);
+    if (from == placed_.end()) {
+        return;
+    }
+    [encoder setRenderPipelineState:companion_pipeline_];
+    [encoder setDepthStencilState:figure_depth_];
+    do {
+        const auto to = std::find_if_not(from, placed_.end(), is_companion);
+        [encoder drawPrimitives:MTLPrimitiveTypeTriangle
+                    vertexStart:0
+                    vertexCount:36 * VWLemonBotParts
+                  instanceCount:static_cast<NSUInteger>(to - from)
+                   baseInstance:static_cast<NSUInteger>(from - placed_.begin())];
+        from = std::find_if(to, placed_.end(), is_companion);
+    } while (from != placed_.end());
 }
 
 }  // namespace vw::client

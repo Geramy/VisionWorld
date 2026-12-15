@@ -63,9 +63,15 @@ void PeoplePass::gather(std::span<const PlacedAvatar> people, simd_float3 eye, c
     bodies_.clear();
     looks_.clear();
     presences_.clear();
-    tops_.assign(std::min(people.size(), kMaxPeople), std::nullopt);
-    for (const auto& person : people.first(std::min(people.size(), kMaxPeople))) {
+    tops_.assign(people.size(), std::nullopt);
+    placement_indices_.clear();
+    for (std::size_t index = 0; index < people.size() && people_.size() < kMaxPeople; ++index) {
+        const auto& person = people[index];
         const auto& avatar = person.avatar;
+        if (avatar.is_companion) {
+            continue;
+        }
+        placement_indices_.push_back(index);
         const auto& model = shelf_->model_of(person.player, person.look.get());
         const auto& body = model.body_or(person.body.get());
         const auto has_own = &body != &model.body_or(nullptr);
@@ -183,7 +189,7 @@ std::size_t PeoplePass::write(FrameMemory& memory) {
             first_bone += WornBones::count_of(*body);
             BoneFrames::write(pose, *person.shape, place, has_shapes, frames);
             const auto top = frames[static_cast<std::size_t>(avatar::Bone::Head)].place_of(body->top());
-            tops_[index] = simd_float3{top.x, top.y, top.z};
+            tops_[placement_indices_[index]] = simd_float3{top.x, top.y, top.z};
             if (looks_[index].broader != 1.0F) {
                 BoneFrames::broaden(place.feet, looks_[index].broader, frames);
             }

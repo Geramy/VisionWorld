@@ -51,6 +51,7 @@ public:
                     std::shared_ptr<LookLink> looks, std::shared_ptr<InventoryLink> inventory,
                     std::shared_ptr<RightsLink> rights, std::shared_ptr<FileLink> files,
                     std::shared_ptr<AwayLink> away,
+                    std::shared_ptr<LatestValue<bool>> companion_wish,
                     std::shared_ptr<ScriptLink> scripts = std::make_shared<ScriptLink>());
 
     /// While the server thinks about a wish to travel.
@@ -127,6 +128,7 @@ private:
     std::shared_ptr<RightsLink> rights_;
     std::shared_ptr<FileLink> files_;
     std::shared_ptr<AwayLink> away_;
+    std::shared_ptr<LatestValue<bool>> companion_wish_;
     std::shared_ptr<ScriptLink> scripts_;
     LandLink land_link_;
     std::shared_ptr<NeighbourLink> neighbours_ = std::make_shared<NeighbourLink>();

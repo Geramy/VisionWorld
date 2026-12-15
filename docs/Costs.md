@@ -80,6 +80,8 @@ done since is counted on a Mac, in instructions, which follow the time of a head
 | 24 bots at the start: 16 show every person in both sets of clothes, 8 walk | Not measured | Not measured | Not measured | Not measured. On the network, calculated from a run of one minute: 47 kB/s to each player who stands among them |
 | Choosing who hears of whom, server | 100 people: 0.16 ms a step for places and 0.10 for hands; 256 people: 0.50 and 0.23, before 1.6 and 1.4 with the sending in it | — | About 4 KB for each person, calculated | — |
 | Round planet, server, people in one place | A step in the middle: 20 people 0.08 ms, 100 people 0.54, 256 people 1.5; before 0.25, 1.4 and 4.2. Half of them standing costs the same. 95 % below 2.4 ms with 256 people. Sending what 100 and 256 people are told takes about 0.4 and 0.9 ms more, in a thread beside it | — | 110 MB with 100 people, 125 with 256, for 2 s of the start 225; before 414. 131 MB while 100 people travel. Without a plan 18 MB | — |
+| Stationary Lemon Bot | Reuses avatar updates and draws one batch per contiguous group of bots. Time pending | Calculated for one and twenty bots, before 0 robot triangles, after 84 and 1,680. Each name plate adds two triangles. GPU time pending | One server session without a connection per bot. Footprint pending | Reuses avatar and name textures and buffers. Calculated Metal uniform data per frame is 144 bytes for one visible bot and tag (64 + 80), or 2,880 bytes for twenty, before alignment. Total footprint pending |
+| Private Lemon Bot voice | Time per frame pending | No new drawing pass for speech. GPU time pending | Calculated extra microphone ring capacity 64 KiB per voice link, plus a transient recording and text while speaking. Footprint pending | Footprint pending |
 | Places and hands of others, on the line | 20 people, half of them standing: 44 KB/s for each, before 62, with the land of the first seconds in it. 100 people who walk: 88 KB/s, as before | — | — | — |
 | Physics: heaps, water, carried things | Not measured here | — | Not measured | Not measured |
 | Loose things on the server, in the world (20 people, 200 things kept moving, one thread) | physics for a tick median 0.089 ms, 95 % 0.107, worst 0.314; news for all median 0.080 ms, 95 % 0.104, worst 0.256. Measured, `vw_loose_cost 20 200` | — | 11.5 kB/s for each person, 1 % of it held things | — |
@@ -109,3 +111,12 @@ Network, for each person: ... bytes a second
   server, the largest memory of a run with bots (`/usr/bin/time -v`).
 - Measure the idle case too: what does it cost everybody who does not use it? That should be nothing.
 - Too dear? Make it cheaper with the same look. Do not take it out.
+
+## Lemon Bot speech recognition
+
+A Mac with an M3 Max running Lemonade 2026.50.10 transcribed the same synthetic question,
+“Lemon Bot, where are we standing?”, through both models. After the first request,
+Whisper-Base returned “Lemonbot, where are we standing?” in 70–80 ms across three requests.
+Moonshine-Tiny-Streaming returned “Lemon vod, where are we standing?” in 315–384 ms across
+two warm requests. Whisper-Base is the default. These are HTTP transcription times for one
+clip during a build. End-of-speech to first audible reply has not been measured.

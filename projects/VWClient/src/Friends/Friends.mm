@@ -55,6 +55,10 @@ VWOpenness openness_of(const std::optional<land::Openness>& openness) {
     return self;
 }
 
+- (VWPersonNumber)ownPerson {
+    return static_cast<VWPersonNumber>(_view->own);
+}
+
 - (BOOL)isGuest {
     return _view->is_guest;
 }

@@ -46,8 +46,7 @@ public:
                 std::shared_ptr<MailStore> mail = std::make_shared<MailStore>(),
                 std::shared_ptr<Inventories> inventories = std::make_shared<Inventories>(),
                 std::shared_ptr<Files> files = std::make_shared<Files>())
-        : transport_(transport),
-          rules_(rules),
+        : transport_(transport), rules_(rules),
           ticks_(rules.tick_rate_hz, rules.began_at),
           move_validator_(rules),
           doorkeeper_(rules),
@@ -180,6 +179,11 @@ private:
             sessions_.has_moved(from);
         }
     }
+
+    void take(const PlayerSession& from, const packets::VWCompanionRequestPacket& request, TimePoint now) {
+        sessions_.request_companion(from, request.spawns(), land_, gate_for(from.peer()), now);
+    }
+
     void take(const PlayerSession& from, const packets::VWPosePacket& packet, TimePoint) {
         pose_updates_.hear(from, packet.body(), ticks_.now());
     }

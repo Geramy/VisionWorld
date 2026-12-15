@@ -3,6 +3,7 @@
 #include <VWSchemas/common/Space_generated.h>
 #include <VWShared/Avatar/AvatarLook.hpp>
 #include <VWShared/Avatar/TrackedBody.hpp>
+#include <VWShared/Core/CompanionRole.hpp>
 #include <VWShared/Core/Ids.hpp>
 
 #include <memory>
@@ -33,6 +34,7 @@ struct AvatarPose {
     std::optional<avatar::TrackedBody> tracked{};
     /// From 0 to 1, how much their voice moves the sign at their name.
     float voice_level = 0.0F;
+    CompanionRole companion = CompanionRole::None;
 };
 
 }  // namespace vw::client

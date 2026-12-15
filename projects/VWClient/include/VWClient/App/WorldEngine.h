@@ -3,6 +3,7 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
 
+#import <VWClient/App/LemonMesh.h>
 #import <VWClient/App/OptionPage.h>
 #import <VWClient/App/WaypointSign.h>
 #import <VWClient/Chat/Chat.h>
@@ -112,6 +113,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showSign:(nullable CGImageRef)picture metresWide:(float)metres;
 
 @end
+
+/// Asks the server to place or dismiss this player's companion. Main thread only.
+FOUNDATION_EXPORT void VWRequestLemonBot(VWWorldEngine* engine, BOOL spawn);
 
 @interface VWWorldEngine (Waypoints)
 /// The action gets each sign of a waypoint that must be painted, on the main thread.

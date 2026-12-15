@@ -1,0 +1,146 @@
+import AVFAudio
+import Observation
+
+/// One visit to the companion's page. The selected machine and the bot are fixed for its lifetime.
+@MainActor @Observable
+final class LemonConversation {
+    enum Phase { case ready, asking, listening, waiting, speaking, failed, ended }
+    private(set) var phase = Phase.ready
+    private(set) var status = String(localized: "Ready")
+    private(set) var lastAnswer = ""
+    let memory: LemonMemory
+    let bot: UInt64
+    private let person: UInt64
+    @ObservationIgnored private let engine: VWWorldEngine
+    @ObservationIgnored private let machine: Lemonade?
+    @ObservationIgnored private let speaker = LemonVoice()
+    @ObservationIgnored private var operation: Task<Void, Never>?
+    private var turn = 0
+
+    init(engine: VWWorldEngine, bot: UInt64) {
+        self.engine = engine
+        self.bot = bot
+        person = engine.friends.ownPerson
+        machine = Lemonade.selected
+        memory = LemonMemory(person: person, world: Self.world, server: machine?.server.absoluteString ?? "")
+    }
+
+    static var world: String {
+        let args = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        return (args["ServerAddress"] as? String) ?? VWTestServerField.address
+            ?? (args["DeskKey"] as? String) ?? "default"
+    }
+
+    private var available: Bool {
+        bot != 0 && engine.isConnected && engine.voice.ownBot == bot
+            && engine.friends.ownPerson == person && Lemonade.selected == machine
+    }
+
+    func start(fresh: Bool) {
+        guard let machine, available else {
+            fail(String(localized: "Choose an available Lemonade machine and chat model in Settings."))
+            return
+        }
+        operation?.cancel()
+        turn += 1
+        let id = turn
+        engine.voice.pausePrivateTurn()
+        phase = .asking
+        status = String(localized: "Waiting for microphone permission")
+        operation = Task {
+            let allowed = await AVAudioApplication.requestRecordPermission()
+            guard current(id) else { return }
+            guard allowed else {
+                fail(String(localized: "Allow microphone access in system settings to speak privately."))
+                return
+            }
+            if fresh { memory.clear() }
+            do {
+                try await converse(using: machine, id: id)
+            } catch {
+                if current(id) { fail(error.localizedDescription) }
+            }
+        }
+    }
+
+    private func current(_ id: Int) -> Bool {
+        id == turn && !Task.isCancelled && available
+    }
+
+    private func converse(using machine: Lemonade, id: Int) async throws {
+        while current(id) {
+            guard engine.voice.beginPrivateTurn(bot) else {
+                throw problem(String(localized: "The microphone is unavailable."))
+            }
+            status = String(localized: "Opening the microphone")
+            phase = .asking
+            let opening = ContinuousClock.now
+            var wav: Data?
+            while current(id), wav == nil {
+                if engine.voice.privateMicFailed || (!engine.voice.privateMicReady && opening.duration(to: .now) > .seconds(10)) {
+                    throw problem(String(localized: "The microphone is unavailable."))
+                }
+                if engine.voice.privateMicReady {
+                    phase = .listening
+                    status = String(localized: "Listening privately. Pause when you finish your question.")
+                    wav = engine.voice.takeUtterance()
+                }
+                if wav == nil { try await Task.sleep(for: .milliseconds(30)) }
+            }
+            guard current(id), let words = wav else { return }
+            phase = .waiting
+            status = String(localized: "Transcribing your question")
+            let question = try await machine.transcribe(words)
+            guard current(id) else { return }
+            guard !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+            status = String(localized: "Waiting for Lemon Bot")
+            let prompt = "You are Lemon Bot, a stationary robot companion in Nexus Vision World. "
+                + "You are speaking privately with the player who created you. Answer briefly and naturally for speech. "
+                + "Only describe surroundings you have been told about. Do not claim you can perform actions you cannot take. "
+                + "Your creator placed you on walkable ground. You stay where you were placed."
+            let messages = [["role": "system", "content": prompt]] + memory.messages + [["role": "user", "content": question]]
+            let answer = try await machine.chat(messages)
+            guard current(id) else { return }
+            guard !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw problem(String(localized: "Lemon Bot returned an empty answer."))
+            }
+            memory.append(question: question, answer: answer)
+            lastAnswer = answer
+            phase = .speaking
+            status = String(localized: "Lemon Bot is speaking")
+            do {
+                try await speaker.speak(answer)
+                // The final audio can still be travelling to a wireless output.
+                try await Task.sleep(for: .milliseconds(450))
+            } catch {
+                if current(id) { throw problem(String(localized: "The system voice could not read the answer.")) }
+                return
+            }
+        }
+    }
+
+    /// The page checks even while the network or the permission sheet is waiting.
+    func checkVisit() {
+        if phase != .ended && !available { end() }
+    }
+
+    private func problem(_ text: String) -> NSError {
+        NSError(domain: "LemonBot", code: 1, userInfo: [NSLocalizedDescriptionKey: text])
+    }
+
+    private func fail(_ text: String) {
+        end()
+        phase = .failed
+        status = text
+    }
+
+    func end() {
+        turn += 1
+        operation?.cancel()
+        operation = nil
+        speaker.stop()
+        engine.voice.endPrivateConversation()
+        phase = .ended
+        status = String(localized: "Conversation ended")
+    }
+}

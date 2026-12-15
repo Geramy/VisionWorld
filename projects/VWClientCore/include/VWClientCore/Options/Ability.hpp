@@ -16,6 +16,7 @@ enum class Ability : std::uint8_t {
     Thing,
     /// The sign of a place that may be far away.
     Waypoint,
+    Companion,
 };
 
 }  // namespace vw::client
