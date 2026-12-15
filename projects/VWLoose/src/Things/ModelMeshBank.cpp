@@ -100,10 +100,13 @@ std::shared_ptr<const ModelMeshEntry> ModelMeshBank::decode(ByteView model_file_
     if (file->animations() != nullptr) {
         for (const auto* anim : *file->animations()) {
             if (anim == nullptr || anim->name() == nullptr || anim->tracks() == nullptr) { continue; }
-            ModelAnimClip clip{.name = anim->name()->str(), .duration = anim->duration()};
+            ModelAnimClip clip;
+            clip.name = anim->name()->str();
+            clip.duration = anim->duration();
             for (const auto* tr : *anim->tracks()) {
                 if (tr == nullptr || tr->times() == nullptr || tr->times()->empty()) { continue; }
-                ModelAnimTrackInfo ti{.part = tr->part()};
+                ModelAnimTrackInfo ti;
+                ti.part = tr->part();
                 ti.times.assign(tr->times()->begin(), tr->times()->end());
                 if (tr->translations() != nullptr && tr->translations()->size() == ti.times.size() * 3U) {
                     ti.translations.reserve(ti.times.size());

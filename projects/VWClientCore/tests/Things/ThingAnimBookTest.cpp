@@ -16,7 +16,9 @@ TEST(ThingAnimBookTest, EvaluatesKeyframeRotationAndProceduralOverride) {
     mesh.parts.push_back({.name = "CyclicStick", .pivot = {0.0F, -0.3F, -0.3F}});
 
     const float half90 = std::numbers::pi_v<float> * 0.25F;
-    loose::ModelAnimClip open_door{.name = "OpenDoor", .duration = 1.0F};
+    loose::ModelAnimClip open_door;
+    open_door.name = "OpenDoor";
+    open_door.duration = 1.0F;
     open_door.tracks.push_back({.part = 1,
                                 .times = {0.0F, 1.0F},
                                 .translations = {},
