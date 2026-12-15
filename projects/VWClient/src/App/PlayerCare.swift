@@ -94,25 +94,28 @@ final class PlayerCare {
             open(MenuPage.importing.id)
         }
         let firstStep = engine.firstSteps.step(isInWorld: isInWorld, isMenuOpen: isMenuOpen)
+        let priority: (String, String)?
         if let words = engine.meterWords() {
-            sign.show(words, symbol: "stopwatch")
+            priority = (words, "stopwatch")
         } else if let trouble {
-            sign.show(trouble, symbol: "wifi.exclamationmark")
+            priority = (trouble, "wifi.exclamationmark")
         } else if let notice, notice.ends > .now {
-            sign.show(notice.text, symbol: "exclamationmark.circle")
+            priority = (notice.text, "exclamationmark.circle")
         } else {
-            showWorldSign(isMenuOpen ? nil : firstStep.words, symbol: firstStep.symbol, isInWorld: isInWorld,
-                          isMenuOpen: isMenuOpen)
+            priority = nil
         }
+        showWorldSign(priority?.0 ?? (isMenuOpen ? nil : firstStep.words),
+                      symbol: priority?.1 ?? firstStep.symbol,
+                      allowInstructions: priority == nil && isInWorld && !isMenuOpen && engine.isConnected)
         if self.trouble != trouble {
             self.trouble = trouble
         }
     }
 
-    private func showWorldSign(_ words: String?, symbol: String, isInWorld: Bool, isMenuOpen: Bool) {
+    private func showWorldSign(_ words: String?, symbol: String, allowInstructions: Bool) {
         #if VW_DEVELOPMENT
         let dismiss = engine.voice.takeDevelopmentMessageDismissal()
-        let message = lemonMessage.update(ownBot: isInWorld && !isMenuOpen && engine.voice.ownBot != 0,
+        let message = lemonMessage.update(ownBot: allowInstructions && engine.voice.ownBot != 0,
                                           dismiss: dismiss)
         engine.voice.setDevelopmentMessageShown(message != nil)
         if let message {
