@@ -49,7 +49,7 @@ enum LemonWorldTool: Equatable {
         let nearbySubject = has(" players ", " people ", " anyone ")
         if [" who is here ", " who else is here ", " who s here ", " who else s here ",
             " how many players are there ", " how many people are there "].contains(words) ||
-            (nearbySubject && has(" near me ", " close to me ", " are nearby ", " around here ", " are here ")) {
+            (nearbySubject && has(" near me ", " close to me ", " are nearby ", " players nearby ", " people nearby ", " anyone nearby ", " around here ", " are here ")) {
             return .nearbyPlayers
         }
         if has(" ahead of me ", " behind me ", " in front of me ", " is nearby ", " s nearby ",
