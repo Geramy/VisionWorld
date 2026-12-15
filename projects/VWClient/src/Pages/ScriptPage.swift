@@ -27,13 +27,10 @@ private struct ScriptPage: View {
     @State private var tab: ScriptTab = .code
     @State private var draft = ""
     @State private var prompt = ""
-    @State private var loadedThing: UInt64 = 0
-    @State private var lastRevision: UInt64 = 0
-    @State private var lastAiReply = ""
-    @State private var turns: [AiTurn] = []
+    @State private var loadedThing: UInt64 = 0; @State private var lastRevision: UInt64 = 0
+    @State private var lastAiReply = ""; @State private var turns: [AiTurn] = []
     @State private var dictation = ScriptVoiceDictation()
-    @State private var isImporting = false
-    @State private var importError = ""
+    @State private var isImporting = false; @State private var importError = ""
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.4)) { _ in
@@ -46,7 +43,6 @@ private struct ScriptPage: View {
                     handleImport($0, editor: editor)
                 }
         }
-        .navigationTitle("Script")
     }
 
     @ViewBuilder
@@ -72,11 +68,15 @@ private struct ScriptPage: View {
                 case .console: consolePane(editor)
                 }
             }
+            #if os(visionOS)
             .padding(18)
             .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.ultraThickMaterial)
                 .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.black.opacity(0.45)))
                 .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.16))))
             .padding(12)
+            #else
+            .padding(14)
+            #endif
         }
     }
 
@@ -119,12 +119,17 @@ private struct ScriptPage: View {
             if !importError.isEmpty {
                 Text(verbatim: importError).font(.caption).foregroundStyle(.orange)
             }
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Button("Import…") { isImporting = true }
                 Button("Check") { editor.check(draft) }
+                Spacer()
                 Button("Save & Run") { editor.saveAndRun(draft) }.buttonStyle(.borderedProminent)
-                if editor.isRunning { Button("Stop", role: .destructive) { editor.stop() } }
-                if editor.canUndo { Button("Undo") { editor.undo() } }
+            }
+            if editor.isRunning || editor.canUndo {
+                HStack(spacing: 8) {
+                    if editor.isRunning { Button("Stop", role: .destructive) { editor.stop() } }
+                    if editor.canUndo { Button("Undo") { editor.undo() } }
+                }
             }
         }
     }

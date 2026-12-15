@@ -43,6 +43,9 @@ struct EntryList: View {
                         EntryRow(entry: entry, isChosen: isChosen(entry)) { model.choose($0, for: [entry]) }
                     }
                 }
+                #if !os(visionOS)
+                .scrollContentBackground(.hidden)
+                #endif
             }
         }
         .controllerMenuNavigation(entrance.menu, page: MenuPage.inventory.id,

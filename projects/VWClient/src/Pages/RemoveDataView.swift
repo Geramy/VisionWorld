@@ -46,6 +46,7 @@ struct RemoveDataView: View {
             }
             .formStyle(.grouped)
             .navigationTitle("Remove my data")
+            .fitsASheet()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

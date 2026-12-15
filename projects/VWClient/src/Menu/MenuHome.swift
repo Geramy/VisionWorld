@@ -22,10 +22,8 @@ struct MenuHome: View {
                 .controllerMenuAction("back", activate: entrance.closeMenu)
                 LemonBotMenu(engine: entrance.engine, close: entrance.closeMenu)
                 ForEach(MenuPages.listed) { page in
-                    NavigationLink(value: page.id) {
-                        MenuRow(title: page.title, symbol: page.symbol)
-                    }
-                    .controllerMenuAction(page.id) { menu.pages.append(page.id) }
+                    MenuLink(page: page)
+                        .controllerMenuAction(page.id) { menu.pages.append(page.id) }
                 }
             }
             Section {
@@ -46,8 +44,19 @@ struct MenuHome: View {
         }
         #else
         .buttonStyle(.plain)
+        .scrollContentBackground(.hidden)
         #endif
+        #if !os(macOS)
         .navigationTitle("Nexus Vision World")
+        #endif
+        #if os(iOS)
+        .toolbarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Close", systemImage: "xmark") { entrance.closeMenu() }
+            }
+        }
+        #endif
     }
 
     private func leave() {

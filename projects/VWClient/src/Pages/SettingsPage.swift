@@ -56,9 +56,7 @@ private struct SettingsPage: View {
     var body: some View {
         Form {
             Section {
-                NavigationLink(value: MenuPage.intelligence.id) {
-                    MenuRow(title: MenuPage.intelligence.title, symbol: MenuPage.intelligence.symbol)
-                }
+                MenuLink(page: .intelligence)
             }
             #if os(visionOS)
             if entrance.stage == .inside {
@@ -168,10 +166,8 @@ private struct SettingsPage: View {
             }
             #endif
             Section {
-                NavigationLink(value: MenuPage.graphics.id) {
-                    MenuRow(title: MenuPage.graphics.title, symbol: MenuPage.graphics.symbol)
-                }
-                .controllerMenuAction(MenuPage.graphics.id) { entrance.menu.pages.append(MenuPage.graphics.id) }
+                MenuLink(page: .graphics)
+                    .controllerMenuAction(MenuPage.graphics.id) { entrance.menu.pages.append(MenuPage.graphics.id) }
             } footer: {
                 Text("How finely people, the land, the sky and everything else are drawn.")
             }

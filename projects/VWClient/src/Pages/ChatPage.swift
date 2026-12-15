@@ -18,7 +18,9 @@ private struct ChatPage: View {
                 connected.tellProblems(of: engine, at: time.date)
             } else {
                 NotConnectedView(about: "You can write to others once you are connected.")
+                    #if !os(macOS)
                     .navigationTitle("Chat")
+                    #endif
             }
         }
         .sheet(item: $menu.reported) {
@@ -37,7 +39,10 @@ private struct ChatPage: View {
             // What somebody has begun to write to one never goes to another.
             .id(audience.id)
         } else {
-            ConversationList().navigationTitle("Chat")
+            ConversationList()
+                #if !os(macOS)
+                .navigationTitle("Chat")
+                #endif
         }
     }
 }

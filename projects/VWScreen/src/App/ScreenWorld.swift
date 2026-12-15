@@ -12,7 +12,9 @@ struct ScreenWorld: View {
             WorldSurface(entrance: entrance)
                 .ignoresSafeArea()
                 .accessibilityLabel("The world")
-            ScreenControls(engine: entrance.engine)
+            if !entrance.menu.isOpen {
+                ScreenControls(engine: entrance.engine)
+            }
             if entrance.menu.isOpen {
                 ScreenMenu(entrance: entrance)
                     .transition(.move(edge: .trailing).combined(with: .opacity))

@@ -18,17 +18,11 @@ private enum EditTab: String, CaseIterable, Identifiable {
 /// physics & collision checkboxes (Actual Mesh BVH vs Box), and Object Inventory / Contents folder.
 private struct ObjectEditPage: View {
     @Environment(Entrance.self) private var entrance
-    @Environment(\.dismiss) private var dismiss
     @State private var tab: EditTab = .general
     @State private var loadedThing: UInt64 = 0
-    @State private var posX = ""
-    @State private var posY = ""
-    @State private var posZ = ""
-    @State private var sizeX = ""
-    @State private var sizeY = ""
-    @State private var sizeZ = ""
-    @State private var yawDeg = ""
-    @State private var confirmDelete = false
+    @State private var posX = ""; @State private var posY = ""; @State private var posZ = ""
+    @State private var sizeX = ""; @State private var sizeY = ""; @State private var sizeZ = ""
+    @State private var yawDeg = ""; @State private var confirmDelete = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.35)) { _ in
@@ -38,7 +32,6 @@ private struct ObjectEditPage: View {
                 .onAppear { syncFields(obj, force: true) }
                 .onChange(of: obj.revision) { _, _ in syncFields(obj, force: false) }
         }
-        .navigationTitle("Edit Object")
     }
 
     @ViewBuilder
@@ -66,17 +59,18 @@ private struct ObjectEditPage: View {
                     }
                 }
             }
+            #if os(visionOS)
             .padding(18)
             .background {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(.ultraThickMaterial)
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(Color.black.opacity(0.45)))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .strokeBorder(.white.opacity(0.16), lineWidth: 1))
+                RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.ultraThickMaterial)
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.black.opacity(0.45)))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.16)))
             }
             .shadow(color: .black.opacity(0.45), radius: 20, y: 8)
             .padding(14)
+            #else
+            .padding(14)
+            #endif
         }
     }
 
@@ -136,18 +130,21 @@ private struct ObjectEditPage: View {
                 .padding(.top, 4)
             }
             if obj.isOwn {
-                HStack(spacing: 10) {
-                    Button { obj.startMove(); dismiss() } label: { Label("Move", systemImage: "move.3d") }
-                    Button { obj.startTurn(); dismiss() } label: { Label("Turn", systemImage: "arrow.triangle.2.circlepath") }
-                    Button { obj.startResize(); dismiss() } label: { Label("Size", systemImage: "arrow.up.left.and.arrow.down.right") }
-                    Spacer()
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) {
+                        Button { obj.startMove(); entrance.closeMenu() } label: { Label("Move", systemImage: "move.3d") }
+                        Button { obj.startTurn(); entrance.closeMenu() } label: { Label("Turn", systemImage: "arrow.triangle.2.circlepath") }
+                        Button { obj.startResize(); entrance.closeMenu() } label: { Label("Size", systemImage: "arrow.up.left.and.arrow.down.right") }
+                    }
+                    .frame(maxWidth: .infinity)
                     Button(role: .destructive) { confirmDelete = true } label: {
-                        Label("Take Away", systemImage: "trash")
+                        Label("Take Away", systemImage: "trash").frame(maxWidth: .infinity)
                     }
                     .confirmationDialog("Remove this object from the world?", isPresented: $confirmDelete) {
-                        Button("Take Away", role: .destructive) { obj.removeObject(); dismiss() }
+                        Button("Take Away", role: .destructive) { obj.removeObject(); entrance.closeMenu() }
                     }
                 }
+                .buttonStyle(.bordered)
             }
         }
     }
