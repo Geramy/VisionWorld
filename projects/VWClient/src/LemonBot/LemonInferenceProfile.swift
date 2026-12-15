@@ -13,6 +13,16 @@ enum LemonInferenceProfile: Equatable {
         }
     }
 
+    #if VW_DEVELOPMENT
+    static func developmentCapability(server: URL, model: String, arguments: [String: Any]) -> Capability? {
+        guard let endpoint = arguments["LemonDevelopmentLoomEndpoint"] as? String,
+              let expectedModel = arguments["LemonDevelopmentLoomModel"] as? String,
+              model == "loom-fun/Qwen-Qwen4-35B-A3B-loom", expectedModel == model,
+              endpoint == server.absoluteString else { return nil }
+        return .greedyLoom
+    }
+    #endif
+
     func apply(to body: inout [String: Any], capability: Capability) {
         guard capability != .unknown else { return }
         let temperature: Double, topP: Double, tokens: Int

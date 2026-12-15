@@ -44,5 +44,15 @@ enum LemonInferenceProfileTest {
             model: "unknown", messages: messages, offerTools: false, capability: .unknown)
         let untouched = try JSONSerialization.jsonObject(with: generic) as? [String: Any]
         precondition(Set(untouched?.keys.map { $0 } ?? []) == ["model", "messages", "stream"])
+        #if VW_DEVELOPMENT
+        let endpoint = URL(string: "http://example.test:13305")!
+        let model = "loom-fun/Qwen-Qwen4-35B-A3B-loom"
+        let arguments = ["LemonDevelopmentLoomEndpoint": endpoint.absoluteString, "LemonDevelopmentLoomModel": model]
+        precondition(LemonInferenceProfile.developmentCapability(server: endpoint, model: model, arguments: arguments) == .greedyLoom)
+        let other = URL(string: "http://another.test:13305")!
+        precondition(LemonInferenceProfile.developmentCapability(server: other, model: model, arguments: arguments) == nil)
+        precondition(LemonInferenceProfile.developmentCapability(server: endpoint, model: "same-family-other", arguments: arguments) == nil)
+        precondition(LemonInferenceProfile.developmentCapability(server: endpoint, model: model, arguments: [:]) == nil)
+        #endif
     }
 }

@@ -121,4 +121,8 @@ uses 0.7, 0.8 and 192. Both disable model thinking. Imagination uses 0.9, 0.95 a
 with thinking left to the model. The app checks the selected machine's model catalog
 before using those settings. Unverified servers and models keep their existing request
 settings. A separately verified greedy Loom backend would receive token limits and
-the thinking option, without sampling parameters. Loom discovery is not enabled.
+the thinking option, without sampling parameters. Development builds can validate the
+specific Loom backend by passing both `-LemonDevelopmentLoomEndpoint ENDPOINT` and
+`-LemonDevelopmentLoomModel loom-fun/Qwen-Qwen4-35B-A3B-loom` at launch. Both
+arguments must match the current selection exactly. These arguments do not change the
+selected endpoint or model, are never saved, and are excluded from Release.

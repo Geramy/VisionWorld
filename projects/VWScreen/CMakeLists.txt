@@ -223,7 +223,8 @@ if(VW_BUILD_TESTS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
     add_executable(VWLemonInferenceProfileTest tests/LemonBot/LemonInferenceProfileTest.swift
         "${client}/LemonBot/LemonInferenceProfile.swift" "${client}/LemonBot/LemonTurnIntent.swift"
         "${client}/LemonBot/LemonWorldTool.swift" "${client}/LemonBot/LemonPlaceTurn.swift")
-    target_compile_options(VWLemonInferenceProfileTest PRIVATE -parse-as-library)
+    target_compile_options(VWLemonInferenceProfileTest PRIVATE -parse-as-library
+        $<$<NOT:$<CONFIG:Release>>:-DVW_DEVELOPMENT>)
     add_test(NAME LemonInferenceProfileTest COMMAND VWLemonInferenceProfileTest)
     add_executable(VWLemonWorldToolTest tests/LemonBot/LemonWorldToolTest.swift "${client}/LemonBot/LemonWorldTool.swift")
     target_compile_options(VWLemonWorldToolTest PRIVATE -parse-as-library)

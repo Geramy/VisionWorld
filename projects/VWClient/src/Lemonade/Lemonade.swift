@@ -18,8 +18,16 @@ struct Lemonade: Equatable {
               let model = defaults.string(forKey: "LemonChat"), !model.isEmpty else { return nil }
         let confirmed = defaults.string(forKey: "LemonInferenceMachine") == address &&
             (defaults.stringArray(forKey: "LemonInferenceModels") ?? []).contains(model)
+        let capability: LemonInferenceProfile.Capability = confirmed ? .lemonLlama : .unknown
+        #if VW_DEVELOPMENT
+        let development = LemonInferenceProfile.developmentCapability(server: server, model: model,
+            arguments: defaults.volatileDomain(forName: UserDefaults.argumentDomain))
         return Lemonade(server: server, model: model, voice: defaults.string(forKey: "LemonSpeechVoice") ?? "af_heart",
-                        capability: confirmed ? .lemonLlama : .unknown)
+                        capability: development ?? capability)
+        #else
+        return Lemonade(server: server, model: model, voice: defaults.string(forKey: "LemonSpeechVoice") ?? "af_heart",
+                        capability: capability)
+        #endif
     }
 
     static func origin(_ address: String) -> URL? {
