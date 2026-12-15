@@ -16,14 +16,14 @@ final class TroubleSign {
     }
 
     /// Call it a few times a second. Nil when all is well.
-    func show(_ newText: String?, symbol: String) {
+    func show(_ newText: String?, symbol: String, privateMessage: Bool = false) {
         guard newText != text else { return }
         text = newText
         guard let text else {
             engine.showSign(nil, metresWide: 0)
             return
         }
-        VWWorldEngine.log("Telling the player: \(text)")
+        if !privateMessage { VWWorldEngine.log("Telling the player: \(text)") }
         let renderer = ImageRenderer(
             content: TroubleSignView(text: text, symbol: symbol).environment(\.dynamicTypeSize, textSize))
         renderer.scale = Self.pixelsPerPoint
@@ -31,7 +31,7 @@ final class TroubleSign {
         let picture = renderer.cgImage
         let points = Double(picture?.width ?? 0) / Self.pixelsPerPoint
         engine.showSign(picture, metresWide: Float(points * Self.metresPerPoint))
-        AccessibilityNotification.Announcement(text).post()
+        if !privateMessage { AccessibilityNotification.Announcement(text).post() }
     }
 
     private var textSize: DynamicTypeSize {

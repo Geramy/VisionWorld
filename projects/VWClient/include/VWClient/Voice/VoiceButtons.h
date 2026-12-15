@@ -19,6 +19,8 @@ typedef NS_ENUM(uint32_t, VWLemonExpression) {
 @property(readonly) uint64_t ownBot;
 - (uint64_t)takeRequestedBot;
 - (uint64_t)takeFreshBot;
+- (BOOL)takeDevelopmentMessageDismissal;
+- (void)setDevelopmentMessageShown:(BOOL)shown;
 - (BOOL)beginPrivateTurn:(uint64_t)bot;
 @property(readonly) BOOL privateMicReady;
 @property(readonly) BOOL privateMicFailed;

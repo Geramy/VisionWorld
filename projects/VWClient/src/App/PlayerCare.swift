@@ -21,6 +21,10 @@ final class PlayerCare {
     private(set) var farewell: LocalizedStringResource?
     /// Why the player could not do what they just asked for.
     @ObservationIgnored private var lemon: LemonConversation?
+    #if VW_DEVELOPMENT
+    @ObservationIgnored private var lemonMessage = LemonDevelopmentMessage(directory: LemonDevelopmentTrace.directory,
+                                                                           interval: .seconds(1))
+    #endif
     @ObservationIgnored private var notice: Notice?
     @ObservationIgnored private var microphoneKeys: MicrophoneKeys?
     @ObservationIgnored private var isInWorld = false
@@ -97,11 +101,26 @@ final class PlayerCare {
         } else if let notice, notice.ends > .now {
             sign.show(notice.text, symbol: "exclamationmark.circle")
         } else {
-            sign.show(isMenuOpen ? nil : firstStep.words, symbol: firstStep.symbol)
+            showWorldSign(isMenuOpen ? nil : firstStep.words, symbol: firstStep.symbol, isInWorld: isInWorld,
+                          isMenuOpen: isMenuOpen)
         }
         if self.trouble != trouble {
             self.trouble = trouble
         }
+    }
+
+    private func showWorldSign(_ words: String?, symbol: String, isInWorld: Bool, isMenuOpen: Bool) {
+        #if VW_DEVELOPMENT
+        let dismiss = engine.voice.takeDevelopmentMessageDismissal()
+        let message = lemonMessage.update(ownBot: isInWorld && !isMenuOpen && engine.voice.ownBot != 0,
+                                          dismiss: dismiss)
+        engine.voice.setDevelopmentMessageShown(message != nil)
+        if let message {
+            sign.show(message, symbol: "wrench.and.screwdriver", privateMessage: true)
+            return
+        }
+        #endif
+        sign.show(words, symbol: symbol)
     }
 
     private func lookAtLemonBot(isInWorld: Bool) {

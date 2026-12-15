@@ -84,3 +84,17 @@ xcrun devicectl device copy from --device DEVICE --domain-type appDataContainer 
 On Mac, look in the development app's private Application Support folder. Keep the file
 local because it can contain speech and in-game information. Release builds exclude this
 trace.
+
+To show a short test instruction in the world, write plain UTF-8 text to a local file,
+then copy it to the development app's private container once the app has launched:
+
+```sh
+xcrun devicectl device copy to --device DEVICE --domain-type appDataContainer \
+  --domain-identifier BUNDLE_ID --source ./message.txt \
+  --destination 'Library/Application Support/LemonBotDevelopment/message.txt'
+```
+
+The message appears when your bot is present, including before conversation starts.
+Keep it short and at most 1,024 bytes. Select your bot and choose **Dismiss Test
+Instructions** to hide it. Copy a different message to show it again. The sign does not
+record the text in the conversation or system logs and does not share it with other players.
