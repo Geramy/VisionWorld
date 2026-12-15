@@ -53,9 +53,9 @@ struct ScriptDiagnosticWire {
 struct ScriptRequest {
     ThingId thing{};
     ScriptAction action = ScriptAction::Load;
-    std::string source;
-    std::string prompt;
-    std::vector<std::string> history;
+    std::string source{};
+    std::string prompt{};
+    std::vector<std::string> history{};
 
     [[nodiscard]] bool operator==(const ScriptRequest&) const = default;
 };

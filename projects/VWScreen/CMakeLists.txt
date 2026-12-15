@@ -223,6 +223,12 @@ if(VW_BUILD_TESTS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
     target_compile_options(VWWelcomeTest PRIVATE -parse-as-library)
     add_test(NAME WelcomeModelTest COMMAND VWWelcomeTest)
 
+    add_executable(VWScriptFileImportTest
+        ../VWClient/tests/Scripting/ScriptFileImportTest.swift
+        "${client}/Pages/ScriptFileImport.swift")
+    target_compile_options(VWScriptFileImportTest PRIVATE -parse-as-library)
+    add_test(NAME ScriptFileImportTest COMMAND VWScriptFileImportTest)
+
     add_executable(VWControllerButtonsTest tests/Input/ControllerButtonsTest.swift
         "${client}/Menu/ControllerMenuButton.swift" "${client}/Voice/MicrophoneKeys.swift")
     target_compile_options(VWControllerButtonsTest PRIVATE -parse-as-library)

@@ -50,6 +50,8 @@
     <string>Nexus Vision World connects to its server, so you can meet the people there, and to your own phone if you pair it. It can also find your Lemonade machine.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>Nearby players hear you when you turn on voice. During a private Lemon Bot conversation your chosen Lemonade machine receives your speech instead.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Turns your voice into text on this device when you talk to the in-world Script AI helper. Recordings stay on this device.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
         <key>UIApplicationSupportsMultipleScenes</key>
@@ -80,6 +82,29 @@
                 <key>public.mime-type</key>
                 <array>
                     <string>model/gltf-binary</string>
+                </array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>com.visionworld.luau</string>
+            <key>UTTypeDescription</key>
+            <string>Luau script</string>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>public.source-code</string>
+                <string>public.plain-text</string>
+            </array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>luau</string>
+                    <string>lua</string>
+                </array>
+                <key>public.mime-type</key>
+                <array>
+                    <string>text/plain</string>
                 </array>
             </dict>
         </dict>

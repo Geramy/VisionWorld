@@ -124,10 +124,10 @@ jobs:
           command -v ninja > /dev/null || brew install -q ninja
           cmake --preset release -B build/macos-tests -DVW_PEOPLE_DIR="$VW_PEOPLE_DIR"
           cmake --build build/macos-tests --target \
-            VWWelcomeTest VWControllerButtonsTest VWControllerMenuViewTest \
+            VWWelcomeTest VWScriptFileImportTest VWControllerButtonsTest VWControllerMenuViewTest \
             VWPairingAppleTests VWScanMakerTests
           ctest --test-dir build/macos-tests/projects/VWScreen --output-on-failure \
-            -R '^(WelcomeModelTest|ControllerButtonsTest|ControllerMenuViewTest)$'
+            -R '^(WelcomeModelTest|ScriptFileImportTest|ControllerButtonsTest|ControllerMenuViewTest)$'
           build/macos-tests/projects/VWPairing/VWPairingAppleTests --gtest_brief=1
           build/macos-tests/projects/VWScanMaker/VWScanMakerTests --gtest_brief=1
       - name: Show what went wrong
