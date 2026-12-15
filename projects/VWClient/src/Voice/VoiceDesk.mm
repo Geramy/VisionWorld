@@ -39,7 +39,11 @@ void VoiceDesk::update(const Scene& scene, std::vector<Remark> remarks) {
         exchange_.set_neighbours({});
     }
     people_.assign(scene.people.begin(), scene.people.end());
+    const auto own_bot = link_.own_bot.load();
     for (auto& person : people_) {
+        if (person.companion == CompanionRole::Own && person.player == own_bot) {
+            person.lemon_expression = link_.lemon_expression.load();
+        }
         person.voice_level = voice::shown_level(talks_.loudness_of(person.player));
     }
     if (partner_) {

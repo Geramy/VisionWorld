@@ -63,6 +63,12 @@
     _link->private_mic.route = vw::voice::PrivateMicrophone::Route::Quiet;
 }
 
+- (void)showLemonExpression:(VWLemonExpression)expression bot:(uint64_t)bot {
+    if (bot == self.ownBot || expression == VWLemonExpressionIdle) {
+        _link->lemon_expression = expression;
+    }
+}
+
 - (void)endPrivateConversation {
     if (_link->private_mic.route == vw::voice::PrivateMicrophone::Route::World) { return; }
     [self pausePrivateTurn];

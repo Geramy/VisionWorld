@@ -1,5 +1,7 @@
 import Foundation
 
+enum VWLemonExpression { case idle, listening, waiting, speaking }
+
 // Exercise the production turn loop without opening a real microphone, account or speaker.
 @MainActor final class VWWorldEngine {
     var isConnected = true
@@ -8,6 +10,8 @@ import Foundation
     final class Friends { var ownPerson: UInt64 = 0 }
     final class Voice {
         var ownBot: UInt64 = 8
+        var expression: VWLemonExpression = .idle
+        func showLemonExpression(_ value: VWLemonExpression, bot: UInt64) { expression = value }
         var privateMicReady = true
         var privateMicFailed = false
         var samples: Data?
@@ -97,11 +101,11 @@ struct LemonConversationTest {
         Lemonade.shouldFail = false
         var observedSpeechRequest = false
         Lemonade.onSpeech = {
-            precondition(session.phase == .preparingVoice && engine.voice.paused)
+            precondition(session.phase == .preparingVoice && engine.voice.paused && engine.voice.expression == .waiting)
             observedSpeechRequest = true
         }
         Lemonade.onTranscribe = { precondition(session.phase == .transcribing && engine.voice.paused) }
-        LemonVoice.whenStarted = { precondition(session.phase == .preparingVoice && engine.voice.paused) }
+        LemonVoice.whenStarted = { precondition(session.phase == .preparingVoice && engine.voice.paused && engine.voice.expression == .waiting) }
         engine.voice.samples = Data("Where?".utf8)
         session.start(fresh: true)
         await wait { LemonVoice.words.count == 1 }
@@ -110,6 +114,7 @@ struct LemonConversationTest {
         try? await Task.sleep(for: .milliseconds(120))
         precondition(engine.voice.paused)
         await wait { session.phase == .listening }
+        precondition(engine.voice.expression == .listening)
         // Quiet listening must not produce any new requests or playback.
         let exchanges = Lemonade.exchanges.count
         try? await Task.sleep(for: .milliseconds(150))
@@ -117,7 +122,7 @@ struct LemonConversationTest {
         LemonVoice.shouldFinish = false
         engine.voice.samples = Data("What did I ask?".utf8)
         await wait { LemonVoice.words.count == 2 }
-        precondition(session.phase == .speaking && engine.voice.paused)
+        precondition(session.phase == .speaking && engine.voice.paused && engine.voice.expression == .speaking)
         precondition(Lemonade.exchanges.last?.dropFirst().map { $0["role"] } == ["user", "assistant", "user"])
         let prompt = Lemonade.exchanges.last?.first?["content"] ?? ""
         precondition(prompt.contains("plain text without Markdown"))
@@ -126,6 +131,7 @@ struct LemonConversationTest {
 
         session.end()
         precondition(LemonVoice.stopped && session.phase == .ended && !engine.voice.paused)
+        precondition(engine.voice.expression == .idle)
         Lemonade.delay = true
         engine.voice.samples = Data("Late".utf8)
         session.start(fresh: true)

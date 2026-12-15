@@ -49,7 +49,7 @@ struct VWFigureVertex {
 
 /// The soft shadow of a person is drawn as so many strips across.
 enum VWSpot { VWSpotBands = 6 };
-enum VWLemonBot { VWLemonBotParts = 7 };
+enum VWLemonBot { VWLemonBotParts = 9, VWLemonBotTiles = 4 };
 
 /// One player in one frame.
 struct VWAvatar {
@@ -66,6 +66,7 @@ struct VWAvatar {
     /// Picks the clothes, skin and hair.
     unsigned int look;
     unsigned int is_companion;
+    unsigned int lemon_expression;
 };
 
 /// Leading space for the lemon, in half heights of a plate.

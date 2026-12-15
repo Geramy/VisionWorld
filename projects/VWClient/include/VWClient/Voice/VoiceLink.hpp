@@ -16,6 +16,7 @@ struct VoiceLink {
     voice::PrivateMicrophone private_mic;
     std::atomic<PlayerId> own_bot{};
     std::atomic<PlayerId> requested_bot{};
+    std::atomic<uint32_t> lemon_expression{};
     std::atomic<bool> private_mic_ready{false};
     std::atomic<bool> private_mic_failed{false};
 

@@ -5,7 +5,19 @@ import Observation
 @MainActor @Observable
 final class LemonConversation {
     enum Phase { case ready, asking, listening, transcribing, thinking, preparingVoice, speaking, failed, ended }
-    private(set) var phase = Phase.ready
+    private(set) var phase = Phase.ready {
+        didSet {
+            guard phase != oldValue else { return }
+            let expression: VWLemonExpression
+            switch phase {
+            case .listening: expression = .listening
+            case .transcribing, .thinking, .preparingVoice: expression = .waiting
+            case .speaking: expression = .speaking
+            default: expression = .idle
+            }
+            engine.voice.showLemonExpression(expression, bot: bot)
+        }
+    }
     private(set) var status = String(localized: "Ready")
     private(set) var lastAnswer = ""
     let memory: LemonMemory

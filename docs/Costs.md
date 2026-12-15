@@ -141,3 +141,13 @@ were not measured. CPU, GPU, RAM and VRAM deltas and headset playback remain unm
 The production Mac player's start callback fired 264 ms after submitting that WAV and
 24 ms on replay. The first playback was stopped after 300 ms and reported cancellation at
 333 ms. The replay completed at 4.711 s. These callbacks measure software events.
+
+
+## Lemon Bot shell and face
+
+Calculated geometry rises from 84 to 1,728 triangles for one visible bot and from 1,680
+to 34,560 triangles for twenty. Each name plate still adds two triangles. The renderer
+uses the existing companion pass and generates the rounded shell from dimensions in the
+shader, with no vertex asset or texture. The expression fits in existing padding in the
+64-byte per-avatar GPU record. The renderer receives one local state value and continues
+to use the frame's existing clock. No additional messages are sent to the world.

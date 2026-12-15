@@ -11,6 +11,7 @@ struct BotFragment {
     float2 local;
     uint part [[flat]];
     uint face [[flat]];
+    uint expression [[flat]];
     uint view [[flat]];
     uint layer [[render_target_array_index]];
     uint viewport [[viewport_array_index]];
@@ -22,16 +23,19 @@ struct Part {
     float3 centre;
     float3 half_size;
     float3 color;
+    float radius;
 };
 
 constant Part parts[] = {
-    {{ 0.00, 1.01, 0.00}, {0.25, 0.30, 0.16}, {0.25, 0.34, 0.32}},
-    {{ 0.00, 1.51, 0.00}, {0.23, 0.20, 0.17}, {0.47, 0.58, 0.52}},
-    {{-0.34, 0.99, 0.00}, {0.08, 0.26, 0.09}, {0.38, 0.49, 0.43}},
-    {{ 0.34, 0.99, 0.00}, {0.08, 0.26, 0.09}, {0.38, 0.49, 0.43}},
-    {{-0.14, 0.35, 0.00}, {0.09, 0.36, 0.12}, {0.25, 0.34, 0.32}},
-    {{ 0.14, 0.35, 0.00}, {0.09, 0.36, 0.12}, {0.25, 0.34, 0.32}},
-    {{ 0.00, 1.54,-0.17}, {0.19, 0.10, 0.01}, {0.014, 0.035, 0.027}},
+    {{ 0.00, 0.97, 0.00}, {0.26, 0.30, 0.17}, {0.98, 0.73, 0.10}, 0.10},
+    {{ 0.00, 1.49, 0.00}, {0.26, 0.21, 0.18}, {0.99, 0.80, 0.16}, 0.10},
+    {{-0.32, 0.97, 0.00}, {0.085, 0.24, 0.10}, {0.91, 0.82, 0.58}, 0.073},
+    {{ 0.32, 0.97, 0.00}, {0.085, 0.24, 0.10}, {0.91, 0.82, 0.58}, 0.073},
+    {{-0.13, 0.34, 0.00}, {0.10, 0.34, 0.13}, {0.91, 0.82, 0.58}, 0.085},
+    {{ 0.13, 0.34, 0.00}, {0.10, 0.34, 0.13}, {0.91, 0.82, 0.58}, 0.085},
+    {{ 0.00, 1.50,-0.17}, {0.20, 0.115, 0.025}, {0.022, 0.055, 0.047}, 0.020},
+    {{ 0.00, 1.71, 0.01}, {0.025, 0.058, 0.026}, {0.20, 0.45, 0.11}, 0.021},
+    {{ 0.045, 1.759, 0.01}, {0.093, 0.038, 0.03}, {0.31, 0.65, 0.15}, 0.027},
 };
 
 static_assert(sizeof(parts) / sizeof(Part) == VWLemonBotParts);
@@ -48,22 +52,40 @@ vertex BotFragment lemon_bot_vertex(uint id [[vertex_id]], uint instance [[insta
                                     constant VWAvatar* avatars [[buffer(VWBufferIndexAvatars)]],
                                     constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     constexpr float2 corners[] = {{-1,-1}, {1,-1}, {-1,1}, {-1,1}, {1,-1}, {1,1}};
-    const uint part = id / 36;
-    const uint face = id / 6 % 6;
+    constexpr uint tiles = VWLemonBotTiles;
+    constexpr uint face_vertices = 6 * tiles * tiles;
+    const uint part = id / (6 * face_vertices);
+    const uint face = id / face_vertices % 6;
+    const uint tile = id / 6 % (tiles * tiles);
     const uint axis = face / 2;
     const float side = face % 2 == 0 ? -1.0 : 1.0;
-    const float2 local = corners[id % 6];
-    float3 normal = 0.0;
-    normal[axis] = side;
-    float3 shape = normal;
+    const float2 local = (float2(tile % tiles, tile / tiles) * 2.0 + corners[id % 6] + 1.0) / float(tiles) - 1.0;
+    float3 shape = 0.0;
+    shape[axis] = side;
     shape[(axis + 1) % 3] = local.x;
     shape[(axis + 2) % 3] = local.y * side;
-    constant auto& box = parts[part];
+    constant auto& shell = parts[part];
     constant auto& avatar = avatars[instance];
-    const float3 world = avatar.position +
-        turned(box.centre + shape * box.half_size, avatar.yaw) * avatar.scale;
-    return {scene.views[view].projection_from_world * float4(world, 1.0),
-            world, turned(normal, avatar.yaw), local, part, face, view, 0, 0};
+    const float3 box = shape * shell.half_size;
+    const float3 inner = shell.half_size - shell.radius;
+    const float3 middle = clamp(box, -inner, inner);
+    const float3 normal = normalize(box - middle);
+    float3 point = shell.centre + middle + shell.radius * normal;
+    float head_yaw = 0.0;
+    if (part == 1 || part >= 6) {
+        const float time = scene.time_seconds;
+        switch (avatar.lemon_expression) {
+        case 1: head_yaw = 0.08; break;
+        case 2: head_yaw = 0.10 * sin(time * 2.4); break;
+        case 3: head_yaw = 0.07 * sin(time * 4.1); break;
+        default: head_yaw = 0.035 * sin(time * 1.3); break;
+        }
+        point = turned(point, head_yaw);
+    }
+    const float3 world = avatar.position + turned(point, avatar.yaw) * avatar.scale;
+    return {scene.views[view].projection_from_world * float4(world, 1.0), world,
+            turned(normal, avatar.yaw + head_yaw), local, part, face,
+            avatar.lemon_expression, view, 0, 0};
 }
 
 fragment float4 lemon_bot_fragment(BotFragment in [[stage_in]],
@@ -72,9 +94,22 @@ fragment float4 lemon_bot_fragment(BotFragment in [[stage_in]],
     // The front of the visor has two lit eyes and the chest has a yellow lemon with a leaf.
     if (in.face == 4) {
         const float2 place = float2(in.local.x, -in.local.y);
-        if (in.part == 6 && length((float2(abs(place.x), place.y) - float2(0.43, 0.0)) *
-                                   float2(5.0, 2.6)) < 1.0) {
-            color = float3(0.55, 0.93, 0.55);
+        if (in.part == 6) {
+            const float time = scene.time_seconds;
+            const bool listening = in.expression == 1;
+            const bool waiting = in.expression == 2;
+            const bool speaking = in.expression == 3;
+            const float blink = smoothstep(0.0, 0.20, abs(fmod(time, 4.9) - 4.7));
+            const float gaze = waiting ? 0.14 * sin(time * 2.4) : 0.0;
+            const float eye_height = (listening ? 0.28 : 0.22) * mix(0.17, 1.0, blink);
+            const float2 lens = float2((abs(place.x - gaze) - 0.43) / 0.18,
+                                       (place.y - 0.12) / eye_height);
+            const float mouth = speaking ? 0.14 + 0.10 * (1.0 + sin(time * 16.0)) : 0.052;
+            if (length(lens) < 1.0 ||
+                length(float2(place.x / 0.25, (place.y + 0.46) / mouth)) < 1.0) {
+                color = listening ? float3(0.52, 1.0, 0.77)
+                    : waiting ? float3(0.98, 0.76, 0.33) : float3(0.73, 0.96, 0.68);
+            }
         } else if (in.part == 0) {
             if (length((place - float2(0.0, 0.37)) * float2(4.0, 6.0)) < 1.0) {
                 color = float3(0.94, 0.70, 0.08);
