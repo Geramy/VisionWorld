@@ -95,13 +95,3 @@
 }
 
 @end
-
-@implementation VWWorldEngine (ObjectEditing)
-
-- (VWObjectEditor*)objectEditor {
-    const auto visit = [self visit];
-    auto link = visit && visit->options ? visit->options->link().object_edit : nullptr;
-    return [[VWObjectEditor alloc] initWithLink:std::move(link)];
-}
-
-@end
