@@ -76,6 +76,11 @@ void OptionsHelper::add_land() {
           open("script");
         });
     };
+    link_.on_edit_page = [open = views_.open_page](ThingId) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+          open("edit");
+        });
+    };
     link_.heirs = [deeds = deeds_] { return Heir::of(*deeds->view()); };
     link_.on_land_news = [weak](std::string words) {
         if (const auto self = weak.lock()) {

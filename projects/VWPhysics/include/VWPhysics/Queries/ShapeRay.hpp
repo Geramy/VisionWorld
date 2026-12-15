@@ -3,6 +3,7 @@
 #include <VWPhysics/Core/Real3.hpp>
 #include <VWPhysics/Core/Turn.hpp>
 #include <VWPhysics/Shapes/Hull.hpp>
+#include <VWPhysics/Shapes/MeshBvh.hpp>
 #include <VWPhysics/Shapes/Shape.hpp>
 
 #include <optional>
@@ -27,7 +28,8 @@ struct ShapeRay {
     /// `ray` is measured from the middle of the shape. Nothing when it misses, and also when
     /// it begins inside: whoever is in something should be able to leave it.
     [[nodiscard]] static std::optional<RayHit> cast(const Shape& shape, Hulls hulls,
-                                                    const Turn& turn, const Ray& ray);
+                                                    const Turn& turn, const Ray& ray,
+                                                    Meshes meshes = {});
 };
 
 }  // namespace vw::physics

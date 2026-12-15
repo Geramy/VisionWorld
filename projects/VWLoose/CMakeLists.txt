@@ -4,6 +4,7 @@ add_library(VWLoose
     src/News/LooseNews.cpp
     src/News/LooseWire.cpp
     src/Things/LooseCatalogue.cpp
+    src/Things/ModelMeshBank.cpp
     src/Things/PlacedShapes.cpp
     src/World/People.cpp
     src/World/TouchRules.cpp

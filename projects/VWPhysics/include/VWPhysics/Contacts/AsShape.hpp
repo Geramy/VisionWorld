@@ -12,7 +12,7 @@ namespace vw::physics {
 template <typename Use>
 [[nodiscard]] bool as_shape(const Shape& shape, Hulls hulls, const Real3& middle, const Turn& turn,
                             Use&& use) {
-    if (shape.sort == ShapeSort::Box) {
+    if (shape.sort == ShapeSort::Box || shape.sort == ShapeSort::Mesh) {
         return use(BoxPolytope{shape.half, middle, turn});
     }
     if (shape.sort == ShapeSort::Hull) {

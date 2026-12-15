@@ -12,8 +12,9 @@ ThingCommands::Result ThingCommands::place(const CityPlace& city, const things::
 
 ThingCommands::Result ThingCommands::place_held(const CityPlace& city, const things::ThingForm& form,
                                                 const things::ThingPose& pose, float highest_metres,
-                                                things::Hold hold, bool interactable) const {
-    if (!things::is_valid(hold)) {
+                                                things::Hold hold, bool interactable,
+                                                things::CollisionShape collision) const {
+    if (!things::is_valid(hold) || !things::is_valid(collision)) {
         return Refusal::BadThing;
     }
     const auto* ground = base_.books.land.ground_at(city);
@@ -36,7 +37,8 @@ ThingCommands::Result ThingCommands::place_held(const CityPlace& city, const thi
                                             .pose = pose,
                                             .hold = hold,
                                             .interactable = interactable,
-                                            .owner = base_.by},
+                                            .owner = base_.by,
+                                            .collision = collision},
                                   .city = where.id,
                                   .place = where.place,
                                   .placed_at = base_.now});
@@ -49,13 +51,15 @@ ThingCommands::Result ThingCommands::change(ThingId id, const things::ThingForm&
     const auto* placed = base_.books.things.things().find(id);
     return change_held(id, form, pose, highest_metres,
                        placed != nullptr ? placed->thing.hold : things::Hold::Fixed,
-                       placed != nullptr && placed->thing.interactable);
+                       placed != nullptr && placed->thing.interactable,
+                       placed != nullptr ? placed->thing.collision : things::CollisionShape::Auto);
 }
 
 ThingCommands::Result ThingCommands::change_held(ThingId id, const things::ThingForm& form,
                                                  const things::ThingPose& pose, float highest_metres,
-                                                 things::Hold hold, bool interactable) const {
-    if (!things::is_valid(hold)) {
+                                                 things::Hold hold, bool interactable,
+                                                 things::CollisionShape collision) const {
+    if (!things::is_valid(hold) || !things::is_valid(collision)) {
         return Refusal::BadThing;
     }
     const auto* placed = base_.books.things.things().find(id);
@@ -75,6 +79,7 @@ ThingCommands::Result ThingCommands::change_held(ThingId id, const things::Thing
     changes.things.put.back().thing.pose = pose;
     changes.things.put.back().thing.hold = hold;
     changes.things.put.back().thing.interactable = interactable;
+    changes.things.put.back().thing.collision = collision;
     return changes;
 }
 

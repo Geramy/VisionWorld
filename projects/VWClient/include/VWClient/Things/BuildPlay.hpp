@@ -10,6 +10,7 @@
 #include <VWClientCore/Ownership/LandLink.hpp>
 #include <VWClientCore/Things/SolidThings.hpp>
 #include <VWClientCore/Things/ThingDesk.hpp>
+#include <VWLoose/Things/ModelMeshBank.hpp>
 
 #import <Metal/Metal.h>
 
@@ -34,6 +35,9 @@ public:
 
     /// What people built around the player, as they see it now.
     [[nodiscard]] const ThingsMoment& things() const { return desk_.moment(); }
+    /// Decoded triangle meshes for imported models (used for mesh-accurate walking, raycasting, and Edit Mode stats).
+    [[nodiscard]] const loose::ModelMeshBank* meshes() const { return meshes_.get(); }
+    [[nodiscard]] ThingDesk& desk() { return desk_; }
     /// The same for whoever walks. It stays the same one.
     [[nodiscard]] const ThingsInTheWay& in_the_way() const { return solid_.in_the_way(); }
     /// All of it, with the looks of what was imported. This must outlive the picture.
@@ -49,6 +53,7 @@ private:
     static constexpr float kAheadMetres = 3.0F;
 
     void build(const Scene& scene, const BuildWish& wish, const wire::WorldPosition& spot);
+    void update_object_editor();
     [[nodiscard]] static wire::WorldPosition ahead(const ThingDesk::Scene& scene,
                                                    const WorldGround& ground);
 
@@ -56,6 +61,7 @@ private:
     OptionsLink& options_;
     LandLink& land_;
     ThingDesk desk_;
+    std::shared_ptr<loose::ModelMeshBank> meshes_;
     SolidThings solid_;
     /// Elsewhere, as this lives on the small stack of the drawing thread.
     std::unique_ptr<ImportedModels> models_;

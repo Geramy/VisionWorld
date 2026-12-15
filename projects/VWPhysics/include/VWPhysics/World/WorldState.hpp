@@ -36,7 +36,12 @@ public:
     [[nodiscard]] Refusal add(ShapeId id, std::span<const Real3> points) {
         return catalogue_.add(id, points);
     }
+    [[nodiscard]] Refusal add_mesh(ShapeId id, std::span<const Real3> points,
+                                   std::span<const std::uint32_t> indices) {
+        return catalogue_.add_mesh(id, points, indices);
+    }
     [[nodiscard]] const Hull* find_hull(ShapeId id) const { return catalogue_.find_hull(id); }
+    [[nodiscard]] const MeshHeader* find_mesh(ShapeId id) const { return catalogue_.find_mesh(id); }
     /// What the world takes `kind` for, if it takes it.
     [[nodiscard]] Shape shape_of(const BodyKind& kind) const { return catalogue_.shape_of(kind); }
     [[nodiscard]] Refusal put(const Thing& thing);
@@ -60,6 +65,7 @@ public:
         });
     }
     [[nodiscard]] Hulls hulls() const { return catalogue_.hulls(); }
+    [[nodiscard]] Meshes meshes() const { return catalogue_.meshes(); }
 
     [[nodiscard]] const WorldMemory& memory() const { return memory_; }
     void go_back(const WorldMemory& memory);

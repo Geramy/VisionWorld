@@ -3,6 +3,7 @@
 #include <VWLand/Office/LandBooks.hpp>
 #include <VWLand/Storage/LandChanges.hpp>
 #include <VWLoose/Things/LooseCatalogue.hpp>
+#include <VWLoose/Things/ThingBodyId.hpp>
 #include <VWServer/Land/LandStore.hpp>
 #include <VWServer/Loose/LooseDesk.hpp>
 #include <VWServer/Loose/ServerLand.hpp>
@@ -77,33 +78,35 @@ public:
     }
 
     [[nodiscard]] LooseDesk<ServerLand>& desk() { return desk_; }
+    void set_meshes(std::shared_ptr<loose::ModelMeshBank> bank) {
+        desk_.world().set_meshes(std::move(bank));
+    }
 
 private:
-    static constexpr std::uint64_t kMaxBodyId = 0xFFFF'FFFEULL;
-
     void put_placed(const land::PlacedThing& placed) {
-        const auto raw = static_cast<std::uint64_t>(placed.thing.id);
-        if (raw == 0 || raw > kMaxBodyId) {
+        const auto body = loose::body_id_of(placed.thing.id);
+        if (!body) {
             return;
         }
+        const auto raw = static_cast<std::uint64_t>(placed.thing.id);
         const things::CityFrame frame{placed.place};
         const auto [x, y, z, w] = placed.thing.pose.turn.rotation();
         const auto axes_turn = physics::Turn::upright(
             physics::Real3::from(frame.axes().up()), physics::Real3::from(frame.axes().right()));
         const auto turn = (axes_turn * physics::Turn{x, y, z, w}).normalized();
         const auto place = place_of(frame.world(placed.thing.pose.place));
-        const physics::BodyCard card{.body = physics::BodyId{static_cast<std::uint32_t>(raw)},
+        const physics::BodyCard card{.body = *body,
                                      .kind = loose::LooseCatalogue::number(loose::LooseKind::Placed),
                                      .tag = raw};
-        if (desk_.world().put_placed(card, placed.thing.form, place, turn) == physics::Refusal::None) {
+        if (desk_.world().put_placed(card, placed.thing.form, place, turn,
+                                     placed.thing.collision) == physics::Refusal::None) {
             desk_.world().set_interactable(card.body, placed.thing.interactable);
         }
     }
 
     void remove_placed(ThingId id) {
-        const auto raw = static_cast<std::uint64_t>(id);
-        if (raw > 0 && raw <= kMaxBodyId) {
-            desk_.world().remove(physics::BodyId{static_cast<std::uint32_t>(raw)});
+        if (const auto body = loose::body_id_of(id)) {
+            desk_.world().remove(*body);
         }
     }
     /// The loose world forgets whoever is no longer in the world, so their things fall.

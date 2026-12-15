@@ -46,7 +46,8 @@ void WorldState::stop_at_walls() {
             }
             const auto& stand = table.stands[other];
             if (const auto hit = ShapeRay::cast(wall.shape, catalogue_.hulls(), stand.turn,
-                                                {Real3::from(place - stand.place), moved})) {
+                                                {Real3::from(place - stand.place), moved},
+                                                catalogue_.meshes())) {
                 part = std::min(part, hit->part);
             }
         });

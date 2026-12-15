@@ -2,6 +2,7 @@
 
 #include <VWClientCore/World/FrameTurn.hpp>
 #include <VWLoose/Things/LooseCatalogue.hpp>
+#include <VWLoose/Things/ThingBodyId.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <algorithm>
@@ -35,16 +36,16 @@ std::optional<things::ThingForm> LooseScene::resolve_form(const ShownThing& item
                                                           const ThingsMoment* built) const {
     if (built != nullptr &&
         item.kind == loose::LooseCatalogue::number(loose::LooseKind::Placed)) {
-        const ThingId thing_id{static_cast<std::uint64_t>(item.thing)};
-        if (std::ranges::binary_search(built->hidden, thing_id)) {
-            return std::nullopt;
-        }
         for (const auto& [square, list] : built->squares) {
             static_cast<void>(square);
-            const auto found = std::ranges::lower_bound(*list, thing_id, {}, &things::Thing::id);
-            if (found != list->end() && found->id == thing_id) {
-                return found->hold == things::Hold::Loose ? std::optional{found->form}
-                                                          : std::nullopt;
+            for (const auto& candidate : *list) {
+                if (loose::body_id_of(candidate.id) == item.thing) {
+                    if (std::ranges::binary_search(built->hidden, candidate.id)) {
+                        return std::nullopt;
+                    }
+                    return candidate.hold == things::Hold::Loose ? std::optional{candidate.form}
+                                                                 : std::nullopt;
+                }
             }
         }
     }

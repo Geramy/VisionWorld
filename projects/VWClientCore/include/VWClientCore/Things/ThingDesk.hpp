@@ -64,6 +64,22 @@ public:
             replace(*thing, after);
         }
     }
+    /// Switches how this thing collides (Auto/Mesh vs Bounding Box).
+    void set_collision(ThingId id, things::CollisionShape collision) {
+        if (const auto thing = find(id)) {
+            auto after = thing->thing;
+            after.collision = collision;
+            replace(*thing, after);
+        }
+    }
+    /// Directly sets pose (position + rotation) for Edit Mode numeric controls.
+    void set_pose(ThingId id, const things::ThingPose& pose) {
+        if (const auto thing = find(id)) {
+            auto after = thing->thing;
+            after.pose = pose;
+            replace(*thing, after);
+        }
+    }
     /// Undoes what the player did last, once the server has answered that. Again for the one
     /// before.
     void take_back();

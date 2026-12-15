@@ -55,7 +55,7 @@ MetalChip::MetalChip(std::string folder) : inside_(std::make_unique<Inside>()) {
     auto& in = *inside_;
     in.folder = std::move(folder);
     in.device = MTLCreateSystemDefaultDevice();
-    if (![in.device supportsFamily:MTLGPUFamilyApple10]) {
+    if (![in.device supportsFamily:MTLGPUFamilyApple8]) {
         in.device = nil;
         return;
     }
@@ -106,9 +106,34 @@ void MetalChip::do_give_back(const ChipMemory& memory) {
 KernelId MetalChip::do_load(std::string_view name) {
     auto& in = *inside_;
     const std::string kernel{name};
-    const auto path = in.folder + "/" + kernel + ".apple10.metallib";
-    id<MTLLibrary> library =
-        [in.device newLibraryWithURL:[NSURL fileURLWithPath:@(path.c_str())] error:nil];
+    id<MTLLibrary> library = nil;
+    if ([in.device supportsFamily:MTLGPUFamilyApple10]) {
+        const auto apple10 = in.folder + "/" + kernel + ".apple10.metallib";
+        library = [in.device newLibraryWithURL:[NSURL fileURLWithPath:@(apple10.c_str())] error:nil];
+    }
+    if (library == nil) {
+        const auto metal = in.folder + "/" + kernel + ".metallib";
+        library = [in.device newLibraryWithURL:[NSURL fileURLWithPath:@(metal.c_str())] error:nil];
+    }
+    if (library == nil) {
+        const auto candidate = in.folder + "/" + kernel + ".metal";
+        {
+            NSString* src = [NSString stringWithContentsOfFile:@(candidate.c_str())
+                                                      encoding:NSUTF8StringEncoding
+                                                         error:nil];
+            if (src != nil) {
+                MTLCompileOptions* opts = [MTLCompileOptions new];
+                opts.languageVersion = MTLLanguageVersion3_1;
+                opts.mathMode = MTLMathModeSafe;
+                NSError* err = nil;
+                library = [in.device newLibraryWithSource:src options:opts error:&err];
+                if (err != nil && library == nil) {
+                    NSLog(@"MetalChip compile %s failed: %@", candidate.c_str(),
+                          err.localizedDescription);
+                }
+            }
+        }
+    }
     id<MTLFunction> function = [library newFunctionWithName:@(kernel.c_str())];
     id<MTLComputePipelineState> pipeline =
         function != nil ? [in.device newComputePipelineStateWithFunction:function error:nil] : nil;

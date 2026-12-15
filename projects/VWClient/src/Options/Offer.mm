@@ -37,7 +37,7 @@ Offer Offer::of(const Pinch& pinch, const OptionsScene& scene, const OptionList&
 Offer Offer::of(const Ray& look, const OptionsScene& scene, const OptionList& options, PinchUse use) {
     auto target = TargetFinder{scene.ground}.find(
         {look, scene.room}, scene.people, scene.scene,
-        scene.things != nullptr ? *scene.things : ThingsMoment{}, scene.loose);
+        scene.things != nullptr ? *scene.things : ThingsMoment{}, scene.loose, scene.meshes);
     if (meaning_of_hold(use, target, level_metres(scene.here, target.place)) == HoldMeaning::Walk) {
         return {};
     }
