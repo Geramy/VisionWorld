@@ -7,6 +7,12 @@ enum LemonWorldToolTest {
         precondition(LemonWorldTool.expectedWorldTool("What is the idea behind that name?") == nil)
         precondition(LemonWorldTool.expectedWorldTool("I am facing a challenge") == nil)
         precondition(LemonWorldTool.expectedWorldTool("How many other players are close to me?") == .nearbyPlayers)
+        for question in ["How many players are near me?", "Who is here?", "How many players are there?",
+                         "Who else is here?", "Anyone near me?", "Are there any players nearby?"] {
+            precondition(LemonWorldTool.expectedWorldTool(question) == .nearbyPlayers)
+        }
+        precondition(LemonWorldTool.expectedWorldTool("What does ‘who is here’ mean?") == nil)
+        precondition(LemonWorldTool.expectedWorldTool("How many players are there in chess?") == nil)
         precondition(LemonWorldTool.expectedWorldTool("What time is it in this world?") == .time)
         precondition(LemonWorldTool.expectedWorldTool("Which way am I facing?") == .location)
         precondition(LemonWorldTool.expectedWorldTool("Who owns that building?") == .selectedObject)

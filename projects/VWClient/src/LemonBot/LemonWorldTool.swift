@@ -46,6 +46,12 @@ enum LemonWorldTool: Equatable {
         func has(_ fragments: String...) -> Bool { fragments.contains(where: words.contains) }
         if has(" land ", " parcel ") && has(" own", " belongs ", " access ", " can i ") { return .land }
         if has(" pointing at ", " looking at ", " who owns that ", " who owns this ") { return .selectedObject }
+        let nearbySubject = has(" players ", " people ", " anyone ")
+        if [" who is here ", " who else is here ", " who s here ", " who else s here ",
+            " how many players are there ", " how many people are there "].contains(words) ||
+            (nearbySubject && has(" near me ", " close to me ", " are nearby ", " around here ", " are here ")) {
+            return .nearbyPlayers
+        }
         if has(" ahead of me ", " behind me ", " in front of me ", " is nearby ", " s nearby ",
                " nearby objects ", " nearby players ", " nearby people ", " around me ", " close to me ") {
             return has(" players ", " people ", " anyone ") ? .nearbyPlayers : .surroundings
