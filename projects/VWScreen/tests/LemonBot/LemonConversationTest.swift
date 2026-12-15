@@ -1,11 +1,11 @@
 import Foundation
-
 enum VWLemonExpression { case idle, listening, waiting, speaking, opening }
-
 // Exercise the production turn loop without opening a real microphone, account or speaker.
 @MainActor final class VWWorldEngine {
     var isConnected = true
     var visit: UInt64 = 1
+    var worldReads = 0
+    var pendingWorld = false
     let friends = Friends()
     let inventory = Inventory()
     final class Inventory {
@@ -33,13 +33,13 @@ enum VWLemonExpression { case idle, listening, waiting, speaking, opening }
         func endPrivateConversation() { paused = false }
     }
 }
-
 @MainActor func VWLemonVisitNumber(_ engine: VWWorldEngine) -> UInt64 { engine.visit }
 @MainActor func VWRequestLemonWorld(_ engine: VWWorldEngine, _ request: UInt64, _ land: Bool, _ search: String) -> Bool { engine.isConnected }
 @MainActor func VWReadLemonWorld(_ engine: VWWorldEngine, _ request: UInt64) -> [String: String]? {
-    ["location": "Harbor", "players": "private test marker"]
+    engine.worldReads += 1
+    guard !engine.pendingWorld else { return nil }
+    return ["location": "Harbor", "players": "private test marker"]
 }
-
 enum VWTestServerField { static let address: String? = nil }
 @MainActor enum AVAudioApplication {
     static var allowed = true
@@ -160,7 +160,6 @@ struct LemonConversationTest {
         precondition(prompt.contains("plain text without Markdown"))
         precondition(prompt.contains("Skip introductions unless asked who you are"))
         precondition(prompt.contains("suggest and imagine"))
-
         session.end()
         precondition(LemonVoice.stopped && session.phase == .ended && !engine.voice.paused)
         precondition(engine.voice.expression == .idle)
@@ -175,7 +174,6 @@ struct LemonConversationTest {
         Lemonade.answer = nil
         try? await Task.sleep(for: .milliseconds(30))
         precondition(session.phase == .ended && session.memory.messages.isEmpty && LemonVoice.words.count == 2)
-
         engine.visit = 1
         Lemonade.delay = false
         Lemonade.delaySpeech = true
@@ -190,7 +188,6 @@ struct LemonConversationTest {
         try? await Task.sleep(for: .milliseconds(30))
         precondition(session.phase == .listening && session.memory.messages.isEmpty && LemonVoice.words.count == 2)
         session.end()
-
         Lemonade.delaySpeech = false
         LemonVoice.shouldFinish = true
         let location = LemonWorldTool.Call(id: "ask-1", type: "function",
@@ -203,7 +200,6 @@ struct LemonConversationTest {
         precondition(Lemonade.results[0]["tool_call_id"] as? String == "ask-1")
         precondition(session.memory.messages.count == 2)
         session.end()
-
         Lemonade.results = []
         Lemonade.nextCalls = [location, location]
         engine.voice.samples = Data("Duplicate request".utf8)
@@ -211,14 +207,12 @@ struct LemonConversationTest {
         await wait { LemonVoice.words.count == 4 }
         precondition(Lemonade.results.isEmpty)
         session.end()
-
         Lemonade.rejectTools = true
         engine.voice.samples = Data("Ordinary question".utf8)
         session.start(fresh: true)
         await wait { LemonVoice.words.count == 5 }
         precondition(Lemonade.results.isEmpty)
         session.end()
-
         Lemonade.rejectTools = false
         Lemonade.testReply = "There is a blue orb."
         let questions: [(String, [LemonWorldTool.Call]?)] = [
@@ -240,5 +234,17 @@ struct LemonConversationTest {
         await wait { LemonVoice.words.count == 9 }
         precondition(LemonVoice.words.last?.contains("enough information") == true)
         session.end()
+        Lemonade.results = []
+        Lemonade.nextCalls = [location]
+        engine.worldReads = 0
+        engine.pendingWorld = true
+        engine.voice.samples = Data("Where am I?".utf8)
+        session.start(fresh: true)
+        await wait { engine.worldReads > 0 }
+        engine.visit = 3
+        session.checkVisit()
+        engine.pendingWorld = false
+        try? await Task.sleep(for: .milliseconds(40))
+        precondition(Lemonade.results.isEmpty && LemonVoice.words.count == 9 && session.phase == .ended)
     }
 }

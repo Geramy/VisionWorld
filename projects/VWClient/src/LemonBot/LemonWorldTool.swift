@@ -47,12 +47,12 @@ enum LemonWorldTool: Equatable {
         if has(" land ", " parcel ") && has(" own", " belongs ", " access ", " can i ") { return .land }
         if has(" pointing at ", " looking at ", " who owns that ", " who owns this ") { return .selectedObject }
         if has(" ahead of me ", " behind me ", " in front of me ", " is nearby ", " s nearby ",
-               " nearby objects ", " nearby players ", " nearby people ", " around me ") {
+               " nearby objects ", " nearby players ", " nearby people ", " around me ", " close to me ") {
             return has(" players ", " people ", " anyone ") ? .nearbyPlayers : .surroundings
         }
         if has(" where am i ", " where are we ", " which city am i ", " am i facing ", " are we facing ") { return .location }
         if has(" my inventory ") { return .inventory }
-        if has(" game time ", " time in the world ") { return .time }
+        if has(" game time ", " time in the world ", " time is it in this world ") { return .time }
         if has(" find a place ", " find the city ", " search for a place ", " find a city ", " where is the city ", " search nearby cities ") { return .placeSearch("") }
         return nil
     }

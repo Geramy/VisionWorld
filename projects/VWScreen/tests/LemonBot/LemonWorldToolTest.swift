@@ -6,6 +6,8 @@ enum LemonWorldToolTest {
         precondition(LemonWorldTool.parse(name: "world_location", arguments: "{}") == .location)
         precondition(LemonWorldTool.expectedWorldTool("What is the idea behind that name?") == nil)
         precondition(LemonWorldTool.expectedWorldTool("I am facing a challenge") == nil)
+        precondition(LemonWorldTool.expectedWorldTool("How many other players are close to me?") == .nearbyPlayers)
+        precondition(LemonWorldTool.expectedWorldTool("What time is it in this world?") == .time)
         precondition(!LemonWorldTool.inventory.isRequested(by: "Tell me a joke", expected: nil))
         precondition(!LemonWorldTool.placeSearch("Elsewhere").isRequested(by: "Where is Harbor Square?", expected: .placeSearch("")))
         precondition(LemonWorldTool.placeSearch("Harbor Square").isRequested(by: "Where is Harbor Square?", expected: .placeSearch("")))
