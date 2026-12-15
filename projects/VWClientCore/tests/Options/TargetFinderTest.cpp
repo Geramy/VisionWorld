@@ -1,3 +1,4 @@
+#include <VWClientCore/Options/PlayerDirection.hpp>
 #include <VWClientCore/Options/TargetFinder.hpp>
 
 #include "../World/Cities.hpp"
@@ -60,6 +61,14 @@ TEST(TargetFinderTest, FindsTheGroundWhereThePlayerLooks) {
     EXPECT_NEAR(from_origin.x(), 0.0F, 0.05F);
     EXPECT_NEAR(from_origin.z(), -10.0F, 0.05F);
     EXPECT_NEAR(target.metres_away, std::hypot(10.0F, 1.7F), 0.05F);
+}
+
+TEST(TargetFinderTest, DescribesDirectionsFromThePlayersFacing) {
+    const auto half_turn = std::numbers::pi_v<float>;
+    EXPECT_EQ(direction_from_player(0, -8, 0), "ahead of");
+    EXPECT_EQ(direction_from_player(0, -8, half_turn), "behind");
+    EXPECT_EQ(direction_from_player(0, 8, half_turn / 2), "to the left of");
+    EXPECT_EQ(direction_from_player(0, -8, half_turn / 2), "to the right of");
 }
 
 TEST(TargetFinderTest, KnowsWhichWayTheRoomStands) {

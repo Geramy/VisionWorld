@@ -1,5 +1,6 @@
 #include <VWClient/Options/OptionsDesk.hpp>
 
+#include <VWClientCore/Options/PlayerDirection.hpp>
 #include <VWClientCore/Options/Sightline.hpp>
 #include <VWClientCore/Things/ThingWords.hpp>
 #include <VWShared/Things/CityFrame.hpp>
@@ -21,13 +22,6 @@ std::string direction(float angle) {
     return words[static_cast<std::size_t>((eighth % 8 + 8) % 8)];
 }
 
-std::string side(float x, float z, const wire::Vec3& forward) {
-    const auto ahead = x * forward.x() + z * forward.z();
-    const auto left = x * forward.z() - z * forward.x();
-    return std::abs(ahead) >= std::abs(left) ? (ahead >= 0 ? "ahead of" : "behind")
-                                          : (left >= 0 ? "to the left of" : "to the right of");
-}
-
 }  // namespace
 
 void OptionsDesk::describe_for_lemon(const Scene& scene) {
@@ -39,7 +33,6 @@ void OptionsDesk::describe_for_lemon(const Scene& scene) {
     const Sightline ahead{head_ray, scene.room};
     const auto eye = ahead.at(0);
     const auto yaw = scene.head.yaw + scene.room.yaw();
-    const wire::Vec3 forward{-std::sin(yaw), 0, -std::cos(yaw)};
     const auto here = scene.scene.from(scene.here);
     const auto foot = scene.ground.at(here.x(), here.z());
     const auto facing = direction(scene.scene.yaw_at(scene.here, scene.head.yaw + scene.room.yaw()));
@@ -111,7 +104,7 @@ void OptionsDesk::describe_for_lemon(const Scene& scene) {
     if (nearby.empty()) { snapshot.surroundings += " No objects are known in that range."; }
     for (const auto& object : nearby) {
         snapshot.surroundings += std::format(" {} about {:.0f} metres {} the player.", object.shape, object.metres,
-                                            side(object.offset.x(), object.offset.z(), forward));
+                                            direction_from_player(object.offset.x(), object.offset.z(), yaw));
     }
     link_.lemon_world.publish(snapshot);
     if (request->land) {
