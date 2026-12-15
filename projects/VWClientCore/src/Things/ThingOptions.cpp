@@ -177,8 +177,20 @@ Option remove_option(const char* id, const char* name, const char* symbol, Appli
 }  // namespace
 
 void ThingOptions::add(OptionList& options, ThingDesk& desk,
-                       std::function<void(ThingId)> open_script) {
+                       std::function<void(ThingId)> open_script,
+                       std::function<void(ThingId)> open_edit) {
     options.add(Ability::Ground, build_option(desk));
+    if (open_edit) {
+        options.add(Ability::Thing,
+                    {.id = "thing-edit",
+                     .name = "Edit",
+                     .symbol = "slider.horizontal.3",
+                     .place = OptionPlace::First,
+                     .applies = [](const Target&) { return true; },
+                     .act = [open = std::move(open_edit)](const Target& target) {
+                         open(target.thing);
+                     }});
+    }
     options.add(Ability::Thing, grip_option("thing-move", "Move", "move.3d", GripWay::Move,
                                             may_move, desk));
     options.add(Ability::Thing, grip_option("thing-turn", "Turn", "arrow.triangle.2.circlepath",

@@ -2,6 +2,8 @@
 
 #include <VWClientCore/Things/ShapeMesh.hpp>
 #include <VWClientCore/World/FrameTurn.hpp>
+#include <VWLoose/Things/ModelMeshRay.hpp>
+#include <VWLoose/Things/ThingBodyId.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Things/CityFrame.hpp>
 
@@ -47,11 +49,19 @@ bool passes_near(const LocalLook& look, const Vector3& middle, float radius) {
            beside.x * beside.x + beside.y * beside.y + beside.z * beside.z <= radius * radius;
 }
 
-std::optional<float> meet(const LocalLook& look, const things::Thing& thing) {
+std::optional<float> meet(const LocalLook& look, const things::Thing& thing, float within,
+                          const loose::ModelMeshBank* meshes) {
     const auto middle = thing.pose.place.metres();
     const auto size = thing.form.size.metres();
     if (!passes_near(look, middle, std::hypot(size.x, size.y, size.z) / 2.0F)) {
         return std::nullopt;
+    }
+    if (thing.form.model && thing.collision != things::CollisionShape::Box && meshes != nullptr) {
+        if (const auto entry = meshes->peek(thing.form.model->file)) {
+            const auto hit =
+                loose::ray_hits_model_mesh(*entry, thing, look.from, look.way * within);
+            return hit ? std::optional{hit->part * within} : std::nullopt;
+        }
     }
     const auto back = thing.pose.turn.rotation().inverse();
     const auto in_box = [&](const Vector3& way) {
@@ -66,7 +76,8 @@ std::optional<float> meet(const LocalLook& look, const things::Thing& thing) {
 std::optional<ThingSight::Hit> ThingSight::nearest(const Sightline& look,
                                                    const Scene& scene,
                                                    const ThingsMoment& things, float within,
-                                                   std::span<const ShownThing> loose) {
+                                                   std::span<const ShownThing> loose,
+                                                   const loose::ModelMeshBank* meshes) {
     std::optional<Hit> found;
     std::optional<LocalLook> local;
     things.for_each([&](const land::CityPlace& city, const things::Thing& thing) {
@@ -78,9 +89,9 @@ std::optional<ThingSight::Hit> ThingSight::nearest(const Sightline& look,
         }
         auto tested = thing;
         if (tested.hold == things::Hold::Loose && !loose.empty()) {
-            const auto body = physics::BodyId{static_cast<std::uint32_t>(tested.id)};
+            const auto body = loose::body_id_of(tested.id);
             for (const auto& shown : loose) {
-                if (shown.thing == body) {
+                if (body && shown.thing == *body) {
                     const things::CityFrame frame{city};
                     tested.pose.place = things::ThingPlace::at(frame.local(position_of(shown.place)));
                     const auto q = (FrameTurn::of(frame.axes()).back() * shown.turn).normalized();
@@ -89,8 +100,9 @@ std::optional<ThingSight::Hit> ThingSight::nearest(const Sightline& look,
                 }
             }
         }
-        const auto metres = meet(*local, tested);
-        if (metres && *metres < (found ? found->metres : within)) {
+        const auto limit = found ? found->metres : within;
+        const auto metres = meet(*local, tested, limit, meshes);
+        if (metres && *metres < limit) {
             found = Hit{.thing = {city, tested}, .metres = *metres};
         }
     });

@@ -3,6 +3,7 @@
 #include <VWLand/Storage/LandChanges.hpp>
 #include <VWLoose/Things/LooseCatalogue.hpp>
 #include <VWScripting/Runtime/ScriptEngine.hpp>
+#include <VWLoose/Things/ThingBodyId.hpp>
 #include <VWServer/Loose/LooseKeeper.hpp>
 #include <VWServer/Scripting/ScriptDesk.hpp>
 #include <VWServer/Scripting/ScriptPhysics.hpp>
@@ -95,13 +96,8 @@ public:
     [[nodiscard]] const scripting::ScriptEngine& engine() const { return engine_; }
 
 private:
-    static constexpr std::uint64_t kMaxBodyId = 0xFFFF'FFFEULL;
-
     [[nodiscard]] static std::optional<physics::BodyId> body_of(ThingId id) {
-        const auto raw = static_cast<std::uint64_t>(id);
-        return (raw > 0 && raw <= kMaxBodyId)
-                   ? std::optional{physics::BodyId{static_cast<std::uint32_t>(raw)}}
-                   : std::nullopt;
+        return loose::body_id_of(id);
     }
 
     [[nodiscard]] PlayerSession* find_session(PlayerId id) const {

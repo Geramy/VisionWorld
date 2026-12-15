@@ -14,6 +14,7 @@ add_library(VWPhysics
     src/Cars/Driving.cpp
     src/Contacts/FaceClip.cpp
     src/Contacts/HullPolytope.cpp
+    src/Contacts/MeshTouch.cpp
     src/Contacts/Nearest.cpp
     src/Contacts/PairContactsJob.cpp
     src/Contacts/PointPile.cpp
@@ -31,12 +32,14 @@ add_library(VWPhysics
     src/Shapes/HullMaker.cpp
     src/Shapes/HullMass.cpp
     src/Shapes/MassOf.cpp
+    src/Shapes/MeshBvhMaker.cpp
     src/Solver/ContactBatch.cpp
     src/Solver/GroupSolver.cpp
     src/Solver/Grouper.cpp
     src/Solver/MovementJob.cpp
     src/Solver/SolverJob.cpp
     src/Solver/TouchOrder.cpp
+    src/Stages/WorkloadPlanner.cpp
     src/Walking/Mover.cpp
     src/Walking/Slide.cpp
     src/Water/Floating.cpp
@@ -82,9 +85,11 @@ if(VW_BUILD_TESTS)
         tests/Pulling/PullTest.cpp
         tests/Queries/ShapeRayTest.cpp
         tests/Shapes/HullMakerTest.cpp
+        tests/Shapes/MeshBvhTest.cpp
         tests/Solver/LaneMatesTest.cpp
         tests/Solver/TeamTest.cpp
         tests/Stages/BackEndTest.cpp
+        tests/Stages/WorkloadPlannerTest.cpp
         tests/Walking/MoverTest.cpp
         tests/Water/FloatingTest.cpp
         tests/World/AtRestTest.cpp

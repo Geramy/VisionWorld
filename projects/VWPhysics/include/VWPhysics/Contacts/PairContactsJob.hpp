@@ -5,6 +5,7 @@
 #include <VWPhysics/Contacts/Manifold.hpp>
 #include <VWPhysics/Registry/Material.hpp>
 #include <VWPhysics/Shapes/Hull.hpp>
+#include <VWPhysics/Shapes/MeshBvh.hpp>
 #include <VWPhysics/Stages/Share.hpp>
 #include <VWPhysics/Stages/StageId.hpp>
 
@@ -30,6 +31,7 @@ struct PairContactsJob {
     Hulls hulls;
     std::span<Manifold> manifolds;
     float seconds = 0.0F;
+    Meshes meshes{};
 
     [[nodiscard]] std::size_t units() const { return wanted.size(); }
     void work(const Share& share) const;

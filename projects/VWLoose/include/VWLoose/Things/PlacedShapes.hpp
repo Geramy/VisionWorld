@@ -1,13 +1,16 @@
 #pragma once
 
+#include <VWLoose/Things/ModelMeshBank.hpp>
 #include <VWPhysics/World/Thing.hpp>
 #include <VWPhysics/World/WorldState.hpp>
+#include <VWShared/Things/Thing.hpp>
 #include <VWShared/Things/ThingForm.hpp>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -33,17 +36,22 @@ public:
     /// The material and the two shapes that only need a size.
     static void add_to(physics::Catalogue& catalogue);
 
-    /// What `form` is in `world`. Cones, cylinders and ramps need a hull of their own for
-    /// each size, which is made when it is first asked for. Empty when the world does not
-    /// take it.
-    [[nodiscard]] std::optional<Solid> solid(physics::WorldState& world,
-                                             const things::ThingForm& form);
-    /// Same shape as a free-moving dynamic body with mass and surface from `form`.
-    [[nodiscard]] std::optional<Solid> dynamic(physics::WorldState& world,
-                                               const things::ThingForm& form);
+    /// Supplies decoded `.vwmodel` triangle meshes for `ShapeSort::Mesh` BVH collisions.
+    void set_meshes(std::shared_ptr<ModelMeshBank> bank) { meshes_ = std::move(bank); }
+    [[nodiscard]] const std::shared_ptr<ModelMeshBank>& meshes() const { return meshes_; }
 
-    /// How many hulls were made. The world keeps each.
-    [[nodiscard]] std::size_t hulls() const { return hulls_.size(); }
+    /// What `form` is in `world`. Imported models use triangle-mesh BVH unless `collision == Box`
+    /// or the model file is not yet available.
+    [[nodiscard]] std::optional<Solid> solid(
+        physics::WorldState& world, const things::ThingForm& form,
+        things::CollisionShape collision = things::CollisionShape::Auto);
+    /// Same shape as a free-moving dynamic body with mass and surface from `form`.
+    [[nodiscard]] std::optional<Solid> dynamic(
+        physics::WorldState& world, const things::ThingForm& form,
+        things::CollisionShape collision = things::CollisionShape::Auto);
+
+    /// How many hulls + meshes were made. The world keeps each.
+    [[nodiscard]] std::size_t hulls() const { return hulls_.size() + mesh_ids_.size(); }
 
 private:
     /// Width, height and depth, in millimetres.
@@ -54,6 +62,8 @@ private:
                                                              const physics::Real3& half);
 
     std::map<Size, physics::ShapeId> hulls_;
+    std::map<Sha256::Digest, physics::ShapeId> mesh_ids_;
+    std::shared_ptr<ModelMeshBank> meshes_;
 };
 
 }  // namespace vw::loose

@@ -31,7 +31,8 @@ void ThingWriter::put(const land::LandChanges& changes) {
             Parameters{thing.id, placed.city, thing.owner,
                        placed.placed_at.time_since_epoch().count(), thing.form.shape,
                        thing.form.material, thing.form.color,
-                       things::pack_hold(thing.hold, thing.interactable), size.x, size.y, size.z,
+                       things::pack_hold(thing.hold, thing.interactable, thing.collision), size.x,
+                       size.y, size.z,
                        place.x, place.y, place.z, turn.x, turn.y, turn.z, turn.w,
                        thing.form.model ? std::optional{thing.form.model->file} : std::nullopt});
     }

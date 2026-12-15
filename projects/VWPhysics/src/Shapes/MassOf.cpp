@@ -4,7 +4,7 @@ namespace vw::physics {
 namespace {
 
 [[nodiscard]] Real3 inertia_of(const Shape& shape, float kilograms) {
-    if (shape.sort == ShapeSort::Box) {
+    if (shape.sort == ShapeSort::Box || shape.sort == ShapeSort::Mesh) {
         const auto third = kilograms / 3.0F;
         const auto x = shape.half.x * shape.half.x;
         const auto y = shape.half.y * shape.half.y;

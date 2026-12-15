@@ -22,6 +22,11 @@ class SolidThings {
 public:
     SolidThings();
 
+    /// Supplies decoded `.vwmodel` triangle meshes so imported models collide by actual mesh BVH.
+    void set_meshes(std::shared_ptr<loose::ModelMeshBank> bank) {
+        shapes_.set_meshes(std::move(bank));
+    }
+
     /// Call it once a frame. Puts what is new into place, a part of it in each frame.
     void follow(const ThingsMoment& things, const Scene& scene);
     /// The scene begins somewhere else. The things stay, so whoever stands on one does too.
@@ -41,6 +46,7 @@ private:
         things::Thing thing;
         /// Empty for what the physics did not take.
         std::optional<physics::BodyId> body;
+        bool used_mesh = false;
     };
     struct Square {
         /// What it was made from.
@@ -57,7 +63,7 @@ private:
     /// False when the frame has no time for more.
     [[nodiscard]] bool fill(const things::ThingSquare& key, Square& square);
     [[nodiscard]] std::optional<physics::BodyId> put(const land::CityPlace& city,
-                                                     const things::Thing& thing);
+                                                     const things::Thing& thing, bool& used_mesh);
     void remove(const Solid& solid);
 
     /// Elsewhere, as this lives on the small stack of the drawing thread.
@@ -67,6 +73,7 @@ private:
     std::map<things::ThingSquare, Square> squares_;
     std::vector<physics::BodyId> free_;
     std::uint32_t numbers_ = 0;
+    std::uint64_t last_mesh_revision_ = 0;
     std::size_t left_ = 0;
     std::size_t hulls_before_ = 0;
     bool is_complete_ = true;

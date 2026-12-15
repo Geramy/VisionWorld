@@ -1,5 +1,6 @@
 #include <VWPhysics/Registry/Catalogue.hpp>
 #include <VWPhysics/Shapes/HullMaker.hpp>
+#include <VWPhysics/Shapes/MeshBvhMaker.hpp>
 
 #include <cmath>
 #include <cstdint>
@@ -58,7 +59,9 @@ Refusal Catalogue::add(MaterialId id, const Material& material) {
 
 Refusal Catalogue::add(ShapeId id, const Shape& shape) {
     const auto refusal =
-        shape.sort == ShapeSort::Hull ? Refusal::BadValue : check_size(shape, Shape::kLargestFixed);
+        (shape.sort == ShapeSort::Hull || shape.sort == ShapeSort::Mesh)
+            ? Refusal::BadValue
+            : check_size(shape, Shape::kLargestFixed);
     return refusal == Refusal::None ? put(shapes_, id, shape) : refusal;
 }
 
@@ -80,6 +83,36 @@ Refusal Catalogue::add(ShapeId id, std::span<const Real3> points) {
     return refusal;
 }
 
+Refusal Catalogue::add_mesh(ShapeId id, std::span<const Real3> points,
+                            std::span<const std::uint32_t> indices) {
+    const auto nodes_before = mesh_nodes_.size();
+    const auto tris_before = mesh_triangles_.size();
+    MeshHeader header;
+    if (const auto refusal =
+            MeshBvhMaker::build(points, indices, mesh_nodes_, mesh_triangles_, header);
+        refusal != Refusal::None) {
+        mesh_nodes_.resize(nodes_before);
+        mesh_triangles_.resize(tris_before);
+        return refusal;
+    }
+    const auto number = static_cast<std::uint32_t>(mesh_headers_.size());
+    const Shape shape{header.half, 1.0F, ShapeSort::Mesh, header.reach, number,
+                      header.cubic_metres};
+    if (const auto refusal = check_size(shape, Shape::kLargestFixed); refusal != Refusal::None) {
+        mesh_nodes_.resize(nodes_before);
+        mesh_triangles_.resize(tris_before);
+        return refusal;
+    }
+    const auto refusal = put(shapes_, id, shape);
+    if (refusal == Refusal::None) {
+        mesh_headers_.push_back(header);
+    } else {
+        mesh_nodes_.resize(nodes_before);
+        mesh_triangles_.resize(tris_before);
+    }
+    return refusal;
+}
+
 Refusal Catalogue::add(KindId id, const BodyKind& kind) {
     const auto refusal = check(kind);
     return refusal == Refusal::None ? put(kinds_, id, kind) : refusal;
@@ -92,6 +125,12 @@ const BodyKind* Catalogue::find(KindId id) const { return at(kinds_, id); }
 const Hull* Catalogue::find_hull(ShapeId id) const {
     const auto* shape = find(id);
     return shape != nullptr && shape->sort == ShapeSort::Hull ? &hulls_[shape->hull] : nullptr;
+}
+
+const MeshHeader* Catalogue::find_mesh(ShapeId id) const {
+    const auto* shape = find(id);
+    return shape != nullptr && shape->sort == ShapeSort::Mesh ? &mesh_headers_[shape->hull]
+                                                              : nullptr;
 }
 
 std::vector<Material> Catalogue::all_materials() const {
@@ -109,7 +148,7 @@ Refusal Catalogue::check(const BodyKind& kind) const {
     }
     constexpr float kHeaviest = 1.0e6F;
     const auto& scale = kind.scale;
-    const bool fits = shape->sort == ShapeSort::Box ||
+    const bool fits = shape->sort == ShapeSort::Box || shape->sort == ShapeSort::Mesh ||
                       (scale.x == scale.z && (scale.x == scale.y || shape->sort == ShapeSort::Capsule));
     if (!is_between(kind.kilograms, 0.0F, kHeaviest) || !fits) {
         return Refusal::BadValue;

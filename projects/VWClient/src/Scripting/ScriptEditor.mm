@@ -122,11 +122,3 @@
 }
 
 @end
-
-@implementation VWWorldEngine (Scripting)
-
-- (VWScriptEditor*)scriptEditor {
-    return [[VWScriptEditor alloc] initWithLink:[self visit]->scripts];
-}
-
-@end

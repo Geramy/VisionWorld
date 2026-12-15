@@ -46,22 +46,20 @@ public:
                 std::shared_ptr<MailStore> mail = std::make_shared<MailStore>(),
                 std::shared_ptr<Inventories> inventories = std::make_shared<Inventories>(),
                 std::shared_ptr<Files> files = std::make_shared<Files>())
-        : transport_(transport), rules_(rules),
-          ticks_(rules.tick_rate_hz, rules.began_at),
-          move_validator_(rules),
-          doorkeeper_(rules),
-          avatar_updates_(rules),
-          presence_news_(rules),
-          land_(rules.land),
-          land_streamer_(rules, land_),
-          loose_(land_),
-          travel_desk_(rules),
-          weather_(rules.weather, rules.tick_rate_hz),
+        : transport_(transport), rules_(rules), ticks_(rules.tick_rate_hz, rules.began_at),
+          move_validator_(rules), doorkeeper_(rules), avatar_updates_(rules),
+          presence_news_(rules), land_(rules.land), land_streamer_(rules, land_), loose_(land_),
+          travel_desk_(rules), weather_(rules.weather, rules.tick_rate_hz),
           ownership_(std::move(store), rules.ownership, rules.spawn),
-          community_(ownership_, std::move(mail), rules, std::move(inventories), std::move(files)),
-          sessions_(rules_.server_number),
-          scripts_(loose_, sessions_) {
+          community_(ownership_, std::move(mail), rules, std::move(inventories), files),
+          sessions_(rules_.server_number), scripts_(loose_, sessions_) {
         rules_.spawn = at_height(rules.spawn, land_.height_at(rules.spawn));
+        if (files) {
+            auto meshes = std::make_shared<loose::ModelMeshBank>(
+                [shelf = std::move(files)](const Sha256::Digest& hash) { return shelf->read(hash); });
+            ownership_.set_meshes(meshes);
+            loose_.set_meshes(std::move(meshes));
+        }
         loose_.load_things(ownership_.books());
     }
 

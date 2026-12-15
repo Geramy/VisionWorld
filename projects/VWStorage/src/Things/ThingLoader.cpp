@@ -47,7 +47,8 @@ void ThingLoader::load(land::LandChanges& all) {
                        .pose = pose,
                        .hold = things::unpack_hold(packed_hold),
                        .interactable = things::unpack_interactable(packed_hold),
-                       .owner = rows.id<PersonId>(i, 2)},
+                       .owner = rows.id<PersonId>(i, 2),
+                       .collision = things::unpack_collision(packed_hold)},
              .city = city,
              .place = places.at(city),
              .placed_at = land::Time{land::Time::duration{rows.integer(i, 3)}}});

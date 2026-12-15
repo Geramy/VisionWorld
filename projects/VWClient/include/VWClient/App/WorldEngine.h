@@ -16,6 +16,7 @@
 #import <VWClient/Rights/Rights.h>
 #import <VWClient/Scripting/ScriptEditor.h>
 #import <VWClient/Things/Building.h>
+#import <VWClient/Things/ObjectEditor.h>
 #import <VWClient/Voice/OwnEchoButton.h>
 #import <VWClient/Voice/VoiceButtons.h>
 #import <VWClient/Welcome/FirstStepsGuide.h>
@@ -130,6 +131,11 @@ FOUNDATION_EXPORT void VWRequestLemonBot(VWWorldEngine* engine, BOOL spawn);
 @interface VWWorldEngine (Scripting)
 /// The in-world Luau script editor and server-side AI helper for the selected object.
 @property(readonly) VWScriptEditor* scriptEditor;
+@end
+
+@interface VWWorldEngine (ObjectEditing)
+/// The in-world Object Edit Mode inspector (stats, physics settings, and object inventory).
+@property(readonly) VWObjectEditor* objectEditor;
 @end
 
 NS_ASSUME_NONNULL_END

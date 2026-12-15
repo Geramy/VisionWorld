@@ -3,6 +3,7 @@
 #include <VWClient/Models/PackedModel.hpp>
 #include <VWClient/Render/PictureLibrary.hpp>
 #include <VWClientCore/Files/KeptFiles.hpp>
+#include <VWLoose/Things/ModelMeshBank.hpp>
 #include <VWShared/Things/ModelForm.hpp>
 
 #import <Metal/Metal.h>
@@ -29,7 +30,8 @@ public:
         std::shared_ptr<const PackedModel> model;
     };
 
-    ImportedModels(id<MTLDevice> device, std::shared_ptr<FileLink> files);
+    ImportedModels(id<MTLDevice> device, std::shared_ptr<FileLink> files,
+                   std::shared_ptr<loose::ModelMeshBank> meshes = {});
 
     /// Gets it ready, however long that takes.
     void want(const std::vector<things::ModelForm>& forms);
@@ -53,6 +55,7 @@ private:
 
     id<MTLDevice> device_;
     std::shared_ptr<FileLink> link_;
+    std::shared_ptr<loose::ModelMeshBank> meshes_;
     PictureLibrary pictures_;
     /// Only for the thread, as are the bytes of all that is ready.
     std::unique_ptr<KeptFiles> files_;

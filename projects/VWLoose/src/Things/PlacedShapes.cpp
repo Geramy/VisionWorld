@@ -58,13 +58,40 @@ physics::Thing PlacedShapes::Solid::at(const physics::BodyCard& card, const glob
 }
 
 std::optional<PlacedShapes::Solid> PlacedShapes::solid(physics::WorldState& world,
-                                                       const things::ThingForm& form) {
+                                                       const things::ThingForm& form,
+                                                       things::CollisionShape collision) {
     // Thinner sheets would let somebody through.
     constexpr float kThinnest = 2.0F * physics::Shape::kSmallest;
     const auto metres = form.size.metres();
     const physics::Real3 size{std::max(metres.x, kThinnest), std::max(metres.y, kThinnest),
                               std::max(metres.z, kThinnest)};
     physics::BodyKind kind{.shape = kUnitBox, .material = kMaterial, .motion = physics::Motion::Fixed};
+    if (form.model && collision != things::CollisionShape::Box && meshes_) {
+        if (const auto entry = meshes_->find(form.model->file)) {
+            auto made = mesh_ids_.find(form.model->file);
+            if (made == mesh_ids_.end()) {
+                if (hulls() >= kMostHulls) {
+                    return std::nullopt;
+                }
+                const physics::ShapeId number{static_cast<std::uint16_t>(kFirstHull + hulls())};
+                if (world.add_mesh(number, entry->points, entry->indices) ==
+                    physics::Refusal::None) {
+                    made = mesh_ids_.emplace(form.model->file, number).first;
+                }
+            }
+            if (made != mesh_ids_.end()) {
+                kind.shape = made->second;
+                kind.scale = size;
+                const auto* header = world.find_mesh(made->second);
+                const physics::Real3 mid =
+                    header != nullptr ? physics::Real3{header->middle.x * size.x,
+                                                       header->middle.y * size.y,
+                                                       header->middle.z * size.z}
+                                      : physics::Real3{};
+                return Solid{.kind = kind, .middle = mid};
+            }
+        }
+    }
     if (form.shape == things::Shape::Box || form.shape == things::Shape::Ball) {
         kind.shape = form.shape == things::Shape::Box ? kUnitBox : kUnitBall;
         kind.scale = size;
@@ -73,10 +100,10 @@ std::optional<PlacedShapes::Solid> PlacedShapes::solid(physics::WorldState& worl
     const Size key{form.shape, {form.size.x, form.size.y, form.size.z}};
     auto made = hulls_.find(key);
     if (made == hulls_.end()) {
-        if (hulls_.size() >= kMostHulls) {
+        if (hulls() >= kMostHulls) {
             return std::nullopt;
         }
-        const physics::ShapeId number{static_cast<std::uint16_t>(kFirstHull + hulls_.size())};
+        const physics::ShapeId number{static_cast<std::uint16_t>(kFirstHull + hulls())};
         if (world.add(number, corners(form, size * 0.5F)) != physics::Refusal::None) {
             return std::nullopt;
         }
@@ -88,8 +115,9 @@ std::optional<PlacedShapes::Solid> PlacedShapes::solid(physics::WorldState& worl
 }
 
 std::optional<PlacedShapes::Solid> PlacedShapes::dynamic(physics::WorldState& world,
-                                                         const things::ThingForm& form) {
-    auto made = solid(world, form);
+                                                         const things::ThingForm& form,
+                                                         things::CollisionShape collision) {
+    auto made = solid(world, form, collision);
     if (!made) {
         return std::nullopt;
     }

@@ -68,7 +68,7 @@ void OptionsDesk::pause() {
 }
 
 const std::optional<Pinch>& OptionsDesk::clicking_pinch() {
-    clicking_ = hands_.held().clicking();
+    clicking_ = hands_.claims().unclaimed().clicking();
     return clicking_.other ? clicking_.other : clicking_.walking;
 }
 

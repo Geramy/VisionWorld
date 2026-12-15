@@ -1,6 +1,7 @@
 #include <VWServer/Things/ThingFooting.hpp>
 
 #include <VWLand/Things/ThingCell.hpp>
+#include <VWLoose/Things/ModelMeshRay.hpp>
 #include <VWShared/Things/Footprint.hpp>
 #include <VWShared/Things/ThingSize.hpp>
 
@@ -27,7 +28,7 @@ struct CellSpan {
 }  // namespace
 
 std::optional<float> ThingFooting::at(const land::LandBooks& books, const wire::WorldPosition& feet,
-                                      const LandStore& ground) {
+                                      const LandStore& ground, loose::ModelMeshBank* meshes) {
     const auto land = ground.known_footing_at(feet);
     const auto height = height_of(feet);
     if (!land || height <= *land + kOnLandMetres) {
@@ -55,11 +56,31 @@ std::optional<float> ThingFooting::at(const land::LandBooks& books, const wire::
                     continue;
                 }
                 const auto box = things::Footprint::of(placed.thing.form, placed.thing.pose);
-                const bool is_on_it = here.x >= box.low.x - kBesideMetres &&
-                                      here.x <= box.high.x + kBesideMetres &&
-                                      here.z >= box.low.z - kBesideMetres &&
-                                      here.z <= box.high.z + kBesideMetres && here.y >= box.low.y;
-                best = is_on_it ? std::max(best, std::min(here.y, box.high.y)) : best;
+                const bool in_xz = here.x >= box.low.x - kBesideMetres &&
+                                   here.x <= box.high.x + kBesideMetres &&
+                                   here.z >= box.low.z - kBesideMetres &&
+                                   here.z <= box.high.z + kBesideMetres && here.y >= box.low.y;
+                if (!in_xz) {
+                    continue;
+                }
+                if (placed.thing.form.model &&
+                    placed.thing.collision != things::CollisionShape::Box && meshes != nullptr) {
+                    if (const auto entry = meshes->find(placed.thing.form.model->file)) {
+                        const float ray_top = std::min(here.y + 0.5F, box.high.y + 0.1F);
+                        const float ray_bot = box.low.y - 0.1F;
+                        if (ray_top > ray_bot) {
+                            const avatar::Vector3 from{here.x, ray_top, here.z};
+                            const avatar::Vector3 way{0.0F, ray_bot - ray_top, 0.0F};
+                            if (const auto hit =
+                                    loose::ray_hits_model_mesh(*entry, placed.thing, from, way)) {
+                                const float surface_y = ray_top + hit->part * (ray_bot - ray_top);
+                                best = std::max(best, std::min(here.y, surface_y));
+                            }
+                        }
+                        continue;
+                    }
+                }
+                best = std::max(best, std::min(here.y, box.high.y));
             }
         }
     }

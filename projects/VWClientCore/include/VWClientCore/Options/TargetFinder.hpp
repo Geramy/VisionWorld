@@ -30,11 +30,12 @@ public:
     /// Everything is in `scene`.
     [[nodiscard]] Target find(const Sightline& look, std::span<const AvatarPose> people,
                               const Scene& scene, const ThingsMoment& things = {},
-                              std::span<const ShownThing> loose = {}) const {
+                              std::span<const ShownThing> loose = {},
+                              const loose::ModelMeshBank* meshes = nullptr) const {
         const auto ground = meet_ground(look);
         const AvatarPose* person = nullptr;
         auto nearest = ground.value_or(kFurthestMetres);
-        const auto thing = ThingSight::nearest(look, scene, things, nearest, loose);
+        const auto thing = ThingSight::nearest(look, scene, things, nearest, loose, meshes);
         if (thing) {
             nearest = thing->metres;
         }

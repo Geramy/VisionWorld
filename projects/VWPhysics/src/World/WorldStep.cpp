@@ -128,7 +128,7 @@ PairContactsJob WorldState::pair_contacts_job() {
     const auto& table = memory_.table;
     return {wanted_,       pairs,      table.bodies,           table.stands,
             table.flights, materials_, catalogue_.hulls(),     memory_.manifolds.all(),
-            settings_.step_seconds};
+            settings_.step_seconds,    catalogue_.meshes()};
 }
 
 GroundContactsJob WorldState::ground_contacts_job() {
