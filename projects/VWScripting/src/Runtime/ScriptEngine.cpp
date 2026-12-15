@@ -88,6 +88,14 @@ void ScriptEngine::notify_joint_changed(ThingId thing, double a, double b) {
     }
 }
 
+void ScriptEngine::dispatch_click(ThingId thing, PlayerId player, std::uint32_t part_id,
+                                  std::string_view part_name) {
+    if (auto* script = find(thing)) {
+        script->on_click(player, part_name, part_id);
+        flush_messages();
+    }
+}
+
 ScriptInstance* ScriptEngine::find(ThingId thing) {
     const auto it = scripts_.find(thing);
     return it != scripts_.end() ? it->second.get() : nullptr;

@@ -16,15 +16,36 @@ struct ObjectContentsView: View {
 
     private static let helicopterStarter = """
 --!strict
--- Vision World Helicopter Main Body Script (runs inside this object's Contents)
-object:setPhysical(true)
-object:setInteractable(false)
+-- Vision World Helicopter Script (clickable CabinDoor, CyclicStick, CollectiveLever + GLB animations)
 object:setRotorcraft(22000, 4500, 3500, 2500)
+local doorOpen, engineRunning = false, false
+local collective, pitch, roll, yaw = 0.0, 0.0, 0.0, 0.0
 
-local collective = 0.0
-local pitch = 0.0
-local roll = 0.0
-local yaw = 0.0
+object:onPartClick("CabinDoor", function(_player, _partName, _partId)
+    doorOpen = not doorOpen
+    object:playAnimation(if doorOpen then "OpenDoor" else "CloseDoor", false, 1.0)
+    object:setPartSolid("CabinDoor", not doorOpen)
+end)
+
+object:onPartClick("CyclicStick", function(_player, _partName, _partId)
+    engineRunning = not engineRunning
+    if engineRunning then
+        object:playAnimation("SpinRotors", true, 3.0)
+        object:setPartTransform("CyclicStick", 0, 0, 0, -12, 0, 0)
+        collective = 0.48
+    else
+        object:stopAnimation("SpinRotors")
+        object:setPartTransform("CyclicStick", 0, 0, 0, 0, 0, 0)
+        collective = 0.0
+    end
+    object:setRotorControls(collective, pitch, roll, yaw)
+end)
+
+object:onPartClick("CollectiveLever", function(_player, _partName, _partId)
+    collective = if collective < 0.4 then 0.50 elseif collective < 0.7 then 0.80 else 0.0
+    object:setPartTransform("CollectiveLever", 0, 0, 0, -collective * 35, 0, 0)
+    object:setRotorControls(collective, pitch, roll, yaw)
+end)
 
 function onMessage(name: string, value: Value)
     if typeof(value) ~= "number" then return end

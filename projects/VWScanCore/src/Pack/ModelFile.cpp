@@ -30,14 +30,51 @@ ByteBuffer ModelFile::write(const Model& model, const ModelPack& pack, std::span
     std::vector<flatbuffers::Offset<wire::ModelLevel>> levels;
     for (const auto& from : model.levels) {
         const auto level = writer.level(from);
+        const auto vp = level.vertex_parts.empty() ? 0 : builder.CreateVector(level.vertex_parts);
         levels.push_back(wire::CreateModelLevel(builder, builder.CreateVectorOfStructs(level.points),
                                                 builder.CreateVector(level.corners),
-                                                builder.CreateVectorOfStructs(level.groups), level.triangle_area));
+                                                builder.CreateVectorOfStructs(level.groups), level.triangle_area, vp));
+    }
+    flatbuffers::Offset<flatbuffers::Vector<flatbuffers::Offset<wire::ModelPart>>> parts_vec = 0;
+    if (!model.parts.empty()) {
+        std::vector<flatbuffers::Offset<wire::ModelPart>> parts;
+        parts.reserve(model.parts.size());
+        for (const auto& p : model.parts) {
+            const auto piv = writer.unit_pivot(p.pivot);
+            parts.push_back(wire::CreateModelPart(builder, builder.CreateString(p.name),
+                                                  builder.CreateVector(piv.data(), piv.size())));
+        }
+        parts_vec = builder.CreateVector(parts);
+    }
+    flatbuffers::Offset<flatbuffers::Vector<flatbuffers::Offset<wire::ModelAnimation>>> anims_vec = 0;
+    if (!model.animations.empty()) {
+        std::vector<flatbuffers::Offset<wire::ModelAnimation>> anims;
+        for (const auto& anim : model.animations) {
+            std::vector<flatbuffers::Offset<wire::ModelAnimTrack>> tracks;
+            for (const auto& tr : anim.tracks) {
+                std::vector<float> flat_t;
+                for (const auto& d : tr.translations) {
+                    const auto ud = writer.unit_delta(d);
+                    flat_t.insert(flat_t.end(), ud.begin(), ud.end());
+                }
+                std::vector<float> flat_r;
+                for (const auto& q : tr.rotations) {
+                    flat_r.insert(flat_r.end(), q.begin(), q.end());
+                }
+                tracks.push_back(wire::CreateModelAnimTrack(
+                    builder, tr.part, builder.CreateVector(tr.times),
+                    flat_t.empty() ? 0 : builder.CreateVector(flat_t),
+                    flat_r.empty() ? 0 : builder.CreateVector(flat_r)));
+            }
+            anims.push_back(wire::CreateModelAnimation(builder, builder.CreateString(anim.name), anim.duration,
+                                                       builder.CreateVector(tracks)));
+        }
+        anims_vec = builder.CreateVector(anims);
     }
     const auto root =
         wire::CreateModelFile(builder, &writer.box(), builder.CreateVectorOfStructs(pages),
                               builder.CreateVectorOfStructs(materials), builder.CreateVector(levels),
-                              fine.empty() ? 0 : builder.CreateVectorOfStructs(fine_pages));
+                              fine.empty() ? 0 : builder.CreateVectorOfStructs(fine_pages), parts_vec, anims_vec);
     ByteBuffer bytes;
     Content::append(builder, root, bytes);
     return bytes;

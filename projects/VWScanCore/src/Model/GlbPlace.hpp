@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWShared/Avatar/Rotation.hpp>
 #include <VWShared/Avatar/Vector3.hpp>
 
 #include <flatbuffers/flexbuffers.h>
@@ -23,6 +24,8 @@ public:
     [[nodiscard]] avatar::Vector3 direction(const std::array<float, 3>& from) const;
     /// A mirror turns every triangle inside out.
     [[nodiscard]] bool is_mirror() const;
+    /// Unit rotation of the upper 3x3 basis (columns normalized).
+    [[nodiscard]] avatar::Rotation rotation() const;
 
 private:
     using Column = std::array<float, 3>;

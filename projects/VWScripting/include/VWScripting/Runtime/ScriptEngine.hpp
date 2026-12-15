@@ -39,6 +39,9 @@ public:
     void notify_collision(ThingId a, ThingId b, double impact_speed);
     /// Delivers a constrained hand-control joint change event (`a`, `b` in [-1, 1]).
     void notify_joint_changed(ThingId thing, double a, double b);
+    /// Delivers a player click on `thing`, targeting a named vertex group/part (`part_id`/`part_name`).
+    void dispatch_click(ThingId thing, PlayerId player, std::uint32_t part_id,
+                        std::string_view part_name);
 
     [[nodiscard]] ScriptInstance* find(ThingId thing);
     [[nodiscard]] const ScriptInstance* find(ThingId thing) const;

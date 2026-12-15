@@ -32,7 +32,7 @@ struct alignas(16) MeshTriangle {
     Real3 e2{};
     float pad2 = 0.0F;
     Real3 normal{};
-    float pad3 = 0.0F;
+    std::uint32_t part_id = 0;
 };
 static_assert(sizeof(MeshTriangle) == 64);
 

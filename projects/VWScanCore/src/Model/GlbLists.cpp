@@ -104,6 +104,15 @@ template std::vector<std::array<float, 2>> GlbLists::floats<2>(std::size_t) cons
 template std::vector<std::array<float, 3>> GlbLists::floats<3>(std::size_t) const;
 template std::vector<std::array<float, 4>> GlbLists::floats<4>(std::size_t) const;
 
+std::vector<float> GlbLists::scalars(std::size_t accessor) const {
+    const Values from = values(accessor, "SCALAR", 1);
+    std::vector<float> all(from.count);
+    for (std::size_t i = 0; i < all.size(); ++i) {
+        all[i] = float_at(from, i * from.stride);
+    }
+    return all;
+}
+
 std::vector<std::array<float, 3>> GlbLists::colors(std::size_t accessor) const {
     if (data_.entry("accessors", accessor)["type"].AsString().str() == kTypeOf<3>) {
         return floats<3>(accessor);

@@ -53,6 +53,14 @@ struct ScriptHost {
     std::function<bool(ThingId, const physics::RotorMake&)> set_rotorcraft;
     std::function<bool(ThingId, const physics::RotorControls&)> set_rotor_controls;
 
+    // Named mesh parts (vertex groups) & attached GLB animations
+    std::function<bool(ThingId, const std::string&, bool, double)> play_animation;
+    std::function<void(ThingId, const std::string&)> stop_animation;
+    std::function<bool(ThingId, std::uint32_t, const std::string&, ScriptVec3, ScriptVec3)> set_part_transform;
+    std::function<bool(ThingId, std::uint32_t, const std::string&, bool)> set_part_solid;
+    std::function<std::vector<ScriptPartInfo>(ThingId)> get_parts;
+    std::function<std::vector<ScriptAnimInfo>(ThingId)> get_animations;
+
     // Player queries (safe, read-only)
     std::function<std::optional<PlayerInfo>(PlayerId)> find_player;
     std::function<std::vector<PlayerInfo>(ThingId, double)> players_near;

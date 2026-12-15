@@ -47,6 +47,8 @@ vw_add_schemas(VWSchemas
     nexus/WorldCode.fbs
     objects/ScriptRequest.fbs
     objects/ScriptState.fbs
+    objects/ThingAnim.fbs
+    objects/ThingClick.fbs
     objects/ThingRequest.fbs
     objects/Things.fbs
     objects/LooseHand.fbs

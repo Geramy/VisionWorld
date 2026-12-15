@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWPhysics/Core/Real3.hpp>
+#include <VWPhysics/Core/Turn.hpp>
 #include <VWPhysics/Shapes/MeshBvh.hpp>
 #include <VWShared/Core/Bytes.hpp>
 #include <VWShared/Core/Sha256.hpp>
@@ -13,6 +14,8 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace vw::loose {
@@ -26,17 +29,70 @@ struct ModelMeshStats {
     std::uint32_t complexity = 0;
 };
 
+/// Named sub-part / vertex group metadata decoded from a `.vwmodel`.
+struct ModelPartInfo {
+    std::string name;
+    /// Pivot in unit-cube space [-0.5, 0.5]^3.
+    physics::Real3 pivot{};
+};
+
+/// Keyframe track for one named part inside a `ModelAnimClip`.
+struct ModelAnimTrackInfo {
+    std::uint8_t part = 0;
+    std::vector<float> times;
+    /// Translation deltas normalized by model box.size.
+    std::vector<physics::Real3> translations;
+    /// Rotation deltas (unit quaternions).
+    std::vector<physics::Turn> rotations;
+};
+
+/// Embedded animation clip decoded from a `.vwmodel`.
+struct ModelAnimClip {
+    std::string name;
+    float duration = 0.0F;
+    std::vector<ModelAnimTrackInfo> tracks;
+};
+
 /// Decoded unit-cube triangle mesh and pre-built BVH for one imported `.vwmodel` SHA-256.
 /// Shared read-only across walking collision, raycasting, and dynamic physics on client & server.
 struct ModelMeshEntry {
     std::vector<physics::Real3> points;
     std::vector<std::uint32_t> indices;
+    /// 1-based part ID per triangle in `indices` (0 = root/unassigned).
+    std::vector<std::uint32_t> tri_parts;
+    /// Named parts (1-based `part_id` indexes `parts[part_id - 1]`).
+    std::vector<ModelPartInfo> parts;
+    /// Attached keyframe animation clips.
+    std::vector<ModelAnimClip> animations;
     physics::MeshHeader header{};
     std::vector<physics::MeshNode> nodes;
     std::vector<physics::MeshTriangle> triangles;
     ModelMeshStats stats{};
 
     [[nodiscard]] physics::Meshes view() const { return {{&header, 1}, nodes, triangles}; }
+
+    [[nodiscard]] std::string_view part_name(std::uint32_t part_id) const {
+        return (part_id > 0U && part_id <= parts.size()) ? std::string_view{parts[part_id - 1U].name}
+                                                         : std::string_view{};
+    }
+
+    [[nodiscard]] std::uint32_t find_part(std::string_view name) const {
+        for (std::size_t i = 0; i < parts.size(); ++i) {
+            if (parts[i].name == name) {
+                return static_cast<std::uint32_t>(i + 1U);
+            }
+        }
+        return 0U;
+    }
+
+    [[nodiscard]] const ModelAnimClip* find_animation(std::string_view name) const {
+        for (const auto& clip : animations) {
+            if (clip.name == name) {
+                return &clip;
+            }
+        }
+        return nullptr;
+    }
 };
 
 /// Thread-safe cache mapping `.vwmodel` SHA-256 hashes to decoded physics triangle meshes + BVHs.

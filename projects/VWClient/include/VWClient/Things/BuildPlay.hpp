@@ -8,13 +8,16 @@
 #include <VWClient/Options/OptionsLink.hpp>
 #include <VWClient/Render/WorldMoment.hpp>
 #include <VWClientCore/Ownership/LandLink.hpp>
+#include <VWClientCore/Scripting/ScriptLink.hpp>
 #include <VWClientCore/Things/SolidThings.hpp>
+#include <VWClientCore/Things/ThingAnimBook.hpp>
 #include <VWClientCore/Things/ThingDesk.hpp>
 #include <VWLoose/Things/ModelMeshBank.hpp>
 
 #import <Metal/Metal.h>
 
 #include <memory>
+#include <optional>
 
 namespace vw::client {
 
@@ -45,24 +48,41 @@ public:
         moment.things = &things();
         moment.in_the_way = &in_the_way();
         moment.models = models_.get();
+        moment.anims = &anims_;
+        moment.meshes = meshes_.get();
+        moment.anim_time_sec = clock_sec_;
         moment.skins = skins_;
     }
 
 private:
     /// Near enough to look at from above, and not in the way.
     static constexpr float kAheadMetres = 3.0F;
+    struct PendingClick {
+        std::uint32_t pinch = 0;
+        Ray ray{};
+        float x = 0.0F;
+        float y = 0.0F;
+        float z = 0.0F;
+        float held = 0.0F;
+        bool moved = false;
+    };
 
     void build(const Scene& scene, const BuildWish& wish, const wire::WorldPosition& spot);
     void update_object_editor();
+    void watch_part_click(const ThingDesk::Scene& scene, bool is_paused, float seconds);
     [[nodiscard]] static wire::WorldPosition ahead(const ThingDesk::Scene& scene,
                                                    const WorldGround& ground);
 
     HandReader& hands_;
     OptionsLink& options_;
     LandLink& land_;
+    std::shared_ptr<ScriptLink> scripts_;
     ThingDesk desk_;
     std::shared_ptr<loose::ModelMeshBank> meshes_;
+    ThingAnimBook anims_;
     SolidThings solid_;
+    double clock_sec_ = 0.0;
+    std::optional<PendingClick> pending_click_;
     /// Elsewhere, as this lives on the small stack of the drawing thread.
     std::unique_ptr<ImportedModels> models_;
     std::shared_ptr<ImportedSkins> skins_;

@@ -1,13 +1,16 @@
 #include <VWClient/Things/BuildPlay.hpp>
 
+#include <VWClient/Debug/StartupLog.hpp>
 #include <VWClientCore/Ownership/LandWords.hpp>
 #include <VWClientCore/Things/ThingOptions.hpp>
+#include <VWClientCore/Things/ThingSight.hpp>
 #include <VWClientCore/Things/ThingWords.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Things/CityFrame.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <format>
 #include <numbers>
 #include <string>
 #include <utility>
@@ -18,21 +21,26 @@ BuildPlay::BuildPlay(HandReader& hands, OptionsLink& options, WorldConnection& c
     : hands_(hands),
       options_(options),
       land_(connection.land_link()),
+      scripts_(connection.scripts_link()),
       desk_(connection.things_link(), [&options](std::string words) { options.on_land_news(std::move(words)); }),
       meshes_(std::make_shared<loose::ModelMeshBank>()),
       models_(std::make_unique<ImportedModels>(device, connection.files(), meshes_)),
       skins_(std::make_shared<ImportedSkins>(connection.files())) {
     solid_.set_meshes(meshes_);
+    solid_.set_anims(&anims_);
     ThingOptions::add(
         options.options, desk_,
-        [&options, scripts = connection.scripts_link()](ThingId id) {
+        [&options, scripts = scripts_](ThingId id) {
             if (scripts) { scripts->open(id); }
             options.on_script_page(id);
         },
-        [&options, scripts = connection.scripts_link()](ThingId id) {
+        [&options, scripts = scripts_](ThingId id) {
             if (options.object_edit) { options.object_edit->select(id); }
             if (scripts) { scripts->open(id); }
             options.on_edit_page(id);
+        },
+        [scripts = scripts_](ThingId id, std::uint32_t part_id, std::string part_name) {
+            if (scripts) { scripts->click_part({id, part_id, std::move(part_name)}); }
         });
 }
 
@@ -55,9 +63,60 @@ void BuildPlay::update(const ThingDesk::Scene& scene, const WorldGround& ground,
     while (options_.steps_back.take()) {
         desk_.take_back();
     }
+    clock_sec_ += static_cast<double>(seconds);
+    if (scripts_) {
+        for (auto& anim : scripts_->take_anims()) {
+            anims_.apply(std::move(anim), clock_sec_);
+        }
+    }
     desk_.update(hands_.claims(), on_land, seconds);
+    watch_part_click(scene, is_paused, seconds);
     update_object_editor();
     solid_.follow(desk_.moment(), scene.scene);
+}
+
+void BuildPlay::watch_part_click(const ThingDesk::Scene& scene, bool is_paused, float seconds) {
+    if (is_paused || !scripts_) {
+        pending_click_.reset();
+        return;
+    }
+    const auto free = hands_.claims().unclaimed().clicking();
+    const auto& hand = free.other ? free.other : free.walking;
+    if (hand) {
+        if (!pending_click_ || pending_click_->pinch != hand->number) {
+            if (hand->ray) {
+                pending_click_ = PendingClick{hand->number, *hand->ray, hand->x, hand->y, hand->z};
+            } else {
+                pending_click_.reset();
+            }
+        } else {
+            pending_click_->held += seconds;
+            const float d = std::hypot(hand->x - pending_click_->x, hand->y - pending_click_->y,
+                                       hand->z - pending_click_->z);
+            if (d > 0.05F) {
+                pending_click_->moved = true;
+            }
+        }
+        return;
+    }
+    if (!pending_click_) {
+        return;
+    }
+    const auto& claimed = hands_.claims().claimed();
+    const bool was_claimed = (claimed.other && claimed.other->number == pending_click_->pinch) ||
+                             (claimed.walking && claimed.walking->number == pending_click_->pinch);
+    const auto click = *pending_click_;
+    pending_click_.reset();
+    if (was_claimed || click.moved || click.held > 0.30F) {
+        return;
+    }
+    if (const auto hit = ThingSight::nearest({click.ray, scene.room}, scene.scene, desk_.moment(),
+                                             24.0F, {}, meshes_.get())) {
+        StartupLog::write(std::format("Clicked thing {} part '{}' (#{})",
+                                      static_cast<std::uint64_t>(hit->thing.thing.id),
+                                      hit->part_name, hit->part_id));
+        scripts_->click_part({hit->thing.thing.id, hit->part_id, hit->part_name});
+    }
 }
 
 void BuildPlay::update_object_editor() {

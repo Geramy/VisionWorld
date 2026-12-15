@@ -59,7 +59,8 @@ physics::Thing PlacedShapes::Solid::at(const physics::BodyCard& card, const glob
 
 std::optional<PlacedShapes::Solid> PlacedShapes::solid(physics::WorldState& world,
                                                        const things::ThingForm& form,
-                                                       things::CollisionShape collision) {
+                                                       things::CollisionShape collision,
+                                                       std::uint64_t disabled_parts_mask) {
     // Thinner sheets would let somebody through.
     constexpr float kThinnest = 2.0F * physics::Shape::kSmallest;
     const auto metres = form.size.metres();
@@ -68,15 +69,33 @@ std::optional<PlacedShapes::Solid> PlacedShapes::solid(physics::WorldState& worl
     physics::BodyKind kind{.shape = kUnitBox, .material = kMaterial, .motion = physics::Motion::Fixed};
     if (form.model && collision != things::CollisionShape::Box && meshes_) {
         if (const auto entry = meshes_->find(form.model->file)) {
-            auto made = mesh_ids_.find(form.model->file);
+            const std::uint64_t effective_mask = entry->tri_parts.empty() ? 0U : disabled_parts_mask;
+            const MeshKey key{form.model->file, effective_mask};
+            auto made = mesh_ids_.find(key);
             if (made == mesh_ids_.end()) {
                 if (hulls() >= kMostHulls) {
                     return std::nullopt;
                 }
                 const physics::ShapeId number{static_cast<std::uint16_t>(kFirstHull + hulls())};
-                if (world.add_mesh(number, entry->points, entry->indices) ==
-                    physics::Refusal::None) {
-                    made = mesh_ids_.emplace(form.model->file, number).first;
+                std::vector<std::uint32_t> filtered;
+                std::span<const std::uint32_t> use_indices = entry->indices;
+                if (effective_mask != 0U) {
+                    filtered.reserve(entry->indices.size());
+                    const std::size_t tris = entry->tri_parts.size();
+                    for (std::size_t t = 0; t < tris; ++t) {
+                        const auto pid = entry->tri_parts[t];
+                        if (pid > 0U && pid < 64U && ((effective_mask >> pid) & 1ULL) != 0U) {
+                            continue;
+                        }
+                        filtered.push_back(entry->indices[t * 3U]);
+                        filtered.push_back(entry->indices[t * 3U + 1U]);
+                        filtered.push_back(entry->indices[t * 3U + 2U]);
+                    }
+                    use_indices = filtered;
+                }
+                if (!use_indices.empty() &&
+                    world.add_mesh(number, entry->points, use_indices) == physics::Refusal::None) {
+                    made = mesh_ids_.emplace(key, number).first;
                 }
             }
             if (made != mesh_ids_.end()) {
@@ -116,8 +135,9 @@ std::optional<PlacedShapes::Solid> PlacedShapes::solid(physics::WorldState& worl
 
 std::optional<PlacedShapes::Solid> PlacedShapes::dynamic(physics::WorldState& world,
                                                          const things::ThingForm& form,
-                                                         things::CollisionShape collision) {
-    auto made = solid(world, form, collision);
+                                                         things::CollisionShape collision,
+                                                         std::uint64_t disabled_parts_mask) {
+    auto made = solid(world, form, collision, disabled_parts_mask);
     if (!made) {
         return std::nullopt;
     }

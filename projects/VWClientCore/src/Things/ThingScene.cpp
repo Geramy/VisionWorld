@@ -177,12 +177,15 @@ std::uint32_t ThingScene::model_for(const things::ThingForm& form) {
 }
 
 SceneThing ThingScene::scene_thing(const things::Thing& thing, const Vector3& place) {
+    const auto raw_id = static_cast<std::uint64_t>(thing.id);
+    const bool is_model = thing.form.model.has_value();
     return {.model = model_for(thing.form),
             .place = place,
             .turn = thing.pose.turn.rotation(),
             .size = thing.form.size.metres(),
-            .record = static_cast<std::uint32_t>(thing.form.material),
-            .color = thing.form.color};
+            .record = is_model ? static_cast<std::uint32_t>(raw_id & 0xFFFFFFFFULL)
+                               : static_cast<std::uint32_t>(thing.form.material),
+            .color = is_model ? static_cast<std::uint32_t>(raw_id >> 32U) : thing.form.color};
 }
 
 void ThingScene::fill(const things::ThingPlace& corner, const Square& square) {

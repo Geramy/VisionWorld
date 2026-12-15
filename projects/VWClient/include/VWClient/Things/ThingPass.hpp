@@ -8,8 +8,10 @@
 #include <VWClient/Things/ThingShadows.hpp>
 #include <VWClientCore/Loose/LooseScene.hpp>
 #include <VWClientCore/Scene/SceneList.hpp>
+#include <VWClientCore/Things/ThingAnimBook.hpp>
 #include <VWClientCore/Things/ThingScene.hpp>
 #include <VWClientCore/World/Scene.hpp>
+#include <VWLoose/Things/ModelMeshBank.hpp>
 
 #import <Metal/Metal.h>
 
@@ -31,6 +33,9 @@ public:
         ImportedModels* models = nullptr;
         /// Physically simulated loose things to draw alongside built things.
         std::span<const ShownThing> loose{};
+        const ThingAnimBook* anims = nullptr;
+        const loose::ModelMeshBank* meshes = nullptr;
+        double now_sec = 0.0;
     };
 
     void prepare(const Built& built, const Scene& scene, const SceneView& view,
@@ -60,11 +65,14 @@ private:
     LooseScene loose_{list_, scene_};
     ThingShadows shadows_;
     FrameMemory::Place drawn_;
+    FrameMemory::Place part_poses_;
     PackedPass packed_;
     /// By their numbers in the list.
     std::map<std::uint32_t, std::shared_ptr<const PackedModel>> imported_;
+    std::map<std::uint32_t, Sha256::Digest> model_files_;
     /// Of all that were ever there, as a number in the list stays.
     std::map<Sha256::Digest, std::uint32_t> numbers_;
+    std::vector<ThingAnimBook::EvaluatedPose> eval_scratch_;
     const ImportedModels* models_ = nullptr;
 };
 

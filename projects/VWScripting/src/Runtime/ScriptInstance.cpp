@@ -32,6 +32,8 @@ void ScriptInstance::release_refs() {
     waiting_.clear();
     for (const auto& t : timers_) { if (!t.cancelled) lua_unref(L, t.fn_ref); }
     timers_.clear();
+    for (const auto& h : part_clicks_) lua_unref(L, h.fn_ref);
+    part_clicks_.clear();
 }
 
 std::optional<ScriptError> ScriptInstance::load(const BytecodeCache::Compiled& compiled) {
@@ -132,6 +134,21 @@ void ScriptInstance::on_load(double slept) {
 }
 void ScriptInstance::on_unload() { dispatch("onUnload", nullptr); }
 void ScriptInstance::on_touch(PlayerId p) { dispatch("onTouch", [p](lua_State* c) { ScriptBindings::push_player(c, p); return 1; }); }
+void ScriptInstance::on_click(PlayerId p, std::string_view part_name, std::uint32_t part_id) {
+    if (!loaded_) return;
+    const auto push = [p, part_name, part_id](lua_State* c) {
+        ScriptBindings::push_player(c, p);
+        lua_pushlstring(c, part_name.data(), part_name.size());
+        lua_pushinteger(c, static_cast<int>(part_id));
+        return 3;
+    };
+    for (const auto& h : part_clicks_) {
+        const bool match_id = h.part_id != 0 && h.part_id == part_id;
+        const bool match_name = !h.part_name.empty() && h.part_name == part_name;
+        if (match_id || match_name) call_ref(h.fn_ref, push);
+    }
+    dispatch("onClick", push);
+}
 void ScriptInstance::on_player_near(PlayerId p) { dispatch("onPlayerNear", [p](lua_State* c) { ScriptBindings::push_player(c, p); return 1; }); }
 void ScriptInstance::on_player_far(PlayerId p) { dispatch("onPlayerFar", [p](lua_State* c) { ScriptBindings::push_player(c, p); return 1; }); }
 void ScriptInstance::on_sit(PlayerId p) { dispatch("onSit", [p](lua_State* c) { ScriptBindings::push_player(c, p); return 1; }); }
@@ -150,19 +167,15 @@ void ScriptInstance::on_detach(PlayerId p) {
     set_attachment(std::nullopt);
     dispatch("onDetach", [p](lua_State* c) { ScriptBindings::push_player(c, p); return 1; });
 }
-void ScriptInstance::on_collide(ThingId other, double impact_speed) {
-    dispatch("onCollide", [other, impact_speed](lua_State* c) {
+void ScriptInstance::on_collide(ThingId other, double speed) {
+    dispatch("onCollide", [other, speed](lua_State* c) {
         lua_pushnumber(c, static_cast<double>(static_cast<std::uint64_t>(other)));
-        lua_pushnumber(c, impact_speed);
+        lua_pushnumber(c, speed);
         return 2;
     });
 }
 void ScriptInstance::on_joint_changed(double a, double b) {
-    dispatch("onJointChanged", [a, b](lua_State* c) {
-        lua_pushnumber(c, a);
-        lua_pushnumber(c, b);
-        return 2;
-    });
+    dispatch("onJointChanged", [a, b](lua_State* c) { lua_pushnumber(c, a); lua_pushnumber(c, b); return 2; });
 }
 
 bool ScriptInstance::can_use(PlayerId p) {
@@ -192,28 +205,25 @@ void ScriptInstance::log_print(std::string text) {
     if (console_.size() >= sandbox_.limits().max_console_lines) console_.erase(console_.begin());
     console_.push_back(std::move(text));
 }
-void ScriptInstance::record_error(std::string message) {
-    errors_.push_back({.line = 0, .message = std::move(message)});
-}
+void ScriptInstance::record_error(std::string message) { errors_.push_back({.line = 0, .message = std::move(message)}); }
 std::uint64_t ScriptInstance::schedule_timer(double seconds, int fn_ref) {
-    if (timers_.size() >= sandbox_.limits().max_timers) {
-        lua_unref(sandbox_.state(), fn_ref);
-        return 0;
-    }
+    if (timers_.size() >= sandbox_.limits().max_timers) { lua_unref(sandbox_.state(), fn_ref); return 0; }
     const auto id = next_timer_id_++;
     timers_.push_back({.id = id, .fn_ref = fn_ref, .fire_at = world_time_ + std::max(0.0, seconds)});
     return id;
 }
 void ScriptInstance::cancel_timer(std::uint64_t id) {
     for (auto& t : timers_) {
-        if (t.id == id && !t.cancelled) {
-            t.cancelled = true;
-            lua_unref(sandbox_.state(), t.fn_ref);
-        }
+        if (t.id == id && !t.cancelled) { t.cancelled = true; lua_unref(sandbox_.state(), t.fn_ref); }
     }
 }
 bool ScriptInstance::spawn_thread(int fn_ref) {
     if (waiting_.size() >= sandbox_.limits().max_threads) return false;
+    call_ref(fn_ref, nullptr);
+    return true;
+}
+void ScriptInstance::call_ref(int fn_ref, const std::function<int(lua_State*)>& push_args) {
+    if (waiting_.size() >= sandbox_.limits().max_threads) { record_error("too many waiting threads"); return; }
     lua_State* L = sandbox_.state();
     lua_State* co = lua_newthread(L);
     const int ref = lua_ref(L, -1);
@@ -223,8 +233,12 @@ bool ScriptInstance::spawn_thread(int fn_ref) {
     lua_replace(co, LUA_GLOBALSINDEX);
     lua_getref(L, fn_ref);
     lua_xmove(L, co, 1);
-    resume_thread(co, ref, 0);
-    return true;
+    const int nargs = push_args ? push_args(co) : 0;
+    resume_thread(co, ref, nargs);
+}
+void ScriptInstance::register_part_click(std::string part_name, std::uint32_t part_id, int fn_ref) {
+    if (part_clicks_.size() >= 64) { lua_unref(sandbox_.state(), fn_ref); return; }
+    part_clicks_.push_back({std::move(part_name), part_id, fn_ref});
 }
 
 }  // namespace vw::scripting

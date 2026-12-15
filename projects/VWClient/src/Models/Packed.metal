@@ -33,19 +33,30 @@ vertex PackedFragment packed_vertex(uint id [[vertex_id]], uint instance [[insta
                                     ushort view [[amplification_id]],
                                     const device VWPackedPoint* points [[buffer(VWBufferIndexVertices)]],
                                     const device VWThing* things [[buffer(VWBufferIndexThings)]],
+                                    const device VWPartPose* part_poses [[buffer(VWBufferIndexModel)]],
                                     constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const device auto& in = points[id];
     const device auto& thing = things[instance];
+    const ushort mat_idx = in.material & 0x00FF;
+    const ushort part_id = in.material >> 8;
     const float3 share = float3(in.place[0], in.place[1], in.place[2]) / 65535.0;
-    const float3 world = thing.place + turned(thing.turn, (share - 0.5) * float3(thing.size));
-    const float3 normal = unfolded(float2(in.normal[0], in.normal[1]) / 32767.0);
+    const float3 size = float3(thing.size);
+    float3 local = (share - 0.5) * size;
+    float3 normal = unfolded(float2(in.normal[0], in.normal[1]) / 32767.0);
+    if (thing.material != 0 && part_id != 0) {
+        const device auto& pose = part_poses[(thing.material - 1) + (part_id - 1)];
+        const float3 pivot = pose.pivot * size;
+        local = pivot + turned(pose.turn, local - pivot) + pose.offset * size;
+        normal = turned(pose.turn, normal);
+    }
+    const float3 world = thing.place + turned(thing.turn, local);
     return {scene.views[view].projection_from_world * float4(world, 1.0),
             world,
             turned(thing.turn, normal),
             float2(in.picture[0], in.picture[1]) / 65535.0,
             unpack_unorm4x8_to_float(in.dye).rgb,
             sunlight_at(world, scene.sun_direction, scene.clouds),
-            in.material,
+            mat_idx,
             view,
             0,
             0};
