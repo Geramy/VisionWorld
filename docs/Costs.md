@@ -121,3 +121,66 @@ Whisper-Base returned “Lemonbot, where are we standing?” in 70–80 ms acros
 Moonshine-Tiny-Streaming returned “Lemon vod, where are we standing?” in 315–384 ms across
 two warm requests. Whisper-Base is the default. These are HTTP transcription times for one
 clip during a build. End-of-speech to first audible reply has not been measured.
+
+A follow-up used the same isolated PR #3930 server on Mac with a synthetic question,
+the short name “Lemon Bot,” the answers “Yes” and “No,” and one second of digital silence.
+Each model received the same 16 kHz mono clips four times. Whisper Large v3 Turbo and
+Moonshine Medium Streaming were absent from the local catalog of downloaded models.
+
+| Model | First HTTP reply | Warm median and range | Name in question / alone | Short answers missed | Nonempty replies to silence |
+|---|---:|---:|---|---:|---:|
+| Whisper Base | 8.59 s | 0.058 s (0.052–0.082) | Lemonbot / Lemon BOD | 0 of 8 | 4 of 4 |
+| Moonshine Tiny Streaming | 4.73 s | 0.037 s (0.027–0.071) | 11-Bot / Lemon Bought | 0 of 8 | 0 of 4 |
+
+The warm figures use the final 15 responses per model. Whisper's nonempty silence response
+was the literal `[BLANK_AUDIO]`. The client discards that marker before chat. The forced
+silent request tests the transcription service. It does not measure how often the live
+microphone would send a silent clip. The numbers are limited to these synthetic inputs.
+
+## Lemon Bot spoken reply prompt
+
+In the [Mac text comparison](LemonBotModels.md), the longer prompt added 26 input tokens
+in Bonsai and 24 in Gemma for the first name request. Later median reply times went from
+0.33 to 0.43 seconds in Bonsai and 0.25 to 0.36 seconds in Gemma. The measured time includes
+generating the entire reply. CPU and GPU times and RAM and VRAM deltas were unavailable
+for this run. Mac in-game speech and Vision Pro playback were outside the text comparison.
+
+## Lemon Bot Kokoro voice
+
+On the Mac using a local Lemonade build of PR #3930, the same Willow Perch sentence
+returned in 2.054 s for the first Heart request, then 0.596 s for Bella, 0.552 s for Emma,
+and 0.571 s for Heart again. These are HTTP completion times. The 4.6 s Heart WAV
+was accepted by AVAudioPlayer on Mac. Audio payload size is calculated as about 96 kB
+per second of 24 kHz mono float PCM. Apple system voice and time to first audible sound
+were not measured. CPU, GPU, RAM and VRAM deltas and headset playback remain unmeasured.
+The production Mac player's start callback fired 264 ms after submitting that WAV and
+24 ms on replay. The first playback was stopped after 300 ms and reported cancellation at
+333 ms. The replay completed at 4.711 s. These callbacks measure software events.
+
+
+## Lemon Bot shell and face
+
+Calculated geometry rises from 84 to 1,728 triangles for one visible bot and from 1,680
+to 34,560 triangles for twenty. Each name plate still adds two triangles. The renderer
+uses the existing companion pass and generates the rounded shell from dimensions in the
+shader, with no vertex asset or texture. The expression fits in existing padding in the
+64-byte per-avatar GPU record. The renderer receives one local state value and continues
+to use the frame's existing clock. No additional messages are sent to the world.
+
+In a paired Mac Debug trial, the same player spawned one bot on the same loopback world,
+at the same camera position. The baseline used the original box shader. The updated
+client used the rounded shader and private face states at `852e73af`. Both screenshots
+show the stationary bot in daylight. Each first 20-second window includes spawning it.
+Both windows reported 1,202 frames at 4.10 million pixels with no missed frames.
+
+| Mac observation | Box | Rounded |
+|---|---:|---:|
+| Whole-frame GPU median / 95th percentile | 1.5 / 2.3 ms | 0.9 / 2.2 ms |
+| App footprint / graphics allocation at window end | 727 / 189 MB | 738 / 185 MB |
+| Process CPU median (range), 15 samples four seconds apart | 4.6% (4.0–7.6%) | 1.9% (1.0–7.6%) |
+| Resident memory median over those samples | 209.3 MiB | 195.7 MiB |
+
+These measurements include the whole app. Another rendering test was active during part
+of the baseline run, and each version ran once. The values do not establish a speedup.
+Graphics allocation uses shared memory on this Mac. Separate dedicated VRAM, headset
+costs, many visible bots, and per-expression costs were not measured.

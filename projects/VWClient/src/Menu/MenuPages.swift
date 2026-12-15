@@ -13,7 +13,6 @@ enum MenuPages {
         .people,
         .friends,
         .chat,
-        .lemonConversation,
         .inventory,
         .build,
         .importing,

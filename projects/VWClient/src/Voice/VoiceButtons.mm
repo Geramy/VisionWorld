@@ -1,6 +1,7 @@
 #include <VWClient/Voice/VoiceButtonsBridge.hpp>
 
 #include <VWVoice/Trial/SpokenSentence.hpp>
+#include <VWVoice/Codec/Loudness.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -12,6 +13,8 @@
 @implementation VWVoiceButtons {
     std::shared_ptr<vw::client::VoiceLink> _link;
     std::optional<vw::voice::SpokenSentence> _sentence;
+    vw::client::VoiceLink::LemonFace _face;
+
 }
 
 - (instancetype)initWithLink:(std::shared_ptr<vw::client::VoiceLink>)link {
@@ -43,6 +46,10 @@
     return static_cast<uint64_t>(_link->requested_bot.exchange(vw::PlayerId{}));
 }
 
+- (uint64_t)takeFreshBot {
+    return static_cast<uint64_t>(_link->fresh_bot.exchange(vw::PlayerId{}));
+}
+
 - (BOOL)beginPrivateTurn:(uint64_t)bot {
     if (bot == 0 || self.ownBot != bot || _link->is_trying) {
         return NO;
@@ -63,6 +70,14 @@
     _link->private_mic.route = vw::voice::PrivateMicrophone::Route::Quiet;
 }
 
+- (void)showLemonExpression:(VWLemonExpression)expression bot:(uint64_t)bot {
+    if (bot == self.ownBot || expression == VWLemonExpressionIdle) {
+        _face = {static_cast<vw::PlayerId>(bot), expression};
+        _link->lemon_face.publish(_face);
+        _link->lemon_active = expression != VWLemonExpressionIdle;
+    }
+}
+
 - (void)endPrivateConversation {
     if (_link->private_mic.route == vw::voice::PrivateMicrophone::Route::World) { return; }
     [self pausePrivateTurn];
@@ -78,7 +93,12 @@
     }
     vw::voice::StepSound frame;
     while (const auto count = _link->private_mic.samples.read(frame)) {
-        _sentence->add(std::span{frame}.first(count));
+        const auto captured = std::span{frame}.first(count);
+        if (_face.expression == VWLemonExpressionListening) {
+            _face.level = vw::voice::shown_level(vw::voice::loudness_of(captured));
+            _link->lemon_face.publish(_face);
+        }
+        _sentence->add(captured);
         if (!_sentence->has_ended()) {
             continue;
         }

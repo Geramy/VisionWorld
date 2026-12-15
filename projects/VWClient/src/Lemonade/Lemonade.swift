@@ -4,13 +4,14 @@ import Foundation
 struct Lemonade: Equatable {
     let server: URL
     let model: String
+    let voice: String
 
     static var selected: Lemonade? {
         let defaults = UserDefaults.standard
         guard let address = defaults.string(forKey: "LemonMachine"),
               let server = URL(string: address),
               let model = defaults.string(forKey: "LemonChat"), !model.isEmpty else { return nil }
-        return Lemonade(server: server, model: model)
+        return Lemonade(server: server, model: model, voice: defaults.string(forKey: "LemonSpeechVoice") ?? "af_heart")
     }
 
     static func origin(_ address: String) -> URL? {
@@ -39,17 +40,33 @@ struct Lemonade: Equatable {
         return data
     }
 
+    private struct Model: Decodable {
+        let id: String
+        let labels: [String]?
+        let downloaded: Bool?
+    }
+    private struct Catalog: Decodable { let data: [Model] }
+
     static func chatModels(_ data: Data) throws -> [String] {
-        struct Model: Decodable {
-            let id: String
-            let labels: [String]?
-            let downloaded: Bool?
-        }
-        struct Catalog: Decodable { let data: [Model] }
         let catalog = try JSONDecoder().decode(Catalog.self, from: data)
         return catalog.data.filter {
             $0.labels?.contains("chat") == true && $0.downloaded != false && !$0.id.isEmpty
         }.map(\.id).sorted()
+    }
+
+    static func supportsKokoro(_ data: Data) throws -> Bool {
+        try JSONDecoder().decode(Catalog.self, from: data).data.contains {
+            $0.id == "kokoro-v1" && $0.downloaded != false
+        }
+    }
+
+    func speech(_ text: String) async throws -> Data? {
+        guard voice != "system" else { return nil }
+        let body = try JSONSerialization.data(withJSONObject: [
+            "model": "kokoro-v1", "voice": voice, "input": text,
+            "response_format": "wav", "stream": false
+        ])
+        return try await Self.request(server.appending(path: "v1/audio/speech"), body: body)
     }
 
     func transcribe(_ wav: Data) async throws -> String {

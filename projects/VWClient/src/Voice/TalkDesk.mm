@@ -38,13 +38,7 @@ TalkDesk::TalkDesk(VoiceLink& link, std::shared_ptr<NeighbourLink> neighbours,
       keeper_(device_, StartupLog::write),
       thread_([this](const std::stop_token& stop) { run(stop); }) {
     VoiceOptions::add(options, neighbours_);
-    options.add(Ability::Companion, {
-        .id = "lemon-conversation", .name = "Start Conversation", .symbol = "waveform",
-        .place = OptionPlace::First,
-        .applies = [&link](const Target& target) {
-            return target.companion == CompanionRole::Own && target.player == link.own_bot.load();
-        },
-        .act = [&link](const Target& target) { link.requested_bot = target.player; }});
+    add_companion_options(options, link);
 }
 
 void TalkDesk::update(std::span<const AvatarPose> people, const HeadPose& head,

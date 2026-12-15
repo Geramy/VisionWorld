@@ -69,6 +69,7 @@ private:
     void release_device();
     /// The short sounds that tell that the microphone is on or off.
     void chime();
+    void add_companion_options(OptionList& options, VoiceLink& link);
 
     VoiceLink& link_;
     std::shared_ptr<NeighbourLink> neighbours_;

@@ -11,6 +11,8 @@ private struct LemonSettings: View {
     private var signedIn: Bool { entrance.engine.isConnected && !entrance.engine.friends.isGuest }
     @AppStorage("LemonMachine") private var saved = ""
     @AppStorage("LemonChat") private var chat = ""
+    @AppStorage("LemonSpeechVoice") private var voice = "af_heart"
+    @State private var kokoro = false
     @State private var typed = ""
     @State private var nearby = [LemonMachine]()
     @State private var peers = [LemonMachine]()
@@ -87,6 +89,17 @@ private struct LemonSettings: View {
                     }
                     Button("Check again") { refresh = UUID() }
                 }
+                Section("Lemon Bot voice") {
+                    Picker("Voice", selection: $voice) {
+                        Text("Heart (American)").tag("af_heart").disabled(!kokoro)
+                        Text("Bella (American)").tag("af_bella").disabled(!kokoro)
+                        Text("Emma (British)").tag("bf_emma").disabled(!kokoro)
+                        Text("System Voice").tag("system")
+                    }
+                    if !checking && !kokoro {
+                        Text("Kokoro is unavailable on this machine. Install Kokoro in Lemonade or choose System Voice.")
+                    }
+                }
             }
         }
         .task(id: scan) { nearby = (try? await LemonMachine.nearby()) ?? [] }
@@ -118,10 +131,12 @@ private struct LemonSettings: View {
         checking = true
         status = ""
         models = []
+        kokoro = false
         do {
             let data = try await Lemonade.request(server.appending(path: "v1/models"))
             guard !Task.isCancelled, saved == server.absoluteString else { return }
             models = try Lemonade.chatModels(data)
+            kokoro = try Lemonade.supportsKokoro(data)
             if models.isEmpty { status = "No chat models available." }
             else if !chat.isEmpty && !models.contains(chat) { status = "Selected model unavailable." }
         } catch {

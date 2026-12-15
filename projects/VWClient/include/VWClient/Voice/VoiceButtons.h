@@ -4,6 +4,11 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+typedef NS_ENUM(uint32_t, VWLemonExpression) {
+    VWLemonExpressionIdle, VWLemonExpressionListening, VWLemonExpressionWaiting,
+    VWLemonExpressionSpeaking, VWLemonExpressionOpening
+};
+
 /// What the player can press that has to do with voices.
 @interface VWVoiceButtons : NSObject
 
@@ -13,10 +18,12 @@ NS_ASSUME_NONNULL_BEGIN
 /// Main thread. Only a bot marked as ours by the server can start a private session.
 @property(readonly) uint64_t ownBot;
 - (uint64_t)takeRequestedBot;
+- (uint64_t)takeFreshBot;
 - (BOOL)beginPrivateTurn:(uint64_t)bot;
 @property(readonly) BOOL privateMicReady;
 @property(readonly) BOOL privateMicFailed;
 - (void)pausePrivateTurn;
+- (void)showLemonExpression:(VWLemonExpression)expression bot:(uint64_t)bot NS_SWIFT_NAME(showLemonExpression(_:bot:));
 - (void)endPrivateConversation;
 /// A complete utterance in mono PCM WAV format, once, kept only in memory.
 - (nullable NSData*)takeUtterance;

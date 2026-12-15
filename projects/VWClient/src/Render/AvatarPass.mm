@@ -184,7 +184,8 @@ VWAvatar AvatarPass::place_on_land(const AvatarPose& pose, const WorldGround& gr
             .stride = pose.stride,
             .speed = pose.metres_per_second,
             .look = look_of(pose.player),
-            .is_companion = pose.companion != CompanionRole::None};
+            .is_companion = pose.companion != CompanionRole::None,
+            .lemon_expression = pose.lemon_expression};
 }
 
 void AvatarPass::encode_shadows(id<MTLRenderCommandEncoder> encoder) const {
@@ -238,7 +239,7 @@ void AvatarPass::draw_companions(id<MTLRenderCommandEncoder> encoder) const {
         const auto to = std::find_if_not(from, placed_.end(), is_companion);
         [encoder drawPrimitives:MTLPrimitiveTypeTriangle
                     vertexStart:0
-                    vertexCount:36 * VWLemonBotParts
+                    vertexCount:36 * VWLemonBotParts * VWLemonBotTiles * VWLemonBotTiles
                   instanceCount:static_cast<NSUInteger>(to - from)
                    baseInstance:static_cast<NSUInteger>(from - placed_.begin())];
         from = std::find_if(to, placed_.end(), is_companion);

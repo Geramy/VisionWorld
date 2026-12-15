@@ -35,6 +35,7 @@ struct AvatarPose {
     /// From 0 to 1, how much their voice moves the sign at their name.
     float voice_level = 0.0F;
     CompanionRole companion = CompanionRole::None;
+    unsigned int lemon_expression = 0;
 };
 
 }  // namespace vw::client
