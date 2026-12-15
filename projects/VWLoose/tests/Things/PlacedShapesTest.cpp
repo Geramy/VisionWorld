@@ -1,4 +1,7 @@
 #include <VWLoose/Things/PlacedShapes.hpp>
+#include <VWLoose/Things/ThingBodyId.hpp>
+#include <VWLoose/World/People.hpp>
+#include <VWSchemas/models/ModelFile_generated.h>
 
 #include <VWPhysics/Core/Moving.hpp>
 #include <VWPhysics/Queries/ShapeRay.hpp>
@@ -38,7 +41,7 @@ protected:
                              const auto off = Real3::from(middle_ - stand.place);
                              const physics::Ray ray{off + aside - way * kFrom, way * (2.0F * kFrom)};
                              const auto hit = physics::ShapeRay::cast(
-                                 body.shape, world_.hulls(), stand.turn, ray);
+                                 body.shape, world_.hulls(), stand.turn, ray, world_.meshes());
                              metres = hit ? std::optional{kFrom * (1.0F - 2.0F * hit->part)} : std::nullopt;
                          });
         return metres;
@@ -108,6 +111,66 @@ TEST_F(PlacedShapesTest, MakesAHullForEachSizeOnce) {
     EXPECT_TRUE(shapes_.solid(
         world_, {.shape = Shape::Cylinder, .size = things::ThingSize::cube(things::ThingSize::kLargest)}));
     EXPECT_EQ(shapes_.hulls(), 4U);
+}
+
+TEST_F(PlacedShapesTest, ImportedModelUsesTriangleMeshBvhAndLetsRayThroughOpenDoorway) {
+    // Build a minimal flatbuffer ModelFile with a hollow back wall at z = -0.45 (leaving center + front open).
+    flatbuffers::FlatBufferBuilder fbb;
+    std::vector<wire::ModelPoint> pts;
+    const auto mk = [](float x, float y, float z) {
+        const auto q = [](float v) {
+            return static_cast<std::uint16_t>(std::clamp((v + 0.5F) * 65535.0F, 0.0F, 65535.0F));
+        };
+        const std::array<std::uint16_t, 3> p{q(x), q(y), q(z)};
+        const std::array<std::int16_t, 2> n{0, 0};
+        const std::array<std::uint16_t, 2> uv{0, 0};
+        return wire::ModelPoint{p, 0, n, uv, 0xFFFFFFFFU};
+    };
+    // Back wall (z = -0.45) + floor (y = -0.45); front (+z) is completely open.
+    pts.push_back(mk(-0.5F, -0.5F, -0.45F));
+    pts.push_back(mk(0.5F, -0.5F, -0.45F));
+    pts.push_back(mk(0.5F, 0.5F, -0.45F));
+    pts.push_back(mk(-0.5F, 0.5F, -0.45F));
+    pts.push_back(mk(-0.5F, -0.45F, 0.5F));
+    pts.push_back(mk(0.5F, -0.45F, 0.5F));
+    const std::vector<std::uint32_t> idx{0, 1, 2, 0, 2, 3, 0, 1, 5, 0, 5, 4};
+    const std::vector<wire::ModelGroup> grps{wire::ModelGroup{0, 12, 0, 1}};
+    const auto level = wire::CreateModelLevel(fbb, fbb.CreateVectorOfStructs(pts),
+                                              fbb.CreateVector(idx), fbb.CreateVectorOfStructs(grps), 1.0F);
+    const std::array<float, 3> lo{-0.5F, -0.5F, -0.5F};
+    const std::array<float, 3> sz{1.0F, 1.0F, 1.0F};
+    const wire::ModelBounds bounds{lo, sz};
+    const auto root = wire::CreateModelFile(fbb, &bounds, 0, 0, fbb.CreateVector(&level, 1));
+    fbb.Finish(root);
+    const ByteView bytes{reinterpret_cast<const std::byte*>(fbb.GetBufferPointer()), fbb.GetSize()};
+    const auto hash = Sha256::of(bytes);
+
+    auto bank = std::make_shared<ModelMeshBank>();
+    const auto entry = bank->put(hash, bytes);
+    ASSERT_NE(entry, nullptr);
+    EXPECT_EQ(entry->stats.vertices, 6U);
+    EXPECT_EQ(entry->stats.triangles, 4U);
+    EXPECT_GE(entry->stats.complexity, 1U);
+
+    shapes_.set_meshes(bank);
+    const things::ThingForm form{.shape = Shape::Box,
+                                 .size = things::ThingSize::cube(4'000),
+                                 .model = things::ModelForm{.file = hash, .bytes = static_cast<std::uint32_t>(bytes.size()), .triangles = 4, .made = things::ThingSize::cube(4'000)}};
+    put(form);
+    // Ray along -Z from front (+Z) passes through open front wall and hits back wall at z = -1.8 m (not outer box +2.0 m!).
+    const auto hit = met({0.0F, 0.0F, -1.0F}, {0.0F, 0.0F, 0.0F});
+    ASSERT_TRUE(hit);
+    EXPECT_NEAR(*hit, -1.8F, 0.05F);
+}
+
+TEST(ThingBodyIdTest, Maps64BitProductionThingIdsWithoutCollidingWithPeople) {
+    const auto heli = body_id_of(ThingId{281474976713467ULL});
+    ASSERT_TRUE(heli);
+    EXPECT_GT(static_cast<std::uint32_t>(*heli), 0U);
+    EXPECT_LT(static_cast<std::uint32_t>(*heli), 0x8000'0000U);
+    EXPECT_EQ(body_id_of(ThingId{281474976713467ULL}), heli);
+    EXPECT_NE(body_id_of(ThingId{281474976713468ULL}), heli);
+    EXPECT_FALSE(body_id_of(ThingId{0}).has_value());
 }
 
 }  // namespace

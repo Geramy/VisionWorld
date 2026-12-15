@@ -35,13 +35,14 @@ public:
                  physics::Crew{physics::ProcessorBackEnd{threads}}, PlanetGravity{},
                  std::move(ground), TouchRules{}, std::move(more)...) {}
 
+    void set_meshes(std::shared_ptr<ModelMeshBank> bank) { shapes_.set_meshes(std::move(bank)); }
     [[nodiscard]] physics::Refusal put(const physics::Thing& thing) { return world_.put(thing); }
-    /// Adds a placed thing as a dynamic body using its shape, size and material.
-    [[nodiscard]] physics::Refusal put_placed(const physics::BodyCard& card,
-                                              const things::ThingForm& form,
-                                              const globe::Place& place,
-                                              const physics::Turn& turn) {
-        const auto made = shapes_.dynamic(world_.state(), form);
+    /// Adds a placed thing as a dynamic body using its shape, size, material and collision mode.
+    [[nodiscard]] physics::Refusal put_placed(
+        const physics::BodyCard& card, const things::ThingForm& form, const globe::Place& place,
+        const physics::Turn& turn,
+        things::CollisionShape collision = things::CollisionShape::Auto) {
+        const auto made = shapes_.dynamic(world_.state(), form, collision);
         return made ? world_.put(made->at(card, place, turn)) : physics::Refusal::TooMany;
     }
     void remove(physics::BodyId thing) {
@@ -56,14 +57,8 @@ public:
         else { locked_.insert(thing); give_back(holds_.let_go(thing)); }
     }
     [[nodiscard]] bool is_interactable(physics::BodyId thing) const { return !locked_.contains(thing); }
-    [[nodiscard]] std::optional<physics::BodyView> look_at(physics::BodyId thing) const {
-        return world_.look_at(thing);
-    }
-
-    /// Puts a thing exactly so, as when the server knows better.
-    void correct(const physics::BodyView& view) {
-        world_.correct(view.card.body, view.place, view.turn, view.speed, view.spin);
-    }
+    [[nodiscard]] std::optional<physics::BodyView> look_at(physics::BodyId thing) const { return world_.look_at(thing); }
+    void correct(const physics::BodyView& view) { world_.correct(view.card.body, view.place, view.turn, view.speed, view.spin); }
     /// Newton seconds, as from a kick or a hit.
     void push(physics::BodyId thing, const physics::Real3& impulse) { world_.push(thing, impulse); }
     /// Newton-metre seconds, as from a torque or rotor control.

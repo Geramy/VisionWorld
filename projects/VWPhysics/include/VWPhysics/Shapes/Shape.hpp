@@ -6,7 +6,7 @@
 
 namespace vw::physics {
 
-enum class ShapeSort : std::uint32_t { Ball, Box, Capsule, Hull };
+enum class ShapeSort : std::uint32_t { Ball, Box, Capsule, Hull, Mesh };
 
 /// The outline of a thing around the middle of its mass. The layout is fixed, so that a
 /// graphics chip can read it.
@@ -50,6 +50,11 @@ struct Shape {
             case ShapeSort::Hull:
                 return {half * scale.x, radius * scale.x, sort, reach * scale.x, hull,
                         cubic_metres * scale.x * scale.x * scale.x};
+            case ShapeSort::Mesh: {
+                const Real3 scaled_half{half.x * scale.x, half.y * scale.y, half.z * scale.z};
+                return {scaled_half, 1.0F, sort, scaled_half.length(), hull,
+                        cubic_metres * scale.x * scale.y * scale.z};
+            }
             default: return box({half.x * scale.x, half.y * scale.y, half.z * scale.z});
         }
     }

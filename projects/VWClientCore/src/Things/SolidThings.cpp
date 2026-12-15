@@ -45,10 +45,13 @@ void SolidThings::follow(const ThingsMoment& things, const Scene& scene) {
     left_ = kMostInAFrame;
     hulls_before_ = shapes_.hulls();
     is_complete_ = true;
+    const auto mesh_rev = shapes_.meshes() ? shapes_.meshes()->revision() : 0U;
+    const bool meshes_arrived = mesh_rev != last_mesh_revision_;
+    last_mesh_revision_ = mesh_rev;
     for (const auto& [key, newest] : things.squares) {
         auto& square = squares_[key];
         auto hidden = hidden_in(*newest, things.hidden);
-        if (square.things != newest || square.hidden != hidden) {
+        if (square.things != newest || square.hidden != hidden || meshes_arrived) {
             square.things = newest;
             square.hidden = std::move(hidden);
             clean(square);
@@ -67,10 +70,15 @@ void SolidThings::clear(Square& square) {
 }
 
 void SolidThings::clean(Square& square) {
+    const auto& bank = shapes_.meshes();
     std::erase_if(square.solid, [&](const auto& one) {
         const auto& [id, solid] = one;
         const auto now = std::ranges::lower_bound(*square.things, id, {}, &things::Thing::id);
-        if (now != square.things->end() && *now == solid.thing &&
+        const bool upgrade_to_mesh =
+            !solid.used_mesh && solid.thing.form.model &&
+            solid.thing.collision != things::CollisionShape::Box && bank &&
+            bank->peek(solid.thing.form.model->file) != nullptr;
+        if (!upgrade_to_mesh && now != square.things->end() && *now == solid.thing &&
             !std::ranges::binary_search(square.hidden, id)) {
             return false;
         }
@@ -89,17 +97,20 @@ bool SolidThings::fill(const things::ThingSquare& key, Square& square) {
             return false;
         }
         --left_;
-        square.solid.emplace(thing.id, Solid{thing, put(key.city, thing)});
+        bool used_mesh = false;
+        auto body = put(key.city, thing, used_mesh);
+        square.solid.emplace(thing.id, Solid{thing, body, used_mesh});
     }
     return true;
 }
 
 std::optional<physics::BodyId> SolidThings::put(const land::CityPlace& city,
-                                                const things::Thing& thing) {
-    const auto solid = shapes_.solid(*world_, thing.form);
+                                                const things::Thing& thing, bool& used_mesh) {
+    const auto solid = shapes_.solid(*world_, thing.form, thing.collision);
     if (!solid) {
         return std::nullopt;
     }
+    used_mesh = world_->find_mesh(solid->kind.shape) != nullptr;
     if (free_.empty()) {
         free_.push_back(physics::BodyId{numbers_++});
     }

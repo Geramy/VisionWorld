@@ -4,6 +4,7 @@
 #include <VWClientCore/Options/Sightline.hpp>
 #include <VWClientCore/Things/ThingsMoment.hpp>
 #include <VWClientCore/World/Scene.hpp>
+#include <VWLoose/Things/ModelMeshBank.hpp>
 
 #include <optional>
 #include <span>
@@ -19,12 +20,11 @@ public:
         float metres = 0.0F;
     };
 
-    /// The look is in `scene`. Things that the server does not
-    /// know yet are left out, as nobody can do anything with them.
-    [[nodiscard]] static std::optional<Hit> nearest(const Sightline& look,
-                                                    const Scene& scene,
-                                                    const ThingsMoment& things, float within,
-                                                    std::span<const ShownThing> loose = {});
+    /// The look is in `scene`. When `meshes` is supplied, imported models are raycast against
+    /// their actual triangle mesh BVH instead of their outer bounding box.
+    [[nodiscard]] static std::optional<Hit> nearest(
+        const Sightline& look, const Scene& scene, const ThingsMoment& things, float within,
+        std::span<const ShownThing> loose = {}, const loose::ModelMeshBank* meshes = nullptr);
 };
 
 }  // namespace vw::client

@@ -130,11 +130,12 @@ public:
     }
 
     [[nodiscard]] const land::LandBooks& books() const { return records_.books(); }
+    void set_meshes(std::shared_ptr<loose::ModelMeshBank> bank) { meshes_ = std::move(bank); walls_.set_meshes(meshes_); }
     /// False for who flies, sinks, or went right through something that people built.
     [[nodiscard]] bool may_be(PlayerSession& who, const wire::Move& move, const LandStore& ground,
                               TimePoint now, std::uint16_t first_arc = 0,
                               std::optional<std::uint16_t> extra_age = std::nullopt) const {
-        const auto floor = ThingFooting::at(books(), move.position(), ground);
+        const auto floor = ThingFooting::at(books(), move.position(), ground, meshes_.get());
         const auto footing = HeightRules::after(who, move, floor, now, first_arc, extra_age);
         if (!footing || !walls_.let_on(who, move, now, books(), [&](const land::PlacedThing& placed) {
                 return things_.may_pass(visitors_.at(who.peer()), placed);
@@ -144,16 +145,8 @@ public:
         who.set_footing(*footing);
         return true;
     }
-    /// True when the order is done already, or what it is about is no more. Whoever is
-    /// suspended has to go at their next turn in step().
-    [[nodiscard]] bool carries_out(const land::OperatorOrder& order) {
-        return records_.carries_out(order);
-    }
-
-    /// Waits until everything is stored. False when that takes too long.
-    [[nodiscard]] bool finish(std::chrono::milliseconds timeout) {
-        return records_.finish(timeout);
-    }
+    [[nodiscard]] bool carries_out(const land::OperatorOrder& order) { return records_.carries_out(order); }
+    [[nodiscard]] bool finish(std::chrono::milliseconds timeout) { return records_.finish(timeout); }
 
 private:
     /// Each player's turn comes once in this many steps.
@@ -242,6 +235,7 @@ private:
     LandNews news_;
     ThingNews thing_news_;
     ThingWalls walls_;
+    std::shared_ptr<loose::ModelMeshBank> meshes_;
     std::map<PeerId, LandVisitor> visitors_;
     std::vector<std::pair<PeerId, AreaId>> refused_;
     std::size_t step_ = 0;

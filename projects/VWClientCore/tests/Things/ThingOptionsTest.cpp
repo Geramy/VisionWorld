@@ -118,10 +118,33 @@ TEST_F(ThingOptionsTest, PhysicsOptionSwitchesBetweenSolidPhysicalAndPhantom) {
     ASSERT_EQ(desk.moment().own.size(), 1U);
     EXPECT_EQ(desk.moment().own[0].thing.hold, things::Hold::Phantom);
 
+    desk.set_collision(ThingId{9}, things::CollisionShape::Box);
+    desk.update(claims, {}, 0.1F);
+    ASSERT_EQ(desk.moment().own.size(), 1U);
+    EXPECT_EQ(desk.moment().own[0].thing.collision, things::CollisionShape::Box);
+
     steps[0].act(target);
     desk.update(claims, {}, 0.1F);
     ASSERT_EQ(desk.moment().own.size(), 1U);
     EXPECT_EQ(desk.moment().own[0].thing.hold, things::Hold::Fixed);
+}
+
+TEST(ThingEditOptionTest, EditOptionAppearsFirstForAnyObjectAndOpensInspector) {
+    ThingsLink link;
+    ThingDesk desk{link, [](std::string) {}};
+    OptionList options;
+    ThingId opened{};
+    ThingOptions::add(options, desk, {}, [&](ThingId id) { opened = id; });
+
+    const Target target{.abilities = {Ability::Thing},
+                        .thing = ThingId{281474976713467ULL},
+                        .is_own_thing = false};
+    const auto found = options.for_target(target);
+    const auto edit_it = std::ranges::find(found, "thing-edit", &Option::id);
+    ASSERT_NE(edit_it, found.end());
+    EXPECT_EQ(edit_it->name, "Edit");
+    edit_it->act(target);
+    EXPECT_EQ(opened, ThingId{281474976713467ULL});
 }
 
 }  // namespace

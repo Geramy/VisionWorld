@@ -37,6 +37,9 @@ public:
 
     ThingWalls();
 
+    /// Supplies decoded `.vwmodel` triangle meshes so imported models validate by actual mesh BVH.
+    void set_meshes(std::shared_ptr<loose::ModelMeshBank> bank) { meshes_ = std::move(bank); }
+
     /// Whether the player may go there. Keeps where they come from.
     [[nodiscard]] bool let_on(PlayerSession& who, const wire::Move& move, TimePoint now,
                               const land::LandBooks& books, const MayPass& may_pass) const;
@@ -63,6 +66,7 @@ private:
     std::unique_ptr<physics::WorldState> world_;
     /// Each shape with sides of 1 m, in the order of things::Shape.
     std::array<Form, 5> forms_;
+    std::shared_ptr<loose::ModelMeshBank> meshes_;
 };
 
 }  // namespace vw::server

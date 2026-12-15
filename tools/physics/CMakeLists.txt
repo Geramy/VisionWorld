@@ -18,6 +18,18 @@ endif()
 add_executable(vw_physics_bench EXCLUDE_FROM_ALL bench/Scene.cpp bench/own.cpp)
 target_link_libraries(vw_physics_bench PRIVATE VW::Physics VW::CompilerOptions)
 
+# Benchmarks BVH triangle-mesh contacts and raycasts on CPU and GPU (Metal / AMD gfx1151 / gfx1201).
+add_executable(vw_mesh_bench EXCLUDE_FROM_ALL vw_mesh_bench.cpp)
+target_link_libraries(vw_mesh_bench PRIVATE VW::Physics VW::CompilerOptions)
+
+if(APPLE AND NOT CMAKE_CROSSCOMPILING)
+    add_executable(vw_rt_ai_bench EXCLUDE_FROM_ALL vw_rt_ai_bench.mm)
+    set_source_files_properties(vw_rt_ai_bench.mm PROPERTIES
+        LANGUAGE CXX COMPILE_OPTIONS "-xobjective-c++;-fobjc-arc")
+    target_link_libraries(vw_rt_ai_bench PRIVATE VW::Physics VW::CompilerOptions
+        "-framework Foundation" "-framework Metal")
+endif()
+
 # What the physics costs near one player, as the app measures it too.
 add_executable(vw_physics_near EXCLUDE_FROM_ALL near/main.cpp)
 target_link_libraries(vw_physics_near PRIVATE VW::ClientCore VW::CompilerOptions)

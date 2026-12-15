@@ -1,5 +1,7 @@
 #include <VWServer/Things/ThingWalls.hpp>
 
+#include <VWLoose/Things/ModelMeshRay.hpp>
+
 #include <VWLand/Things/ThingCell.hpp>
 #include <VWPhysics/Queries/ShapeRay.hpp>
 #include <VWPhysics/Walking/Mover.hpp>
@@ -52,13 +54,12 @@ public:
             return std::clamp(static_cast<std::int32_t>(std::floor(metres / kCell)), 0,
                               land::ThingCell::kPerSide - 1);
         };
-        const auto first = [&](float metres) { return index(metres - kFurthest - around); };
-        const auto last = [&](float metres) { return index(metres + kFurthest + around); };
         const Vector3 low{std::min(from.x, to.x), 0.0F, std::min(from.z, to.z)};
         const Vector3 high{std::max(from.x, to.x), 0.0F, std::max(from.z, to.z)};
-        for (auto z = first(low.z); z <= last(high.z); ++z) {
-            const auto end = land::ThingCell{last(high.x), z}.index();
-            for (auto it = cells.lower_bound(land::ThingCell{first(low.x), z}.index());
+        const auto pad = kFurthest + around;
+        for (auto z = index(low.z - pad); z <= index(high.z + pad); ++z) {
+            const auto end = land::ThingCell{index(high.x + pad), z}.index();
+            for (auto it = cells.lower_bound(land::ThingCell{index(low.x - pad), z}.index());
                  it != cells.end() && it->first <= end; ++it) {
                 const auto x = static_cast<float>(it->first % land::ThingCell::kPerSide) * kCell;
                 const auto reach = it->second.reach_metres + around;
@@ -75,19 +76,13 @@ public:
         auto worst = Way::Free;
         for (const auto* placed : things_) {
             const auto way = past(placed->thing, from, to);
-            if (way != Way::Free && way > worst && !may_pass(*placed)) {
-                worst = way;
-            }
+            if (way != Way::Free && way > worst && !may_pass(*placed)) worst = way;
         }
         return worst;
     }
-    /// Over two corners. Nobody stands in anything on the way.
     [[nodiscard]] Way along(const std::array<Vector3, 4>& way, const MayPass& may_pass) const {
-        for (std::size_t i = 0; i < 2; ++i) {
-            if (along(way[i], way[i + 1], may_pass) != Way::Free) {
-                return Way::Through;
-            }
-        }
+        for (std::size_t i = 0; i < 2; ++i)
+            if (along(way[i], way[i + 1], may_pass) != Way::Free) return Way::Through;
         return along(way[2], way[3], may_pass);
     }
 
@@ -96,9 +91,7 @@ private:
              const Vector3& way, float around) {
         for (const auto id : cell.things) {
             const auto& placed = *book.things().find(id);
-            if (placed.thing.hold != things::Hold::Fixed) {
-                continue;
-            }
+            if (placed.thing.hold != things::Hold::Fixed) continue;
             const auto wide = placed.thing.form.reach_metres() + around;
             if (distance_squared(placed.thing.pose.place.metres(), from, way) <= wide * wide) {
                 things_.push_back(&placed);
@@ -110,8 +103,19 @@ private:
                            const Vector3& to) const {
         const auto middle = thing.pose.place.metres();
         const auto wide = thing.form.reach_metres();
-        if (distance_squared(middle, from, to - from) > wide * wide) {
-            return Way::Free;
+        if (distance_squared(middle, from, to - from) > wide * wide) return Way::Free;
+        if (thing.form.model && thing.collision != things::CollisionShape::Box && walls_.meshes_) {
+            if (const auto entry = walls_.meshes_->find(thing.form.model->file)) {
+                const auto way = to - from;
+                const auto hit = loose::ray_hits_model_mesh(*entry, thing, from, way);
+                if (!hit) return Way::Free;
+                if (-way.y > 2.0F * std::hypot(way.x, way.z)) {
+                    const auto& n = hit->normal;
+                    if (n.y < physics::Mover::kFlatEnough * std::hypot(n.x, n.y, n.z))
+                        return Way::Free;
+                }
+                return Way::Through;
+            }
         }
         const auto size = thing.form.size.metres();
         const auto back = thing.pose.turn.rotation().inverse();
@@ -121,23 +125,17 @@ private:
             return physics::Real3{turned.x / size.x, turned.y / size.y, turned.z / size.z} -
                    form.middle;
         };
-        const auto start = in_form(from);
-        const auto end = in_form(to);
+        const auto start = in_form(from), end = in_form(to);
         const auto hulls = walls_.world_->hulls();
-        // A ray that begins inside meets nothing.
         const auto hit =
             physics::ShapeRay::cast(form.shape, hulls, form.turn, {start, end - start});
-        if (!hit) {
-            return Way::Free;
-        }
-        // The app lets people fall past what is too steep to stand on.
+        if (!hit) return Way::Free;
         const auto way = to - from;
         if (-way.y > 2.0F * std::hypot(way.x, way.z)) {
             const auto out = thing.pose.turn.rotation().turn(
                 {hit->normal.x / size.x, hit->normal.y / size.y, hit->normal.z / size.z});
-            if (out.y < physics::Mover::kFlatEnough * std::hypot(out.x, out.y, out.z)) {
+            if (out.y < physics::Mover::kFlatEnough * std::hypot(out.x, out.y, out.z))
                 return Way::Free;
-            }
         }
         return physics::ShapeRay::cast(form.shape, hulls, form.turn, {end, start - end})
                    ? Way::Through

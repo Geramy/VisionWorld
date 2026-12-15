@@ -1,5 +1,7 @@
 #include <VWPhysics/Queries/ShapeRay.hpp>
 
+#include <VWPhysics/Contacts/MeshKernelMath.hpp>
+
 #include <cmath>
 
 namespace vw::physics {
@@ -116,7 +118,7 @@ private:
 }  // namespace
 
 std::optional<RayHit> ShapeRay::cast(const Shape& shape, Hulls hulls, const Turn& turn,
-                                     const Ray& ray) {
+                                     const Ray& ray, Meshes meshes) {
     const auto back = turn.back();
     const Ray own{back.apply(ray.from), back.apply(ray.way)};
     auto hit = [&]() -> std::optional<RayHit> {
@@ -125,6 +127,19 @@ std::optional<RayHit> ShapeRay::cast(const Shape& shape, Hulls hulls, const Turn
             case ShapeSort::Box: return box(shape.half, own);
             case ShapeSort::Capsule: return capsule(shape.half.y, shape.radius, own);
             case ShapeSort::Hull: return hull(hulls[shape.hull], shape.radius, own);
+            case ShapeSort::Mesh: {
+                if (shape.hull >= meshes.headers.size()) {
+                    return std::nullopt;
+                }
+                const auto& header = meshes.headers[shape.hull];
+                float part = 0.0F;
+                Real3 normal{};
+                if (!mesh_ray_bvh(header, meshes.nodes.data(), meshes.triangles.data(),
+                                  mesh_scale(shape, header), own.from, own.way, part, normal)) {
+                    return std::nullopt;
+                }
+                return RayHit{part, normal};
+            }
         }
         return std::nullopt;
     }();

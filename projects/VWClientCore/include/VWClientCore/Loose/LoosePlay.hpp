@@ -33,8 +33,8 @@ public:
     using Hand = loose::Hand;
     using Hands = OwnThings<DeviceLand>::Hands;
 
-    /// Reach radius around a pinching hand when picking up a free loose thing.
-    static constexpr float kGrabReachMetres = 0.35F;
+    /// Reach radius around a pinching hand when picking up a free loose thing or cockpit control.
+    static constexpr float kGrabReachMetres = 0.55F;
 
     /// `link` must outlive this.
     explicit LoosePlay(LooseLink& link) : link_(link) {}

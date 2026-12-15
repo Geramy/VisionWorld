@@ -23,14 +23,16 @@ public:
     /// corner is above the ground under its middle.
     [[nodiscard]] Result place(const CityPlace& city, const things::ThingForm& form,
                                const things::ThingPose& pose, float highest_metres) const;
-    [[nodiscard]] Result place_held(const CityPlace& city, const things::ThingForm& form,
-                                    const things::ThingPose& pose, float highest_metres,
-                                    things::Hold hold, bool interactable = false) const;
+    [[nodiscard]] Result place_held(
+        const CityPlace& city, const things::ThingForm& form, const things::ThingPose& pose,
+        float highest_metres, things::Hold hold, bool interactable = false,
+        things::CollisionShape collision = things::CollisionShape::Auto) const;
     [[nodiscard]] Result change(ThingId id, const things::ThingForm& form,
                                 const things::ThingPose& pose, float highest_metres) const;
-    [[nodiscard]] Result change_held(ThingId id, const things::ThingForm& form,
-                                     const things::ThingPose& pose, float highest_metres,
-                                     things::Hold hold, bool interactable = false) const;
+    [[nodiscard]] Result change_held(
+        ThingId id, const things::ThingForm& form, const things::ThingPose& pose,
+        float highest_metres, things::Hold hold, bool interactable = false,
+        things::CollisionShape collision = things::CollisionShape::Auto) const;
     /// One's own is gone for good. Something of another person is sent home to them.
     [[nodiscard]] Result remove(ThingId id) const;
 

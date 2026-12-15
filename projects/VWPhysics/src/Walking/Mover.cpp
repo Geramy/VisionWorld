@@ -53,7 +53,7 @@ void Mover::look_around(const globe::Place& feet, float step_metres) {
         Manifold touch;
         touch.offset = Real3::from(stand.place - middle);
         if (!ShapeTouch::find(body_, upright_, body.shape, stand.turn, world_.hulls(), margin,
-                              touch)) {
+                              touch, world_.meshes())) {
             return;
         }
         // A wall that leans still stops people where they are, instead of lifting them.
@@ -98,7 +98,8 @@ std::optional<RayHit> Mover::meet(const globe::Place& from, const Real3& way) co
             return;
         }
         const Ray ray{Real3::from(from - stand.place), way};
-        const auto hit = ShapeRay::cast(body.shape, world_.hulls(), stand.turn, ray);
+        const auto hit = ShapeRay::cast(body.shape, world_.hulls(), stand.turn, ray,
+                                        world_.meshes());
         if (hit && (!best || hit->part < best->part)) {
             best = hit;
         }

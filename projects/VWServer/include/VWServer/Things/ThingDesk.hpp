@@ -56,7 +56,8 @@ public:
                !records_.office().refusal_of({visitor.person, visitor.device}, now,
                                              &land::ThingCommands::change_held, placed.key(),
                                              placed.thing.form, placed.thing.pose, 0.0F,
-                                             placed.thing.hold, placed.thing.interactable);
+                                             placed.thing.hold, placed.thing.interactable,
+                                             placed.thing.collision);
     }
 
 private:
@@ -84,7 +85,7 @@ private:
                                    const ThingSurvey& survey) {
         const auto highest = survey.highest_metres(wish.city, wish.form, wish.pose);
         return highest ? run(by, &land::ThingCommands::place_held, wish.city, wish.form, wish.pose,
-                             *highest, wish.hold, wish.interactable)
+                             *highest, wish.hold, wish.interactable, wish.collision)
                        : Result{highest.refusal()};
     }
     [[nodiscard]] Result carry_out(const land::Asker& by, const things::ChangeThing& wish,
@@ -95,7 +96,7 @@ private:
         }
         const auto highest = survey.highest_metres(placed->place, wish.form, wish.pose);
         return highest ? run(by, &land::ThingCommands::change_held, wish.thing, wish.form, wish.pose,
-                             *highest, wish.hold, wish.interactable)
+                             *highest, wish.hold, wish.interactable, wish.collision)
                        : Result{highest.refusal()};
     }
     [[nodiscard]] Result carry_out(const land::Asker& by, const things::RemoveThing& wish,

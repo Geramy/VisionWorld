@@ -203,7 +203,7 @@ private:
     [[nodiscard]] OptionsDesk::Scene options_scene(const WorldPasses& seen) {
         return {seen_room(), seen.head(), here(), others_.poses(), ground_, whereabouts_.scene(),
                 seen.small_map(), seen.side_buttons(), seen.board_fit(), &building_.things(),
-                connection_.loose_play().shown()};
+                connection_.loose_play().shown(), building_.meshes()};
     }
     void offer_options(float seconds, const WorldPasses& seen) {
         const auto scene = options_scene(seen);

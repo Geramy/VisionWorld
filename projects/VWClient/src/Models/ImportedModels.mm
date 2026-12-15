@@ -17,8 +17,12 @@ using Clock = std::chrono::steady_clock;
 
 }  // namespace
 
-ImportedModels::ImportedModels(id<MTLDevice> device, std::shared_ptr<FileLink> files)
-    : device_(device), link_(std::move(files)), pictures_(device, {.folder = nil, .largest = 1024}) {
+ImportedModels::ImportedModels(id<MTLDevice> device, std::shared_ptr<FileLink> files,
+                               std::shared_ptr<loose::ModelMeshBank> meshes)
+    : device_(device),
+      link_(std::move(files)),
+      meshes_(std::move(meshes)),
+      pictures_(device, {.folder = nil, .largest = 1024}) {
     thread_ = std::jthread{[this](const std::stop_token& stop) { run(stop); }};
 }
 
@@ -91,6 +95,9 @@ bool ImportedModels::is_settled(const things::ModelForm& form, TimePoint now) {
     if (!file) {
         StartupLog::write("An imported model cannot be read");
         return true;
+    }
+    if (meshes_) {
+        static_cast<void>(meshes_->put(form.file, *content));
     }
     if (!has_pages(*file, now)) {
         return false;

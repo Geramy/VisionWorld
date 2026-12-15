@@ -26,6 +26,7 @@ enum MenuPages {
         .claim,
         .rename,
         .rights,
+        .edit,
         .script,
     ] + ofTheDevice
 

@@ -14,8 +14,10 @@
 #include <VWClient/Net/SleepWatch.hpp>
 #include <VWClient/Options/MakeOptionPage.hpp>
 #include <VWClient/Rights/RightsBridge.hpp>
+#include <VWClient/Scripting/ScriptEditorBridge.hpp>
 #include <VWClient/Sign/SignPainter.hpp>
 #include <VWClient/Things/BuildingBridge.hpp>
+#include <VWClient/Things/ObjectEditorBridge.hpp>
 #include <VWClient/Voice/OwnEchoBridge.hpp>
 #include <VWClient/Voice/VoiceButtonsBridge.hpp>
 #include <VWClient/Welcome/FirstStepsGuideBridge.hpp>
@@ -158,6 +160,15 @@
     const auto visit = [self visit];
     return [[VWRights alloc] initWithLink:visit->rights friends:visit->friends];
 }
+- (VWScriptEditor*)scriptEditor {
+    const auto visit = [self visit];
+    return [[VWScriptEditor alloc] initWithLink:visit ? visit->scripts : nullptr];
+}
+- (VWObjectEditor*)objectEditor {
+    const auto visit = [self visit];
+    auto link = visit && visit->options ? visit->options->link().object_edit : nullptr;
+    return [[VWObjectEditor alloc] initWithLink:std::move(link)];
+}
 
 - (VWChat*)chat {
     return [[VWChat alloc] initWithLink:_chat];
@@ -226,25 +237,12 @@
     return _door.door != nullptr;
 }
 
-// The system takes a stopped app's sockets away without an error, so the app closes them.
 - (void)sleep {
     _menu.voice->has_left = true;
     _away->sleep(std::chrono::milliseconds{500});
-    if (_door.door) {
-        _door.door->sleep();
-    }
+    if (_door.door) { _door.door->sleep(); }
 }
-
-- (void)wake {
-    _away->wake();
-}
-
-- (NSString*)connectionText {
-    return @([self report].in_words().c_str());
-}
-
-- (vw::client::ConnectionReport)report {
-    return [self visit]->report->load();
-}
-
+- (void)wake { _away->wake(); }
+- (NSString*)connectionText { return @([self report].in_words().c_str()); }
+- (vw::client::ConnectionReport)report { return [self visit]->report->load(); }
 @end

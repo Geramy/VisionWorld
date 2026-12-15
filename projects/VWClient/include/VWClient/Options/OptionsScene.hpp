@@ -9,6 +9,7 @@
 #include <VWClientCore/View/RoundTarget.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 #include <VWClientCore/World/Scene.hpp>
+#include <VWLoose/Things/ModelMeshBank.hpp>
 
 #include <optional>
 #include <span>
@@ -31,6 +32,8 @@ struct OptionsScene {
     const ThingsMoment* things = nullptr;
     /// Physically simulated loose things around the player.
     std::span<const ShownThing> loose{};
+    /// Decoded triangle mesh BVHs for imported models. May be null.
+    const loose::ModelMeshBank* meshes = nullptr;
 };
 
 }  // namespace vw::client
