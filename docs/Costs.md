@@ -138,3 +138,6 @@ and 0.571 s for Heart again. These are HTTP completion times. The 4.6 s Heart WA
 was accepted by AVAudioPlayer on Mac. Audio payload size is calculated as about 96 kB
 per second of 24 kHz mono float PCM. Apple system voice and time to first audible sound
 were not measured. CPU, GPU, RAM and VRAM deltas and headset playback remain unmeasured.
+The production Mac player's start callback fired 264 ms after submitting that WAV and
+24 ms on replay. The first playback was stopped after 300 ms and reported cancellation at
+333 ms. The replay completed at 4.711 s. These callbacks measure software events.
