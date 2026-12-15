@@ -12,6 +12,11 @@ constexpr float kLostSeconds = 60.0F;
 
 std::optional<LandNews> LandDesk::take_news() {
     while (const auto answer = link_.take_facts()) {
+        if (observation_ && answer->number == observation_->first) {
+            auto reply = std::move(observation_->second);
+            observation_.reset();
+            reply({.facts = answer->facts, .city = link_.city_at(answer->facts.city)});
+        }
         if (answer->number == question_) {
             question_.reset();
             return LandNews{.facts = answer->facts, .city = link_.city_at(answer->facts.city)};

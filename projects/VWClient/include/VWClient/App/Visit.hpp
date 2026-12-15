@@ -23,6 +23,7 @@ namespace vw::client {
 
 /// What the app and the drawing thread share during one visit to the world.
 struct Visit {
+    std::uint64_t number = 0;
     ServerSetting::Door door;
     std::string name;
     std::shared_ptr<std::atomic<ConnectionReport>> report =

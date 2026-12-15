@@ -1,0 +1,131 @@
+import Foundation
+
+enum LemonadeToolSupport: Error { case unavailable }
+
+enum LemonWorldTool: Equatable {
+    case location, surroundings, selectedObject, land, nearbyPlayers, inventory, time, placeSearch(String)
+
+    private static let tools: [(String, LemonWorldTool, String)] = [
+        ("world_location", .location, "Where the player is and which way they are facing."),
+        ("world_surroundings", .surroundings, "Nearby game terrain and objects relative to the player's facing. Nearby does not mean visible."),
+        ("world_selected_object", .selectedObject, "The object the player is pointing at. Ask which object they mean if the selection is unclear."),
+        ("world_land", .land, "Known and permitted land facts for the player's current target or location."),
+        ("world_nearby_players", .nearbyPlayers, "Number of nearby players, without identifying them."),
+        ("world_inventory", .inventory, "Whether the player's currently available inventory view contains items."),
+        ("world_time", .time, "The current time in the game world."),
+        ("world_place_search", .placeSearch(""), "Search for a place by name.")
+    ]
+
+    static var definitions: [[String: Any]] {
+        tools.map { name, tool, description in
+            let search = tool == .placeSearch("")
+            let properties: [String: Any] = search ? ["query": ["type": "string", "maxLength": 80]] : [:]
+            return ["type": "function", "function": [
+                "name": name, "description": description,
+                "parameters": ["type": "object", "properties": properties,
+                               "required": search ? ["query"] : [], "additionalProperties": false]
+            ]]
+        }
+    }
+
+    static func parse(name: String, arguments: String) -> Self? {
+        guard arguments.utf8.count <= 1024,
+              let fields = (try? JSONSerialization.jsonObject(with: Data(arguments.utf8))) as? [String: Any],
+              let tool = tools.first(where: { $0.0 == name })?.1 else { return nil }
+        if tool == .placeSearch("") {
+            guard fields.count == 1, let raw = fields["query"] as? String,
+                  raw.rangeOfCharacter(from: .controlCharacters) == nil else { return nil }
+            let query = raw.trimmingCharacters(in: .whitespaces)
+            return query.isEmpty || query.utf8.count > 80 ? nil : .placeSearch(query)
+        }
+        return fields.isEmpty ? tool : nil
+    }
+
+    static func expectedWorldTool(_ question: String) -> Self? {
+        let words = " " + question.lowercased().split(whereSeparator: { !$0.isLetter }).joined(separator: " ") + " "
+        func has(_ fragments: String...) -> Bool { fragments.contains(where: words.contains) }
+        if has(" land ", " parcel ") && has(" own", " belongs ", " access ", " can i ") { return .land }
+        if has(" pointing at ", " looking at ", " who owns that ", " who owns this ") { return .selectedObject }
+        if has(" ahead of me ", " behind me ", " in front of me ", " is nearby ", " s nearby ",
+               " nearby objects ", " nearby players ", " nearby people ", " around me ") {
+            return has(" players ", " people ", " anyone ") ? .nearbyPlayers : .surroundings
+        }
+        if has(" where am i ", " where are we ", " which city am i ", " am i facing ", " are we facing ") { return .location }
+        if has(" my inventory ") { return .inventory }
+        if has(" game time ", " time in the world ") { return .time }
+        if has(" find a place ", " find the city ", " search for a place ", " find a city ", " where is the city ", " search nearby cities ") { return .placeSearch("") }
+        return nil
+    }
+
+    func matches(_ other: Self) -> Bool {
+        if case .placeSearch = self, case .placeSearch = other { return true }
+        return self == other
+    }
+
+    func isRequested(by question: String, expected: Self?) -> Bool {
+        guard let expected, expected.matches(self) else { return false }
+        if case .placeSearch(let query) = self {
+            let tokens = question.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+            let pattern = query.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+            guard !pattern.isEmpty, pattern.count <= tokens.count else { return false }
+            return (0...(tokens.count - pattern.count)).contains { start in
+                tokens[start..<(start + pattern.count)].elementsEqual(pattern)
+            }
+        }
+        return true
+    }
+
+    static func safeSpeech(_ words: String?) -> String? {
+        guard let words, !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        let lowered = words.lowercased()
+        let markers = ["<|tool_call", "<tool_call", "call:world_", "[tool_calls]", #""tool_calls""#]
+        return markers.contains(where: lowered.contains) ? nil : words
+    }
+
+    static let unavailable = "Unknown or unavailable in this world."
+
+    var needsScene: Bool {
+        switch self {
+        case .inventory, .time: false
+        default: true
+        }
+    }
+
+    func facts(scene: [String: String], inventoryCount: () -> Int?) -> String {
+        let missing = Self.unavailable
+        let value: String?
+        switch self {
+        case .location: value = scene["location"]
+        case .surroundings: value = scene["surroundings"]
+        case .selectedObject: value = scene["selected"]
+        case .land: value = scene["land"]
+        case .nearbyPlayers: value = scene["players"]
+        case .inventory: value = inventoryCount().map { "Current inventory folder contains \($0) entries." }
+        case .placeSearch: value = scene["places"]
+        case .time: value = nil
+        }
+        return value.flatMap { $0.isEmpty ? nil : String($0.prefix(1200)) } ?? missing
+    }
+
+    struct Call: Decodable {
+        struct Function: Decodable { let name: String; let arguments: String }
+        let id: String
+        let type: String
+        let function: Function
+
+        var tool: LemonWorldTool? {
+            guard type == "function", !id.isEmpty, id.utf8.count <= 128 else { return nil }
+            return LemonWorldTool.parse(name: function.name, arguments: function.arguments)
+        }
+
+        var message: [String: Any] {
+            ["id": id, "type": type, "function": ["name": function.name, "arguments": function.arguments]]
+        }
+    }
+
+    struct Reply: Decodable {
+        let content: String?
+        let calls: [Call]?
+        private enum CodingKeys: String, CodingKey { case content, calls = "tool_calls" }
+    }
+}

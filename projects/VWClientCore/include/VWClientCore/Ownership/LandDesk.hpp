@@ -31,6 +31,13 @@ public:
     /// The answer to the last question, once.
     [[nodiscard]] std::optional<LandNews> take_news();
 
+    void forget_observation() { observation_.reset(); }
+    using Observe = std::function<void(LandNews)>;
+    void observe(const wire::WorldPosition& place, Observe reply) {
+        if (const auto number = link_.ask(place)) { observation_ = std::pair{*number, std::move(reply)}; }
+    }
+    [[nodiscard]] const KnownLand::Cities& nearby_cities() { return link_.nearby_cities(); }
+
     void request(const land::LandRequest& request);
     /// Tells what became of the requests. Call it once a frame.
     void take_answers(float seconds);
@@ -48,6 +55,7 @@ private:
     LandLink& link_;
     Tell tell_;
     std::optional<std::uint32_t> question_;
+    std::optional<std::pair<std::uint32_t, Observe>> observation_;
     /// Still without an answer.
     std::map<std::uint32_t, Waiting> requests_;
 };

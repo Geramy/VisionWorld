@@ -38,3 +38,26 @@ Other clients can send `POST /api/v1/audio/speech` to the selected Lemonade mach
 The tested server supplied 24 kHz mono, 32-bit floating-point PCM in a WAV container. Its
 header may leave RIFF and data lengths unspecified. Consume the completed response before
 starting playback and hold the conversation microphone paused until playback ends.
+
+## Ask about the world
+
+Look or point at an object and ask “What object am I pointing at?” or “Who owns that?”
+For other questions, try “Where am I?”, “What is behind me?”, “Who owns this land?” or
+“How many players are nearby?” The bot can describe what the game knows around your current
+position. Nearby objects may be outside your view or behind an obstacle. If the target is
+unclear, the bot asks you which object you mean.
+
+The selected Lemonade model can request read-only game facts. The client checks the request
+against your question. An inventory question can use the count in your open inventory view.
+A place search can match city names the world has already supplied nearby. A land question can
+ask the connected game server about the pointed-at land or the land under you. The owner of
+a building and the owner of its land are separate facts. The game does not currently expose a
+world clock through this feature. If your model cannot request tools or the game cannot supply
+the facts, the bot can say that the answer is unknown.
+
+For another client, the game tools are OpenAI-style function calls. They are
+`world_location`, `world_surroundings`, `world_selected_object`, `world_land`,
+`world_nearby_players`, `world_inventory`, `world_place_search` and `world_time`.
+Only place search takes an argument, a `query` string copied from the player's question.
+The client resolves the tools locally or through its existing game connection and returns
+each result as a message with role `tool` and the matching `tool_call_id`.

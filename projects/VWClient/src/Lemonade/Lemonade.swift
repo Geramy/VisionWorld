@@ -26,7 +26,8 @@ struct Lemonade: Equatable {
     private static let session = URLSession(configuration: .ephemeral,
                                              delegate: StayOnMachine(), delegateQueue: nil)
 
-    static func request(_ url: URL, body: Data? = nil, type: String = "application/json") async throws -> Data {
+    static func request(_ url: URL, body: Data? = nil, type: String = "application/json",
+                        requestingTools: Bool = false) async throws -> Data {
         let destination = try await LemonNetwork.shared.resolve(url)
         try Task.checkCancellation()
         var request = URLRequest(url: destination, cachePolicy: .reloadIgnoringLocalCacheData)
@@ -35,6 +36,13 @@ struct Lemonade: Equatable {
         request.httpBody = body
         request.setValue(type, forHTTPHeaderField: "Content-Type")
         let (data, response) = try await session.data(for: request)
+        if requestingTools, let http = response as? HTTPURLResponse, [400, 422].contains(http.statusCode) {
+            let error = String(decoding: data.prefix(4096), as: UTF8.self).lowercased()
+            if (error.contains("tool") || error.contains("function call")) &&
+                ["not support", "unsupported", "not implemented", "does not allow"].contains(where: error.contains) {
+                throw LemonadeToolSupport.unavailable
+            }
+        }
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode)
         else { throw URLError(.badServerResponse) }
         return data
@@ -81,15 +89,19 @@ struct Lemonade: Equatable {
         return try JSONDecoder().decode(Transcript.self, from: data).text
     }
 
-    func chat(_ messages: [[String: String]]) async throws -> String {
-        let body = try JSONSerialization.data(withJSONObject: ["model": model, "messages": messages, "stream": false])
-        let data = try await Self.request(server.appending(path: "v1/chat/completions"), body: body)
-        struct Message: Decodable { let content: String }
-        struct Choice: Decodable { let message: Message }
+    func worldChat(_ messages: [[String: Any]], offerTools: Bool) async throws -> LemonWorldTool.Reply {
+        var payload: [String: Any] = ["model": model, "messages": messages, "stream": false]
+        if offerTools {
+            payload["tools"] = LemonWorldTool.definitions
+            payload["tool_choice"] = "auto"
+        }
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let data = try await Self.request(server.appending(path: "v1/chat/completions"), body: body, requestingTools: offerTools)
+        struct Choice: Decodable { let message: LemonWorldTool.Reply }
         struct Answer: Decodable { let choices: [Choice] }
         guard let reply = try JSONDecoder().decode(Answer.self, from: data).choices.first
         else { throw URLError(.cannotParseResponse) }
-        return reply.message.content
+        return reply.message
     }
 }
 

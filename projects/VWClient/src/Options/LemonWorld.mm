@@ -1,0 +1,126 @@
+#include <VWClient/Options/OptionsDesk.hpp>
+
+#include <VWClientCore/Options/Sightline.hpp>
+#include <VWClientCore/Things/ThingWords.hpp>
+#include <VWShared/Things/CityFrame.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cctype>
+#include <format>
+#include <numbers>
+
+namespace vw::client {
+namespace {
+
+std::string direction(float angle) {
+    constexpr std::array words{"north", "northwest", "west", "southwest",
+                               "south", "southeast", "east", "northeast"};
+    const auto eighth = static_cast<int>(std::lround(angle * 4.0F / std::numbers::pi_v<float>));
+    return words[static_cast<std::size_t>((eighth % 8 + 8) % 8)];
+}
+
+std::string side(float x, float z, const wire::Vec3& forward) {
+    const auto ahead = x * forward.x() + z * forward.z();
+    const auto left = x * forward.z() - z * forward.x();
+    return std::abs(ahead) >= std::abs(left) ? (ahead >= 0 ? "ahead of" : "behind")
+                                          : (left >= 0 ? "to the left of" : "to the right of");
+}
+
+}  // namespace
+
+void OptionsDesk::describe_for_lemon(const Scene& scene) {
+    const auto request = link_.lemon_world_requests.take();
+    if (request == nullptr) { return; }
+    land_.forget_observation();
+    OptionsLink::LemonWorld snapshot{.request = request->request};
+    const auto head_ray = Ray::ahead_of(scene.head);
+    const Sightline ahead{head_ray, scene.room};
+    const auto eye = ahead.at(0);
+    const auto yaw = scene.head.yaw + scene.room.yaw();
+    const wire::Vec3 forward{-std::sin(yaw), 0, -std::cos(yaw)};
+    const auto here = scene.scene.from(scene.here);
+    const auto foot = scene.ground.at(here.x(), here.z());
+    const auto facing = direction(scene.scene.yaw_at(scene.here, scene.head.yaw + scene.room.yaw()));
+    const auto up = place_of(scene.here).up();
+    constexpr auto degrees = 180.0 / std::numbers::pi;
+    snapshot.location = std::format("Game latitude {:.3f}, longitude {:.3f}. Facing {}. Ground below is {}.",
+        std::asin(std::clamp(up.y, -1.0, 1.0)) * degrees, std::atan2(up.x, up.z) * degrees, facing,
+        !foot.is_known ? "unknown" : foot.height < scene.ground.water_at(here.x(), here.z())
+            ? "under water" : "dry land");
+    const auto& cities = land_.nearby_cities();
+    const auto lower = [](std::string value) {
+        std::ranges::transform(value, value.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        return value;
+    };
+    const auto pattern = lower(request->place);
+    unsigned int matches = 0;
+    for (const auto& [place, city] : cities) {
+        if (city->name.empty()) { continue; }
+        if (things::CityFrame{place}.tile_under(scene.here)) {
+            snapshot.location += " Current city: " + city->name + ".";
+        }
+        if (!pattern.empty() && matches < 5 && lower(city->name).find(pattern) != std::string::npos) {
+            snapshot.places += city->name + ". ";
+            ++matches;
+        }
+    }
+    if (!pattern.empty() && snapshot.places.empty()) {
+        snapshot.places = "No matching city among the nearby cities the world has supplied.";
+    }
+    const auto player_count = std::ranges::count_if(scene.people, [&](const AvatarPose& person) {
+        return !person.is_blocked && person.companion == CompanionRole::None &&
+               std::hypot(person.offset.x() - eye.x(), person.offset.z() - eye.z()) <= 32.0F;
+    });
+    snapshot.players = std::format("{} nearby players within 32 metres. Visibility is unknown.", player_count);
+
+    const auto live_pinch = clicking_pinch();
+    const auto ray = live_pinch && live_pinch->ray ? *live_pinch->ray
+        : open_ && open_->offer.target.thing != ThingId{} ? open_->offer.look : head_ray;
+    const auto offer = Offer::of(ray, scene, link_.options);
+    const auto& target = offer.target;
+    if (target.thing != ThingId{}) {
+        snapshot.selected = std::format("The current pointing ray hits a {} at about {:.0f} metres.",
+                                       target.has_material ? target.name : "model", target.metres_away);
+        if (target.is_own_thing) { snapshot.selected += " You own it."; }
+        else {
+            snapshot.selected_owner = target.owner;
+            snapshot.owner_name = target.owner_name;
+        }
+    } else {
+        snapshot.selected = "No clear object on the current pointing ray. Ask which object the player means.";
+    }
+    struct Nearby { float metres; std::string_view shape; wire::Vec3 offset; };
+    std::vector<Nearby> nearby;
+    constexpr std::size_t kResults = 6;
+    nearby.reserve(kResults + 1);
+    if (scene.things) {
+        scene.things->for_each([&](const land::CityPlace& city, const things::Thing& thing) {
+            if (thing.id == ThingId{}) { return; }
+            const auto position = scene.scene.from(things::CityFrame{city}.world(thing.pose.place));
+            const wire::Vec3 offset{position.x() - eye.x(), position.y() - eye.y(), position.z() - eye.z()};
+            const auto metres = std::hypot(offset.x(), offset.z());
+            if (metres > 32.0F || (nearby.size() == kResults && metres >= nearby.back().metres)) { return; }
+            nearby.insert(std::ranges::lower_bound(nearby, metres, {}, &Nearby::metres),
+                {metres, thing.form.model ? "model" : name_of(thing.form.shape), offset});
+            if (nearby.size() > kResults) { nearby.pop_back(); }
+        });
+    }
+    snapshot.surroundings = "Known nearby objects within 32 metres. Their visibility is unknown.";
+    if (nearby.empty()) { snapshot.surroundings += " No objects are known in that range."; }
+    for (const auto& object : nearby) {
+        snapshot.surroundings += std::format(" {} about {:.0f} metres {} the player.", object.shape, object.metres,
+                                            side(object.offset.x(), object.offset.z(), forward));
+    }
+    link_.lemon_world.publish(snapshot);
+    if (request->land) {
+        land_.observe(target.thing != ThingId{} ? target.place : scene.here,
+            [this, snapshot = std::move(snapshot)](LandNews reply) mutable {
+                snapshot.land = reply.title();
+                if (reply.facts.state == land::LandState::Closed) { snapshot.land = "This land is closed to you."; }
+                link_.lemon_world.publish(std::move(snapshot));
+            });
+    }
+}
+}  // namespace vw::client

@@ -67,6 +67,8 @@ public:
         return nullptr;
     }
 
+    [[nodiscard]] const KnownLand::Cities& nearby_cities() { refresh_cities(); return known_cities_; }
+
     /// All land of the player and their groups, in the whole world. Null when it has not
     /// changed since the last call. For one thread, which need not be the one that asks. A
     /// copy of what this points to stays readable while newer lists come.

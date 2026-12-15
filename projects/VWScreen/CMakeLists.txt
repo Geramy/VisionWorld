@@ -19,6 +19,7 @@ add_library(VWScreen STATIC
     "${client}/App/TestServer.mm"
     "${client}/App/WorldEngine.mm"
     "${client}/App/LemonBot.mm"
+    "${client}/Options/LemonWorld.mm"
     "${client}/App/LemonMesh.mm"
     "${client}/App/LemonBeacons.mm"
     "${client}/Avatar/FigureMesh.cpp"
@@ -206,15 +207,19 @@ if(VW_BUILD_TESTS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
     enable_language(Swift)
     add_executable(VWLemonSelectionTest ../VWClient/tests/Lemonade/Selection.swift
         "${client}/Lemonade/Lemonade.swift" "${client}/Lemonade/LemonNetwork.swift"
-        "${client}/Lemonade/LemonMachines.swift")
+        "${client}/Lemonade/LemonMachines.swift" "${client}/LemonBot/LemonWorldTool.swift")
     target_compile_options(VWLemonSelectionTest PRIVATE -parse-as-library -import-objc-header
         "${client}/../include/VWClient/App/LemonMesh.h")
     target_link_libraries(VWLemonSelectionTest PRIVATE VWScreen)
     add_test(NAME LemonSelectionTest COMMAND VWLemonSelectionTest)
     add_executable(VWLemonConversationTest tests/LemonBot/LemonConversationTest.swift
-        "${client}/LemonBot/LemonConversation.swift" "${client}/LemonBot/LemonMemory.swift")
+        "${client}/LemonBot/LemonConversation.swift" "${client}/LemonBot/LemonMemory.swift"
+        "${client}/LemonBot/LemonWorldTool.swift" "${client}/LemonBot/LemonWorldTurn.swift")
     target_compile_options(VWLemonConversationTest PRIVATE -parse-as-library)
     add_test(NAME LemonConversationTest COMMAND VWLemonConversationTest)
+    add_executable(VWLemonWorldToolTest tests/LemonBot/LemonWorldToolTest.swift "${client}/LemonBot/LemonWorldTool.swift")
+    target_compile_options(VWLemonWorldToolTest PRIVATE -parse-as-library)
+    add_test(NAME LemonWorldToolTest COMMAND VWLemonWorldToolTest)
     add_executable(VWLemonMemoryTest tests/LemonBot/LemonMemoryTest.swift "${client}/LemonBot/LemonMemory.swift")
     target_compile_options(VWLemonMemoryTest PRIVATE -parse-as-library)
     add_test(NAME LemonMemoryTest COMMAND VWLemonMemoryTest)

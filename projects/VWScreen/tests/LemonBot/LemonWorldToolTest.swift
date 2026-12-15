@@ -1,0 +1,19 @@
+import Foundation
+
+@main
+enum LemonWorldToolTest {
+    static func main() {
+        precondition(LemonWorldTool.parse(name: "world_location", arguments: "{}") == .location)
+        precondition(LemonWorldTool.expectedWorldTool("What is the idea behind that name?") == nil)
+        precondition(LemonWorldTool.expectedWorldTool("I am facing a challenge") == nil)
+        precondition(!LemonWorldTool.inventory.isRequested(by: "Tell me a joke", expected: nil))
+        precondition(!LemonWorldTool.placeSearch("Elsewhere").isRequested(by: "Where is Harbor Square?", expected: .placeSearch("")))
+        precondition(LemonWorldTool.placeSearch("Harbor Square").isRequested(by: "Where is Harbor Square?", expected: .placeSearch("")))
+        precondition(!LemonWorldTool.placeSearch("Harbor").isRequested(by: "Where is Shallowharbor?", expected: .placeSearch("")))
+        precondition(LemonWorldTool.parse(name: "world_location", arguments: "{\"id\":2}") == nil)
+        precondition(LemonWorldTool.parse(name: "change_world", arguments: "{}") == nil)
+        precondition(LemonWorldTool.parse(name: "world_place_search", arguments: "{\"query\":\"Harbor\"}") == .placeSearch("Harbor"))
+        precondition(LemonWorldTool.parse(name: "world_place_search", arguments: "{\"query\":7}") == nil)
+        precondition(LemonWorldTool.parse(name: "world_place_search", arguments: "{\"query\":\" \"}") == nil)
+    }
+}

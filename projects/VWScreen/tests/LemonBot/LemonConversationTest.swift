@@ -5,7 +5,14 @@ enum VWLemonExpression { case idle, listening, waiting, speaking, opening }
 // Exercise the production turn loop without opening a real microphone, account or speaker.
 @MainActor final class VWWorldEngine {
     var isConnected = true
+    var visit: UInt64 = 1
     let friends = Friends()
+    let inventory = Inventory()
+    final class Inventory {
+        enum Sort { case name }
+        struct View { let isConnected = false, isGuest = true, isComplete = false, isInTrash = false, isSearch = false; let entries = [String]() }
+        func view(after: View?, sort: Sort) -> View? { nil }
+    }
     let voice = Voice()
     final class Friends { var ownPerson: UInt64 = 0 }
     final class Voice {
@@ -25,6 +32,12 @@ enum VWLemonExpression { case idle, listening, waiting, speaking, opening }
         func pausePrivateTurn() { paused = true }
         func endPrivateConversation() { paused = false }
     }
+}
+
+@MainActor func VWLemonVisitNumber(_ engine: VWWorldEngine) -> UInt64 { engine.visit }
+@MainActor func VWRequestLemonWorld(_ engine: VWWorldEngine, _ request: UInt64, _ land: Bool, _ search: String) -> Bool { engine.isConnected }
+@MainActor func VWReadLemonWorld(_ engine: VWWorldEngine, _ request: UInt64) -> [String: String]? {
+    ["location": "Harbor", "players": "private test marker"]
 }
 
 enum VWTestServerField { static let address: String? = nil }
@@ -69,11 +82,24 @@ struct Lemonade: Equatable {
         Self.onTranscribe?()
         return String(decoding: wav, as: UTF8.self)
     }
-    @MainActor func chat(_ messages: [[String: String]]) async throws -> String {
-        Self.exchanges.append(messages)
+    @MainActor static var results = [[String: Any]]()
+    @MainActor static var nextCalls: [LemonWorldTool.Call]?
+    @MainActor static var rejectTools = false
+    @MainActor static var testReply = "Here."
+    @MainActor func worldChat(_ messages: [[String: Any]], offerTools: Bool) async throws -> LemonWorldTool.Reply {
+        if offerTools {
+            if Self.rejectTools { throw LemonadeToolSupport.unavailable }
+            Self.exchanges.append(messages.compactMap { $0 as? [String: String] })
+            if let next = Self.nextCalls {
+                Self.nextCalls = nil
+                return .init(content: nil, calls: next)
+            }
+        } else {
+            Self.results = messages.filter { $0["role"] as? String == "tool" }
+        }
         if Self.shouldFail { throw URLError(.notConnectedToInternet) }
-        if Self.delay { return await withCheckedContinuation { Self.answer = $0 } }
-        return "Here."
+        if Self.delay { return .init(content: await withCheckedContinuation { Self.answer = $0 }, calls: nil) }
+        return .init(content: Self.testReply, calls: nil)
     }
 }
 
@@ -143,14 +169,14 @@ struct LemonConversationTest {
         session.start(fresh: true)
         await wait { Lemonade.answer != nil }
         precondition(session.phase == .thinking)
-        engine.voice.ownBot = 0
+        engine.visit = 2
         session.checkVisit()
         Lemonade.answer?.resume(returning: "Never spoken")
         Lemonade.answer = nil
         try? await Task.sleep(for: .milliseconds(30))
         precondition(session.phase == .ended && session.memory.messages.isEmpty && LemonVoice.words.count == 2)
 
-        engine.voice.ownBot = 8
+        engine.visit = 1
         Lemonade.delay = false
         Lemonade.delaySpeech = true
         engine.voice.samples = Data("Discard this reply".utf8)
@@ -165,5 +191,54 @@ struct LemonConversationTest {
         precondition(session.phase == .listening && session.memory.messages.isEmpty && LemonVoice.words.count == 2)
         session.end()
 
+        Lemonade.delaySpeech = false
+        LemonVoice.shouldFinish = true
+        let location = LemonWorldTool.Call(id: "ask-1", type: "function",
+            function: .init(name: "world_location", arguments: "{}"))
+        Lemonade.nextCalls = [location]
+        engine.voice.samples = Data("Where am I?".utf8)
+        session.start(fresh: true)
+        await wait { LemonVoice.words.count == 3 }
+        precondition(Lemonade.results.count == 1 && Lemonade.results[0]["content"] as? String == "Harbor")
+        precondition(Lemonade.results[0]["tool_call_id"] as? String == "ask-1")
+        precondition(session.memory.messages.count == 2)
+        session.end()
+
+        Lemonade.results = []
+        Lemonade.nextCalls = [location, location]
+        engine.voice.samples = Data("Duplicate request".utf8)
+        session.start(fresh: true)
+        await wait { LemonVoice.words.count == 4 }
+        precondition(Lemonade.results.isEmpty)
+        session.end()
+
+        Lemonade.rejectTools = true
+        engine.voice.samples = Data("Ordinary question".utf8)
+        session.start(fresh: true)
+        await wait { LemonVoice.words.count == 5 }
+        precondition(Lemonade.results.isEmpty)
+        session.end()
+
+        Lemonade.rejectTools = false
+        Lemonade.testReply = "There is a blue orb."
+        let questions: [(String, [LemonWorldTool.Call]?)] = [
+            ("What object am I pointing at?", nil),
+            ("What is behind me?", [location]),
+            ("Who owns this land?", nil)
+        ]
+        for (offset, test) in questions.enumerated() {
+            engine.voice.samples = Data(test.0.utf8)
+            Lemonade.nextCalls = test.1
+            session.start(fresh: true)
+            await wait { LemonVoice.words.count == 6 + offset }
+            precondition(LemonVoice.words.last?.contains("enough information") == true)
+            session.end()
+        }
+        Lemonade.testReply = "<|tool_call>call:world_look{direction: behind}"
+        engine.voice.samples = Data("Tell me a joke".utf8)
+        session.start(fresh: true)
+        await wait { LemonVoice.words.count == 9 }
+        precondition(LemonVoice.words.last?.contains("enough information") == true)
+        session.end()
     }
 }

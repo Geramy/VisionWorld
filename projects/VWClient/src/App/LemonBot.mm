@@ -1,5 +1,37 @@
 #import <VWClient/App/Visit.hpp>
+#import <VWClient/Friends/Friends.h>
 
 void VWRequestLemonBot(VWWorldEngine* engine, BOOL spawn) {
     [engine visit]->companion_wish->publish(spawn);
+}
+
+uint64_t VWLemonVisitNumber(VWWorldEngine* engine) {
+    const auto visit = [engine visit];
+    return visit ? visit->number : 0;
+}
+
+BOOL VWRequestLemonWorld(VWWorldEngine* engine, uint64_t request, BOOL land, NSString* search) {
+    const auto visit = [engine visit];
+    if (!engine.isConnected || !visit || !visit->options) { return NO; }
+    visit->options->link().lemon_world_requests.publish({request, land != NO, search.UTF8String});
+    return YES;
+}
+
+NSDictionary<NSString*, NSString*>* VWReadLemonWorld(VWWorldEngine* engine, uint64_t request) {
+    const auto visit = [engine visit];
+    if (!engine.isConnected || !visit || !visit->options) { return nil; }
+    const auto snapshot = visit->options->link().lemon_world.take();
+    if (snapshot == nullptr || snapshot->request != request) { return nil; }
+    const auto text = [](const std::string& words) { NSString* value = [NSString stringWithUTF8String:words.c_str()]; return value != nil ? value : @""; };
+    auto selected = snapshot->selected;
+    if (snapshot->selected_owner != vw::PersonId{} && !snapshot->owner_name.empty()) {
+        bool blocked = false;
+        for (VWFriend* person in engine.friends.blocked) {
+            if (person.person == static_cast<uint64_t>(snapshot->selected_owner)) { blocked = true; break; }
+        }
+        selected += blocked ? " Its owner is unknown." : " Owner's in-game name: " + snapshot->owner_name;
+    }
+    return @{@"location": text(snapshot->location), @"surroundings": text(snapshot->surroundings),
+             @"selected": text(selected), @"land": text(snapshot->land),
+             @"players": text(snapshot->players), @"places": text(snapshot->places)};
 }

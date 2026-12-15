@@ -28,7 +28,11 @@ will do.
   the recording, the reply nor the transcript. They can see the bot. Replies play on your
   own audio output, so people in your physical room may hear them. Signed-in players can
   resume the latest conversation on this device with the same machine, or erase it with
-  **Start Fresh**.
+  **Start Fresh**. When you ask about the game, the selected machine can receive the relevant
+  game facts, such as your game location, a pointed-at object's public owner name, or the count
+  in your open inventory view. The app checks these requests against your question. It sends
+  these facts only to the selected machine and does not give the machine access to your game
+  credentials or controls.
 - **The chat**, at most the last 100 messages of each conversation, until you close the app.
 - **A log** named `startup.log`: when the app started, its version and that of the system,
   how connecting went, how evenly the pictures came, how high your eyes are, and which

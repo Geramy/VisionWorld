@@ -207,6 +207,7 @@ private:
     }
     void offer_options(float seconds, const WorldPasses& seen) {
         const auto scene = options_scene(seen);
+        options_.describe_for_lemon(scene);
         options_.show(maps_.take_held(), scene);
         options_.show(waypoints_.take_held(), scene);
         if (menu_.is_open) { options_.pause(); } else { options_.watch(body_.walking_pinch(), scene, seconds); }

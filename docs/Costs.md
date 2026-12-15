@@ -184,3 +184,13 @@ These measurements include the whole app. Another rendering test was active duri
 of the baseline run, and each version ran once. The values do not establish a speedup.
 Graphics allocation uses shared memory on this Mac. Separate dedicated VRAM, headset
 costs, many visible bots, and per-expression costs were not measured.
+
+## Lemon Bot world questions
+
+Calculated work for a turn that uses the scene includes one render-thread snapshot, one
+target ray, and one scan of loaded building objects that keeps up to six nearby results.
+Idle frames check one mailbox and allocate no snapshot. No additional GPU passes, textures
+or buffers are used. A land question can add one existing authenticated world request.
+A successful model tool call adds one chat completion. Results are limited to four tool
+calls and each fact is limited to 1,200 characters. Snapshot waits time out after one second.
+Active and idle CPU, GPU, RAM and VRAM deltas have not been measured.
