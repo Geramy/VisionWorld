@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWClientCore/Threads/LatestValue.hpp>
 #include <VWClientCore/Threads/Mailbox.hpp>
 
 #include <VWShared/Core/Ids.hpp>
@@ -16,7 +17,8 @@ struct VoiceLink {
     voice::PrivateMicrophone private_mic;
     std::atomic<PlayerId> own_bot{};
     std::atomic<PlayerId> requested_bot{};
-    std::atomic<uint32_t> lemon_expression{};
+    struct LemonFace { PlayerId bot{}; unsigned int expression = 0; };
+    LatestValue<LemonFace> lemon_face;
     std::atomic<bool> private_mic_ready{false};
     std::atomic<bool> private_mic_failed{false};
 

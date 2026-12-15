@@ -65,7 +65,7 @@
 
 - (void)showLemonExpression:(VWLemonExpression)expression bot:(uint64_t)bot {
     if (bot == self.ownBot || expression == VWLemonExpressionIdle) {
-        _link->lemon_expression = expression;
+        _link->lemon_face.publish({static_cast<vw::PlayerId>(bot), expression});
     }
 }
 

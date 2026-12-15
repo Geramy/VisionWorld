@@ -50,7 +50,7 @@ TalkDesk::TalkDesk(VoiceLink& link, std::shared_ptr<NeighbourLink> neighbours,
 void TalkDesk::update(std::span<const AvatarPose> people, const HeadPose& head,
                       const RoomPlacement& room) {
     const auto bot = std::ranges::find(people, CompanionRole::Own, &AvatarPose::companion);
-    if (const auto next = bot != people.end() ? bot->player : PlayerId{}; link_.own_bot.exchange(next) != next) { link_.lemon_expression = 0; }
+    link_.own_bot = bot == people.end() ? PlayerId{} : bot->player;
     places_.publish(voice::HeardPlaces::of(exchange_.conversation(), people, head, room));
     metres_.clear();
     for (const auto& person : people) {

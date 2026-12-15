@@ -66,6 +66,7 @@ private:
     void step_trial(voice::VoiceTrial& trial, TimePoint now);
 
     VoiceLink& link_;
+    VoiceLink::LemonFace lemon_face_;
     TalkDesk talks_;
     std::shared_ptr<net::PeerStreet> street_ = std::make_shared<net::PeerStreet>();
     voice::VoiceExchange<net::LoopbackPeerLink> exchange_{
