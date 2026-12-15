@@ -50,18 +50,11 @@
     return static_cast<uint64_t>(_link->fresh_bot.exchange(vw::PlayerId{}));
 }
 
-- (void)acknowledgePrivateSpeech {
-    if (_link->private_mic.route == vw::voice::PrivateMicrophone::Route::Quiet) {
-        _link->lemon_acknowledge = true;
-    }
-}
-
 - (BOOL)beginPrivateTurn:(uint64_t)bot {
     if (bot == 0 || self.ownBot != bot || _link->is_trying) {
         return NO;
     }
     [self pausePrivateTurn];
-    _link->lemon_acknowledge = false;
     vw::voice::StepSound stale;
     while (_link->private_mic.samples.read(stale) > 0) {}
     _sentence.emplace(vw::voice::SpokenSentence::End::PauseAfterSpeech);
@@ -86,7 +79,6 @@
 }
 
 - (void)endPrivateConversation {
-    _link->lemon_acknowledge = false;
     if (_link->private_mic.route == vw::voice::PrivateMicrophone::Route::World) { return; }
     [self pausePrivateTurn];
     vw::voice::StepSound stale;

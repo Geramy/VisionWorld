@@ -103,17 +103,12 @@ final class LemonConversation {
                 if wav == nil { try await Task.sleep(for: .milliseconds(30)) }
             }
             guard current(id), let words = wav else { return }
-            engine.voice.acknowledgePrivateSpeech()
-            let quietUntil = ContinuousClock.now + .milliseconds(450)
             phase = .transcribing
             status = String(localized: "Transcribing your question")
             let question = try await machine.transcribe(words).trimmingCharacters(in: .whitespacesAndNewlines)
             guard current(id) else { return }
             // Whisper marks a silent clip with this literal rather than an empty response.
-            guard !question.isEmpty, question.caseInsensitiveCompare("[BLANK_AUDIO]") != .orderedSame else {
-                try await Task.sleep(until: quietUntil, clock: .continuous)
-                continue
-            }
+            guard !question.isEmpty, question.caseInsensitiveCompare("[BLANK_AUDIO]") != .orderedSame else { continue }
             phase = .thinking
             status = String(localized: "Lemon Bot is thinking")
             let prompt = "You are Lemon Bot, a stationary robot companion in VisionWorld. "

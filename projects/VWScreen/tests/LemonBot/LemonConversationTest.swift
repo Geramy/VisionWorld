@@ -16,8 +16,6 @@ enum VWLemonExpression { case idle, listening, waiting, speaking, opening }
         var privateMicFailed = false
         var samples: Data?
         var listens = 0
-        var acknowledgements = 0
-        func acknowledgePrivateSpeech() { precondition(paused); acknowledgements += 1 }
         var paused = false
         func beginPrivateTurn(_ bot: UInt64) -> Bool { listens += 1; paused = false; return bot == ownBot }
         func takeUtterance() -> Data? {
@@ -107,8 +105,7 @@ struct LemonConversationTest {
             observedSpeechRequest = true
         }
         Lemonade.onTranscribe = {
-            precondition(session.phase == .transcribing && engine.voice.paused)
-            precondition(engine.voice.acknowledgements > 0)
+            precondition(session.phase == .transcribing && engine.voice.paused && engine.voice.expression == .waiting)
         }
         LemonVoice.whenStarted = { precondition(session.phase == .preparingVoice && engine.voice.paused && engine.voice.expression == .waiting) }
         engine.voice.samples = Data("Where?".utf8)
@@ -124,8 +121,9 @@ struct LemonConversationTest {
         let exchanges = Lemonade.exchanges.count
         try? await Task.sleep(for: .milliseconds(150))
         precondition(Lemonade.exchanges.count == exchanges && LemonVoice.words.count == 1)
+        let listens = engine.voice.listens
         engine.voice.samples = Data(" [BLANK_AUDIO]\n".utf8)
-        try? await Task.sleep(for: .milliseconds(100))
+        await wait { engine.voice.listens > listens && session.phase == .listening }
         precondition(Lemonade.exchanges.count == exchanges && LemonVoice.words.count == 1)
         LemonVoice.shouldFinish = false
         engine.voice.samples = Data("What did I ask?".utf8)

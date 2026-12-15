@@ -233,9 +233,6 @@ void TalkDesk::use_device(Need wanted, TimePoint now) {
     }
 }
 void TalkDesk::chime() {
-    if (link_.lemon_acknowledge.exchange(false) && link_.private_mic.route == voice::PrivateMicrophone::Route::Quiet) {
-        device_.chime(false);
-    }
     const bool is_open = used_for_ == Need::Microphone;
     if (used_for_ != Need::Nothing && is_open != has_chimed_ && keeper_.is_ready()) {
         if (link_.private_mic.route == voice::PrivateMicrophone::Route::World) { device_.chime(is_open); }

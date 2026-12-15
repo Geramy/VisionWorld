@@ -18,8 +18,8 @@ models. The machine needs Whisper-Base for speech recognition. For a machine in 
 Nexus group, see [Nexus](Nexus.md). Changing machines stops the current conversation.
 
 Hold or select your bot, choose **Start Conversation**, and allow microphone access. Speak
-when its face shows a waveform, then pause. A soft tone acknowledges that the bot captured
-your question. The face shows a spinning ring while Lemonade processes the turn. The bot's
+when its face shows a waveform, then pause. The face switches to a spinning ring when it
+captures your question and keeps spinning while Lemonade processes the turn. The bot's
 mouth moves while its reply plays. When the waveform returns, you can ask a follow-up.
 
 Select the bot again and choose **End Conversation** at any time. Choose **Start Conversation**

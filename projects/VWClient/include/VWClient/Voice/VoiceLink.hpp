@@ -19,7 +19,6 @@ struct VoiceLink {
     std::atomic<PlayerId> requested_bot{};
     std::atomic<PlayerId> fresh_bot{};
     std::atomic<bool> lemon_active{false};
-    std::atomic<bool> lemon_acknowledge{false};
     struct LemonFace { PlayerId bot{}; unsigned int expression = 0; float level = 0.0F; };
     LatestValue<LemonFace> lemon_face;
     std::atomic<bool> private_mic_ready{false};
