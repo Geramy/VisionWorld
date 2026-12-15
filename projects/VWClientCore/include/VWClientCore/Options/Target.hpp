@@ -44,6 +44,9 @@ struct Target {
     things::Hold thing_hold = things::Hold::Fixed;
     /// Whether players may physically grab or manipulate the thing.
     bool is_interactable = false;
+    /// 1-based named mesh part / vertex group hit by the ray (0 = whole object).
+    std::uint32_t part_id = 0;
+    std::string part_name{};
     /// For all but people, once the server has told about the land there.
     std::optional<LandNews> land{};
 };

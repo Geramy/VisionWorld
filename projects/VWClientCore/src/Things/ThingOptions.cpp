@@ -178,8 +178,20 @@ Option remove_option(const char* id, const char* name, const char* symbol, Appli
 
 void ThingOptions::add(OptionList& options, ThingDesk& desk,
                        std::function<void(ThingId)> open_script,
-                       std::function<void(ThingId)> open_edit) {
+                       std::function<void(ThingId)> open_edit,
+                       std::function<void(ThingId, std::uint32_t, std::string)> click_part) {
     options.add(Ability::Ground, build_option(desk));
+    if (click_part) {
+        options.add(Ability::Thing,
+                    {.id = "thing-interact",
+                     .name = "Interact",
+                     .symbol = "hand.tap",
+                     .place = OptionPlace::First,
+                     .applies = [](const Target&) { return true; },
+                     .act = [click = std::move(click_part)](const Target& target) {
+                         click(target.thing, target.part_id, target.part_name);
+                     }});
+    }
     if (open_edit) {
         options.add(Ability::Thing,
                     {.id = "thing-edit",

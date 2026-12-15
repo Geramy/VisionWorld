@@ -68,6 +68,8 @@ enum class PacketId : std::uint8_t {
     Things = 0x81,
     ScriptRequest = 0x88,
     ScriptState = 0x89,
+    ThingClick = 0x8A,
+    ThingAnim = 0x8B,
     LooseGrip = 0x90,
     LooseHands = 0x91,
     LooseMoves = 0x92,

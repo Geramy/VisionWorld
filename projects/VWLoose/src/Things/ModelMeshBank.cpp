@@ -78,8 +78,59 @@ std::shared_ptr<const ModelMeshEntry> ModelMeshBank::decode(ByteView model_file_
     for (std::size_t i = 0; i < tri_count * 3U; ++i) {
         entry->indices.push_back(chosen->corners()->Get(static_cast<flatbuffers::uoffset_t>(i)));
     }
+    const auto* vparts = chosen->vertex_parts();
+    if (vparts != nullptr && vparts->size() == chosen->points()->size()) {
+        entry->tri_parts.reserve(tri_count);
+        for (std::size_t t = 0; t < tri_count; ++t) {
+            const auto i0 = entry->indices[t * 3U];
+            entry->tri_parts.push_back(i0 < vparts->size() ? static_cast<std::uint32_t>(vparts->Get(i0)) : 0U);
+        }
+    }
+    if (file->parts() != nullptr) {
+        entry->parts.reserve(file->parts()->size());
+        for (const auto* p : *file->parts()) {
+            if (p == nullptr || p->name() == nullptr) { continue; }
+            physics::Real3 piv{};
+            if (p->pivot() != nullptr && p->pivot()->size() == 3U) {
+                piv = {p->pivot()->Get(0), p->pivot()->Get(1), p->pivot()->Get(2)};
+            }
+            entry->parts.push_back({p->name()->str(), piv});
+        }
+    }
+    if (file->animations() != nullptr) {
+        for (const auto* anim : *file->animations()) {
+            if (anim == nullptr || anim->name() == nullptr || anim->tracks() == nullptr) { continue; }
+            ModelAnimClip clip{.name = anim->name()->str(), .duration = anim->duration()};
+            for (const auto* tr : *anim->tracks()) {
+                if (tr == nullptr || tr->times() == nullptr || tr->times()->empty()) { continue; }
+                ModelAnimTrackInfo ti{.part = tr->part()};
+                ti.times.assign(tr->times()->begin(), tr->times()->end());
+                if (tr->translations() != nullptr && tr->translations()->size() == ti.times.size() * 3U) {
+                    ti.translations.reserve(ti.times.size());
+                    for (std::size_t k = 0; k < ti.times.size(); ++k) {
+                        const auto o = static_cast<flatbuffers::uoffset_t>(k * 3U);
+                        ti.translations.push_back({tr->translations()->Get(o),
+                                                   tr->translations()->Get(o + 1U),
+                                                   tr->translations()->Get(o + 2U)});
+                    }
+                }
+                if (tr->rotations() != nullptr && tr->rotations()->size() == ti.times.size() * 4U) {
+                    ti.rotations.reserve(ti.times.size());
+                    for (std::size_t k = 0; k < ti.times.size(); ++k) {
+                        const auto o = static_cast<flatbuffers::uoffset_t>(k * 4U);
+                        ti.rotations.push_back({tr->rotations()->Get(o), tr->rotations()->Get(o + 1U),
+                                                tr->rotations()->Get(o + 2U), tr->rotations()->Get(o + 3U)});
+                    }
+                }
+                clip.tracks.push_back(std::move(ti));
+            }
+            if (!clip.tracks.empty()) {
+                entry->animations.push_back(std::move(clip));
+            }
+        }
+    }
     if (physics::MeshBvhMaker::build(entry->points, entry->indices, entry->nodes, entry->triangles,
-                                     entry->header) != physics::Refusal::None) {
+                                     entry->header, entry->tri_parts) != physics::Refusal::None) {
         return nullptr;
     }
     entry->stats = {

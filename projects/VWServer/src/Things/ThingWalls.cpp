@@ -107,7 +107,8 @@ private:
         if (thing.form.model && thing.collision != things::CollisionShape::Box && walls_.meshes_) {
             if (const auto entry = walls_.meshes_->find(thing.form.model->file)) {
                 const auto way = to - from;
-                const auto hit = loose::ray_hits_model_mesh(*entry, thing, from, way);
+                const auto skip = walls_.part_masks_ ? walls_.part_masks_(thing.id) : 0U;
+                const auto hit = loose::ray_hits_model_mesh(*entry, thing, from, way, skip);
                 if (!hit) return Way::Free;
                 if (-way.y > 2.0F * std::hypot(way.x, way.z)) {
                     const auto& n = hit->normal;

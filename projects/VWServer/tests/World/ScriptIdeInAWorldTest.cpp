@@ -87,6 +87,38 @@ TEST(ScriptIdeInAWorldTest, ScriptIdePacketsCompileSaveRunAndInspectOverWire) {
     ASSERT_TRUE(grace.script_state.has_value());
     EXPECT_FALSE(grace.script_state->state().can_edit);
     EXPECT_TRUE(grace.script_state->state().source.empty());
+
+    // Save a helicopter door & stick script and click parts over the wire (`VWThingClickPacket`).
+    ada.send(packets::VWScriptRequestPacket{
+        11, {.thing = placed_id,
+             .action = things::ScriptAction::SaveAndRun,
+             .source = R"(
+                 object:onPartClick("CabinDoor", function(_p, _name, id)
+                     object:playAnimation("OpenDoor", false, 1.0)
+                     object:setPartSolid(id, false)
+                 end)
+                 object:onPartClick(2, function(_p, _name, id)
+                     object:playAnimation("SpinRotors", true, 3.0)
+                     object:setPartTransform(id, 0, 0, 0, -12, 0, 0)
+                 end)
+             )"}});
+    step();
+
+    grace.send(packets::VWThingClickPacket{{placed_id, 1, "CabinDoor"}});
+    step();
+    ASSERT_TRUE(ada.thing_anim.has_value());
+    ASSERT_TRUE(grace.thing_anim.has_value());
+    EXPECT_EQ(ada.thing_anim->state().disabled_parts_mask, 1ULL << 1U);
+    ASSERT_EQ(ada.thing_anim->state().animations.size(), 1U);
+    EXPECT_EQ(ada.thing_anim->state().animations[0].name, "OpenDoor");
+
+    ada.send(packets::VWThingClickPacket{{placed_id, 2, "CyclicStick"}});
+    step();
+    ASSERT_EQ(grace.thing_anim->state().animations.size(), 2U);
+    EXPECT_EQ(grace.thing_anim->state().animations[1].name, "SpinRotors");
+    ASSERT_EQ(grace.thing_anim->state().overrides.size(), 1U);
+    EXPECT_EQ(grace.thing_anim->state().overrides[0].part_id, 2U);
+    EXPECT_FLOAT_EQ(grace.thing_anim->state().overrides[0].rx, -12.0F);
 }
 
 }  // namespace

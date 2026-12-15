@@ -54,6 +54,34 @@ table ModelLevel {
   groups:[ModelGroup];
   /// Of one triangle on average, in square metres.
   triangle_area:float;
+  /// Optional 1-based named part ID per point (0 = root/unassigned), matching `ModelFile.parts`.
+  vertex_parts:[uint8];
+}
+
+/// A named vertex group / sub-part of a model (e.g., "CabinDoor", "CyclicStick", "MainRotor").
+table ModelPart {
+  name:string;
+  /// Local pivot in unit-cube space [-0.5, 0.5]^3 (relative to box center).
+  pivot:[float];
+}
+
+/// Keyframe track driving one named part inside a ModelAnimation.
+table ModelAnimTrack {
+  /// 1-based part ID matching `vertex_parts` (index `part - 1` in `ModelFile.parts`).
+  part:uint8;
+  /// Keyframe timestamps in seconds.
+  times:[float];
+  /// 3 floats per keyframe (dx, dy, dz) normalized by box.size, or empty.
+  translations:[float];
+  /// 4 floats per keyframe (qx, qy, qz, qw) unit quaternion, or empty.
+  rotations:[float];
+}
+
+/// An attached animation clip imported from a GLB (e.g., "OpenDoor", "CloseDoor", "SpinRotors").
+table ModelAnimation {
+  name:string;
+  duration:float;
+  tracks:[ModelAnimTrack];
 }
 
 /// A file of its own that other models may use too. Its bytes are the blocks of ASTC 8x8 of the
@@ -80,4 +108,8 @@ table ModelFile {
   /// Empty, or for each of `pages` a file with the same page twice as large and nothing else,
   /// for whoever wants more than 1024 points. One without has a side of 0.
   fine_pages:[ModelPage];
+  /// Optional named parts (vertex groups / glTF nodes) for scriptable clicks and animation.
+  parts:[ModelPart];
+  /// Optional attached animation clips from the source model.
+  animations:[ModelAnimation];
 }

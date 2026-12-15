@@ -1,5 +1,6 @@
 #include <VWClient/Things/ThingPass.hpp>
 
+#include <VWClient/Models/PackedShaderTypes.h>
 #include <VWClient/Render/ShaderTypes.h>
 #include <VWClient/Things/ThingShaderTypes.h>
 
@@ -28,6 +29,7 @@ void ThingPass::take_in(ImportedModels& models) {
         const auto known = numbers_.find(form.file);
         const auto number = known != numbers_.end() ? known->second : list_.models().add(model->in_scene());
         numbers_.emplace(form.file, number);
+        model_files_.insert_or_assign(number, form.file);
         imported_.insert_or_assign(number, std::move(model));
         scene_.show(form, number);
     }
@@ -56,6 +58,36 @@ void ThingPass::prepare(const Built& built, const Scene& scene, const SceneView&
     }
     const auto drawn = memory.take<SceneInstance>(count);
     list_.write(drawn.values);
+    std::vector<VWPartPose> poses;
+    if (!imported_.empty()) {
+        for (const auto& group : list_.groups()) {
+            const auto file_it = model_files_.find(group.model);
+            if (file_it == model_files_.end()) {
+                continue;
+            }
+            const auto mesh = built.meshes != nullptr ? built.meshes->peek(file_it->second) : nullptr;
+            for (std::size_t i = group.first; i < group.first + group.count; ++i) {
+                auto& inst = drawn.values[i];
+                const ThingId tid{(static_cast<std::uint64_t>(inst.color) << 32U) | inst.record};
+                if (built.anims != nullptr && mesh &&
+                    built.anims->evaluate(tid, *mesh, inst.size, built.now_sec, eval_scratch_)) {
+                    const auto base = static_cast<std::uint32_t>(poses.size());
+                    for (const auto& p : eval_scratch_) {
+                        poses.push_back({.pivot = {p.pivot.x, p.pivot.y, p.pivot.z},
+                                         .offset = {p.offset.x, p.offset.y, p.offset.z},
+                                         .turn = {p.turn.x, p.turn.y, p.turn.z, p.turn.w}});
+                    }
+                    inst.record = base + 1U;
+                } else {
+                    inst.record = 0U;
+                }
+            }
+        }
+    }
+    if (poses.empty()) {
+        poses.push_back({.pivot = {0, 0, 0}, .offset = {0, 0, 0}, .turn = {0, 0, 0, 1}});
+    }
+    part_poses_ = memory.write(std::span<const VWPartPose>{poses});
     drawn_ = drawn.place;
 }
 
@@ -103,6 +135,7 @@ void ThingPass::draw_imported(id<MTLRenderCommandEncoder> encoder, const Draw& d
     }
     models_->bind(encoder);
     drawn_.bind_to_vertices(encoder, VWBufferIndexThings);
+    part_poses_.bind_to_vertices(encoder, VWBufferIndexModel);
     for (const auto& group : list_.groups()) {
         if (const auto model = imported_.find(group.model); model != imported_.end()) {
             draw(*model->second, group);

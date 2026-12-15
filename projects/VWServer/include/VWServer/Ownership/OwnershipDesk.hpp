@@ -131,6 +131,7 @@ public:
 
     [[nodiscard]] const land::LandBooks& books() const { return records_.books(); }
     void set_meshes(std::shared_ptr<loose::ModelMeshBank> bank) { meshes_ = std::move(bank); walls_.set_meshes(meshes_); }
+    void set_part_masks(ThingWalls::PartMaskFn fn) { walls_.set_part_masks(std::move(fn)); }
     /// False for who flies, sinks, or went right through something that people built.
     [[nodiscard]] bool may_be(PlayerSession& who, const wire::Move& move, const LandStore& ground,
                               TimePoint now, std::uint16_t first_arc = 0,

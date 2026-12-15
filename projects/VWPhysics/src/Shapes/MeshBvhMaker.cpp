@@ -170,7 +170,8 @@ Refusal MeshBvhMaker::build(std::span<const Real3> points,
                             std::span<const std::uint32_t> indices,
                             std::vector<MeshNode>& nodes,
                             std::vector<MeshTriangle>& triangles,
-                            MeshHeader& header) {
+                            MeshHeader& header,
+                            std::span<const std::uint32_t> tri_parts) {
     if (points.empty() || indices.size() < 3 || indices.size() % 3 != 0) {
         return Refusal::BadValue;
     }
@@ -200,7 +201,8 @@ Refusal MeshBvhMaker::build(std::span<const Real3> points,
         const Real3 e1 = b - a, e2 = c - a, n = e1.cross(e2);
         const float n2 = n.dot(n);
         if (n2 < kMinAreaSq) continue;
-        TriBuild tb{{a, 0.0F, e1, 0.0F, e2, 0.0F, n * (1.0F / std::sqrt(n2)), 0.0F}, {}, (a + b + c) * (1.0F / 3.0F)};
+        const std::uint32_t part_id = i < tri_parts.size() ? tri_parts[i] : 0U;
+        TriBuild tb{{a, 0.0F, e1, 0.0F, e2, 0.0F, n * (1.0F / std::sqrt(n2)), part_id}, {}, (a + b + c) * (1.0F / 3.0F)};
         tb.box.add(a); tb.box.add(b); tb.box.add(c);
         work.push_back(tb);
         max_r2 = std::max(max_r2, std::max(a.dot(a), std::max(b.dot(b), c.dot(c))));

@@ -7,10 +7,13 @@
 #include <VWServer/Loose/LooseKeeper.hpp>
 #include <VWServer/Scripting/ScriptDesk.hpp>
 #include <VWServer/Scripting/ScriptPhysics.hpp>
+#include <VWServer/Scripting/ThingAnimDesk.hpp>
 #include <VWServer/World/SessionTable.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Packets/Objects/VWScriptRequestPacket.hpp>
 #include <VWShared/Packets/Objects/VWScriptStatePacket.hpp>
+#include <VWShared/Packets/Objects/VWThingAnimPacket.hpp>
+#include <VWShared/Packets/Objects/VWThingClickPacket.hpp>
 
 #include <algorithm>
 #include <cstdint>
@@ -34,27 +37,43 @@ public:
                                                              std::string_view source, bool is_new_spawn = false) {
         return engine_.load(thing, owner, source, is_new_spawn);
     }
-    void unload(ThingId thing) { engine_.unload(thing); physics_.forget(thing); }
+    void unload(ThingId thing) { engine_.unload(thing); physics_.forget(thing); anims_.forget(thing); }
     void attach(ThingId thing, PlayerId player, std::string_view point, bool is_hud) { engine_.attach(thing, player, point, is_hud); }
     void detach(ThingId thing, PlayerId player) { engine_.detach(thing, player); }
-
-    /// Unloads scripts for removed things and tracks each placed thing's Hold state.
+    void set_meshes(std::shared_ptr<loose::ModelMeshBank> meshes) { anims_.set_meshes(std::move(meshes)); }
     void sync_things(const std::vector<std::optional<land::LandChanges>>& stored) {
         for (const auto& entry : stored) {
             if (!entry) continue;
             for (const auto id : entry->things.gone) {
-                engine_.unload(id);
-                physics_.forget(id);
-                desk_.forget_thing(id);
-                holds_.erase(id);
+                engine_.unload(id); physics_.forget(id); desk_.forget_thing(id); anims_.forget(id); holds_.erase(id);
             }
             for (const auto& placed : entry->things.put) {
                 holds_[placed.thing.id] = placed.thing.hold;
+                if (placed.thing.form.model) anims_.note_model(placed.thing.id, placed.thing.form.model->file);
             }
         }
     }
-
-    void step(double dt) { physics_.step(loose_.desk().world(), engine_, dt); engine_.step(dt); }
+    void step(double dt) { anims_.advance(dt); physics_.step(loose_.desk().world(), engine_, dt); engine_.step(dt); }
+    void broadcast_anims(Transport& transport) {
+        for (auto& st : anims_.drain_dirty()) {
+            const packets::VWThingAnimPacket pkt{std::move(st)};
+            for (const auto& [peer, _] : sessions_) transport.send(peer, pkt);
+        }
+    }
+    void greet(Transport& transport, PeerId peer) const {
+        for (auto& st : anims_.snapshot_all()) transport.send(peer, packets::VWThingAnimPacket{std::move(st)});
+    }
+    void hear_click(Transport& transport, const PlayerSession& from,
+                    const packets::VWThingClickPacket& packet, const auto& ownership) {
+        const auto& click = packet.click();
+        const auto* placed = ownership.books().things.things().find(click.thing);
+        if (placed == nullptr) return;
+        if (placed->thing.form.model) anims_.note_model(click.thing, placed->thing.form.model->file);
+        const auto pid = anims_.resolve_part_id(click.thing, click.part_id, click.part_name);
+        const auto pname = anims_.resolve_part_name(click.thing, pid, click.part_name);
+        engine_.dispatch_click(click.thing, from.player(), pid, pname);
+        broadcast_anims(transport);
+    }
     void poll_ai(Transport& transport) {
         for (auto& out : desk_.poll_ai()) {
             transport.send(out.peer, packets::VWScriptStatePacket{out.request_id, std::move(out.state)});
@@ -75,6 +94,7 @@ public:
     void left(PeerId peer) { desk_.forget_peer(peer); }
     [[nodiscard]] ScriptDesk& desk() { return desk_; }
     [[nodiscard]] ScriptPhysics& physics() { return physics_; }
+    [[nodiscard]] ThingAnimDesk& anims() { return anims_; }
 
     /// Per-player physics overrides produced by worn/HUD scripts.
     struct PlayerEffect {
@@ -87,19 +107,13 @@ public:
         const auto it = player_effects_.find(player);
         if (it == player_effects_.end()) return std::nullopt;
         auto effect = it->second;
-        it->second.pending_impulse = {};
-        it->second.velocity_override.reset();
+        it->second.pending_impulse = {}; it->second.velocity_override.reset();
         return effect;
     }
-
     [[nodiscard]] scripting::ScriptEngine& engine() { return engine_; }
     [[nodiscard]] const scripting::ScriptEngine& engine() const { return engine_; }
-
 private:
-    [[nodiscard]] static std::optional<physics::BodyId> body_of(ThingId id) {
-        return loose::body_id_of(id);
-    }
-
+    [[nodiscard]] static std::optional<physics::BodyId> body_of(ThingId id) { return loose::body_id_of(id); }
     [[nodiscard]] PlayerSession* find_session(PlayerId id) const {
         for (const auto& [peer, session] : sessions_) {
             if (session.player() == id) return sessions_.find(peer);
@@ -126,8 +140,7 @@ private:
     [[nodiscard]] scripting::ScriptHost make_host() {
         scripting::ScriptHost host;
         host.get_hold = [this](ThingId id) {
-            const auto it = holds_.find(id);
-            return it != holds_.end() ? it->second : things::Hold::Fixed;
+            const auto it = holds_.find(id); return it != holds_.end() ? it->second : things::Hold::Fixed;
         };
         host.set_hold = [this](ThingId id, things::Hold next) {
             const auto body = body_of(id);
@@ -139,11 +152,9 @@ private:
             globe::Place at = globe::Place::above({0.0, 0.0, 1.0}, 1.0);
             for (const auto& [peer, session] : sessions_) {
                 static_cast<void>(peer);
-                at = place_of(session.avatar().position()).moved({0.5, 0.0, 0.0}, 1.0);
-                break;
+                at = place_of(session.avatar().position()).moved({0.5, 0.0, 0.0}, 1.0); break;
             }
-            return world.put({.card = {*body, loose::LooseCatalogue::number(loose::LooseKind::Ball)},
-                              .place = at}) == physics::Refusal::None;
+            return world.put({.card = {*body, loose::LooseCatalogue::number(loose::LooseKind::Ball)}, .place = at}) == physics::Refusal::None;
         };
         host.apply_impulse = [this](ThingId id, scripting::ScriptVec3 imp) { return push_body(id, imp); };
         host.apply_force = [this](ThingId id, scripting::ScriptVec3 f) {
@@ -191,33 +202,25 @@ private:
         host.player_apply_impulse = [this](PlayerId id, scripting::ScriptVec3 imp) {
             if (find_session(id) == nullptr) return false;
             auto& eff = player_effects_[id];
-            eff.pending_impulse.x += imp.x;
-            eff.pending_impulse.y += imp.y;
-            eff.pending_impulse.z += imp.z;
+            eff.pending_impulse.x += imp.x; eff.pending_impulse.y += imp.y; eff.pending_impulse.z += imp.z;
             return true;
         };
         host.player_set_velocity = [this](PlayerId id, scripting::ScriptVec3 vel) {
             if (find_session(id) == nullptr) return false;
-            player_effects_[id].velocity_override = vel;
-            return true;
+            player_effects_[id].velocity_override = vel; return true;
         };
         host.player_set_gravity_scale = [this](PlayerId id, double scale) {
             if (find_session(id) == nullptr) return false;
-            player_effects_[id].gravity_scale = std::clamp(scale, 0.0, 4.0);
-            return true;
+            player_effects_[id].gravity_scale = std::clamp(scale, 0.0, 4.0); return true;
         };
         host.player_move_to = [this](PlayerId id, scripting::ScriptVec3 delta) {
             auto* s = find_session(id);
             if (s == nullptr) return false;
-            s->put_at(moved_by(s->avatar().position(),
-                               {static_cast<float>(delta.x), static_cast<float>(delta.y),
-                                static_cast<float>(delta.z)}),
-                      0, s->last_moved_at());
+            s->put_at(moved_by(s->avatar().position(), {static_cast<float>(delta.x), static_cast<float>(delta.y),
+                                                       static_cast<float>(delta.z)}), 0, s->last_moved_at());
             return true;
         };
-        host.save_value = [this](ThingId id, const std::string& k, const scripting::ScriptValue& v) {
-            storage_[id][k] = v;
-        };
+        host.save_value = [this](ThingId id, const std::string& k, const scripting::ScriptValue& v) { storage_[id][k] = v; };
         host.load_value = [this](ThingId id, const std::string& k) -> std::optional<scripting::ScriptValue> {
             const auto it = storage_.find(id);
             if (it == storage_.end()) return std::nullopt;
@@ -225,12 +228,14 @@ private:
             return kv != it->second.end() ? std::optional{kv->second} : std::nullopt;
         };
         physics_.bind_host(host, loose_.desk().world());
+        anims_.bind_host(host);
         return host;
     }
 
     LooseKeeper<Transport>& loose_;
     SessionTable& sessions_;
     ScriptPhysics physics_;
+    ThingAnimDesk anims_;
     scripting::ScriptEngine engine_;
     ScriptDesk desk_{engine_};
     std::unordered_map<ThingId, things::Hold> holds_;

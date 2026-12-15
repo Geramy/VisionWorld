@@ -41,14 +41,17 @@ public:
     [[nodiscard]] const std::shared_ptr<ModelMeshBank>& meshes() const { return meshes_; }
 
     /// What `form` is in `world`. Imported models use triangle-mesh BVH unless `collision == Box`
-    /// or the model file is not yet available.
+    /// or the model file is not yet available. Bits set in `disabled_parts_mask` exclude those
+    /// 1-based named parts from collision (e.g., an open cockpit door).
     [[nodiscard]] std::optional<Solid> solid(
         physics::WorldState& world, const things::ThingForm& form,
-        things::CollisionShape collision = things::CollisionShape::Auto);
+        things::CollisionShape collision = things::CollisionShape::Auto,
+        std::uint64_t disabled_parts_mask = 0);
     /// Same shape as a free-moving dynamic body with mass and surface from `form`.
     [[nodiscard]] std::optional<Solid> dynamic(
         physics::WorldState& world, const things::ThingForm& form,
-        things::CollisionShape collision = things::CollisionShape::Auto);
+        things::CollisionShape collision = things::CollisionShape::Auto,
+        std::uint64_t disabled_parts_mask = 0);
 
     /// How many hulls + meshes were made. The world keeps each.
     [[nodiscard]] std::size_t hulls() const { return hulls_.size() + mesh_ids_.size(); }
@@ -61,8 +64,10 @@ private:
     [[nodiscard]] static std::vector<physics::Real3> corners(const things::ThingForm& form,
                                                              const physics::Real3& half);
 
+    using MeshKey = std::pair<Sha256::Digest, std::uint64_t>;
+
     std::map<Size, physics::ShapeId> hulls_;
-    std::map<Sha256::Digest, physics::ShapeId> mesh_ids_;
+    std::map<MeshKey, physics::ShapeId> mesh_ids_;
     std::shared_ptr<ModelMeshBank> meshes_;
 };
 

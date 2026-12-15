@@ -49,8 +49,14 @@ bool passes_near(const LocalLook& look, const Vector3& middle, float radius) {
            beside.x * beside.x + beside.y * beside.y + beside.z * beside.z <= radius * radius;
 }
 
-std::optional<float> meet(const LocalLook& look, const things::Thing& thing, float within,
-                          const loose::ModelMeshBank* meshes) {
+struct LocalHit {
+    float metres = 0.0F;
+    std::uint32_t part_id = 0;
+    std::string part_name{};
+};
+
+std::optional<LocalHit> meet(const LocalLook& look, const things::Thing& thing, float within,
+                             const loose::ModelMeshBank* meshes) {
     const auto middle = thing.pose.place.metres();
     const auto size = thing.form.size.metres();
     if (!passes_near(look, middle, std::hypot(size.x, size.y, size.z) / 2.0F)) {
@@ -60,7 +66,12 @@ std::optional<float> meet(const LocalLook& look, const things::Thing& thing, flo
         if (const auto entry = meshes->peek(thing.form.model->file)) {
             const auto hit =
                 loose::ray_hits_model_mesh(*entry, thing, look.from, look.way * within);
-            return hit ? std::optional{hit->part * within} : std::nullopt;
+            if (!hit) {
+                return std::nullopt;
+            }
+            return LocalHit{.metres = hit->part * within,
+                            .part_id = hit->part_id,
+                            .part_name = std::string{entry->part_name(hit->part_id)}};
         }
     }
     const auto back = thing.pose.turn.rotation().inverse();
@@ -68,7 +79,8 @@ std::optional<float> meet(const LocalLook& look, const things::Thing& thing, flo
         const auto turned = back.turn(way);
         return Vector3{turned.x / size.x, turned.y / size.y, turned.z / size.z};
     };
-    return mesh_of(thing.form.shape).meet(in_box(look.from - middle), in_box(look.way));
+    const auto metres = mesh_of(thing.form.shape).meet(in_box(look.from - middle), in_box(look.way));
+    return metres ? std::optional{LocalHit{.metres = *metres}} : std::nullopt;
 }
 
 }  // namespace
@@ -101,9 +113,12 @@ std::optional<ThingSight::Hit> ThingSight::nearest(const Sightline& look,
             }
         }
         const auto limit = found ? found->metres : within;
-        const auto metres = meet(*local, tested, limit, meshes);
-        if (metres && *metres < limit) {
-            found = Hit{.thing = {city, tested}, .metres = *metres};
+        const auto hit = meet(*local, tested, limit, meshes);
+        if (hit && hit->metres < limit) {
+            found = Hit{.thing = {city, tested},
+                        .metres = hit->metres,
+                        .part_id = hit->part_id,
+                        .part_name = hit->part_name};
         }
     });
     return found;

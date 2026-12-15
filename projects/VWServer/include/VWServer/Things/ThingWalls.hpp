@@ -34,11 +34,14 @@ public:
     };
     /// Who may change a thing may pass it, as it lets them through while they move it.
     using MayPass = std::function<bool(const land::PlacedThing&)>;
+    /// Optional lookup returning a bitmask of 1-based non-solid mesh part IDs (e.g., an open door).
+    using PartMaskFn = std::function<std::uint64_t(ThingId)>;
 
     ThingWalls();
 
     /// Supplies decoded `.vwmodel` triangle meshes so imported models validate by actual mesh BVH.
     void set_meshes(std::shared_ptr<loose::ModelMeshBank> bank) { meshes_ = std::move(bank); }
+    void set_part_masks(PartMaskFn fn) { part_masks_ = std::move(fn); }
 
     /// Whether the player may go there. Keeps where they come from.
     [[nodiscard]] bool let_on(PlayerSession& who, const wire::Move& move, TimePoint now,
@@ -67,6 +70,7 @@ private:
     /// Each shape with sides of 1 m, in the order of things::Shape.
     std::array<Form, 5> forms_;
     std::shared_ptr<loose::ModelMeshBank> meshes_;
+    PartMaskFn part_masks_;
 };
 
 }  // namespace vw::server

@@ -19,11 +19,13 @@ public:
     static constexpr std::uint32_t kMaxDepth = 30;
 
     /// Appends the built mesh onto `nodes` and `triangles`, writing its `MeshHeader`.
+    /// Optional `tri_parts` (one 1-based part ID per triangle) tags each `MeshTriangle::part_id`.
     [[nodiscard]] static Refusal build(std::span<const Real3> points,
                                        std::span<const std::uint32_t> indices,
                                        std::vector<MeshNode>& nodes,
                                        std::vector<MeshTriangle>& triangles,
-                                       MeshHeader& header);
+                                       MeshHeader& header,
+                                       std::span<const std::uint32_t> tri_parts = {});
 };
 
 }  // namespace vw::physics

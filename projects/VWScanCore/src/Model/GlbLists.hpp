@@ -19,6 +19,7 @@ public:
     /// Stops when the list has entries of another length.
     template <std::size_t Parts>
     [[nodiscard]] std::vector<std::array<float, Parts>> floats(std::size_t accessor) const;
+    [[nodiscard]] std::vector<float> scalars(std::size_t accessor) const;
     /// Red, green and blue, whether or not a fourth number follows.
     [[nodiscard]] std::vector<std::array<float, 3>> colors(std::size_t accessor) const;
     [[nodiscard]] std::vector<std::uint32_t> corners(std::size_t accessor) const;

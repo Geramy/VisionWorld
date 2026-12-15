@@ -113,6 +113,7 @@ Much is still open, from small things for a first try to whole parts of the worl
 ## Documentation
 
 **Start here**
+- [Knowledge Base (Creator Tutorials & Luau API)](docs/kb/README.md)
 - [Build and test](docs/Build.md)
 - [Run it on Apple Vision Pro](docs/VisionPro.md)
 - [Run it on Mac, iPhone and iPad](docs/Screens.md)

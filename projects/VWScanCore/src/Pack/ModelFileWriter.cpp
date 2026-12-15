@@ -104,6 +104,9 @@ ModelFileWriter::Level ModelFileWriter::level(const Model::Level& from) const {
                 known.try_emplace({corner, part.material}, static_cast<std::uint32_t>(made.points.size()));
             if (is_new) {
                 made.points.push_back(point(from, corner, part.material));
+                if (!from.vertex_parts.empty()) {
+                    made.vertex_parts.push_back(corner < from.vertex_parts.size() ? from.vertex_parts[corner] : 0);
+                }
             }
             made.corners.push_back(found->second);
             if (i % 3 == 0) {
@@ -134,6 +137,18 @@ wire::ModelMaterial ModelFileWriter::material(std::size_t number) const {
             from.metal, range.low,  range.size,             wire_of(from.color),
             wire_of(from.slope),    wire_of(from.mixed),    static_cast<std::uint8_t>(from.solidity),
             static_cast<std::uint8_t>(from.has_two_sides ? 1 : 0)};
+}
+
+std::array<float, 3> ModelFileWriter::unit_pivot(const avatar::Vector3& pivot) const {
+    const auto& low = *box_.low();
+    const auto& size = *box_.size();
+    return {(pivot.x - low[0]) / size[0] - 0.5F, (pivot.y - low[1]) / size[1] - 0.5F,
+            (pivot.z - low[2]) / size[2] - 0.5F};
+}
+
+std::array<float, 3> ModelFileWriter::unit_delta(const std::array<float, 3>& delta) const {
+    const auto& size = *box_.size();
+    return {delta[0] / size[0], delta[1] / size[1], delta[2] / size[2]};
 }
 
 }  // namespace vw::scan

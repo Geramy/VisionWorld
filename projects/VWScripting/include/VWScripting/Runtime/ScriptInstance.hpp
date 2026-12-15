@@ -41,6 +41,7 @@ public:
     void on_load(double slept_seconds);
     void on_unload();
     void on_touch(PlayerId player);
+    void on_click(PlayerId player, std::string_view part_name, std::uint32_t part_id);
     void on_player_near(PlayerId player);
     void on_player_far(PlayerId player);
     void on_sit(PlayerId player);
@@ -74,6 +75,7 @@ public:
     [[nodiscard]] std::uint64_t schedule_timer(double seconds, int fn_ref);
     void cancel_timer(std::uint64_t id);
     bool spawn_thread(int fn_ref);
+    void register_part_click(std::string part_name, std::uint32_t part_id, int fn_ref);
 
     [[nodiscard]] const std::vector<std::string>& console() const { return console_; }
     [[nodiscard]] const std::vector<ScriptError>& errors() const { return errors_; }
@@ -92,8 +94,14 @@ private:
         double fire_at = 0.0;
         bool cancelled = false;
     };
+    struct PartClickHandler {
+        std::string part_name;
+        std::uint32_t part_id = 0;
+        int fn_ref = 0;
+    };
 
     void resume_thread(lua_State* thread, int thread_ref, int nargs);
+    void call_ref(int fn_ref, const std::function<int(lua_State*)>& push_args);
     void dispatch(std::string_view event_name, const std::function<int(lua_State*)>& push_args);
     void release_refs();
 
@@ -106,6 +114,7 @@ private:
     std::optional<WearAttachment> attachment_;
     std::vector<WaitingThread> waiting_;
     std::vector<TimerEntry> timers_;
+    std::vector<PartClickHandler> part_clicks_;
     std::uint64_t next_timer_id_ = 1;
     double pending_wait_ = 0.0;
     bool loaded_ = false;

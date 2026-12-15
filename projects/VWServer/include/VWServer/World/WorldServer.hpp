@@ -58,8 +58,10 @@ public:
             auto meshes = std::make_shared<loose::ModelMeshBank>(
                 [shelf = std::move(files)](const Sha256::Digest& hash) { return shelf->read(hash); });
             ownership_.set_meshes(meshes);
+            scripts_.set_meshes(meshes);
             loose_.set_meshes(std::move(meshes));
         }
+        ownership_.set_part_masks([this](ThingId id) { return scripts_.anims().disabled_parts_mask(id); });
         loose_.load_things(ownership_.books());
     }
 
@@ -92,6 +94,7 @@ public:
         community_.step(transport_, sessions_, orders, now);
         weather_.tell(transport_, sessions_, ticks_.now());
         scripts_.step(1.0 / static_cast<double>(rules_.tick_rate_hz));
+        scripts_.broadcast_anims(transport_);
         scripts_.poll_ai(transport_);
         loose_.step(transport_, sessions_, ticks_.now());
     }
@@ -109,22 +112,17 @@ public:
 private:
     void receive(TimePoint now) {
         transport_.poll([&](PeerId from, packets::Channel channel, ByteView frame) {
-            packets::ServerDispatcher::dispatch(
-                channel, frame, [&](const auto& packet) { handle(from, packet, now); });
+            packets::ServerDispatcher::dispatch(channel, frame, [&](const auto& packet) { handle(from, packet, now); });
         });
         meet_arrivals();
     }
-
     /// Returns false for someone who may not stay.
     bool meet_arrivals(std::optional<PeerId> speaker = std::nullopt) {
         end_visits(doorkeeper_.meet(transport_, speaker));
         return speaker && doorkeeper_.knows(*speaker);
     }
-
     void handle(PeerId from, const packets::VWPersonProofPacket& packet, TimePoint) {
-        if (meet_arrivals(from) && !doorkeeper_.believes(transport_, from, packet.proof())) {
-            end_visit(from);
-        }
+        if (meet_arrivals(from) && !doorkeeper_.believes(transport_, from, packet.proof())) end_visit(from);
     }
 
     void handle(PeerId from, const packets::VWHelloPacket& hello, TimePoint now) {
@@ -158,6 +156,7 @@ private:
         transport_.send(from, travel_desk_.let_in(joined, kept, sessions_, land_, gate_for(from), now));
         community_.arrived(transport_, joined);
         weather_.greet(transport_, from);
+        scripts_.greet(transport_, from);
     }
 
     void handle(PeerId from, const packets::VWLeavePacket&, TimePoint) { end_visit(from); }
@@ -198,6 +197,8 @@ private:
         if constexpr (LoosePacket<decltype(packet)>) loose_.hear(from, packet);
         else if constexpr (std::same_as<std::remove_cvref_t<decltype(packet)>, packets::VWScriptRequestPacket>)
             scripts_.hear(transport_, from, packet, ownership_);
+        else if constexpr (std::same_as<std::remove_cvref_t<decltype(packet)>, packets::VWThingClickPacket>)
+            scripts_.hear_click(transport_, from, packet, ownership_);
         else community_.hear(transport_, from, packet, sessions_, land_, now);
     }
     /// Says whether the land lets a player in.

@@ -83,6 +83,7 @@ public:
         else if (packet.made() != 0) { last_made = packet.made(); }
     }
     void operator()(const packets::VWScriptStatePacket& packet) { script_state = packet; }
+    void operator()(const packets::VWThingAnimPacket& packet) { thing_anim = packet; }
 
     PlayerId player{};
     std::map<PlayerId, std::string> names;
@@ -98,6 +99,7 @@ public:
     std::uint64_t last_made = 0;
     std::optional<land::Refusal> last_refusal;
     std::optional<packets::VWScriptStatePacket> script_state;
+    std::optional<packets::VWThingAnimPacket> thing_anim;
 
 private:
     net::LoopbackTransport transport_;

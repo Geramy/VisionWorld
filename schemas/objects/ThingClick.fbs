@@ -1,0 +1,9 @@
+namespace vw.wire;
+
+table ThingClick {
+    thing: uint64;
+    part_id: uint32;
+    part_name: string;
+}
+
+root_type ThingClick;

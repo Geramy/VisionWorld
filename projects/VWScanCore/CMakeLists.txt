@@ -1,6 +1,7 @@
 add_library(VWScanCore
     src/Guidance/PictureMoment.cpp
     src/Guidance/ViewRing.cpp
+    src/Model/GlbAnimations.cpp
     src/Model/GlbData.cpp
     src/Model/GlbLists.cpp
     src/Model/GlbLooks.cpp
@@ -42,6 +43,7 @@ if(VW_BUILD_TESTS)
         tests/Model/PictureSizeTest.cpp
         tests/Model/PlaceModelTest.cpp
         tests/Model/StandModelTest.cpp
+        tests/Model/GlbPartsAndAnimTest.cpp
         tests/Model/GlbReaderTest.cpp
         tests/Model/WriteGlbTest.cpp
         tests/Pack/ModelFileTest.cpp
