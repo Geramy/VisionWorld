@@ -4,6 +4,14 @@ import Foundation
 enum LemonWorldTurn {
     static func answer(using machine: Lemonade, messages: [[String: String]], engine: VWWorldEngine, current: () -> Bool) async throws -> String {
         let unknown = String(localized: "I don't have enough information about that in this world.")
+        if let sceneTool = LemonWorldTool.sceneTool(for: messages) {
+            let facts = try await groundedFallback(sceneTool, unknown: unknown, engine: engine, current: current)
+            if facts == unknown { return facts }
+            if LemonWorldTool.asksAboutVisibility(messages.last?["content"] ?? "") {
+                return String(localized: "I can’t verify what’s visible.") + " " + facts
+            }
+            return facts
+        }
         let initial: [[String: Any]] = messages
         let question = messages.last?["content"] ?? ""
         let expected = LemonWorldTool.expectedWorldTool(question)

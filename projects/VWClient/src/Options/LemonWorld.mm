@@ -66,7 +66,8 @@ void OptionsDesk::describe_for_lemon(const Scene& scene) {
         return !person.is_blocked && person.companion == CompanionRole::None &&
                std::hypot(person.offset.x() - eye.x(), person.offset.z() - eye.z()) <= 32.0F;
     });
-    snapshot.players = std::format("{} nearby players within 32 metres. Visibility is unknown.", player_count);
+    snapshot.players = std::format("The game reports {} nearby {} within 32 metres.",
+        player_count, player_count == 1 ? "player" : "players");
 
     const auto live_pinch = clicking_pinch();
     const auto ray = live_pinch && live_pinch->ray ? *live_pinch->ray
@@ -88,22 +89,30 @@ void OptionsDesk::describe_for_lemon(const Scene& scene) {
     std::vector<Nearby> nearby;
     constexpr std::size_t kResults = 6;
     nearby.reserve(kResults + 1);
+    std::size_t object_count = 0;
     if (scene.things) {
         scene.things->for_each([&](const land::CityPlace& city, const things::Thing& thing) {
             if (thing.id == ThingId{}) { return; }
             const auto position = scene.scene.from(things::CityFrame{city}.world(thing.pose.place));
             const wire::Vec3 offset{position.x() - eye.x(), position.y() - eye.y(), position.z() - eye.z()};
             const auto metres = std::hypot(offset.x(), offset.z());
-            if (metres > 32.0F || (nearby.size() == kResults && metres >= nearby.back().metres)) { return; }
+            if (metres > 32.0F) { return; }
+            ++object_count;
+            if (nearby.size() == kResults && metres >= nearby.back().metres) { return; }
             nearby.insert(std::ranges::lower_bound(nearby, metres, {}, &Nearby::metres),
                 {metres, thing.form.model ? "model" : name_of(thing.form.shape), offset});
             if (nearby.size() > kResults) { nearby.pop_back(); }
         });
     }
-    snapshot.surroundings = "Known nearby objects within 32 metres. Their visibility is unknown.";
-    if (nearby.empty()) { snapshot.surroundings += " No objects are known in that range."; }
+    snapshot.surroundings = !foot.is_known ? "The terrain under you is unknown."
+        : foot.height < scene.ground.water_at(here.x(), here.z()) ? "There is water over the ground here."
+                                                                 : "There is dry land here.";
+    if (!scene.things) { snapshot.surroundings += " Nearby object data is unavailable."; }
+    else if (nearby.empty()) { snapshot.surroundings += " The game reports no known objects within 32 metres."; }
+    else { snapshot.surroundings += std::format(" The game reports {} nearby {} within 32 metres.",
+        object_count, object_count == 1 ? "object" : "objects"); }
     for (const auto& object : nearby) {
-        snapshot.surroundings += std::format(" {} about {:.0f} metres {} the player.", object.shape, object.metres,
+        snapshot.surroundings += std::format(" {} about {:.0f} metres {} you.", object.shape, object.metres,
                                             direction_from_player(object.offset.x(), object.offset.z(), yaw));
     }
     link_.lemon_world.publish(snapshot);

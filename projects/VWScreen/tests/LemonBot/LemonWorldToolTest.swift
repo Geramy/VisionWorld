@@ -20,6 +20,30 @@ enum LemonWorldToolTest {
         let scene = ["selected": "The object owner is unknown.", "land": "This land is closed to you."]
         precondition(LemonWorldTool.selectedObject.facts(scene: scene, inventoryCount: { nil }) == scene["selected"])
         precondition(LemonWorldTool.land.facts(scene: scene, inventoryCount: { nil }) == scene["land"])
+        for question in ["What do you see?", "What can you see right now?", "Describe my surroundings", "What is next to me?"] {
+            precondition(LemonWorldTool.expectedWorldTool(question) == .surroundings)
+        }
+        for question in ["How many people can you see?", "Are there players next to me?"] {
+            precondition(LemonWorldTool.expectedWorldTool(question) == .nearbyPlayers)
+        }
+        precondition(LemonWorldTool.expectedWorldTool("Can you see why this name fits?") == nil)
+        precondition(LemonWorldTool.expectedWorldTool("What can you tell me?") == nil)
+        let sceneTurns: [(String, LemonWorldTool?)] = [
+            ("What do you see?", .surroundings),
+            ("What can you tell me?", .surroundings),
+            ("How many players can you see?", .nearbyPlayers),
+            ("Any people next to me?", .nearbyPlayers),
+            ("Suggest a name for my treehouse", nil),
+            ("What can you tell me?", nil)
+        ]
+        var messages = [[String: String]]()
+        for (question, tool) in sceneTurns {
+            messages.append(["role": "user", "content": question])
+            precondition(LemonWorldTool.sceneTool(for: messages) == tool)
+            messages.append(["role": "assistant", "content": "Example answer"])
+        }
+        precondition(LemonWorldTool.asksAboutVisibility("How many people can you see?"))
+        precondition(!LemonWorldTool.asksAboutVisibility("Who is nearby?"))
         precondition(!LemonWorldTool.inventory.isRequested(by: "Tell me a joke", expected: nil))
         precondition(!LemonWorldTool.placeSearch("Elsewhere").isRequested(by: "Where is Harbor Square?", expected: .placeSearch("")))
         precondition(LemonWorldTool.placeSearch("Harbor Square").isRequested(by: "Where is Harbor Square?", expected: .placeSearch("")))

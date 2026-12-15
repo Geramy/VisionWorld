@@ -42,15 +42,21 @@ enum LemonWorldTool: Equatable {
     }
 
     static func expectedWorldTool(_ question: String) -> Self? {
-        let words = " " + question.lowercased().split(whereSeparator: { !$0.isLetter }).joined(separator: " ") + " "
+        let words = normalized(question)
         func has(_ fragments: String...) -> Bool { fragments.contains(where: words.contains) }
         if has(" land ", " parcel ") && has(" own", " belongs ", " access ", " can i ") { return .land }
         if has(" pointing at ", " looking at ", " who owns that ", " who owns this ") { return .selectedObject }
         let nearbySubject = has(" players ", " people ", " anyone ")
-        if [" who is here ", " who else is here ", " who s here ", " who else s here ",
+        if (nearbySubject && has(" next to me ", " can you see ", " do you see ")) || [" who is here ", " who else is here ", " who s here ", " who else s here ",
             " how many players are there ", " how many people are there "].contains(words) ||
             (nearbySubject && has(" near me ", " close to me ", " are nearby ", " players nearby ", " people nearby ", " anyone nearby ", " around here ", " are here ")) {
             return .nearbyPlayers
+        }
+        if [" what do you see ", " what can you see ", " what can you see right now ",
+            " what do you see right now ", " what is next to me ", " what s next to me ",
+            " what do you see around me ", " what is here ", " what s here "].contains(words) ||
+            has(" describe my surroundings ", " describe the surroundings ", " describe what is around me ") {
+            return .surroundings
         }
         if has(" ahead of me ", " behind me ", " in front of me ", " is nearby ", " s nearby ",
                " nearby objects ", " nearby players ", " nearby people ", " around me ", " close to me ") {
@@ -61,6 +67,31 @@ enum LemonWorldTool: Equatable {
         if has(" game time ", " time in the world ", " time is it in this world ") { return .time }
         if has(" find a place ", " find the city ", " search for a place ", " find a city ", " where is the city ", " search nearby cities ") { return .placeSearch("") }
         return nil
+    }
+
+    static func sceneTool(for messages: [[String: String]]) -> Self? {
+        let questions = messages.filter { $0["role"] == "user" }.suffix(2)
+        guard let current = questions.last?["content"] else { return nil }
+        if let tool = expectedWorldTool(current) {
+            return tool == .surroundings || tool == .nearbyPlayers ? tool : nil
+        }
+        guard questions.count == 2, let previous = questions.first?["content"],
+              [" what can you tell me ", " tell me more ", " what else ", " what else can you tell me "]
+                .contains(normalized(current)),
+              let earlier = expectedWorldTool(previous) else { return nil }
+        switch earlier {
+        case .surroundings, .nearbyPlayers, .location, .selectedObject, .land: return .surroundings
+        default: return nil
+        }
+    }
+
+    static func asksAboutVisibility(_ question: String) -> Bool {
+        let words = normalized(question)
+        return [" can you see ", " do you see ", " is visible "].contains(where: words.contains)
+    }
+
+    private static func normalized(_ question: String) -> String {
+        " " + question.lowercased().split(whereSeparator: { !$0.isLetter }).joined(separator: " ") + " "
     }
 
     func matches(_ other: Self) -> Bool {
