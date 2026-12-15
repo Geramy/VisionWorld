@@ -20,6 +20,7 @@ final class PlayerCare {
     /// when it appears. It stays until the next visit.
     private(set) var farewell: LocalizedStringResource?
     /// Why the player could not do what they just asked for.
+    @ObservationIgnored private var lemon: LemonConversation?
     @ObservationIgnored private var notice: Notice?
     @ObservationIgnored private var microphoneKeys: MicrophoneKeys?
     @ObservationIgnored private var isInWorld = false
@@ -79,11 +80,7 @@ final class PlayerCare {
         self.isInWorld = isInWorld
         engine.isMenuOpen = isMenuOpen
         engine.countWhatWaits()
-        let bot = engine.voice.takeRequestedBot()
-        if isInWorld, bot != 0, bot == engine.voice.ownBot {
-            menu.lemonBot = bot
-            open(MenuPage.lemonConversation.id)
-        }
+        lookAtLemonBot(isInWorld: isInWorld)
         let trouble = engine.trouble(isInWorld: isInWorld)
         if let text = engine.takeNotice() ?? engine.voice.takeNotice() ?? VWGraphics.takeNotice() {
             notice = Notice(text: text, ends: .now + .seconds(4))
@@ -105,6 +102,32 @@ final class PlayerCare {
         if self.trouble != trouble {
             self.trouble = trouble
         }
+    }
+
+    private func lookAtLemonBot(isInWorld: Bool) {
+        let requested = engine.voice.takeRequestedBot()
+        let fresh = engine.voice.takeFreshBot()
+        guard isInWorld, engine.isConnected else {
+            lemon?.end()
+            lemon = nil
+            return
+        }
+        lemon?.checkVisit()
+        if let session = lemon, session.phase == .failed {
+            notice = Notice(text: session.status, ends: .now + .seconds(4))
+            session.end()
+        }
+        let target = fresh != 0 ? fresh : requested
+        guard target != 0, target == engine.voice.ownBot else { return }
+        if let session = lemon, session.bot == target, session.canResume {
+            if fresh == 0 && session.phase != .ended { session.end() }
+            else { session.start(fresh: fresh != 0) }
+            return
+        }
+        lemon?.end()
+        let session = LemonConversation(engine: engine, bot: target)
+        lemon = session
+        session.start(fresh: fresh != 0)
     }
 
     /// What the player wrote on their phone for people nearby. They see that it was said.

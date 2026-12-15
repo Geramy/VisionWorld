@@ -17,6 +17,8 @@ typedef NS_ENUM(uint32_t, VWLemonExpression) {
 /// Main thread. Only a bot marked as ours by the server can start a private session.
 @property(readonly) uint64_t ownBot;
 - (uint64_t)takeRequestedBot;
+- (uint64_t)takeFreshBot;
+- (void)acknowledgePrivateSpeech;
 - (BOOL)beginPrivateTurn:(uint64_t)bot;
 @property(readonly) BOOL privateMicReady;
 @property(readonly) BOOL privateMicFailed;

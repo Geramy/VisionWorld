@@ -4,6 +4,7 @@
 #include <VWClient/Voice/MicrophonePermission.hpp>
 #include <VWVoice/Codec/Loudness.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <future>
@@ -12,6 +13,22 @@
 #include <utility>
 
 namespace vw::client {
+
+void TalkDesk::add_companion_options(OptionList& options, VoiceLink& link) {
+    const auto owned = [&link](const Target& target) {
+        return target.companion == CompanionRole::Own && target.player == link.own_bot.load();
+    };
+    options.add(Ability::Companion, {
+        .id = "lemon-conversation", .name = "Start Conversation",
+        .name_for = [&link](const Target&) {
+            return link.lemon_active ? "End Conversation" : "Start Conversation";
+        },
+        .symbol = "waveform", .place = OptionPlace::First, .applies = owned,
+        .act = [&link](const Target& target) { link.requested_bot = target.player; }});
+    options.add(Ability::Companion, {
+        .id = "lemon-fresh", .name = "Start Fresh", .symbol = "arrow.counterclockwise",
+        .applies = owned, .act = [&link](const Target& target) { link.fresh_bot = target.player; }});
+}
 
 VoiceDesk::VoiceDesk(VoiceLink& link, std::shared_ptr<NeighbourLink> neighbours,
                      OptionList& options)
@@ -42,7 +59,8 @@ void VoiceDesk::update(const Scene& scene, std::vector<Remark> remarks) {
     if (const auto* face = link_.lemon_face.take()) { lemon_face_ = *face; }
     for (auto& person : people_) {
         if (person.companion == CompanionRole::Own && person.player == lemon_face_.bot) {
-            person.lemon_expression = lemon_face_.expression;
+            const auto level = static_cast<unsigned int>(std::clamp(lemon_face_.level, 0.0F, 1.0F) * 255.0F);
+            person.lemon_expression = lemon_face_.expression | (level << 8);
         }
         person.voice_level = voice::shown_level(talks_.loudness_of(person.player));
     }

@@ -10,7 +10,7 @@ final class LemonConversation {
             guard phase != oldValue else { return }
             let expression: VWLemonExpression
             switch phase {
-            case .listening: expression = .listening
+            case .asking, .listening: expression = .listening
             case .transcribing, .thinking, .preparingVoice: expression = .waiting
             case .speaking: expression = .speaking
             default: expression = .idle
@@ -19,7 +19,6 @@ final class LemonConversation {
         }
     }
     private(set) var status = String(localized: "Ready")
-    private(set) var lastAnswer = ""
     let memory: LemonMemory
     let bot: UInt64
     private let person: UInt64
@@ -48,6 +47,8 @@ final class LemonConversation {
             && engine.friends.ownPerson == person && Lemonade.selected == machine
     }
 
+    var canResume: Bool { available }
+
     func start(fresh: Bool) {
         guard let machine, available else {
             fail(String(localized: "Choose an available Lemonade machine and chat model in Settings."))
@@ -57,7 +58,6 @@ final class LemonConversation {
         turn += 1
         let id = turn
         speaker.stop()
-        lastAnswer = ""
         engine.voice.pausePrivateTurn()
         phase = .asking
         status = String(localized: "Waiting for microphone permission")
@@ -102,12 +102,17 @@ final class LemonConversation {
                 if wav == nil { try await Task.sleep(for: .milliseconds(30)) }
             }
             guard current(id), let words = wav else { return }
+            engine.voice.acknowledgePrivateSpeech()
+            let quietUntil = ContinuousClock.now + .milliseconds(450)
             phase = .transcribing
             status = String(localized: "Transcribing your question")
             let question = try await machine.transcribe(words).trimmingCharacters(in: .whitespacesAndNewlines)
             guard current(id) else { return }
             // Whisper marks a silent clip with this literal rather than an empty response.
-            guard !question.isEmpty, question.caseInsensitiveCompare("[BLANK_AUDIO]") != .orderedSame else { continue }
+            guard !question.isEmpty, question.caseInsensitiveCompare("[BLANK_AUDIO]") != .orderedSame else {
+                try await Task.sleep(until: quietUntil, clock: .continuous)
+                continue
+            }
             phase = .thinking
             status = String(localized: "Lemon Bot is thinking")
             let prompt = "You are Lemon Bot, a stationary robot companion in VisionWorld. "
@@ -122,7 +127,6 @@ final class LemonConversation {
                 throw problem(String(localized: "Lemon Bot returned an empty answer."))
             }
             memory.append(question: question, answer: answer)
-            lastAnswer = answer
             phase = .preparingVoice
             status = String(localized: "Preparing voice")
             do {
@@ -133,6 +137,7 @@ final class LemonConversation {
                     self.phase = .speaking
                     self.status = String(localized: "Lemon Bot is speaking")
                 }
+                phase = .asking
                 // The final audio can still be travelling to a wireless output.
                 try await Task.sleep(for: .milliseconds(450))
             } catch {

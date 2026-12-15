@@ -16,6 +16,8 @@ enum VWLemonExpression { case idle, listening, waiting, speaking }
         var privateMicFailed = false
         var samples: Data?
         var listens = 0
+        var acknowledgements = 0
+        func acknowledgePrivateSpeech() { precondition(paused); acknowledgements += 1 }
         var paused = false
         func beginPrivateTurn(_ bot: UInt64) -> Bool { listens += 1; paused = false; return bot == ownBot }
         func takeUtterance() -> Data? {
@@ -104,7 +106,10 @@ struct LemonConversationTest {
             precondition(session.phase == .preparingVoice && engine.voice.paused && engine.voice.expression == .waiting)
             observedSpeechRequest = true
         }
-        Lemonade.onTranscribe = { precondition(session.phase == .transcribing && engine.voice.paused) }
+        Lemonade.onTranscribe = {
+            precondition(session.phase == .transcribing && engine.voice.paused)
+            precondition(engine.voice.acknowledgements > 0)
+        }
         LemonVoice.whenStarted = { precondition(session.phase == .preparingVoice && engine.voice.paused && engine.voice.expression == .waiting) }
         engine.voice.samples = Data("Where?".utf8)
         session.start(fresh: true)

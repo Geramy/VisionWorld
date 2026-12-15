@@ -74,7 +74,7 @@ vertex BotFragment lemon_bot_vertex(uint id [[vertex_id]], uint instance [[insta
     float head_yaw = 0.0;
     if (part == 1 || part >= 6) {
         const float time = scene.time_seconds;
-        switch (avatar.lemon_expression) {
+        switch (avatar.lemon_expression & 255u) {
         case 1: head_yaw = 0.08; break;
         case 2: head_yaw = 0.10 * sin(time * 2.4); break;
         case 3: head_yaw = 0.07 * sin(time * 4.1); break;
@@ -96,19 +96,29 @@ fragment float4 lemon_bot_fragment(BotFragment in [[stage_in]],
         const float2 place = float2(in.local.x, -in.local.y);
         if (in.part == 6) {
             const float time = scene.time_seconds;
-            const bool listening = in.expression == 1;
-            const bool waiting = in.expression == 2;
-            const bool speaking = in.expression == 3;
-            const float blink = smoothstep(0.0, 0.20, abs(fmod(time, 4.9) - 4.7));
-            const float gaze = waiting ? 0.14 * sin(time * 2.4) : 0.0;
-            const float eye_height = (listening ? 0.28 : 0.22) * mix(0.17, 1.0, blink);
-            const float2 lens = float2((abs(place.x - gaze) - 0.43) / 0.18,
-                                       (place.y - 0.12) / eye_height);
-            const float mouth = speaking ? 0.14 + 0.10 * (1.0 + sin(time * 16.0)) : 0.052;
-            if (length(lens) < 1.0 ||
-                length(float2(place.x / 0.25, (place.y + 0.46) / mouth)) < 1.0) {
-                color = listening ? float3(0.52, 1.0, 0.77)
-                    : waiting ? float3(0.98, 0.76, 0.33) : float3(0.73, 0.96, 0.68);
+            const uint expression = in.expression & 255u;
+            if (expression == 1) {
+                const float level = float((in.expression >> 8) & 255u) / 255.0;
+                const float bar = abs(round(place.x * 5.0));
+                const float tall = 0.075 + level * (0.80 - bar * 0.13);
+                if (bar <= 3.0 && abs(fract(place.x * 5.0 + 0.5) - 0.5) < 0.27 &&
+                    abs(place.y) < tall) { color = float3(0.52, 1.0, 0.77); }
+            } else if (expression == 2) {
+                const float2 ring = place * float2(1.7, 1.0);
+                const float angle = atan2(ring.y, ring.x) - time * 5.0;
+                if (abs(length(ring) - 0.54) < 0.115 && cos(angle) > -0.65) {
+                    color = float3(0.98, 0.76, 0.33);
+                }
+            } else {
+                const float blink = smoothstep(0.0, 0.20, abs(fmod(time, 4.9) - 4.7));
+                const float eye_height = 0.22 * mix(0.17, 1.0, blink);
+                const float2 lens = float2((abs(place.x) - 0.43) / 0.18,
+                                           (place.y - 0.12) / eye_height);
+                const float mouth = expression == 3 ? 0.14 + 0.10 * (1.0 + sin(time * 16.0)) : 0.052;
+                if (length(lens) < 1.0 ||
+                    length(float2(place.x / 0.25, (place.y + 0.46) / mouth)) < 1.0) {
+                    color = float3(0.73, 0.96, 0.68);
+                }
             }
         } else if (in.part == 0) {
             if (length((place - float2(0.0, 0.37)) * float2(4.0, 6.0)) < 1.0) {

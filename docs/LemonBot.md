@@ -17,14 +17,14 @@ In **Settings → Artificial Intelligence**, choose a Lemonade machine and one o
 models. The machine needs Whisper-Base for speech recognition. For a machine in your own
 Nexus group, see [Nexus](Nexus.md). Changing machines stops the current conversation.
 
-Hold or select your bot, choose **Start Conversation**, and allow microphone access. When
-the page says it is listening, speak and pause. Your device sends the completed question to
-the selected machine. The page shows when the machine is transcribing, thinking or preparing
-voice, and then shows when playback starts. Ask a follow-up after it returns to listening. **End Conversation** or closing the page stops the session.
+Hold or select your bot, choose **Start Conversation**, and allow microphone access. Speak
+when its face shows a waveform, then pause. A soft tone acknowledges that the bot captured
+your question. The face shows a spinning ring while Lemonade processes the turn. The bot's
+mouth moves while its reply plays. When the waveform returns, you can ask a follow-up.
 
-The latest conversation can be resumed by the same player on the same device with the same
-machine. **Start Fresh** clears it. Guest conversations last only while the page is open.
-
+Select the bot again and choose **End Conversation** at any time. Choose **Start Conversation**
+to resume or **Start Fresh** to clear the exchange and begin again. Signed-in players can resume
+their latest conversation on the same device and machine. Guest history lasts for the current visit.
 
 ## Choose a voice
 
