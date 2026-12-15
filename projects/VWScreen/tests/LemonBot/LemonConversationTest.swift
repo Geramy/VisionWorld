@@ -119,6 +119,9 @@ struct LemonConversationTest {
         let exchanges = Lemonade.exchanges.count
         try? await Task.sleep(for: .milliseconds(150))
         precondition(Lemonade.exchanges.count == exchanges && LemonVoice.words.count == 1)
+        engine.voice.samples = Data(" [BLANK_AUDIO]\n".utf8)
+        try? await Task.sleep(for: .milliseconds(100))
+        precondition(Lemonade.exchanges.count == exchanges && LemonVoice.words.count == 1)
         LemonVoice.shouldFinish = false
         engine.voice.samples = Data("What did I ask?".utf8)
         await wait { LemonVoice.words.count == 2 }

@@ -104,9 +104,10 @@ final class LemonConversation {
             guard current(id), let words = wav else { return }
             phase = .transcribing
             status = String(localized: "Transcribing your question")
-            let question = try await machine.transcribe(words)
+            let question = try await machine.transcribe(words).trimmingCharacters(in: .whitespacesAndNewlines)
             guard current(id) else { return }
-            guard !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+            // Whisper marks a silent clip with this literal rather than an empty response.
+            guard !question.isEmpty, question.caseInsensitiveCompare("[BLANK_AUDIO]") != .orderedSame else { continue }
             phase = .thinking
             status = String(localized: "Lemon Bot is thinking")
             let prompt = "You are Lemon Bot, a stationary robot companion in VisionWorld. "

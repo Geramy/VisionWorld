@@ -122,6 +122,21 @@ Moonshine-Tiny-Streaming returned “Lemon vod, where are we standing?” in 315
 two warm requests. Whisper-Base is the default. These are HTTP transcription times for one
 clip during a build. End-of-speech to first audible reply has not been measured.
 
+A follow-up used the same isolated PR #3930 server on Mac with a synthetic question,
+the short name “Lemon Bot,” the answers “Yes” and “No,” and one second of digital silence.
+Each model received the same 16 kHz mono clips four times. Whisper Large v3 Turbo and
+Moonshine Medium Streaming were absent from the local catalog of downloaded models.
+
+| Model | First HTTP reply | Warm median and range | Name in question / alone | Short answers missed | Nonempty replies to silence |
+|---|---:|---:|---|---:|---:|
+| Whisper Base | 8.59 s | 0.058 s (0.052–0.082) | Lemonbot / Lemon BOD | 0 of 8 | 4 of 4 |
+| Moonshine Tiny Streaming | 4.73 s | 0.037 s (0.027–0.071) | 11-Bot / Lemon Bought | 0 of 8 | 0 of 4 |
+
+The warm figures use the final 15 responses per model. Whisper's nonempty silence response
+was the literal `[BLANK_AUDIO]`. The client discards that marker before chat. The forced
+silent request tests the transcription service. It does not measure how often the live
+microphone would send a silent clip. The numbers are limited to these synthetic inputs.
+
 ## Lemon Bot spoken reply prompt
 
 In the [Mac text comparison](LemonBotModels.md), the longer prompt added 26 input tokens
