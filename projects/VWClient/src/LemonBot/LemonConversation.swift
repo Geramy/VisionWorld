@@ -12,7 +12,9 @@ final class LemonConversation {
             switch phase {
             case .asking: expression = .opening
             case .listening: expression = .listening
-            case .transcribing, .thinking, .preparingVoice: expression = .waiting
+            case .transcribing: expression = .transcribing
+            case .thinking: expression = .waiting
+            case .preparingVoice: expression = .preparingVoice
             case .speaking: expression = .speaking
             default: expression = .idle
             }

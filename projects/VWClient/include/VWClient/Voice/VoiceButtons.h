@@ -6,7 +6,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_ENUM(uint32_t, VWLemonExpression) {
     VWLemonExpressionIdle, VWLemonExpressionListening, VWLemonExpressionWaiting,
-    VWLemonExpressionSpeaking, VWLemonExpressionOpening
+    VWLemonExpressionSpeaking, VWLemonExpressionOpening,
+    VWLemonExpressionTranscribing, VWLemonExpressionPreparingVoice
 };
 
 /// What the player can press that has to do with voices.

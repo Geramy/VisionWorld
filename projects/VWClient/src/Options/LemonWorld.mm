@@ -72,9 +72,9 @@ void OptionsDesk::describe_for_lemon(const Scene& scene) {
         return !person.is_blocked && person.companion == CompanionRole::None &&
                std::hypot(person.offset.x() - eye.x(), person.offset.z() - eye.z()) <= 32.0F;
     });
-    snapshot.players = player_count == 0 ? "No other players are within 32 metres of you."
-        : std::format("There {} {} other {} within 32 metres of you.",
-                      player_count == 1 ? "is" : "are", player_count, player_count == 1 ? "player" : "players");
+    snapshot.players = player_count == 0 ? "I don’t know of anyone else within 32 metres of you."
+        : std::format("I know of {} {} within 32 metres of you.",
+                      player_count, player_count == 1 ? "player" : "players");
 
     const auto live_pinch = clicking_pinch();
     const auto ray = live_pinch && live_pinch->ray ? *live_pinch->ray

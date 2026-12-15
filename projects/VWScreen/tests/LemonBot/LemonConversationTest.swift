@@ -1,5 +1,5 @@
 import Foundation
-enum VWLemonExpression { case idle, listening, waiting, speaking, opening }
+enum VWLemonExpression { case idle, listening, waiting, speaking, opening, transcribing, preparingVoice }
 // Exercise the production turn loop without opening a real microphone, account or speaker.
 @MainActor final class VWWorldEngine {
     var isConnected = true
@@ -126,13 +126,13 @@ struct LemonConversationTest {
         Lemonade.shouldFail = false
         var observedSpeechRequest = false
         Lemonade.onSpeech = {
-            precondition(session.phase == .preparingVoice && engine.voice.paused && engine.voice.expression == .waiting)
+            precondition(session.phase == .preparingVoice && engine.voice.paused && engine.voice.expression == .preparingVoice)
             observedSpeechRequest = true
         }
         Lemonade.onTranscribe = {
-            precondition(session.phase == .transcribing && engine.voice.paused && engine.voice.expression == .waiting)
+            precondition(session.phase == .transcribing && engine.voice.paused && engine.voice.expression == .transcribing)
         }
-        LemonVoice.whenStarted = { precondition(session.phase == .preparingVoice && engine.voice.paused && engine.voice.expression == .waiting) }
+        LemonVoice.whenStarted = { precondition(session.phase == .preparingVoice && engine.voice.paused && engine.voice.expression == .preparingVoice) }
         engine.voice.samples = Data("Where?".utf8)
         session.start(fresh: true)
         await wait { LemonVoice.words.count == 1 }
@@ -166,7 +166,7 @@ struct LemonConversationTest {
         engine.voice.samples = Data("Late".utf8)
         session.start(fresh: true)
         await wait { Lemonade.answer != nil }
-        precondition(session.phase == .thinking)
+        precondition(session.phase == .thinking && engine.voice.expression == .waiting)
         engine.voice.ownBot = 0
         session.checkVisit()
         Lemonade.answer?.resume(returning: "Never spoken")
