@@ -42,6 +42,8 @@ struct OptionsLink {
     std::shared_ptr<RightsLink> rights;
     /// Opens the page about that, on the drawing thread.
     std::function<void()> on_rights_page = [] {};
+    /// Opens the in-world Luau script editor page for a thing, on the drawing thread.
+    std::function<void(ThingId)> on_script_page = [](ThingId) {};
     /// What the app wants to do with land.
     Mailbox<land::LandRequest> land_requests;
     /// What it wants to have built.

@@ -7,6 +7,7 @@
 #include <VWClientCore/Look/KnownLooks.hpp>
 #include <VWClientCore/Neighbours/KnownNeighbours.hpp>
 #include <VWClientCore/Ownership/KnownLand.hpp>
+#include <VWClientCore/Scripting/KnownScripts.hpp>
 #include <VWClientCore/Things/KnownThings.hpp>
 #include <VWClientCore/World/ClosedDoor.hpp>
 
@@ -26,6 +27,7 @@ struct KnownCommunity {
                                    std::invocable<KnownFiles&, const Packet&> ||
                                    std::invocable<ClosedDoor&, const Packet&> ||
                                    std::invocable<KnownNeighbours&, const Packet&> ||
+                                   std::invocable<KnownScripts&, const Packet&> ||
                                    std::invocable<KnownThings&, const Packet&>;
 
     /// Gives a packet to each part that can use it.
@@ -45,6 +47,7 @@ struct KnownCommunity {
         give(files);
         give(door);
         give(neighbours);
+        give(scripts);
         give(things);
     }
 
@@ -54,6 +57,8 @@ struct KnownCommunity {
             return chat.request_for(wish);
         } else if constexpr (std::same_as<decltype(wish), const vw::inventory::InventoryLook&>) {
             return inventory.look_at(wish);
+        } else if constexpr (requires { scripts.request_for(wish); }) {
+            return scripts.request_for(wish);
         } else {
             return land.request_for(wish);
         }
@@ -72,6 +77,7 @@ struct KnownCommunity {
     KnownFiles files;
     ClosedDoor door;
     KnownNeighbours neighbours;
+    KnownScripts scripts;
     KnownThings things;
 };
 

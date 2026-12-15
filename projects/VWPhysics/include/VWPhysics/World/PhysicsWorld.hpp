@@ -27,6 +27,14 @@ public:
           crew_(std::move(crew)),
           parts_(std::move(parts)...) {}
 
+    /// Puts another part in the world's place, as when the land is given after the world is
+    /// made. `T` must be one the world already knows, so the new part takes its number.
+    template <Part T>
+        requires((std::same_as<T, Parts>) || ...)
+    void set_part(T part) {
+        parts_.template set<T>(std::move(part));
+    }
+
     /// The hull around some points, for a Thing::made from then on, as when somebody builds
     /// while the world runs. It stays for good.
     [[nodiscard]] Refusal add(ShapeId id, std::span<const Real3> points) {
@@ -38,6 +46,8 @@ public:
 
     /// Newton seconds at the middle of its mass, from the next step on. Wakes it.
     void push(BodyId body, const Real3& impulse) { state_.push(body, impulse); }
+    /// Newton-metre seconds around the middle of its mass, from the next step on. Wakes it.
+    void twist(BodyId body, const Real3& angular_impulse) { state_.twist(body, angular_impulse); }
     /// For things that are led: where they are after the next step.
     void lead(BodyId body, const globe::Place& place, const Turn& turn) {
         state_.lead(body, place, turn);
@@ -82,6 +92,7 @@ public:
     [[nodiscard]] Team& crew() { return crew_; }
     [[nodiscard]] StagePlan& plan() { return plan_; }
     [[nodiscard]] const WorldState& state() const { return state_; }
+    [[nodiscard]] WorldState& state() { return state_; }
     template <Part T>
     [[nodiscard]] T& part() { return parts_.template get<T>(); }
 

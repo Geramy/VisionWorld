@@ -31,6 +31,16 @@
    "pin": "22244de5a79bd1d6d623c32e72bf1954b56235be"
   },
   {
+   "name": "Luau",
+   "version": "0.750",
+   "licence": "MIT",
+   "address": "https://github.com/luau-lang/luau",
+   "text": "luau.txt",
+   "used_in": "server",
+   "pinned_in": "cmake/libraries/luau.cmake",
+   "pin": "d87dca357ec377579c12e68651356f7d08fbedfb"
+  },
+  {
    "name": "Lemonade Nexus",
    "version": "70da552e",
    "licence": "MIT",

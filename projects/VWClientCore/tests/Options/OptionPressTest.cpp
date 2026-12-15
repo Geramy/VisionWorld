@@ -60,5 +60,32 @@ TEST_F(OptionPressTest, APinchBesideIsFree) {
     EXPECT_FALSE(hold(pinch(2, at({0, 0, -1}))).is_beside) << "once for each pinch";
 }
 
+TEST_F(OptionPressTest, DraggingTitleBarMovesBoardAndRowsStillWorkThere) {
+    // Aim near the top of the board (the title bar).
+    const auto& panel = board_.panel();
+    const wire::Vec3 title_spot{panel.centre.x() + panel.up.x() * 0.9F,
+                                panel.centre.y() + panel.up.y() * 0.9F,
+                                panel.centre.z() + panel.up.z() * 0.9F};
+    ASSERT_TRUE(board_.is_on_title(at(title_spot)));
+
+    const auto start = hold(pinch(2, at(title_spot), 0.0F));
+    EXPECT_FALSE(start.chosen || start.is_beside || start.dragged);
+    EXPECT_FALSE(press_.pressed());
+
+    const auto moved = hold(pinch(2, at(title_spot), 0.35F));
+    ASSERT_TRUE(moved.dragged.has_value());
+    EXPECT_NEAR(moved.dragged->x(), 0.35F, 1e-4F);
+    board_.move_by(*moved.dragged);
+
+    // Releasing after drag does not choose any row or close the board.
+    const auto end = hold({});
+    EXPECT_FALSE(end.chosen || end.is_beside);
+
+    // Rows now hit at the board's new moved location.
+    EXPECT_FALSE(hold(pinch(3, row(2))).chosen);
+    EXPECT_EQ(press_.pressed(), 2U);
+    EXPECT_EQ(hold({}).chosen, 2U);
+}
+
 }  // namespace
 }  // namespace vw::client

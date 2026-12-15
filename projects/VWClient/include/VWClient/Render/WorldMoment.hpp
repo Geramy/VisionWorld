@@ -12,6 +12,7 @@
 #include <VWClient/Voice/MicrophoneLook.hpp>
 #include <VWClient/Waypoints/ShownWaypoint.hpp>
 #include <VWClientCore/Import/PreviewDesk.hpp>
+#include <VWClientCore/Loose/ShownThing.hpp>
 #include <VWClientCore/Look/OwnFigure.hpp>
 #include <VWClientCore/Look/ShownFigure.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
@@ -59,6 +60,8 @@ struct WorldMoment {
     bool sees_own_body = true;
     /// What people built. Null for nothing.
     const ThingsMoment* things = nullptr;
+    /// Physically simulated loose things around the player.
+    std::span<const ShownThing> loose{};
     /// How imported ones look. Null when they are drawn as boxes.
     ImportedModels* models = nullptr;
     /// What others painted on themselves. May be null.

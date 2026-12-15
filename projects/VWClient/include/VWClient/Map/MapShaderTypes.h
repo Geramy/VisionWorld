@@ -92,6 +92,9 @@ enum VWMapMarkKind {
     VWMapMarkSelf = 2,
     VWMapMarkClose = 3,
     VWMapMarkMarked = 4,
+    VWMapMarkZoomIn = 5,
+    VWMapMarkZoomOut = 6,
+    VWMapMarkLand = 7,
 };
 
 struct VWMapMark {

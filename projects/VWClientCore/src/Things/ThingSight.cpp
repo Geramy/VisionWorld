@@ -1,6 +1,8 @@
 #include <VWClientCore/Things/ThingSight.hpp>
 
 #include <VWClientCore/Things/ShapeMesh.hpp>
+#include <VWClientCore/World/FrameTurn.hpp>
+#include <VWShared/Core/WorldPosition.hpp>
 #include <VWShared/Things/CityFrame.hpp>
 
 #include <array>
@@ -63,7 +65,8 @@ std::optional<float> meet(const LocalLook& look, const things::Thing& thing) {
 
 std::optional<ThingSight::Hit> ThingSight::nearest(const Sightline& look,
                                                    const Scene& scene,
-                                                   const ThingsMoment& things, float within) {
+                                                   const ThingsMoment& things, float within,
+                                                   std::span<const ShownThing> loose) {
     std::optional<Hit> found;
     std::optional<LocalLook> local;
     things.for_each([&](const land::CityPlace& city, const things::Thing& thing) {
@@ -73,9 +76,22 @@ std::optional<ThingSight::Hit> ThingSight::nearest(const Sightline& look,
         if (!local || local->city != city) {
             local.emplace(look, scene, city);
         }
-        const auto metres = meet(*local, thing);
+        auto tested = thing;
+        if (tested.hold == things::Hold::Loose && !loose.empty()) {
+            const auto body = physics::BodyId{static_cast<std::uint32_t>(tested.id)};
+            for (const auto& shown : loose) {
+                if (shown.thing == body) {
+                    const things::CityFrame frame{city};
+                    tested.pose.place = things::ThingPlace::at(frame.local(position_of(shown.place)));
+                    const auto q = (FrameTurn::of(frame.axes()).back() * shown.turn).normalized();
+                    tested.pose.turn = things::ThingTurn::of({q.x, q.y, q.z, q.w});
+                    break;
+                }
+            }
+        }
+        const auto metres = meet(*local, tested);
         if (metres && *metres < (found ? found->metres : within)) {
-            found = Hit{.thing = {city, thing}, .metres = *metres};
+            found = Hit{.thing = {city, tested}, .metres = *metres};
         }
     });
     return found;

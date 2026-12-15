@@ -15,6 +15,7 @@ projects/<Project>/tests/<Subject>/<Name>Test.cpp
 | `VWNature` | Makes the land that nobody has changed: the same seed always gives the same land. The server uses it, and the app while it has no server |
 | `VWPhysics` | Everything that has weight. Knows nothing of the server or the apps. See [Physics](Physics.md) |
 | `VWLoose` | Things that people pick up, carry and throw: who holds what, and what each person hears of it. The server and the devices run the same |
+| `VWScripting` | Sandboxed server-side Luau scripting runtime with physics and worn-item player controls |
 | `VWClientCore` | A player's side of the game without graphics, used by the app and the bots |
 | `VWVoice` | What people say: packing it, sending it, and playing it evenly, without any microphone or speaker |
 | `VWNexusNet` | Joining the Nexus network, the transport through its tunnel, the keeper of the players' group and the desk for new players |

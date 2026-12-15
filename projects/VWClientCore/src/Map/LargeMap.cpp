@@ -25,10 +25,9 @@ RoundTarget in_front_of(const HeadPose& head) {
             .up = {-sine * leaning * kRadius, upright * kRadius, -cosine * leaning * kRadius}};
 }
 
-bool is_on_closing_mark(const RoundTarget::Spot& spot) {
+bool is_on_mark(const RoundTarget::Spot& spot, const MapPoint& mark) {
     constexpr auto kReach = 1.5F * LargeMap::kClosingSize;
-    return std::hypot(spot.right - LargeMap::kClosingMark.right,
-                      spot.up - LargeMap::kClosingMark.up) < kReach;
+    return std::hypot(spot.right - mark.right, spot.up - mark.up) < kReach;
 }
 
 }  // namespace
@@ -119,9 +118,19 @@ void LargeMap::begin(const Pinch& pinch, PinchClaims& pinches) {
         return;
     }
     const auto near = target_.hit(*pinch.ray, 1.0F);
-    if (near && is_on_closing_mark(*near)) {
+    if (near && is_on_mark(*near, kClosingMark)) {
         pinches.claim(pinch.number, "the large map");
         close();
+        return;
+    }
+    if (near && is_on_mark(*near, kZoomInMark)) {
+        pinches.claim(pinch.number, "the large map");
+        view_->zoom(kButtonZoomFactor);
+        return;
+    }
+    if (near && is_on_mark(*near, kZoomOutMark)) {
+        pinches.claim(pinch.number, "the large map");
+        view_->zoom(1.0F / kButtonZoomFactor);
         return;
     }
     beside_ = Beside{.start = pinch};

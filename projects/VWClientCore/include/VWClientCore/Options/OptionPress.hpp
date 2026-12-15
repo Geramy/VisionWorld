@@ -15,6 +15,8 @@ class OptionPress {
 public:
     struct Result {
         std::optional<std::size_t> chosen{};
+        /// Non-empty while the player drags the board by its title bar, in room metres.
+        std::optional<wire::Vec3> dragged{};
         bool is_beside = false;
     };
 
@@ -26,13 +28,14 @@ public:
 
     /// The row that a pinch is on.
     [[nodiscard]] std::optional<std::size_t> pressed() const {
-        return pinch_ ? std::optional{row_} : std::nullopt;
+        return pinch_ && !is_dragging_ ? std::optional{row_} : std::nullopt;
     }
 
 private:
-    /// As it began.
+    /// As it began (or last position while dragging).
     std::optional<Pinch> pinch_;
     std::size_t row_ = 0;
+    bool is_dragging_ = false;
     /// The highest pinch number seen, as they count up.
     std::uint32_t newest_ = 0;
 };

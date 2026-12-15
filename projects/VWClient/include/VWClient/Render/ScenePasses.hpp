@@ -21,6 +21,7 @@
 #include <VWClient/Render/WaterPass.hpp>
 #include <VWClient/Things/ThingPass.hpp>
 #include <VWClientCore/Graphics/GraphicsChoice.hpp>
+#include <VWClientCore/Loose/ShownThing.hpp>
 #include <VWClientCore/View/PlateCover.hpp>
 #include <VWClientCore/World/Scene.hpp>
 
@@ -49,6 +50,8 @@ public:
         LandBorders::Steps goal_mark{};
         /// What people built. May be null.
         const ThingsMoment* things = nullptr;
+        /// Physically simulated loose things around the player.
+        std::span<const ShownThing> loose{};
         /// How imported ones look. May be null.
         ImportedModels* models = nullptr;
         /// What others painted on themselves. May be null.

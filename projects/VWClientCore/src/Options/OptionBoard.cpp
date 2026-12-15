@@ -106,8 +106,11 @@ Panel OptionBoard::row(std::size_t index) const {
             scaled(panel_.up, OptionLook::kRow / 2 / half_height)};
 }
 
-std::optional<std::size_t> OptionBoard::row_at(const Ray& look) const {
-    constexpr float kMarginPoints = 24.0F;
+void OptionBoard::move_by(const wire::Vec3& delta) {
+    panel_.centre = sum(panel_.centre, delta);
+}
+
+std::optional<OptionBoard::Hit> OptionBoard::hit_of(const Ray& look) const {
     const auto width = dot(panel_.right, panel_.right);
     const auto height = dot(panel_.up, panel_.up);
     const wire::Vec3 facing{panel_.up.y() * panel_.right.z() - panel_.up.z() * panel_.right.y(),
@@ -116,7 +119,7 @@ std::optional<std::size_t> OptionBoard::row_at(const Ray& look) const {
     const auto towards = dot(look.direction, facing);
     const auto from_eyes = sum(panel_.centre, scaled(look.origin, -1.0F));
     const auto metres = towards > 0.0F ? dot(from_eyes, facing) / towards : -1.0F;
-    if (metres <= 0.0F || shown_.rows == 0) {
+    if (metres <= 0.0F) {
         return std::nullopt;
     }
     const auto spot = sum(scaled(look.direction, metres), scaled(from_eyes, -1.0F));
@@ -124,9 +127,28 @@ std::optional<std::size_t> OptionBoard::row_at(const Ray& look) const {
     const auto half_height = shown_.height() / 2;
     const auto beside = std::abs(dot(spot, panel_.right) / width) * half_width - half_width;
     const auto down = half_height - dot(spot, panel_.up) / height * half_height;
-    const auto below = down - shown_.down_to(0) - OptionLook::kGap / 2;
+    return Hit{.beside_points = beside, .down_points = down};
+}
+
+bool OptionBoard::is_on_title(const Ray& look) const {
+    const auto hit = hit_of(look);
+    return hit && hit->beside_points <= 0.0F && hit->down_points >= 0.0F &&
+           hit->down_points <= OptionLook::kTitle;
+}
+
+std::optional<std::size_t> OptionBoard::row_at(const Ray& look) const {
+    constexpr float kMarginPoints = 24.0F;
+    if (shown_.rows == 0) {
+        return std::nullopt;
+    }
+    const auto hit = hit_of(look);
+    if (!hit) {
+        return std::nullopt;
+    }
+    const auto below = hit->down_points - shown_.down_to(0) - OptionLook::kGap / 2;
     const auto rows_height = static_cast<float>(shown_.rows) * (OptionLook::kRow + OptionLook::kGap);
-    if (beside > kMarginPoints || below < -kMarginPoints || below > rows_height + kMarginPoints) {
+    if (hit->beside_points > kMarginPoints || below < -kMarginPoints ||
+        below > rows_height + kMarginPoints) {
         return std::nullopt;
     }
     const auto index = std::floor(below / (OptionLook::kRow + OptionLook::kGap));

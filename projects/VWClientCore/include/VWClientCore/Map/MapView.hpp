@@ -10,10 +10,10 @@ namespace vw::client {
 /// Which part of the world the large map shows. North is always up.
 class MapView {
 public:
-    static constexpr float kNearestMetres = 300.0F;
-    static constexpr float kFurthestMetres = 16'000.0F;
-    /// Enough for the city around and the ones beside it.
-    static constexpr float kFirstMetres = 1'200.0F;
+    static constexpr float kNearestMetres = 150.0F;
+    static constexpr float kFurthestMetres = 64'000.0F;
+    /// Enough to see the surrounding cities and neighboring lands right away.
+    static constexpr float kFirstMetres = 3'200.0F;
 
     explicit MapView(const wire::WorldPosition& middle, float reach = kFirstMetres)
         : middle_(middle), reach_(reach) {}

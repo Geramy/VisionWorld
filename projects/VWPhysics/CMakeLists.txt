@@ -19,10 +19,12 @@ add_library(VWPhysics
     src/Contacts/PointPile.cpp
     src/Contacts/RoundTouch.cpp
     src/Contacts/ShapeTouch.cpp
+    src/Flight/Rotorcraft.cpp
     src/Ground/GroundContactsJob.cpp
     src/Ground/GroundPatch.cpp
     src/Ground/GroundShelf.cpp
     src/Ground/GroundTouch.cpp
+    src/Joints/JointControl.cpp
     src/Pulling/Pull.cpp
     src/Queries/ShapeRay.cpp
     src/Registry/Catalogue.cpp
@@ -75,6 +77,8 @@ if(VW_BUILD_TESTS)
         tests/Contacts/HullTouchTest.cpp
         tests/Contacts/PointPileTest.cpp
         tests/Contacts/ShapeTouchTest.cpp
+        tests/Flight/RotorcraftTest.cpp
+        tests/Joints/JointControlTest.cpp
         tests/Pulling/PullTest.cpp
         tests/Queries/ShapeRayTest.cpp
         tests/Shapes/HullMakerTest.cpp

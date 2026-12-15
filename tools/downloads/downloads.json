@@ -6,5 +6,9 @@
   "flatc-macos": {
     "url": "https://github.com/google/flatbuffers/releases/download/v25.12.19/Mac.flatc.binary.zip",
     "sha256": "9340a5f9900b95e34ccadcb06bceec91180cc8b83098d5e966ed6d8d590cbba2"
+  },
+  "luau-linux": {
+    "url": "https://github.com/luau-lang/luau/releases/download/0.750/luau-ubuntu.zip",
+    "sha256": "4590dfc8af7dfcec163ab8a0947a5f90dbdca7bb5e12e2cb169dbe8f6e878cab"
   }
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClient/Land/WorldGround.hpp>
+#include <VWClientCore/Loose/ShownThing.hpp>
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/Options/BoardFit.hpp>
 #include <VWClientCore/Things/ThingsMoment.hpp>
@@ -28,6 +29,8 @@ struct OptionsScene {
     BoardFit fit{};
     /// What people built. May be null.
     const ThingsMoment* things = nullptr;
+    /// Physically simulated loose things around the player.
+    std::span<const ShownThing> loose{};
 };
 
 }  // namespace vw::client

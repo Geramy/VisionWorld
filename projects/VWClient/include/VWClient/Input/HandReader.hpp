@@ -39,6 +39,9 @@ public:
     /// Where the hands are now.
     void notice(const HandPlaces& places) { place_news_.publish(places); }
 
+    /// Where the hands are now, for the drawing thread. Null before the first notice.
+    [[nodiscard]] const HandPlaces* places() { return place_news_.take(); }
+
     /// For trying things out without hands.
     void pretend(const HeldPinches& pinches) { claims_.update(pinches); }
 

@@ -87,6 +87,9 @@ public:
     }
 
     [[nodiscard]] loose::LooseWorld<Ground>& world() { return world_; }
+    /// Puts another land in the physics world's place, as when the store is given after the
+    /// desk is made. The new land takes the old one's number.
+    void set_ground(Ground ground) { world_.set_ground(std::move(ground)); }
 
 private:
     struct Known {

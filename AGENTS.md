@@ -71,6 +71,24 @@ that run every tick or frame. Our own TCP and UDP sockets with FlatBuffers; no o
 - Look at `git show --stat` after it: nothing strange in it, nothing missing.
 - Never force a push. Never put uncommitted work of others at risk.
 
+## Issue tracking (beads-rs)
+
+Track open work, bugs, follow-ons and discovered tech debt in `bd` (`beads-rs`), not in ad-hoc
+markdown TODO lists.
+
+```sh
+bd prime              # Full workflow context (run at session start and after compaction)
+bd ready              # Unblocked, unclaimed beads
+bd claim <id>         # Mark a bead in progress
+bd create "..."       # Record follow-on work or a discovered bug without losing focus
+bd close <id>         # Mark done with a short reason
+bd sync               # Flush pending updates to the beads/store branch
+```
+
+Install the repository git hooks once per clone (`tools/hooks/install.sh`) so commits check
+structure and message rules and flush `bd sync` automatically. Project Claude Code hooks are
+installed with `bd setup claude --project`.
+
 ## Ask a person first
 
 Before you spend money, publish something outside this repository, delete what cannot be made again,

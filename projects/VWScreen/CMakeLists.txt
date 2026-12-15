@@ -107,6 +107,7 @@ add_library(VWScreen STATIC
     "${client}/Options/OptionsDesk.mm"
     "${client}/Options/OptionsHelper.mm"
     "${client}/Rights/Rights.mm"
+    "${client}/Scripting/ScriptEditor.mm"
     "${client}/Options/OptionsPass.mm"
     "${client}/Plates/PlateInk.mm"
     "${client}/Plates/PlatePass.mm"

@@ -6,12 +6,20 @@ namespace vw::client {
 
 things::ThingRequest OwnChanges::Change::request() const {
     if (!before) {
-        return things::PlaceThing{.city = city, .form = after->form, .pose = after->pose};
+        return things::PlaceThing{.city = city,
+                                  .form = after->form,
+                                  .pose = after->pose,
+                                  .hold = after->hold,
+                                  .interactable = after->interactable};
     }
     if (!after) {
         return things::RemoveThing{before->id};
     }
-    return things::ChangeThing{.thing = before->id, .form = after->form, .pose = after->pose};
+    return things::ChangeThing{.thing = before->id,
+                               .form = after->form,
+                               .pose = after->pose,
+                               .hold = after->hold,
+                               .interactable = after->interactable};
 }
 
 void OwnChanges::add(std::uint32_t number, const Change& change) {
@@ -61,7 +69,8 @@ bool OwnChanges::is_shown(const Change& change, const KnownThings::Squares& squa
         return (shown != nullptr) == change.after.has_value();
     }
     return shown != nullptr && shown->form == change.after->form &&
-           shown->pose == change.after->pose;
+           shown->pose == change.after->pose && shown->hold == change.after->hold &&
+           shown->interactable == change.after->interactable;
 }
 
 ThingsMoment OwnChanges::over(const KnownThings::Squares& squares,

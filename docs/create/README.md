@@ -18,7 +18,8 @@ The times are rough guesses for somebody who knows their 3D or painting program.
 | [A skin](Skins.md): face, hands and body, tattoos, make-up | Any painting program | An evening | **Coming** |
 | [Clothes, hats, glasses](Wearing.md) | Blender | A day or more | **Coming.** You can choose among ours today |
 | [A whole avatar](Avatars.md) | Blender, and Python for the check | Some days | **Coming.** The template and the check are there today |
-| [A script](Scripts.md): a door, a lift, a small game | A text editor | Minutes to hours | **Designed, not running yet** |
+| [A script](Scripts.md): a door, a lift, a small game | A text editor | Minutes to hours | **Server runtime & Luau API** |
+| [A flyable helicopter](Helicopter.md): `.glb` craft + hand-control joints | Blender + Luau scripts | An hour to a day | **Works with physical joints & rotorcraft scripts** |
 
 "Coming" means that we have decided how it will work and that you can prepare. What you make by
 these pages will fit.

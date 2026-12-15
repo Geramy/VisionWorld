@@ -38,6 +38,9 @@ public:
     /// take it.
     [[nodiscard]] std::optional<Solid> solid(physics::WorldState& world,
                                              const things::ThingForm& form);
+    /// Same shape as a free-moving dynamic body with mass and surface from `form`.
+    [[nodiscard]] std::optional<Solid> dynamic(physics::WorldState& world,
+                                               const things::ThingForm& form);
 
     /// How many hulls were made. The world keeps each.
     [[nodiscard]] std::size_t hulls() const { return hulls_.size(); }

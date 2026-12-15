@@ -6,6 +6,7 @@
 #include <VWSchemas/common/Space_generated.h>
 #include <VWShared/Core/CompanionRole.hpp>
 #include <VWShared/Core/Ids.hpp>
+#include <VWShared/Things/Thing.hpp>
 
 #include <optional>
 #include <string>
@@ -39,6 +40,10 @@ struct Target {
     std::string owner_name{};
     /// Whether it has a material and a colour of its own.
     bool has_material = true;
+    /// Whether the thing is solid, physical or walk-through.
+    things::Hold thing_hold = things::Hold::Fixed;
+    /// Whether players may physically grab or manipulate the thing.
+    bool is_interactable = false;
     /// For all but people, once the server has told about the land there.
     std::optional<LandNews> land{};
 };

@@ -40,6 +40,11 @@ add_library(VWServer
     src/Presence/KeptPlaces.cpp
     src/Presence/PresenceNews.cpp
     src/Presence/PresenceView.cpp
+    src/Scripting/ScriptAiAgent.cpp
+    src/Scripting/ScriptAiConfig.cpp
+    src/Scripting/ScriptAiTransport.cpp
+    src/Scripting/ScriptAiWorker.cpp
+    src/Scripting/ScriptDesk.cpp
     src/Servers/ServerMap.cpp
     src/Things/ThingFooting.cpp
     src/Things/ThingNews.cpp
@@ -58,12 +63,18 @@ add_library(VWServer
 add_library(VW::Server ALIAS VWServer)
 target_include_directories(VWServer PUBLIC include)
 target_link_libraries(VWServer
-    PUBLIC VW::Shared VW::Files VW::Land VW::Loose VW::Nature VW::Inventory
+    PUBLIC VW::Shared VW::Files VW::Land VW::Loose VW::Nature VW::Inventory VW::Scripting
     PRIVATE VW::ScanCore VW::CompilerOptions)
 
 if(PostgreSQL_FOUND)
     target_link_libraries(VWServer PUBLIC VW::Storage)
     target_compile_definitions(VWServer PUBLIC VW_HAS_DATABASE)
+endif()
+
+find_package(OpenSSL QUIET)
+if(OpenSSL_FOUND)
+    target_link_libraries(VWServer PRIVATE OpenSSL::SSL OpenSSL::Crypto)
+    target_compile_definitions(VWServer PRIVATE VW_HAS_OPENSSL)
 endif()
 
 add_executable(vw_server src/main.cpp)
@@ -111,6 +122,7 @@ if(VW_BUILD_TESTS)
         tests/Presence/DoorkeeperTest.cpp
         tests/Presence/HostileCrowdTest.cpp
         tests/Presence/PresenceViewTest.cpp
+        tests/Scripting/ScriptDeskTest.cpp
         tests/Servers/ServerMapTest.cpp
         tests/Things/BuildingTest.cpp
         tests/Things/SeeingModelsTest.cpp
@@ -125,8 +137,11 @@ if(VW_BUILD_TESTS)
         tests/Weather/WeatherStationTest.cpp
         tests/World/CrowdMapTest.cpp
         tests/World/HeightRulesTest.cpp
+        tests/World/LooseInAWorldTest.cpp
         tests/World/MoveValidatorTest.cpp
         tests/World/PersonProofTest.cpp
+        tests/World/ScriptIdeInAWorldTest.cpp
+        tests/World/ScriptsInAWorldTest.cpp
         tests/World/SeveralServersTest.cpp
         tests/World/WorldServerTest.cpp
     )

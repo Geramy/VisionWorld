@@ -75,6 +75,8 @@ public:
         preview_.update(hands_.claims(), {seen_room(), seen.head(), whereabouts_.scene(), Body::kDragsOnGlass},
                         ground_);
         move_player(seconds);
+        connection_.loose_play().step_loose(me(), ground_.terrain(), body_.stance(), hands_.places(),
+            walker_.room(), whereabouts_.scene(), seconds, &hands_.claims(), menu_.is_open);
         offer_options(seconds, seen);
         waypoints_.update({seen_room(), seen.head(), whereabouts_.scene(), ground_, options().has_value()}, seconds);
         eyes_.follow(body_.neck_height(), walker_.is_moving(), seconds);
@@ -98,10 +100,9 @@ public:
                            side_menu_.microphone(), options_.moment(),
                            showroom_.figure(seen_room()), body_.goal_mark(ground_), preview_.moment()};
         building_.show_in(moment);
+        moment.loose = connection_.loose_play().shown();
         moment.waypoints = waypoints_.shown();
-        if (moment.large_map.new_tiles == nullptr) {
-            moment.large_map.new_tiles = land_.take_overview();
-        }
+        if (moment.large_map.new_tiles == nullptr) { moment.large_map.new_tiles = land_.take_overview(); }
         return moment;
     }
     /// Where the player stands now that they have seen the frame.
@@ -138,9 +139,7 @@ public:
 private:
     void change_land() {
         land_.hand_to(ground_);
-        if (whereabouts_.visit() == 0) {
-            land_.stand_at(here());
-        }
+        if (whereabouts_.visit() == 0) { land_.stand_at(here()); }
         if (const auto& in_room = body_.stance(); in_room && ground_.update(here())) {
             StartupLog::write(whereabouts_.visit() == 0 ? "The app's own land is ready"
                                                         : "The server's land has arrived");
@@ -148,7 +147,6 @@ private:
             walker_.put_at(*in_room, place.x, place.z);
         }
     }
-
     void travel(float seconds) {
         whereabouts_.hear(connection_.take_avatars());
         const auto& in_room = body_.stance();
@@ -160,7 +158,6 @@ private:
             options_.close();
         }
     }
-
     /// The scene begins anew near the player as they get on. The app's built-in ground cannot.
     void carry_scene() {
         if (const auto& in_room = body_.stance(); in_room && ground_.server_land() != nullptr) {
@@ -169,7 +166,6 @@ private:
             }
         }
     }
-
     void update_maps(float seconds, const WorldPasses& seen) {
         if (const auto& in_room = body_.stance()) {
             maps_.update(seen.small_map(), seen.side_buttons(),
@@ -206,17 +202,14 @@ private:
     }
     [[nodiscard]] OptionsDesk::Scene options_scene(const WorldPasses& seen) {
         return {seen_room(), seen.head(), here(), others_.poses(), ground_, whereabouts_.scene(),
-                seen.small_map(), seen.side_buttons(), seen.board_fit(), &building_.things()};
+                seen.small_map(), seen.side_buttons(), seen.board_fit(), &building_.things(),
+                connection_.loose_play().shown()};
     }
     void offer_options(float seconds, const WorldPasses& seen) {
         const auto scene = options_scene(seen);
         options_.show(maps_.take_held(), scene);
         options_.show(waypoints_.take_held(), scene);
-        if (menu_.is_open) {
-            options_.pause();
-        } else {
-            options_.watch(body_.walking_pinch(), scene, seconds);
-        }
+        if (menu_.is_open) { options_.pause(); } else { options_.watch(body_.walking_pinch(), scene, seconds); }
     }
     Body& body_;
     HandReader& hands_;

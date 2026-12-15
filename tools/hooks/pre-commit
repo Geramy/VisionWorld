@@ -1,0 +1,21 @@
+#!/usr/bin/env sh
+# Pre-commit checks: structure rules for projects/ and forbidden secrets/paths in staged diffs.
+set -eu
+
+ROOT=$(git rev-parse --show-toplevel)
+
+# Check added lines in staged changes for personal machine paths or private LAN addresses.
+ADDED=$(git diff --cached --unified=0 -- . ':!tools/hooks/*' | grep '^+[^+]' || true)
+if printf '%s\n' "$ADDED" | grep -qE '(/Users/[A-Za-z0-9._-]+/|192\.168\.[0-9]+\.[0-9]+)'; then
+    echo "pre-commit: staged diff contains a personal machine path or private LAN address (AGENTS.md)." >&2
+    exit 1
+fi
+
+# Run the repository structure check when files under projects/ are staged.
+if git diff --cached --name-only | grep -q '^projects/'; then
+    if command -v python3 >/dev/null 2>&1 && [ -f "$ROOT/tools/structure/structure_check.py" ]; then
+        python3 "$ROOT/tools/structure/structure_check.py" "$ROOT"
+    fi
+fi
+
+exit 0

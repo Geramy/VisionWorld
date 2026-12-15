@@ -73,8 +73,9 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
                           .pixels_per_metre = pixels_per_metre(sight) * sight.finer_people});
     }
     const bool has_things = scene.things != nullptr && scene.parts.has(FramePart::Things);
-    things_.prepare({has_things ? *scene.things : ThingsMoment{}, scene.models}, scene.scene, view_from(sight),
-                    sight.memory);
+    things_.prepare({has_things ? *scene.things : ThingsMoment{}, scene.models,
+                     scene.parts.has(FramePart::Things) ? scene.loose : std::span<const ShownThing>{}},
+                    scene.scene, view_from(sight), sight.memory);
     things_.prepare_shadows(scene.ground,
                             {sight.uniforms.sun_direction, graphics.has_shadows()},
                             sight.memory);

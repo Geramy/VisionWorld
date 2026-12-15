@@ -10,7 +10,7 @@ People put things on land: five shapes in seven materials and any colour, and wh
 | `ThingForm` | Shape, material, colour and size, from 1 cm to 64 m on each side. For something from a file also its `ModelForm` |
 | `ThingPlace` | From the lowest corner of the city, in 1/65536 m, with y from the sea |
 | `ThingTurn` | Four numbers of 16 bits |
-| `Hold` | Whether it stays where it was put. So far all do |
+| `Hold` | `Fixed` (solid, blocks walkers), `Loose` (physical rigid body in `LooseWorld`), or `Phantom` (fixed, walk-through) |
 
 A place is never kept as a place in the world. `CityFrame` is the only way from one to the
 other, so the world may change its shape and the things stay where they are in their city.
@@ -98,4 +98,4 @@ The plan is in metres inside a city, so it can stand in any other that is level 
 
 ## Not there yet
 
-Things that fall or are thrown, and a look at someone's thing while they still move it.
+A look at someone's thing while they still move it in edit mode.
