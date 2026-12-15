@@ -10,7 +10,8 @@ final class LemonConversation {
             guard phase != oldValue else { return }
             let expression: VWLemonExpression
             switch phase {
-            case .asking, .listening: expression = .listening
+            case .asking: expression = .opening
+            case .listening: expression = .listening
             case .transcribing, .thinking, .preparingVoice: expression = .waiting
             case .speaking: expression = .speaking
             default: expression = .idle

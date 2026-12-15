@@ -1,6 +1,6 @@
 import Foundation
 
-enum VWLemonExpression { case idle, listening, waiting, speaking }
+enum VWLemonExpression { case idle, listening, waiting, speaking, opening }
 
 // Exercise the production turn loop without opening a real microphone, account or speaker.
 @MainActor final class VWWorldEngine {
@@ -117,7 +117,7 @@ struct LemonConversationTest {
         precondition(observedSpeechRequest)
         // Audio already queued to a wireless speaker can outlast the playback callback.
         try? await Task.sleep(for: .milliseconds(120))
-        precondition(engine.voice.paused)
+        precondition(engine.voice.paused && engine.voice.expression == .opening)
         await wait { session.phase == .listening }
         precondition(engine.voice.expression == .listening)
         // Quiet listening must not produce any new requests or playback.
