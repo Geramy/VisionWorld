@@ -110,8 +110,13 @@ void OptionsDesk::describe_for_lemon(const Scene& scene) {
     if (request->land) {
         land_.observe(target.thing != ThingId{} ? target.place : scene.here,
             [this, snapshot = std::move(snapshot)](LandNews reply) mutable {
-                snapshot.land = reply.title();
-                if (reply.facts.state == land::LandState::Closed) { snapshot.land = "This land is closed to you."; }
+                snapshot.land = reply.title_for_lemon(false);
+                snapshot.land_without_owner = reply.title_for_lemon(true);
+                if (const auto* owner = reply.owner()) {
+                    if (const auto* person = std::get_if<PersonId>(&owner->who)) {
+                        snapshot.land_owner = *person;
+                    }
+                }
                 link_.lemon_world.publish(std::move(snapshot));
             });
     }

@@ -23,15 +23,19 @@ NSDictionary<NSString*, NSString*>* VWReadLemonWorld(VWWorldEngine* engine, uint
     const auto snapshot = visit->options->link().lemon_world.take();
     if (snapshot == nullptr || snapshot->request != request) { return nil; }
     const auto text = [](const std::string& words) { NSString* value = [NSString stringWithUTF8String:words.c_str()]; return value != nil ? value : @""; };
+    bool selected_blocked = false, land_blocked = false;
+    if (snapshot->selected_owner != vw::PersonId{} || snapshot->land_owner != vw::PersonId{}) {
+        for (VWFriend* person in engine.friends.blocked) {
+            const auto id = static_cast<vw::PersonId>(person.person);
+            selected_blocked |= id == snapshot->selected_owner;
+            land_blocked |= id == snapshot->land_owner;
+        }
+    }
     auto selected = snapshot->selected;
     if (snapshot->selected_owner != vw::PersonId{} && !snapshot->owner_name.empty()) {
-        bool blocked = false;
-        for (VWFriend* person in engine.friends.blocked) {
-            if (person.person == static_cast<uint64_t>(snapshot->selected_owner)) { blocked = true; break; }
-        }
-        selected += blocked ? " Its owner is unknown." : " Owner's in-game name: " + snapshot->owner_name;
+        selected += selected_blocked ? " Its owner is unknown." : " Owner's in-game name: " + snapshot->owner_name;
     }
     return @{@"location": text(snapshot->location), @"surroundings": text(snapshot->surroundings),
-             @"selected": text(selected), @"land": text(snapshot->land),
+             @"selected": text(selected), @"land": text(land_blocked ? snapshot->land_without_owner : snapshot->land),
              @"players": text(snapshot->players), @"places": text(snapshot->places)};
 }
