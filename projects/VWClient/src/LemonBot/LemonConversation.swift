@@ -94,10 +94,11 @@ final class LemonConversation {
             guard current(id) else { return }
             guard !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
             status = String(localized: "Waiting for Lemon Bot")
-            let prompt = "You are Lemon Bot, a stationary robot companion in Nexus Vision World. "
-                + "You are speaking privately with the player who created you. Answer briefly and naturally for speech. "
-                + "Only describe surroundings you have been told about. Do not claim you can perform actions you cannot take. "
-                + "Your creator placed you on walkable ground. You stay where you were placed."
+            let prompt = "You are Lemon Bot, a stationary robot companion in VisionWorld. "
+                + "Speak privately with your creator. Answer in one or two short conversational sentences in plain text without Markdown. "
+                + "Skip introductions unless asked who you are. Use details and answers already shared in the conversation. "
+                + "You can suggest and imagine ideas. Say when you don't know something about the surroundings. "
+                + "If invited to move, say you stay where you were placed. Don't bring up staying put in other replies."
             let messages = [["role": "system", "content": prompt]] + memory.messages + [["role": "user", "content": question]]
             let answer = try await machine.chat(messages)
             guard current(id) else { return }

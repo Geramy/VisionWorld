@@ -91,6 +91,11 @@ struct LemonConversationTest {
         await wait { LemonVoice.words.count == 2 }
         precondition(session.phase == .speaking && engine.voice.paused)
         precondition(Lemonade.exchanges.last?.dropFirst().map { $0["role"] } == ["user", "assistant", "user"])
+        let prompt = Lemonade.exchanges.last?.first?["content"] ?? ""
+        precondition(prompt.contains("plain text without Markdown"))
+        precondition(prompt.contains("Skip introductions unless asked who you are"))
+        precondition(prompt.contains("suggest and imagine"))
+
         session.end()
         precondition(LemonVoice.stopped && session.phase == .ended && !engine.voice.paused)
         Lemonade.delay = true

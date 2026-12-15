@@ -121,3 +121,11 @@ Whisper-Base returned “Lemonbot, where are we standing?” in 70–80 ms acros
 Moonshine-Tiny-Streaming returned “Lemon vod, where are we standing?” in 315–384 ms across
 two warm requests. Whisper-Base is the default. These are HTTP transcription times for one
 clip during a build. End-of-speech to first audible reply has not been measured.
+
+## Lemon Bot spoken reply prompt
+
+In the [Mac text comparison](LemonBotModels.md), the longer prompt added 26 input tokens
+in Bonsai and 24 in Gemma for the first name request. Later median reply times went from
+0.33 to 0.43 seconds in Bonsai and 0.25 to 0.36 seconds in Gemma. The measured time includes
+generating the entire reply. CPU and GPU times and RAM and VRAM deltas were unavailable
+for this run. Mac in-game speech and Vision Pro playback were outside the text comparison.
