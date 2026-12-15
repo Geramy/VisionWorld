@@ -129,3 +129,12 @@ in Bonsai and 24 in Gemma for the first name request. Later median reply times w
 0.33 to 0.43 seconds in Bonsai and 0.25 to 0.36 seconds in Gemma. The measured time includes
 generating the entire reply. CPU and GPU times and RAM and VRAM deltas were unavailable
 for this run. Mac in-game speech and Vision Pro playback were outside the text comparison.
+
+## Lemon Bot Kokoro voice
+
+On the Mac using a local Lemonade build of PR #3930, the same Willow Perch sentence
+returned in 2.054 s for the first Heart request, then 0.596 s for Bella, 0.552 s for Emma,
+and 0.571 s for Heart again. These are HTTP completion times. The 4.6 s Heart WAV
+was accepted by AVAudioPlayer on Mac. Audio payload size is calculated as about 96 kB
+per second of 24 kHz mono float PCM. Apple system voice and time to first audible sound
+were not measured. CPU, GPU, RAM and VRAM deltas and headset playback remain unmeasured.

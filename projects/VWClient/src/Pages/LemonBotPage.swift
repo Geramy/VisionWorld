@@ -13,7 +13,12 @@ private struct LemonBotPage: View {
     var body: some View {
         Form {
             if let conversation {
-                Text(verbatim: conversation.status)
+                switch conversation.phase {
+                case .transcribing, .thinking, .preparingVoice:
+                    ProgressView { Text(verbatim: conversation.status) }
+                default:
+                    Text(verbatim: conversation.status)
+                }
                 if !conversation.lastAnswer.isEmpty { Text(verbatim: conversation.lastAnswer) }
                 switch conversation.phase {
                 case .ready, .failed:
@@ -25,6 +30,7 @@ private struct LemonBotPage: View {
                     EmptyView()
                 default:
                     Button("End Conversation") { conversation.end() }
+                    Button("Start Fresh") { conversation.start(fresh: true) }
                 }
             }
         }

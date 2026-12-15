@@ -10,6 +10,12 @@ enum Selection {
         let list = Data(#"{"data":[{"id":"a","labels":["chat"]},{"id":"b","labels":["tts"]}]}"#.utf8)
         let models = try Lemonade.chatModels(list)
         precondition(models == ["a"])
+        let installed = Data(#"{"data":[{"id":"kokoro-v1","downloaded":true}]}"#.utf8)
+        let missingKokoro = Data(#"{"data":[{"id":"kokoro-v1","downloaded":false}]}"#.utf8)
+        let kokoroAvailable = try Lemonade.supportsKokoro(installed)
+        let kokoroMissing = try Lemonade.supportsKokoro(missingKokoro)
+        precondition(kokoroAvailable && !kokoroMissing)
+
         let packet = Data(#"{"service":"lemonade","hostname":"desk","url":"http://192.0.2.1:13305/api/v1/"}"#.utf8)
         precondition(LemonMachine.beacon(packet, from: "192.0.2.1")?.name == "desk")
         precondition(LemonMachine.beacon(packet, from: "192.0.2.2") == nil)

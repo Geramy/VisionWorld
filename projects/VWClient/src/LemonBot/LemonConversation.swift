@@ -4,7 +4,7 @@ import Observation
 /// One visit to the companion's page. The selected machine and the bot are fixed for its lifetime.
 @MainActor @Observable
 final class LemonConversation {
-    enum Phase { case ready, asking, listening, waiting, speaking, failed, ended }
+    enum Phase { case ready, asking, listening, transcribing, thinking, preparingVoice, speaking, failed, ended }
     private(set) var phase = Phase.ready
     private(set) var status = String(localized: "Ready")
     private(set) var lastAnswer = ""
@@ -44,6 +44,8 @@ final class LemonConversation {
         operation?.cancel()
         turn += 1
         let id = turn
+        speaker.stop()
+        lastAnswer = ""
         engine.voice.pausePrivateTurn()
         phase = .asking
         status = String(localized: "Waiting for microphone permission")
@@ -88,12 +90,13 @@ final class LemonConversation {
                 if wav == nil { try await Task.sleep(for: .milliseconds(30)) }
             }
             guard current(id), let words = wav else { return }
-            phase = .waiting
+            phase = .transcribing
             status = String(localized: "Transcribing your question")
             let question = try await machine.transcribe(words)
             guard current(id) else { return }
             guard !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
-            status = String(localized: "Waiting for Lemon Bot")
+            phase = .thinking
+            status = String(localized: "Lemon Bot is thinking")
             let prompt = "You are Lemon Bot, a stationary robot companion in VisionWorld. "
                 + "Speak privately with your creator. Answer in one or two short conversational sentences in plain text without Markdown. "
                 + "Skip introductions unless asked who you are. Use details and answers already shared in the conversation. "
@@ -107,14 +110,24 @@ final class LemonConversation {
             }
             memory.append(question: question, answer: answer)
             lastAnswer = answer
-            phase = .speaking
-            status = String(localized: "Lemon Bot is speaking")
+            phase = .preparingVoice
+            status = String(localized: "Preparing voice")
             do {
-                try await speaker.speak(answer)
+                let audio = try await machine.speech(answer)
+                guard current(id) else { return }
+                try await speaker.speak(answer, audio: audio) {
+                    guard self.current(id) else { return }
+                    self.phase = .speaking
+                    self.status = String(localized: "Lemon Bot is speaking")
+                }
                 // The final audio can still be travelling to a wireless output.
                 try await Task.sleep(for: .milliseconds(450))
             } catch {
-                if current(id) { throw problem(String(localized: "The system voice could not read the answer.")) }
+                if current(id) {
+                    throw problem(machine.voice == "system"
+                        ? String(localized: "The system voice could not read the answer.")
+                        : String(localized: "Lemonade could not play the voice. Check your machine or choose System Voice in Settings."))
+                }
                 return
             }
         }
