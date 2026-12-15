@@ -21,9 +21,14 @@ namespace vw::client {
     };
     const auto normalize = [](std::string_view text) {
         std::string key;
-        for (const char raw : text) {
-            const auto ch = static_cast<unsigned char>(raw);
+        while (!text.empty()) {
+            if (text.starts_with("\xe2\x80\x99") || text.starts_with("\xe2\x80\x98")) {
+                text.remove_prefix(3);
+                continue;
+            }
+            const auto ch = static_cast<unsigned char>(text.front());
             if (ch >= 128 || std::isalnum(ch)) { key += static_cast<char>(std::tolower(ch)); }
+            text.remove_prefix(1);
         }
         return key;
     };
