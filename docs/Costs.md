@@ -166,3 +166,21 @@ uses the existing companion pass and generates the rounded shell from dimensions
 shader, with no vertex asset or texture. The expression fits in existing padding in the
 64-byte per-avatar GPU record. The renderer receives one local state value and continues
 to use the frame's existing clock. No additional messages are sent to the world.
+
+In a paired Mac Debug trial, the same player spawned one bot on the same loopback world,
+at the same camera position. The baseline used the original box shader. The updated
+client used the rounded shader and private face states at `852e73af`. Both screenshots
+show the stationary bot in daylight. Each first 20-second window includes spawning it.
+Both windows reported 1,202 frames at 4.10 million pixels with no missed frames.
+
+| Mac observation | Box | Rounded |
+|---|---:|---:|
+| Whole-frame GPU median / 95th percentile | 1.5 / 2.3 ms | 0.9 / 2.2 ms |
+| App footprint / graphics allocation at window end | 727 / 189 MB | 738 / 185 MB |
+| Process CPU median (range), 15 samples four seconds apart | 4.6% (4.0–7.6%) | 1.9% (1.0–7.6%) |
+| Resident memory median over those samples | 209.3 MiB | 195.7 MiB |
+
+These measurements include the whole app. Another rendering test was active during part
+of the baseline run, and each version ran once. The values do not establish a speedup.
+Graphics allocation uses shared memory on this Mac. Separate dedicated VRAM, headset
+costs, many visible bots, and per-expression costs were not measured.
