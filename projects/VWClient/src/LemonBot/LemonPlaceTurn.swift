@@ -28,7 +28,7 @@ struct LemonPlaceTurn {
         let query = LemonWorldTool.placeQuery(text)
         let list = ["nearby towns", "nearby cities", "nearby places", "other towns", "other cities", "other places",
                     "places nearby", "towns nearby", "cities nearby"].contains(where: question.contains)
-        let other = ["other towns", "other cities", "other places", "else nearby"].contains(where: question.contains)
+        let other = ["other towns", "other cities", "other places", "other nearby", "else nearby"].contains(where: question.contains)
         let source = ["how did you find", "where did you get", "how do you know", "where do those names",
                       "where did those names", "how were they named"].contains(where: question.contains)
         let route = ["how do i get", "how can i get", "how do i reach", "directions to", "show me the way",

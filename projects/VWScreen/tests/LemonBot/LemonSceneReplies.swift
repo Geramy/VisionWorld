@@ -18,8 +18,9 @@ func exerciseSceneReplies(_ engine: VWWorldEngine) async throws {
         ("What else?", [:], "That is a good treehouse name."),
         ("Find Harbor Lantern", ["places": "Harbor Lantern is nearby.", "matchedPlace": "Harbor Lantern"], "Harbor Lantern"),
         ("What are other nearby towns, and how did you find them?", ["nearbyPlaces": "Harbor Lantern\nPine Reach", "matchedPlace": "Harbor Lantern"], "Pine Reach"),
-        ("Let’s explore Velvet Moon", ["places": "I couldn’t find a nearby place with that name."], "couldn’t find"),
-        ("How do I reach it?", ["places": "I couldn’t find a nearby place with that name."], "couldn’t find"),
+        ("I want to explore velvet moon", ["places": "I couldn’t find a nearby place with that name."], "couldn’t find"),
+        ("How do I get to harbor lantern?", ["places": "Harbor Lantern is nearby.", "matchedPlace": "Harbor Lantern"], "verified route"),
+        ("How do I reach it?", ["places": "Harbor Lantern is nearby.", "matchedPlace": "Harbor Lantern"], "verified route"),
         ("Tell a story about a moonlit town", [:], "That is a good treehouse name.")
     ]
     session.start(fresh: true)
