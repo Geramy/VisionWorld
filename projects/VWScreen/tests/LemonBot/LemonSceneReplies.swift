@@ -1,0 +1,33 @@
+import Foundation
+
+@MainActor
+func exerciseSceneReplies(_ engine: VWWorldEngine) async throws {
+    Lemonade.onTranscribe = nil
+    Lemonade.onSpeech = nil
+    LemonVoice.whenStarted = nil
+    let session = LemonConversation(engine: engine, bot: 8)
+    let initialReplies = LemonVoice.words.count
+    Lemonade.testReply = "That is a good treehouse name."
+    let turns = [
+        ("What can you see?", ["surroundings": "There is dry land here."], "There is dry land here."),
+        ("And now?", ["surroundings": "Water covers the ground here."], "Water covers the ground here."),
+        ("What else?", ["surroundings": "The game reports three objects nearby."], "three objects"),
+        ("How many people can you see?", ["players": "The game reports zero players nearby."], "zero players"),
+        ("And now?", ["players": "The game reports two players nearby."], "two players"),
+        ("Suggest a treehouse name", [:], "That is a good treehouse name."),
+        ("What else?", [:], "That is a good treehouse name.")
+    ]
+    session.start(fresh: true)
+    for (offset, (question, snapshot, answer)) in turns.enumerated() {
+        await LemonConversationTest.wait { session.phase == .listening }
+        let reads = engine.worldReads
+        let exchanges = Lemonade.exchanges.count
+        engine.snapshot = snapshot
+        engine.voice.samples = Data(question.utf8)
+        await LemonConversationTest.wait { LemonVoice.words.count > initialReplies + offset }
+        precondition(LemonVoice.words.last?.contains(answer) == true, question)
+        precondition(snapshot.isEmpty ? engine.worldReads == reads : engine.worldReads > reads, question)
+        precondition(snapshot.isEmpty ? Lemonade.exchanges.count > exchanges : Lemonade.exchanges.count == exchanges, question)
+    }
+    session.end()
+}

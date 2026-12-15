@@ -6,6 +6,7 @@ enum VWLemonExpression { case idle, listening, waiting, speaking, opening }
     var visit: UInt64 = 1
     var worldReads = 0
     var pendingWorld = false
+    var snapshot = ["location": "Harbor", "players": "private test marker"]
     let friends = Friends()
     let inventory = Inventory()
     final class Inventory {
@@ -38,14 +39,13 @@ enum VWLemonExpression { case idle, listening, waiting, speaking, opening }
 @MainActor func VWReadLemonWorld(_ engine: VWWorldEngine, _ request: UInt64) -> [String: String]? {
     engine.worldReads += 1
     guard !engine.pendingWorld else { return nil }
-    return ["location": "Harbor", "players": "private test marker"]
+    return engine.snapshot
 }
 enum VWTestServerField { static let address: String? = nil }
 @MainActor enum AVAudioApplication {
     static var allowed = true
     static func requestRecordPermission() async -> Bool { allowed }
 }
-
 @MainActor final class LemonVoice {
     static var words = [String]()
     static var shouldFinish = true
@@ -102,7 +102,6 @@ struct Lemonade: Equatable {
         return .init(content: Self.testReply, calls: nil)
     }
 }
-
 @main @MainActor
 struct LemonConversationTest {
     static func wait(_ condition: () -> Bool) async {
@@ -246,5 +245,6 @@ struct LemonConversationTest {
         engine.pendingWorld = false
         try? await Task.sleep(for: .milliseconds(40))
         precondition(Lemonade.results.isEmpty && LemonVoice.words.count == 9 && session.phase == .ended)
+        try! await exerciseSceneReplies(engine)
     }
 }
