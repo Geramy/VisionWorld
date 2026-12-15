@@ -5,6 +5,9 @@ enum LemonWorldTurn {
     static func answer(using machine: Lemonade, messages: [[String: String]], engine: VWWorldEngine, current: () -> Bool) async throws -> String {
         let unknown = String(localized: "I don't have enough information about that in this world.")
         if let sceneTool = LemonWorldTool.sceneTool(for: messages) {
+            #if VW_DEVELOPMENT
+            LemonDevelopmentTrace.active?.decision(["local \(sceneTool.traceName)"])
+            #endif
             let facts = try await groundedFallback(sceneTool, unknown: unknown, engine: engine, current: current)
             if facts == unknown { return facts }
             if LemonWorldTool.asksAboutVisibility(messages.last?["content"] ?? "") {
@@ -19,6 +22,9 @@ enum LemonWorldTurn {
         do {
             first = try await machine.worldChat(initial, offerTools: true)
         } catch LemonadeToolSupport.unavailable {
+            #if VW_DEVELOPMENT
+            LemonDevelopmentTrace.active?.decision(["tools unavailable"])
+            #endif
             guard current() else { throw CancellationError() }
             if expected != nil { return unknown }
             let fallback = initial + [["role": "system", "content":
@@ -28,17 +34,31 @@ enum LemonWorldTurn {
         }
         guard current() else { throw CancellationError() }
         guard let calls = first.calls, !calls.isEmpty else {
+            #if VW_DEVELOPMENT
+            LemonDevelopmentTrace.active?.decision([expected == nil ? "chat" : "grounded fallback"])
+            #endif
             if let expected { return try await groundedFallback(expected, unknown: unknown, engine: engine, current: current) }
             return LemonWorldTool.safeSpeech(first.content) ?? unknown
         }
         guard calls.count <= 4, Set(calls.map(\.id)).count == calls.count,
-              calls.allSatisfy({ $0.tool != nil }) else { return unknown }
+              calls.allSatisfy({ $0.tool != nil }) else {
+            #if VW_DEVELOPMENT
+            LemonDevelopmentTrace.active?.decision(["invalid tool call"])
+            #endif
+            return unknown
+        }
 
         let tools = calls.compactMap(\.tool)
         guard tools.allSatisfy({ $0.isRequested(by: question, expected: expected) }) else {
+            #if VW_DEVELOPMENT
+            LemonDevelopmentTrace.active?.decision(["tool not requested"])
+            #endif
             if let expected { return try await groundedFallback(expected, unknown: unknown, engine: engine, current: current) }
             return unknown
         }
+        #if VW_DEVELOPMENT
+        LemonDevelopmentTrace.active?.decision(tools.map(\.traceName))
+        #endif
         let searches = tools.compactMap { tool -> String? in
             if case .placeSearch(let query) = tool { return query }
             return nil

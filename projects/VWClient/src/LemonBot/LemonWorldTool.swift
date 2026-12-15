@@ -103,6 +103,10 @@ enum LemonWorldTool: Equatable {
         return " " + words + " "
     }
 
+    #if VW_DEVELOPMENT
+    var traceName: String { Self.tools.first(where: { $0.1.matches(self) })?.0 ?? "unknown" }
+    #endif
+
     func matches(_ other: Self) -> Bool {
         if case .placeSearch = self, case .placeSearch = other { return true }
         return self == other
