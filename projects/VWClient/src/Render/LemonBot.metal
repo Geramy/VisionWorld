@@ -45,6 +45,44 @@ float3 turned(float3 point, float yaw) {
                   point.z * cos(yaw) - point.x * sin(yaw));
 }
 
+// Visor terminal
+// Tiny 3 x 5 glyphs, top row first. The header follows the private conversation phase.
+// The scrolling hex and prompts are decorative, never player text or diagnostic data.
+constant ushort glyphs[] = {
+    075557, 026227, 071747, 071717, 055711, 074717, 074757, 071111,
+    075757, 075717, 025755, 065656, 074447, 065556, 074647, 074644,
+    055755, 072227, 055655, 057775, 075557, 065655, 072222, 055552, 042124
+};
+
+float3 terminal(float2 place, float time, uint phase, float3 background) {
+    // The front of the head faces negative Z. Read from the viewer's upper left.
+    const float2 grid = (1.0 - place) * float2(36, 21) - float2(6, 4);
+    if (any(grid < 0.0) || grid.x >= 60.0 || grid.y >= 34.0) { return background; }
+    const uint column = uint(grid.x) / 4;
+    const uint x = uint(grid.x) % 4;
+    uint y = uint(grid.y);
+    uint index;
+    float3 ink = float3(1.0, 0.82, 0.30);
+    if (y < 7) {
+        constexpr uint titles[][5] = {{21, 14, 10, 13, 0}, {22, 16, 17, 19, 18}, {23, 20, 17, 12, 14}};
+        const uint title = phase == 5 ? 0 : phase == 2 ? 1 : 2;
+        if (column == 0) { index = 24; }
+        else if (column >= 2 && column < (title == 0 ? 6u : 7u)) { index = titles[title][column - 2]; }
+        else if (column == 8 && fract(time * 1.6) < 0.65 && y == 4) { return ink; }
+        else { return background; }
+    } else {
+        const float scroll = time * 11.0;
+        const uint line = (y - 7 + uint(scroll)) / 7;
+        y = (y - 7 + uint(scroll)) % 7;
+        const uint seed = line * 1664525u + 1013904223u;
+        if (column == 1 || column == 6 || column >= 10 + (seed >> 12) % 6) { return background; }
+        index = column == 0 ? 24 : ((seed ^ (column * 2654435761u)) >> ((column * 7) % 27)) & 15u;
+        ink = mix(float3(0.14, 0.52, 0.42), float3(0.52, 1.0, 0.77), grid.y / 34.0);
+    }
+    if (x >= 3 || y >= 5) { return background; }
+    return (glyphs[index] & (1u << (14 - 3 * y - x))) ? ink : background;
+}
+
 }  // namespace
 
 vertex BotFragment lemon_bot_vertex(uint id [[vertex_id]], uint instance [[instance_id]],
@@ -103,12 +141,8 @@ fragment float4 lemon_bot_fragment(BotFragment in [[stage_in]],
                 const float tall = 0.075 + level * (0.80 - bar * 0.13);
                 if (bar <= 3.0 && abs(fract(place.x * 5.0 + 0.5) - 0.5) < 0.27 &&
                     abs(place.y) < tall) { color = float3(0.52, 1.0, 0.77); }
-            } else if (expression == 2) {
-                const float2 ring = place * float2(1.7, 1.0);
-                const float angle = atan2(ring.y, ring.x) - time * 5.0;
-                if (abs(length(ring) - 0.54) < 0.115 && cos(angle) > -0.65) {
-                    color = float3(0.98, 0.76, 0.33);
-                }
+            } else if (expression == 2 || expression == 5 || expression == 6) {
+                color = terminal(place, time, expression, color);
             } else {
                 const float blink = smoothstep(0.0, 0.20, abs(fmod(time, 4.9) - 4.7));
                 const float eye_height = 0.22 * mix(0.17, 1.0, blink);
