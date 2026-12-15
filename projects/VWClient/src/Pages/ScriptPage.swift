@@ -32,6 +32,8 @@ private struct ScriptPage: View {
     @State private var lastAiReply = ""
     @State private var turns: [AiTurn] = []
     @State private var dictation = ScriptVoiceDictation()
+    @State private var isImporting = false
+    @State private var importError = ""
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.4)) { _ in
@@ -40,6 +42,9 @@ private struct ScriptPage: View {
                 .onChange(of: editor.revision) { _, _ in sync(editor) }
                 .onAppear { sync(editor) }
                 .onDisappear { dictation.stop() }
+                .fileImporter(isPresented: $isImporting, allowedContentTypes: ScriptFileImport.allowedTypes) {
+                    handleImport($0, editor: editor)
+                }
         }
         .navigationTitle("Script")
     }
@@ -49,16 +54,10 @@ private struct ScriptPage: View {
         if !entrance.engine.isConnected {
             NotConnectedView(about: "Connect to a world to edit object scripts.")
         } else if !editor.isKnown {
-            VStack(spacing: 12) {
-                ProgressView()
-                Text("Loading object script...")
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 12) { ProgressView(); Text("Loading object script...").foregroundStyle(.secondary) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if !editor.canEdit {
-            ContentUnavailableView(
-                "No script permission",
-                systemImage: "lock.fill",
+            ContentUnavailableView("No script permission", systemImage: "lock.fill",
                 description: Text(verbatim: editor.notice.isEmpty ? "Only the owner may edit this script." : editor.notice))
         } else {
             VStack(spacing: 12) {
@@ -122,16 +121,15 @@ private struct ScriptPage: View {
                 }
                 .frame(maxHeight: 100)
             }
+            if !importError.isEmpty {
+                Text(verbatim: importError).font(.caption).foregroundStyle(.orange)
+            }
             HStack(spacing: 10) {
+                Button("Import…") { isImporting = true }
                 Button("Check") { editor.check(draft) }
-                Button("Save & Run") { editor.saveAndRun(draft) }
-                    .buttonStyle(.borderedProminent)
-                if editor.isRunning {
-                    Button("Stop", role: .destructive) { editor.stop() }
-                }
-                if editor.canUndo {
-                    Button("Undo") { editor.undo() }
-                }
+                Button("Save & Run") { editor.saveAndRun(draft) }.buttonStyle(.borderedProminent)
+                if editor.isRunning { Button("Stop", role: .destructive) { editor.stop() } }
+                if editor.canUndo { Button("Undo") { editor.undo() } }
             }
         }
     }
@@ -172,9 +170,7 @@ private struct ScriptPage: View {
                     if editor.aiStatus == .working {
                         HStack(spacing: 8) {
                             ProgressView()
-                            Text("Writing and checking Luau...")
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
+                            Text("Writing and checking Luau...").font(.callout).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -183,11 +179,8 @@ private struct ScriptPage: View {
                 Text(verbatim: problem).font(.caption).foregroundStyle(.orange)
             }
             HStack(spacing: 8) {
-                TextField("Describe what this object should do...", text: $prompt)
-                    .textFieldStyle(.roundedBorder)
-                Button(dictation.isListening ? "Stop" : "Talk") {
-                    dictation.toggle { spoken in prompt = spoken }
-                }
+                TextField("Describe what this object should do...", text: $prompt).textFieldStyle(.roundedBorder)
+                Button(dictation.isListening ? "Stop" : "Talk") { dictation.toggle { prompt = $0 } }
                 Button("Ask AI") { sendPrompt(editor) }
                     .buttonStyle(.borderedProminent)
                     .disabled(prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || editor.aiStatus == .working)
@@ -200,20 +193,27 @@ private struct ScriptPage: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
                     if editor.consoleLines.isEmpty {
-                        Text("No console output yet. Use print(...) in your script.")
-                            .foregroundStyle(.secondary)
+                        Text("No console output yet. Use print(...) in your script.").foregroundStyle(.secondary)
                     } else {
                         ForEach(Array(editor.consoleLines.enumerated()), id: \.offset) { _, line in
-                            Text(verbatim: line)
-                                .font(.caption.monospaced())
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text(verbatim: line).font(.caption.monospaced()).frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }
             }
-            .padding(10)
-            .background(.black.opacity(0.35), in: .rect(cornerRadius: 12))
+            .padding(10).background(.black.opacity(0.35), in: .rect(cornerRadius: 12))
             Button("Refresh") { editor.reload() }
+        }
+    }
+
+    private func handleImport(_ result: Result<URL, Error>, editor: VWScriptEditor) {
+        do {
+            let text = try ScriptFileImport.load(url: try result.get())
+            draft = text
+            importError = ""
+            editor.check(text)
+        } catch {
+            importError = error.localizedDescription
         }
     }
 
@@ -232,6 +232,7 @@ private struct ScriptPage: View {
         if editor.thingId != loadedThing {
             loadedThing = editor.thingId
             draft = editor.source
+            importError = ""
             turns = []
             lastAiReply = ""
         } else if editor.revision != lastRevision && !editor.source.isEmpty && draft.isEmpty {

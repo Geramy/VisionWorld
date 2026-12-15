@@ -12,8 +12,8 @@ namespace vw::server {
 struct ScriptAiConfig {
     std::string endpoint = "https://api.nexus-projects.ai/v1/chat/completions";
     std::string model = "qwen4-35b-a3b";
-    std::string token_file;
-    std::string api_token;
+    std::string token_file{};
+    std::string api_token{};
     int connect_timeout_seconds = 5;
     int total_timeout_seconds = 45;
     std::size_t max_response_bytes = 128 * 1024;

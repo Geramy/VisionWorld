@@ -85,6 +85,29 @@
                 </array>
             </dict>
         </dict>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>com.visionworld.luau</string>
+            <key>UTTypeDescription</key>
+            <string>Luau script</string>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>public.source-code</string>
+                <string>public.plain-text</string>
+            </array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>luau</string>
+                    <string>lua</string>
+                </array>
+                <key>public.mime-type</key>
+                <array>
+                    <string>text/plain</string>
+                </array>
+            </dict>
+        </dict>
     </array>
 </dict>
 </plist>

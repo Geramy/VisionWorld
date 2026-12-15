@@ -49,6 +49,9 @@ Whenever a player's hand moves a control, the server fires `onJointChanged(a, b)
 ## 4. Attach the Luau flight scripts
 
 All objects belonging to the same owner can pass control messages with `send(name, value)`.
+Select each object, open **Options → Script**, and either press **Import…** in the **Code** tab to
+load a `.luau` file directly from Files / Finder (on Vision Pro, iOS, or macOS), paste the code, or
+ask the **AI Helper** tab, then press **Save & Run**.
 
 ### Collective lever script (`collective.luau`)
 
