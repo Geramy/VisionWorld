@@ -14,8 +14,12 @@ People who see it receive whether it belongs to them.
 ## Speak with your bot
 
 In **Settings → Artificial Intelligence**, choose a Lemonade machine and one of its chat
-models. The machine needs Whisper-Base for speech recognition. For a machine in your own
-Nexus group, see [Nexus](Nexus.md). Changing machines stops the current conversation.
+models. On Vision Pro, **On This Device** is the default for speech recognition and sends only
+the resulting text to your selected machine. If on-device recognition is unavailable or
+permission is denied, Lemon Bot explains the problem and stops that turn. To send your audio
+to the selected machine, explicitly choose **Lemonade Whisper** in Artificial Intelligence.
+Mac keeps using Lemonade Whisper. That mode requires Whisper-Base on the machine.
+For a machine in your own Nexus group, see [Nexus](Nexus.md). Changing machines stops the current conversation.
 
 Hold or select your bot, choose **Start Conversation**, and allow microphone access. Speak
 when its face shows a waveform, then pause. Terminal-style rows scroll across its face

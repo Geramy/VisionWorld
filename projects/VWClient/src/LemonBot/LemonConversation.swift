@@ -26,6 +26,8 @@ final class LemonConversation {
     let bot: UInt64
     private let person: UInt64
     private let visit: UInt64
+    private let transcriptionMode = LemonTranscriptionMode.selected
+    @ObservationIgnored private let deviceTranscription = LemonDeviceTranscription()
     @ObservationIgnored private let engine: VWWorldEngine
     @ObservationIgnored private let machine: Lemonade?
     @ObservationIgnored private let speaker = LemonVoice()
@@ -57,7 +59,7 @@ final class LemonConversation {
     private var available: Bool {
         bot != 0 && engine.isConnected && engine.voice.ownBot == bot
             && engine.friends.ownPerson == person && Lemonade.selected == machine
-            && VWLemonVisitNumber(engine) == visit
+            && VWLemonVisitNumber(engine) == visit && LemonTranscriptionMode.selected == transcriptionMode
     }
 
     var canResume: Bool { available }
@@ -75,6 +77,7 @@ final class LemonConversation {
         turn += 1
         let id = turn
         speaker.stop()
+        deviceTranscription.stop()
         engine.voice.pausePrivateTurn()
         phase = .asking
         status = String(localized: "Waiting for microphone permission")
@@ -87,6 +90,11 @@ final class LemonConversation {
             }
             if fresh { memory.clear() }
             do {
+                if transcriptionMode == .onThisDevice {
+                    status = String(localized: "Checking on-device speech recognition")
+                    try await deviceTranscription.prepare()
+                }
+                guard current(id) else { return }
                 try await converse(using: machine, id: id)
             } catch {
                 if current(id) { fail(error.localizedDescription) }
@@ -124,7 +132,8 @@ final class LemonConversation {
             #if VW_DEVELOPMENT
             let transcriptionStart = ContinuousClock.now
             #endif
-            let question = try await machine.transcribe(words).trimmingCharacters(in: .whitespacesAndNewlines)
+            let question = try await transcriptionMode.transcribe(words, local: deviceTranscription.transcribe,
+                remote: machine.transcribe).trimmingCharacters(in: .whitespacesAndNewlines)
             #if VW_DEVELOPMENT
             let transcriptionEnd = ContinuousClock.now
             #endif
@@ -225,6 +234,7 @@ final class LemonConversation {
         operation?.cancel()
         operation = nil
         speaker.stop()
+        deviceTranscription.stop()
         engine.voice.endPrivateConversation()
         phase = .ended
         status = String(localized: "Conversation ended")

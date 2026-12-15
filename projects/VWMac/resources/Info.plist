@@ -36,7 +36,7 @@
     <key>NSMicrophoneUsageDescription</key>
     <string>Nearby players hear you when you turn on voice. During a private Lemon Bot conversation your chosen Lemonade machine receives your speech instead.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>Turns your voice into text on this device when you talk to the in-world Script AI helper. Recordings stay on this device.</string>
+    <string>Turns speech into text when you use the in-world Script AI helper.</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>UTImportedTypeDeclarations</key>

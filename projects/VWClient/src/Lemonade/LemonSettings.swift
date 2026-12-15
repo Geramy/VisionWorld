@@ -12,6 +12,9 @@ private struct LemonSettings: View {
     @AppStorage("LemonMachine") private var saved = ""
     @AppStorage("LemonChat") private var chat = ""
     @AppStorage("LemonSpeechVoice") private var voice = "af_heart"
+    #if os(visionOS)
+    @AppStorage(LemonTranscriptionMode.key) private var transcription = LemonTranscriptionMode.onThisDevice
+    #endif
     @State private var kokoro = false
     @State private var typed = ""
     @State private var nearby = [LemonMachine]()
@@ -74,8 +77,18 @@ private struct LemonSettings: View {
             } header: {
                 Text("Local network")
             } footer: {
-                Text("Only choose a machine you trust. It receives your speech and messages. HTTP on the local network is unencrypted.")
+                Text("Only choose a machine you trust. It receives your messages and receives your audio if you use Lemonade Whisper. HTTP on the local network is unencrypted.")
             }
+            #if os(visionOS)
+            Section {
+                Picker("Speech recognition", selection: $transcription) {
+                    Text("On This Device").tag(LemonTranscriptionMode.onThisDevice)
+                    Text("Lemonade Whisper").tag(LemonTranscriptionMode.lemonadeWhisper)
+                }
+            } footer: {
+                Text("On This Device keeps microphone audio on your headset. Choose Lemonade Whisper to send it to your selected machine for transcription. Changing this setting ends the conversation.")
+            }
+            #endif
             if !saved.isEmpty {
                 Section("Chat model") {
                     Text(verbatim: saved)

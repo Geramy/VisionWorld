@@ -22,8 +22,11 @@ will do.
   that others cannot follow it. Remove the pair on "My phone" or "My glasses", on both devices.
   What you type on the phone for the headset goes only over this connection. The phone stores
   none of it.
-- **Lemon Bot** sends your microphone recording and the conversation text to the Lemonade
-  machine you choose. Use a machine you trust. An ordinary HTTP connection on the local
+- **Lemon Bot** sends conversation text to the Lemonade machine you choose. On Vision Pro,
+  the default speech recognition keeps the microphone recording on your headset. If you choose
+  Lemonade Whisper in settings, or use Lemon Bot on Mac, the app sends the recording to the
+  selected machine for transcription. On-device recognition never falls back to sending audio.
+  Use a machine you trust. An ordinary HTTP connection on the local
   network is unencrypted. The app keeps no recording on disk. Other players receive neither
   the recording, the reply nor the transcript. They can see the bot. Replies play on your
   own audio output, so people in your physical room may hear them. Signed-in players can

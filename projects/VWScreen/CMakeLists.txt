@@ -217,9 +217,14 @@ if(VW_BUILD_TESTS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
     add_executable(VWLemonConversationTest tests/LemonBot/LemonConversationTest.swift tests/LemonBot/LemonSceneReplies.swift
         "${client}/LemonBot/LemonConversation.swift" "${client}/LemonBot/LemonMemory.swift"
         "${client}/LemonBot/LemonWorldTool.swift" "${client}/LemonBot/LemonWorldTurn.swift" "${client}/LemonBot/LemonPlaceTurn.swift"
-        "${client}/LemonBot/LemonInferenceProfile.swift" "${client}/LemonBot/LemonTurnIntent.swift")
+        "${client}/LemonBot/LemonInferenceProfile.swift" "${client}/LemonBot/LemonTurnIntent.swift"
+        "${client}/LemonBot/LemonTranscriptionMode.swift" "${client}/LemonBot/LemonDeviceTranscription.swift")
     target_compile_options(VWLemonConversationTest PRIVATE -parse-as-library)
     add_test(NAME LemonConversationTest COMMAND VWLemonConversationTest)
+    add_executable(VWLemonTranscriptionTest tests/LemonBot/LemonTranscriptionTest.swift
+        "${client}/LemonBot/LemonTranscriptionMode.swift" "${client}/LemonBot/LemonPrivateWave.swift")
+    target_compile_options(VWLemonTranscriptionTest PRIVATE -parse-as-library)
+    add_test(NAME LemonTranscriptionTest COMMAND VWLemonTranscriptionTest)
     add_executable(VWLemonInferenceProfileTest tests/LemonBot/LemonInferenceProfileTest.swift
         "${client}/LemonBot/LemonInferenceProfile.swift" "${client}/LemonBot/LemonTurnIntent.swift"
         "${client}/LemonBot/LemonWorldTool.swift" "${client}/LemonBot/LemonPlaceTurn.swift")
