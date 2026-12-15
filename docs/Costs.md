@@ -196,3 +196,21 @@ or buffers are used. A land question can add one existing authenticated world re
 A successful model tool call adds one chat completion. Results are limited to four tool
 calls and each fact is limited to 1,200 characters. Snapshot waits time out after one second.
 Active and idle CPU, GPU, RAM and VRAM deltas have not been measured.
+
+On an M3 Max Mac, the production Swift client and turn handler at `041d3980` asked each
+model eight matched world questions using synthetic scene facts and a guest inventory.
+Models ran on the local Lemonade machine. The first location question warmed the model.
+Each row below covers one run, with speech capture and playback excluded.
+
+| Model | First location answer | Median of seven subsequent world answers | Median added completion after a tool result (five requests) |
+|---|---:|---:|---:|
+| Bonsai 8B | 2.637 s | 0.791 s | 0.228 s |
+| Gemma 4 E4B | 7.228 s | 1.466 s | 0.944 s |
+
+Each model requested exactly the expected tool in seven of eight cases. Bonsai omitted the
+pointed-object lookup. Gemma requested both location and surroundings for the question
+about what was behind the player. In these cases the client used the relevant local fact.
+Both identified the stone fountain and the bench behind the player, preserved uncertainty
+about visibility and land ownership, and gave an unknown answer for the guest inventory
+and game clock. Both answered a creative naming question. Gemma suggested going to a
+place despite the bot being stationary. No movement was offered by the client.
