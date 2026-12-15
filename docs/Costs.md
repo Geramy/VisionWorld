@@ -199,12 +199,14 @@ Calculated work for a turn that uses the scene includes one render-thread snapsh
 target ray, and one scan of loaded building objects that keeps up to six nearby results.
 Idle frames check one mailbox and allocate no snapshot. No additional GPU passes, textures
 or buffers are used. A land question can add one existing authenticated world request.
-A successful model tool call adds one chat completion. Results are limited to four tool
-calls and each fact is limited to 1,200 characters. Snapshot waits time out after one second.
+Direct world replies use no chat completion. A model-assisted turn can request up to four
+tools in one completion, then speak the verified facts locally. Each fact is limited to
+1,200 characters. Snapshot waits time out after one second.
 Active and idle CPU, GPU, RAM and VRAM deltas have not been measured.
 
 On an M3 Max Mac, the production Swift client and turn handler at `041d3980` asked each
 model eight matched world questions using synthetic scene facts and a guest inventory.
+That earlier implementation used a second completion to phrase verified tool results.
 Models ran on the local Lemonade machine. The first location question warmed the model.
 Each row below covers one run, with speech capture and playback excluded.
 

@@ -64,8 +64,8 @@ For another client, the game tools are OpenAI-style function calls. They are
 `world_location`, `world_surroundings`, `world_selected_object`, `world_land`,
 `world_nearby_players`, `world_inventory`, `world_place_search` and `world_time`.
 Only place search takes an argument, a `query` string copied from the player's question.
-The client resolves the tools locally or through its existing game connection and returns
-each result as a message with role `tool` and the matching `tool_call_id`.
+The client checks each requested tool against the question, reads permitted facts locally
+or through its existing world connection, and speaks the verified answer directly.
 
 ## Inspect a development conversation
 
