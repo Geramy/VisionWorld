@@ -86,16 +86,15 @@ struct Lemonade: Equatable {
     @MainActor static var nextCalls: [LemonWorldTool.Call]?
     @MainActor static var rejectTools = false
     @MainActor static var testReply = "Here."
-    @MainActor func worldChat(_ messages: [[String: Any]], offerTools: Bool) async throws -> LemonWorldTool.Reply {
-        if offerTools {
-            if Self.rejectTools { throw LemonadeToolSupport.unavailable }
-            Self.exchanges.append(messages.compactMap { $0 as? [String: String] })
-            if let next = Self.nextCalls {
-                Self.nextCalls = nil
-                return .init(content: nil, calls: next)
-            }
-        } else {
-            Self.results = messages.filter { $0["role"] as? String == "tool" }
+    @MainActor func worldChat(_ messages: [[String: Any]], offerTools: Bool,
+                              profile: LemonInferenceProfile) async throws -> LemonWorldTool.Reply {
+        if offerTools && Self.rejectTools { throw LemonadeToolSupport.unavailable }
+        let facts = messages.filter { $0["role"] as? String == "tool" }
+        if facts.isEmpty { Self.exchanges.append(messages.compactMap { $0 as? [String: String] }) }
+        else { Self.results = facts }
+        if let next = Self.nextCalls {
+            Self.nextCalls = nil
+            if offerTools { return .init(content: nil, calls: next) }
         }
         if Self.shouldFail { throw URLError(.notConnectedToInternet) }
         if Self.delay { return .init(content: await withCheckedContinuation { Self.answer = $0 }, calls: nil) }
@@ -201,13 +200,13 @@ struct LemonConversationTest {
         session.end()
         Lemonade.results = []
         Lemonade.nextCalls = [location, location]
-        engine.voice.samples = Data("Duplicate request".utf8)
+        engine.voice.samples = Data("Where am I?".utf8)
         session.start(fresh: true)
         await wait { LemonVoice.words.count == 4 }
         precondition(Lemonade.results.isEmpty)
         session.end()
         Lemonade.rejectTools = true
-        engine.voice.samples = Data("Ordinary question".utf8)
+        engine.voice.samples = Data("Where am I?".utf8)
         session.start(fresh: true)
         await wait { LemonVoice.words.count == 5 }
         precondition(Lemonade.results.isEmpty)

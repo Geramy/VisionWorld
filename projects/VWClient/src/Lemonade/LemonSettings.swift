@@ -137,10 +137,14 @@ private struct LemonSettings: View {
             guard !Task.isCancelled, saved == server.absoluteString else { return }
             models = try Lemonade.chatModels(data)
             kokoro = try Lemonade.supportsKokoro(data)
+            UserDefaults.standard.set(try Lemonade.inferenceModels(data), forKey: "LemonInferenceModels")
+            UserDefaults.standard.set(server.absoluteString, forKey: "LemonInferenceMachine")
             if models.isEmpty { status = "No chat models available." }
             else if !chat.isEmpty && !models.contains(chat) { status = "Selected model unavailable." }
         } catch {
             guard !Task.isCancelled, saved == server.absoluteString else { return }
+            UserDefaults.standard.removeObject(forKey: "LemonInferenceModels")
+            UserDefaults.standard.removeObject(forKey: "LemonInferenceMachine")
             status = "Machine unavailable."
         }
         checking = false

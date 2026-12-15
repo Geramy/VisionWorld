@@ -1,0 +1,30 @@
+import Foundation
+
+enum LemonInferenceProfile: Equatable {
+    case world, conversation, imagination
+
+    enum Capability: Equatable {
+        case unknown, lemonLlama, verifiedQwen4Nonthinking
+
+        static func catalog(model: String, owner: String?, recipe: String?) -> Self {
+            guard owner == "lemonade", recipe == "llamacpp",
+                  ["Bonsai-8B-gguf", "Gemma-4-E4B-it-GGUF"].contains(model) else { return .unknown }
+            return .lemonLlama
+        }
+    }
+
+    func apply(to body: inout [String: Any], capability: Capability) {
+        guard capability != .unknown else { return }
+        let temperature: Double, topP: Double, tokens: Int
+        switch self {
+        case .world: (temperature, topP, tokens) = (0.2, 0.8, 128)
+        case .conversation: (temperature, topP, tokens) = (0.7, 0.8, 192)
+        case .imagination: (temperature, topP, tokens) = (0.9, 0.95, 512)
+        }
+        body["temperature"] = temperature
+        body["top_p"] = topP
+        body["max_tokens"] = tokens
+        body["chat_template_kwargs"] = self == .imagination ? nil : ["enable_thinking": false]
+        body["top_k"] = self != .imagination && capability == .verifiedQwen4Nonthinking ? 20 : nil
+    }
+}

@@ -208,16 +208,23 @@ if(VW_BUILD_TESTS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
     enable_language(Swift)
     add_executable(VWLemonSelectionTest ../VWClient/tests/Lemonade/Selection.swift
         "${client}/Lemonade/Lemonade.swift" "${client}/Lemonade/LemonNetwork.swift"
-        "${client}/Lemonade/LemonMachines.swift" "${client}/LemonBot/LemonWorldTool.swift")
+        "${client}/Lemonade/LemonMachines.swift" "${client}/LemonBot/LemonWorldTool.swift"
+        "${client}/LemonBot/LemonInferenceProfile.swift")
     target_compile_options(VWLemonSelectionTest PRIVATE -parse-as-library -import-objc-header
         "${client}/../include/VWClient/App/LemonMesh.h")
     target_link_libraries(VWLemonSelectionTest PRIVATE VWScreen)
     add_test(NAME LemonSelectionTest COMMAND VWLemonSelectionTest)
     add_executable(VWLemonConversationTest tests/LemonBot/LemonConversationTest.swift tests/LemonBot/LemonSceneReplies.swift
         "${client}/LemonBot/LemonConversation.swift" "${client}/LemonBot/LemonMemory.swift"
-        "${client}/LemonBot/LemonWorldTool.swift" "${client}/LemonBot/LemonWorldTurn.swift" "${client}/LemonBot/LemonPlaceTurn.swift")
+        "${client}/LemonBot/LemonWorldTool.swift" "${client}/LemonBot/LemonWorldTurn.swift" "${client}/LemonBot/LemonPlaceTurn.swift"
+        "${client}/LemonBot/LemonInferenceProfile.swift" "${client}/LemonBot/LemonTurnIntent.swift")
     target_compile_options(VWLemonConversationTest PRIVATE -parse-as-library)
     add_test(NAME LemonConversationTest COMMAND VWLemonConversationTest)
+    add_executable(VWLemonInferenceProfileTest tests/LemonBot/LemonInferenceProfileTest.swift
+        "${client}/LemonBot/LemonInferenceProfile.swift" "${client}/LemonBot/LemonTurnIntent.swift"
+        "${client}/LemonBot/LemonWorldTool.swift" "${client}/LemonBot/LemonPlaceTurn.swift")
+    target_compile_options(VWLemonInferenceProfileTest PRIVATE -parse-as-library)
+    add_test(NAME LemonInferenceProfileTest COMMAND VWLemonInferenceProfileTest)
     add_executable(VWLemonWorldToolTest tests/LemonBot/LemonWorldToolTest.swift "${client}/LemonBot/LemonWorldTool.swift")
     target_compile_options(VWLemonWorldToolTest PRIVATE -parse-as-library)
     add_test(NAME LemonWorldToolTest COMMAND VWLemonWorldToolTest)

@@ -5,13 +5,17 @@ struct Lemonade: Equatable {
     let server: URL
     let model: String
     let voice: String
+    var capability: LemonInferenceProfile.Capability = .unknown
 
     static var selected: Lemonade? {
         let defaults = UserDefaults.standard
         guard let address = defaults.string(forKey: "LemonMachine"),
               let server = URL(string: address),
               let model = defaults.string(forKey: "LemonChat"), !model.isEmpty else { return nil }
-        return Lemonade(server: server, model: model, voice: defaults.string(forKey: "LemonSpeechVoice") ?? "af_heart")
+        let confirmed = defaults.string(forKey: "LemonInferenceMachine") == address &&
+            (defaults.stringArray(forKey: "LemonInferenceModels") ?? []).contains(model)
+        return Lemonade(server: server, model: model, voice: defaults.string(forKey: "LemonSpeechVoice") ?? "af_heart",
+                        capability: confirmed ? .lemonLlama : .unknown)
     }
 
     static func origin(_ address: String) -> URL? {
@@ -52,6 +56,8 @@ struct Lemonade: Equatable {
         let id: String
         let labels: [String]?
         let downloaded: Bool?
+        let owned_by: String?
+        let recipe: String?
     }
     private struct Catalog: Decodable { let data: [Model] }
 
@@ -60,6 +66,15 @@ struct Lemonade: Equatable {
         return catalog.data.filter {
             $0.labels?.contains("chat") == true && $0.downloaded != false && !$0.id.isEmpty
         }.map(\.id).sorted()
+    }
+
+    static func inferenceModels(_ data: Data) throws -> [String] {
+        try JSONDecoder().decode(Catalog.self, from: data).data.compactMap { item in
+            guard item.downloaded != false, item.labels?.contains("chat") == true,
+                  LemonInferenceProfile.Capability.catalog(model: item.id, owner: item.owned_by, recipe: item.recipe)
+                    == .lemonLlama else { return nil }
+            return item.id
+        }
     }
 
     static func supportsKokoro(_ data: Data) throws -> Bool {
@@ -89,12 +104,13 @@ struct Lemonade: Equatable {
         return try JSONDecoder().decode(Transcript.self, from: data).text
     }
 
-    func worldChat(_ messages: [[String: Any]], offerTools: Bool) async throws -> LemonWorldTool.Reply {
+    func worldChat(_ messages: [[String: Any]], offerTools: Bool, profile: LemonInferenceProfile) async throws -> LemonWorldTool.Reply {
         var payload: [String: Any] = ["model": model, "messages": messages, "stream": false]
         if offerTools {
             payload["tools"] = LemonWorldTool.definitions
             payload["tool_choice"] = "auto"
         }
+        profile.apply(to: &payload, capability: capability)
         let body = try JSONSerialization.data(withJSONObject: payload)
         let data = try await Self.request(server.appending(path: "v1/chat/completions"), body: body, requestingTools: offerTools)
         struct Choice: Decodable { let message: LemonWorldTool.Reply }

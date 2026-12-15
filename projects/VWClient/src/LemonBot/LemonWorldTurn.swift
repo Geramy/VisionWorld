@@ -4,7 +4,8 @@ import Foundation
 enum LemonWorldTurn {
     static func answer(using machine: Lemonade, messages: [[String: String]], engine: VWWorldEngine, current: () -> Bool) async throws -> String {
         let unknown = String(localized: "I don't have enough information about that in this world.")
-        if let place = LemonPlaceTurn.make(from: messages) {
+        let intent = LemonTurnIntent.classify(messages)
+        if case .world(.place(let place)) = intent {
             #if VW_DEVELOPMENT
             LemonDevelopmentTrace.active?.decision(["local world_place_search"])
             #endif
@@ -12,7 +13,7 @@ enum LemonWorldTurn {
             guard current() else { throw CancellationError() }
             return place.reply(using: facts, unknown: unknown)
         }
-        if let sceneReply = LemonWorldTool.sceneReply(for: messages) {
+        if case .world(.scene(let sceneReply)) = intent {
             #if VW_DEVELOPMENT
             LemonDevelopmentTrace.active?.decision(sceneReply.tools.map { "local \($0.traceName)" })
             #endif
@@ -35,7 +36,9 @@ enum LemonWorldTurn {
         }
         let initial: [[String: Any]] = messages
         let question = messages.last?["content"] ?? ""
-        let expected = LemonWorldTool.expectedWorldTool(question)
+        let expected: LemonWorldTool?
+        if case .world(.fact(let fact)) = intent { expected = fact }
+        else { expected = nil }
         if expected == .time { return String(localized: "I don’t have a clock for this world.") }
         if expected == .inventory {
             let facts = LemonWorldTool.inventory.facts(scene: [:], inventoryCount: { inventoryCount(engine) })
@@ -44,7 +47,7 @@ enum LemonWorldTurn {
         }
         let first: LemonWorldTool.Reply
         do {
-            first = try await machine.worldChat(initial, offerTools: true)
+            first = try await machine.worldChat(initial, offerTools: expected != nil, profile: intent.profile)
         } catch LemonadeToolSupport.unavailable {
             #if VW_DEVELOPMENT
             LemonDevelopmentTrace.active?.decision(["tools unavailable"])
@@ -53,7 +56,7 @@ enum LemonWorldTurn {
             if expected != nil { return unknown }
             let fallback = initial + [["role": "system", "content":
                 "Tools are unavailable. For current world facts say you do not know. Answer ordinary questions normally."]]
-            let response = try await machine.worldChat(fallback, offerTools: false)
+            let response = try await machine.worldChat(fallback, offerTools: false, profile: intent.profile)
             return LemonWorldTool.safeSpeech(response.content) ?? unknown
         }
         guard current() else { throw CancellationError() }
@@ -101,7 +104,7 @@ enum LemonWorldTurn {
             }
             exchange.append(["role": "tool", "tool_call_id": call.id, "content": facts])
         }
-        let reply = try await machine.worldChat(exchange, offerTools: false)
+        let reply = try await machine.worldChat(exchange, offerTools: false, profile: intent.profile)
         return reply.calls?.isEmpty == false ? unknown : LemonWorldTool.safeSpeech(reply.content) ?? unknown
     }
 
