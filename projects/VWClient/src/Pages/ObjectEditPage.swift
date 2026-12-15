@@ -10,7 +10,7 @@ extension MenuPage {
 private enum EditTab: String, CaseIterable, Identifiable {
     case general = "General"
     case physics = "Physics"
-    case contents = "Contents"
+    case scripts = "Scripts"
     var id: String { rawValue }
 }
 
@@ -51,12 +51,14 @@ private struct ObjectEditPage: View {
                     ForEach(EditTab.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                ScrollView {
-                    switch tab {
-                    case .general: generalTab(obj)
-                    case .physics: physicsTab(obj)
-                    case .contents: ObjectContentsView(editor: script, canEditObject: obj.isOwn)
-                    }
+                switch tab {
+                case .general:
+                    ScrollView { generalTab(obj) }
+                case .physics:
+                    ScrollView { physicsTab(obj) }
+                case .scripts:
+                    ObjectContentsView(editor: script, canEditObject: obj.isOwn)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
             }
             #if os(visionOS)

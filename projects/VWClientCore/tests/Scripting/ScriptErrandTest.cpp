@@ -54,12 +54,12 @@ TEST(ScriptErrandTest, ForwardsWishesAndPublishesServerStates) {
     EXPECT_EQ(view->state->source, "print('ok')");
 }
 
-TEST(ScriptErrandTest, ThingOptionsExposesScriptRowForOwnedBuildableThing) {
+TEST(ScriptErrandTest, ThingOptionsOpensEditInspectorInsteadOfSeparateScriptRow) {
     ThingsLink things_link;
     ThingDesk desk{things_link, [](const std::string&) {}};
     OptionList options;
     ThingId opened{};
-    ThingOptions::add(options, desk, [&](ThingId id) { opened = id; });
+    ThingOptions::add(options, desk, {}, [&](ThingId id) { opened = id; });
 
     Target target{};
     target.abilities = {Ability::Thing};
@@ -68,9 +68,10 @@ TEST(ScriptErrandTest, ThingOptionsExposesScriptRowForOwnedBuildableThing) {
     target.land = LandNews{.facts = {.actions = land::ActionSet{land::Action::Build}}};
 
     const auto shown = options.for_target(target);
-    const auto it = std::ranges::find_if(shown, [](const Option& o) { return o.id == "thing-script"; });
+    EXPECT_EQ(std::ranges::find_if(shown, [](const Option& o) { return o.id == "thing-script"; }), shown.end());
+    const auto it = std::ranges::find_if(shown, [](const Option& o) { return o.id == "thing-edit"; });
     ASSERT_NE(it, shown.end());
-    EXPECT_EQ(it->name, "Script");
+    EXPECT_EQ(it->name, "Edit");
     it->act(target);
     EXPECT_EQ(opened, ThingId{123});
 }

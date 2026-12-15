@@ -73,7 +73,7 @@ void OptionsHelper::add_land() {
     };
     link_.on_script_page = [open = views_.open_page](ThingId) {
         dispatch_async(dispatch_get_main_queue(), ^{
-          open("script");
+          open("edit");
         });
     };
     link_.on_edit_page = [open = views_.open_page](ThingId) {
