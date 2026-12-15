@@ -98,3 +98,9 @@ The message appears when your bot is present, including before conversation star
 Keep it short and at most 1,024 bytes. Select your bot and choose **Dismiss Test
 Instructions** to hide it. Copy a different message to show it again. The sign does not
 record the text in the conversation or system logs and does not share it with other players.
+
+Turn timings in the development trace are in milliseconds. Transcription begins after
+the utterance is captured. Reasoning includes read-only lookups and model replies. Voice
+generation measures the reply-audio request, when used. Playback runs from the player's
+start callback through completion. The following microphone pause is outside playback.
+Skipped or unfinished stages may have no measurement.

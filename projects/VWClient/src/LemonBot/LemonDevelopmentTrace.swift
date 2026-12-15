@@ -12,6 +12,10 @@ final class LemonDevelopmentTrace {
         var outcome = "pending"
         var response: String?
         var milliseconds = 0
+        var transcriptionMs: Int?
+        var reasoningMs: Int?
+        var voiceGenerationMs: Int?
+        var playbackMs: Int?
     }
 
     private struct File: Codable { let turns: [Entry] }
@@ -50,8 +54,10 @@ final class LemonDevelopmentTrace {
         self.current = nil
     }
 
-    func begin(_ question: String) {
-        started = .now
+    enum Phase { case transcription, reasoning, voiceGeneration, playback }
+
+    func begin(_ question: String, at capture: ContinuousClock.Instant = .now) {
+        started = capture
         turns.append(Entry(question: Self.bounded(question)))
         if turns.count > 8 { turns.removeFirst(turns.count - 8) }
         save()
@@ -63,12 +69,28 @@ final class LemonDevelopmentTrace {
         save()
     }
 
+    func timing(_ phase: Phase, from start: ContinuousClock.Instant, to end: ContinuousClock.Instant = .now) {
+        guard !turns.isEmpty, turns[turns.count - 1].outcome == "pending" else { return }
+        let elapsed = Self.milliseconds(from: start, to: end)
+        switch phase {
+        case .transcription: turns[turns.count - 1].transcriptionMs = elapsed
+        case .reasoning: turns[turns.count - 1].reasoningMs = elapsed
+        case .voiceGeneration: turns[turns.count - 1].voiceGenerationMs = elapsed
+        case .playback: turns[turns.count - 1].playbackMs = elapsed
+        }
+        save()
+    }
+
+    private static func milliseconds(from start: ContinuousClock.Instant, to end: ContinuousClock.Instant) -> Int {
+        let elapsed = start.duration(to: end).components
+        return Int(elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000)
+    }
+
     func finish(_ outcome: String, response: String? = nil) {
         guard !turns.isEmpty, turns[turns.count - 1].outcome == "pending" else { return }
         turns[turns.count - 1].outcome = outcome
         turns[turns.count - 1].response = response.map(Self.bounded)
-        let elapsed = started.duration(to: .now).components
-        turns[turns.count - 1].milliseconds = Int(elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000)
+        turns[turns.count - 1].milliseconds = Self.milliseconds(from: started, to: .now)
         save()
     }
 

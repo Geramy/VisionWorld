@@ -64,7 +64,7 @@ enum LemonWorldTool: Equatable {
         }
         if has(" where am i ", " where are we ", " which city am i ", " am i facing ", " are we facing ") { return .location }
         if has(" my inventory ") { return .inventory }
-        if has(" game time ", " time in the world ", " time is it in this world ") { return .time }
+        if has(" game time ", " time in the world ", " time is it in this world ", " time is it in the game ") { return .time }
         if has(" find a place ", " find the city ", " search for a place ", " find a city ", " where is the city ", " search nearby cities ") { return .placeSearch("") }
         if let query = placeQuery(question) { return .placeSearch(query) }
         return nil
@@ -73,25 +73,25 @@ enum LemonWorldTool: Equatable {
     static func placeQuery(_ question: String) -> String? {
         let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
         for prefix in ["find the city ", "where is the city ", "find a place called ", "find the place ",
-                       "look for the city ", "find ", "where is ", "look for "] {
+                       "look for the city ", "can you find ", "could you find ", "find ", "where is ", "look for "] {
             guard trimmed.lowercased().hasPrefix(prefix) else { continue }
             let query = String(trimmed.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
             let parts = query.split(whereSeparator: \.isWhitespace)
-            let suffixes = ["shore", "square", "bay", "harbor", "harbour", "city", "village", "island", "falls", "park", "point"]
+            let suffixes = ["shore", "sure", "square", "bay", "harbor", "harbour", "city", "village", "island", "falls", "park", "point"]
             let nameLike = parts.count > 1 && (query == query.capitalized || suffixes.contains(parts.last?.lowercased() ?? ""))
             let commonRequest = ["a ", "an ", "the ", "my ", "your ", "how ", "what ", "out ", "me ", "something "]
                 .contains(where: query.lowercased().hasPrefix)
             let explicit = prefix.contains("city") || prefix.contains("place")
-            if (explicit || nameLike), !commonRequest, !query.isEmpty, query.utf8.count <= 80,
+            let plainFind = (prefix == "find " || prefix.hasSuffix("you find ")) &&
+                parts.count >= 1 && parts.count <= 4 && !query.contains(" for ") && !query.contains(" to ")
+            if (explicit || nameLike || plainFind), !commonRequest, !query.isEmpty, query.utf8.count <= 80,
                query.rangeOfCharacter(from: .controlCharacters) == nil { return query }
         }
         return nil
     }
 
     static func worldSpeech(_ words: String) -> String {
-        words.replacingOccurrences(of: #"\b(in|within) (this|the|our) game\b"#, with: "$1 $2 world",
-                                  options: [.regularExpression, .caseInsensitive])
-            .replacingOccurrences(of: #"\bthe game (reports|shows|knows)\b"#, with: "the world $1",
+        words.replacingOccurrences(of: #"\bgame\b"#, with: "world",
                                   options: [.regularExpression, .caseInsensitive])
     }
 

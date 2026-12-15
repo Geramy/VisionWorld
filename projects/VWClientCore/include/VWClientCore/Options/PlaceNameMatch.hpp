@@ -9,9 +9,20 @@ namespace vw::client {
 
 /// Match a known place name allowing a single transcription error. Callers handle ties.
 [[nodiscard]] inline int place_name_distance(std::string_view query, std::string_view name) {
+    const auto sound_key = [](std::string key) {
+        // Two common speech substitutions for a place ending in “shore”.
+        for (const auto ending : {std::string_view{"ssure"}, std::string_view{"sure"}}) {
+            if (key.ends_with(ending)) {
+                key.replace(key.size() - ending.size(), ending.size(), "shore");
+                break;
+            }
+        }
+        return key;
+    };
     const auto normalize = [](std::string_view text) {
         std::string key;
-        for (const unsigned char ch : text) {
+        for (const char raw : text) {
+            const auto ch = static_cast<unsigned char>(raw);
             if (ch >= 128 || std::isalnum(ch)) { key += static_cast<char>(std::tolower(ch)); }
         }
         return key;
@@ -19,6 +30,7 @@ namespace vw::client {
     const auto left = normalize(query);
     const auto right = normalize(name);
     if (left == right) { return 0; }
+    if (left.size() >= 7 && sound_key(left) == sound_key(right)) { return 1; }
     if (left.size() < 5 || right.size() < 5 ||
         left.size() > right.size() + 1 || right.size() > left.size() + 1) { return 2; }
     const std::string_view longer = left.size() >= right.size() ? left : right;

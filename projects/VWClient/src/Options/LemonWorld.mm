@@ -37,19 +37,14 @@ void OptionsDesk::describe_for_lemon(const Scene& scene) {
     const auto here = scene.scene.from(scene.here);
     const auto foot = scene.ground.at(here.x(), here.z());
     const auto facing = direction(scene.scene.yaw_at(scene.here, scene.head.yaw + scene.room.yaw()));
-    const auto up = place_of(scene.here).up();
-    constexpr auto degrees = 180.0 / std::numbers::pi;
-    snapshot.location = std::format("You’re facing {}. The ground here is {}. Your coordinates are {:.3f} latitude and {:.3f} longitude.",
-        facing, !foot.is_known ? "unknown" : foot.height < scene.ground.water_at(here.x(), here.z())
-            ? "under water" : "dry",
-        std::asin(std::clamp(up.y, -1.0, 1.0)) * degrees, std::atan2(up.x, up.z) * degrees);
+    snapshot.location = std::format("You’re facing {}.", facing);
     const auto& cities = land_.nearby_cities();
     std::vector<std::string_view> matches;
     int best = 2;
     for (const auto& [place, city] : cities) {
         if (city->name.empty()) { continue; }
         if (things::CityFrame{place}.tile_under(scene.here)) {
-            snapshot.location += " You’re in " + city->name + ".";
+            snapshot.location = "You’re in " + city->name + ". " + snapshot.location;
         }
         if (request->place.empty()) { continue; }
         const auto score = place_name_distance(request->place, city->name);
@@ -87,7 +82,7 @@ void OptionsDesk::describe_for_lemon(const Scene& scene) {
     const auto offer = Offer::of(ray, scene, link_.options);
     const auto& target = offer.target;
     if (target.thing != ThingId{}) {
-        snapshot.selected = std::format("The current pointing ray hits a {} at about {:.0f} metres.",
+        snapshot.selected = std::format("That looks like a {} about {:.0f} metres from you.",
                                        target.has_material ? target.name : "model", target.metres_away);
         if (target.is_own_thing) { snapshot.selected += " You own it."; }
         else {
@@ -95,11 +90,11 @@ void OptionsDesk::describe_for_lemon(const Scene& scene) {
             snapshot.owner_name = target.owner_name;
         }
     } else {
-        snapshot.selected = "No clear object on the current pointing ray. Ask which object the player means.";
+        snapshot.selected = "No clear object.";
     }
     struct Nearby { float metres; std::string_view shape; wire::Vec3 offset; };
     std::vector<Nearby> nearby;
-    constexpr std::size_t kResults = 6;
+    constexpr std::size_t kResults = 1;
     nearby.reserve(kResults + 1);
     std::size_t object_count = 0;
     if (scene.things) {
@@ -124,7 +119,7 @@ void OptionsDesk::describe_for_lemon(const Scene& scene) {
     else { snapshot.surroundings += std::format(" I know of {} {} within 32 metres of you.",
         object_count, object_count == 1 ? "object" : "objects"); }
     for (const auto& object : nearby) {
-        snapshot.surroundings += std::format(" A {} is about {:.0f} metres {} you.", object.shape, object.metres,
+        snapshot.surroundings += std::format(" The closest is a {} about {:.0f} metres {} you.", object.shape, object.metres,
                                             direction_from_player(object.offset.x(), object.offset.z(), yaw));
     }
     link_.lemon_world.publish(snapshot);

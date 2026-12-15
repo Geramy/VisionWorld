@@ -119,7 +119,13 @@ final class LemonConversation {
             guard current(id), let words = wav else { return }
             phase = .transcribing
             status = String(localized: "Transcribing your question")
+            #if VW_DEVELOPMENT
+            let transcriptionStart = ContinuousClock.now
+            #endif
             let question = try await machine.transcribe(words).trimmingCharacters(in: .whitespacesAndNewlines)
+            #if VW_DEVELOPMENT
+            let transcriptionEnd = ContinuousClock.now
+            #endif
             guard current(id) else { return }
             // Whisper marks a silent clip with this literal rather than an empty response.
             guard !question.isEmpty, question.caseInsensitiveCompare("[BLANK_AUDIO]") != .orderedSame else { continue }
@@ -135,14 +141,18 @@ final class LemonConversation {
                 + "Use the player’s viewpoint and speak to them as you. Call this place the world or VisionWorld when speaking. Never infer visibility from nearby objects."
             let messages = [["role": "system", "content": prompt]] + memory.messages + [["role": "user", "content": question]]
             #if VW_DEVELOPMENT
-            trace.begin(question)
-            let answer = try await LemonDevelopmentTrace.$active.withValue(trace) {
+            trace.begin(question, at: transcriptionStart)
+            trace.timing(.transcription, from: transcriptionStart, to: transcriptionEnd)
+            let reasoningStart = ContinuousClock.now
+            let result = try await LemonDevelopmentTrace.$active.withValue(trace) {
                 try await LemonWorldTurn.answer(using: machine, messages: messages, engine: engine) { current(id) }
             }
+            if current(id) { trace.timing(.reasoning, from: reasoningStart) }
             #else
-            let answer = try await LemonWorldTurn.answer(using: machine, messages: messages, engine: engine) { current(id) }
+            let result = try await LemonWorldTurn.answer(using: machine, messages: messages, engine: engine) { current(id) }
             #endif
             guard current(id) else { return }
+            let answer = LemonWorldTool.worldSpeech(result)
             guard !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw problem(String(localized: "Lemon Bot returned an empty answer."))
             }
@@ -150,15 +160,28 @@ final class LemonConversation {
             phase = .preparingVoice
             status = String(localized: "Preparing voice")
             do {
+                #if VW_DEVELOPMENT
+                let voiceStart = ContinuousClock.now
+                var playbackStart: ContinuousClock.Instant?
+                #endif
                 let audio = try await machine.speech(answer)
                 guard current(id) else { return }
+                #if VW_DEVELOPMENT
+                if audio != nil { trace.timing(.voiceGeneration, from: voiceStart) }
+                #endif
                 try await speaker.speak(answer, audio: audio) {
                     guard self.current(id) else { return }
+                    #if VW_DEVELOPMENT
+                    playbackStart = .now
+                    #endif
                     self.phase = .speaking
                     self.status = String(localized: "Lemon Bot is speaking")
                 }
                 #if VW_DEVELOPMENT
-                trace.finish("played", response: answer)
+                if current(id), let playbackStart {
+                    trace.timing(.playback, from: playbackStart)
+                    trace.finish("played", response: answer)
+                }
                 #endif
                 phase = .asking
                 // The final audio can still be travelling to a wireless output.

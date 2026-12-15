@@ -71,6 +71,7 @@ TEST(TargetFinderTest, FindsExactAndSingleErrorPlaceNames) {
     EXPECT_EQ(place_name_distance("Lantern Shone", "Lantern Shale"), 2);
     EXPECT_EQ(place_name_distance("Harbor", "Arbor"), 1);
     EXPECT_EQ(place_name_distance("Bay", "Day"), 2);
+    EXPECT_EQ(place_name_distance("Beacon’s Sure", "Beacon Shore"), 1);
 }
 
 TEST(TargetFinderTest, DescribesDirectionsFromThePlayersFacing) {
