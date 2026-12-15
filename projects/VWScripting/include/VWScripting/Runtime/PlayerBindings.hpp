@@ -15,6 +15,7 @@ public:
 
     static void register_metatable(lua_State* L);
     static void push(lua_State* L, PlayerId player);
+    static PlayerId check(lua_State* L, int index);
 };
 
 }  // namespace vw::scripting

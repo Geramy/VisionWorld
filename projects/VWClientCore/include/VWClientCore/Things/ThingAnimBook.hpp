@@ -9,6 +9,8 @@
 #include <cmath>
 #include <cstdint>
 #include <numbers>
+#include <optional>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
@@ -21,6 +23,10 @@ public:
         physics::Real3 pivot{};
         physics::Real3 offset{};
         physics::Turn turn{};
+    };
+    struct SeatedRef {
+        ThingId thing{};
+        things::ThingSeat seat{};
     };
 
     void apply(things::ThingAnimState state, double local_now_sec) {
@@ -40,10 +46,54 @@ public:
 
     [[nodiscard]] std::uint64_t mask_revision() const { return mask_revision_; }
 
+    [[nodiscard]] std::span<const things::ThingMenuOption> menu_options(ThingId id) const {
+        const auto it = entries_.find(id);
+        return it != entries_.end() ? std::span<const things::ThingMenuOption>{it->second.state.menu_options}
+                                    : std::span<const things::ThingMenuOption>{};
+    }
+
+    [[nodiscard]] std::span<const things::ThingSeat> seats(ThingId id) const {
+        const auto it = entries_.find(id);
+        return it != entries_.end() ? std::span<const things::ThingSeat>{it->second.state.seats}
+                                    : std::span<const things::ThingSeat>{};
+    }
+
+    [[nodiscard]] std::span<const things::PartControl> controls(ThingId id) const {
+        const auto it = entries_.find(id);
+        return it != entries_.end() ? std::span<const things::PartControl>{it->second.state.controls}
+                                    : std::span<const things::PartControl>{};
+    }
+
+    [[nodiscard]] std::optional<SeatedRef> find_seat_of(PlayerId player) const {
+        if (player == PlayerId{}) { return std::nullopt; }
+        for (const auto& [id, entry] : entries_) {
+            for (const auto& seat : entry.state.seats) {
+                if (seat.occupant == player) {
+                    return SeatedRef{id, seat};
+                }
+            }
+        }
+        return std::nullopt;
+    }
+
+    void set_local_override(ThingId id, std::uint32_t part_id, float rx, float ry, float rz) {
+        auto& slot = entries_[id];
+        slot.state.thing = id;
+        std::erase_if(slot.local_overrides, [&](const auto& o) { return o.part_id == part_id; });
+        slot.local_overrides.push_back({.part_id = part_id, .rx = rx, .ry = ry, .rz = rz});
+    }
+
+    void clear_local_override(ThingId id, std::uint32_t part_id) {
+        if (const auto it = entries_.find(id); it != entries_.end()) {
+            std::erase_if(it->second.local_overrides, [&](const auto& o) { return o.part_id == part_id; });
+        }
+    }
+
     [[nodiscard]] bool has_motion(ThingId id) const {
         const auto it = entries_.find(id);
         return it != entries_.end() &&
-               (!it->second.state.animations.empty() || !it->second.state.overrides.empty());
+               (!it->second.state.animations.empty() || !it->second.state.overrides.empty() ||
+                !it->second.local_overrides.empty());
     }
 
     /// Evaluates per-part poses (`out.size() == mesh.parts.size()`) for `id` at `local_now_sec`.
@@ -56,7 +106,8 @@ public:
         }
         const auto it = entries_.find(id);
         if (it == entries_.end() ||
-            (it->second.state.animations.empty() && it->second.state.overrides.empty())) {
+            (it->second.state.animations.empty() && it->second.state.overrides.empty() &&
+             it->second.local_overrides.empty())) {
             return false;
         }
         const auto& entry = it->second;
@@ -104,22 +155,27 @@ public:
         const float sx = std::max(thing_size.x, 1e-3F);
         const float sy = std::max(thing_size.y, 1e-3F);
         const float sz = std::max(thing_size.z, 1e-3F);
-        for (const auto& ov : entry.state.overrides) {
-            if (ov.part_id == 0U || ov.part_id > out.size()) {
-                continue;
-            }
+        auto apply_ov = [&](const things::PartOverride& ov) {
+            if (ov.part_id == 0U || ov.part_id > out.size()) { return; }
             auto& pose = out[ov.part_id - 1U];
             pose.offset.x += ov.px / sx;
             pose.offset.y += ov.py / sy;
             pose.offset.z += ov.pz / sz;
             pose.turn = (euler_deg(ov.rx, ov.ry, ov.rz) * pose.turn).normalized();
+        };
+        for (const auto& ov : entry.state.overrides) {
+            const bool shadowed = std::ranges::any_of(
+                entry.local_overrides, [&](const auto& lo) { return lo.part_id == ov.part_id; });
+            if (!shadowed) { apply_ov(ov); }
         }
+        for (const auto& ov : entry.local_overrides) { apply_ov(ov); }
         return true;
     }
 
 private:
     struct Entry {
         things::ThingAnimState state;
+        std::vector<things::PartOverride> local_overrides;
         double received_at = 0.0;
     };
     struct Bracket {

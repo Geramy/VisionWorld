@@ -4,6 +4,9 @@ table ThingClick {
     thing: uint64;
     part_id: uint32;
     part_name: string;
+    action: string;
+    value_x: float = 0.0;
+    value_y: float = 0.0;
 }
 
 root_type ThingClick;

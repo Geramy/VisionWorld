@@ -179,5 +179,60 @@ TEST_F(ScriptsInAWorldTest, LuauHandControlsFlyPhysicalHelicopterWithinJointLimi
     EXPECT_TRUE(world_.scripts().engine().find(kCyclic)->errors().empty());
 }
 
+TEST_F(ScriptsInAWorldTest, FullScaleHelicopterMenuSitAndHandControlLiftsOff) {
+    join_both();
+    work_out_land(rules_.spawn);
+    step();
+
+    constexpr ThingId kHeli{300};
+    // 1. Register helicopter script BEFORE the body enters LooseWorld (simulates Hold::Fixed on load).
+    const auto err = world_.scripts().load(kHeli, PersonId{1}, R"(
+        assert(object:setRotorcraft(44000, 18000, 14000, 12000) == true)
+        object:addSeat("pilot", 0.79, -1.78, 3.65, 180)
+        object:addSeat("copilot", -0.15, -1.78, 3.65, 180)
+        object:addControl("CyclicStick", "joystick", { minX = -25, maxX = 25, minY = -25, maxY = 25, reach = 0.95 })
+        object:addControl("CollectiveLever", "lever", { minX = 0, maxX = -40, reach = 0.85 })
+        object:setMenu({ { id = "sit", label = "Sit", symbol = "chair" } })
+        object:onMenuAction(function(player, actionId)
+            if actionId == "sit" then object:sit(player) end
+        end)
+        object:onControl("CollectiveLever", function(_p, x, _y, _active)
+            object:setRotorControls(x, 0.0, 0.0, 0.0)
+        end)
+    )", true);
+    ASSERT_FALSE(err.has_value()) << err->message;
+
+    // 2. Now make it a full-scale 14.75 x 5.66 x 18.89 m physical helicopter (2000 kg clamped).
+    const auto base_place = place_of(rules_.spawn).moved({4.0, 0.0, 0.0}, 12.0);
+    const auto level_turn = physics::Turn::upright(physics::Real3::from(base_place.up()));
+    things::ThingForm heli_form;
+    heli_form.shape = things::Shape::Box;
+    heli_form.size = {14'752, 5'664, 18'891};
+    heli_form.material = things::Material::Metal;
+    auto& loose_world = world_.loose().desk().world();
+    ASSERT_EQ(loose_world.put_placed({.body = physics::BodyId{300},
+                                      .kind = loose::LooseCatalogue::number(loose::LooseKind::Placed),
+                                      .tag = 300},
+                                     heli_form, base_place, level_turn),
+              physics::Refusal::None);
+    EXPECT_FLOAT_EQ(loose_world.look_at(physics::BodyId{300})->kilograms, 2000.0F);
+
+    // 3. Two players select "Sit" from quick-tap menu -> first free chairs ("pilot", "copilot").
+    world_.scripts().engine().dispatch_menu_action(kHeli, ada_.player, "sit");
+    world_.scripts().engine().dispatch_menu_action(kHeli, grace_.player, "sit");
+    EXPECT_TRUE(world_.scripts().anims().is_seated(ada_.player));
+    EXPECT_TRUE(world_.scripts().anims().is_seated(grace_.player));
+
+    // 4. Pilot pulls CollectiveLever to 0.72 -> full-scale 2000 kg helicopter climbs cleanly!
+    const double start_h = base_place.height();
+    world_.scripts().engine().dispatch_control(kHeli, ada_.player, 2, "CollectiveLever", 0.72, 0.0, true);
+    for (int i = 0; i < 60; ++i) { step(); }
+    const auto lifted = loose_world.look_at(physics::BodyId{300});
+    ASSERT_TRUE(lifted.has_value());
+    EXPECT_GT(lifted->place.height(), start_h + 3.0)
+        << "Full-scale 2000 kg helicopter must lift off cleanly when collective > 0.5";
+    EXPECT_TRUE(world_.scripts().engine().find(kHeli)->errors().empty());
+}
+
 }  // namespace
 }  // namespace vw::server

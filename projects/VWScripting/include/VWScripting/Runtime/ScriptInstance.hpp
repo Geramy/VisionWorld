@@ -44,9 +44,11 @@ public:
     void on_click(PlayerId player, std::string_view part_name, std::uint32_t part_id);
     void on_player_near(PlayerId player);
     void on_player_far(PlayerId player);
-    void on_sit(PlayerId player);
-    void on_stand(PlayerId player);
+    void on_sit(PlayerId player, std::string_view seat_id = {});
+    void on_stand(PlayerId player, std::string_view seat_id = {});
     void on_menu_option(PlayerId player, std::string_view option_name);
+    void on_control(PlayerId player, std::string_view part_name, std::uint32_t part_id,
+                    double x, double y, bool active);
     void on_message(std::string_view name, const ScriptValue& value);
     void on_attach(PlayerId player, std::string_view point, bool is_hud);
     void on_detach(PlayerId player);
@@ -76,6 +78,8 @@ public:
     void cancel_timer(std::uint64_t id);
     bool spawn_thread(int fn_ref);
     void register_part_click(std::string part_name, std::uint32_t part_id, int fn_ref);
+    void register_menu_action(int fn_ref);
+    void register_part_control(std::string part_name, std::uint32_t part_id, int fn_ref);
 
     [[nodiscard]] const std::vector<std::string>& console() const { return console_; }
     [[nodiscard]] const std::vector<ScriptError>& errors() const { return errors_; }
@@ -115,6 +119,8 @@ private:
     std::vector<WaitingThread> waiting_;
     std::vector<TimerEntry> timers_;
     std::vector<PartClickHandler> part_clicks_;
+    std::vector<int> menu_actions_;
+    std::vector<PartClickHandler> part_controls_;
     std::uint64_t next_timer_id_ = 1;
     double pending_wait_ = 0.0;
     bool loaded_ = false;

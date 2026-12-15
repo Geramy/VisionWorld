@@ -127,9 +127,8 @@ public:
             return {.a = c.normalized_a(), .b = c.normalized_b(),
                     .unit_a = c.unit_a(), .unit_b = c.unit_b()};
         };
-        host.set_rotorcraft = [this, &world](ThingId id, const physics::RotorMake& make) {
-            const auto body = body_of(id);
-            if (!body || !world.look_at(*body)) return false;
+        host.set_rotorcraft = [this](ThingId id, const physics::RotorMake& make) {
+            if (!body_of(id)) return false;
             rotors_[id].make = make;
             return true;
         };

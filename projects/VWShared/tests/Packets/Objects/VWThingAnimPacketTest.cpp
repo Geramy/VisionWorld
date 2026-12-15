@@ -38,5 +38,36 @@ TEST(VWThingAnimPacketTest, AnimPacketRoundTripsClipsOverridesAndSolidMask) {
     EXPECT_EQ(parsed->state(), st);
 }
 
+TEST(VWThingAnimPacketTest, ClickPacketRoundTripsMenuActionAndControlValues) {
+    const things::ThingClick click{.thing = ThingId{42},
+                                   .part_id = 3,
+                                   .part_name = "CyclicStick",
+                                   .action = "control",
+                                   .value_x = 0.65F,
+                                   .value_y = -0.40F};
+    const auto frame = VWThingClickPacket{click}.to_frame();
+    const auto parsed = VWThingClickPacket::parse(ByteView{frame}.subspan(1));
+    ASSERT_TRUE(parsed.has_value());
+    EXPECT_EQ(parsed->click(), click);
+}
+
+TEST(VWThingAnimPacketTest, AnimPacketRoundTripsMenusSeatsAndControls) {
+    things::ThingAnimState st{};
+    st.thing = ThingId{101};
+    st.server_time = 4.25F;
+    st.menu_options.push_back({.id = "sit", .label = "Sit", .symbol = "chair"});
+    st.menu_options.push_back({.id = "engine", .label = "Start Engine", .symbol = "fan.fill"});
+    st.seats.push_back({.id = "pilot", .ox = 0.79F, .oy = -1.78F, .oz = 3.65F, .yaw_deg = 180.0F,
+                        .occupant = PlayerId{7}});
+    st.seats.push_back({.id = "copilot", .ox = -0.15F, .oy = -1.78F, .oz = 3.65F, .yaw_deg = 180.0F,
+                        .occupant = PlayerId{0}});
+    st.controls.push_back({.part_id = 3, .mode = things::PartControlMode::Joystick,
+                           .min_x = -25.0F, .max_x = 25.0F, .min_y = -25.0F, .max_y = 25.0F, .reach = 0.95F});
+    const auto frame = VWThingAnimPacket{st}.to_frame();
+    const auto parsed = VWThingAnimPacket::parse(ByteView{frame}.subspan(1));
+    ASSERT_TRUE(parsed.has_value());
+    EXPECT_EQ(parsed->state(), st);
+}
+
 }  // namespace
 }  // namespace vw::packets

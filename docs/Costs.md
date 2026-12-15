@@ -187,3 +187,20 @@ These measurements include the whole app. Another rendering test was active duri
 of the baseline run, and each version ran once. The values do not establish a speedup.
 Graphics allocation uses shared memory on this Mac. Separate dedicated VRAM, headset
 costs, many visible bots, and per-expression costs were not measured.
+
+## Script interaction menus, multi-seat chairs, and physical hand controls
+
+Measured in a standalone `-O2` arm64 microbenchmark (100,000 iterations) on this Mac for a
+flying `Hold::Loose` helicopter with 3 menu options, 2 seats, and 2 hand-control parts:
+
+| Metric | Before | After |
+|---|---:|---:|
+| `find_seated_pose` CPU (per frame while seated) | 0 ns | 57.8 ns |
+| `PartHandControl::update` CPU (per frame during active joystick grab) | 0 ns | 103.2 ns |
+| Client RAM (`PartHandControl` + per-object menu/seat/control state) | 0 B | 224 B + 72 B/option + 48 B/seat + 28 B/control (< 2 KiB/vehicle) |
+| GPU passes / VRAM delta | 0 / 0 B | 0 / 0 B (reuses `OptionsDesk` and `ThingAnimBook` overrides) |
+
+Network traffic is 0 B/s when idle, and capped at 30 Hz (~40 B per `VWThingClickPacket`,
+calculated from FlatBuffers payload) only while a player is actively deflecting a grabbed
+control. Physical Vision Pro hand-tracking runtime and live multi-player server CPU were
+not measured on hardware in this run.

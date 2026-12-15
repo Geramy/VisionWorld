@@ -42,6 +42,14 @@ public:
     /// Delivers a player click on `thing`, targeting a named vertex group/part (`part_id`/`part_name`).
     void dispatch_click(ThingId thing, PlayerId player, std::uint32_t part_id,
                         std::string_view part_name);
+    /// Delivers a script interaction menu selection on `thing`.
+    void dispatch_menu_action(ThingId thing, PlayerId player, std::string_view action_id);
+    /// Delivers a live physical hand-control input (`x`, `y` normalized) on a named part.
+    void dispatch_control(ThingId thing, PlayerId player, std::uint32_t part_id,
+                          std::string_view part_name, double x, double y, bool active);
+    /// Delivers seat sit/stand lifecycle notifications to `thing`.
+    void dispatch_sit(ThingId thing, PlayerId player, std::string_view seat_id);
+    void dispatch_stand(ThingId thing, PlayerId player, std::string_view seat_id);
 
     [[nodiscard]] ScriptInstance* find(ThingId thing);
     [[nodiscard]] const ScriptInstance* find(ThingId thing) const;

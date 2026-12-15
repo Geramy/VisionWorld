@@ -96,6 +96,35 @@ void ScriptEngine::dispatch_click(ThingId thing, PlayerId player, std::uint32_t 
     }
 }
 
+void ScriptEngine::dispatch_menu_action(ThingId thing, PlayerId player, std::string_view action_id) {
+    if (auto* script = find(thing)) {
+        script->on_menu_option(player, action_id);
+        flush_messages();
+    }
+}
+
+void ScriptEngine::dispatch_control(ThingId thing, PlayerId player, std::uint32_t part_id,
+                                    std::string_view part_name, double x, double y, bool active) {
+    if (auto* script = find(thing)) {
+        script->on_control(player, part_name, part_id, x, y, active);
+        flush_messages();
+    }
+}
+
+void ScriptEngine::dispatch_sit(ThingId thing, PlayerId player, std::string_view seat_id) {
+    if (auto* script = find(thing)) {
+        script->on_sit(player, seat_id);
+        flush_messages();
+    }
+}
+
+void ScriptEngine::dispatch_stand(ThingId thing, PlayerId player, std::string_view seat_id) {
+    if (auto* script = find(thing)) {
+        script->on_stand(player, seat_id);
+        flush_messages();
+    }
+}
+
 ScriptInstance* ScriptEngine::find(ThingId thing) {
     const auto it = scripts_.find(thing);
     return it != scripts_.end() ? it->second.get() : nullptr;

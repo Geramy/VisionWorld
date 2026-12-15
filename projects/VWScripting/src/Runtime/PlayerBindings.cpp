@@ -17,8 +17,7 @@ struct PlayerHandle {
 };
 
 PlayerId check_player(lua_State* L) {
-    auto* handle = static_cast<PlayerHandle*>(luaL_checkudata(L, 1, PlayerBindings::kMeta));
-    return handle->id;
+    return PlayerBindings::check(L, 1);
 }
 
 bool is_finite_vec(const ScriptVec3& v) {
@@ -184,6 +183,11 @@ void PlayerBindings::push(lua_State* L, PlayerId player) {
     handle->id = player;
     luaL_getmetatable(L, kMeta);
     lua_setmetatable(L, -2);
+}
+
+PlayerId PlayerBindings::check(lua_State* L, int index) {
+    auto* handle = static_cast<PlayerHandle*>(luaL_checkudata(L, index, kMeta));
+    return handle->id;
 }
 
 }  // namespace vw::scripting

@@ -67,7 +67,8 @@ public:
         update_maps(seconds, seen);
         side_menu_.update(seen.side_buttons(), seen.small_map(), seen.head(), seconds);
         waypoints_.press(hands_.claims(), menu_.is_open, seconds);
-        building_.update({seen_room(), seen.head(), whereabouts_.scene()}, ground_, menu_.is_open, seconds);
+        building_.update({seen_room(), seen.head(), whereabouts_.scene()}, ground_, menu_.is_open,
+                         seconds, me(), connection_.loose_play().shown());
         if constexpr (!Body::kDragsOnGlass) { controller_before_motion(seen); }
         change_land();
         travel(seconds);
@@ -167,17 +168,14 @@ private:
         }
     }
     void update_maps(float seconds, const WorldPasses& seen) {
-        if (const auto& in_room = body_.stance()) {
+        if (const auto& in_room = body_.stance())
             maps_.update(seen.small_map(), seen.side_buttons(),
                          {.head = seen.head(), .here = here(), .yaw = walker_.room().to_world(*in_room).yaw}, seconds);
-        }
     }
 
     void move_player(float seconds) {
         const auto& in_room = body_.stance();
-        if (!in_room) {
-            return;
-        }
+        if (!in_room) { return; }
         const bool is_away = whereabouts_.journey().is_under_way();
         const auto* place = connection_.take_correction();
         const bool is_put_back = place != nullptr && !is_away;
@@ -189,10 +187,18 @@ private:
         }
         const WalkAim<WorldGround> aim{seen_room(), walker_.room().to_world(*in_room), others_.poses(),
                                        ground_, whereabouts_.scene()};
-        const auto input = body_.read(*in_room, aim, seconds);
-        input_ = is_away ? WalkInput{} : input;
-        walker_.set_pace(input_.uses_screen_controller ? ComfortSettings::controller_pace()
-                                                       : ComfortSettings::pace());
+        input_ = is_away ? WalkInput{} : body_.read(*in_room, aim, seconds);
+        if (const auto seat = building_.seated_pose(me(), whereabouts_.scene(), connection_.loose_play().shown())) {
+            const bool just_sat = seated_thing_ != seat->thing;
+            seated_thing_ = seat->thing;
+            if (input_.jump.jumps) { building_.request_stand(seat->thing); }
+            else walker_.sit_at(*in_room, seat->x, seat->y, seat->z, ground_.at(seat->x, seat->z).height,
+                                just_sat ? std::optional{seat->yaw} : std::nullopt);
+            walk_facts_ = {}; body_.notice_speed(0.0F, seconds); edges_.follow(0.0F, seconds);
+            return;
+        }
+        seated_thing_ = ThingId{};
+        walker_.set_pace(input_.uses_screen_controller ? ComfortSettings::controller_pace() : ComfortSettings::pace());
         walker_.step(input_, *in_room, seconds);
         walk_facts_ = {walker_.metres_per_second() * seconds, input_.right != 0.0F || input_.forward != 0.0F,
                        is_away, is_put_back};
@@ -209,6 +215,7 @@ private:
         const auto scene = options_scene(seen);
         options_.show(maps_.take_held(), scene);
         options_.show(waypoints_.take_held(), scene);
+        if (auto menu = building_.take_quick_menu()) { options_.show(std::move(*menu), scene); }
         if (menu_.is_open) { options_.pause(); } else { options_.watch(body_.walking_pinch(), scene, seconds); }
     }
     Body& body_;
@@ -236,6 +243,7 @@ private:
     SharedSky sky_{CloudView::weather_now()};
     /// Until a server says otherwise, where players usually start.
     Whereabouts whereabouts_{LandAhead::start()};
+    ThingId seated_thing_{};
 };
 
 }  // namespace vw::client

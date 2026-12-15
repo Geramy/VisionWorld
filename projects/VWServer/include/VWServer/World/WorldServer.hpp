@@ -169,6 +169,13 @@ private:
                   std::same_as<Packet, packets::VWSecondJumpMovePacket>)
     void take(PlayerSession& from, const Packet& packet, TimePoint now) {
         const auto& move = packet.move();
+        if (scripts_.anims().is_seated(from.player())) {
+            if (from.is_newer(move.sequence()) && rules_.runs(move.position())) {
+                from.accept(move, now, from.travel_budget());
+                sessions_.has_moved(from);
+            }
+            return;
+        }
         const auto budget = move_validator_.budget_after(from, move, now);
         if (budget && ownership_.may_go(from.peer(), from.avatar().position(), move.position(), land_) &&
             (!rules_.checks_height || ownership_.may_be(from, move, land_, now, packet.first_arc_ms(), packet.jump_age_ms()))) {
@@ -180,19 +187,16 @@ private:
     void take(const PlayerSession& from, const packets::VWCompanionRequestPacket& request, TimePoint now) {
         sessions_.request_companion(from, request.spawns(), land_, gate_for(from.peer()), now);
     }
-
     void take(const PlayerSession& from, const packets::VWPosePacket& packet, TimePoint) {
         pose_updates_.hear(from, packet.body(), ticks_.now());
     }
     void take(const PlayerSession& from, const packets::VWTravelRequestPacket& request, TimePoint) {
-        if (!travels_.put(from.peer(), request)) {
+        if (!travels_.put(from.peer(), request))
             transport_.send(from.peer(), TravelDesk::reply(request, from, packets::TravelResult::TooSoon));
-        }
     }
     void take(PlayerSession& from, const packets::VWLandOverviewRequestPacket& question, TimePoint) {
         land_streamer_.ask(from, question);
     }
-
     void take(const PlayerSession& from, const auto& packet, TimePoint now) {
         if constexpr (LoosePacket<decltype(packet)>) loose_.hear(from, packet);
         else if constexpr (std::same_as<std::remove_cvref_t<decltype(packet)>, packets::VWScriptRequestPacket>)
@@ -208,18 +212,18 @@ private:
 
     void carry_out(const typename OwnershipDesk<Store>::Orders& orders, TimePoint now) {
         end_visits(orders.end_visits);
-        for (const auto& [peer, way_out] : orders.put_out) {
-            if (auto* session = sessions_.find(peer)) {
+        for (const auto& [peer, way_out] : orders.put_out)
+            if (auto* session = sessions_.find(peer))
                 travel_desk_.put_out(*session, way_out, sessions_, land_, gate_for(peer), now);
-            }
-        }
     }
 
     void end_visit(PeerId peer) { forget(peer); transport_.drop(peer); }
     void end_visits(const std::vector<PeerId>& peers) { for (const auto peer : peers) { end_visit(peer); } }
     void forget(PeerId peer) {
-        kept_places_.keep(doorkeeper_.person_of(peer), sessions_.find(peer), ticks_.now());
-        sessions_.leave(peer); ownership_.left(peer); community_.left(peer); doorkeeper_.left(peer); scripts_.left(peer);
+        const auto* session = sessions_.find(peer);
+        const auto player = session != nullptr ? session->player() : PlayerId{};
+        kept_places_.keep(doorkeeper_.person_of(peer), session, ticks_.now());
+        sessions_.leave(peer); ownership_.left(peer); community_.left(peer); doorkeeper_.left(peer); scripts_.left(peer, player);
     }
 
     Transport& transport_;

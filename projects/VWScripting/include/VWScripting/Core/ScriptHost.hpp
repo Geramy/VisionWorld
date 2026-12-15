@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWScripting/Core/ScriptTypes.hpp>
+#include <VWShared/Things/ThingAnim.hpp>
 
 #include <functional>
 #include <optional>
@@ -60,6 +61,17 @@ struct ScriptHost {
     std::function<bool(ThingId, std::uint32_t, const std::string&, bool)> set_part_solid;
     std::function<std::vector<ScriptPartInfo>(ThingId)> get_parts;
     std::function<std::vector<ScriptAnimInfo>(ThingId)> get_animations;
+
+    // Script-defined quick-tap interaction menus, seats, and physical hand controls
+    std::function<void(ThingId, const std::vector<things::ThingMenuOption>&)> set_menu;
+    std::function<bool(ThingId, const things::ThingMenuOption&)> add_menu_option;
+    std::function<bool(ThingId, const things::ThingSeat&)> add_seat;
+    std::function<void(ThingId)> clear_seats;
+    std::function<std::optional<std::string>(ThingId, PlayerId, const std::string&)> sit_player;
+    std::function<bool(ThingId, PlayerId)> stand_player;
+    std::function<std::vector<things::ThingSeat>(ThingId)> get_seats;
+    std::function<bool(ThingId, const std::string&, const things::PartControl&)> add_control;
+    std::function<void(ThingId)> clear_controls;
 
     // Player queries (safe, read-only)
     std::function<std::optional<PlayerInfo>(PlayerId)> find_player;

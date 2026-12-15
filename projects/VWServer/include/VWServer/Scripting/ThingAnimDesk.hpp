@@ -2,6 +2,7 @@
 
 #include <VWLoose/Things/ModelMeshBank.hpp>
 #include <VWScripting/Core/ScriptHost.hpp>
+#include <VWServer/Scripting/ThingInteractDesk.hpp>
 #include <VWShared/Core/Sha256.hpp>
 #include <VWShared/Things/ThingAnim.hpp>
 
@@ -24,9 +25,22 @@ public:
 
     void note_model(ThingId id, const Sha256::Digest& file) { models_[id] = file; }
     void forget(ThingId id) {
+        if (interact_) { interact_->forget_thing(id); }
         models_.erase(id);
         states_.erase(id);
         dirty_.erase(id);
+    }
+    void forget_player(PlayerId player) {
+        if (interact_) { interact_->forget_player(player); }
+    }
+    [[nodiscard]] bool is_seated(PlayerId player) const {
+        return interact_ && interact_->is_seated(player);
+    }
+    bool stand_player(ThingId id, PlayerId player) {
+        return interact_ && interact_->stand(id, player);
+    }
+    void apply_control_pose(ThingId id, std::uint32_t part_id, float vx, float vy) {
+        if (interact_) { interact_->apply_control_pose(id, part_id, vx, vy); }
     }
 
     void advance(double dt) {
@@ -61,8 +75,21 @@ public:
         return 0U;
     }
 
-    /// Connects animation and part-manipulation callbacks on `host` to this desk.
-    void bind_host(scripting::ScriptHost& host) {
+    /// Connects animation, part-manipulation, menu, seat, and control callbacks on `host`.
+    void bind_host(scripting::ScriptHost& host,
+                   ThingInteractDesk::SeatEventFn on_sit = {},
+                   ThingInteractDesk::SeatEventFn on_stand = {}) {
+        interact_.emplace(ThingInteractDesk::Hooks{
+            .states = states_,
+            .dirty = dirty_,
+            .clock = clock_,
+            .resolve_part = [this](ThingId id, std::uint32_t pid, std::string_view name) {
+                return resolve_part_id(id, pid, name);
+            },
+            .on_sit = std::move(on_sit),
+            .on_stand = std::move(on_stand),
+        });
+        interact_->bind_host(host);
         host.play_animation = [this](ThingId id, const std::string& name, bool loop, double speed) {
             if (name.empty() || name.size() > things::kMaxPartNameBytes) {
                 return false;
@@ -194,6 +221,7 @@ private:
     std::unordered_map<ThingId, things::ThingAnimState> states_;
     std::unordered_set<ThingId> dirty_;
     float clock_ = 0.0F;
+    std::optional<ThingInteractDesk> interact_;
 };
 
 }  // namespace vw::server

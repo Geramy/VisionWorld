@@ -107,6 +107,25 @@ The global `object` userdata represents the placed object running this script.
 | `getParts` | `object:getParts() -> { { id: number, name: string } }` | Returns an array of all named mesh parts imported from the object's `.glb` model. |
 | `getAnimations` | `object:getAnimations() -> { { name: string, duration: number } }` | Returns an array of all attached `.glb` animation clips and their durations in seconds. |
 
+### 4.1a Quick-Tap Interaction Menus, Multi-Seat Chairs & Physical Hand Controls
+
+| Method | Signature | Description |
+|---|---|---|
+| `setMenu` | `object:setMenu(items: { { id: string, label: string, symbol?: string } }) -> boolean` | Replaces the object's quick-tap interaction menu (up to 12 options). Clicking/tapping/pinching the object immediately opens these options in `OptionsDesk` without holding. |
+| `addMenuOption` | `object:addMenuOption(id: string, label: string, symbol?: string) -> boolean` | Appends or updates a single quick-tap menu option with an optional SF Symbol icon name. |
+| `clearMenu` | `object:clearMenu()` | Removes all custom quick-tap menu options. |
+| `onMenuAction` | `object:onMenuAction(fn: (player: Player, actionId: string) -> ())` | Called when a player selects an option from the object's quick-tap menu. |
+| `addSeat` | `object:addSeat(id: string, x: number, y: number, z: number, yawDeg?: number) -> boolean` | Registers a seat chair in object-local coordinates relative to the model's box center (`yawDeg` defaults to `0`, `180` faces `+Z`). Up to 16 seats per object. |
+| `clearSeats` | `object:clearSeats()` | Clears all seats and stands up any seated players. |
+| `sit` | `object:sit(player: Player, seatId?: string) -> string?` | Sits `player` in `seatId`, or automatically chooses the **first available chair** when `seatId` is omitted. Returns the assigned seat ID or `nil` if full. |
+| `stand` | `object:stand(player: Player) -> boolean` | Stands `player` up from any seat on this object. |
+| `getSeats` | `object:getSeats() -> { { id: string, occupant: number, x: number, y: number, z: number, yawDeg: number } }` | Lists all defined seats and their current occupant player ID (`0` when empty). |
+| `onSit` | `object:onSit(fn: (player: Player, seatId: string) -> ())` | Called when a player sits in a chair on this object. |
+| `onStand` | `object:onStand(fn: (player: Player, seatId: string) -> ())` | Called when a player stands up (or disconnects) from a chair on this object. |
+| `addControl` | `object:addControl(partNameOrId: string \| number, mode: "joystick" \| "lever" \| "button", opts?: { reach?: number, maxTiltDeg?: number, minDeg?: number, maxDeg?: number, springReturn?: boolean, axis?: string }) -> boolean` | Marks a named mesh part (e.g. `"CyclicStick"`, `"CollectiveLever"`) as physically grabbable by headset hands (left/right Vision Pro pinch) and close-range pointer drag. |
+| `clearControls` | `object:clearControls()` | Unregisters all physical hand-control parts on this object. |
+| `onControl` | `object:onControl(partNameOrId: string \| number, fn: (player: Player, x: number, y: number, active: boolean) -> ())` | Receives normalized deflection (`x`, `y` in `-1..1` for joysticks, `y` in `0..1` for levers) and `active` (`true` while held, `false` on release). |
+
 ### 4.2 Physics, Collisions & Rigid-Body Motion
 
 | Method | Signature | Description |

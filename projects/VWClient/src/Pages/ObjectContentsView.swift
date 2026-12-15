@@ -16,46 +16,61 @@ struct ObjectContentsView: View {
 
     private static let helicopterStarter = """
 --!strict
--- Vision World Helicopter Script (clickable CabinDoor, CyclicStick, CollectiveLever + GLB animations)
-object:setRotorcraft(22000, 4500, 3500, 2500)
+-- Vision World Helicopter (Quick-tap menu, 4 seats, physical headset hand joysticks, GLB animations)
+object:setRotorcraft(44000, 18000, 14000, 12000)
+object:addSeat("pilot", 0.79, -1.78, 3.65, 180)
+object:addSeat("copilot", -0.15, -1.78, 3.65, 180)
+object:addSeat("cabin_right", 0.70, -1.78, 1.80, 180)
+object:addSeat("cabin_left", -0.15, -1.78, 1.80, 180)
+object:addControl("CyclicStick", "joystick", { minX = -25, maxX = 25, minY = -25, maxY = 25, reach = 0.95 })
+object:addControl("CollectiveLever", "lever", { minX = 0, maxX = -40, reach = 0.85 })
 local doorOpen, engineRunning = false, false
 local collective, pitch, roll, yaw = 0.0, 0.0, 0.0, 0.0
 
-object:onPartClick("CabinDoor", function(_player, _partName, _partId)
-    doorOpen = not doorOpen
-    object:playAnimation(if doorOpen then "OpenDoor" else "CloseDoor", false, 1.0)
-    object:setPartSolid("CabinDoor", not doorOpen)
-end)
-
-object:onPartClick("CyclicStick", function(_player, _partName, _partId)
-    engineRunning = not engineRunning
+local function refreshMenu()
+    local items = {
+        { id = "sit", label = "Sit", symbol = "chair" },
+        { id = "door", label = if doorOpen then "Close Door" else "Open Door", symbol = "door.left.hand.open" },
+        { id = "engine", label = if engineRunning then "Stop Engine" else "Start Engine", symbol = "fan.fill" },
+    }
     if engineRunning then
-        object:playAnimation("SpinRotors", true, 3.0)
-        object:setPartTransform("CyclicStick", 0, 0, 0, -12, 0, 0)
-        collective = 0.48
-    else
-        object:stopAnimation("SpinRotors")
-        object:setPartTransform("CyclicStick", 0, 0, 0, 0, 0, 0)
-        collective = 0.0
+        table.insert(items, { id = "climb", label = "Lift Off / Climb", symbol = "arrow.up.circle" })
+        table.insert(items, { id = "hover", label = "Hover", symbol = "equal.circle" })
+        table.insert(items, { id = "land", label = "Descend / Land", symbol = "arrow.down.circle" })
     end
-    object:setRotorControls(collective, pitch, roll, yaw)
-end)
-
-object:onPartClick("CollectiveLever", function(_player, _partName, _partId)
-    collective = if collective < 0.4 then 0.50 elseif collective < 0.7 then 0.80 else 0.0
-    object:setPartTransform("CollectiveLever", 0, 0, 0, -collective * 35, 0, 0)
-    object:setRotorControls(collective, pitch, roll, yaw)
-end)
-
-function onMessage(name: string, value: Value)
-    if typeof(value) ~= "number" then return end
-    if name == "heli_collective" then collective = value
-    elseif name == "heli_pitch" then pitch = value
-    elseif name == "heli_roll" then roll = value
-    elseif name == "heli_yaw" then yaw = value
-    end
-    object:setRotorControls(collective, pitch, roll, yaw)
+    object:setMenu(items)
 end
+refreshMenu()
+
+object:onMenuAction(function(player, actionId: string)
+    if actionId == "sit" then object:sit(player)
+    elseif actionId == "door" then
+        doorOpen = not doorOpen
+        object:playAnimation(if doorOpen then "OpenDoor" else "CloseDoor", false, 1.0)
+        object:setPartSolid("CabinDoor", not doorOpen)
+        refreshMenu()
+    elseif actionId == "engine" then
+        engineRunning = not engineRunning
+        if engineRunning then object:playAnimation("SpinRotors", true, 3.0); collective = 0.42
+        else object:stopAnimation("SpinRotors"); collective, pitch, roll = 0.0, 0.0, 0.0 end
+        object:setRotorControls(collective, pitch, roll, yaw)
+        refreshMenu()
+    elseif actionId == "climb" and engineRunning then collective = 0.65; object:setRotorControls(collective, pitch, roll, yaw)
+    elseif actionId == "hover" and engineRunning then collective = 0.46; pitch = 0.0; roll = 0.0; object:setRotorControls(collective, pitch, roll, yaw)
+    elseif actionId == "land" and engineRunning then collective = 0.30; object:setRotorControls(collective, pitch, roll, yaw)
+    end
+end)
+
+object:onControl("CyclicStick", function(_p, x: number, y: number, active: boolean)
+    if not engineRunning then return end
+    roll = if active then x else 0.0; pitch = if active then y else 0.0
+    object:setRotorControls(collective, pitch, roll, yaw)
+end)
+
+object:onControl("CollectiveLever", function(_p, x: number, _y: number, _active: boolean)
+    if not engineRunning and x > 0.15 then engineRunning = true; object:playAnimation("SpinRotors", true, 3.0); refreshMenu() end
+    collective = x; object:setRotorControls(collective, pitch, roll, yaw)
+end)
 """
 
     var body: some View {

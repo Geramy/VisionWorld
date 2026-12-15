@@ -62,6 +62,49 @@ std::optional<VWThingAnimPacket> VWThingAnimPacket::do_parse(ByteView payload) {
                                        .rz = o->rz()});
         }
     }
+    if (t.menu_options() != nullptr) {
+        if (t.menu_options()->size() > things::kMaxMenuOptions) { return std::nullopt; }
+        state.menu_options.reserve(t.menu_options()->size());
+        for (const auto* m : *t.menu_options()) {
+            if (m == nullptr || m->id() == nullptr || m->label() == nullptr ||
+                m->id()->size() > things::kMaxPartNameBytes ||
+                m->label()->size() > things::kMaxPartNameBytes ||
+                (m->symbol() != nullptr && m->symbol()->size() > things::kMaxPartNameBytes)) {
+                return std::nullopt;
+            }
+            state.menu_options.push_back({.id = m->id()->str(),
+                                          .label = m->label()->str(),
+                                          .symbol = m->symbol() != nullptr ? m->symbol()->str() : ""});
+        }
+    }
+    if (t.seats() != nullptr) {
+        if (t.seats()->size() > things::kMaxSeats) { return std::nullopt; }
+        state.seats.reserve(t.seats()->size());
+        for (const auto* s : *t.seats()) {
+            if (s == nullptr || s->id() == nullptr || s->id()->size() > things::kMaxPartNameBytes ||
+                !is_sane(s->ox()) || !is_sane(s->oy()) || !is_sane(s->oz()) || !is_sane(s->yaw_deg())) {
+                return std::nullopt;
+            }
+            state.seats.push_back({.id = s->id()->str(), .ox = s->ox(), .oy = s->oy(), .oz = s->oz(),
+                                   .yaw_deg = s->yaw_deg(), .occupant = PlayerId{s->occupant()}});
+        }
+    }
+    if (t.controls() != nullptr) {
+        if (t.controls()->size() > things::kMaxPartControls) { return std::nullopt; }
+        state.controls.reserve(t.controls()->size());
+        for (const auto* c : *t.controls()) {
+            if (c == nullptr || c->mode() > static_cast<std::uint8_t>(things::PartControlMode::Dial) ||
+                !is_sane(c->min_x()) || !is_sane(c->max_x()) || !is_sane(c->min_y()) ||
+                !is_sane(c->max_y()) || !is_sane(c->reach())) {
+                return std::nullopt;
+            }
+            state.controls.push_back({.part_id = c->part_id(),
+                                      .mode = static_cast<things::PartControlMode>(c->mode()),
+                                      .min_x = c->min_x(), .max_x = c->max_x(),
+                                      .min_y = c->min_y(), .max_y = c->max_y(),
+                                      .reach = c->reach()});
+        }
+    }
     return VWThingAnimPacket{std::move(state)};
 }
 
@@ -79,9 +122,33 @@ void VWThingAnimPacket::do_write(ByteBuffer& out) const {
         overrides.push_back(wire::CreateThingPartOverrideWire(builder, o.part_id, o.px, o.py, o.pz,
                                                               o.rx, o.ry, o.rz));
     }
+    std::vector<flatbuffers::Offset<wire::ThingMenuOptionWire>> menus;
+    menus.reserve(state_.menu_options.size());
+    for (const auto& m : state_.menu_options) {
+        menus.push_back(wire::CreateThingMenuOptionWire(builder, builder.CreateString(m.id),
+                                                        builder.CreateString(m.label),
+                                                        builder.CreateString(m.symbol)));
+    }
+    std::vector<flatbuffers::Offset<wire::ThingSeatWire>> seats;
+    seats.reserve(state_.seats.size());
+    for (const auto& s : state_.seats) {
+        seats.push_back(wire::CreateThingSeatWire(builder, builder.CreateString(s.id),
+                                                  s.ox, s.oy, s.oz, s.yaw_deg,
+                                                  static_cast<std::uint64_t>(s.occupant)));
+    }
+    std::vector<flatbuffers::Offset<wire::ThingPartControlWire>> controls;
+    controls.reserve(state_.controls.size());
+    for (const auto& c : state_.controls) {
+        controls.push_back(wire::CreateThingPartControlWire(
+            builder, c.part_id, static_cast<std::uint8_t>(c.mode),
+            c.min_x, c.max_x, c.min_y, c.max_y, c.reach));
+    }
     const auto root = wire::CreateThingAnim(
         builder, static_cast<std::uint64_t>(state_.thing), state_.disabled_parts_mask,
-        state_.server_time, builder.CreateVector(anims), builder.CreateVector(overrides));
+        state_.server_time, builder.CreateVector(anims), builder.CreateVector(overrides),
+        menus.empty() ? 0 : builder.CreateVector(menus),
+        seats.empty() ? 0 : builder.CreateVector(seats),
+        controls.empty() ? 0 : builder.CreateVector(controls));
     TablePayload<wire::ThingAnim>::append(builder, root, out);
 }
 

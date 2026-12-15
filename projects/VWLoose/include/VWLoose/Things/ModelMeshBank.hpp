@@ -109,6 +109,14 @@ public:
     [[nodiscard]] std::shared_ptr<const ModelMeshEntry> put(const Sha256::Digest& file,
                                                             ByteView model_file_bytes);
 
+    /// Inserts a pre-built entry directly into the cache (useful for procedural meshes and tests).
+    void put_entry(const Sha256::Digest& file, std::shared_ptr<const ModelMeshEntry> entry) {
+        std::scoped_lock lock(mutex_);
+        entries_[file] = std::move(entry);
+        misses_.erase(file);
+        revision_.fetch_add(1U, std::memory_order_release);
+    }
+
     /// Returns the cached mesh (or loads it lazily via `loader_` if configured).
     [[nodiscard]] std::shared_ptr<const ModelMeshEntry> find(const Sha256::Digest& file);
 
