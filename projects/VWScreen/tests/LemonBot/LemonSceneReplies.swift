@@ -61,6 +61,8 @@ func exerciseReferences(_ engine: VWWorldEngine, includeIdentity: Bool) async th
         turns.append(("What's that player's name?", [:], "identify them by name", false))
     }
     turns += [
+        ("What is the nearest thing?", ["nearestObject": "The closest is a bench."], "bench", false),
+        ("What does it do?", ["nearestObject": "The closest is a cone."], "I don’t know what it’s used for.", false),
         ("What’s closest to me?", ["nearestObject": "The closest is a bench."], "bench", false),
         ("What’s it used for?", ["nearestObject": "The closest is a cone."], "I don’t know what it’s used for.", false),
         ("Make up a name for a floating town", [:], "Copper Tern", true),
