@@ -39,7 +39,9 @@ enum LemonWorldReference: Equatable {
     }
 
     private static func isNearest(_ words: String) -> Bool {
-        (words.contains(" closest ") || words.contains(" nearest ")) &&
+        if [" what s closest to me ", " what is closest to me ",
+            " what s nearest to me ", " what is nearest to me "].contains(words) { return true }
+        return (words.contains(" closest ") || words.contains(" nearest ")) &&
             (words.contains(" object ") || words.contains(" thing "))
     }
 

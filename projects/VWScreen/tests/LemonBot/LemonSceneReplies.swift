@@ -61,13 +61,15 @@ func exerciseReferences(_ engine: VWWorldEngine, includeIdentity: Bool) async th
         turns.append(("What's that player's name?", [:], "identify them by name", false))
     }
     turns += [
-        ("What is the nearest thing?", ["nearestObject": "The closest is a bench."], "bench", false),
-        ("What does it do?", ["nearestObject": "The closest is a cone."], "I don’t know what it’s used for.", false),
+        ("What’s closest to me?", ["nearestObject": "The closest is a bench."], "bench", false),
+        ("What’s it used for?", ["nearestObject": "The closest is a cone."], "I don’t know what it’s used for.", false),
         ("Make up a name for a floating town", [:], "Copper Tern", true),
         ("Is it real?", [:], "imagined", false),
         ("How would I get there?", ["matchedPlace": "Copper Tern"], "verified route", false),
         ("How do I get there?", [:], "don’t have a verified place", false),
-        ("What name did you invent?", [:], "Copper Tern", false)
+        ("What name did you invent?", [:], "Copper Tern", false),
+        ("Who is closest to me emotionally?", [:], "Copper Tern", true),
+        ("What is closest to twenty?", [:], "Copper Tern", true)
     ]
     Lemonade.testReply = name
     for (question, snapshot, expected, usesModel) in turns {
