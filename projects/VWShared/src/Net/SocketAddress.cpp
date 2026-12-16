@@ -1,7 +1,12 @@
 #include <VWShared/Net/SocketAddress.hpp>
 
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
 #include <netdb.h>
 #include <netinet/in.h>
+#endif
 
 #include <cstddef>
 #include <cstring>
@@ -26,6 +31,13 @@ in6_addr ipv6_of(const sockaddr_storage& storage) {
 }  // namespace
 
 std::vector<SocketAddress> SocketAddress::resolve(const std::string& name, std::uint16_t port) {
+#ifdef _WIN32
+    static const bool wsa_ready = [] {
+        WSADATA data{};
+        return WSAStartup(MAKEWORD(2, 2), &data) == 0;
+    }();
+    (void)wsa_ready;
+#endif
     addrinfo wanted{};
     wanted.ai_family = AF_UNSPEC;
     wanted.ai_socktype = SOCK_STREAM;
@@ -40,7 +52,7 @@ std::vector<SocketAddress> SocketAddress::resolve(const std::string& name, std::
         if (entry->ai_family == AF_INET || entry->ai_family == AF_INET6) {
             SocketAddress address;
             std::memcpy(&address.storage_, entry->ai_addr, entry->ai_addrlen);
-            address.size_ = entry->ai_addrlen;
+            address.size_ = static_cast<socklen_t>(entry->ai_addrlen);
             addresses.push_back(address.with_port(port));
         }
     }
@@ -88,7 +100,11 @@ bool SocketAddress::is_same_host(const SocketAddress& other) const {
     }
     const auto mine = ipv6_of(storage_);
     const auto theirs = ipv6_of(other.storage_);
+#ifdef _WIN32
+    return IN6_ADDR_EQUAL(&mine, &theirs) != 0;
+#else
     return IN6_ARE_ADDR_EQUAL(&mine, &theirs);
+#endif
 }
 
 bool SocketAddress::is_loopback() const {

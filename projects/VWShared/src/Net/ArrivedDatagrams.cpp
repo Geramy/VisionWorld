@@ -1,6 +1,8 @@
 #include <VWShared/Net/ArrivedDatagrams.hpp>
 
+#ifndef _WIN32
 #include <sys/uio.h>
+#endif
 
 #include <algorithm>
 #include <cerrno>
@@ -41,6 +43,17 @@ std::size_t ArrivedDatagrams::take(int descriptor) {
     std::size_t count = 0;
     while (count < kMost) {
         address_sizes_[count] = sizeof(addresses_[count]);
+#ifdef _WIN32
+        const auto size = ::recvfrom(static_cast<SOCKET>(descriptor),
+                                     reinterpret_cast<char*>(buffers_[count].data()),
+                                     static_cast<int>(buffers_[count].size()), 0,
+                                     reinterpret_cast<sockaddr*>(&addresses_[count]), &address_sizes_[count]);
+        if (size >= 0) {
+            sizes_[count++] = static_cast<std::size_t>(size);
+        } else if (WSAGetLastError() != WSAEINTR) {
+            break;
+        }
+#else
         const auto size = ::recvfrom(descriptor, buffers_[count].data(), buffers_[count].size(), MSG_DONTWAIT,
                                      reinterpret_cast<sockaddr*>(&addresses_[count]), &address_sizes_[count]);
         if (size >= 0) {
@@ -48,6 +61,7 @@ std::size_t ArrivedDatagrams::take(int descriptor) {
         } else if (errno != EINTR) {
             break;
         }
+#endif
     }
     return count;
 }

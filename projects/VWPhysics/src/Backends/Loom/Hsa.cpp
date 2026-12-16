@@ -1,10 +1,15 @@
 #include "Hsa.hpp"
 
+#ifndef _WIN32
 #include <dlfcn.h>
+#endif
 
 namespace vw::physics {
 
 bool Hsa::open() {
+#ifdef _WIN32
+    return false;
+#else
     auto* library = dlopen("libhsa-runtime64.so.1", RTLD_NOW | RTLD_LOCAL);
     if (library == nullptr) {
         return false;
@@ -33,6 +38,7 @@ bool Hsa::open() {
            get(freeze, "hsa_executable_freeze") &&
            get(find, "hsa_executable_get_symbol_by_name") &&
            get(kernel_info, "hsa_executable_symbol_get_info") && init() == 0;
+#endif
 }
 
 }  // namespace vw::physics

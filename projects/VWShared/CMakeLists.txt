@@ -145,10 +145,15 @@ add_library(VWShared
 add_library(VW::Shared ALIAS VWShared)
 target_include_directories(VWShared PUBLIC include)
 target_link_libraries(VWShared PUBLIC VW::Schemas VW::Skeleton PRIVATE VW::CompilerOptions VW::Words)
+if(WIN32)
+    target_link_libraries(VWShared PUBLIC ws2_32)
+endif()
 target_compile_features(VWShared PUBLIC cxx_std_20)
-# arm64 compilers join a product and a sum into one rounding and x86_64 does not. The server and
-# every app have to find the same places on the planet.
-target_compile_options(VWShared PUBLIC $<$<COMPILE_LANGUAGE:C,CXX,OBJCXX>:-ffp-contract=off>)
+if(NOT MSVC)
+    # arm64 compilers join a product and a sum into one rounding and x86_64 does not. The server and
+    # every app have to find the same places on the planet.
+    target_compile_options(VWShared PUBLIC $<$<COMPILE_LANGUAGE:C,CXX,OBJCXX>:-ffp-contract=off>)
+endif()
 
 if(VW_BUILD_TESTS)
     add_executable(VWSharedTests

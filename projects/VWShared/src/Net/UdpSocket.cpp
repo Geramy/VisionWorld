@@ -1,6 +1,10 @@
 #include <VWShared/Net/UdpSocket.hpp>
 
+#ifdef _WIN32
+#include <winsock2.h>
+#else
 #include <poll.h>
+#endif
 
 #include <cerrno>
 
@@ -31,10 +35,18 @@ UdpSocket::UdpSocket(Socket socket)
 }
 
 void UdpSocket::send(const SocketAddress& to, ByteView datagram) {
+#ifdef _WIN32
+    while (::sendto(static_cast<SOCKET>(socket_.descriptor()),
+                    reinterpret_cast<const char*>(datagram.data()),
+                    static_cast<int>(datagram.size()), 0, to.data(), to.size()) < 0 &&
+           WSAGetLastError() == WSAEINTR) {
+    }
+#else
     while (::sendto(socket_.descriptor(), datagram.data(), datagram.size(), 0, to.data(),
                     to.size()) < 0 &&
            errno == EINTR) {
     }
+#endif
 }
 
 void UdpSocket::wait(std::chrono::milliseconds timeout) const {

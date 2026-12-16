@@ -1,7 +1,9 @@
 #include <VWShared/Net/DatagramBatch.hpp>
 
+#ifndef _WIN32
 #include <sys/socket.h>
 #include <sys/uio.h>
+#endif
 
 #ifdef __linux__
 #include <netinet/in.h>
@@ -161,6 +163,17 @@ void DatagramBatch::sort() {
 }
 
 bool DatagramBatch::send_one(int descriptor, const Datagram& datagram) const {
+#ifdef _WIN32
+    while (::sendto(static_cast<SOCKET>(descriptor),
+                    reinterpret_cast<const char*>(bytes_.data() + datagram.from),
+                    static_cast<int>(datagram.size), 0, datagram.to.data(),
+                    datagram.to.size()) < 0) {
+        if (WSAGetLastError() != WSAEINTR) {
+            return false;
+        }
+    }
+    return true;
+#else
     while (::sendto(descriptor, bytes_.data() + datagram.from, datagram.size, 0, datagram.to.data(),
                     datagram.to.size()) < 0) {
         if (errno != EINTR) {
@@ -168,6 +181,7 @@ bool DatagramBatch::send_one(int descriptor, const Datagram& datagram) const {
         }
     }
     return true;
+#endif
 }
 
 }  // namespace vw::net
