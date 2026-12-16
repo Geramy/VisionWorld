@@ -21,6 +21,15 @@ enum LemonInferenceProfileTest {
         precondition(LemonWorldReference.resolve([
             ["role": "user", "content": "Invent a name for my cat"], ["role": "assistant", "content": "Petal"],
             ["role": "user", "content": "Is it real?"]]) == nil)
+        let loomModel = "Qwen4-35B-A3B-Loom"
+        let loomCheckpoint = "loom-fun/Qwen-Qwen4-35B-A3B-loom"
+        precondition(LemonInferenceProfile.Capability.catalog(model: loomModel, owner: "lemonade",
+            recipe: "loom", checkpoint: loomCheckpoint) == .greedyLoom)
+        precondition(LemonInferenceProfile.Capability.catalog(model: loomModel, owner: "lemonade",
+            recipe: "loom") == .unknown)
+        precondition(LemonInferenceProfile.idleForWarmup(Data(#"{"status":"ok","version":"1","all_models_loaded":[]}"#.utf8)))
+        precondition(!LemonInferenceProfile.idleForWarmup(Data(#"{"status":"ok","version":"1","all_models_loaded":[{"model_name":"other"}]}"#.utf8)))
+        precondition(!LemonInferenceProfile.idleForWarmup(Data(#"{"status":"ok","version":"1"}"#.utf8)))
         var payload = ["model": "example", "stream": false] as [String: Any]
         precondition(LemonInferenceProfile.Capability.catalog(model: "Bonsai-8B-gguf", owner: nil, recipe: nil) == .unknown)
         precondition(LemonInferenceProfile.Capability.catalog(model: "Bonsai-8B-gguf", owner: "lemonade", recipe: "llamacpp") == .lemonLlama)

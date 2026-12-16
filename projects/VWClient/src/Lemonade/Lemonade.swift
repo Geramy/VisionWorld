@@ -16,9 +16,10 @@ struct Lemonade: Equatable {
         guard let address = defaults.string(forKey: "LemonMachine"),
               let server = URL(string: address),
               let model = defaults.string(forKey: "LemonChat"), !model.isEmpty else { return nil }
-        let confirmed = defaults.string(forKey: "LemonInferenceMachine") == address &&
-            (defaults.stringArray(forKey: "LemonInferenceModels") ?? []).contains(model)
-        let capability: LemonInferenceProfile.Capability = confirmed ? .lemonLlama : .unknown
+        let savedCapabilities = defaults.dictionary(forKey: "LemonInferenceModels")
+        let capability = defaults.string(forKey: "LemonInferenceMachine") == address
+            ? (savedCapabilities?[model] as? String).flatMap(LemonInferenceProfile.Capability.init(rawValue:)) ?? .unknown
+            : .unknown
         #if VW_DEVELOPMENT
         let development = LemonInferenceProfile.developmentCapability(server: server, model: model,
             arguments: defaults.volatileDomain(forName: UserDefaults.argumentDomain))
@@ -70,6 +71,7 @@ struct Lemonade: Equatable {
         let downloaded: Bool?
         let owned_by: String?
         let recipe: String?
+        let checkpoint: String?
     }
     private struct Catalog: Decodable { let data: [Model] }
 
@@ -80,13 +82,26 @@ struct Lemonade: Equatable {
         }.map(\.id).sorted()
     }
 
-    static func inferenceModels(_ data: Data) throws -> [String] {
-        try JSONDecoder().decode(Catalog.self, from: data).data.compactMap { item in
-            guard item.downloaded != false, item.labels?.contains("chat") == true,
-                  LemonInferenceProfile.Capability.catalog(model: item.id, owner: item.owned_by, recipe: item.recipe)
-                    == .lemonLlama else { return nil }
-            return item.id
+    static func inferenceModels(_ data: Data) throws -> [String: String] {
+        var profiles: [String: String] = [:]
+        for item in try JSONDecoder().decode(Catalog.self, from: data).data
+            where item.downloaded == true && item.labels?.contains("chat") == true {
+            let capability = LemonInferenceProfile.Capability.catalog(model: item.id, owner: item.owned_by,
+                recipe: item.recipe, checkpoint: item.checkpoint)
+            if capability != .unknown { profiles[item.id] = capability.rawValue }
         }
+        return profiles
+    }
+
+    @MainActor func warmIfIdle(allowed: () -> Bool) async {
+        guard capability != .unknown, allowed(),
+              let catalog = try? await Self.request(server.appending(path: "v1/models")),
+              let profiles = try? Self.inferenceModels(catalog), profiles[model] == capability.rawValue,
+              allowed(), !Task.isCancelled,
+              let health = try? await Self.request(server.appending(path: "v1/health")),
+              LemonInferenceProfile.idleForWarmup(health), allowed(), !Task.isCancelled,
+              let body = try? JSONSerialization.data(withJSONObject: ["model_name": model]) else { return }
+        _ = try? await Self.request(server.appending(path: "v1/load"), body: body)
     }
 
     static func supportsKokoro(_ data: Data) throws -> Bool {

@@ -61,7 +61,6 @@ final class LemonConversation {
             && engine.friends.ownPerson == person && Lemonade.selected == machine
             && VWLemonVisitNumber(engine) == visit && LemonTranscriptionMode.selected == transcriptionMode
     }
-
     var canResume: Bool { available }
 
     func start(fresh: Bool) {
@@ -101,12 +100,14 @@ final class LemonConversation {
             }
         }
     }
-
     private func current(_ id: Int) -> Bool {
         id == turn && !Task.isCancelled && available
     }
 
     private func converse(using machine: Lemonade, id: Int) async throws {
+        var attemptedWarmup = false
+        var warmup: Task<Void, Never>?
+        defer { warmup?.cancel() }
         while current(id) {
             guard engine.voice.beginPrivateTurn(bot) else {
                 throw problem(String(localized: "The microphone is unavailable."))
@@ -123,10 +124,17 @@ final class LemonConversation {
                     phase = .listening
                     status = String(localized: "Listening privately. Pause when you finish your question.")
                     wav = engine.voice.takeUtterance()
+                    if wav == nil && !attemptedWarmup {
+                        attemptedWarmup = true
+                        warmup = Task {
+                            await machine.warmIfIdle { self.current(id) && self.phase == .listening }
+                        }
+                    }
                 }
                 if wav == nil { try await Task.sleep(for: .milliseconds(30)) }
             }
             guard current(id), let words = wav else { return }
+            warmup?.cancel()
             phase = .transcribing
             status = String(localized: "Transcribing your question")
             #if VW_DEVELOPMENT

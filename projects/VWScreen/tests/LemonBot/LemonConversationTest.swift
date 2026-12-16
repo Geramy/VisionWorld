@@ -86,6 +86,7 @@ struct Lemonade: Equatable {
     @MainActor static var nextCalls: [LemonWorldTool.Call]?
     @MainActor static var rejectTools = false
     @MainActor static var testReply = "Here."
+    @MainActor func warmIfIdle(allowed: () -> Bool) async {}
     @MainActor func worldChat(_ messages: [[String: Any]], offerTools: Bool,
                               profile: LemonInferenceProfile) async throws -> LemonWorldTool.Reply {
         if offerTools && Self.rejectTools { throw LemonadeToolSupport.unavailable }
