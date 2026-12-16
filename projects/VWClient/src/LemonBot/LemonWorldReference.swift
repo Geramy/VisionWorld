@@ -2,7 +2,7 @@ import Foundation
 
 enum LemonWorldReference: Equatable {
     case playerIdentity, nearestObject, objectPurpose
-    case nameRecall(String?), reality(String?), fictionalRoute
+    case nameRecall(String?), reality(String?), fictionalRoute(String?)
 
     static func resolve(_ messages: [[String: String]]) -> Self? {
         let exchanges = Array(messages.suffix(9))
@@ -29,7 +29,7 @@ enum LemonWorldReference: Equatable {
                 if words.contains(" name ") && (words.contains(" suggest ") || words.contains(" made up ") || words.contains(" did you invent ")) {
                     return .nameRecall(name)
                 }
-                if isRoute(words) { return .fictionalRoute }
+                if isRoute(words) { return .fictionalRoute(name) }
                 break
             }
             if !isReality(previous) && !isRoute(previous) { break }

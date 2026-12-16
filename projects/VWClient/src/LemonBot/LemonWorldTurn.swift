@@ -8,17 +8,25 @@ enum LemonWorldTurn {
         if case .world(.reference(let reference)) = intent {
             switch reference {
             case .playerIdentity: return "I can count nearby players, but I can’t identify nearby players by name."
-            case .fictionalRoute: return "That was an imagined place. I don’t have a verified route there."
+
             case .nameRecall(let name):
                 return name.map { "I suggested \($0) as an imagined name." } ?? "I can’t tell which name you mean."
-            case .reality, .nearestObject, .objectPurpose:
+            case .reality, .fictionalRoute, .nearestObject, .objectPurpose:
                 let query: String
-                if case .reality(let name) = reference {
+                switch reference {
+                case .reality(let name), .fictionalRoute(let name):
                     guard let name else { return "Which name would you like me to check?" }
                     query = name
-                } else { query = "" }
+                default: query = ""
+                }
                 let facts = try await readWorld(engine: engine, current: current, land: false, search: query)
                 guard current() else { throw CancellationError() }
+                if case .fictionalRoute = reference {
+                    if let match = facts["matchedPlace"], !match.isEmpty {
+                        return "I found a nearby place named \(match). I don’t have a verified route there."
+                    }
+                    return "I don’t have a verified place with that name or a route there."
+                }
                 if case .reality = reference {
                     if let match = facts["matchedPlace"], !match.isEmpty {
                         return "I found a nearby place named \(match). The name I suggested was imagined."
@@ -27,7 +35,7 @@ enum LemonWorldTurn {
                 }
                 let nearest = facts["nearestObject"].flatMap { $0.isEmpty ? nil : $0 }
                 if reference == .objectPurpose {
-                    return nearest.map { $0 + " I can’t verify what it’s used for." }
+                    return nearest.map { "For the closest object right now, " + $0 + " I can’t verify what that object is used for." }
                         ?? "I can’t verify which object you mean or what it’s used for."
                 }
                 return nearest ?? "I don’t know of a nearby object."

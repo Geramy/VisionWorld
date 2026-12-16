@@ -24,7 +24,7 @@ func exerciseSceneReplies(_ engine: VWWorldEngine) async throws {
         ("Tell a story about a moonlit town", [:], "That is a good treehouse name."),
         ("What’s that player’s name?", [:], "identify nearby players"),
         ("What’s the closest object to me?", ["nearestObject": "A bench is closest."], "bench"),
-        ("Can you tell what it’s used for?", ["nearestObject": "A cone is closest."], "can’t verify what it’s used for")
+        ("Can you tell what it’s used for?", ["nearestObject": "A cone is closest."], "can’t verify what that object is used for")
     ]
     session.start(fresh: true)
     for (offset, (question, snapshot, answer)) in turns.enumerated() {
