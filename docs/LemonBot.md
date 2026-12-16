@@ -57,6 +57,11 @@ prompts for clarification. Lemon Bot can tell you when it has no verified route.
 
 The selected Lemonade model can request read-only game facts. The client checks the request
 against your question. An inventory question can use the count in your open inventory view.
+The bot can describe the closest known object and count nearby players. A shape alone
+cannot tell it what an object does, and a count cannot identify a player. If you ask whether
+a town name it invented is real, it checks the current nearby towns. When it suggests
+several names, choose one for the lookup.
+
 Ask “Find Harbor Square” to search the nearby cities your client knows. A close name match
 prompts you to confirm the name. If several names match, the bot asks which one you mean. A land question can
 ask the connected game server about the pointed-at land or the land under you. The owner of
