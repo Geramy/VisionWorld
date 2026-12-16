@@ -5,6 +5,34 @@ enum LemonWorldTurn {
     static func answer(using machine: Lemonade, messages: [[String: String]], engine: VWWorldEngine, current: () -> Bool) async throws -> String {
         let unknown = String(localized: "I don't have enough information about that in this world.")
         let intent = LemonTurnIntent.classify(messages)
+        if case .world(.reference(let reference)) = intent {
+            switch reference {
+            case .playerIdentity: return "I can count nearby players, but I can’t identify nearby players by name."
+            case .fictionalRoute: return "That was an imagined place. I don’t have a verified route there."
+            case .nameRecall(let name):
+                return name.map { "I suggested \($0) as an imagined name." } ?? "I can’t tell which name you mean."
+            case .reality, .nearestObject, .objectPurpose:
+                let query: String
+                if case .reality(let name) = reference {
+                    guard let name else { return "Which name would you like me to check?" }
+                    query = name
+                } else { query = "" }
+                let facts = try await readWorld(engine: engine, current: current, land: false, search: query)
+                guard current() else { throw CancellationError() }
+                if case .reality = reference {
+                    if let match = facts["matchedPlace"], !match.isEmpty {
+                        return "I found a nearby place named \(match). The name I suggested was imagined."
+                    }
+                    return "The name I suggested was imagined. I don’t have a verified nearby place with that name."
+                }
+                let nearest = facts["nearestObject"].flatMap { $0.isEmpty ? nil : $0 }
+                if reference == .objectPurpose {
+                    return nearest.map { $0 + " I can’t verify what it’s used for." }
+                        ?? "I can’t verify which object you mean or what it’s used for."
+                }
+                return nearest ?? "I don’t know of a nearby object."
+            }
+        }
         if case .world(.place(let place)) = intent {
             #if VW_DEVELOPMENT
             LemonDevelopmentTrace.active?.decision(["local world_place_search"])
@@ -34,7 +62,12 @@ enum LemonWorldTurn {
             }
             return facts
         }
-        let initial: [[String: Any]] = messages
+        var initial: [[String: Any]] = messages
+        if case .imagination = intent, let question = messages.last?["content"],
+           question.lowercased().contains("name"), initial.first?["role"] as? String == "system" {
+            let prompt = initial[0]["content"] as? String ?? ""
+            initial[0]["content"] = prompt + " For a fictional naming request, offer one name in quotation marks."
+        }
         let question = messages.last?["content"] ?? ""
         let expected: LemonWorldTool?
         if case .world(.fact(let fact)) = intent { expected = fact }

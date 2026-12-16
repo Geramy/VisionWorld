@@ -36,7 +36,7 @@ struct OptionsLink {
         std::uint64_t request = 0;
         PersonId selected_owner{}, land_owner{};
         std::string owner_name;
-        std::string location, surroundings, selected, land, land_without_owner, players, places, nearby_places, matched_place;
+        std::string location, surroundings, selected, land, land_without_owner, players, places, nearby_places, matched_place, nearest_object;
     };
     struct LemonQuestion { std::uint64_t request = 0; bool land = false; std::string place; };
     LatestValue<LemonQuestion> lemon_world_requests;

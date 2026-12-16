@@ -1,0 +1,67 @@
+import Foundation
+
+enum LemonWorldReference: Equatable {
+    case playerIdentity, nearestObject, objectPurpose
+    case nameRecall(String?), reality(String?), fictionalRoute
+
+    static func resolve(_ messages: [[String: String]]) -> Self? {
+        let exchanges = Array(messages.suffix(9))
+        let question = exchanges.last?["content"] ?? ""
+        let words = normalized(question)
+        if words.contains(" player s name ") || words.contains(" players names ") { return .playerIdentity }
+        if isNearest(words) { return .nearestObject }
+        let earlier = exchanges.dropLast()
+        if (words.contains(" used for ") || words.contains(" purpose ") || words == " what does it do "),
+           let prior = earlier.last(where: { $0["role"] == "user" })?["content"],
+           isNearest(normalized(prior)) {
+            return .objectPurpose
+        }
+        // Bind a candidate only to the assistant's reply to an explicit fictional naming turn.
+        for index in earlier.indices.reversed() where earlier[index]["role"] == "user" {
+            let previous = normalized(earlier[index]["content"] ?? "")
+            let naming = previous.contains(" name ") && (previous.contains(" make up ") ||
+                previous.contains(" invent ") || previous.contains(" fictional "))
+            if naming {
+                let next = index + 1
+                let name = earlier.indices.contains(next) && earlier[next]["role"] == "assistant"
+                    ? candidate(earlier[next]["content"] ?? "") : nil
+                if isReality(words) { return .reality(name) }
+                if words.contains(" name ") && (words.contains(" suggest ") || words.contains(" made up ") || words.contains(" did you invent ")) {
+                    return .nameRecall(name)
+                }
+                if isRoute(words) { return .fictionalRoute }
+                break
+            }
+            if !isReality(previous) && !isRoute(previous) { break }
+        }
+        return nil
+    }
+
+    private static func isNearest(_ words: String) -> Bool {
+        (words.contains(" closest ") || words.contains(" nearest ")) &&
+            (words.contains(" object ") || words.contains(" thing "))
+    }
+
+    private static func isReality(_ words: String) -> Bool {
+        words == " is it real " || words == " is that real " ||
+            words.contains(" real place ") || words.contains(" real town ")
+    }
+
+    private static func isRoute(_ words: String) -> Bool {
+        [" how do i get there ", " how would i get there ", " how do i reach it ", " how can i get there "].contains(words)
+    }
+
+    private static func normalized(_ text: String) -> String {
+        " " + text.lowercased().split(whereSeparator: { !$0.isLetter }).joined(separator: " ") + " "
+    }
+
+    private static func candidate(_ answer: String) -> String? {
+        let straight = answer.replacingOccurrences(of: "“", with: "\"").replacingOccurrences(of: "”", with: "\"")
+        let fields = straight.components(separatedBy: "\"")
+        let name = fields.count == 3 ? fields[1] : straight.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        guard (fields.count == 3 || name == name.capitalized), name.utf8.count <= 80,
+              (1...5).contains(name.split(separator: " ").count),
+              name.allSatisfy({ $0.isLetter || $0 == " " || $0 == "-" || $0 == "'" }) else { return nil }
+        return name
+    }
+}

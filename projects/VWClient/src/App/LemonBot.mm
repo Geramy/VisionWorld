@@ -38,5 +38,5 @@ NSDictionary<NSString*, NSString*>* VWReadLemonWorld(VWWorldEngine* engine, uint
     return @{@"location": text(snapshot->location), @"surroundings": text(snapshot->surroundings),
              @"selected": text(selected), @"land": text(land_blocked ? snapshot->land_without_owner : snapshot->land),
              @"players": text(snapshot->players), @"places": text(snapshot->places),
-             @"nearbyPlaces": text(snapshot->nearby_places), @"matchedPlace": text(snapshot->matched_place)};
+             @"nearbyPlaces": text(snapshot->nearby_places), @"matchedPlace": text(snapshot->matched_place), @"nearestObject": text(snapshot->nearest_object)};
 }

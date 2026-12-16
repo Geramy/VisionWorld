@@ -21,7 +21,10 @@ func exerciseSceneReplies(_ engine: VWWorldEngine) async throws {
         ("I want to explore velvet moon", ["places": "I couldn’t find a nearby place with that name."], "couldn’t find"),
         ("How do I get to harbor lantern?", ["places": "Harbor Lantern is nearby.", "matchedPlace": "Harbor Lantern"], "verified route"),
         ("How do I reach it?", ["places": "Harbor Lantern is nearby.", "matchedPlace": "Harbor Lantern"], "verified route"),
-        ("Tell a story about a moonlit town", [:], "That is a good treehouse name.")
+        ("Tell a story about a moonlit town", [:], "That is a good treehouse name."),
+        ("What’s that player’s name?", [:], "identify nearby players"),
+        ("What’s the closest object to me?", ["nearestObject": "A bench is closest."], "bench"),
+        ("Can you tell what it’s used for?", ["nearestObject": "A cone is closest."], "can’t verify what it’s used for")
     ]
     session.start(fresh: true)
     for (offset, (question, snapshot, answer)) in turns.enumerated() {
@@ -37,8 +40,8 @@ func exerciseSceneReplies(_ engine: VWWorldEngine) async throws {
             precondition(!spoken.contains("Harbor Lantern") && spoken.contains("world shares"))
         }
         if question.contains("reach it") { precondition(!spoken.contains("north")) }
-        precondition(snapshot.isEmpty ? engine.worldReads == reads : engine.worldReads > reads, question)
-        precondition(snapshot.isEmpty ? Lemonade.exchanges.count > exchanges : Lemonade.exchanges.count == exchanges, question)
+        precondition((snapshot.isEmpty ? engine.worldReads == reads : engine.worldReads > reads), question)
+        precondition(snapshot.isEmpty && !question.contains("player’s name") ? Lemonade.exchanges.count > exchanges : Lemonade.exchanges.count == exchanges, question)
     }
     session.end()
 }

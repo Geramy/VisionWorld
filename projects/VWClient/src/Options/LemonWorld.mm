@@ -128,8 +128,9 @@ void OptionsDesk::describe_for_lemon(const Scene& scene) {
     else { snapshot.surroundings += std::format(" I know of {} {} within 32 metres of you.",
         object_count, object_count == 1 ? "object" : "objects"); }
     for (const auto& object : nearby) {
-        snapshot.surroundings += std::format(" The closest is a {} about {:.0f} metres {} you.", object.shape, object.metres,
+        snapshot.nearest_object = std::format("The closest is a {} about {:.0f} metres {} you.", object.shape, object.metres,
                                             direction_from_player(object.offset.x(), object.offset.z(), yaw));
+        snapshot.surroundings += " " + snapshot.nearest_object;
     }
     link_.lemon_world.publish(snapshot);
     if (request->land) {
