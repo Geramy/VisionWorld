@@ -129,9 +129,15 @@ world profile uses temperature 0.2, top-p 0.8 and up to 128 generated tokens. Co
 uses 0.7, 0.8 and 192. Both disable model thinking. Imagination uses 0.9, 0.95 and 512,
 with thinking left to the model. The app checks the selected machine's model catalog
 before using those settings. Unverified servers and models keep their existing request
-settings. A separately verified greedy Loom backend would receive token limits and
-the thinking option, without sampling parameters. Development builds can validate the
+settings. A matching installed Qwen4 model from Lemonade’s Loom catalog receives token
+limits and disables thinking. Loom uses greedy decoding. Development builds can validate the
 specific Loom backend by passing both `-LemonDevelopmentLoomEndpoint ENDPOINT` and
 `-LemonDevelopmentLoomModel loom-fun/Qwen-Qwen4-35B-A3B-loom` at launch. Both
 arguments must match the current selection exactly. These arguments do not change the
 selected endpoint or model, are never saved, and are excluded from Release.
+
+
+While Lemon Bot starts listening, it can ask an idle Lemonade machine to load the selected
+chat model. It checks that the exact model is installed and that the machine reports no
+loaded models. The request contains the model name. Microphone capture continues while the
+machine prepares. If warmup is unavailable, the first chat request proceeds normally.
