@@ -142,7 +142,8 @@ public:
                 const bool abox = (instances[n.idx].flags & LoomPrimitives::kFlagAlignedBox) != 0U;
                 packed = static_cast<std::int32_t>((n.idx << 8U) | 1U | (abox ? 128U : 0U));
             } else {
-                const std::int32_t c0 = sun_key(n.l) <= sun_key(n.r) ? n.l : n.r;
+                // Visit sun-closest child first so closest-hit sun depth rays clamp immediately.
+                const std::int32_t c0 = sun_key(n.l) >= sun_key(n.r) ? n.l : n.r;
                 const std::int32_t c1 = c0 == n.l ? n.r : n.l;
                 self(self, c0, my + 1 + tsize(tsize, c0));
                 self(self, c1, miss_next);

@@ -3,6 +3,7 @@
 #include <VWClient/Graphics/GraphicsSettings.hpp>
 #include <VWClient/Hud/FlatSpaces.hpp>
 #include <VWClient/Render/FarDepth.h>
+#include <VWClient/Render/ShadowMapPass.hpp>
 
 #include <algorithm>
 #include <span>
@@ -54,6 +55,8 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
     const auto graphics = GraphicsSettings::now();
     auto uniforms = make_uniforms(picture, world_from_head, moment);
     uniforms.ground_blur = graphics.ground_blur();
+    uniforms.shadow_from_world = ShadowMapPass::light_matrix(uniforms.middle_eye, uniforms.sun_direction);
+    uniforms.shadow_strength = graphics.has_shadows() ? 1.0F : 0.0F;
 
     const ViewBounds bounds{{uniforms.views, picture.eye_count}};
     const ScenePasses::Scene scene{

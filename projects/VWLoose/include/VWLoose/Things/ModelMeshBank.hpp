@@ -7,6 +7,7 @@
 #include <VWShared/Core/Sha256.hpp>
 #include <VWShared/Things/Shape.hpp>
 
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -60,6 +61,10 @@ struct ModelMeshEntry {
     std::vector<std::uint32_t> indices;
     /// 1-based part ID per triangle in `indices` (0 = root/unassigned).
     std::vector<std::uint32_t> tri_parts;
+    /// Per-triangle linear RGB albedo + packed `(mirrors_u8 << 8) | roughness_u8` from `.vwmodel` materials.
+    std::vector<std::array<float, 4>> tri_colors;
+    /// Per-vertex texture UVs `(u, v)` matching `points`.
+    std::vector<std::array<float, 2>> uvs;
     /// Named parts (1-based `part_id` indexes `parts[part_id - 1]`).
     std::vector<ModelPartInfo> parts;
     /// Attached keyframe animation clips.

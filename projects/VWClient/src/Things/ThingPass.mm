@@ -5,6 +5,8 @@
 #include <VWClient/Things/ThingShaderTypes.h>
 
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <chrono>
 #include <cstddef>
 #include <utility>
@@ -22,6 +24,7 @@ ThingPass::ThingPass(const PipelineFactory& factory, id<MTLDevice> device)
       depth_(factory.make_depth_state(DepthUse::TestAndWrite)),
       meshes_(device),
       shadows_(factory),
+      shadow_map_(factory, device),
       packed_(factory) {}
 
 void ThingPass::take_in(ImportedModels& models) {
@@ -35,8 +38,8 @@ void ThingPass::take_in(ImportedModels& models) {
     }
 }
 
-void ThingPass::prepare(const Built& built, const Scene& scene, const SceneView& view,
-                        FrameMemory& memory) {
+void ThingPass::prepare(id<MTLCommandBuffer> commands, const Built& built, const Scene& scene,
+                        const SceneView& view, const VWSceneUniforms& uniforms, FrameMemory& memory) {
     models_ = built.models;
     if (built.models != nullptr) {
         take_in(*built.models);
@@ -51,7 +54,15 @@ void ThingPass::prepare(const Built& built, const Scene& scene, const SceneView&
         }
         built.models->let_go(left);
     }
+    if (commands != nil && uniforms.shadow_strength > 0.0F) {
+        render_shadow_map(commands, built, uniforms, memory);
+    }
     list_.look(view);
+    write_instances(built, memory, drawn_, part_poses_);
+}
+
+void ThingPass::write_instances(const Built& built, FrameMemory& memory,
+                                FrameMemory::Place& out_drawn, FrameMemory::Place& out_poses) {
     const auto count = list_.count();
     if (count == 0) {
         return;
@@ -87,8 +98,52 @@ void ThingPass::prepare(const Built& built, const Scene& scene, const SceneView&
     if (poses.empty()) {
         poses.push_back({.pivot = {0, 0, 0}, .offset = {0, 0, 0}, .turn = {0, 0, 0, 1}});
     }
-    part_poses_ = memory.write(std::span<const VWPartPose>{poses});
-    drawn_ = drawn.place;
+    out_poses = memory.write(std::span<const VWPartPose>{poses});
+    out_drawn = drawn.place;
+}
+
+void ThingPass::render_shadow_map(id<MTLCommandBuffer> commands, const Built& built,
+                                  const VWSceneUniforms& uniforms, FrameMemory& memory) {
+    const std::array<SceneView::Matrix, 1> sun_mat{std::bit_cast<SceneView::Matrix>(uniforms.shadow_from_world)};
+    const SceneView sun_view{{uniforms.middle_eye.x, uniforms.middle_eye.y, uniforms.middle_eye.z},
+                             sun_mat, 600.0F};
+    list_.look(sun_view);
+    id<MTLRenderCommandEncoder> encoder = shadow_map_.begin(commands);
+    if (list_.count() > 0) {
+        FrameMemory::Place sh_drawn{};
+        FrameMemory::Place sh_poses{};
+        write_instances(built, memory, sh_drawn, sh_poses);
+        memory.write(std::span{&uniforms, 1}).bind_to_vertices(encoder, VWBufferIndexScene);
+        sh_drawn.bind_to_vertices(encoder, VWBufferIndexThings);
+        [encoder setRenderPipelineState:shadow_map_.thing_pipeline()];
+        [encoder setCullMode:MTLCullModeNone];
+        for (const auto& group : list_.groups()) {
+            const auto* shape = scene_.shape_of(group.model);
+            if (shape == nullptr) {
+                continue;
+            }
+            const auto& mesh = meshes_.at(*shape, group.level);
+            [encoder setVertexBuffer:mesh.points offset:0 atIndex:VWBufferIndexVertices];
+            [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
+                                indexCount:mesh.corner_count
+                                 indexType:MTLIndexTypeUInt16
+                               indexBuffer:mesh.corners
+                         indexBufferOffset:0
+                             instanceCount:group.count
+                                baseVertex:0
+                              baseInstance:group.first];
+        }
+        if (!imported_.empty()) {
+            [encoder setRenderPipelineState:shadow_map_.packed_pipeline()];
+            sh_poses.bind_to_vertices(encoder, VWBufferIndexModel);
+            for (const auto& group : list_.groups()) {
+                if (const auto model = imported_.find(group.model); model != imported_.end()) {
+                    packed_.encode_shadow_depth(encoder, *model->second, group);
+                }
+            }
+        }
+    }
+    [encoder endEncoding];
 }
 
 void ThingPass::encode(id<MTLRenderCommandEncoder> encoder) const {

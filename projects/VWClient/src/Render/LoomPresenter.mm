@@ -2,6 +2,7 @@
 
 #include <VWClient/Debug/StartupLog.hpp>
 #include <VWClient/Graphics/GraphicsSettings.hpp>
+#include <VWClient/Render/GroundTextures.hpp>
 #include <VWClient/Render/LoomSceneSync.hpp>
 #include <VWPhysics/Backends/Loom/MetalChip.hpp>
 
@@ -12,12 +13,68 @@
 #include <vector>
 
 namespace vw::client {
+namespace {
+
+/// One-shot startup decode of `ground-detail.ktx` (ASTC 6x6 2D array) into a flat mipmapped RGBA8 buffer.
+void upload_ground_detail_atlas(id<MTLDevice> dev, loom_render::LoomWorldRenderer<physics::MetalChip>& renderer) {
+    NSURL* folder = NSBundle.mainBundle.resourceURL;
+    if (folder == nil) { return; }
+    NSURL* ktx = [folder URLByAppendingPathComponent:@"ground-detail.ktx"];
+    if (![NSFileManager.defaultManager fileExistsAtPath:ktx.path]) { return; }
+    id<MTLTexture> tex = GroundTextures::load(dev, folder, @"ground-detail.ktx");
+    id<MTLLibrary> lib = [dev newDefaultLibrary];
+    id<MTLFunction> fn = lib != nil ? [lib newFunctionWithName:@"loom_unpack_ground_mip"] : nil;
+    if (tex == nil || fn == nil) { return; }
+    NSError* err = nil;
+    id<MTLComputePipelineState> pso = [dev newComputePipelineStateWithFunction:fn error:&err];
+    id<MTLCommandQueue> q = [dev newCommandQueue];
+    if (pso == nil || q == nil) { return; }
+
+    const std::uint32_t base = static_cast<std::uint32_t>(tex.width);
+    const std::uint32_t slices = std::min<std::uint32_t>(6U, static_cast<std::uint32_t>(tex.arrayLength));
+    const std::uint32_t mips = static_cast<std::uint32_t>(tex.mipmapLevelCount);
+    const std::uint32_t slice_stride = ((base * base) * 4U - 1U) / 3U;
+    const std::size_t total_texels = static_cast<std::size_t>(slices) * slice_stride;
+    id<MTLBuffer> staging = [dev newBufferWithLength:total_texels * sizeof(std::uint32_t) options:MTLResourceStorageModeShared];
+    if (staging == nil) { return; }
+
+    struct UnpackParams { std::uint32_t slice, side, dst_offset, mip; };
+    id<MTLCommandBuffer> cb = [q commandBuffer];
+    id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
+    [enc setComputePipelineState:pso];
+    [enc setTexture:tex atIndex:0];
+    [enc setBuffer:staging offset:0 atIndex:0];
+    for (std::uint32_t s = 0; s < slices; ++s) {
+        std::uint32_t off = s * slice_stride;
+        for (std::uint32_t m = 0; m < mips; ++m) {
+            const std::uint32_t side = std::max<std::uint32_t>(1U, base >> m);
+            const UnpackParams p{s, side, off, m};
+            [enc setBytes:&p length:sizeof(p) atIndex:1];
+            [enc dispatchThreads:MTLSizeMake(side, side, 1) threadsPerThreadgroup:MTLSizeMake(std::min(side, 8U), std::min(side, 8U), 1)];
+            off += side * side;
+        }
+    }
+    [enc endEncoding];
+    [cb commit];
+    [cb waitUntilCompleted];
+
+    const auto* ptr = static_cast<const std::uint32_t*>(staging.contents);
+    if (renderer.set_ground_atlas({ptr, total_texels}, static_cast<std::int32_t>(base))) {
+        StartupLog::write(std::format("Loom ground-detail atlas decoded ({}x{}, {} slices, {} mips, {:.1f} MB)",
+                                      base, base, slices, mips, static_cast<double>(total_texels * 4U) / 1048576.0));
+    }
+}
+
+}  // namespace
 
 struct LoomPresenter::State {
     State(std::string folder, id<MTLDevice> dev)
         : chip(std::move(folder)), renderer(chip), sync(renderer), blit_done([dev newSharedEvent]) {
         ready = chip.is_ready() && blit_done != nil && renderer.load_kernel("LoomWorldTrace");
-        if (ready) { sync.init_primitives(); }
+        if (ready) {
+            sync.init_primitives();
+            upload_ground_detail_atlas(dev, renderer);
+        }
     }
 
     physics::MetalChip chip;
@@ -56,7 +113,7 @@ bool LoomPresenter::render(id<MTLCommandBuffer> commands, const EyePicture& pict
         const double prev_ms = state_->chip.milliseconds();
         if (prev_ms > 0.0) {
             state_->gpu_samples.push_back(prev_ms);
-            if (state_->gpu_samples.size() >= 240U) {
+            if (state_->gpu_samples.size() >= 60U) {
                 auto& s = state_->gpu_samples;
                 std::ranges::sort(s);
                 StartupLog::write(std::format(
@@ -93,7 +150,7 @@ bool LoomPresenter::render(id<MTLCommandBuffer> commands, const EyePicture& pict
         return false;
     }
 
-    std::int32_t rflags = loom_render::kRenderFlagTileBinning;
+    std::int32_t rflags = loom_render::kRenderFlagTileBinning | loom_render::kRenderFlagShadowMap;
     if (GraphicsSettings::loom_compact_bvh()) { rflags |= loom_render::kRenderFlagCompactBvh; }
 
     for (std::size_t i = 0; i < picture.eye_count; ++i) {
@@ -112,9 +169,15 @@ bool LoomPresenter::render(id<MTLCommandBuffer> commands, const EyePicture& pict
         cam.terrain_origin = {state_->sync.terrain_ox(), state_->sync.terrain_oz(),
                               LoomSceneSync<physics::MetalChip>::kTerrainCell,
                               1.0F / LoomSceneSync<physics::MetalChip>::kTerrainCell};
-        cam.sky_horizon = {0.66F, 0.80F, 0.96F, 280.0F};
-        cam.sky_zenith = {0.10F, 0.34F, 0.78F, 0.0F};
-        cam.terrain_bounds = {0.0F, 0.0F, 0.62F, 0.0F};
+        cam.sky_horizon = {0.62F, 0.74F, 0.84F, 600.0F};
+        cam.sky_zenith = {0.10F, 0.27F, 0.58F, 0.0F};
+        cam.terrain_bounds = {0.0F, 0.0F, uniforms.clouds.cover, 0.0F};
+        cam.cloud_seed = uniforms.clouds.seed;
+        cam.cloud_pattern = {uniforms.clouds.pattern[0].x, uniforms.clouds.pattern[0].y,
+                             uniforms.clouds.pattern[1].x, uniforms.clouds.pattern[1].y};
+        cam.cloud_params = {uniforms.clouds.cover, uniforms.clouds.change,
+                            1.0F / loom_render::kCloudPeriodMetres, 0.0F};
+        cam.ground_params = {uniforms.ground_offset.x, uniforms.ground_offset.y, uniforms.ground_blur, 0.0F};
         cam.render_flags = rflags;
         state_->renderer.submit_eye(cam, i, slot);
     }

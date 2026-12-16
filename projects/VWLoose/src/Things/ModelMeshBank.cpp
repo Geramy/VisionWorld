@@ -65,18 +65,42 @@ std::shared_ptr<const ModelMeshEntry> ModelMeshBank::decode(ByteView model_file_
 
     auto entry = std::make_shared<ModelMeshEntry>();
     entry->points.reserve(chosen->points()->size());
+    entry->uvs.reserve(chosen->points()->size());
+    const auto* mats = file->materials();
     for (const auto* pt : *chosen->points()) {
         const auto& p = *pt->place();
         // Exact same unit-cube formula as Packed.metal: (place / 65535.0) - 0.5.
         entry->points.push_back({static_cast<float>(p[0]) * kInvPlace - 0.5F,
                                  static_cast<float>(p[1]) * kInvPlace - 0.5F,
                                  static_cast<float>(p[2]) * kInvPlace - 0.5F});
+        const auto& uv = *pt->picture();
+        float u = static_cast<float>(uv[0]) * kInvPlace, v = static_cast<float>(uv[1]) * kInvPlace;
+        const std::uint32_t mi = pt->material() & 0xFFU;
+        if (mats != nullptr && mi < mats->size()) {
+            const auto* m = mats->Get(mi);
+            u = (*m->picture_low())[0] + u * (*m->picture_size())[0];
+            v = (*m->picture_low())[1] + v * (*m->picture_size())[1];
+        }
+        entry->uvs.push_back({u, v});
     }
     const std::size_t raw_tris = chosen->corners()->size() / 3U;
     const std::size_t tri_count = std::min(raw_tris, physics::MeshBvhMaker::kMaxTriangles);
     entry->indices.reserve(tri_count * 3U);
     for (std::size_t i = 0; i < tri_count * 3U; ++i) {
         entry->indices.push_back(chosen->corners()->Get(static_cast<flatbuffers::uoffset_t>(i)));
+    }
+    if (mats != nullptr && !mats->empty()) {
+        entry->tri_colors.reserve(tri_count);
+        for (std::size_t t = 0; t < tri_count; ++t) {
+            const auto* p0 = chosen->points()->Get(entry->indices[t * 3U]);
+            const auto* m = mats->Get(std::min<std::uint32_t>(p0->material() & 0xFFU, mats->size() - 1U));
+            const std::uint32_t dye = p0->dye();
+            const float dr = static_cast<float>(dye & 0xFFU) / 255.0F, dg = static_cast<float>((dye >> 8U) & 0xFFU) / 255.0F,
+                        db = static_cast<float>((dye >> 16U) & 0xFFU) / 255.0F;
+            const auto pm = static_cast<std::uint32_t>(std::clamp(0.04F + 0.66F * m->metal(), 0.0F, 1.0F) * 255.0F + 0.5F);
+            const auto pr = static_cast<std::uint32_t>(std::clamp(m->roughness(), 0.0F, 1.0F) * 255.0F + 0.5F);
+            entry->tri_colors.push_back({(*m->tint())[0] * dr, (*m->tint())[1] * dg, (*m->tint())[2] * db, static_cast<float>((pm << 8U) | pr)});
+        }
     }
     const auto* vparts = chosen->vertex_parts();
     if (vparts != nullptr && vparts->size() == chosen->points()->size()) {

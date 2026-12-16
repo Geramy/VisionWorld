@@ -157,12 +157,9 @@ void MetalChip::do_launch(KernelId kernel, std::span<const ChipMemory> memory,
     if (in.next == nil) {
         in.begin();
     } else if (order == Order::AfterAll) {
-        // Untracked residency-set GPU buffers require an explicit MTLFence across encoder
-        // boundaries to guarantee completion and L2 cache visibility before dependent reads.
-        [in.encoder updateFence:in.fence];
-        [in.encoder endEncoding];
-        in.encoder = [in.next computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
-        [in.encoder waitForFence:in.fence];
+        // Concurrent encoder buffer barrier synchronizes all prior buffer writes (including
+        // untracked residency-set buffers) without tearing down the compute encoder.
+        [in.encoder memoryBarrierWithScope:MTLBarrierScopeBuffers];
     }
     const std::size_t slot = in.table_cursor;
     in.table_cursor = (in.table_cursor + 1U) % kMostLaunches;

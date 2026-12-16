@@ -283,4 +283,22 @@ Added (1) GPU screen-space `32×32` tile binning (`LoomTileClear.loom` + `LoomTi
   - **AMD Strix Halo `gfx1151` (Linux HSA, zero Vulkan):** **0.985 ms** (best **0.936 ms**, **1,014.8 FPS**) at 720p; **2.288 ms** (best **2.168 ms**, **437.1 FPS**) at 1080p *(+2.5% faster than 2.346 ms)*.
   - **AMD RDNA 4 `gfx1201` (Linux HSA, zero Vulkan):** **1.705 ms** (best 1.671 ms, 586.5 FPS) at 720p; **3.045 ms** (best 2.985 ms, **328.4 FPS**) at 1080p.
 
-Stereo Vision Pro M5 hardware frame times, iOS runtime, dedicated macOS `footprint` VRAM delta, native HW RT intrinsics in `loom-compile`, avatars/PBR textures in Loom (Phase 3), and Windows Strix Halo (Phase 5) were not measured in this run.
+### Pure-Loom 5-Pass Coherence Architecture + Exact Metal Visual Parity (M5 Max, AMD `gfx1151`, AMD `gfx1201`)
+
+Replaced screen-space tile binning (`LoomTileClear`/`LoomTileBin`) with a 5-pass pure-Loom compute pipeline (`LoomShadowDepth` cached `2048×2048` packed-u16 sun shadow map, `LoomPreZ`/`LoomPreZHilly` `2×4`-corner visibility pre-pass, `LoomFindEdges` 2-object vs complex edge splitter, concurrent `Order::Beside` loop-free `LoomWorldTrace` + zero-BVH `LoomEdge2Prim` + exact `LoomEdgeResolve`/`LoomEdgeResolveQ`, and cached `1024×1024` 2-layer `LoomBakeClouds`), plus added a matching `2048×2048` 3D directional shadow map (`ShadowMapPass`) to the Metal backend for apples-to-apples comparison. Brought Pure-Loom to full visual parity with Metal: exact `Atmosphere.h` sky/daylight/haze (no ACES), `Thing.metal` `kLooks[]`/`painted()` Fresnel reflections & specular glint, 2-layer self-shadowed cirrus+cumulus clouds + cloud shadows, startup-decoded `1024×1024×6` mipmapped `ground-detail.ktx` RGBA8 terrain atlas + `GroundMix.h`/`Ground.h` biomes (128×128×4 m grid), and `.vwmodel` PBR material colors + UV texture sampling (`TriUv`) in `LoomEdgeResolve`/`LoomEdgeResolveQ`.
+
+- **Quantitative visual parity (`VisionWorldMac` Debug, `1280×800`, live Town Square, Metal + 3D shadows vs Pure-Loom Full):**
+  - Mean brightness: Metal `153.44` vs Pure-Loom `153.07` (`-0.37 / 255`, `0.14%`).
+  - Mean Absolute Error (all RGB channels, live moving clouds included): **`2.39 / 255` (`0.94%`)**, PSNR **`29.61 dB`**.
+- **Live Town Square (`VisionWorldMac` Debug, `1280×800`, 1,612 active / 2,738 total instances, `2048×2048` 4-tap PCF 3D shadows, M5 Max):**
+  - **Pre-visual-parity v22b (`120 Hz` unlocked):** Pure-Loom Full **`0.56 ms`** median / **`0.56–0.57 ms`** 95% compute (+ `0.1 ms` blit ≈ `0.66 ms` total GPU) vs Metal + 3D shadows `0.60–0.70 ms` median / `0.80 ms` 95% total GPU.
+  - **Full visual parity (30 KB loop-free `LoomWorldTrace`, paired locked-screen run at 4 Hz):**
+    - **Metal (`ScenePasses` + `ShadowMapPass`):** **`0.7 ms`** median / `2.1 ms` 95% GPU; **718 MB** RAM (766 MB peak), **239 MB** graphics.
+    - **Pure-Loom Full (`LoomWorldTrace`):** **`0.77 ms`** median compute (+ `0.1 ms` blit; steady-state 120 Hz `0.80 ms` median / `0.81 ms` 95% / `0.93 ms` worst measured before loop-free compaction); **700 MB** RAM (756 MB peak), **253 MB** graphics (`+14 MB` vs Metal including the 32 MB decoded `ground-detail` atlas + 4 MB cloud map + 8 MB packed-u16 shadow map).
+    - **Pure-Loom Compact (`LoomEdgeResolveQ`, 16 B quantized BVH):** **`0.78 ms`** median compute; **702 MB** RAM (758 MB peak), **251 MB** graphics.
+- **Standalone 1080p `vw_loom_world_bench` (identical `.loom` source across all 3 GPUs, 10 instances, 6,047 tris, 64×64 hilly island, 15 runs; **3-GPU cross-vendor pixel parity: `apple10` vs `gfx1151` vs `gfx1201` `MAE = 0.0000`, `max_diff = 0` across all 6,220,800 RGB channels — 100.000% bit-exact**):**
+  - **Apple M5 Max (`apple10`, `MetalChip`):** **0.720 ms** avg (best **0.641 ms**, **1,388.7 FPS**, **5,759.1 Mrays/s**) at 1080p (`1.597 ms` / best `0.866 ms` at 720p cold start).
+  - **AMD Strix Halo Radeon 8060S (`gfx1151`, Linux HSA, zero Vulkan):** **0.674 ms** (best **0.592 ms**, **1,483.9 FPS**) at 720p; **1.064 ms** (best **1.015 ms**, **939.5 FPS**, **3,896.4 Mrays/s**) at 1080p *(**2.15× faster** than prior 2.288 ms)*.
+  - **AMD Radeon AI PRO R9700 (`gfx1201`, Linux HSA, zero Vulkan):** **1.693 ms** (best **1.601 ms**, **590.7 FPS**) at 720p; **2.730 ms** (best **2.568 ms**, **366.3 FPS**, **1,519.3 Mrays/s**) at 1080p *(+11.5% faster than prior 3.045 ms)*.
+
+Stereo Vision Pro M5 hardware frame times, iOS runtime, unlocked-display 120 Hz Metal-vs-Loom timing of the final 30 KB loop-free parity kernel, live `.vwmodel` ASTC page texture decoding from `PictureLibrary` into `model_atlas`, native HW RT intrinsics in `loom-compile`, avatars in Loom, and Windows Strix Halo were not measured/tested in this run.

@@ -2,8 +2,9 @@
 
 #include <VWClient/Models/ImportedModels.hpp>
 #include <VWClient/Models/PackedPass.hpp>
-#include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/FrameMemory.hpp>
+#include <VWClient/Render/PipelineFactory.hpp>
+#include <VWClient/Render/ShadowMapPass.hpp>
 #include <VWClient/Things/ThingMeshes.hpp>
 #include <VWClient/Things/ThingShadows.hpp>
 #include <VWClientCore/Loose/LooseScene.hpp>
@@ -38,8 +39,10 @@ public:
         double now_sec = 0.0;
     };
 
-    void prepare(const Built& built, const Scene& scene, const SceneView& view,
-                 FrameMemory& memory);
+    void prepare(id<MTLCommandBuffer> commands, const Built& built, const Scene& scene,
+                 const SceneView& view, const VWSceneUniforms& uniforms, FrameMemory& memory);
+    /// Binds the 2048x2048 directional 3D shadow map for object-on-object and ground shading.
+    void bind_shadow_map(id<MTLRenderCommandEncoder> encoder) const { shadow_map_.bind(encoder); }
     /// What they keep from the sun, for things that were prepared before.
     void prepare_shadows(const WorldGround& ground, const ThingShadows::Sight& sight,
                          FrameMemory& memory) {
@@ -53,6 +56,10 @@ public:
 
 private:
     void take_in(ImportedModels& models);
+    void write_instances(const Built& built, FrameMemory& memory,
+                         FrameMemory::Place& drawn, FrameMemory::Place& poses);
+    void render_shadow_map(id<MTLCommandBuffer> commands, const Built& built,
+                           const VWSceneUniforms& uniforms, FrameMemory& memory);
     /// Calls `draw(PackedModel, SceneGroup)` for each group of imported things.
     template <typename Draw>
     void draw_imported(id<MTLRenderCommandEncoder> encoder, const Draw& draw) const;
@@ -64,6 +71,7 @@ private:
     ThingScene scene_{list_};
     LooseScene loose_{list_, scene_};
     ThingShadows shadows_;
+    ShadowMapPass shadow_map_;
     FrameMemory::Place drawn_;
     FrameMemory::Place part_poses_;
     PackedPass packed_;

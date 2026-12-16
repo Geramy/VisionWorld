@@ -23,24 +23,20 @@ namespace vw::client {
 template <typename Chip>
 class LoomSceneSync {
 public:
-    static constexpr int kTerrainSide = 64;
-    static constexpr float kTerrainCell = 3.0F;
+    static constexpr int kTerrainSide = 128;
+    static constexpr float kTerrainCell = 4.0F;
 
     explicit LoomSceneSync(loom_render::LoomWorldRenderer<Chip>& renderer) : renderer_(renderer) {}
 
     void init_primitives() {
-        primitives_[0] = renderer_.add_primitive(things::Shape::Box);
-        primitives_[1] = renderer_.add_primitive(things::Shape::Ball);
-        primitives_[2] = renderer_.add_primitive(things::Shape::Cylinder);
-        primitives_[3] = renderer_.add_primitive(things::Shape::Cone);
-        primitives_[4] = renderer_.add_primitive(things::Shape::Ramp);
+        primitives_ = {renderer_.add_primitive(things::Shape::Box), renderer_.add_primitive(things::Shape::Ball),
+                       renderer_.add_primitive(things::Shape::Cylinder), renderer_.add_primitive(things::Shape::Cone),
+                       renderer_.add_primitive(things::Shape::Ramp)};
     }
 
     void sync_terrain(const WorldGround& ground, float eye_x, float eye_z) {
         const float dx = eye_x - terrain_cx_, dz = eye_z - terrain_cz_;
-        if (terrain_ready_ && ground.land_number() == land_number_ && (dx * dx + dz * dz) < 64.0F) {
-            return;
-        }
+        if (terrain_ready_ && ground.land_number() == land_number_ && (dx * dx + dz * dz) < 64.0F) { return; }
         terrain_cx_ = std::floor(eye_x / kTerrainCell) * kTerrainCell;
         terrain_cz_ = std::floor(eye_z / kTerrainCell) * kTerrainCell;
         terrain_ox_ = terrain_cx_ - 0.5F * static_cast<float>(kTerrainSide - 1) * kTerrainCell;
@@ -50,8 +46,7 @@ public:
             const float z = terrain_oz_ + static_cast<float>(gz) * kTerrainCell;
             for (int gx = 0; gx < kTerrainSide; ++gx) {
                 const float x = terrain_ox_ + static_cast<float>(gx) * kTerrainCell;
-                heights_[static_cast<std::size_t>(gz * kTerrainSide + gx)] =
-                    ground.height_at(x, z).value_or(ground.sea_level() - 2.0F);
+                heights_[static_cast<std::size_t>(gz * kTerrainSide + gx)] = ground.height_at(x, z).value_or(ground.sea_level() - 2.0F);
             }
         }
         renderer_.set_terrain_grid(heights_, kTerrainSide);
@@ -154,14 +149,31 @@ private:
         h ^= v + 0x9E3779B97F4A7C15ULL + (h << 6U) + (h >> 2U);
     }
 
+    /// Matches Metal `Thing.metal` `kLooks[]` + `linear()` + `painted()` bit-for-bit.
     [[nodiscard]] static loom_render::TriColor color_from(const things::ThingForm& form) {
-        const float r = static_cast<float>((form.color >> 16U) & 0xFFU) / 255.0F;
-        const float g = static_cast<float>((form.color >> 8U) & 0xFFU) / 255.0F;
-        const float b = static_cast<float>(form.color & 0xFFU) / 255.0F;
-        const float gloss = form.material == things::Material::Glass ? 0.90F
-                            : form.material == things::Material::Metal ? 0.65F
-                                                                       : 0.04F;
-        return {r, g, b, gloss};
+        struct Look { float r, g, b, mirrors, roughness; };
+        static constexpr std::array<Look, 7> kLooks{{
+            {0.50F, 0.48F, 0.45F, 0.04F, 0.90F},  // stone
+            {0.42F, 0.25F, 0.12F, 0.04F, 0.70F},  // wood
+            {0.62F, 0.62F, 0.64F, 0.70F, 0.35F},  // metal
+            {0.45F, 0.60F, 0.58F, 0.10F, 0.10F},  // glass
+            {0.16F, 0.16F, 0.17F, 0.04F, 0.80F},  // rubber
+            {0.66F, 0.80F, 0.90F, 0.08F, 0.20F},  // ice
+            {0.70F, 0.66F, 0.60F, 0.02F, 1.00F},  // cloth
+        }};
+        const std::size_t mi = std::min<std::size_t>(
+            static_cast<std::size_t>(form.material) > 0U ? static_cast<std::size_t>(form.material) - 1U : 0U, kLooks.size() - 1U);
+        const auto& lk = kLooks[mi];
+        const float sr = static_cast<float>((form.color >> 16U) & 0xFFU) / 255.0F;
+        const float sg = static_cast<float>((form.color >> 8U) & 0xFFU) / 255.0F;
+        const float sb = static_cast<float>(form.color & 0xFFU) / 255.0F;
+        const float lr = sr * sr, lg = sg * sg, lb = sb * sb;
+        const float t = std::clamp((std::min({lr, lg, lb}) - 0.75F) * 4.0F, 0.0F, 1.0F);
+        const float bare = t * t * (3.0F - 2.0F * t);
+        const auto pm = static_cast<std::uint32_t>(std::clamp(lk.mirrors, 0.0F, 1.0F) * 255.0F + 0.5F);
+        const auto pr = static_cast<std::uint32_t>(std::clamp(lk.roughness, 0.0F, 1.0F) * 255.0F + 0.5F);
+        return {(lr * 0.85F) * (1.0F - bare) + lk.r * bare, (lg * 0.85F) * (1.0F - bare) + lk.g * bare,
+                (lb * 0.85F) * (1.0F - bare) + lk.b * bare, static_cast<float>((pm << 8U) | pr)};
     }
 
     [[nodiscard]] static std::array<float, 4> mul_quat(const std::array<float, 4>& a,
@@ -172,27 +184,18 @@ private:
                 a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]};
     }
 
-    [[nodiscard]] std::uint64_t fingerprint(const WorldMoment& moment,
-                                            std::int64_t cell_x, std::int64_t cell_z, int sector) const {
+    [[nodiscard]] std::uint64_t fingerprint(const WorldMoment& moment, std::int64_t cx, std::int64_t cz, int sec) const {
         std::uint64_t h = 14695981039346656037ULL;
-        hash_mix(h, static_cast<std::uint64_t>(cell_x));
-        hash_mix(h, static_cast<std::uint64_t>(cell_z));
-        hash_mix(h, static_cast<std::uint64_t>(sector));
-        const auto orig = moment.scene.origin();
-        hash_mix(h, static_cast<std::uint64_t>(orig.x()));
-        hash_mix(h, static_cast<std::uint64_t>(orig.y()));
-        hash_mix(h, static_cast<std::uint64_t>(orig.z()));
-        hash_mix(h, model_blas_.size());
-        hash_mix(h, moment.meshes != nullptr ? moment.meshes->revision() : 0U);
+        hash_mix(h, static_cast<std::uint64_t>(cx)); hash_mix(h, static_cast<std::uint64_t>(cz)); hash_mix(h, static_cast<std::uint64_t>(sec));
+        const auto o = moment.scene.origin();
+        hash_mix(h, static_cast<std::uint64_t>(o.x())); hash_mix(h, static_cast<std::uint64_t>(o.y())); hash_mix(h, static_cast<std::uint64_t>(o.z()));
+        hash_mix(h, model_blas_.size()); hash_mix(h, moment.meshes != nullptr ? moment.meshes->revision() : 0U);
         if (moment.things != nullptr) {
-            hash_mix(h, moment.things->squares.size());
+            hash_mix(h, moment.things->squares.size()); hash_mix(h, moment.things->own.size()); hash_mix(h, moment.things->hidden.size());
             for (const auto& [sq, vec] : moment.things->squares) {
-                hash_mix(h, reinterpret_cast<std::uintptr_t>(vec.get()));
-                hash_mix(h, vec ? vec->size() : 0U);
+                hash_mix(h, reinterpret_cast<std::uintptr_t>(vec.get())); hash_mix(h, vec ? vec->size() : 0U);
                 hash_mix(h, static_cast<std::uint64_t>(sq.x) ^ (static_cast<std::uint64_t>(sq.z) << 32U));
             }
-            hash_mix(h, moment.things->own.size());
-            hash_mix(h, moment.things->hidden.size());
         }
         hash_mix(h, moment.loose.size());
         for (const auto& item : moment.loose) {
@@ -210,20 +213,16 @@ private:
                                                    bool& use_ov, std::uint32_t& shape_flags) {
         if (form.model) {
             if (const auto it = model_blas_.find(form.model->file); it != model_blas_.end()) {
-                use_ov = false;
-                shape_flags = 0U;
-                return it->second;
+                use_ov = false; shape_flags = 0U; return it->second;
             }
             if (auto entry = meshes != nullptr ? meshes->peek(form.model->file) : nullptr) {
                 std::vector<std::string_view> names;
                 names.reserve(entry->parts.size());
                 for (const auto& p : entry->parts) { names.push_back(p.name); }
-                if (const auto h = renderer_.add_mesh(entry->points, entry->indices, entry->tri_parts, names, false);
-                    h.valid()) {
+                if (const auto h = renderer_.add_mesh(entry->points, entry->indices, entry->tri_parts, names, false,
+                                                      entry->tri_colors, entry->uvs); h.valid()) {
                     model_blas_.emplace(form.model->file, h);
-                    use_ov = false;
-                    shape_flags = 0U;
-                    return h;
+                    use_ov = false; shape_flags = 0U; return h;
                 }
             }
             if (requested_.insert(form.model->file).second) { want_models_.push_back(*form.model); }

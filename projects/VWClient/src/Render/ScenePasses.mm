@@ -73,13 +73,16 @@ void ScenePasses::prepare(id<MTLCommandBuffer> commands, const Scene& scene, con
                           .pixels_per_metre = pixels_per_metre(sight) * sight.finer_people});
     }
     const bool has_things = scene.things != nullptr && scene.parts.has(FramePart::Things);
-    things_.prepare({has_things ? *scene.things : ThingsMoment{}, scene.models,
+    things_.prepare(commands,
+                    {has_things ? *scene.things : ThingsMoment{}, scene.models,
                      scene.parts.has(FramePart::Things) ? scene.loose : std::span<const ShownThing>{},
                      scene.anims, scene.meshes, scene.anim_time_sec},
-                    scene.scene, view_from(sight), sight.memory);
-    things_.prepare_shadows(scene.ground,
-                            {sight.uniforms.sun_direction, graphics.has_shadows()},
-                            sight.memory);
+                    scene.scene, view_from(sight), sight.uniforms, sight.memory);
+    if (sight.uniforms.shadow_strength <= 0.0F) {
+        things_.prepare_shadows(scene.ground,
+                                {sight.uniforms.sun_direction, graphics.has_shadows()},
+                                sight.memory);
+    }
 }
 
 bool ScenePasses::keep_ground(id<MTLCommandBuffer> commands, const Scene& scene, const Sight& sight) {
@@ -96,6 +99,7 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
     scene.ground_textures.bind(encoder, graphics.ground_reads());
     clouds_.bind(encoder);
     ground_noise_.bind(encoder);
+    things_.bind_shadow_map(encoder);
     if (scene.parts.has(FramePart::Land)) {
         if (const auto* land = scene.ground.server_land()) {
             kept_ground_.bind(encoder);
@@ -121,7 +125,7 @@ void ScenePasses::encode(id<MTLRenderCommandEncoder> encoder, const Scene& scene
     if (scene.parts.has(FramePart::Sky)) {
         sky_.encode(encoder, scene.painted.has(FramePart::Sky));
     }
-    if (scene.parts.has(FramePart::Land)) {
+    if (scene.parts.has(FramePart::Land) && sight.uniforms.shadow_strength <= 0.0F) {
         things_.encode_shadows(encoder);
     }
     if (has_people) {

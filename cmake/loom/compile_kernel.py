@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compiles a Loom kernel for the M5 into a library that Metal can load.
 
-compile_kernel.py <loom-compile> <format> <kernel.loom> <library.metallib>
+compile_kernel.py <loom-compile> <format> <kernel.loom> <library.metallib> [root_symbol]
 """
 
 import subprocess

@@ -240,4 +240,8 @@ struct VWSceneUniforms {
     float ground_blur; ///< See GraphicsChoice.
     /// Between both eyes. From some metres on light looks the same from there, and is worked out once for both.
     simd_float3 middle_eye;
+    /// Orthographic light-space clip matrix for the 3D directional shadow map.
+    simd_float4x4 shadow_from_world;
+    /// 1 while the 3D directional shadow map is active, 0 otherwise.
+    float shadow_strength;
 };

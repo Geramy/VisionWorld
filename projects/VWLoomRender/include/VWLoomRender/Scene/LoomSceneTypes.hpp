@@ -8,13 +8,23 @@ namespace vw::loom_render {
 /// Render mode bitflags carried in `RenderCamera::render_flags`.
 inline constexpr std::int32_t kRenderFlagCompactBvh = 1 << 1;
 inline constexpr std::int32_t kRenderFlagTileBinning = 1 << 2;
+inline constexpr std::int32_t kRenderFlagShadowMap = 1 << 3;
 
-/// Screen-space tile binning constants (`32x32` screen tiles, 16 max instances/tile + global list).
-inline constexpr std::int32_t kBinTileShift = 5;
-inline constexpr std::int32_t kBinTileSize = 32;
-inline constexpr std::int32_t kMaxTileRefs = 16;
+/// Screen-space tile binning constants (`16x16` screen tiles, 32 depth-sorted instances/tile + global list).
+inline constexpr std::int32_t kBinTileShift = 4;
+inline constexpr std::int32_t kBinTileSize = 16;
+inline constexpr std::int32_t kMaxTileRefs = 32;
 
-/// Camera + scene + heightfield + binning + quantized-BVH descriptor (256 B, buffer 0).
+/// Pure-Loom directional compute shadow map parameters (matches Metal `ShadowMapPass`).
+inline constexpr std::int32_t kShadowMapSize = 2048;
+inline constexpr float kShadowHalfExtent = 72.0F;
+inline constexpr float kShadowHalfDepth = 120.0F;
+
+/// Pure-Loom cached 2-layer periodic world cloud map (`RGBA8`: R=low, G=sun_shade, B=high cirrus).
+inline constexpr std::int32_t kCloudMapSize = 1024;
+inline constexpr float kCloudPeriodMetres = 65536.0F;
+
+/// Camera + scene + heightfield + shadow-map + cloud + ground-texture descriptor (368 B, buffer 0).
 struct alignas(16) RenderCamera {
     std::int32_t width = 0;
     std::int32_t height = 0;
@@ -23,26 +33,61 @@ struct alignas(16) RenderCamera {
     std::array<float, 4> pos{};             // xyz, tan(fov_y * 0.5)
     std::array<float, 4> right{};           // xyz, aspect
     std::array<float, 4> up{};              // xyz, sea_level
-    std::array<float, 4> fwd{};             // xyz, sun_strength
+    std::array<float, 4> fwd{};             // xyz, inv_width (stamped by renderer)
     std::array<float, 4> sun{};             // normalized xyz toward sun, time_sec
     std::array<float, 4> terrain_origin{};  // origin_x, origin_z, cell_size, inv_cell_size
     std::array<float, 4> sky_horizon{};     // rgb, fog_distance
-    std::array<float, 4> sky_zenith{};      // rgb, 0
-    std::array<float, 4> terrain_bounds{};  // min_y, max_y, cloud_coverage (0..1), 0
+    std::array<float, 4> sky_zenith{};      // rgb, inv_fog_distance (stamped by renderer)
+    std::array<float, 4> terrain_bounds{};  // min_y, max_y, cloud_coverage (0..1), inv_height (stamped)
     std::int32_t shadow_tlas_offset = 0;    // offset in tlas/qtlas buffer for shadow-caster TLAS
     std::int32_t shadow_tlas_count = 0;     // node count of shadow-caster TLAS
     std::int32_t inst_count = 0;            // number of active instances in inst/inst_aabb buffers
-    std::int32_t render_flags = kRenderFlagTileBinning;
+    std::int32_t render_flags = kRenderFlagTileBinning | kRenderFlagShadowMap;
     std::int32_t pixel_offset = 0;          // pixel offset into pixels buffer (0 for eye 0, w*h for eye 1)
-    std::int32_t tiles_x = 0;               // ceil(width / 32)
-    std::int32_t tiles_y = 0;               // ceil(height / 32)
+    std::int32_t tiles_x = 0;               // ceil(width / 16)
+    std::int32_t tiles_y = 0;               // ceil(height / 16)
     std::int32_t quant_ready = 0;           // 1 when 16-byte quantized BVH buffer is valid
     std::array<float, 4> q_origin{};        // primary quantized BVH root lo.xyz, 0
     std::array<float, 4> q_scale{};         // primary quantized BVH (hi - lo) / 65535, 0
     std::array<float, 4> q_sh_origin{};     // shadow quantized BVH root lo.xyz, 0
     std::array<float, 4> q_sh_scale{};      // shadow quantized BVH (hi - lo) / 65535, 0
+    std::array<float, 4> sh_right{};        // shadow ortho right.xyz / half_ext, -cx / half_ext
+    std::array<float, 4> sh_up{};           // shadow ortho up.xyz / half_ext, -cy / half_ext
+    std::array<float, 4> sh_fwd{};          // shadow ortho fwd.xyz / (2*half_depth), (half_depth - cz) / (2*half_depth)
+    std::int32_t shadow_side = 0;           // 2048 when compute shadow map is active, 0 for RT shadow fallback
+    std::uint32_t cloud_seed = 0;           // shared world weather seed (`VWClouds::seed`)
+    std::int32_t cloud_side = 0;            // 1024 when cached 2-layer cloud map is valid, 0 otherwise
+    std::int32_t ground_tex_size = 0;       // 1024 when mipmapped `ground-detail` RGBA8 atlas is loaded, 0 otherwise
+    std::array<float, 4> cloud_pattern{};   // low.x, low.y, high.x, high.y (metres, from `VWClouds::pattern`)
+    std::array<float, 4> cloud_params{};    // cover (0..1), change, 1/65536, 0
+    std::array<float, 4> ground_params{};   // ground_offset.x, ground_offset.y, ground_blur, 0
 };
-static_assert(sizeof(RenderCamera) == 256);
+static_assert(sizeof(RenderCamera) == 368);
+
+/// Parameters for `LoomBakeClouds` (48 B, buffer 0).
+struct alignas(16) CloudBakeParams {
+    std::int32_t side = kCloudMapSize;
+    std::uint32_t seed = 0;
+    float cover = 0.0F;
+    float change = 0.0F;
+    std::array<float, 4> sun_dir{};         // normalized sun xyz, 0
+    std::array<float, 4> pad{};
+};
+static_assert(sizeof(CloudBakeParams) == 48);
+
+/// Orthographic sun camera for `LoomShadowDepth` (96 B, buffer 0).
+struct alignas(16) ShadowCamera {
+    std::int32_t side = 0;
+    std::int32_t sh_tlas_offset = 0;
+    std::int32_t sh_tlas_count = 0;
+    std::int32_t pad0 = 0;
+    std::array<float, 4> origin{};  // near sun-plane center xyz, 2 * kShadowHalfDepth
+    std::array<float, 4> right{};   // right_unit * kShadowHalfExtent, 0
+    std::array<float, 4> up{};      // up_unit * kShadowHalfExtent, 0
+    std::array<float, 4> fwd{};     // -sun_dir (unit), 1 / (2 * kShadowHalfDepth)
+    std::array<float, 4> pad1{};
+};
+static_assert(sizeof(ShadowCamera) == 96);
 
 /// World-space AABB + flags for screen-space tile binning and aligned-box fast-path (32 B, buffer 8).
 struct alignas(16) InstanceAabb {
@@ -97,6 +142,20 @@ struct alignas(16) TriColor {
     float gloss = 0.25F;
 };
 static_assert(sizeof(TriColor) == 16);
+
+/// Per-triangle UV interpolation + flat model texture descriptor (32 B, LoomEdgeResolve buffer 14).
+/// `tex_side == 0` disables texture lookup (flat `TriColor` only); otherwise samples `model_atlas[tex_offset]`.
+struct alignas(16) TriUv {
+    float u0 = 0.0F;
+    float v0 = 0.0F;
+    float du1 = 0.0F;
+    float dv1 = 0.0F;
+    float du2 = 0.0F;
+    float dv2 = 0.0F;
+    std::int32_t tex_offset = 0;
+    std::int32_t tex_side = 0;
+};
+static_assert(sizeof(TriUv) == 32);
 
 /// Local-space bounds of one uploaded BLAS mesh.
 struct BlasHandle {
