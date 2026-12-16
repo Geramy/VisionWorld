@@ -27,6 +27,17 @@ TEST(LandNewsTest, SaysWhoseLandItIs) {
     EXPECT_EQ(land.title(), "Closed land of Ann");
 }
 
+TEST(LandNewsTest, LemonHidesBlockedOwnersAndClosedLandOwners) {
+    LandNews land{.facts = {.state = land::LandState::Owned}, .city = city_of_ann()};
+    EXPECT_EQ(land.title_for_lemon(false), "Land of Ann");
+    EXPECT_EQ(land.title_for_lemon(true), "Someone's land");
+    land.facts.actions = land::ActionSet::all();
+    EXPECT_EQ(land.title_for_lemon(true), "Your land");
+    land.facts.state = land::LandState::Closed;
+    EXPECT_EQ(land.title_for_lemon(false), "This land is closed to you.");
+    EXPECT_EQ(land.title_for_lemon(true), "This land is closed to you.");
+}
+
 TEST(LandNewsTest, KnowsWhoMayDoEverything) {
     const LandNews land{.facts = {.state = land::LandState::Owned, .actions = land::ActionSet::all()},
                         .city = city_of_ann()};

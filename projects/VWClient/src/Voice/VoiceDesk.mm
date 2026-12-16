@@ -28,6 +28,12 @@ void TalkDesk::add_companion_options(OptionList& options, VoiceLink& link) {
     options.add(Ability::Companion, {
         .id = "lemon-fresh", .name = "Start Fresh", .symbol = "arrow.counterclockwise",
         .applies = owned, .act = [&link](const Target& target) { link.fresh_bot = target.player; }});
+#ifdef VW_DEVELOPMENT
+    options.add(Ability::Companion, {
+        .id = "lemon-dismiss-test-message", .name = "Dismiss Test Instructions", .symbol = "xmark",
+        .applies = [&link, owned](const Target& target) { return owned(target) && link.lemon_message_shown; },
+        .act = [&link](const Target&) { link.lemon_message_dismiss = true; }});
+#endif
 }
 
 VoiceDesk::VoiceDesk(VoiceLink& link, std::shared_ptr<NeighbourLink> neighbours,

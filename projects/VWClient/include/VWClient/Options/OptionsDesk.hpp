@@ -47,6 +47,7 @@ public:
     void watch(std::optional<std::uint32_t> walking_pinch, const Scene& scene, float seconds);
     /// What the hands hold now does not count, and nothing stays open.
     void pause();
+    void describe_for_lemon(const Scene& scene);
 
     /// What can be done with a place that the player held on a map, or whose sign they pinched.
     template <typename Held>

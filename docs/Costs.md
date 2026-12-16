@@ -170,6 +170,12 @@ shader, with no vertex asset or texture. The expression fits in existing padding
 64-byte per-avatar GPU record. The renderer receives one local state value and continues
 to use the frame's existing clock. No additional messages are sent to the world.
 
+During transcription, reasoning and voice preparation, the existing visor fragment shader
+draws scrolling terminal-style rows from the phase and frame clock. Geometry, draw calls,
+textures and the per-avatar record size are unchanged. A Metal replay of the processing
+branch rendered the three distinct phases at two times. That replay checks animation. The
+change in GPU time, CPU time and memory use has not been measured.
+
 In a paired Mac Debug trial, the same player spawned one bot on the same loopback world,
 at the same camera position. The baseline used the original box shader. The updated
 client used the rounded shader and private face states at `852e73af`. Both screenshots
@@ -187,6 +193,73 @@ These measurements include the whole app. Another rendering test was active duri
 of the baseline run, and each version ran once. The values do not establish a speedup.
 Graphics allocation uses shared memory on this Mac. Separate dedicated VRAM, headset
 costs, many visible bots, and per-expression costs were not measured.
+
+## Lemon Bot world questions
+
+Calculated work for a turn that uses the scene includes one render-thread snapshot, one
+target ray, and one scan of loaded building objects that keeps up to six nearby results.
+Idle frames check one mailbox and allocate no snapshot. No additional GPU passes, textures
+or buffers are used. A land question can add one existing authenticated world request.
+Direct world replies use no chat completion. A model-assisted turn can request up to four
+tools in one completion, then speak the verified facts locally. Each fact is limited to
+1,200 characters. Snapshot waits time out after one second.
+Active and idle CPU, GPU, RAM and VRAM deltas have not been measured.
+
+On an M3 Max Mac, the production Swift client and turn handler at `041d3980` asked each
+model eight matched world questions using synthetic scene facts and a guest inventory.
+That earlier implementation used a second completion to phrase verified tool results.
+Models ran on the local Lemonade machine. The first location question warmed the model.
+Each row below covers one run, with speech capture and playback excluded.
+
+| Model | First location answer | Median of seven subsequent world answers | Median added completion after a tool result (five requests) |
+|---|---:|---:|---:|
+| Bonsai 8B | 2.637 s | 0.791 s | 0.228 s |
+| Gemma 4 E4B | 7.228 s | 1.466 s | 0.944 s |
+
+Each model requested exactly the expected tool in seven of eight cases. Bonsai omitted the
+pointed-object lookup. Gemma requested both location and surroundings for the question
+about what was behind the player. In these cases the client used the relevant local fact.
+Both identified the stone fountain and the bench behind the player, preserved uncertainty
+about visibility and land ownership, and gave an unknown answer for the guest inventory
+and game clock. Both answered a creative naming question. Gemma suggested going to a
+place despite the bot being stationary. No movement was offered by the client.
+
+### Eight spoken turns per model
+
+At `050e6f52`, a physical Vision Pro transcribed locally. A Mac relayed chat to
+Strix Halo and generated Heart speech with Kokoro. All 24 replies reached playback.
+The development trace measured the following processing times, excluding
+transcription, voice generation and playback. Each cell is one warm observation.
+
+| Model | Location | Invent a town name |
+|---|---:|---:|
+| Qwen4 35B A3B Loom | 517 ms | 269 ms |
+| Gemma 4 E4B GGUF | 914 ms | 346 ms |
+| Qwen3.5 35B A3B GGUF | 1,957 ms | 1,237 ms |
+
+The other six turns per round used client answers. Explaining an unknown object's
+purpose took 26–27 ms of processing and 8,959–9,353 ms of playback. The shorter
+response was checked in a text replay only. Cold-start savings and CPU, GPU, RAM
+and VRAM deltas for model preparation have not been measured. A listening session
+can add one catalog read, one health check and one load request on an empty server.
+
+## Lemon Bot rover and LCD
+
+On an Apple M3 Max, a 900 × 900 offscreen Metal draw compared the shell at
+`239be09f` with the rover. Both used a fixed camera, simple lighting and one bot.
+The draw cycled through idle, listening, waiting and speaking. After 40 warm-up
+frames, the median of 200 frames gave these times. Memory is for the preview
+process and its Metal allocations. On this Mac the two share physical memory.
+
+| One bot | CPU encode and submit | GPU command buffer | Peak RAM | Metal allocation |
+|---|---:|---:|---:|---:|
+| Shell | 0.0083 ms | 0.0381 ms | 12,419,072 B | 8,388,608 B |
+| Rover | 0.0080 ms | 0.0280 ms | 12,320,768 B | 8,388,608 B |
+
+The calculated geometry rises from 1,728 to 3,456 triangles per bot.
+The LCD uses the existing expression and audio level with no extra texture,
+draw call or network message. This single comparison does not establish a
+speedup or measure a full stereo frame on Vision Pro.
 
 ## Script interaction menus, multi-seat chairs, and physical hand controls
 

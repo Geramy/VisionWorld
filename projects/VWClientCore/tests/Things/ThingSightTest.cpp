@@ -40,6 +40,23 @@ TEST(ThingSightTest, FindsTheNearestAlsoInTheNextCity) {
         << "a hill is before it";
 }
 
+TEST(ThingSightTest, RetargetsAnExistingRayWhenARemovedObjectNoLongerBlocksIt) {
+    const auto ray = look({0, 0, 1});
+    const Scene scene{kOrigin};
+    ThingsMoment things;
+    things.own = {box(1, kCities.at(3, 4), {500, 1.5F, 20}),
+                  box(2, kCities.at(3, 4), {500, 1.5F, 30})};
+    const auto first = ThingSight::nearest(ray, scene, things, 100);
+    ASSERT_TRUE(first);
+    EXPECT_EQ(first->thing.thing.id, ThingId{1});
+    things.own.erase(things.own.begin());
+    const auto next = ThingSight::nearest(ray, scene, things, 100);
+    ASSERT_TRUE(next);
+    EXPECT_EQ(next->thing.thing.id, ThingId{2});
+    things.own.clear();
+    EXPECT_FALSE(ThingSight::nearest(ray, scene, things, 100));
+}
+
 TEST(ThingSightTest, SeesTheShapeAsItIsTurnedAndSized) {
     auto plank = box(1, kCities.at(3, 4), {500, 1.5F, 20});
     plank.thing.form.size = {4'000, 100, 100};

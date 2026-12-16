@@ -50,6 +50,22 @@
     return static_cast<uint64_t>(_link->fresh_bot.exchange(vw::PlayerId{}));
 }
 
+- (BOOL)takeDevelopmentMessageDismissal {
+#ifdef VW_DEVELOPMENT
+    return _link->lemon_message_dismiss.exchange(false);
+#else
+    return NO;
+#endif
+}
+
+- (void)setDevelopmentMessageShown:(BOOL)shown {
+#ifdef VW_DEVELOPMENT
+    _link->lemon_message_shown = shown;
+#else
+    (void)shown;
+#endif
+}
+
 - (BOOL)beginPrivateTurn:(uint64_t)bot {
     if (bot == 0 || self.ownBot != bot || _link->is_trying) {
         return NO;

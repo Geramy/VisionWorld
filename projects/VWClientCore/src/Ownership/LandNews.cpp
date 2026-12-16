@@ -24,6 +24,14 @@ std::string LandNews::title() const {
     return (is_closed ? "Closed land of " : "Land of ") + known->name;
 }
 
+std::string LandNews::title_for_lemon(bool owner_is_blocked) const {
+    if (facts.state == land::LandState::Closed) { return "This land is closed to you."; }
+    if (facts.state == land::LandState::Owned && facts.actions != land::ActionSet::all() && owner_is_blocked) {
+        return "Someone's land";
+    }
+    return title();
+}
+
 const land::CityPlan::Owner* LandNews::owner() const {
     return city && city->is_claimed() ? city->owner_of(city->at(facts.tile)) : nullptr;
 }

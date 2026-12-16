@@ -90,12 +90,12 @@
          .open_page = [open = _onPageNeeded](const std::string& page) { open(@(page.c_str())); }});
     [_importing showIn:visit];
     @synchronized(self) {
+        visit->number = _visit ? _visit->number + 1 : 1;
         _visit = visit;
         visit->sign->publish(_sign);
     }
     return visit;
 }
-
 - (std::shared_ptr<vw::client::Visit>)visit {
     @synchronized(self) {
         return _visit;

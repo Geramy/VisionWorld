@@ -52,6 +52,24 @@ TEST_F(LandDeskTest, TakesTheAnswerToTheLastQuestionOnly) {
     EXPECT_FALSE(desk.take_news());
 }
 
+TEST_F(LandDeskTest, RoutesReadOnlyObservationWithoutTakingThePlayersQuestion) {
+    desk.ask(kPlace);
+    exchange();
+    const auto ui = client.last;
+    std::optional<land::LandState> observed;
+    desk.observe(kPlace, [&](LandNews news) { observed = news.facts.state; });
+    exchange();
+    client.all.land(packets::VWLandFactsPacket{client.last, {.state = land::LandState::Closed}});
+    exchange();
+    EXPECT_FALSE(desk.take_news());
+    EXPECT_EQ(observed, land::LandState::Closed);
+    client.all.land(packets::VWLandFactsPacket{ui, {.state = land::LandState::Road}});
+    exchange();
+    const auto player = desk.take_news();
+    ASSERT_TRUE(player);
+    EXPECT_EQ(player->facts.state, land::LandState::Road);
+}
+
 TEST_F(LandDeskTest, SaysWhatBecameOfEachRequest) {
     const land::LandRequest claim = land::ClaimCity{.place = kCities.at(2, 5), .name = "Harbour"};
     const land::LandRequest road = land::SetRoad{.area = AreaId{9}, .is_road = true};

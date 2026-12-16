@@ -116,6 +116,9 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 /// Asks the server to place or dismiss this player's companion. Main thread only.
+FOUNDATION_EXPORT uint64_t VWLemonVisitNumber(VWWorldEngine* engine);
+FOUNDATION_EXPORT BOOL VWRequestLemonWorld(VWWorldEngine* engine, uint64_t request, BOOL land, NSString* search);
+FOUNDATION_EXPORT NSDictionary<NSString*, NSString*>* _Nullable VWReadLemonWorld(VWWorldEngine* engine, uint64_t request);
 FOUNDATION_EXPORT void VWRequestLemonBot(VWWorldEngine* engine, BOOL spawn);
 
 @interface VWWorldEngine (Waypoints)

@@ -5,6 +5,7 @@ include(WorldDoor)
 add_library(VWClient STATIC
     src/App/ClientEngine.mm
     src/App/LemonBot.mm
+    src/Options/LemonWorld.mm
     src/App/LaunchSetting.mm
     src/App/LemonBeacons.mm
     src/App/LemonMesh.mm

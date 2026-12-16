@@ -22,13 +22,20 @@ will do.
   that others cannot follow it. Remove the pair on "My phone" or "My glasses", on both devices.
   What you type on the phone for the headset goes only over this connection. The phone stores
   none of it.
-- **Lemon Bot** sends your microphone recording and the conversation text to the Lemonade
-  machine you choose. Use a machine you trust. An ordinary HTTP connection on the local
+- **Lemon Bot** sends conversation text to the Lemonade machine you choose. On Vision Pro,
+  the default speech recognition keeps the microphone recording on your headset. If you choose
+  Lemonade Whisper in settings, or use Lemon Bot on Mac, the app sends the recording to the
+  selected machine for transcription. On-device recognition never falls back to sending audio.
+  Use a machine you trust. An ordinary HTTP connection on the local
   network is unencrypted. The app keeps no recording on disk. Other players receive neither
   the recording, the reply nor the transcript. They can see the bot. Replies play on your
   own audio output, so people in your physical room may hear them. Signed-in players can
   resume the latest conversation on this device with the same machine, or erase it with
-  **Start Fresh**.
+  **Start Fresh**. When you ask about the game, the selected machine can receive the relevant
+  game facts, such as your game location, a pointed-at object's public owner name, or the count
+  in your open inventory view. The app checks these requests against your question. It sends
+  these facts only to the selected machine and does not give the machine access to your game
+  credentials or controls.
 - **The chat**, at most the last 100 messages of each conversation, until you close the app.
 - **A log** named `startup.log`: when the app started, its version and that of the system,
   how connecting went, how evenly the pictures came, how high your eyes are, and which

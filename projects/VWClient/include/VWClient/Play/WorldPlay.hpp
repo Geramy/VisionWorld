@@ -213,6 +213,7 @@ private:
     }
     void offer_options(float seconds, const WorldPasses& seen) {
         const auto scene = options_scene(seen);
+        options_.describe_for_lemon(scene);
         options_.show(maps_.take_held(), scene);
         options_.show(waypoints_.take_held(), scene);
         if (auto menu = building_.take_quick_menu()) { options_.show(std::move(*menu), scene); }

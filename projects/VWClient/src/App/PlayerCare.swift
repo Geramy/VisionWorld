@@ -21,6 +21,10 @@ final class PlayerCare {
     private(set) var farewell: LocalizedStringResource?
     /// Why the player could not do what they just asked for.
     @ObservationIgnored private var lemon: LemonConversation?
+    #if VW_DEVELOPMENT
+    @ObservationIgnored private var lemonMessage = LemonDevelopmentMessage(directory: LemonDevelopmentTrace.directory,
+                                                                           interval: .seconds(1))
+    #endif
     @ObservationIgnored private var notice: Notice?
     @ObservationIgnored private var microphoneKeys: MicrophoneKeys?
     @ObservationIgnored private var isInWorld = false
@@ -90,18 +94,36 @@ final class PlayerCare {
             open(MenuPage.importing.id)
         }
         let firstStep = engine.firstSteps.step(isInWorld: isInWorld, isMenuOpen: isMenuOpen)
+        let priority: (String, String)?
         if let words = engine.meterWords() {
-            sign.show(words, symbol: "stopwatch")
+            priority = (words, "stopwatch")
         } else if let trouble {
-            sign.show(trouble, symbol: "wifi.exclamationmark")
+            priority = (trouble, "wifi.exclamationmark")
         } else if let notice, notice.ends > .now {
-            sign.show(notice.text, symbol: "exclamationmark.circle")
+            priority = (notice.text, "exclamationmark.circle")
         } else {
-            sign.show(isMenuOpen ? nil : firstStep.words, symbol: firstStep.symbol)
+            priority = nil
         }
+        showWorldSign(priority?.0 ?? (isMenuOpen ? nil : firstStep.words),
+                      symbol: priority?.1 ?? firstStep.symbol,
+                      allowInstructions: priority == nil && isInWorld && !isMenuOpen && engine.isConnected)
         if self.trouble != trouble {
             self.trouble = trouble
         }
+    }
+
+    private func showWorldSign(_ words: String?, symbol: String, allowInstructions: Bool) {
+        #if VW_DEVELOPMENT
+        let dismiss = engine.voice.takeDevelopmentMessageDismissal()
+        let message = lemonMessage.update(ownBot: allowInstructions && engine.voice.ownBot != 0,
+                                          dismiss: dismiss)
+        engine.voice.setDevelopmentMessageShown(message != nil)
+        if let message {
+            sign.show(message, symbol: "wrench.and.screwdriver", privateMessage: true)
+            return
+        }
+        #endif
+        sign.show(words, symbol: symbol)
     }
 
     private func lookAtLemonBot(isInWorld: Bool) {
@@ -113,6 +135,10 @@ final class PlayerCare {
             return
         }
         lemon?.checkVisit()
+        #if VW_DEVELOPMENT
+        LemonDevelopmentTrace.clearIfScopeChanged(person: engine.friends.ownPerson, world: LemonConversation.world,
+            machine: Lemonade.selected?.server.absoluteString ?? "", visit: VWLemonVisitNumber(engine))
+        #endif
         if let session = lemon, session.phase == .failed {
             notice = Notice(text: session.status, ends: .now + .seconds(4))
             session.end()

@@ -49,9 +49,9 @@
     <key>NSLocalNetworkUsageDescription</key>
     <string>Nexus Vision World connects to its server, so you can meet the people there, and to your own phone if you pair it. It can also find your Lemonade machine.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Nearby players hear you when you turn on voice. During a private Lemon Bot conversation your chosen Lemonade machine receives your speech instead.</string>
+    <string>Nearby players hear you when you turn on voice chat. For private Lemon Bot conversations, audio stays on your headset by default. If you choose Lemonade Whisper, audio goes to your selected Lemonade machine for transcription.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>Turns your voice into text on this device when you talk to the in-world Script AI helper. Recordings stay on this device.</string>
+    <string>Turns speech into text when you use Lemon Bot or the Script AI helper. Lemon Bot keeps microphone audio on your headset when you choose On This Device.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
         <key>UIApplicationSupportsMultipleScenes</key>
