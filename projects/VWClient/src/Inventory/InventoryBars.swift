@@ -6,22 +6,26 @@ struct PathBar: View {
     let path: [VWFolderStep]
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 4) {
-                step(Text("All"), leadsTo: 0, isHere: path.isEmpty)
-                ForEach(path, id: \.number) { folder in
-                    Image(systemName: "chevron.right")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    step(Text(verbatim: folder.name), leadsTo: folder.number,
-                         isHere: folder.number == path.last?.number)
+        VStack(spacing: 0) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    step(Text("All"), leadsTo: 0, isHere: path.isEmpty)
+                    ForEach(path, id: \.number) { folder in
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                        step(Text(verbatim: folder.name), leadsTo: folder.number,
+                             isHere: folder.number == path.last?.number)
+                    }
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
             }
-            .padding(.horizontal, 24)
+            .defaultScrollAnchor(.trailing)
+            .defaultScrollAnchor(.leading, for: .alignment)
+            Divider()
         }
-        .defaultScrollAnchor(.trailing)
-        .defaultScrollAnchor(.leading, for: .alignment)
     }
 
     private func step(_ name: Text, leadsTo folder: VWEntryNumber, isHere: Bool) -> some View {

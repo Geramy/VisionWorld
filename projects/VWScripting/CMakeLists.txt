@@ -3,7 +3,9 @@ add_library(VWScripting
     src/Core/BytecodeCache.cpp
     src/Sandbox/ScriptSandbox.cpp
     src/Runtime/ControlBindings.cpp
+    src/Runtime/InteractBindings.cpp
     src/Runtime/ObjectBindings.cpp
+    src/Runtime/PartBindings.cpp
     src/Runtime/PlayerBindings.cpp
     src/Runtime/ScriptBindings.cpp
     src/Runtime/ScriptInstance.cpp
@@ -30,6 +32,7 @@ if(VW_BUILD_TESTS)
         tests/Core/BytecodeCacheTest.cpp
         tests/Sandbox/ScriptSandboxTest.cpp
         tests/Runtime/ScriptEngineTest.cpp
+        tests/Runtime/ScriptPartsAndAnimTest.cpp
         tests/Runtime/ScriptPhysicsAndPlayerTest.cpp
         tests/Workspace/ScriptWorkspaceTest.cpp
     )

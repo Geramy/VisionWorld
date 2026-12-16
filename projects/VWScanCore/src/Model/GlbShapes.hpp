@@ -17,14 +17,16 @@ public:
     GlbShapes(const GlbData& data, Model& model)
         : data_(data), model_(model), lists_(data), looks_(data, model) {}
 
-    void add_mesh(std::size_t mesh, std::size_t level, const GlbPlace& place);
+    void add_mesh(std::size_t mesh, std::size_t level, const GlbPlace& place,
+                  std::uint8_t part_id = 0);
     /// Once all meshes are there.
     void finish();
 
 private:
     using Corners = std::vector<std::uint32_t>;
 
-    void add_part(const flexbuffers::Map& part, std::size_t level, const GlbPlace& place);
+    void add_part(const flexbuffers::Map& part, std::size_t level, const GlbPlace& place,
+                  std::uint8_t part_id);
     /// Three for each triangle, or none for points and lines.
     [[nodiscard]] Corners corners_of(const flexbuffers::Map& part, std::size_t points) const;
     /// Stops when there are too many.

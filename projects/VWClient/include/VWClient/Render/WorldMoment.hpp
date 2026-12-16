@@ -18,9 +18,11 @@
 #include <VWClientCore/Movement/RoomPlacement.hpp>
 #include <VWClientCore/Movement/ThingsInTheWay.hpp>
 #include <VWClientCore/Speech/SpeechBoard.hpp>
+#include <VWClientCore/Things/ThingAnimBook.hpp>
 #include <VWClientCore/Things/ThingsMoment.hpp>
 #include <VWClientCore/World/AvatarPose.hpp>
 #include <VWClientCore/World/Scene.hpp>
+#include <VWLoose/Things/ModelMeshBank.hpp>
 #include <VWShared/Core/WorldPosition.hpp>
 
 #include <optional>
@@ -64,6 +66,10 @@ struct WorldMoment {
     std::span<const ShownThing> loose{};
     /// How imported ones look. Null when they are drawn as boxes.
     ImportedModels* models = nullptr;
+    /// Active named-part animations and decoded model meshes for GPU part animation.
+    const ThingAnimBook* anims = nullptr;
+    const loose::ModelMeshBank* meshes = nullptr;
+    double anim_time_sec = 0.0;
     /// What others painted on themselves. May be null.
     std::shared_ptr<ImportedSkins> skins{};
     /// The same for whoever stands on it. Null for nothing.

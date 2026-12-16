@@ -24,6 +24,26 @@ void PackedPass::encode_see_through(id<MTLRenderCommandEncoder> encoder, const P
     encode(encoder, model, things, true);
 }
 
+void PackedPass::encode_shadow_depth(id<MTLRenderCommandEncoder> encoder, const PackedModel& model,
+                                     const SceneGroup& things) const {
+    const auto& level = model.levels()[things.level];
+    [encoder setVertexBuffer:level.points offset:0 atIndex:VWBufferIndexVertices];
+    for (const auto& group : level.groups) {
+        if (group.solidity == VWSeeThrough) {
+            continue;
+        }
+        [encoder setCullMode:MTLCullModeNone];
+        [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
+                            indexCount:group.corner_count
+                             indexType:MTLIndexTypeUInt32
+                           indexBuffer:level.corners
+                     indexBufferOffset:group.first_corner * sizeof(std::uint32_t)
+                         instanceCount:things.count
+                            baseVertex:0
+                          baseInstance:things.first];
+    }
+}
+
 void PackedPass::encode(id<MTLRenderCommandEncoder> encoder, const PackedModel& model, const SceneGroup& things,
                         bool is_see_through) const {
     const auto& level = model.levels()[things.level];

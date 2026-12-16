@@ -23,6 +23,7 @@ public:
     };
     struct Level {
         std::vector<wire::ModelPoint> points;
+        std::vector<std::uint8_t> vertex_parts;
         std::vector<std::uint32_t> corners;
         std::vector<wire::ModelGroup> groups;
         float triangle_area = 0;
@@ -33,6 +34,8 @@ public:
     [[nodiscard]] const wire::ModelBounds& box() const { return box_; }
     [[nodiscard]] Level level(const Model::Level& from) const;
     [[nodiscard]] wire::ModelMaterial material(std::size_t number) const;
+    [[nodiscard]] std::array<float, 3> unit_pivot(const avatar::Vector3& pivot) const;
+    [[nodiscard]] std::array<float, 3> unit_delta(const std::array<float, 3>& delta) const;
 
 private:
     [[nodiscard]] wire::ModelPoint point(const Model::Level& from, std::uint32_t number, std::size_t material) const;

@@ -102,6 +102,8 @@ add_library(VWShared
     src/Packets/Objects/ThingWire.cpp
     src/Packets/Objects/VWScriptRequestPacket.cpp
     src/Packets/Objects/VWScriptStatePacket.cpp
+    src/Packets/Objects/VWThingAnimPacket.cpp
+    src/Packets/Objects/VWThingClickPacket.cpp
     src/Packets/Objects/VWThingRequestPacket.cpp
     src/Packets/Objects/VWThingsPacket.cpp
     src/Packets/Session/VWPersonProofPacket.cpp
@@ -216,6 +218,7 @@ if(VW_BUILD_TESTS)
         tests/Packets/Objects/ThingPacketsTest.cpp
         tests/Packets/Objects/VWScriptRequestPacketTest.cpp
         tests/Packets/Objects/VWScriptStatePacketTest.cpp
+        tests/Packets/Objects/VWThingAnimPacketTest.cpp
         tests/Packets/Session/VWPersonProofPacketTest.cpp
         tests/Packets/Session/VWSuspendedPacketTest.cpp
         tests/Packets/Session/VWVersionRefusedPacketTest.cpp

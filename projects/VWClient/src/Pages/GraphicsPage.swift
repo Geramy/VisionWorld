@@ -10,16 +10,43 @@ extension MenuPage {
 private struct GraphicsPage: View {
     @Environment(Entrance.self) private var entrance
     @AppStorage("GraphicsOwn") private var isOwn = false
+    @AppStorage("RendererBackend") private var rendererBackend = "metal"
+    @AppStorage("LoomCompactBvh") private var loomCompactBvh = false
     @State private var isLate = false
 
     private var rows: [String] {
-        guard isOwn else { return ["automatic"] }
-        return ["automatic"] + (isLate ? ["lower"] : []) +
+        var base: [String] = []
+        if VWGraphics.loomAvailable {
+            base.append("renderer")
+            if rendererBackend == "loom" {
+                base.append("loom_compact_bvh")
+            }
+        }
+        base.append("automatic")
+        guard isOwn else { return base }
+        return base + (isLate ? ["lower"] : []) +
             GraphicsWords.all.map { VWGraphics.setting(of: $0.kind) }
     }
 
     var body: some View {
         Form {
+            if VWGraphics.loomAvailable {
+                Section {
+                    Picker("Renderer", selection: $rendererBackend) {
+                        Text("Metal").tag("metal")
+                        Text("Loom (Experimental)").tag("loom")
+                    }
+                    .controllerMenuAction("renderer") {
+                        rendererBackend = rendererBackend == "loom" ? "metal" : "loom"
+                    }
+                    if rendererBackend == "loom" {
+                        Toggle("Compact Quantized BVH", isOn: $loomCompactBvh)
+                            .controllerMenuAction("loom_compact_bvh") { loomCompactBvh.toggle() }
+                    }
+                } footer: {
+                    Text("Loom renders the 3D world with pure GPU compute ray tracing (Apple M5 / AMD Strix Halo). Compact BVH uses industry-standard 16-byte quantized nodes.")
+                }
+            }
             Section {
                 Toggle("Automatic", isOn: Binding { !isOwn } set: { isOwn = !$0 })
                     .controllerMenuAction("automatic") { isOwn.toggle() }

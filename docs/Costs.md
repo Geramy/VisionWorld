@@ -93,6 +93,7 @@ done since is counted on a Mac, in instructions, which follow the time of a head
 | Direct `.luau`/`.lua`/`.txt` script file import (`ScriptFileImport`, `ScriptPage` `.fileImporter`) | Idle 0 ms (user-triggered system file picker only; `ScriptFileImportTest` runs in < 5 ms on Mac) | 0 extra GPU passes (system file picker modal only; not timed on headset) | Bounded `FileHandle.read(upToCount: 32 KiB + 1)` transient read buffer (<= 33 KiB) | 0 bytes |
 | Triangle-mesh SAH BVH physics & raycasting (`MeshBvh`, `ModelMeshBank`, Metal/HIP kernels) + Object Edit Mode (`ObjectEditPage`, `ObjectContentsView`) | 4,800-tri rotorcraft BVH build: 1.14–1.78 ms (Mac M5 Max Release), 1.99–2.13 ms (Ryzen AI MAX+ 395 `-O3`). 8,192 contact pairs / 32,768 rays: Mac 1T 5.25 / 6.86 ms (18T 0.74 / 0.88 ms); Linux 1T 4.85 / 7.68 ms (32T 0.95 / 0.81 ms). 65,536 pairs / 262,144 rays: Mac 1T 27.09 / 39.22 ms (18T 3.26 / 4.59 ms); Linux 1T 38.63 / 63.49 ms (32T 2.87 / 4.49 ms). Idle 0 ms; Edit Mode polls only while sheet is open. Measured, `vw_mesh_bench` (20 runs) | Tuned GPU compute kernels (0-byte scratch LDS/threadgroup BVH stack, `mismatch=0` vs CPU): **Mac M5 Max Metal** 8k/65k contacts 1.80 / 2.07 ms GPU (before 1.33 / 2.43 ms), 32k/262k rays 0.080 / 0.271 ms GPU (before 0.091 / 0.421 ms); **AMD `gfx1151` (Radeon 8060S)** 65k contacts 1.50 ms GPU (before 1.71 ms), 262k rays 0.645 ms GPU (before 1.76 ms); **AMD `gfx1201` (Radeon AI PRO R9700)** 65k contacts 2.21 ms GPU (before 2.55 ms), 262k rays 1.55 ms GPU. Vision Pro headset GPU not yet timed | 395 KiB per 4,800-tri model (`MeshNode` 32 B + `MeshTriangle` 64 B, shared once per SHA-256 across walking, raycast & dynamic physics, <= 16,384 physics tris/model <= 1.5 MiB); 0 extra network bytes (`CollisionShape` packed into bits 4–5 of `hold`) | 395 KiB resident BVH buffer per unique 4,800-tri mesh on GPU (uploaded once when geometry changes; 0 bytes/frame steady-state); 8 KiB on-chip LDS/threadgroup stack per workgroup |
 | Workload-aware adaptive physics scheduler (`WorkloadPlanner`) + Native Metal Hardware RT & M5 Neural Accelerator AI-Core (`AiBroadphase`) experiments (`vw_rt_ai_bench`) | `WorkloadPlanner::adapt_plan` < 100 ns/step (0 allocations, EMA + hysteresis). Crossover measured on M5 Max: <= 1,024 rays CPU 1T wins (0.034–0.120 ms vs ~0.18 ms GPU round-trip); >= 2,048 rays GPU/RT wins | **Native Metal Hardware RT** (`MTLAccelerationStructure`, `mismatch=0`): 262,144 rays on 4,800 / 30,000 tris = **0.028 / 0.031 ms GPU** (wall 0.193 / 0.204 ms — **20× faster GPU** than Compute BVH `0.547 / 0.643 ms` and **854× faster** than CPU 1T; AS build 0.368 ms GPU for 30k tris). **M5 Neural Accelerator AI Cores (`matmul2d`, Metal 4.0)** vs scalar GPU ALU for `2048×2048×64` broadphase screening: **0.021 ms GPU (25.9 TFLOP/s)** vs 0.394 ms scalar GPU (**19.0× speedup**) | `WorkloadPlanner` 56 bytes/world | RT AS 495 KiB (4,800 tris) / 3,218 KiB (30,000 tris) only when RT offload is active; AI broadphase buffers allocated lazily |
+| Clickable mesh vertex groups/parts (`0x8A`/`0x8B`), per-part open-door collision masks, and GPU keyframe part animations (`ThingAnimBook`, `Packed.metal`) | `ThingAnimBook::evaluate` on M5 Max (`-O2`, 20,000 runs): **0.000032 ms/frame** (`0.03 µs`) for 1 animated 7-part helicopter, **0.003087 ms/frame** (`3.09 µs`) for 100 animated 7-part helicopters; idle 0 ms | Reuses existing `PackedPass` draw calls (0 extra draw calls, 0 extra Metal buffer slots); static objects take a single uniform branch (`thing.material != 0`) with 0 pose reads; headset GPU time not measured | 0 extra bytes in `MeshTriangle` (64 B, `part_id` replaces `pad3`); 1 byte/vertex in `.vwmodel` `vertex_parts` when present; `VWThingClickPacket` / `VWThingAnimPacket` 0 bytes/s steady-state while playing (event-driven only) | 0 extra per-vertex VRAM (`part_id` packed in high 8 bits of `VWPackedPoint.material`); 48 B/part (`VWPartPose`) in transient `FrameMemory` only for animated instances (336 B for 1 7-part craft, 33.6 KiB for 100, 48 B idle) |
 
 ## A new feature
 
@@ -222,3 +223,118 @@ Both identified the stone fountain and the bench behind the player, preserved un
 about visibility and land ownership, and gave an unknown answer for the guest inventory
 and game clock. Both answered a creative naming question. Gemma suggested going to a
 place despite the bot being stationary. No movement was offered by the client.
+
+## Script interaction menus, multi-seat chairs, and physical hand controls
+
+Measured in a standalone `-O2` arm64 microbenchmark (100,000 iterations) on this Mac for a
+flying `Hold::Loose` helicopter with 3 menu options, 2 seats, and 2 hand-control parts:
+
+| Metric | Before | After |
+|---|---:|---:|
+| `find_seated_pose` CPU (per frame while seated) | 0 ns | 57.8 ns |
+| `PartHandControl::update` CPU (per frame during active joystick grab) | 0 ns | 103.2 ns |
+| Client RAM (`PartHandControl` + per-object menu/seat/control state) | 0 B | 224 B + 72 B/option + 48 B/seat + 28 B/control (< 2 KiB/vehicle) |
+| GPU passes / VRAM delta | 0 / 0 B | 0 / 0 B (reuses `OptionsDesk` and `ThingAnimBook` overrides) |
+
+Network traffic is 0 B/s when idle, and capped at 30 Hz (~40 B per `VWThingClickPacket`,
+calculated from FlatBuffers payload) only while a player is actively deflecting a grabbed
+control. Physical Vision Pro hand-tracking runtime and live multi-player server CPU were
+not measured on hardware in this run.
+
+## VWLoomRender 2-level pure-Loom 3D engine (Apple M5, AMD Strix Halo, AMD RDNA 4)
+
+Measured with `vw_loom_world_bench` running one identical kernel
+(`projects/VWLoomRender/kernels/Trace/LoomWorldTrace.loom`) compiled via `loom-compile`
+to `LoomWorldTrace.apple10.metallib` (18 KB), `LoomWorldTrace.gfx1151.hsaco` (29 KB),
+and `LoomWorldTrace.gfx1201.hsaco` (29 KB). Scene: 10 instances (2× 5,711-triangle
+`vision_helicopter.glb` + tower/pad/radar/crates), 11 TLAS nodes, 3,803–3,805 BLAS nodes,
+5,919 triangles, 64×64 terrain heightfield, analytical Fresnel ocean, and full 2-level BVH
+sun shadows (1 warmup + 15 timed frames):
+
+| GPU / Backend | 1280×720 avg (best) | 1920×1080 avg (best) | 1080p FPS | 1080p Throughput |
+|---|---:|---:|---:|---:|
+| Apple M5 Max (`apple10`, `MetalChip`) | 1.022 ms (0.585 ms) | 1.246 ms (1.239 ms) | 802.5 FPS | 3,328.0 Mrays/s |
+| AMD Strix Halo Radeon 8060S (`gfx1151`, `AmdChip` HSA, zero Vulkan) | 1.307 ms (1.159 ms) | 2.930 ms (2.871 ms) | 341.2 FPS | 1,415.2 Mrays/s |
+| AMD Radeon AI PRO R9700 (`gfx1201`, `AmdChip` HSA, zero Vulkan) | 1.965 ms (1.921 ms) | 3.438 ms (3.340 ms) | 290.8 FPS | 1,206.2 Mrays/s |
+
+Cross-GPU 1920×1080 pixel parity across all 6,220,800 RGB channels: `apple10` vs `gfx1151`
+max channel diff `1/255` (mean `3.05e-6`, `0.0%` differing by `> 2`); `gfx1151` vs
+`gfx1201` max diff `0` (bit-for-bit identical). Calculated GPU buffer footprint for the
+scene is ~613 KB for BVH/triangles/colors/terrain plus 8.29 MB for the 1080p RGBA8 output
+framebuffer (< 9 MB total, zero extra RAM/VRAM when the default `Metal` backend is active).
+
+### Paired live Mac A/B: Metal vs. Pure-Loom (SAH TLAS + analytic primitives + 4-scale turf + clouds)
+
+Measured in `VisionWorldMac` Debug (`1280×800` = `1.02M` pixels, 120 Hz display, M5 Max) on
+the live production Town Square (2,738 placed objects, 5,901 BLAS triangles, `-EnterOnLaunch YES`)
+and open land, using `LoomWorldTrace.apple10.metallib` (32 KB), `LoomWorldTrace.gfx1151.hsaco`
+(53 KB), and `LoomWorldTrace.gfx1201.hsaco` (57 KB):
+
+| Metric (M5 Max, 1280×800 @ 120 Hz) | Metal (`ScenePasses`) | Pure-Loom (`VWLoomRender`, before opt) | Pure-Loom (`VWLoomRender`, optimized) |
+|---|---:|---:|---:|
+| Open land GPU time (median / 95%) | 0.50 ms / 0.70 ms | — | **0.34 ms / 0.34 ms** |
+| Live 2,738-object town GPU (median / 95%) | **0.60 ms / 0.80 ms** | 5.90 ms / 6.34 ms | **1.92 ms / 1.99 ms** *(locked 120 Hz, 3.1× speedup)* |
+| Process CPU % (steady-state median) | 29.6% | 74.1% | **26.7%** *(TLAS cached)* |
+| Graphics memory allocation | 219 MB | 181 MB | **186 MB** *(−33 MB)* |
+| App memory footprint (at 20 s) | 681 MB (711 MB peak) | 638 MB (684 MB peak) | **634 MB** *(653 MB peak)* |
+
+With `8×8` tiled wave coherence, back-face/distance shadow skip, 1-instance tight SAH TLAS
+leaves, analytic primitives, 4-scale turf, and clouds (`vw_loom_world_bench`, 10 instances,
+6,047 tris, 15 runs):
+- **Apple M5 Max (`apple10`):** **1.097 ms** (best **0.468 ms**, 911.8 FPS) at 720p; **1.013 ms** (**986.7 FPS**, **4.09 Brays/s**) at 1080p.
+- **AMD Strix Halo `gfx1151` (HSA, zero Vulkan):** **0.961 ms** (**1,041.0 FPS**) at 720p; **2.193 ms** (**455.9 FPS**, best 2.090 ms, **+44%** vs un-tiled) at 1080p.
+- **AMD RDNA 4 `gfx1201` (HSA, zero Vulkan):** **1.626 ms** (614.8 FPS) at 720p; **2.954 ms** (338.5 FPS) at 1080p.
+
+### Terrain-first clamping + Camera-ordered Front-to-Back TLAS + Frustum Pruning
+
+Adding (1) terrain-first & sea-first `t_limit` clamping (`+0.015 m` flush-plaza epsilon) + exact
+root-AABB `tmax` exit clamping on primary & shadow rays, (2) zero-workgroup-memory camera-ordered
+front-to-back stackless TLAS (`LoomBvhBuilder::build_tlas(..., focus)`), deferred BLAS metadata
+loads on analytic primitives, and (3) lazy 12-sector frustum cone + 24 m 360° shadow-bubble +
+distance/size pruning in `LoomSceneSync` (2,738 placed objects -> 1,612 active TLAS instances):
+
+- **Workgroup-stack ablation (M5 Max):** A 6 KB `buffer.alloca<workgroup>` per-lane BVH stack
+  reduced Apple M5 threadgroup occupancy and regressed live Town Square from **1.92 ms** to
+  **2.10 ms** (open land 0.34 ms -> 0.37 ms); replacing it with camera-ordered front-to-back
+  stackless traversal (`0 B` workgroup memory) restored full occupancy and beat the baseline.
+- **Live Town Square (`VisionWorldMac` Debug, 1280×800 @ 120.0 Hz, M5 Max, 1,612 active / 2,738 total):**
+  - Open land GPU: **0.34 ms** median / **0.34 ms** 95% (vs Metal 0.50 ms / 0.70 ms).
+  - Live Town Square GPU: **1.74–1.79 ms** median / **1.84–1.85 ms** 95% *(3.3× faster than initial 5.90 ms)*.
+  - Process CPU: **21.6%** steady-state (26.8% during `-SaveFrames 14` PNG capture; vs Metal 29.6%).
+  - Memory: **645 MB** footprint (678 MB peak), **185 MB** graphics (vs Metal 681 MB / 219 MB).
+- **Standalone 1080p `vw_loom_world_bench` (10 instances, 6,047 tris, 64×64 rolling island, 15 runs; cross-GPU parity `apple10` vs `gfx1151` max diff `2/255`, `0.0000% > 2`; `gfx1151` vs `gfx1201` max diff `0`):**
+  - **Apple M5 Max (`apple10`):** **0.976 ms** (best **0.550 ms**, 1,024.1 FPS) at 720p; **1.019 ms** (best 1.014 ms, **981.5 FPS**, **4.07 Brays/s**) at 1080p.
+  - **AMD Strix Halo `gfx1151` (Linux HSA, zero Vulkan):** **1.036 ms** (best **0.909 ms**, 964.8 FPS) at 720p; **2.346 ms** (best 2.244 ms, **426.3 FPS**) at 1080p.
+  - **AMD RDNA 4 `gfx1201` (Linux HSA, zero Vulkan):** **1.625 ms** (best 1.582 ms, 615.4 FPS) at 720p; **2.967 ms** (best 2.893 ms, **337.1 FPS**) at 1080p.
+
+### Tile Binning + Smart Aligned-Box Fast-Path + Shadow-Caster TLAS + Zero-Copy Blit + Compact Quantized BVH
+
+Added (1) GPU screen-space `32×32` tile binning (`LoomTileClear.loom` + `LoomTileBin.loom`, triple-buffered `MemoryUse::OnlyChip` tile tables with explicit `MTLFence` encoder barriers on untracked `MTLResidencySet` buffers), (2) smart axis-aligned box fast-path (`kFlagAlignedBox`, activated only when a box rotation is an exact signed permutation matrix `<= 1.0005` L1 norm so rotated boxes and curved/mesh geometry stay exact), (3) full-res sun-ordered Shadow-Caster-Only TLAS skipping flat ground slabs (`LoomQuantizedBvh::build_shadow_tlas`; an optional half-res shadow mode was prototyped and removed after visual inspection showed 2×2 blocky shadow artifacts on doorways/stalls), (4) zero-copy GPU-to-GPU blit (`LoomBlit.metal` reads `MetalChip`'s triple-buffered `MTLBuffer` directly synchronized via `MTLSharedEvent` compute-done + blit-done events, removing the 4 MB/frame CPU `replaceRegion` copy and staging `MTLTexture`), and (5) optional 16-byte conservatively quantized BVH (`LoomWorldTraceQ`, Graphics menu `Compact Quantized BVH`, default OFF).
+
+- **Live Town Square (`VisionWorldMac` Debug, 1280×800 @ 120 Hz, M5 Max, zero-copy GPU blit + `MTLFence`):**
+  - **Default Full-Res (`LoomWorldTrace`, 32 B FP32 BVH):** Open land **0.35 ms** median / **0.35 ms** 95%; live Town Square **1.39–1.97 ms** median across camera angles (`1,106–1,461` active inst, `2,181–2,901` shadow nodes), process CPU **14–28%** (down from 21.6–29.6% before zero-copy), RSS **258–265 MB** (dedicated VRAM / `footprint` not re-sampled to avoid macOS DevTools auth prompt).
+  - **Compact Quantized BVH (`LoomWorldTraceQ`, 16 B/node, optional toggle):** Open land **0.35 ms** median; live Town Square **2.51–2.59 ms** median (`1,493` active inst, `2,965` shadow nodes), process CPU **9.6–20.6%**, RSS **261–266 MB**, cutting TLAS buffer size by **50%** (`16 B/node` vs `32 B/node`) at the cost of extra per-node unpack + aligned-box AABB fetch ALU on M5.
+- **Standalone `vw_loom_world_bench` (10 instances, 6,047 tris, 64×64 rolling island, 15 runs; cross-GPU 1080p parity across all 6,220,800 RGB channels: `apple10` vs `gfx1151` max diff `2/255`, `0.000000% > 2`; `apple10` vs `gfx1201` max diff `2/255`, `0.000000% > 2`; `gfx1151` vs `gfx1201` max diff `0`):**
+  - **Apple M5 Max (`apple10`):** **0.980 ms** (best **0.507 ms**, **1,020.3 FPS**) at 720p; **1.063 ms** (best 1.061 ms, **940.4 FPS**, **3.90 Brays/s**) at 1080p.
+  - **AMD Strix Halo `gfx1151` (Linux HSA, zero Vulkan):** **0.985 ms** (best **0.936 ms**, **1,014.8 FPS**) at 720p; **2.288 ms** (best **2.168 ms**, **437.1 FPS**) at 1080p *(+2.5% faster than 2.346 ms)*.
+  - **AMD RDNA 4 `gfx1201` (Linux HSA, zero Vulkan):** **1.705 ms** (best 1.671 ms, 586.5 FPS) at 720p; **3.045 ms** (best 2.985 ms, **328.4 FPS**) at 1080p.
+
+### Pure-Loom 5-Pass Coherence Architecture + Exact Metal Visual Parity (M5 Max, AMD `gfx1151`, AMD `gfx1201`)
+
+Replaced screen-space tile binning (`LoomTileClear`/`LoomTileBin`) with a 5-pass pure-Loom compute pipeline (`LoomShadowDepth` cached `2048×2048` packed-u16 sun shadow map, `LoomPreZ`/`LoomPreZHilly` `2×4`-corner visibility pre-pass, `LoomFindEdges` 2-object vs complex edge splitter, concurrent `Order::Beside` loop-free `LoomWorldTrace` + zero-BVH `LoomEdge2Prim` + exact `LoomEdgeResolve`/`LoomEdgeResolveQ`, and cached `1024×1024` 2-layer `LoomBakeClouds`), plus added a matching `2048×2048` 3D directional shadow map (`ShadowMapPass`) to the Metal backend for apples-to-apples comparison. Brought Pure-Loom to full visual parity with Metal: exact `Atmosphere.h` sky/daylight/haze (no ACES), `Thing.metal` `kLooks[]`/`painted()` Fresnel reflections & specular glint, 2-layer self-shadowed cirrus+cumulus clouds + cloud shadows, startup-decoded `1024×1024×6` mipmapped `ground-detail.ktx` RGBA8 terrain atlas + `GroundMix.h`/`Ground.h` biomes (128×128×4 m grid), and `.vwmodel` PBR material colors + UV texture sampling (`TriUv`) in `LoomEdgeResolve`/`LoomEdgeResolveQ`.
+
+- **Quantitative visual parity (`VisionWorldMac` Debug, `1280×800`, live Town Square, Metal + 3D shadows vs Pure-Loom Full):**
+  - Mean brightness: Metal `153.44` vs Pure-Loom `153.07` (`-0.37 / 255`, `0.14%`).
+  - Mean Absolute Error (all RGB channels, live moving clouds included): **`2.39 / 255` (`0.94%`)**, PSNR **`29.61 dB`**.
+- **Live Town Square (`VisionWorldMac` Debug, `1280×800`, 1,612 active / 2,738 total instances, `2048×2048` 4-tap PCF 3D shadows, M5 Max):**
+  - **Pre-visual-parity v22b (`120 Hz` unlocked):** Pure-Loom Full **`0.56 ms`** median / **`0.56–0.57 ms`** 95% compute (+ `0.1 ms` blit ≈ `0.66 ms` total GPU) vs Metal + 3D shadows `0.60–0.70 ms` median / `0.80 ms` 95% total GPU.
+  - **Full visual parity (30 KB loop-free `LoomWorldTrace`, paired locked-screen run at 4 Hz):**
+    - **Metal (`ScenePasses` + `ShadowMapPass`):** **`0.7 ms`** median / `2.1 ms` 95% GPU; **718 MB** RAM (766 MB peak), **239 MB** graphics.
+    - **Pure-Loom Full (`LoomWorldTrace`):** **`0.77 ms`** median compute (+ `0.1 ms` blit; steady-state 120 Hz `0.80 ms` median / `0.81 ms` 95% / `0.93 ms` worst measured before loop-free compaction); **700 MB** RAM (756 MB peak), **253 MB** graphics (`+14 MB` vs Metal including the 32 MB decoded `ground-detail` atlas + 4 MB cloud map + 8 MB packed-u16 shadow map).
+    - **Pure-Loom Compact (`LoomEdgeResolveQ`, 16 B quantized BVH):** **`0.78 ms`** median compute; **702 MB** RAM (758 MB peak), **251 MB** graphics.
+- **Standalone 1080p `vw_loom_world_bench` (identical `.loom` source across all 3 GPUs, 10 instances, 6,047 tris, 64×64 hilly island, 15 runs; **3-GPU cross-vendor pixel parity: `apple10` vs `gfx1151` vs `gfx1201` `MAE = 0.0000`, `max_diff = 0` across all 6,220,800 RGB channels — 100.000% bit-exact**):**
+  - **Apple M5 Max (`apple10`, `MetalChip`):** **0.720 ms** avg (best **0.641 ms**, **1,388.7 FPS**, **5,759.1 Mrays/s**) at 1080p (`1.597 ms` / best `0.866 ms` at 720p cold start).
+  - **AMD Strix Halo Radeon 8060S (`gfx1151`, Linux HSA, zero Vulkan):** **0.674 ms** (best **0.592 ms**, **1,483.9 FPS**) at 720p; **1.064 ms** (best **1.015 ms**, **939.5 FPS**, **3,896.4 Mrays/s**) at 1080p *(**2.15× faster** than prior 2.288 ms)*.
+  - **AMD Radeon AI PRO R9700 (`gfx1201`, Linux HSA, zero Vulkan):** **1.693 ms** (best **1.601 ms**, **590.7 FPS**) at 720p; **2.730 ms** (best **2.568 ms**, **366.3 FPS**, **1,519.3 Mrays/s**) at 1080p *(+11.5% faster than prior 3.045 ms)*.
+
+Stereo Vision Pro M5 hardware frame times, iOS runtime, unlocked-display 120 Hz Metal-vs-Loom timing of the final 30 KB loop-free parity kernel, live `.vwmodel` ASTC page texture decoding from `PictureLibrary` into `model_atlas`, native HW RT intrinsics in `loom-compile`, avatars in Loom, and Windows Strix Halo were not measured/tested in this run.

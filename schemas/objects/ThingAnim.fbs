@@ -1,0 +1,56 @@
+namespace vw.wire;
+
+table ThingAnimClipWire {
+    name: string;
+    started_at: float;
+    speed: float = 1.0;
+    loop: bool = false;
+}
+
+table ThingPartOverrideWire {
+    part_id: uint32;
+    px: float;
+    py: float;
+    pz: float;
+    rx: float;
+    ry: float;
+    rz: float;
+}
+
+table ThingMenuOptionWire {
+    id: string;
+    label: string;
+    symbol: string;
+}
+
+table ThingSeatWire {
+    id: string;
+    ox: float;
+    oy: float;
+    oz: float;
+    yaw_deg: float;
+    occupant: uint64;
+}
+
+table ThingPartControlWire {
+    part_id: uint32;
+    mode: uint8;
+    min_x: float;
+    max_x: float;
+    min_y: float;
+    max_y: float;
+    reach: float;
+}
+
+table ThingAnim {
+    thing: uint64;
+    disabled_parts_mask: uint64;
+    server_time: float;
+    animations: [ThingAnimClipWire];
+    overrides: [ThingPartOverrideWire];
+    menu_options: [ThingMenuOptionWire];
+    seats: [ThingSeatWire];
+    controls: [ThingPartControlWire];
+}
+
+root_type ThingAnim;

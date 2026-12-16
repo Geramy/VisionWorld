@@ -19,6 +19,9 @@ public:
     /// The rest, after everything that is behind it.
     void encode_see_through(id<MTLRenderCommandEncoder> encoder, const PackedModel& model,
                             const SceneGroup& things) const;
+    /// Depth-only draw of solid/cut groups into the directional 3D shadow map.
+    void encode_shadow_depth(id<MTLRenderCommandEncoder> encoder, const PackedModel& model,
+                             const SceneGroup& things) const;
 
 private:
     void encode(id<MTLRenderCommandEncoder> encoder, const PackedModel& model, const SceneGroup& things,

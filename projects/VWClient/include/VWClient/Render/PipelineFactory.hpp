@@ -44,6 +44,10 @@ public:
     [[nodiscard]] id<MTLLibrary> library() const { return library_; }
     /// For GazeAreas. Nil where the device does not follow the eyes.
     [[nodiscard]] id<MTLRenderPipelineState> make_gaze_pipeline() const;
+    /// Depth-only pipeline for the 3D directional shadow map (`Depth32Float`, single view).
+    [[nodiscard]] id<MTLRenderPipelineState> make_shadow_pipeline(NSString* vertex) const;
+    /// Less-or-equal depth write state for forward-Z shadow map rendering.
+    [[nodiscard]] id<MTLDepthStencilState> make_shadow_depth_state() const;
     [[nodiscard]] id<MTLDepthStencilState> make_depth_state(DepthUse use) const;
 
 private:

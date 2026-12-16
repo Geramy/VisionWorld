@@ -54,6 +54,10 @@ public:
         std::span<const ShownThing> loose{};
         /// How imported ones look. May be null.
         ImportedModels* models = nullptr;
+        /// Active named-part animations and decoded model meshes for GPU part animation.
+        const ThingAnimBook* anims = nullptr;
+        const loose::ModelMeshBank* meshes = nullptr;
+        double anim_time_sec = 0.0;
         /// What others painted on themselves. May be null.
         std::shared_ptr<ImportedSkins> skins{};
         /// The same for whoever stands on it. May be null.

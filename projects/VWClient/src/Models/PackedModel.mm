@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstring>
 
 namespace vw::client {
 namespace {
@@ -71,7 +72,21 @@ PackedModel::PackedModel(id<MTLDevice> device, const scan::ModelFile& file, cons
             break;
         }
         in_scene_.triangle_areas[in_scene_.levels++] = from->triangle_area() * in_a_metre;
-        Level level{.points = buffer_of(device, from->points()->Data(), from->points()->size() * sizeof(VWPackedPoint)),
+        const auto* vparts = from->vertex_parts();
+        id<MTLBuffer> points_buf = nil;
+        if (vparts != nullptr && vparts->size() == from->points()->size()) {
+            std::vector<VWPackedPoint> tagged(from->points()->size());
+            std::memcpy(tagged.data(), from->points()->Data(), tagged.size() * sizeof(VWPackedPoint));
+            for (std::size_t i = 0; i < tagged.size(); ++i) {
+                const auto pid = static_cast<unsigned>(vparts->Get(static_cast<flatbuffers::uoffset_t>(i)));
+                tagged[i].material = static_cast<std::uint16_t>((tagged[i].material & 0x00FFU) | (pid << 8U));
+            }
+            points_buf = buffer_of(device, reinterpret_cast<const std::uint8_t*>(tagged.data()),
+                                   tagged.size() * sizeof(VWPackedPoint));
+        } else {
+            points_buf = buffer_of(device, from->points()->Data(), from->points()->size() * sizeof(VWPackedPoint));
+        }
+        Level level{.points = points_buf,
                     .corners = buffer_of(device, from->corners()->Data(), from->corners()->size() * sizeof(std::uint32_t))};
         for (const auto* group : *from->groups()) {
             level.groups.push_back({group->first_corner(), group->corner_count(),

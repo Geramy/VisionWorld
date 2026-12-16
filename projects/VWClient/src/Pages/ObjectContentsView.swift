@@ -1,106 +1,47 @@
 import SwiftUI
 
-/// Object Inventory ("Contents") folder tab inside Edit Mode: shows scripts living inside the
-/// object, supports importing `.luau` files, creating starter/helicopter scripts, running/stopping,
-/// and editing code + console right inside the object.
+/// Scripts tab inside Object Edit Mode: displays a clean list box of scripts attached to the
+/// object. Clicking a script opens `ObjectScriptDetailView` to read, edit, run, inspect console
+/// output, and chat with the AI helper.
 struct ObjectContentsView: View {
     let editor: VWScriptEditor
     let canEditObject: Bool
 
     @State private var draft = ""
+    @State private var scriptName = "main.luau"
     @State private var loadedThing: UInt64 = 0
-    @State private var showEditor = false
+    @State private var isOpeningScript = false
     @State private var isImporting = false
     @State private var importError = ""
-    @State private var aiPrompt = ""
 
-    private static let helicopterStarter = """
---!strict
--- Vision World Helicopter Main Body Script (runs inside this object's Contents)
-object:setPhysical(true)
-object:setInteractable(false)
-object:setRotorcraft(22000, 4500, 3500, 2500)
-
-local collective = 0.0
-local pitch = 0.0
-local roll = 0.0
-local yaw = 0.0
-
-function onMessage(name: string, value: Value)
-    if typeof(value) ~= "number" then return end
-    if name == "heli_collective" then collective = value
-    elseif name == "heli_pitch" then pitch = value
-    elseif name == "heli_roll" then roll = value
-    elseif name == "heli_yaw" then yaw = value
-    end
-    object:setRotorControls(collective, pitch, roll, yaw)
-end
-"""
+    private var hasScript: Bool { !editor.source.isEmpty || !draft.isEmpty }
+    private var canWrite: Bool { canEditObject && editor.canEdit }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            GroupBox {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Label("Contents (Object Inventory)", systemImage: "folder.fill")
-                            .font(.subheadline.bold())
-                            .foregroundStyle(.yellow)
-                        Spacer()
-                        if canEditObject && editor.canEdit {
-                            Button { isImporting = true } label: {
-                                Label("Import .luau…", systemImage: "square.and.arrow.down")
-                            }
-                            .buttonStyle(.bordered)
-                        }
-                    }
-
-                    if !editor.isKnown {
-                        HStack(spacing: 8) {
-                            ProgressView()
-                            Text("Loading object contents...").font(.caption).foregroundStyle(.secondary)
-                        }
-                    } else if editor.source.isEmpty && draft.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("This object's Contents folder is empty. Import a .luau script or create one to run inside this object.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            if canEditObject && editor.canEdit {
-                                HStack(spacing: 8) {
-                                    Button("New Script") {
-                                        draft = "-- Runs inside this object\nfunction onTick(dt)\nend\n"
-                                        showEditor = true
-                                    }
-                                    Button("New Helicopter Script") {
-                                        draft = Self.helicopterStarter
-                                        showEditor = true
-                                    }
-                                    .buttonStyle(.borderedProminent)
-                                }
-                            }
-                        }
-                    } else {
-                        scriptRow
-                    }
-                }
-                .padding(.top, 2)
-            }
-
-            if !importError.isEmpty {
-                Text(verbatim: importError).font(.caption).foregroundStyle(.orange)
-            }
-
-            if showEditor && canEditObject && editor.canEdit {
-                editorPane
+        Group {
+            if isOpeningScript && hasScript {
+                ObjectScriptDetailView(
+                    editor: editor,
+                    scriptName: scriptName,
+                    canWrite: canWrite,
+                    draft: $draft,
+                    onImport: { isImporting = true },
+                    onBack: { isOpeningScript = false }
+                )
+            } else {
+                listBoxView
             }
         }
         .onAppear { sync() }
         .onChange(of: editor.revision) { _, _ in sync() }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: ScriptFileImport.allowedTypes) { result in
             do {
-                let text = try ScriptFileImport.load(url: try result.get())
+                let url = try result.get()
+                let text = try ScriptFileImport.load(url: url)
                 draft = text
+                scriptName = Self.resolvedName(source: text, fallback: url.lastPathComponent)
                 importError = ""
-                showEditor = true
+                isOpeningScript = true
                 editor.check(text)
             } catch {
                 importError = error.localizedDescription
@@ -108,92 +49,124 @@ end
         }
     }
 
-    private var scriptRow: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "doc.text.fill").foregroundStyle(.cyan)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("main.luau").font(.callout.monospaced().bold())
-                HStack(spacing: 8) {
-                    Label(editor.isRunning ? "Running" : "Stopped",
-                          systemImage: editor.isRunning ? "play.circle.fill" : "stop.circle")
-                        .font(.caption)
-                        .foregroundStyle(editor.isRunning ? .green : .secondary)
-                    if editor.memoryBytes > 0 {
-                        Text("\(editor.memoryBytes / 1024) kB").font(.caption2.monospaced()).foregroundStyle(.secondary)
+    private var listBoxView: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Label("Object Scripts", systemImage: "scroll.fill")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(.cyan)
+                Spacer()
+                if canWrite {
+                    Button {
+                        draft = ScriptTemplates.blank
+                        scriptName = "main.luau"
+                        isOpeningScript = true
+                    } label: {
+                        Label("New", systemImage: "plus")
+                    }
+                    Button {
+                        draft = ScriptTemplates.helicopterTwoSeat
+                        scriptName = "helicopter.luau"
+                        isOpeningScript = true
+                    } label: {
+                        Label("Helicopter", systemImage: "airplane")
+                    }
+                    Button { isImporting = true } label: {
+                        Label("Import…", systemImage: "square.and.arrow.down")
                     }
                 }
             }
-            Spacer()
-            if canEditObject && editor.canEdit {
-                Button(showEditor ? "Hide Code" : "Edit Code") { showEditor.toggle() }
-                if editor.isRunning {
-                    Button("Stop", role: .destructive) { editor.stop() }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+
+            if !importError.isEmpty {
+                Text(verbatim: importError).font(.caption).foregroundStyle(.orange)
+            }
+
+            VStack(spacing: 0) {
+                if !editor.isKnown {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Loading scripts...").font(.callout).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 160)
+                } else if !hasScript {
+                    VStack(spacing: 10) {
+                        Image(systemName: "doc.text.magnifyingglass")
+                            .font(.title2)
+                            .foregroundStyle(.secondary)
+                        Text("No scripts in this object")
+                            .font(.callout.bold())
+                        Text(canWrite
+                             ? "Create a new Luau script, load the 2-seat Helicopter script, or import a .luau file."
+                             : "This object has no attached script.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: 320)
+                    }
+                    .padding(24)
+                    .frame(maxWidth: .infinity, minHeight: 180)
                 } else {
-                    Button("Run") { editor.saveAndRun(draft.isEmpty ? editor.source : draft) }
-                        .buttonStyle(.borderedProminent)
+                    scriptRow
+                    Spacer(minLength: 0)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(.black.opacity(0.32), in: .rect(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.14)))
         }
-        .padding(10)
-        .background(.black.opacity(0.24), in: .rect(cornerRadius: 10))
     }
 
-    private var editorPane: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TextEditor(text: $draft)
-                .font(.system(.caption, design: .monospaced))
-                .scrollContentBackground(.hidden)
-                .padding(8)
-                .background(.black.opacity(0.35), in: .rect(cornerRadius: 10))
-                .frame(minHeight: 180)
-            if !editor.diagnostics.isEmpty {
-                ForEach(Array(editor.diagnostics.prefix(4).enumerated()), id: \.offset) { _, d in
-                    Text(verbatim: "Line \(d.line): \(d.message)")
-                        .font(.caption.monospaced())
-                        .foregroundStyle(d.isError ? .red : .orange)
-                }
-            }
-            HStack(spacing: 8) {
-                Button("Check") { editor.check(draft) }
-                Button("Save & Run") { editor.saveAndRun(draft) }.buttonStyle(.borderedProminent)
-                if editor.isRunning { Button("Stop", role: .destructive) { editor.stop() } }
-                if !editor.notice.isEmpty {
-                    Text(verbatim: editor.notice).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-            HStack(spacing: 8) {
-                TextField("Ask AI to edit this script...", text: $aiPrompt).textFieldStyle(.roundedBorder)
-                Button("Ask AI") {
-                    let q = aiPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !q.isEmpty else { return }
-                    aiPrompt = ""
-                    editor.askAi(q, source: draft, history: [])
-                }
-                .disabled(aiPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || editor.aiStatus == .working)
-            }
-            if !editor.aiProposedSource.isEmpty {
-                HStack {
-                    Text("AI draft ready").font(.caption.bold()).foregroundStyle(.cyan)
+    private var scriptRow: some View {
+        let code = draft.isEmpty ? editor.source : draft
+        let lines = max(1, code.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).count)
+        return HStack(spacing: 12) {
+            Button {
+                if draft.isEmpty { draft = editor.source }
+                isOpeningScript = true
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "chevron.left.forwardslash.chevron.right")
+                        .font(.callout.bold())
+                        .foregroundStyle(.cyan)
+                        .frame(width: 28, height: 28)
+                        .background(.cyan.opacity(0.16), in: .rect(cornerRadius: 7))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: scriptName).font(.callout.monospaced().bold()).foregroundStyle(.primary)
+                        HStack(spacing: 8) {
+                            Label(editor.isRunning ? "Running" : "Stopped",
+                                  systemImage: editor.isRunning ? "play.circle.fill" : "stop.circle")
+                                .foregroundStyle(editor.isRunning ? .green : .secondary)
+                            Text("\(lines) lines").foregroundStyle(.secondary)
+                            if editor.memoryBytes > 0 {
+                                Text("\(editor.memoryBytes / 1024) kB").foregroundStyle(.secondary)
+                            }
+                        }
+                        .font(.caption)
+                    }
                     Spacer()
-                    Button("Apply & Run") {
-                        draft = editor.aiProposedSource
-                        editor.saveAndRun(draft)
-                    }
-                    .buttonStyle(.borderedProminent)
+                    Text(canWrite ? "Open" : "Read").font(.caption).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
                 }
+                .contentShape(Rectangle())
             }
-            if !editor.consoleLines.isEmpty {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Console").font(.caption2.bold()).foregroundStyle(.secondary)
-                    ForEach(Array(editor.consoleLines.suffix(6).enumerated()), id: \.offset) { _, line in
-                        Text(verbatim: line).font(.caption2.monospaced())
-                    }
+            .buttonStyle(.plain)
+
+            if canWrite {
+                if editor.isRunning {
+                    Button("Stop", role: .destructive) { editor.stop() }
+                        .buttonStyle(.bordered).controlSize(.small)
+                } else {
+                    Button("Run") { editor.saveAndRun(code) }
+                        .buttonStyle(.borderedProminent).controlSize(.small)
                 }
-                .padding(8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.black.opacity(0.28), in: .rect(cornerRadius: 8))
             }
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(.white.opacity(0.04))
+        .overlay(alignment: .bottom) { Divider().opacity(0.4) }
     }
 
     private func sync() {
@@ -201,9 +174,23 @@ end
         if editor.thingId != loadedThing {
             loadedThing = editor.thingId
             draft = editor.source
+            scriptName = Self.resolvedName(source: editor.source, fallback: "main.luau")
+            isOpeningScript = false
             importError = ""
         } else if draft.isEmpty && !editor.source.isEmpty {
             draft = editor.source
+            scriptName = Self.resolvedName(source: editor.source, fallback: scriptName)
         }
+    }
+
+    private static func resolvedName(source: String, fallback: String) -> String {
+        for line in source.split(separator: "\n", maxSplits: 8) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("-- @name ") {
+                let name = String(trimmed.dropFirst(9)).trimmingCharacters(in: .whitespaces)
+                if !name.isEmpty { return name }
+            }
+        }
+        return fallback.isEmpty ? "main.luau" : fallback
     }
 }

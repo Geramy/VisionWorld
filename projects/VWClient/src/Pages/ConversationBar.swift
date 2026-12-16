@@ -9,6 +9,44 @@ struct ConversationBar: ViewModifier {
     @State private var isEnding = false
 
     func body(content: Content) -> some View {
+        #if os(macOS)
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Button { entrance.menu.conversation = nil } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.body.weight(.semibold))
+                        .frame(width: 28, height: 28)
+                        .background(.white.opacity(0.08), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .help("All conversations")
+                .accessibilityLabel("All conversations")
+                title
+                    .font(.headline)
+                    .lineLimit(1)
+                Spacer()
+                if let group {
+                    options(for: group)
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                }
+                Button { entrance.closeMenu() } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 26, height: 26)
+                        .background(.white.opacity(0.08), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .help("Close menu")
+                .accessibilityLabel("Close menu")
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            Divider()
+            content
+        }
+        #else
         content
             .navigationTitle(title)
             .navigationBarBackButtonHidden()
@@ -20,6 +58,7 @@ struct ConversationBar: ViewModifier {
                     ToolbarItem(placement: .primaryAction) { options(for: group) }
                 }
             }
+        #endif
     }
 
     private var title: Text {

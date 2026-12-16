@@ -11,6 +11,7 @@
 #include <VWClient/Options/OptionsPass.hpp>
 #include <VWClient/Render/EdgeShadePass.hpp>
 #include <VWClient/Render/EyePicture.hpp>
+#include <VWClient/Render/LoomPresenter.hpp>
 #include <VWClient/Render/PipelineFactory.hpp>
 #include <VWClient/Render/FrameMemory.hpp>
 #include <VWClient/Render/ScenePasses.hpp>
@@ -64,6 +65,7 @@ private:
     FrameMemory memory_;
     GroundTextures ground_textures_;
     ScenePasses scene_;
+    LoomPresenter loom_;
     WaypointPass waypoints_;
     PlateCover plate_cover_;
     EdgeShadePass edge_shade_;

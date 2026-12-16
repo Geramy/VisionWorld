@@ -32,8 +32,8 @@ std::optional<things::ThingForm> LooseScene::form_for(physics::KindId kind) {
     return std::nullopt;
 }
 
-std::optional<things::ThingForm> LooseScene::resolve_form(const ShownThing& item,
-                                                          const ThingsMoment* built) const {
+std::optional<LooseScene::Resolved> LooseScene::resolve_form(const ShownThing& item,
+                                                             const ThingsMoment* built) const {
     if (built != nullptr &&
         item.kind == loose::LooseCatalogue::number(loose::LooseKind::Placed)) {
         for (const auto& [square, list] : built->squares) {
@@ -43,13 +43,17 @@ std::optional<things::ThingForm> LooseScene::resolve_form(const ShownThing& item
                     if (std::ranges::binary_search(built->hidden, candidate.id)) {
                         return std::nullopt;
                     }
-                    return candidate.hold == things::Hold::Loose ? std::optional{candidate.form}
-                                                                 : std::nullopt;
+                    return candidate.hold == things::Hold::Loose
+                               ? std::optional{Resolved{candidate.form, candidate.id}}
+                               : std::nullopt;
                 }
             }
         }
     }
-    return form_for(item.kind);
+    if (auto form = form_for(item.kind)) {
+        return Resolved{std::move(*form), ThingId{}};
+    }
+    return std::nullopt;
 }
 
 void LooseScene::follow(std::span<const ShownThing> loose, const Scene& scene,
@@ -63,18 +67,22 @@ void LooseScene::follow(std::span<const ShownThing> loose, const Scene& scene,
     list_.place(cell_, {});
     filling_.reserve(loose.size());
     for (const auto& item : loose) {
-        const auto form = resolve_form(item, built);
-        if (!form) {
+        const auto resolved = resolve_form(item, built);
+        if (!resolved) {
             continue;
         }
+        const auto& form = resolved->form;
+        const auto raw_id = static_cast<std::uint64_t>(resolved->id);
+        const bool is_model = form.model.has_value();
         const auto pos = scene.from(position_of(item.place));
         const auto turn = (scene_turn_inv * item.turn).normalized();
-        filling_.push_back({.model = things_.model_for(*form),
+        filling_.push_back({.model = things_.model_for(form),
                             .place = {pos.x(), pos.y(), pos.z()},
                             .turn = {turn.x, turn.y, turn.z, turn.w},
-                            .size = form->size.metres(),
-                            .record = static_cast<std::uint32_t>(form->material),
-                            .color = form->color});
+                            .size = form.size.metres(),
+                            .record = is_model ? static_cast<std::uint32_t>(raw_id & 0xFFFFFFFFULL)
+                                               : static_cast<std::uint32_t>(form.material),
+                            .color = is_model ? static_cast<std::uint32_t>(raw_id >> 32U) : form.color});
     }
     list_.fill(cell_, filling_);
 }

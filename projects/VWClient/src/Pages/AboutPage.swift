@@ -27,10 +27,8 @@ private struct AboutPage: View {
                         : "These pages open in Safari.")
             }
             Section {
-                NavigationLink(value: MenuPage.notices.id) {
-                    MenuRow(title: MenuPage.notices.title, symbol: MenuPage.notices.symbol)
-                }
-                .controllerMenuAction(MenuPage.notices.id) { entrance.menu.pages.append(MenuPage.notices.id) }
+                MenuLink(page: .notices)
+                    .controllerMenuAction(MenuPage.notices.id) { entrance.menu.pages.append(MenuPage.notices.id) }
             }
         }
         .controllerMenuNavigation(entrance.menu, page: MenuPage.about.id,

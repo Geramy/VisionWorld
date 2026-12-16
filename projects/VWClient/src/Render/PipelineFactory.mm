@@ -37,6 +37,24 @@ id<MTLRenderPipelineState> PipelineFactory::make_gaze_pipeline() const {
     return build(descriptor);
 }
 
+id<MTLRenderPipelineState> PipelineFactory::make_shadow_pipeline(NSString* vertex) const {
+    MTLRenderPipelineDescriptor* descriptor = [MTLRenderPipelineDescriptor new];
+    descriptor.label = vertex;
+    descriptor.vertexFunction = [library_ newFunctionWithName:vertex];
+    descriptor.fragmentFunction = nil;
+    descriptor.inputPrimitiveTopology = MTLPrimitiveTopologyClassTriangle;
+    descriptor.maxVertexAmplificationCount = 1;
+    descriptor.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
+    return build(descriptor);
+}
+
+id<MTLDepthStencilState> PipelineFactory::make_shadow_depth_state() const {
+    MTLDepthStencilDescriptor* descriptor = [MTLDepthStencilDescriptor new];
+    descriptor.depthCompareFunction = MTLCompareFunctionLessEqual;
+    descriptor.depthWriteEnabled = YES;
+    return [device_ newDepthStencilStateWithDescriptor:descriptor];
+}
+
 MTLRenderPipelineDescriptor* PipelineFactory::describe(NSString* vertex, NSString* fragment) const {
     MTLRenderPipelineDescriptor* descriptor = [MTLRenderPipelineDescriptor new];
     descriptor.label = fragment;

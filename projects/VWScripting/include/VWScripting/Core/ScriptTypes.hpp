@@ -72,4 +72,16 @@ struct ScriptJointReading {
     double unit_b = 0.0;
 };
 
+/// Named mesh vertex group / part metadata exposed to Luau scripts.
+struct ScriptPartInfo {
+    std::uint32_t id = 0;
+    std::string name;
+};
+
+/// Attached GLB animation clip metadata exposed to Luau scripts.
+struct ScriptAnimInfo {
+    std::string name;
+    double duration = 0.0;
+};
+
 }  // namespace vw::scripting

@@ -3,6 +3,7 @@
 #include "Clouds.h"
 #include "KeptGround.h"
 #include "LandPiece.h"
+#include "ShadowMap.h"
 
 using namespace metal;
 
@@ -57,22 +58,26 @@ vertex TerrainFragment land_vertex(uint id [[vertex_id]], ushort view [[amplific
 }
 
 /// What reaches the eye from the ground.
-static half4 lit_ground(GroundSurface ground, TerrainFragment in, constant VWSceneUniforms& scene) {
-    const half3 light = daylight(ground.normal, half3(scene.sun_direction), in.sunlight);
+static half4 lit_ground(GroundSurface ground, TerrainFragment in, depth2d<float> shadow_map,
+                        constant VWSceneUniforms& scene) {
+    const half vis = half(shadow_visibility(shadow_map, scene, in.world, float3(ground.normal)));
+    const half3 light = daylight(ground.normal, half3(scene.sun_direction), in.sunlight * vis);
     return half4(ground.color * light * in.air.w + in.air.xyz, 1.0h);
 }
 
 fragment half4 terrain_fragment(TerrainFragment in [[stage_in]], GroundTextures textures,
+                                depth2d<float> shadow_map [[texture(VWTextureIndexShadowMap)]],
                                 constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const float away = distance(in.world, scene.views[in.view].eye_position);
     const auto ground = ground_surface(textures, scene, in.world, dfdx(in.world) * scene.ground_blur,
                                        dfdy(in.world) * scene.ground_blur, normalize(in.normal), away);
-    return lit_ground(ground, in, scene);
+    return lit_ground(ground, in, shadow_map, scene);
 }
 
 /// The same for the server's land, which reads most of it from pictures.
 template <typename Kinds>
 fragment half4 kept_land_fragment(TerrainFragment in [[stage_in]], GroundTextures textures, KeptPictures pictures,
+                                  depth2d<float> shadow_map [[texture(VWTextureIndexShadowMap)]],
                                   constant VWKeptGround& kept [[buffer(VWBufferIndexLand)]],
                                   constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     const float away = distance(in.world, scene.views[in.view].eye_position);
@@ -80,10 +85,10 @@ fragment half4 kept_land_fragment(TerrainFragment in [[stage_in]], GroundTexture
                             dfdx(in.world) * scene.ground_blur, dfdy(in.world) * scene.ground_blur};
     const auto ground = kept_ground<Kinds>(textures, pictures, kept, {in.cells, dfdx(in.cells) * scene.ground_blur, dfdy(in.cells) * scene.ground_blur}, place,
                                            in.world.y - scene.sea_level, normalize(in.normal), away);
-    return lit_ground(ground, in, scene);
+    return lit_ground(ground, in, shadow_map, scene);
 }
 
 template [[host_name("kept_land_fragment")]] fragment half4 kept_land_fragment<AllGround>(
-    TerrainFragment, GroundTextures, KeptPictures, constant VWKeptGround&, constant VWSceneUniforms&);
+    TerrainFragment, GroundTextures, KeptPictures, depth2d<float>, constant VWKeptGround&, constant VWSceneUniforms&);
 template [[host_name("kept_soft_land_fragment")]] fragment half4 kept_land_fragment<SoftGround>(
-    TerrainFragment, GroundTextures, KeptPictures, constant VWKeptGround&, constant VWSceneUniforms&);
+    TerrainFragment, GroundTextures, KeptPictures, depth2d<float>, constant VWKeptGround&, constant VWSceneUniforms&);

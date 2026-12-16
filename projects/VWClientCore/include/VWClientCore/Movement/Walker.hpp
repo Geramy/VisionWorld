@@ -76,6 +76,22 @@ public:
         metres_up_ = 0.0F;
         metres_on_thing_ = 0.0F;
     }
+    /// Seats the player smoothly in a script-defined chair (tracks moving/flying vehicles).
+    void sit_at(const PlayerStance& in_room, float x, float y, float z, float land_height,
+                std::optional<float> snap_yaw = std::nullopt) {
+        constexpr float kSeatedDropMetres = 0.45F;
+        if (snap_yaw) { room_.turn_about(in_room, *snap_yaw - room_.to_world(in_room).yaw); }
+        room_.put(in_room, x, z);
+        const float floor_y = y - kSeatedDropMetres;
+        room_.set_height(floor_y);
+        view_.put(floor_y);
+        velocity_ = {};
+        takeoff_.reset();
+        metres_up_ = 0.0F;
+        metres_on_thing_ = std::max(0.0F, y - land_height);
+        is_on_ground_ = true;
+        is_on_thing_ = true;
+    }
     /// The world is measured from somewhere else now. They walk on as they did.
     void carry(const SceneMove& move) {
         const auto room = move(wire::Vec3{room_.x(), 0.0F, room_.z()});
@@ -113,12 +129,9 @@ private:
         float first_seconds = 0.0F;
     };
     void turn(float radians_right, const PlayerStance& in_room) {
-        if (radians_right == 0.0F) {
-            return;
-        }
-        const auto angle = -radians_right;
-        room_.turn_about(in_room, angle);
-        turn_velocity(angle);
+        if (radians_right == 0.0F) { return; }
+        room_.turn_about(in_room, -radians_right);
+        turn_velocity(-radians_right);
     }
 
     void turn_velocity(float angle) {
@@ -187,26 +200,18 @@ private:
     /// A jump under a ceiling goes no higher than the head can.
     void keep_below_ceiling(const PlayerStance& place, float own_metres_up) {
         const auto feet = room_.height() + own_metres_up;
-        const auto rise =
-            takeoff_->height + JumpArc::height_at(takeoff_->seconds, scale_) - feet;
-        if (rise <= 0.0F) {
-            return;
-        }
-        const auto too_far =
-            rise - obstacles_.room_above({place.x, feet, place.z}, rise, scale_);
+        const auto rise = takeoff_->height + JumpArc::height_at(takeoff_->seconds, scale_) - feet;
+        if (rise <= 0.0F) { return; }
+        const auto too_far = rise - obstacles_.room_above({place.x, feet, place.z}, rise, scale_);
         takeoff_->height -= too_far;
         takeoff_->view -= too_far;
     }
-    [[nodiscard]] wire::Vec3 feet_at(const PlayerStance& place) const {
-        return {place.x, room_.height(), place.z};
-    }
+    [[nodiscard]] wire::Vec3 feet_at(const PlayerStance& place) const { return {place.x, room_.height(), place.z}; }
     /// The land, or whatever stands on it and is higher. Empty where the land is unknown.
     [[nodiscard]] std::optional<float> floor_at(const PlayerStance& place) {
         const auto land = footing_.height_at(place.x, place.z);
         is_on_thing_ = false;
-        if (!land) {
-            return land;
-        }
+        if (!land) { return land; }
         const auto thing = obstacles_.floor_at(feet_at(place), *land, scale_);
         is_on_thing_ = thing && *thing > *land;
         metres_on_thing_ = is_on_thing_ ? *thing - *land : 0.0F;
@@ -216,15 +221,10 @@ private:
     void follow_ground(const PlayerStance& in_room, float seconds) {
         const auto place = room_.to_world(in_room);
         const auto height = floor_at(place);
-        if (!height) {
-            return;
-        }
+        if (!height) { return; }
         room_.set_height(*height);
-        const auto even =
-            is_on_thing_ ? *height : even_ground_.height_at(place.x, place.z, *height);
-        if (!is_on_ground_) {
-            view_.put(*height);
-        }
+        const auto even = is_on_thing_ ? *height : even_ground_.height_at(place.x, place.z, *height);
+        if (!is_on_ground_) { view_.put(*height); }
         view_.follow(*height, even, scale_, seconds);
         is_on_ground_ = true;
     }

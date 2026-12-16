@@ -1,5 +1,7 @@
 #include <VWScripting/Runtime/ControlBindings.hpp>
+#include <VWScripting/Runtime/InteractBindings.hpp>
 #include <VWScripting/Runtime/ObjectBindings.hpp>
+#include <VWScripting/Runtime/PartBindings.hpp>
 
 #include <VWScripting/Runtime/PlayerBindings.hpp>
 #include <VWScripting/Runtime/ScriptBindings.hpp>
@@ -226,6 +228,8 @@ void ObjectBindings::register_metatable(lua_State* L) {
     lua_newtable(L);
     luaL_register(L, nullptr, kMethods);
     ControlBindings::register_methods(L);
+    PartBindings::register_methods(L);
+    InteractBindings::register_methods(L);
     lua_setfield(L, -2, "__index");
     lua_setreadonly(L, -1, 1);
     lua_pop(L, 1);

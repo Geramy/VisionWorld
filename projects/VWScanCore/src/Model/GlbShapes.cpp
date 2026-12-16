@@ -37,18 +37,20 @@ std::vector<Value> by_corner(const std::vector<Value>& values, const std::vector
 
 }  // namespace
 
-void GlbShapes::add_mesh(std::size_t mesh, std::size_t level, const GlbPlace& place) {
+void GlbShapes::add_mesh(std::size_t mesh, std::size_t level, const GlbPlace& place,
+                         std::uint8_t part_id) {
     if (corners_.size() <= level) {
         corners_.resize(level + 1);
         model_.levels.resize(level + 1);
     }
     const auto parts = data_.entry("meshes", mesh)["primitives"].AsVector();
     for (std::size_t i = 0; i < parts.size(); ++i) {
-        add_part(parts[i].AsMap(), level, place);
+        add_part(parts[i].AsMap(), level, place, part_id);
     }
 }
 
-void GlbShapes::add_part(const flexbuffers::Map& part, std::size_t number, const GlbPlace& place) {
+void GlbShapes::add_part(const flexbuffers::Map& part, std::size_t number, const GlbPlace& place,
+                         std::uint8_t part_id) {
     const auto extensions = part["extensions"].AsMap();
     if (!extensions["KHR_draco_mesh_compression"].IsNull()) {
         throw ModelStop{ModelTrouble::kPacked};
@@ -93,6 +95,10 @@ void GlbShapes::add_part(const flexbuffers::Map& part, std::size_t number, const
         level.colors.resize(first, {1.0F, 1.0F, 1.0F});
         level.colors.insert(level.colors.end(), colors.begin(), colors.end());
         level.colors.resize(level.points.size(), {1.0F, 1.0F, 1.0F});
+    }
+    if (part_id != 0 || !level.vertex_parts.empty()) {
+        level.vertex_parts.resize(first, 0);
+        level.vertex_parts.resize(level.points.size(), part_id);
     }
     auto& all = corners_[number][look.material];
     for (std::size_t i = 0; i < corners.size(); i += 3) {

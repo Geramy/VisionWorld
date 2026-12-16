@@ -65,6 +65,10 @@ private struct InventoryContent: View {
 
     private func folder(_ view: VWInventoryView) -> some View {
         VStack(spacing: 0) {
+            #if os(macOS)
+            macToolbar(view)
+            Divider()
+            #endif
             if let gift = view.gifts.first {
                 GiftBar(model: model, gift: gift, othersWaiting: view.gifts.count - 1)
             }
@@ -79,6 +83,7 @@ private struct InventoryContent: View {
                 ChoiceBar(model: model, view: view)
             }
         }
+        #if !os(macOS)
         .searchable(text: $model.search, prompt: "Search everything")
         .phoneMayType(into: $model.search, PhoneField(label: "Search everything in your inventory"))
         .toolbar {
@@ -92,7 +97,44 @@ private struct InventoryContent: View {
             ToolbarItem(placement: .primaryAction) { viewMenu(view) }
             ToolbarItem(placement: .primaryAction) { newMenu }
         }
+        #endif
     }
+
+    #if os(macOS)
+    private func macToolbar(_ view: VWInventoryView) -> some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                TextField("Search everything", text: $model.search)
+                    .textFieldStyle(.plain)
+                if !model.search.isEmpty {
+                    Button { model.search = "" } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(.white.opacity(0.08), in: .capsule)
+            if !view.isConnected {
+                Image(systemName: "wifi.slash").accessibilityLabel("No connection")
+            } else if model.isBusy || !view.isComplete {
+                ProgressView().controlSize(.small)
+            }
+            viewMenu(view)
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+            newMenu
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+    #endif
 
     @ViewBuilder
     private func nothing(in view: VWInventoryView) -> some View {

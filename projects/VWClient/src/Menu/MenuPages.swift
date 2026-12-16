@@ -27,7 +27,6 @@ enum MenuPages {
         .rename,
         .rights,
         .edit,
-        .script,
     ] + ofTheDevice
 
     static var listed: [MenuPage] { all.filter(\.isListed) }

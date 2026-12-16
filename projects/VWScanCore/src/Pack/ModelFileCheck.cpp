@@ -88,9 +88,50 @@ bool is_good(const wire::ModelLevel& level, std::size_t materials) {
         next += group->corner_count();
     }
     const auto& points = *level.points();
+    if (level.vertex_parts() != nullptr && level.vertex_parts()->size() != points.size()) {
+        return false;
+    }
     return next > 0 && next == level.corners()->size() &&
            std::ranges::all_of(*level.corners(), [&](std::uint32_t at) { return at < points.size(); }) &&
            std::ranges::all_of(points, [&](const auto* point) { return point->material() < materials; });
+}
+
+bool are_good_parts(const wire::ModelFile& file) {
+    if (file.parts() != nullptr) {
+        if (file.parts()->size() > 255) {
+            return false;
+        }
+        for (const auto* part : *file.parts()) {
+            if (part == nullptr || part->name() == nullptr || part->pivot() == nullptr ||
+                part->pivot()->size() != 3 || !are_between(*part->pivot(), -10.0F, 10.0F)) {
+                return false;
+            }
+        }
+    }
+    if (file.animations() != nullptr) {
+        if (file.animations()->size() > 64) {
+            return false;
+        }
+        for (const auto* anim : *file.animations()) {
+            if (anim == nullptr || anim->name() == nullptr || !is_between(anim->duration(), 0.0F, 3600.0F) ||
+                anim->tracks() == nullptr) {
+                return false;
+            }
+            for (const auto* tr : *anim->tracks()) {
+                if (tr == nullptr || tr->times() == nullptr || tr->times()->empty()) {
+                    return false;
+                }
+                const auto n = tr->times()->size();
+                if (tr->translations() != nullptr && tr->translations()->size() != n * 3) {
+                    return false;
+                }
+                if (tr->rotations() != nullptr && tr->rotations()->size() != n * 4) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
 }
 
 }  // namespace
@@ -99,7 +140,7 @@ bool ModelFileCheck::is_good(const wire::ModelFile& file, const ModelFile::Limit
     const auto has = [](const auto* list, std::size_t most) { return list != nullptr && list->size() <= most; };
     if (file.box() == nullptr || !scan::is_good(*file.box(), limits.longest_side_metres) ||
         !has(file.pages(), limits.pages) || !has(file.materials(), limits.materials) ||
-        !has(file.levels(), limits.levels) || file.levels()->size() == 0) {
+        !has(file.levels(), limits.levels) || file.levels()->size() == 0 || !are_good_parts(file)) {
         return false;
     }
     std::size_t corners = 0;

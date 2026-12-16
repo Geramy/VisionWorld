@@ -168,7 +168,9 @@ inline void closest_segment_tri(const Real3& p0, const Real3& p1, const Real3& a
 [[nodiscard]] inline bool mesh_ray_bvh(const MeshHeader& header, const MeshNode* nodes,
                                        const MeshTriangle* triangles, const Real3& scale,
                                        const Real3& from_scaled, const Real3& way_scaled,
-                                       float& best_t, Real3& best_normal) {
+                                       float& best_t, Real3& best_normal,
+                                       std::uint32_t* out_part_id = nullptr,
+                                       std::uint64_t skip_parts_mask = 0) {
     if (header.node_count == 0) {
         return false;
     }
@@ -193,34 +195,28 @@ inline void closest_segment_tri(const Real3& p0, const Real3& p1, const Real3& a
         if (node.count > 0) {
             for (std::uint32_t i = 0; i < node.count; ++i) {
                 const auto& tri = triangles[node.first_or_left + i];
+                if (skip_parts_mask != 0U && tri.part_id > 0U && tri.part_id < 64U &&
+                    ((skip_parts_mask >> tri.part_id) & 1ULL) != 0U) continue;
                 const Real3 pvec = way.cross(tri.e2);
                 const float det = tri.e1.dot(pvec);
-                if (std::fabs(det) < 1.0e-10F) {
-                    continue;
-                }
+                if (std::fabs(det) < 1.0e-10F) continue;
                 const float inv_det = 1.0F / det;
                 const Real3 tvec = from - tri.a;
                 const float u = tvec.dot(pvec) * inv_det;
-                if (u < -1.0e-5F || u > 1.00001F) {
-                    continue;
-                }
+                if (u < -1.0e-5F || u > 1.00001F) continue;
                 const Real3 qvec = tvec.cross(tri.e1);
                 const float v = way.dot(qvec) * inv_det;
-                if (v < -1.0e-5F || u + v > 1.00001F) {
-                    continue;
-                }
+                if (v < -1.0e-5F || u + v > 1.00001F) continue;
                 const float t = tri.e2.dot(qvec) * inv_det;
                 if (t >= 0.0F && t < best_t) {
                     best_t = t;
-                    // Transform normal by inverse-transpose of scale and orient toward ray origin.
                     Real3 n = scale_vec(tri.normal, inv_scale);
                     const float n_len = n.length();
                     if (n_len > 1.0e-7F) {
                         n = n * (1.0F / n_len);
-                        if (n.dot(way_scaled) > 0.0F) {
-                            n = -n;
-                        }
+                        if (n.dot(way_scaled) > 0.0F) n = -n;
                         best_normal = n;
+                        if (out_part_id != nullptr) *out_part_id = tri.part_id;
                         hit = true;
                     }
                 }

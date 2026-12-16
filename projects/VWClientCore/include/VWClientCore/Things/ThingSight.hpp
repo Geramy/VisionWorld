@@ -6,8 +6,10 @@
 #include <VWClientCore/World/Scene.hpp>
 #include <VWLoose/Things/ModelMeshBank.hpp>
 
+#include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 
 namespace vw::client {
 
@@ -18,6 +20,9 @@ public:
         CityThing thing;
         /// Along the look.
         float metres = 0.0F;
+        /// 1-based named mesh part / vertex group ID (0 if whole object / unnamed).
+        std::uint32_t part_id = 0;
+        std::string part_name{};
     };
 
     /// The look is in `scene`. When `meshes` is supplied, imported models are raycast against

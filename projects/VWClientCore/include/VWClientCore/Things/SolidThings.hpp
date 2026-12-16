@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWClientCore/Movement/ThingsInTheWay.hpp>
+#include <VWClientCore/Things/ThingAnimBook.hpp>
 #include <VWClientCore/Things/ThingsMoment.hpp>
 #include <VWClientCore/World/Scene.hpp>
 #include <VWClientCore/World/SceneMove.hpp>
@@ -26,6 +27,8 @@ public:
     void set_meshes(std::shared_ptr<loose::ModelMeshBank> bank) {
         shapes_.set_meshes(std::move(bank));
     }
+    /// Supplies per-thing disabled-part collision masks (e.g., an open cockpit door).
+    void set_anims(const ThingAnimBook* anims) { anims_ = anims; }
 
     /// Call it once a frame. Puts what is new into place, a part of it in each frame.
     void follow(const ThingsMoment& things, const Scene& scene);
@@ -47,6 +50,7 @@ private:
         /// Empty for what the physics did not take.
         std::optional<physics::BodyId> body;
         bool used_mesh = false;
+        std::uint64_t disabled_parts = 0;
     };
     struct Square {
         /// What it was made from.
@@ -63,17 +67,20 @@ private:
     /// False when the frame has no time for more.
     [[nodiscard]] bool fill(const things::ThingSquare& key, Square& square);
     [[nodiscard]] std::optional<physics::BodyId> put(const land::CityPlace& city,
-                                                     const things::Thing& thing, bool& used_mesh);
+                                                     const things::Thing& thing, bool& used_mesh,
+                                                     std::uint64_t disabled_parts);
     void remove(const Solid& solid);
 
     /// Elsewhere, as this lives on the small stack of the drawing thread.
     std::unique_ptr<physics::WorldState> world_;
     ThingsInTheWay in_the_way_;
     loose::PlacedShapes shapes_;
+    const ThingAnimBook* anims_ = nullptr;
     std::map<things::ThingSquare, Square> squares_;
     std::vector<physics::BodyId> free_;
     std::uint32_t numbers_ = 0;
     std::uint64_t last_mesh_revision_ = 0;
+    std::uint64_t last_mask_revision_ = 0;
     std::size_t left_ = 0;
     std::size_t hulls_before_ = 0;
     bool is_complete_ = true;

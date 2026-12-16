@@ -56,6 +56,8 @@ public:
             show(Offer::of(*held, scene, link_.options), scene);
         }
     }
+    /// Opens an already-built offer immediately (e.g., quick-tap script interaction menu).
+    void show(Offer offer, const Scene& scene);
 
     /// Reads commands for the option board and bottom buttons. True while they take over.
     [[nodiscard]] bool controller(const MenuLink& menu, SideMenu& toolbar, const WaypointDesk& waypoints,
@@ -118,7 +120,6 @@ private:
     void hear_of_land(const Scene& scene, float seconds);
     void tell(std::string words) const;
     void ask_about_land(const Target& target);
-    void show(Offer offer, const Scene& scene);
     void open(Offer offer, const Scene& scene);
     void show_page();
     [[nodiscard]] std::optional<std::size_t> selected_row() const;

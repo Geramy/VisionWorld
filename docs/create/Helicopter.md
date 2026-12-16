@@ -126,6 +126,35 @@ function onMessage(name: string, value: Value)
 end
 ```
 
+## 5. Clickable cockpit door, flight stick, and attached GLB animations
+
+Separate clickable sub-parts in Blender into named glTF nodes (for example `CabinDoor`,
+`CyclicStick`, `CollectiveLever`, `MainRotor`, `TailRotor`) with each node's origin placed at its
+hinge or gimbal pivot, and export keyframe NLA tracks (`OpenDoor`, `CloseDoor`, `SpinRotors`) in
+the `.glb`.
+
+Luau scripts can target any named part by **name or numeric 1-based part ID**, play attached
+animations, apply procedural transforms, and toggle per-part collision so players can walk straight
+through an open cockpit door:
+
+```lua
+local doorOpen = false
+
+object:onPartClick("CabinDoor", function(player, partName, partId)
+    doorOpen = not doorOpen
+    object:playAnimation(if doorOpen then "OpenDoor" else "CloseDoor", false, 1.0)
+    object:setPartSolid("CabinDoor", not doorOpen)
+end)
+
+object:onPartClick("CyclicStick", function(player, partName, partId)
+    object:playAnimation("SpinRotors", true, 3.0)
+    object:setPartTransform("CyclicStick", 0, 0, 0, -12, 0, 0)
+end)
+```
+
+You can also listen to all part clicks with a global `function onClick(player, partName, partId)`
+and inspect available parts and clips with `object:getParts()` and `object:getAnimations()`.
+
 ## 5. Flying tips & tuning
 
 - **Hover check:** Gravity is ~`9.81 m/s²`. Set `maxThrust` to roughly `2 × mass × 9.81` so half

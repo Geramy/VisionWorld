@@ -28,8 +28,12 @@ public:
     [[nodiscard]] static std::optional<things::ThingForm> form_for(physics::KindId kind);
 
 private:
-    [[nodiscard]] std::optional<things::ThingForm> resolve_form(const ShownThing& item,
-                                                                const ThingsMoment* built) const;
+    struct Resolved {
+        things::ThingForm form;
+        ThingId id{};
+    };
+    [[nodiscard]] std::optional<Resolved> resolve_form(const ShownThing& item,
+                                                       const ThingsMoment* built) const;
 
     SceneList& list_;
     ThingScene& things_;

@@ -425,6 +425,7 @@ if(VW_BUILD_TESTS)
         tests/Things/OwnChangesTest.cpp
         tests/Things/ShapeMeshTest.cpp
         tests/Things/SolidThingsTest.cpp
+        tests/Things/ThingAnimBookTest.cpp
         tests/Things/ThingDeskTest.cpp
         tests/Things/ThingGripTest.cpp
         tests/Things/ThingOptionsTest.cpp

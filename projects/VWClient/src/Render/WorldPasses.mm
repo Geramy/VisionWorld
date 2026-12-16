@@ -3,6 +3,7 @@
 #include <VWClient/Graphics/GraphicsSettings.hpp>
 #include <VWClient/Hud/FlatSpaces.hpp>
 #include <VWClient/Render/FarDepth.h>
+#include <VWClient/Render/ShadowMapPass.hpp>
 
 #include <algorithm>
 #include <span>
@@ -33,6 +34,7 @@ WorldPasses::WorldPasses(const PipelineFactory& factory, id<MTLDevice> device, S
     : memory_(device),
       ground_textures_(device),
       scene_(factory, device),
+      loom_(factory, device),
       waypoints_(factory, device),
       edge_shade_(factory),
       map_(factory),
@@ -53,6 +55,8 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
     const auto graphics = GraphicsSettings::now();
     auto uniforms = make_uniforms(picture, world_from_head, moment);
     uniforms.ground_blur = graphics.ground_blur();
+    uniforms.shadow_from_world = ShadowMapPass::light_matrix(uniforms.middle_eye, uniforms.sun_direction);
+    uniforms.shadow_strength = graphics.has_shadows() ? 1.0F : 0.0F;
 
     const ViewBounds bounds{{uniforms.views, picture.eye_count}};
     const ScenePasses::Scene scene{
@@ -67,6 +71,9 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
         .things = moment.things,
         .loose = moment.loose,
         .models = moment.models,
+        .anims = moment.anims,
+        .meshes = moment.meshes,
+        .anim_time_sec = moment.anim_time_sec,
         .skins = moment.skins,
         .in_the_way = moment.in_the_way,
         .preview = moment.preview ? &*moment.preview : nullptr,
@@ -84,7 +91,11 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
                                    .shown_at = picture.shown_at};
     prepare_hud(commands, {moment, world_from_room, room_from_head, uniforms.ground_offset},
                 picture.shown_at);
-    scene_.prepare(commands, scene, sight);
+    const bool use_loom = moment.shows_world() && GraphicsSettings::use_loom_renderer() &&
+                          loom_.render(commands, picture, world_from_head, moment, uniforms);
+    if (!use_loom) {
+        scene_.prepare(commands, scene, sight);
+    }
 
     MTLRenderPassDescriptor* pass = picture.make_pass();
     // A headset shows what is infinitely far as a hole.
@@ -94,7 +105,11 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
     memory_.write(std::span{&std::as_const(uniforms), 1}).bind(encoder, VWBufferIndexScene);
     cover_plates(world_from_room);
     if (moment.shows_world()) {
-        scene_.encode(encoder, scene, sight, plate_cover_);
+        if (use_loom) {
+            loom_.encode(encoder);
+        } else {
+            scene_.encode(encoder, scene, sight, plate_cover_);
+        }
         waypoints_.encode(encoder, moment.waypoints, world_from_head);
     }
     edge_shade_.encode(encoder, -world_from_head.columns[2].xyz,
@@ -103,6 +118,9 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
         encode_hud(encoder, picture, room_from_head, moment);
     }
     [encoder endEncoding];
+    if (use_loom) {
+        loom_.after_encode(commands);
+    }
 }
 
 void WorldPasses::prepare_hud(id<MTLCommandBuffer> commands, const MapMoment& moment,

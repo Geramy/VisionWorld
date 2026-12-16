@@ -27,6 +27,8 @@ typedef NS_ENUM(NSInteger, VWGraphicsKind) {
 
 /// Whether this device cannot keep up with what the player chose.
 @property(class, readonly) BOOL picturesComeLate;
+/// Whether the experimental pure-Loom GPU compute 3D renderer is available on this device.
+@property(class, readonly) BOOL loomAvailable;
 /// The same for the player in the world, once each time it begins.
 + (nullable NSString*)takeNotice;
 

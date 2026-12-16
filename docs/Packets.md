@@ -77,6 +77,18 @@ Version 17 adds the TCP `CompanionRequest` packet at `0x0A`. An action of `1` pl
 sender's companion and `0` dismisses it. The server obtains the owner from the connection.
 `PlayerJoined` marks a companion as belonging to the receiver or to someone else.
 
+## Clickable mesh parts, attached animations, seats, menus & hand controls
+
+Additive TCP object packets `0x8A` (`VWThingClickPacket`, client → server) and `0x8B`
+(`VWThingAnimPacket`, server → client) carry player interactions targeting a placed object's
+1-based named mesh part / vertex group (`part_id`, `part_name`), optional script menu/control
+actions (`action`, `value_x`, `value_y`), and broadcast active attached GLB animation clips,
+procedural part transform overrides, per-part non-solid collision masks (`disabled_parts_mask`),
+script-defined quick-tap interaction menus (`menu_options`), multi-seat chairs with live occupant
+IDs (`seats`), and physically grabbable headset hand-control parts (`controls`). All new fields
+are optional trailing FlatBuffers table fields, keeping protocol version `17` backwards-compatible;
+older clients safely ignore `0x8B` without disconnecting.
+
 ## Who hears of whom, and how often
 
 30 times a second, for all who are within 256 m:

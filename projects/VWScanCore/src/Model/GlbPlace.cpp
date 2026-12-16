@@ -78,4 +78,33 @@ avatar::Vector3 GlbPlace::direction(const std::array<float, 3>& from) const {
     return turned * (1.0F / length);
 }
 
+avatar::Rotation GlbPlace::rotation() const {
+    auto unit = [](const Column& c) -> Column {
+        const float len = std::hypot(c[0], std::hypot(c[1], c[2]));
+        return len > 1e-6F ? Column{c[0] / len, c[1] / len, c[2] / len} : Column{0, 0, 0};
+    };
+    const Column x = unit(columns_[0]), y = unit(columns_[1]), z = unit(columns_[2]);
+    const float m00 = x[0], m10 = x[1], m20 = x[2];
+    const float m01 = y[0], m11 = y[1], m21 = y[2];
+    const float m02 = z[0], m12 = z[1], m22 = z[2];
+    const float trace = m00 + m11 + m22;
+    avatar::Rotation q{};
+    if (trace > 0.0F) {
+        const float s = 2.0F * std::sqrt(trace + 1.0F);
+        q = {(m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s, 0.25F * s};
+    } else if (m00 > m11 && m00 > m22) {
+        const float s = 2.0F * std::sqrt(std::max(1.0F + m00 - m11 - m22, 1e-6F));
+        q = {0.25F * s, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s};
+    } else if (m11 > m22) {
+        const float s = 2.0F * std::sqrt(std::max(1.0F + m11 - m00 - m22, 1e-6F));
+        q = {(m01 + m10) / s, 0.25F * s, (m12 + m21) / s, (m02 - m20) / s};
+    } else {
+        const float s = 2.0F * std::sqrt(std::max(1.0F + m22 - m00 - m11, 1e-6F));
+        q = {(m02 + m20) / s, (m12 + m21) / s, 0.25F * s, (m10 - m01) / s};
+    }
+    const float len = std::hypot(std::hypot(q.x, q.y), std::hypot(q.z, q.w));
+    return len > 1e-6F ? avatar::Rotation{q.x / len, q.y / len, q.z / len, q.w / len}
+                       : avatar::Rotation{};
+}
+
 }  // namespace vw::scan

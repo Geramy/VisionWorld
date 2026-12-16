@@ -126,6 +126,7 @@ add_library(VWScreen STATIC
     "${client}/Render/FarLandPass.mm"
     "${client}/Render/KeptGroundPictures.mm"
     "${client}/Render/LandPass.mm"
+    "${client}/Render/LoomPresenter.mm"
     "${client}/Render/NamePass.mm"
     "${client}/Render/PeopleGroups.mm"
     "${client}/Render/PeoplePass.mm"
@@ -187,7 +188,7 @@ target_compile_options(VWScreen PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>
 # The Xcode generator ignores options for one language.
 set_target_properties(VWScreen PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
 target_link_libraries(VWScreen
-    PUBLIC VW::ClientCore VW::ScanCore VW::Voice "-framework AVFAudio" "-framework CoreGraphics"
+    PUBLIC VW::ClientCore VW::LoomRender VW::ScanCore VW::Voice "-framework AVFAudio" "-framework CoreGraphics"
            "-framework CoreText" "-framework Foundation" "-framework GameController"
            "-framework ImageIO" "-late" "-framework Metal" "-framework MetalKit" "-framework Network"
            "-framework QuartzCore"

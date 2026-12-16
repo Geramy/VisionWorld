@@ -36,8 +36,10 @@ struct MetalChip::Inside {
     id<MTLCommandBuffer> sent;
     /// Counts up as the chip finishes what was sent.
     id<MTLSharedEvent> done;
+    id<MTLFence> fence;
     std::uint64_t sent_count = 0;
     std::size_t launches = 0;
+    std::size_t table_cursor = 0;
     bool has_new_memory = false;
     bool has_failed = false;
 
@@ -63,7 +65,8 @@ MetalChip::MetalChip(std::string folder) : inside_(std::make_unique<Inside>()) {
     in.residents = [in.device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new]
                                                       error:nil];
     in.done = [in.device newSharedEvent];
-    if (in.queue == nil || in.residents == nil || in.done == nil) {
+    in.fence = [in.device newFence];
+    if (in.queue == nil || in.residents == nil || in.done == nil || in.fence == nil) {
         in.device = nil;
         return;
     }
@@ -154,11 +157,15 @@ void MetalChip::do_launch(KernelId kernel, std::span<const ChipMemory> memory,
     if (in.next == nil) {
         in.begin();
     } else if (order == Order::AfterAll) {
+        // Concurrent encoder buffer barrier synchronizes all prior buffer writes (including
+        // untracked residency-set buffers) without tearing down the compute encoder.
         [in.encoder memoryBarrierWithScope:MTLBarrierScopeBuffers];
     }
-    auto& table = static_cast<Table*>(in.tables.contents)[in.launches];
+    const std::size_t slot = in.table_cursor;
+    in.table_cursor = (in.table_cursor + 1U) % kMostLaunches;
+    auto& table = static_cast<Table*>(in.tables.contents)[slot];
     std::ranges::transform(memory, table.begin(), &ChipMemory::address);
-    const Root root{in.tables.gpuAddress + in.launches * sizeof(Table)};
+    const Root root{in.tables.gpuAddress + slot * sizeof(Table)};
     ++in.launches;
     [in.encoder setComputePipelineState:in.kernels[static_cast<std::size_t>(kernel)]];
     [in.encoder setBytes:root.data() length:sizeof root atIndex:0];
@@ -203,6 +210,24 @@ bool MetalChip::do_finish() {
 double MetalChip::do_milliseconds() const {
     const auto& sent = inside_->sent;
     return sent != nil && do_is_idle() ? (sent.GPUEndTime - sent.GPUStartTime) * 1.0e3 : 0.0;
+}
+
+void* MetalChip::native_buffer(const ChipMemory& memory) const {
+    const auto& mem = inside_->memory;
+    if (memory.data == nullptr || memory.number >= mem.size()) {
+        return nullptr;
+    }
+    return (__bridge void*)mem[memory.number];
+}
+
+void* MetalChip::done_event() const { return (__bridge void*)inside_->done; }
+
+std::uint64_t MetalChip::done_value() const { return inside_->sent_count; }
+
+bool MetalChip::wait_value(std::uint64_t value) const {
+    if (value == 0U || inside_->done == nil) { return true; }
+    if (inside_->done.signaledValue >= value) { return true; }
+    return [inside_->done waitUntilSignaledValue:value timeoutMS:kLatestMilliseconds];
 }
 
 }  // namespace vw::physics

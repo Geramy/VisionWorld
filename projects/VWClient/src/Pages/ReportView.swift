@@ -54,6 +54,7 @@ struct ReportView: View {
             }
             .formStyle(.grouped)
             .navigationTitle(person.isAboutThing ? "Report this thing of \(person.shownName)" : "Report \(person.name)")
+            .fitsASheet()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Report", action: send) }
