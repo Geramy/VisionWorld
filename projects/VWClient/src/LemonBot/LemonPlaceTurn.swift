@@ -60,9 +60,9 @@ struct LemonPlaceTurn {
                 return (!other || key != exact?.lowercased()) && seen.insert(key).inserted
             }.prefix(3)
             if names.isEmpty { sentences.append(other ? "I don’t know of any other nearby towns." : "I don’t know of any nearby towns.") }
-            else { sentences.append("Nearby towns I know include " + names.formatted(.list(type: .and)) + ".") }
+            else { sentences.append("Nearby towns include " + names.formatted(.list(type: .and)) + ".") }
         }
-        if source { sentences.append("Those names come from the nearby town records this world shares with me.") }
+        if source { sentences.append("I got those names from the world’s town records.") }
         if route && (exact != nil || query == nil) {
             sentences.append(query == nil ? "Which place do you mean? I don’t have a verified route."
                                           : "I don’t have a verified route there. You can check your map.")

@@ -22,9 +22,9 @@ func exerciseSceneReplies(_ engine: VWWorldEngine) async throws {
         ("How do I get to harbor lantern?", ["places": "Harbor Lantern is nearby.", "matchedPlace": "Harbor Lantern"], "verified route"),
         ("How do I reach it?", ["places": "Harbor Lantern is nearby.", "matchedPlace": "Harbor Lantern"], "verified route"),
         ("Tell a story about a moonlit town", [:], "That is a good treehouse name."),
-        ("What’s that player’s name?", [:], "identify nearby players"),
+        ("What’s that player’s name?", [:], "identify them by name"),
         ("What’s the closest object to me?", ["nearestObject": "A bench is closest."], "bench"),
-        ("Can you tell what it’s used for?", ["nearestObject": "A cone is closest."], "can’t verify what that object is used for")
+        ("Can you tell what it’s used for?", ["nearestObject": "A cone is closest."], "I don’t know what it’s used for.")
     ]
     session.start(fresh: true)
     for (offset, (question, snapshot, answer)) in turns.enumerated() {
@@ -37,7 +37,7 @@ func exerciseSceneReplies(_ engine: VWWorldEngine) async throws {
         let spoken = LemonVoice.words.last ?? ""
         precondition(spoken.contains(answer), question)
         if question.contains("other nearby towns") {
-            precondition(!spoken.contains("Harbor Lantern") && spoken.contains("world shares"))
+            precondition(!spoken.contains("Harbor Lantern") && spoken.contains("world’s town records"))
         }
         if question.contains("reach it") { precondition(!spoken.contains("north")) }
         precondition((snapshot.isEmpty ? engine.worldReads == reads : engine.worldReads > reads), question)
@@ -58,11 +58,11 @@ func exerciseReferences(_ engine: VWWorldEngine, includeIdentity: Bool) async th
         ("How many other players are nearby?", ["players": "I know of one other player."], "one other player", false)
     ]
     if includeIdentity {
-        turns.append(("What's that player's name?", [:], "identify nearby players", false))
+        turns.append(("What's that player's name?", [:], "identify them by name", false))
     }
     turns += [
         ("What is the nearest thing?", ["nearestObject": "The closest is a bench."], "bench", false),
-        ("What does it do?", ["nearestObject": "The closest is a cone."], "closest object right now", false),
+        ("What does it do?", ["nearestObject": "The closest is a cone."], "I don’t know what it’s used for.", false),
         ("Make up a name for a floating town", [:], "Copper Tern", true),
         ("Is it real?", [:], "imagined", false),
         ("How would I get there?", ["matchedPlace": "Copper Tern"], "verified route", false),

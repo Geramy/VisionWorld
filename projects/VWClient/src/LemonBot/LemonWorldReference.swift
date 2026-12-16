@@ -56,6 +56,15 @@ enum LemonWorldReference: Equatable {
         " " + text.lowercased().split(whereSeparator: { !$0.isLetter }).joined(separator: " ") + " "
     }
 
+    static func shortRecall(_ answer: String) -> String {
+        let text = answer.replacingOccurrences(of: "“", with: "\"").replacingOccurrences(of: "”", with: "\"")
+        let fields = text.components(separatedBy: "\"")
+        let names = fields.indices.dropFirst().filter { $0 % 2 == 1 && $0 < fields.count - 1 }
+            .map { fields[$0] }.filter { !$0.isEmpty && $0.count <= 80 }
+        if !names.isEmpty { return names.formatted(.list(type: .or)) + "." }
+        return candidate(answer).map { $0 + "." } ?? answer
+    }
+
     private static func candidate(_ answer: String) -> String? {
         let straight = answer.replacingOccurrences(of: "“", with: "\"").replacingOccurrences(of: "”", with: "\"")
         let fields = straight.components(separatedBy: "\"")

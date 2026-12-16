@@ -10,10 +10,10 @@ enum LemonWorldTurn {
             LemonDevelopmentTrace.active?.decision(["local world reference"])
             #endif
             switch reference {
-            case .playerIdentity: return "I can count nearby players, but I can’t identify nearby players by name."
+            case .playerIdentity: return "I can count nearby players, but I can’t identify them by name."
 
             case .nameRecall(let name):
-                return LemonWorldTool.safeSpeech(name) ?? "I can’t tell which name you mean."
+                return LemonWorldTool.safeSpeech(name.map(LemonWorldReference.shortRecall)) ?? "Which name do you mean?"
             case .reality, .fictionalRoute, .nearestObject, .objectPurpose:
                 let query: String
                 switch reference {
@@ -38,8 +38,7 @@ enum LemonWorldTurn {
                 }
                 let nearest = facts["nearestObject"].flatMap { $0.isEmpty ? nil : $0 }
                 if reference == .objectPurpose {
-                    return nearest.map { "For the closest object right now, " + $0 + " I can’t verify what that object is used for." }
-                        ?? "I can’t verify which object you mean or what it’s used for."
+                    return nearest == nil ? "I’m not sure which object you mean." : "I don’t know what it’s used for."
                 }
                 return nearest ?? "I don’t know of a nearby object."
             }
