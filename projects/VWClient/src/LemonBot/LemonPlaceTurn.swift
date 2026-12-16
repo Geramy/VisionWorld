@@ -20,6 +20,11 @@ struct LemonPlaceTurn {
         return turn
     }
 
+    static func asksForRoute(_ question: String) -> Bool {
+        ["how do i get", "how would i get", "how can i get", "how do i reach",
+         "directions to", "show me the way", "take me to", "go there", "explore"].contains(where: question.contains)
+    }
+
     private static func recognize(_ text: String) -> Self? {
         let question = text.lowercased().replacingOccurrences(of: "’", with: "'")
         if ["invent ", "imagine ", "make up ", "write a story", "tell a story", "fictional"].contains(where: question.contains) {
@@ -31,8 +36,7 @@ struct LemonPlaceTurn {
         let other = ["other towns", "other cities", "other places", "other nearby", "else nearby"].contains(where: question.contains)
         let source = ["how did you find", "where did you get", "how do you know", "where do those names",
                       "where did those names", "how were they named"].contains(where: question.contains)
-        let route = ["how do i get", "how can i get", "how do i reach", "directions to", "show me the way",
-                     "take me to", "go there", "explore"].contains(where: question.contains)
+        let route = asksForRoute(question)
         let placeMention = ["town", "city", "place"].contains(where: question.contains)
         guard query != nil || list || (source && placeMention) ||
             (route && (placeMention || ["there", "reach it", "explore it"].contains(where: question.contains))) else {

@@ -6,11 +6,14 @@ enum LemonWorldTurn {
         let unknown = String(localized: "I don't have enough information about that in this world.")
         let intent = LemonTurnIntent.classify(messages)
         if case .world(.reference(let reference)) = intent {
+            #if VW_DEVELOPMENT
+            LemonDevelopmentTrace.active?.decision(["local world reference"])
+            #endif
             switch reference {
             case .playerIdentity: return "I can count nearby players, but I can’t identify nearby players by name."
 
             case .nameRecall(let name):
-                return name.map { "I suggested \($0) as an imagined name." } ?? "I can’t tell which name you mean."
+                return LemonWorldTool.safeSpeech(name) ?? "I can’t tell which name you mean."
             case .reality, .fictionalRoute, .nearestObject, .objectPurpose:
                 let query: String
                 switch reference {

@@ -19,15 +19,16 @@ enum LemonWorldReference: Equatable {
         // Bind a candidate only to the assistant's reply to an explicit fictional naming turn.
         for index in earlier.indices.reversed() where earlier[index]["role"] == "user" {
             let previous = normalized(earlier[index]["content"] ?? "")
-            let naming = previous.contains(" name ") && (previous.contains(" make up ") ||
+            let naming = previous.contains(" name ") && [" town ", " city ", " village ", " place "].contains(where: previous.contains) && (previous.contains(" make up ") ||
                 previous.contains(" invent ") || previous.contains(" fictional "))
             if naming {
                 let next = index + 1
-                let name = earlier.indices.contains(next) && earlier[next]["role"] == "assistant"
-                    ? candidate(earlier[next]["content"] ?? "") : nil
+                let offer = earlier.indices.contains(next) && earlier[next]["role"] == "assistant"
+                    ? earlier[next]["content"] : nil
+                let name = offer.flatMap(candidate)
                 if isReality(words) { return .reality(name) }
                 if words.contains(" name ") && (words.contains(" suggest ") || words.contains(" made up ") || words.contains(" did you invent ")) {
-                    return .nameRecall(name)
+                    return .nameRecall(offer)
                 }
                 if isRoute(words) { return .fictionalRoute(name) }
                 break
@@ -48,7 +49,7 @@ enum LemonWorldReference: Equatable {
     }
 
     private static func isRoute(_ words: String) -> Bool {
-        [" how do i get there ", " how would i get there ", " how do i reach it ", " how can i get there "].contains(words)
+        LemonPlaceTurn.asksForRoute(words) && (words.hasSuffix(" there ") || words.hasSuffix(" it "))
     }
 
     private static func normalized(_ text: String) -> String {

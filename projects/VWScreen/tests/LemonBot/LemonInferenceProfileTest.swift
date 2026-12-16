@@ -10,6 +10,17 @@ enum LemonInferenceProfileTest {
         ] {
             precondition(LemonTurnIntent.classify([["role": "user", "content": question]]).profile == expected, question)
         }
+        let naming = [["role": "user", "content": "Invent a name for a floating town"],
+                      ["role": "assistant", "content": "“Silver Pier” or “Moon Harbor”"]]
+        func follow(_ words: String) -> LemonWorldReference? {
+            LemonWorldReference.resolve(naming + [["role": "user", "content": words]])
+        }
+        precondition(follow("What name did you invent?") == .nameRecall("“Silver Pier” or “Moon Harbor”"))
+        precondition(follow("Is it real?") == .reality(nil))
+        precondition(follow("How would I get there?") == .fictionalRoute(nil))
+        precondition(LemonWorldReference.resolve([
+            ["role": "user", "content": "Invent a name for my cat"], ["role": "assistant", "content": "Petal"],
+            ["role": "user", "content": "Is it real?"]]) == nil)
         var payload = ["model": "example", "stream": false] as [String: Any]
         precondition(LemonInferenceProfile.Capability.catalog(model: "Bonsai-8B-gguf", owner: nil, recipe: nil) == .unknown)
         precondition(LemonInferenceProfile.Capability.catalog(model: "Bonsai-8B-gguf", owner: "lemonade", recipe: "llamacpp") == .lemonLlama)
