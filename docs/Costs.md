@@ -223,6 +223,26 @@ Both identified the stone fountain and the bench behind the player, preserved un
 about visibility and land ownership, and gave an unknown answer for the guest inventory
 and game clock. Both answered a creative naming question. Gemma suggested going to a
 place despite the bot being stationary. No movement was offered by the client.
+
+### Eight spoken turns per model
+
+At `050e6f52`, a physical Vision Pro transcribed locally. A Mac relayed chat to
+Strix Halo and generated Heart speech with Kokoro. All 24 replies reached playback.
+The development trace measured the following processing times, excluding
+transcription, voice generation and playback. Each cell is one warm observation.
+
+| Model | Location | Invent a town name |
+|---|---:|---:|
+| Qwen4 35B A3B Loom | 517 ms | 269 ms |
+| Gemma 4 E4B GGUF | 914 ms | 346 ms |
+| Qwen3.5 35B A3B GGUF | 1,957 ms | 1,237 ms |
+
+The other six turns per round used client answers. Explaining an unknown object's
+purpose took 26–27 ms of processing and 8,959–9,353 ms of playback. The shorter
+response was checked in a text replay only. Cold-start savings and CPU, GPU, RAM
+and VRAM deltas for model preparation have not been measured. A listening session
+can add one catalog read, one health check and one load request on an empty server.
+
 ## Lemon Bot rover and LCD
 
 On an Apple M3 Max, a 900 × 900 offscreen Metal draw compared the shell at
