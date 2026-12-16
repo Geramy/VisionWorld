@@ -1,4 +1,5 @@
 #include <VWLoomRender/Backend/LoomWorldRenderer.hpp>
+#include <VWLoomRender/Scene/LoomAmdBvh4.hpp>
 #include <VWLoomRender/Scene/LoomBvhBuilder.hpp>
 
 #include <gtest/gtest.h>
@@ -126,6 +127,44 @@ TEST(LoomBvhBuilderTest, AlignedBoxFlagShadowTlasAndQuantizedBvhAreConservative)
         EXPECT_LE(qlx, tlas[i].lo_miss[0] + 1.0e-4F);
         EXPECT_GE(qhx, tlas[i].hi_leaf[0] - 1.0e-4F);
     }
+}
+
+TEST(LoomBvhBuilderTest, BuildsAmdHwBvh4BlasAndTlasWithValidNodePointers) {
+    const auto box = LoomBvhBuilder::build_primitive_blas(things::Shape::Box, 0);
+    std::vector<std::uint8_t> blas_bytes;
+    const std::uint32_t blas_root =
+        LoomAmdBvh4::append_blas(box.nodes, box.tris, blas_bytes);
+    EXPECT_EQ(blas_root & 7U, LoomAmdBvh4::kNodeTypeBox16);
+    EXPECT_FALSE(blas_bytes.empty());
+
+    // Verify leaf triangle nodes carry exact id = 9u and valid global triangle index in [0, 12).
+    std::size_t tri_nodes = 0U;
+    for (std::size_t off = 0U; off + sizeof(AmdTriNode) <= blas_bytes.size(); off += 64U) {
+        AmdTriNode tn{};
+        std::memcpy(&tn, blas_bytes.data() + off, sizeof(tn));
+        if (tn.id == 9U && tn.geom_flags == 0U && tn.pad1 == 0U && tn.triangle_id < box.tris.size()) {
+            ++tri_nodes;
+        }
+    }
+    EXPECT_EQ(tri_nodes, box.tris.size());
+
+    // Single-instance TLAS must always place a valid Box32 root at byte offset 0 (node_ptr == 5).
+    BlasHandle bh{0, static_cast<std::int32_t>(box.nodes.size()), 0, static_cast<std::int32_t>(box.tris.size()), box.lo, box.hi};
+    std::vector<LoomInstance> insts(1);
+    std::vector<std::array<float, 3>> wlo(1), whi(1);
+    InstanceSpec s0{bh, {0.0F, 1.0F, -4.0F}, {0.0F, 0.0F, 0.0F, 1.0F}, {2.0F, 2.0F, 2.0F}, {}, true, 0U};
+    LoomBvhBuilder::pack_instance(s0, insts[0], wlo[0], whi[0]);
+    std::vector<ThreadedNode> tlas;
+    LoomBvhBuilder::build_tlas(insts, wlo, whi, tlas, {0.0F, 1.6F, 0.0F});
+
+    std::vector<std::uint8_t> tlas_bytes;
+    const std::uint32_t tlas_root = LoomAmdBvh4::append_tlas(tlas, tlas_bytes);
+    EXPECT_EQ(tlas_root, LoomAmdBvh4::kNodeTypeBox32);
+    ASSERT_EQ(tlas_bytes.size(), sizeof(AmdBox32Node));
+    AmdBox32Node root_box{};
+    std::memcpy(&root_box, tlas_bytes.data(), sizeof(root_box));
+    EXPECT_EQ(root_box.children[0], LoomAmdBvh4::kLeafInstFlag | 0U);
+    EXPECT_EQ(root_box.children[1], LoomAmdBvh4::kInvalidNode);
 }
 
 }  // namespace

@@ -2290,10 +2290,10 @@ func.def inline @trace_terrain_t(%terrain: buffer, %side: i32,
           -> (f32, f32, f32, f32, i1)
       scf.yield %f0, %h0 : f32, i1
     } else {
-      %max_steps = scalar.constant 48 : i32
+      %max_steps = scalar.constant 32 : i32
       %t_min0 = scalar.constant 0.1 : f32
-      %min_dt = scalar.constant 1.25 : f32
-      %dt_k = scalar.constant 0.055 : f32
+      %min_dt = scalar.constant 2.0 : f32
+      %dt_k = scalar.constant 0.08 : f32
       %dy_top = scalar.subf %top_y, %roy : f32
       %t_enter0 = scalar.mulf %dy_top, %riy : f32
       %t_enter1 = func.call pure @fmax(%t_min0, %t_enter0) : (f32, f32) -> (f32)
@@ -2434,10 +2434,10 @@ func.def inline @trace_terrain(%terrain: buffer, %side: i32,
       %out_tf = scf.select %hit_f, %tf, %max_t : f32
       scf.yield %out_tf, %zf, %of, %zf, %hit_f : f32, f32, f32, f32, i1
     } else {
-      %max_steps = scalar.constant 48 : i32
+      %max_steps = scalar.constant 32 : i32
       %t_min0 = scalar.constant 0.1 : f32
-      %min_dt = scalar.constant 1.25 : f32
-      %dt_k = scalar.constant 0.055 : f32
+      %min_dt = scalar.constant 2.0 : f32
+      %dt_k = scalar.constant 0.08 : f32
       %dy_top = scalar.subf %top_y, %roy : f32
       %t_enter0 = scalar.mulf %dy_top, %riy : f32
       %t_enter1 = func.call pure @fmax(%t_min0, %t_enter0) : (f32, f32) -> (f32)
@@ -4833,7 +4833,25 @@ func.def inline @shade_interior(
       scf.yield %c6_open, %neg1, %neg1, %neg1, %neg1, %neg1 : i32, i32, i32, i32, i32, i32
     }
     %c5_chk = scalar.constant 5 : i32
-    %can_fast = scalar.cmpi ne, %cell_mode, %c5_chk : i32
+    %can_fast0 = scalar.cmpi ne, %cell_mode, %c5_chk : i32
+    %fast_obj = scalar.cmpi sge, %fast_inst, %zi : i32
+    %chk_prim = scalar.andi %can_fast0, %fast_obj : i1
+    %can_fast = scf.if %chk_prim -> (i1) {
+      %c12_a = index.constant 12 : index
+      %c32_a = index.constant 32 : index
+      %c62_a = scalar.constant 62 : i32
+      %k64_e = scalar.extui %fast_inst : i32 to i64
+      %kx_e = index.cast %k64_e : i64 to index
+      %ao_e = index.mul %kx_e, %c32_a : index
+      %fo_e = index.add %ao_e, %c12_a : index
+      %vf_e = buffer.view %aabbs[%fo_e] : buffer -> view<1xi32>
+      %fl_e = view.load<root_in_bounds|type_disjoint> %vf_e[0] : view<1xi32> -> i32
+      %pb_e = scalar.andi %fl_e, %c62_a : i32
+      %ip_e = scalar.cmpi ne, %pb_e, %zi : i32
+      scf.yield %ip_e : i1
+    } else {
+      scf.yield %can_fast0 : i1
+    }
 
     scf.if %can_fast {
       %vts = buffer.view %cam[%c12] : buffer -> view<1xi32>
@@ -5318,14 +5336,22 @@ kernel.def @LoomFindEdges() {
   }
   kernel.barrier<global> scope(workgroup) ordering(acq_rel)
 
-  %need_edge, %need_fast2, %fast2_meta = scf.if %in_b -> (i1, i1, i32) {
+  %need_edge, %need_fast2, %fast2_meta, %cell_has_terr = scf.if %in_b -> (i1, i1, i32, i1) {
     %vrf = buffer.view %cam[%c172] : buffer -> view<1xi32>
     %rflags = view.load<root_in_bounds|type_disjoint> %vrf[0] : view<1xi32> -> i32
     %f_tb0 = scalar.andi %rflags, %c4_i : i32
     %want_prez = scalar.cmpi ne, %f_tb0, %zi : i32
-    %ne, %nf2, %fm = scf.if %want_prez -> (i1, i1, i32) {
+    %ne, %nf2, %fm, %htc = scf.if %want_prez -> (i1, i1, i32, i1) {
       %mode, %kA, %k00, %k10, %k01, %k11 = func.call @classify_prez_cell(%pre_inst, %pre_w, %cx, %cy)
           : (buffer, i32, i32, i32) -> (i32, i32, i32, i32, i32, i32)
+      %neg2_f = scalar.constant -2 : i32
+      %tc00 = scalar.cmpi sle, %k00, %neg2_f : i32
+      %tc10 = scalar.cmpi sle, %k10, %neg2_f : i32
+      %tc01 = scalar.cmpi sle, %k01, %neg2_f : i32
+      %tc11 = scalar.cmpi sle, %k11, %neg2_f : i32
+      %tca = scalar.ori %tc00, %tc10 : i1
+      %tcb = scalar.ori %tc01, %tc11 : i1
+      %any_tc = scalar.ori %tca, %tcb : i1
       %c5_f = scalar.constant 5 : i32
       %c12 = index.constant 12 : index
       %is_fast = scalar.cmpi slt, %mode, %c5_f : i32
@@ -5435,13 +5461,13 @@ kernel.def @LoomFindEdges() {
         %need_c = scalar.xori %use_f2, %true_b : i1
         scf.yield %need_c, %use_f2, %meta2 : i1, i1, i32
       }
-      scf.yield %ne3, %nf3, %fm3 : i1, i1, i32
+      scf.yield %ne3, %nf3, %fm3, %any_tc : i1, i1, i32, i1
     } else {
-      scf.yield %true_b, %false_b, %zi : i1, i1, i32
+      scf.yield %true_b, %false_b, %zi, %true_b : i1, i1, i32, i1
     }
-    scf.yield %ne, %nf2, %fm : i1, i1, i32
+    scf.yield %ne, %nf2, %fm, %htc : i1, i1, i32, i1
   } else {
-    scf.yield %false_b, %false_b, %zi : i1, i1, i32
+    scf.yield %false_b, %false_b, %zi, %false_b : i1, i1, i32, i1
   }
 
   %el_slot = scf.if %need_edge -> (i32) {
@@ -5485,7 +5511,10 @@ kernel.def @LoomFindEdges() {
     %gb1 = view.load<root_in_bounds|type_disjoint> %v_eb1[0] : view<1xi32> -> i32
     %eslot = scalar.addi %gb1, %el_slot : i32
     %cy_hi = scalar.shli %cy, %c16_i : i32
-    %packed = scalar.ori %cx, %cy_hi : i32
+    %packed0 = scalar.ori %cx, %cy_hi : i32
+    %bit31_f = scalar.constant -2147483648 : i32
+    %tflag = scf.select %cell_has_terr, %bit31_f, %zi : i32
+    %packed = scalar.ori %packed0, %tflag : i32
     %eidx = scalar.addi %eslot, %oi : i32
     %e64 = scalar.extui %eidx : i32 to i64
     %ex = index.cast %e64 : i64 to index
@@ -5859,7 +5888,7 @@ kernel.def @LoomEdgeResolve() {
   %cell_cnt = view.load<root_in_bounds|type_disjoint> %vec_cnt[0] : view<1xi32> -> i32
   %c3_sh = scalar.constant 3 : i32
   %tot_px = scalar.shli %cell_cnt, %c3_sh : i32
-  %stride_px = scalar.constant 16384 : i32
+  %stride_px = scalar.constant 65536 : i32
   %_eg_end = scf.while(%gid = %gid0 : i32) -> (i32) {
     %active = scalar.cmpi ult, %gid, %tot_px : i32
     scf.condition %active, %gid : i1, i32
@@ -5880,7 +5909,9 @@ kernel.def @LoomEdgeResolve() {
     %ve = buffer.view %edge_list[%eoff] : buffer -> view<1xi32>
     %packed_c = view.load<root_in_bounds|type_disjoint> %ve[0] : view<1xi32> -> i32
     %cx_e = scalar.andi %packed_c, %m16 : i32
-    %cy_e = scalar.shrui %packed_c, %c16_i : i32
+    %cy_raw = scalar.shrui %packed_c, %c16_i : i32
+    %m15 = scalar.constant 32767 : i32
+    %cy_e = scalar.andi %cy_raw, %m15 : i32
     %px0 = scalar.shli %cx_e, %oi : i32
     %py0 = scalar.shli %cy_e, %c2_sh : i32
     %px_i = scalar.addi %px0, %dx_s : i32
@@ -6093,7 +6124,7 @@ kernel.def @LoomEdgeResolveQ() {
   %cell_cnt = view.load<root_in_bounds|type_disjoint> %vec_cnt[0] : view<1xi32> -> i32
   %c3_sh = scalar.constant 3 : i32
   %tot_px = scalar.shli %cell_cnt, %c3_sh : i32
-  %stride_px = scalar.constant 16384 : i32
+  %stride_px = scalar.constant 65536 : i32
   %_eg_end = scf.while(%gid = %gid0 : i32) -> (i32) {
     %active = scalar.cmpi ult, %gid, %tot_px : i32
     scf.condition %active, %gid : i1, i32
@@ -6114,7 +6145,9 @@ kernel.def @LoomEdgeResolveQ() {
     %ve = buffer.view %edge_list[%eoff] : buffer -> view<1xi32>
     %packed_c = view.load<root_in_bounds|type_disjoint> %ve[0] : view<1xi32> -> i32
     %cx_e = scalar.andi %packed_c, %m16 : i32
-    %cy_e = scalar.shrui %packed_c, %c16_i : i32
+    %cy_raw = scalar.shrui %packed_c, %c16_i : i32
+    %m15 = scalar.constant 32767 : i32
+    %cy_e = scalar.andi %cy_raw, %m15 : i32
     %px0 = scalar.shli %cx_e, %oi : i32
     %py0 = scalar.shli %cy_e, %c2_sh : i32
     %px_i = scalar.addi %px0, %dx_s : i32

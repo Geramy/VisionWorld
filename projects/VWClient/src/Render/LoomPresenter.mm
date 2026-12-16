@@ -152,6 +152,7 @@ bool LoomPresenter::render(id<MTLCommandBuffer> commands, const EyePicture& pict
 
     std::int32_t rflags = loom_render::kRenderFlagTileBinning | loom_render::kRenderFlagShadowMap;
     if (GraphicsSettings::loom_compact_bvh()) { rflags |= loom_render::kRenderFlagCompactBvh; }
+    if (GraphicsSettings::loom_hardware_rt()) { rflags |= loom_render::kRenderFlagHardwareRt; }
 
     for (std::size_t i = 0; i < picture.eye_count; ++i) {
         const auto& eye = picture.eyes[i];

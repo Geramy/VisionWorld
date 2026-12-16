@@ -26,6 +26,10 @@ public:
     [[nodiscard]] static std::string loom_kernel_folder();
     /// Optional compact 16-byte quantized BVH nodes for Loom (default false = exact 32-byte FP32).
     [[nodiscard]] static bool loom_compact_bvh();
+    /// True when the GPU supports hardware raytracing cores and the Loom RT kernels are present.
+    [[nodiscard]] static bool loom_hardware_rt_available();
+    /// Switchable Hardware RT Support for Loom (default true when available, falls back to software BVH).
+    [[nodiscard]] static bool loom_hardware_rt();
 };
 
 }  // namespace vw::client

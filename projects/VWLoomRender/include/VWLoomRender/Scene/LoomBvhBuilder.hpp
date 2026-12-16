@@ -100,7 +100,7 @@ public:
         out.rot_row0 = {r00 * isx, r01 * isy, r02 * isz, 0.0F};
         out.rot_row1 = {r10 * isx, r11 * isy, r12 * isz, 0.0F};
         out.rot_row2 = {r20 * isx, r21 * isy, r22 * isz, 0.0F};
-        out.blas_node_offset = spec.blas.node_offset; out.blas_node_count = spec.blas.node_count; out.reserved = 0;
+        out.blas_node_offset = spec.blas.node_offset; out.blas_node_count = spec.blas.node_count; out.reserved = spec.blas.tri_offset;
         const bool is_aligned_box = (spec.shape_flags & LoomPrimitives::kFlagAnalyticBox) != 0U &&
             (std::fabs(r00) + std::fabs(r01) + std::fabs(r02)) <= 1.0005F &&
             (std::fabs(r10) + std::fabs(r11) + std::fabs(r12)) <= 1.0005F &&
@@ -122,11 +122,13 @@ public:
     /// Builds a stackless pre-order SAH TLAS ordered front-to-back around `focus` (`left = closer child`).
     static void build_tlas(std::vector<LoomInstance>& instances, std::vector<std::array<float, 3>>& wlo,
                            std::vector<std::array<float, 3>>& whi, std::vector<ThreadedNode>& out_tlas,
-                           const std::array<float, 3>& focus = {0.0F, 0.0F, 0.0F}) {
-        out_tlas.clear(); if (instances.empty()) { return; }
+                           const std::array<float, 3>& focus = {0.0F, 0.0F, 0.0F},
+                           std::vector<std::uint32_t>* out_order = nullptr) {
+        out_tlas.clear(); if (out_order) { out_order->clear(); } if (instances.empty()) { return; }
         std::vector<std::uint32_t> order(instances.size());
         for (std::size_t i = 0; i < order.size(); ++i) { order[i] = static_cast<std::uint32_t>(i); }
         std::vector<LoomInstance> sorted; sorted.reserve(instances.size());
+        std::vector<std::uint32_t> sorted_ids; sorted_ids.reserve(instances.size());
         std::vector<std::array<float, 3>> slo, shi; slo.reserve(instances.size()); shi.reserve(instances.size());
         struct BuildNode { std::array<float, 3> lo, hi; std::int32_t left = -1, right = -1; std::uint32_t first = 0, count = 0; };
         std::vector<BuildNode> tree; tree.reserve(instances.size() * 2U);
@@ -138,7 +140,10 @@ public:
             }
             if (e - b <= 1U) {
                 const auto first = static_cast<std::uint32_t>(sorted.size());
-                for (std::size_t i = b; i < e; ++i) { sorted.push_back(instances[order[i]]); slo.push_back(wlo[order[i]]); shi.push_back(whi[order[i]]); }
+                for (std::size_t i = b; i < e; ++i) {
+                    sorted.push_back(instances[order[i]]); sorted_ids.push_back(order[i]);
+                    slo.push_back(wlo[order[i]]); shi.push_back(whi[order[i]]);
+                }
                 tree[static_cast<std::size_t>(me)] = {lo, hi, -1, -1, first, static_cast<std::uint32_t>(e - b)};
                 return me;
             }
@@ -199,6 +204,7 @@ public:
         };
         const std::int32_t root = split(split, 0U, order.size());
         instances = std::move(sorted); wlo = std::move(slo); whi = std::move(shi);
+        if (out_order) { *out_order = std::move(sorted_ids); }
 
         auto box_key = [&](std::int32_t id) {
             const auto& bn = tree[static_cast<std::size_t>(id)];

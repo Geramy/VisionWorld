@@ -1,7 +1,7 @@
 include(../VWScreen/ScreenApp.cmake)
 
 vw_add_screen_app(VisionWorldMac)
-foreach(_loom_k LoomWorldTrace LoomWorldTraceHilly LoomFindEdges LoomEdge2Prim LoomEdgeResolve LoomEdgeResolveQ LoomShadowDepth LoomPreZ LoomPreZHilly LoomBakeClouds)
+foreach(_loom_k LoomWorldTrace LoomWorldTraceHilly LoomFindEdges LoomEdge2Prim LoomEdgeResolve LoomEdgeResolveQ LoomEdgeResolveRt LoomShadowDepth LoomShadowDepthRt LoomPreZ LoomPreZHilly LoomPreZRt LoomPreZHillyRt LoomBakeClouds)
     set(_loom_mac_lib "${CMAKE_SOURCE_DIR}/build/kernels/render/${_loom_k}.apple10.metallib")
     if(EXISTS "${_loom_mac_lib}")
         target_sources(VisionWorldMac PRIVATE "${_loom_mac_lib}")

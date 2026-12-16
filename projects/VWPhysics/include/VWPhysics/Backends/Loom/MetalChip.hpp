@@ -1,6 +1,7 @@
 #pragma once
 
 #include <VWPhysics/Backends/Loom/IChip.hpp>
+#include <VWPhysics/Backends/Loom/MetalRtAccel.hpp>
 #include <VWPhysics/Stages/IBackEnd.hpp>
 
 #include <memory>
@@ -25,6 +26,11 @@ public:
     [[nodiscard]] void* done_event() const;
     [[nodiscard]] std::uint64_t done_value() const;
     [[nodiscard]] bool wait_value(std::uint64_t value) const;
+    /// Optional Apple Silicon hardware raytracing acceleration structure bridge.
+    [[nodiscard]] bool has_hardware_rt() const;
+    [[nodiscard]] bool sync_rt_blas(std::span<const MeshTriangle> tris,
+                                    std::span<const RtBlasSlice> slices);
+    [[nodiscard]] ChipMemory sync_rt_tlas(std::span<const RtInstanceDesc> instances);
 
 private:
     friend class IChip<MetalChip>;
