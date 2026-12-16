@@ -20,7 +20,7 @@ namespace vw::net {
 namespace {
 
 std::string_view bytes_of(const SocketAddress& address) {
-    return {reinterpret_cast<const char*>(address.data()), address.size()};
+    return {reinterpret_cast<const char*>(address.data()), static_cast<std::size_t>(address.size())};
 }
 
 }  // namespace
