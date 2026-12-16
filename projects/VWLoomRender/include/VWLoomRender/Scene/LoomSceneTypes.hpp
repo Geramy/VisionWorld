@@ -1,5 +1,8 @@
 #pragma once
 
+#include <VWPhysics/Backends/Loom/MetalRtAccel.hpp>
+
+#include <algorithm>
 #include <array>
 #include <cstdint>
 
@@ -9,6 +12,7 @@ namespace vw::loom_render {
 inline constexpr std::int32_t kRenderFlagCompactBvh = 1 << 1;
 inline constexpr std::int32_t kRenderFlagTileBinning = 1 << 2;
 inline constexpr std::int32_t kRenderFlagShadowMap = 1 << 3;
+inline constexpr std::int32_t kRenderFlagHardwareRt = 1 << 4;
 
 /// Screen-space tile binning constants (`16x16` screen tiles, 32 depth-sorted instances/tile + global list).
 inline constexpr std::int32_t kBinTileShift = 4;
@@ -178,5 +182,16 @@ struct InstanceSpec {
     bool use_override_color = false;
     std::uint32_t shape_flags = 0;  // optional LoomPrimitives::kFlagSmooth* bits
 };
+
+/// Packs an `InstanceSpec` world transform into `MTLPackedFloat4x3` (4 columns x 3 floats).
+inline physics::RtInstanceDesc pack_rt_instance(const InstanceSpec& sp, std::uint32_t blas_idx, std::uint32_t mask) {
+    const float qx = sp.rotation[0], qy = sp.rotation[1], qz = sp.rotation[2], qw = sp.rotation[3];
+    const float r00 = 1.0F - 2.0F * (qy * qy + qz * qz), r01 = 2.0F * (qx * qy - qw * qz), r02 = 2.0F * (qx * qz + qw * qy);
+    const float r10 = 2.0F * (qx * qy + qw * qz), r11 = 1.0F - 2.0F * (qx * qx + qz * qz), r12 = 2.0F * (qy * qz - qw * qx);
+    const float r20 = 2.0F * (qx * qz - qw * qy), r21 = 2.0F * (qy * qz + qw * qx), r22 = 1.0F - 2.0F * (qx * qx + qy * qy);
+    const float sx = std::max(1.0e-4F, sp.scale[0]), sy = std::max(1.0e-4F, sp.scale[1]), sz = std::max(1.0e-4F, sp.scale[2]);
+    return {{r00 * sx, r10 * sx, r20 * sx, r01 * sy, r11 * sy, r21 * sy,
+             r02 * sz, r12 * sz, r22 * sz, sp.position[0], sp.position[1], sp.position[2]}, blas_idx, mask};
+}
 
 }  // namespace vw::loom_render

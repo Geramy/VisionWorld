@@ -54,7 +54,7 @@ add_library(VWPhysics
 add_library(VW::Physics ALIAS VWPhysics)
 if(APPLE)
     enable_language(OBJCXX)
-    target_sources(VWPhysics PRIVATE src/Backends/Loom/MetalChip.mm)
+    target_sources(VWPhysics PRIVATE src/Backends/Loom/MetalChip.mm src/Backends/Loom/MetalRtAccel.mm)
     target_compile_options(VWPhysics PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
     set_target_properties(VWPhysics PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
     target_link_libraries(VWPhysics PUBLIC "-framework Foundation" "-framework Metal")

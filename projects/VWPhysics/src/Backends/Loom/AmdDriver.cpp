@@ -118,8 +118,18 @@ void AmdDriver::send() {
     in.hsa.set_signal(in.ended, 1);
     in.is_single = &first == &last;
     first.done = in.began;
-    last.done = in.ended;
-    last.head = head(true, in.is_single ? Reach::Everybody : Reach::Chip, Reach::Everybody);
+    const bool last_beside = !in.is_single && (last.head & (1U << 8U)) == 0U;
+    if (last_beside && in.next - in.first < Inside::kMostLaunches) {
+        // Let concurrent `Order::Beside` dispatches overlap, then fence completion cleanly.
+        auto& fence = in.packet(in.next);
+        fence = {};
+        fence.head = 3U | (1U << 8U) | (static_cast<std::uint32_t>(Reach::Everybody) << 11U);
+        fence.done = in.ended;
+        ++in.next;
+    } else {
+        last.done = in.ended;
+        last.head = head(true, in.is_single ? Reach::Everybody : Reach::Chip, Reach::Everybody);
+    }
     // What the processor wrote into the chip's memory may still be under way.
     std::atomic_thread_fence(std::memory_order_seq_cst);
     if (in.flush.memory != nullptr) {

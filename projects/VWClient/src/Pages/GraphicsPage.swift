@@ -11,6 +11,7 @@ private struct GraphicsPage: View {
     @Environment(Entrance.self) private var entrance
     @AppStorage("GraphicsOwn") private var isOwn = false
     @AppStorage("RendererBackend") private var rendererBackend = "metal"
+    @AppStorage("LoomHardwareRt") private var loomHardwareRt = true
     @AppStorage("LoomCompactBvh") private var loomCompactBvh = false
     @State private var isLate = false
 
@@ -19,6 +20,9 @@ private struct GraphicsPage: View {
         if VWGraphics.loomAvailable {
             base.append("renderer")
             if rendererBackend == "loom" {
+                if VWGraphics.loomHardwareRtAvailable {
+                    base.append("loom_hardware_rt")
+                }
                 base.append("loom_compact_bvh")
             }
         }
@@ -40,11 +44,15 @@ private struct GraphicsPage: View {
                         rendererBackend = rendererBackend == "loom" ? "metal" : "loom"
                     }
                     if rendererBackend == "loom" {
+                        if VWGraphics.loomHardwareRtAvailable {
+                            Toggle("Hardware RT Support", isOn: $loomHardwareRt)
+                                .controllerMenuAction("loom_hardware_rt") { loomHardwareRt.toggle() }
+                        }
                         Toggle("Compact Quantized BVH", isOn: $loomCompactBvh)
                             .controllerMenuAction("loom_compact_bvh") { loomCompactBvh.toggle() }
                     }
                 } footer: {
-                    Text("Loom renders the 3D world with pure GPU compute ray tracing (Apple M5 / AMD Strix Halo). Compact BVH uses industry-standard 16-byte quantized nodes.")
+                    Text("Loom renders the 3D world with pure GPU compute ray tracing (Apple M5 / AMD Strix Halo). Hardware RT Support uses dedicated GPU ray-tracing cores when available; switch off to use software BVH.")
                 }
             }
             Section {

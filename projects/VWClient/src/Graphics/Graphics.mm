@@ -44,6 +44,10 @@ static_assert(static_cast<int>(GraphicsKind::Ground) == VWGraphicsKindGround &&
     return !GraphicsSettings::loom_kernel_folder().empty();
 }
 
++ (BOOL)loomHardwareRtAvailable {
+    return GraphicsSettings::loom_hardware_rt_available();
+}
+
 + (nullable NSString*)takeNotice {
     return LatePictures::take_news() ? @"Pictures come late. Choose less in the settings under Graphics." : nil;
 }

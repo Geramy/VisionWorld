@@ -40,7 +40,9 @@ struct MetalChip::Inside {
     std::uint64_t sent_count = 0;
     std::size_t launches = 0;
     std::size_t table_cursor = 0;
+    std::unique_ptr<MetalRtAccel> rt_accel;
     bool has_new_memory = false;
+    bool rt_resources_bound = false;
     bool has_failed = false;
 
     void begin() {
@@ -50,6 +52,7 @@ struct MetalChip::Inside {
         }
         next = [queue commandBufferWithUnretainedReferences];
         encoder = [next computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+        rt_resources_bound = false;
     }
 };
 
@@ -71,6 +74,8 @@ MetalChip::MetalChip(std::string folder) : inside_(std::make_unique<Inside>()) {
         return;
     }
     [in.queue addResidencySet:in.residents];
+    in.rt_accel = std::make_unique<MetalRtAccel>((__bridge void*)in.device, (__bridge void*)in.queue,
+                                                 (__bridge void*)in.residents);
     const auto tables = do_take(kMostLaunches * sizeof(Table), MemoryUse::FromProcessor);
     in.tables = tables.data != nullptr ? in.memory[tables.number] : nil;
 }
@@ -120,20 +125,15 @@ KernelId MetalChip::do_load(std::string_view name) {
     }
     if (library == nil) {
         const auto candidate = in.folder + "/" + kernel + ".metal";
-        {
-            NSString* src = [NSString stringWithContentsOfFile:@(candidate.c_str())
-                                                      encoding:NSUTF8StringEncoding
-                                                         error:nil];
-            if (src != nil) {
-                MTLCompileOptions* opts = [MTLCompileOptions new];
-                opts.languageVersion = MTLLanguageVersion3_1;
-                opts.mathMode = MTLMathModeSafe;
-                NSError* err = nil;
-                library = [in.device newLibraryWithSource:src options:opts error:&err];
-                if (err != nil && library == nil) {
-                    NSLog(@"MetalChip compile %s failed: %@", candidate.c_str(),
-                          err.localizedDescription);
-                }
+        if (NSString* src = [NSString stringWithContentsOfFile:@(candidate.c_str())
+                                                      encoding:NSUTF8StringEncoding error:nil]) {
+            MTLCompileOptions* opts = [MTLCompileOptions new];
+            opts.languageVersion = MTLLanguageVersion3_1;
+            opts.mathMode = MTLMathModeSafe;
+            NSError* err = nil;
+            library = [in.device newLibraryWithSource:src options:opts error:&err];
+            if (err != nil && library == nil) {
+                NSLog(@"MetalChip compile %s failed: %@", candidate.c_str(), err.localizedDescription);
             }
         }
     }
@@ -166,6 +166,10 @@ void MetalChip::do_launch(KernelId kernel, std::span<const ChipMemory> memory,
     auto& table = static_cast<Table*>(in.tables.contents)[slot];
     std::ranges::transform(memory, table.begin(), &ChipMemory::address);
     const Root root{in.tables.gpuAddress + slot * sizeof(Table)};
+    if (in.rt_accel && in.rt_accel->has_tlas() && !in.rt_resources_bound) {
+        in.rt_accel->encode_resources((__bridge void*)in.encoder);
+        in.rt_resources_bound = true;
+    }
     ++in.launches;
     [in.encoder setComputePipelineState:in.kernels[static_cast<std::size_t>(kernel)]];
     [in.encoder setBytes:root.data() length:sizeof root atIndex:0];
@@ -228,6 +232,16 @@ bool MetalChip::wait_value(std::uint64_t value) const {
     if (value == 0U || inside_->done == nil) { return true; }
     if (inside_->done.signaledValue >= value) { return true; }
     return [inside_->done waitUntilSignaledValue:value timeoutMS:kLatestMilliseconds];
+}
+
+bool MetalChip::has_hardware_rt() const { return inside_->rt_accel && inside_->rt_accel->is_supported(); }
+
+bool MetalChip::sync_rt_blas(std::span<const MeshTriangle> tris, std::span<const RtBlasSlice> slices) {
+    return inside_->rt_accel && inside_->rt_accel->sync_blas(tris, slices, inside_->has_new_memory);
+}
+
+ChipMemory MetalChip::sync_rt_tlas(std::span<const RtInstanceDesc> instances) {
+    return inside_->rt_accel ? inside_->rt_accel->sync_tlas(instances, inside_->has_new_memory) : ChipMemory{};
 }
 
 }  // namespace vw::physics

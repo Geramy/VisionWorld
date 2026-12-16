@@ -91,4 +91,28 @@ bool GraphicsSettings::loom_compact_bvh() {
     }>();
 }
 
+bool GraphicsSettings::loom_hardware_rt_available() {
+    static const bool cached = []() -> bool {
+        const auto folder = loom_kernel_folder();
+        if (folder.empty()) { return false; }
+        id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
+        if (dev == nil || !dev.supportsRaytracing || ![dev supportsFamily:MTLGPUFamilyApple9]) {
+            return false;
+        }
+        NSString* path = [@(folder.c_str()) stringByAppendingPathComponent:@"LoomEdgeResolveRt.apple10.metallib"];
+        return [NSFileManager.defaultManager fileExistsAtPath:path];
+    }();
+    return cached;
+}
+
+bool GraphicsSettings::loom_hardware_rt() {
+    if (!loom_hardware_rt_available()) {
+        return false;
+    }
+    return WatchedSetting::now<[]() -> bool {
+        NSUserDefaults* defs = NSUserDefaults.standardUserDefaults;
+        return [defs objectForKey:@"LoomHardwareRt"] == nil ? true : [defs boolForKey:@"LoomHardwareRt"];
+    }>();
+}
+
 }  // namespace vw::client

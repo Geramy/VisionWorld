@@ -104,6 +104,8 @@ public:
         tris.insert(tris.end(), blas.tris.begin(), blas.tris.end());
         colors.insert(colors.end(), blas.tris.size(), color);
         tri_uvs.insert(tri_uvs.end(), blas.tris.size(), TriUv{});
+        blas_slices.push_back({h.tri_offset, h.tri_count});
+        blas_node_slices.push_back({h.node_offset, h.node_count});
         blas_dirty = true;
         return h;
     }
@@ -112,16 +114,28 @@ public:
                        const std::array<float, 3>& sun_dir, float ground_y) {
         instances.clear();
         std::vector<std::array<float, 3>> wlo, whi;
-        instances.reserve(specs.size()); wlo.reserve(specs.size()); whi.reserve(specs.size());
+        std::vector<const InstanceSpec*> valid_specs;
+        instances.reserve(specs.size()); wlo.reserve(specs.size()); whi.reserve(specs.size()); valid_specs.reserve(specs.size());
         for (const auto& s : specs) {
             if (!s.blas.valid()) { continue; }
             LoomInstance inst{}; std::array<float, 3> lo{}, hi{};
             LoomBvhBuilder::pack_instance(s, inst, lo, hi);
-            instances.push_back(inst); wlo.push_back(lo); whi.push_back(hi);
+            instances.push_back(inst); wlo.push_back(lo); whi.push_back(hi); valid_specs.push_back(&s);
         }
-        LoomBvhBuilder::build_tlas(instances, wlo, whi, tlas_nodes, focus);
+        std::vector<std::uint32_t> order;
+        LoomBvhBuilder::build_tlas(instances, wlo, whi, tlas_nodes, focus, &order);
         primary_tlas_count = static_cast<std::int32_t>(tlas_nodes.size());
         LoomQuantizedBvh::build_instance_aabbs(instances, wlo, whi, inst_aabbs);
+        rt_instances.clear(); rt_instances.reserve(instances.size());
+        for (std::size_t i = 0U; i < instances.size(); ++i) {
+            const auto& sp = *valid_specs[order[i]];
+            std::uint32_t bi = 0U;
+            for (std::size_t b = 0U; b < blas_slices.size(); ++b) {
+                if (blas_slices[b].tri_offset == sp.blas.tri_offset) { bi = static_cast<std::uint32_t>(b); break; }
+            }
+            const bool flat_slab = (whi[i][1] <= ground_y + 0.35F) && ((whi[i][1] - wlo[i][1]) <= 0.45F);
+            rt_instances.push_back(pack_rt_instance(sp, bi, flat_slab ? 1U : 3U));
+        }
 
         std::vector<ThreadedNode> sh_tlas;
         LoomQuantizedBvh::build_shadow_tlas(instances, wlo, whi, sun_dir, ground_y, sh_tlas);
@@ -175,27 +189,16 @@ public:
         const auto u = cross3(fwd, r);
 
         const float texel = (2.0F * kShadowHalfExtent) / static_cast<float>(side);
-        const float cx = std::floor(dot3(r, center) / texel) * texel;
-        const float cy = std::floor(dot3(u, center) / texel) * texel;
-        const float cz = dot3(fwd, center);
-        const float inv_e = 1.0F / kShadowHalfExtent;
-        const float inv_d = 1.0F / (2.0F * kShadowHalfDepth);
-
+        const float cx = std::floor(dot3(r, center) / texel) * texel, cy = std::floor(dot3(u, center) / texel) * texel, cz = dot3(fwd, center);
+        const float inv_e = 1.0F / kShadowHalfExtent, inv_d = 1.0F / (2.0F * kShadowHalfDepth), near_z = cz - kShadowHalfDepth;
         sh_right = {r[0] * inv_e, r[1] * inv_e, r[2] * inv_e, -cx * inv_e};
         sh_up = {u[0] * inv_e, u[1] * inv_e, u[2] * inv_e, -cy * inv_e};
         sh_fwd = {fwd[0] * inv_d, fwd[1] * inv_d, fwd[2] * inv_d, (kShadowHalfDepth - cz) * inv_d};
-
-        const float near_z = cz - kShadowHalfDepth;
-        out_cam = {};
-        out_cam.side = side;
-        out_cam.sh_tlas_offset = sh_off;
-        out_cam.sh_tlas_count = sh_cnt;
-        out_cam.origin = {r[0] * cx + u[0] * cy + fwd[0] * near_z,
-                          r[1] * cx + u[1] * cy + fwd[1] * near_z,
-                          r[2] * cx + u[2] * cy + fwd[2] * near_z, 2.0F * kShadowHalfDepth};
-        out_cam.right = {r[0] * kShadowHalfExtent, r[1] * kShadowHalfExtent, r[2] * kShadowHalfExtent, 0.0F};
-        out_cam.up = {u[0] * kShadowHalfExtent, u[1] * kShadowHalfExtent, u[2] * kShadowHalfExtent, 0.0F};
-        out_cam.fwd = {fwd[0], fwd[1], fwd[2], inv_d};
+        out_cam = {side, sh_off, sh_cnt, 0,
+                   {r[0] * cx + u[0] * cy + fwd[0] * near_z, r[1] * cx + u[1] * cy + fwd[1] * near_z, r[2] * cx + u[2] * cy + fwd[2] * near_z, 2.0F * kShadowHalfDepth},
+                   {r[0] * kShadowHalfExtent, r[1] * kShadowHalfExtent, r[2] * kShadowHalfExtent, 0.0F},
+                   {u[0] * kShadowHalfExtent, u[1] * kShadowHalfExtent, u[2] * kShadowHalfExtent, 0.0F},
+                   {fwd[0], fwd[1], fwd[2], inv_d}, {}};
     }
 
     std::vector<ThreadedNode> blas_nodes, tlas_nodes;
@@ -206,6 +209,9 @@ public:
     std::vector<std::uint32_t> model_atlas;
     std::vector<LoomInstance> instances;
     std::vector<InstanceAabb> inst_aabbs;
+    std::vector<physics::RtBlasSlice> blas_slices;
+    std::vector<std::pair<std::int32_t, std::int32_t>> blas_node_slices;
+    std::vector<physics::RtInstanceDesc> rt_instances;
     std::vector<float> terrain;
     std::int32_t terrain_side = 0, primary_tlas_count = 0, shadow_tlas_offset = 0, shadow_tlas_count = 0;
     float terrain_min_y = -10.0F, terrain_max_y = 10.0F;
@@ -233,6 +239,8 @@ private:
         for (const auto& t : blas.tris) { colors.push_back(color_of(t.part_id)); tri_uvs.push_back(uv_of(t.part_id)); }
         blas_nodes.insert(blas_nodes.end(), blas.nodes.begin(), blas.nodes.end());
         tris.insert(tris.end(), blas.tris.begin(), blas.tris.end());
+        blas_slices.push_back({h.tri_offset, h.tri_count});
+        blas_node_slices.push_back({h.node_offset, h.node_count});
         blas_dirty = true;
         return h;
     }

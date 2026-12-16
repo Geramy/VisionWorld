@@ -3,8 +3,8 @@
 # kept outside the build tree; see cmake/loom/build_loom.cmake.
 set(VW_LOOM_REPOSITORY https://github.com/Geramy/hrx-system.git CACHE STRING
     "Where to get the Loom compiler, also a local clone")
-set(VW_LOOM_COMMIT 523865c7b3a62be2447a5296c2bfe6f03bfd0d7f CACHE STRING
-    "Full hash of the commit of the Loom compiler")  # vision-os
+set(VW_LOOM_COMMIT f127fba9e74f15a34f67cf116a02df72efe39e8a CACHE STRING
+    "Full hash of the commit of the Loom compiler")  # loom-exp
 set(VW_LOOM_CACHE "$ENV{HOME}/Library/Caches/VisionWorld/loom" CACHE PATH
     "Where the built Loom compiler is kept")
 
