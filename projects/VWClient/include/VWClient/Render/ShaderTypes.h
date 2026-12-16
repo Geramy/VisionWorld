@@ -49,7 +49,7 @@ struct VWFigureVertex {
 
 /// The soft shadow of a person is drawn as so many strips across.
 enum VWSpot { VWSpotBands = 6 };
-enum VWLemonBot { VWLemonBotParts = 9, VWLemonBotTiles = 4 };
+enum VWLemonBot { VWLemonBotParts = 18, VWLemonBotTiles = 4 };
 
 /// One player in one frame.
 struct VWAvatar {
