@@ -121,7 +121,7 @@ TEST(ThingAnimBookTest, PhysicalHeadsetHandGrabsJoystickAndSeatedPoseTracksFlyin
     const ShownThing flying{.thing = *loose::body_id_of(kHeli),
                             .kind = loose::LooseCatalogue::number(loose::LooseKind::Placed),
                             .place = place_of(heli_world),
-                            .turn = FrameTurn::of(city_frame.axes())};
+                            .turn = FrameTurn::of(city_frame.axes()), .holder = {}};
     const std::array<ShownThing, 1> loose_span{flying};
     const auto seat_pose = find_seated_pose(PlayerId{5}, anims, moment, scene, loose_span);
     ASSERT_TRUE(seat_pose.has_value());
@@ -147,7 +147,7 @@ TEST(ThingAnimBookTest, PhysicalHeadsetHandGrabsJoystickAndSeatedPoseTracksFlyin
     HandPlaces hands{};
     hands.right = wire::Vec3{0.0F, 0.0F, 0.0F};
     PinchClaims claims;
-    claims.update({.other = Pinch{.number = 7, .hand = Hand::Right}});
+    claims.update({.walking = {}, .other = Pinch{.number = 7, .hand = Hand::Right}});
     hand_ctrl.update(claims, &hands, room, scene, moment, loose_span, &bank, anims, false, 1.0F / 60.0F,
                      [&](things::ThingClick c) { sent.push_back(std::move(c)); });
     EXPECT_TRUE(hand_ctrl.is_holding());
@@ -157,7 +157,7 @@ TEST(ThingAnimBookTest, PhysicalHeadsetHandGrabsJoystickAndSeatedPoseTracksFlyin
 
     // Move physical hand 0.14 m along +X (full roll right) -> emits value_x ~= +1.0 and sets local override!
     hands.right = wire::Vec3{0.14F, 0.0F, 0.0F};
-    claims.update({.other = Pinch{.number = 7, .hand = Hand::Right}});
+    claims.update({.walking = {}, .other = Pinch{.number = 7, .hand = Hand::Right}});
     hand_ctrl.update(claims, &hands, room, scene, moment, loose_span, &bank, anims, false, 0.05F,
                      [&](things::ThingClick c) { sent.push_back(std::move(c)); });
     ASSERT_GE(sent.size(), 2U);
