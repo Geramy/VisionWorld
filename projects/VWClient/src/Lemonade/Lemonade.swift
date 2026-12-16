@@ -94,14 +94,20 @@ struct Lemonade: Equatable {
     }
 
     @MainActor func warmIfIdle(allowed: () -> Bool) async {
-        guard capability != .unknown, allowed(),
-              let catalog = try? await Self.request(server.appending(path: "v1/models")),
+        await warmIfIdle(allowed: allowed) { url, body in
+            try await Self.request(url, body: body)
+        }
+    }
+
+    @MainActor func warmIfIdle(allowed: () -> Bool, send: (URL, Data?) async throws -> Data) async {
+        guard capability != .unknown, allowed(), !Task.isCancelled,
+              let catalog = try? await send(server.appending(path: "v1/models"), nil),
               let profiles = try? Self.inferenceModels(catalog), profiles[model] == capability.rawValue,
               allowed(), !Task.isCancelled,
-              let health = try? await Self.request(server.appending(path: "v1/health")),
+              let health = try? await send(server.appending(path: "v1/health"), nil),
               LemonInferenceProfile.idleForWarmup(health), allowed(), !Task.isCancelled,
               let body = try? JSONSerialization.data(withJSONObject: ["model_name": model]) else { return }
-        _ = try? await Self.request(server.appending(path: "v1/load"), body: body)
+        _ = try? await send(server.appending(path: "v1/load"), body)
     }
 
     static func supportsKokoro(_ data: Data) throws -> Bool {
