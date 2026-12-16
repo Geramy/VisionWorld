@@ -56,8 +56,9 @@ bool LoomPresenter::render(const EyePicture& picture, const simd_float4x4& world
     }
 
     const auto head_pos = world_from_head.columns[3].xyz;
+    const auto head_fwd = -world_from_head.columns[2].xyz;
     state_->sync.sync_terrain(moment.ground, head_pos.x, head_pos.z);
-    state_->sync.sync_instances(moment);
+    state_->sync.sync_instances(moment, head_pos.x, head_pos.y, head_pos.z, head_fwd.x, head_fwd.z);
 
     const simd_float3 sun = simd_normalize(uniforms.sun_direction);
     for (std::size_t i = 0; i < picture.eye_count; ++i) {

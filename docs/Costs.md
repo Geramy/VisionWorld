@@ -249,5 +249,27 @@ leaves, analytic primitives, 4-scale turf, and clouds (`vw_loom_world_bench`, 10
 - **AMD Strix Halo `gfx1151` (HSA, zero Vulkan):** **0.961 ms** (**1,041.0 FPS**) at 720p; **2.193 ms** (**455.9 FPS**, best 2.090 ms, **+44%** vs un-tiled) at 1080p.
 - **AMD RDNA 4 `gfx1201` (HSA, zero Vulkan):** **1.626 ms** (614.8 FPS) at 720p; **2.954 ms** (338.5 FPS) at 1080p.
 
-Stereo Vision Pro M5 hardware frame times, avatars/PBR textures in Loom (Phase 3), and
-Windows Strix Halo (Phase 5) were not measured in this run.
+### Terrain-first clamping + Camera-ordered Front-to-Back TLAS + Frustum Pruning
+
+Adding (1) terrain-first & sea-first `t_limit` clamping (`+0.015 m` flush-plaza epsilon) + exact
+root-AABB `tmax` exit clamping on primary & shadow rays, (2) zero-workgroup-memory camera-ordered
+front-to-back stackless TLAS (`LoomBvhBuilder::build_tlas(..., focus)`), deferred BLAS metadata
+loads on analytic primitives, and (3) lazy 12-sector frustum cone + 24 m 360° shadow-bubble +
+distance/size pruning in `LoomSceneSync` (2,738 placed objects -> 1,612 active TLAS instances):
+
+- **Workgroup-stack ablation (M5 Max):** A 6 KB `buffer.alloca<workgroup>` per-lane BVH stack
+  reduced Apple M5 threadgroup occupancy and regressed live Town Square from **1.92 ms** to
+  **2.10 ms** (open land 0.34 ms -> 0.37 ms); replacing it with camera-ordered front-to-back
+  stackless traversal (`0 B` workgroup memory) restored full occupancy and beat the baseline.
+- **Live Town Square (`VisionWorldMac` Debug, 1280×800 @ 120.0 Hz, M5 Max, 1,612 active / 2,738 total):**
+  - Open land GPU: **0.34 ms** median / **0.34 ms** 95% (vs Metal 0.50 ms / 0.70 ms).
+  - Live Town Square GPU: **1.74–1.79 ms** median / **1.84–1.85 ms** 95% *(3.3× faster than initial 5.90 ms)*.
+  - Process CPU: **21.6%** steady-state (26.8% during `-SaveFrames 14` PNG capture; vs Metal 29.6%).
+  - Memory: **645 MB** footprint (678 MB peak), **185 MB** graphics (vs Metal 681 MB / 219 MB).
+- **Standalone 1080p `vw_loom_world_bench` (10 instances, 6,047 tris, 64×64 rolling island, 15 runs; cross-GPU parity `apple10` vs `gfx1151` max diff `2/255`, `0.0000% > 2`; `gfx1151` vs `gfx1201` max diff `0`):**
+  - **Apple M5 Max (`apple10`):** **0.976 ms** (best **0.550 ms**, 1,024.1 FPS) at 720p; **1.019 ms** (best 1.014 ms, **981.5 FPS**, **4.07 Brays/s**) at 1080p.
+  - **AMD Strix Halo `gfx1151` (Linux HSA, zero Vulkan):** **1.036 ms** (best **0.909 ms**, 964.8 FPS) at 720p; **2.346 ms** (best 2.244 ms, **426.3 FPS**) at 1080p.
+  - **AMD RDNA 4 `gfx1201` (Linux HSA, zero Vulkan):** **1.625 ms** (best 1.582 ms, 615.4 FPS) at 720p; **2.967 ms** (best 2.893 ms, **337.1 FPS**) at 1080p.
+
+Stereo Vision Pro M5 hardware frame times, native HW RT intrinsics in `loom-compile`, avatars/PBR
+textures in Loom (Phase 3), and Windows Strix Halo (Phase 5) were not measured in this run.

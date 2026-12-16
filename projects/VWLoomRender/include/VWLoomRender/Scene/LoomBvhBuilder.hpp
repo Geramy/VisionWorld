@@ -27,11 +27,7 @@ public:
         std::array<float, 3> hi{};
     };
 
-    [[nodiscard]] static float bit_as_float(std::int32_t v) {
-        float f = 0.0F;
-        std::memcpy(&f, &v, sizeof(f));
-        return f;
-    }
+    [[nodiscard]] static float bit_as_float(std::int32_t v) { float f = 0.0F; std::memcpy(&f, &v, sizeof(f)); return f; }
 
     /// Builds a stackless threaded BLAS from raw vertices + indices + optional per-triangle tags.
     /// When `keep_origin` is true, shifts vertices back out of MeshBvhMaker's centered origin.
@@ -79,10 +75,8 @@ public:
         return out;
     }
 
-    /// Generates a unit-sized (`[-0.5, 0.5]^3`) BLAS for Vision World built-in primitive shapes.
     [[nodiscard]] static BlasData build_primitive_blas(things::Shape shape, std::int32_t global_tri_offset) {
-        std::vector<physics::Real3> pts;
-        std::vector<std::uint32_t> idx;
+        std::vector<physics::Real3> pts; std::vector<std::uint32_t> idx;
         LoomPrimitives::build(shape, pts, idx);
         return build_blas(pts, idx, {}, false, global_tri_offset);
     }
@@ -128,11 +122,12 @@ public:
         }
     }
 
-    /// Builds a balanced stackless pre-order TLAS over `bounds`, reordering `instances` to leaf order.
+    /// Builds a stackless pre-order SAH TLAS ordered front-to-back around `focus` (`left = closer child`).
     static void build_tlas(std::vector<LoomInstance>& instances,
                            const std::vector<std::array<float, 3>>& wlo,
                            const std::vector<std::array<float, 3>>& whi,
-                           std::vector<ThreadedNode>& out_tlas) {
+                           std::vector<ThreadedNode>& out_tlas,
+                           const std::array<float, 3>& focus = {0.0F, 0.0F, 0.0F}) {
         out_tlas.clear();
         if (instances.empty()) { return; }
         std::vector<std::uint32_t> order(instances.size());
@@ -216,6 +211,15 @@ public:
         const std::int32_t root = split(split, 0U, order.size());
         instances = std::move(sorted);
 
+        auto box_key = [&](std::int32_t id) {
+            const auto& bn = tree[static_cast<std::size_t>(id)];
+            float d2 = 0.0F, c2 = 0.0F;
+            for (std::size_t a = 0U; a < 3U; ++a) {
+                const float v = std::clamp(focus[a], bn.lo[a], bn.hi[a]) - focus[a], c = 0.5F * (bn.lo[a] + bn.hi[a]) - focus[a];
+                d2 += v * v; c2 += c * c;
+            }
+            return d2 > 0.0F ? d2 : (c2 * 1.0e-6F);
+        };
         auto tsize = [&](auto& self, std::int32_t id) -> std::int32_t {
             const auto& n = tree[static_cast<std::size_t>(id)];
             return n.count > 0U ? 1 : (1 + self(self, n.left) + self(self, n.right));
@@ -226,7 +230,10 @@ public:
             const auto& n = tree[static_cast<std::size_t>(id)];
             std::int32_t packed = 0;
             if (n.count > 0U) { packed = static_cast<std::int32_t>((n.first << 8U) | std::min<std::uint32_t>(n.count, 255U)); }
-            else { self(self, n.left, my + 1 + tsize(tsize, n.left)); self(self, n.right, miss_next); }
+            else {
+                const std::int32_t c0 = box_key(n.left) <= box_key(n.right) ? n.left : n.right, c1 = c0 == n.left ? n.right : n.left;
+                self(self, c0, my + 1 + tsize(tsize, c0)); self(self, c1, miss_next);
+            }
             out_tlas[static_cast<std::size_t>(my)].lo_miss = {n.lo[0], n.lo[1], n.lo[2], bit_as_float(miss_next)};
             out_tlas[static_cast<std::size_t>(my)].hi_leaf = {n.hi[0], n.hi[1], n.hi[2], bit_as_float(packed)};
         };
@@ -235,9 +242,7 @@ public:
 
 private:
     [[nodiscard]] static std::size_t subtree_size(const std::vector<physics::MeshNode>& nodes, std::uint32_t idx) {
-        if (nodes[idx].count > 0U) { return 1U; }
-        const std::uint32_t left = nodes[idx].first_or_left;
-        return 1U + subtree_size(nodes, left) + subtree_size(nodes, left + 1U);
+        return nodes[idx].count > 0U ? 1U : (1U + subtree_size(nodes, nodes[idx].first_or_left) + subtree_size(nodes, nodes[idx].first_or_left + 1U));
     }
 };
 

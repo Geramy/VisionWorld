@@ -7,6 +7,7 @@
 #include <VWLoose/Things/ThingBodyId.hpp>
 #include <VWShared/Things/CityFrame.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -58,13 +59,25 @@ public:
         terrain_ready_ = true;
     }
 
-    void sync_instances(const WorldMoment& moment) {
-        const auto fp = fingerprint(moment);
+    void sync_instances(const WorldMoment& moment, float eye_x = 0.0F, float eye_y = 1.6F,
+                        float eye_z = 0.0F, float fwd_x = 0.0F, float fwd_z = -1.0F) {
+        const auto cell_x = static_cast<std::int64_t>(std::floor(eye_x / 16.0F));
+        const auto cell_z = static_cast<std::int64_t>(std::floor(eye_z / 16.0F));
+        constexpr float kTwoPi = 6.2831853F;
+        constexpr int kSectors = 12;
+        const float yaw = std::atan2(fwd_x, fwd_z);
+        const int raw_sec = static_cast<int>(std::floor((yaw + 3.14159265F) * (kSectors / kTwoPi)));
+        const int sector = ((raw_sec % kSectors) + kSectors) % kSectors;
+        const auto fp = fingerprint(moment, cell_x, cell_z, sector);
         if (tlas_ready_ && fp == last_fp_) { return; }
         last_fp_ = fp;
         tlas_ready_ = true;
         specs_.clear();
         want_models_.clear();
+        const float bx = static_cast<float>(cell_x) * 16.0F + 8.0F;
+        const float bz = static_cast<float>(cell_z) * 16.0F + 8.0F;
+        const float sec_yaw = -3.14159265F + (static_cast<float>(sector) + 0.5F) * (kTwoPi / kSectors);
+        const float sfx = std::sin(sec_yaw), sfz = std::cos(sec_yaw);
 
         const auto scene_turn_inv = FrameTurn::of(moment.scene.frame()).back();
         std::map<physics::BodyId, const ShownThing*> loose_map;
@@ -72,10 +85,6 @@ public:
 
         if (moment.things != nullptr) {
             moment.things->for_each([&](const land::CityPlace& city, const things::Thing& thing) {
-                bool use_ov = true;
-                std::uint32_t sflags = 0U;
-                const auto blas = blas_for(thing.form, moment.meshes, use_ov, sflags);
-                if (!blas.valid()) { return; }
                 const auto sz = thing.form.size.metres();
                 std::array<float, 3> pos{};
                 std::array<float, 4> rot{0, 0, 0, 1};
@@ -91,11 +100,27 @@ public:
                 } else {
                     const things::CityFrame cf{city};
                     const auto p = moment.scene.from(cf.world(thing.pose.place));
+                    pos = {p.x(), p.y(), p.z()};
+                    const float dx = pos[0] - bx, dz = pos[2] - bz;
+                    const float d2 = dx * dx + dz * dz;
+                    const float max_s = std::max({sz.x, sz.y, sz.z});
+                    if (d2 > 87025.0F || (max_s < 0.85F && d2 > 9025.0F) ||
+                        (max_s < 2.2F && d2 > 22500.0F)) {
+                        return;
+                    }
+                    // Keep full 24m 360-degree shadow bubble; beyond 24m cull outside generous 130-degree cone
+                    if (d2 > 576.0F) {
+                        const float proj = dx * sfx + dz * sfz;
+                        if (proj + max_s * 0.87F + 16.0F < 0.42F * std::sqrt(d2)) { return; }
+                    }
                     const auto ft = FrameTurn::between(moment.scene.frame(), cf.axes());
                     const auto tr = thing.pose.turn.rotation();
-                    pos = {p.x(), p.y(), p.z()};
                     rot = mul_quat({ft.x, ft.y, ft.z, ft.w}, {tr.x, tr.y, tr.z, tr.w});
                 }
+                bool use_ov = true;
+                std::uint32_t sflags = 0U;
+                const auto blas = blas_for(thing.form, moment.meshes, use_ov, sflags);
+                if (!blas.valid()) { return; }
                 specs_.push_back({blas, pos, rot, {sz.x, sz.y, sz.z}, color_from(thing.form), use_ov, sflags});
             });
         }
@@ -115,7 +140,7 @@ public:
         if (!want_models_.empty() && moment.models != nullptr) {
             moment.models->want(std::move(want_models_));
         }
-        renderer_.set_instances(specs_);
+        renderer_.set_instances(specs_, {bx, eye_y, bz});
     }
 
     [[nodiscard]] float terrain_ox() const { return terrain_ox_; }
@@ -145,8 +170,12 @@ private:
                 a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]};
     }
 
-    [[nodiscard]] std::uint64_t fingerprint(const WorldMoment& moment) const {
+    [[nodiscard]] std::uint64_t fingerprint(const WorldMoment& moment,
+                                            std::int64_t cell_x, std::int64_t cell_z, int sector) const {
         std::uint64_t h = 14695981039346656037ULL;
+        hash_mix(h, static_cast<std::uint64_t>(cell_x));
+        hash_mix(h, static_cast<std::uint64_t>(cell_z));
+        hash_mix(h, static_cast<std::uint64_t>(sector));
         const auto orig = moment.scene.origin();
         hash_mix(h, static_cast<std::uint64_t>(orig.x()));
         hash_mix(h, static_cast<std::uint64_t>(orig.y()));

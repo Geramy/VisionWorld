@@ -661,7 +661,49 @@ func.def inline @hit_unit_cone(%ox: f32, %oy: f32, %oz: f32,
   func.return %rt, %rnx, %rny, %rnz, %rid : f32, f32, f32, f32, i32
 }
 
-// 2-level World TLAS -> Analytic Primitives OR BLAS traversal.
+// Ray-AABB test returning (hit, tmax) for root-box exit clamping on primary & shadow rays.
+func.def inline @hit_aabb_minmax(%lox: f32, %loy: f32, %loz: f32,
+                                 %hix: f32, %hiy: f32, %hiz: f32,
+                                 %ox: f32, %oy: f32, %oz: f32,
+                                 %ix: f32, %iy: f32, %iz: f32,
+                                 %max_t: f32) -> (i1, f32) {
+  %dx0 = scalar.subf %lox, %ox : f32
+  %tx0 = scalar.mulf %dx0, %ix : f32
+  %dx1 = scalar.subf %hix, %ox : f32
+  %tx1 = scalar.mulf %dx1, %ix : f32
+  %mnx = func.call pure @fmin(%tx0, %tx1) : (f32, f32) -> (f32)
+  %mxx = func.call pure @fmax(%tx0, %tx1) : (f32, f32) -> (f32)
+
+  %dy0 = scalar.subf %loy, %oy : f32
+  %ty0 = scalar.mulf %dy0, %iy : f32
+  %dy1 = scalar.subf %hiy, %oy : f32
+  %ty1 = scalar.mulf %dy1, %iy : f32
+  %mny = func.call pure @fmin(%ty0, %ty1) : (f32, f32) -> (f32)
+  %mxy = func.call pure @fmax(%ty0, %ty1) : (f32, f32) -> (f32)
+
+  %dz0 = scalar.subf %loz, %oz : f32
+  %tz0 = scalar.mulf %dz0, %iz : f32
+  %dz1 = scalar.subf %hiz, %oz : f32
+  %tz1 = scalar.mulf %dz1, %iz : f32
+  %mnz = func.call pure @fmin(%tz0, %tz1) : (f32, f32) -> (f32)
+  %mxz = func.call pure @fmax(%tz0, %tz1) : (f32, f32) -> (f32)
+
+  %t0a = func.call pure @fmax(%mnx, %mny) : (f32, f32) -> (f32)
+  %tmin = func.call pure @fmax(%t0a, %mnz) : (f32, f32) -> (f32)
+  %t1a = func.call pure @fmin(%mxx, %mxy) : (f32, f32) -> (f32)
+  %tmax = func.call pure @fmin(%t1a, %mxz) : (f32, f32) -> (f32)
+
+  %zero = scalar.constant 0.0 : f32
+  %c0 = scalar.cmpf oge, %tmax, %zero : f32
+  %c1 = scalar.cmpf ole, %tmin, %tmax : f32
+  %c2 = scalar.cmpf olt, %tmin, %max_t : f32
+  %a0 = scalar.andi %c0, %c1 : i1
+  %hit = scalar.andi %a0, %c2 : i1
+  func.return %hit, %tmax : i1, f32
+}
+
+// 2-level Front-to-Back Stackless World TLAS -> Analytic Primitives OR BLAS traversal.
+// Zero workgroup memory -> full GPU occupancy; TLAS children are pre-ordered near-child-first around camera.
 // Returns (best_t, wnx, wny, wnz, best_tri, best_inst) where best_tri == -1 on miss.
 func.def inline @trace_tlas(%tlas: buffer, %inst: buffer, %blas: buffer, %tris: buffer,
                             %tlas_cnt: i32,
@@ -676,6 +718,7 @@ func.def inline @trace_tlas(%tlas: buffer, %inst: buffer, %blas: buffer, %tris: 
   %neg1 = scalar.constant -1 : i32
   %z_f = scalar.constant 0.0 : f32
   %o_f = scalar.constant 1.0 : f32
+  %c0 = index.constant 0 : index
   %c16 = index.constant 16 : index
   %c32 = index.constant 32 : index
   %c48 = index.constant 48 : index
@@ -685,11 +728,38 @@ func.def inline @trace_tlas(%tlas: buffer, %inst: buffer, %blas: buffer, %tris: 
   %c100 = index.constant 100 : index
   %c128 = index.constant 128 : index
   %has_t = scalar.cmpi sgt, %tlas_cnt, %zero_i : i32
-  %start = scf.select %has_t, %zero_i, %neg1 : i32
+
+  // Exact root-box exit clamping: shrinks shadow rays & upward sky rays to the world's vertical/spatial exit!
+  %start, %init_t = scf.if %has_t -> (i32, f32) {
+    %vrlo = buffer.view %tlas[%c0] : buffer -> view<4xf32>
+    %rlo4 = vector.load<root_in_bounds> %vrlo[0] : view<4xf32> -> vector<4xf32>
+    %vrhi = buffer.view %tlas[%c16] : buffer -> view<4xf32>
+    %rhi4 = vector.load<root_in_bounds> %vrhi[0] : view<4xf32> -> vector<4xf32>
+    %rlx = vector.extract %rlo4[0] : vector<4xf32> -> f32
+    %rly = vector.extract %rlo4[1] : vector<4xf32> -> f32
+    %rlz = vector.extract %rlo4[2] : vector<4xf32> -> f32
+    %rhx = vector.extract %rhi4[0] : vector<4xf32> -> f32
+    %rhy = vector.extract %rhi4[1] : vector<4xf32> -> f32
+    %rhz = vector.extract %rhi4[2] : vector<4xf32> -> f32
+    %rleaf_f = vector.extract %rhi4[3] : vector<4xf32> -> f32
+    %rleaf_pk = scalar.bitcast %rleaf_f : f32 to i32
+    %rhit, %rtmax = func.call pure @hit_aabb_minmax(%rlx, %rly, %rlz, %rhx, %rhy, %rhz,
+                                                    %ox, %oy, %oz, %ix, %iy, %iz, %t_limit)
+        : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (i1, f32)
+    %r_is_leaf = scalar.cmpi ne, %rleaf_pk, %zero_i : i32
+    %first_node = scf.select %r_is_leaf, %zero_i, %one_i : i32
+    %s0 = scf.select %rhit, %first_node, %neg1 : i32
+    %eps_r = scalar.constant 0.01 : f32
+    %rtmax_pad = scalar.addf %rtmax, %eps_r : f32
+    %clamped_t = func.call pure @fmin(%t_limit, %rtmax_pad) : (f32, f32) -> (f32)
+    scf.yield %s0, %clamped_t : i32, f32
+  } else {
+    scf.yield %neg1, %t_limit : i32, f32
+  }
 
   %oc, %ot, %onx, %ony, %onz, %otri, %oinst = scf.while(
       %cur = %start : i32,
-      %bt = %t_limit : f32,
+      %bt = %init_t : f32,
       %bnx = %z_f : f32,
       %bny = %o_f : f32,
       %bnz = %z_f : f32,
@@ -758,14 +828,6 @@ func.def inline @trace_tlas(%tlas: buffer, %inst: buffer, %blas: buffer, %tris: 
           %vr2 = buffer.view %inst[%io2] : buffer -> view<4xf32>
           %r2 = vector.load<root_in_bounds> %vr2[0] : view<4xf32> -> vector<4xf32>
 
-          %io_bo = index.add %ioff, %c96 : index
-          %vbo = buffer.view %inst[%io_bo] : buffer -> view<1xi32>
-          %blas_off = view.load<root_in_bounds|type_disjoint> %vbo[0] : view<1xi32> -> i32
-          %io_bc = index.add %ioff, %c100 : index
-          %vbc = buffer.view %inst[%io_bc] : buffer -> view<1xi32>
-          %blas_cnt = view.load<root_in_bounds|type_disjoint> %vbc[0] : view<1xi32> -> i32
-
-          // Transform world ray into instance local space (t is invariant!)
           %m00 = vector.extract %r0[0] : vector<4xf32> -> f32
           %m01 = vector.extract %r0[1] : vector<4xf32> -> f32
           %m02 = vector.extract %r0[2] : vector<4xf32> -> f32
@@ -833,6 +895,12 @@ func.def inline @trace_tlas(%tlas: buffer, %inst: buffer, %blas: buffer, %tris: 
             }
             scf.yield %pt, %pnx, %pny, %pnz, %pid : f32, f32, f32, f32, i32
           } else {
+            %io_bo = index.add %ioff, %c96 : index
+            %vbo = buffer.view %inst[%io_bo] : buffer -> view<1xi32>
+            %blas_off = view.load<root_in_bounds|type_disjoint> %vbo[0] : view<1xi32> -> i32
+            %io_bc = index.add %ioff, %c100 : index
+            %vbc = buffer.view %inst[%io_bc] : buffer -> view<1xi32>
+            %blas_cnt = view.load<root_in_bounds|type_disjoint> %vbc[0] : view<1xi32> -> i32
             %mt, %mnx, %mny, %mnz, %mid = func.call @trace_blas(
                 %blas, %tris, %blas_off, %blas_cnt,
                 %lox_r, %loy_r, %loz_r, %ldx, %ldy, %ldz, %ct, %any_hit)
@@ -845,7 +913,6 @@ func.def inline @trace_tlas(%tlas: buffer, %inst: buffer, %blas: buffer, %tris: 
             %fnx, %fny, %fnz = scf.if %any_hit -> (f32, f32, f32) {
               scf.yield %z_f, %o_f, %z_f : f32, f32, f32
             } else {
-              // Transform local normal to world space via rot_row0..2 and orient toward ray
               %io3 = index.add %ioff, %c48 : index
               %vn0 = buffer.view %inst[%io3] : buffer -> view<4xf32>
               %nr0 = vector.load<root_in_bounds> %vn0[0] : view<4xf32> -> vector<4xf32>
@@ -1520,28 +1587,20 @@ kernel.def @LoomWorldTrace() {
     %true_b = scalar.constant 1 : i1
     %zi = scalar.constant 0 : i32
 
-    // 1. Trace 2-level World TLAS -> BLAS
-    %hit_t, %hnx, %hny, %hnz, %hit_tri, %hit_inst = func.call @trace_tlas(
-        %tlas, %inst, %blas, %tris, %tlas_cnt,
-        %ox, %oy, %oz, %dx, %dy, %dz, %far, %false_b)
-        : (buffer, buffer, buffer, buffer, i32, f32, f32, f32, f32, f32, f32, f32, i1)
-        -> (f32, f32, f32, f32, i32, i32)
-
-    // 2. Trace Terrain heightfield (when terrain_side > 0) or flat ground/water plane
+    // 1. Trace Terrain heightfield FIRST (O(1) on flat town ground!) to clamp TLAS t_limit
     %has_terr = scalar.cmpi sgt, %terr_side, %zi : i32
-    %terr_cap = func.call pure @fmin(%hit_t, %fog_d) : (f32, f32) -> (f32)
     %t_terr, %tnx, %tny, %tnz, %terr_hit = scf.if %has_terr -> (f32, f32, f32, f32, i1) {
       %tt, %tx, %ty, %tz, %th = func.call @trace_terrain(
           %terrain, %terr_side, %tox, %toz, %tcell, %tinv, %tmin_y, %tmax_y,
-          %ox, %oy, %oz, %dx, %dy, %dz, %terr_cap)
+          %ox, %oy, %oz, %dx, %dy, %dz, %fog_d)
           : (buffer, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
           -> (f32, f32, f32, f32, i1)
       scf.yield %tt, %tx, %ty, %tz, %th : f32, f32, f32, f32, i1
     } else {
-      scf.yield %far, %zf, %one, %zf, %false_b : f32, f32, f32, f32, i1
+      scf.yield %fog_d, %zf, %one, %zf, %false_b : f32, f32, f32, f32, i1
     }
 
-    // 3. Analytical sea-level plane (`y = sea_level`) for water or flat helipad
+    // 2. Analytical sea-level plane (`y = sea_level`) BEFORE TLAS to clamp water/helipad rays too
     %neg_eps = scalar.constant -1.0e-5 : f32
     %down = scalar.cmpf olt, %dy, %neg_eps : f32
     %safe_dy = scf.select %down, %dy, %neg_eps : f32
@@ -1549,20 +1608,30 @@ kernel.def @LoomWorldTrace() {
     %t_sea_raw = scalar.divf %_t65, %safe_dy : f32
     %_t66 = scalar.constant 0.01 : f32
     %sea_pos = scalar.cmpf ogt, %t_sea_raw, %_t66 : f32
-    %sea_near = scalar.cmpf olt, %t_sea_raw, %hit_t : f32
     %sea_before_t = scalar.cmpf olt, %t_sea_raw, %t_terr : f32
-    %sea_in_range = scalar.cmpf olt, %t_sea_raw, %fog_d : f32
     %s_ok0 = scalar.andi %down, %sea_pos : i1
-    %s_ok1 = scalar.andi %sea_near, %sea_before_t : i1
-    %s_ok2 = scalar.andi %s_ok0, %s_ok1 : i1
-    %sea_hit = scalar.andi %s_ok2, %sea_in_range : i1
+    %sea_valid = scalar.andi %s_ok0, %sea_before_t : i1
 
-    %mesh_hit = scalar.cmpi sge, %hit_tri, %zi : i32
-    %_t67 = scalar.xori %sea_hit, %true_b : i1
-    %use_terr = scalar.andi %terr_hit, %_t67 : i1
-    %_t68 = scalar.ori %use_terr, %sea_hit : i1
-    %_t69 = scalar.xori %_t68, %true_b : i1
-    %use_mesh = scalar.andi %mesh_hit, %_t69 : i1
+    // Clamp TLAS max_t to ground hit + 0.015m flush-plaza epsilon (or fog_d for sky rays)
+    %t_ground = scf.select %sea_valid, %t_sea_raw, %t_terr : f32
+    %has_ground = scalar.ori %terr_hit, %sea_valid : i1
+    %eps_plaza = scalar.constant 0.015 : f32
+    %t_ground_pad = scalar.addf %t_ground, %eps_plaza : f32
+    %tlas_cap = scf.select %has_ground, %t_ground_pad, %fog_d : f32
+
+    // 3. Trace 2-level Front-to-Back Stackless World TLAS -> Analytic Primitives / BLAS
+    %hit_t, %hnx, %hny, %hnz, %hit_tri, %hit_inst = func.call @trace_tlas(
+        %tlas, %inst, %blas, %tris, %tlas_cnt,
+        %ox, %oy, %oz, %dx, %dy, %dz, %tlas_cap, %false_b)
+        : (buffer, buffer, buffer, buffer, i32, f32, f32, f32, f32, f32, f32, f32, i1)
+        -> (f32, f32, f32, f32, i32, i32)
+
+    %use_mesh = scalar.cmpi sge, %hit_tri, %zi : i32
+    %no_mesh = scalar.xori %use_mesh, %true_b : i1
+    %sea_hit = scalar.andi %no_mesh, %sea_valid : i1
+    %_t67 = scalar.xori %sea_valid, %true_b : i1
+    %_t68 = scalar.andi %terr_hit, %_t67 : i1
+    %use_terr = scalar.andi %no_mesh, %_t68 : i1
 
     %fr, %fg, %fb = scf.if %use_mesh -> (f32, f32, f32) {
       // Shade hit triangle on instance (override_color or per-triangle TriColor)

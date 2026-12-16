@@ -46,10 +46,25 @@ TEST(LoomBvhBuilderTest, BuildsThreadedPrimitiveBlasAndBalancedTlas) {
     EXPECT_NEAR(tlas[0].hi_leaf[0], 17.0F, 1.0e-3F);
     EXPECT_NEAR(tlas[0].lo_miss[1], 0.0F, 1.0e-3F);
     EXPECT_NEAR(tlas[0].hi_leaf[1], 3.0F, 1.0e-3F);
-    // Root miss pointer must be -1 (terminate on miss).
+    // Root miss pointer must be -1, and passing a focus near x=16 must place the x=16 subtree FIRST (node 1).
     std::int32_t root_miss = 0;
     std::memcpy(&root_miss, &tlas[0].lo_miss[3], sizeof(root_miss));
     EXPECT_EQ(root_miss, -1);
+
+    std::vector<LoomInstance> insts2(5);
+    for (int i = 0; i < 5; ++i) {
+        InstanceSpec spec{};
+        spec.blas = h;
+        spec.position = {static_cast<float>(i) * 4.0F, 1.5F, -static_cast<float>(i) * 2.0F};
+        spec.scale = {2.0F, 3.0F, 2.0F};
+        LoomBvhBuilder::pack_instance(spec, insts2[static_cast<std::size_t>(i)],
+                                      wlo[static_cast<std::size_t>(i)], whi[static_cast<std::size_t>(i)]);
+    }
+    std::vector<ThreadedNode> tlas_far_focus;
+    LoomBvhBuilder::build_tlas(insts2, wlo, whi, tlas_far_focus, {16.0F, 1.5F, -8.0F});
+    ASSERT_GT(tlas_far_focus.size(), 2U);
+    // Node 1 (left/first child) must now be the high-X side containing x=16!
+    EXPECT_GE(tlas_far_focus[1].hi_leaf[0], 16.0F);
 }
 
 TEST(LoomBvhBuilderTest, SpherePrimitiveBlasHasValidTriangles) {

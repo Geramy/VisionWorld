@@ -99,13 +99,12 @@ public:
         return h;
     }
 
-    /// Updates dynamic scene instances (rebuilds the 2-level TLAS on CPU in microseconds).
-    void set_instances(std::span<const InstanceSpec> specs) {
+    /// Updates dynamic scene instances (rebuilds front-to-back TLAS around `focus`).
+    void set_instances(std::span<const InstanceSpec> specs,
+                       const std::array<float, 3>& focus = {0.0F, 0.0F, 0.0F}) {
         instances_.clear();
         std::vector<std::array<float, 3>> wlo, whi;
-        instances_.reserve(specs.size());
-        wlo.reserve(specs.size());
-        whi.reserve(specs.size());
+        instances_.reserve(specs.size()); wlo.reserve(specs.size()); whi.reserve(specs.size());
         for (const auto& s : specs) {
             if (!s.blas.valid()) { continue; }
             LoomInstance inst{};
@@ -115,7 +114,7 @@ public:
             wlo.push_back(lo);
             whi.push_back(hi);
         }
-        LoomBvhBuilder::build_tlas(instances_, wlo, whi, tlas_nodes_);
+        LoomBvhBuilder::build_tlas(instances_, wlo, whi, tlas_nodes_, focus);
         tlas_dirty_ = true;
     }
 
