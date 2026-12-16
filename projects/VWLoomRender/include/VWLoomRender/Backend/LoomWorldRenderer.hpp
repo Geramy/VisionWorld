@@ -142,8 +142,8 @@ public:
 
         const std::array<physics::ChipMemory, 8> args{
             cam_mem_, tlas_mem_, inst_mem_, blas_mem_, tris_mem_, colors_mem_, terrain_mem_, pixels_mem_};
-        const std::size_t total = static_cast<std::size_t>(cam.width) * static_cast<std::size_t>(cam.height);
-        chip_.launch(kernel_, args, total, physics::Order::AfterAll);
+        const auto tx = static_cast<std::uint32_t>((cam.width + 7) / 8), ty = static_cast<std::uint32_t>((cam.height + 7) / 8);
+        chip_.launch_groups(kernel_, args, {tx * ty, physics::kGroupLanes}, physics::Order::AfterAll);
         chip_.send();
         if (!chip_.finish()) { return false; }
         gpu_ms = chip_.milliseconds();

@@ -236,15 +236,18 @@ and open land, using `LoomWorldTrace.apple10.metallib` (32 KB), `LoomWorldTrace.
 
 | Metric (M5 Max, 1280×800 @ 120 Hz) | Metal (`ScenePasses`) | Pure-Loom (`VWLoomRender`, before opt) | Pure-Loom (`VWLoomRender`, optimized) |
 |---|---:|---:|---:|
-| Open land GPU time (median / 95%) | 0.50 ms / 0.70 ms | — | **0.32 ms / 0.33 ms** |
-| Live 2,738-object town GPU (median / 95%) | **0.60 ms / 0.80 ms** | 1.62–5.90 ms | **2.24 ms / 2.32 ms** *(locked 120 Hz)* |
-| Process CPU % (steady-state median) | 29.6% | 74.1% | **26.6%** *(TLAS cached)* |
-| Graphics memory allocation | 219 MB | 181 MB | **175 MB** *(−44 MB)* |
-| App memory footprint (at 20 s) | 681 MB (711 MB peak) | 638 MB (684 MB peak) | **605 MB** *(652 MB peak)* |
+| Open land GPU time (median / 95%) | 0.50 ms / 0.70 ms | — | **0.34 ms / 0.34 ms** |
+| Live 2,738-object town GPU (median / 95%) | **0.60 ms / 0.80 ms** | 5.90 ms / 6.34 ms | **1.92 ms / 1.99 ms** *(locked 120 Hz, 3.1× speedup)* |
+| Process CPU % (steady-state median) | 29.6% | 74.1% | **26.7%** *(TLAS cached)* |
+| Graphics memory allocation | 219 MB | 181 MB | **186 MB** *(−33 MB)* |
+| App memory footprint (at 20 s) | 681 MB (711 MB peak) | 638 MB (684 MB peak) | **634 MB** *(653 MB peak)* |
 
-With the upgraded analytic-primitive + 4-scale turf + cloud kernel (`vw_loom_world_bench`,
-10 instances, 6,047 tris, 15 runs): AMD Strix Halo `gfx1151` ran **1.455 ms** (687.5 FPS) at
-720p and **3.160 ms** (316.4 FPS) at 1080p; AMD RDNA 4 `gfx1201` ran **1.342 ms** (745.0 FPS)
-at 720p and **2.656 ms** (376.5 FPS, best 2.340 ms) at 1080p. Stereo Vision Pro M5 hardware
-frame times, avatars/PBR textures in Loom (Phase 3), and Windows Strix Halo (Phase 5) were
-not measured in this run.
+With `8×8` tiled wave coherence, back-face/distance shadow skip, 1-instance tight SAH TLAS
+leaves, analytic primitives, 4-scale turf, and clouds (`vw_loom_world_bench`, 10 instances,
+6,047 tris, 15 runs):
+- **Apple M5 Max (`apple10`):** **1.097 ms** (best **0.468 ms**, 911.8 FPS) at 720p; **1.013 ms** (**986.7 FPS**, **4.09 Brays/s**) at 1080p.
+- **AMD Strix Halo `gfx1151` (HSA, zero Vulkan):** **0.961 ms** (**1,041.0 FPS**) at 720p; **2.193 ms** (**455.9 FPS**, best 2.090 ms, **+44%** vs un-tiled) at 1080p.
+- **AMD RDNA 4 `gfx1201` (HSA, zero Vulkan):** **1.626 ms** (614.8 FPS) at 720p; **2.954 ms** (338.5 FPS) at 1080p.
+
+Stereo Vision Pro M5 hardware frame times, avatars/PBR textures in Loom (Phase 3), and
+Windows Strix Halo (Phase 5) were not measured in this run.

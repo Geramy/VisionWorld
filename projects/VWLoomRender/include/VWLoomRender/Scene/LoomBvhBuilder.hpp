@@ -152,7 +152,7 @@ public:
                     hi[a] = std::max(hi[a], whi[order[i]][a]);
                 }
             }
-            if (e - b <= 2U) {
+            if (e - b <= 1U) {
                 const auto first = static_cast<std::uint32_t>(sorted.size());
                 for (std::size_t i = b; i < e; ++i) { sorted.push_back(instances[order[i]]); }
                 tree[static_cast<std::size_t>(me)] = {lo, hi, -1, -1, first, static_cast<std::uint32_t>(e - b)};
