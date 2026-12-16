@@ -19,9 +19,14 @@ public:
     [[nodiscard]] static const char* name_of(GraphicsKind kind);
     /// False while the app chooses.
     [[nodiscard]] static bool is_own();
-    /// True when the player selected the experimental pure-Loom GPU compute 3D renderer
-    /// (via Settings -> Graphics or `-RendererBackend loom`) AND the device supports it.
+    /// True when the pure-Loom GPU compute 3D renderer is active (the default when Loom kernels
+    /// are available, or via `-RendererBackend loom`).
     [[nodiscard]] static bool use_loom_renderer();
+    /// True when this GPU supports Apple Silicon native Metal hardware raytracing (`MetalRtPresenter`).
+    [[nodiscard]] static bool metal_rt_available();
+    /// True when the native Metal hardware RT renderer is active (via `-RendererBackend metal_rt`,
+    /// or as automatic fallback when Loom kernels are unavailable on a hardware-RT GPU).
+    [[nodiscard]] static bool use_metal_rt_renderer();
     /// Directory containing `LoomWorldTrace.apple10.metallib`, or empty if unavailable.
     [[nodiscard]] static std::string loom_kernel_folder();
     /// Optional compact 16-byte quantized BVH nodes for Loom (default false = exact 32-byte FP32).
