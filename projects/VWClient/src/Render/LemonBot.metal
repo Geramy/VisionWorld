@@ -26,16 +26,32 @@ struct Part {
     float radius;
 };
 
+constant float3 shellColor = {0.76, 0.72, 0.65};
+constant float3 graphite = {0.13, 0.15, 0.17};
+constant float3 rubber = {0.04, 0.05, 0.06};
+constant float3 steel = {0.32, 0.35, 0.36};
+constant float3 mint = {0.28, 0.93, 0.75};
+
+// The axle, tires and wheel covers stay level while the display tilts toward the player.
 constant Part parts[] = {
-    {{ 0.00, 0.97, 0.00}, {0.26, 0.30, 0.17}, {0.96, 0.86, 0.62}, 0.10},
-    {{ 0.00, 1.49, 0.00}, {0.26, 0.21, 0.18}, {0.99, 0.80, 0.16}, 0.10},
-    {{-0.32, 0.97, 0.00}, {0.085, 0.24, 0.10}, {0.91, 0.82, 0.58}, 0.073},
-    {{ 0.32, 0.97, 0.00}, {0.085, 0.24, 0.10}, {0.91, 0.82, 0.58}, 0.073},
-    {{-0.13, 0.34, 0.00}, {0.10, 0.34, 0.13}, {0.91, 0.82, 0.58}, 0.085},
-    {{ 0.13, 0.34, 0.00}, {0.10, 0.34, 0.13}, {0.91, 0.82, 0.58}, 0.085},
-    {{ 0.00, 1.50,-0.17}, {0.20, 0.115, 0.025}, {0.022, 0.055, 0.047}, 0.020},
-    {{ 0.00, 1.695, 0.01}, {0.025, 0.034, 0.026}, {0.20, 0.45, 0.11}, 0.021},
-    {{ 0.045, 1.72, 0.01}, {0.093, 0.029, 0.03}, {0.31, 0.65, 0.15}, 0.027},
+    {{0,.255,0}, {.40,.185,.303}, graphite,.069},
+    {{0,.437,0}, {.32,.035,.22}, steel,.031},
+    {{0,.653,0}, {.105,.21,.077}, graphite,.039},
+    {{0,.505,0}, {.15,.052,.053}, steel,.049},
+    {{0,.30,-.304}, {.16,.034,.008}, {.20,.50,.49},.007},
+    {{-.41,.203,0}, {.094,.203,.203}, rubber,.024},
+    {{ .41,.203,0}, {.094,.203,.203}, rubber,.024},
+    {{-.503,.203,0}, {.013,.124,.124}, steel,.009},
+    {{ .503,.203,0}, {.013,.124,.124}, steel,.009},
+    {{-.41,.416,0}, {.107,.038,.218}, shellColor,.034},
+    {{ .41,.416,0}, {.107,.038,.218}, shellColor,.034},
+    {{0,1.087,0}, {.58,.352,.079}, shellColor,.052},
+    {{0,1.118,-.078}, {.537,.279,.016}, rubber,.015},
+    {{0,1.118,-.095}, {.513,.256,.006}, {.018,.065,.093},.005},
+    {{-.411,.793,-.088}, {.036,.036,.024}, graphite,.021},
+    {{-.302,.793,-.081}, {.012,.012,.008}, mint,.007},
+    {{-.249,.793,-.081}, {.009,.009,.007}, steel,.006},
+    {{ .408,.793,-.081}, {.077,.024,.006}, shellColor,.005},
 };
 
 static_assert(sizeof(parts) / sizeof(Part) == VWLemonBotParts);
@@ -83,6 +99,48 @@ float3 terminal(float2 place, float time, uint phase, float3 background) {
     return (glyphs[index] & (1u << (14 - 3 * y - x))) ? ink : background;
 }
 
+// Pixel lettering and live level display use the same face state as the voice controls.
+float3 instrument(float2 uv, float time, uint phase, float level) {
+    const bool listening = phase == 1;
+    const bool speaking = phase == 3;
+    const float3 ink = speaking ? float3(.32,.79,1) : mint;
+    const float3 bg = float3(.016,.074,.108);
+    float3 color = bg;
+    if (uv.y < .21) {
+        if (length((uv - float2(.065,.12)) * float2(2,1)) < .035) { return ink; }
+        // L I S T E N I N G / S P E A K I N G / R E A D Y
+        constexpr ushort labels[][9] = {
+            {065655,074647,025755,065556,055722,0,0,0,0},
+            {044447,072227,074717,072222,074647,057775,072227,057775,074557},
+            {074717,075744,074647,025755,055655,072227,057775,074557,0}
+        };
+        const float2 pixel = (uv - float2(.107,.069)) * float2(96,48);
+        if (all(pixel >= 0) && pixel.x < 36 && pixel.y < 5) {
+            const uint x = uint(pixel.x) % 4;
+            const uint letter = labels[listening ? 1 : speaking ? 2 : 0][uint(pixel.x) / 4];
+            if (x < 3 && (letter & (1u << (14 - 3 * uint(pixel.y) - x)))) { color = ink; }
+        }
+        if (uv.x > .76 && uv.x < .956 && abs(uv.y - .12) < .009 && fract(uv.x * 55) < .48) {
+            color = ink * .68;
+        }
+    }
+    const float energy = listening ? level : speaking ? .58 + .27 * sin(time * 12) : .038;
+    if (uv.x > .04 && uv.x < .96 && uv.y >= .21 && uv.y <= .82) {
+        const float2 grid = fract((uv - float2(.04,.21)) * float2(20,10));
+        if (grid.x < .026 || grid.y < .026) { color = float3(.04,.22,.25); }
+        const float bar = floor(uv.x * 72);
+        const float pulse = abs(sin(bar * .37 - time * 3.9) * cos(bar * .13 + time * 2.3));
+        const float height = .009 + energy * (.037 + .235 * pulse);
+        if (abs(uv.y - .515) < height && fract(uv.x * 72) < .72) { color = ink; }
+    }
+    if (abs(uv.y - .907) < .026 && uv.x > .044 && uv.x < .66 && fract(uv.x * 26) < .82) {
+        color = uv.x < .08 + energy * .58 ? ink : float3(.09,.25,.29);
+    }
+    if (uv.x > .76 && uv.x < .956 && (abs(uv.y - .908) < .004 ||
+        (abs(uv.y - .908) < .019 && fract(uv.x * 30) < .08))) { color = float3(.64,.78,.81); }
+    return color;
+}
+
 }  // namespace
 
 vertex BotFragment lemon_bot_vertex(uint id [[vertex_id]], uint instance [[instance_id]],
@@ -107,61 +165,46 @@ vertex BotFragment lemon_bot_vertex(uint id [[vertex_id]], uint instance [[insta
     const float3 box = shape * shell.half_size;
     const float3 inner = shell.half_size - shell.radius;
     const float3 middle = clamp(box, -inner, inner);
-    const float3 normal = normalize(box - middle);
+    float3 normal = normalize(box - middle);
     float3 point = shell.centre + middle + shell.radius * normal;
-    float head_yaw = 0.0;
-    if (part == 1 || part >= 6) {
-        const float time = scene.time_seconds;
-        switch (avatar.lemon_expression & 255u) {
-        case 1: head_yaw = 0.08; break;
-        case 2: head_yaw = 0.10 * sin(time * 2.4); break;
-        case 3: head_yaw = 0.07 * sin(time * 4.1); break;
-        default: head_yaw = 0.035 * sin(time * 1.3); break;
-        }
-        point = turned(point, head_yaw);
+    if (part >= 5 && part <= 8) {
+        // Project the tiled box onto a cylinder along the axle.
+        float2 rim = shape.yz;
+        float extent = max(abs(rim.x), abs(rim.y));
+        rim /= max(length(rim), 0.001);
+        point.yz = shell.centre.yz + rim * extent * shell.half_size.y;
+        normal = axis == 0 ? float3(side, 0, 0) : float3(0, rim);
+    }
+    if (part >= 11) {
+        const float tilt = 0.205 + 0.017 * sin(scene.time_seconds * 1.7);
+        const float2x2 pitch = float2x2(cos(tilt), sin(tilt), -sin(tilt), cos(tilt));
+        const float2 hinge = float2(1.087, 0);
+        point.yz = hinge + pitch * (point.yz - hinge);
+        normal.yz = pitch * normal.yz;
     }
     const float3 world = avatar.position + turned(point, avatar.yaw) * avatar.scale;
     return {scene.views[view].projection_from_world * float4(world, 1.0), world,
-            turned(normal, avatar.yaw + head_yaw), local, part, face,
+            turned(normal, avatar.yaw), local, part, face,
             avatar.lemon_expression, view, 0, 0};
 }
 
 fragment float4 lemon_bot_fragment(BotFragment in [[stage_in]],
                                     constant VWSceneUniforms& scene [[buffer(VWBufferIndexScene)]]) {
     float3 color = parts[in.part].color;
-    // The front of the visor has two lit eyes and the chest has a yellow lemon with a leaf.
-    if (in.face == 4) {
-        const float2 place = float2(in.local.x, -in.local.y);
-        if (in.part == 6) {
-            const float time = scene.time_seconds;
-            const uint expression = in.expression & 255u;
-            if (expression == 1) {
-                const float level = float((in.expression >> 8) & 255u) / 255.0;
-                const float bar = abs(round(place.x * 5.0));
-                const float tall = 0.075 + level * (0.80 - bar * 0.13);
-                if (bar <= 3.0 && abs(fract(place.x * 5.0 + 0.5) - 0.5) < 0.27 &&
-                    abs(place.y) < tall) { color = float3(0.52, 1.0, 0.77); }
-            } else if (expression == 2 || expression == 5 || expression == 6) {
-                color = terminal(place, time, expression, color);
-            } else {
-                const float blink = smoothstep(0.0, 0.20, abs(fmod(time, 4.9) - 4.7));
-                const float eye_height = 0.22 * mix(0.17, 1.0, blink);
-                const float2 lens = float2((abs(place.x) - 0.43) / 0.18,
-                                           (place.y - 0.12) / eye_height);
-                const float mouth = expression == 3 ? 0.14 + 0.10 * (1.0 + sin(time * 16.0)) : 0.052;
-                if (length(lens) < 1.0 ||
-                    length(float2(place.x / 0.25, (place.y + 0.46) / mouth)) < 1.0) {
-                    color = float3(0.73, 0.96, 0.68);
-                }
-            }
-        } else if (in.part == 0) {
-            if (length((place - float2(0.0, 0.37)) * float2(4.0, 6.0)) < 1.0) {
-                color = float3(0.94, 0.55, 0.04);
-            } else if (length((place - float2(0.10, 0.55)) * float2(8.0, 12.0)) < 1.0) {
-                color = float3(0.20, 0.66, 0.17);
-            }
+    if (in.face == 4 && in.part == 13) {
+        const float2 uv = (1.0 + float2(-in.local.x, in.local.y)) * 0.5;
+        const float time = scene.time_seconds;
+        const uint phase = in.expression & 255u;
+        if (phase == 2 || phase == 5 || phase == 6) {
+            color = terminal(float2(in.local.x, -in.local.y), time, phase, color);
+        } else {
+            const float level = float((in.expression >> 8) & 255u) / 255.0;
+            color = instrument(uv, time, phase, level);
         }
+        return float4(color, 1);
     }
+    if (in.face == 4 && in.part == 17 && abs(in.local.x) < 0.94 &&
+        abs(fract(in.local.y * 1.5 + 0.5) - 0.5) < 0.22) { color = rubber; }
     const float light = sunlight_at(in.world, scene.sun_direction, scene.clouds);
     color *= daylight(in.normal, scene.sun_direction, light);
     return float4(through_air(color, in.world - scene.views[in.view].eye_position, scene.sun_direction), 1.0);

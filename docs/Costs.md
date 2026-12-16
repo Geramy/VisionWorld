@@ -223,6 +223,23 @@ Both identified the stone fountain and the bench behind the player, preserved un
 about visibility and land ownership, and gave an unknown answer for the guest inventory
 and game clock. Both answered a creative naming question. Gemma suggested going to a
 place despite the bot being stationary. No movement was offered by the client.
+## Lemon Bot rover and LCD
+
+On an Apple M3 Max, a 900 × 900 offscreen Metal draw compared the shell at
+`239be09f` with the rover. Both used a fixed camera, simple lighting and one bot.
+The draw cycled through idle, listening, waiting and speaking. After 40 warm-up
+frames, the median of 200 frames gave these times. Memory is for the preview
+process and its Metal allocations. On this Mac the two share physical memory.
+
+| One bot | CPU encode and submit | GPU command buffer | Peak RAM | Metal allocation |
+|---|---:|---:|---:|---:|
+| Shell | 0.0083 ms | 0.0381 ms | 12,419,072 B | 8,388,608 B |
+| Rover | 0.0080 ms | 0.0280 ms | 12,320,768 B | 8,388,608 B |
+
+The calculated geometry rises from 1,728 to 3,456 triangles per bot.
+The LCD uses the existing expression and audio level with no extra texture,
+draw call or network message. This single comparison does not establish a
+speedup or measure a full stereo frame on Vision Pro.
 
 ## Script interaction menus, multi-seat chairs, and physical hand controls
 
