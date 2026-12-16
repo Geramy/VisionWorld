@@ -60,7 +60,8 @@ public:
     }
 
     void sync_instances(const WorldMoment& moment, float eye_x = 0.0F, float eye_y = 1.6F,
-                        float eye_z = 0.0F, float fwd_x = 0.0F, float fwd_z = -1.0F) {
+                        float eye_z = 0.0F, float fwd_x = 0.0F, float fwd_z = -1.0F,
+                        const std::array<float, 3>& sun_dir = {0.5F, 0.7F, 0.5F}) {
         const auto cell_x = static_cast<std::int64_t>(std::floor(eye_x / 16.0F));
         const auto cell_z = static_cast<std::int64_t>(std::floor(eye_z / 16.0F));
         constexpr float kTwoPi = 6.2831853F;
@@ -140,7 +141,8 @@ public:
         if (!want_models_.empty() && moment.models != nullptr) {
             moment.models->want(std::move(want_models_));
         }
-        renderer_.set_instances(specs_, {bx, eye_y, bz});
+        const float ground_y = moment.ground.height_at(bx, bz).value_or(moment.ground.sea_level());
+        renderer_.set_instances(specs_, {bx, eye_y, bz}, sun_dir, ground_y);
     }
 
     [[nodiscard]] float terrain_ox() const { return terrain_ox_; }

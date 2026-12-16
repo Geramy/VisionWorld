@@ -85,4 +85,10 @@ bool GraphicsSettings::use_loom_renderer() {
     }>();
 }
 
+bool GraphicsSettings::loom_compact_bvh() {
+    return WatchedSetting::now<[]() -> bool {
+        return [NSUserDefaults.standardUserDefaults boolForKey:@"LoomCompactBvh"];
+    }>();
+}
+
 }  // namespace vw::client

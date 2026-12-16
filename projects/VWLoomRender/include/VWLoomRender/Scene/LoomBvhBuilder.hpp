@@ -100,56 +100,45 @@ public:
         out.rot_row0 = {r00 * isx, r01 * isy, r02 * isz, 0.0F};
         out.rot_row1 = {r10 * isx, r11 * isy, r12 * isz, 0.0F};
         out.rot_row2 = {r20 * isx, r21 * isy, r22 * isz, 0.0F};
-        out.blas_node_offset = spec.blas.node_offset;
-        out.blas_node_count = spec.blas.node_count;
-        out.reserved = 0;
-        out.flags = (spec.use_override_color ? LoomPrimitives::kFlagOverrideColor : 0U) | spec.shape_flags;
-        out.override_color = {spec.override_color.r, spec.override_color.g,
-                              spec.override_color.b, spec.override_color.gloss};
-
-        // World AABB from transforming the 8 local corners
-        wlo = {1.0e30F, 1.0e30F, 1.0e30F};
-        whi = {-1.0e30F, -1.0e30F, -1.0e30F};
+        out.blas_node_offset = spec.blas.node_offset; out.blas_node_count = spec.blas.node_count; out.reserved = 0;
+        const bool is_aligned_box = (spec.shape_flags & LoomPrimitives::kFlagAnalyticBox) != 0U &&
+            (std::fabs(r00) + std::fabs(r01) + std::fabs(r02)) <= 1.0005F &&
+            (std::fabs(r10) + std::fabs(r11) + std::fabs(r12)) <= 1.0005F &&
+            (std::fabs(r20) + std::fabs(r21) + std::fabs(r22)) <= 1.0005F;
+        out.flags = (spec.use_override_color ? LoomPrimitives::kFlagOverrideColor : 0U) | spec.shape_flags |
+                    (is_aligned_box ? LoomPrimitives::kFlagAlignedBox : 0U);
+        out.override_color = {spec.override_color.r, spec.override_color.g, spec.override_color.b, spec.override_color.gloss};
+        wlo = {1.0e30F, 1.0e30F, 1.0e30F}; whi = {-1.0e30F, -1.0e30F, -1.0e30F};
         for (int c = 0; c < 8; ++c) {
             const float lx = ((c & 1) ? spec.blas.hi[0] : spec.blas.lo[0]) * sx;
             const float ly = ((c & 2) ? spec.blas.hi[1] : spec.blas.lo[1]) * sy;
             const float lz = ((c & 4) ? spec.blas.hi[2] : spec.blas.lo[2]) * sz;
-            const float wx = px + r00 * lx + r01 * ly + r02 * lz;
-            const float wy = py + r10 * lx + r11 * ly + r12 * lz;
-            const float wz = pz + r20 * lx + r21 * ly + r22 * lz;
+            const float wx = px + r00 * lx + r01 * ly + r02 * lz, wy = py + r10 * lx + r11 * ly + r12 * lz, wz = pz + r20 * lx + r21 * ly + r22 * lz;
             wlo[0] = std::min(wlo[0], wx); wlo[1] = std::min(wlo[1], wy); wlo[2] = std::min(wlo[2], wz);
             whi[0] = std::max(whi[0], wx); whi[1] = std::max(whi[1], wy); whi[2] = std::max(whi[2], wz);
         }
     }
 
     /// Builds a stackless pre-order SAH TLAS ordered front-to-back around `focus` (`left = closer child`).
-    static void build_tlas(std::vector<LoomInstance>& instances,
-                           const std::vector<std::array<float, 3>>& wlo,
-                           const std::vector<std::array<float, 3>>& whi,
-                           std::vector<ThreadedNode>& out_tlas,
+    static void build_tlas(std::vector<LoomInstance>& instances, std::vector<std::array<float, 3>>& wlo,
+                           std::vector<std::array<float, 3>>& whi, std::vector<ThreadedNode>& out_tlas,
                            const std::array<float, 3>& focus = {0.0F, 0.0F, 0.0F}) {
-        out_tlas.clear();
-        if (instances.empty()) { return; }
+        out_tlas.clear(); if (instances.empty()) { return; }
         std::vector<std::uint32_t> order(instances.size());
         for (std::size_t i = 0; i < order.size(); ++i) { order[i] = static_cast<std::uint32_t>(i); }
         std::vector<LoomInstance> sorted; sorted.reserve(instances.size());
-
+        std::vector<std::array<float, 3>> slo, shi; slo.reserve(instances.size()); shi.reserve(instances.size());
         struct BuildNode { std::array<float, 3> lo, hi; std::int32_t left = -1, right = -1; std::uint32_t first = 0, count = 0; };
         std::vector<BuildNode> tree; tree.reserve(instances.size() * 2U);
-
         auto split = [&](auto& self, std::size_t b, std::size_t e) -> std::int32_t {
-            const std::int32_t me = static_cast<std::int32_t>(tree.size());
-            tree.push_back({});
+            const std::int32_t me = static_cast<std::int32_t>(tree.size()); tree.push_back({});
             std::array<float, 3> lo{1.0e30F, 1.0e30F, 1.0e30F}, hi{-1.0e30F, -1.0e30F, -1.0e30F};
             for (std::size_t i = b; i < e; ++i) {
-                for (std::size_t a = 0U; a < 3U; ++a) {
-                    lo[a] = std::min(lo[a], wlo[order[i]][a]);
-                    hi[a] = std::max(hi[a], whi[order[i]][a]);
-                }
+                for (std::size_t a = 0U; a < 3U; ++a) { lo[a] = std::min(lo[a], wlo[order[i]][a]); hi[a] = std::max(hi[a], whi[order[i]][a]); }
             }
             if (e - b <= 1U) {
                 const auto first = static_cast<std::uint32_t>(sorted.size());
-                for (std::size_t i = b; i < e; ++i) { sorted.push_back(instances[order[i]]); }
+                for (std::size_t i = b; i < e; ++i) { sorted.push_back(instances[order[i]]); slo.push_back(wlo[order[i]]); shi.push_back(whi[order[i]]); }
                 tree[static_cast<std::size_t>(me)] = {lo, hi, -1, -1, first, static_cast<std::uint32_t>(e - b)};
                 return me;
             }
@@ -209,7 +198,7 @@ public:
             return me;
         };
         const std::int32_t root = split(split, 0U, order.size());
-        instances = std::move(sorted);
+        instances = std::move(sorted); wlo = std::move(slo); whi = std::move(shi);
 
         auto box_key = [&](std::int32_t id) {
             const auto& bn = tree[static_cast<std::size_t>(id)];
@@ -229,7 +218,10 @@ public:
             const auto my = static_cast<std::int32_t>(out_tlas.size()); out_tlas.push_back({});
             const auto& n = tree[static_cast<std::size_t>(id)];
             std::int32_t packed = 0;
-            if (n.count > 0U) { packed = static_cast<std::int32_t>((n.first << 8U) | std::min<std::uint32_t>(n.count, 255U)); }
+            if (n.count > 0U) {
+                const bool abox = n.count == 1U && (instances[n.first].flags & LoomPrimitives::kFlagAlignedBox) != 0U;
+                packed = static_cast<std::int32_t>((n.first << 8U) | std::min<std::uint32_t>(n.count, 127U) | (abox ? 128U : 0U));
+            }
             else {
                 const std::int32_t c0 = box_key(n.left) <= box_key(n.right) ? n.left : n.right, c1 = c0 == n.left ? n.right : n.left;
                 self(self, c0, my + 1 + tsize(tsize, c0)); self(self, c1, miss_next);

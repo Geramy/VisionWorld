@@ -19,6 +19,7 @@ public:
     static constexpr std::uint32_t kFlagSmoothCylinder = 1U << 2U;
     static constexpr std::uint32_t kFlagSmoothCone = 1U << 3U;
     static constexpr std::uint32_t kFlagAnalyticBox = 1U << 4U;
+    static constexpr std::uint32_t kFlagAlignedBox = 1U << 5U;
 
     [[nodiscard]] static std::uint32_t smooth_flag_for(things::Shape shape) {
         switch (shape) {

@@ -271,5 +271,16 @@ distance/size pruning in `LoomSceneSync` (2,738 placed objects -> 1,612 active T
   - **AMD Strix Halo `gfx1151` (Linux HSA, zero Vulkan):** **1.036 ms** (best **0.909 ms**, 964.8 FPS) at 720p; **2.346 ms** (best 2.244 ms, **426.3 FPS**) at 1080p.
   - **AMD RDNA 4 `gfx1201` (Linux HSA, zero Vulkan):** **1.625 ms** (best 1.582 ms, 615.4 FPS) at 720p; **2.967 ms** (best 2.893 ms, **337.1 FPS**) at 1080p.
 
-Stereo Vision Pro M5 hardware frame times, native HW RT intrinsics in `loom-compile`, avatars/PBR
-textures in Loom (Phase 3), and Windows Strix Halo (Phase 5) were not measured in this run.
+### Tile Binning + Smart Aligned-Box Fast-Path + Shadow-Caster TLAS + Zero-Copy Blit + Compact Quantized BVH
+
+Added (1) GPU screen-space `32×32` tile binning (`LoomTileClear.loom` + `LoomTileBin.loom`, triple-buffered `MemoryUse::OnlyChip` tile tables with explicit `MTLFence` encoder barriers on untracked `MTLResidencySet` buffers), (2) smart axis-aligned box fast-path (`kFlagAlignedBox`, activated only when a box rotation is an exact signed permutation matrix `<= 1.0005` L1 norm so rotated boxes and curved/mesh geometry stay exact), (3) full-res sun-ordered Shadow-Caster-Only TLAS skipping flat ground slabs (`LoomQuantizedBvh::build_shadow_tlas`; an optional half-res shadow mode was prototyped and removed after visual inspection showed 2×2 blocky shadow artifacts on doorways/stalls), (4) zero-copy GPU-to-GPU blit (`LoomBlit.metal` reads `MetalChip`'s triple-buffered `MTLBuffer` directly synchronized via `MTLSharedEvent` compute-done + blit-done events, removing the 4 MB/frame CPU `replaceRegion` copy and staging `MTLTexture`), and (5) optional 16-byte conservatively quantized BVH (`LoomWorldTraceQ`, Graphics menu `Compact Quantized BVH`, default OFF).
+
+- **Live Town Square (`VisionWorldMac` Debug, 1280×800 @ 120 Hz, M5 Max, zero-copy GPU blit + `MTLFence`):**
+  - **Default Full-Res (`LoomWorldTrace`, 32 B FP32 BVH):** Open land **0.35 ms** median / **0.35 ms** 95%; live Town Square **1.39–1.97 ms** median across camera angles (`1,106–1,461` active inst, `2,181–2,901` shadow nodes), process CPU **14–28%** (down from 21.6–29.6% before zero-copy), RSS **258–265 MB** (dedicated VRAM / `footprint` not re-sampled to avoid macOS DevTools auth prompt).
+  - **Compact Quantized BVH (`LoomWorldTraceQ`, 16 B/node, optional toggle):** Open land **0.35 ms** median; live Town Square **2.51–2.59 ms** median (`1,493` active inst, `2,965` shadow nodes), process CPU **9.6–20.6%**, RSS **261–266 MB**, cutting TLAS buffer size by **50%** (`16 B/node` vs `32 B/node`) at the cost of extra per-node unpack + aligned-box AABB fetch ALU on M5.
+- **Standalone `vw_loom_world_bench` (10 instances, 6,047 tris, 64×64 rolling island, 15 runs; cross-GPU 1080p parity across all 6,220,800 RGB channels: `apple10` vs `gfx1151` max diff `2/255`, `0.000000% > 2`; `apple10` vs `gfx1201` max diff `2/255`, `0.000000% > 2`; `gfx1151` vs `gfx1201` max diff `0`):**
+  - **Apple M5 Max (`apple10`):** **0.980 ms** (best **0.507 ms**, **1,020.3 FPS**) at 720p; **1.063 ms** (best 1.061 ms, **940.4 FPS**, **3.90 Brays/s**) at 1080p.
+  - **AMD Strix Halo `gfx1151` (Linux HSA, zero Vulkan):** **0.985 ms** (best **0.936 ms**, **1,014.8 FPS**) at 720p; **2.288 ms** (best **2.168 ms**, **437.1 FPS**) at 1080p *(+2.5% faster than 2.346 ms)*.
+  - **AMD RDNA 4 `gfx1201` (Linux HSA, zero Vulkan):** **1.705 ms** (best 1.671 ms, 586.5 FPS) at 720p; **3.045 ms** (best 2.985 ms, **328.4 FPS**) at 1080p.
+
+Stereo Vision Pro M5 hardware frame times, iOS runtime, dedicated macOS `footprint` VRAM delta, native HW RT intrinsics in `loom-compile`, avatars/PBR textures in Loom (Phase 3), and Windows Strix Halo (Phase 5) were not measured in this run.

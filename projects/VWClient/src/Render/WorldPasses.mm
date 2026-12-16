@@ -89,7 +89,7 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
     prepare_hud(commands, {moment, world_from_room, room_from_head, uniforms.ground_offset},
                 picture.shown_at);
     const bool use_loom = moment.shows_world() && GraphicsSettings::use_loom_renderer() &&
-                          loom_.render(picture, world_from_head, moment, uniforms);
+                          loom_.render(commands, picture, world_from_head, moment, uniforms);
     if (!use_loom) {
         scene_.prepare(commands, scene, sight);
     }
@@ -115,6 +115,9 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
         encode_hud(encoder, picture, room_from_head, moment);
     }
     [encoder endEncoding];
+    if (use_loom) {
+        loom_.after_encode(commands);
+    }
 }
 
 void WorldPasses::prepare_hud(id<MTLCommandBuffer> commands, const MapMoment& moment,

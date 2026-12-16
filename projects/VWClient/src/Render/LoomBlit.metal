@@ -18,8 +18,20 @@ vertex LoomBlitFragment loom_blit_vertex(uint id [[vertex_id]], ushort view [[am
     return {float4(clip, VW_FAR_DEPTH, 1.0), uv, view, 0, 0};
 }
 
+struct LoomBlitParams {
+    uint width;
+    uint height;
+    uint eye_stride;
+    uint pad;
+};
+
 fragment half4 loom_blit_fragment(LoomBlitFragment in [[stage_in]],
-                                  texture2d_array<half> frames [[texture(0)]]) {
-    constexpr sampler s(mag_filter::linear, min_filter::linear);
-    return half4(frames.sample(s, in.uv, in.view).rgb, 1.0h);
+                                  device const uint* pixels [[buffer(0)]],
+                                  constant LoomBlitParams& p [[buffer(1)]]) {
+    const uint x = min(uint(in.uv.x * float(p.width)), p.width - 1U);
+    const uint y = min(uint(in.uv.y * float(p.height)), p.height - 1U);
+    const uint px = pixels[in.view * p.eye_stride + y * p.width + x];
+    const float3 srgb = float3(px & 0xFFU, (px >> 8U) & 0xFFU, (px >> 16U) & 0xFFU) * (1.0f / 255.0f);
+    // Exact inverse of LoomWorldTrace's sqrtf gamma encode so sRGB drawable matches bit-for-bit.
+    return half4(half3(srgb * srgb), 1.0h);
 }

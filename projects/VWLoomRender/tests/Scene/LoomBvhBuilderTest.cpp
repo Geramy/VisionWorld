@@ -90,5 +90,43 @@ TEST(LoomBvhBuilderTest, AllPrimitiveShapesBuildValidBlasAndSmoothFlags) {
     EXPECT_EQ(LoomPrimitives::smooth_flag_for(things::Shape::Ramp), 0U);
 }
 
+TEST(LoomBvhBuilderTest, AlignedBoxFlagShadowTlasAndQuantizedBvhAreConservative) {
+    const auto box = LoomBvhBuilder::build_primitive_blas(things::Shape::Box, 0);
+    BlasHandle bh{0, static_cast<std::int32_t>(box.nodes.size()), 0, static_cast<std::int32_t>(box.tris.size()), box.lo, box.hi};
+
+    // 0: flat ground plaza slab (aligned, should be skipped by shadow TLAS)
+    // 1: upright axis-aligned building (aligned, kept by shadow TLAS)
+    // 2: 45-degree rotated box (NOT aligned, kept by shadow TLAS)
+    std::vector<LoomInstance> insts(3);
+    std::vector<std::array<float, 3>> wlo(3), whi(3);
+    InstanceSpec s0{bh, {0.0F, 0.0F, 0.0F}, {0.0F, 0.0F, 0.0F, 1.0F}, {40.0F, 0.1F, 40.0F}, {}, true, LoomPrimitives::kFlagAnalyticBox};
+    InstanceSpec s1{bh, {5.0F, 4.0F, -10.0F}, {0.0F, 0.7071068F, 0.0F, 0.7071068F}, {4.0F, 8.0F, 4.0F}, {}, true, LoomPrimitives::kFlagAnalyticBox};
+    InstanceSpec s2{bh, {-4.0F, 2.0F, -8.0F}, {0.0F, 0.3826834F, 0.0F, 0.9238795F}, {2.0F, 4.0F, 2.0F}, {}, true, LoomPrimitives::kFlagAnalyticBox};
+    LoomBvhBuilder::pack_instance(s0, insts[0], wlo[0], whi[0]);
+    LoomBvhBuilder::pack_instance(s1, insts[1], wlo[1], whi[1]);
+    LoomBvhBuilder::pack_instance(s2, insts[2], wlo[2], whi[2]);
+
+    EXPECT_NE(insts[0].flags & LoomPrimitives::kFlagAlignedBox, 0U);
+    EXPECT_NE(insts[1].flags & LoomPrimitives::kFlagAlignedBox, 0U);  // 90 deg Y is still axis-aligned!
+    EXPECT_EQ(insts[2].flags & LoomPrimitives::kFlagAlignedBox, 0U);  // 45 deg Y must NOT use aligned fast-path!
+
+    std::vector<ThreadedNode> tlas, sh_tlas;
+    LoomBvhBuilder::build_tlas(insts, wlo, whi, tlas, {0.0F, 1.6F, 0.0F});
+    LoomQuantizedBvh::build_shadow_tlas(insts, wlo, whi, {0.5F, 0.7F, 0.5F}, 0.0F, sh_tlas);
+    // Flat plaza slab excluded -> only 2 shadow casters -> 3 nodes (1 root + 2 leaves)!
+    EXPECT_EQ(sh_tlas.size(), 3U);
+
+    std::vector<QuantizedNode> qnodes;
+    std::array<float, 4> qorig{}, qscale{};
+    ASSERT_TRUE(LoomQuantizedBvh::quantize(tlas, qnodes, qorig, qscale));
+    ASSERT_EQ(qnodes.size(), tlas.size());
+    for (std::size_t i = 0U; i < tlas.size(); ++i) {
+        const float qlx = qorig[0] + static_cast<float>(qnodes[i].qlo_xy & 0xFFFFU) * qscale[0];
+        const float qhx = qorig[0] + static_cast<float>(qnodes[i].qlo_z_qhi_x >> 16U) * qscale[0];
+        EXPECT_LE(qlx, tlas[i].lo_miss[0] + 1.0e-4F);
+        EXPECT_GE(qhx, tlas[i].hi_leaf[0] - 1.0e-4F);
+    }
+}
+
 }  // namespace
 }  // namespace vw::loom_render

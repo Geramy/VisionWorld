@@ -24,6 +24,8 @@ public:
     [[nodiscard]] static bool use_loom_renderer();
     /// Directory containing `LoomWorldTrace.apple10.metallib`, or empty if unavailable.
     [[nodiscard]] static std::string loom_kernel_folder();
+    /// Optional compact 16-byte quantized BVH nodes for Loom (default false = exact 32-byte FP32).
+    [[nodiscard]] static bool loom_compact_bvh();
 };
 
 }  // namespace vw::client

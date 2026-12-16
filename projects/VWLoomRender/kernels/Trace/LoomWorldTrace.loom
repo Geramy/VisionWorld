@@ -1,14 +1,19 @@
-// Pure Loom GPU Compute 2-Level World Ray Tracer (TLAS -> BLAS + Terrain + Water + Shadows + Sky)
+// Pure Loom GPU Compute 2-Level World Ray Tracer (Tile Binning + Aligned-Box Fast-Path +
+// Front-to-Back TLAS + Sun-Ordered Shadow TLAS + Optional Quantized 16B BVH & Half-Res Shadows)
 // Targets: Apple M5 (`metal:apple10`), AMD Strix Halo (`amdgpu:gfx1151`), AMD RDNA 4 (`amdgpu:gfx1201`)
 // Buffers:
-//   %0 cam:     160 B RenderCamera
-//   %1 tlas:    32 B/node ThreadedNode (world-space TLAS)
-//   %2 inst:    128 B/inst LoomInstance (inv_row0..2, rot_row0..2, blas_off/cnt/res/flags, override_color)
-//   %3 blas:    32 B/node ThreadedNode (local-space BLAS pool)
-//   %4 tris:    64 B/tri MeshTriangle (a, e1, e2, normal)
-//   %5 colors:  16 B/tri TriColor (r, g, b, gloss)
-//   %6 terrain: 4 B/sample float heightfield (`terrain_side * terrain_side`)
-//   %7 pixels:  4 B/pixel packed RGBA8 u32
+//   %0 cam:         256 B RenderCamera
+//   %1 tlas:        32 B/node ThreadedNode (primary at 0, shadow-caster TLAS at shadow_tlas_offset)
+//   %2 inst:        128 B/inst LoomInstance
+//   %3 blas:        32 B/node ThreadedNode (local-space BLAS pool)
+//   %4 tris:        64 B/tri MeshTriangle (a, e1, e2, normal)
+//   %5 colors:      16 B/tri TriColor (r, g, b, gloss)
+//   %6 terrain:     4 B/sample float heightfield (`terrain_side * terrain_side`)
+//   %7 pixels:      4 B/pixel packed RGBA8 u32 (at pixel_offset + py * w + px)
+//   %8 inst_aabb:   32 B/inst InstanceAabb (wlo + flags, whi + id)
+//   %9 tile_counts: 4 B/tile atomic counts + global-slab count at [tiles_x * tiles_y]
+//  %10 tile_lists:  4 B/ref instance IDs (64 per tile + 64 global)
+//  %11 qtlas:       16 B/node QuantizedNode (compact 16B BVH, primary + shadow at same offsets)
 
 func.def inline @fmin(%a: f32, %b: f32) -> (f32) {
   %c = scalar.cmpf olt, %a, %b : f32
@@ -702,11 +707,247 @@ func.def inline @hit_aabb_minmax(%lox: f32, %loy: f32, %loz: f32,
   func.return %hit, %tmax : i1, f32
 }
 
-// 2-level Front-to-Back Stackless World TLAS -> Analytic Primitives OR BLAS traversal.
-// Zero workgroup memory -> full GPU occupancy; TLAS children are pre-ordered near-child-first around camera.
-// Returns (best_t, wnx, wny, wnz, best_tri, best_inst) where best_tri == -1 on miss.
+// Zero-division exact hit test for an axis-aligned world Box `[lo, hi]` (0 LoomInstance reads!).
+// Returns (hit, th, wnx, wny, wnz) with normal oriented toward the incoming ray.
+func.def inline @hit_aligned_box(%lox: f32, %loy: f32, %loz: f32,
+                                 %hix: f32, %hiy: f32, %hiz: f32,
+                                 %ox: f32, %oy: f32, %oz: f32,
+                                 %dx: f32, %dy: f32, %dz: f32,
+                                 %ix: f32, %iy: f32, %iz: f32,
+                                 %max_t: f32) -> (i1, f32, f32, f32, f32) {
+  %dx0 = scalar.subf %lox, %ox : f32
+  %tx0 = scalar.mulf %dx0, %ix : f32
+  %dx1 = scalar.subf %hix, %ox : f32
+  %tx1 = scalar.mulf %dx1, %ix : f32
+  %mnx = func.call pure @fmin(%tx0, %tx1) : (f32, f32) -> (f32)
+  %mxx = func.call pure @fmax(%tx0, %tx1) : (f32, f32) -> (f32)
+
+  %dy0 = scalar.subf %loy, %oy : f32
+  %ty0 = scalar.mulf %dy0, %iy : f32
+  %dy1 = scalar.subf %hiy, %oy : f32
+  %ty1 = scalar.mulf %dy1, %iy : f32
+  %mny = func.call pure @fmin(%ty0, %ty1) : (f32, f32) -> (f32)
+  %mxy = func.call pure @fmax(%ty0, %ty1) : (f32, f32) -> (f32)
+
+  %dz0 = scalar.subf %loz, %oz : f32
+  %tz0 = scalar.mulf %dz0, %iz : f32
+  %dz1 = scalar.subf %hiz, %oz : f32
+  %tz1 = scalar.mulf %dz1, %iz : f32
+  %mnz = func.call pure @fmin(%tz0, %tz1) : (f32, f32) -> (f32)
+  %mxz = func.call pure @fmax(%tz0, %tz1) : (f32, f32) -> (f32)
+
+  %t0a = func.call pure @fmax(%mnx, %mny) : (f32, f32) -> (f32)
+  %tmin = func.call pure @fmax(%t0a, %mnz) : (f32, f32) -> (f32)
+  %t1a = func.call pure @fmin(%mxx, %mxy) : (f32, f32) -> (f32)
+  %tmax = func.call pure @fmin(%t1a, %mxz) : (f32, f32) -> (f32)
+
+  %eps = scalar.constant 1.0e-4 : f32
+  %zf = scalar.constant 0.0 : f32
+  %of = scalar.constant 1.0 : f32
+  %nf = scalar.constant -1.0 : f32
+  %use_min = scalar.cmpf ogt, %tmin, %eps : f32
+  %th = scf.select %use_min, %tmin, %tmax : f32
+  %ok0 = scalar.cmpf ole, %tmin, %tmax : f32
+  %ok1 = scalar.cmpf ogt, %th, %eps : f32
+  %ok2 = scalar.cmpf olt, %th, %max_t : f32
+  %oka = scalar.andi %ok0, %ok1 : i1
+  %hit = scalar.andi %oka, %ok2 : i1
+
+  %in_gx0 = scalar.cmpf oge, %mnx, %mny : f32
+  %in_gx1 = scalar.cmpf oge, %mnx, %mnz : f32
+  %in_gx = scalar.andi %in_gx0, %in_gx1 : i1
+  %in_gy0 = scalar.cmpf ogt, %mny, %mnx : f32
+  %in_gy1 = scalar.cmpf oge, %mny, %mnz : f32
+  %in_gy = scalar.andi %in_gy0, %in_gy1 : i1
+
+  %out_gx0 = scalar.cmpf ole, %mxx, %mxy : f32
+  %out_gx1 = scalar.cmpf ole, %mxx, %mxz : f32
+  %out_gx = scalar.andi %out_gx0, %out_gx1 : i1
+  %out_gy0 = scalar.cmpf olt, %mxy, %mxx : f32
+  %out_gy1 = scalar.cmpf ole, %mxy, %mxz : f32
+  %out_gy = scalar.andi %out_gy0, %out_gy1 : i1
+
+  %gx = scf.select %use_min, %in_gx, %out_gx : i1
+  %gy = scf.select %use_min, %in_gy, %out_gy : i1
+  %px = scalar.cmpf oge, %dx, %zf : f32
+  %sx = scf.select %px, %nf, %of : f32
+  %py = scalar.cmpf oge, %dy, %zf : f32
+  %sy = scf.select %py, %nf, %of : f32
+  %pz = scalar.cmpf oge, %dz, %zf : f32
+  %sz = scf.select %pz, %nf, %of : f32
+
+  %nx = scf.select %gx, %sx, %zf : f32
+  %ny = scf.select %gy, %sy, %zf : f32
+  %gxy = scalar.ori %gx, %gy : i1
+  %nz = scf.select %gxy, %zf, %sz : f32
+  %rt = scf.select %hit, %th, %max_t : f32
+  func.return %hit, %rt, %nx, %ny, %nz : i1, f32, f32, f32, f32
+}
+
+// Exact ray intersection against one arbitrary `LoomInstance` (rotated box, ball, cyl, cone, or BLAS).
+// Returns (best_t, wnx, wny, wnz, best_tri, best_inst).
+func.def inline @hit_one_inst(%inst: buffer, %blas: buffer, %tris: buffer, %k: i32,
+                              %ox: f32, %oy: f32, %oz: f32,
+                              %dx: f32, %dy: f32, %dz: f32,
+                              %ct: f32, %cnx: f32, %cny: f32, %cnz: f32,
+                              %ctri: i32, %cinst: i32, %any_hit: i1)
+    -> (f32, f32, f32, f32, i32, i32) {
+  %zero_i = scalar.constant 0 : i32
+  %z_f = scalar.constant 0.0 : f32
+  %o_f = scalar.constant 1.0 : f32
+  %c16 = index.constant 16 : index
+  %c32 = index.constant 32 : index
+  %c48 = index.constant 48 : index
+  %c64 = index.constant 64 : index
+  %c80 = index.constant 80 : index
+  %c96 = index.constant 96 : index
+  %c100 = index.constant 100 : index
+  %c108 = index.constant 108 : index
+  %c128 = index.constant 128 : index
+
+  %k64 = scalar.extui %k : i32 to i64
+  %kidx = index.cast %k64 : i64 to index
+  %ioff = index.mul %kidx, %c128 : index
+
+  %vr0 = buffer.view %inst[%ioff] : buffer -> view<4xf32>
+  %r0 = vector.load<root_in_bounds> %vr0[0] : view<4xf32> -> vector<4xf32>
+  %io1 = index.add %ioff, %c16 : index
+  %vr1 = buffer.view %inst[%io1] : buffer -> view<4xf32>
+  %r1 = vector.load<root_in_bounds> %vr1[0] : view<4xf32> -> vector<4xf32>
+  %io2 = index.add %ioff, %c32 : index
+  %vr2 = buffer.view %inst[%io2] : buffer -> view<4xf32>
+  %r2 = vector.load<root_in_bounds> %vr2[0] : view<4xf32> -> vector<4xf32>
+
+  %m00 = vector.extract %r0[0] : vector<4xf32> -> f32
+  %m01 = vector.extract %r0[1] : vector<4xf32> -> f32
+  %m02 = vector.extract %r0[2] : vector<4xf32> -> f32
+  %tx = vector.extract %r0[3] : vector<4xf32> -> f32
+  %m10 = vector.extract %r1[0] : vector<4xf32> -> f32
+  %m11 = vector.extract %r1[1] : vector<4xf32> -> f32
+  %m12 = vector.extract %r1[2] : vector<4xf32> -> f32
+  %ty = vector.extract %r1[3] : vector<4xf32> -> f32
+  %m20 = vector.extract %r2[0] : vector<4xf32> -> f32
+  %m21 = vector.extract %r2[1] : vector<4xf32> -> f32
+  %m22 = vector.extract %r2[2] : vector<4xf32> -> f32
+  %tz = vector.extract %r2[3] : vector<4xf32> -> f32
+
+  %ox0 = func.call pure @dot3(%m00, %m01, %m02, %ox, %oy, %oz) : (f32, f32, f32, f32, f32, f32) -> (f32)
+  %lox_r = scalar.addf %ox0, %tx : f32
+  %oy0 = func.call pure @dot3(%m10, %m11, %m12, %ox, %oy, %oz) : (f32, f32, f32, f32, f32, f32) -> (f32)
+  %loy_r = scalar.addf %oy0, %ty : f32
+  %oz0 = func.call pure @dot3(%m20, %m21, %m22, %ox, %oy, %oz) : (f32, f32, f32, f32, f32, f32) -> (f32)
+  %loz_r = scalar.addf %oz0, %tz : f32
+
+  %ldx = func.call pure @dot3(%m00, %m01, %m02, %dx, %dy, %dz) : (f32, f32, f32, f32, f32, f32) -> (f32)
+  %ldy = func.call pure @dot3(%m10, %m11, %m12, %dx, %dy, %dz) : (f32, f32, f32, f32, f32, f32) -> (f32)
+  %ldz = func.call pure @dot3(%m20, %m21, %m22, %dx, %dy, %dz) : (f32, f32, f32, f32, f32, f32) -> (f32)
+
+  %io_fl = index.add %ioff, %c108 : index
+  %vfl_i = buffer.view %inst[%io_fl] : buffer -> view<1xi32>
+  %ifl = view.load<root_in_bounds|type_disjoint> %vfl_i[0] : view<1xi32> -> i32
+  %c30 = scalar.constant 30 : i32
+  %prim_bits = scalar.andi %ifl, %c30 : i32
+  %is_prim = scalar.cmpi ne, %prim_bits, %zero_i : i32
+
+  %bt_l, %lnx_s, %lny_s, %lnz_s, %btri_l = scf.if %is_prim -> (f32, f32, f32, f32, i32) {
+    %_a1036 = scalar.constant 16 : i32
+    %_a1037 = scalar.andi %ifl, %_a1036 : i32
+    %is_box = scalar.cmpi ne, %_a1037, %zero_i : i32
+    %pt, %pnx, %pny, %pnz, %pid = scf.if %is_box -> (f32, f32, f32, f32, i32) {
+      %r0t, %r0x, %r0y, %r0z, %r0i = func.call pure @hit_unit_box(%lox_r, %loy_r, %loz_r, %ldx, %ldy, %ldz, %ct)
+          : (f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32, f32, i32)
+      scf.yield %r0t, %r0x, %r0y, %r0z, %r0i : f32, f32, f32, f32, i32
+    } else {
+      %_a1038 = scalar.constant 2 : i32
+      %_a1039 = scalar.andi %ifl, %_a1038 : i32
+      %is_ball = scalar.cmpi ne, %_a1039, %zero_i : i32
+      %qt, %qnx, %qny, %qnz, %qid = scf.if %is_ball -> (f32, f32, f32, f32, i32) {
+        %r1t, %r1x, %r1y, %r1z, %r1i = func.call pure @hit_unit_ball(%lox_r, %loy_r, %loz_r, %ldx, %ldy, %ldz, %ct)
+            : (f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32, f32, i32)
+        scf.yield %r1t, %r1x, %r1y, %r1z, %r1i : f32, f32, f32, f32, i32
+      } else {
+        %_a1040 = scalar.constant 4 : i32
+        %_a1041 = scalar.andi %ifl, %_a1040 : i32
+        %is_cyl = scalar.cmpi ne, %_a1041, %zero_i : i32
+        %wt2, %wnx2, %wny2, %wnz2, %wid2 = scf.if %is_cyl -> (f32, f32, f32, f32, i32) {
+          %r2t, %r2x, %r2y, %r2z, %r2i = func.call pure @hit_unit_cyl(%lox_r, %loy_r, %loz_r, %ldx, %ldy, %ldz, %ct)
+              : (f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32, f32, i32)
+          scf.yield %r2t, %r2x, %r2y, %r2z, %r2i : f32, f32, f32, f32, i32
+        } else {
+          %r3t, %r3x, %r3y, %r3z, %r3i = func.call pure @hit_unit_cone(%lox_r, %loy_r, %loz_r, %ldx, %ldy, %ldz, %ct)
+              : (f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32, f32, i32)
+          scf.yield %r3t, %r3x, %r3y, %r3z, %r3i : f32, f32, f32, f32, i32
+        }
+        scf.yield %wt2, %wnx2, %wny2, %wnz2, %wid2 : f32, f32, f32, f32, i32
+      }
+      scf.yield %qt, %qnx, %qny, %qnz, %qid : f32, f32, f32, f32, i32
+    }
+    scf.yield %pt, %pnx, %pny, %pnz, %pid : f32, f32, f32, f32, i32
+  } else {
+    %io_bo = index.add %ioff, %c96 : index
+    %vbo = buffer.view %inst[%io_bo] : buffer -> view<1xi32>
+    %blas_off = view.load<root_in_bounds|type_disjoint> %vbo[0] : view<1xi32> -> i32
+    %io_bc = index.add %ioff, %c100 : index
+    %vbc = buffer.view %inst[%io_bc] : buffer -> view<1xi32>
+    %blas_cnt = view.load<root_in_bounds|type_disjoint> %vbc[0] : view<1xi32> -> i32
+    %mt, %mnx, %mny, %mnz, %mid = func.call @trace_blas(
+        %blas, %tris, %blas_off, %blas_cnt,
+        %lox_r, %loy_r, %loz_r, %ldx, %ldy, %ldz, %ct, %any_hit)
+        : (buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32, f32, i1) -> (f32, f32, f32, f32, i32)
+    scf.yield %mt, %mnx, %mny, %mnz, %mid : f32, f32, f32, f32, i32
+  }
+
+  %got = scalar.cmpi sge, %btri_l, %zero_i : i32
+  %ut, %unx, %uny, %unz, %utri, %uinst = scf.if %got -> (f32, f32, f32, f32, i32, i32) {
+    %fnx, %fny, %fnz = scf.if %any_hit -> (f32, f32, f32) {
+      scf.yield %z_f, %o_f, %z_f : f32, f32, f32
+    } else {
+      %io3 = index.add %ioff, %c48 : index
+      %vn0 = buffer.view %inst[%io3] : buffer -> view<4xf32>
+      %nr0 = vector.load<root_in_bounds> %vn0[0] : view<4xf32> -> vector<4xf32>
+      %io4 = index.add %ioff, %c64 : index
+      %vn1 = buffer.view %inst[%io4] : buffer -> view<4xf32>
+      %nr1 = vector.load<root_in_bounds> %vn1[0] : view<4xf32> -> vector<4xf32>
+      %io5 = index.add %ioff, %c80 : index
+      %vn2 = buffer.view %inst[%io5] : buffer -> view<4xf32>
+      %nr2 = vector.load<root_in_bounds> %vn2[0] : view<4xf32> -> vector<4xf32>
+
+      %n00 = vector.extract %nr0[0] : vector<4xf32> -> f32
+      %n01 = vector.extract %nr0[1] : vector<4xf32> -> f32
+      %n02 = vector.extract %nr0[2] : vector<4xf32> -> f32
+      %n10 = vector.extract %nr1[0] : vector<4xf32> -> f32
+      %n11 = vector.extract %nr1[1] : vector<4xf32> -> f32
+      %n12 = vector.extract %nr1[2] : vector<4xf32> -> f32
+      %n20 = vector.extract %nr2[0] : vector<4xf32> -> f32
+      %n21 = vector.extract %nr2[1] : vector<4xf32> -> f32
+      %n22 = vector.extract %nr2[2] : vector<4xf32> -> f32
+
+      %wx0 = func.call pure @dot3(%n00, %n01, %n02, %lnx_s, %lny_s, %lnz_s) : (f32, f32, f32, f32, f32, f32) -> (f32)
+      %wy0 = func.call pure @dot3(%n10, %n11, %n12, %lnx_s, %lny_s, %lnz_s) : (f32, f32, f32, f32, f32, f32) -> (f32)
+      %wz0 = func.call pure @dot3(%n20, %n21, %n22, %lnx_s, %lny_s, %lnz_s) : (f32, f32, f32, f32, f32, f32) -> (f32)
+      %wnx, %wny, %wnz = func.call pure @norm3(%wx0, %wy0, %wz0) : (f32, f32, f32) -> (f32, f32, f32)
+
+      %nd = func.call pure @dot3(%wnx, %wny, %wnz, %dx, %dy, %dz) : (f32, f32, f32, f32, f32, f32) -> (f32)
+      %flip = scalar.cmpf ogt, %nd, %z_f : f32
+      %nfx = scalar.subf %z_f, %wnx : f32
+      %nfy = scalar.subf %z_f, %wny : f32
+      %nfz = scalar.subf %z_f, %wnz : f32
+      %onx0 = scf.select %flip, %nfx, %wnx : f32
+      %ony0 = scf.select %flip, %nfy, %wny : f32
+      %onz0 = scf.select %flip, %nfz, %wnz : f32
+      scf.yield %onx0, %ony0, %onz0 : f32, f32, f32
+    }
+    scf.yield %bt_l, %fnx, %fny, %fnz, %btri_l, %k : f32, f32, f32, f32, i32, i32
+  } else {
+    scf.yield %ct, %cnx, %cny, %cnz, %ctri, %cinst : f32, f32, f32, f32, i32, i32
+  }
+  func.return %ut, %unx, %uny, %unz, %utri, %uinst : f32, f32, f32, f32, i32, i32
+}
+
+// 2-level Front-to-Back Stackless FP32 World TLAS (primary at base=0, shadow at base=shadow_tlas_offset).
+// Uses zero-division aligned-box fast-path when leaf bit 7 (0x80) is set!
 func.def inline @trace_tlas(%tlas: buffer, %inst: buffer, %blas: buffer, %tris: buffer,
-                            %tlas_cnt: i32,
+                            %base_off: i32, %tlas_cnt: i32,
                             %ox: f32, %oy: f32, %oz: f32,
                             %dx: f32, %dy: f32, %dz: f32,
                             %t_limit: f32, %any_hit: i1) -> (f32, f32, f32, f32, i32, i32) {
@@ -718,22 +959,18 @@ func.def inline @trace_tlas(%tlas: buffer, %inst: buffer, %blas: buffer, %tris: 
   %neg1 = scalar.constant -1 : i32
   %z_f = scalar.constant 0.0 : f32
   %o_f = scalar.constant 1.0 : f32
-  %c0 = index.constant 0 : index
   %c16 = index.constant 16 : index
   %c32 = index.constant 32 : index
-  %c48 = index.constant 48 : index
-  %c64 = index.constant 64 : index
-  %c80 = index.constant 80 : index
-  %c96 = index.constant 96 : index
-  %c100 = index.constant 100 : index
-  %c128 = index.constant 128 : index
   %has_t = scalar.cmpi sgt, %tlas_cnt, %zero_i : i32
 
-  // Exact root-box exit clamping: shrinks shadow rays & upward sky rays to the world's vertical/spatial exit!
   %start, %init_t = scf.if %has_t -> (i32, f32) {
-    %vrlo = buffer.view %tlas[%c0] : buffer -> view<4xf32>
+    %b64 = scalar.extui %base_off : i32 to i64
+    %bidx = index.cast %b64 : i64 to index
+    %boff = index.mul %bidx, %c32 : index
+    %vrlo = buffer.view %tlas[%boff] : buffer -> view<4xf32>
     %rlo4 = vector.load<root_in_bounds> %vrlo[0] : view<4xf32> -> vector<4xf32>
-    %vrhi = buffer.view %tlas[%c16] : buffer -> view<4xf32>
+    %boff1 = index.add %boff, %c16 : index
+    %vrhi = buffer.view %tlas[%boff1] : buffer -> view<4xf32>
     %rhi4 = vector.load<root_in_bounds> %vrhi[0] : view<4xf32> -> vector<4xf32>
     %rlx = vector.extract %rlo4[0] : vector<4xf32> -> f32
     %rly = vector.extract %rlo4[1] : vector<4xf32> -> f32
@@ -770,7 +1007,8 @@ func.def inline @trace_tlas(%tlas: buffer, %inst: buffer, %blas: buffer, %tris: 
     %alive = scalar.andi %a0, %a1 : i1
     scf.condition %alive, %cur, %bt, %bnx, %bny, %bnz, %btri, %binst : i1, i32, f32, f32, f32, f32, i32, i32
   } do(%c: i32, %best_t: f32, %nx: f32, %ny: f32, %nz: f32, %tri: i32, %inst_id: i32) {
-    %c64u = scalar.extui %c : i32 to i64
+    %gc = scalar.addi %base_off, %c : i32
+    %c64u = scalar.extui %gc : i32 to i64
     %cidx = index.cast %c64u : i64 to index
     %noff = index.mul %cidx, %c32 : index
     %vlo = buffer.view %tlas[%noff] : buffer -> view<4xf32>
@@ -798,166 +1036,53 @@ func.def inline @trace_tlas(%tlas: buffer, %inst: buffer, %blas: buffer, %tris: 
     %nc, %nt, %nnx, %nny, %nnz, %ntri, %ninst = scf.if %box_hit -> (i32, f32, f32, f32, f32, i32, i32) {
       %is_leaf = scalar.cmpi ne, %leaf_pk, %zero_i : i32
       %rc, %rt, %rnx, %rny, %rnz, %rtri, %rinst = scf.if %is_leaf -> (i32, f32, f32, f32, f32, i32, i32) {
-        %mask255 = scalar.constant 255 : i32
+        %c128_i = scalar.constant 128 : i32
+        %ab_bit = scalar.andi %leaf_pk, %c128_i : i32
+        %is_abox = scalar.cmpi ne, %ab_bit, %zero_i : i32
         %sh8 = scalar.constant 8 : i32
-        %cnt = scalar.andi %leaf_pk, %mask255 : i32
         %first = scalar.shrui %leaf_pk, %sh8 : i32
-        %end_inst = scalar.addi %first, %cnt : i32
 
-        %li, %lt, %lnx, %lny, %lnz, %ltri, %linst = scf.while(
-            %ii = %first : i32,
-            %wt = %best_t : f32,
-            %wnx = %nx : f32,
-            %wny = %ny : f32,
-            %wnz = %nz : f32,
-            %wtri = %tri : i32,
-            %winst = %inst_id : i32) -> (i32, f32, f32, f32, f32, i32, i32) {
-          %more = scalar.cmpi slt, %ii, %end_inst : i32
-          scf.condition %more, %ii, %wt, %wnx, %wny, %wnz, %wtri, %winst : i1, i32, f32, f32, f32, f32, i32, i32
-        } do(%k: i32, %ct: f32, %cnx: f32, %cny: f32, %cnz: f32, %ctri: i32, %cinst: i32) {
-          %k64 = scalar.extui %k : i32 to i64
-          %kidx = index.cast %k64 : i64 to index
-          %ioff = index.mul %kidx, %c128 : index
-
-          %vr0 = buffer.view %inst[%ioff] : buffer -> view<4xf32>
-          %r0 = vector.load<root_in_bounds> %vr0[0] : view<4xf32> -> vector<4xf32>
-          %io1 = index.add %ioff, %c16 : index
-          %vr1 = buffer.view %inst[%io1] : buffer -> view<4xf32>
-          %r1 = vector.load<root_in_bounds> %vr1[0] : view<4xf32> -> vector<4xf32>
-          %io2 = index.add %ioff, %c32 : index
-          %vr2 = buffer.view %inst[%io2] : buffer -> view<4xf32>
-          %r2 = vector.load<root_in_bounds> %vr2[0] : view<4xf32> -> vector<4xf32>
-
-          %m00 = vector.extract %r0[0] : vector<4xf32> -> f32
-          %m01 = vector.extract %r0[1] : vector<4xf32> -> f32
-          %m02 = vector.extract %r0[2] : vector<4xf32> -> f32
-          %tx = vector.extract %r0[3] : vector<4xf32> -> f32
-          %m10 = vector.extract %r1[0] : vector<4xf32> -> f32
-          %m11 = vector.extract %r1[1] : vector<4xf32> -> f32
-          %m12 = vector.extract %r1[2] : vector<4xf32> -> f32
-          %ty = vector.extract %r1[3] : vector<4xf32> -> f32
-          %m20 = vector.extract %r2[0] : vector<4xf32> -> f32
-          %m21 = vector.extract %r2[1] : vector<4xf32> -> f32
-          %m22 = vector.extract %r2[2] : vector<4xf32> -> f32
-          %tz = vector.extract %r2[3] : vector<4xf32> -> f32
-
-          %ox0 = func.call pure @dot3(%m00, %m01, %m02, %ox, %oy, %oz) : (f32, f32, f32, f32, f32, f32) -> (f32)
-          %lox_r = scalar.addf %ox0, %tx : f32
-          %oy0 = func.call pure @dot3(%m10, %m11, %m12, %ox, %oy, %oz) : (f32, f32, f32, f32, f32, f32) -> (f32)
-          %loy_r = scalar.addf %oy0, %ty : f32
-          %oz0 = func.call pure @dot3(%m20, %m21, %m22, %ox, %oy, %oz) : (f32, f32, f32, f32, f32, f32) -> (f32)
-          %loz_r = scalar.addf %oz0, %tz : f32
-
-          %ldx = func.call pure @dot3(%m00, %m01, %m02, %dx, %dy, %dz) : (f32, f32, f32, f32, f32, f32) -> (f32)
-          %ldy = func.call pure @dot3(%m10, %m11, %m12, %dx, %dy, %dz) : (f32, f32, f32, f32, f32, f32) -> (f32)
-          %ldz = func.call pure @dot3(%m20, %m21, %m22, %dx, %dy, %dz) : (f32, f32, f32, f32, f32, f32) -> (f32)
-
-          %c108 = index.constant 108 : index
-          %io_fl = index.add %ioff, %c108 : index
-          %vfl_i = buffer.view %inst[%io_fl] : buffer -> view<1xi32>
-          %ifl = view.load<root_in_bounds|type_disjoint> %vfl_i[0] : view<1xi32> -> i32
-          %c30 = scalar.constant 30 : i32
-          %prim_bits = scalar.andi %ifl, %c30 : i32
-          %is_prim = scalar.cmpi ne, %prim_bits, %zero_i : i32
-
-          %bt_l, %lnx_s, %lny_s, %lnz_s, %btri_l = scf.if %is_prim -> (f32, f32, f32, f32, i32) {
-            %_a1036 = scalar.constant 16 : i32
-            %_a1037 = scalar.andi %ifl, %_a1036 : i32
-            %is_box = scalar.cmpi ne, %_a1037, %zero_i : i32
-            %pt, %pnx, %pny, %pnz, %pid = scf.if %is_box -> (f32, f32, f32, f32, i32) {
-              %r0t, %r0x, %r0y, %r0z, %r0i = func.call pure @hit_unit_box(%lox_r, %loy_r, %loz_r, %ldx, %ldy, %ldz, %ct)
-                  : (f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32, f32, i32)
-              scf.yield %r0t, %r0x, %r0y, %r0z, %r0i : f32, f32, f32, f32, i32
-            } else {
-              %_a1038 = scalar.constant 2 : i32
-              %_a1039 = scalar.andi %ifl, %_a1038 : i32
-              %is_ball = scalar.cmpi ne, %_a1039, %zero_i : i32
-              %qt, %qnx, %qny, %qnz, %qid = scf.if %is_ball -> (f32, f32, f32, f32, i32) {
-                %r1t, %r1x, %r1y, %r1z, %r1i = func.call pure @hit_unit_ball(%lox_r, %loy_r, %loz_r, %ldx, %ldy, %ldz, %ct)
-                    : (f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32, f32, i32)
-                scf.yield %r1t, %r1x, %r1y, %r1z, %r1i : f32, f32, f32, f32, i32
-              } else {
-                %_a1040 = scalar.constant 4 : i32
-                %_a1041 = scalar.andi %ifl, %_a1040 : i32
-                %is_cyl = scalar.cmpi ne, %_a1041, %zero_i : i32
-                %wt2, %wnx2, %wny2, %wnz2, %wid2 = scf.if %is_cyl -> (f32, f32, f32, f32, i32) {
-                  %r2t, %r2x, %r2y, %r2z, %r2i = func.call pure @hit_unit_cyl(%lox_r, %loy_r, %loz_r, %ldx, %ldy, %ldz, %ct)
-                      : (f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32, f32, i32)
-                  scf.yield %r2t, %r2x, %r2y, %r2z, %r2i : f32, f32, f32, f32, i32
-                } else {
-                  %r3t, %r3x, %r3y, %r3z, %r3i = func.call pure @hit_unit_cone(%lox_r, %loy_r, %loz_r, %ldx, %ldy, %ldz, %ct)
-                      : (f32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32, f32, i32)
-                  scf.yield %r3t, %r3x, %r3y, %r3z, %r3i : f32, f32, f32, f32, i32
-                }
-                scf.yield %wt2, %wnx2, %wny2, %wnz2, %wid2 : f32, f32, f32, f32, i32
-              }
-              scf.yield %qt, %qnx, %qny, %qnz, %qid : f32, f32, f32, f32, i32
-            }
-            scf.yield %pt, %pnx, %pny, %pnz, %pid : f32, f32, f32, f32, i32
-          } else {
-            %io_bo = index.add %ioff, %c96 : index
-            %vbo = buffer.view %inst[%io_bo] : buffer -> view<1xi32>
-            %blas_off = view.load<root_in_bounds|type_disjoint> %vbo[0] : view<1xi32> -> i32
-            %io_bc = index.add %ioff, %c100 : index
-            %vbc = buffer.view %inst[%io_bc] : buffer -> view<1xi32>
-            %blas_cnt = view.load<root_in_bounds|type_disjoint> %vbc[0] : view<1xi32> -> i32
-            %mt, %mnx, %mny, %mnz, %mid = func.call @trace_blas(
-                %blas, %tris, %blas_off, %blas_cnt,
-                %lox_r, %loy_r, %loz_r, %ldx, %ldy, %ldz, %ct, %any_hit)
-                : (buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32, f32, i1) -> (f32, f32, f32, f32, i32)
-            scf.yield %mt, %mnx, %mny, %mnz, %mid : f32, f32, f32, f32, i32
+        %lt, %lnx, %lny, %lnz, %ltri, %linst = scf.if %is_abox -> (f32, f32, f32, f32, i32, i32) {
+          %ah, %at, %anx, %any, %anz = func.call pure @hit_aligned_box(
+              %lox, %loy, %loz, %hix, %hiy, %hiz,
+              %ox, %oy, %oz, %dx, %dy, %dz, %ix, %iy, %iz, %best_t)
+              : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+              -> (i1, f32, f32, f32, f32)
+          %rt0 = scf.select %ah, %at, %best_t : f32
+          %rnx0 = scf.select %ah, %anx, %nx : f32
+          %rny0 = scf.select %ah, %any, %ny : f32
+          %rnz0 = scf.select %ah, %anz, %nz : f32
+          %rtri0 = scf.select %ah, %zero_i, %tri : i32
+          %rinst0 = scf.select %ah, %first, %inst_id : i32
+          scf.yield %rt0, %rnx0, %rny0, %rnz0, %rtri0, %rinst0 : f32, f32, f32, f32, i32, i32
+        } else {
+          %mask127 = scalar.constant 127 : i32
+          %cnt = scalar.andi %leaf_pk, %mask127 : i32
+          %end_inst = scalar.addi %first, %cnt : i32
+          %li, %wt2, %wnx2, %wny2, %wnz2, %wtri2, %winst2 = scf.while(
+              %ii = %first : i32,
+              %wt = %best_t : f32,
+              %wnx = %nx : f32,
+              %wny = %ny : f32,
+              %wnz = %nz : f32,
+              %wtri = %tri : i32,
+              %winst = %inst_id : i32) -> (i32, f32, f32, f32, f32, i32, i32) {
+            %more = scalar.cmpi slt, %ii, %end_inst : i32
+            scf.condition %more, %ii, %wt, %wnx, %wny, %wnz, %wtri, %winst : i1, i32, f32, f32, f32, f32, i32, i32
+          } do(%k: i32, %ct: f32, %cnx: f32, %cny: f32, %cnz: f32, %ctri: i32, %cinst: i32) {
+            %ut, %unx, %uny, %unz, %utri, %uinst = func.call @hit_one_inst(
+                %inst, %blas, %tris, %k,
+                %ox, %oy, %oz, %dx, %dy, %dz,
+                %ct, %cnx, %cny, %cnz, %ctri, %cinst, %any_hit)
+                : (buffer, buffer, buffer, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i32, i32, i1)
+                -> (f32, f32, f32, f32, i32, i32)
+            %got_h = scalar.cmpi sge, %utri, %zero_i : i32
+            %stop_i = scalar.andi %any_hit, %got_h : i1
+            %kn = scalar.addi %k, %one_i : i32
+            %kf = scf.select %stop_i, %end_inst, %kn : i32
+            scf.yield %kf, %ut, %unx, %uny, %unz, %utri, %uinst : i32, f32, f32, f32, f32, i32, i32
           }
-
-          %got = scalar.cmpi sge, %btri_l, %zero_i : i32
-          %ut, %unx, %uny, %unz, %utri, %uinst = scf.if %got -> (f32, f32, f32, f32, i32, i32) {
-            %fnx, %fny, %fnz = scf.if %any_hit -> (f32, f32, f32) {
-              scf.yield %z_f, %o_f, %z_f : f32, f32, f32
-            } else {
-              %io3 = index.add %ioff, %c48 : index
-              %vn0 = buffer.view %inst[%io3] : buffer -> view<4xf32>
-              %nr0 = vector.load<root_in_bounds> %vn0[0] : view<4xf32> -> vector<4xf32>
-              %io4 = index.add %ioff, %c64 : index
-              %vn1 = buffer.view %inst[%io4] : buffer -> view<4xf32>
-              %nr1 = vector.load<root_in_bounds> %vn1[0] : view<4xf32> -> vector<4xf32>
-              %io5 = index.add %ioff, %c80 : index
-              %vn2 = buffer.view %inst[%io5] : buffer -> view<4xf32>
-              %nr2 = vector.load<root_in_bounds> %vn2[0] : view<4xf32> -> vector<4xf32>
-
-              %n00 = vector.extract %nr0[0] : vector<4xf32> -> f32
-              %n01 = vector.extract %nr0[1] : vector<4xf32> -> f32
-              %n02 = vector.extract %nr0[2] : vector<4xf32> -> f32
-              %n10 = vector.extract %nr1[0] : vector<4xf32> -> f32
-              %n11 = vector.extract %nr1[1] : vector<4xf32> -> f32
-              %n12 = vector.extract %nr1[2] : vector<4xf32> -> f32
-              %n20 = vector.extract %nr2[0] : vector<4xf32> -> f32
-              %n21 = vector.extract %nr2[1] : vector<4xf32> -> f32
-              %n22 = vector.extract %nr2[2] : vector<4xf32> -> f32
-
-              %wx0 = func.call pure @dot3(%n00, %n01, %n02, %lnx_s, %lny_s, %lnz_s) : (f32, f32, f32, f32, f32, f32) -> (f32)
-              %wy0 = func.call pure @dot3(%n10, %n11, %n12, %lnx_s, %lny_s, %lnz_s) : (f32, f32, f32, f32, f32, f32) -> (f32)
-              %wz0 = func.call pure @dot3(%n20, %n21, %n22, %lnx_s, %lny_s, %lnz_s) : (f32, f32, f32, f32, f32, f32) -> (f32)
-              %wnx, %wny, %wnz = func.call pure @norm3(%wx0, %wy0, %wz0) : (f32, f32, f32) -> (f32, f32, f32)
-
-              %nd = func.call pure @dot3(%wnx, %wny, %wnz, %dx, %dy, %dz) : (f32, f32, f32, f32, f32, f32) -> (f32)
-              %flip = scalar.cmpf ogt, %nd, %z_f : f32
-              %nfx = scalar.subf %z_f, %wnx : f32
-              %nfy = scalar.subf %z_f, %wny : f32
-              %nfz = scalar.subf %z_f, %wnz : f32
-              %onx0 = scf.select %flip, %nfx, %wnx : f32
-              %ony0 = scf.select %flip, %nfy, %wny : f32
-              %onz0 = scf.select %flip, %nfz, %wnz : f32
-              scf.yield %onx0, %ony0, %onz0 : f32, f32, f32
-            }
-
-            scf.yield %bt_l, %fnx, %fny, %fnz, %btri_l, %k : f32, f32, f32, f32, i32, i32
-          } else {
-            scf.yield %ct, %cnx, %cny, %cnz, %ctri, %cinst : f32, f32, f32, f32, i32, i32
-          }
-
-          %k_next = scalar.addi %k, %one_i : i32
-          %stop_i = scalar.andi %any_hit, %got : i1
-          %k_fin = scf.select %stop_i, %end_inst, %k_next : i32
-          scf.yield %k_fin, %ut, %unx, %uny, %unz, %utri, %uinst : i32, f32, f32, f32, f32, i32, i32
+          scf.yield %wt2, %wnx2, %wny2, %wnz2, %wtri2, %winst2 : f32, f32, f32, f32, i32, i32
         }
         %got_leaf = scalar.cmpi sge, %ltri, %zero_i : i32
         %stop_t = scalar.andi %any_hit, %got_leaf : i1
@@ -972,6 +1097,257 @@ func.def inline @trace_tlas(%tlas: buffer, %inst: buffer, %blas: buffer, %tris: 
       scf.yield %miss_next, %best_t, %nx, %ny, %nz, %tri, %inst_id : i32, f32, f32, f32, f32, i32, i32
     }
     scf.yield %nc, %nt, %nnx, %nny, %nnz, %ntri, %ninst : i32, f32, f32, f32, f32, i32, i32
+  }
+  func.return %ot, %onx, %ony, %onz, %otri, %oinst : f32, f32, f32, f32, i32, i32
+}
+
+// Compact 16-Byte Quantized Stackless BVH traversal (single 128-bit load per node!).
+// Exact FP32 geometry on aligned-box leaves via `inst_aabb[inst_idx]`.
+func.def inline @trace_tlas_q(%qtlas: buffer, %aabbs: buffer, %inst: buffer, %blas: buffer, %tris: buffer,
+                              %base_off: i32, %tlas_cnt: i32,
+                              %qox: f32, %qoy: f32, %qoz: f32,
+                              %qsx: f32, %qsy: f32, %qsz: f32,
+                              %ox: f32, %oy: f32, %oz: f32,
+                              %dx: f32, %dy: f32, %dz: f32,
+                              %t_limit: f32, %any_hit: i1) -> (f32, f32, f32, f32, i32, i32) {
+  %ix = func.call pure @safe_inv(%dx) : (f32) -> (f32)
+  %iy = func.call pure @safe_inv(%dy) : (f32) -> (f32)
+  %iz = func.call pure @safe_inv(%dz) : (f32) -> (f32)
+  %zero_i = scalar.constant 0 : i32
+  %one_i = scalar.constant 1 : i32
+  %neg1 = scalar.constant -1 : i32
+  %c16i = scalar.constant 16 : i32
+  %mask16 = scalar.constant 65535 : i32
+  %mask14 = scalar.constant 16383 : i32
+  %bit15 = scalar.constant 32768 : i32
+  %bit14 = scalar.constant 16384 : i32
+  %z_f = scalar.constant 0.0 : f32
+  %o_f = scalar.constant 1.0 : f32
+  %f65535 = scalar.constant 65535.0 : f32
+  %c16 = index.constant 16 : index
+  %c32 = index.constant 32 : index
+  %has_t = scalar.cmpi sgt, %tlas_cnt, %zero_i : i32
+
+  // Pre-transform ray into quantized [0, 65535]^3 space ONCE (saves 12 FP32 ops per node!).
+  %q_dx0 = scalar.subf %ox, %qox : f32
+  %q_ox = scalar.divf %q_dx0, %qsx : f32
+  %q_dy0 = scalar.subf %oy, %qoy : f32
+  %q_oy = scalar.divf %q_dy0, %qsy : f32
+  %q_dz0 = scalar.subf %oz, %qoz : f32
+  %q_oz = scalar.divf %q_dz0, %qsz : f32
+  %q_ix = scalar.mulf %ix, %qsx : f32
+  %q_iy = scalar.mulf %iy, %qsy : f32
+  %q_iz = scalar.mulf %iz, %qsz : f32
+
+  // Root-AABB exit clamp in quantized space ([0, 65535]^3 = zero extra loads!).
+  %start, %init_t = scf.if %has_t -> (i32, f32) {
+    %rhit, %rtmax = func.call pure @hit_aabb_minmax(%z_f, %z_f, %z_f, %f65535, %f65535, %f65535,
+                                                    %q_ox, %q_oy, %q_oz, %q_ix, %q_iy, %q_iz, %t_limit)
+        : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (i1, f32)
+    %s0 = scf.select %rhit, %zero_i, %neg1 : i32
+    %eps_r = scalar.constant 0.01 : f32
+    %rtmax_pad = scalar.addf %rtmax, %eps_r : f32
+    %clamped_t = func.call pure @fmin(%t_limit, %rtmax_pad) : (f32, f32) -> (f32)
+    scf.yield %s0, %clamped_t : i32, f32
+  } else {
+    scf.yield %neg1, %t_limit : i32, f32
+  }
+
+  %oc, %ot, %onx, %ony, %onz, %otri, %oinst = scf.while(
+      %cur = %start : i32,
+      %bt = %init_t : f32,
+      %bnx = %z_f : f32,
+      %bny = %o_f : f32,
+      %bnz = %z_f : f32,
+      %btri = %neg1 : i32,
+      %binst = %neg1 : i32) -> (i32, f32, f32, f32, f32, i32, i32) {
+    %a0 = scalar.cmpi sge, %cur, %zero_i : i32
+    %a1 = scalar.cmpi slt, %cur, %tlas_cnt : i32
+    %alive = scalar.andi %a0, %a1 : i1
+    scf.condition %alive, %cur, %bt, %bnx, %bny, %bnz, %btri, %binst : i1, i32, f32, f32, f32, f32, i32, i32
+  } do(%c: i32, %best_t: f32, %nx: f32, %ny: f32, %nz: f32, %tri: i32, %inst_id: i32) {
+    %gc = scalar.addi %base_off, %c : i32
+    %g64 = scalar.extui %gc : i32 to i64
+    %gidx = index.cast %g64 : i64 to index
+    %noff = index.mul %gidx, %c16 : index
+    %vq = buffer.view %qtlas[%noff] : buffer -> view<4xi32>
+    %q4 = vector.load<root_in_bounds> %vq[0] : view<4xi32> -> vector<4xi32>
+
+    %w0 = vector.extract %q4[0] : vector<4xi32> -> i32
+    %w1 = vector.extract %q4[1] : vector<4xi32> -> i32
+    %w2 = vector.extract %q4[2] : vector<4xi32> -> i32
+    %w3 = vector.extract %q4[3] : vector<4xi32> -> i32
+
+    %qlx_i = scalar.andi %w0, %mask16 : i32
+    %qly_i = scalar.shrui %w0, %c16i : i32
+    %qlz_i = scalar.andi %w1, %mask16 : i32
+    %qhx_i = scalar.shrui %w1, %c16i : i32
+    %qhy_i = scalar.andi %w2, %mask16 : i32
+    %qhz_i = scalar.shrui %w2, %c16i : i32
+
+    %flx = scalar.uitofp %qlx_i : i32 to f32
+    %fly = scalar.uitofp %qly_i : i32 to f32
+    %flz = scalar.uitofp %qlz_i : i32 to f32
+    %fhx = scalar.uitofp %qhx_i : i32 to f32
+    %fhy = scalar.uitofp %qhy_i : i32 to f32
+    %fhz = scalar.uitofp %qhz_i : i32 to f32
+
+    %miss_u16 = scalar.shrui %w3, %c16i : i32
+    %is_end = scalar.cmpi eq, %miss_u16, %mask16 : i32
+    %miss_next = scf.select %is_end, %neg1, %miss_u16 : i32
+
+    %box_hit = func.call pure @hit_aabb(%flx, %fly, %flz, %fhx, %fhy, %fhz,
+                                        %q_ox, %q_oy, %q_oz, %q_ix, %q_iy, %q_iz, %best_t)
+        : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (i1)
+
+    %nc, %nt, %nnx, %nny, %nnz, %ntri, %ninst = scf.if %box_hit -> (i32, f32, f32, f32, f32, i32, i32) {
+      %lf_t = scalar.andi %w3, %bit15 : i32
+      %is_leaf = scalar.cmpi ne, %lf_t, %zero_i : i32
+      %rc, %rt, %rnx, %rny, %rnz, %rtri, %rinst = scf.if %is_leaf -> (i32, f32, f32, f32, f32, i32, i32) {
+        %iid = scalar.andi %w3, %mask14 : i32
+        %ab_t = scalar.andi %w3, %bit14 : i32
+        %is_abox = scalar.cmpi ne, %ab_t, %zero_i : i32
+        %lt, %lnx, %lny, %lnz, %ltri, %linst = scf.if %is_abox -> (f32, f32, f32, f32, i32, i32) {
+          // Exact FP32 world AABB for aligned box (0 LoomInstance loads, 0 divisions!)
+          %a64 = scalar.extui %iid : i32 to i64
+          %aidx = index.cast %a64 : i64 to index
+          %aoff = index.mul %aidx, %c32 : index
+          %valo = buffer.view %aabbs[%aoff] : buffer -> view<4xf32>
+          %alo4 = vector.load<root_in_bounds> %valo[0] : view<4xf32> -> vector<4xf32>
+          %aoff1 = index.add %aoff, %c16 : index
+          %vahi = buffer.view %aabbs[%aoff1] : buffer -> view<4xf32>
+          %ahi4 = vector.load<root_in_bounds> %vahi[0] : view<4xf32> -> vector<4xf32>
+          %alx = vector.extract %alo4[0] : vector<4xf32> -> f32
+          %aly = vector.extract %alo4[1] : vector<4xf32> -> f32
+          %alz = vector.extract %alo4[2] : vector<4xf32> -> f32
+          %ahx = vector.extract %ahi4[0] : vector<4xf32> -> f32
+          %ahy = vector.extract %ahi4[1] : vector<4xf32> -> f32
+          %ahz = vector.extract %ahi4[2] : vector<4xf32> -> f32
+          %ah, %at, %anx, %any, %anz = func.call pure @hit_aligned_box(
+              %alx, %aly, %alz, %ahx, %ahy, %ahz,
+              %ox, %oy, %oz, %dx, %dy, %dz, %ix, %iy, %iz, %best_t)
+              : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+              -> (i1, f32, f32, f32, f32)
+          %rt0 = scf.select %ah, %at, %best_t : f32
+          %rnx0 = scf.select %ah, %anx, %nx : f32
+          %rny0 = scf.select %ah, %any, %ny : f32
+          %rnz0 = scf.select %ah, %anz, %nz : f32
+          %rtri0 = scf.select %ah, %zero_i, %tri : i32
+          %rinst0 = scf.select %ah, %iid, %inst_id : i32
+          scf.yield %rt0, %rnx0, %rny0, %rnz0, %rtri0, %rinst0 : f32, f32, f32, f32, i32, i32
+        } else {
+          %ut, %unx, %uny, %unz, %utri, %uinst = func.call @hit_one_inst(
+              %inst, %blas, %tris, %iid,
+              %ox, %oy, %oz, %dx, %dy, %dz,
+              %best_t, %nx, %ny, %nz, %tri, %inst_id, %any_hit)
+              : (buffer, buffer, buffer, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i32, i32, i1)
+              -> (f32, f32, f32, f32, i32, i32)
+          scf.yield %ut, %unx, %uny, %unz, %utri, %uinst : f32, f32, f32, f32, i32, i32
+        }
+        %got_l = scalar.cmpi sge, %ltri, %zero_i : i32
+        %stop_t = scalar.andi %any_hit, %got_l : i1
+        %next_t = scf.select %stop_t, %neg1, %miss_next : i32
+        scf.yield %next_t, %lt, %lnx, %lny, %lnz, %ltri, %linst : i32, f32, f32, f32, f32, i32, i32
+      } else {
+        %child = scalar.addi %c, %one_i : i32
+        scf.yield %child, %best_t, %nx, %ny, %nz, %tri, %inst_id : i32, f32, f32, f32, f32, i32, i32
+      }
+      scf.yield %rc, %rt, %rnx, %rny, %rnz, %rtri, %rinst : i32, f32, f32, f32, f32, i32, i32
+    } else {
+      scf.yield %miss_next, %best_t, %nx, %ny, %nz, %tri, %inst_id : i32, f32, f32, f32, f32, i32, i32
+    }
+    scf.yield %nc, %nt, %nnx, %nny, %nnz, %ntri, %ninst : i32, f32, f32, f32, f32, i32, i32
+  }
+  func.return %ot, %onx, %ony, %onz, %otri, %oinst : f32, f32, f32, f32, i32, i32
+}
+
+// Screen-space 32x32 tile-binned primary ray list walker (100% SIMD lockstep across 8x8 tiles!).
+func.def inline @trace_list(%aabbs: buffer, %lists: buffer, %inst: buffer, %blas: buffer, %tris: buffer,
+                            %list_base: i32, %list_cnt: i32,
+                            %ox: f32, %oy: f32, %oz: f32,
+                            %dx: f32, %dy: f32, %dz: f32,
+                            %ix: f32, %iy: f32, %iz: f32,
+                            %bt_in: f32, %nx_in: f32, %ny_in: f32, %nz_in: f32,
+                            %tri_in: i32, %inst_in: i32)
+    -> (f32, f32, f32, f32, i32, i32) {
+  %zi = scalar.constant 0 : i32
+  %oi = scalar.constant 1 : i32
+  %c32i = scalar.constant 32 : i32
+  %false_b = scalar.constant 0 : i1
+  %c4 = index.constant 4 : index
+  %c16 = index.constant 16 : index
+  %c32 = index.constant 32 : index
+
+  %ok, %ot, %onx, %ony, %onz, %otri, %oinst = scf.while(
+      %i = %zi : i32,
+      %bt = %bt_in : f32,
+      %nx = %nx_in : f32,
+      %ny = %ny_in : f32,
+      %nz = %nz_in : f32,
+      %tri = %tri_in : i32,
+      %iid = %inst_in : i32) -> (i32, f32, f32, f32, f32, i32, i32) {
+    %more = scalar.cmpi slt, %i, %list_cnt : i32
+    scf.condition %more, %i, %bt, %nx, %ny, %nz, %tri, %iid : i1, i32, f32, f32, f32, f32, i32, i32
+  } do(%i: i32, %bt: f32, %nx: f32, %ny: f32, %nz: f32, %tri: i32, %iid: i32) {
+    %lpos = scalar.addi %list_base, %i : i32
+    %l64 = scalar.extui %lpos : i32 to i64
+    %lidx = index.cast %l64 : i64 to index
+    %loff = index.mul %lidx, %c4 : index
+    %vl = buffer.view %lists[%loff] : buffer -> view<1xi32>
+    %k = view.load<root_in_bounds|type_disjoint> %vl[0] : view<1xi32> -> i32
+
+    %k64 = scalar.extui %k : i32 to i64
+    %kidx = index.cast %k64 : i64 to index
+    %aoff = index.mul %kidx, %c32 : index
+    %valo = buffer.view %aabbs[%aoff] : buffer -> view<4xf32>
+    %alo4 = vector.load<root_in_bounds> %valo[0] : view<4xf32> -> vector<4xf32>
+    %aoff1 = index.add %aoff, %c16 : index
+    %vahi = buffer.view %aabbs[%aoff1] : buffer -> view<4xf32>
+    %ahi4 = vector.load<root_in_bounds> %vahi[0] : view<4xf32> -> vector<4xf32>
+
+    %lox = vector.extract %alo4[0] : vector<4xf32> -> f32
+    %loy = vector.extract %alo4[1] : vector<4xf32> -> f32
+    %loz = vector.extract %alo4[2] : vector<4xf32> -> f32
+    %fl_f = vector.extract %alo4[3] : vector<4xf32> -> f32
+    %fl_i = scalar.bitcast %fl_f : f32 to i32
+    %hix = vector.extract %ahi4[0] : vector<4xf32> -> f32
+    %hiy = vector.extract %ahi4[1] : vector<4xf32> -> f32
+    %hiz = vector.extract %ahi4[2] : vector<4xf32> -> f32
+
+    %ab_t = scalar.andi %fl_i, %c32i : i32
+    %is_abox = scalar.cmpi ne, %ab_t, %zi : i32
+    %nt, %nnx, %nny, %nnz, %ntri, %ninst = scf.if %is_abox -> (f32, f32, f32, f32, i32, i32) {
+      %ah, %at, %anx, %any, %anz = func.call pure @hit_aligned_box(
+          %lox, %loy, %loz, %hix, %hiy, %hiz,
+          %ox, %oy, %oz, %dx, %dy, %dz, %ix, %iy, %iz, %bt)
+          : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+          -> (i1, f32, f32, f32, f32)
+      %rt0 = scf.select %ah, %at, %bt : f32
+      %rnx0 = scf.select %ah, %anx, %nx : f32
+      %rny0 = scf.select %ah, %any, %ny : f32
+      %rnz0 = scf.select %ah, %anz, %nz : f32
+      %rtri0 = scf.select %ah, %zi, %tri : i32
+      %rinst0 = scf.select %ah, %k, %iid : i32
+      scf.yield %rt0, %rnx0, %rny0, %rnz0, %rtri0, %rinst0 : f32, f32, f32, f32, i32, i32
+    } else {
+      %bh = func.call pure @hit_aabb(%lox, %loy, %loz, %hix, %hiy, %hiz,
+                                     %ox, %oy, %oz, %ix, %iy, %iz, %bt)
+          : (f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (i1)
+      %rt1, %rnx1, %rny1, %rnz1, %rtri1, %rinst1 = scf.if %bh -> (f32, f32, f32, f32, i32, i32) {
+        %ut, %unx, %uny, %unz, %utri, %uinst = func.call @hit_one_inst(
+            %inst, %blas, %tris, %k,
+            %ox, %oy, %oz, %dx, %dy, %dz,
+            %bt, %nx, %ny, %nz, %tri, %iid, %false_b)
+            : (buffer, buffer, buffer, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i32, i32, i1)
+            -> (f32, f32, f32, f32, i32, i32)
+        scf.yield %ut, %unx, %uny, %unz, %utri, %uinst : f32, f32, f32, f32, i32, i32
+      } else {
+        scf.yield %bt, %nx, %ny, %nz, %tri, %iid : f32, f32, f32, f32, i32, i32
+      }
+      scf.yield %rt1, %rnx1, %rny1, %rnz1, %rtri1, %rinst1 : f32, f32, f32, f32, i32, i32
+    }
+    %in = scalar.addi %i, %oi : i32
+    scf.yield %in, %nt, %nnx, %nny, %nnz, %ntri, %ninst : i32, f32, f32, f32, f32, i32, i32
   }
   func.return %ot, %onx, %ony, %onz, %otri, %oinst : f32, f32, f32, f32, i32, i32
 }
@@ -1423,293 +1799,118 @@ func.def inline @pack_rgba(%r: f32, %g: f32, %b: f32) -> (i32) {
   func.return %rgba : i32
 }
 
-kernel.def @LoomWorldTrace() {
-  %w = index.constant 65536 : index
-  %one = index.constant 1 : index
-  %lanes = index.constant 64 : index
-  kernel.launch.config workgroups(%w, %one, %one) workgroup_size(%lanes, %one, %one) : index
-} launch(%0: buffer, %1: buffer, %2: buffer, %3: buffer, %4: buffer, %5: buffer, %6: buffer, %7: buffer) {
-  %cam = buffer.assume.noalias %0 : buffer
-  %tlas = buffer.assume.noalias %1 : buffer
-  %inst = buffer.assume.noalias %2 : buffer
-  %blas = buffer.assume.noalias %3 : buffer
-  %tris = buffer.assume.noalias %4 : buffer
-  %colors = buffer.assume.noalias %5 : buffer
-  %terrain = buffer.assume.noalias %6 : buffer
-  %pixels = buffer.assume.noalias %7 : buffer
+// Lean FP32 shadow helper (0 quantized code pulled into default kernel!).
+func.def inline @eval_shadow_fp32(%tlas: buffer, %inst: buffer, %blas: buffer, %tris: buffer,
+                                  %sh_off: i32, %sh_cnt: i32,
+                                  %sox: f32, %soy: f32, %soz: f32,
+                                  %sx: f32, %sy: f32, %sz: f32, %sh_lim: f32, %dark: f32) -> (f32) {
+  %zi = scalar.constant 0 : i32
+  %one = scalar.constant 1.0 : f32
+  %true_b = scalar.constant 1 : i1
+  %has_s = scalar.cmpi sgt, %sh_cnt, %zi : i32
+  %vis = scf.if %has_s -> (f32) {
+    %_t, %_x, %_y, %_z, %tr, %_i = func.call @trace_tlas(
+        %tlas, %inst, %blas, %tris, %sh_off, %sh_cnt,
+        %sox, %soy, %soz, %sx, %sy, %sz, %sh_lim, %true_b)
+        : (buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32, f32, i1)
+        -> (f32, f32, f32, f32, i32, i32)
+    %in_sh = scalar.cmpi sge, %tr, %zi : i32
+    %v = scf.select %in_sh, %dark, %one : f32
+    scf.yield %v : f32
+  } else {
+    scf.yield %one : f32
+  }
+  func.return %vis : f32
+}
 
-  %wg = kernel.workgroup.id<x> : index
-  %wi = kernel.workitem.id<x> : index
-  %wg32 = index.cast %wg : index to i32
-  %wi32 = index.cast %wi : index to i32
-  %c6 = scalar.constant 6 : i32
-  %_t42 = scalar.shli %wg32, %c6 : i32
-  %gid = scalar.addi %_t42, %wi32 : i32
+// Lean 16-byte quantized shadow helper (0 FP32 BVH code pulled into quantized kernel!).
+func.def inline @eval_shadow_q(%qtlas: buffer, %aabbs: buffer, %inst: buffer, %blas: buffer, %tris: buffer,
+                               %sh_off: i32, %sh_cnt: i32,
+                               %qox: f32, %qoy: f32, %qoz: f32, %qsx: f32, %qsy: f32, %qsz: f32,
+                               %sox: f32, %soy: f32, %soz: f32,
+                               %sx: f32, %sy: f32, %sz: f32, %sh_lim: f32, %dark: f32) -> (f32) {
+  %zi = scalar.constant 0 : i32
+  %one = scalar.constant 1.0 : f32
+  %true_b = scalar.constant 1 : i1
+  %has_s = scalar.cmpi sgt, %sh_cnt, %zi : i32
+  %vis = scf.if %has_s -> (f32) {
+    %_t, %_x, %_y, %_z, %tr, %_i = func.call @trace_tlas_q(
+        %qtlas, %aabbs, %inst, %blas, %tris, %sh_off, %sh_cnt,
+        %qox, %qoy, %qoz, %qsx, %qsy, %qsz,
+        %sox, %soy, %soz, %sx, %sy, %sz, %sh_lim, %true_b)
+        : (buffer, buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i1)
+        -> (f32, f32, f32, f32, i32, i32)
+    %in_sh = scalar.cmpi sge, %tr, %zi : i32
+    %v = scf.select %in_sh, %dark, %one : f32
+    scf.yield %v : f32
+  } else {
+    scf.yield %one : f32
+  }
+  func.return %vis : f32
+}
 
-  %c0 = index.constant 0 : index
+// Shared pixel shading + ACES tone map + zero-copy store helper (used by all 3 specialized kernels).
+func.def inline @shade_and_store(
+    %inst: buffer, %colors: buffer, %pixels: buffer,
+    %w_px: i32, %pix_off: i32, %px_i: i32, %py_i: i32,
+    %has_terr: i1, %use_mesh: i1, %use_terr: i1, %sea_hit: i1,
+    %dx: f32, %dy: f32, %dz: f32,
+    %sx: f32, %sy: f32, %sz: f32, %time_s: f32, %sea_lvl: f32,
+    %hzr: f32, %hzg: f32, %hzb: f32, %fog_d: f32,
+    %znr: f32, %zng: f32, %znb: f32, %cloud_cov: f32,
+    %hit_t: f32, %hnx: f32, %hny: f32, %hnz: f32, %hit_tri: i32, %hit_inst: i32,
+    %t_terr: f32, %tny: f32, %t_sea_raw: f32,
+    %sp_x: f32, %sp_y: f32, %sp_z: f32, %snd0: f32, %vis: f32) {
+  %zi = scalar.constant 0 : i32
+  %zf = scalar.constant 0.0 : f32
+  %one = scalar.constant 1.0 : f32
+  %two = scalar.constant 2.0 : f32
   %c4 = index.constant 4 : index
-  %c8 = index.constant 8 : index
-  %c12 = index.constant 12 : index
   %c16 = index.constant 16 : index
-  %c32 = index.constant 32 : index
-  %c48 = index.constant 48 : index
-  %c64 = index.constant 64 : index
-  %c80 = index.constant 80 : index
-  %c96 = index.constant 96 : index
   %c112 = index.constant 112 : index
   %c128 = index.constant 128 : index
-  %c144 = index.constant 144 : index
+  %fr, %fg, %fb = scf.if %use_mesh -> (f32, f32, f32) {
+    %i64 = scalar.extui %hit_inst : i32 to i64
+    %_t70 = index.cast %i64 : i64 to index
+    %ioff = index.mul %_t70, %c128 : index
+    %_t71 = index.constant 108 : index
+    %_t72 = index.add %ioff, %_t71 : index
+    %vfl = buffer.view %inst[%_t72] : buffer -> view<1xi32>
+    %flags = view.load<root_in_bounds|type_disjoint> %vfl[0] : view<1xi32> -> i32
+    %_t73 = scalar.constant 1 : i32
+    %_t74 = scalar.andi %flags, %_t73 : i32
+    %use_ov = scalar.cmpi ne, %_t74, %zi : i32
 
-  %vw = buffer.view %cam[%c0] : buffer -> view<1xi32>
-  %w_px = view.load<root_in_bounds|type_disjoint> %vw[0] : view<1xi32> -> i32
-  %vh = buffer.view %cam[%c4] : buffer -> view<1xi32>
-  %h_px = view.load<root_in_bounds|type_disjoint> %vh[0] : view<1xi32> -> i32
-  %vtc = buffer.view %cam[%c8] : buffer -> view<1xi32>
-  %tlas_cnt = view.load<root_in_bounds|type_disjoint> %vtc[0] : view<1xi32> -> i32
-  %vts = buffer.view %cam[%c12] : buffer -> view<1xi32>
-  %terr_side = view.load<root_in_bounds|type_disjoint> %vts[0] : view<1xi32> -> i32
+    %t64 = scalar.extui %hit_tri : i32 to i64
+    %_t75 = index.cast %t64 : i64 to index
+    %coff = index.mul %_t75, %c16 : index
+    %_t76 = buffer.view %colors[%coff] : buffer -> view<4xf32>
+    %tc4 = vector.load<root_in_bounds> %_t76[0] : view<4xf32> -> vector<4xf32>
+    %_t77 = index.add %ioff, %c112 : index
+    %_t78 = buffer.view %inst[%_t77] : buffer -> view<4xf32>
+    %ov4 = vector.load<root_in_bounds> %_t78[0] : view<4xf32> -> vector<4xf32>
 
-  // 8x8 2D tile mapping per 64-lane workgroup for high SIMD BVH coherence
-  %c7_i = scalar.constant 7 : i32
-  %c3_i = scalar.constant 3 : i32
-  %w_p7 = scalar.addi %w_px, %c7_i : i32
-  %tiles_x = scalar.shrui %w_p7, %c3_i : i32
-  %tile_y = scalar.divui %wg32, %tiles_x : i32
-  %tile_x = scalar.remui %wg32, %tiles_x : i32
-  %loc_x = scalar.andi %wi32, %c7_i : i32
-  %loc_y = scalar.shrui %wi32, %c3_i : i32
-  %tx8 = scalar.shli %tile_x, %c3_i : i32
-  %ty8 = scalar.shli %tile_y, %c3_i : i32
-  %px_i = scalar.addi %tx8, %loc_x : i32
-  %py_i = scalar.addi %ty8, %loc_y : i32
-  %in_x = scalar.cmpi ult, %px_i, %w_px : i32
-  %in_y = scalar.cmpi ult, %py_i, %h_px : i32
-  %in_bounds = scalar.andi %in_x, %in_y : i1
-  scf.if %in_bounds {
-    %_t43 = buffer.view %cam[%c16] : buffer -> view<4xf32>
-    %cpos = vector.load<root_in_bounds> %_t43[0] : view<4xf32> -> vector<4xf32>
-    %_t44 = buffer.view %cam[%c32] : buffer -> view<4xf32>
-    %crgt = vector.load<root_in_bounds> %_t44[0] : view<4xf32> -> vector<4xf32>
-    %_t45 = buffer.view %cam[%c48] : buffer -> view<4xf32>
-    %cup  = vector.load<root_in_bounds> %_t45[0] : view<4xf32> -> vector<4xf32>
-    %_t46 = buffer.view %cam[%c64] : buffer -> view<4xf32>
-    %cfwd = vector.load<root_in_bounds> %_t46[0] : view<4xf32> -> vector<4xf32>
-    %_t47 = buffer.view %cam[%c80] : buffer -> view<4xf32>
-    %csun = vector.load<root_in_bounds> %_t47[0] : view<4xf32> -> vector<4xf32>
-    %_t48 = buffer.view %cam[%c96] : buffer -> view<4xf32>
-    %cterr = vector.load<root_in_bounds> %_t48[0] : view<4xf32> -> vector<4xf32>
-    %_t49 = buffer.view %cam[%c112] : buffer -> view<4xf32>
-    %chz = vector.load<root_in_bounds> %_t49[0] : view<4xf32> -> vector<4xf32>
-    %_t50 = buffer.view %cam[%c128] : buffer -> view<4xf32>
-    %czn = vector.load<root_in_bounds> %_t50[0] : view<4xf32> -> vector<4xf32>
-    %_t50b = buffer.view %cam[%c144] : buffer -> view<4xf32>
-    %ctb = vector.load<root_in_bounds> %_t50b[0] : view<4xf32> -> vector<4xf32>
+    %_t79 = vector.extract %ov4[0] : vector<4xf32> -> f32
+    %_t80 = vector.extract %tc4[0] : vector<4xf32> -> f32
+    %br = scf.select %use_ov, %_t79, %_t80 : f32
+    %_t81 = vector.extract %ov4[1] : vector<4xf32> -> f32
+    %_t82 = vector.extract %tc4[1] : vector<4xf32> -> f32
+    %bg = scf.select %use_ov, %_t81, %_t82 : f32
+    %_t83 = vector.extract %ov4[2] : vector<4xf32> -> f32
+    %_t84 = vector.extract %tc4[2] : vector<4xf32> -> f32
+    %bb = scf.select %use_ov, %_t83, %_t84 : f32
+    %_t85 = vector.extract %ov4[3] : vector<4xf32> -> f32
+    %_t86 = vector.extract %tc4[3] : vector<4xf32> -> f32
+    %gloss = scf.select %use_ov, %_t85, %_t86 : f32
 
-    %ox = vector.extract %cpos[0] : vector<4xf32> -> f32
-    %oy = vector.extract %cpos[1] : vector<4xf32> -> f32
-    %oz = vector.extract %cpos[2] : vector<4xf32> -> f32
-    %tan_fov = vector.extract %cpos[3] : vector<4xf32> -> f32
-
-    %rx = vector.extract %crgt[0] : vector<4xf32> -> f32
-    %ry = vector.extract %crgt[1] : vector<4xf32> -> f32
-    %rz = vector.extract %crgt[2] : vector<4xf32> -> f32
-    %aspect = vector.extract %crgt[3] : vector<4xf32> -> f32
-
-    %ux = vector.extract %cup[0] : vector<4xf32> -> f32
-    %uy = vector.extract %cup[1] : vector<4xf32> -> f32
-    %uz = vector.extract %cup[2] : vector<4xf32> -> f32
-    %sea_lvl = vector.extract %cup[3] : vector<4xf32> -> f32
-
-    %fx = vector.extract %cfwd[0] : vector<4xf32> -> f32
-    %fy = vector.extract %cfwd[1] : vector<4xf32> -> f32
-    %fz = vector.extract %cfwd[2] : vector<4xf32> -> f32
-
-    %sx = vector.extract %csun[0] : vector<4xf32> -> f32
-    %sy = vector.extract %csun[1] : vector<4xf32> -> f32
-    %sz = vector.extract %csun[2] : vector<4xf32> -> f32
-    %time_s = vector.extract %csun[3] : vector<4xf32> -> f32
-
-    %tox = vector.extract %cterr[0] : vector<4xf32> -> f32
-    %toz = vector.extract %cterr[1] : vector<4xf32> -> f32
-    %tcell = vector.extract %cterr[2] : vector<4xf32> -> f32
-    %tinv = vector.extract %cterr[3] : vector<4xf32> -> f32
-
-    %hzr = vector.extract %chz[0] : vector<4xf32> -> f32
-    %hzg = vector.extract %chz[1] : vector<4xf32> -> f32
-    %hzb = vector.extract %chz[2] : vector<4xf32> -> f32
-    %fog_d = vector.extract %chz[3] : vector<4xf32> -> f32
-
-    %znr = vector.extract %czn[0] : vector<4xf32> -> f32
-    %zng = vector.extract %czn[1] : vector<4xf32> -> f32
-    %znb = vector.extract %czn[2] : vector<4xf32> -> f32
-    %tmin_y = vector.extract %ctb[0] : vector<4xf32> -> f32
-    %tmax_y = vector.extract %ctb[1] : vector<4xf32> -> f32
-    %cloud_cov = vector.extract %ctb[2] : vector<4xf32> -> f32
-
-    // Pixel NDC -> World primary ray (px_i, py_i already computed from 8x8 tile)
-    %fpx = scalar.uitofp %px_i : i32 to f32
-    %fpy = scalar.uitofp %py_i : i32 to f32
-    %fw = scalar.uitofp %w_px : i32 to f32
-    %fh = scalar.uitofp %h_px : i32 to f32
-    %half = scalar.constant 0.5 : f32
-    %one = scalar.constant 1.0 : f32
-    %two = scalar.constant 2.0 : f32
-    %zf = scalar.constant 0.0 : f32
-
-    %_t51 = scalar.addf %fpx, %half : f32
-    %u0 = scalar.divf %_t51, %fw : f32
-    %_t52 = scalar.addf %fpy, %half : f32
-    %v0 = scalar.divf %_t52, %fh : f32
-    %_t53 = scalar.mulf %u0, %two : f32
-    %ndcx = scalar.subf %_t53, %one : f32
-    %_t54 = scalar.mulf %v0, %two : f32
-    %ndcy = scalar.subf %one, %_t54 : f32
-    %_t55 = scalar.mulf %ndcx, %aspect : f32
-    %sx_c = scalar.mulf %_t55, %tan_fov : f32
-    %sy_c = scalar.mulf %ndcy, %tan_fov : f32
-
-    %_t56 = scalar.mulf %rx, %sx_c : f32
-    %_t57 = scalar.addf %fx, %_t56 : f32
-    %_t58 = scalar.mulf %ux, %sy_c : f32
-    %dx0 = scalar.addf %_t57, %_t58 : f32
-    %_t59 = scalar.mulf %ry, %sx_c : f32
-    %_t60 = scalar.addf %fy, %_t59 : f32
-    %_t61 = scalar.mulf %uy, %sy_c : f32
-    %dy0 = scalar.addf %_t60, %_t61 : f32
-    %_t62 = scalar.mulf %rz, %sx_c : f32
-    %_t63 = scalar.addf %fz, %_t62 : f32
-    %_t64 = scalar.mulf %uz, %sy_c : f32
-    %dz0 = scalar.addf %_t63, %_t64 : f32
-    %dx, %dy, %dz = func.call pure @norm3(%dx0, %dy0, %dz0) : (f32, f32, f32) -> (f32, f32, f32)
-
-    %far = scalar.constant 1.0e5 : f32
-    %false_b = scalar.constant 0 : i1
-    %true_b = scalar.constant 1 : i1
-    %zi = scalar.constant 0 : i32
-
-    // 1. Trace Terrain heightfield FIRST (O(1) on flat town ground!) to clamp TLAS t_limit
-    %has_terr = scalar.cmpi sgt, %terr_side, %zi : i32
-    %t_terr, %tnx, %tny, %tnz, %terr_hit = scf.if %has_terr -> (f32, f32, f32, f32, i1) {
-      %tt, %tx, %ty, %tz, %th = func.call @trace_terrain(
-          %terrain, %terr_side, %tox, %toz, %tcell, %tinv, %tmin_y, %tmax_y,
-          %ox, %oy, %oz, %dx, %dy, %dz, %fog_d)
-          : (buffer, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
-          -> (f32, f32, f32, f32, i1)
-      scf.yield %tt, %tx, %ty, %tz, %th : f32, f32, f32, f32, i1
-    } else {
-      scf.yield %fog_d, %zf, %one, %zf, %false_b : f32, f32, f32, f32, i1
-    }
-
-    // 2. Analytical sea-level plane (`y = sea_level`) BEFORE TLAS to clamp water/helipad rays too
-    %neg_eps = scalar.constant -1.0e-5 : f32
-    %down = scalar.cmpf olt, %dy, %neg_eps : f32
-    %safe_dy = scf.select %down, %dy, %neg_eps : f32
-    %_t65 = scalar.subf %sea_lvl, %oy : f32
-    %t_sea_raw = scalar.divf %_t65, %safe_dy : f32
-    %_t66 = scalar.constant 0.01 : f32
-    %sea_pos = scalar.cmpf ogt, %t_sea_raw, %_t66 : f32
-    %sea_before_t = scalar.cmpf olt, %t_sea_raw, %t_terr : f32
-    %s_ok0 = scalar.andi %down, %sea_pos : i1
-    %sea_valid = scalar.andi %s_ok0, %sea_before_t : i1
-
-    // Clamp TLAS max_t to ground hit + 0.015m flush-plaza epsilon (or fog_d for sky rays)
-    %t_ground = scf.select %sea_valid, %t_sea_raw, %t_terr : f32
-    %has_ground = scalar.ori %terr_hit, %sea_valid : i1
-    %eps_plaza = scalar.constant 0.015 : f32
-    %t_ground_pad = scalar.addf %t_ground, %eps_plaza : f32
-    %tlas_cap = scf.select %has_ground, %t_ground_pad, %fog_d : f32
-
-    // 3. Trace 2-level Front-to-Back Stackless World TLAS -> Analytic Primitives / BLAS
-    %hit_t, %hnx, %hny, %hnz, %hit_tri, %hit_inst = func.call @trace_tlas(
-        %tlas, %inst, %blas, %tris, %tlas_cnt,
-        %ox, %oy, %oz, %dx, %dy, %dz, %tlas_cap, %false_b)
-        : (buffer, buffer, buffer, buffer, i32, f32, f32, f32, f32, f32, f32, f32, i1)
-        -> (f32, f32, f32, f32, i32, i32)
-
-    %use_mesh = scalar.cmpi sge, %hit_tri, %zi : i32
-    %no_mesh = scalar.xori %use_mesh, %true_b : i1
-    %sea_hit = scalar.andi %no_mesh, %sea_valid : i1
-    %_t67 = scalar.xori %sea_valid, %true_b : i1
-    %_t68 = scalar.andi %terr_hit, %_t67 : i1
-    %use_terr = scalar.andi %no_mesh, %_t68 : i1
-
-    %fr, %fg, %fb = scf.if %use_mesh -> (f32, f32, f32) {
-      // Shade hit triangle on instance (override_color or per-triangle TriColor)
-      %i64 = scalar.extui %hit_inst : i32 to i64
-      %_t70 = index.cast %i64 : i64 to index
-      %ioff = index.mul %_t70, %c128 : index
-      %_t71 = index.constant 108 : index
-      %_t72 = index.add %ioff, %_t71 : index
-      %vfl = buffer.view %inst[%_t72] : buffer -> view<1xi32>
-      %flags = view.load<root_in_bounds|type_disjoint> %vfl[0] : view<1xi32> -> i32
-      %_t73 = scalar.constant 1 : i32
-      %_t74 = scalar.andi %flags, %_t73 : i32
-      %use_ov = scalar.cmpi ne, %_t74, %zi : i32
-
-      %t64 = scalar.extui %hit_tri : i32 to i64
-      %_t75 = index.cast %t64 : i64 to index
-      %coff = index.mul %_t75, %c16 : index
-      %_t76 = buffer.view %colors[%coff] : buffer -> view<4xf32>
-      %tc4 = vector.load<root_in_bounds> %_t76[0] : view<4xf32> -> vector<4xf32>
-      %_t77 = index.add %ioff, %c112 : index
-      %_t78 = buffer.view %inst[%_t77] : buffer -> view<4xf32>
-      %ov4 = vector.load<root_in_bounds> %_t78[0] : view<4xf32> -> vector<4xf32>
-
-      %_t79 = vector.extract %ov4[0] : vector<4xf32> -> f32
-      %_t80 = vector.extract %tc4[0] : vector<4xf32> -> f32
-      %br = scf.select %use_ov, %_t79, %_t80 : f32
-      %_t81 = vector.extract %ov4[1] : vector<4xf32> -> f32
-      %_t82 = vector.extract %tc4[1] : vector<4xf32> -> f32
-      %bg = scf.select %use_ov, %_t81, %_t82 : f32
-      %_t83 = vector.extract %ov4[2] : vector<4xf32> -> f32
-      %_t84 = vector.extract %tc4[2] : vector<4xf32> -> f32
-      %bb = scf.select %use_ov, %_t83, %_t84 : f32
-      %_t85 = vector.extract %ov4[3] : vector<4xf32> -> f32
-      %_t86 = vector.extract %tc4[3] : vector<4xf32> -> f32
-      %gloss = scf.select %use_ov, %_t85, %_t86 : f32
-
-      // Compute N.L first: skip shadow ray completely on back-facing or distant surfaces!
-      %ndotl0 = func.call pure @dot3(%hnx, %hny, %hnz, %sx, %sy, %sz) : (f32, f32, f32, f32, f32, f32) -> (f32)
-      %ndotl = func.call pure @fmax(%ndotl0, %zf) : (f32, f32) -> (f32)
-      %sh_eps = scalar.constant 0.01 : f32
-      %sh_max_d = scalar.constant 110.0 : f32
-      %sh_lit = scalar.cmpf ogt, %ndotl, %sh_eps : f32
-      %sh_near = scalar.cmpf olt, %hit_t, %sh_max_d : f32
-      %do_sh = scalar.andi %sh_lit, %sh_near : i1
-      %vis = scf.if %do_sh -> (f32) {
-        %_t87 = scalar.mulf %dx, %hit_t : f32
-        %px = scalar.addf %ox, %_t87 : f32
-        %_t88 = scalar.mulf %dy, %hit_t : f32
-        %py = scalar.addf %oy, %_t88 : f32
-        %_t89 = scalar.mulf %dz, %hit_t : f32
-        %pz = scalar.addf %oz, %_t89 : f32
-        %sbias = scalar.constant 0.015 : f32
-        %_t90 = scalar.mulf %hnx, %sbias : f32
-        %sox = scalar.addf %px, %_t90 : f32
-        %_t91 = scalar.mulf %hny, %sbias : f32
-        %soy = scalar.addf %py, %_t91 : f32
-        %_t92 = scalar.mulf %hnz, %sbias : f32
-        %soz = scalar.addf %pz, %_t92 : f32
-        %sh_lim = scalar.constant 90.0 : f32
-        %st, %_snx, %_sny, %_snz, %stri, %_si = func.call @trace_tlas(
-            %tlas, %inst, %blas, %tris, %tlas_cnt,
-            %sox, %soy, %soz, %sx, %sy, %sz, %sh_lim, %true_b)
-            : (buffer, buffer, buffer, buffer, i32, f32, f32, f32, f32, f32, f32, f32, i1)
-            -> (f32, f32, f32, f32, i32, i32)
-        %in_sh = scalar.cmpi sge, %stri, %zi : i32
-        %_t93 = scalar.constant 0.25 : f32
-        %v0_m = scf.select %in_sh, %_t93, %one : f32
-        scf.yield %v0_m : f32
-      } else {
-        scf.yield %one : f32
-      }
-      %_t94 = scalar.constant 0.55 : f32
-      %_t95 = scalar.constant 0.45 : f32
-      %_t96 = scalar.mulf %hny, %_t95 : f32
-      %hemi = scalar.addf %_t94, %_t96 : f32
-      %_t97 = scalar.mulf %ndotl, %vis : f32
-      %_t98 = scalar.constant 1.05 : f32
-      %diff = scalar.mulf %_t97, %_t98 : f32
+    %ndotl = func.call pure @fmax(%snd0, %zf) : (f32, f32) -> (f32)
+    %_t94 = scalar.constant 0.55 : f32
+    %_t95 = scalar.constant 0.45 : f32
+    %_t96 = scalar.mulf %hny, %_t95 : f32
+    %hemi = scalar.addf %_t94, %_t96 : f32
+    %_t97 = scalar.mulf %ndotl, %vis : f32
+    %_t98 = scalar.constant 1.05 : f32
+    %diff = scalar.mulf %_t97, %_t98 : f32
 
       // Blinn-Phong specular + Fresnel sky reflection (skip reflection clouds on matte surfaces!)
       %hx0 = scalar.subf %sx, %dx : f32
@@ -1785,38 +1986,11 @@ kernel.def @LoomWorldTrace() {
       scf.yield %mr, %mg, %mb : f32, f32, f32
     } else {
       %or, %og, %ob = scf.if %use_terr -> (f32, f32, f32) {
-        // Heightfield terrain shading (sand / grass / alpine rock) + BVH sun shadows
-        %_t123 = scalar.mulf %dx, %t_terr : f32
-        %px = scalar.addf %ox, %_t123 : f32
-        %_t124 = scalar.mulf %dy, %t_terr : f32
-        %py = scalar.addf %oy, %_t124 : f32
-        %_t125 = scalar.mulf %dz, %t_terr : f32
-        %pz = scalar.addf %oz, %_t125 : f32
-
-        %ndotl0 = func.call pure @dot3(%tnx, %tny, %tnz, %sx, %sy, %sz) : (f32, f32, f32, f32, f32, f32) -> (f32)
-        %ndotl = func.call pure @fmax(%ndotl0, %zf) : (f32, f32) -> (f32)
-        %t_sh_eps = scalar.constant 0.01 : f32
-        %t_sh_max = scalar.constant 95.0 : f32
-        %_s1501 = scalar.cmpf ogt, %ndotl, %t_sh_eps : f32
-        %_s1502 = scalar.cmpf olt, %t_terr, %t_sh_max : f32
-        %t_sh_ok = scalar.andi %_s1501, %_s1502 : i1
-        %vis = scf.if %t_sh_ok -> (f32) {
-          %_t126 = scalar.constant 0.05 : f32
-          %_t127 = scalar.addf %py, %_t126 : f32
-          %t_sh_lim = scalar.constant 85.0 : f32
-          %st, %_snx, %_sny, %_snz, %stri, %_si = func.call @trace_tlas(
-              %tlas, %inst, %blas, %tris, %tlas_cnt,
-              %px, %_t127, %pz,
-              %sx, %sy, %sz, %t_sh_lim, %true_b)
-              : (buffer, buffer, buffer, buffer, i32, f32, f32, f32, f32, f32, f32, f32, i1)
-              -> (f32, f32, f32, f32, i32, i32)
-          %in_sh = scalar.cmpi sge, %stri, %zi : i32
-          %_t128 = scalar.constant 0.30 : f32
-          %v0_t = scf.select %in_sh, %_t128, %one : f32
-          scf.yield %v0_t : f32
-        } else {
-          scf.yield %one : f32
-        }
+        // Heightfield terrain shading (sand / grass / alpine rock) using unified `%vis`
+        %px = scalar.addf %sp_x, %zf : f32
+        %py = scalar.addf %sp_y, %zf : f32
+        %pz = scalar.addf %sp_z, %zf : f32
+        %ndotl = func.call pure @fmax(%snd0, %zf) : (f32, f32) -> (f32)
 
         // Multi-scale procedural grass + warm soil patches + turf blade micro-grain
         %g_s0 = scalar.constant 0.085 : f32
@@ -1940,29 +2114,8 @@ kernel.def @LoomWorldTrace() {
         scf.yield %fr_t, %fg_t, %fb_t : f32, f32, f32
       } else {
         %sr, %sg, %sb = scf.if %sea_hit -> (f32, f32, f32) {
-          %_t150 = scalar.mulf %dx, %t_sea_raw : f32
-          %px = scalar.addf %ox, %_t150 : f32
-          %_t151 = scalar.mulf %dz, %t_sea_raw : f32
-          %pz = scalar.addf %oz, %_t151 : f32
-          %s_sh_max = scalar.constant 95.0 : f32
-          %s_sh_ok = scalar.cmpf olt, %t_sea_raw, %s_sh_max : f32
-          %vis = scf.if %s_sh_ok -> (f32) {
-            %_t152 = scalar.constant 0.02 : f32
-            %_t153 = scalar.addf %sea_lvl, %_t152 : f32
-            %s_sh_lim = scalar.constant 85.0 : f32
-            %st, %_snx, %_sny, %_snz, %stri, %_si = func.call @trace_tlas(
-                %tlas, %inst, %blas, %tris, %tlas_cnt,
-                %px, %_t153, %pz,
-                %sx, %sy, %sz, %s_sh_lim, %true_b)
-                : (buffer, buffer, buffer, buffer, i32, f32, f32, f32, f32, f32, f32, f32, i1)
-                -> (f32, f32, f32, f32, i32, i32)
-            %in_sh = scalar.cmpi sge, %stri, %zi : i32
-            %_t154 = scalar.constant 0.30 : f32
-            %v0_s = scf.select %in_sh, %_t154, %one : f32
-            scf.yield %v0_s : f32
-          } else {
-            scf.yield %one : f32
-          }
+          %px = scalar.addf %sp_x, %zf : f32
+          %pz = scalar.addf %sp_z, %zf : f32
 
           %wr, %wg, %wb = scf.if %has_terr -> (f32, f32, f32) {
             // Ray-traced water plane with Fresnel sky reflection + sun glint
@@ -2045,12 +2198,743 @@ kernel.def @LoomWorldTrace() {
 
     %rgba = func.call pure @pack_rgba(%fr, %fg, %fb) : (f32, f32, f32) -> (i32)
     %row_off = scalar.muli %py_i, %w_px : i32
-    %p_lin = scalar.addi %row_off, %px_i : i32
+    %p_lin0 = scalar.addi %row_off, %px_i : i32
+    %p_lin = scalar.addi %p_lin0, %pix_off : i32
     %gid64 = scalar.extui %p_lin : i32 to i64
     %_t183 = index.cast %gid64 : i64 to index
     %pidx = index.mul %_t183, %c4 : index
     %vp = buffer.view %pixels[%pidx] : buffer -> view<1xi32>
     view.store<root_in_bounds> %rgba, %vp[0] : i32, view<1xi32>
+  func.return
+}
+
+// Shared primary ray + terrain/sea + screen-space tile binning (<=16) + FP32 BVH fallback.
+func.def inline @primary_fp32(
+    %tlas: buffer, %inst: buffer, %blas: buffer, %tris: buffer, %terrain: buffer,
+    %aabbs: buffer, %tile_counts: buffer, %tile_lists: buffer,
+    %w_px: i32, %h_px: i32, %tlas_cnt: i32, %terr_side: i32, %bin_tx: i32, %bin_ty: i32,
+    %want_bins: i1, %px_i: i32, %py_i: i32,
+    %ox: f32, %oy: f32, %oz: f32, %tan_fov: f32,
+    %rx: f32, %ry: f32, %rz: f32, %aspect: f32,
+    %ux: f32, %uy: f32, %uz: f32, %sea_lvl: f32,
+    %fx: f32, %fy: f32, %fz: f32,
+    %tox: f32, %toz: f32, %tcell: f32, %tinv: f32, %fog_d: f32, %tmin_y: f32, %tmax_y: f32)
+    -> (f32, f32, f32, i1, i1, i1, i1, f32, f32, f32, f32, i32, i32, f32, f32, f32, f32, f32) {
+  %zi = scalar.constant 0 : i32
+  %c4_i = scalar.constant 4 : i32
+  %c5_i = scalar.constant 5 : i32
+  %c16_i = scalar.constant 16 : i32
+  %neg1 = scalar.constant -1 : i32
+  %zf = scalar.constant 0.0 : f32
+  %one = scalar.constant 1.0 : f32
+  %two = scalar.constant 2.0 : f32
+  %half = scalar.constant 0.5 : f32
+  %false_b = scalar.constant 0 : i1
+  %true_b = scalar.constant 1 : i1
+  %c4 = index.constant 4 : index
+
+  %fpx = scalar.uitofp %px_i : i32 to f32
+  %fpy = scalar.uitofp %py_i : i32 to f32
+  %fw = scalar.uitofp %w_px : i32 to f32
+  %fh = scalar.uitofp %h_px : i32 to f32
+  %_t51 = scalar.addf %fpx, %half : f32
+  %u0 = scalar.divf %_t51, %fw : f32
+  %_t52 = scalar.addf %fpy, %half : f32
+  %v0 = scalar.divf %_t52, %fh : f32
+  %_t53 = scalar.mulf %u0, %two : f32
+  %ndcx = scalar.subf %_t53, %one : f32
+  %_t54 = scalar.mulf %v0, %two : f32
+  %ndcy = scalar.subf %one, %_t54 : f32
+  %_t55 = scalar.mulf %ndcx, %aspect : f32
+  %sx_c = scalar.mulf %_t55, %tan_fov : f32
+  %sy_c = scalar.mulf %ndcy, %tan_fov : f32
+  %_t56 = scalar.mulf %rx, %sx_c : f32
+  %_t57 = scalar.addf %fx, %_t56 : f32
+  %_t58 = scalar.mulf %ux, %sy_c : f32
+  %dx0 = scalar.addf %_t57, %_t58 : f32
+  %_t59 = scalar.mulf %ry, %sx_c : f32
+  %_t60 = scalar.addf %fy, %_t59 : f32
+  %_t61 = scalar.mulf %uy, %sy_c : f32
+  %dy0 = scalar.addf %_t60, %_t61 : f32
+  %_t62 = scalar.mulf %rz, %sx_c : f32
+  %_t63 = scalar.addf %fz, %_t62 : f32
+  %_t64 = scalar.mulf %uz, %sy_c : f32
+  %dz0 = scalar.addf %_t63, %_t64 : f32
+  %rdx, %rdy, %rdz = func.call pure @norm3(%dx0, %dy0, %dz0) : (f32, f32, f32) -> (f32, f32, f32)
+
+  %ht_b = scalar.cmpi sgt, %terr_side, %zi : i32
+  %tt_o, %tnx_o, %tny_o, %tnz_o, %th_o = scf.if %ht_b -> (f32, f32, f32, f32, i1) {
+    %tt, %tx, %ty, %tz, %th = func.call @trace_terrain(
+        %terrain, %terr_side, %tox, %toz, %tcell, %tinv, %tmin_y, %tmax_y,
+        %ox, %oy, %oz, %rdx, %rdy, %rdz, %fog_d)
+        : (buffer, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+        -> (f32, f32, f32, f32, i1)
+    scf.yield %tt, %tx, %ty, %tz, %th : f32, f32, f32, f32, i1
+  } else {
+    scf.yield %fog_d, %zf, %one, %zf, %false_b : f32, f32, f32, f32, i1
+  }
+
+  %neg_eps = scalar.constant -1.0e-5 : f32
+  %down = scalar.cmpf olt, %rdy, %neg_eps : f32
+  %safe_dy = scf.select %down, %rdy, %neg_eps : f32
+  %_t65 = scalar.subf %sea_lvl, %oy : f32
+  %ts_raw = scalar.divf %_t65, %safe_dy : f32
+  %_t66 = scalar.constant 0.01 : f32
+  %sea_pos = scalar.cmpf ogt, %ts_raw, %_t66 : f32
+  %sea_before_t = scalar.cmpf olt, %ts_raw, %tt_o : f32
+  %s_ok0 = scalar.andi %down, %sea_pos : i1
+  %sea_valid = scalar.andi %s_ok0, %sea_before_t : i1
+
+  %t_ground = scf.select %sea_valid, %ts_raw, %tt_o : f32
+  %has_ground = scalar.ori %th_o, %sea_valid : i1
+  %eps_plaza = scalar.constant 0.015 : f32
+  %t_ground_pad = scalar.addf %t_ground, %eps_plaza : f32
+  %tlas_cap = scf.select %has_ground, %t_ground_pad, %fog_d : f32
+
+  %has_objs = scalar.cmpi sgt, %tlas_cnt, %zi : i32
+  %m_t, %m_nx, %m_ny, %m_nz, %m_tri, %m_inst = scf.if %has_objs -> (f32, f32, f32, f32, i32, i32) {
+    %btx = scalar.shrui %px_i, %c5_i : i32
+    %bty = scalar.shrui %py_i, %c5_i : i32
+    %brow = scalar.muli %bty, %bin_tx : i32
+    %btid = scalar.addi %brow, %btx : i32
+    %ntiles = scalar.muli %bin_tx, %bin_ty : i32
+    %bt64 = scalar.extui %btid : i32 to i64
+    %bti = index.cast %bt64 : i64 to index
+    %btoff = index.mul %bti, %c4 : index
+    %vbc = buffer.view %tile_counts[%btoff] : buffer -> view<1xi32>
+    %t_cnt = view.load<root_in_bounds|type_disjoint> %vbc[0] : view<1xi32> -> i32
+    %gn64 = scalar.extui %ntiles : i32 to i64
+    %gni = index.cast %gn64 : i64 to index
+    %gnoff = index.mul %gni, %c4 : index
+    %vgc = buffer.view %tile_counts[%gnoff] : buffer -> view<1xi32>
+    %g_cnt = view.load<root_in_bounds|type_disjoint> %vgc[0] : view<1xi32> -> i32
+
+    %ok_tc = scalar.cmpi sle, %t_cnt, %c16_i : i32
+    %ok_gc = scalar.cmpi sle, %g_cnt, %c16_i : i32
+    %ok_b0 = scalar.andi %want_bins, %ok_tc : i1
+    %use_bins = scalar.andi %ok_b0, %ok_gc : i1
+
+    %pt, %pnx, %pny, %pnz, %ptri, %pinst = scf.if %use_bins -> (f32, f32, f32, f32, i32, i32) {
+      %rix = func.call pure @safe_inv(%rdx) : (f32) -> (f32)
+      %riy = func.call pure @safe_inv(%rdy) : (f32) -> (f32)
+      %riz = func.call pure @safe_inv(%rdz) : (f32) -> (f32)
+      %gbase = scalar.shli %ntiles, %c4_i : i32
+      %t0, %x0, %y0, %z0, %tr0, %in0 = func.call @trace_list(
+          %aabbs, %tile_lists, %inst, %blas, %tris, %gbase, %g_cnt,
+          %ox, %oy, %oz, %rdx, %rdy, %rdz, %rix, %riy, %riz,
+          %tlas_cap, %zf, %one, %zf, %neg1, %neg1)
+          : (buffer, buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i32, i32)
+          -> (f32, f32, f32, f32, i32, i32)
+      %tbase = scalar.shli %btid, %c4_i : i32
+      %t1, %x1, %y1, %z1, %tr1, %in1 = func.call @trace_list(
+          %aabbs, %tile_lists, %inst, %blas, %tris, %tbase, %t_cnt,
+          %ox, %oy, %oz, %rdx, %rdy, %rdz, %rix, %riy, %riz,
+          %t0, %x0, %y0, %z0, %tr0, %in0)
+          : (buffer, buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i32, i32)
+          -> (f32, f32, f32, f32, i32, i32)
+      scf.yield %t1, %x1, %y1, %z1, %tr1, %in1 : f32, f32, f32, f32, i32, i32
+    } else {
+      %et, %ex, %ey, %ez, %etr, %ein = func.call @trace_tlas(
+          %tlas, %inst, %blas, %tris, %zi, %tlas_cnt,
+          %ox, %oy, %oz, %rdx, %rdy, %rdz, %tlas_cap, %false_b)
+          : (buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32, f32, i1)
+          -> (f32, f32, f32, f32, i32, i32)
+      scf.yield %et, %ex, %ey, %ez, %etr, %ein : f32, f32, f32, f32, i32, i32
+    }
+    scf.yield %pt, %pnx, %pny, %pnz, %ptri, %pinst : f32, f32, f32, f32, i32, i32
+  } else {
+    scf.yield %tlas_cap, %zf, %one, %zf, %neg1, %neg1 : f32, f32, f32, f32, i32, i32
+  }
+
+  %um = scalar.cmpi sge, %m_tri, %zi : i32
+  %nm = scalar.xori %um, %true_b : i1
+  %sh_b = scalar.andi %nm, %sea_valid : i1
+  %nsv = scalar.xori %sea_valid, %true_b : i1
+  %ut0 = scalar.andi %th_o, %nsv : i1
+  %ut_b = scalar.andi %nm, %ut0 : i1
+  func.return %rdx, %rdy, %rdz, %ht_b, %um, %ut_b, %sh_b,
+              %m_t, %m_nx, %m_ny, %m_nz, %m_tri, %m_inst,
+              %tt_o, %tnx_o, %tny_o, %tnz_o, %ts_raw
+      : f32, f32, f32, i1, i1, i1, i1, f32, f32, f32, f32, i32, i32, f32, f32, f32, f32, f32
+}
+
+// ============================================================================
+// ENTRY 1 (DEFAULT): Ultra-lean 64-lane 8x8 Full-Res FP32 (0 B workgroup mem!)
+// ============================================================================
+kernel.def @LoomWorldTrace() {
+  %w = index.constant 65536 : index
+  %one = index.constant 1 : index
+  %lanes = index.constant 64 : index
+  kernel.launch.config workgroups(%w, %one, %one) workgroup_size(%lanes, %one, %one) : index
+} launch(%0: buffer, %1: buffer, %2: buffer, %3: buffer, %4: buffer, %5: buffer, %6: buffer, %7: buffer, %8: buffer, %9: buffer, %10: buffer, %11: buffer) {
+  %cam = buffer.assume.noalias %0 : buffer
+  %tlas = buffer.assume.noalias %1 : buffer
+  %inst = buffer.assume.noalias %2 : buffer
+  %blas = buffer.assume.noalias %3 : buffer
+  %tris = buffer.assume.noalias %4 : buffer
+  %colors = buffer.assume.noalias %5 : buffer
+  %terrain = buffer.assume.noalias %6 : buffer
+  %pixels = buffer.assume.noalias %7 : buffer
+  %aabbs = buffer.assume.noalias %8 : buffer
+  %tile_counts = buffer.assume.noalias %9 : buffer
+  %tile_lists = buffer.assume.noalias %10 : buffer
+
+  %wg = kernel.workgroup.id<x> : index
+  %wi = kernel.workitem.id<x> : index
+  %wg32 = index.cast %wg : index to i32
+  %wi32 = index.cast %wi : index to i32
+
+  %c0 = index.constant 0 : index
+  %c4 = index.constant 4 : index
+  %c8 = index.constant 8 : index
+  %c12 = index.constant 12 : index
+  %c16 = index.constant 16 : index
+  %c32 = index.constant 32 : index
+  %c48 = index.constant 48 : index
+  %c64 = index.constant 64 : index
+  %c80 = index.constant 80 : index
+  %c96 = index.constant 96 : index
+  %c112 = index.constant 112 : index
+  %c128 = index.constant 128 : index
+  %c144 = index.constant 144 : index
+  %c160 = index.constant 160 : index
+  %c164 = index.constant 164 : index
+  %c172 = index.constant 172 : index
+  %c176 = index.constant 176 : index
+  %c180 = index.constant 180 : index
+  %c184 = index.constant 184 : index
+
+  %vw = buffer.view %cam[%c0] : buffer -> view<1xi32>
+  %w_px = view.load<root_in_bounds|type_disjoint> %vw[0] : view<1xi32> -> i32
+  %vh = buffer.view %cam[%c4] : buffer -> view<1xi32>
+  %h_px = view.load<root_in_bounds|type_disjoint> %vh[0] : view<1xi32> -> i32
+  %c7_i = scalar.constant 7 : i32
+  %c3_i = scalar.constant 3 : i32
+  %w_p7 = scalar.addi %w_px, %c7_i : i32
+  %tiles_x = scalar.shrui %w_p7, %c3_i : i32
+  %tile_y = scalar.divui %wg32, %tiles_x : i32
+  %tile_x = scalar.remui %wg32, %tiles_x : i32
+  %loc_x = scalar.andi %wi32, %c7_i : i32
+  %loc_y = scalar.shrui %wi32, %c3_i : i32
+  %tx8 = scalar.shli %tile_x, %c3_i : i32
+  %ty8 = scalar.shli %tile_y, %c3_i : i32
+  %px_i = scalar.addi %tx8, %loc_x : i32
+  %py_i = scalar.addi %ty8, %loc_y : i32
+  %in_x = scalar.cmpi ult, %px_i, %w_px : i32
+  %in_y = scalar.cmpi ult, %py_i, %h_px : i32
+  %in_bounds = scalar.andi %in_x, %in_y : i1
+
+  scf.if %in_bounds {
+    %vtc = buffer.view %cam[%c8] : buffer -> view<1xi32>
+    %tlas_cnt = view.load<root_in_bounds|type_disjoint> %vtc[0] : view<1xi32> -> i32
+    %vts = buffer.view %cam[%c12] : buffer -> view<1xi32>
+    %terr_side = view.load<root_in_bounds|type_disjoint> %vts[0] : view<1xi32> -> i32
+    %vsho = buffer.view %cam[%c160] : buffer -> view<1xi32>
+    %sh_off = view.load<root_in_bounds|type_disjoint> %vsho[0] : view<1xi32> -> i32
+    %vshc = buffer.view %cam[%c164] : buffer -> view<1xi32>
+    %sh_cnt = view.load<root_in_bounds|type_disjoint> %vshc[0] : view<1xi32> -> i32
+    %vrf = buffer.view %cam[%c172] : buffer -> view<1xi32>
+    %rflags = view.load<root_in_bounds|type_disjoint> %vrf[0] : view<1xi32> -> i32
+    %vpo = buffer.view %cam[%c176] : buffer -> view<1xi32>
+    %pix_off = view.load<root_in_bounds|type_disjoint> %vpo[0] : view<1xi32> -> i32
+    %vbtx = buffer.view %cam[%c180] : buffer -> view<1xi32>
+    %bin_tx = view.load<root_in_bounds|type_disjoint> %vbtx[0] : view<1xi32> -> i32
+    %vbty = buffer.view %cam[%c184] : buffer -> view<1xi32>
+    %bin_ty = view.load<root_in_bounds|type_disjoint> %vbty[0] : view<1xi32> -> i32
+
+    %zi = scalar.constant 0 : i32
+    %c4_i = scalar.constant 4 : i32
+    %zf = scalar.constant 0.0 : f32
+    %one = scalar.constant 1.0 : f32
+    %f_tb0 = scalar.andi %rflags, %c4_i : i32
+    %want_bins = scalar.cmpi ne, %f_tb0, %zi : i32
+
+    %_t43 = buffer.view %cam[%c16] : buffer -> view<4xf32>
+    %cpos = vector.load<root_in_bounds> %_t43[0] : view<4xf32> -> vector<4xf32>
+    %_t44 = buffer.view %cam[%c32] : buffer -> view<4xf32>
+    %crgt = vector.load<root_in_bounds> %_t44[0] : view<4xf32> -> vector<4xf32>
+    %_t45 = buffer.view %cam[%c48] : buffer -> view<4xf32>
+    %cup  = vector.load<root_in_bounds> %_t45[0] : view<4xf32> -> vector<4xf32>
+    %_t46 = buffer.view %cam[%c64] : buffer -> view<4xf32>
+    %cfwd = vector.load<root_in_bounds> %_t46[0] : view<4xf32> -> vector<4xf32>
+    %_t47 = buffer.view %cam[%c80] : buffer -> view<4xf32>
+    %csun = vector.load<root_in_bounds> %_t47[0] : view<4xf32> -> vector<4xf32>
+    %_t48 = buffer.view %cam[%c96] : buffer -> view<4xf32>
+    %cterr = vector.load<root_in_bounds> %_t48[0] : view<4xf32> -> vector<4xf32>
+    %_t49 = buffer.view %cam[%c112] : buffer -> view<4xf32>
+    %chz = vector.load<root_in_bounds> %_t49[0] : view<4xf32> -> vector<4xf32>
+    %_t50 = buffer.view %cam[%c128] : buffer -> view<4xf32>
+    %czn = vector.load<root_in_bounds> %_t50[0] : view<4xf32> -> vector<4xf32>
+    %_t50b = buffer.view %cam[%c144] : buffer -> view<4xf32>
+    %ctb = vector.load<root_in_bounds> %_t50b[0] : view<4xf32> -> vector<4xf32>
+
+    %ox = vector.extract %cpos[0] : vector<4xf32> -> f32
+    %oy = vector.extract %cpos[1] : vector<4xf32> -> f32
+    %oz = vector.extract %cpos[2] : vector<4xf32> -> f32
+    %tan_fov = vector.extract %cpos[3] : vector<4xf32> -> f32
+    %rx = vector.extract %crgt[0] : vector<4xf32> -> f32
+    %ry = vector.extract %crgt[1] : vector<4xf32> -> f32
+    %rz = vector.extract %crgt[2] : vector<4xf32> -> f32
+    %aspect = vector.extract %crgt[3] : vector<4xf32> -> f32
+    %ux = vector.extract %cup[0] : vector<4xf32> -> f32
+    %uy = vector.extract %cup[1] : vector<4xf32> -> f32
+    %uz = vector.extract %cup[2] : vector<4xf32> -> f32
+    %sea_lvl = vector.extract %cup[3] : vector<4xf32> -> f32
+    %fx = vector.extract %cfwd[0] : vector<4xf32> -> f32
+    %fy = vector.extract %cfwd[1] : vector<4xf32> -> f32
+    %fz = vector.extract %cfwd[2] : vector<4xf32> -> f32
+    %sx = vector.extract %csun[0] : vector<4xf32> -> f32
+    %sy = vector.extract %csun[1] : vector<4xf32> -> f32
+    %sz = vector.extract %csun[2] : vector<4xf32> -> f32
+    %time_s = vector.extract %csun[3] : vector<4xf32> -> f32
+    %tox = vector.extract %cterr[0] : vector<4xf32> -> f32
+    %toz = vector.extract %cterr[1] : vector<4xf32> -> f32
+    %tcell = vector.extract %cterr[2] : vector<4xf32> -> f32
+    %tinv = vector.extract %cterr[3] : vector<4xf32> -> f32
+    %hzr = vector.extract %chz[0] : vector<4xf32> -> f32
+    %hzg = vector.extract %chz[1] : vector<4xf32> -> f32
+    %hzb = vector.extract %chz[2] : vector<4xf32> -> f32
+    %fog_d = vector.extract %chz[3] : vector<4xf32> -> f32
+    %znr = vector.extract %czn[0] : vector<4xf32> -> f32
+    %zng = vector.extract %czn[1] : vector<4xf32> -> f32
+    %znb = vector.extract %czn[2] : vector<4xf32> -> f32
+    %tmin_y = vector.extract %ctb[0] : vector<4xf32> -> f32
+    %tmax_y = vector.extract %ctb[1] : vector<4xf32> -> f32
+    %cloud_cov = vector.extract %ctb[2] : vector<4xf32> -> f32
+
+    %dx, %dy, %dz, %has_terr, %use_mesh, %use_terr, %sea_hit,
+        %hit_t, %hnx, %hny, %hnz, %hit_tri, %hit_inst,
+        %t_terr, %tnx, %tny, %tnz, %t_sea_raw = func.call @primary_fp32(
+        %tlas, %inst, %blas, %tris, %terrain, %aabbs, %tile_counts, %tile_lists,
+        %w_px, %h_px, %tlas_cnt, %terr_side, %bin_tx, %bin_ty, %want_bins, %px_i, %py_i,
+        %ox, %oy, %oz, %tan_fov, %rx, %ry, %rz, %aspect, %ux, %uy, %uz, %sea_lvl,
+        %fx, %fy, %fz, %tox, %toz, %tcell, %tinv, %fog_d, %tmin_y, %tmax_y)
+        : (buffer, buffer, buffer, buffer, buffer, buffer, buffer, buffer, i32, i32, i32, i32, i32, i32, i1, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+        -> (f32, f32, f32, i1, i1, i1, i1, f32, f32, f32, f32, i32, i32, f32, f32, f32, f32, f32)
+
+    %any_s0 = scalar.ori %use_mesh, %use_terr : i1
+    %any_surf = scalar.ori %any_s0, %sea_hit : i1
+    %surf_t0 = scf.select %use_mesh, %hit_t, %t_terr : f32
+    %surf_t = scf.select %sea_hit, %t_sea_raw, %surf_t0 : f32
+    %snx0 = scf.select %use_mesh, %hnx, %tnx : f32
+    %sny0 = scf.select %use_mesh, %hny, %tny : f32
+    %snz0 = scf.select %use_mesh, %hnz, %tnz : f32
+    %snx = scf.select %sea_hit, %zf, %snx0 : f32
+    %sny = scf.select %sea_hit, %one, %sny0 : f32
+    %snz = scf.select %sea_hit, %zf, %snz0 : f32
+    %snd0 = func.call pure @dot3(%snx, %sny, %snz, %sx, %sy, %sz) : (f32, f32, f32, f32, f32, f32) -> (f32)
+
+    %sp_x0 = scalar.mulf %dx, %surf_t : f32
+    %sp_x = scalar.addf %ox, %sp_x0 : f32
+    %sp_y0 = scalar.mulf %dy, %surf_t : f32
+    %sp_y = scalar.addf %oy, %sp_y0 : f32
+    %sp_z0 = scalar.mulf %dz, %surf_t : f32
+    %sp_z = scalar.addf %oz, %sp_z0 : f32
+
+    %sh_eps = scalar.constant 0.01 : f32
+    %sh_max_m = scalar.constant 110.0 : f32
+    %sh_max_g = scalar.constant 95.0 : f32
+    %sh_max_d = scf.select %use_mesh, %sh_max_m, %sh_max_g : f32
+    %sh_lim_m = scalar.constant 90.0 : f32
+    %sh_lim_g = scalar.constant 85.0 : f32
+    %sh_lim = scf.select %use_mesh, %sh_lim_m, %sh_lim_g : f32
+    %sh_dark_m = scalar.constant 0.25 : f32
+    %sh_dark_g = scalar.constant 0.30 : f32
+    %sh_dark = scf.select %use_mesh, %sh_dark_m, %sh_dark_g : f32
+    %sb_m = scalar.constant 0.015 : f32
+    %sb_t = scalar.constant 0.05 : f32
+    %sb_s = scalar.constant 0.02 : f32
+    %sb0 = scf.select %use_mesh, %sb_m, %sb_t : f32
+    %sbias = scf.select %sea_hit, %sb_s, %sb0 : f32
+
+    %sh_lit = scalar.cmpf ogt, %snd0, %sh_eps : f32
+    %sh_near = scalar.cmpf olt, %surf_t, %sh_max_d : f32
+    %sh_a0 = scalar.andi %any_surf, %sh_lit : i1
+    %need_sh = scalar.andi %sh_a0, %sh_near : i1
+    %vis = scf.if %need_sh -> (f32) {
+      %so_x0 = scalar.mulf %snx, %sbias : f32
+      %so_x = scalar.addf %sp_x, %so_x0 : f32
+      %so_y0 = scalar.mulf %sny, %sbias : f32
+      %so_y = scalar.addf %sp_y, %so_y0 : f32
+      %so_z0 = scalar.mulf %snz, %sbias : f32
+      %so_z = scalar.addf %sp_z, %so_z0 : f32
+      %v = func.call @eval_shadow_fp32(
+          %tlas, %inst, %blas, %tris, %sh_off, %sh_cnt,
+          %so_x, %so_y, %so_z, %sx, %sy, %sz, %sh_lim, %sh_dark)
+          : (buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32) -> (f32)
+      scf.yield %v : f32
+    } else {
+      scf.yield %one : f32
+    }
+
+    func.call @shade_and_store(
+        %inst, %colors, %pixels, %w_px, %pix_off, %px_i, %py_i,
+        %has_terr, %use_mesh, %use_terr, %sea_hit,
+        %dx, %dy, %dz, %sx, %sy, %sz, %time_s, %sea_lvl,
+        %hzr, %hzg, %hzb, %fog_d, %znr, %zng, %znb, %cloud_cov,
+        %hit_t, %hnx, %hny, %hnz, %hit_tri, %hit_inst,
+        %t_terr, %tny, %t_sea_raw, %sp_x, %sp_y, %sp_z, %snd0, %vis)
+        : (buffer, buffer, buffer, i32, i32, i32, i32, i1, i1, i1, i1, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32)
+  }
+  kernel.return
+}
+
+// ============================================================================
+// ENTRY 2 (OPTIONAL): Lean 64-lane 8x8 Compact 16-Byte Quantized BVH (0 B LDS!)
+// ============================================================================
+kernel.def @LoomWorldTraceQ() {
+  %w = index.constant 65536 : index
+  %one = index.constant 1 : index
+  %lanes = index.constant 64 : index
+  kernel.launch.config workgroups(%w, %one, %one) workgroup_size(%lanes, %one, %one) : index
+} launch(%0: buffer, %1: buffer, %2: buffer, %3: buffer, %4: buffer, %5: buffer, %6: buffer, %7: buffer, %8: buffer, %9: buffer, %10: buffer, %11: buffer) {
+  %cam = buffer.assume.noalias %0 : buffer
+  %inst = buffer.assume.noalias %2 : buffer
+  %blas = buffer.assume.noalias %3 : buffer
+  %tris = buffer.assume.noalias %4 : buffer
+  %colors = buffer.assume.noalias %5 : buffer
+  %terrain = buffer.assume.noalias %6 : buffer
+  %pixels = buffer.assume.noalias %7 : buffer
+  %aabbs = buffer.assume.noalias %8 : buffer
+  %tile_counts = buffer.assume.noalias %9 : buffer
+  %tile_lists = buffer.assume.noalias %10 : buffer
+  %qtlas = buffer.assume.noalias %11 : buffer
+
+  %wg = kernel.workgroup.id<x> : index
+  %wi = kernel.workitem.id<x> : index
+  %wg32 = index.cast %wg : index to i32
+  %wi32 = index.cast %wi : index to i32
+
+  %c0 = index.constant 0 : index
+  %c4 = index.constant 4 : index
+  %c8 = index.constant 8 : index
+  %c12 = index.constant 12 : index
+  %c16 = index.constant 16 : index
+  %c32 = index.constant 32 : index
+  %c48 = index.constant 48 : index
+  %c64 = index.constant 64 : index
+  %c80 = index.constant 80 : index
+  %c96 = index.constant 96 : index
+  %c112 = index.constant 112 : index
+  %c128 = index.constant 128 : index
+  %c144 = index.constant 144 : index
+  %c160 = index.constant 160 : index
+  %c164 = index.constant 164 : index
+  %c172 = index.constant 172 : index
+  %c176 = index.constant 176 : index
+  %c180 = index.constant 180 : index
+  %c184 = index.constant 184 : index
+  %c192 = index.constant 192 : index
+  %c208 = index.constant 208 : index
+  %c224 = index.constant 224 : index
+  %c240 = index.constant 240 : index
+
+  %vw = buffer.view %cam[%c0] : buffer -> view<1xi32>
+  %w_px = view.load<root_in_bounds|type_disjoint> %vw[0] : view<1xi32> -> i32
+  %vh = buffer.view %cam[%c4] : buffer -> view<1xi32>
+  %h_px = view.load<root_in_bounds|type_disjoint> %vh[0] : view<1xi32> -> i32
+  %c7_i = scalar.constant 7 : i32
+  %c3_i = scalar.constant 3 : i32
+  %w_p7 = scalar.addi %w_px, %c7_i : i32
+  %tiles_x = scalar.shrui %w_p7, %c3_i : i32
+  %tile_y = scalar.divui %wg32, %tiles_x : i32
+  %tile_x = scalar.remui %wg32, %tiles_x : i32
+  %loc_x = scalar.andi %wi32, %c7_i : i32
+  %loc_y = scalar.shrui %wi32, %c3_i : i32
+  %tx8 = scalar.shli %tile_x, %c3_i : i32
+  %ty8 = scalar.shli %tile_y, %c3_i : i32
+  %px_i = scalar.addi %tx8, %loc_x : i32
+  %py_i = scalar.addi %ty8, %loc_y : i32
+  %in_x = scalar.cmpi ult, %px_i, %w_px : i32
+  %in_y = scalar.cmpi ult, %py_i, %h_px : i32
+  %in_bounds = scalar.andi %in_x, %in_y : i1
+
+  scf.if %in_bounds {
+    %vtc = buffer.view %cam[%c8] : buffer -> view<1xi32>
+    %tlas_cnt = view.load<root_in_bounds|type_disjoint> %vtc[0] : view<1xi32> -> i32
+    %vts = buffer.view %cam[%c12] : buffer -> view<1xi32>
+    %terr_side = view.load<root_in_bounds|type_disjoint> %vts[0] : view<1xi32> -> i32
+    %vsho = buffer.view %cam[%c160] : buffer -> view<1xi32>
+    %sh_off = view.load<root_in_bounds|type_disjoint> %vsho[0] : view<1xi32> -> i32
+    %vshc = buffer.view %cam[%c164] : buffer -> view<1xi32>
+    %sh_cnt = view.load<root_in_bounds|type_disjoint> %vshc[0] : view<1xi32> -> i32
+    %vrf = buffer.view %cam[%c172] : buffer -> view<1xi32>
+    %rflags = view.load<root_in_bounds|type_disjoint> %vrf[0] : view<1xi32> -> i32
+    %vpo = buffer.view %cam[%c176] : buffer -> view<1xi32>
+    %pix_off = view.load<root_in_bounds|type_disjoint> %vpo[0] : view<1xi32> -> i32
+    %vbtx = buffer.view %cam[%c180] : buffer -> view<1xi32>
+    %bin_tx = view.load<root_in_bounds|type_disjoint> %vbtx[0] : view<1xi32> -> i32
+    %vbty = buffer.view %cam[%c184] : buffer -> view<1xi32>
+    %bin_ty = view.load<root_in_bounds|type_disjoint> %vbty[0] : view<1xi32> -> i32
+
+    %zi = scalar.constant 0 : i32
+    %c4_i = scalar.constant 4 : i32
+    %c5_i = scalar.constant 5 : i32
+    %c16_i = scalar.constant 16 : i32
+    %neg1 = scalar.constant -1 : i32
+    %zf = scalar.constant 0.0 : f32
+    %one = scalar.constant 1.0 : f32
+    %two = scalar.constant 2.0 : f32
+    %half = scalar.constant 0.5 : f32
+    %false_b = scalar.constant 0 : i1
+    %true_b = scalar.constant 1 : i1
+    %f_tb0 = scalar.andi %rflags, %c4_i : i32
+    %want_bins = scalar.cmpi ne, %f_tb0, %zi : i32
+
+    %_t43 = buffer.view %cam[%c16] : buffer -> view<4xf32>
+    %cpos = vector.load<root_in_bounds> %_t43[0] : view<4xf32> -> vector<4xf32>
+    %_t44 = buffer.view %cam[%c32] : buffer -> view<4xf32>
+    %crgt = vector.load<root_in_bounds> %_t44[0] : view<4xf32> -> vector<4xf32>
+    %_t45 = buffer.view %cam[%c48] : buffer -> view<4xf32>
+    %cup  = vector.load<root_in_bounds> %_t45[0] : view<4xf32> -> vector<4xf32>
+    %_t46 = buffer.view %cam[%c64] : buffer -> view<4xf32>
+    %cfwd = vector.load<root_in_bounds> %_t46[0] : view<4xf32> -> vector<4xf32>
+    %_t47 = buffer.view %cam[%c80] : buffer -> view<4xf32>
+    %csun = vector.load<root_in_bounds> %_t47[0] : view<4xf32> -> vector<4xf32>
+    %_t48 = buffer.view %cam[%c96] : buffer -> view<4xf32>
+    %cterr = vector.load<root_in_bounds> %_t48[0] : view<4xf32> -> vector<4xf32>
+    %_t49 = buffer.view %cam[%c112] : buffer -> view<4xf32>
+    %chz = vector.load<root_in_bounds> %_t49[0] : view<4xf32> -> vector<4xf32>
+    %_t50 = buffer.view %cam[%c128] : buffer -> view<4xf32>
+    %czn = vector.load<root_in_bounds> %_t50[0] : view<4xf32> -> vector<4xf32>
+    %_t50b = buffer.view %cam[%c144] : buffer -> view<4xf32>
+    %ctb = vector.load<root_in_bounds> %_t50b[0] : view<4xf32> -> vector<4xf32>
+    %vqo = buffer.view %cam[%c192] : buffer -> view<4xf32>
+    %cqo = vector.load<root_in_bounds> %vqo[0] : view<4xf32> -> vector<4xf32>
+    %vqs = buffer.view %cam[%c208] : buffer -> view<4xf32>
+    %cqs = vector.load<root_in_bounds> %vqs[0] : view<4xf32> -> vector<4xf32>
+    %vqso = buffer.view %cam[%c224] : buffer -> view<4xf32>
+    %cqso = vector.load<root_in_bounds> %vqso[0] : view<4xf32> -> vector<4xf32>
+    %vqss = buffer.view %cam[%c240] : buffer -> view<4xf32>
+    %cqss = vector.load<root_in_bounds> %vqss[0] : view<4xf32> -> vector<4xf32>
+
+    %ox = vector.extract %cpos[0] : vector<4xf32> -> f32
+    %oy = vector.extract %cpos[1] : vector<4xf32> -> f32
+    %oz = vector.extract %cpos[2] : vector<4xf32> -> f32
+    %tan_fov = vector.extract %cpos[3] : vector<4xf32> -> f32
+    %rx = vector.extract %crgt[0] : vector<4xf32> -> f32
+    %ry = vector.extract %crgt[1] : vector<4xf32> -> f32
+    %rz = vector.extract %crgt[2] : vector<4xf32> -> f32
+    %aspect = vector.extract %crgt[3] : vector<4xf32> -> f32
+    %ux = vector.extract %cup[0] : vector<4xf32> -> f32
+    %uy = vector.extract %cup[1] : vector<4xf32> -> f32
+    %uz = vector.extract %cup[2] : vector<4xf32> -> f32
+    %sea_lvl = vector.extract %cup[3] : vector<4xf32> -> f32
+    %fx = vector.extract %cfwd[0] : vector<4xf32> -> f32
+    %fy = vector.extract %cfwd[1] : vector<4xf32> -> f32
+    %fz = vector.extract %cfwd[2] : vector<4xf32> -> f32
+    %sx = vector.extract %csun[0] : vector<4xf32> -> f32
+    %sy = vector.extract %csun[1] : vector<4xf32> -> f32
+    %sz = vector.extract %csun[2] : vector<4xf32> -> f32
+    %time_s = vector.extract %csun[3] : vector<4xf32> -> f32
+    %tox = vector.extract %cterr[0] : vector<4xf32> -> f32
+    %toz = vector.extract %cterr[1] : vector<4xf32> -> f32
+    %tcell = vector.extract %cterr[2] : vector<4xf32> -> f32
+    %tinv = vector.extract %cterr[3] : vector<4xf32> -> f32
+    %hzr = vector.extract %chz[0] : vector<4xf32> -> f32
+    %hzg = vector.extract %chz[1] : vector<4xf32> -> f32
+    %hzb = vector.extract %chz[2] : vector<4xf32> -> f32
+    %fog_d = vector.extract %chz[3] : vector<4xf32> -> f32
+    %znr = vector.extract %czn[0] : vector<4xf32> -> f32
+    %zng = vector.extract %czn[1] : vector<4xf32> -> f32
+    %znb = vector.extract %czn[2] : vector<4xf32> -> f32
+    %tmin_y = vector.extract %ctb[0] : vector<4xf32> -> f32
+    %tmax_y = vector.extract %ctb[1] : vector<4xf32> -> f32
+    %cloud_cov = vector.extract %ctb[2] : vector<4xf32> -> f32
+    %qox = vector.extract %cqo[0] : vector<4xf32> -> f32
+    %qoy = vector.extract %cqo[1] : vector<4xf32> -> f32
+    %qoz = vector.extract %cqo[2] : vector<4xf32> -> f32
+    %qsx = vector.extract %cqs[0] : vector<4xf32> -> f32
+    %qsy = vector.extract %cqs[1] : vector<4xf32> -> f32
+    %qsz = vector.extract %cqs[2] : vector<4xf32> -> f32
+    %qsox = vector.extract %cqso[0] : vector<4xf32> -> f32
+    %qsoy = vector.extract %cqso[1] : vector<4xf32> -> f32
+    %qsoz = vector.extract %cqso[2] : vector<4xf32> -> f32
+    %qssx = vector.extract %cqss[0] : vector<4xf32> -> f32
+    %qssy = vector.extract %cqss[1] : vector<4xf32> -> f32
+    %qssz = vector.extract %cqss[2] : vector<4xf32> -> f32
+
+    %fpx = scalar.uitofp %px_i : i32 to f32
+    %fpy = scalar.uitofp %py_i : i32 to f32
+    %fw = scalar.uitofp %w_px : i32 to f32
+    %fh = scalar.uitofp %h_px : i32 to f32
+    %_t51 = scalar.addf %fpx, %half : f32
+    %u0 = scalar.divf %_t51, %fw : f32
+    %_t52 = scalar.addf %fpy, %half : f32
+    %v0 = scalar.divf %_t52, %fh : f32
+    %_t53 = scalar.mulf %u0, %two : f32
+    %ndcx = scalar.subf %_t53, %one : f32
+    %_t54 = scalar.mulf %v0, %two : f32
+    %ndcy = scalar.subf %one, %_t54 : f32
+    %_t55 = scalar.mulf %ndcx, %aspect : f32
+    %sx_c = scalar.mulf %_t55, %tan_fov : f32
+    %sy_c = scalar.mulf %ndcy, %tan_fov : f32
+    %_t56 = scalar.mulf %rx, %sx_c : f32
+    %_t57 = scalar.addf %fx, %_t56 : f32
+    %_t58 = scalar.mulf %ux, %sy_c : f32
+    %dx0 = scalar.addf %_t57, %_t58 : f32
+    %_t59 = scalar.mulf %ry, %sx_c : f32
+    %_t60 = scalar.addf %fy, %_t59 : f32
+    %_t61 = scalar.mulf %uy, %sy_c : f32
+    %dy0 = scalar.addf %_t60, %_t61 : f32
+    %_t62 = scalar.mulf %rz, %sx_c : f32
+    %_t63 = scalar.addf %fz, %_t62 : f32
+    %_t64 = scalar.mulf %uz, %sy_c : f32
+    %dz0 = scalar.addf %_t63, %_t64 : f32
+    %dx, %dy, %dz = func.call pure @norm3(%dx0, %dy0, %dz0) : (f32, f32, f32) -> (f32, f32, f32)
+
+    %has_terr = scalar.cmpi sgt, %terr_side, %zi : i32
+    %t_terr, %tnx, %tny, %tnz, %terr_hit = scf.if %has_terr -> (f32, f32, f32, f32, i1) {
+      %tt, %tx, %ty, %tz, %th = func.call @trace_terrain(
+          %terrain, %terr_side, %tox, %toz, %tcell, %tinv, %tmin_y, %tmax_y,
+          %ox, %oy, %oz, %dx, %dy, %dz, %fog_d)
+          : (buffer, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+          -> (f32, f32, f32, f32, i1)
+      scf.yield %tt, %tx, %ty, %tz, %th : f32, f32, f32, f32, i1
+    } else {
+      scf.yield %fog_d, %zf, %one, %zf, %false_b : f32, f32, f32, f32, i1
+    }
+
+    %neg_eps = scalar.constant -1.0e-5 : f32
+    %down = scalar.cmpf olt, %dy, %neg_eps : f32
+    %safe_dy = scf.select %down, %dy, %neg_eps : f32
+    %_t65 = scalar.subf %sea_lvl, %oy : f32
+    %t_sea_raw = scalar.divf %_t65, %safe_dy : f32
+    %_t66 = scalar.constant 0.01 : f32
+    %sea_pos = scalar.cmpf ogt, %t_sea_raw, %_t66 : f32
+    %sea_before_t = scalar.cmpf olt, %t_sea_raw, %t_terr : f32
+    %s_ok0 = scalar.andi %down, %sea_pos : i1
+    %sea_valid = scalar.andi %s_ok0, %sea_before_t : i1
+    %t_ground = scf.select %sea_valid, %t_sea_raw, %t_terr : f32
+    %has_ground = scalar.ori %terr_hit, %sea_valid : i1
+    %eps_plaza = scalar.constant 0.015 : f32
+    %t_ground_pad = scalar.addf %t_ground, %eps_plaza : f32
+    %tlas_cap = scf.select %has_ground, %t_ground_pad, %fog_d : f32
+
+    %has_objs = scalar.cmpi sgt, %tlas_cnt, %zi : i32
+    %hit_t, %hnx, %hny, %hnz, %hit_tri, %hit_inst = scf.if %has_objs -> (f32, f32, f32, f32, i32, i32) {
+      %btx = scalar.shrui %px_i, %c5_i : i32
+      %bty = scalar.shrui %py_i, %c5_i : i32
+      %brow = scalar.muli %bty, %bin_tx : i32
+      %btid = scalar.addi %brow, %btx : i32
+      %ntiles = scalar.muli %bin_tx, %bin_ty : i32
+      %bt64 = scalar.extui %btid : i32 to i64
+      %bti = index.cast %bt64 : i64 to index
+      %btoff = index.mul %bti, %c4 : index
+      %vbc = buffer.view %tile_counts[%btoff] : buffer -> view<1xi32>
+      %t_cnt = view.load<root_in_bounds|type_disjoint> %vbc[0] : view<1xi32> -> i32
+      %gn64 = scalar.extui %ntiles : i32 to i64
+      %gni = index.cast %gn64 : i64 to index
+      %gnoff = index.mul %gni, %c4 : index
+      %vgc = buffer.view %tile_counts[%gnoff] : buffer -> view<1xi32>
+      %g_cnt = view.load<root_in_bounds|type_disjoint> %vgc[0] : view<1xi32> -> i32
+      %ok_tc = scalar.cmpi sle, %t_cnt, %c16_i : i32
+      %ok_gc = scalar.cmpi sle, %g_cnt, %c16_i : i32
+      %ok_b0 = scalar.andi %want_bins, %ok_tc : i1
+      %use_bins = scalar.andi %ok_b0, %ok_gc : i1
+      %pt, %pnx, %pny, %pnz, %ptri, %pinst = scf.if %use_bins -> (f32, f32, f32, f32, i32, i32) {
+        %rix = func.call pure @safe_inv(%dx) : (f32) -> (f32)
+        %riy = func.call pure @safe_inv(%dy) : (f32) -> (f32)
+        %riz = func.call pure @safe_inv(%dz) : (f32) -> (f32)
+        %gbase = scalar.shli %ntiles, %c4_i : i32
+        %t0, %x0, %y0, %z0, %tr0, %in0 = func.call @trace_list(
+            %aabbs, %tile_lists, %inst, %blas, %tris, %gbase, %g_cnt,
+            %ox, %oy, %oz, %dx, %dy, %dz, %rix, %riy, %riz,
+            %tlas_cap, %zf, %one, %zf, %neg1, %neg1)
+            : (buffer, buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i32, i32)
+            -> (f32, f32, f32, f32, i32, i32)
+        %tbase = scalar.shli %btid, %c4_i : i32
+        %t1, %x1, %y1, %z1, %tr1, %in1 = func.call @trace_list(
+            %aabbs, %tile_lists, %inst, %blas, %tris, %tbase, %t_cnt,
+            %ox, %oy, %oz, %dx, %dy, %dz, %rix, %riy, %riz,
+            %t0, %x0, %y0, %z0, %tr0, %in0)
+            : (buffer, buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i32, i32)
+            -> (f32, f32, f32, f32, i32, i32)
+        scf.yield %t1, %x1, %y1, %z1, %tr1, %in1 : f32, f32, f32, f32, i32, i32
+      } else {
+        %qt, %qx, %qy, %qz, %qtr, %qin = func.call @trace_tlas_q(
+            %qtlas, %aabbs, %inst, %blas, %tris, %zi, %tlas_cnt,
+            %qox, %qoy, %qoz, %qsx, %qsy, %qsz,
+            %ox, %oy, %oz, %dx, %dy, %dz, %tlas_cap, %false_b)
+            : (buffer, buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i1)
+            -> (f32, f32, f32, f32, i32, i32)
+        scf.yield %qt, %qx, %qy, %qz, %qtr, %qin : f32, f32, f32, f32, i32, i32
+      }
+      scf.yield %pt, %pnx, %pny, %pnz, %ptri, %pinst : f32, f32, f32, f32, i32, i32
+    } else {
+      scf.yield %tlas_cap, %zf, %one, %zf, %neg1, %neg1 : f32, f32, f32, f32, i32, i32
+    }
+
+    %use_mesh = scalar.cmpi sge, %hit_tri, %zi : i32
+    %nm = scalar.xori %use_mesh, %true_b : i1
+    %sea_hit = scalar.andi %nm, %sea_valid : i1
+    %nsv = scalar.xori %sea_valid, %true_b : i1
+    %ut0 = scalar.andi %terr_hit, %nsv : i1
+    %use_terr = scalar.andi %nm, %ut0 : i1
+
+    %any_s0 = scalar.ori %use_mesh, %use_terr : i1
+    %any_surf = scalar.ori %any_s0, %sea_hit : i1
+    %surf_t0 = scf.select %use_mesh, %hit_t, %t_terr : f32
+    %surf_t = scf.select %sea_hit, %t_sea_raw, %surf_t0 : f32
+    %snx0 = scf.select %use_mesh, %hnx, %tnx : f32
+    %sny0 = scf.select %use_mesh, %hny, %tny : f32
+    %snz0 = scf.select %use_mesh, %hnz, %tnz : f32
+    %snx = scf.select %sea_hit, %zf, %snx0 : f32
+    %sny = scf.select %sea_hit, %one, %sny0 : f32
+    %snz = scf.select %sea_hit, %zf, %snz0 : f32
+    %snd0 = func.call pure @dot3(%snx, %sny, %snz, %sx, %sy, %sz) : (f32, f32, f32, f32, f32, f32) -> (f32)
+    %sp_x0 = scalar.mulf %dx, %surf_t : f32
+    %sp_x = scalar.addf %ox, %sp_x0 : f32
+    %sp_y0 = scalar.mulf %dy, %surf_t : f32
+    %sp_y = scalar.addf %oy, %sp_y0 : f32
+    %sp_z0 = scalar.mulf %dz, %surf_t : f32
+    %sp_z = scalar.addf %oz, %sp_z0 : f32
+
+    %sh_eps = scalar.constant 0.01 : f32
+    %sh_max_m = scalar.constant 110.0 : f32
+    %sh_max_g = scalar.constant 95.0 : f32
+    %sh_max_d = scf.select %use_mesh, %sh_max_m, %sh_max_g : f32
+    %sh_lim_m = scalar.constant 90.0 : f32
+    %sh_lim_g = scalar.constant 85.0 : f32
+    %sh_lim = scf.select %use_mesh, %sh_lim_m, %sh_lim_g : f32
+    %sh_dark_m = scalar.constant 0.25 : f32
+    %sh_dark_g = scalar.constant 0.30 : f32
+    %sh_dark = scf.select %use_mesh, %sh_dark_m, %sh_dark_g : f32
+    %sb_m = scalar.constant 0.015 : f32
+    %sb_t = scalar.constant 0.05 : f32
+    %sb_s = scalar.constant 0.02 : f32
+    %sb0 = scf.select %use_mesh, %sb_m, %sb_t : f32
+    %sbias = scf.select %sea_hit, %sb_s, %sb0 : f32
+
+    %sh_lit = scalar.cmpf ogt, %snd0, %sh_eps : f32
+    %sh_near = scalar.cmpf olt, %surf_t, %sh_max_d : f32
+    %sh_a0 = scalar.andi %any_surf, %sh_lit : i1
+    %need_sh = scalar.andi %sh_a0, %sh_near : i1
+    %vis = scf.if %need_sh -> (f32) {
+      %so_x0 = scalar.mulf %snx, %sbias : f32
+      %so_x = scalar.addf %sp_x, %so_x0 : f32
+      %so_y0 = scalar.mulf %sny, %sbias : f32
+      %so_y = scalar.addf %sp_y, %so_y0 : f32
+      %so_z0 = scalar.mulf %snz, %sbias : f32
+      %so_z = scalar.addf %sp_z, %so_z0 : f32
+      %v = func.call @eval_shadow_q(
+          %qtlas, %aabbs, %inst, %blas, %tris, %sh_off, %sh_cnt,
+          %qsox, %qsoy, %qsoz, %qssx, %qssy, %qssz,
+          %so_x, %so_y, %so_z, %sx, %sy, %sz, %sh_lim, %sh_dark)
+          : (buffer, buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32) -> (f32)
+      scf.yield %v : f32
+    } else {
+      scf.yield %one : f32
+    }
+
+    func.call @shade_and_store(
+        %inst, %colors, %pixels, %w_px, %pix_off, %px_i, %py_i,
+        %has_terr, %use_mesh, %use_terr, %sea_hit,
+        %dx, %dy, %dz, %sx, %sy, %sz, %time_s, %sea_lvl,
+        %hzr, %hzg, %hzb, %fog_d, %znr, %zng, %znb, %cloud_cov,
+        %hit_t, %hnx, %hny, %hnz, %hit_tri, %hit_inst,
+        %t_terr, %tny, %t_sea_raw, %sp_x, %sp_y, %sp_z, %snd0, %vis)
+        : (buffer, buffer, buffer, i32, i32, i32, i32, i1, i1, i1, i1, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32)
   }
   kernel.return
 }

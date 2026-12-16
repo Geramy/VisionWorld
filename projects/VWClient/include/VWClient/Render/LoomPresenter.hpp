@@ -22,13 +22,17 @@ public:
     LoomPresenter(const LoomPresenter&) = delete;
     LoomPresenter& operator=(const LoomPresenter&) = delete;
 
-    /// Traces the 3D world via `LoomWorldTrace` for every eye in `picture` and uploads
-    /// the output into a staging texture ready for `encode`. Returns false if unavailable.
-    [[nodiscard]] bool render(const EyePicture& picture, const simd_float4x4& world_from_head,
+    /// Traces the 3D world via `LoomWorldTrace` directly into a GPU buffer and encodes a
+    /// GPU-to-GPU wait event on `commands` (zero CPU readback or staging texture copy).
+    [[nodiscard]] bool render(id<MTLCommandBuffer> commands, const EyePicture& picture,
+                              const simd_float4x4& world_from_head,
                               const WorldMoment& moment, const VWSceneUniforms& uniforms);
 
-    /// Draws the Loom-traced world texture into the current render pass behind the HUD.
+    /// Draws the Loom-traced GPU pixel buffer directly behind the HUD (zero-copy).
     void encode(id<MTLRenderCommandEncoder> encoder) const;
+
+    /// Signals completion of the Metal display pass so its pixel slot can be safely reused.
+    void after_encode(id<MTLCommandBuffer> commands);
 
 private:
     struct State;
@@ -36,9 +40,9 @@ private:
     id<MTLDevice> device_;
     id<MTLRenderPipelineState> pipeline_;
     id<MTLDepthStencilState> depth_;
-    id<MTLTexture> frames_ = nil;
-    NSUInteger tex_w_ = 0;
-    NSUInteger tex_h_ = 0;
+    id<MTLBuffer> active_pixels_ = nil;
+    std::uint32_t active_w_ = 0;
+    std::uint32_t active_h_ = 0;
 };
 
 }  // namespace vw::client

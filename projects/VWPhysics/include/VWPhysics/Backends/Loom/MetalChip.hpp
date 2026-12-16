@@ -20,6 +20,12 @@ public:
     MetalChip(const MetalChip&) = delete;
     MetalChip& operator=(const MetalChip&) = delete;
 
+    /// Zero-copy native Metal handles (`id<MTLBuffer>`, `id<MTLSharedEvent>`) for direct GPU handoff.
+    [[nodiscard]] void* native_buffer(const ChipMemory& memory) const;
+    [[nodiscard]] void* done_event() const;
+    [[nodiscard]] std::uint64_t done_value() const;
+    [[nodiscard]] bool wait_value(std::uint64_t value) const;
+
 private:
     friend class IChip<MetalChip>;
 
