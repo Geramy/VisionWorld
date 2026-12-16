@@ -60,5 +60,20 @@ TEST(LoomBvhBuilderTest, SpherePrimitiveBlasHasValidTriangles) {
     EXPECT_NEAR(ball.hi[1], 0.5F, 1.0e-3F);
 }
 
+TEST(LoomBvhBuilderTest, AllPrimitiveShapesBuildValidBlasAndSmoothFlags) {
+    for (const auto& facts : things::kShapes) {
+        const auto blas = LoomBvhBuilder::build_primitive_blas(facts.shape, 0);
+        ASSERT_FALSE(blas.nodes.empty()) << facts.name;
+        ASSERT_FALSE(blas.tris.empty()) << facts.name;
+        EXPECT_NEAR(blas.lo[1], -0.5F, 1.0e-2F) << facts.name;
+        EXPECT_NEAR(blas.hi[1], 0.5F, 1.0e-2F) << facts.name;
+    }
+    EXPECT_EQ(LoomPrimitives::smooth_flag_for(things::Shape::Ball), LoomPrimitives::kFlagSmoothBall);
+    EXPECT_EQ(LoomPrimitives::smooth_flag_for(things::Shape::Cylinder), LoomPrimitives::kFlagSmoothCylinder);
+    EXPECT_EQ(LoomPrimitives::smooth_flag_for(things::Shape::Cone), LoomPrimitives::kFlagSmoothCone);
+    EXPECT_EQ(LoomPrimitives::smooth_flag_for(things::Shape::Box), LoomPrimitives::kFlagAnalyticBox);
+    EXPECT_EQ(LoomPrimitives::smooth_flag_for(things::Shape::Ramp), 0U);
+}
+
 }  // namespace
 }  // namespace vw::loom_render

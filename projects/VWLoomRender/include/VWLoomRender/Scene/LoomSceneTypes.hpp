@@ -19,7 +19,7 @@ struct alignas(16) RenderCamera {
     std::array<float, 4> terrain_origin{};  // origin_x, origin_z, cell_size, inv_cell_size
     std::array<float, 4> sky_horizon{};     // rgb, fog_distance
     std::array<float, 4> sky_zenith{};      // rgb, 0
-    std::array<float, 4> pad0{};
+    std::array<float, 4> terrain_bounds{};  // min_y, max_y, cloud_coverage (0..1), 0
 };
 static_assert(sizeof(RenderCamera) == 160);
 
@@ -45,7 +45,7 @@ struct alignas(16) LoomInstance {
     std::int32_t blas_node_offset = 0;
     std::int32_t blas_node_count = 0;
     std::int32_t reserved = 0;
-    std::uint32_t flags = 0;          // bit 0: use override_color
+    std::uint32_t flags = 0;          // bit 0: override_color, bit 1: smooth ball, bit 2: smooth cyl, bit 3: smooth cone
     std::array<float, 4> override_color{};  // rgba (rgb + gloss) when flags & 1
 };
 static_assert(sizeof(LoomInstance) == 128);
@@ -78,6 +78,7 @@ struct InstanceSpec {
     std::array<float, 3> scale{1.0F, 1.0F, 1.0F};
     TriColor override_color{};
     bool use_override_color = false;
+    std::uint32_t shape_flags = 0;  // optional LoomPrimitives::kFlagSmooth* bits
 };
 
 }  // namespace vw::loom_render

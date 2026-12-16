@@ -48,8 +48,9 @@ RenderCamera make_camera(int w, int h, std::array<float, 3> eye, std::array<floa
     c.fwd = {fwd[0], fwd[1], fwd[2], 1.0F};
     c.sun = {sun[0], sun[1], sun[2], 0.0F};
     c.terrain_origin = {tox, toz, cell, 1.0F / cell};
-    c.sky_horizon = {0.72F, 0.84F, 0.96F, 260.0F};
-    c.sky_zenith = {0.14F, 0.38F, 0.78F, 0.0F};
+    c.sky_horizon = {0.72F, 0.86F, 1.00F, 280.0F};
+    c.sky_zenith = {0.14F, 0.42F, 0.88F, 0.0F};
+    c.terrain_bounds = {0.0F, 0.0F, 0.56F, 0.0F};
     return c;
 }
 
@@ -122,9 +123,9 @@ int run_bench(const char* chip_label, Chip& chip, const vw::scan::Model& heli_mo
     scene.push_back({box, {-15.0F, 7.0F, 11.0F}, quat_euler(0.2F, 0, 0), {5.5F, 8.0F, 5.5F}, {0.72F, 0.70F, 0.66F, 0.22F}, true});
     scene.push_back({box, {-15.0F, 12.2F, 11.0F}, quat_euler(0.2F, 0, 0), {6.6F, 2.4F, 6.6F}, {0.05F, 0.11F, 0.18F, 0.92F}, true});
     scene.push_back({box, {-15.0F, 13.7F, 11.0F}, quat_euler(0.2F, 0, 0), {7.2F, 0.5F, 7.2F}, {0.82F, 0.20F, 0.14F, 0.35F}, true});
-    scene.push_back({ball, {-15.0F, 15.0F, 11.0F}, {0, 0, 0, 1}, {1.3F, 1.3F, 1.3F}, {0.95F, 0.65F, 0.12F, 0.85F}, true});
+    scene.push_back({ball, {-15.0F, 15.0F, 11.0F}, {0, 0, 0, 1}, {1.3F, 1.3F, 1.3F}, {0.95F, 0.65F, 0.12F, 0.85F}, true, LoomPrimitives::kFlagSmoothBall});
     // Airfield radar dome + cargo crates
-    scene.push_back({ball, {-22.0F, 5.5F, 4.0F}, {0, 0, 0, 1}, {4.2F, 4.2F, 4.2F}, {0.88F, 0.90F, 0.92F, 0.40F}, true});
+    scene.push_back({ball, {-22.0F, 5.5F, 4.0F}, {0, 0, 0, 1}, {4.2F, 4.2F, 4.2F}, {0.88F, 0.90F, 0.92F, 0.40F}, true, LoomPrimitives::kFlagSmoothBall});
     scene.push_back({box, {10.0F, 4.2F, -4.5F}, quat_euler(-0.3F, 0, 0), {2.4F, 2.0F, 3.6F}, {0.78F, 0.42F, 0.12F, 0.28F}, true});
     scene.push_back({box, {12.8F, 3.8F, -2.0F}, quat_euler(0.4F, 0, 0), {1.8F, 1.4F, 1.8F}, {0.20F, 0.45F, 0.68F, 0.32F}, true});
     renderer.set_instances(scene);

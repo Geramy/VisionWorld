@@ -119,10 +119,12 @@ public:
         tlas_dirty_ = true;
     }
 
-    /// Uploads a local `side x side` terrain heightfield grid around the camera (optional).
     void set_terrain_grid(std::span<const float> heights, std::int32_t side) {
         terrain_side_ = side;
         terrain_.assign(heights.begin(), heights.end());
+        const auto [lo, hi] = std::ranges::minmax_element(terrain_);
+        terrain_min_y_ = lo != terrain_.end() ? *lo : -10.0F;
+        terrain_max_y_ = hi != terrain_.end() ? *hi : 10.0F;
         terrain_dirty_ = true;
     }
 
@@ -134,6 +136,8 @@ public:
         RenderCamera stamped = cam;
         stamped.tlas_count = static_cast<std::int32_t>(tlas_nodes_.size());
         stamped.terrain_side = terrain_side_;
+        stamped.terrain_bounds[0] = terrain_min_y_;
+        stamped.terrain_bounds[1] = terrain_max_y_;
         std::memcpy(cam_mem_.data, &stamped, sizeof(RenderCamera));
 
         const std::array<physics::ChipMemory, 8> args{
@@ -237,9 +241,8 @@ private:
     std::vector<LoomInstance> instances_;
     std::vector<float> terrain_;
     std::int32_t terrain_side_ = 0;
-    bool blas_dirty_ = true;
-    bool tlas_dirty_ = true;
-    bool terrain_dirty_ = true;
+    float terrain_min_y_ = -10.0F, terrain_max_y_ = 10.0F;
+    bool blas_dirty_ = true, tlas_dirty_ = true, terrain_dirty_ = true;
     physics::ChipMemory cam_mem_{}, tlas_mem_{}, inst_mem_{}, blas_mem_{};
     physics::ChipMemory tris_mem_{}, colors_mem_{}, terrain_mem_{}, pixels_mem_{};
 };

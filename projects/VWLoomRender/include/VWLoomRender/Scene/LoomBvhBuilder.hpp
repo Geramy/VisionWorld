@@ -1,5 +1,6 @@
 #pragma once
 
+#include <VWLoomRender/Scene/LoomPrimitives.hpp>
 #include <VWLoomRender/Scene/LoomSceneTypes.hpp>
 #include <VWPhysics/Shapes/MeshBvh.hpp>
 #include <VWPhysics/Shapes/MeshBvhMaker.hpp>
@@ -10,7 +11,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
-#include <numbers>
 #include <span>
 #include <vector>
 
@@ -83,32 +83,7 @@ public:
     [[nodiscard]] static BlasData build_primitive_blas(things::Shape shape, std::int32_t global_tri_offset) {
         std::vector<physics::Real3> pts;
         std::vector<std::uint32_t> idx;
-        if (shape == things::Shape::Ball) {
-            constexpr int kLat = 8, kLon = 14;
-            for (int y = 0; y <= kLat; ++y) {
-                const float v = static_cast<float>(y) / static_cast<float>(kLat);
-                const float phi = v * std::numbers::pi_v<float>;
-                for (int x = 0; x <= kLon; ++x) {
-                    const float u = static_cast<float>(x) / static_cast<float>(kLon);
-                    const float theta = u * 2.0F * std::numbers::pi_v<float>;
-                    pts.push_back({0.5F * std::sin(phi) * std::cos(theta), 0.5F * std::cos(phi),
-                                   0.5F * std::sin(phi) * std::sin(theta)});
-                }
-            }
-            for (int y = 0; y < kLat; ++y) {
-                for (int x = 0; x < kLon; ++x) {
-                    const auto a = static_cast<std::uint32_t>(y * (kLon + 1) + x);
-                    const auto b = a + static_cast<std::uint32_t>(kLon + 1);
-                    idx.insert(idx.end(), {a, b, a + 1U, a + 1U, b, b + 1U});
-                }
-            }
-        } else {
-            // Unit box [-0.5, 0.5]^3 (12 triangles)
-            pts = {{-0.5F, -0.5F, -0.5F}, {0.5F, -0.5F, -0.5F}, {0.5F, 0.5F, -0.5F}, {-0.5F, 0.5F, -0.5F},
-                   {-0.5F, -0.5F,  0.5F}, {0.5F, -0.5F,  0.5F}, {0.5F, 0.5F,  0.5F}, {-0.5F, 0.5F,  0.5F}};
-            idx = {0,2,1, 0,3,2,  4,5,6, 4,6,7,  0,1,5, 0,5,4,
-                   2,3,7, 2,7,6,  0,4,7, 0,7,3,  1,2,6, 1,6,5};
-        }
+        LoomPrimitives::build(shape, pts, idx);
         return build_blas(pts, idx, {}, false, global_tri_offset);
     }
 
@@ -134,7 +109,7 @@ public:
         out.blas_node_offset = spec.blas.node_offset;
         out.blas_node_count = spec.blas.node_count;
         out.reserved = 0;
-        out.flags = spec.use_override_color ? 1U : 0U;
+        out.flags = (spec.use_override_color ? LoomPrimitives::kFlagOverrideColor : 0U) | spec.shape_flags;
         out.override_color = {spec.override_color.r, spec.override_color.g,
                               spec.override_color.b, spec.override_color.gloss};
 
@@ -162,16 +137,10 @@ public:
         if (instances.empty()) { return; }
         std::vector<std::uint32_t> order(instances.size());
         for (std::size_t i = 0; i < order.size(); ++i) { order[i] = static_cast<std::uint32_t>(i); }
-        std::vector<LoomInstance> sorted;
-        sorted.reserve(instances.size());
+        std::vector<LoomInstance> sorted; sorted.reserve(instances.size());
 
-        struct BuildNode {
-            std::array<float, 3> lo, hi;
-            std::int32_t left = -1, right = -1;
-            std::uint32_t first = 0, count = 0;
-        };
-        std::vector<BuildNode> tree;
-        tree.reserve(instances.size() * 2U);
+        struct BuildNode { std::array<float, 3> lo, hi; std::int32_t left = -1, right = -1; std::uint32_t first = 0, count = 0; };
+        std::vector<BuildNode> tree; tree.reserve(instances.size() * 2U);
 
         auto split = [&](auto& self, std::size_t b, std::size_t e) -> std::int32_t {
             const std::int32_t me = static_cast<std::int32_t>(tree.size());
@@ -189,16 +158,56 @@ public:
                 tree[static_cast<std::size_t>(me)] = {lo, hi, -1, -1, first, static_cast<std::uint32_t>(e - b)};
                 return me;
             }
-            std::size_t axis = 0U;
-            const float ex = hi[0] - lo[0], ey = hi[1] - lo[1], ez = hi[2] - lo[2];
-            if (ey > ex && ey >= ez) { axis = 1U; } else if (ez > ex && ez > ey) { axis = 2U; }
-            const std::size_t mid = (b + e) / 2U;
-            std::nth_element(order.begin() + static_cast<std::ptrdiff_t>(b),
-                             order.begin() + static_cast<std::ptrdiff_t>(mid),
-                             order.begin() + static_cast<std::ptrdiff_t>(e),
-                             [&](std::uint32_t lhs, std::uint32_t rhs) {
-                                 return (wlo[lhs][axis] + whi[lhs][axis]) < (wlo[rhs][axis] + whi[rhs][axis]);
-                             });
+            auto area = [](const std::array<float, 3>& a, const std::array<float, 3>& b2) {
+                const float dx = std::max(0.0F, b2[0] - a[0]), dy = std::max(0.0F, b2[1] - a[1]), dz = std::max(0.0F, b2[2] - a[2]);
+                return dx * dy + dy * dz + dz * dx;
+            };
+            auto grow = [](std::array<float, 3>& alo, std::array<float, 3>& ahi,
+                           const std::array<float, 3>& xlo, const std::array<float, 3>& xhi) {
+                for (std::size_t d = 0U; d < 3U; ++d) { alo[d] = std::min(alo[d], xlo[d]); ahi[d] = std::max(ahi[d], xhi[d]); }
+            };
+            constexpr std::size_t kBins = 8U;
+            constexpr std::array<float, 3> kInf{1.0e30F, 1.0e30F, 1.0e30F}, kNInf{-1.0e30F, -1.0e30F, -1.0e30F};
+            std::size_t best_axis = 0U;
+            float best_split = 0.0F, best_cost = 1.0e30F;
+            for (std::size_t ax = 0U; ax < 3U; ++ax) {
+                float cmin = 1.0e30F, cmax = -1.0e30F;
+                for (std::size_t i = b; i < e; ++i) {
+                    const float c = 0.5F * (wlo[order[i]][ax] + whi[order[i]][ax]);
+                    cmin = std::min(cmin, c); cmax = std::max(cmax, c);
+                }
+                if (cmax - cmin < 1.0e-4F) { continue; }
+                std::array<std::array<float, 3>, kBins> blo, bhi; blo.fill(kInf); bhi.fill(kNInf);
+                std::array<std::size_t, kBins> bcnt{};
+                const float inv_span = static_cast<float>(kBins) / (cmax - cmin);
+                for (std::size_t i = b; i < e; ++i) {
+                    const float c = 0.5F * (wlo[order[i]][ax] + whi[order[i]][ax]);
+                    const auto bi = std::min<std::size_t>(kBins - 1U, static_cast<std::size_t>((c - cmin) * inv_span));
+                    ++bcnt[bi]; grow(blo[bi], bhi[bi], wlo[order[i]], whi[order[i]]);
+                }
+                std::array<float, kBins> lcost{}, rcost{};
+                auto alo = kInf, ahi = kNInf; std::size_t cnt = 0U;
+                for (std::size_t k = 0U; k + 1U < kBins; ++k) {
+                    if (bcnt[k] > 0U) { cnt += bcnt[k]; grow(alo, ahi, blo[k], bhi[k]); }
+                    lcost[k] = static_cast<float>(cnt) * area(alo, ahi);
+                }
+                alo = kInf; ahi = kNInf; cnt = 0U;
+                for (std::size_t k = kBins - 1U; k > 0U; --k) {
+                    if (bcnt[k] > 0U) { cnt += bcnt[k]; grow(alo, ahi, blo[k], bhi[k]); }
+                    rcost[k - 1U] = static_cast<float>(cnt) * area(alo, ahi);
+                }
+                for (std::size_t k = 0U; k + 1U < kBins; ++k) {
+                    if (const float cost = lcost[k] + rcost[k]; cost < best_cost) {
+                        best_cost = cost; best_axis = ax;
+                        best_split = cmin + (cmax - cmin) * static_cast<float>(k + 1U) / static_cast<float>(kBins);
+                    }
+                }
+            }
+            auto mid_it = std::partition(
+                order.begin() + static_cast<std::ptrdiff_t>(b), order.begin() + static_cast<std::ptrdiff_t>(e),
+                [&](std::uint32_t idx) { return 0.5F * (wlo[idx][best_axis] + whi[idx][best_axis]) < best_split; });
+            std::size_t mid = static_cast<std::size_t>(mid_it - order.begin());
+            if (mid == b || mid == e) { mid = (b + e) / 2U; }
             const std::int32_t l = self(self, b, mid);
             const std::int32_t r = self(self, mid, e);
             tree[static_cast<std::size_t>(me)] = {lo, hi, l, r, 0U, 0U};
@@ -213,17 +222,11 @@ public:
         };
         out_tlas.reserve(tree.size());
         auto emit = [&](auto& self, std::int32_t id, std::int32_t miss_next) -> void {
-            const std::int32_t my = static_cast<std::int32_t>(out_tlas.size());
-            out_tlas.push_back({});
+            const auto my = static_cast<std::int32_t>(out_tlas.size()); out_tlas.push_back({});
             const auto& n = tree[static_cast<std::size_t>(id)];
             std::int32_t packed = 0;
-            if (n.count > 0U) {
-                packed = static_cast<std::int32_t>((n.first << 8U) | std::min<std::uint32_t>(n.count, 255U));
-            } else {
-                const std::int32_t ridx = my + 1 + tsize(tsize, n.left);
-                self(self, n.left, ridx);
-                self(self, n.right, miss_next);
-            }
+            if (n.count > 0U) { packed = static_cast<std::int32_t>((n.first << 8U) | std::min<std::uint32_t>(n.count, 255U)); }
+            else { self(self, n.left, my + 1 + tsize(tsize, n.left)); self(self, n.right, miss_next); }
             out_tlas[static_cast<std::size_t>(my)].lo_miss = {n.lo[0], n.lo[1], n.lo[2], bit_as_float(miss_next)};
             out_tlas[static_cast<std::size_t>(my)].hi_leaf = {n.hi[0], n.hi[1], n.hi[2], bit_as_float(packed)};
         };
