@@ -44,4 +44,39 @@ func exerciseSceneReplies(_ engine: VWWorldEngine) async throws {
         precondition(snapshot.isEmpty && !question.contains("player’s name") ? Lemonade.exchanges.count > exchanges : Lemonade.exchanges.count == exchanges, question)
     }
     session.end()
+    try await exerciseReferences(engine, includeIdentity: false)
+    try await exerciseReferences(engine, includeIdentity: true)
+}
+
+@MainActor
+func exerciseReferences(_ engine: VWWorldEngine, includeIdentity: Bool) async throws {
+    let machine = Lemonade.selected!
+    var messages = [["role": "system", "content": "Use verified facts."]]
+    let name = "“Copper Tern”"
+    var turns: [(String, [String: String], String, Bool)] = [
+        ("Where am I?", ["location": "You’re in Pine Reach."], "Pine Reach", true),
+        ("How many other players are nearby?", ["players": "I know of one other player."], "one other player", false)
+    ]
+    if includeIdentity {
+        turns.append(("What's that player's name?", [:], "identify nearby players", false))
+    }
+    turns += [
+        ("What is the nearest thing?", ["nearestObject": "The closest is a bench."], "bench", false),
+        ("What does it do?", ["nearestObject": "The closest is a cone."], "closest object right now", false),
+        ("Make up a name for a floating town", [:], "Copper Tern", true),
+        ("Is it real?", [:], "imagined", false),
+        ("How would I get there?", ["matchedPlace": "Copper Tern"], "verified route", false),
+        ("How do I get there?", [:], "don’t have a verified place", false),
+        ("What name did you invent?", [:], "Copper Tern", false)
+    ]
+    Lemonade.testReply = name
+    for (question, snapshot, expected, usesModel) in turns {
+        let exchanges = Lemonade.exchanges.count
+        engine.snapshot = snapshot
+        messages.append(["role": "user", "content": question])
+        let answer = try await LemonWorldTurn.answer(using: machine, messages: messages, engine: engine) { true }
+        precondition(answer.contains(expected), "\(question) → \(answer)")
+        precondition((Lemonade.exchanges.count > exchanges) == usesModel, question)
+        messages.append(["role": "assistant", "content": answer])
+    }
 }
