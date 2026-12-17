@@ -4,31 +4,24 @@
 
 *Our film of where we want to go, not of how it looks today. Click it to download it with sound (27 MB).*
 
-**A shared virtual world, made for Apple Vision Pro.** Put on the headset and your room is gone:
-you stand on a hillside in full size, with mountains, beaches and sea around you, other people
-beside you, and land that can be yours.
+**A shared virtual world powered by our Loom hardware ray-tracing engine on Apple Metal and AMD GPUs.**
+Explore a full-scale planet of mountains, beaches, sea, clouds and towns across macOS, Ubuntu Linux,
+Windows, iOS/iPadOS, and Apple Vision Pro.
 
-The app and its server are written in C++20 and Metal. The server decides everything that
-happens, and the app draws it 90 times a second.
+The client and server are written in C++20, with rendering driven by Loom compute and hardware
+ray-tracing kernels (`apple10` on Apple Silicon Metal, `gfx1151` / `gfx1201` on AMD RDNA 3.5 &
+RDNA 4 over HSA), plus full-parity native Metal RT and classic Metal fallbacks.
 
-## Made for Apple Vision Pro
+## Built for Apple Metal & AMD
+
+- **Loom Hardware RT Engine (default):** One pure GPU compute and hardware ray-tracing pipeline across Apple Silicon (`MetalChip` + `MTLAccelerationStructure`) and AMD RDNA 3.5 / RDNA 4 (`AmdChip` over ROCm/HSA, zero Vulkan). See [Rendering with Loom on AMD & Apple Metal](docs/LoomRendering.md).
+- **Native desktop & mobile apps:** Runs natively on macOS, Ubuntu Linux (`.deb` / `.tar.gz`), Windows (NSIS `.exe` / `.zip`), iPhone, and iPad.
+- **Full-parity Metal RT & classic Metal:** Switchable in Settings (`Loom`, `Metal RT`, `Metal`) with automatic fallback on older GPUs or CPU.
+- **Apple Vision Pro support:** Full-scale stereo VR/XR with eye-and-hand pinching, tracked arms and hands, and 90 Hz foveated rendering on both M2 and M5 headsets.
 
 ![On a beach below a mountain range: four people stand beside the menu, with round buttons to the left and a round map to the right](docs/pictures/headset.jpg)
 
-*The menu, the buttons and the map float in the world around you. All pictures of the world on this page
-come from the app itself, in Apple's simulator.*
-
-- **All around you.** The world fills the whole view, in real size and real depth. Look up and
-  there are clouds, look down and there is your hillside.
-- **Your eyes and your hands.** Look at something and pinch. There is nothing to hold, and no
-  controller between you and the world.
-- **Your own body.** Turn around to look back, lean in to see something closely, hop to jump. Look
-  down, and the arms and hands of your avatar are where yours are.
-- **Calm and sharp.** 90 pictures a second for each eye, drawn most finely in the middle of your
-  view.
-- **Drawn by our own engine.** Written in Metal for this one headset, not a phone app in a window.
-- **For both headsets, M2 and M5.** The M5 is there to show more: finer people, richer land. We
-  develop on it today, and settings that suit the M2 are on their way.
+*All pictures of the world on this page come directly from the app.*
 
 ![Your own arm in a yellow pullover points ahead. Around you, people point and wave on a green hill](docs/pictures/hands.jpg)
 
@@ -51,7 +44,7 @@ come from the app itself, in Apple's simulator.*
 ## Works today
 
 - **A world to walk in:** mountains, beaches, sea, clouds and weather, with land in sight as far as 11 km
-- **On every screen too:** the same world on Mac, iPhone and iPad
+- **On every platform:** macOS, Ubuntu Linux, Windows, iPhone, iPad, and Apple Vision Pro
 - **Moving without a controller:** look at a place and hold a pinch with the left hand to walk there, choose things with the right hand, hop to jump; a game controller works too
 - **Your look:** choose who you are, your skin, hair and clothes, with a life-size figure beside you
 - **Your own skin:** paint it on a picture with any program, wear it, and everybody near sees it
@@ -88,8 +81,10 @@ come from the app itself, in Apple's simulator.*
 
 | Project | What it does |
 |---|---|
-| `VWClient` | The app for Apple Vision Pro: drawing, hands, menus |
-| `VWScreen`, `VWMac`, `VWPhone` | The apps for Mac, iPhone and iPad, with the same drawing |
+| `VWLoomRender` | Pure Loom GPU compute and hardware ray-tracing renderer for Apple Metal (`apple10`) and AMD (`gfx1151`, `gfx1201`) |
+| `VWDesktop` | Native Ubuntu Linux and Windows desktop client (`vision_world`) with CPack installers |
+| `VWClient` | The Apple client renderer (`Loom`, `Metal RT`, `Metal`), menus, and Vision Pro hand/eye support |
+| `VWScreen`, `VWMac`, `VWPhone` | The apps for Mac, iPhone and iPad, sharing the same engine |
 | `VWClientCore` | What every client shares and no headset is needed for: walking, maps, land, chat |
 | `VWServer` | The world itself. It checks every step and every claim |
 | `VWLand` | The rules of owning land |
