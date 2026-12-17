@@ -146,6 +146,7 @@ Much is still open, from small things for a first try to whole parts of the worl
 - [Things from files](docs/Imports.md)
 - [Scanning things](docs/Scanning.md)
 - [Compute kernels in Loom](docs/Loom.md)
+- [Rendering with Loom on AMD & Apple Metal](docs/LoomRendering.md)
 - [The body of an avatar](docs/avatar/Skeleton.md)
 - [Scripts in the world](docs/scripting/ScriptGuide.md)
 
