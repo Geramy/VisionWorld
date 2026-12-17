@@ -1,0 +1,102 @@
+name: Desktop Installers (Ubuntu & Windows)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ubuntu-installer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install build & packaging tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake g++ ninja-build libx11-dev dpkg-dev
+      - name: Configure & build VisionWorld Desktop
+        run: |
+          cmake -S . -B build/ubuntu -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DVW_BUILD_TESTS=ON
+          cmake --build build/ubuntu --target vision_world VWDesktopTests VWLoomRenderTests VWPhysicsTests
+      - name: Run unit tests & headless smoke render
+        run: |
+          ctest --test-dir build/ubuntu --output-on-failure -R "DesktopRendererTest|LoomBvhBuilderTest|MeshBvhTest"
+          ./build/ubuntu/projects/VWDesktop/vision_world --version
+          ./build/ubuntu/projects/VWDesktop/vision_world --headless --width 320 --height 180 --frames 3 --out build/ubuntu/smoke_ubuntu.ppm
+          test -s build/ubuntu/smoke_ubuntu.ppm
+      - name: Build Ubuntu .deb and .tar.gz installers via CPack
+        run: |
+          cd build/ubuntu
+          cpack -G "DEB;TGZ"
+          ls -lh *.deb *.tar.gz
+          dpkg-deb --info visionworld_*.deb
+          dpkg-deb --contents visionworld_*.deb
+      - name: Verify .deb installation
+        run: |
+          sudo apt-get install -y ./build/ubuntu/visionworld_*.deb
+          vision_world --version
+          vision_world --headless --width 160 --height 90 --frames 2 --out /tmp/installed_ubuntu.ppm
+          test -s /tmp/installed_ubuntu.ppm
+      - name: Upload Ubuntu installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: VisionWorld-Ubuntu-x86_64
+          path: |
+            build/ubuntu/visionworld_*.deb
+            build/ubuntu/VisionWorld-*-Ubuntu-x86_64.tar.gz
+
+  windows-installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Configure & build VisionWorld Desktop (MSVC x64)
+        shell: pwsh
+        run: |
+          cmake -S . -B build/windows -A x64 -DVW_BUILD_TESTS=ON
+          cmake --build build/windows --config Release --target vision_world VWDesktopTests VWLoomRenderTests --parallel
+      - name: Run unit tests & headless smoke render
+        shell: pwsh
+        run: |
+          ctest --test-dir build/windows -C Release --output-on-failure -R "DesktopRendererTest|LoomBvhBuilderTest"
+          .\build\windows\projects\VWDesktop\Release\vision_world.exe --version
+          .\build\windows\projects\VWDesktop\Release\vision_world.exe --headless --width 320 --height 180 --frames 3 --out build\windows\smoke_win.ppm
+          if (!(Test-Path build\windows\smoke_win.ppm) -or (Get-Item build\windows\smoke_win.ppm).Length -lt 100000) { throw "Smoke PPM missing or empty" }
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          if (!(Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install -y nsis --no-progress
+          }
+          if (Test-Path "C:\Program Files (x86)\NSIS") {
+            "C:\Program Files (x86)\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+      - name: Build Windows NSIS (.exe) and ZIP installers via CPack
+        shell: pwsh
+        run: |
+          Set-Location build/windows
+          cpack -C Release -G "NSIS;ZIP"
+          Get-ChildItem VisionWorld-*.exe, VisionWorld-*.zip | Format-Table Name, Length
+      - name: Verify silent NSIS installer & installed executable
+        shell: pwsh
+        run: |
+          $inst = Get-ChildItem build\windows\VisionWorld-*-Windows-x64.exe | Select-Object -First 1
+          Start-Process -FilePath $inst.FullName -ArgumentList "/S" -Wait
+          $exe = "C:\Program Files\VisionWorld\bin\vision_world.exe"
+          if (!(Test-Path $exe)) { $exe = "C:\Program Files (x86)\VisionWorld\bin\vision_world.exe" }
+          & $exe --version
+          & $exe --headless --width 160 --height 90 --frames 2 --out "$env:TEMP\installed_win.ppm"
+          if (!(Test-Path "$env:TEMP\installed_win.ppm")) { throw "Installed Windows exe failed" }
+      - name: Upload Windows installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: VisionWorld-Windows-x64
+          path: |
+            build/windows/VisionWorld-*-Windows-x64.exe
+            build/windows/VisionWorld-*-Windows-x64.zip

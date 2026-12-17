@@ -4,7 +4,9 @@
 #include <VWShared/Net/SocketAddress.hpp>
 #include <VWShared/Packets/Core/FrameLimits.hpp>
 
+#ifndef _WIN32
 #include <sys/socket.h>
+#endif
 
 #include <array>
 #include <cstddef>

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=VisionWorld
+Comment=VisionWorld 3D World Client (Loom Engine)
+Exec=vision_world
+Terminal=false
+Type=Application
+Categories=Game;Graphics;3DGraphics;

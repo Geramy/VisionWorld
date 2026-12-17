@@ -12,9 +12,11 @@ target_link_libraries(VWPhone
     PRIVATE VW::CompilerOptions)
 
 include(../VWScreen/ScreenApp.cmake)
+include(LoomRenderBundle)
 
 # For the iPhone and the iPad.
 vw_add_screen_app(VisionWorldPhone)
+vw_bundle_loom_render_kernels(VisionWorldPhone)
 target_sources(VisionWorldPhone PRIVATE ../VWPairing/src/Pages/PairedDeviceRow.swift)
 target_link_libraries(VisionWorldPhone PRIVATE VWPhone)
 set_target_properties(VisionWorldPhone PROPERTIES

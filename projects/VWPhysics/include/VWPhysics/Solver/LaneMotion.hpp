@@ -43,6 +43,11 @@ private:
         const auto b = row(motions, places[1], first);
         const auto c = row(motions, places[2], first);
         const auto d = row(motions, places[3], first);
+#ifdef _MSC_VER
+        return {{{a[0], b[0], c[0], d[0]}},
+                {{a[1], b[1], c[1], d[1]}},
+                {{a[2], b[2], c[2], d[2]}}};
+#else
         const auto ab_low = __builtin_shufflevector(a, b, 0, 4, 1, 5);
         const auto cd_low = __builtin_shufflevector(c, d, 0, 4, 1, 5);
         const auto ab_high = __builtin_shufflevector(a, b, 2, 6, 3, 7);
@@ -50,10 +55,19 @@ private:
         return {__builtin_shufflevector(ab_low, cd_low, 0, 1, 4, 5),
                 __builtin_shufflevector(ab_low, cd_low, 2, 3, 6, 7),
                 __builtin_shufflevector(ab_high, cd_high, 0, 1, 4, 5)};
+#endif
     }
 
     static void put(const Lanes3& v, BodyMotion* motions, const Places& places, std::uint32_t who,
                     std::size_t first) {
+#ifdef _MSC_VER
+        const std::array<Lanes, kLanes> rows{{
+            {{v.x[0], v.y[0], v.z[0], 0.0F}},
+            {{v.x[1], v.y[1], v.z[1], 0.0F}},
+            {{v.x[2], v.y[2], v.z[2], 0.0F}},
+            {{v.x[3], v.y[3], v.z[3], 0.0F}},
+        }};
+#else
         const Lanes none{};
         const auto xy_low = __builtin_shufflevector(v.x, v.y, 0, 4, 1, 5);
         const auto xy_high = __builtin_shufflevector(v.x, v.y, 2, 6, 3, 7);
@@ -63,6 +77,7 @@ private:
                                              __builtin_shufflevector(xy_low, z_low, 2, 3, 6, 7),
                                              __builtin_shufflevector(xy_high, z_high, 0, 1, 4, 5),
                                              __builtin_shufflevector(xy_high, z_high, 2, 3, 6, 7)};
+#endif
         for (std::size_t lane = 0; lane < kLanes; ++lane) {
             if ((who >> lane & 1U) != 0) {
                 std::memcpy(reinterpret_cast<float*>(motions + places[lane]) + first, &rows[lane],

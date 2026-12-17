@@ -1,5 +1,6 @@
 enable_language(Swift)
 include(AppStore)
+include(LoomRenderBundle)
 include(Notices)
 include(PeopleFolder)
 
@@ -58,3 +59,4 @@ if(VW_PERSONA_TEST)
 endif()
 vw_prepare_for_store(VisionWorld)
 vw_add_notices(VisionWorld)
+vw_bundle_loom_render_kernels(VisionWorld)
