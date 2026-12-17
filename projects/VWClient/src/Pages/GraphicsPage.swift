@@ -10,16 +10,32 @@ extension MenuPage {
 private struct GraphicsPage: View {
     @Environment(Entrance.self) private var entrance
     @AppStorage("GraphicsOwn") private var isOwn = false
-    @AppStorage("RendererBackend") private var rendererBackend = "metal"
+    @AppStorage("RendererBackend") private var rendererBackend = "loom"
     @AppStorage("LoomHardwareRt") private var loomHardwareRt = true
     @AppStorage("LoomCompactBvh") private var loomCompactBvh = false
     @State private var isLate = false
 
+    private var availableBackends: [String] {
+        var list: [String] = []
+        if VWGraphics.loomAvailable { list.append("loom") }
+        if VWGraphics.metalRtAvailable { list.append("metal_rt") }
+        list.append("metal")
+        return list
+    }
+
+    private var activeBackend: String {
+        availableBackends.contains(rendererBackend) ? rendererBackend : (availableBackends.first ?? "metal")
+    }
+
+    private var backendSelection: Binding<String> {
+        Binding(get: { activeBackend }, set: { rendererBackend = $0 })
+    }
+
     private var rows: [String] {
         var base: [String] = []
-        if VWGraphics.loomAvailable {
+        if VWGraphics.loomAvailable || VWGraphics.metalRtAvailable {
             base.append("renderer")
-            if rendererBackend == "loom" {
+            if activeBackend == "loom" {
                 if VWGraphics.loomHardwareRtAvailable {
                     base.append("loom_hardware_rt")
                 }
@@ -34,16 +50,23 @@ private struct GraphicsPage: View {
 
     var body: some View {
         Form {
-            if VWGraphics.loomAvailable {
+            if VWGraphics.loomAvailable || VWGraphics.metalRtAvailable {
                 Section {
-                    Picker("Renderer", selection: $rendererBackend) {
+                    Picker("Renderer", selection: backendSelection) {
+                        if VWGraphics.loomAvailable {
+                            Text("Loom").tag("loom")
+                        }
+                        if VWGraphics.metalRtAvailable {
+                            Text("Metal RT").tag("metal_rt")
+                        }
                         Text("Metal").tag("metal")
-                        Text("Loom (Experimental)").tag("loom")
                     }
                     .controllerMenuAction("renderer") {
-                        rendererBackend = rendererBackend == "loom" ? "metal" : "loom"
+                        let list = availableBackends
+                        let idx = list.firstIndex(of: activeBackend) ?? 0
+                        rendererBackend = list[(idx + 1) % list.count]
                     }
-                    if rendererBackend == "loom" {
+                    if activeBackend == "loom" {
                         if VWGraphics.loomHardwareRtAvailable {
                             Toggle("Hardware RT Support", isOn: $loomHardwareRt)
                                 .controllerMenuAction("loom_hardware_rt") { loomHardwareRt.toggle() }
@@ -52,7 +75,7 @@ private struct GraphicsPage: View {
                             .controllerMenuAction("loom_compact_bvh") { loomCompactBvh.toggle() }
                     }
                 } footer: {
-                    Text("Loom renders the 3D world with pure GPU compute ray tracing (Apple M5 / AMD Strix Halo). Hardware RT Support uses dedicated GPU ray-tracing cores when available; switch off to use software BVH.")
+                    Text("Loom is the primary GPU compute ray-traced renderer (Apple M5 / AMD Strix Halo), Metal RT uses native Metal hardware ray tracing, and Metal uses classic rasterization.")
                 }
             }
             Section {

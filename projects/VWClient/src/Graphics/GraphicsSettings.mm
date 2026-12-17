@@ -81,7 +81,28 @@ bool GraphicsSettings::use_loom_renderer() {
     }
     return WatchedSetting::now<[]() -> bool {
         NSString* val = [NSUserDefaults.standardUserDefaults stringForKey:@"RendererBackend"];
-        return val != nil && [val caseInsensitiveCompare:@"loom"] == NSOrderedSame;
+        return val == nil || [val caseInsensitiveCompare:@"loom"] == NSOrderedSame;
+    }>();
+}
+
+bool GraphicsSettings::metal_rt_available() {
+    static const bool cached = []() -> bool {
+        id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
+        return dev != nil && dev.supportsRaytracing && [dev supportsFamily:MTLGPUFamilyApple9];
+    }();
+    return cached;
+}
+
+bool GraphicsSettings::use_metal_rt_renderer() {
+    if (!metal_rt_available()) {
+        return false;
+    }
+    return WatchedSetting::now<[]() -> bool {
+        NSString* val = [NSUserDefaults.standardUserDefaults stringForKey:@"RendererBackend"];
+        if (val == nil || [val caseInsensitiveCompare:@"loom"] == NSOrderedSame) {
+            return loom_kernel_folder().empty();
+        }
+        return [val caseInsensitiveCompare:@"metal_rt"] == NSOrderedSame;
     }>();
 }
 

@@ -139,6 +139,7 @@ add_library(VWClient STATIC
     src/Render/LayerReader.mm
     src/Render/LayerState.mm
     src/Render/LoomPresenter.mm
+    src/Render/MetalRtPresenter.mm
     src/Render/GazeAreas.mm
     src/Render/NamePass.mm
     src/Render/GroundTextures.mm

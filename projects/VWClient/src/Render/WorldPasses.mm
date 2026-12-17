@@ -35,6 +35,7 @@ WorldPasses::WorldPasses(const PipelineFactory& factory, id<MTLDevice> device, S
       ground_textures_(device),
       scene_(factory, device),
       loom_(factory, device),
+      metal_rt_(factory, device),
       waypoints_(factory, device),
       edge_shade_(factory),
       map_(factory),
@@ -93,7 +94,9 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
                 picture.shown_at);
     const bool use_loom = moment.shows_world() && GraphicsSettings::use_loom_renderer() &&
                           loom_.render(commands, picture, world_from_head, moment, uniforms);
-    if (!use_loom) {
+    const bool use_metal_rt = !use_loom && moment.shows_world() && GraphicsSettings::use_metal_rt_renderer() &&
+                              metal_rt_.render(commands, picture, world_from_head, moment, uniforms, ground_textures_);
+    if (!use_loom && !use_metal_rt) {
         scene_.prepare(commands, scene, sight);
     }
 
@@ -107,6 +110,8 @@ void WorldPasses::draw(id<MTLCommandBuffer> commands, const EyePicture& picture,
     if (moment.shows_world()) {
         if (use_loom) {
             loom_.encode(encoder);
+        } else if (use_metal_rt) {
+            metal_rt_.encode(encoder);
         } else {
             scene_.encode(encoder, scene, sight, plate_cover_);
         }
