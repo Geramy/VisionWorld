@@ -68,6 +68,15 @@ jobs:
           .\build\windows\projects\VWDesktop\Release\vision_world.exe --version
           .\build\windows\projects\VWDesktop\Release\vision_world.exe --headless --width 320 --height 180 --frames 3 --out build\windows\smoke_win.ppm
           if (!(Test-Path build\windows\smoke_win.ppm) -or (Get-Item build\windows\smoke_win.ppm).Length -lt 100000) { throw "Smoke PPM missing or empty" }
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          if (!(Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install -y nsis --no-progress
+          }
+          if (Test-Path "C:\Program Files (x86)\NSIS") {
+            "C:\Program Files (x86)\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
       - name: Build Windows NSIS (.exe) and ZIP installers via CPack
         shell: pwsh
         run: |
