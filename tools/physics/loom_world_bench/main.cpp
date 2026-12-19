@@ -105,21 +105,41 @@ int run_bench(const char* chip_label, Chip& chip, const vw::scan::Model& heli_mo
     renderer.set_terrain_grid(build_island_heights(kSide, kCell, kOrigin), kSide);
 
     std::vector<InstanceSpec> scene{
-        {heli, {0.0F, 3.25F, 0.0F}, quat_euler(0.55F, 0.0F, 0.0F), {1.0F, 1.0F, 1.0F}, {}, false},
+        {heli, {0.0F, 3.25F, 0.0F}, quat_euler(0.55F + 169.0F * 3.14159265F / 180.0F, 0.0F, 0.0F), {1.0F, 1.0F, 1.0F}, {}, false},
         {heli, {16.5F, 11.5F, 14.0F}, quat_euler(-2.35F, 0.14F, 0.22F), {1.0F, 1.0F, 1.0F}, {}, false},
-        {box, {0.0F, 3.05F, 0.0F}, {0, 0, 0, 1}, {16.0F, 0.4F, 16.0F}, {0.30F, 0.32F, 0.35F, 0.20F}, true},
-        {box, {-15.0F, 7.0F, 11.0F}, quat_euler(0.2F, 0, 0), {5.5F, 8.0F, 5.5F}, {0.72F, 0.70F, 0.66F, 0.22F}, true},
-        {box, {-15.0F, 12.2F, 11.0F}, quat_euler(0.2F, 0, 0), {6.6F, 2.4F, 6.6F}, {0.05F, 0.11F, 0.18F, 0.92F}, true},
-        {box, {-15.0F, 13.7F, 11.0F}, quat_euler(0.2F, 0, 0), {7.2F, 0.5F, 7.2F}, {0.82F, 0.20F, 0.14F, 0.35F}, true},
+        {box, {0.0F, 3.05F, 0.0F}, {0, 0, 0, 1}, {16.0F, 0.4F, 16.0F}, {0.30F, 0.32F, 0.35F, 0.20F}, true, LoomPrimitives::kFlagAnalyticBox},
+        {box, {-15.0F, 7.0F, 11.0F}, quat_euler(0.2F, 0, 0), {5.5F, 8.0F, 5.5F}, {0.72F, 0.70F, 0.66F, 0.22F}, true, LoomPrimitives::kFlagAnalyticBox},
+        {box, {-15.0F, 12.2F, 11.0F}, quat_euler(0.2F, 0, 0), {6.6F, 2.4F, 6.6F}, {0.05F, 0.11F, 0.18F, 0.92F}, true, LoomPrimitives::kFlagAnalyticBox},
+        {box, {-15.0F, 13.7F, 11.0F}, quat_euler(0.2F, 0, 0), {7.2F, 0.5F, 7.2F}, {0.82F, 0.20F, 0.14F, 0.35F}, true, LoomPrimitives::kFlagAnalyticBox},
         {ball, {-15.0F, 15.0F, 11.0F}, {0, 0, 0, 1}, {1.3F, 1.3F, 1.3F}, {0.95F, 0.65F, 0.12F, 0.85F}, true, LoomPrimitives::kFlagSmoothBall},
         {ball, {-22.0F, 5.5F, 4.0F}, {0, 0, 0, 1}, {4.2F, 4.2F, 4.2F}, {0.88F, 0.90F, 0.92F, 0.40F}, true, LoomPrimitives::kFlagSmoothBall},
-        {box, {10.0F, 4.2F, -4.5F}, quat_euler(-0.3F, 0, 0), {2.4F, 2.0F, 3.6F}, {0.78F, 0.42F, 0.12F, 0.28F}, true},
-        {box, {12.8F, 3.8F, -2.0F}, quat_euler(0.4F, 0, 0), {1.8F, 1.4F, 1.8F}, {0.20F, 0.45F, 0.68F, 0.32F}, true},
+        {box, {10.0F, 4.2F, -4.5F}, quat_euler(-0.3F, 0, 0), {2.4F, 2.0F, 3.6F}, {0.78F, 0.42F, 0.12F, 0.28F}, true, LoomPrimitives::kFlagAnalyticBox},
+        {box, {12.8F, 3.8F, -2.0F}, quat_euler(0.4F, 0, 0), {1.8F, 1.4F, 1.8F}, {0.20F, 0.45F, 0.68F, 0.32F}, true, LoomPrimitives::kFlagAnalyticBox},
     };
     renderer.set_instances(scene);
     std::printf("[%s] Scene ready: %zu instances, %zu TLAS nodes, %zu BLAS nodes, %zu tris\n",
                 chip_label, scene.size(), renderer.tlas_node_count(), renderer.blas_node_count(),
                 renderer.triangle_count());
+
+    if (out_ppm.ends_with("_hero4k.ppm")) {
+        auto cam = make_camera(3840, 2160, {-10.6F, 6.8F, -12.2F}, {0.2F, 4.9F, 0.3F},
+                               50.0F, kSide, kOrigin, kOrigin, kCell);
+        if (renderer.has_hardware_rt()) { cam.render_flags |= kRenderFlagHardwareRt; }
+        double warm_ms = 0.0, total_ms = 0.0, best_ms = 1e9;
+        if (!renderer.render(cam, warm_ms)) { return 3; }
+        constexpr int kRuns = 10;
+        for (int r = 0; r < kRuns; ++r) {
+            double ms = 0.0;
+            if (!renderer.render(cam, ms)) { return 4; }
+            total_ms += ms;
+            best_ms = std::min(best_ms, ms);
+        }
+        const double avg = total_ms / static_cast<double>(kRuns);
+        std::printf("[%s HW-RT 4K] 3840x2160: avg=%.3f ms (best=%.3f ms) -> %.1f FPS\n",
+                    chip_label, avg, best_ms, avg > 0.0 ? 1000.0 / avg : 0.0);
+        write_ppm(out_ppm, renderer.pixels(), 3840, 2160);
+        return 0;
+    }
 
     const std::array<std::pair<int, int>, 2> modes{{{1280, 720}, {1920, 1080}}};
     const int pass_count = renderer.has_hardware_rt() ? 2 : 1;
@@ -244,6 +264,9 @@ int main(int argc, char** argv) {
     if (target == "all" || target == "apple10") {
         vw::physics::MetalChip chip(kernel_dir);
         rc |= run_bench("Apple M5 (apple10)", chip, reading.model, out_prefix + "_apple10.ppm");
+    } else if (target == "hero4k") {
+        vw::physics::MetalChip chip(kernel_dir);
+        rc |= run_bench("Apple M5 (apple10)", chip, reading.model, out_prefix + "_hero4k.ppm");
     }
 #endif
 #ifdef __linux__

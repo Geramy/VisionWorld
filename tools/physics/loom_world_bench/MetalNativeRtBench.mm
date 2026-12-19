@@ -42,7 +42,12 @@ struct Inst {
     uint flags;
     float4 override_color;
 };
-struct TriUv { float u0, v0, du1, dv1, du2, dv2; int tex_off, tex_side; };
+struct TriUv { float u0, v0, du1, dv1, du2, dv2; int tex_off, tex_side; uint n0, n1, n2, smooth_flags; };
+inline float3 unpack_oct_n(uint pk) {
+    float2 o = float2(float(pk & 65535u), float(pk >> 16u)) * (2.0f / 65535.0f) - 1.0f;
+    float nz = 1.0f - abs(o.x) - abs(o.y), t = max(-nz, 0.0f);
+    return normalize(float3(o.x + (o.x >= 0.0f ? -t : t), o.y + (o.y >= 0.0f ? -t : t), nz));
+}
 
 inline float hash2(float2 cell) {
     float3 m = fract(cell.xyx * 0.1031f);
@@ -255,12 +260,17 @@ kernel void native_metal_rt_shade(
             ins = insts[res.instance_id];
             gtri = ins.tri_base + int(res.primitive_id);
             float3 ln = tris[gtri].normal.xyz;
-            if ((ins.flags & 14u) != 0u) {
+            if ((ins.flags & 30u) != 0u) {
                 float3 lp = float3(dot(ins.inv0.xyz, sp) + ins.inv0.w,
                                    dot(ins.inv1.xyz, sp) + ins.inv1.w, dot(ins.inv2.xyz, sp) + ins.inv2.w);
                 if ((ins.flags & 2u) != 0u) ln = lp;
                 else if ((ins.flags & 4u) != 0u) ln = abs(lp.y) > 0.495f ? float3(0, lp.y > 0 ? 1 : -1, 0) : float3(lp.x, 0, lp.z);
-                else ln = lp.y < -0.495f ? float3(0, -1, 0) : float3(lp.x, 0.5f * length(lp.xz), lp.z);
+                else if ((ins.flags & 8u) != 0u) ln = lp.y < -0.495f ? float3(0, -1, 0) : float3(lp.x, 0.5f * length(lp.xz), lp.z);
+                else ln = max(abs(lp) - 0.46f, 0.0f) * select(float3(-1.0f), float3(1.0f), lp >= 0.0f);
+            } else if (tri_uvs[gtri].smooth_flags != 0u) {
+                TriUv tu = tri_uvs[gtri];
+                float2 b = res.triangle_barycentric_coord;
+                ln = normalize(unpack_oct_n(tu.n0) * saturate(1.0f - b.x - b.y) + unpack_oct_n(tu.n1) * b.x + unpack_oct_n(tu.n2) * b.y);
             }
             n = normalize(float3(dot(ins.rot0.xyz, ln), dot(ins.rot1.xyz, ln), dot(ins.rot2.xyz, ln)));
             if (dot(n, rd) > 0.0f) n = -n;

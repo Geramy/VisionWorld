@@ -3,6 +3,7 @@
 #include <VWLoomRender/Scene/LoomBvhBuilder.hpp>
 #include <VWLoomRender/Scene/LoomQuantizedBvh.hpp>
 #include <VWLoomRender/Scene/LoomSceneTypes.hpp>
+#include <VWLoomRender/Scene/LoomSmoothNormals.hpp>
 #include <VWScanCore/Model/Model.hpp>
 
 #include <algorithm>
@@ -21,8 +22,7 @@ public:
     [[nodiscard]] std::int32_t add_model_texture(std::span<const std::uint32_t> rgba8) {
         const auto off = static_cast<std::int32_t>(model_atlas.size());
         model_atlas.insert(model_atlas.end(), rgba8.begin(), rgba8.end());
-        blas_dirty = true;
-        return off;
+        blas_dirty = true; return off;
     }
 
     [[nodiscard]] BlasHandle add_model(const scan::Model& model, bool keep_origin = true,
@@ -104,10 +104,8 @@ public:
         tris.insert(tris.end(), blas.tris.begin(), blas.tris.end());
         colors.insert(colors.end(), blas.tris.size(), color);
         tri_uvs.insert(tri_uvs.end(), blas.tris.size(), TriUv{});
-        blas_slices.push_back({h.tri_offset, h.tri_count});
-        blas_node_slices.push_back({h.node_offset, h.node_count});
-        blas_dirty = true;
-        return h;
+        blas_slices.push_back({h.tri_offset, h.tri_count}); blas_node_slices.push_back({h.node_offset, h.node_count});
+        blas_dirty = true; return h;
     }
 
     void set_instances(std::span<const InstanceSpec> specs, const std::array<float, 3>& focus,
@@ -177,17 +175,11 @@ public:
         const float sl = std::max(1.0e-6F, std::sqrt(sun[0] * sun[0] + sun[1] * sun[1] + sun[2] * sun[2]));
         const std::array<float, 3> fwd{-sun[0] / sl, -sun[1] / sl, -sun[2] / sl};
         const std::array<float, 3> uref = std::fabs(fwd[1]) > 0.98F ? std::array<float, 3>{0, 0, 1} : std::array<float, 3>{0, 1, 0};
-        auto cross3 = [](const std::array<float, 3>& a, const std::array<float, 3>& b) {
-            return std::array<float, 3>{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
-        };
-        auto dot3 = [](const std::array<float, 3>& a, const std::array<float, 3>& b) {
-            return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-        };
+        auto cross3 = [](const std::array<float, 3>& a, const std::array<float, 3>& b) { return std::array<float, 3>{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]}; };
+        auto dot3 = [](const std::array<float, 3>& a, const std::array<float, 3>& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
         auto r = cross3(uref, fwd);
         const float rl = std::max(1.0e-6F, std::sqrt(dot3(r, r)));
-        r = {r[0] / rl, r[1] / rl, r[2] / rl};
-        const auto u = cross3(fwd, r);
-
+        r = {r[0] / rl, r[1] / rl, r[2] / rl}; const auto u = cross3(fwd, r);
         const float texel = (2.0F * kShadowHalfExtent) / static_cast<float>(side);
         const float cx = std::floor(dot3(r, center) / texel) * texel, cy = std::floor(dot3(u, center) / texel) * texel, cz = dot3(fwd, center);
         const float inv_e = 1.0F / kShadowHalfExtent, inv_d = 1.0F / (2.0F * kShadowHalfDepth), near_z = cz - kShadowHalfDepth;
@@ -234,15 +226,19 @@ private:
         const auto global_tri_offset = static_cast<std::int32_t>(tris.size());
         auto blas = LoomBvhBuilder::build_blas(pts, idx, tags, keep_origin, global_tri_offset);
         if (blas.nodes.empty()) { return {}; }
+        const auto sn = LoomSmoothNormals::compute(pts, idx);
         BlasHandle h{static_cast<std::int32_t>(blas_nodes.size()), static_cast<std::int32_t>(blas.nodes.size()),
                      global_tri_offset, static_cast<std::int32_t>(blas.tris.size()), blas.lo, blas.hi};
-        for (const auto& t : blas.tris) { colors.push_back(color_of(t.part_id)); tri_uvs.push_back(uv_of(t.part_id)); }
+        for (const auto& t : blas.tris) {
+            colors.push_back(color_of(t.part_id));
+            auto uv = uv_of(t.part_id);
+            if (t.part_id < sn.size()) { uv.n0_oct = sn[t.part_id].n0; uv.n1_oct = sn[t.part_id].n1; uv.n2_oct = sn[t.part_id].n2; uv.smooth_flags = sn[t.part_id].flags; }
+            tri_uvs.push_back(uv);
+        }
         blas_nodes.insert(blas_nodes.end(), blas.nodes.begin(), blas.nodes.end());
         tris.insert(tris.end(), blas.tris.begin(), blas.tris.end());
-        blas_slices.push_back({h.tri_offset, h.tri_count});
-        blas_node_slices.push_back({h.node_offset, h.node_count});
-        blas_dirty = true;
-        return h;
+        blas_slices.push_back({h.tri_offset, h.tri_count}); blas_node_slices.push_back({h.node_offset, h.node_count});
+        blas_dirty = true; return h;
     }
 };
 

@@ -147,8 +147,8 @@ struct alignas(16) TriColor {
 };
 static_assert(sizeof(TriColor) == 16);
 
-/// Per-triangle UV interpolation + flat model texture descriptor (32 B, LoomEdgeResolve buffer 14).
-/// `tex_side == 0` disables texture lookup (flat `TriColor` only); otherwise samples `model_atlas[tex_offset]`.
+/// Per-triangle UV interpolation, model texture descriptor, and packed octahedral smooth vertex normals
+/// (48 B, LoomEdgeResolve buffer 14). `tex_side == 0` disables texture lookup; `smooth_flags == 0` uses flat normal.
 struct alignas(16) TriUv {
     float u0 = 0.0F;
     float v0 = 0.0F;
@@ -158,8 +158,12 @@ struct alignas(16) TriUv {
     float dv2 = 0.0F;
     std::int32_t tex_offset = 0;
     std::int32_t tex_side = 0;
+    std::uint32_t n0_oct = 0U;
+    std::uint32_t n1_oct = 0U;
+    std::uint32_t n2_oct = 0U;
+    std::uint32_t smooth_flags = 0U;
 };
-static_assert(sizeof(TriUv) == 32);
+static_assert(sizeof(TriUv) == 48);
 
 /// Local-space bounds of one uploaded BLAS mesh.
 struct BlasHandle {

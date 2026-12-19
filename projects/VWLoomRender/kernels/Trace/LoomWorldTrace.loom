@@ -463,22 +463,24 @@ func.def inline @hit_unit_box(%ox: f32, %oy: f32, %oz: f32,
   %ax = func.call pure @fabs(%px) : (f32) -> (f32)
   %ay = func.call pure @fabs(%py) : (f32) -> (f32)
   %az = func.call pure @fabs(%pz) : (f32) -> (f32)
-  %_a911 = scalar.cmpf oge, %ax, %ay : f32
-  %_a912 = scalar.cmpf oge, %ax, %az : f32
-  %gx = scalar.andi %_a911, %_a912 : i1
-  %_a913 = scalar.cmpf ogt, %ay, %ax : f32
-  %_a914 = scalar.cmpf oge, %ay, %az : f32
-  %gy = scalar.andi %_a913, %_a914 : i1
   %_a915 = scalar.cmpf oge, %px, %zf : f32
   %sx = scf.select %_a915, %of, %nf : f32
   %_a916 = scalar.cmpf oge, %py, %zf : f32
   %sy = scf.select %_a916, %of, %nf : f32
   %_a917 = scalar.cmpf oge, %pz, %zf : f32
   %sz = scf.select %_a917, %of, %nf : f32
-  %nx = scf.select %gx, %sx, %zf : f32
-  %ny = scf.select %gy, %sy, %zf : f32
-  %_a918 = scalar.ori %gx, %gy : i1
-  %nz = scf.select %_a918, %zf, %sz : f32
+  // Analytic chamfered box normal (rounded-box SDF gradient on [-0.5, +0.5]^3, bevel = 0.04)
+  %b_in = scalar.constant 0.46 : f32
+  %bx0 = scalar.subf %ax, %b_in : f32
+  %bx1 = func.call pure @fmax(%bx0, %zf) : (f32, f32) -> (f32)
+  %bx = scalar.mulf %bx1, %sx : f32
+  %by0 = scalar.subf %ay, %b_in : f32
+  %by1 = func.call pure @fmax(%by0, %zf) : (f32, f32) -> (f32)
+  %by = scalar.mulf %by1, %sy : f32
+  %bz0 = scalar.subf %az, %b_in : f32
+  %bz1 = func.call pure @fmax(%bz0, %zf) : (f32, f32) -> (f32)
+  %bz = scalar.mulf %bz1, %sz : f32
+  %nx, %ny, %nz = func.call pure @norm3(%bx, %by, %bz) : (f32, f32, f32) -> (f32, f32, f32)
   %rt = scf.select %hit, %th, %ct : f32
   %rid = scf.select %hit, %zi, %neg1 : i32
   func.return %rt, %nx, %ny, %nz, %rid : f32, f32, f32, f32, i32
@@ -934,33 +936,60 @@ func.def inline @hit_aligned_box(%lox: f32, %loy: f32, %loz: f32,
   %oka = scalar.andi %ok0, %ok1 : i1
   %hit = scalar.andi %oka, %ok2 : i1
 
-  %in_gx0 = scalar.cmpf oge, %mnx, %mny : f32
-  %in_gx1 = scalar.cmpf oge, %mnx, %mnz : f32
-  %in_gx = scalar.andi %in_gx0, %in_gx1 : i1
-  %in_gy0 = scalar.cmpf ogt, %mny, %mnx : f32
-  %in_gy1 = scalar.cmpf oge, %mny, %mnz : f32
-  %in_gy = scalar.andi %in_gy0, %in_gy1 : i1
+  // Analytic world-space chamfered box normal (crisp <= 3.5 cm bevel on boxes/slabs/buildings)
+  %half = scalar.constant 0.5 : f32
+  %b_cap = scalar.constant 0.035 : f32
+  %b_frac = scalar.constant 0.22 : f32
+  %cx0 = scalar.addf %lox, %hix : f32
+  %cx = scalar.mulf %cx0, %half : f32
+  %cy0 = scalar.addf %loy, %hiy : f32
+  %cy = scalar.mulf %cy0, %half : f32
+  %cz0 = scalar.addf %loz, %hiz : f32
+  %cz = scalar.mulf %cz0, %half : f32
+  %hex0 = scalar.subf %hix, %lox : f32
+  %hex = scalar.mulf %hex0, %half : f32
+  %hey0 = scalar.subf %hiy, %loy : f32
+  %hey = scalar.mulf %hey0, %half : f32
+  %hez0 = scalar.subf %hiz, %loz : f32
+  %hez = scalar.mulf %hez0, %half : f32
+  %hmin0 = func.call pure @fmin(%hex, %hey) : (f32, f32) -> (f32)
+  %hmin = func.call pure @fmin(%hmin0, %hez) : (f32, f32) -> (f32)
+  %br0 = scalar.mulf %hmin, %b_frac : f32
+  %br = func.call pure @fmin(%br0, %b_cap) : (f32, f32) -> (f32)
+  %qx = scalar.subf %hex, %br : f32
+  %qy = scalar.subf %hey, %br : f32
+  %qz = scalar.subf %hez, %br : f32
 
-  %out_gx0 = scalar.cmpf ole, %mxx, %mxy : f32
-  %out_gx1 = scalar.cmpf ole, %mxx, %mxz : f32
-  %out_gx = scalar.andi %out_gx0, %out_gx1 : i1
-  %out_gy0 = scalar.cmpf olt, %mxy, %mxx : f32
-  %out_gy1 = scalar.cmpf ole, %mxy, %mxz : f32
-  %out_gy = scalar.andi %out_gy0, %out_gy1 : i1
+  %hpx0 = scalar.mulf %dx, %th : f32
+  %hpx1 = scalar.addf %ox, %hpx0 : f32
+  %lpx = scalar.subf %hpx1, %cx : f32
+  %hpy0 = scalar.mulf %dy, %th : f32
+  %hpy1 = scalar.addf %oy, %hpy0 : f32
+  %lpy = scalar.subf %hpy1, %cy : f32
+  %hpz0 = scalar.mulf %dz, %th : f32
+  %hpz1 = scalar.addf %oz, %hpz0 : f32
+  %lpz = scalar.subf %hpz1, %cz : f32
 
-  %gx = scf.select %use_min, %in_gx, %out_gx : i1
-  %gy = scf.select %use_min, %in_gy, %out_gy : i1
-  %px = scalar.cmpf oge, %dx, %zf : f32
-  %sx = scf.select %px, %nf, %of : f32
-  %py = scalar.cmpf oge, %dy, %zf : f32
-  %sy = scf.select %py, %nf, %of : f32
-  %pz = scalar.cmpf oge, %dz, %zf : f32
-  %sz = scf.select %pz, %nf, %of : f32
+  %apx = func.call pure @fabs(%lpx) : (f32) -> (f32)
+  %apy = func.call pure @fabs(%lpy) : (f32) -> (f32)
+  %apz = func.call pure @fabs(%lpz) : (f32) -> (f32)
+  %spx_b = scalar.cmpf oge, %lpx, %zf : f32
+  %spx = scf.select %spx_b, %of, %nf : f32
+  %spy_b = scalar.cmpf oge, %lpy, %zf : f32
+  %spy = scf.select %spy_b, %of, %nf : f32
+  %spz_b = scalar.cmpf oge, %lpz, %zf : f32
+  %spz = scf.select %spz_b, %of, %nf : f32
 
-  %nx = scf.select %gx, %sx, %zf : f32
-  %ny = scf.select %gy, %sy, %zf : f32
-  %gxy = scalar.ori %gx, %gy : i1
-  %nz = scf.select %gxy, %zf, %sz : f32
+  %bvx0 = scalar.subf %apx, %qx : f32
+  %bvx1 = func.call pure @fmax(%bvx0, %zf) : (f32, f32) -> (f32)
+  %bvx = scalar.mulf %bvx1, %spx : f32
+  %bvy0 = scalar.subf %apy, %qy : f32
+  %bvy1 = func.call pure @fmax(%bvy0, %zf) : (f32, f32) -> (f32)
+  %bvy = scalar.mulf %bvy1, %spy : f32
+  %bvz0 = scalar.subf %apz, %qz : f32
+  %bvz1 = func.call pure @fmax(%bvz0, %zf) : (f32, f32) -> (f32)
+  %bvz = scalar.mulf %bvz1, %spz : f32
+  %nx, %ny, %nz = func.call pure @norm3(%bvx, %bvy, %bvz) : (f32, f32, f32) -> (f32, f32, f32)
   %rt = scf.select %hit, %th, %max_t : f32
   func.return %hit, %rt, %nx, %ny, %nz : i1, f32, f32, f32, f32
 }
@@ -2064,12 +2093,104 @@ func.def inline @sample_terrain_grad(%terrain: buffer, %side: i32,
   %hx0 = func.call pure @mix(%h00, %h10, %tx) : (f32, f32, f32) -> (f32)
   %hx1 = func.call pure @mix(%h01, %h11, %tx) : (f32, f32, f32) -> (f32)
   %h = func.call pure @mix(%hx0, %hx1, %tz) : (f32, f32, f32) -> (f32)
-  %dx0 = scalar.subf %h00, %h10 : f32
-  %dx1 = scalar.subf %h01, %h11 : f32
-  %nx_c = func.call pure @mix(%dx0, %dx1, %tz) : (f32, f32, f32) -> (f32)
-  %dz0 = scalar.subf %h00, %h01 : f32
-  %dz1 = scalar.subf %h10, %h11 : f32
-  %nz_c = func.call pure @mix(%dz0, %dz1, %tx) : (f32, f32, f32) -> (f32)
+  // C1 smooth bilinearly interpolated corner central-difference slopes (removes grid faceting!)
+  %zi_g = scalar.constant 0 : i32
+  %two_i = scalar.constant 2 : i32
+  %half_g = scalar.constant 0.5 : f32
+  %ixm0 = scalar.subi %ix, %one_i : i32
+  %ixm_lt = scalar.cmpi slt, %ixm0, %zi_g : i32
+  %ixm = scf.select %ixm_lt, %zi_g, %ixm0 : i32
+  %ixp0 = scalar.addi %ix, %two_i : i32
+  %ixp_gt = scalar.cmpi sgt, %ixp0, %sm1 : i32
+  %ixp = scf.select %ixp_gt, %sm1, %ixp0 : i32
+  %izm0 = scalar.subi %iz, %one_i : i32
+  %izm_lt = scalar.cmpi slt, %izm0, %zi_g : i32
+  %izm = scf.select %izm_lt, %zi_g, %izm0 : i32
+  %izp0 = scalar.addi %iz, %two_i : i32
+  %izp_gt = scalar.cmpi sgt, %izp0, %sm1 : i32
+  %izp = scf.select %izp_gt, %sm1, %izp0 : i32
+  %rowm = scalar.muli %izm, %side : i32
+  %rowp = scalar.muli %izp, %side : i32
+
+  %im0 = scalar.addi %row0, %ixm : i32
+  %em0 = scalar.extui %im0 : i32 to i64
+  %xm0 = index.cast %em0 : i64 to index
+  %om0 = index.mul %xm0, %c4 : index
+  %vm0 = buffer.view %terrain[%om0] : buffer -> view<1xf32>
+  %hm0 = view.load<root_in_bounds|type_disjoint> %vm0[0] : view<1xf32> -> f32
+
+  %ip0 = scalar.addi %row0, %ixp : i32
+  %ep0 = scalar.extui %ip0 : i32 to i64
+  %xp0 = index.cast %ep0 : i64 to index
+  %op0 = index.mul %xp0, %c4 : index
+  %vp0 = buffer.view %terrain[%op0] : buffer -> view<1xf32>
+  %hp0 = view.load<root_in_bounds|type_disjoint> %vp0[0] : view<1xf32> -> f32
+
+  %im1 = scalar.addi %row1, %ixm : i32
+  %em1 = scalar.extui %im1 : i32 to i64
+  %xm1 = index.cast %em1 : i64 to index
+  %om1 = index.mul %xm1, %c4 : index
+  %vm1 = buffer.view %terrain[%om1] : buffer -> view<1xf32>
+  %hm1 = view.load<root_in_bounds|type_disjoint> %vm1[0] : view<1xf32> -> f32
+
+  %ip1 = scalar.addi %row1, %ixp : i32
+  %ep1 = scalar.extui %ip1 : i32 to i64
+  %xp1 = index.cast %ep1 : i64 to index
+  %op1 = index.mul %xp1, %c4 : index
+  %vp1 = buffer.view %terrain[%op1] : buffer -> view<1xf32>
+  %hp1 = view.load<root_in_bounds|type_disjoint> %vp1[0] : view<1xf32> -> f32
+
+  %jm0 = scalar.addi %rowm, %ix : i32
+  %fm0 = scalar.extui %jm0 : i32 to i64
+  %ym0 = index.cast %fm0 : i64 to index
+  %qm0 = index.mul %ym0, %c4 : index
+  %wm0 = buffer.view %terrain[%qm0] : buffer -> view<1xf32>
+  %hzm0 = view.load<root_in_bounds|type_disjoint> %wm0[0] : view<1xf32> -> f32
+
+  %jm1 = scalar.addi %rowm, %ix1 : i32
+  %fm1 = scalar.extui %jm1 : i32 to i64
+  %ym1 = index.cast %fm1 : i64 to index
+  %qm1 = index.mul %ym1, %c4 : index
+  %wm1 = buffer.view %terrain[%qm1] : buffer -> view<1xf32>
+  %hzm1 = view.load<root_in_bounds|type_disjoint> %wm1[0] : view<1xf32> -> f32
+
+  %jp0 = scalar.addi %rowp, %ix : i32
+  %fp0 = scalar.extui %jp0 : i32 to i64
+  %yp0 = index.cast %fp0 : i64 to index
+  %qp0 = index.mul %yp0, %c4 : index
+  %wp0 = buffer.view %terrain[%qp0] : buffer -> view<1xf32>
+  %hzp0 = view.load<root_in_bounds|type_disjoint> %wp0[0] : view<1xf32> -> f32
+
+  %jp1 = scalar.addi %rowp, %ix1 : i32
+  %fp1 = scalar.extui %jp1 : i32 to i64
+  %yp1 = index.cast %fp1 : i64 to index
+  %qp1 = index.mul %yp1, %c4 : index
+  %wp1 = buffer.view %terrain[%qp1] : buffer -> view<1xf32>
+  %hzp1 = view.load<root_in_bounds|type_disjoint> %wp1[0] : view<1xf32> -> f32
+
+  %gx00a = scalar.subf %hm0, %h10 : f32
+  %gx00 = scalar.mulf %gx00a, %half_g : f32
+  %gx10a = scalar.subf %h00, %hp0 : f32
+  %gx10 = scalar.mulf %gx10a, %half_g : f32
+  %gx01a = scalar.subf %hm1, %h11 : f32
+  %gx01 = scalar.mulf %gx01a, %half_g : f32
+  %gx11a = scalar.subf %h01, %hp1 : f32
+  %gx11 = scalar.mulf %gx11a, %half_g : f32
+  %gxm0 = func.call pure @mix(%gx00, %gx10, %tx) : (f32, f32, f32) -> (f32)
+  %gxm1 = func.call pure @mix(%gx01, %gx11, %tx) : (f32, f32, f32) -> (f32)
+  %nx_c = func.call pure @mix(%gxm0, %gxm1, %tz) : (f32, f32, f32) -> (f32)
+
+  %gz00a = scalar.subf %hzm0, %h01 : f32
+  %gz00 = scalar.mulf %gz00a, %half_g : f32
+  %gz10a = scalar.subf %hzm1, %h11 : f32
+  %gz10 = scalar.mulf %gz10a, %half_g : f32
+  %gz01a = scalar.subf %h00, %hzp0 : f32
+  %gz01 = scalar.mulf %gz01a, %half_g : f32
+  %gz11a = scalar.subf %h10, %hzp1 : f32
+  %gz11 = scalar.mulf %gz11a, %half_g : f32
+  %gzm0 = func.call pure @mix(%gz00, %gz10, %tx) : (f32, f32, f32) -> (f32)
+  %gzm1 = func.call pure @mix(%gz01, %gz11, %tx) : (f32, f32, f32) -> (f32)
+  %nz_c = func.call pure @mix(%gzm0, %gzm1, %tz) : (f32, f32, f32) -> (f32)
   func.return %h, %in_b, %nx_c, %nz_c : f32, i1, f32, f32
 }
 
@@ -3869,44 +3990,71 @@ func.def inline @pack_rgba(%r: f32, %g: f32, %b: f32) -> (i32) {
   func.return %rgba : i32
 }
 
-// Bilinear UV albedo lookup for textured triangle meshes (`Packed.metal` parity, runs ONLY in EdgeResolve!).
+// Unpacks 32-bit unsigned octahedral normal (2 x uint16 in [0..65535]) to unit float3.
+func.def inline @unpack_oct_normal(%pk: i32) -> (f32, f32, f32) {
+  %m16 = scalar.constant 65535 : i32
+  %sh16 = scalar.constant 16 : i32
+  %scale = scalar.constant 3.05180438e-05 : f32
+  %zf = scalar.constant 0.0 : f32
+  %one = scalar.constant 1.0 : f32
+  %lo_i = scalar.andi %pk, %m16 : i32
+  %hi_i = scalar.shrui %pk, %sh16 : i32
+  %lo_f = scalar.uitofp %lo_i : i32 to f32
+  %hi_f = scalar.uitofp %hi_i : i32 to f32
+  %ox0 = scalar.mulf %lo_f, %scale : f32
+  %ox = scalar.subf %ox0, %one : f32
+  %oy0 = scalar.mulf %hi_f, %scale : f32
+  %oy = scalar.subf %oy0, %one : f32
+  %aox = func.call pure @fabs(%ox) : (f32) -> (f32)
+  %aoy = func.call pure @fabs(%oy) : (f32) -> (f32)
+  %s0 = scalar.subf %one, %aox : f32
+  %nz = scalar.subf %s0, %aoy : f32
+  %neg_nz = scalar.subf %zf, %nz : f32
+  %t = func.call pure @fmax(%neg_nz, %zf) : (f32, f32) -> (f32)
+  %neg_t = scalar.subf %zf, %t : f32
+  %ox_ge = scalar.cmpf oge, %ox, %zf : f32
+  %dx = scf.select %ox_ge, %neg_t, %t : f32
+  %oy_ge = scalar.cmpf oge, %oy, %zf : f32
+  %dy = scf.select %oy_ge, %neg_t, %t : f32
+  %nx0 = scalar.addf %ox, %dx : f32
+  %ny0 = scalar.addf %oy, %dy : f32
+  %nx, %ny, %nz1 = func.call pure @norm3(%nx0, %ny0, %nz) : (f32, f32, f32) -> (f32, f32, f32)
+  func.return %nx, %ny, %nz1 : f32, f32, f32
+}
+
+// Bilinear UV albedo lookup + Phong smooth vertex-normal interpolation (`TriUv` 48 B, runs ONLY in EdgeResolve!).
 func.def @sample_model_uv(
     %inst: buffer, %tris: buffer, %tri_uvs: buffer, %matlas: buffer,
-    %hit_inst: i32, %hit_tri: i32, %sp_x: f32, %sp_y: f32, %sp_z: f32) -> (f32, f32, f32) {
+    %hit_inst: i32, %hit_tri: i32, %sp_x: f32, %sp_y: f32, %sp_z: f32,
+    %fnx: f32, %fny: f32, %fnz: f32) -> (f32, f32, f32, f32, f32, f32) {
   %zi = scalar.constant 0 : i32
   %oi = scalar.constant 1 : i32
+  %zf = scalar.constant 0.0 : f32
   %one = scalar.constant 1.0 : f32
   %c4 = index.constant 4 : index
   %c16 = index.constant 16 : index
   %c24 = index.constant 24 : index
   %c28 = index.constant 28 : index
   %c32 = index.constant 32 : index
+  %c44 = index.constant 44 : index
   %c48 = index.constant 48 : index
+  %c64 = index.constant 64 : index
+  %c80 = index.constant 80 : index
   %c128 = index.constant 128 : index
 
   %t64 = scalar.extui %hit_tri : i32 to i64
   %tidx = index.cast %t64 : i64 to index
-  %uoff = index.mul %tidx, %c32 : index
+  %uoff = index.mul %tidx, %c48 : index
   %vs_off = index.add %uoff, %c28 : index
   %vts = buffer.view %tri_uvs[%vs_off] : buffer -> view<1xi32>
   %tside = view.load<root_in_bounds|type_disjoint> %vts[0] : view<1xi32> -> i32
+  %sf_off = index.add %uoff, %c44 : index
+  %vsf = buffer.view %tri_uvs[%sf_off] : buffer -> view<1xi32>
+  %sflag = view.load<root_in_bounds|type_disjoint> %vsf[0] : view<1xi32> -> i32
   %has_tex = scalar.cmpi sgt, %tside, %zi : i32
-  %mr, %mg, %mb = scf.if %has_tex -> (f32, f32, f32) {
-    %vo_off = index.add %uoff, %c24 : index
-    %vto = buffer.view %tri_uvs[%vo_off] : buffer -> view<1xi32>
-    %toff = view.load<root_in_bounds|type_disjoint> %vto[0] : view<1xi32> -> i32
-    %vu0 = buffer.view %tri_uvs[%uoff] : buffer -> view<4xf32>
-    %uv04 = vector.load<root_in_bounds> %vu0[0] : view<4xf32> -> vector<4xf32>
-    %uoff1 = index.add %uoff, %c16 : index
-    %vu1 = buffer.view %tri_uvs[%uoff1] : buffer -> view<2xf32>
-    %uv12 = vector.load<root_in_bounds> %vu1[0] : view<2xf32> -> vector<2xf32>
-    %u0 = vector.extract %uv04[0] : vector<4xf32> -> f32
-    %v0 = vector.extract %uv04[1] : vector<4xf32> -> f32
-    %du1 = vector.extract %uv04[2] : vector<4xf32> -> f32
-    %dv1 = vector.extract %uv04[3] : vector<4xf32> -> f32
-    %du2 = vector.extract %uv12[0] : vector<2xf32> -> f32
-    %dv2 = vector.extract %uv12[1] : vector<2xf32> -> f32
-
+  %has_smooth = scalar.cmpi ne, %sflag, %zi : i32
+  %need_bary = scalar.ori %has_tex, %has_smooth : i1
+  %mr, %mg, %mb, %onx, %ony, %onz = scf.if %need_bary -> (f32, f32, f32, f32, f32, f32) {
     // World hit point -> instance local space
     %i64 = scalar.extui %hit_inst : i32 to i64
     %iidx = index.cast %i64 : i64 to index
@@ -3938,8 +4086,8 @@ func.def @sample_model_uv(
     %lz0 = func.call pure @dot3(%r2x, %r2y, %r2z, %sp_x, %sp_y, %sp_z) : (f32, f32, f32, f32, f32, f32) -> (f32)
     %lz = scalar.addf %lz0, %r2w : f32
 
-    // Compute exact barycentrics `(b1, b2)` against `tris[hit_tri]` (`v0, e1, e2`, 48 B)
-    %troff = index.mul %tidx, %c48 : index
+    // Compute exact barycentrics `(b1, b2)` against `tris[hit_tri]` (`v0, e1, e2`, 64 B `MeshTriangle`)
+    %troff = index.mul %tidx, %c64 : index
     %vtv0 = buffer.view %tris[%troff] : buffer -> view<4xf32>
     %tv0 = vector.load<root_in_bounds> %vtv0[0] : view<4xf32> -> vector<4xf32>
     %troff1 = index.add %troff, %c16 : index
@@ -3980,14 +4128,94 @@ func.def @sample_model_uv(
     %b2r = scalar.mulf %n2, %idet : f32
     %b2 = func.call pure @clamp01(%b2r) : (f32) -> (f32)
 
-    %ua = scalar.mulf %b1, %du1 : f32
-    %ub = scalar.mulf %b2, %du2 : f32
-    %uab = scalar.addf %ua, %ub : f32
-    %uf0 = scalar.addf %u0, %uab : f32
-    %va = scalar.mulf %b1, %dv1 : f32
-    %vb = scalar.mulf %b2, %dv2 : f32
-    %vab = scalar.addf %va, %vb : f32
-    %vf0 = scalar.addf %v0, %vab : f32
+    %snx_w, %sny_w, %snz_w = scf.if %has_smooth -> (f32, f32, f32) {
+      %noff = index.add %uoff, %c32 : index
+      %vno = buffer.view %tri_uvs[%noff] : buffer -> view<4xi32>
+      %no4 = vector.load<root_in_bounds> %vno[0] : view<4xi32> -> vector<4xi32>
+      %pk0 = vector.extract %no4[0] : vector<4xi32> -> i32
+      %pk1 = vector.extract %no4[1] : vector<4xi32> -> i32
+      %pk2 = vector.extract %no4[2] : vector<4xi32> -> i32
+      %n0x, %n0y, %n0z = func.call pure @unpack_oct_normal(%pk0) : (i32) -> (f32, f32, f32)
+      %n1x, %n1y, %n1z = func.call pure @unpack_oct_normal(%pk1) : (i32) -> (f32, f32, f32)
+      %n2x, %n2y, %n2z = func.call pure @unpack_oct_normal(%pk2) : (i32) -> (f32, f32, f32)
+      %b12 = scalar.addf %b1, %b2 : f32
+      %b0r = scalar.subf %one, %b12 : f32
+      %b0 = func.call pure @clamp01(%b0r) : (f32) -> (f32)
+      %ix0 = scalar.mulf %b0, %n0x : f32
+      %ix1 = scalar.mulf %b1, %n1x : f32
+      %ix2 = scalar.mulf %b2, %n2x : f32
+      %ix01 = scalar.addf %ix0, %ix1 : f32
+      %lnx0 = scalar.addf %ix01, %ix2 : f32
+      %iy0 = scalar.mulf %b0, %n0y : f32
+      %iy1 = scalar.mulf %b1, %n1y : f32
+      %iy2 = scalar.mulf %b2, %n2y : f32
+      %iy01 = scalar.addf %iy0, %iy1 : f32
+      %lny0 = scalar.addf %iy01, %iy2 : f32
+      %iz0 = scalar.mulf %b0, %n0z : f32
+      %iz1 = scalar.mulf %b1, %n1z : f32
+      %iz2 = scalar.mulf %b2, %n2z : f32
+      %iz01 = scalar.addf %iz0, %iz1 : f32
+      %lnz0 = scalar.addf %iz01, %iz2 : f32
+      %lnx, %lny, %lnz = func.call pure @norm3(%lnx0, %lny0, %lnz0) : (f32, f32, f32) -> (f32, f32, f32)
+
+      %ro0 = index.add %ioff, %c48 : index
+      %vrot0 = buffer.view %inst[%ro0] : buffer -> view<4xf32>
+      %rot0 = vector.load<root_in_bounds> %vrot0[0] : view<4xf32> -> vector<4xf32>
+      %ro1 = index.add %ioff, %c64 : index
+      %vrot1 = buffer.view %inst[%ro1] : buffer -> view<4xf32>
+      %rot1 = vector.load<root_in_bounds> %vrot1[0] : view<4xf32> -> vector<4xf32>
+      %ro2 = index.add %ioff, %c80 : index
+      %vrot2 = buffer.view %inst[%ro2] : buffer -> view<4xf32>
+      %rot2 = vector.load<root_in_bounds> %vrot2[0] : view<4xf32> -> vector<4xf32>
+      %q0x = vector.extract %rot0[0] : vector<4xf32> -> f32
+      %q0y = vector.extract %rot0[1] : vector<4xf32> -> f32
+      %q0z = vector.extract %rot0[2] : vector<4xf32> -> f32
+      %q1x = vector.extract %rot1[0] : vector<4xf32> -> f32
+      %q1y = vector.extract %rot1[1] : vector<4xf32> -> f32
+      %q1z = vector.extract %rot1[2] : vector<4xf32> -> f32
+      %q2x = vector.extract %rot2[0] : vector<4xf32> -> f32
+      %q2y = vector.extract %rot2[1] : vector<4xf32> -> f32
+      %q2z = vector.extract %rot2[2] : vector<4xf32> -> f32
+      %wnx0 = func.call pure @dot3(%q0x, %q0y, %q0z, %lnx, %lny, %lnz) : (f32, f32, f32, f32, f32, f32) -> (f32)
+      %wny0 = func.call pure @dot3(%q1x, %q1y, %q1z, %lnx, %lny, %lnz) : (f32, f32, f32, f32, f32, f32) -> (f32)
+      %wnz0 = func.call pure @dot3(%q2x, %q2y, %q2z, %lnx, %lny, %lnz) : (f32, f32, f32, f32, f32, f32) -> (f32)
+      %wnx1, %wny1, %wnz1 = func.call pure @norm3(%wnx0, %wny0, %wnz0) : (f32, f32, f32) -> (f32, f32, f32)
+      %ndf = func.call pure @dot3(%wnx1, %wny1, %wnz1, %fnx, %fny, %fnz) : (f32, f32, f32, f32, f32, f32) -> (f32)
+      %flip = scalar.cmpf olt, %ndf, %zf : f32
+      %nwx = scalar.subf %zf, %wnx1 : f32
+      %nwy = scalar.subf %zf, %wny1 : f32
+      %nwz = scalar.subf %zf, %wnz1 : f32
+      %wnx = scf.select %flip, %nwx, %wnx1 : f32
+      %wny = scf.select %flip, %nwy, %wny1 : f32
+      %wnz = scf.select %flip, %nwz, %wnz1 : f32
+      scf.yield %wnx, %wny, %wnz : f32, f32, f32
+    } else {
+      scf.yield %fnx, %fny, %fnz : f32, f32, f32
+    }
+
+    %cr_t, %cg_t, %cb_t = scf.if %has_tex -> (f32, f32, f32) {
+      %vo_off = index.add %uoff, %c24 : index
+      %vto = buffer.view %tri_uvs[%vo_off] : buffer -> view<1xi32>
+      %toff = view.load<root_in_bounds|type_disjoint> %vto[0] : view<1xi32> -> i32
+      %vu0 = buffer.view %tri_uvs[%uoff] : buffer -> view<4xf32>
+      %uv04 = vector.load<root_in_bounds> %vu0[0] : view<4xf32> -> vector<4xf32>
+      %uoff1 = index.add %uoff, %c16 : index
+      %vu1 = buffer.view %tri_uvs[%uoff1] : buffer -> view<2xf32>
+      %uv12 = vector.load<root_in_bounds> %vu1[0] : view<2xf32> -> vector<2xf32>
+      %u0 = vector.extract %uv04[0] : vector<4xf32> -> f32
+      %v0 = vector.extract %uv04[1] : vector<4xf32> -> f32
+      %du1 = vector.extract %uv04[2] : vector<4xf32> -> f32
+      %dv1 = vector.extract %uv04[3] : vector<4xf32> -> f32
+      %du2 = vector.extract %uv12[0] : vector<2xf32> -> f32
+      %dv2 = vector.extract %uv12[1] : vector<2xf32> -> f32
+      %ua = scalar.mulf %b1, %du1 : f32
+      %ub = scalar.mulf %b2, %du2 : f32
+      %uab = scalar.addf %ua, %ub : f32
+      %uf0 = scalar.addf %u0, %uab : f32
+      %va = scalar.mulf %b1, %dv1 : f32
+      %vb = scalar.mulf %b2, %dv2 : f32
+      %vab = scalar.addf %va, %vb : f32
+      %vf0 = scalar.addf %v0, %vab : f32
 
     // Bilinear sample from `matlas[toff .. toff + tside*tside]` (sRGB RGBA8 -> linear RGB)
     %bias = scalar.constant 1024.0 : f32
@@ -4098,11 +4326,15 @@ func.def @sample_model_uv(
     %b_s = func.call pure @mix(%bx0, %bx1, %fy) : (f32, f32, f32) -> (f32)
     %bn = scalar.mulf %b_s, %inv255 : f32
     %bl = scalar.mulf %bn, %bn : f32
-    scf.yield %rl, %gl, %bl : f32, f32, f32
+      scf.yield %rl, %gl, %bl : f32, f32, f32
+    } else {
+      scf.yield %one, %one, %one : f32, f32, f32
+    }
+    scf.yield %cr_t, %cg_t, %cb_t, %snx_w, %sny_w, %snz_w : f32, f32, f32, f32, f32, f32
   } else {
-    scf.yield %one, %one, %one : f32, f32, f32
+    scf.yield %one, %one, %one, %fnx, %fny, %fnz : f32, f32, f32, f32, f32, f32
   }
-  func.return %mr, %mg, %mb : f32, f32, f32
+  func.return %mr, %mg, %mb, %onx, %ony, %onz : f32, f32, f32, f32, f32, f32
 }
 
 // Shared pixel shading (exact Metal `Thing.metal`, `Atmosphere.h`, `Clouds.h`, `Ground.h`, `Packed.metal` parity) + store.
@@ -6061,13 +6293,13 @@ kernel.def @LoomEdgeResolve() {
     }
     %vis = scalar.mulf %sh_vis, %cl_vis : f32
 
-    %tex_r, %tex_g, %tex_b = scf.if %use_mesh -> (f32, f32, f32) {
-      %tr_u, %tg_u, %tb_u = func.call @sample_model_uv(
-          %inst, %tris, %tri_uvs, %matlas, %hit_inst, %hit_tri, %sp_x, %sp_y, %sp_z)
-          : (buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32) -> (f32, f32, f32)
-      scf.yield %tr_u, %tg_u, %tb_u : f32, f32, f32
+    %tex_r, %tex_g, %tex_b, %sh_nx, %sh_ny, %sh_nz = scf.if %use_mesh -> (f32, f32, f32, f32, f32, f32) {
+      %tr_u, %tg_u, %tb_u, %mnx_u, %mny_u, %mnz_u = func.call @sample_model_uv(
+          %inst, %tris, %tri_uvs, %matlas, %hit_inst, %hit_tri, %sp_x, %sp_y, %sp_z, %hnx, %hny, %hnz)
+          : (buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32, f32, f32, f32)
+      scf.yield %tr_u, %tg_u, %tb_u, %mnx_u, %mny_u, %mnz_u : f32, f32, f32, f32, f32, f32
     } else {
-      scf.yield %one, %one, %one : f32, f32, f32
+      scf.yield %one, %one, %one, %hnx, %hny, %hnz : f32, f32, f32, f32, f32, f32
     }
 
     func.call @shade_and_store(
@@ -6075,7 +6307,7 @@ kernel.def @LoomEdgeResolve() {
         %has_terr, %use_mesh, %use_terr, %sea_hit,
         %ox, %oy, %oz, %dx, %dy, %dz, %sx, %sy, %sz, %time_s, %sea_lvl,
         %hzr, %hzg, %hzb, %inv_fog_d, %znr, %zng, %znb, %cloud_cov,
-        %hit_t, %hnx, %hny, %hnz, %hit_tri, %hit_inst,
+        %hit_t, %sh_nx, %sh_ny, %sh_nz, %hit_tri, %hit_inst,
         %t_terr, %tnx, %tny, %tnz, %t_sea_raw, %sp_x, %sp_y, %sp_z, %snd0, %vis, %tex_r, %tex_g, %tex_b)
         : (buffer, buffer, buffer, buffer, buffer, buffer, i32, i32, i32, i32, i1, i1, i1, i1, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
     }
@@ -6381,13 +6613,13 @@ kernel.def @LoomEdgeResolveQ() {
     }
     %vis = scalar.mulf %sh_vis, %cl_vis : f32
 
-    %tex_r, %tex_g, %tex_b = scf.if %use_mesh -> (f32, f32, f32) {
-      %tr_u, %tg_u, %tb_u = func.call @sample_model_uv(
-          %inst, %tris, %tri_uvs, %matlas, %hit_inst, %hit_tri, %sp_x, %sp_y, %sp_z)
-          : (buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32) -> (f32, f32, f32)
-      scf.yield %tr_u, %tg_u, %tb_u : f32, f32, f32
+    %tex_r, %tex_g, %tex_b, %sh_nx, %sh_ny, %sh_nz = scf.if %use_mesh -> (f32, f32, f32, f32, f32, f32) {
+      %tr_u, %tg_u, %tb_u, %mnx_u, %mny_u, %mnz_u = func.call @sample_model_uv(
+          %inst, %tris, %tri_uvs, %matlas, %hit_inst, %hit_tri, %sp_x, %sp_y, %sp_z, %hnx, %hny, %hnz)
+          : (buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32) -> (f32, f32, f32, f32, f32, f32)
+      scf.yield %tr_u, %tg_u, %tb_u, %mnx_u, %mny_u, %mnz_u : f32, f32, f32, f32, f32, f32
     } else {
-      scf.yield %one, %one, %one : f32, f32, f32
+      scf.yield %one, %one, %one, %hnx, %hny, %hnz : f32, f32, f32, f32, f32, f32
     }
 
     func.call @shade_and_store(
@@ -6395,7 +6627,7 @@ kernel.def @LoomEdgeResolveQ() {
         %has_terr, %use_mesh, %use_terr, %sea_hit,
         %ox, %oy, %oz, %dx, %dy, %dz, %sx, %sy, %sz, %time_s, %sea_lvl,
         %hzr, %hzg, %hzb, %inv_fog_d, %znr, %zng, %znb, %cloud_cov,
-        %hit_t, %hnx, %hny, %hnz, %hit_tri, %hit_inst,
+        %hit_t, %sh_nx, %sh_ny, %sh_nz, %hit_tri, %hit_inst,
         %t_terr, %tnx, %tny, %tnz, %t_sea_raw, %sp_x, %sp_y, %sp_z, %snd0, %vis, %tex_r, %tex_g, %tex_b)
         : (buffer, buffer, buffer, buffer, buffer, buffer, i32, i32, i32, i32, i1, i1, i1, i1, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
     }

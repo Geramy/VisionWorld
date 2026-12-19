@@ -1,6 +1,7 @@
 #include <VWLoomRender/Backend/LoomWorldRenderer.hpp>
 #include <VWLoomRender/Scene/LoomAmdBvh4.hpp>
 #include <VWLoomRender/Scene/LoomBvhBuilder.hpp>
+#include <VWLoomRender/Scene/LoomSmoothNormals.hpp>
 
 #include <gtest/gtest.h>
 
@@ -165,6 +166,25 @@ TEST(LoomBvhBuilderTest, BuildsAmdHwBvh4BlasAndTlasWithValidNodePointers) {
     std::memcpy(&root_box, tlas_bytes.data(), sizeof(root_box));
     EXPECT_EQ(root_box.children[0], LoomAmdBvh4::kLeafInstFlag | 0U);
     EXPECT_EQ(root_box.children[1], LoomAmdBvh4::kInvalidNode);
+}
+
+TEST(LoomBvhBuilderTest, SmoothNormalsPackOctAndRespectCreaseAngle) {
+    const std::vector<physics::Real3> pts{
+        {0, 0, 0}, {1, 0, 0}, {0, 0, 1}, {1, 0, 1},
+        {1.866F, 0.5F, 0}, {1.866F, 0.5F, 1},
+        {0, 1, 0}, {0, 1, 1},
+    };
+    const std::vector<std::uint32_t> idx{
+        0, 2, 1, 1, 2, 3,
+        1, 3, 4, 4, 3, 5,
+        0, 6, 2, 2, 6, 7,
+    };
+    const auto sn = LoomSmoothNormals::compute(pts, idx);
+    ASSERT_EQ(sn.size(), 6U);
+    EXPECT_EQ(sn[1].flags, 1U);  // 30-deg bend (< 56.6 deg crease -> smoothed)
+    EXPECT_EQ(sn[2].flags, 1U);
+    EXPECT_EQ(sn[4].flags, 0U);  // 90-deg corner (> 56.6 deg crease -> sharp)
+    EXPECT_EQ(sn[5].flags, 0U);
 }
 
 }  // namespace

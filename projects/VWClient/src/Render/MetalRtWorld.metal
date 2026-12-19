@@ -23,7 +23,12 @@ struct MetalRtInst {
     int blas_off, blas_cnt, tri_base; uint flags;
     float4 override_color;
 };
-struct MetalRtTriUv { float u0, v0, du1, dv1, du2, dv2; int tex_off, tex_side; };
+struct MetalRtTriUv { float u0, v0, du1, dv1, du2, dv2; int tex_off, tex_side; uint n0, n1, n2, smooth_flags; };
+static float3 unpack_oct_n(uint pk) {
+    const float2 o = float2(float(pk & 65535u), float(pk >> 16u)) * (2.0f / 65535.0f) - 1.0f;
+    const float nz = 1.0f - abs(o.x) - abs(o.y), t = max(-nz, 0.0f);
+    return normalize(float3(o.x + (o.x >= 0.0f ? -t : t), o.y + (o.y >= 0.0f ? -t : t), nz));
+}
 
 static float cloud_layer(float2 w, float chg, uint seed, uint layer, uint2 cells, float clear, int detail) {
     float sum = 0.0f, str = 0.5f;
@@ -96,22 +101,18 @@ static float3 eval_cloudy_sky(constant MetalRtCam& cam, texture2d<half, access::
     const half2 lo = cmap.sample(cs, luv, level(0.0f)).rg;
     if (lo.x > 0.0h) {
         const float thick = float(lo.x), light = exp(-0.8f * float(lo.y) - 0.35f * thick);
-        const float3 cl = mix(float3(0.50f, 0.57f, 0.67f), float3(1.0f, 0.97f, 0.92f), light) +
-                          float3(1.0f, 0.85f, 0.6f) * pow(f, 16.0f) * 0.35f * light;
+        const float3 cl = mix(float3(0.50f, 0.57f, 0.67f), float3(1.0f, 0.97f, 0.92f), light) + float3(1.0f, 0.85f, 0.6f) * pow(f, 16.0f) * 0.35f * light;
         col = mix(col, cl, smoothstep(0.03f, 0.16f, rd.y) * thick * 0.94f);
     }
     return col;
 }
 
 static float3 sample_model_uv(device const MetalRtTriUv* uvs, device const uint* atlas, int gtri, float2 b) {
-    const MetalRtTriUv tu = uvs[gtri];
-    if (tu.tex_side <= 0) { return float3(1.0f); }
-    const float2 uv = fract(float2(tu.u0 + b.x * tu.du1 + b.y * tu.du2, tu.v0 + b.x * tu.dv1 + b.y * tu.dv2));
-    const float2 tc = uv * float(tu.tex_side) - 0.5f + float(tu.tex_side), f = tc - floor(tc);
+    const MetalRtTriUv tu = uvs[gtri]; if (tu.tex_side <= 0) { return float3(1.0f); }
+    const float2 tc = fract(float2(tu.u0 + b.x * tu.du1 + b.y * tu.du2, tu.v0 + b.x * tu.dv1 + b.y * tu.dv2)) * float(tu.tex_side) - 0.5f + float(tu.tex_side), f = tc - floor(tc);
     const int x0 = int(tc.x) % tu.tex_side, y0 = int(tc.y) % tu.tex_side, x1 = (x0 + 1) % tu.tex_side, y1 = (y0 + 1) % tu.tex_side;
     const auto up = [&](int i) { const uint p = atlas[tu.tex_off + i]; return float3(p & 255u, (p >> 8u) & 255u, (p >> 16u) & 255u) * (1.0f / 255.0f); };
-    const float3 s = mix(mix(up(y0 * tu.tex_side + x0), up(y0 * tu.tex_side + x1), f.x),
-                         mix(up(y1 * tu.tex_side + x0), up(y1 * tu.tex_side + x1), f.x), f.y);
+    const float3 s = mix(mix(up(y0 * tu.tex_side + x0), up(y0 * tu.tex_side + x1), f.x), mix(up(y1 * tu.tex_side + x0), up(y1 * tu.tex_side + x1), f.x), f.y);
     return s * s;
 }
 
@@ -165,8 +166,7 @@ kernel void metal_rt_world(
     texture2d<half, access::sample> cmap [[texture(1)]], sampler gsamp [[sampler(VWSamplerIndexGround)]],
     uint2 gid [[thread_position_in_grid]]) {
     if (int(gid.x) >= cam.width || int(gid.y) >= cam.height) { return; }
-    const float ndcx = (float(gid.x) + 0.5f) * cam.fwd.w * 2.0f - 1.0f;
-    const float ndcy = 1.0f - (float(gid.y) + 0.5f) * cam.terrain_bounds.w * 2.0f;
+    const float ndcx = (float(gid.x) + 0.5f) * cam.fwd.w * 2.0f - 1.0f, ndcy = 1.0f - (float(gid.y) + 0.5f) * cam.terrain_bounds.w * 2.0f;
     const float3 ro = cam.pos.xyz, sun = cam.sun.xyz;
     const float3 rd = normalize(cam.fwd.xyz + cam.right.xyz * (ndcx * cam.right.w * cam.pos.w) + cam.up.xyz * (ndcy * cam.pos.w));
     const float fog_d = cam.sky_horizon.w, t_sea = rd.y < -1e-5f ? (cam.up.w - ro.y) / rd.y : fog_d;
@@ -191,11 +191,15 @@ kernel void metal_rt_world(
         float3 n = use_sea ? float3(0.0f, 1.0f, 0.0f) : tn; int gtri = 0; MetalRtInst ins{};
         if (use_mesh) {
             ins = insts[r_inst]; gtri = ins.tri_base + int(r_prim); float3 ln = tris[gtri].normal.xyz;
-            if ((ins.flags & 14u) != 0u) {
+            if ((ins.flags & 30u) != 0u) {
                 const float3 lp = float3(dot(ins.inv0.xyz, sp) + ins.inv0.w, dot(ins.inv1.xyz, sp) + ins.inv1.w, dot(ins.inv2.xyz, sp) + ins.inv2.w);
                 if ((ins.flags & 2u) != 0u) { ln = lp; }
                 else if ((ins.flags & 4u) != 0u) { ln = abs(lp.y) > 0.495f ? float3(0.0f, lp.y > 0.0f ? 1.0f : -1.0f, 0.0f) : float3(lp.x, 0.0f, lp.z); }
-                else { ln = lp.y < -0.495f ? float3(0.0f, -1.0f, 0.0f) : float3(lp.x, 0.5f * length(lp.xz), lp.z); }
+                else if ((ins.flags & 8u) != 0u) { ln = lp.y < -0.495f ? float3(0.0f, -1.0f, 0.0f) : float3(lp.x, 0.5f * length(lp.xz), lp.z); }
+                else { ln = max(abs(lp) - 0.46f, 0.0f) * select(float3(-1.0f), float3(1.0f), lp >= 0.0f); }
+            } else if (tri_uvs[gtri].smooth_flags != 0u) {
+                const MetalRtTriUv tu = tri_uvs[gtri];
+                ln = normalize(unpack_oct_n(tu.n0) * saturate(1.0f - r_bary.x - r_bary.y) + unpack_oct_n(tu.n1) * r_bary.x + unpack_oct_n(tu.n2) * r_bary.y);
             }
             n = normalize(float3(dot(ins.rot0.xyz, ln), dot(ins.rot1.xyz, ln), dot(ins.rot2.xyz, ln)));
             if (dot(n, rd) > 0.0f) { n = -n; }
@@ -213,11 +217,8 @@ kernel void metal_rt_world(
             vis *= 1.0f - 0.75f * float(cmap.sample(cs, (sp.xz + sun.xz * ((1300.0f - sp.y) / sun.y) + cam.cloud_pattern.xy) * inv_p, level(0.0f)).r);
         }
         if (use_mesh) {
-            const float4 mc = (ins.flags & 1u) != 0u ? ins.override_color
-                            : float4(colors[gtri].rgb * sample_model_uv(tri_uvs, model_atlas, gtri, r_bary), colors[gtri].w);
-            const bool pk = mc.w > 1.5f;
-            const float mir0 = pk ? float((uint(mc.w) >> 8u) & 255u) * (1.0f / 255.0f) : (0.04f + 0.50f * saturate(mc.w));
-            const float rgh = pk ? float(uint(mc.w) & 255u) * (1.0f / 255.0f) : (1.0f - 0.85f * saturate(mc.w));
+            const float4 mc = (ins.flags & 1u) != 0u ? ins.override_color : float4(colors[gtri].rgb * sample_model_uv(tri_uvs, model_atlas, gtri, r_bary), colors[gtri].w);
+            const bool pk = mc.w > 1.5f; const float mir0 = pk ? float((uint(mc.w) >> 8u) & 255u) * (1.0f / 255.0f) : (0.04f + 0.50f * saturate(mc.w)), rgh = pk ? float(uint(mc.w) & 255u) * (1.0f / 255.0f) : (1.0f - 0.85f * saturate(mc.w));
             const float3 to_eye = -rd, rf = reflect(rd, n);
             const float mirrors = mir0 + (1.0f - mir0) * pow(1.0f - saturate(dot(n, to_eye)), 5.0f) * (1.0f - rgh);
             const float3 rsky = mix(float3(0.10f, 0.13f, 0.05f), sky_color(float3(rf.x, abs(rf.y), rf.z), sun), smoothstep(-rgh - 0.02f, rgh + 0.02f, rf.y));
@@ -229,9 +230,7 @@ kernel void metal_rt_world(
             if (cam.ground_tex_size > 0) { eval_ground_atlas(cam, gdetail, gsamp, sp, tn, rd, t_hit, alb, gn); }
             else {
                 const float bm = saturate(0.55f * repeating_noise(sp.xz * 0.085f, 1024.0f) + 0.45f * repeating_noise(sp.xz * 0.55f, 1024.0f));
-                const float3 gr = mix(float3(0.13f, 0.22f, 0.06f), float3(0.25f, 0.32f, 0.11f), bm);
-                alb = mix(mix(gr, float3(0.25f, 0.23f, 0.21f), saturate((0.90f - tn.y) * 4.0f)),
-                          float3(0.60f, 0.50f, 0.33f), saturate(1.0f - (sp.y - cam.up.w) * 0.35f));
+                alb = mix(mix(mix(float3(0.13f, 0.22f, 0.06f), float3(0.25f, 0.32f, 0.11f), bm), float3(0.25f, 0.23f, 0.21f), saturate((0.90f - tn.y) * 4.0f)), float3(0.60f, 0.50f, 0.33f), saturate(1.0f - (sp.y - cam.up.w) * 0.35f));
             }
             col = through_air(alb * daylight(gn, sun, vis), rd * t_hit, sun);
         } else if (cam.terrain_side > 0) {
