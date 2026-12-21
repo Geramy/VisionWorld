@@ -128,6 +128,12 @@ public:
         const auto ftx = static_cast<std::uint32_t>((cell_w + 7) / 8), fty = static_cast<std::uint32_t>((cell_h + 7) / 8);
         const std::array<physics::ChipMemory, 10> trace_args{cam_mem_[ci], inst_mem_, colors_mem_, terrain_mem_, pixels_mem_[s], inst_aabb_mem_, pre_inst_mem_, shadow_depth_mem_, cloud_map_mem_, ground_atlas_mem_};
         const bool run_split = has_objs || can_prez, rt_now = has_objs && use_hw_rt;
+        if (rt_now && rt_.full_kernel() != physics::KernelId::None) {
+            const std::array<physics::ChipMemory, 13> f_args{cam_mem_[ci], rt_.tlas_mem(), inst_mem_, tris_mem_, colors_mem_, terrain_mem_, pixels_mem_[s], pre_inst_mem_, shadow_depth_mem_, cloud_map_mem_, ground_atlas_mem_, tri_uvs_mem_, model_atlas_mem_};
+            chip_.launch_groups(rt_.full_kernel(), f_args, {tx * ty, physics::kGroupLanes}, physics::Order::AfterAll);
+            if (rt_.edge_aa_kernel() != physics::KernelId::None) { chip_.launch_groups(rt_.edge_aa_kernel(), f_args, {tx * ty, physics::kGroupLanes}, physics::Order::AfterAll); }
+            return;
+        }
         if (run_split) {
             const auto& active_tlas = rt_now ? rt_.tlas_mem() : tlas_mem_, &active_blas = rt_now ? rt_.blas_mem(blas_mem_) : blas_mem_;
             const std::array<physics::ChipMemory, 9> p_args{cam_mem_[ci], active_tlas, inst_mem_, active_blas, tris_mem_, terrain_mem_, pre_inst_mem_, edge_list_mem_, fast2_list_mem_};
@@ -148,10 +154,7 @@ public:
 
     void send() { chip_.send(); }
     [[nodiscard]] bool finish(double& gpu_ms) { if (!chip_.finish()) { return false; } gpu_ms = chip_.milliseconds(); return true; }
-    [[nodiscard]] bool render(const RenderCamera& cam, double& gpu_ms) {
-        if (!prepare_frame(cam.width, cam.height, 1U, 0U)) { return false; }
-        submit_eye(cam, 0U, 0U); send(); return finish(gpu_ms);
-    }
+    [[nodiscard]] bool render(const RenderCamera& cam, double& gpu_ms) { if (!prepare_frame(cam.width, cam.height, 1U, 0U)) { return false; } submit_eye(cam, 0U, 0U); send(); return finish(gpu_ms); }
     [[nodiscard]] const physics::ChipMemory& pixels_memory(std::size_t slot = 0U) const { return pixels_mem_[slot % kFrameSlots]; }
     [[nodiscard]] const std::uint32_t* pixels(std::size_t slot = 0U) const { return static_cast<const std::uint32_t*>(pixels_mem_[slot % kFrameSlots].data); }
     [[nodiscard]] std::size_t blas_node_count() const { return pool_.blas_nodes.size(); }
@@ -161,22 +164,16 @@ public:
 private:
     friend class LoomPassProfiler;
     template <typename T>
-    [[nodiscard]] bool ensure_upload(physics::ChipMemory& mem, std::span<const T> items,
-                                     physics::MemoryUse use = physics::MemoryUse::FromProcessor) {
+    [[nodiscard]] bool ensure_upload(physics::ChipMemory& mem, std::span<const T> items, physics::MemoryUse use = physics::MemoryUse::FromProcessor) {
         const std::size_t bytes = std::max<std::size_t>(64U, items.size_bytes());
-        if (mem.bytes < bytes) {
-            if (mem.data) { chip_.give_back(mem); mem = {}; }
-            mem = chip_.take(bytes, use);
-            if (!mem.data) { return false; }
-        }
+        if (mem.bytes < bytes) { if (mem.data) { chip_.give_back(mem); mem = {}; } mem = chip_.take(bytes, use); if (!mem.data) { return false; } }
         if (!items.empty()) { std::memcpy(mem.data, items.data(), items.size_bytes()); }
         return true;
     }
     [[nodiscard]] bool ensure_size(physics::ChipMemory& mem, std::size_t bytes, physics::MemoryUse use) {
         if (mem.bytes >= bytes && mem.data) { return true; }
         if (mem.data) { chip_.give_back(mem); mem = {}; }
-        mem = chip_.take(std::max<std::size_t>(64U, bytes), use);
-        return mem.data != nullptr;
+        mem = chip_.take(std::max<std::size_t>(64U, bytes), use); return mem.data != nullptr;
     }
 
     [[nodiscard]] bool sync_gpu_buffers(std::int32_t w, std::int32_t h, std::size_t eye_count, std::size_t slot) {
@@ -205,7 +202,8 @@ private:
             pool_.terrain_dirty = false;
         }
         const std::size_t cw = static_cast<std::size_t>((w + 1) / 2), ch = static_cast<std::size_t>((h + 3) / 4);
-        const std::size_t pre_px = (cw + 1U) * (ch + 1U), cell_px = cw * ch, ftiles = ((cw + 7U) / 8U) * ((ch + 7U) / 8U);
+        const std::size_t pre_px = std::max((cw + 1U) * (ch + 1U), static_cast<std::size_t>(w) * static_cast<std::size_t>(h));
+        const std::size_t cell_px = cw * ch, ftiles = ((cw + 7U) / 8U) * ((ch + 7U) / 8U);
         const std::size_t sh_b = shadow_kernel_ != physics::KernelId::None ? static_cast<std::size_t>(kShadowMapSize) * kShadowMapSize * 2U : 64U;
         const std::size_t cl_b = cloud_kernel_ != physics::KernelId::None ? static_cast<std::size_t>(kCloudMapSize) * kCloudMapSize * 4U : 64U;
         return ensure_size(shadow_cam_mem_, sizeof(ShadowCamera), physics::MemoryUse::FromProcessor) &&

@@ -48,6 +48,8 @@ public:
             prez_hilly_rt_ = chip_.load("LoomPreZHillyRt");
             edge_rt_ = chip_.load("LoomEdgeResolveRt");
             shadow_rt_ = chip_.load("LoomShadowDepthRt");
+            full_rt_ = chip_.load("LoomTraceFullRt");
+            edge_aa_rt_ = chip_.load("LoomEdgeAaRt");
         } else if constexpr (HasAmdHwBvh<Chip>) {
             prez_rt_ = chip_.load("LoomPreZAmdRt");
             prez_hilly_rt_ = chip_.load("LoomPreZHillyAmdRt");
@@ -67,6 +69,8 @@ public:
     }
     [[nodiscard]] physics::KernelId edge_kernel() const { return edge_rt_; }
     [[nodiscard]] physics::KernelId shadow_kernel() const { return shadow_rt_; }
+    [[nodiscard]] physics::KernelId full_kernel() const { return full_rt_; }
+    [[nodiscard]] physics::KernelId edge_aa_kernel() const { return edge_aa_rt_; }
     [[nodiscard]] const physics::ChipMemory& tlas_mem() const { return rt_tlas_mem_; }
     [[nodiscard]] const physics::ChipMemory& shadow_tlas_mem() const {
         if constexpr (HasAmdHwBvh<Chip>) { return amd_sh_tlas_mem_; }
@@ -153,6 +157,8 @@ private:
     physics::KernelId prez_hilly_rt_ = physics::KernelId::None;
     physics::KernelId edge_rt_ = physics::KernelId::None;
     physics::KernelId shadow_rt_ = physics::KernelId::None;
+    physics::KernelId full_rt_ = physics::KernelId::None;
+    physics::KernelId edge_aa_rt_ = physics::KernelId::None;
     physics::ChipMemory rt_tlas_mem_{};
     physics::ChipMemory amd_sh_tlas_mem_{};
     physics::ChipMemory amd_blas_mem_{};

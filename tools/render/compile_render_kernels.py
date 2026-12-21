@@ -36,6 +36,8 @@ METAL_RT_KERNELS = [
     "LoomPreZHillyRt",
     "LoomEdgeResolveRt",
     "LoomShadowDepthRt",
+    "LoomTraceFullRt",
+    "LoomEdgeAaRt",
 ]
 
 AMD_RT_KERNELS = [

@@ -432,3 +432,15 @@ Fixed Vision Pro Loom rendering (`DepthUse::TestAndWrite` in `LoomPresenter.mm`/
 - **Vision Pro Simulator (`check_drawing.py`, `3840×2160` stereo):** `0` Metal validation errors, `0` invalid-depth pixels.
 - **CPU / RAM / VRAM / Network:** `cam_mem_` adds `4 * (w + h)` bytes per eye (`+13 KiB` at `1728×1520`, calculated); `blit_lut` adds `258 * 2 * 4 = 2,064 B` per frame; server `--max-players 0` adds `0 B` idle overhead and `0 bytes/s` network overhead.
 - **Not tested in this run:** Physical Vision Pro M5 in-headset live GPU telemetry (app compiled, verified bit-for-bit against all 14 `.apple10.metallib` kernels, and installed onto physical Vision Pro), and live AMD `gfx1151`/`gfx1201` benchmark of the recompiled `.hsaco` kernels.
+
+### Direct Full-Screen Loom HW-RT (`LoomTraceFullRt`) + Adaptive 4× RGSS Edge Anti-Aliasing (`LoomEdgeAaRt`) + Zero Sector Culling
+
+Removed the 130° quantized sector cull and short small-object distance cuts in `LoomSceneSync.hpp` (now keeps the full 360° city within `300 m`, eliminating building/lantern pop-in and TLAS rebuilds on head turns; also set `keep_origin = true` for imported meshes). Replaced the `2×4` coarse `LoomPreZRt` / `LoomFindEdges` / `LoomEdge2Prim` split on Apple Silicon Hardware RT with direct 1-pass exact `LoomTraceFullRt` (eliminating `3,168–11,877` corrupted/clipped/culled pixels per 720p frame where thin poles disappeared or back surfaces poked through eaves/windows/curbs) followed by `LoomEdgeAaRt` (4× Rotated-Grid Sub-Pixel Hardware RT on every object silhouette, building corner, window edge, pole, curb, and shadow boundary, early-exiting in 4 L1 loads on interior pixels).
+
+- **36-Frame Real City Walk (`TownPlan`, `2,734` objects, `1280×720`, Apple M5 Max `apple10` HW-RT, `test_city_video`):**
+  - **Before (`LoomPreZRt` + `LoomEdge2Prim` + 130° sector cull, no AA):** `0.50 ms` avg GPU, `600–1,932` objects culled per frame, `3,168–11,877` corrupted pixels (`0.34%–1.29%`) vs exact RT.
+  - **Exact 1-spp RT (no PreZ, no cull, no AA):** `1.15 ms` avg GPU (`2,734/2,734` objects).
+  - **After (`LoomTraceFullRt` + `LoomEdgeAaRt` 4× RGSS, full 360° `2,734/2,734` objects):** **`1.20 ms`** avg GPU (`0.77–1.07 ms` steady-state, only **`+0.05 ms`** over 1-spp exact RT for full 4× RGSS geometric anti-aliasing; `0` culled/clipped pixels).
+- **RAM / VRAM / Disk:** Reuses `pre_inst_mem_` for per-pixel `hit_id` (`w * h * 4 B`, e.g. `10.5 MB` at `1728×1520`); adds 2 `.apple10.metallib` kernels (`16` Apple / `44` total prebuilt kernels). Network: `0 bytes/s`.
+- **Vision Pro Simulator (`check_drawing.py`):** `0` Metal validation errors in 12 s of drawing, every pixel has a valid depth.
+- **Not tested in this run:** Live in-headset stereo GPU timing on physical Vision Pro M5 (`VisionWorld.app` built and verified bit-for-bit against all 16 `.apple10.metallib` kernels; headset was asleep/`unavailable` at install time), and live AMD `gfx1151`/`gfx1201` hardware benchmark (AMD still uses `LoomPreZAmdRt` / `LoomEdgeResolveAmdRt`).

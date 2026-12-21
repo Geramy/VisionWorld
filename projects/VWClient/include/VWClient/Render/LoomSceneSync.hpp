@@ -59,12 +59,8 @@ public:
                         const std::array<float, 3>& sun_dir = {0.5F, 0.7F, 0.5F}) {
         const auto cell_x = static_cast<std::int64_t>(std::floor(eye_x / 16.0F));
         const auto cell_z = static_cast<std::int64_t>(std::floor(eye_z / 16.0F));
-        constexpr float kTwoPi = 6.2831853F;
-        constexpr int kSectors = 12;
-        const float yaw = std::atan2(fwd_x, fwd_z);
-        const int raw_sec = static_cast<int>(std::floor((yaw + 3.14159265F) * (kSectors / kTwoPi)));
-        const int sector = ((raw_sec % kSectors) + kSectors) % kSectors;
-        const auto fp = fingerprint(moment, cell_x, cell_z, sector);
+        static_cast<void>(fwd_x); static_cast<void>(fwd_z);
+        const auto fp = fingerprint(moment, cell_x, cell_z);
         if (tlas_ready_ && fp == last_fp_) { return; }
         last_fp_ = fp;
         tlas_ready_ = true;
@@ -72,8 +68,6 @@ public:
         want_models_.clear();
         const float bx = static_cast<float>(cell_x) * 16.0F + 8.0F;
         const float bz = static_cast<float>(cell_z) * 16.0F + 8.0F;
-        const float sec_yaw = -3.14159265F + (static_cast<float>(sector) + 0.5F) * (kTwoPi / kSectors);
-        const float sfx = std::sin(sec_yaw), sfz = std::cos(sec_yaw);
 
         const auto scene_turn_inv = FrameTurn::of(moment.scene.frame()).back();
         std::map<physics::BodyId, const ShownThing*> loose_map;
@@ -99,16 +93,8 @@ public:
                     pos = {p.x(), p.y(), p.z()};
                     const float dx = pos[0] - bx, dz = pos[2] - bz;
                     const float d2 = dx * dx + dz * dz;
-                    const float max_s = std::max({sz.x, sz.y, sz.z});
-                    if (d2 > 87025.0F || (max_s < 0.85F && d2 > 9025.0F) ||
-                        (max_s < 2.2F && d2 > 22500.0F)) {
-                        return;
-                    }
-                    // Keep full 24m 360-degree shadow bubble; beyond 24m cull outside generous 130-degree cone
-                    if (d2 > 576.0F) {
-                        const float proj = dx * sfx + dz * sfz;
-                        if (proj + max_s * 0.87F + 16.0F < 0.42F * std::sqrt(d2)) { return; }
-                    }
+                    // Keep the full 360-degree town within 300m: zero sector pop-in when turning head.
+                    if (d2 > 90000.0F) { return; }
                     const auto ft = FrameTurn::between(moment.scene.frame(), cf.axes());
                     const auto tr = thing.pose.turn.rotation();
                     rot = mul_quat({ft.x, ft.y, ft.z, ft.w}, {tr.x, tr.y, tr.z, tr.w});
@@ -184,9 +170,9 @@ private:
                 a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]};
     }
 
-    [[nodiscard]] std::uint64_t fingerprint(const WorldMoment& moment, std::int64_t cx, std::int64_t cz, int sec) const {
+    [[nodiscard]] std::uint64_t fingerprint(const WorldMoment& moment, std::int64_t cx, std::int64_t cz) const {
         std::uint64_t h = 14695981039346656037ULL;
-        hash_mix(h, static_cast<std::uint64_t>(cx)); hash_mix(h, static_cast<std::uint64_t>(cz)); hash_mix(h, static_cast<std::uint64_t>(sec));
+        hash_mix(h, static_cast<std::uint64_t>(cx)); hash_mix(h, static_cast<std::uint64_t>(cz));
         const auto o = moment.scene.origin();
         hash_mix(h, static_cast<std::uint64_t>(o.x())); hash_mix(h, static_cast<std::uint64_t>(o.y())); hash_mix(h, static_cast<std::uint64_t>(o.z()));
         hash_mix(h, model_blas_.size()); hash_mix(h, moment.meshes != nullptr ? moment.meshes->revision() : 0U);
@@ -219,7 +205,7 @@ private:
                 std::vector<std::string_view> names;
                 names.reserve(entry->parts.size());
                 for (const auto& p : entry->parts) { names.push_back(p.name); }
-                if (const auto h = renderer_.add_mesh(entry->points, entry->indices, entry->tri_parts, names, false,
+                if (const auto h = renderer_.add_mesh(entry->points, entry->indices, entry->tri_parts, names, true,
                                                       entry->tri_colors, entry->uvs); h.valid()) {
                     model_blas_.emplace(form.model->file, h);
                     use_ov = false; shape_flags = 0U; return h;

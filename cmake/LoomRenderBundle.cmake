@@ -5,6 +5,7 @@ function(vw_bundle_loom_render_kernels target)
         LoomEdgeResolve LoomEdgeResolveQ LoomEdgeResolveRt
         LoomShadowDepth LoomShadowDepthRt
         LoomPreZ LoomPreZHilly LoomPreZRt LoomPreZHillyRt
+        LoomTraceFullRt LoomEdgeAaRt
         LoomBakeClouds)
         set(_loom_lib "${CMAKE_SOURCE_DIR}/projects/VWLoomRender/kernels/prebuilt/${_loom_k}.apple10.metallib")
         if(EXISTS "${_loom_lib}")

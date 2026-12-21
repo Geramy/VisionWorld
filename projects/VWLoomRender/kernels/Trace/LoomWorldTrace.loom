@@ -4513,10 +4513,10 @@ func.def @sample_model_uv(
   func.return %mr, %mg, %mb, %onx, %ony, %onz : f32, f32, f32, f32, f32, f32
 }
 
-// Shared pixel shading (exact Metal `Thing.metal`, `Atmosphere.h`, `Clouds.h`, `Ground.h`, `Packed.metal` parity) + store.
-func.def inline @shade_and_store(
-    %cam: buffer, %inst: buffer, %colors: buffer, %pixels: buffer, %cmap: buffer, %gatlas: buffer,
-    %w_px: i32, %pix_off: i32, %px_i: i32, %py_i: i32,
+// Shared pixel shading returning linear RGB `(fr, fg, fb)` (exact Metal `Thing.metal`, `Atmosphere.h`, `Clouds.h`, `Ground.h`, `Packed.metal` parity).
+func.def inline @shade_rgb(
+    %cam: buffer, %inst: buffer, %colors: buffer, %cmap: buffer, %gatlas: buffer,
+    %w_px: i32, %py_i: i32,
     %has_terr: i1, %use_mesh: i1, %use_terr: i1, %sea_hit: i1,
     %ox: f32, %oy: f32, %oz: f32, %dx: f32, %dy: f32, %dz: f32,
     %sx: f32, %sy: f32, %sz: f32, %time_s: f32, %sea_lvl: f32,
@@ -4525,7 +4525,7 @@ func.def inline @shade_and_store(
     %hit_t: f32, %hnx: f32, %hny: f32, %hnz: f32, %hit_tri: i32, %hit_inst: i32,
     %t_terr: f32, %tnx: f32, %tny: f32, %tnz: f32, %t_sea_raw: f32,
     %sp_x: f32, %sp_y: f32, %sp_z: f32, %snd0: f32, %vis: f32,
-    %tex_r: f32, %tex_g: f32, %tex_b: f32) {
+    %tex_r: f32, %tex_g: f32, %tex_b: f32) -> (f32, f32, f32) {
   %zi = scalar.constant 0 : i32
   %zf = scalar.constant 0.0 : f32
   %half = scalar.constant 0.5 : f32
@@ -4847,6 +4847,32 @@ func.def inline @shade_and_store(
     scf.yield %or, %og, %ob : f32, f32, f32
   }
 
+  func.return %fr, %fg, %fb : f32, f32, f32
+}
+
+// Shared pixel shading + pack + store wrapper.
+func.def inline @shade_and_store(
+    %cam: buffer, %inst: buffer, %colors: buffer, %pixels: buffer, %cmap: buffer, %gatlas: buffer,
+    %w_px: i32, %pix_off: i32, %px_i: i32, %py_i: i32,
+    %has_terr: i1, %use_mesh: i1, %use_terr: i1, %sea_hit: i1,
+    %ox: f32, %oy: f32, %oz: f32, %dx: f32, %dy: f32, %dz: f32,
+    %sx: f32, %sy: f32, %sz: f32, %time_s: f32, %sea_lvl: f32,
+    %hzr: f32, %hzg: f32, %hzb: f32, %inv_fog_d: f32,
+    %znr: f32, %zng: f32, %znb: f32, %cloud_cov: f32,
+    %hit_t: f32, %hnx: f32, %hny: f32, %hnz: f32, %hit_tri: i32, %hit_inst: i32,
+    %t_terr: f32, %tnx: f32, %tny: f32, %tnz: f32, %t_sea_raw: f32,
+    %sp_x: f32, %sp_y: f32, %sp_z: f32, %snd0: f32, %vis: f32,
+    %tex_r: f32, %tex_g: f32, %tex_b: f32) {
+  %c4 = index.constant 4 : index
+  %fr, %fg, %fb = func.call @shade_rgb(
+      %cam, %inst, %colors, %cmap, %gatlas, %w_px, %py_i,
+      %has_terr, %use_mesh, %use_terr, %sea_hit,
+      %ox, %oy, %oz, %dx, %dy, %dz, %sx, %sy, %sz, %time_s, %sea_lvl,
+      %hzr, %hzg, %hzb, %inv_fog_d, %znr, %zng, %znb, %cloud_cov,
+      %hit_t, %hnx, %hny, %hnz, %hit_tri, %hit_inst,
+      %t_terr, %tnx, %tny, %tnz, %t_sea_raw, %sp_x, %sp_y, %sp_z, %snd0, %vis, %tex_r, %tex_g, %tex_b)
+      : (buffer, buffer, buffer, buffer, buffer, i32, i32, i1, i1, i1, i1, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32)
+      -> (f32, f32, f32)
   %rgba = func.call pure @pack_rgba(%fr, %fg, %fb) : (f32, f32, f32) -> (i32)
   %row_off = scalar.muli %py_i, %w_px : i32
   %p_lin0 = scalar.addi %row_off, %px_i : i32
