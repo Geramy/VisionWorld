@@ -3541,14 +3541,23 @@ func.def inline @eval_ground_surface(
   %wn1 = func.call pure @ground_rep_noise(%wx2, %wz2, %c1792_i) : (f32, f32, i32) -> (f32)
   %c78 = scalar.constant 0.78 : f32
   %c22 = scalar.constant 0.22 : f32
+  // Fade sub-metre procedural dirt noise (0.57m) and soften patch edges at far horizon to stop horizon-line flicker.
+  %c15f_d = scalar.constant 15.0 : f32
+  %c80f_d = scalar.constant 80.0 : f32
+  %far_d = func.call pure @smoothstep(%c15f_d, %c80f_d, %t_terr) : (f32, f32, f32) -> (f32)
+  %wn1_f = func.call pure @mix(%wn1, %half, %far_d) : (f32, f32, f32) -> (f32)
   %p0a = scalar.mulf %wn0, %c78 : f32
-  %p1a = scalar.mulf %wn1, %c22 : f32
+  %p1a = scalar.mulf %wn1_f, %c22 : f32
   %patches = scalar.addf %p0a, %p1a : f32
   %hb = scalar.mulf %bare, %half : f32
   %wp_in = scalar.addf %patches, %hb : f32
   %c77 = scalar.constant 0.77 : f32
   %c87 = scalar.constant 0.87 : f32
-  %worn = func.call pure @smoothstep(%c77, %c87, %wp_in) : (f32, f32, f32) -> (f32)
+  %c06_w = scalar.constant 0.06 : f32
+  %w_pad = scalar.mulf %far_d, %c06_w : f32
+  %e_lo = scalar.subf %c77, %w_pad : f32
+  %e_hi = scalar.addf %c87, %w_pad : f32
+  %worn = func.call pure @smoothstep(%e_lo, %e_hi, %wp_in) : (f32, f32, f32) -> (f32)
 
   %om_bare = scalar.subf %one, %bare : f32
   %om_white = scalar.subf %one, %white : f32
@@ -3606,9 +3615,9 @@ func.def inline @eval_ground_surface(
   %d15 = scalar.mulf %t_terr, %c_inv15 : f32
   %lg_d = func.call pure @fast_log2_pos(%d15) : (f32) -> (f32)
   %lv_raw = scalar.mulf %lg_d, %c_third : f32
-  %c_neg2 = scalar.constant -2.0 : f32
+  %c_neg1 = scalar.constant -1.0 : f32
   %c_pos3 = scalar.constant 3.0 : f32
-  %lv_c0 = func.call pure @fmax(%lv_raw, %c_neg2) : (f32, f32) -> (f32)
+  %lv_c0 = func.call pure @fmax(%lv_raw, %c_neg1) : (f32, f32) -> (f32)
   %lv_f = func.call pure @fmin(%lv_c0, %c_pos3) : (f32, f32) -> (f32)
   %lv_sh = scalar.addf %lv_f, %c4f : f32
   %lv_ui = scalar.fptoui %lv_sh : f32 to i32
@@ -3625,22 +3634,25 @@ func.def inline @eval_ground_surface(
   %lv0 = scalar.addi %fine, %zi : i32
   %lv1 = scalar.addi %fine, %oi : i32
 
-  // Isotropic pixel footprint with local foveated pixel size & grazing-angle anti-shimmer filter
+  // Physically exact projected ground footprint with distance-graded softness:
+  // ultra-crisp close blades (0.90x) -> smooth anti-shimmer mid/far grazing filter (1.65x / max(cos_g, 0.005)).
   %pm0 = scalar.mulf %t_terr, %two : f32
   %pm1 = scalar.mulf %pm0, %tan_fov : f32
   %pix_m = scalar.mulf %pm1, %inv_h_eff : f32
   %ndv0 = func.call pure @dot3(%dx, %dy, %dz, %tnx, %tny, %tnz) : (f32, f32, f32, f32, f32, f32) -> (f32)
   %ndv_n = scalar.subf %zf, %ndv0 : f32
   %ndv_a = func.call pure @fmax(%ndv0, %ndv_n) : (f32, f32) -> (f32)
-  %c22_g = scalar.constant 0.22 : f32
-  %cos_g = func.call pure @fmax(%ndv_a, %c22_g) : (f32, f32) -> (f32)
-  %c_iso = scalar.constant 1.25 : f32
-  %c1_cos = scalar.mulf %cos_g, %c_iso : f32
-  %inv_gc = func.call pure @fast_rcp_pos1(%c1_cos) : (f32) -> (f32)
-  %aniso_m = scalar.mulf %pix_m, %inv_gc : f32
-  %foot0 = func.call pure @fmax(%pix_m, %aniso_m) : (f32, f32) -> (f32)
-  %c18 = scalar.constant 1.85 : f32
-  %foot_m = scalar.mulf %foot0, %c18 : f32
+  %c005_g = scalar.constant 0.005 : f32
+  %cos_g = func.call pure @fmax(%ndv_a, %c005_g) : (f32, f32) -> (f32)
+  %inv_gc = func.call pure @fast_rcp_pos2(%cos_g) : (f32) -> (f32)
+  %proj_m = scalar.mulf %pix_m, %inv_gc : f32
+  %c2f_s = scalar.constant 2.0 : f32
+  %c25f_s = scalar.constant 25.0 : f32
+  %c090_s = scalar.constant 0.90 : f32
+  %c165_s = scalar.constant 1.65 : f32
+  %dist_s = func.call pure @smoothstep(%c2f_s, %c25f_s, %t_terr) : (f32, f32, f32) -> (f32)
+  %soft_k = func.call pure @mix(%c090_s, %c165_s, %dist_s) : (f32, f32, f32) -> (f32)
+  %foot_m = scalar.mulf %proj_m, %soft_k : f32
 
   %c75 = scalar.constant 75.0 : f32
   %is_snow = scalar.cmpf ogt, %h_sea, %c75 : f32
