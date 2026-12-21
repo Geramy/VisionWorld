@@ -140,7 +140,7 @@ struct MetalRtPresenter::State {
 MetalRtPresenter::MetalRtPresenter(const PipelineFactory& factory, id<MTLDevice> device)
     : device_(device),
       pipeline_(factory.make_pipeline(@"loom_blit_vertex", @"loom_blit_fragment", Blending::Opaque)),
-      depth_(factory.make_depth_state(DepthUse::TestOnly)) {}
+      depth_(factory.make_depth_state(DepthUse::TestAndWrite)) {}
 
 MetalRtPresenter::~MetalRtPresenter() = default;
 
@@ -207,13 +207,15 @@ bool MetalRtPresenter::render(id<MTLCommandBuffer> commands, const EyePicture& p
         const auto wfe = simd_mul(world_from_head, eye.head_from_eye);
         const float fy = std::max(0.01F, eye.clip_from_eye.columns[1][1]);
         const float fx = std::max(0.01F, eye.clip_from_eye.columns[0][0]);
+        const simd_float3 fwd = -wfe.columns[2].xyz + wfe.columns[0].xyz * (eye.clip_from_eye.columns[2][0] / fx) +
+                                wfe.columns[1].xyz * (eye.clip_from_eye.columns[2][1] / fy);
         loom_render::RenderCamera cam{};
         cam.width = static_cast<std::int32_t>(w); cam.height = static_cast<std::int32_t>(h);
         cam.tlas_count = pool.primary_tlas_count; cam.terrain_side = pool.terrain_side;
         cam.pos = {wfe.columns[3].x, wfe.columns[3].y, wfe.columns[3].z, 1.0F / fy};
         cam.right = {wfe.columns[0].x, wfe.columns[0].y, wfe.columns[0].z, fy / fx};
         cam.up = {wfe.columns[1].x, wfe.columns[1].y, wfe.columns[1].z, uniforms.sea_level};
-        cam.fwd = {-wfe.columns[2].x, -wfe.columns[2].y, -wfe.columns[2].z, 1.0F / static_cast<float>(w)};
+        cam.fwd = {fwd.x, fwd.y, fwd.z, 1.0F / static_cast<float>(w)};
         cam.sun = {sun.x, sun.y, sun.z, uniforms.time_seconds};
         cam.terrain_origin = {state_->sync.terrain_ox(), state_->sync.terrain_oz(),
                               LoomSceneSync<PoolOnlyChip>::kTerrainCell, 1.0F / LoomSceneSync<PoolOnlyChip>::kTerrainCell};

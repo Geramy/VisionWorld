@@ -58,11 +58,12 @@ struct WorldRules {
     std::size_t avatar_bytes_per_tick = 2 * packets::kMaxDatagramBytes;
     std::chrono::seconds idle_timeout{15};
 
-    std::size_t max_players = 256;
+    /// 0 means no cap beyond what the operating system allows.
+    std::size_t max_players = 0;
 
     /// Guests are connected but have not said hello yet. When there are too many, the
     /// one who has waited longest goes.
-    std::size_t max_guests = 32;
+    std::size_t max_guests = 128;
     std::chrono::seconds hello_timeout{10};
 
     /// What one device may hold, guests and players together. It may enter twice as often
@@ -71,8 +72,10 @@ struct WorldRules {
     std::size_t connections_per_device = 4;
     std::chrono::seconds time_per_arrival{5};
 
-    /// What the transport must have room for.
-    [[nodiscard]] std::size_t max_connections() const { return max_players + max_guests; }
+    /// What the transport must have room for. 0 means no cap.
+    [[nodiscard]] std::size_t max_connections() const {
+        return max_players == 0 ? 0 : max_players + max_guests;
+    }
 
     /// The sky when the world starts. By default the one that apps without a server
     /// show at that moment.

@@ -16,7 +16,7 @@ namespace vw::server {
 /// How to start a server. Only this machine can reach it unless asked otherwise.
 struct ServerOptions {
     static constexpr const char* kUsage =
-        "vw_server [--listen 127.0.0.1] [--port 7777] [--max-players 256]\n"
+        "vw_server [--listen 127.0.0.1] [--port 7777] [--max-players 0]  0 for no limit\n"
         "          [--connections-per-device 4]  or 0 for any number, as on 127.0.0.1\n"
         "          [--unencrypted-test yes]  lets others on the network see everything\n"
         "          [--planet DIRECTORY]  with planet.plan and places.txt, else a smooth ball";
@@ -33,7 +33,7 @@ struct ServerOptions {
 
     std::string listen_address;
     std::uint16_t port;
-    std::uint16_t max_players;
+    std::uint32_t max_players;
     std::uint16_t connections_per_device;
     OwnershipRules ownership{};
     PlanetOptions planet{};

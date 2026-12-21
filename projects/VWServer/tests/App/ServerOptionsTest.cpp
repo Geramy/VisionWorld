@@ -27,6 +27,12 @@ TEST(ServerOptionsTest, RefusesEveryOtherAddress) {
     }
 }
 
+TEST(ServerOptionsTest, DefaultsToUnlimitedPlayers) {
+    EXPECT_EQ(from({}).max_players, 0U);
+    EXPECT_EQ(from({}).rules().max_connections(), 0U);
+    EXPECT_EQ(from({"--max-players", "70000"}).max_players, 70'000U);
+}
+
 TEST(ServerOptionsTest, ListensAnywhereInATest) {
     EXPECT_EQ(from({"--listen", "0.0.0.0", "--unencrypted-test", "yes"}).listen_address, "0.0.0.0");
     EXPECT_THROW(from({"--unencrypted-test", "maybe"}), std::invalid_argument);

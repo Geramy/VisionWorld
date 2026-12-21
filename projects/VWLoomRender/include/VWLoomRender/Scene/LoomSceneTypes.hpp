@@ -13,6 +13,9 @@ inline constexpr std::int32_t kRenderFlagCompactBvh = 1 << 1;
 inline constexpr std::int32_t kRenderFlagTileBinning = 1 << 2;
 inline constexpr std::int32_t kRenderFlagShadowMap = 1 << 3;
 inline constexpr std::int32_t kRenderFlagHardwareRt = 1 << 4;
+inline constexpr std::int32_t kRenderFlagFoveated = 1 << 5;
+/// Byte offset after `RenderCamera` (368 B) where optional 1D foveation LUT (`ndcx[w]`, `ndcy[h]`) starts.
+inline constexpr std::size_t kFoveaLutByteOffset = 384U;
 
 /// Screen-space tile binning constants (`16x16` screen tiles, 32 depth-sorted instances/tile + global list).
 inline constexpr std::int32_t kBinTileShift = 4;

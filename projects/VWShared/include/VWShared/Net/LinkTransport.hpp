@@ -70,7 +70,7 @@ protected:
                 return;
             }
             if (links_.size() == 0) {
-                throw std::runtime_error("the server at " + name + " is full");
+                throw std::runtime_error("the server at " + name + " closed the connection");
             }
             datagrams_.wait(kPause);
         }
@@ -197,7 +197,7 @@ private:
             link.report_refusal(from);
             return;
         }
-        if (!link.is_ready() && links_.ready_count() >= max_clients_) {
+        if (max_clients_ > 0 && !link.is_ready() && links_.ready_count() >= max_clients_) {
             links_.drop(*peer);
             return;
         }

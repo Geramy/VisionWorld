@@ -14,7 +14,7 @@ ServerOptions ServerOptions::from(const CommandLine& line) {
     }
     ServerOptions options{line.text("listen", "127.0.0.1"),
                           line.number<std::uint16_t>("port", 7777),
-                          line.number<std::uint16_t>("max-players", 256), 0,
+                          line.number<std::uint32_t>("max-players", 0), 0,
                           OwnershipOptions::from(line), PlanetOptions::from(line)};
     const auto addresses = net::SocketAddress::resolve(options.listen_address, options.port);
     // All programs on this machine have the same address.

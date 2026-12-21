@@ -90,6 +90,18 @@ TEST_F(DoorkeeperTest, UnknownDevicesAndAnOpenDoorAreNotLimited) {
     }
 }
 
+TEST_F(DoorkeeperTest, ZeroMaxPlayersSetsNoCap) {
+    auto open = kRules;
+    open.max_players = 0;
+    open.connections_per_device = 0;
+    EXPECT_EQ(open.max_connections(), 0U);
+    Doorkeeper doorkeeper{open};
+    for (std::uint64_t i = 1; i <= 10; ++i) {
+        EXPECT_TRUE(doorkeeper.arrived(PeerId{i}, "a").empty());
+        EXPECT_TRUE(doorkeeper.admits(PeerId{i}, now_));
+    }
+}
+
 TEST_F(DoorkeeperTest, GuestsSayOnceWhoTheyAre) {
     const PersonKey person{{1, 2, 3}};
     EXPECT_FALSE(doorkeeper_.awaits_proof(PeerId{1})) << "nobody is there";

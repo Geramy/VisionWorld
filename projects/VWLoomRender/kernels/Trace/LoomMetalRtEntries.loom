@@ -192,8 +192,7 @@ func.def inline @hw_rt_world_normal(
 // Hardware RT primary ray + terrain/sea + exact normal (drop-in replacement for @primary_fp32_exact).
 func.def inline @primary_metal_rt(
     %rt_tlas: buffer, %inst: buffer, %tris: buffer, %terrain: buffer,
-    %tlas_cnt: i32, %terr_side: i32, %px_i: i32, %py_i: i32,
-    %inv_w: f32, %inv_h: f32,
+    %tlas_cnt: i32, %terr_side: i32, %ndcx: f32, %ndcy: f32,
     %ox: f32, %oy: f32, %oz: f32, %tan_fov: f32,
     %rx: f32, %ry: f32, %rz: f32, %aspect: f32,
     %ux: f32, %uy: f32, %uz: f32, %sea_lvl: f32,
@@ -204,21 +203,9 @@ func.def inline @primary_metal_rt(
   %neg1 = scalar.constant -1 : i32
   %zf = scalar.constant 0.0 : f32
   %one = scalar.constant 1.0 : f32
-  %two = scalar.constant 2.0 : f32
-  %half = scalar.constant 0.5 : f32
   %false_b = scalar.constant 0 : i1
   %true_b = scalar.constant 1 : i1
 
-  %fpx = scalar.uitofp %px_i : i32 to f32
-  %fpy = scalar.uitofp %py_i : i32 to f32
-  %_t51 = scalar.addf %fpx, %half : f32
-  %u0 = scalar.mulf %_t51, %inv_w : f32
-  %_t52 = scalar.addf %fpy, %half : f32
-  %v0 = scalar.mulf %_t52, %inv_h : f32
-  %_t53 = scalar.mulf %u0, %two : f32
-  %ndcx = scalar.subf %_t53, %one : f32
-  %_t54 = scalar.mulf %v0, %two : f32
-  %ndcy = scalar.subf %one, %_t54 : f32
   %_t55 = scalar.mulf %ndcx, %aspect : f32
   %sx_c = scalar.mulf %_t55, %tan_fov : f32
   %sy_c = scalar.mulf %ndcy, %tan_fov : f32
@@ -470,14 +457,16 @@ kernel.def target(@metal_rt_target) export("LoomEdgeResolveRt") @LoomEdgeResolve
 
       %zi_e = scalar.constant 0 : i32
       %cell_ht = scalar.cmpi slt, %packed_c, %zi_e : i32
+      %ndcx_r, %ndcy_r = func.call @pixel_ndc(%cam, %px_i, %py_i, %w_px, %h_px, %inv_w, %inv_h)
+          : (buffer, i32, i32, i32, i32, f32, f32) -> (f32, f32)
       %dx, %dy, %dz, %has_terr, %use_mesh, %use_terr, %sea_hit,
           %hit_t, %hnx, %hny, %hnz, %hit_tri, %hit_inst,
           %t_terr, %tnx, %tny, %tnz, %t_sea_raw = func.call @primary_metal_rt(
           %rt_tlas, %inst, %tris, %terrain,
-          %tlas_cnt, %terr_side, %px_i, %py_i, %inv_w, %inv_h,
+          %tlas_cnt, %terr_side, %ndcx_r, %ndcy_r,
           %ox, %oy, %oz, %tan_fov, %rx, %ry, %rz, %aspect, %ux, %uy, %uz, %sea_lvl,
           %fx, %fy, %fz, %tox, %toz, %tcell, %tinv, %fog_d, %tmin_y, %tmax_y, %cell_ht)
-          : (buffer, buffer, buffer, buffer, i32, i32, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i1)
+          : (buffer, buffer, buffer, buffer, i32, i32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, i1)
           -> (f32, f32, f32, i1, i1, i1, i1, f32, f32, f32, f32, i32, i32, f32, f32, f32, f32, f32)
 
       // Lazy-load shading-only camera fields AFTER HW-RT to minimize live registers across rt_intersect_ray.
@@ -786,6 +775,10 @@ func.def inline @run_prez_metal_rt(
   %in_b = scalar.andi %in_x, %in_y : i1
 
   scf.if %in_b {
+    %vw = buffer.view %cam[%c0] : buffer -> view<1xi32>
+    %w_px = view.load<root_in_bounds|type_disjoint> %vw[0] : view<1xi32> -> i32
+    %vh = buffer.view %cam[%c4] : buffer -> view<1xi32>
+    %h_px = view.load<root_in_bounds|type_disjoint> %vh[0] : view<1xi32> -> i32
     %vts = buffer.view %cam[%c12] : buffer -> view<1xi32>
     %terr_side = view.load<root_in_bounds|type_disjoint> %vts[0] : view<1xi32> -> i32
 
@@ -836,16 +829,8 @@ func.def inline @run_prez_metal_rt(
 
     %px_i = scalar.shli %cx, %oi : i32
     %py_i = scalar.shli %cy, %c2_i : i32
-    %fpx = scalar.uitofp %px_i : i32 to f32
-    %fpy = scalar.uitofp %py_i : i32 to f32
-    %pxh = scalar.addf %fpx, %half : f32
-    %u0 = scalar.mulf %pxh, %inv_w : f32
-    %pyh = scalar.addf %fpy, %half : f32
-    %v0 = scalar.mulf %pyh, %inv_h : f32
-    %u2 = scalar.mulf %u0, %two : f32
-    %ndcx = scalar.subf %u2, %one : f32
-    %v2 = scalar.mulf %v0, %two : f32
-    %ndcy = scalar.subf %one, %v2 : f32
+    %ndcx, %ndcy = func.call @pixel_ndc(%cam, %px_i, %py_i, %w_px, %h_px, %inv_w, %inv_h)
+        : (buffer, i32, i32, i32, i32, f32, f32) -> (f32, f32)
     %sx0 = scalar.mulf %ndcx, %aspect : f32
     %sx_c = scalar.mulf %sx0, %tan_fov : f32
     %sy_c = scalar.mulf %ndcy, %tan_fov : f32

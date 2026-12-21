@@ -61,6 +61,13 @@ public:
         if (kernel_ == physics::KernelId::None || w <= 0 || h <= 0 || eye_count == 0U || eye_count > kMaxEyes) { return false; }
         return sync_gpu_buffers(w, h, eye_count, slot % kFrameSlots);
     }
+    void set_eye_foveation(std::size_t eye_index, std::size_t slot, std::span<const float> ndcx, std::span<const float> ndcy) {
+        const auto& cm = cam_mem_[(slot % kFrameSlots) * kMaxEyes + (eye_index % kMaxEyes)];
+        if (!cm.data || cm.bytes < kFoveaLutByteOffset + (ndcx.size() + ndcy.size()) * sizeof(float)) { return; }
+        auto* d = static_cast<char*>(cm.data) + kFoveaLutByteOffset;
+        if (!ndcx.empty()) { std::memcpy(d, ndcx.data(), ndcx.size_bytes()); }
+        if (!ndcy.empty()) { std::memcpy(d + ndcx.size_bytes(), ndcy.data(), ndcy.size_bytes()); }
+    }
 
     /// Enqueues cached GPU shadow map + half-res `LoomPreZ` + exact full-res `LoomWorldTrace`.
     void submit_eye(const RenderCamera& cam, std::size_t eye_index, std::size_t slot) {
@@ -68,7 +75,8 @@ public:
         const std::int32_t cell_w = (cam.width + 1) / 2, cell_h = (cam.height + 3) / 4;
         const std::int32_t pre_w = cell_w + 1, pre_h = cell_h + 1;
         const bool has_objs = pool_.primary_tlas_count > 0 && !pool_.instances.empty();
-        const bool can_prez = has_objs && prez_kernel_ != physics::KernelId::None && (cam.render_flags & kRenderFlagTileBinning) != 0;
+        const bool is_hilly = pool_.terrain_side > 0 && (pool_.terrain_max_y - pool_.terrain_min_y) >= 0.05F && hilly_kernel_ != physics::KernelId::None;
+        const bool can_prez = (has_objs || is_hilly) && prez_kernel_ != physics::KernelId::None && (cam.render_flags & kRenderFlagTileBinning) != 0;
         const bool can_sh = shadow_kernel_ != physics::KernelId::None && (cam.render_flags & kRenderFlagShadowMap) != 0 &&
                             pool_.shadow_tlas_count > 0 && shadow_depth_mem_.data != nullptr;
         const bool can_cl = cloud_kernel_ != physics::KernelId::None && cloud_map_mem_.data != nullptr;
@@ -116,31 +124,26 @@ public:
         std::memcpy(cam_mem_[ci].data, &stamped, sizeof(RenderCamera));
 
         const auto tx = static_cast<std::uint32_t>((cam.width + 7) / 8), ty = static_cast<std::uint32_t>((cam.height + 7) / 8);
-        const bool is_hilly = pool_.terrain_side > 0 && (pool_.terrain_max_y - pool_.terrain_min_y) >= 0.05F && hilly_kernel_ != physics::KernelId::None;
         const auto ptx = static_cast<std::uint32_t>((pre_w + 7) / 8), pty = static_cast<std::uint32_t>((pre_h + 7) / 8);
         const auto ftx = static_cast<std::uint32_t>((cell_w + 7) / 8), fty = static_cast<std::uint32_t>((cell_h + 7) / 8);
-        const std::array<physics::ChipMemory, 10> trace_args{
-            cam_mem_[ci], inst_mem_, colors_mem_, terrain_mem_, pixels_mem_[s],
-            inst_aabb_mem_, pre_inst_mem_, shadow_depth_mem_, cloud_map_mem_, ground_atlas_mem_};
-        if (has_objs) {
-            const auto& active_tlas = use_hw_rt ? rt_.tlas_mem() : tlas_mem_;
-            const auto& active_blas = use_hw_rt ? rt_.blas_mem(blas_mem_) : blas_mem_;
+        const std::array<physics::ChipMemory, 10> trace_args{cam_mem_[ci], inst_mem_, colors_mem_, terrain_mem_, pixels_mem_[s], inst_aabb_mem_, pre_inst_mem_, shadow_depth_mem_, cloud_map_mem_, ground_atlas_mem_};
+        const bool run_split = has_objs || can_prez, rt_now = has_objs && use_hw_rt;
+        if (run_split) {
+            const auto& active_tlas = rt_now ? rt_.tlas_mem() : tlas_mem_, &active_blas = rt_now ? rt_.blas_mem(blas_mem_) : blas_mem_;
             const std::array<physics::ChipMemory, 9> p_args{cam_mem_[ci], active_tlas, inst_mem_, active_blas, tris_mem_, terrain_mem_, pre_inst_mem_, edge_list_mem_, fast2_list_mem_};
-            const auto pk = use_hw_rt ? rt_.prez_kernel(is_hilly) : ((is_hilly && prez_hilly_kernel_ != physics::KernelId::None) ? prez_hilly_kernel_ : prez_kernel_);
+            const auto pk = rt_now ? rt_.prez_kernel(is_hilly) : ((is_hilly && prez_hilly_kernel_ != physics::KernelId::None) ? prez_hilly_kernel_ : prez_kernel_);
             chip_.launch_groups(pk, p_args, {can_prez ? (ptx * pty) : 1U, physics::kGroupLanes}, physics::Order::AfterAll);
             const std::array<physics::ChipMemory, 5> f_args{cam_mem_[ci], pre_inst_mem_, inst_aabb_mem_, edge_list_mem_, fast2_list_mem_};
             chip_.launch_groups(find_edges_kernel_, f_args, {ftx * fty, physics::kGroupLanes}, physics::Order::AfterAll);
-            const auto max_eg = static_cast<std::uint32_t>((cell_w * cell_h * 8 + 63) / 64);
-            const auto eg = std::min<std::uint32_t>(1024U, max_eg);
+            const auto max_eg = static_cast<std::uint32_t>((cell_w * cell_h * 8 + 63) / 64), eg = std::min<std::uint32_t>(1024U, max_eg);
             const std::array<physics::ChipMemory, 9> e2_args{cam_mem_[ci], inst_mem_, colors_mem_, pixels_mem_[s], inst_aabb_mem_, fast2_list_mem_, shadow_depth_mem_, cloud_map_mem_, ground_atlas_mem_};
             const std::array<physics::ChipMemory, 16> e_args{cam_mem_[ci], active_tlas, inst_mem_, active_blas, tris_mem_, colors_mem_, terrain_mem_, pixels_mem_[s], inst_aabb_mem_, edge_list_mem_, qtlas_mem_, shadow_depth_mem_, cloud_map_mem_, ground_atlas_mem_, tri_uvs_mem_, model_atlas_mem_};
-            const bool want_q = !use_hw_rt && (cam.render_flags & kRenderFlagCompactBvh) != 0 && pool_.quant_ready && edge_q_kernel_ != physics::KernelId::None;
-            const auto e_wg = use_hw_rt ? std::min<std::uint32_t>(8192U, max_eg) : eg;
-            chip_.launch_groups(use_hw_rt ? rt_.edge_kernel() : (want_q ? edge_q_kernel_ : edge_kernel_), e_args, {e_wg, physics::kGroupLanes}, physics::Order::AfterAll);
-            chip_.launch_groups(edge2_kernel_, e2_args, {eg, physics::kGroupLanes}, physics::Order::Beside);
+            const bool want_q = !rt_now && has_objs && (cam.render_flags & kRenderFlagCompactBvh) != 0 && pool_.quant_ready && edge_q_kernel_ != physics::KernelId::None;
+            const auto e_wg = rt_now ? std::min<std::uint32_t>(8192U, max_eg) : eg;
+            chip_.launch_groups(rt_now ? rt_.edge_kernel() : (want_q ? edge_q_kernel_ : edge_kernel_), e_args, {e_wg, physics::kGroupLanes}, physics::Order::AfterAll);
+            if (has_objs) { chip_.launch_groups(edge2_kernel_, e2_args, {eg, physics::kGroupLanes}, physics::Order::Beside); }
         }
-        chip_.launch_groups((!has_objs && is_hilly) ? hilly_kernel_ : kernel_, trace_args, {tx * ty, physics::kGroupLanes},
-                            has_objs ? physics::Order::Beside : physics::Order::AfterAll);
+        chip_.launch_groups((!run_split && is_hilly) ? hilly_kernel_ : kernel_, trace_args, {tx * ty, physics::kGroupLanes}, run_split ? physics::Order::Beside : physics::Order::AfterAll);
     }
 
     void send() { chip_.send(); }
@@ -178,7 +181,8 @@ private:
 
     [[nodiscard]] bool sync_gpu_buffers(std::int32_t w, std::int32_t h, std::size_t eye_count, std::size_t slot) {
         if ((pool_.blas_dirty || pool_.tlas_dirty || pool_.terrain_dirty) && !chip_.is_idle()) { static_cast<void>(chip_.finish()); }
-        for (auto& cm : cam_mem_) { if (!ensure_size(cm, sizeof(RenderCamera), physics::MemoryUse::FromProcessor)) { return false; } }
+        const std::size_t cam_b = kFoveaLutByteOffset + static_cast<std::size_t>(w + h) * sizeof(float);
+        for (auto& cm : cam_mem_) { if (!ensure_size(cm, cam_b, physics::MemoryUse::FromProcessor)) { return false; } }
         if (pool_.blas_dirty || !blas_mem_.data) {
             if (!ensure_upload(blas_mem_, std::span<const ThreadedNode>{pool_.blas_nodes}) ||
                 !ensure_upload(tris_mem_, std::span<const physics::MeshTriangle>{pool_.tris}) ||

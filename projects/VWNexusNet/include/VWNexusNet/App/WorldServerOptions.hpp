@@ -17,7 +17,7 @@ namespace vw::nexus {
 struct WorldServerOptions {
     static constexpr const char* kUsage =
         "vw_server_nexus --data directory for its identity --keeper socket of vw_keeper\n"
-        "       [--name vision-world] [--max-players 256] [--connections-per-device 4]\n"
+        "       [--name vision-world] [--max-players 0] [--connections-per-device 4]\n"
         "       [--tunnel-port 51820] [--join-friends no]\n"
         "       [--planet /usr/local/share/vision-world/planet]  with planet.plan and places.txt\n"
         "       [--arrive-east 0]  where people arrive, in metres from the start";
@@ -32,7 +32,7 @@ struct WorldServerOptions {
             line.text("name", "vision-world"),
             {.spawn = planet.start,
              .arrival = planet.arrival,
-             .max_players = line.number<std::uint16_t>("max-players", 256),
+             .max_players = line.number<std::uint32_t>("max-players", 0),
              .connections_per_device = line.number<std::uint16_t>("connections-per-device", 4),
              .joins_friends = line.text("join-friends", "yes") != "no",
              .ownership = server::OwnershipOptions::from(line)},

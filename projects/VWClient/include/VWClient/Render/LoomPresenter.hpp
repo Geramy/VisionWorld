@@ -43,6 +43,7 @@ private:
     id<MTLBuffer> active_pixels_ = nil;
     std::uint32_t active_w_ = 0;
     std::uint32_t active_h_ = 0;
+    bool active_fovea_ = false;
 };
 
 }  // namespace vw::client

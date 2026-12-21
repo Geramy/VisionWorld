@@ -77,7 +77,10 @@ std::optional<std::map<TunnelAddress, DeviceKey>> DeviceDirectory::find(
         return known;
     }
     const auto members = client_->fetch_mesh_peers(client_->node_id());
-    return members.ok ? std::optional{list(members.value)} : std::nullopt;
+    if (members.ok) {
+        return list(members.value);
+    }
+    return known;
 }
 
 void DeviceDirectory::run(const std::stop_token& stop) {

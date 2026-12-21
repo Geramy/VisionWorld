@@ -153,6 +153,13 @@ TEST_F(SocketTransportTest, KeepsReliableFramesInOrder) {
     }
 }
 
+TEST_F(SocketTransportTest, ZeroMaxClientsSetsNoCap) {
+    server_ = listen("127.0.0.1", 0);
+    const auto first = connect();
+    const auto second = connect();
+    EXPECT_EQ(server_.peer_count(), 2U);
+}
+
 TEST_F(SocketTransportTest, TurnsAwayWhomItHasNoRoomFor) {
     server_ = listen("127.0.0.1", 1);
     const auto first = connect();

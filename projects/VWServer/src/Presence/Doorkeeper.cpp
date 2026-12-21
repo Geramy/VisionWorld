@@ -48,7 +48,7 @@ std::vector<PeerId> Doorkeeper::earlier_visits_of(PeerId peer) const {
 
 bool Doorkeeper::admits(PeerId guest, TimePoint now) {
     auto& visitor = visitors_.at(guest);
-    if (player_count_ >= max_players_ ||
+    if ((max_players_ > 0 && player_count_ >= max_players_) ||
         (is_limited(visitor.origin) && !arrival_limit_.allows(visitor.origin, now))) {
         return false;
     }
