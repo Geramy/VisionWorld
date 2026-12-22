@@ -65,7 +65,7 @@ find_app() {
 
 # Apple looks at the first build of every new version for days, and at later ones only briefly.
 # So the version stays, and only the owner of the account changes it here.
-kept_version=0.1.0
+kept_version=0.2.0
 keep_version() {
   local info version
   info="$(find_app)/Info.plist"

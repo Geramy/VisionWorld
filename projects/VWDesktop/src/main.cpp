@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     if (show_version) {
-        std::printf("VisionWorld Desktop 0.1.0 | Primary Engine: %s\n", renderer.backend_name().c_str());
+        std::printf("VisionWorld Desktop 0.2.0 | Primary Engine: %s\n", renderer.backend_name().c_str());
         return 0;
     }
 
