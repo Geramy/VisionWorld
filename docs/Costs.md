@@ -444,3 +444,10 @@ Removed the 130° quantized sector cull and short small-object distance cuts in 
 - **RAM / VRAM / Disk:** Reuses `pre_inst_mem_` for per-pixel `hit_id` (`w * h * 4 B`, e.g. `10.5 MB` at `1728×1520`); adds 2 `.apple10.metallib` kernels (`16` Apple / `44` total prebuilt kernels). Network: `0 bytes/s`.
 - **Vision Pro Simulator (`check_drawing.py`):** `0` Metal validation errors in 12 s of drawing, every pixel has a valid depth.
 - **Not tested in this run:** Live in-headset stereo GPU timing on physical Vision Pro M5 (`VisionWorld.app` built and verified bit-for-bit against all 16 `.apple10.metallib` kernels; headset was asleep/`unavailable` at install time), and live AMD `gfx1151`/`gfx1201` hardware benchmark (AMD still uses `LoomPreZAmdRt` / `LoomEdgeResolveAmdRt`).
+
+### Automatic Nexus Session Renewal & 401 Recovery (`NexusSession`, `DeviceDirectory`)
+
+Added proactive 12-hour Ed25519 session renewal (`NexusSession::renew_session_if_due()`, half of Nexus's 24-hour JWT lifetime, with 60 s failure backoff) inside `NexusSession::join()` for all long-running daemons (`vw_server_nexus`, `vw_keeper`, `vw_machine`) plus reactive HTTP `401` re-authentication and `refresh_mesh_peers()` in `DeviceDirectory::find()` so expired or invalidated tokens never lock out returning/new players without restarting the tunnel.
+
+- **Cost:** `0 B` GPU / VRAM, `+16 B` RAM per `NexusSession` (two `steady_clock::time_point` timestamps, calculated), `0 ms` per-frame/per-tick CPU (`steady_clock` check once per 5 s `Housekeeping` tick), `~1 KB` HTTPS auth round-trip once every `12 h` (`< 0.0001 bytes/s` average network).
+- **Verified:** `WorldGroupTest.ANewPlayerConnectsAfterTheServersSessionExpires` (failed with `"closed the connection"` before fix, passed after), `NexusSessionTest.RenewsItsSessionBeforeExpiry`, and `15/15` tests in `WorldGroupTest`/`NexusSessionTest`/`DeviceDirectoryTest`.

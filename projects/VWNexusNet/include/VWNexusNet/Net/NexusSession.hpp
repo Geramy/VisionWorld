@@ -45,6 +45,8 @@ public:
         std::function<void(std::string_view step)> on_step{};
         /// Whether only devices with a right in the group of this one may reach it.
         bool is_for_members = false;
+        /// Re-authenticates before the 24-hour Nexus session token expires.
+        std::chrono::milliseconds session_renew_after = std::chrono::hours{12};
     };
 
     NexusSession(const NetworkSettings& settings, const Device& device);
@@ -92,6 +94,7 @@ private:
     void remember_servers();
     void remember(NetworkMemory memory);
     void look_for_early_arrivals();
+    void renew_session_if_due();
 
     NetworkSettings settings_;
     Device device_;
@@ -106,6 +109,8 @@ private:
     std::shared_ptr<const NexusClient> sleeper_;
     bool is_recognised_ = false;
     std::chrono::steady_clock::time_point opened_at_;
+    std::chrono::steady_clock::time_point authenticated_at_;
+    std::chrono::steady_clock::time_point renew_tried_at_;
     bool has_looked_again_ = false;
 };
 

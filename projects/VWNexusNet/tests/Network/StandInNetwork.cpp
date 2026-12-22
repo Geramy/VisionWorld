@@ -23,6 +23,14 @@ void refuse(httplib::Response& response) {
     response.status = httplib::StatusCode::Forbidden_403;
     answer(response, {{"success", false}, {"error", "insufficient permissions"}});
 }
+void unauthorized(httplib::Response& response) {
+    response.status = httplib::StatusCode::Unauthorized_401;
+    answer(response, {{"success", false}, {"error", "invalid or expired token"}});
+}
+std::string strip_epoch(std::string token) {
+    if (const auto hash = token.find('#'); hash != std::string::npos) { token.resize(hash); }
+    return token;
+}
 
 }  // namespace
 
@@ -80,12 +88,8 @@ std::uint16_t StandInNetwork::start(httplib::SSLServer& server, std::jthread& th
 }
 
 void StandInNetwork::add_public_routes() {
-    public_->Get("/api/health", [](const auto&, auto& response) {
-        answer(response, {{"status", "ok"}});
-    });
-    public_->Get("/api/servers", [](const auto&, auto& response) {
-        answer(response, Json::array());
-    });
+    public_->Get("/api/health", [](const auto&, auto& r) { answer(r, {{"status", "ok"}}); });
+    public_->Get("/api/servers", [](const auto&, auto& r) { answer(r, Json::array()); });
     public_->Get("/api/tier1/authority", [this](const auto& request, auto& response) {
         const auto known = std::stoull(request.get_param_value("have_epoch"));
         walks_ += known == 0 ? 1 : 0;
@@ -98,27 +102,30 @@ void StandInNetwork::add_public_routes() {
         const auto bytes = ::nexus::security::encode_authority_chain_page(*page);
         answer(response, {{"page", ::nexus::crypto::to_base64(bytes)}});
     });
-    public_->Get("/api/tier1/proof", [this](const auto& request, auto& response) {
-        answer(response, prove(request.get_param_value("nonce")));
+    public_->Get("/api/tier1/proof", [this](const auto& r, auto& out) {
+        answer(out, prove(r.get_param_value("nonce")));
     });
     public_->Post("/api/auth/challenge", [this](const auto&, auto& response) {
         answer(response, {{"challenge", lnsdk::Identity::to_base64(std::vector<std::uint8_t>(challenge_bytes_))}});
     });
     public_->Post("/api/auth", [this](const auto& request, auto& response) {
-        signatures_ += Json::parse(request.body).contains("signature") ? 1 : 0;
-        answer(response, {{"authenticated", true}, {"user_id", "x"}, {"session_token", "new"}});
+        const auto body = Json::parse(request.body);
+        signatures_ += body.contains("signature") ? 1 : 0;
+        const std::scoped_lock lock{mutex_};
+        std::string token = "new";
+        if (const auto key = body.value("pubkey", std::string{}); !key.empty()) {
+            const auto prefixed = "ed25519:" + key;
+            for (const auto& d : tree_.devices()) {
+                if (d.key == prefixed) { token = d.id + "#" + std::to_string(next_token_++); break; }
+            }
+        }
+        answer(response, {{"authenticated", true}, {"user_id", "x"}, {"session_token", token}});
     });
     public_->Post("/api/join", [this](const auto& request, auto& response) {
         auto body = Json::parse(request.body);
         signatures_ += body.contains("signature") ? 1 : 0;
-        if (late_.holds(body, response)) {
-            return;
-        }
-        if (const auto joined = join(body)) {
-            answer(response, *joined);
-        } else {
-            refuse(response);
-        }
+        if (late_.holds(body, response)) { return; }
+        if (const auto joined = join(body)) { answer(response, *joined); } else { refuse(response); }
     });
 }
 
@@ -164,14 +171,27 @@ std::optional<StandInNetwork::Json> StandInNetwork::join(const Json& request) {
             {"tunnel_subnet", kTunnelRange}};
 }
 
+void StandInNetwork::expire_token(std::string token) {
+    const std::scoped_lock lock{mutex_};
+    expired_tokens_.insert(std::move(token));
+}
+
+bool StandInNetwork::is_expired(const httplib::Request& request) const {
+    constexpr std::string_view kBearer = "Bearer ";
+    const auto authorization = request.get_header_value("Authorization");
+    return authorization.starts_with(kBearer) &&
+           expired_tokens_.contains(authorization.substr(kBearer.size()));
+}
+
 httplib::Server::Handler StandInNetwork::for_device(Handler handler, bool changes_groups) {
     return [this, changes_groups, handler = std::move(handler)](const auto& request,
                                                                 auto& response) {
         constexpr std::string_view kBearer = "Bearer ";
         const auto authorization = request.get_header_value("Authorization");
         const std::scoped_lock lock{mutex_};
+        if (is_expired(request)) { unauthorized(response); return; }
         auto* const device = authorization.starts_with(kBearer)
-                                 ? tree_.find(authorization.substr(kBearer.size()))
+                                 ? tree_.find(strip_epoch(authorization.substr(kBearer.size())))
                                  : nullptr;
         const auto id = request.matches.size() > 1 ? request.matches[1].str() : std::string{};
         const auto body = request.body.empty() ? Json::object() : Json::parse(request.body);
@@ -191,6 +211,7 @@ httplib::Server::Handler StandInNetwork::for_device(Handler handler, bool change
 void StandInNetwork::add_private_routes() {
     using Device = StandInTree::Device;
     private_->Get("/api/mesh/peers/(.+)", [this](const auto& request, auto& response) {
+        if (const std::scoped_lock lock{mutex_}; is_expired(request)) { unauthorized(response); return; }
         answer(response, peers(request.matches[1], request));
     });
     private_->Post("/api/mesh/heartbeat", for_device([this](Device& device, const Json& body, auto&) {

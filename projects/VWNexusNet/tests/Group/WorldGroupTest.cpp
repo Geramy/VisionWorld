@@ -206,5 +206,21 @@ TEST_F(WorldGroupTest, ADeviceRemembersTheNetwork) {
     EXPECT_EQ(memory.chain.size(), 64U);
 }
 
+TEST_F(WorldGroupTest, ANewPlayerConnectsAfterTheServersSessionExpires) {
+    auto server = open_world();
+    network_.expire_token(client_->session_token());
+    auto& player = join_as("after-expiry");
+    const auto servers = enter(player);
+    ASSERT_EQ(servers.size(), 1U);
+
+    std::optional<test::RunningServer> serving{std::in_place, server};
+    const auto transport = connect(player, servers.front());
+    serving.reset();
+    EXPECT_EQ(transport.peer_count(), 1U);
+    const auto arrived = server.take_arrived();
+    ASSERT_EQ(arrived.size(), 1U);
+    EXPECT_EQ(server.device_of(arrived.front()), player.key().bytes());
+}
+
 }  // namespace
 }  // namespace vw::nexus

@@ -21,6 +21,7 @@ void require(const Result& result, const char* what) {
 
 /// By then the SDK has had its first answers from the network.
 constexpr std::chrono::seconds kSettled{4};
+constexpr std::chrono::seconds kRenewRetry{60};
 
 }  // namespace
 
@@ -41,6 +42,7 @@ const NexusClient& NexusSession::join() {
     if (is_open()) {
         remember_servers();
         look_for_early_arrivals();
+        renew_session_if_due();
         return client_;
     }
     client_->disable_mesh();
@@ -48,6 +50,8 @@ const NexusClient& NexusSession::join() {
     tell("Logging in to the Nexus network");
     recognise_network();
     require(client_->authenticate_ed25519(), "the Nexus network does not know this device");
+    authenticated_at_ = std::chrono::steady_clock::now();
+    renew_tried_at_ = {};
     const auto checked = client_->tier1_verified_age().value_or(std::chrono::milliseconds{});
     tell("Nexus let this device log in, " + std::to_string(checked.count()) +
          " ms after its servers were checked");
@@ -77,15 +81,11 @@ const NexusClient& NexusSession::join() {
 }
 
 void NexusSession::sleep() {
-    if (const auto client = sleeper()) {
-        (*client)->suspend();
-    }
+    if (const auto client = sleeper()) { (*client)->suspend(); }
 }
 
 void NexusSession::wake() {
-    if (const auto client = sleeper()) {
-        (*client)->resume();
-    }
+    if (const auto client = sleeper()) { (*client)->resume(); }
 }
 
 std::shared_ptr<const NexusClient> NexusSession::sleeper() const {
@@ -99,9 +99,7 @@ void NexusSession::set_sleeper(std::shared_ptr<const NexusClient> sleeper) {
 }
 
 bool NexusSession::go_on() {
-    if (!is_open()) {
-        return false;
-    }
+    if (!is_open()) { return false; }
     if (!is_shared()) {
         tell("Waking the tunnel");
         wake();
@@ -110,9 +108,7 @@ bool NexusSession::go_on() {
 }
 
 void NexusSession::start_again() {
-    if (!client_ || is_shared()) {
-        return;
-    }
+    if (!client_ || is_shared()) { return; }
     tell("Joining the Nexus network anew");
     set_sleeper(nullptr);
     client_->disable_mesh();
@@ -214,6 +210,19 @@ void NexusSession::remember_servers() {
 void NexusSession::look_for_early_arrivals() {
     if (!has_looked_again_ && std::chrono::steady_clock::now() - opened_at_ >= kSettled) {
         has_looked_again_ = true;
+        client_->refresh_mesh_peers();
+    }
+}
+
+void NexusSession::renew_session_if_due() {
+    const auto now = std::chrono::steady_clock::now();
+    if (now - authenticated_at_ < device_.session_renew_after ||
+        (renew_tried_at_ != std::chrono::steady_clock::time_point{} && now - renew_tried_at_ < kRenewRetry)) {
+        return;
+    }
+    renew_tried_at_ = now;
+    if (client_->authenticate_ed25519().ok) {
+        authenticated_at_ = now;
         client_->refresh_mesh_peers();
     }
 }

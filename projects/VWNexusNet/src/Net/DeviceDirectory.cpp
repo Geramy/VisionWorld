@@ -76,7 +76,11 @@ std::optional<std::map<TunnelAddress, DeviceKey>> DeviceDirectory::find(
     if (std::ranges::all_of(wanted, [&](const auto& one) { return known.contains(one); })) {
         return known;
     }
-    const auto members = client_->fetch_mesh_peers(client_->node_id());
+    auto members = client_->fetch_mesh_peers(client_->node_id());
+    if (!members.ok && members.http_status == 401 && client_->authenticate_ed25519().ok) {
+        client_->refresh_mesh_peers();
+        members = client_->fetch_mesh_peers(client_->node_id());
+    }
     if (members.ok) {
         return list(members.value);
     }

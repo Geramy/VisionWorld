@@ -62,5 +62,20 @@ TEST_F(NexusSessionTest, TakesOverWhatAnEarlierAppRemembered) {
     EXPECT_EQ(walks_of_a_start(), 0);
 }
 
+TEST_F(NexusSessionTest, RenewsItsSessionBeforeExpiry) {
+    NexusSession::Device device{device_, "app", file_};
+    device.session_renew_after = std::chrono::milliseconds{1};
+    NexusSession session{network_->settings(), std::move(device)};
+    const auto client = session.join();
+    const auto first_token = client->session_token();
+    network_->expire_token(first_token);
+    ASSERT_EQ(client->fetch_mesh_peers(client->node_id()).http_status, 401);
+
+    std::this_thread::sleep_for(std::chrono::milliseconds{5});
+    static_cast<void>(session.join());
+    EXPECT_NE(client->session_token(), first_token);
+    EXPECT_TRUE(client->fetch_mesh_peers(client->node_id()).ok);
+}
+
 }  // namespace
 }  // namespace vw::nexus

@@ -14,6 +14,7 @@
 #include <atomic>
 #include <functional>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 
@@ -42,6 +43,8 @@ public:
     /// How often somebody asked for the list of its servers from the very beginning.
     [[nodiscard]] int count_walks() const { return walks_; }
     [[nodiscard]] LateWrites& late() { return late_; }
+    /// Rejects `token` with HTTP 401 on private API calls until the device re-authenticates.
+    void expire_token(std::string token);
 
 private:
     using Json = nlohmann::json;
@@ -57,11 +60,14 @@ private:
     /// Waits until the groups differ from what the device knows, as Nexus does.
     [[nodiscard]] Json peers(const std::string& id, const httplib::Request& request);
     [[nodiscard]] httplib::Server::Handler for_device(Handler handler, bool changes_groups);
+    [[nodiscard]] bool is_expired(const httplib::Request& request) const;
     [[nodiscard]] static std::uint16_t start(httplib::SSLServer& server, std::jthread& thread);
 
     std::atomic<std::size_t> challenge_bytes_ = 32;
     std::atomic<int> signatures_ = 0;
     std::atomic<int> walks_ = 0;
+    std::uint64_t next_token_ = 1;
+    std::set<std::string> expired_tokens_;
     LateWrites late_;
     std::mutex mutex_;
     std::condition_variable changed_;
