@@ -1,5 +1,9 @@
 # Nexus Vision World
 
+> **Download & Play:**
+> - **Apple (iPhone, iPad, macOS & Apple Vision Pro):** [Join the Public TestFlight](https://testflight.apple.com/join/3akAbeB5) (`https://testflight.apple.com/join/3akAbeB5`)
+> - **Ubuntu Linux & Windows:** [Latest GitHub Release (v0.2.0)](https://github.com/Geramy/VisionWorld/releases/latest)
+
 [![A ship flies over the sea at sunset, past floating islands and a city of lights](docs/pictures/film.webp)](https://github.com/Geramy/VisionWorld/releases/download/media/vision_world_intro.mp4)
 
 *Our film of where we want to go, not of how it looks today. Click it to download it with sound (27 MB).*
@@ -17,7 +21,7 @@ Metal fallbacks.
 
 - **Loom Hardware RT Engine (default on all platforms):** One pure GPU compute and hardware ray-tracing pipeline across Apple Silicon (`MetalChip` + `MTLAccelerationStructure`) and AMD RDNA 3.5 / RDNA 4 (`AmdChip` over HSA AQL queues, zero Vulkan). See [Rendering with Loom on AMD & Apple Metal](docs/LoomRendering.md).
 - **Full-parity Native Metal RT & classic Metal:** Switchable live in `Settings > Graphics` (`Loom`, `Metal RT`, `Metal`) with automatic fallback on older GPUs or multi-threaded CPU.
-- **Native desktop, mobile & XR clients:** Ready-to-install packages for Ubuntu Linux (`.deb` / `.tar.gz`) and Windows (NSIS `.exe` / `.zip`) on [GitHub Releases](https://github.com/Geramy/VisionWorld/releases/tag/v0.1.0), plus macOS, iOS/iPadOS, and Apple Vision Pro via TestFlight.
+- **Native desktop, mobile & XR clients:** Ready-to-install packages for Ubuntu Linux (`.deb` / `.tar.gz`) and Windows (NSIS `.exe` / `.zip`) on [GitHub Releases](https://github.com/Geramy/VisionWorld/releases/latest), plus macOS, iOS/iPadOS, and Apple Vision Pro via [Apple TestFlight](https://testflight.apple.com/join/3akAbeB5).
 - **Apple Vision Pro support:** Full-scale stereo XR with eye-and-hand pinching, tracked arms and hands, and 90 Hz foveated rendering on M2 and M5 headsets.
 
 ### 1080p Loom Hardware RT Performance (Full Visual Parity)
